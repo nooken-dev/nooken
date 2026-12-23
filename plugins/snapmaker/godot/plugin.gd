@@ -35,11 +35,11 @@ func activate(app, manager) -> void:
 
 func _devices_header(directory) -> void:
     if status.links.items("printer").is_empty():
-        directory.plugin_device(ID, "Snapmaker U1", "Pair a printer", "snapmaker_u1", "printer")
+        directory.plugin_device(ID, L10n.text("Snapmaker U1"), L10n.text("Pair a printer"), "snapmaker_u1", "printer")
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
-    var devices: VBoxContainer = page.section(parent, "Printer")
+    var devices: VBoxContainer = page.section(parent, L10n.text("Printer"))
     var records: Array = status.links.items("printer")
     var record: Dictionary = records.front() if records else {}
     if records.size() > 1:
@@ -55,10 +55,10 @@ func draw_plugin_settings(page, parent: Control) -> void:
             _app.redraw())
     var prop: String = status.directory.context if _app.mode == "devices" else ""
     status.directory.connection_form(devices, "printer", record, prop if status.links.prop_kind(prop) == "printer" else "", true)
-    if records: page.link(devices, "Pair another printer", "plus", "device_edit", {"kind":"printer"})
+    if records: page.link(devices, L10n.text("Pair another printer"), "plus", "device_edit", {"kind":"printer"})
     status.draw_device_settings(page, parent)
     if _app.mode != "devices":
-        page.link(parent, "Open devices", "eye", "devices", {"device":record.get("id", "")})
+        page.link(parent, L10n.text("Open devices"), "eye", "devices", {"device":record.get("id", "")})
 
 
 func deactivate() -> void:

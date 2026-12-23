@@ -49,6 +49,27 @@ static func read(data: PackedByteArray, reader: RefCounted, full: bool) -> Dicti
     return {"manifest": manifest, "files": files, "interface_fonts": fonts.faces}
 
 
+static func localized(manifest: Dictionary, source: String, limit := 320) -> String:
+    var translations: Dictionary = manifest.get("translations", {})
+    var language: Dictionary = translations.get(TranslationServer.get_locale(), {})
+    var value: Variant = language.get(source)
+    if value is String and not value.strip_edges().is_empty():
+        return value.left(limit)
+    return L10n.text(source, StringName(manifest.id))
+
+
+static func display_manifest(manifest: Dictionary) -> Dictionary:
+    var display := manifest.duplicate()
+    display.name = localized(manifest, manifest.name, 60)
+    display.description = localized(manifest, manifest.description)
+    for group: String in GROUPS:
+        display[group] = manifest[group].map(func(item: Dictionary):
+            var contribution := item.duplicate()
+            contribution.name = localized(manifest, item.name, 60)
+            return contribution)
+    return display
+
+
 static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictionary:
     var id: Variant = data.get("id")
     if not id is String or id.length() > 80 or id.begins_with("puffin.") or not _matches(id, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$"):
@@ -72,8 +93,11 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         return {"error": L10n.text("The manifest lists an unsupported event or permission.")}
     if "walking_path_drawn" in events and "walking_path" not in permissions:
         return {"error": L10n.text("Walking path events require the walking_path permission.")}
+    var translations: Variant = data.get("translations", {})
+    if not translations is Dictionary or translations.values().any(func(entry): return not entry is Dictionary):
+        return {"error": L10n.text("Group plugin translations by language in plugin.json.")}
     var manifest := {"id": id, "name": display_name, "version": version, "description": description,
-        "icon": icon, "wasm": wasm, "events": events, "permissions": permissions}
+        "icon": icon, "wasm": wasm, "events": events, "permissions": permissions, "translations": translations}
     var seen := {}
     for group: String in GROUPS:
         var entries: Variant = data.get(group, [])

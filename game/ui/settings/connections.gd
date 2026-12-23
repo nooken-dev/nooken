@@ -145,7 +145,7 @@ func _render() -> void:
     var tabs := U.row(_body, U.SM)
     for kind: String in TITLES:
         var selected := kind == _radio
-        var tab := U.button(tabs, TITLES[kind], _select.bind(kind),
+        var tab := U.button(tabs, L10n.text(TITLES[kind]), _select.bind(kind),
             U.PINE if selected else U.WHITE, U.WHITE if selected else U.DARK, kind, U.LARGE)
         tab.name = "WiFiTab" if kind == "wifi" else "BluetoothTab"
         U.stretch(tab)
@@ -155,7 +155,7 @@ func _render() -> void:
     if _windows:
         _empty(card, L10n.text("Managed by Windows"), L10n.text("This session uses your Windows connections."))
         if OS.get_name() == "Windows" and not app.feeds.nested:
-            U.button(card, L10n.text("Open Windows %s settings") % TITLES[_radio], _host_settings,
+            U.button(card, L10n.text("Open Windows %s settings") % L10n.text(TITLES[_radio]), _host_settings,
                 U.MINT, U.PINE, "launch").name = "HostSettings"
     elif not request.is_valid():
         _empty(card, L10n.text("Wireless controls unavailable"), L10n.text("Use the network settings on your computer."))
@@ -177,7 +177,7 @@ func _render() -> void:
 func _host_settings() -> void:
     var uri := "ms-settings:network-wifi" if _radio == "wifi" else "ms-settings:bluetooth"
     if OS.shell_open(uri) == OK: return
-    _problem = L10n.text("Open %s in Windows Settings.") % TITLES[_radio]
+    _problem = L10n.text("Open %s in Windows Settings.") % L10n.text(TITLES[_radio])
     _render()
 
 
@@ -197,16 +197,16 @@ func _overview(card: Control) -> void:
     var available: bool = _snapshot.get("available", false)
     if not available:
         if busy:
-            _empty(card, L10n.text("Checking %s…") % TITLES[_radio], L10n.text("Looking for an adapter on this computer."))
+            _empty(card, L10n.text("Checking %s…") % L10n.text(TITLES[_radio]), L10n.text("Looking for an adapter on this computer."))
         else:
-            _empty(card, L10n.text("%s unavailable") % TITLES[_radio],
+            _empty(card, L10n.text("%s unavailable") % L10n.text(TITLES[_radio]),
                 _snapshot.get("message", L10n.text("Check that the adapter and wireless service are running.")))
             U.button(card, L10n.text("Refresh"), _send.bind("status"), U.MINT, U.PINE, "reload").name = "ScanRadio"
         return
     if not powered:
-        _empty(card, L10n.text("%s is off") % TITLES[_radio],
+        _empty(card, L10n.text("%s is off") % L10n.text(TITLES[_radio]),
             L10n.text("Turn on Wi-Fi to join a network.") if wifi else L10n.text("Turn on Bluetooth to connect accessories."))
-        var enable := U.button(card, L10n.text("Turning on…") if busy else L10n.text("Turn on ") + TITLES[_radio],
+        var enable := U.button(card, L10n.text("Turning on…") if busy else L10n.text("Turn on %s") % L10n.text(TITLES[_radio]),
             _send.bind("power", {"enabled":true}), U.PINE, U.WHITE, "power")
         enable.name = "RadioPower"
         enable.disabled = busy
@@ -215,9 +215,9 @@ func _overview(card: Control) -> void:
     U.glyph(U.sheet(status, U.MINT, U.R_CARD, U.MD, U.MD), _radio, U.ICON_LG, U.PINE)
     var text := U.col(status, U.TIGHT)
     U.stretch(text)
-    U.txt(text, TITLES[_radio] + L10n.text(" is on"), U.LEAD, U.DARK, U.HEAVY).name = "RadioTitle"
+    U.txt(text, L10n.text("%s is on") % L10n.text(TITLES[_radio]), U.LEAD, U.DARK, U.HEAVY).name = "RadioTitle"
     var hint: String = _snapshot.get("message", "")
-    if busy: hint = ACTIONS[_task[_radio]]
+    if busy: hint = L10n.text(ACTIONS[_task[_radio]])
     if hint.is_empty():
         hint = L10n.text("Networks in range and saved connections") if wifi else L10n.text("Paired and nearby devices")
     var line := U.trim(U.txt(text, hint, U.SMALL, U.SOFT, U.REGULAR))
@@ -270,7 +270,7 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
     if wifi:
         if known: details.append("Saved")
         if item.get("secure",false): details.append(item.get("security", "Secured"))
-        else: details.append("Enhanced open" if item.get("security") == "OWE" else "Open")
+        else: details.append(L10n.text("Enhanced open") if item.get("security") == "OWE" else L10n.text("Open"))
         if item.get("in_range",true) and item.has("signal"):
             details.append("%d%% signal" % int(item.signal))
     else:
@@ -325,7 +325,7 @@ func cancel_prompt() -> bool:
 func _confirmation(card: Control) -> void:
     var wifi := _radio == "wifi"
     var action := "Turn off" if _prompt=="power" else _prompt.capitalize()
-    var target: String = TITLES[_radio] if _prompt=="power" else _name(_target)
+    var target: String = L10n.text(TITLES[_radio]) if _prompt=="power" else _name(_target)
     var warning := _prompt in ["power", "disconnect", "forget"]
     var needs_key: bool = wifi and _prompt=="connect" and _target.get("secure",false) and not _target.get("saved",false)
     var external: bool = needs_key and _target.get("security") in ["802.1X","WEP"]
@@ -335,7 +335,7 @@ func _confirmation(card: Control) -> void:
     title.tooltip_text = target
     var hint := ""
     match _prompt:
-        "power": hint = L10n.text("Turning off %s disconnects all active connections.") % TITLES[_radio]
+        "power": hint = L10n.text("Turning off %s disconnects all active connections.") % L10n.text(TITLES[_radio])
         "disconnect": hint = L10n.text("Disconnect this computer from the network?") if wifi else L10n.text("Disconnect this accessory? It will stay paired.")
         "forget": hint = L10n.text("Remove this saved network and its password from this computer?") if wifi else L10n.text("Remove the pairing? You’ll need to pair again to reconnect.")
         "pair": hint = L10n.text("Put this accessory in pairing mode. If it shows a code, you’ll check it here.")

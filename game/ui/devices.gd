@@ -139,7 +139,7 @@ func _build_directory(params: Dictionary, editing: bool) -> void:
     details = _book.details
     live = null
     _directory = Directory.new()
-    _directory.setup(_book.body, "Find a device", params)
+    _directory.setup(_book.body, L10n.text("Find a device"), params)
     _directory.scroll.name = "DeviceDirectory"
     cards.clear()
     for kind: String in links.kinds:

@@ -68,7 +68,7 @@ func _select(key: String) -> void:
     U.clear(_tabs)
     for kind: String in TABS:
         var selected := kind == key
-        var b := U.button(_tabs, TABS[kind][0], _select.bind(kind), U.PINE if selected else U.WHITE,
+        var b := U.button(_tabs, L10n.text(TABS[kind][0]), _select.bind(kind), U.PINE if selected else U.WHITE,
             U.WHITE if selected else U.PINE, TABS[kind][1], U.TOOL)
         U.stretch(b)
         b.name = "SystemTab" + kind.capitalize()
@@ -90,8 +90,9 @@ func _host_page() -> void:
     U.txt(box, L10n.text("Managed by Windows"), U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     U.txt(box, L10n.text("These controls are available in Windows Settings."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     if OS.get_name() == "Windows" and not app.feeds.nested:
-        var name: String = "Taskbar" if _tab == "tray" else TABS[_tab][0]
-        U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), L10n.text("Open ") + name, _open_windows, U.MINT, U.PINE, "launch")
+        var name := L10n.text("Taskbar") if _tab == "tray" else L10n.text(TABS[_tab][0])
+        U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), L10n.text("Open %s") % name,
+            _open_windows, U.MINT, U.PINE, "launch")
 
 
 func _open_windows() -> void:
@@ -152,15 +153,15 @@ func session(action: String) -> void:
     var box := U.col(U.sheet(_body, U.WHITE, U.R_GROUP, U.SECTION, U.XXL), U.LG, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(box.get_parent(), true)
     U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), detail[1], U.ICON_HERO, U.PINE)
-    U.wrap(U.txt(box, detail[2], U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(box, L10n.text(detail[2]), U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     if action != "suspend":
-        var text := "Save your work first. Unsaved changes in other apps may be lost."
+        var text := L10n.text("Save your work first. Unsaved changes in other apps may be lost.")
         if app.modules.options.has_pending_work():
-            text = "There’s unfinished work. Save it before continuing or you may lose changes."
+            text = L10n.text("There’s unfinished work. Save it before continuing or you may lose changes.")
         U.wrap(U.txt(box, text, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     var buttons := U.row(box, U.MD, BoxContainer.ALIGNMENT_CENTER)
     U.button(buttons, L10n.text("Cancel"), cancel_prompt).name = "CancelSession"
-    U.button(buttons, detail[0], _submit.bind(action), U.PINE if action == "suspend" else &"settings.destructive_fill",
+    U.button(buttons, L10n.text(detail[0]), _submit.bind(action), U.PINE if action == "suspend" else &"settings.destructive_fill",
         U.WHITE, detail[1]).name = "ConfirmSession"
 
 

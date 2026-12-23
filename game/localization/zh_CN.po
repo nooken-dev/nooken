@@ -131,9 +131,6 @@ msgstr "  · UTF-8"
 msgid " added to "
 msgstr " 添加到 "
 
-msgid " band"
-msgstr " 带"
-
 msgid " built for "
 msgstr " 建于 "
 
@@ -166,9 +163,6 @@ msgstr " 跟着你"
 
 msgid " is minimized"
 msgstr " 最小化"
-
-msgid " is on"
-msgstr " 开着"
 
 msgid " item %d"
 msgstr " 议程项目%d"
@@ -2607,9 +2601,6 @@ msgstr "樱桃树"
 msgid "Choose"
 msgstr "选择"
 
-msgid "Choose "
-msgstr "选择 "
-
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "选择 30 FPS 来保存桌面上的电源。"
 
@@ -2947,7 +2938,7 @@ msgid "Christmas"
 msgstr "圣诞节"
 
 msgid "Christmas in Puffin Bay"
-msgstr "Puffin Bay年圣诞节"
+msgstr "Puffin Bay 圣诞节"
 
 msgid "Chrome keeps playing video behind a full-screen game"
 msgstr "铬一直在全屏游戏背后播放视频"
@@ -5074,9 +5065,6 @@ msgstr "强调数值和小标题(18至22)。"
 msgid "Empty"
 msgstr "空"
 
-msgid "Enable "
-msgstr "启用 "
-
 msgid "Enable plugin"
 msgstr "启用插件"
 
@@ -6413,7 +6401,7 @@ msgid "Here"
 msgstr "给"
 
 msgid "Hermes Agent"
-msgstr "赫尔墨斯探员"
+msgstr "Hermes 助手"
 
 msgid "Hermes couldn't finish. See her dashboard."
 msgstr "赫尔墨斯不能完成,看她的仪表板"
@@ -8072,7 +8060,7 @@ msgid "Managed by the game configuration"
 msgstr "由游戏配置管理"
 
 msgid "Managed by Windows"
-msgstr "由Windows人管理"
+msgstr "由 Windows 管理"
 
 msgid "Managed by your configuration file."
 msgstr "由您的配置文件管理。"
@@ -10611,7 +10599,7 @@ msgid "Puffin Bay will save your island and open %s. Save any work in your open 
 msgstr "Puffin Bay将保存您的岛屿并打开 %s。 先保存您在开放式应用程序中的任何工作。"
 
 msgid "Puffin Watch"
-msgstr "松饼观察"
+msgstr "Puffin 手表"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "在配置文件的插件/ 收件人文件夹中设置常规 ZIP 文件。"
@@ -14267,7 +14255,7 @@ msgid "These changes can’t be stored as TOML. Check the edited values."
 msgstr "这些更改不能作为 TOML 存储。 请检查编辑后的值。"
 
 msgid "These controls are available in Windows Settings."
-msgstr "这些控制可在Windows个设置中找到。"
+msgstr "你可以在 Windows 设置中调整这些选项。"
 
 msgid "These files are already here."
 msgstr "这些文件已经在这里了。"
@@ -14835,9 +14823,6 @@ msgstr "关闭面板控件"
 
 msgid "Turn on"
 msgstr "打开"
-
-msgid "Turn on "
-msgstr "打开 "
 
 msgid "Turn on automatic time?"
 msgstr "打开自动时间?"
@@ -16356,3 +16341,346 @@ msgstr "这台电脑关联的项目已不可用。"
 
 msgid "Try four sounds for the desk keypad."
 msgstr "试听桌面快捷键盘的四种音效。"
+
+msgid "%s is on"
+msgstr "%s已开启"
+
+msgctxt "example.breakwater"
+msgid "A coastal chart station for Puffin Bay with clear type, angular symbols, and a quieter palette in both appearances."
+msgstr "以海岸航图站为灵感，提供清晰的字体、有棱角的图标，以及柔和的浅色和深色配色。"
+
+msgctxt "milewski.neutral-ui"
+msgid "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark."
+msgstr "受 shadcn/ui 启发的界面，使用 Geist 字体和中性色调，在浅色与深色模式下清楚区分控件状态。"
+
+msgid "Accounts"
+msgstr "账户"
+
+msgid "Available RAM"
+msgstr "可用内存"
+
+msgid "Available space on the drive that holds your island."
+msgstr "岛屿存档所在磁盘的可用空间。"
+
+msgid "Balance performance and energy use."
+msgstr "平衡性能与能耗。"
+
+msgctxt "example.breakwater"
+msgid "Breakwater"
+msgstr "防波堤"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "CPU threads"
+msgstr "CPU 线程数"
+
+msgid "CPU usage"
+msgstr "CPU 使用率"
+
+msgid "Checking this device…"
+msgstr "正在检查这台设备…"
+
+msgid "Choose input"
+msgstr "选择音频输入"
+
+msgid "Choose output"
+msgstr "选择音频输出"
+
+msgid "Control paired lights and fans and link them to island props."
+msgstr "控制已配对的灯和风扇，并将它们关联到岛上的物品。"
+
+msgid "Custom locker"
+msgstr "自定义锁屏程序"
+
+msgid "Disconnecting…"
+msgstr "正在断开连接…"
+
+msgid "Disk free"
+msgstr "磁盘可用空间"
+
+msgid "Disk usage"
+msgstr "磁盘使用率"
+
+msgid "Disk used"
+msgstr "磁盘已用空间"
+
+msgid "Enable %s"
+msgstr "启用%s"
+
+msgid "Enhanced open"
+msgstr "增强开放网络"
+
+msgid "Find an installed plugin"
+msgstr "搜索已安装的插件"
+
+msgid "Forgetting…"
+msgstr "正在移除保存的连接…"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "GPU temp"
+msgstr "GPU 温度"
+
+msgid "GPU temperature"
+msgstr "GPU 温度"
+
+msgid "GPU usage"
+msgstr "GPU 使用率"
+
+msgctxt "example.harbor-paint"
+msgid "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
+msgstr "为游戏和插件控件应用紫色配色、更大的标签和更清晰的焦点边框。"
+
+msgid "Group plugin translations by language in plugin.json."
+msgstr "请在 plugin.json 中按语言分组填写插件翻译。"
+
+msgid "HUD readings"
+msgstr "HUD 指标"
+
+msgctxt "example.harbor-colors"
+msgid "Harbor Colors"
+msgstr "港湾色板"
+
+msgctxt "example.harbor-notes"
+msgid "Harbor Notes"
+msgstr "港湾笔记"
+
+msgctxt "example.harbor-paint"
+msgid "Harbor Paint"
+msgstr "港湾配色"
+
+msgctxt "example.harbor-robot"
+msgid "Harbor Robot"
+msgstr "港湾机器人"
+
+msgctxt "example.harbor-notes"
+msgid "Harbor marker"
+msgstr "港湾标记"
+
+msgid "Headset"
+msgstr "头显"
+
+msgid "Hold the left mouse button on open ground and draw a five-point star in one stroke. Release to hear a chime."
+msgstr "在空地上按住鼠标左键，一笔画出五角星。松开鼠标即可听到铃声。"
+
+msgid "Island HUD"
+msgstr "岛屿 HUD"
+
+msgid "Load across all logical processors."
+msgstr "所有逻辑处理器的负载。"
+
+msgid "Load on the rendering GPU when reported by its driver."
+msgstr "渲染所用 GPU 的负载，由其驱动程序报告。"
+
+msgid "Lock"
+msgstr "锁定"
+
+msgid "Lock this computer and put it to sleep?"
+msgstr "要锁定这台电脑并使其进入睡眠状态吗？"
+
+msgid "Logical processors"
+msgstr "逻辑处理器"
+
+msgid "Logical processors available to the game."
+msgstr "游戏可用的逻辑处理器。"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "Memory in use on the rendering GPU when reported by its driver."
+msgstr "渲染所用 GPU 的显存占用，由其驱动程序报告。"
+
+msgctxt "milewski.neutral-ui"
+msgid "Neutral UI"
+msgstr "中性界面"
+
+msgid "Omarchy"
+msgstr "Omarchy"
+
+msgid "Open Home Assistant"
+msgstr "打开 Home Assistant"
+
+msgid "Open Puffin Watch"
+msgstr "打开 Puffin 手表"
+
+msgid "Open Tailscale"
+msgstr "打开 Tailscale"
+
+msgid "Open devices"
+msgstr "打开设备列表"
+
+msgid "Pair another printer"
+msgstr "配对其他打印机"
+
+msgid "Pairing…"
+msgstr "正在配对…"
+
+msgctxt "example.harbor-notes"
+msgid "Place a harbor marker on the sample island."
+msgstr "在示例岛屿上放置一个港湾标记。"
+
+msgctxt "example.harbor-robot"
+msgid "Play as a small harbor maintenance robot with its own animation clips."
+msgstr "扮演一个带有专属动画的小型港湾维修机器人。"
+
+msgid "Power saver"
+msgstr "节能"
+
+msgid "Prioritise speed and use more power."
+msgstr "优先提高运行速度，能耗也会增加。"
+
+msgid "Private network"
+msgstr "专用网络"
+
+msgid "RAM free"
+msgstr "可用内存"
+
+msgid "RAM usage"
+msgstr "内存使用率"
+
+msgid "Read and control lights and fans on your paired Home Assistant server"
+msgstr "读取并控制已配对的 Home Assistant 服务器上的灯和风扇"
+
+msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
+msgstr "读取并控制本机的 Tailscale 客户端、使用 Taildrop 和打开 SSH 会话"
+
+msgid "Read print status from paired Moonraker addresses"
+msgstr "从已配对的 Moonraker 地址读取打印状态"
+
+msgctxt "example.harbor-colors"
+msgid "Recolor Harbor Notes when enabled."
+msgstr "启用后可更换“港湾笔记”的配色。"
+
+msgid "Reduce energy use to extend battery life."
+msgstr "降低能耗，延长电池续航。"
+
+msgid "Rendering GPU temperature in °C when its sensor is available."
+msgstr "渲染所用 GPU 的温度（°C），需要可用的温度传感器。"
+
+msgid "Replace the game interface layout, fonts, and icons"
+msgstr "更换游戏界面的布局、字体和图标"
+
+msgid "Restart this computer? Open apps will close."
+msgstr "要重启这台电脑吗？已打开的应用将关闭。"
+
+msgid "Save your work first. Unsaved changes in other apps may be lost."
+msgstr "请先保存你的工作。其他应用中未保存的更改可能会丢失。"
+
+msgid "Scanning nearby…"
+msgstr "正在搜索附近的设备…"
+
+msgid "See your Tailscale connection while you play."
+msgstr "在游戏中查看 Tailscale 连接状态。"
+
+msgid "Share of system memory in use."
+msgstr "系统内存已使用的比例。"
+
+msgid "Share of the island drive’s storage in use."
+msgstr "岛屿存档所在磁盘已使用的比例。"
+
+msgid "Show your computer’s activity on your wrist and HUD."
+msgstr "在手表和 HUD 上查看电脑的运行状态。"
+
+msgid "Shut down"
+msgstr "关机"
+
+msgid "Shut down this computer? Open apps will close."
+msgstr "要关闭这台电脑吗？已打开的应用将关闭。"
+
+msgid "Sleep"
+msgstr "睡眠"
+
+msgid "Star Chime"
+msgstr "星形铃声"
+
+msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
+msgstr "启动本地 Hermes 网页应用、打开其控制台并读取本地活动事件"
+
+msgid "Swaylock"
+msgstr "Swaylock"
+
+msgid "System memory available to apps."
+msgstr "可供应用程序使用的系统内存。"
+
+msgid "Taskbar"
+msgstr "任务栏"
+
+msgid "The plugin is busy. Try again shortly."
+msgstr "插件正忙。请稍后重试。"
+
+msgid "The plugin returned an invalid response."
+msgstr "插件返回了无效的响应。"
+
+msgid "The plugin worker could not accept the event."
+msgstr "插件进程无法接收该事件。"
+
+msgid "There’s unfinished work. Save it before continuing or you may lose changes."
+msgstr "还有未完成的工作。请在继续前保存，以免丢失更改。"
+
+msgid "Turn on %s"
+msgstr "打开%s"
+
+msgid "Updating power…"
+msgstr "正在更新适配器状态…"
+
+msgid "VR Headset"
+msgstr "VR 头显"
+
+msgid "VRAM"
+msgstr "VRAM"
+
+msgid "Video memory used"
+msgstr "已用显存"
+
+msgid "Wear pendant"
+msgstr "佩戴吊坠"
+
+msgid "%s band"
+msgstr "%s表带"
+
+msgid "%s settings"
+msgstr "%s设置"
+
+msgid "Blueberry"
+msgstr "蓝莓色"
+
+msgid "Built in"
+msgstr "内置"
+
+msgid "CPU, memory and free space"
+msgstr "CPU、内存和磁盘可用空间"
+
+msgid "Graphite"
+msgstr "石墨灰"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "Lagoon"
+msgstr "泻湖蓝"
+
+msgid "Mandarin"
+msgstr "橘橙色"
+
+msgid "Pair a printer"
+msgstr "配对打印机"
+
+msgid "Ready for Work Focus"
+msgstr "可进入工作专注模式"
+
+msgid "Smart home devices"
+msgstr "智能家居设备"
+
+msgid "Directional sound"
+msgstr "定向声音"
+
+msgid "Display frames per second below the top shortcuts."
+msgstr "在顶部快捷方式下方显示每秒帧数。"
+
+msgid "Hear nearby sounds from their position on the island."
+msgstr "根据声源在岛上的位置听到附近的声音。"
+
+msgid "Show FPS"
+msgstr "显示帧率"

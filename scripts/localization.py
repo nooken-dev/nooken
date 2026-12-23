@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from zipfile import ZipFile
 
 from scripts.ui_preview import gd_literal, stock_entries
 
@@ -25,7 +26,13 @@ TEXT_PROPERTIES = {"text", "title", "tooltip_text", "placeholder_text", "dialog_
                    "accessibility_name", "accessibility_description"}
 PAINT_ARGS = {
     "txt": (1,), "button": (1,), "round_btn": (2,), "dropdown": (1,), "toggle": (1,),
-    "input": (1,), "text_box": (1, 3), "key": (1,), "badge": (1,), "category": (1,),
+    "input": (1,), "text_box": (1, 3), "key": (1,), "badge": (1,), "category": (1,), "badge_button": (2,),
+}
+UI_WRAPPERS = {
+    "_directory": {"setup": (1,)},
+    "page": {"section": (1,), "preference": (1, 2), "link": (1,)},
+    "directory": {"plugin_device": (1, 2)},
+    "options": {"_switch": (2, 3)},
 }
 CONTROL_ARGS = {"add_item": (0,), "add_icon_item": (1,), "set_item_text": (1,),
                 "set_item_tooltip": (1,), "set_text": (0,), "draw_string": (2,), "toast": (0,)}
@@ -39,6 +46,14 @@ GDSCRIPT_DATA = {
         "MOUSE_POINTER": "values", "POCKETS_POSITION": "values", "SHARING_POSITION": "values",
         "INTERFACE_LANGUAGE": "language",
     },
+    "game/ui/settings/system_panel.gd": {"TABS": "first", "ACTIONS": (0, 2)},
+    "game/ui/settings/controls.gd": {"PROFILES": (0, 2), "SESSION": "first", "LOCKERS": "values"},
+    "game/ui/settings/connections.gd": {"TITLES": "values", "ACTIONS": "values"},
+    "game/plugins/bundled/home_assistant/home_assistant.gd": {"MANIFEST": "manifest"},
+    "game/plugins/bundled/star_chime.gd": {"MANIFEST": "manifest"},
+    "game/plugins/bundled/watch/watch_readings.gd": {"HUD_METRICS": ("caption", "label", "detail"), "LABELS": "values"},
+    "game/plugins/bundled/watch/wristwatch.gd": {"STRAPS": "values"},
+    "plugins/tailscale/godot/panel.gd": {"TABS": "values"},
     "game/ui/options.gd": {"LIGHTS": "values", "WEATHER": "values", "DETAIL": "values", "SESSION_PROMPTS": "values"},
     "game/ui/catalog.gd": {"HOME_HELP": "values", "INSTRUCTIONS": "values", "NAMES": "values", "CATEGORIES": "values"},
     "game/ui/settings/guide.gd": {"CHAPTERS": "topics", "WORKSPACE": "topics", "LINUX_TOPICS": "topics"},
@@ -80,12 +95,17 @@ def walk_strings(value):
 def data_strings(value, mode):
     if mode == "values":
         yield from walk_strings(value)
-    elif mode == "first":
+    elif mode == "first" or isinstance(mode, tuple):
+        positions = (0,) if mode == "first" else mode
         for labels in value.values():
-            yield labels[0]
+            for position in positions:
+                yield labels[position]
     elif mode == "language":
         yield value["label"]
         yield value["hint"]
+    elif mode == "manifest":
+        yield value["name"]
+        yield value["description"]
     elif mode == "topics":
         topics = [value] if isinstance(value, dict) and "name" in value else value
         if isinstance(topics, dict):
@@ -178,6 +198,7 @@ def scan_gd(source: str):
             if "# l10n: verbatim" in source[line_start:line_end if line_end != -1 else None]:
                 continue
             label_argument = (owner in {"U", "Paint"} and argument in PAINT_ARGS.get(method, ())) \
+                or argument in UI_WRAPPERS.get(owner, {}).get(method, ()) \
                 or (index != call and argument in CONTROL_ARGS.get(method, ()))
             prefix = source[line_start:token.start()]
             label_assignment = not method and not (stack and tokens[call][0] in {"[", "{"}) and any(
@@ -206,17 +227,32 @@ def collect_sources():
             else:
                 uncovered.append(f"{relative}:{line} unmarked UI literal {value!r}")
         for constant, mode in GDSCRIPT_DATA.get(relative, {}).items():
-            for value in data_strings(gd_literal(source, constant), mode):
+            symbols = ("ID",) if mode == "manifest" else ()
+            for value in data_strings(gd_literal(source, constant, symbols), mode):
                 add(Message(value), "", f"{relative}:{constant}")
-    manifests = (ROOT / "plugins").glob("*/manifest.json")
-    for path in [*(ROOT / name for name in JSON_DATA), *manifests]:
+    for path in (ROOT / name for name in JSON_DATA):
         for value in json_descriptors(json.loads(path.read_text(encoding="utf-8-sig"))):
             add(Message(value), "", path.relative_to(ROOT).as_posix())
+    for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+        manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+        for value in [*json_descriptors(manifest), *manifest.get("access", [])]:
+            add(Message(value), "", path.relative_to(ROOT).as_posix())
+    for path in sorted((ROOT / "plugins").glob("*/plugin.json")):
+        manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+        for value in json_descriptors(manifest):
+            add(Message(value, manifest["id"]), "", path.relative_to(ROOT).as_posix())
+    for path in sorted((ROOT / "game/assets/art/samples/addons").glob("*.zip")):
+        with ZipFile(path) as archive:
+            manifest = json.loads(archive.read("plugin.json"))
+        for value in json_descriptors(manifest):
+            add(Message(value, manifest["id"]), "", path.relative_to(ROOT).as_posix())
     for _, field, _, comment, file in stock_entries():
         if comment.strip():
             add(Message(comment.strip()), "", f"game/{file}:{field}")
-    for path in (ROOT / "game").rglob("*.tscn"):
-        if "qa" in path.relative_to(ROOT).parts or ".godot" in path.parts:
+    scenes = (path for parent in (ROOT / "game", ROOT / "plugins") for path in parent.rglob("*.tscn"))
+    for path in scenes:
+        relative = path.relative_to(ROOT)
+        if "qa" in relative.parts or ".godot" in relative.parts or relative.parts[:3] == ("game", "plugins", "external"):
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if re.match(r'(?:text|title|tooltip_text|placeholder_text)\s*=\s*"[^"]+', line):

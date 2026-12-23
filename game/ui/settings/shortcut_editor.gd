@@ -74,7 +74,7 @@ func draw(args: Dictionary) -> void:
     U.button(footer,L10n.text("Defaults"),_reset,U.FACE,U.INK,"undo",U.TOOL).name = "HudDefaults"
     U.button(footer,L10n.text("Remove all"),_clear_all,U.FACE,RED,"trash",U.TOOL).name = "HudClearAll"
     U.gap(footer)
-    options._switch(footer,"fps","Show FPS","Display frames per second below the top shortcuts.")
+    options._switch(footer, "fps", L10n.text("Show FPS"), L10n.text("Display frames per second below the top shortcuts."))
     var finish: HBoxContainer = book.footer()
     U.button(finish,L10n.text("HUD animation"),options.app.open.bind("hud_animation"),U.FACE,U.PINE,"play",U.TOOL).name = "OpenHudAnimation"
     U.gap(finish)
