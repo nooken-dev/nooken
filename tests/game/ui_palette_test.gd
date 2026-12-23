@@ -8,13 +8,12 @@ const WorkerTag := preload("res://ui/worker_tag.gd")
 const FieldKit := preload("res://world/people/field_kit.gd")
 const PINK := Color("ff1493")
 const PAGES := [
-    "phone", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "camera", "style",
-    "bag", "build", "islands", "region_form", "projects", "quick_find", "organize", "archive", "devices",
-    "album", "keypad", "board", "drawer", "tuner", "confirm_quit", "connections",
+    "bag", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "style",
+    "build", "islands", "region_form", "computer", "quick_find", "organize", "archive", "devices",
+    "keypad", "board", "drawer", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail", "home_assistant", "home_disconnect",
-    "corner_form", "corner_settings", "corner_desks", "corner_preset", "corner_sites"
 ]
-const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings","corner_settings","corner_desks","corner_preset"]
+const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings"]
 const BUTTON_INK := {"normal":&"font_color", "hover":&"font_hover_color", "pressed":&"font_pressed_color",
     "hover_pressed":&"font_hover_pressed_color", "focus":&"font_focus_color", "disabled":&"font_disabled_color"}
 
@@ -38,7 +37,7 @@ func _exercise() -> void:
     app.qa_path = folder.path_join("save")
     root.add_child(app)
     await app.started
-    for id in ["puffin.phone", "puffin.work_corners", "puffin.tailscale", "puffin.home_assistant"]:
+    for id in ["puffin.tailscale", "puffin.home_assistant"]:
         if app.plugins.list_plugins().any(func(entry): return entry.id == id):
             _check(app.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for palette coverage")
     var defaults := Config.bundled_values()
@@ -103,9 +102,6 @@ func _exercise() -> void:
             if not _open_page(app,page): continue
             await process_frame
             _check(app.mode == page and U.Palette.dark == (mode == "dark"),"Navigate to %s in %s appearance" % [page,mode])
-            if page == "phone":
-                var close := app.ui.overlay.find_child("PhoneClose",true,false) as Button
-                _check(close != null and close.icon == U.glyph_texture("close",U.INK),"Phone uses the same ink close symbol as other menus")
             _audit_controls(app.ui.overlay if page != "build" else app.ui.action,page+" "+mode)
             if page == "settings":
                 var view = app.modules.options._settings
@@ -434,7 +430,7 @@ func _audit_stock(app, folder: String) -> void:
 func _open_page(app, page: String) -> bool:
     if page in WORKSPACE_PAGES and not app.feeds.nested: return false
     if page == "tailscale" and not app.pages.has(page): return false
-    app.open(page,{"key":app.db.active} if page.begins_with("corner_") else {})
+    app.open(page, {"id":"shore"} if page == "computer" else {})
     return true
 
 

@@ -102,7 +102,7 @@ func _souvenirs():
                 out.store_buffer(FileAccess.get_file_as_bytes(res_path))
                 out.close()
         deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":gift[3],"quiet":true})
-    var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nPick a work corner from your phone to bring back its project files and browser tabs. Drop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
+    var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nDrop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
     if not db.objects.has("gift_letter") and not db.archive.has("gift_letter"):
         deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":"bag","quiet":true})
     if not db.objects.has("gift_table") and not db.archive.has("gift_table"):
@@ -133,7 +133,7 @@ func queue_import(paths:PackedStringArray,holder:="bag",op:="import",spot:Dictio
     var files:=[]
     for path in paths:
         if DirAccess.dir_exists_absolute(path):
-            notice.emit(L10n.text("Choose a project folder from Work corners to edit it in place."),"folder")
+            notice.emit(L10n.text("Choose individual files to bring them onto the island."),"folder")
             continue
         if op=="import" and paths.size()>1:
             files.append(path)

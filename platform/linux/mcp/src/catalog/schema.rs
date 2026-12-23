@@ -49,7 +49,7 @@ impl Object {
     }
 
     /// Accepts only known properties with valid values and all required properties present.
-    pub(super) fn accepts(&self, arguments: &Map<String, Value>, meetings_enabled: bool) -> bool {
+    pub(super) fn accepts(&self, arguments: &Map<String, Value>) -> bool {
         self.fields
             .iter()
             .filter(|field| field.required)
@@ -58,23 +58,23 @@ impl Object {
                 self.fields
                     .iter()
                     .find(|field| field.name == name)
-                    .is_some_and(|field| field.schema.accepts(value, meetings_enabled))
+                    .is_some_and(|field| field.schema.accepts(value))
             })
     }
 
     /// Publishes the closed MCP object schema for this argument set.
-    pub(super) fn discovery_schema(&self, meetings_enabled: bool) -> Value {
+    pub(super) fn discovery_schema(&self) -> Value {
         let mut definition = Map::new();
-        self.write_definition(&mut definition, meetings_enabled);
+        self.write_definition(&mut definition);
         Value::Object(definition)
     }
 
     /// Writes the object shape and its required property names.
-    fn write_definition(&self, definition: &mut Map<String, Value>, meetings_enabled: bool) {
+    fn write_definition(&self, definition: &mut Map<String, Value>) {
         let properties = self
             .fields
             .iter()
-            .map(|field| (field.name.to_owned(), field.schema.discovery_schema(meetings_enabled)))
+            .map(|field| (field.name.to_owned(), field.schema.discovery_schema()))
             .collect();
         let required = self
             .fields
@@ -203,19 +203,17 @@ fn is_printable(character: char) -> bool {
     )
 }
 
-/// A closed set of strings, optionally extended by a single Meetings contribution.
+/// A closed set of strings.
 #[derive(Clone, Copy)]
 struct Choice {
     /// Values available to every client.
     values: &'static [&'static str],
-    /// The additional value allowed once Meetings is enabled.
-    meetings_value: Option<&'static str>,
 }
 
 impl Choice {
     /// Iterates choices in their published order for the active plugin state.
-    fn values(self, meetings_enabled: bool) -> impl Iterator<Item = &'static str> {
-        self.values.iter().copied().chain(self.meetings_value.filter(|_| meetings_enabled))
+    fn values(self) -> impl Iterator<Item = &'static str> {
+        self.values.iter().copied()
     }
 }
 
@@ -274,13 +272,13 @@ struct Array {
 
 impl Array {
     /// Checks the array length before inspecting item types or uniqueness.
-    fn accepts(&self, values: &[Value], meetings_enabled: bool) -> bool {
+    fn accepts(&self, values: &[Value]) -> bool {
         if values.len() < self.minimum || self.maximum.is_some_and(|maximum| values.len() > maximum) {
             return false;
         }
 
         match &self.items {
-            ArrayItems::Repeated(schema) => values.iter().all(|value| schema.accepts(value, meetings_enabled)),
+            ArrayItems::Repeated(schema) => values.iter().all(|value| schema.accepts(value)),
             ArrayItems::UniqueText(rule) => {
                 let mut seen = HashSet::new();
                 values
@@ -291,14 +289,14 @@ impl Array {
     }
 
     /// Writes the collection constraints and the nested item definition for discovery.
-    fn write_definition(&self, definition: &mut Map<String, Value>, meetings_enabled: bool) {
+    fn write_definition(&self, definition: &mut Map<String, Value>) {
         definition.insert("type".to_owned(), json!("array"));
         definition.insert("minItems".to_owned(), json!(self.minimum));
         if let Some(maximum) = self.maximum {
             definition.insert("maxItems".to_owned(), json!(maximum));
         }
         let item = match &self.items {
-            ArrayItems::Repeated(schema) => schema.discovery_schema(meetings_enabled),
+            ArrayItems::Repeated(schema) => schema.discovery_schema(),
             ArrayItems::UniqueText(text) => {
                 definition.insert("uniqueItems".to_owned(), json!(true));
                 let mut item = Map::new();
@@ -377,15 +375,6 @@ impl Schema {
     pub(super) const fn choice(values: &'static [&'static str]) -> Self {
         Self::new(Rule::Choice(Choice {
             values,
-            meetings_value: None,
-        }))
-    }
-
-    /// Declares a panel choice extended by the Meetings panel while the plugin is active.
-    pub(super) const fn panels(values: &'static [&'static str]) -> Self {
-        Self::new(Rule::Choice(Choice {
-            values,
-            meetings_value: Some("meetings"),
         }))
     }
 
@@ -440,24 +429,24 @@ impl Schema {
     }
 
     /// Checks a supplied JSON value against the same rule presented to clients.
-    fn accepts(&self, value: &Value, meetings_enabled: bool) -> bool {
+    fn accepts(&self, value: &Value) -> bool {
         match &self.rule {
             Rule::Flag => value.is_boolean(),
             Rule::Text(rule) => value.as_str().is_some_and(|value| rule.accepts(value)),
             Rule::Choice(rule) => value
                 .as_str()
-                .is_some_and(|value| rule.values(meetings_enabled).any(|option| value == option)),
+                .is_some_and(|value| rule.values().any(|option| value == option)),
             Rule::Number { minimum, maximum } => value
                 .as_f64()
                 .is_some_and(|value| (minimum.number()..=maximum.number()).contains(&value)),
             Rule::Integer(rule) => rule.accepts(value),
-            Rule::Array(rule) => value.as_array().is_some_and(|values| rule.accepts(values, meetings_enabled)),
-            Rule::Object(rule) => value.as_object().is_some_and(|arguments| rule.accepts(arguments, meetings_enabled)),
+            Rule::Array(rule) => value.as_array().is_some_and(|values| rule.accepts(values)),
+            Rule::Object(rule) => value.as_object().is_some_and(|arguments| rule.accepts(arguments)),
         }
     }
 
     /// Builds the MCP schema for this field, including any description and plugin-specific choices.
-    fn discovery_schema(&self, meetings_enabled: bool) -> Value {
+    fn discovery_schema(&self) -> Value {
         let mut definition = Map::new();
         match &self.rule {
             Rule::Flag => {
@@ -468,7 +457,7 @@ impl Schema {
                 definition.insert("type".to_owned(), json!("string"));
                 definition.insert(
                     "enum".to_owned(),
-                    Value::Array(rule.values(meetings_enabled).map(Value::from).collect()),
+                    Value::Array(rule.values().map(Value::from).collect()),
                 );
             }
             Rule::Number { minimum, maximum } => {
@@ -483,8 +472,8 @@ impl Schema {
                     definition.insert("maximum".to_owned(), json!(maximum));
                 }
             }
-            Rule::Array(rule) => rule.write_definition(&mut definition, meetings_enabled),
-            Rule::Object(rule) => rule.write_definition(&mut definition, meetings_enabled),
+            Rule::Array(rule) => rule.write_definition(&mut definition),
+            Rule::Object(rule) => rule.write_definition(&mut definition),
         }
         if let Some(description) = self.description {
             definition.insert("description".to_owned(), json!(description));
@@ -504,9 +493,9 @@ mod tests {
     #[test]
     fn integer_accepts_integral_floats_and_rejects_other_types() {
         let schema = Schema::integer(-4, 10);
-        assert!(schema.accepts(&json!(1.0), false));
+        assert!(schema.accepts(&json!(1.0)));
         for value in [json!(true), json!(1.5), json!(11), json!(-5)] {
-            assert!(!schema.accepts(&value, false));
+            assert!(!schema.accepts(&value));
         }
     }
 
@@ -514,20 +503,20 @@ mod tests {
     #[test]
     fn strings_apply_printability_and_whitespace_policies() {
         let single_line = Schema::handle(1);
-        assert!(single_line.accepts(&json!("鳥"), false));
+        assert!(single_line.accepts(&json!("鳥")));
         for value in ["\t", "\n", "\r", "\u{00a0}", "\u{200d}", "\u{e000}"] {
-            assert!(!single_line.accepts(&json!(value), false));
+            assert!(!single_line.accepts(&json!(value)));
         }
-        assert!(Schema::plain_text(4).accepts(&json!("鳥\n\t\r"), false));
+        assert!(Schema::plain_text(4).accepts(&json!("鳥\n\t\r")));
     }
 
     /// A nested object requires its declared fields and refuses extras.
     #[test]
     fn nested_object_checks_required_and_unknown_fields() {
         let schema = Schema::object(vec![Field::required("ready", Schema::flag())]);
-        assert!(schema.accepts(&json!({"ready": true}), false));
+        assert!(schema.accepts(&json!({"ready": true})));
         for invalid in [json!({}), json!({"ready": true, "other": true}), json!({"ready": "yes"})] {
-            assert!(!schema.accepts(&invalid, false));
+            assert!(!schema.accepts(&invalid));
         }
     }
 
@@ -535,9 +524,9 @@ mod tests {
     #[test]
     fn distinct_strings_reject_duplicate_and_non_string_values() {
         let schema = Schema::distinct_strings(1, 5);
-        assert!(schema.accepts(&json!(["one", "two"]), false));
+        assert!(schema.accepts(&json!(["one", "two"])));
         for invalid in [json!([]), json!(["one", "one"]), json!(["one", 2])] {
-            assert!(!schema.accepts(&invalid, false));
+            assert!(!schema.accepts(&invalid));
         }
     }
 }

@@ -1,11 +1,12 @@
 extends RefCounted
-## Key assignments belong to a work corner. A physical desk can therefore be
+## Key assignments travel with the desk’s linked project. A physical desk can therefore be
 ## moved, reskinned, or rebuilt without losing the user's working shortcuts.
 
 const Platform = preload("res://desktop/platform.gd")
 const LINUX_LABELS := {"browser":"Firefox", "editor":"Mousepad", "drawer":"Files"}
 const FIELD := "desk_keys"
-const DEFAULTS := ["resume", "browser", "editor", "t3", "board", "drawer", "projects", "bag", "find"]
+const DEFAULTS := ["apps", "browser", "editor", "t3", "board", "drawer", "build", "bag", "find"]
+const RETIRED := ["resume", "projects", "app_set", "corner", "album"]
 const ICONS := [
     "work", "browser", "terminal", "agent", "pin", "folder", "corner", "bag",
     "find", "link", "split", "edit", "launch", "location", "file", "play",
@@ -16,25 +17,22 @@ const HUES := ["Jade", "Sky", "Lilac", "Peach", "Honey", "Cream", "Rose", "Leaf"
 const PAINT := ["7ce0c4", "a7d8ff", "cebcfa", "ffae84", "ffda74", "fff1ce", "ffa8b3", "c2e68c"]
 # Label, etched icon, keycap colour, action description.
 const ACTIONS := {
-    "resume": ["Resume", "work", 0, "Reopen this corner’s latest workspace."],
-    "browser": ["Browser", "browser", 1, "Return to this corner’s browser tabs."],
+    "apps": ["Apps", "grid", 0, "Open the apps available at this desk."],
+    "build": ["Build", "build", 7, "Choose furniture or building pieces."],
+    "browser": ["Browser", "browser", 1, "Open the browser at this desk."],
     "editor": ["Code", "terminal", 2, "Open the project in your text editor."],
     "board": ["Pinboard", "pin", 4, "Open project notes and references."],
-    "drawer": ["Drawer", "folder", 5, "Browse this corner’s project files."],
-    "projects": ["Corners", "corner", 7, "Choose a workspace or make a new one."],
+    "drawer": ["Drawer", "folder", 5, "Browse the desk’s project files."],
     "bag": ["Pockets", "bag", 6, "See what you’re carrying."],
     "find": ["Find", "find", 0, "Find an object anywhere on the islands."],
     "web": ["Web set", "link", 1, "Open up to four links in fresh browser tabs."],
-    "app_set": ["App set", "grid", 0, "Open this corner’s saved apps together, or set them up."],
     "split": ["Split desk", "split", 2, "Tile Firefox beside Mousepad."],
-    "corner": ["Resume", "history", 0, "Resume a particular work corner."],
     "visit": ["Visit", "location", 7, "Travel to a computer, desk or workshop."],
     "item": ["Saved item", "file", 4, "Open a file, TV or studio device wherever it moves."],
     "t3": ["T3 Code", "launch", 2, "Choose a T3 Code window for this desk."],
     "desktop_browser": ["Web on PC", "laptop", 4, "Choose Chrome, Edge or the island browser."],
     "wechat": ["WeChat", "phone", 7, "Choose a WeChat window for this desk."],
     "native": ["Desktop IDE", "laptop", 1, "Launch this project in your desktop editor."],
-    "album": ["Photos", "camera", 6, "Browse island photos and artwork."],
     "clear": ["Unassigned", "plus", 5, "Leave this key free."],
 }
 
@@ -43,7 +41,6 @@ static func corner_for(db, item: Dictionary = {}) -> String:
     var key: String = computer.get("project", item.get("project", ""))
     return key if db.projects.has(key) else db.active
 
-# Match the destination the user sees on the phone and in Work corners.
 # Existing key labels are user data, even when they match an older default.
 static func default_label(action: String) -> String:
     if Platform.wayland() and LINUX_LABELS.has(action):
@@ -59,6 +56,9 @@ static func bank(project: Dictionary) -> Array:
     var keys := []
     for i in 9:
         var entry = stored[i] if stored is Array and i < stored.size() else null
+        if entry is Dictionary and entry.get("action") in RETIRED:
+            keys.append(fresh("clear"))
+            continue
         if not entry is Dictionary or not ACTIONS.has(entry.get("action")):
             keys.append(fresh(DEFAULTS[i]))
             continue

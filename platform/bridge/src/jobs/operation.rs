@@ -47,12 +47,12 @@ pub(super) enum Operation {
     PrinterSuggestions,
     /// Query the configured printer.
     Printer,
-    /// Resolve the original wire name through the plugin and file dispatchers.
-    Delegated,
+    /// Resolve the original wire name through the file dispatcher.
+    File,
 }
 
 impl Operation {
-    /// Classifies a wire name once, leaving plugin and file commands to their respective dispatchers.
+    /// Classifies a wire name once, leaving file commands to their dispatcher.
     pub(super) fn from_wire(name: &str) -> Self {
         match name {
             #[cfg(feature = "godot")]
@@ -86,7 +86,7 @@ impl Operation {
             "print_toolpath" => Self::PrintToolpath,
             "printer_suggestions" => Self::PrinterSuggestions,
             "printer" => Self::Printer,
-            _ => Self::Delegated,
+            _ => Self::File,
         }
     }
 
@@ -130,7 +130,7 @@ impl Operation {
             Self::PrintToolpath => toolpath::execute(context, root, arguments),
             Self::PrinterSuggestions => Ok(json!({"printers": printer::known()})),
             Self::Printer => printer::query(root, arguments["host"].as_str().unwrap_or("")),
-            Self::Delegated => delegated(context, root, arguments),
+            Self::File => crate::files::execute(context, root, &context.wire_name, arguments),
         }
     }
 }
@@ -162,13 +162,4 @@ fn open_project_text(root: &Path, arguments: &Value) -> Result<Value, String> {
             .map(|_| json!({"launched":"editor"}))
             .map_err(|error| error.to_string())
     }
-}
-
-/// Passes extension names through the plugin dispatcher before trying built-in file operations.
-///
-/// # Errors
-/// Returns an error if neither dispatcher recognizes the name or the selected operation fails.
-fn delegated(context: &Context, root: &Path, arguments: &Value) -> Result<Value, String> {
-    crate::plugins::job(&context.wire_name, root, arguments)
-        .unwrap_or_else(|| crate::files::execute(context, root, &context.wire_name, arguments))
 }

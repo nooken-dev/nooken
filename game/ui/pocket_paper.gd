@@ -121,7 +121,7 @@ func _paste_text(value: String, destination: Dictionary, note_name := "Clipboard
 
 
 func paste():
-    if app.mode not in ["", "bag", "album"] or app.busy or app.carry.dragging:
+    if app.mode not in ["", "bag"] or app.busy or app.carry.dragging:
         return
     if _uses_windows_clipboard():
         _preview_request += 1
@@ -149,10 +149,7 @@ func _host_preview(data: Dictionary, request: int, corner: String) -> void:
 
 func _preview(value: Variant) -> void:
     if value is Image:
-        if not app.pages.has("web_photo"):
-            app.toast(L10n.text("Import the picture as a file or enable the Phone plugin to crop it."), "camera")
-        else:
-            app.plugins.call_hook(&"preview_photo", [value, false])
+        app.toast(L10n.text("Press Ctrl + V to paste the picture, or import its file."), "camera")
         return
     if value is String and value.length() > LIMIT:
         app.toast(L10n.text("For long text, bring a file with Ctrl + O."), "help")

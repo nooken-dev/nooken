@@ -413,12 +413,6 @@ func check_desktop():
 func run(game):
     app=game
     var db=app.db
-    for id in ["puffin.phone", "puffin.work_corners"]:
-        var problem: String = app.plugins.set_enabled(id, true)
-        verify(problem.is_empty(),L10n.text("Enable ") + id + L10n.text(" for the isolated diagnostic"))
-        if problem:
-            get_tree().quit(1)
-            return
     var start=Time.get_ticks_msec()
     while app.service.first_install and Time.get_ticks_msec()-start<18000:
         await get_tree().create_timer(.1).timeout
@@ -461,18 +455,13 @@ func run(game):
     verify(stored and db.archive.has("gift_snap") and not db.objects.has("gift_snap"),L10n.text("File a photo in the archive"))
     var returned:bool=stored and db.retrieve(["gift_snap"],false).is_empty()
     verify(returned and db.objects.gift_snap.asset==saved_asset and db.parent("gift_snap")==home,L10n.text("Restore the original photo"))
-    verify(app.work_corners().corners.slots[0]=="studio" and app.work_corners().corners.slots[1]=="paper",L10n.text("Work corner shortcuts"))
     report.profile=db.root
     await RenderingServer.frame_post_draw
     get_viewport().get_texture().get_image().save_png(db.root.path_join("arrival.png"))
     if "--measure" in OS.get_cmdline_user_args():await measure()
     await check_desktop()
-    await check_music()
+    check_audio_assets()
     await check_notepad()
-    app.open("phone")
-    var close_phone := app.ui.overlay.find_child("PhoneClose", true, false) as Button
-    verify(app.mode=="phone" and close_phone != null and close_phone.is_visible_in_tree(),L10n.text("Phone"))
-    app.close_all()
     app.open("islands")
     await get_tree().create_timer(.26).timeout
     verify(app.modules.travel.chart.points.has("shore"),L10n.text("Spatial map and landmarks"))
@@ -504,13 +493,7 @@ func run(game):
         var until=Time.get_ticks_msec()+7500
         while (media.frame_count<5 or not media.ready()) and Time.get_ticks_msec()<until:await get_tree().process_frame
         verify(media.frame_count>=5 and media.player.get("state","")=="ready",L10n.text("Decode video"))
-        if media.frame_count>=5:
-            await get_tree().create_timer(.2).timeout
-            media.take_still()
-            var capture=app.plugins.plugin("puffin.phone").web_photo
-            verify(app.mode=="web_photo" and capture.source and capture.source.get_size()==Vector2i(media.frame.get_size()),L10n.text("Full frame capture from film"))
-            if app.mode=="web_photo":app.back()
-            media._eject()
+        if media.frame_count>=5: media._eject()
         app.close_all()
     if not preload("res://desktop/platform.gd").wayland() and app.modules.has("browser"):
         app.open("browser")
@@ -525,13 +508,6 @@ func run(game):
                 await get_tree().create_timer(.15).timeout
                 ready="Example Domain" in browser.active_tab().get("title","") and not browser.active_tab().get("loading",true)
             verify(ready,L10n.text("Real HTTPS navigation"))
-            if ready:
-                var capture=app.plugins.plugin("puffin.phone").web_photo
-                await capture.take()
-                verify(app.mode=="web_photo" and capture.source and capture.source.get_width()>=320,L10n.text("WebView2 capture ready for a frame"))
-                if app.mode=="web_photo":app.back()
-                await get_tree().create_timer(.28).timeout
-                verify(app.mode=="browser" and browser.focused and not capture.source,L10n.text("Return to browsing without storing a capture"))
         app.close_all()
     report.checks=checks
     report.problems=problems
@@ -542,44 +518,14 @@ func run(game):
     await app.shutdown()
     get_tree().quit(1 if problems else 0)
 
-func check_music():
+func check_audio_assets():
     var db=app.db
-    var tuner=app.plugins.plugin("puffin.phone").radio
-    var deck=app.plugins.plugin("puffin.phone").radio.deck
-    var complete:=true
-    for key in deck.TRACKS:
-        var file=FileAccess.open(deck.path(key),FileAccess.READ)
-        if not file or file.get_buffer(4).get_string_from_ascii()!="OggS" or not ResourceLoader.exists("res://plugins/external/phone/art/"+key+".png"):complete=false
-    verify(complete and deck.TRACKS.size()==13,L10n.text("All Cove Radio recordings and art"))
     var sounds:=0
     for group in app.sound._takes.values():
         for recording in group:
             if recording is AudioStreamOggVorbis and recording.get_length()>.028:sounds+=1
     verify(sounds==58 and not app.sound.typing_enabled(db.active),L10n.text("Footsteps, characters and opt-in key sounds"))
     verify(ResourceLoader.exists("res://views/bay.jpg") and ResourceLoader.exists("res://views/hedge.png"),L10n.text("Window scenery"))
-    # Stress mode explicitly switches to Sunset before timing the walk.
-    var expected: String="docklights" if report.get("benchmark",{}).get("stress",false) else "sprout"
-    verify(deck.ready() and deck.current==expected and deck.position>.02,L10n.text("Live island soundtrack"))
-    app.open("tuner")
-    await get_tree().create_timer(.26).timeout
-    verify(tuner.play.visible and tuner.rows.size()==13 and tuner.cover.image.texture.get_width()==512,L10n.text("Station and album artwork"))
-    tuner._personal()
-    verify(tuner._separate(db.active) and not tuner._separate("paper") and deck.current==expected,L10n.text("Keep a station for one work corner"))
-    tuner._personal()
-    var disc=tuner._item_id(expected,"record")
-    var print_id=tuner._item_id(expected,"art")
-    tuner._copy("record")
-    tuner._copy("art")
-    var until=Time.get_ticks_msec()+6200
-    while not tuner.pending.is_empty() and Time.get_ticks_msec()<until:await get_tree().create_timer(.09).timeout
-    var result=db.objects.get(disc,{})
-    var saved:bool=result.get("kind","")=="disc"
-    if saved:
-        var path=db.root.path_join("Objects").path_join(result.asset).path_join("content").path_join(result.filename)
-        saved=FileAccess.get_sha256(path)==FileAccess.get_sha256(deck.path(expected))
-    verify(saved and db.objects.get(print_id,{}).get("kind","")=="photo",L10n.text("Full Ogg and PNG souvenirs from the packaged game"))
-    app.close_all()
-
 func check_notepad():
     app.open("note")
     var paper=app.modules.pockets.paper

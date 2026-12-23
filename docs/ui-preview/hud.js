@@ -1,8 +1,8 @@
 // Camera and island hotspots share the same 16:9 crop at every window size.
 const points=[
-  [25,37,21,27,'projects','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
+  [25,37,21,27,'islands','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
   [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'worker_menu','View agent'],
-  [50,57,7,20,'style','Change outfit'],[61,56,8,19,'hermes','Open Hermes dashboard'],[59,69,6,8,'tuner','Tune Cove Radio','tuner'],
+  [50,57,7,20,'style','Change outfit'],[61,56,8,19,'hermes','Open Hermes dashboard'],
   [62,49,15,18,'computer','Use desk','shore'],[77,51,7,14,'device_detail','Snapmaker U1','printer'],
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
@@ -162,9 +162,9 @@ document.addEventListener('keydown',event=>{
 
 const notice=$('#notice')
 const toastControls=['#book .sheet','#book .rail','#brand','#resume','#dock','#hints','dialog[open]',
-  '.flyout:popover-open','.hud-overflow[open]','#sink-tip','.hud-home','.reference-row','.hud-corner','.widget-column',
+  '.flyout:popover-open','.hud-overflow[open]','#sink-tip','.reference-row','.hud-corner','.widget-column',
   '.app-dock','.held-slot button','.inventory-row','.inventory-row kbd','#control-tooltip:popover-open','.world-action','.addon-status',
-  '.fps-chip','.camera-head','.camera-controls','.build-bar','.pocket-drop-card','.launcher-app-background','.sharing-indicator','.removable-drive'].join(',')
+  '.fps-chip','.build-bar','.pocket-drop-card','.launcher-app-background','.sharing-indicator','.removable-drive'].join(',')
 let toastFrame,toastTimer,toastAnimation
 function dismissToast(){
   clearTimeout(toastTimer)
@@ -216,7 +216,6 @@ function followToast(){
 }
 function showToast(message,symbol='check'){
   dismissToast()
-  addPhoneNotice(message,symbol)
   notice.innerHTML=glyph(symbol)+'<span>'+esc(message)+'</span>'
   notice.hidden=false
   followToast()
@@ -234,7 +233,7 @@ function showToast(message,symbol='check'){
 
 function tileButton(id,keyHint='',css='',labelled=false){
   const label=shortcutName(id)
-  const titles={phone:'Open your phone',camera:'Take a picture',help:'Controls and shortcuts',
+  const titles={help:'Controls and shortcuts',
     system_panel:'System tray and controls',build:'Arrange and build',t3:'T3 Code'}
   const app=['calculator','t3'].includes(id)
   if(desktopShortcuts.has(id)&&desktopBinding(id)==='off')keyHint=''
@@ -268,14 +267,13 @@ function fitHudSpacing(){
   setPx('hud-shortcut-corner',Math.round(paintMetric('R_CARD')*appliedStock('ui.sizing.corner_scale'))*canvas)
   setPx('bottom-shortcut-size',shortcutTileSize('bottom'))
   setPx('settings-shortcut-size',shortcutTileSize('large'))
-  for(const [group,edges] of [['phone',['top','left']],['top_shortcut',['top','right']],
+  for(const [group,edges] of [['top_shortcut',['top','right']],
     ['widget',['left','bottom']],['bottom_shortcut',['right','bottom']],['quickbar',['top','bottom']]]){
     for(const edge of edges){
       const n=hud(group+'_margin_'+edge)
       setPx(group.replace('_','-')+'-'+edge,n<0?automatic:spacing(n))
     }
   }
-  setPx('phone-gap',gap('phone_gap','LG'))
   setPx('top-shortcut-gap',gap('top_shortcut_gap','MD'))
   setPx('bottom-shortcut-gap',spacing(hud('bottom_shortcut_gap')))
   setPx('widget-gap',gap('widget_gap','GAP'))
@@ -284,7 +282,7 @@ function fitHudSpacing(){
   const value=hud(count>8?'quickbar_dense_gap':'quickbar_gap')
   const requested=spacing(value<0?Math.min(count>8?9:13,Math.round(innerWidth*.007)):value)
   const width=Math.min(hud('quickbar_width'),innerWidth*(innerWidth<=940 ? .92 : .44))
-  // A phone-sized preview can be narrower than the game's minimum canvas.
+  // The guide can be narrower than the game's minimum canvas.
   const fit=Math.max(0,Math.floor((width-count*28)/(count-1)))
   const separation=Math.min(requested,fit)
   setPx('quickbar-gap',separation)
@@ -357,9 +355,9 @@ function fitPockets(){
     if(dockLeft-snug<left+row.offsetWidth&&dockLeft+dock.offsetWidth+snug>left&&dock.offsetTop-snug<y+row.offsetHeight)
       y=Math.max(y,dock.offsetTop+dock.offsetHeight+snug)
   }
-  // On narrow windows the row moves below the phone, work corner or Settings it would touch.
+  // On narrow windows the row moves below the Settings button it would touch.
   const gap=paintMetric('MD'),left=(innerWidth-row.offsetWidth)/2
-  for(const control of all('#world-hud .hud-home,#world-hud .reference-row,#resume').filter(el=>el.offsetHeight)){
+  for(const control of all('#world-hud .reference-row,#resume').filter(el=>el.offsetHeight)){
     const box=control.getBoundingClientRect()
     if(box.left-gap<left+row.offsetWidth&&box.right+gap>left&&box.top-gap<y+row.offsetHeight&&box.bottom+gap>y)y=box.bottom+gap
   }
@@ -377,7 +375,6 @@ function fitHudShortcuts(){
   const spacing=key=>parseFloat(token(key))||0
   const gap=paintMetric('MD')
   const settings=$('#resume')
-  const phone=world.querySelector('.hud-home')
   const pockets=world.querySelector('.inventory-row')
   const heldChip=world.querySelector('.held-slot')
   const widgets=world.querySelector('.widget-column')
@@ -390,7 +387,7 @@ function fitHudShortcuts(){
   const dockTop=dock?.classList.contains('above')?dockHeight:0
   const dockBottom=dock?.classList.contains('below')?dockHeight:0
   const dockShift=dock?.classList.contains('own-row')?Math.max(0,dockTop+spacing('library-tight')-
-    Math.min(spacing('phone-top'),spacing('top-shortcut-top'))):0
+    spacing('top-shortcut-top')):0
   const rightOf=el=>el.offsetLeft+el.offsetWidth
   const bottomOf=el=>el.offsetTop+el.offsetHeight
   const shown=el=>el?.offsetHeight>0
@@ -411,13 +408,13 @@ function fitHudShortcuts(){
       const y=spacing('top-shortcut-top')+dockShift
       const bottom=innerHeight/2-paintMetric('DENSE')-Math.max(0,dockTop-dockShift)
       const afterSettings=shown(settings)?Math.max(y,bottomOf(settings)+separation):y
-      bounds={left:Math.max(rightOf(phone)+gap,below?0:shelfRight+gap),right:shown(settings)?settings.offsetLeft-separation:right,top:y,bottom}
+      bounds={left:below?0:shelfRight+gap,right:shown(settings)?settings.offsetLeft-separation:right,top:y,bottom}
       edge={left:inset,right,top:afterSettings,bottom}
       // The column below Settings passes beside top pockets, or below them when they reach the corner.
       if(!below&&shelfRight>right-paintMetric('PICKER')-gap)edge.top=Math.max(edge.top,shelfBottom+gap)
       else if(!below)edge.left=Math.max(edge.left,shelfRight+gap)
       if(alignment==='left'){
-        const yStart=Math.max(y,bottomOf(phone)+gap,shown(settings)?bottomOf(settings)+gap:y,below?y:shelfBottom+gap)
+        const yStart=Math.max(y,shown(settings)?bottomOf(settings)+gap:y,below?y:shelfBottom+gap)
         if(bottom-yStart>=paintMetric('ROW_SM'))bounds=edge={left:inset,right,top:yStart,bottom}
         else edge=bounds
       }else if(innerWidth<gameData.menu.minimumWindow[0]&&bounds.right-bounds.left<sizes[0][0]&&direction!==1){
@@ -588,7 +585,7 @@ document.addEventListener('keydown',e=>{
     pocketDrag.preview.style.setProperty('--drop-turn',pocketDrag.turn+'deg')
   }
 },true)
-const hotKeys={bag:'I',camera:'C',build:'B',phone:'Tab',projects:'M',watch:'H',visor:'V',islands:'T',help:'F1'}
+const hotKeys={bag:'I',build:'B',watch:'H',visor:'V',islands:'T',help:'F1'}
 function corner(k){
   const buttons=lists[k].filter(available)
   const labelled=activeInterface()?.layout.hud?.labels
@@ -692,75 +689,13 @@ function hudOverflowKey(key,pad){
 }
 
 function islandHUD(showReference=true){
-  const label=desks[values.selectedDesk]
   return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+terrainArt()+appDock(false,view==='hud'||!showReference)+hitTargets()+groundButtons()+
-    `<div class="hud-home">${routeAvailable('phone')?tileButton('phone','Tab','home-phone'):''}${routeAvailable('projects')?
-      `<button class="hud-pill location" data-go="projects" ${tooltipAttr('Switch work corners · '+label+'   M\nResume this corner   Ctrl + Space')}>${icon('work')}<span>${esc(label)}</span>${icon('down')}</button>`:''}</div>
-    ${showReference?`<div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>`:''}
+    `${showReference?`<div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>`:''}
     ${renderPluginStatus()}
     ${corner('top')}${corner('bottom')}
     ${widgetColumn()}
     <div class="held-slot">${inHand()}</div>${pocketsRow()}
     ${values.show_fps?'<button data-go="stats" class="fps-chip hud-pill">60 FPS</button>':''}`
-}
-Object.assign(values,{lens:1,capGrid:false})
-const cameraPoses=['Wave','Wave','Joy','Thinking','Sleepy']
-let photoPose=0,photoHidden=false,photoSaving=false,photoPan=[0,0]
-const lensDistances=()=>['wide_distance','standard_distance','zoom_in_distance','close_distance'].map(key=>appliedStock('photo.camera.'+key))
-function cameraScale(index){const presets=lensDistances();return presets[1]/presets[index]}
-function resetCamera(){values.lens=1;values.capGrid=false;photoPose=0;photoHidden=false;photoPan=[0,0]}
-function cameraHUD(){
-  const styles=`--photo-grid:${gameplayColor('camera_overlay.grid')};--photo-shutter:${gameplayColor('camera_overlay.shutter_normal')};--photo-shutter-hover:${gameplayColor('camera_overlay.shutter_hover')};--photo-shutter-down:${gameplayColor('camera_overlay.shutter_pressed')};--photo-shutter-edge:${gameplayColor('camera_overlay.shutter_border')};--photo-selected:${gameplayColor('camera_overlay.tool_selected')};--photo-selected-hover:${gameplayColor('camera_overlay.tool_selected_hover')};--photo-selected-ink:${gameplayColor('camera_overlay.tool_selected_text')}`
-  return `<div class="camera-overlay" style="${styles}"><div class="camera-pan" aria-hidden="true"></div><div class="camera-mask ${values.capGrid?'grid':''}"><i></i><i></i><i></i><i></i></div>
-  <div class="camera-head">${gameAction('Done','leaveCamera','close','','Leave camera    Esc')}${gameAction(values.capGrid?'Hide grid':'Show grid','grid','grid','','Rule of thirds    G')}${gameIcon('Reset view    Middle click','resetCam','undo')}${to('album','Album','photos')}</div>
-  <div class="camera-controls">
-    <div class="lens-picker" role="group" aria-label="Lens">${lensDistances().map((_,i)=>gameAction(Number(cameraScale(i).toFixed(1))+'×','lens:'+i,'',values.lens===i?'primary':'','',`aria-pressed="${values.lens===i}"`)).join('')}</div>
-    <button class="chunk shutter" data-act="capture" aria-label="Take photo" ${tooltipAttr('Take photo    Space')} ${photoSaving?'disabled':''}>${icon('camera')}</button>
-    <div class="lens-picker">${gameAction(cameraPoses[photoPose],'cameraPose','heart',photoPose?'primary':'','Cycle through poses for the camera',`aria-pressed="${photoPose>0}" ${photoHidden?'disabled':''}`)}${gameAction(photoHidden?'Show me':'Hide me','poseVisible','eye',photoHidden?'primary':'','',`aria-pressed="${photoHidden}"`)}</div>
-  </div></div>`
-}
-commands.grid=()=>{values.capGrid=!values.capGrid;redraw()}
-commands.lens=n=>{values.lens=+n;redraw()}
-commands.resetCam=()=>{values.lens=1;values.capGrid=false;photoPan=[0,0];redraw()}
-commands.leaveCamera=()=>{if(history.length)back();else go('hud')}
-commands.cameraPose=()=>{if(!photoHidden){photoPose=(photoPose+1)%cameraPoses.length;redraw()}}
-commands.poseVisible=()=>{photoHidden=!photoHidden;if(photoHidden)photoPose=0;redraw()}
-function applyCameraPan(){
-  body.style.setProperty('--photo-x',photoPan[0]+'px')
-  body.style.setProperty('--photo-y',photoPan[1]+'px')
-}
-world.addEventListener('pointerdown',e=>{
-  const target=e.target
-  if(!target.matches('.camera-pan'))return
-  if(e.button===1){e.preventDefault();commands.resetCam();return}
-  if(e.button!==0)return
-  target.setPointerCapture(e.pointerId)
-  target.onpointermove=move=>{
-    if(!move.buttons)return
-    photoPan[0]=Math.min(innerWidth*.22,Math.max(-innerWidth*.22,photoPan[0]+move.movementX))
-    photoPan[1]=Math.min(innerHeight*.22,Math.max(-innerHeight*.22,photoPan[1]+move.movementY))
-    applyCameraPan()
-  }
-  target.onlostpointercapture=()=>{target.onpointermove=null}
-})
-commands.capture=()=>{
-  if(photoSaving)return
-  photoSaving=true
-  const png='Puffin Bay '+new Date().toISOString().slice(0,19).replace('T',' ').replaceAll(':','.')+'.png'
-  const background=getComputedStyle($('#scene')).backgroundImage.match(/^url\("?([^"\)]+)"?\)$/)?.[1]||''
-  const empty=pockets.slice(0,values.pocket_slots).indexOf(null),id='album-photo-'+photoNames.length
-  importedFiles.set(id,png)
-  if(empty<0)lockerItems.push(id)
-  else pockets[empty]=id
-  gameData.album.push([png,background,pocketLocation(id)])
-  photoNames.push(png)
-  redraw()
-  world.querySelector('.camera-overlay')?.animate([{background:gameplayColor('camera_overlay.flash')},{background:'transparent'}],{duration:values.motion?0:gameplayStock('photo.camera.flash_seconds')*1000})
-  setTimeout(()=>{
-    photoSaving=false
-    if(view==='camera')redraw()
-    toast(`${png}   ·   ${pocketLocation(id)}`)
-  },Math.max(100,gameplayStock('photo.camera.flash_seconds')*1000))
 }
 const builderModes=[['select','pointer','Select · Shift-drag to add'],['move','move','Move a selected piece · M'],['paint','paint','Paint furniture and buildings'],['lift','bag','Put objects in your pockets'],['scrub','grid','Lift a path or floor'],['erase','trash','Remove scenery and empty furniture']]
 const buildInstructions={select:'Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle',
@@ -1270,7 +1205,6 @@ function refreshGameplay(){
 addEventListener('resize',refreshGameplay)
 const desktopHUD=(withWindow=true)=>appDock()+`<div class="desk-world${workFocus?' work-focus':''}" aria-hidden="true"></div>`+(withWindow?desktopWindowMarkup():'')
 const worldView=()=>{
-  if(view==='camera')return cameraHUD()
   if(view==='builder')return buildSample()
   if(view==='wire')return wireWorld()
   if(view==='tutorial')return tutorialHUD()

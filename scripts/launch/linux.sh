@@ -96,7 +96,7 @@ if [[ $prepared != 1 ]]; then
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
   cargo build --locked --manifest-path platform/linux/mcp/Cargo.toml --bins "${build_flags[@]}"
-  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-bay-mcp" "$CARGO_TARGET_DIR/$profile/puffin-meeting-reader" "$game/bin/"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-bay-mcp" "$game/bin/"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
   if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
   cargo build --locked --manifest-path platform/linux/bridge/Cargo.toml "${build_flags[@]}"
@@ -107,11 +107,10 @@ export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
 [[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
   echo "Puffin Bay's Linux libraries are missing." >&2; exit 1;
 }
-[[ -x "$game/bin/puffin-bay-mcp" && -x "$game/bin/puffin-meeting-reader" ]] || {
+[[ -x "$game/bin/puffin-bay-mcp" ]] || {
   echo "Puffin Bay's Linux agent tools are missing." >&2; exit 1;
 }
 export PUFFIN_MCP_BINARY="$(realpath -- "$game/bin/puffin-bay-mcp")"
-export PUFFIN_MEETING_READER="$(realpath -- "$game/bin/puffin-meeting-reader")"
 export PUFFIN_LOCK_PROGRAM="$game/bin/puffin-lock"
 if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $PUFFIN_LOCK_PROGRAM && ${1:-} != --prepare &&
   ${1:-} != --test-* && ${1:-} != --walk ]]; then
@@ -263,7 +262,7 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   )
   exit 0
 fi
-if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-launcher || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners ]]; then
+if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-launcher || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings ]]; then
   suite=$1
   shift
   umask 077
@@ -353,7 +352,6 @@ PYPORTAL
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
     --test-screen-layout) opts+=(--script res://qa/screen_layout_test.gd --audio-driver Dummy);;
-    --test-meeting) opts+=(--script res://qa/meeting_test.gd --audio-driver Dummy);;
     --test-gust) opts+=(--script res://qa/gust_test.gd --audio-driver Dummy);;
     --test-hud|--test-keybindings)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
@@ -476,12 +474,6 @@ PYPORTAL
         opts+=(--script res://qa/agent_controls.gd --audio-driver Dummy)
       fi
       ;;
-    --test-corners)
-      for tool in cornerprobe cornerweb codex opencode; do
-        install -m 700 platform/linux/corner_probe.py "$PUFFIN_WORKSPACE_QA/bin/$tool"
-      done
-      opts+=(--script res://qa/linux_corners.gd)
-      ;;
   esac
 fi
 if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --walk || ${1:-} == --test-link ]]; then
@@ -539,7 +531,7 @@ if [[ ${suite:-} == --test-shortcuts && ${1:-} == --work-ultra ]]; then
   user_args+=("$1")
   shift
 fi
-if [[ ${suite:-} == --test-corners || ${suite:-} == --test-hud || ${suite:-} == --test-keybindings ]]; then
+if [[ ${suite:-} == --test-hud || ${suite:-} == --test-keybindings ]]; then
   # Restart the real engine on the same disposable island. An in-memory
   # reset would not catch stale session tokens or host/Linux path changes.
   for pass in initial restore; do

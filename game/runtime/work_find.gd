@@ -49,13 +49,11 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
 
 static func _entry(info: Dictionary, space, status: String) -> Dictionary:
     var owner: String = info.computer
-    var key: String = space.sessions.corner(owner)
     var title: String = space.sessions.window_title(info)
     var detail: String = space.title(owner)
     if owner: detail += "   ·   " + space.sessions.description(owner)
     var result := {"type":"window","tag":status,"symbol":Apps.choice(info.kind)[2],"title":title,"detail":detail,
         "owner":owner,"kind":info.kind,"instance":int(info.get("instance",0)),"app_name":Apps.name_of(info)}
-    if key: result.key = key
     if space.sessions.linked(owner):
         var id: String = space.sessions.desk_id(owner)
         if not space.desk.app.db.stored(id): result.visit = id

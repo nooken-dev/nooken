@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { clip, photo, type Slide } from './media'
+import { photo, type Slide } from './media'
 import { repository, translate, type Locale } from './site'
 import { pluginCommand, zipInstructions } from './commands'
 import { strFromU8, unzipSync } from 'fflate'
 import { archive, sampleIds, type Sample } from './samples'
 
-export const pluginIds = ['office', 'phone', ...sampleIds, 'hermes', 'christmas', 'snapmaker', 'tailscale'] as const
+export const pluginIds = ['office', ...sampleIds, 'hermes', 'christmas', 'snapmaker', 'tailscale'] as const
 export type PluginId = typeof pluginIds[number]
-export const kinds = ['source', 'bundled', 'zip'] as const
+export const kinds = ['source', 'zip'] as const
 export type Kind = typeof kinds[number]
 
 type Palette = { light: Record<string, string>; dark: Record<string, string> }
@@ -23,7 +23,6 @@ interface Manifest {
 }
 
 export function kindOf(id: PluginId): Kind {
-  if (id === 'phone') return 'bundled'
   return sampleIds.some(sample => sample === id) ? 'zip' : 'source'
 }
 
@@ -41,7 +40,7 @@ export function marketText(locale: Locale) {
   return {
     all: t('All plugins', '全部插件', 'Todos os plugins'),
     source: t('Source extensions', '源码扩展', 'Extensões de código'),
-    bundled: t('Bundled', '内置插件', 'Incluídos'),
+
     zip: t('Sample ZIPs', '示例 ZIP', 'ZIPs de exemplo'),
     intro: t('Browse first-party extensions and sample themes. Check how each one installs before you start.', '浏览第一方扩展和示例主题。开始前请确认各自的安装方式。', 'Explore extensões do projeto e temas de exemplo. Confira como instalar cada um antes de começar.'),
     search: t('Search plugins', '搜索插件', 'Pesquisar plugins'),
@@ -83,9 +82,6 @@ export function plugin(id: PluginId, locale: Locale) {
       '在已配置的 Linux 仓库根目录执行下方命令，构建并启动包含该可选扩展的游戏。要同时保留其他扩展，请用逗号分隔 ID。在设置 → 集成 → 插件中检查。源码 ZIP 仅用于构建。',
       'Na raiz do projeto Linux configurado, execute o comando para compilar e iniciar com esta extensão opcional. Inclua outros IDs separados por vírgulas para mantê-los. Confira em Configurações → Integrações → Plugins. O ZIP de código serve apenas para compilar.'),
     zip: zipInstructions(locale),
-    bundled: t('Phone ships with the core game. From a configured Linux checkout, launch normally. Enable Phone in Settings → Integrations → Plugins, then press Tab on the island.',
-      '手机随核心游戏提供。在已配置的 Linux 仓库根目录正常启动。在设置 → 集成 → 插件中启用手机，然后在岛上按 Tab。',
-      'O telefone acompanha o jogo básico. Na raiz do projeto Linux configurado, inicie normalmente. Ative o telefone em Configurações → Integrações → Plugins e pressione Tab na ilha.'),
   }
   const palette = (mode: 'light' | 'dark'): Slide => ({
     type: 'description',
@@ -96,9 +92,9 @@ export function plugin(id: PluginId, locale: Locale) {
   const items: Record<PluginId, [string, string, Slide[]]> = {
     'harbor-notes': [
       t('Place a simple harbor marker on the island.', '在岛上摆放一个简单的港口标记。', 'Coloque um marcador de porto na ilha.'),
-      t('Try this small model package first. After enabling it, open Phone → Island → Add-ons and place Harbor marker nearby. The marker is a temporary triangle used to test model placement.',
-        '这是一个小型模型示例包。启用后打开手机 → 小岛 → 扩展，将港口标记放在附近。它是用于测试摆放功能的临时三角形。',
-        'Comece com este pequeno pacote. Após ativá-lo, abra Telefone → Ilha → Complementos e coloque o marcador por perto. Ele é um triângulo temporário usado para testar o posicionamento.'),
+      t('Try this small model package first. After enabling it, open Pockets → Add-ons and place Harbor marker nearby. The marker is a temporary triangle used to test model placement.',
+        '这是一个小型模型示例包。启用后打开口袋 → 扩展，将港口标记放在附近。它是用于测试摆放功能的临时三角形。',
+        'Comece com este pequeno pacote. Após ativá-lo, abra Bolsos → Complementos e coloque o marcador por perto. Ele é um triângulo temporário usado para testar o posicionamento.'),
       [palette('light'), palette('dark')],
     ],
     'harbor-colors': [
@@ -114,13 +110,6 @@ export function plugin(id: PluginId, locale: Locale) {
         '在旅行中选择办公室。坐电梯前往工作室，打开建造菜单挑选办公家具。禁用后会返回小岛，已保存的楼层仍保留。',
         'Escolha Escritório em Viagens. Pegue o elevador até o estúdio e abra o construtor para ver os móveis. Desativar a extensão leva você à ilha e preserva os andares salvos.'),
       [photo('office-reception', t('Reception and open workstations looking out on the waterfront.', '面向滨水区的接待台和开放办公区。', 'Recepção e estações de trabalho abertas com vista para a orla.')), photo('office-studio', t('The studio floor with its screening room and project tables.', '工作室楼层的放映室和项目桌。', 'O andar do estúdio com sala de projeção e mesas de projeto.'))],
-    ],
-    phone: [
-      t('Take photos, read updates and tune in to Cove Radio.', '拍照、阅读动态，收听海湾电台。', 'Tire fotos, veja novidades e sintonize a Cove Radio.'),
-      t('Open the music strip to choose a station. Pick a record for your stereo or hang the sleeve on a wall.',
-        '打开音乐栏选择电台。把唱片放到音响上播放，或把封套挂到墙上。',
-        'Abra a faixa de música para escolher uma estação. Leve um disco para a vitrola ou pendure a capa na parede.'),
-      [photo('radio_jazz', t('Cove Radio on the Blue Moon station.', '海湾电台中的 Blue Moon 频道。', 'Cove Radio na estação Blue Moon.')), clip('radio', 'radio_jazz', t('Opening the phone and switching tracks inside a furnished studio.', '在布置好的工作室中打开手机并切换曲目。', 'Abertura do telefone e troca de faixa em um estúdio mobiliado.'))],
     ],
     hermes: [
       t('Follow a local Hermes session through an island visitor.', '通过岛上的访客关注本地 Hermes 会话。', 'Acompanhe uma sessão local do Hermes com uma visitante da ilha.'),
@@ -167,7 +156,7 @@ export function plugin(id: PluginId, locale: Locale) {
   }
   const [intro, detail, slides] = items[id]
   const name = id === 'christmas' ? t(m.name, 'Puffin Bay 的圣诞节', 'Natal em Puffin Bay')
-    : id === 'phone' ? t(m.name, '手机', 'Telefone') : id === 'office' ? t(m.name, '办公室', 'Escritório') : m.name
+    : id === 'office' ? t(m.name, '办公室', 'Escritório') : m.name
   const description: Slide = { type:'description', title:name, caption:detail }
   return {
     id, name, kind, intro, detail, how:how[kind], version:m.version, permissions:m.permissions ?? [],

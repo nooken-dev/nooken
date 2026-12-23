@@ -145,7 +145,7 @@ func exercise():
     await handoff(bag("gift_snap"),pixel("daylight"),"04_move")
     check(db.objects.gift_snap.holder=="daylight" and db.objects.gift_picture.holder=="bag","Swap two real prints")
     if failures:await done();return
-    await keyboard(KEY_2,true)
+    game.open_project("paper")
     await wait(.74)
     check(db.active=="paper","Switch to Field Notes")
     await tap(pixel("daylight"),.18,.75)
@@ -156,11 +156,8 @@ func exercise():
     game.close_all()
     await wait(.35)
     await pan(-.095,26.,10.55,1.7)
-    await key(KEY_M,.65)
-    var projects=game.work_corners()
+    game.open("build",{"kind":"project_home"})
     await wait(.68)
-    await mark("06_work")
-    await choose(projects.house_btn,.63,.98)
     var builder=game.builder
     check(game.mode=="build" and builder.kind=="project_home","Furnished home tool")
     if failures:await done();return
@@ -221,16 +218,9 @@ func exercise():
     await wait(.68)
     game.close_all()
     await wait(.59)
-    await key(KEY_TAB,.89)
-    var button=game.ui.overlay.find_child("PhoneRadio",true,false)
-    await mark("16_phone")
-    await choose(button,.73,.88)
-    var radio=game.plugins.plugin("puffin.phone").radio
-    check(game.mode=="tuner","Open Cove Radio from the phone")
-    if failures:await done();return
-    await choose(radio.stations.jazz,.62,1.87)
-    tip.visible=false
-    await mark("17_blue")
+    await key(KEY_I,.89)
+    check(game.mode=="bag","Open Pockets")
+    await mark("16_pockets")
     await wait(1.29)
     game.close_all()
     await pan(.37,27.,8.8,1.51)

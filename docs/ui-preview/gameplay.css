@@ -39,8 +39,8 @@
 }
 .pocket-search{display:flex;gap:var(--book-lift);align-items:center}
 .pocket-search .bay-search{flex:1;min-width:0}
-.gameplay-pockets .pocket-tools{gap:var(--icon-gap)}
-.gameplay-pockets .pocket-tools .chunk{min-height:var(--picker-height);padding-inline:var(--icon-gap);font-size:var(--tooltip-type)}
+.gameplay-pockets .pocket-tools{gap:var(--menu-gap)}
+.gameplay-pockets .pocket-tools .chunk{min-height:var(--picker-height);padding-inline:calc(var(--icon-gap) - var(--outline));font-size:var(--tooltip-type)}
 .pocket-tools .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
 .gameplay-footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--icon-gap);margin-top:auto}
 .gameplay-footer .chunk{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);text-align:center}

@@ -77,7 +77,7 @@ function workDrawer(){
     ${appIcon('reload','Refresh files','drawerRefresh','F5')}</div>`+
     appBar(...drawerFilters.map((label,i)=>choice(label,`drawerFilter:${i}`,drawerFilter===label)),
       !drawerMode?appAction('Preview photos','drawerPhoto','eye',drawerPreview?'primary':'','Read only this tray’s photos for small previews'):'')
-  return appWindow('app-drawer',appHeading('Project drawer',`${appCorner}   ·   ${appPath}`,'drawer',to('projects','Work corners','work')),
+  return appWindow('app-drawer',appHeading('Project drawer',`${appCorner}   ·   ${appPath}`,'drawer'),
     `<div class="work-app-split"><div class="work-app-column">${toolbar}<div class="work-file-deck" id="drawer-files">${drawerTiles()}</div>
       ${appBar('<small id="drawer-count">'+drawerFiles().length+' files</small>',appSpacer,appAction(drawerLargest?'Largest first':'Name','drawerSort','down','','Switch between name and largest file first'),
       appAction('Select page','drawerSelect','check'),appIcon('left','Previous page','drawerPrevious','',true),'<small>1 / 1</small>',appIcon('right','Next page','drawerNext','',true))}</div>
@@ -182,7 +182,7 @@ function workBoard(){
       appAction(chosen.kind==='note'?'Edit note':'Annotate',`editResearchCard:${chosen.kind}:${boardPicked}`,'edit')+
       appBar(appDisabled(appAction(boardLink===boardPicked?'Cancel':'Thread','boardThread','link'),boardCards.length<2),appAction('Unpin','boardUnpin','close')):
       `<strong>On this sheet · ${boardCards.length}</strong>`+appScroll(boardCards.map((card,i)=>appAction(card.title,`selectResearchCard:${i}`,boardArt(card.kind))).join('')||
-      hint('Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together.'))+
+      hint('Cards stay with this project. Bring a selection over from the browser to keep the passage and its source together.'))+
       card('Keep the original',hint('Pin a reference here and leave its file exactly where it is.'))}</aside></div>`+
     appBar(appIcon('undo','Undo','boardHistory:undo','Ctrl + Z',!workBoardUndo.length),appIcon('redo','Redo','boardHistory:redo','Ctrl + Y',!workBoardRedo.length),
       appDisabled(appAction('Tidy','boardTidy','grid','','Arrange this sheet into rows'),!boardCards.length),appSpacer,
@@ -298,7 +298,7 @@ function workBrowser(){
   const tab=webTab(),empty=!tab.address
   const tabs=browserTabs.map((item,i)=>`<div class="work-web-tab" ${i===browserTab?'data-current':''}>
     ${appAction(webTitle(item),`workBrowserTab:${i}`,'browser','',webTitle(item))}${appIcon('close','Close tab',`workBrowserClose:${i}`,'Ctrl + W')}</div>`).join('')
-  const top=appBar(appAction('Island','closeWorkApp','home','','Return to Puffin Bay · Ctrl + Shift + Q'),webButton('island',browserIsland?'Hide island view':'Show the island while working','island'),to('projects',appCorner,'work'),
+  const top=appBar(appAction('Island','closeWorkApp','home','','Return to Puffin Bay · Ctrl + Shift + Q'),webButton('island',browserIsland?'Hide island view':'Show the island while working','island'),
     `<div class="work-web-tabs" aria-label="Open tabs">${tabs}</div>`,webButton('plus','New tab','new','Ctrl + T'),webButton('down','Search tabs','tabs','Ctrl + Shift + A'))
   const toolbar=appBar(webButton('back','Back','back','Alt + Left',!tab.index),webButton('forward','Forward','forward','Alt + Right',tab.index>=tab.history.length-1),
     webButton('reload','Reload','reload','Ctrl + R'),webButton('home','Start page','home'),webButton('browser','Site information','site','',empty),
@@ -308,18 +308,18 @@ function workBrowser(){
   const provider=['DuckDuckGo','Google','Bing','Brave'][values.workBrowserEngine||0]
   return appWindow('app-full app-browser',top+toolbar,`<div class="work-web-view">${browserIsland?'<aside class="work-web-island" role="img" aria-label="Island view"></aside>':''}
     <div class="work-web-page ${empty?'work-web-home':''}" style="--work-pier:${wallpaper};--web-zoom:${browserZoom/100}" tabindex="-1">
-    ${empty?`<section class="bay-card work-web-start">${appBar(badge('browser'),`<h2>${appCorner}</h2>`,appSpacer,appAction('Customize','workBrowser:customize','settings','','Background and shortcuts for this work corner'))}
+    ${empty?`<section class="bay-card work-web-start">${appBar(badge('browser'),`<h2>${appCorner}</h2>`,appSpacer,appAction('Customize','workBrowser:customize','settings','','Background and shortcuts for the browser'))}
       ${appBar(appText(`Search with ${provider}`,'webSearch','',`Search with ${provider} or enter a web address`),webButton('forward','Go','search'))}
       <div class="work-web-shortcuts">${browserShortcuts.map((item,i)=>appAction(item.title,`openWorkShortcut:${i}`,item.icon,'',`${item.title}\n${item.url}\nRight-click to edit`)).join('')}
       ${appAction('Add shortcut','editWorkShortcut:-1','plus')}</div></section>`:
     card(webTitle(tab),hint('This is a local sample web page.'),hint('The ferry leaves Harbor Landing at 18:20.'),
-      to('web_photo','Open image','photos'),to('reader','Open tide report','file'))}</div>
+      to('reader','Open tide report','file'))}</div>
     ${browserCompare&&browserTabs.length>1?`<div class="work-web-page work-web-reference">${card(webTitle(browserTabs[(browserTab+1)%browserTabs.length]),hint('Reference tab'))}</div>`:''}
     ${browserPanel?workBrowserPanel():''}</div>`)
 }
 const webMenu=[
-  ['camera','Take a page photo','photo','Ctrl Shift X','page'],['list','Search tabs','tabs','Ctrl Shift A'],['launcher','Launcher','launcher','Ctrl Alt K'],
-  ['work','Move tab to corner','corners','','page'],['bookmark','Favorites','favorites','Ctrl Shift O'],['home','Customize start page','customize'],
+  ['list','Search tabs','tabs','Ctrl Shift A'],['launcher','Launcher','launcher','Ctrl Alt K'],
+  ['bookmark','Favorites','favorites','Ctrl Shift O'],['home','Customize start page','customize'],
   ['history','History','history','Ctrl H'],['download','Downloads','downloads','Ctrl J'],['upload','File tray','tray','Ctrl Shift U'],
   ['split','Compare two tabs','compare','Ctrl Shift S','tabs'],['find','Find on page','find','Ctrl F','page'],['full','Full screen','full','F11','page'],
   ['pin','Pin to research board','pin','','page'],['note','Save excerpt to pockets','notes','','page'],
@@ -330,7 +330,7 @@ const webPanels={menu:'Browser menu',tabs:'Search tabs',favorites:'Favorites',hi
   prefs:'Preferences',clear:'Clear site data',customize:'Customize start page',find:'Find on page'}
 function workBrowserPanel(){
   const page=webTab().address
-  const menu=webMenu.filter(([, ,key])=>key!=='photo'||routeAvailable('web_photo')).map(([symbol,label,key,shortcut,condition])=>{
+  const menu=webMenu.map(([symbol,label,key,shortcut,condition])=>{
     if(key==='record'&&!browserRecording)label='Record history'
     if(key==='compare'&&browserCompare)label='End comparison'
     const disabled=condition==='page'&&!page||condition==='tabs'&&browserTabs.length<2||condition==='closed'&&!browserClosed.length
@@ -344,7 +344,7 @@ function workBrowserPanel(){
     history:(entries(browserHistory)||hint(browserRecording?'Nothing here yet.':'History is paused, including recently closed pages.')),
     downloads:hint('No downloads yet.'),tray:(browserTrayItem?sub(pocketTitle(browserTrayItem),pocketLocation(browserTrayItem)):
       hint('Choose an island file to use on a page.'))+to('drawer','Project files','folder'),site:hint(page),
-    prefs:hint('Website sign-ins')+to('corner_settings','Edit work corner','work')+pick('workBrowserEngine','Search engine',['DuckDuckGo','Google','Bing','Brave'])+
+    prefs:pick('workBrowserEngine','Search engine',['DuckDuckGo','Google','Bing','Brave'])+
       set('workBrowserSuggestions','Address suggestions')+appAction('Back to menu','workBrowser:menu'),
     clear:hint('This clears this sample profile’s history and zoom. Favorites and open tabs stay.')+appAction('Clear browser data','workBrowser:confirmClear','trash','danger'),
     customize:pick('workBrowserWallpaper','Background',['Pier','Garden','Plain'])+
@@ -381,9 +381,7 @@ commands.workBrowser=key=>{
     case 'record':browserRecording=!browserRecording;break
     case 'island':browserIsland=!browserIsland;browserPanel='';browserCompare=false;break
     case 'confirmClear':browserHistory.length=0;browserClosed.length=0;browserZoom=100;browserPanel='';break
-    case 'photo':if(routeAvailable('web_photo'))go('web_photo');return
     case 'launcher':go('launcher');return
-    case 'corners':go('projects');return
     case 'full':browserPanel='';document.body.classList.toggle('work-browser-full');break
     case 'pin':pushBoardCard({kind:'web',title:webTitle(tab),url:tab.address});go('board');return
     case 'notes':go('note');return
@@ -516,7 +514,7 @@ commands.workTableChooser=()=>openDialog('Choose another table',appSearch('Find 
 
 const defaultWorkKeys=[
   ['Resume','work','desktop',0],['Browser','browser','browser',1],['Code','terminal','editor',2],['T3 Code','launch','t3',2],['Pinboard','pin','board',4],
-  ['Drawer','folder','drawer',5],['Corners','corner','projects',7],['Pockets','bag','bag',6],['Find','find','launcher',0]
+  ['Drawer','folder','drawer',5],['Build','build','build',7],['Pockets','bag','bag',6],['Find','find','launcher',0]
 ]
 let savedWorkKeys=structuredClone(defaultWorkKeys),workKeys=structuredClone(savedWorkKeys),workKey=0,workKeySwap=false,workKeyConfirm=false
 const workKeyDirty=()=>JSON.stringify(workKeys)!==JSON.stringify(savedWorkKeys)
@@ -666,7 +664,7 @@ function workComputerTransfer(){
       actions(act('Cancel','back','back'),`<button class="chunk primary" data-act="computerCopy" ${destination?'':'disabled'}>${icon('copy')}Copy profile</button>`):
       hint('Place another computer on your island to copy this profile.'))
 }
-let workPhotoZoom=1,cropRatio=0,cropZoom=1,cropPoint=[.5,.5]
+let workPhotoZoom=1
 function workPhoto(){
   const title=photoNames[photo],src=gameData.album[photo]?.[1]
   return appWindow('app-full app-photo',appBar(appIcon('back','Back','back'),`<h2>${esc(title)}</h2>`,appSpacer,
@@ -680,47 +678,18 @@ commands.zoomWorkPhoto=step=>{
   content.querySelector('.work-photo-stage img')?.style.setProperty('--photo-zoom',workPhotoZoom)
 }
 commands.exportWorkPhoto=()=>{const src=gameData.album[photo]?.[1];if(src)saveWorkImage(src,photoNames[photo])}
-function workWebPhoto(){
-  return appWindow('app-full app-crop',appBar(appIcon('back','Cancel and return','back','Esc'),badge('camera'),'<h2>Page photo</h2>',appSpacer,
-    ...['Free','Square','3:2','16:9'].map((label,i)=>appAction(label,`workCropRatio:${i}`,'',cropRatio===i?'primary':'')),
-    appAction('Reset crop','workCropReset','undo','','Select all the visible pixels again.'),appIcon('minus','Zoom out','workCropZoom:-1'),
-    appAction(cropZoom===1?'Fit':Math.round(cropZoom*100)+'%','workCropZoom:0'),appIcon('plus','Zoom in','workCropZoom:1')),
-    `<div class="work-photo-stage" id="web-crop-stage" style="--crop-ratio:${[16/9,1,1.5,16/9][cropRatio]};--crop-x:${cropPoint[0]*100}%;--crop-y:${cropPoint[1]*100}%" tabindex="0">
-      <img src="${workPier()}" alt="Page photo" style="--photo-zoom:${cropZoom}"><div class="work-crop-frame" aria-hidden="true"></div></div>`+
-    `<small class="work-crop-note">Drag to crop · Arrows to nudge · Scroll to zoom</small>`+
-    appBar('<small>Name</small>',appText('Photo name','workPhotoName',values.workPhotoName||'Web photo'),appSpacer,appAction('Cancel','back','','cancel'),
-      appAction('Pin to board','saveWorkCrop:pin','pin','primary'),appAction('Save to Pockets','saveWorkCrop:pockets','bag','primary')))
-}
-commands.workCropRatio=i=>{cropRatio=Number(i);redraw()}
-commands.workCropReset=()=>{cropPoint=[.5,.5];cropRatio=0;redraw()}
-commands.workCropZoom=step=>{cropZoom=Number(step)?Math.max(1,Math.min(4,cropZoom*(Number(step)>0?1.25:.8))):1;redraw()}
-commands.saveWorkCrop=async type=>{
-  const image=new Image();image.src=workPier();await image.decode()
-  const ratio=[image.width/image.height,1,1.5,16/9][cropRatio],width=Math.min(image.width,image.height*ratio)/cropZoom,height=width/ratio
-  const x=Math.max(0,Math.min(image.width-width,image.width*cropPoint[0]-width/2)),y=Math.max(0,Math.min(image.height-height,image.height*cropPoint[1]-height/2))
-  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
-  canvas.getContext('2d').drawImage(image,x,y,width,height,0,0,canvas.width,canvas.height)
-  const name=(values.workPhotoName||'Web photo')+'.png',asset=canvas.toDataURL('image/png')
-  gameData.album.push([name,asset,appCorner]);photoNames.push(name)
-  if(type==='pin'){
-    const file={name,art:'photo',route:'photo',path:'Pockets',location:'Pockets',size:'',category:'Photos'}
-    workFiles.push(file);workIslandFiles.push(file);pushBoardCard({kind:'item',title:name,file})
-  }
-  back();toast('Photo saved in Pockets.')
-}
-
 const samplePlayers=[['Tape deck TV','Near the pier','tape'],['Stereo','By the window','disc'],['Stereo','Seaside Studio','disc'],['Tape deck TV','Garden nook','tape']]
 function workMedia(){
   return appWindow('app-media',appHeading('Media','Choose a TV or stereo to load a tape or record.'),appScroll(samplePlayers.map(([name,where,art])=>
     `<div class="bay-card work-context">${artTile(art)}<div class="work-app-title"><strong>${name}</strong><small>${where}</small></div>
-      ${art==='tape'?to('cinema','Browse','find','primary'):to('tuner','Browse','find','primary')}${appLink('eject','Open storage','storage')}</div>`).join(''))+
+      ${art==='tape'?to('cinema','Browse','find','primary'):to('storage','Open stereo','note','primary')}${appLink('eject','Open storage','storage')}</div>`).join(''))+
     to('drawer','Bring files','download'))
 }
 let cinemaKeepControls=true,cinemaRepeat=false,cinemaRate=1,cinemaVolume=.65,cinemaCaptions=false,cinemaTimer
 const movie=()=>content.querySelector('.work-movie')
 function workCinema(){
   const opts=appBar(appIcon('back','Back to the island','closeWorkApp','Esc'),'<div class="work-app-title"><strong>The last ferry</strong><small id="cinema-phase">Paused · Tape deck TV</small></div>',appSpacer,
-    routeAvailable('web_photo')?appLink('camera','Pause and crop a still','web_photo'):'',appAction('Float','workMovie:float','pip','','Picture in picture    P'),
+    appAction('Float','workMovie:float','pip','','Picture in picture    P'),
     appIcon('full',cinemaKeepControls?'Auto-hide controls':'Keep controls visible','workMovie:focus','F'),appLink('eject','Eject to pockets','media'))
   const transport=`<div class="work-film-transport">${appBar('<input type="range" min="0" max="16" value="0" step=".1" aria-label="Playback position" data-app-input="filmPosition"><small id="film-time">0:00 / 0:16</small>')}
     ${appBar(appIcon('previous','Previous','workMovie:start','B'),appIcon('previous10','Back ten seconds','workMovie:back','J'),
@@ -808,7 +777,6 @@ content.addEventListener('dblclick',event=>{
   if(event.target.closest('[data-work-cell]'))editWorkTable()
   const cork=event.target.closest('.work-cork')
   if(cork){const pin=event.target.closest('[data-board-pin]');if(pin)commands.boardOpen(pin.dataset.boardPin);else commands.editResearchCard('note',-1)}
-  if(event.target.closest('#web-crop-stage'))commands.workCropReset()
   if(event.target.matches('.work-movie'))commands.workMovie('focus')
 })
 let workDrag=null
@@ -834,18 +802,6 @@ content.addEventListener('drop',event=>{
   }
   workDrag=null
 })
-content.addEventListener('pointerdown',event=>{
-  const stage=event.target.closest('#web-crop-stage')
-  if(!stage)return
-  stage.setPointerCapture(event.pointerId)
-  const move=event=>{
-    const image=stage.querySelector('img').getBoundingClientRect(),bounds=stage.getBoundingClientRect()
-    cropPoint=[Math.max(.15,Math.min(.85,(event.clientX-image.left)/image.width)),Math.max(.15,Math.min(.85,(event.clientY-image.top)/image.height))]
-    stage.style.setProperty('--crop-x',(image.left-bounds.left+image.width*cropPoint[0])+'px')
-    stage.style.setProperty('--crop-y',(image.top-bounds.top+image.height*cropPoint[1])+'px')
-  }
-  move(event);stage.onpointermove=move;stage.onlostpointercapture=()=>{stage.onpointermove=null}
-})
 content.addEventListener('pointermove',event=>{
   if(view==='cinema')touchWorkMovie()
   const cap=event.target.closest('[data-keycap]')
@@ -854,7 +810,6 @@ content.addEventListener('pointermove',event=>{
 content.addEventListener('wheel',event=>{
   if(!event.target.closest('.work-photo-stage'))return
   if(view==='photo')commands.zoomWorkPhoto(event.deltaY<0?1:-1)
-  if(view==='web_photo')commands.workCropZoom(event.deltaY<0?1:-1)
   event.preventDefault()
 },{passive:false})
 
@@ -950,12 +905,6 @@ document.addEventListener('keydown',event=>{
     else if(!typing&&!ctrl&&view==='keypad'&&key==='e')action=commands.editWorkKeys
     else if(!typing&&view==='keypad_edit'&&['arrowleft','arrowright','arrowup','arrowdown'].includes(key))action=()=>commands.pressWorkKey((workKey+9+({arrowleft:-1,arrowright:1,arrowup:-3,arrowdown:3})[key])%9)
   }else if(view==='editor'&&ctrl&&key==='s')action=commands.saveWorkEditor
-  else if(view==='web_photo'&&ctrl&&key==='s')action=()=>commands.saveWorkCrop('pockets')
-  else if(view==='web_photo'&&key.startsWith('arrow')&&field.id==='web-crop-stage')action=()=>{
-    const [dx,dy]=({arrowright:[.01,0],arrowleft:[-.01,0],arrowdown:[0,.01],arrowup:[0,-.01]})[key]
-    cropPoint=cropPoint.map((value,index)=>Math.max(.15,Math.min(.85,value+(index?dy:dx))))
-    appRefresh('#web-crop-stage')
-  }
   else if(view==='cinema'&&!typing&&!(key===' '&&field.matches?.('button'))){
     const control=({' ':'play',k:'play',j:'back',l:'forward',arrowleft:'back',arrowright:'forward',m:'mute',f:'focus',c:'captions',r:'repeat',p:'float',home:'start',end:'end',b:'start',n:'end'})[key]
     if(control)action=()=>commands.workMovie(control)

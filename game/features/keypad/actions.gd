@@ -1,17 +1,17 @@
 extends RefCounted
 ## A key is a single explicit action. Its editable fields can only select a
-## corner, island ID, web address or unsent text. There is no command parser.
+## reach a specific island item, open a web address, or fill in unsent text.
 const Layout = preload("res://features/keypad/layout.gd")
 const Links = preload("res://features/board/cards.gd")
 const Desktop = preload("res://ui/desktop_apps.gd")
 const LOCAL_PAGES := {
     "browser": "browser", "editor": "editor", "board": "board",
-    "drawer": "drawer", "projects": "projects", "bag": "bag", "find": "search", "album": "album",
+    "drawer": "drawer", "build": "build_catalog", "bag": "bag", "find": "search",
 }
 const OPEN_NATIVE := {"t3": "t3", "desktop_browser": "browser", "wechat": "wechat", "native": "editor"}
 const LINUX_HELP := {
     "browser":"Open Firefox on this computer.",
-    "drawer":"Browse this corner’s project files.",
+    "drawer":"Browse the desk’s project files.",
     "editor":"Open Mousepad in the project folder.",
     "split":"Tile Mousepad and Firefox on this desk.",
     "t3":"Open this computer’s T3 Code profile.",
@@ -20,7 +20,7 @@ const LINUX_HELP := {
     "find":"Search windows and island objects.",
     "web":"Open up to four links together in one Firefox window."
 }
-const TARGETS := ["item", "corner", "visit"]
+const TARGETS := ["item", "visit"]
 const DESTINATIONS := {
     "computer": "Computers", "desk": "Desks", "workbench": "Desks",
     "board": "Studio", "plotter": "Studio", "printer": "Studio", "sorter": "Studio",
@@ -66,17 +66,17 @@ static func urls(key: Dictionary) -> PackedStringArray:
             result.append(address)
     return result
 
-func recent_tabs(corner: String) -> Array:
-    # Explicitly picking a tab copies just its URL. Never persist history or
-    # browser state in the layout, or pull tabs from another project.
+func recent_tabs() -> Array:
+    # Explicitly picking a tab copies just its URL into the layout.
+    var workspace: String = app.desktop_workspace()
     var browser = app.modules.browser
     var list := []
-    if browser.current_workspace == corner:
+    if browser.current_workspace == workspace:
         for tab in browser.state.tabs:
             if web_address(tab.url):
                 list.append({"url": tab.url, "title": tab.get("title", "")})
     else:
-        var session: Dictionary = browser.data.get("sessions", {}).get(corner, {})
+        var session: Dictionary = browser.data.get("sessions", {}).get(workspace, {})
         var titles: Array = session.get("titles", [])
         var pages: Array = session.get("urls", [])
         for i in pages.size():
@@ -99,11 +99,7 @@ func desktop_available(action: String) -> bool:
 func validate(key: Dictionary) -> String:
     var target := str(key.get("target", ""))
     var obj: Dictionary = db.objects.get(target, {})
-    if key.action in ["projects","resume","corner","app_set"] and not app.work_corners():
-        return L10n.text("Enable Work Corners in Plugins to use this key.")
     match key.action:
-        "app_set":
-            if not app.feeds.nested:return L10n.text("App sets are available in the Linux workspace.")
         "split":
             if not app.feeds.nested:return L10n.text("Tiling apps is available in the Linux workspace.")
         "item":
@@ -117,9 +113,6 @@ func validate(key: Dictionary) -> String:
                 return "Choose a destination." if not target else "That destination is gone. Pick another."
             if db.stored(target):
                 return L10n.text("Place that stored item on the island first.")
-        "corner":
-            if not db.projects.has(target):
-                return L10n.text("Choose a work corner.") if not target else "That corner is gone. Pick another."
         "web":
             if str(key.get("addresses", "")).length() > MAX_TABS * 4098:
                 return L10n.text("Keep each link to 4096 characters.")
@@ -146,7 +139,6 @@ func describe(key: Dictionary) -> String:
         return issue
     match key.action:
         "item", "visit": return "%s  ·  %s" % [db.title(key.target), db.location(key.target)]
-        "corner": return "Resume %s" % db.projects[key.target].name
         "web":
             var count := urls(key).size()
             return "%s%s%s" % [Links.host(urls(key)[0]), "  +  %d more" % (count - 1) if count > 1 else "", "   ·   " + split_label() if app.feeds.nested and key.get("paired", false) else ""]
@@ -156,25 +148,20 @@ func describe(key: Dictionary) -> String:
 
 func run(corner: String, key: Dictionary, computer := "") -> bool:
     if not db.projects.has(corner):
-        app.toast(L10n.text("That work corner is no longer here."), "help")
+        app.toast(L10n.text("This desk’s project is no longer available."), "help")
         return false
     var issue := validate(key)
     if issue:
         app.toast(issue, "help")
         return false
-    var studio = app.work_corners()
     # Assignments follow the project, but a key pressed at a specific desk
     # must use that computer's app data even when its sibling is active.
-    if app.feeds.nested and key.action not in ["visit","corner","clear"]:
+    if app.feeds.nested and key.action not in ["visit","clear"]:
         var space = app.monitors.workspace
-        var owner: String = space.sessions.for_desk(computer) if computer else space.sessions.portable(corner)
-        if space.sessions.corner(owner) != corner: owner = space.sessions.portable(corner)
+        var owner: String = space.sessions.for_desk(computer) if computer else ""
         if not space.select_computer(owner): return false
-        if key.action=="app_set":
-            if studio.workspaces._set_for(corner):
-                studio.workspaces.open_set(corner,owner)
-            else:
-                app.open("corner_preset",{"key":corner})
+        if key.action=="apps":
+            app.open("linux_apps",{"owner":owner})
             return true
         if key.action in ["web","split"]:
             var targets := urls(key) if key.action=="web" else PackedStringArray()
@@ -186,19 +173,11 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
             app.open("quick_find")
             return true
     match key.action:
-        "resume", "corner":
-            studio.resume(key.target if key.action == "corner" else corner)
+        "apps":
+            app.open_desktop()
             return true
         "visit":
-            var target: Dictionary = db.objects[key.target]
-            var project: String = target.get("project", corner)
-            if target.kind in ["desk", "workbench"]:
-                for device in db.objects.values():
-                    if device.on == target.id and device.kind == "computer":
-                        project = device.get("project", project)
-                        break
-            if studio: studio.visit(project if db.projects.has(project) else corner, key.target)
-            else: app.modules.pockets.visit(key.target)
+            app.modules.pockets.visit(key.target)
             return true
         "clear":
             return false
@@ -237,8 +216,6 @@ func _open_item(item: Dictionary) -> void:
             app.open("item", params)
         return
     match item.kind:
-        "tuner":
-            if app.pages.has("tuner"): app.open("tuner", params)
         "board": app.open("board", params)
         "computer": app.open("computer", params)
         "plotter", "sorter", "nas", "toolbox": app.open("machine", params)

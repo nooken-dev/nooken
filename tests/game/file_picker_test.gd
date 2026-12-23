@@ -94,49 +94,6 @@ func _directory() -> bool:
     return true
 
 
-func _corner_picker() -> bool:
-    if not await tap_named(game.ui,"BrowseCornerFolder"): return false
-    return await Picker.ready(self)
-
-
-func _corner_folder() -> bool:
-    const KEY := "folder_picker_fixture"
-    var original: String = _folder.path_join("Projects")
-    var selected: String = original.path_join("Ferry")
-    var before: Dictionary = db.project_entry("Ferry desk", original)
-    before.notes = "Keep these notes"
-    before.thread = "fixture-history"
-    before.style = 3
-    db.projects[KEY] = before.duplicate(true)
-    game.open("corner_form", {"key":KEY})
-    if not await _corner_picker(): return false
-    var options: Dictionary = Picker.request(self).options
-    check(options.directory and options.current_folder == original,
-        "Edit opens the folder picker at the current project")
-    if not await Picker.respond(self,[],1): return false
-    var studio = game.work_corners()
-    check(game.mode == "corner_form" and studio.path_box.text == original,
-        "Cancel returns to the editor with the original path")
-    if not await _corner_picker(): return false
-    if not await Picker.respond(self,[selected]): return false
-    var picked: bool = studio.path_box.text == selected and db.projects[KEY] == before
-    check(picked, "Choosing a directory changes the draft path only")
-    if not picked:
-        print("Displayed ", studio.path_box.text, " expected ", selected, " saved ", db.projects[KEY].path)
-        return false
-    await shot("corner-folder")
-    if not await tap_named(game.ui, "SaveCorner"): return false
-    before.path = selected
-    check(db.projects[KEY] == before, "Save relinks the same corner with its original name, notes, colour and history")
-    check(db.prefs("projects")[KEY] == JSON.parse_string(JSON.stringify(before)), "The new folder persists on disk")
-    game.open("corner_form", {"key":KEY})
-    await pause(.32)
-    check(studio.path_box.text == selected and DirAccess.dir_exists_absolute(original),
-        "Reopening shows the saved path and the original directory still exists")
-    game.close_all()
-    return true
-
-
 func _pockets() -> bool:
     var bring: Button
     for button: Button in game.ui.overlay.find_children("*","Button",true,false):
@@ -296,9 +253,6 @@ func run_desks():
     if not _fixtures():
         check(false,"Create fixtures only inside a fresh Linux workspace")
         return
-    if "--corner-only" in OS.get_cmdline_user_args():
-        _completed = await _corner_folder()
-        return
     prepare_pockets()
     game.open("bag")
     await pause(.32)
@@ -310,7 +264,6 @@ func run_desks():
     if not await _invalid_selection(): return
     if not await _withdraw(): return
     if not await _recover_focus(): return
-    if not await _corner_folder(): return
     if not await _cancel(): return
     if not await _browser("firefox"): return
     if Apps.available("chrome") and not await _browser("chrome"): return

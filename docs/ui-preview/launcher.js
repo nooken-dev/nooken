@@ -159,9 +159,8 @@ function launcherEntries(){
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[
     {id:'reader',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
-    {id:routeAvailable('corner_sites')?'corner_sites':'browser',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Saved sites',categories:['Web'],rank:10}
+    {id:'browser',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Saved sites',categories:['Web'],rank:10}
   ]
-  if(routeAvailable('projects'))contexts.push({id:'projects',label:detail,symbol:'desktop',terms:'desk computer work corner',tag:'Corner',detail:'Work corners',categories:['Corners','Island'],rank:42,visit:true})
   const windows=deskOpenWindows().flatMap(window=>{
     const running=catalog.find(item=>item.id===sampleApp(window))
     if(!running)return []
@@ -175,7 +174,7 @@ function launcherEntries(){
 
 function launcherPage(){
   const label='Search apps, windows and files'
-  const filters=gameData.launcher.filters.filter(id=>id!=='Corners'||values.workCornersPlugin)
+  const filters=gameData.launcher.filters
   return `<div class="launcher-head">
     ${badge('launcher')}<h2>Launcher</h2>
     <button class="round" data-go="app_library" aria-label="All apps" data-tooltip="${esc('All apps · '+desktopKeyLabel('app_library'))}">${badge('all_apps')}</button>

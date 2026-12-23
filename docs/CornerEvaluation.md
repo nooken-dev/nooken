@@ -6,7 +6,7 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 
 **Use separate folders for separate projects.** The Linux login still determines access to files and accounts. Corners help prevent accidental mix-ups. They do not sandbox an independent agent or give a project its own Linux user.
 
-[Try the two-project walkthrough](Corners.md#try-two-projects-on-linux) or [see the Linux controls](Linux.md#working-with-windows).
+This evaluation records the former Work Corners implementation. [Current desk profiles](Corners.md)
 
 ![Work corners with two projects, a selected desk, recent work, and a saved Research app set](evidence/desktop/work-corners.png)
 

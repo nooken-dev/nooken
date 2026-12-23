@@ -25,8 +25,6 @@ const REQUEST_LIFETIME: Duration = Duration::from_secs(3);
 const REPLY_INTERVAL: Duration = Duration::from_millis(25);
 /// Largest response that the adapter reads from the game, in bytes.
 const REPLY_LIMIT: u64 = 1024 * 1024;
-/// Largest plugin state snapshot that the adapter reads, in bytes.
-const PLUGINS_LIMIT: u64 = 4096;
 /// Exact permissions required on both the runtime directory and the game inbox.
 const PRIVATE_DIRECTORY_MODE: Mode = Mode::RWXU;
 
@@ -48,11 +46,6 @@ impl RequestOptions {
     /// The game can spend longer validating and importing staged models.
     pub(crate) const ASSET_IMPORT: Self = Self {
         wait: Duration::from_secs(20),
-        ..Self::STANDARD
-    };
-    /// Material recipes and artwork chunks carry more data than a control call.
-    pub(crate) const MEETING_MATERIAL: Self = Self {
-        limit: 128 * 1024,
         ..Self::STANDARD
     };
 }
@@ -135,12 +128,6 @@ impl Island {
             active = Some(Self { directory });
         }
         active
-    }
-
-    /// Read an enabled bundled plugin from the game's current snapshot.
-    pub(crate) fn plugin_enabled(&self, identifier: &str) -> bool {
-        read_json::<Vec<Value>>(&self.directory, "plugins.json", PLUGINS_LIMIT)
-            .is_ok_and(|snapshot| snapshot.is_some_and(|plugins| plugins.iter().any(|plugin| plugin.as_str() == Some(identifier))))
     }
 
     /// Submit a normal control call and wait for the game to respond.
@@ -366,20 +353,4 @@ mod tests {
         assert!(fs::read_dir(inbox).unwrap().next().is_none());
     }
 
-    /// Plugin state is read from the live inbox and a symlink cannot enable a tool.
-    #[test]
-    fn plugin_snapshot_requires_a_regular_local_file() {
-        let runtime = runtime();
-        let inbox = live_inbox(runtime.path(), 'a');
-        let island = Island::discover_in(runtime.path(), getuid()).unwrap();
-        let plugin = "puffin.meetings";
-        let snapshot = inbox.join("plugins.json");
-        let unrelated = runtime.path().join("unrelated.json");
-        fs::write(&unrelated, br#"["puffin.meetings"]"#).unwrap();
-        symlink(&unrelated, &snapshot).unwrap();
-        assert!(!island.plugin_enabled(plugin));
-        fs::remove_file(&snapshot).unwrap();
-        fs::rename(unrelated, snapshot).unwrap();
-        assert!(island.plugin_enabled(plugin));
-    }
 }

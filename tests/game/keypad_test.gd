@@ -33,7 +33,6 @@ func run() -> void:
     game.qa_path = path
     root.add_child(game)
     await game.started
-    check(game.plugins.set_enabled("puffin.work_corners",true).is_empty(),"Enable Work Corners for the test")
     for i in 160:
         if not game.service.first_install:
             break
@@ -171,17 +170,16 @@ func _choose(which: String) -> void:
     check(pad.inspector.page == "actions", "Choose an action from the key editor")
     if which == "web":
         await capture("actions")
-    await click("Resume other" if which == "corner" else Layout.default_label(which))
+    await click(Layout.default_label(which))
     check(pad.keys[pad.selected].action == which, "Select " + which)
 
 func scenarios() -> void:
     var db = game.db
-    var studio = game.work_corners()
     check(desk_id != "" and game.stage.nodes.has(desk_id), "Visible keypad on the seed desk")
     check(not pad.trigger(-1) and not pad.trigger(9), "Ignore invalid shortcut numbers")
     check(_layout().size() == 9 and _layout()[4].action == "board", "Default nine key layout")
     var caps: MultiMesh = game.stage.nodes[desk_id].get_node("Caps").multimesh
-    check(caps.instance_count == 9 and caps.get_instance_custom_data(6).a == 6.0, "Nine individually stamped physical keys")
+    check(caps.instance_count == 9 and caps.get_instance_custom_data(6).a == float(Layout.ICONS.find("build")), "Nine individually stamped physical keys")
     var origin := caps.get_instance_transform(7).origin
     await key(KEY_0, false, false, true)
     await capture("pad")
@@ -229,7 +227,7 @@ func scenarios() -> void:
     var inspector = pad.inspector
     await type_area(inspector.fields.addresses, "file:///local/secret\nhttps://valid.example/")
     await click("Save keys")
-    check(pad.editing and _layout()[0].action == "resume", "Blocked link stops the entire layout save")
+    check(pad.editing and _layout()[0].action == "apps", "Blocked link stops the entire layout save")
     await type_area(inspector.fields.addresses, base + "studio\n" + base + "research")
     field(inspector.fields.label, "Research")
     if game.feeds.nested:await click("Tile with Mousepad")
@@ -264,12 +262,6 @@ func scenarios() -> void:
             found = true
             break
     check(found and pad.keys[6].get("target") == "writing", "Visit a particular indoor computer")
-    await hit(center(5))
-    await _choose("corner")
-    await capture("corner")
-    field(inspector.fields.search, db.projects.paper.name)
-    await key(KEY_ENTER)
-    check(pad.keys[5].get("target") == "paper", "Pick a specific work corner")
     await hit(center(0))
     await key(KEY_S, true)
     await capture("saved")
@@ -279,7 +271,7 @@ func scenarios() -> void:
     var restored := Layout.bank(db.prefs("projects").studio)
     check(restored == _layout(), "Layout survives round trip through the Rust store")
     check(caps.get_instance_custom_data(0).a == float(Layout.ICONS.find("bookmark")), "Saved stamp refreshed immediately on the tabletop")
-    check(_layout()[0].hue == 2 and Layout.bank(db.projects.paper)[0].action == "resume", "Different corners have independent assignments")
+    check(_layout()[0].hue == 2 and Layout.bank(db.projects.paper)[0].action == "apps", "Different linked desks have independent assignments")
     if _layout()[0].action != "web":
         return
     await interruption()
@@ -291,7 +283,7 @@ func interruption() -> void:
     await settle()
     await hit(center(3))
     field(pad.inspector.fields.label, "Unfinished")
-    game.open("projects")
+    game.open("bag")
     await process_frame
     check(pad.dirty(), "Keep an unfinished layout on navigation")
     game.back()
@@ -310,7 +302,6 @@ func interruption() -> void:
 
 func behavior() -> void:
     var db = game.db
-    var studio = game.work_corners()
     var actions = pad.actions
     game.close_all()
     await settle()
@@ -319,7 +310,7 @@ func behavior() -> void:
     check(game.mode == "customize", "Regular keyboard still opens keycap mixing")
     await click("Desk keys")
     await settle()
-    check(game.mode == "keypad" and not pad.keys.is_empty() and pad.keys[0].label == "Research", "Regular keyboard reads the same work corner layout")
+    check(game.mode == "keypad" and not pad.keys.is_empty() and pad.keys[0].label == "Research", "Regular keyboard reads the same desk layout")
     game.close_all()
     var issue: String = db.transfer("gift_snap", "shore_stick")
     check(not issue and db.parent("gift_snap") == "shore_stick", "Move the assigned photograph into a USB drive")
@@ -371,7 +362,7 @@ func behavior() -> void:
     check(not actions.run("studio", shelf) and game.mode == "", "Removed item fails without a fallback action")
     var malformed := {"desk_keys": [{"action": "shell", "path": "unknown"}, {"action": "editor", "hue": -9, "icon": "invalid"}]}
     var repaired := Layout.bank(malformed)
-    check(repaired[0] == Layout.fresh("resume") and repaired[1].icon == "terminal" and repaired[1].hue == 0, "Invalid saved rows cannot add unsupported actions or icons")
+    check(repaired[0] == Layout.fresh("apps") and repaired[1].icon == "terminal" and repaired[1].hue == 0, "Invalid saved rows cannot add unsupported actions or icons")
     check(not actions.run("studio", {"action": "shell"}) and game.mode == "", "Reject unknown commands before invoking the host")
     var web := Layout.fresh("web")
     for address in ["", "file:///report", "javascript:alert(1)", "https://", "https://a:b@example.invalid", "https://a%40b.invalid", "https://bad host", "http://a:0", "https://[::1]bad", "https://example.invalid\\secret", "data:text/html,bad", "http://bad:90000", "https://a\nhttps://b\nhttps://c\nhttps://d\nhttps://e"]:
@@ -382,6 +373,8 @@ func behavior() -> void:
     var retired := Layout.bank({"desk_keys":[{},{"action":"draft"}, {}, {"action":"codex", "label":"Pip chat"}]})
     check(retired[1] == Layout.fresh("browser") and retired[3] == Layout.fresh("t3"),
         "Saved chat and prompt keys resolve to the current defaults")
+    var legacy := Layout.bank({"desk_keys":[{"action":"resume"},{"action":"projects"},{"action":"app_set"},{"action":"corner"},{"action":"album"}]})
+    check(legacy.slice(0,5).all(func(entry):return entry.action=="clear"),"Retired keypad assignments open no replacement action")
     var apps: Dictionary = db.info.apps.duplicate(true)
     db.info.apps.t3 = true
     db.info.apps.editor = "Test editor"
@@ -391,25 +384,20 @@ func behavior() -> void:
     db.info.apps.t3 = false
     check(actions.run("studio", Layout.fresh("t3")) and calls.size() == 3 and calls.back() == ["t3","studio"], "The T3 picker remains accessible without an installation")
     db.info.apps = apps
-    db.projects.paper.resume = {"page": "browser"}
-    await key(KEY_6, false, false, true)
-    await settle()
-    check(db.active == "paper" and game.mode == "browser", "Resume the chosen corner’s saved view")
-    game.close_all()
     game.use(desk_id)
     await settle()
     check(pad.corner == "studio" and pad.keys[0].icon == "bookmark", "The physical keypad remains paired with its computer")
     await hit(center(6))
     await wait_for_trip()
-    check(db.active == "paper" and db.area == db.objects.writing.area and game.mode == "", "Travel to the selected indoor workstation")
+    check(db.area == db.objects.writing.area and game.mode == "", "Travel to the selected indoor workstation")
     game.use("writing_pad")
     await settle()
-    check(pad.corner == "paper" and pad.keys[0].action == "resume", "Arriving at the other station shows its own shortcuts")
+    check(pad.corner == "paper" and pad.keys[0].action == "apps", "Arriving at the other station shows its own shortcuts")
     var desk := Layout.fresh("visit")
     desk.target = "shore_desk"
-    check(actions.run("paper", desk), "Visit a saved desk from another work corner")
+    check(actions.run("paper", desk), "Visit a saved desk from another desk")
     await wait_for_trip()
-    check(db.area == db.objects.shore.area and db.active == "studio", "Desk travel follows its connected computer")
+    check(db.area == db.objects.shore.area, "Desk travel follows its connected computer")
     await extreme_layout()
     if native:
         await live_browser()
@@ -456,7 +444,7 @@ func live_browser() -> void:
     await settle()
     await click("From open tabs")
     await process_frame
-    check(pad.inspector.page == "tabs" and pad.inspector.matches.size() == 2, "Read tab choices from this corner alone")
+    check(pad.inspector.page == "tabs" and pad.inspector.matches.size() == 2, "Read tab choices from the browser")
     await key(KEY_ENTER)
     check(pad.actions.urls(pad.keys[0]).size() == 3, "An explicit selection adds just one tab to a Web set")
     await click("Cancel")
@@ -493,7 +481,7 @@ func extreme_layout() -> void:
     await click("Undo changes to this key")
     check(not pad.dirty(), "Revert an individual key without discarding the whole bank")
     await click("Reset key")
-    check(pad.keys[0].action == "resume" and pad.dirty(), "Reset one switch to its original action")
+    check(pad.keys[0].action == "apps" and pad.dirty(), "Reset one switch to its original action")
     await _choose("clear")
     await capture("free")
     await click("Cancel")

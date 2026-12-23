@@ -12,7 +12,7 @@ const folder=path.join(process.env.PUFFIN_QA_PROFILES||path.join(dir,'target/god
 mkdirSync(folder,{recursive:true});
 const token = randomUUID();
 const video = path.join(folder,'fixture.mp4');
-execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=480x270:rate=24',...(process.argv.includes('--mix')?['-stream_loop','-1','-ss','40','-i',path.join(dir,'plugins/phone/godot/songs/sprout.ogg'),'-af','acompressor=threshold=0.016:ratio=5:attack=5:release=200:makeup=2,volume=-25dB','-c:a','aac']:[]),'-t','14','-pix_fmt','yuv420p','-vcodec','libx264','-preset','ultrafast','-movflags','+faststart', video], {windowsHide:true});
+execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','testsrc2=size=480x270:rate=24',...(process.argv.includes('--mix')?['-stream_loop','-1','-ss','40','-i',path.join(dir,'game/audio/records/songs/sprout.ogg'),'-af','acompressor=threshold=0.016:ratio=5:attack=5:release=200:makeup=2,volume=-25dB','-c:a','aac']:[]),'-t','14','-pix_fmt','yuv420p','-vcodec','libx264','-preset','ultrafast','-movflags','+faststart', video], {windowsHide:true});
 const movie=readFileSync(video);
 const requested=[];
 let draftLoads=0;

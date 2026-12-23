@@ -70,8 +70,6 @@ func exercise():
         await _close_all()
         await done()
         return
-    await _shared_links()
-    await _close_all()
     await _browsers()
     await _close_all()
     if await _start(0, "t3", FIRST, 0, "T3 Code") and await _start(1, "t3", SECOND, 0, "T3 Code"):
@@ -91,7 +89,6 @@ func _open_computer(id: String) -> void:
 
 func _physical_computers(profile: String) -> void:
     space = desk.workspace
-    check(game.plugins.set_enabled("puffin.work_corners",false).is_empty(),"Exercise physical computers with Work Corners disabled")
     await _open_computer("shore")
     var source := computer_profile("shore")
     var destination := computer_profile("cove")
@@ -222,101 +219,6 @@ func _wait_parked(owner: String) -> void:
         await pause(.1)
     await pause(.6)
     check(space.windows_at(owner).is_empty(),"The computer's apps close gracefully")
-
-func _shared_links():
-    var port := output.path_join("profile-link.port")
-    var server := OS.create_process("/usr/bin/python3",["-I","-c",LINK_SERVER,port])
-    for attempt in 40:
-        if FileAccess.file_exists(port): break
-        await pause(.05)
-    var number := FileAccess.get_file_as_string(port).strip_edges()
-    check(number.is_valid_int(),"Start the disposable session fixture")
-    if not number.is_valid_int():
-        if server > 0: OS.kill(server)
-        return
-    var url := "http://127.0.0.1:"+number
-    var space = desk.workspace
-    var first: String = db.active
-    var second := "profile-test-corner"
-    db.project().path = output
-    db.projects[second] = {"name":"Profile test corner","path":output}
-    var opener := output.path_join("bin").path_join("profilelink")
-    var script := FileAccess.open(opener,FileAccess.WRITE)
-    script.store_string("#!/bin/sh\nexec xdg-open "+url+"/read\n")
-    script.close()
-    FileAccess.set_unix_permissions(opener,FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_EXECUTE_OWNER)
-    await _link_with_many_windows(second)
-    for kind in ["chrome","firefox"]:
-        game.open_project(first)
-        space.set_browser(space.sessions.portable(first),kind)
-        game.open("browser",{"url":url+"/seed"})
-        var browser: int = desk.selected
-        var seeded := await title_has(browser,"Saved session")
-        check(seeded and not feeds.info(browser).get("computer",""),kind+" opens the shared profile from the island")
-        if not seeded: continue
-        game.open_project(second)
-        game.open("linux_app",{"kind":"terminal"})
-        var terminal: int = desk.selected
-        for attempt in 100:
-            if feeds.active == terminal and feeds.info(terminal).get("kind") == "terminal": break
-            await pause(.05)
-        for letter in "PROFILELINK".to_ascii_buffer(): await keyboard(letter)
-        await keyboard(KEY_ENTER)
-        check(await title_has(browser,"Kept session") and db.active == second,
-            kind+" keeps its cookie when another corner’s terminal opens a link")
-        desk.leave()
-        game.open("browser",{"url":url+"/island"})
-        check(desk.selected == browser and await title_has(browser,"Island Kept session"),
-            kind+" reuses the same window for the island browser")
-        check(space.launch(kind,space.sessions.portable(second),true,-1,{"url":url+"/read"}),
-            kind+" accepts New window in the shared profile")
-        for attempt in 100:
-            if desk.selected != browser and feeds.info(desk.selected).get("kind") == kind: break
-            await pause(.05)
-        check(desk.selected != browser and await title_has(desk.selected,"Kept session"),
-            kind+" carries the same session into a new shared window")
-        await _close_all()
-        desk.leave()
-    OS.kill(server)
-
-func _link_with_many_windows(corner: String) -> void:
-    var space = desk.workspace
-    game.open_project(corner)
-    var owner: String = space.sessions.portable(corner)
-    space.set_browser(owner,"firefox")
-    game.open("linux_app",{"kind":"terminal"})
-    var terminal: int = desk.selected
-    for i in 10:
-        if not space.launch("calculator",owner,true,-1,{"background":true}):
-            check(false,"Open calculator %d without closing another app" % (i+1))
-            await _close_all()
-            return
-    for attempt in 100:
-        if feeds.active == terminal and feeds.info(terminal).get("kind") == "terminal": break
-        await pause(.05)
-    var before: Array = space.all_windows().map(func(window): return window.token)
-    check(before.size() == 11,"Eleven clients occupy their own screens before Firefox starts")
-    for letter in "PROFILELINK".to_ascii_buffer(): await keyboard(letter)
-    await keyboard(KEY_ENTER)
-    for attempt in 150:
-        if feeds.info(desk.selected).get("kind") == "firefox": break
-        await pause(.05)
-    var browser: int = desk.selected
-    check(browser >= 11 and await title_has(browser,"Empty session"),
-        "A hosted app opens its link in a new Firefox beyond the old limit")
-    var afterward: Array = space.all_windows().map(func(window): return window.token)
-    check(afterward.size() == before.size()+1 and before.all(func(token): return token in afterward),
-        "The link preserves every existing client")
-    if feeds.info(browser).get("kind") == "firefox":
-        check(space.launch("firefox",owner,true),"The existing browser can request another native window")
-        for attempt in 100:
-            if feeds.info(desk.selected).get("opener") == feeds.info(browser).token: break
-            await pause(.05)
-        var child: int = desk.selected
-        check(child > browser and feeds.info(child).get("opener") == feeds.info(browser).token,
-            "The browser's new window gets its own screen above the old limit")
-    await _close_all()
-    desk.leave()
 
 func _t3_windows():
     # Wait beyond Electron's initial blank frame and let each private

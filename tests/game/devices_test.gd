@@ -211,10 +211,8 @@ func scenarios():
     if not external:game.pages.browser=func(args):page=args
     simulate(fixture)
     await exercise_widget()
-    await press(game.ui.phone_btn)
-    await click("Island")
-    await click("Devices")
-    check(game.mode=="devices","Open from phone")
+    await press(game.ui.shortcuts.button_for("devices"))
+    check(game.mode=="devices","Open from the Devices shortcut")
     await capture("devices")
     await check_device_directory()
     check(find_button("View printer camera") != null, "Devices also offers the camera")

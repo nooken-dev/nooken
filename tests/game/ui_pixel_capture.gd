@@ -35,8 +35,6 @@ var _addons: AddonSample
 var _printer := PrinterSample.new()
 var _settings: Dictionary
 var _setup: InstallChoice
-var _notices: Array[Dictionary]
-var _unread_notices: int
 var _update
 
 
@@ -115,7 +113,7 @@ func exercise() -> void:
     _report.graphics_device = RenderingServer.get_video_adapter_name()
 
     await boot(profile, _host.prepare_apps)
-    for id in ["puffin.phone", "puffin.work_corners", "puffin.meetings", "puffin.home_assistant", "puffin.snapmaker", "puffin.tailscale"]:
+    for id in ["puffin.home_assistant", "puffin.snapmaker", "puffin.tailscale"]:
         if game.plugins.list_plugins().any(func(entry): return entry.id == id):
             game.plugins.set_enabled(id,true)
     game.world_rendering.sample_fps = int(sample_fps)
@@ -137,8 +135,6 @@ func exercise() -> void:
         await _fail("A game configuration override prevents the requested appearance.")
         return
     _settings = db.settings.duplicate(true)
-    _notices = game.plugins.plugin("puffin.phone").handset._notices.duplicate(true)
-    _unread_notices = game.plugins.plugin("puffin.phone").handset._unread
     if OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG") == "1":
         var shelf := AssetSample.named_table_shelf(db.objects)
         if not shelf.is_empty():
@@ -312,12 +308,8 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         _setup.portable = native.setup == "portable"
         if native.setup == "plugins": _setup.confirm_plugins = func(_choices): return ""
         game.add_child(_setup)
-    if args.get("sample_asset") == "photo":
-        if page != "web_photo" or not AssetSample.crop(game):
-            return _error(id, "Could not open the sample photo crop.")
-    else:
-        if args.get("sample_asset") == "skipped": AssetSample.skipped(game)
-        if not page.is_empty(): game.open(page, args.duplicate(true))
+    if args.get("sample_asset") == "skipped": AssetSample.skipped(game)
+    if not page.is_empty(): game.open(page, args.duplicate(true))
     var host_issue := await _wait_host(native.get("host_wait", []))
     if host_issue: return _error(id, host_issue)
     await _settle(settle)
@@ -409,9 +401,6 @@ func _reset_case() -> String:
     var printer_issue := _printer.reset()
     if printer_issue: return printer_issue
     game.ui.dismiss_toast()
-    game.plugins.plugin("puffin.phone").handset._notices = _notices.duplicate(true)
-    game.plugins.plugin("puffin.phone").handset._unread = _unread_notices
-    game.plugins.plugin("puffin.phone").handset._update_badge()
     return ""
 
 

@@ -23,8 +23,6 @@ var _table_clipboard := ""
 var _trial_notice := ""
 var _options: Dictionary
 var _preferences: Dictionary
-var _notices: Array[Dictionary]
-var _unread_notices: int
 var _last_action: Dictionary
 var _action: JavaScriptObject
 var _read: JavaScriptObject
@@ -95,8 +93,6 @@ func _started(game: Node) -> void:
     if addon_issue: push_warning(addon_issue)
     else: _addons = demo
     _preferences = game.db.settings.duplicate(true)
-    _notices = game.plugins.plugin("puffin.phone").handset._notices.duplicate(true)
-    _unread_notices = game.plugins.plugin("puffin.phone").handset._unread
     game.force_input = _options.get("capture", false)
     if _options.get("capture", false):
         game.world_rendering.sample_fps = clampi(int(_options.get("sample_fps", 0)), 0, 240)
@@ -146,10 +142,6 @@ func _hide_outer_camera() -> void:
 
 func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
-    if page == "web_photo":
-        AssetSample.crop(_game)
-        _publish.call_deferred()
-        return
     if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
     if args.get("sample_home", false): _home.reset(true)
     if _options.get("capture", false) and args.get("sample_printer", false):
@@ -164,7 +156,7 @@ func _open(page: String, args := {}) -> void:
         if issue:
             _last_action.merge({"status": "error", "reason": issue}, true)
             return
-    if page in ["", "phone", "build", "launcher"] or _game.pages.has(page):
+    if page in ["", "build", "launcher"] or _game.pages.has(page):
         _game.open(page, args, false)
     _publish.call_deferred()
 
@@ -219,9 +211,6 @@ func _reset() -> void:
     _game.db.native.reset_system_fixture()
     _game.modules.options.player_update.set_offline_state("idle")
     _game.ui.dismiss_toast()
-    _game.plugins.plugin("puffin.phone").handset._notices = _notices.duplicate(true)
-    _game.plugins.plugin("puffin.phone").handset._unread = _unread_notices
-    _game.plugins.plugin("puffin.phone").handset._update_badge()
     if _game.db.native.reset_shortcuts() and _game.modules.has("app_library"):
         _game.modules.app_library.refresh(true)
     if _game.modules.has("agent_access"):
@@ -229,8 +218,6 @@ func _reset() -> void:
         access.enabled = false
         access.engine_logs = false
         access._salt = ""
-        var meetings = _game.plugins.plugin("puffin.meetings")
-        if meetings: meetings.source_access.revoke()
     var pockets: Dictionary = _game.db.native.reset_pockets()
     if not pockets.is_empty():
         _game.db.pocket_slots = int(pockets.pocket_slots)
@@ -247,7 +234,6 @@ func _reset() -> void:
     if workspace:
         if workspace.keys.bindings:
             var replacement := KeyBindings.new()
-            replacement.work_corners_enabled = workspace.keys.bindings.work_corners_enabled
             replacement.setup(_game.db)
             workspace.keys.bindings = replacement
         workspace._read_layout()
@@ -321,7 +307,7 @@ func _state() -> Dictionary:
     if not _options.get("capture", false): return result
     result.sample_fps = _game.world_rendering.sample_fps
     var routes: Array = _game.pages.keys()
-    routes.append_array(["phone", "build", "launcher"])
+    routes.append_array(["bag", "build", "launcher"])
     routes.sort()
     var controls: Array[Dictionary] = []
     for control: Control in _game.find_children("*", "Control", true, false):

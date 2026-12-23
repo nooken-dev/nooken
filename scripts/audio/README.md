@@ -41,7 +41,7 @@ The active footstep bank lives under `game/audio/touch`. The synthesized steps i
 
 ## Runtime
 
-Attach `res://audio/sound.gd` to a Node and call `setup()`. The mix uses linear gains from 0 through 1. `set_mix(effects, ambience)` controls island sound. The Phone plugin owns the Cove Radio player. New profiles use 42% radio gain. Work apps pause it unless allowed for the current corner. Browser audio and the local media player have independent priority signals. Use `set_coast(value)` and `set_night(value)` to crossfade between wind, surf and insects. Footfalls follow the painted surface, including dry dirt, boardwalks, rugs, shallow water, snow and wet paving. [deck.gd](../../plugins/phone/godot/deck.gd) parses the original Ogg files off the render thread and fades between two players. Keep the songs as raw files in the export preset. The player and physical record use the same data. `Tidepool.bin` holds the welcome record.
+Attach `res://audio/sound.gd` to a Node and call `setup()`. The mix uses linear gains from 0 through 1. `set_mix(effects, ambience)` controls island sound. Browser audio and the local media player have independent priority signals. Use `set_coast(value)` and `set_night(value)` to crossfade between wind, surf and insects. Footfalls follow the painted surface, including dry dirt, boardwalks, rugs, shallow water, snow and wet paving. `Tidepool.bin` holds the welcome record.
 
 ## Room and island sound
 

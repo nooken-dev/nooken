@@ -3,7 +3,7 @@ extends Node
 ## a tool. It cannot send a message, export a file or operate an appliance.
 const U=preload("res://ui/paint.gd")
 const Index=preload("res://runtime/find_index.gd")
-const FROM=["","browser","editor","t3","phone","search","projects","computer","board","drawer","bag","islands","tuner"]
+const FROM=["","browser","editor","t3","search","computer","board","drawer","bag","islands"]
 const CHUNK:=18
 const ROWS:=7
 var app
@@ -26,7 +26,6 @@ var buttons:Array[Button]=[]
 var selected:=0
 var filter:="All"
 var filters:=Index.FILTERS
-var corner:=""
 var launch_desk:=""
 var _activity:=[]
 var _until_refresh:=0.
@@ -80,14 +79,10 @@ func present(params:Dictionary):
     # first. Keep their sessions alive while the Launcher takes the screen.
     for window in app.get_viewport().get_embedded_subwindows():
         if window.always_on_top: cover_window(window)
-    corner=params.get("corner","")
-    var has_corners: bool = app.work_corners() != null
     launch_desk = params.get("owner", "")
     if not app.feeds.nested or not app.monitors.workspace.sessions.available(launch_desk): launch_desk = ""
-    if not has_corners or not db.projects.has(corner):corner=""
     if app.feeds.nested:app.modules.app_library.refresh()
-    var choices: Array = Index.WORK_FILTERS if app.feeds.nested else Index.FILTERS
-    filters=choices.filter(func(k):return (has_corners or k!="Corners") and (not corner or k not in ["Tools","Island"]))
+    filters=Index.WORK_FILTERS if app.feeds.nested else Index.FILTERS
     ui.dim()
     U.bind_color(ui.shade,^"color",&"desktop.launcher_shade")
     var center := U.center(ui.overlay)
@@ -100,8 +95,6 @@ func present(params:Dictionary):
     var top:=U.row(box,U.GAP)
     U.texture(top,ui.badge("launcher"),U.ICON_FEATURE)
     U.stretch(U.trim(U.txt(top,L10n.text("Launcher"),U.HEADING,U.INK,U.HEAVY)))
-    if corner:
-        U.round_btn(top,"close",L10n.text("Search all corners · ")+db.projects[corner].name,_everywhere,U.COMPACT,U.MINT,U.PINE).name="EveryCorner"
     if app.feeds.nested:
         var keys = app.monitors.workspace.keys
         U.badge_button(top,"all_apps","All apps    "+keys.hint("app_library",L10n.text("Super + Alt + Space")),_all_apps,U.COMPACT).name="LaunchGrid"
@@ -196,10 +189,6 @@ func _process(dt:float):
             if was_visible:_reveal.call_deferred(n)
             break
 
-func _everywhere():
-    app.args.erase("corner")
-    app.redraw()
-
 func _all_apps():
     app.open("app_library",{"owner":launch_desk})
 
@@ -222,7 +211,7 @@ func _find(value:String):
     if app.mode!="quick_find":return
     app.args.query=value
     app.args.filter=filter
-    results=index.find(value,filter,corner,usage.scores())
+    results=index.find(value,filter,usage.scores())
     U.clear(list)
     buttons.clear()
     scroll.scroll_vertical=0
@@ -281,7 +270,7 @@ func _append(more:Button=null):
         U.trim(U.txt(labels,r.title,U.SMALL,U.INK,U.HEAVY))
         U.trim(U.txt(labels,r.detail,U.CAPTION,U.SOFT,U.REGULAR))
         var badge:Variant=U.SEA if r.type in ["tab","star"] else &"desktop.launcher_tag"
-        if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
+        if r.tag in ["Open","Working","Starting"]:badge=U.MINT
         if r.tag in ["Detached","Minimized","Needs input"]:badge=U.SUN
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
         if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
@@ -402,19 +391,15 @@ func follow(go:bool,fresh:=false):
     var r:Dictionary=results[selected]
     var key:String=r.get("key",db.active)
     if not db.projects.has(key):_no_more();return
-    var corners = app.work_corners()
     if go:
         var id:String=r.get("visit","")
         if not id:return
         if not db.objects.has(id) or db.stored(id):_no_more();return
         if not app.modules.travel.label(id):return
-        var project:String=db.objects[id].get("project","")
-        if corners and app.feeds.nested and db.objects[id].kind=="computer" and db.projects.has(project):
-            corners.visit(project,id)
-        else:app.modules.pockets.visit(id)
+        app.modules.pockets.visit(id)
         return
     if fresh and r.type!="launcher":
-        if _can_open_new(r): app.monitors.workspace.launch(r.kind,r.owner,true,-1,{"external":true})
+        if _can_open_new(r): app.monitors.workspace.launch(r.kind,r.owner,true,-1)
         return
     match r.type:
         "window":
@@ -424,7 +409,6 @@ func follow(go:bool,fresh:=false):
                 if not live or live.computer!=r.owner:_no_more();return
                 space.attach(r.token)
             else:
-                if r.owner and space.sessions.corner(r.owner)!=key:_no_more();return
                 space.launch(r.kind,r.owner,false,-1,{"instance":r.instance})
         "launcher":app.monitors.workspace.launch(r.kind,r.owner,_can_open_new(r))
         "command":
@@ -437,10 +421,6 @@ func follow(go:bool,fresh:=false):
                 _:
                     space.set_layout(r.command)
                     app.back()
-        "personal":
-            if corners: app.open("linux_apps",{"owner":""})
-        "corner":
-            if corners: corners.resume(key)
         "card":
             if not Index.Boards.find(Index.Boards.read(db,key),r.card):_no_more();return
             app.open_project(key,"board",{"card":r.card})
@@ -451,7 +431,7 @@ func follow(go:bool,fresh:=false):
         "tab":
             var browser=app.modules.browser
             if r.target.has("id"):
-                var workspace: String = key if corners else app.desktop_workspace()
+                var workspace: String = app.desktop_workspace()
                 var active=browser.state if browser.current_workspace==workspace else browser._other_sessions().get(workspace,{})
                 var found:=false
                 for t in active.get("tabs",[]):

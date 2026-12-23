@@ -34,7 +34,7 @@ function placeDriveIndicator(){
   const dock=document.querySelector('.app-dock:not(.editor-preview)')
   const rect=dock?.getBoundingClientRect()
   const shelf=rect?.width&&rect.height?[new DOMRect(rect.x,dock.offsetTop,rect.width,rect.height)]:[]
-  const hud=visibleOverlayRects('.hud-home,.hud-corner .hud-key,.widget-column,.inventory-row,.held-slot,#resume')
+  const hud=visibleOverlayRects('.hud-corner .hud-key,.widget-column,.inventory-row,.held-slot,#resume')
   const [left,top]=clearOverlayPosition(x,y,size,[...shelf,...hud],gap)??[x,y]
   driveNotice.style.left=left/scale+'px'
   driveNotice.style.top=top/scale+'px'
@@ -107,7 +107,7 @@ function placeSharingIndicator(){
   // Use the dock's resting layout, independent of its reveal animation.
   const rect=dock?.getBoundingClientRect()
   const shelf=rect?.width&&rect.height?[new DOMRect(rect.x,dock.offsetTop,rect.width,rect.height)]:[]
-  const occupied=[...shelf,...visibleOverlayRects('.hud-home,.hud-corner,.widget-column,.inventory-row,.held-slot,#resume,#book .sheet,#book .rail')]
+  const occupied=[...shelf,...visibleOverlayRects('.hud-corner,.widget-column,.inventory-row,.held-slot,#resume,#book .sheet,#book .rail')]
   const [left,edge]=clearOverlayPosition(x,y,size,occupied,gap)??clearOverlayPosition(x,y,size,shelf,gap)??[x,y]
   indicator.style.left=left/scale+'px'
   indicator.style.top=edge/scale+'px'
@@ -122,11 +122,11 @@ modal.addEventListener('keydown',event=>{
 
 const fileCases={
   import:{title:'Bring files into Pockets',route:'bag',button:'Open'},
-  folder:{title:'Choose a project folder',route:'corner_form',button:'Select'},
+  folder:{title:'Choose a folder',route:'file_picker',button:'Select'},
   upload:{title:'Open File',route:'desktop',button:'Open'},
 }
 register('file_picker','Linux file chooser','folder',()=>hint('Try the game’s window frame around a desktop file chooser. The example uses local sample names.')+
-  actions(act('Bring files into Pockets','previewFileMode:import','download','primary'),act('Choose a project folder','previewFileMode:folder','folder'),
+  actions(act('Bring files into Pockets','previewFileMode:import','download','primary'),act('Choose a folder','previewFileMode:folder','folder'),
     act('Choose a file in an app','previewFileMode:upload','file')),'GTK file chooser choose folder import upload')
 let fileMode='',fileFolder='home',fileSelection=''
 commands.previewFileMode=(kind,stay)=>{
@@ -182,8 +182,7 @@ commands.previewFileAccept=()=>{
   if(!fileSelection)return
   if(fileSelection==='Ferry'&&fileMode!=='folder'){commands.previewFileDirectory();return}
   modal.close()
-  if(fileMode==='folder'){values.projectPath='Ferry';redraw()}
-  else toast(fileSelection+' selected in the preview.')
+  toast(fileSelection+' selected in the preview.')
 }
 modal.addEventListener('input',event=>{
   if(!event.target.matches('.native-file-path input'))return

@@ -1,110 +1,11 @@
-# Work corners
+# Desk profiles
 
-Press **M** on the island or choose **Corners** on the phone. Think of a corner as a project workspace. It points to one folder and remembers which computer to use, your board, note and shortcuts. Looking at a card is safe. Use **Switch to this corner**, open an app or visit a desk to change where you work.
+Open an island computer to use its apps and Project files. On Linux, **All apps** opens a program on that computer. Select **Resume windows** to return to its running or saved apps. Each physical computer keeps its own app profiles, browser choice, window layout and numbered workspaces.
 
-Enable the bundled Work Corners plugin in **Settings → Integrations → Plugins → Work Corners**. With the plugin disabled, Puffin Bay uses the shared desktop profile from every island and computer. Re-enabling it restores access to saved corners, desk profiles, and shortcuts.
+Use **Save and close apps** at a computer to close its applications and keep its session. Save documents inside each app first. **Copy profile** transfers app and layout choices to another computer. [Linux window controls](Linux.md#working-with-windows)
 
-## Try two projects on Linux
-
-1. Press **M** and choose **New corner**. Use **Browse** to link your project folder, or leave it blank to start with a fresh one. You can work immediately from the **Portable** desktop.
-2. Choose **Set up apps → Research → Save set**. Click **Open set**. Firefox and Mousepad start together. Saving a set alone never runs an app or submits a prompt.
-3. Press **Esc**, choose a different corner and save **Develop** there. **Open set** brings up T3 Code and opens Terminal in that corner’s folder. Check the project selected inside T3 before sending a prompt.
-4. Press **Ctrl + Alt + K** and search for `browser` to return to your shared browser window. Visit a physical computer and open its browser to use a separate sign-in there.
-5. On the island, press **Ctrl + Space** to resume the current project. Use **Ctrl + Shift + 1–6** to jump to another assigned corner, including from inside an app.
-
-### Check a corner’s settings
-
-Choose **M → Settings** on any card. You can check the folder, change the app set, and edit nine desk keys while another corner stays active. Inspecting the settings does not start any apps or agent work. Choosing another computer from that page switches to it.
-
-In **Edit work corner**, use **Browse** next to **Project folder** to choose a directory. **Save changes** links that directory to the same corner and keeps its notes and history. Files stay where they are. Sessions already open keep using their current folder.
-
-### What belongs where
-
-| Scope | What it remembers |
-| --- | --- |
-| Corner | Folder, note, color, research board, desk keys, selected computer, app set, last work surface and optional radio preferences |
-| Physical computer | Its own app profiles and saved windows, recent app slots, custom window names, manual placements, layout and main split ratio |
-| Numbered workspace | Current group of windows and split tree on this computer. These last for the session. |
-| Portable and Personal apps | Shared app profiles across islands and corners. Chrome and Firefox each keep their own sign-ins, tabs and site data. The corner still supplies the project folder for tools such as Terminal. |
-| Linux account | File permissions, CLI logins, installed tools and the machine’s resources. Two corners linked to overlapping folders can change the same files. |
-
-A computer keeps its profiles when it moves, changes name or joins another corner. Use **Copy profile…** from its desktop to copy those profiles to another physical computer. The computer selector shows location and a number when names collide.
-
-### Choose what opens together
-
-| Preset | Apps | Initial layout |
-| --- | --- | --- |
-| Browse | Firefox | Floating |
-| Research | Firefox and Mousepad | Dwindle |
-| Develop | T3 Code and Terminal | Dwindle |
-| Review | Firefox and T3 Code | Dwindle |
-
-Each corner has one editable set. Mix up to ten app types from **All apps** and choose **Dwindle**, **Tiled** or **Floating**. **Open set** applies the chosen mode to that desk, brings existing members of the set to the selected workspace and starts missing ones. It keeps unrelated windows running. You can also assign **App set** to one of the corner’s nine desk keys. Changes to the set apply next time you open it.
-
-Choose **Ctrl + Alt + A → All apps** to select the browser for links across Portable desktops, or choose a browser from a physical computer to set its own preference. Explicit presets above use the named apps. Add Chrome or another installed application to a custom set. If a launcher disappears, **Open set** skips it and keeps the saved slot until you remove it from the set.
-
-**Ctrl + L** (browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) on the island open shared apps. Launch from a physical computer or its keypad to use its profiles. A web link from a hosted app opens in the browser for that app’s desktop. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
-
-## Numbered workspaces
-
-Use **Super + 1–0** on a computer for up to ten views of the same project. Add **Shift** to move an app and follow it. Profiles, directories and permissions stay with that computer. Use **Ctrl + Shift + 1–6** when you want to change projects. [Desktop shortcuts](DesktopKeys.md) explains the WSLg alternatives and how to find an app on another workspace.
+If an island computer has a linked project folder from an older save, the desk continues to use that folder. Use **Project files** to browse it. Edits in a desktop app go to the real folder. Dropping a file into the island creates a managed copy.
 
 ## Quick find
 
-Use **Ctrl + Alt + K** from the island or a native app. The dock also has a search button. Choose **Windows** for running, minimized, detached and recently closed apps. Choose **Agents** for installed agent apps and their windows. **Web** filters to browsers and links pinned to the research board. The app results include installed Linux launchers. Search terms work together. Try `seaside firefox 2`, `desk 2 firefox 1`, `terminal minimized`, or `waiting` in Agents.
-
-- **↑ ↓** move the highlight. **Tab** and **Shift + Tab** cycle filters. Click a row or press **Enter** to switch to the match.
-- The **pencil** labels a numbered app slot. The name stays with that slot after a restart. Clear it to use the app title alone.
-- **Ctrl + Enter** visits the physical location when you see a pin. **Esc** cancels and restores the previous app. **Shift + Esc** sends Escape to the app.
-- The window count in **M** opens results for one corner. **All corners** widens the search.
-- **Restore** brings back a minimized window. **Reattach** gives a detached app a screen. **Reopen** launches a previously used profile. The app decides which documents or tabs to recover.
-
-Quick find indexes live window titles, saved app names and other names already known to Puffin Bay. It does not scan drives or search message bodies. Use Firefox’s own tab search or T3 Code’s conversation list for items inside those apps.
-
-## Follow agent work
-
-Terminal, Codex CLI, Claude Code and OpenCode start in the project folder. Check the project selected in T3 Code before sending a prompt. Each app manages its own conversations and settings. Switching corners leaves its windows open.
-
-Click a worker or press **E** beside it to return to the owning app. Use **Ctrl + Alt + K → Agents** to find agent windows across computers. [Working agents](WorkingAgents.md) describes which apps report activity.
-
-Save documents before quitting. Puffin Bay remembers your chosen app profiles, manual window sizes and positions, snaps and headset placements. Use **F8 → Arrange screens → Gather here** to bring this computer’s screens to your current room while wearing the headset. Press **Esc** to undo layout edits, or **Done** to keep them. A restart ends live processes. The game only starts a client again when you ask. You can have ten simultaneous clients, including minimized or detached ones. See [Linux window controls](Linux.md#working-with-windows) and the [evaluation](CornerEvaluation.md).
-
-## Windows browser and project files
-
-Each corner can use shared [website sign-ins](Browser.md#website-sign-ins) or a separate profile. Quick find includes browser tabs, favorites, remembered project files, research cards and island objects. **Ctrl + K** opens the installed text editor in the linked folder.
-
-## Find a corner
-
-Type part of a name, folder or note. Combine words to narrow the list. For example, `lighthouse amber` can match a corner named Lighthouse Keeper with “amber” in its note. The two counts show matches in **Working** and **Put away**. Switch lists without losing your search.
-
-Select a result to see its note, files and desks. Use **↑** and **↓** in the search field to choose a match, then press **Enter** to switch. When assigning a computer, confirm with **Assign to this computer**.
-
-## Build a place to work
-
-Select the corner and choose **Build workstation** for a desk or **Build home** for a furnished building. From inside another house, Build home takes you outside on the same island. The desk and board in the new home belong to the selected project. You can have several desks for one project.
-
-Use the arrows on the plan to choose a room and the swatches to preview six finishes. The floor plan shows the furniture you’ll get.
-
-- **Study** includes an archive cabinet, reading area and a tabletop frame.
-- **Workshop** includes a 3D printer and a sorter that sends photographs to a press and code, models and papers to storage. Configure a physical printer in [Devices](Connections.md).
-- **Media room** includes a TV, stereo, [open display rack](IslandGuide.md#make-an-open-display), [wall cinema](Playback.md#frame-a-moving-picture) and space for tapes and records.
-
-**Next plot** looks for another clearing without disturbing anything. **Build here** uses the center of the view. You can also move the pointer over the island to place the house by hand. **R** turns it and **Shift + R** makes a smaller turn. If space is tight, **T** on the island opens the island picker, where you can create a new landscape.
-
-Use **Ctrl + Z** and **Ctrl + Y** in Builder to undo or redo a new home as one step. Every piece can be moved, customized or replaced afterward. File storage and occupied containers keep their usual protections.
-
-## Set your shortcuts
-
-Choose a working corner and click one of the six number keys beside **Ctrl +**. The dark green number is its current assignment. Hover over a number to see which corner uses it.
-
-- **Ctrl + 1–6** switches corners from the island.
-- **Ctrl + Shift + 1–6** opens that corner’s last work surface.
-- **Ctrl + Space** resumes the current corner from the island.
-
-Choosing another assigned number swaps the two shortcuts. If the selected corner has no shortcut, it takes that number and the previous owner stays on the list. Click your highlighted number again to free it. Other keys stay in place. A new corner can take the first available number.
-
-## Finish a project
-
-Choose **Put away** to remove a corner from Working and free its shortcut. This keeps the original folder, desk links, app profiles, and notes. Running apps stay open. Putting away the current corner switches to the first remaining working corner. Keep one working corner available.
-
-Open **Put away** and select **Bring back** to return a corner without switching to it. Its former number returns if still available. Using its computer or opening the corner directly also brings it back.
+Press **Ctrl + Alt + K** to find windows, files, research cards, favorite sites and island objects by name. Use **Tab** and **Shift + Tab** to change the filter. **Enter** opens the selected result. **Ctrl + Enter** visits a selected island object when the Visit action is available.

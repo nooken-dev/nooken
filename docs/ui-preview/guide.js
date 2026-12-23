@@ -148,7 +148,7 @@ function symbolsAndLists(){
   return text('Ink symbols','Use U.glyph for a named line symbol. The game and preview share the same 24-unit Puffin Bay paths. Keep the full hit area and give icon actions an accessible name.')+
     card('',search('Find a symbol','guide-symbols',symbolQuery),`<div id="guide-symbols">${symbolGrid()}</div>`)+
     text('App badges','Resolve illustrated badges with U.badge_texture. Use U.bind_icon to sample badges and line symbols in a shortcut, and keep their proportions.',
-      art(['phone','bag','board','browser','settings','camera','watch']))+
+      art(['bag','board','browser','settings','watch']))+
     text('Rows and collections','Use one symbol, a flexible label and one trailing action. Choose U.ROW_SM through U.ROW_LG for rows and tile presets for galleries. Keep the selected row in place as content loads. Offer a next step for empty lists.',
       actions(jump('Lists & tiles','collections','list'),find('Row sizes','Metrics','row_')))+
     text('Tables','Keep headers and row numbers in sight. Align text left and numbers right. Outline the active cell and fill search matches. Reveal long values for editing.',
@@ -251,19 +251,19 @@ function attentionExample(){
   return text('Agent attention','Workers walk into view and repeat a cue while it fits. Use New request to alternate between knocking and releasing a fairy. The fairy calls “Hey, listen!” as it flies out of the bottle. Try rain for an umbrella, or leave sky open for a wave and SOS. Moving the window brings the worker straight down before another walk.',sample)
 }
 function hud(){
-  return text('Island shortcuts',`The top column starts at the outer edge below Settings. The bottom column grows upward. When a corner runs out of room, More opens a grid of all its shortcuts with the same HUD tiles. Hover or focus an icon to read its name. Use Tab or the arrow keys to move through the grid, Enter to open a shortcut, and Esc or a click outside to dismiss it. The grid opens and closes with the selected HUD motion. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
-    art(['phone','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
+  return text('Island shortcuts',`The top column starts at the outer edge below Settings. The bottom column grows upward. When a corner runs out of room, More opens a grid of all its shortcuts with the same HUD tiles. Hover or focus an icon to read its name. Use Tab or the arrow keys to move through the grid, Enter to open a shortcut, and Esc or a click outside to dismiss it. The grid opens and closes with the selected HUD motion.`,
+    art(['bag','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
     text('Edit shortcuts','Right-click a shortcut to open its corner. The editor widens to show pinned shortcuts beside the catalog and stacks the two sections on narrow screens. Icon size and Icon circles apply to both corners. Use search to add or move a shortcut, and the arrow buttons to change its order.')+
     text('Hover and focus','In stock Dark appearance, a shortcut lightens under the pointer and keeps its navy rim. Reach it with the keyboard to see the focus outline.')+
-    text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the phone, shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
+    text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
       actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
     text('Drop and build from Pockets','Drag an item from Pockets or a numbered slot to the ground or floor. Keep the whole footprint inside the gold boundary. Files stay where they land. Furniture lands as a parcel. Click the parcel or point at it and press E to open Builder. Click again to place the full-size piece. R rotates it, and Esc returns to the island with the parcel in place.',
       actions(to('bag','Open Pockets','bag')))+
-    text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button and use the shortcut tile to bring the widgets back. Drag the edge to resize or use its arrow keys. Drag a widget to reorder it or use Alt + Up and Alt + Down. Right-click a widget or shortcut to edit its section. Use Updates in the phone to read and clear notifications.')+
+    text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button and use the shortcut tile to bring the widgets back. Drag the edge to resize or use its arrow keys. Drag a widget to reorder it or use Alt + Up and Alt + Down. Right-click a widget or shortcut to edit its section.')+
     text('Printer readings','The Snapmaker U1 widget shows the current job, status and reported progress. Widen the column for the printer illustration and job details. Hover or focus the widget for filament colors, or open the camera with the camera button.')+
     text('Watch readings','Choose readings in the Watch plugin settings. The bars and gauge glide to each new reading. Reduce motion updates them instantly. The gauge follows up to four selected readings and moves out of the way on narrow cards.',
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
-    text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. If the screen is full, the phone keeps the message. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
+    text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. A notification waits for room on the screen. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
       actions(action('Try a message','try','bell'),jump('Popups','popups','more')))+
     text('Trial app notice','In the Mac, Windows and Web trials, press F8 or choose Apps and windows at an island computer to see the Linux message. The notice leaves the island or open panel in place.',
       actions(action('Apps and windows','trial_apps','desktop')))+
@@ -288,14 +288,12 @@ function pluginGuide(){
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
   return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
-    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. In Phone → Island → Outfits, open Character to preview it and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Outfits restores your saved character when its package is enabled again.',
+    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. In Pockets → Outfits, open Character to preview it and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Outfits restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
     text('Hermes Agent','The plugin starts Hermes in the background. Hermes shares the other island agents’ walk, work poses, and status bubbles. Each delegated subagent appears and leaves with the same spell. Hermes walks over for setup or a reply and can signal you beside an open app. Click her or press E when Set up Hermes or Respond to Hermes appears to open the official Hermes Webapp in the hosted browser.',
       actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Puffin Bay MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
-    text('Phone','Enable the Phone plugin to use the handset, camera, photo album and Cove Radio. Its defaults include the opening tab and recent updates. Open Sound in Settings for island and mixer levels.',
-      actions(to('phone_settings','Phone settings','phone')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. With Star Chime enabled, draw a five-point star in one stroke and release to hear it. Add-ons can request access to the completed pointer stroke and play a sound effect.',
       actions(to('star_chime_settings','Star Chime settings','spark')))+
     text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI and Breakwater also supply fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
@@ -340,7 +338,7 @@ function buildIndex(){
   for(const r of stockRows){
     if(r.section.startsWith('ui.colors'))colors.add('$'+r.key)
     if(r.section.startsWith('ui.palette.'))palette.add(r.path.split('.').slice(3).join('.'))
-    if(r.section==='desktop.dock'||/^ui\.(sizing|motion|loading|hud|phone|watch|tailscale)$/.test(r.section)){
+    if(r.section==='desktop.dock'||/^ui\.(sizing|motion|loading|hud|watch|tailscale)$/.test(r.section)){
       const range=r.section==='ui.sizing'?' · '+scaleBounds[r.key].join('–'):''
       add('Settings',r.path,r.desc+range,[r.initial])
     }

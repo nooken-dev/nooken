@@ -371,7 +371,7 @@ function runExample(mode,field=''){
       if(!pane){
         pane=document.createElement('div')
         pane.className='sample-window'
-        pane.innerHTML=`<div><b>${['Photos','Cove Radio','Postcards','Clock'][j]}</b>${icon('close')}</div>${stamp(j)}`
+        pane.innerHTML=`<div><b>${['Photos','Now playing','Postcards','Clock'][j]}</b>${icon('close')}</div>${stamp(j)}`
         sampleDesk.append(pane)
         if(i&&!values.motion)pane.animate([{scale:0},{scale:1}],{duration:530,easing:'cubic-bezier(0.22,1,0.36,1)'})
       }

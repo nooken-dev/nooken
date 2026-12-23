@@ -4,7 +4,7 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 ![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](docs/evidence/native/arrival.png)
 
-[Watch a minute in the game with sound](docs/evidence/native/A-morning-in-Puffin-Bay.mp4) · [Listen to Cove Radio](docs/evidence/native/Cove-Radio.mp3)
+[Watch a minute in the game with sound](docs/evidence/native/A-morning-in-Puffin-Bay.mp4)
 
 ## Repository layout
 
@@ -25,11 +25,11 @@ Build the site and its Mac, Windows and Web trials with the [website guide](docs
 
 Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Puffin Bay with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
 
-Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel, [prepare meetings](platform/linux/mcp/README.md#prepare-a-meeting) and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
+Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
 
-**VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Try it in **Phone → Island → Outfits** or turn off the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
+**VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Try it in **Pockets → Outfits** or turn off the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
 
-**Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares. Choose **Set up apps** to save a Dwindle, Tiled or Floating app set. **Ctrl + Alt + K** finds apps and windows across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
+**Desk profiles** · On Linux, open a computer on the island to use its saved apps and workspaces. **Ctrl + Alt + K** finds apps, windows, and island objects. [Desk profiles and Quick Find](docs/Corners.md)
 
 **Working with several windows** · Select a computer on the island, open Firefox, then choose **New** in the dock to open another app. **Layout** offers **Dwindle** for splits, **Tiled** for a grid and **Floating** for free placement. Set the default layout and dock position in **Settings → Desktop & HUD → Window layout**. With the dock at the bottom, the numbered pockets move to the top. Change this with **Pockets position** in **Settings → Desktop & HUD**. Click the active app in the dock to minimize it, then click it again to restore it. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
@@ -45,7 +45,7 @@ Open your configured agent from a computer or the **Launcher**. Send prompts, ch
 
 Ask an agent to design a sofa, a bicycle, or a character figure and add it to your Builder. Local agents can import or extend 3D collections through MCP and install or update ZIP add-ons while you play. The [agent authoring guide](platform/linux/mcp/README.md#author-assets-and-plugins) covers formats, placement, and plugin permissions.
 
-Install a character ZIP, then switch characters in **Phone → Island → Outfits**. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
+Install a character ZIP, then switch characters in **Pockets → Outfits**. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
 
 ## Game configuration
 
@@ -81,14 +81,9 @@ Puffin Bay remembers the island window and the two picture-in-picture players se
 
 ## Try a project
 
-For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects-on-linux). The steps below use the Windows Godot client.
-
-1. **Make a desk.** Press **M → New corner**. Give it a name. Leave the folder blank for a private local project or link a folder on this computer. Keep shared [website sign-ins](docs/Browser.md#website-sign-ins) or use **Separate** for a different account. Choose **Build workstation** for just a desk, or **Build home** for a furnished study, workshop or media room. Preview a plot, rotate with **R**, then click the ground or choose **Build here**. Leave Builder with **B**.
-2. **Collect references.** Press **Ctrl + L**, visit a page and select a passage. The browser menu can pin it to the corner’s research board with its title and URL. Press **Ctrl + Shift + X** to [crop a picture](docs/Browser.md#take-a-page-photo) and keep it in a frame. **Ctrl + Shift + S** compares two pages. Personalize a new tab with this project’s shortcuts and an island photograph.
-3. **Write and test.** Press **Ctrl + K** from the island to open your installed text editor. Select files in **Project files** to put [source pins](docs/IslandGuide.md#leave-a-source-pin) on your desk.
-4. **Come back later.** Use **Ctrl + Shift + Q** to return to the island from the browser. **Ctrl + Space** resumes your last work view. Assign other projects to **Ctrl + 1–6** in Work corners. Add **Shift** to switch and resume work in one step.
-
-**Linked folders are live.** Your desktop editor saves changes directly to the linked folder. Source pins open the live files. Dropping a file on the island makes a separate managed copy. Try dropping a single picture onto a table or shelf. Dropping a folder offers to link it. Moving a prop changes its place in Puffin Bay.
+1. Press **B** and use Build to place a desk and computer. Open the computer to access apps or use **Ctrl + L** to open the [browser](docs/Browser.md).
+2. Select a passage on a page and pin it to the research board, or use **Save as web compass** to keep the link in Pockets.
+3. Use **Project files** at a desk to find local files and make [source pins](docs/IslandGuide.md#leave-a-source-pin). Drop an image on a shelf or frame to keep an island copy.
 
 ## Explore and build
 
@@ -98,22 +93,20 @@ For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects
 | Right drag, wheel, middle click | Orbit, zoom and reset the camera |
 | Click or E · right click or F | Use a prop or inspect its other actions |
 | Drag an item · R · Esc | Move a [portable item](docs/IslandGuide.md#drag-a-file), rotate it or cancel the move. Ctrl + Z / Y undoes or redoes a move. |
-| Tab · F1 · Esc | Open your phone, see the guide or go back. Esc on the island opens Settings with empty hands. |
+| F1 · Esc | Open the guide or go back. Esc on the island opens Settings with empty hands. |
 | H | Check [Puffin Watch](docs/IslandGuide.md#puffin-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–6 · X | Open Pockets, hold a quick item or place it |
 | Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside the game browser and hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
 | Ctrl + V | [Preview clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a picture, editable note or web compass |
-| B · T · C | Build, visit another island or take an in-game photograph |
+| B · T | Build or visit another island |
 | Alt + 0 · Alt + 1–9 | View and run the project’s programmable desk keys |
 
 Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
 
 ## Listen
 
-Press **Tab** and tap the music strip for [Cove Radio](docs/Playback.md#cove-radio). Choose a station, take a record to play on the stereo or turn a sleeve into a framed picture. The radio pauses for audible websites, movies and your work apps. **Play at work** lets you choose which projects have music. **Own station** remembers the station, track and listening position for one project. Open **Settings → Audio** for separate effects, ambience and music levels. Directional sound turns nearby water, printing and garden chimes with the camera. **Footsteps & desk keys** adjusts footfalls independently and lets you audition four desk keypad sounds. The keypad starts silent in each work corner.
-
-[Listen to a short sampler](docs/evidence/native/Cove-Radio.mp3) · [See the 13 original sleeves](scripts/record_art/README.md)
+Hold an imported record and use a stereo, or hold a tape and use a TV. Open **Settings → Audio** to adjust effects and ambience. [Movies, music and desk sounds](docs/Playback.md)
 
 ## Where things live
 
@@ -128,7 +121,7 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | To do this | Read |
 | --- | --- |
 | Move around, store, restore and display files | [Island guide](docs/IslandGuide.md) |
-| Switch projects, assign shortcuts, put away finished work | [Work corners](docs/Corners.md) |
+| Resume a computer and find open windows | [Desk profiles](docs/Corners.md) |
 | Manage sites, favorites, tabs, uploads, downloads and PiP | [Browser](docs/Browser.md) |
 | Send tasks and connect project tools | [Agents and devices](docs/Connections.md) |
 | Program desk shortcuts | [Desk keys](docs/Keypad.md) |

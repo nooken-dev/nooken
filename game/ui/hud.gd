@@ -16,15 +16,13 @@ const Tutorial := preload("res://ui/tutorial.gd")
 const Book := preload("res://ui/menu_book.gd")
 # A sheet keeps its dimensions when drilling into an island or Settings page.
 # Project and file browsers have dedicated side-by-side work areas.
-const MENU_PAGES := ["app_shortcuts","corner_settings","corner_desks","corner_preset",
-    "corner_sites","islands","region_form","route","my_layouts","meeting_sources","meetings"]
+const MENU_PAGES := ["app_shortcuts","islands","region_form","route","my_layouts"]
 const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
 const LAUNCHER_LAYER := 100 # Above desktop panels and below the app cursor.
 var EDGE_MARGIN: float:
     get: return minf(Config.integer("ui.hud","bottom_shortcut_margin_px",38,0,64),roundf(play.size.x * .02))
-const CORNER_SURFACE := &"hud.corner_background"
 const PREFERENCES := "preferences.hud"
 const EDGE_POSITIONS := ["auto", "top", "bottom"]
 var app
@@ -39,7 +37,6 @@ var _play_hints: Control
 var _play_canvas: CanvasLayer
 var _play_tween: Tween
 var _play_target := true
-var _left: HBoxContainer
 var _dock_bounds := Rect2()
 var _dock_top := true
 var _dock_docked := false
@@ -65,7 +62,6 @@ var _layout_queued := false
 var stamp:Label
 var date:Label
 var clock_source: Callable
-var corner:Label
 var quickbar:HBoxContainer
 ## Asks the player to sign in on hotel, café and office Wi-Fi.
 var wifi_signin := preload("res://ui/wifi_signin.gd").new()
@@ -77,11 +73,7 @@ var instruction_text:Label
 var prompt_label:Label
 var caller:Button
 var pocket_btn:Button
-var phone_btn:Button
-signal clock_changed
-signal notice_posted(message: String, icon: String)
 signal pockets_moved
-var corner_btn:Button
 var tutorial: Tutorial
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var widgets := preload("res://ui/hud_widgets.gd").new()
@@ -244,7 +236,7 @@ func _hotkey(button: Button, words: String, host: Control = null) -> PanelContai
             if not _pockets_top: overhang.y = minf(overhang.y,hud_margin("quickbar_margin_bottom_px",true))
         elif play_bottom.is_ancestor_of(button):
             overhang = overhang.min(shortcut_margin(false))
-        elif not _left.is_ancestor_of(button):
+        else:
             overhang.x = minf(overhang.x,shortcut_margin(true).x)
         U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,overhang)
     cap.minimum_size_changed.connect(place)
@@ -277,9 +269,6 @@ func _queue_hud_layout() -> void:
 
 func _refresh_hud_layout() -> void:
     _layout_queued = false
-    _size_shortcut(phone_btn)
-    U.separation(_left,hud_gap("phone_gap_px",U.LG))
-    _place_left()
     refresh_bar()
     if not shortcuts.pins.is_empty(): shortcuts.rebuild()
 
@@ -423,7 +412,7 @@ func widget_space() -> Rect2:
     var gap := U.px(U.MD)
     var x_limit := play.size.x * .5 - gap
     var y_limit := play.size.y - hud_margin("widget_margin_bottom_px",true)
-    var y := _left.get_rect().end.y + U.px(U.XL)
+    var y := hud_margin("top_shortcut_margin_top_px") + U.px(U.XL)
     y += dock_clearance()
     if is_instance_valid(quickbar) and quickbar.visible:
         if _pockets_top:
@@ -456,7 +445,6 @@ func shortcut_space(top: bool, second_band := false) -> Rect2:
                 if _pockets_reach_right(right): edge = maxf(edge,pockets.end.y + gap)
                 else: left = maxf(left,pockets.end.x + gap)
         else:
-            if _left.visible: left = maxf(left,_left.get_rect().end.x + gap)
             if settings_btn.visible: right = settings_btn.position.x - shortcuts.top_gap()
             if pockets.has_area(): left = maxf(left,pockets.end.x + gap)
         if _dock_top: safe_height -= dock_clearance()
@@ -488,11 +476,10 @@ func composed_shortcut_space(top: bool) -> Rect2:
     var last: float
     if top:
         first = margin.y
-        for control: Control in [_left,settings_btn]:
-            if control.visible: first = maxf(first,control.get_rect().end.y + gap)
+        if settings_btn.visible: first = maxf(first,settings_btn.get_rect().end.y + gap)
         if _pockets_top and quickbar.visible: first = maxf(first,pockets_rect().end.y + gap)
         last = half - U.px(U.DENSE) - (dock_clearance() if _dock_top else 0.)
-        # A crowded top band can still use the space between the phone and Settings.
+        # A crowded top band can still use the space beside Settings.
         if last - first < U.px(U.ROW_SM): return shortcut_space(true)
     else:
         first = half + (0. if _dock_top else dock_clearance())
@@ -557,16 +544,6 @@ func _pocket_radius(side: int) -> Variant:
 
 
 func _hud():
-    _left=U.row(play_top,hud_gap("phone_gap_px",U.LG))
-    corner_btn=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.INK,"",U.HERO,0)
-    corner_btn.name = "HudProject"
-    _style_shortcut(corner_btn,CORNER_SURFACE,U.R_CONTROL)
-    var body=U.row(corner_btn,U.GAP)
-    U.fill(body)
-    U.inset_x(body,U.LG)
-    U.glyph(body,"work",U.ICON_MD,U.PINE)
-    corner=U.trim(U.txt(body,"",U.HEADING,U.INK,U.HEAVY))
-    U.glyph(body,"down",U.ICON_MD,U.INK)
     settings_btn = U.button(play_top,"",app.open.bind("settings"),U.FACE,U.INK,"",0,0)
     settings_btn.name = "HudSettings"
     settings_btn.accessibility_name = L10n.text("Settings    Esc")
@@ -577,8 +554,6 @@ func _hud():
     U.glyph(settings_row,"settings",U.ICON,U.INK)
     _settings_label = U.txt(settings_row,L10n.text("Settings"),U.BODY,U.INK,U.HEAVY)
     _keycaps.settings = U.key(settings_row,L10n.text("Esc"),U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
-    _left.minimum_size_changed.connect(_place_left)
-    _place_left()
     shortcuts.setup(app)
     add_child(wifi_signin)
     wifi_signin.setup(app,play_top)
@@ -618,21 +593,13 @@ func _hud():
     instruction.visible=false
     _clock()
 
-func _place_left() -> void:
-    var margin := Vector2(hud_margin("phone_margin_left_px"),hud_margin("phone_margin_top_px"))
-    U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,margin)
-    widgets.reflow()
-    shortcuts.relayout.call_deferred()
-    arrange_hud()
-
-
 func place_settings(pinned: bool) -> void:
     settings_btn.visible = tutorial.step == Tutorial.Step.SETTINGS if teaching() else not pinned
     if not settings_btn.visible: return
     var line: HBoxContainer = _settings_label.get_parent()
     var side := roundi(U.control_size(shortcut_side()))
     var margin := shortcut_margin(true)
-    var room := play.size.x - margin.x - _left.get_rect().end.x - U.px(U.MD)
+    var room := play.size.x - 2. * margin.x - U.px(U.MD)
     var expanded := room > U.px(U.PICKER) + (side + shortcuts.top_gap()) * 4
     _settings_label.visible = expanded
     _keycaps.settings.visible = expanded
@@ -647,10 +614,8 @@ func _position_quickbar() -> void:
         var snug := U.px(U.SNUG)
         if _dock_top and _dock_bounds.has_area() and Rect2(Vector2(quickbar.position.x,y),quickbar.size).grow(snug).intersects(_dock_bounds):
             y = maxf(y,_dock_bounds.end.y + snug)
-        # On narrow windows the row moves below the phone, work corner, task bar or Settings it would touch.
-        for control: Control in [_left,settings_btn]:
-            if not is_instance_valid(control) or not control.visible: continue
-            var bounds := control.get_rect()
+        if settings_btn.visible:
+            var bounds := settings_btn.get_rect()
             bounds.position.y += inset
             if Rect2(Vector2(quickbar.position.x,y),quickbar.size).grow(U.px(U.MD)).intersects(bounds):
                 y = bounds.end.y + U.px(U.MD)
@@ -742,8 +707,6 @@ func replay_tutorial() -> void:
 func reveal_hud() -> void:
     var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
     _reveal(quickbar, step == Tutorial.Step.DONE)
-    if is_instance_valid(phone_btn): _reveal(phone_btn, step == Tutorial.Step.DONE)
-    _reveal(corner_btn, app.work_corners() != null and step == Tutorial.Step.DONE)
     var show_widgets := widgets_unlocked()
     widgets.show_card("clock", show_widgets)
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])
@@ -772,7 +735,6 @@ func _clock():
     _clock_stamp=key
     stamp.text=key
     date.text = L10n.date_label(now, true)
-    clock_changed.emit()
 
 func _on_items(ids, _keys):
     if quick.size() != db.pocket_slots or ids.any(func(id):
@@ -793,14 +755,6 @@ func refresh_location_pockets() -> void:
             return
 
 func refresh_bar():
-    corner.text=db.project().name
-    var body: HBoxContainer=corner.get_parent()
-    var label_width := corner.get_theme_font("font").get_string_size(corner.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
-        corner.get_theme_font_size("font_size")).x
-    var max_title := clampf(play.size.x * .11,U.px(U.SHORT),U.px(U.PICKER))
-    corner_btn.custom_minimum_size.x=ceilf(clampf(label_width,U.px(U.MINI),max_title) + body.get_combined_minimum_size().x + 2 * U.px(U.LG))
-    corner_btn.accessibility_name=L10n.text("Switch work corners    ·    ")+corner.text
-    corner_btn.tooltip_text=corner_btn.accessibility_name+L10n.text("   M\nResume this corner   Ctrl + Space")
     _place_pockets_band()
     U.clear(quickbar)
     quick=db.pocket_bar()
@@ -928,7 +882,6 @@ func tick(dt:float):
     instruction.visible=not transfer.is_empty()
 
 func toast(words:String,icon:="check"):
-    notice_posted.emit(words, icon)
     if is_instance_valid(toast_node):
         toast_node.free()
     toast_node=U.sheet(notices,&"hud.toast_background",U.R_GROUP,U.LG,U.MD)

@@ -22,12 +22,8 @@ func _until(ready: Callable, timeout := 4.) -> bool:
 func run_desks():
     db.settings.weather = "Rain"
     game.apply_settings()
-    var deck = game.plugins.plugin("puffin.phone").radio.deck
     var rain = game.stage.weather._audio
-    # Changing the weather retunes the island station asynchronously. Wait for
-    # the incoming track, since the outgoing track can still be playing.
-    check(await _until(func(): return rain.playing and deck.ready() and deck._players[deck._active].playing),"Rain and radio play before Focus")
-    var radio = deck._players[deck._active]
+    check(await _until(func(): return rain.playing),"Rain plays before Focus")
     var camera := root.get_camera_3d()
     var clock: float = game.stage.clock
     var age: float = game.ui.age
@@ -35,12 +31,10 @@ func run_desks():
     var mode = game.work_focus
     mode.enter()
     mode.enter()
-    var radio_at: float = radio.get_playback_position()
     var rain_at: float = rain.get_playback_position()
     await pause(.36)
     check(game.stage.clock==clock and game.ui.age>age,"Simulation stops while the desktop keeps ticking")
     check(not game.stage.weather.can_process() and not game.stage.ecology.can_process() and not game.sound.can_process(),"Weather, wildlife and the game mixer pause")
-    check(radio.stream_paused and absf(radio_at-radio.get_playback_position())<.04,"Radio playhead stops")
     check(rain.stream_paused and absf(rain_at-rain.get_playback_position())<.04,"Weather playhead stops")
     for voice in game.sound._voices: voice.stop()
     game.sound.cue("click")
@@ -48,18 +42,15 @@ func run_desks():
     mode.leave()
     mode.leave()
     check(_engine()==_before and root.get_camera_3d()==camera,"Repeated calls restore the original camera and engine settings")
-    check(await _until(func(): return game.stage.clock>clock and radio.playing and rain.playing),"Weather, radio and island resume")
-    game.plugins.plugin("puffin.phone").radio._toggle()
+    check(await _until(func(): return game.stage.clock>clock and rain.playing),"Weather and the island resume")
     AudioServer.set_bus_mute(0,true)
-    check(await _until(func(): return radio.stream_paused),"Manual radio pause is active")
     for i in 8:
         mode.enter()
         await process_frame
         mode.leave()
         await process_frame
-    check(radio.stream_paused and deck.paused and db.settings.radio_paused and AudioServer.is_bus_mute(0),"Repeated toggles preserve manual pauses and mute")
+    check(AudioServer.is_bus_mute(0),"Repeated Focus toggles preserve the player’s mute")
     AudioServer.set_bus_mute(0,_before[4])
-    game.plugins.plugin("puffin.phone").radio._toggle()
     await _media(false)
     await _media(true)
     await _reports()
@@ -167,7 +158,7 @@ func _reports() -> void:
     var crew = game.modules.crew
     var mock := {"token":"disposable","kind":"t3","computer":space.computer,"state":"live"}
     var hud = game.ui
-    var phone_at: Vector2 = hud.phone_btn.global_position
+    var settings_at: Vector2 = hud.settings_btn.global_position
     var pockets_at: Vector2 = hud.quickbar.global_position
     space.set_focus(true)
     check(game.mode=="quick_find" and game.work_focus.active,"Focus starts at Launcher when no application is open")
@@ -176,7 +167,7 @@ func _reports() -> void:
         "The departing HUD stays visible and releases pointer input")
     if slide:
         slide.custom_step(hud.Motion.DEFAULTS.exit_ms * .0005)
-        check(hud.phone_btn.global_position.y < phone_at.y and hud.quickbar.global_position.y > pockets_at.y,
+        check(hud.settings_btn.global_position.y < settings_at.y and hud.quickbar.global_position.y > pockets_at.y,
             "The HUD slides toward the top and bottom edges")
     check(await _until(func(): return not hud.play.visible),"The HUD fully clears the focused desktop")
     var accepted: bool = crew.external(mock,"question",true)
@@ -192,10 +183,10 @@ func _reports() -> void:
     game.back()
     await process_frame
     check(_engine()==_before and not game.work_focus.active,"Dismissing the empty launcher restores the island")
-    check(hud.play.visible and hud.phone_btn.global_position.y < phone_at.y and hud.quickbar.global_position.y > pockets_at.y,
+    check(hud.play.visible and hud.settings_btn.global_position.y < settings_at.y and hud.quickbar.global_position.y > pockets_at.y,
         "The HUD returns from the edges")
     check(await _until(func(): return (
-        hud.phone_btn.global_position.is_equal_approx(phone_at)
+        hud.settings_btn.global_position.is_equal_approx(settings_at)
         and hud.quickbar.global_position.is_equal_approx(pockets_at)
         and hud.play.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED)), "The HUD settles and accepts clicks again")
 

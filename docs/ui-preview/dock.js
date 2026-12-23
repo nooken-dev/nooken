@@ -1,5 +1,5 @@
 const computers=['Work','Home','Personal']
-const desktopIndex=()=>routeAvailable('projects')?values.desk:computers.length
+const desktopIndex=()=>values.desk
 const desktopTitle=()=>computers[desktopIndex()]||'Desktop'
 const workspaceNumbers=[1,1,1,1],lastWorkspace=[0,0,0,0]
 const workspaceNames=workspaceNumbers.map(()=>[]),maxWorkspaces=10
@@ -284,32 +284,13 @@ function dockMenu(trigger){
       ['Keyboard shortcuts',()=>go('keys'),'keyboard',desktopKeyLabel('keys')],
       ['Customize dock',()=>go('dock_settings'),'sliders',''],
       ['Window layout',()=>go('window_settings'),'settings',layouts[values.defaultLayout]]]
-    const profiles=routeAvailable('projects')?[2,0,1].filter(i=>i===2||i===desktopIndex()||deskWindows[i].state!=='closed'):[]
-    const actions=[links[0],...profiles.map(i=>[computers[i],()=>{
-      values.desk=i
-      render(false,'[data-dock="projects"]')
-    },i===2?'phone':'laptop','']),...links.slice(1)]
-    openOptions(trigger,'Desktop options',actions.map(([label])=>label),-1,
-      i=>actions[i][1](),actions.map(([, ,art])=>icon(art)),menu=>{
+    openOptions(trigger,'Desktop options',links.map(([label])=>label),-1,
+      i=>links[i][1](),links.map(([, ,art])=>icon(art)),menu=>{
         const buttons=[...menu.querySelectorAll('button')]
-        if(profiles.length){
-          buttons[0].insertAdjacentHTML('afterend','<div class="dock-menu-heading"><strong>Computers</strong>'+
-            button('Corners','data-dock-corners','work')+'</div>')
-          menu.querySelector('[data-dock-corners]').onclick=()=>go('projects')
-          profiles.forEach((profile,index)=>{
-            const row=buttons[index+1],label=computers[profile]
-            const location=profile===2?'Personal desktop':'Seaside Studio'
-            row.dataset.tooltip=label+'\n'+location
-            row.setAttribute('aria-label','Switch to '+label)
-            if(profile===desktopIndex())row.setAttribute('aria-current','true')
-            row.querySelector('span').innerHTML='<b>'+esc(label)+'</b><small>'+esc(location)+'</small>'
-            row.insertAdjacentHTML('beforeend','<small>'+deskOpenWindows(profile).length+'</small>')
-          })
-        }
-        actions.forEach((action,index)=>{
+        links.forEach((action,index)=>{
           if(action[3])buttons[index].insertAdjacentHTML('beforeend','<small>'+esc(action[3])+'</small>')
         })
-        const focus=buttons[profiles.length+1]
+        const focus=buttons[1]
         focus.dataset.tooltip=view==='desktop'&&workFocus?'Resume the game and audio':'Pause the game and mute its audio'
         if(view==='desktop'&&workFocus)focus.setAttribute('aria-current','true')
         for(const button of menu.querySelectorAll('button')){
@@ -469,7 +450,7 @@ function fitDock(){
   if(dock.classList.contains('island')&&!values.dockposition){
     const margin=parseFloat(token('menu-gap'))
     const left=(innerWidth-dock.offsetWidth)/2,right=left+dock.offsetWidth,bottom=edge+dock.offsetHeight
-    const controls=all('.hud-home,.reference-row,.hud-corner.top,#resume').filter(control=>control.getClientRects().length)
+    const controls=all('.reference-row,.hud-corner.top,#resume').filter(control=>control.getClientRects().length)
     dock.classList.toggle('own-row',controls.some(control=>{
       const box=control.getBoundingClientRect()
       return box.left-margin<right&&box.right+margin>left&&box.top-margin<bottom&&box.bottom+margin>edge

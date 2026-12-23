@@ -1,0 +1,7 @@
+# Orbit limits used by the free camera. Applies live.
+
+[photo.camera]
+# Closest permitted orbit distance in metres, from 1 to 80. Applies live.
+min_zoom_distance = 3.31
+# Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live.
+max_zoom_distance = 21.0

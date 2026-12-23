@@ -1,4 +1,4 @@
-Object.assign(values,{phoneTab:0,buildSection:0,dayPhoto:0,appFilter:0,albumFilter:0,playhead:33,monitor:0,mediaPlaying:false,volumeMedia:70,zoom:100,capGrid:false,selectedDesk:0,spot:0,meetingMic:true,screenMode:0,systemLocation:0,previewMode:0})
+Object.assign(values,{buildSection:0,dayPhoto:0,appFilter:0,playhead:33,monitor:0,mediaPlaying:false,volumeMedia:70,zoom:100,selectedDesk:0,spot:0,screenMode:0,systemLocation:0,previewMode:0})
 const gameplayStock=path=>stockByPath.get(path).initial
 const gameplayColor=role=>{
   const mode=body.classList.contains('dark')?'dark':'light'
@@ -12,99 +12,7 @@ const gameAction=(label,command,symbol='',preset='',tip='',extra='')=>button(lab
 const gameIcon=(label,command,symbol,extra='')=>round(`data-act="${command}" ${tooltipAttr(label)} ${extra}`,label,symbol)
 group('Island','island')
 register('hud','Island HUD','game',null,'start game home widgets')
-function phoneControls(){
-  const radio=(id,label,symbol,state)=>`<button class="chunk phone-radio" data-go="${id}" aria-label="${label}" ${tooltipAttr(label+' · '+state)}>
-    ${glyph(symbol)}<span><strong>${label}</strong><small>${esc(state)}</small></span>${icon('right')}</button>`
-  const listen=(values.playing?'Pause':'Play')+' Cove Radio'
-  return `<div class="phone-radios">${radio('connections','Wi-Fi','wifi',values.wifi?'Puffin Bay':'Off')}
-    ${radio('bluetooth','Bluetooth','bluetooth',values.bluetooth?'Cove headphones':'Off')}</div>`+
-    card('Sound',speaker('systemVolume','Device volume'),actions(to('sound_detail','Footsteps & typing','keyboard'),act('System sound','soundPanel','volume')))+
-    `<div class="row phone-players"><strong>Now playing</strong>${to('media','Players','right','quiet')}</div>
-    <div class="phone-playing">
-      <button class="chunk phone-radio" data-go="tuner" aria-label="Tune Cove Radio" ${tooltipAttr('Tune Cove Radio')}>${sleeve(values.track)}
-      <span><strong>${esc(tracks[values.track][1])}</strong><small>Cove Radio · ${values.playing?'Playing':'Paused'}</small></span>${icon('right')}</button>
-      ${round('data-act="phoneListen"',listen,values.playing?'pause':'play')}
-    </div>`+
-    actions(to('settings','Game settings','settings'),to('system_panel','System tray','grid'))
-}
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
-commands.phoneListen=()=>{
-  values.playing=!values.playing
-  redraw()
-  content.querySelector('[data-act="phoneListen"]').focus({preventScroll:true})
-}
-const phoneTools=[
-  ['Pockets','bag','bag'],['Camera','camera','camera'],['Outfits','style','style'],['Album','album','album'],
-  ['Build','build','build'],['Travel','travel','islands'],['Devices','devices','devices'],['Find items','find','search'],
-  ['Guide','help','help'],['Settings','settings','settings'],['Meetings','board','meetings']
-]
-const phoneIsland=()=>`<div class="bay-tiles">${phoneTools.filter(([, ,id])=>routeAvailable(id)).map(([label,art,id])=>
-  `<button type="button" class="choice" data-go="${id}">${badge(art)}<span>${label}</span></button>`).join('')}</div>`+
-  actions(to('plugin_content','Add-ons','group'),to('launcher','Launcher','launcher'))
-const recentNotices=[
-  {message:'Milo found a parcel by the pier.',symbol:'bag'},
-  {message:'Buoy stand · 68% printed',symbol:'cube'},
-  {message:'Design review starts at 11:30.',symbol:'calendar'},
-  {message:'Your island was backed up this morning.',symbol:'check'}
-]
-const phoneTabs=['Controls','Island','Updates']
-let unreadNotices=0
-const updatesLabel=()=>unreadNotices?'Updates '+unreadNotices:'Updates'
-const updatesTip=()=>unreadNotices?unreadNotices+' unread updates':'Recent updates'
-function phoneNoticeRows(){
-  return recentNotices.map(({message,symbol})=>`<li class="phone-notice">${glyph(symbol)}<span>${esc(message)}</span></li>`).join('')||
-    '<li class="phone-notice phone-notice-empty">No recent updates</li>'
-}
-function phoneUpdates(){
-  return `<div class="row"><strong>Recent updates</strong><button type="button" class="chunk" data-act="notices" ${recentNotices.length?'':'hidden'}>Clear</button></div>
-    <ul class="phone-notices" aria-label="Recent updates">${phoneNoticeRows()}</ul>`
-}
-function refreshPhoneNotices(){
-  const updates=content.querySelector('[data-set="phoneTab:2"]')
-  if(updates){
-    updates.textContent=updatesLabel()
-    updates.dataset.tooltip=updatesTip()
-  }
-  const list=content.querySelector('.phone-notices')
-  if(list){
-    list.innerHTML=phoneNoticeRows()
-    content.querySelector('[data-act="notices"]').hidden=!recentNotices.length
-  }
-}
-function addPhoneNotice(message,symbol){
-  if(!values.phonePlugin)return
-  const now=Date.now(),last=recentNotices[0]
-  if(last?.message===message&&now-last.time<appliedStock('ui.phone.duplicate_notice_ms'))return
-  const limit=appliedStock('ui.phone.notice_limit')
-  recentNotices.unshift({message,symbol,time:now})
-  recentNotices.splice(limit)
-  if(view!=='phone'||values.phoneTab!==2)unreadNotices=Math.min(unreadNotices+1,limit)
-  if(view==='phone')refreshPhoneNotices()
-}
-const phoneOpeningTab=()=>phoneTabs.map(name=>name.toLowerCase()).indexOf(appliedStock('ui.phone.opening_tab'))
-function phonePage(){
-  const limit=appliedStock('ui.phone.notice_limit')
-  recentNotices.splice(limit)
-  unreadNotices=values.phoneTab===2?0:Math.min(unreadNotices,limit)
-  for(const key of ['width','height'])book.style.setProperty('--phone-'+key,appliedStock('ui.phone.max_'+key+'_px')+'px')
-  body.style.setProperty('--phone-backdrop',appliedStock('ui.phone.backdrop_opacity'))
-  return `<div class="phone-frame">
-    <header class="phone-line">${badge('phone')}<div><strong>Kitt’s phone</strong><small><time data-clock></time> · <span data-dayline></span></small></div>
-    ${routeAvailable('projects')?button(desks[values.selectedDesk],`data-go="projects" ${tooltipAttr('Switch work corner · '+desks[values.selectedDesk])}`,'work'):''}</header>
-    <div class="bay-select phone-tabs" role="group" aria-label="Phone tabs">${phoneTabs.map((tab,i)=>
-      button(i===2?updatesLabel():i===1?locationName():tab,`data-set="phoneTab:${i}" aria-pressed="${i===values.phoneTab}" ${tooltipAttr(i===2?updatesTip():i===1?locationName():tab)}`,'',i===values.phoneTab?'primary':'')
-    ).join('')}</div>
-    <div class="phone-scroll">${[phoneControls,phoneIsland,phoneUpdates][values.phoneTab]()}</div></div>`
-}
-register('phone','Phone','phone',phonePage)
-values.phoneTab=phoneTabs.map(name=>name.toLowerCase()).indexOf(gameData.phoneTab)
-commands.notices=()=>{
-  const clear=content.querySelector('[data-act="notices"]')
-  const focused=document.activeElement===clear
-  recentNotices.length=0
-  refreshPhoneNotices()
-  if(focused)content.querySelector('[data-set="phoneTab:2"]').focus({preventScroll:true})
-}
 const lookLabels={outfit:'Outfit',hat:'Headwear',hair:'Hair',skin:'Skin tone'}
 let lookDraft=null,portraitTurn=0,portraitZoom=false
 function resetLook(){
@@ -387,7 +295,7 @@ content.addEventListener('wheel',e=>{
     const styles=Object.entries(regionStyles).map(([key,[label,description]])=>
       `<button type="button" class="choice" data-act="landscape:${key}" ${tooltipAttr(label+' · '+description)} aria-pressed="${terrain===key}">${landscape(key)}<span>${esc(label)}</span>${terrain===key?mark:''}</button>`).join('')
     const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-set="islandStarter:${i}" ${tooltipAttr(label+' · '+info)} aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
-    return hint(edit?'Changing the scenery keeps every building and object in place.':'Carry your pockets, work corners and apps with you. Each island keeps its own buildings and furniture.')+
+    return hint(edit?'Changing the scenery keeps every building and object in place.':'Carry your pockets and apps with you. Each island keeps its own buildings and furniture.')+
       `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island"></label>`+
       `<section class="region-options"><h3>Landscape</h3><div class="region-landscapes" role="group" aria-label="Landscape">${styles}</div><p aria-live="polite">${esc(regionStyles[terrain][1])}.</p></section>`+
       (edit?'':`<section class="region-options"><div class="row"><h3>Start with</h3><span class="region-project">${esc(desks[values.selectedDesk])}${icon('work')}</span></div><div class="region-starts" role="group" aria-label="Start with">${starts}</div></section>`)+
@@ -607,7 +515,7 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>pockets.filter(Boolean)
 let lockerOpen=false,pocketCount=null,slotItem=''
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'tuner',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tuner:'tuner',tv:'cinema',book_divider:'storage',whiteboard:'board',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
 commands.openDefaultFile=id=>{
@@ -682,7 +590,7 @@ commands.previewPaste=async()=>{
   toast('Copy a picture, text or a web address first.')
 }
 document.addEventListener('keydown',e=>{
-  if(!['hud','bag','album','storage'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
+  if(!['hud','bag','storage'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
   if(e.key.toLowerCase()==='o'){
     e.preventDefault()
     if(view==='storage'){
@@ -695,7 +603,7 @@ document.addEventListener('keydown',e=>{
 },true)
 register('bag','Pockets','bag',()=>{
   const count=lockerOpen?`${lockerItems.length} items`:`${allPocketItems().length} of ${values.pocket_slots} slots`
-  const actionsBar=`<div class="actions pocket-tools"><span class="sink-tag storage-capacity">${count}</span>${act('Import files','pocketImport','download','primary')}${lockerOpen?act('Open Pockets','bagTab:pockets','bag'):act('Open Locker','bagTab:locker','folder')+act('Pocket slots','openPocketPlan','sliders')}</div>`
+  const actionsBar=`<div class="actions pocket-tools"><span class="sink-tag storage-capacity">${count}</span>${act('Import files','pocketImport','download','primary')}${lockerOpen?act('Open Pockets','bagTab:pockets','bag'):act('Open Locker','bagTab:locker','folder') +to('style','Outfits','shirt')+to('plugin_content','Add-ons','group')+act('Pocket slots','openPocketPlan','sliders')}</div>`
   const tools=`<div class="pocket-search">${search(lockerOpen?'Search the locker':'Find something in your pockets','pockets')}${lockerOpen?'':to('organize','Organize','group')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
   const visible=lockerOpen?lockerItems:pockets.slice(0,values.pocket_slots)
   return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose Import files to copy files into the Locker.':'Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details.')}${actionsBar}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter(false)}</div>`
@@ -704,16 +612,14 @@ screens.get('bag').title=()=>lockerOpen?'Locker':'Pockets'
 register('item','Item details','cube',()=>{
   const id=selectedItem,inBag=pockets.includes(id),inLocker=lockerItems.includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
   if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`
-  const opens={link:['Open in browser','browser','browser'],pdf:['Read report','reader','file'],computer:['Computer menu','computer','laptop'],tuner:['Tune Cove Radio','tuner','note']}
-  const material={meeting_tv:['Present','presentation'],whiteboard:['Draw on whiteboard','whiteboard'],meeting_banner:['View banner','banner'],handout:['Read handout','handout']}[id]
+  const opens={link:['Open in browser','browser','browser'],pdf:['Read report','reader','file'],computer:['Computer menu','computer','laptop']}
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
   const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
     id==='model'||['stl','obj','3mf'].includes(extension)?['Inspect model','model','cube']:
     ['gcode','gco'].includes(extension)?['Preview toolpath','toolpath','eye']:
     kind==='display_rack'?['Arrange display','display','eye']:
     kind==='printer'?['Device settings','device_detail','wifi']:opens[id]||opens[kind]
-  const open=material&&routeAvailable('meeting')?act(material[0],'openMeetingMaterial:'+material[1],'board','primary'):
-    picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
+  const open=picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
     kind==='tape'||kind==='disc'?act(kind==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${kind==='tape'?'tv':'radio'}`,'play'):
     use?to(use[1],use[0],use[2],file?'':'primary'):
     kind==='cabinet'?act('Island archive','openIslandArchive','folder','primary'):
@@ -825,7 +731,7 @@ register('pocket_slots','Pocket slots','grid',()=>{
 })
 screens.get('pocket_slots').title=()=>slotItem?'Move to slot':'Pocket slots'
 register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send')))
-register('frame_display','Photo frame','eye',()=>preview(photo,'Gallery frame')+actions(to('album','Choose photo','photos'),demo('Clear frame','trash','danger'))+groupRow('previewMode','Fit',['Contain','Cover','Original'])+set('slideshow','Slideshow'))
+register('frame_display','Photo frame','eye',()=>preview(photo,'Gallery frame')+actions(act('Choose photo','openStorage:frame','photos'),demo('Clear frame','trash','danger'))+groupRow('previewMode','Fit',['Contain','Cover','Original'])+set('slideshow','Slideshow'))
 const rackShelves=['Bottom shelf','Middle shelf','Top shelf']
 const rackItems=new Map([['rack-drive',{shelf:0,slot:0}],['rack-radio',{shelf:1,slot:2}],['rack-frame',{shelf:2,slot:0}]])
 const rackUndo=[],rackRedo=[]
@@ -945,7 +851,6 @@ commands.rackUse=()=>{
   const picture=albumFile(rackSelected),kind=inventoryKind(rackSelected)
   if(picture)commands.photo(gameData.album.indexOf(picture))
   else if(kind==='frame'&&inventoryBoxes.get(rackSelected)?.length)commands.photo(gameData.album.indexOf(albumFile(inventoryBoxes.get(rackSelected)[0])))
-  else if(kind==='tuner')go('tuner')
   else if(inventoryBoxes.has(rackSelected))commands.openStorage(rackSelected)
   else commands.item(rackSelected)
 }
@@ -1249,7 +1154,7 @@ function buildArt(id){
 function buildEntries(group){
   if(group==='Pins')return [...buildPins].filter(compatiblePiece)
   const extra=Object.keys(extraPieces).filter(id=>group==='Find'||extraPieces[id][2].includes(group))
-  const regular=buildPieces.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]&&(id!=='tuner'||routeAvailable('tuner'))).map(([id])=>id)
+  const regular=buildPieces.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]).map(([id])=>id)
   return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular].filter(compatiblePiece)
 }
 function buildTile(id){
@@ -1730,146 +1635,6 @@ world.addEventListener('pointermove',wirePoint)
 world.addEventListener('focusin',wirePoint)
 group('Media','photos')
 const photoNames=gameData.album.map(([name])=>name)
-register('camera','Camera','camera',null)
-register('album','Photo album','album',()=>`<div class="gameplay-panel gameplay-album">${hint('Select a print to view it or put it into a frame.')}
-  <div class="pocket-search">${search('Find a photo','album')}${to('camera','New photo','camera','primary')}</div>
-  <div class="gameplay-scroll"><div class="gameplay-grid">${gameData.album.map(([label,source,location],i)=>
-    `<button data-act="photo:${i}" class="choice gameplay-tile" aria-label="${esc(label)}" data-search="${esc(label+' '+location)}" ${tooltipAttr(label+'   ·   '+location+'\nRight-click for details')}>${source?`<img src="${source}" alt="">`:preview(0)}<b>${esc(label)}</b></button>`).join('')}</div><p class="bay-empty" hidden>No matches here.</p></div>
-  ${pocketsFooter()}</div>`)
-screens.get('album').title='Photo album'
-content.addEventListener('contextmenu',e=>{
-  const tile=e.target.closest('.gameplay-album [data-act^="photo:"]')
-  if(!tile)return
-  e.preventDefault()
-  const i=Number(tile.dataset.act.split(':')[1])
-  photo=i
-  commands.item(gameData.album[i][3]||albumId(i))
-})
-commands.photo=i=>{photo=Number(i);workPhotoZoom=1;go('photo')}
 register('photo','Photo viewer','photos',()=>workPhoto())
-const stations=gameData.radioStations.map(([name])=>name)
-const stationIds=gameData.radioStations.map(([,order])=>order.map(id=>tracks.findIndex(([key])=>key===id)))
-let radioPosition=0
-const radioCopies=new Map([['tidepool:record','disc']])
-const radioPersonal=new Map(),radioWork=new Set()
-let radioDesk=0,radioShared=null
-const audible=()=>values.phonePlugin&&values.playing&&values.radio>0
-const radioTuning=()=>({channel:values.channel,track:values.track,position:radioPosition})
-function loadRadioTuning(state){
-  values.channel=state.channel
-  values.track=state.track
-  radioPosition=state.position
-}
-function syncRadioCorner(){
-  const now=values.selectedDesk
-  if(radioDesk===now)return
-  if(radioPersonal.has(radioDesk))radioPersonal.set(radioDesk,radioTuning())
-  else radioShared=radioTuning()
-  radioDesk=now
-  const tuning=radioPersonal.get(now)||radioShared
-  if(tuning)loadRadioTuning(tuning)
-}
-function wakeRadio(){values.playing=true;if(values.radio===0)values.radio=100*gameplayStock('preferences.sound.music')}
-commands.listen=()=>{if(audible())values.playing=false;else wakeRadio();redraw()}
-commands.song=i=>{values.track=+i;radioPosition=0;wakeRadio();redraw();content.querySelector('.radio-tracks [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
-commands.skip=delta=>{const order=stationIds[values.channel];commands.song(order[(order.indexOf(values.track)+(+delta)+order.length)%order.length])}
-commands.station=i=>{if(values.channel!==+i){values.channel=+i;commands.song(stationIds[values.channel][0])}}
-commands.radioOwn=()=>{
-  if(radioPersonal.has(radioDesk)){
-    radioPersonal.delete(radioDesk)
-    if(radioShared)loadRadioTuning(radioShared)
-  }else{
-    radioShared=radioTuning()
-    radioPersonal.set(radioDesk,radioTuning())
-  }
-  redraw()
-}
-commands.radioWork=()=>{
-  if(radioWork.has(values.selectedDesk))radioWork.delete(values.selectedDesk)
-  else radioWork.add(values.selectedDesk)
-  redraw()
-}
-commands.placeRadio=()=>{clearBuild();commands.place('tuner')}
-commands.leaveTuner=()=>{if(history.length)back();else go('hud')}
-function collectRadio(kind){
-  const [,title]=tracks[values.track]
-  const key=tracks[values.track][0]+':'+kind,previous=radioCopies.get(key)
-  if(previous){commands.item(previous);return}
-  const id='radio-'+key.replace(':','-'),label=title+(kind==='record'?'.ogg':' cover.png')
-  const empty=pockets.slice(0,values.pocket_slots).indexOf(null)
-  importedFiles.set(id,label)
-  radioCopies.set(key,id)
-  if(empty<0)lockerItems.push(id)
-  else pockets[empty]=id
-  redraw()
-  toast(label+'   ·   '+pocketLocation(id))
-}
-commands.collectRadio=collectRadio
-const covers=tracks.map(t=>t[0]).sort()
-function sleeve(i){
-  return `<span class="record-thumb" aria-hidden="true" style="background-image:url(${gameData.records});background-position:${100*covers.indexOf(tracks[i][0])/(covers.length-1)}% 0"></span>`
-}
-const radioClock=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
-const radioSeek=(name,value,max,tip='')=>`<div class="range" style="--fraction:${value/max}"><input type="range" data-radio-range="${name}" min="0" max="${max}" value="${value}" step="${name==='seek'?.05:1}" aria-label="${name==='seek'?'Playback position':'Radio volume'}" ${tip?tooltipAttr(tip):''}></div>`
-function radioStatus(){return (values.playing?values.radio?'Playing':'Muted':'Paused')+'   ·   '+stations[values.channel]}
-function radioCopyButton(kind,symbol){
-  const previous=radioCopies.get(tracks[values.track][0]+':'+kind)
-  const label=previous?'Find '+(kind==='record'?'record':'cover'):kind==='record'?'Take record':'Print cover'
-  const tip=previous?pocketLocation(previous):kind==='record'?'Add an Ogg file to Pockets. Put it on a stereo to play.':'Add a PNG to Pockets. Use it on a frame or as a browser background.'
-  return gameAction(label,'collectRadio:'+kind,symbol,'',tip)
-}
-register('tuner','Cove Radio','radio',()=>{
-  const [,track,,seconds]=tracks[values.track],desk=desks[values.selectedDesk]
-  const own=radioPersonal.has(values.selectedDesk),work=radioWork.has(values.selectedDesk)
-  const stationKeys=['island','sun','jazz','studio','quiet']
-  const mediaRole=name=>gameplayColor('media.'+name)
-  const roles=Object.entries({vinyl:'sleeve_vinyl',grooves:'sleeve_groove',label:'station_'+stationKeys[values.channel],detail:'sleeve_label_detail',
-    status:'radio_status_text',track:'radio_slider_track',fill:'radio_slider_progress',thumb:'radio_slider_thumb',edge:'radio_slider_thumb_edge'})
-    .map(([key,role])=>`--radio-${key}:${mediaRole(role)}`).join(';')
-  return `<section class="radio-sheet" style="${roles}">
-    <header class="radio-header">${artTile('tuner')}<h2>Cove Radio</h2><div><kbd>Space</kbd> Pause <kbd>← →</kbd> Skip</div>${gameIcon('Back    Esc','leaveTuner','close')}</header>
-    <div class="radio-stations" role="group" aria-label="Station">${stations.map((label,i)=>gameAction(label,'station:'+i,'',values.channel===i?'primary':'','',`aria-pressed="${values.channel===i}"`)).join('')}</div>
-    <div class="radio-deck"><section class="radio-player"><div class="radio-sleeve" ${audible()?'data-playing':''} style="--vinyl-period:${2*Math.PI/gameplayStock('audio.radio.sleeve_spin_radians_per_second')}s"><i></i>${sleeve(values.track)}</div>
-    <h3>${esc(track)}</h3><p class="radio-status">${esc(radioStatus())}</p>
-    <div class="radio-timeline"><output data-radio-time>${radioClock(radioPosition)}</output>${radioSeek('seek',radioPosition,seconds)}<output>${radioClock(seconds)}</output></div>
-    <div class="radio-transport">${gameIcon('Previous track','skip:-1','previous')}${gameIcon((audible()?'Pause':'Play')+' Cove Radio','listen',audible()?'pause':'play')}${gameIcon('Next track','skip:1','next')}</div>
-    <div class="radio-volume">${icon('volume')}${radioSeek('volume',values.radio,100,'Radio volume')}<output data-radio-volume>${values.radio}%</output></div></section>
-    <section class="radio-tracks"><header><h3>Track list</h3><small>Choose a song to play</small></header><div class="radio-list">
-    ${stationIds[values.channel].map(i=>`<button class="entry bay-entry ${i===values.track?'picked':''}" data-act="song:${i}" aria-pressed="${i===values.track}" aria-label="Play ${esc(tracks[i][1])}" ${tooltipAttr('Play '+tracks[i][1])}>${sleeve(i)}<span><b>${esc(tracks[i][1])}</b><small>${esc(tracks[i][2])}</small></span>${i===values.track?icon('note'):''}</button>`).join('')}
-    </div>${actions(radioCopyButton('record','note'),radioCopyButton('art','camera'))}</section></div>
-    <footer class="radio-footer">${artTile('computer')}<div><strong>${esc(desk)}</strong>${hint(own?'Own station and listening position':'Playing the shared island station')}</div>
-    ${gameAction('Own station','radioOwn',own?'check':'minus',own?'primary':'',own?'Return to the shared station and song.':'Remember the station, song and position for this corner.',`aria-pressed="${own}"`)}
-    ${gameAction('Play at work','radioWork',work?'check':'minus',work?'primary':'',`While using work apps in ${desk}, ${work?'fade the radio out.':'let the station keep playing.'} Videos always take priority.`,`aria-pressed="${work}"`)}
-    ${act('Place radio','placeRadio','plus','primary')}</footer></section>`
-})
-document.addEventListener('click',e=>{
-  if(view==='tuner'&&e.target===document.querySelector('main'))commands.leaveTuner()
-})
-content.addEventListener('input',e=>{
-  const slider=e.target,kind=slider.dataset.radioRange
-  if(!kind)return
-  slider.parentElement.style.setProperty('--fraction',Number(slider.value)/Number(slider.max))
-  if(kind==='seek'){radioPosition=Number(slider.value);content.querySelector('[data-radio-time]').textContent=radioClock(radioPosition)}
-  else{
-    values.radio=Number(slider.value)
-    content.querySelector('[data-radio-volume]').textContent=values.radio+'%'
-    content.querySelector('.radio-status').textContent=radioStatus()
-    content.querySelector('.radio-sleeve').toggleAttribute('data-playing',audible())
-    const play=content.querySelector('[data-act=listen]'),label=(audible()?'Pause':'Play')+' Cove Radio'
-    play.setAttribute('aria-label',label)
-    play.dataset.tooltip=label
-    play.innerHTML=icon(audible()?'pause':'play')
-  }
-})
-setInterval(()=>{
-  if(!audible()||document.hidden)return
-  radioPosition++
-  if(radioPosition>=tracks[values.track][3]){commands.skip(1);return}
-  const slider=content.querySelector('[data-radio-range=seek]')
-  if(!slider||document.activeElement===slider)return
-  slider.value=radioPosition
-  slider.parentElement.style.setProperty('--fraction',radioPosition/Number(slider.max))
-  content.querySelector('[data-radio-time]').textContent=radioClock(radioPosition)
-},1000)
 register('media','Media','play',()=>workMedia())
 register('cinema','Cinema','desktop',()=>workCinema())

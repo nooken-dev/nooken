@@ -172,7 +172,7 @@ tailnet_offline_dark = "#8ea4a0"
 action_hover_accent = "#eae0cc"
 # Color used by button_hover_accent, watch.crown.
 action_hover_accent_dark = "#2c455b"
-# Color used by ink and meeting.artwork_missing.
+# Color used by ink.
 text_primary = "#293f42"
 # Color used by ink_text, ink_border.
 text_primary_on_dark = "#f1ede5"

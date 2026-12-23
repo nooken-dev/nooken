@@ -4,9 +4,9 @@ const U = preload("res://ui/paint.gd")
 const Layout = preload("res://features/keypad/layout.gd")
 const Actions = preload("res://features/keypad/actions.gd")
 const GROUPS := {
-    "Work corner": ["resume", "browser", "editor", "board", "drawer"],
-    "Shortcuts": ["web", "split", "app_set", "corner", "native", "clear", "t3", "desktop_browser", "wechat"],
-    "Island": ["visit", "item", "projects", "find", "album", "bag"],
+    "Desktop": ["apps", "browser", "editor", "board", "drawer"],
+    "Shortcuts": ["web", "split", "native", "clear", "t3", "desktop_browser", "wechat"],
+    "Island": ["visit", "item", "build", "find", "bag"],
 }
 const PAGE_SIZE := 6
 const ITEM_SYMBOLS := {
@@ -53,7 +53,7 @@ func draw(target := "") -> void:
     if target:
         var bar := U.row(root, U.SM)
         U.round_btn(bar, "back", L10n.text("Back to key"), draw, U.ACTION, U.WHITE, U.PINE)
-        var title := str({"actions": L10n.text("Choose an action"), "visit": "Choose a destination", "item": L10n.text("Choose a saved item"), "corner": L10n.text("Choose a work corner"), "tabs": L10n.text("Add a browser tab")}[target])
+        var title := str({"actions": L10n.text("Choose an action"), "visit": "Choose a destination", "item": L10n.text("Choose a saved item"), "tabs": L10n.text("Add a browser tab")}[target])
         U.stretch(U.txt(bar, title, U.HEADING, U.DARK, U.HEAVY))
         U.key(bar, L10n.text("Key %d") % (pad.selected + 1), U.WHITE, U.PINE)
         if target == "actions":
@@ -79,7 +79,7 @@ func draw(target := "") -> void:
     _card(root, action[1], Layout.default_label(entry.action), pad.actions.explanation(entry.action), "Change", draw.bind("actions"))
     match entry.action:
         "web": _web(root, entry)
-        "item", "corner", "visit": _target(root, entry)
+        "item", "visit": _target(root, entry)
         _: _default(root, entry)
     if entry.action == "web":
         U.gap(root)
@@ -122,7 +122,7 @@ func _default(parent: Control, entry: Dictionary) -> void:
     var line := U.row(section)
     var item := ""
     var main := str(db.projects[pad.corner].name)
-    var sub := "Opens in this work corner."
+    var sub := "Uses this desk’s apps and files."
     match entry.action:
         "board":
             item = "board"
@@ -130,21 +130,18 @@ func _default(parent: Control, entry: Dictionary) -> void:
         "drawer":
             item = "case"
             sub = "Pick project files to copy into your pockets."
-        "resume":
+        "apps":
             item = "desk"
-            sub = "Continue where you left off in this corner."
+            main = "Desktop apps"
+            sub = "Choose an installed app or window."
         "bag":
             item = "basket"
             main = "Your pockets"
             sub = "Open your inventory without putting anything down."
-        "album":
-            item = "frame"
-            main = "Photo album"
-            sub = "Browse prints from across your islands."
-        "projects":
+        "build":
             item = "house"
-            main = "Your work corners"
-            sub = "Move between your places and projects."
+            main = "Build catalog"
+            sub = "Choose furniture or building pieces."
         "find":
             item = "shelf"
             main = "Island search"
@@ -168,7 +165,7 @@ func _default(parent: Control, entry: Dictionary) -> void:
         match entry.action:
             "find":
                 main = "Launcher"
-                sub = "Search windows and island objects across corners."
+                sub = "Search windows and island objects."
             "drawer": sub = "Edit a text file in Mousepad or copy files to Pockets."
             "t3": sub = "Choose the project and conversation inside T3 Code."
             "browser": sub = "Return to this computer’s tabs and site sign-ins."
@@ -193,7 +190,7 @@ func _web(parent: Control, entry: Dictionary) -> void:
     var row := U.row(parent, U.GAP)
     fields.tab = U.button(row, L10n.text("From open tabs"), draw.bind("tabs"), U.WHITE, U.PINE, "plus", U.TOOL)
     fields.tab.disabled = Actions.urls(entry).size() >= Actions.MAX_TABS
-    fields.tab.tooltip_text = L10n.text("Add a link from this corner’s open tabs")
+    fields.tab.tooltip_text = L10n.text("Add a link from the open tabs")
     U.stretch(fields.tab)
     fields.tab.visible = not pad.app.feeds.nested
     if pad.app.feeds.nested:
@@ -219,19 +216,14 @@ func _sync_split() -> void:
 func _target(parent: Control, entry: Dictionary) -> void:
     var id: String = entry.get("target", "")
     var mode: String = entry.action
-    var label := str({"visit": "Destination", "item": "Island item", "corner": "Work corner"}[mode])
+    var label := str({"visit": "Destination", "item": "Island item"}[mode])
     var info := U.col(parent, U.XS, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info, true)
     U.txt(info, label, U.SMALL, U.SOFT)
     var picture: Variant = "plus"
     var title := L10n.text("Choose a destination")
     var about := "A key remembers its target even when it moves."
-    if mode == "corner":
-        if db.projects.has(id):
-            title = db.projects[id].name
-            about = "Resume this corner’s most recent view."
-            picture = U.Art.icon("desk", int(db.projects[id].get("style", 0)))
-    elif db.objects.has(id):
+    if db.objects.has(id):
         title = db.title(id)
         about = db.location(id)
         picture = U.Art.item(db, db.objects[id])
@@ -295,12 +287,9 @@ func _actions(parent: Control) -> void:
         var grid := U.grid(list, 3, U.SNUG)
         for id in GROUPS[section]:
             if pad.app.feeds.nested and id in ["native","desktop_browser","wechat"]: continue
-            if not pad.app.feeds.nested and id in ["app_set","split"]:continue
-            if id in ["projects","resume","corner","app_set"] and not pad.app.work_corners():continue
+            if not pad.app.feeds.nested and id == "split":continue
             var entry: Array = Layout.ACTIONS[id]
             var label := Layout.default_label(id)
-            if id == "corner":
-                label = L10n.text("Resume other")
             var bg: Variant = Color(Layout.PAINT[entry[2]]) if id == key().action else U.WHITE
             var icon = pad.app.ui.badge(id) if id in ["t3", "desktop_browser", "wechat"] else entry[1]
             var btn := U.button(grid, label, _action.bind(id), bg, U.INK, icon, U.LARGE, U.SNUG, U.R_CONTROL, U.SMALL)
@@ -357,27 +346,23 @@ func _picker(parent: Control) -> void:
 
 func _collect() -> void:
     if page == "tabs":
-        for tab in pad.actions.recent_tabs(pad.corner):
+        for tab in pad.actions.recent_tabs():
             var title := str(tab.title) if tab.title else Actions.Links.host(tab.url)
             choice.append({"id": tab.url, "name": title, "detail": tab.url})
         return
-    if page == "corner":
-        for id in db.projects:
-            choice.append({"id": id, "name": db.projects[id].name, "detail": "Current work corner" if id == db.active else "Resume work corner"})
-    else:
-        for id in db.objects:
-            var item: Dictionary = db.objects[id]
-            if page == "visit" and (item.kind not in Actions.DESTINATIONS or db.stored(id)):
-                continue
-            var spec: Dictionary = db.spec(id)
-            var where: String = db.location(id)
-            var summary: String = spec.name + ("   ·   " + where if where else "")
-            var category: String = spec.section
-            if page == "visit":
-                category = Actions.DESTINATIONS[item.kind]
-            elif item.kind == "link":
-                category = "Files"
-            choice.append({"id": id, "name": db.title(id), "detail": summary, "category": category})
+    for id in db.objects:
+        var item: Dictionary = db.objects[id]
+        if page == "visit" and (item.kind not in Actions.DESTINATIONS or db.stored(id)):
+            continue
+        var spec: Dictionary = db.spec(id)
+        var where: String = db.location(id)
+        var summary: String = spec.name + ("   ·   " + where if where else "")
+        var category: String = spec.section
+        if page == "visit":
+            category = Actions.DESTINATIONS[item.kind]
+        elif item.kind == "link":
+            category = "Files"
+        choice.append({"id": id, "name": db.title(id), "detail": summary, "category": category})
     choice.sort_custom(func(a, b): return a.name.naturalnocasecmp_to(b.name) < 0)
 
 func _group(category: String) -> void:
@@ -409,16 +394,14 @@ func _rows() -> void:
         U.glyph(center, "find", U.ICON_FEATURE, U.PINE)
         var empty := "No matches. Try another name."
         if not choice and page == "tabs":
-            empty = "No open web pages in this work corner."
+            empty = "No open web pages."
         elif not choice and page == "visit":
             empty = "Place a desk or a gadget to visit it."
         U.txt(center, empty, U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     for i in range(offset, mini(offset + PAGE_SIZE, matches.size())):
         var item: Dictionary = matches[i]
         var texture: Texture2D
-        if page == "corner":
-            texture = U.Art.icon("desk", int(db.projects[item.id].get("style", 0)))
-        elif page != "tabs":
+        if page != "tabs":
             if not db.objects.has(item.id):
                 continue
             texture = U.Art.item(db, db.objects[item.id])
@@ -473,8 +456,6 @@ func _target_icon(id: String) -> String:
     return ITEM_SYMBOLS.get(db.objects.get(id, {}).get("kind", ""), "file")
 
 func _target_name(id: String, action: String) -> String:
-    if action == "corner":
-        return str(db.projects.get(id, {}).get("name", "")).left(22)
     var title := str(db.title(id))
     if action == "visit":
         title = L10n.text("Visit ") + title

@@ -21,9 +21,8 @@ const LABELS := {KEY_ESCAPE:"Esc", KEY_ENTER:"Enter", KEY_TAB:"Tab", KEY_LEFT:"L
     KEY_UP:"Up", KEY_DOWN:"Down", KEY_MINUS:"−", KEY_EQUAL:"=", KEY_BRACKETLEFT:"[", KEY_BRACKETRIGHT:"]"}
 const GROUPS := {"Desktop":"grid", "Apps":"laptop", "Windows":"split", "Resize":"full",
     "Workspaces":"dwindle", "System":"settings", "Island":"location", "Movement":"move",
-    "Build":"build", "Corners":"work"}
+    "Build":"build"}
 var rows := {}
-var work_corners_enabled := true
 var prefix := WIN
 var bindings := {}
 var _index := {}
@@ -121,19 +120,18 @@ func _init() -> void:
     _add("power",L10n.text("Power controls"),WIN | CTRL | KEY_P)
     _add("settings",L10n.text("Display and settings"),WIN | CTRL | KEY_D)
     _add("clock",L10n.text("Date and time"),WIN | CTRL | ALT | KEY_E)
-    _add("capture",L10n.text("Camera controls"),WIN | CTRL | KEY_C)
     _group = "Island"
     for item in [
-        ["phone","Phone",KEY_TAB], ["watch","Watch",KEY_H], ["visor","VR headset",KEY_V],
-        ["bag","Pockets",KEY_I], ["build","Build",KEY_B], ["camera","Camera",KEY_C],
+        ["watch","Watch",KEY_H], ["visor","VR headset",KEY_V],
+        ["bag","Pockets",KEY_I], ["build","Build",KEY_B],
         ["help","Controls",KEY_F1], ["interact","Interact",KEY_E], ["inspect","Inspect item",KEY_F],
         ["spatial_focus","Focus a screen in 3D",SHIFT | KEY_E],
         ["place","Place item",KEY_X], ["use","Use held item or interact",KEY_SPACE],
-        ["home","Return home",KEY_HOME], ["projects","Work corners",KEY_M], ["islands","Islands",KEY_T],
+        ["home","Return home",KEY_HOME], ["islands","Islands",KEY_T],
         ["t3","T3 Code on the island",CTRL | KEY_T],
         ["address","Browser address",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
         ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
-        ["paste_note","Paste onto island or into storage",CTRL | KEY_V], ["resume","Resume project",CTRL | KEY_SPACE],
+        ["paste_note","Paste onto island or into storage",CTRL | KEY_V],
         ["keypad","Keypad",ALT | KEY_0], ["undo","Undo item move",CTRL | KEY_Z],
         ["redo","Redo item move",CTRL | KEY_Y], ["redo_alt","Redo item move · alternate",CTRL | SHIFT | KEY_Z]]:
         _add(item[0],item[1],item[2],"island")
@@ -156,12 +154,6 @@ func _init() -> void:
         ["save","Save selection",CTRL | KEY_S], ["undo","Undo",CTRL | KEY_Z],
         ["redo","Redo",CTRL | KEY_Y], ["redo_alt","Redo · alternate",CTRL | SHIFT | KEY_Z]]:
         _add("build_" + item[0],item[1],item[2],"build")
-    _group = "Corners"
-    for n in range(1,7):
-        _add("corner%d" % n,L10n.text("Select corner %d") % n,CTRL | (KEY_0 + n),"island")
-        _add("project%d" % n,L10n.text("Switch to project %d") % n,CTRL | SHIFT | (KEY_0 + n),"game")
-
-
 func setup(db) -> void:
     _db = db
     var saved: Variant = db.settings.get(SAVE)
@@ -174,10 +166,6 @@ func setup(db) -> void:
                 var code: Variant = changes.get(id)
                 if (code is int or code is float) and valid(id,int(code)): _changes[id] = int(code)
     reload_defaults()
-
-
-func _available(id: String) -> bool:
-    return work_corners_enabled or (id not in ["projects","resume"] and rows[id].group != "Corners")
 
 
 func reload_defaults() -> bool:
@@ -197,11 +185,11 @@ func reload_defaults() -> bool:
     # Explicit profile choices keep their priority. Edited file defaults come
     # before built-ins so a new default can replace another stock chord.
     for id: String in _changes:
-        if _available(id) and not conflicts(id,_changes[id]): _put(id,_changes[id])
+        if not conflicts(id,_changes[id]): _put(id,_changes[id])
     for id: String in rows:
-        if _available(id) and not bindings.has(id) and _defaults[id] != rows[id].code: _put_default(id)
+        if not bindings.has(id) and _defaults[id] != rows[id].code: _put_default(id)
     for id: String in rows:
-        if _available(id) and not bindings.has(id): _put_default(id)
+        if not bindings.has(id): _put_default(id)
     return prefix != previous_prefix or bindings != previous or _defaults != previous_defaults
 
 
@@ -249,7 +237,7 @@ func _put(id: String, code: int) -> void:
 
 
 func _in_build(id: String) -> bool:
-    return id in ["fullscreen","desktop_fullscreen","quick_find","phone","lock","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
+    return id in ["fullscreen","desktop_fullscreen","quick_find","lock","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
 
 
 func conflicts(id: String, code: int) -> Array[String]:

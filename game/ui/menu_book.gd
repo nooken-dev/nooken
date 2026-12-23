@@ -19,14 +19,14 @@ const SETTINGS := {
     "system": ["System", "sliders"],
 }
 const ISLAND := {
-    "phone":["Phone","phone"], "build":["Build","build"],
-    "islands":["Islands","island"], "style":["Outfits","shirt"], "album":["Album","photos"],
-    "projects":["Projects","work"], "devices":["Devices","desktop"], "help":["Island controls","help"]
+    "bag":["Pockets","bag"], "build":["Build","build"],
+    "islands":["Islands","island"], "style":["Outfits","shirt"],
+    "devices":["Devices","desktop"], "help":["Island controls","help"]
 }
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
     "app_shortcuts":"desktop",
-    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "phone_defaults":"integrations", "agent_access":"integrations",
+    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
 const TITLES := {
@@ -207,7 +207,7 @@ func _origin() -> String:
     for i in range(_app.trail.size()-1,-1,-1):
         if _tabs.has(_app.trail[i][0]): return _app.trail[i][0]
     if _app.mode == "photo" and _app.pages.has("album"): return "album"
-    return "phone" if _app.pages.has("phone") else "bag"
+    return "bag"
 
 
 func _switch_page(key: String) -> void:

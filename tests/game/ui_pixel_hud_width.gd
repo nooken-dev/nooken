@@ -38,7 +38,7 @@ func reset() -> void:
 
 
 func _watch_book(node: Node) -> void:
-    if not node is Book or _game.mode != "hud_shortcuts" or _game.args.get("shortcut") != "camera": return
+    if not node is Book or _game.mode != "hud_shortcuts" or _game.args.get("shortcut","").is_empty(): return
     _tree.node_added.disconnect(_watch_book)
     _book = node
     _book.width_expansion_started.connect(_sample, CONNECT_ONE_SHOT)

@@ -22,8 +22,8 @@ for name in Island.json Meshes.bin Coast.bin Interface.png catalog.json 'Welcome
 done
 cp game/assets/art/miniatures*.png "$stage/"
 mkdir -p "$stage/audio/art"
-cp plugins/phone/godot/art/*.png "$stage/audio/art/"
+cp game/audio/records/art/*.png "$stage/audio/art/"
 rsync -a --include='*/' --include='*.ogg' --exclude='*' game/audio/ "$stage/audio/"
 mkdir -p "$stage/audio/songs"
-cp plugins/phone/godot/songs/*.ogg "$stage/audio/songs/"
+cp game/audio/records/songs/*.ogg "$stage/audio/songs/"
 rsync -a -- "$stage/" experiments/unreal/Content/Bay/

@@ -5,7 +5,7 @@ const inventoryRecords=new Map([
   ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
   ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],
   ['rack-frame',{kind:'frame',name:'Photo frame',location:'Display rack · The Bindery'}],
-  ['rack-radio',{kind:'tuner',name:'Cove Radio',location:'Display rack · The Bindery'}],
+  ['rack-radio',{kind:'tuner',name:'Radio dial',location:'Display rack · The Bindery'}],
   ['rack-drive',{kind:'usb',name:'USB drive',location:'Display rack · The Bindery'}],
   ['shore',{kind:'computer',name:'Garden desk',location:'Puffin Bay'}],
   ['shore-stick',{kind:'usb',name:'Studio drive',location:'Puffin Bay'}],
@@ -485,7 +485,7 @@ register('my_layouts','Your layouts','grid',()=>{
 register('name_layout','Save layout','edit',()=>{
   const plan=layoutDraft||fallbackLayout()
   const name=plan.id?'Save name':'Save in Sets'
-  return `<div class="gameplay-panel layout-form">${hint('Use this arrangement in another room or work corner.')}
+  return `<div class="gameplay-panel layout-form">${hint('Use this arrangement in another room.')}
     <div class="layout-summary"><div>${plan.pieces.slice(0,6).map(piece=>pocketArt(piece.id)).join('')}</div><div><span class="sink-tag">${plan.pieces.length} pieces</span>
     ${plan.yard?'<span class="sink-tag">Outdoors</span>':''}${plan.omitted?`<span class="sink-tag">${plan.omitted} items stay behind</span>`:''}</div></div>
     ${hint('Computers open the active project. Files, web links and device connections stay with their originals.')}

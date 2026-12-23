@@ -29,7 +29,7 @@ TRIAL_DOWNLOADS = {
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
 HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
-EXTERNAL_PLUGINS = ("christmas", "hermes", "office", "moon", "phone", "snapmaker", "tailscale")
+EXTERNAL_PLUGINS = ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale")
 AUDIT_FIXTURES = ("sample_addons.gd", "printer_capture_sample.gd", "home_assistant_sample.gd", "tailscale_preview_service.gd")
 ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
     "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "breakwater.zip", "neutral-theme.zip",
@@ -37,7 +37,7 @@ ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_table_paste.gd", "offline_window_texture.gd")
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"
            "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/external/*/areas.json,plugins/external/*/catalog.json,"
-           "plugins/bundled/meetings/catalog.json,plugins/*.toml,plugins/**/*.toml,plugins/external/phone/songs/*.ogg")
+           "plugins/*.toml,plugins/**/*.toml")
 EXCLUDE = "qa/*,bin/*,*.gdextension,desktop/window_texture.gd"
 
 

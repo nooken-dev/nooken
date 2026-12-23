@@ -1,5 +1,5 @@
 extends RefCounted
-## Field guide available from Skipper, the phone and F1. Stable chapter
+## Field guide available from Skipper and F1. Stable chapter
 ## indexes keep saved Back entries and existing navigation working.
 const U = preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
@@ -7,7 +7,7 @@ const CHAPTERS := [
     {
         "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
         "tip": "Click to walk or hold the left button and draw a path on the ground. Kitt runs to distant objects before acting. Move or press Esc to cancel.",
-        "action": ["Open phone", "phone"],
+        "action": ["Open Pockets", "bag"],
         "also": ["Find a prop", "search"],
         "keys": [
             ["WASD / arrows", "Walk. Hold Shift to run."],
@@ -16,7 +16,6 @@ const CHAPTERS := [
             ["Middle click", "Reset your view. F11 switches full screen."],
             ["Click / E", "Use a device, sit down or talk to a neighbour."],
             ["Right click / F", "Open an object’s actions, including Hold and Move."],
-            ["Tab", "Open or put away your phone."],
             ["Esc", "Go back, free your hands or open settings."]
         ]
     },
@@ -53,27 +52,20 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Work", "badge": "work", "icon": "computer", "title": "Set up a work corner",
-        "tip": "Link a folder, then Build home or Build workstation. Saving in a linked folder changes the original on your computer.",
-        "action": ["Work corners", "projects"],
-        "also": ["New corner", "corner_form"],
-        "extra": ["Launcher", "quick_find"],
+        "name": "Work", "badge": "work", "icon": "computer", "title": "Open the desktop",
+        "tip": "Open an installed app from the island or use a physical computer to return to its app profile.",
+        "action": ["Browser", "browser"],
+        "also": ["Launcher", "quick_find"],
         "keys": [
-            ["M", "Choose a work corner on the island."],
-            ["Ctrl + 1 – 6", "Switch to an assigned work corner."],
-            ["Ctrl + Space", "Resume the last view in this corner."],
-            ["Ctrl + Alt + K", "Find a tab, file, project, object or tool."],
-            ["Ctrl + Shift + 1 – 6", "Switch corners from the island and resume the other workspace."],
-            ["Ctrl + L", "Open the browser address bar."],
+            ["F8", "Open apps and screens."],
+            ["Ctrl + Alt + K", "Find files, running apps and island tools."],
             ["Ctrl + K", "Open your desktop text editor."]
         ]
     },
     {
         "name": "Media", "badge": "radio", "icon": "tv", "title": "Play your collection",
         "tip": "Hold a tape and click a TV, or put a record in the stereo. A wall cinema can show either a photo or a video.",
-        "action": ["View album", "album"],
-        "also": ["Now playing", "media"],
-        "extra": ["Cove Radio", "tuner"],
+        "action": ["Now playing", "media"],
         "keys": [
             ["Space / K", "Play or pause."],
             ["J / L", "Jump back or forward ten seconds."],
@@ -81,8 +73,6 @@ const CHAPTERS := [
             ["Q", "Browse the collection and queue recordings."],
             ["B / N", "Play the previous or next recording."],
             ["P / C", "Float a movie or choose captions."],
-            ["Ctrl + Shift + X", "Pause and crop a still from the film."],
-            ["Cove Radio", "Take a record or make a print for a frame."]
         ]
     },
     {
@@ -123,11 +113,10 @@ const CHAPTERS := [
         "keys": [
             ["Ctrl + T / W", "Open a new tab or close the current tab."],
             ["Ctrl + Shift + T", "Reopen a closed tab."],
-            ["Ctrl + Shift + A", "Find open tabs across your work corners."],
+            ["Ctrl + Shift + A", "Find open browser tabs."],
             ["Ctrl + F", "Find text on the page."],
             ["Ctrl + Shift + P", "Float the current page above the island."],
             ["Ctrl + Shift + S", "Compare two open tabs side by side."],
-            ["Ctrl + Shift + X", "Crop a page photo to frame or pin to your board."],
             ["Ctrl + Shift + Q", "Return to the island with your tabs intact."]
         ]
     },
@@ -152,8 +141,8 @@ const CHAPTERS := [
         "tip": "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island copy.",
         "action": ["Project files", "drawer"],
         "keys": [
-            ["Ctrl + K", "Open your desktop editor in this corner."],
-            ["Launcher", "Search files remembered by this corner."],
+            ["Ctrl + K", "Open your desktop editor."],
+            ["Launcher", "Search saved project files."],
             ["Source pin", "Open the linked project file."],
             ["Open in default app", "Open an island copy in the app assigned to its file type."]
         ]
@@ -162,7 +151,6 @@ const CHAPTERS := [
         "name": "Transfers", "badge": "transfers", "icon": "nas", "title": "Copy between desk and disk",
         "tip": "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact.",
         "action": ["Project drawer", "drawer"],
-        "also": ["Work corners", "projects"],
         "keys": [
             ["Project files", "Choose files to copy from the linked folder."],
             ["Ctrl + F", "Search names and paths in the tray."],
@@ -175,7 +163,7 @@ const CHAPTERS := [
     },
     {
         "name": "Desk keys", "badge": "keypad", "icon": "keypad", "title": "Give a key a job",
-        "tip": "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
+        "tip": "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
         "action": ["Open desk keys", "keypad"],
         "also": ["Edit layout", "keypad", {"edit": true}],
         "extra": ["Footsteps & desk keys", "sound_detail"],
@@ -187,7 +175,7 @@ const CHAPTERS := [
             ["Saved item", "Follow a file even when it moves into a case."],
             ["Drag / Swap", "Exchange two keys. Rename and recolour each cap."],
             ["Ctrl + S", "Save this layout before leaving the game."],
-            ["Footsteps & desk keys", "Try four sounds for this corner’s desk keypad."]
+            ["Footsteps & desk keys", "Try four sounds for the desk keypad."]
         ]
     },
     {
@@ -207,7 +195,7 @@ const CHAPTERS := [
     },
     {
         "name": "Workshop", "badge": "devices", "icon": "printer", "title": "Make an inbox that sorts",
-        "tip": "Place a sorter from Studio, then choose Receive here for this corner. Connect each file type to its destination.",
+        "tip": "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination.",
         "action": ["Place a sorter", "build", {"kind": "sorter"}],
         "also": ["Find devices", "search", {"category": "Devices"}],
         "keys": [
@@ -222,7 +210,7 @@ const CHAPTERS := [
     },
     {
         "name": "PC apps", "badge": "desktop_browser", "icon": "computer", "title": "Bring a window to your desk",
-        "tip": "Choose an app on your phone or computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app.",
+        "tip": "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app.",
         "action": ["T3 Code", "t3"],
         "also": ["Web on PC", "t3", {"native": "browser"}],
         "extra": ["WeChat", "t3", {"native": "wechat"}],
@@ -235,9 +223,6 @@ const CHAPTERS := [
             ["Web on PC", "Choose a Chrome or Edge window."],
             ["Browser", "Use island tabs, bookmarks and web compasses."],
             ["WeChat", "Pick your WeChat window to continue a chat."],
-            ["Open first", "Pin a favourite app on a particular computer."],
-            ["Computer menu", "Right-click the computer to change its shortcut."],
-            ["Ctrl + Space", "Resume the last workspace in this corner."],
             ["Island", "Return the window to Windows and keep playing."]
         ]
     },
@@ -269,23 +254,6 @@ const WORKSPACE := {
 # own browser, editor and sign-in controls.
 const LINUX_TOPICS := {
     "PC apps": WORKSPACE,
-    "Work": {
-        "name":"Corners", "badge":"work", "icon":"computer", "title":"One corner for each project",
-        "tip":"A corner holds a folder and board. You can start without a desk. Each computer keeps separate app profiles and a layout.",
-        "action":["Work corners","projects"], "also":["Launcher","quick_find"],
-        "keys":[
-            ["M","Open Settings on a corner to customize its desk keys."],
-            ["Computer","Pick a desk or use the portable profile."],
-            ["Set up apps","Choose apps and a layout for this corner."],
-            ["Open set","Start missing apps and reuse open ones."],
-            ["Ctrl + 1–6","Switch corners on the island."],
-            ["Ctrl + Shift + 1–6","Resume a corner from the island."],
-            ["Ctrl + Space","Resume the current corner from the island."],
-            ["Put away","Tidy your list while apps keep running."],
-            ["Build workstation","Add another computer to this project."],
-            ["Ctrl + Alt + K","Find an app window across all corners."]
-        ]
-    },
     "Browser": {
         "name":"Browsers", "badge":"browser", "icon":"link", "title":"Browse from your desk",
         "tip":"Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles.",
@@ -322,16 +290,15 @@ const LINUX_TOPICS := {
     },
     "Project files": {
         "name":"Project files","badge":"editor","icon":"keyboard","title":"Work in the linked folder",
-        "tip":"All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version.",
+        "tip":"Mousepad opens the original file. Copy a file into Pockets to keep a separate version.",
         "action":["Project files","drawer"],"also":["Mousepad","editor"],
         "keys":[
-            ["M","Choose a corner and open Files."],
-            ["Browse","Choose the folder for a new or existing corner."],
+            ["Computer","Open Project files at a desk."],
             ["Mousepad","Select a text file to edit the original."],
             ["Ctrl + S","Save in Mousepad before leaving the game."],
             ["Ctrl + K","Open Mousepad from the island."],
             ["Ctrl + T","Open T3 Code from the island."],
-            ["Terminal","Start a shell in this corner’s folder."],
+            ["Terminal","Start a shell in the desk’s folder."],
             ["F8","Open Codex CLI, Claude Code or OpenCode on this desk."]
         ]
     }
@@ -352,36 +319,17 @@ static func _topic(app, chapter: int) -> Dictionary:
         var rows: Array = [contribution] if contribution[0] is String else contribution
         for entry: Array in rows:
             if entry.size() == 2: topic.keys.insert(maxi(0, topic.keys.size() - 1), entry)
-    if not app.work_corners():
-        if item.name == "Work":
-            topic.title = L10n.text("Open the desktop")
-            topic.tip = L10n.text("Use the same desktop from the island or from a computer.")
-            topic.keys = [["F8",L10n.text("Open apps and screens.")],[L10n.text("Ctrl + Alt + K"),L10n.text("Find windows, files and island tools.")]]
-            topic.action = ["All apps","app_library"] if app.feeds.nested else ["Browser","browser"]
-        else:
-            topic.keys = topic.keys.filter(func(entry):return not entry[1].contains(L10n.text("Personal apps")) and entry[0] != "Ctrl + Space")
-            for entry in topic.keys:
-                if entry[0]=="Ctrl + Shift + A": entry[1]=L10n.text("Find open browser tabs.")
-            if item.name=="Browser" and app.feeds.nested:
-                topic.title = L10n.text("Choose a browser")
-                topic.tip = L10n.text("Desktop links use the same browser choice on every island.")
-    if not model:
-        if not app.pages.has("phone"):
-            topic.keys = topic.keys.filter(func(entry): return entry[1] != "Open or put away your phone.")
-        return topic
+    if not model: return topic
+    if item.name == "Work": topic.action = ["All apps","app_library"]
     var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
-        "F8":"screens","F9":"stats","Ctrl + Space":"resume"}
+        "F8":"screens","F9":"stats"}
     if item.name == "Explore":
-        ids.merge({"Tab":"phone"})
-        topic.keys[2][1] = L10n.text("Reset your view.")
-        topic.keys[3][0] = L10n.text("Click / ") + model.hint("interact")
-        topic.keys[4][0] = L10n.text("Right click / ") + model.hint("inspect")
+        topic.keys[3][1] = L10n.text("Reset your view.")
+        topic.keys[4][0] = L10n.text("Click / ") + model.hint("interact")
+        topic.keys[5][0] = L10n.text("Right click / ") + model.hint("inspect")
     if item.name != "PC apps":
         for entry in topic.keys:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
-    if not app.pages.has("phone"):
-        topic.keys = topic.keys.filter(func(entry):
-            return entry[1] not in ["Open or put away your phone.", "Take a record or make a print for a frame."])
     return topic
 
 static func draw(app, body: VBoxContainer, actions: Control, chapter: int, change: Callable) -> void:
@@ -430,7 +378,6 @@ static func _entry(parent: Control, parts: Array, index: int) -> void:
 
 
 static func _jump(app, row: Control, recipe: Array, id: String) -> void:
-    if recipe[1] in ["projects","corner_form"] and not app.work_corners():return
     var primary := id == "GuideAction"
     var args: Dictionary = recipe[2].duplicate(true) if recipe.size() > 2 else {}
     var button := U.button(row, L10n.text(recipe[0]), app.open.bind(recipe[1], args),

@@ -29,14 +29,13 @@ func top()->Dictionary:
 
 func exercise():
     await boot()
-    check(game.plugins.set_enabled("puffin.work_corners",true).is_empty(),"Enable Work Corners for the test")
     prepare_pockets() # Leave space for the project marker alongside the starter items.
     searcher=game.modules.quick_find
     suffix="_small" if root.size.x<1200 else ""
     FileAccess.open(db.project().path.path_join("tidal.ts"),FileAccess.WRITE).store_string("export const water = 'Tide tables'\n")
     db.projects.studio.files=[{"relative":"tidal.ts"}]
     db.profiles.stars=[{"url":"https://example.org/harbour","title":"Tidal annotations","folder":"Research"}]
-    db.profiles.sessions.paper={"urls":["https://example.org/tide?secret=omit","https://example.org/ferry"],
+    db.profiles.sessions[game.AppSessions.DESKTOP]={"urls":["https://example.org/tide?secret=omit","https://example.org/ferry"],
         "titles":["Tidal and moon phases","Ferry timetable"],"current":1}
     var notes=Cards.empty()
     var card=Cards.new_card(db,"note")
@@ -72,18 +71,16 @@ func exercise():
         await keyboard(KEY_TAB)
         check(searcher.filter=="Agents" and not searcher.results,"Only matching agent apps and windows appear")
     await keyboard(KEY_TAB)
-    check(searcher.filter=="Corners" and searcher.results.size()==1 and top().type=="card","Tab filters to work and research")
-    await keyboard(KEY_TAB)
-    check(searcher.filter=="Files" and searcher.results.size()==2,"Files group the live pin and project tab")
+    check(searcher.filter=="Files" and searcher.results.size()==2,"Files group the live pin and project file")
     await keyboard(KEY_TAB)
     if game.feeds.nested:
         check(searcher.filter=="Web" and searcher.results.size()==1 and top().type=="star","Filter to a saved web link")
-        await search("moon FIELD")
+        await search("moon phases")
         check(searcher.results.is_empty(),"An unvisited legacy tab stays out of the Linux palette")
     else:
         check(searcher.filter=="Web" and searcher.results.size()==2,"Filter to saved and live pages")
-        await search("moon FIELD")
-        check(top().get("key")=="paper" and not game.modules.browser.current_workspace,"Search words can span a browser title and corner")
+        await search("moon phases")
+        check(top().get("type")=="tab" and not game.modules.browser.current_workspace,"Search the saved desktop tab without opening it")
     await search("secret=omit")
     check(searcher.results.is_empty() and searcher.action.disabled,"Private query strings do not create search hits")
     searcher.choose("All")
@@ -92,7 +89,7 @@ func exercise():
     await search("height observations")
     await keyboard(KEY_ENTER)
     await settle()
-    check(db.active=="paper" and game.mode=="board" and game.modules.board.selected==card.uid and game.modules.board.current.page==1,"Open the intended card on a different sheet and work corner")
+    check(db.active=="paper" and game.mode=="board" and game.modules.board.selected==card.uid and game.modules.board.current.page==1,"Open the intended card on a another saved research board")
     game.close_all()
     await invoke()
     await search("seaside pin")

@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 
 use crate::catalog::Catalog;
 use crate::session::{CommunicationError, Island, Reply, error_reply, no_session_reply};
-use crate::{authoring, meetings};
+use crate::authoring;
 
 /// The discovery protocol, which adds completion and cache metadata.
 const DISCOVERY_VERSION: &str = "2026-07-28";
@@ -97,20 +97,7 @@ impl Server {
                 "_meta": {"io.modelcontextprotocol/serverInfo": self.server_info()}, "capabilities": capabilities()
             }),
             Method::Ping => json!({}),
-            Method::ToolsList => json!({"tools": self.catalog.list(meetings_enabled(Island::discover().as_ref()))}),
-            Method::PromptsList => {
-                let prompts: Vec<_> = meetings_enabled(Island::discover().as_ref())
-                    .then(meetings::prompt_definition)
-                    .into_iter()
-                    .collect();
-                json!({"prompts": prompts})
-            }
-            Method::PromptsGet => {
-                let prompt = meetings_enabled(Island::discover().as_ref())
-                    .then(|| meetings::prompt(parameters.get("name"), parameters.get("arguments")))
-                    .flatten();
-                prompt.ok_or(RpcError::UnknownPrompt)?
-            }
+            Method::ToolsList => json!({"tools": self.catalog.list()}),
             Method::ToolsCall => self.call_tool(parameters)?,
         };
         if protocol == Protocol::Discovery {
@@ -130,14 +117,9 @@ impl Server {
             .and_then(Value::as_str)
             .filter(|version| LEGACY_VERSIONS.contains(version))
             .unwrap_or(LEGACY_VERSIONS[0]);
-        let instructions = [
-            Some(authoring::INSTRUCTIONS),
-            meetings_enabled(Island::discover().as_ref()).then_some(meetings::INSTRUCTIONS),
-            Some(REMOVAL_INSTRUCTIONS),
-        ];
         json!({
             "protocolVersion": preferred, "serverInfo": self.server_info(), "capabilities": capabilities(),
-            "instructions": instructions.into_iter().flatten().collect::<Vec<_>>().join(" ")
+            "instructions": ([authoring::INSTRUCTIONS, REMOVAL_INSTRUCTIONS].join(" "))
         })
     }
 
@@ -160,17 +142,8 @@ impl Server {
         let defaults = Map::new();
         let arguments = parameters.get("arguments").map_or(Some(&defaults), Value::as_object);
         let island = Island::discover();
-        let meetings_enabled = (tool.is_meetings() || tool.name() == "puffin_open_panel") && meetings_enabled(island.as_ref());
-        let (payload, extra) = if tool.is_meetings() && !meetings_enabled {
-            (
-                error_reply(&format!(
-                    "Enable {} in Settings → Integrations → Plugins in the running island.",
-                    meetings::NAME
-                )),
-                Vec::new(),
-            )
-        } else if let Some(arguments) = arguments.filter(|arguments| tool.accepts(arguments, meetings_enabled)) {
-            self.execute_tool(tool.name(), tool.is_meetings(), island.as_ref(), arguments.clone())
+        let (payload, extra) = if let Some(arguments) = arguments.filter(|arguments| tool.accepts(arguments)) {
+            self.execute_tool(tool.name(), island.as_ref(), arguments.clone())
                 .unwrap_or_else(|_| {
                     (
                         error_reply("Island communication failed. Inspect the scene before retrying."),
@@ -193,7 +166,6 @@ impl Server {
     fn execute_tool(
         &self,
         name: &str,
-        meeting_tool: bool,
         island: Option<&Island>,
         mut arguments: Map<String, Value>,
     ) -> Result<(Reply, Vec<Value>), CommunicationError> {
@@ -203,9 +175,6 @@ impl Server {
         let Some(island) = island else {
             return Ok((no_session_reply(), Vec::new()));
         };
-        if meeting_tool {
-            return meetings::call(island, name, arguments, |island, activity| self.report_activity(island, activity));
-        }
 
         let behavior = ForwardedTool::from_name(name);
         if behavior == ForwardedTool::WindowIdentity {
@@ -324,10 +293,6 @@ enum Method {
     ToolsList,
     /// Call a tool with arguments.
     ToolsCall,
-    /// Enumerate currently available prompts.
-    PromptsList,
-    /// Render one prompt with its arguments.
-    PromptsGet,
 }
 
 impl Method {
@@ -339,8 +304,6 @@ impl Method {
             "ping" => Some(Self::Ping),
             "tools/list" => Some(Self::ToolsList),
             "tools/call" => Some(Self::ToolsCall),
-            "prompts/list" => Some(Self::PromptsList),
-            "prompts/get" => Some(Self::PromptsGet),
             _ => None,
         }
     }
@@ -367,8 +330,6 @@ enum RpcError {
     UnknownMethod,
     /// The tool name was absent from the catalog.
     UnknownTool,
-    /// The prompt was unavailable or its arguments were invalid.
-    UnknownPrompt,
     /// The client requested a protocol version outside the supported list.
     UnsupportedVersion(Value),
 }
@@ -382,7 +343,6 @@ impl RpcError {
             Self::InvalidParams => (-32602, "Invalid params"),
             Self::UnknownMethod => (-32601, "Unknown method"),
             Self::UnknownTool => (-32602, "Unknown tool"),
-            Self::UnknownPrompt => (-32602, "Choose an available prompt and supply its arguments."),
             Self::UnsupportedVersion(requested) => {
                 return json!({"code": -32022, "message": "Unsupported protocol version",
                     "data": {"supported": supported_versions(), "requested": requested}});
@@ -402,17 +362,12 @@ fn rpc_reply(identifier: &Value, result: Result<Value, RpcError>) -> Value {
 
 /// Enumerate capabilities common to the discovery and legacy protocols.
 fn capabilities() -> Value {
-    json!({"tools": {}, "prompts": {}})
+    json!({"tools": {}})
 }
 
 /// Return supported protocol versions in discovery preference order.
 fn supported_versions() -> Vec<&'static str> {
     std::iter::once(DISCOVERY_VERSION).chain(LEGACY_VERSIONS).collect()
-}
-
-/// Check whether the game currently exposes the bundled Meetings plugin.
-fn meetings_enabled(island: Option<&Island>) -> bool {
-    island.is_some_and(|island| island.plugin_enabled(meetings::ID))
 }
 
 /// Read the revision from an installed release, or use the crate version in a checkout.
