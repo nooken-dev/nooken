@@ -259,6 +259,17 @@ func _capture_case(entry: Dictionary) -> Dictionary:
 
     var reset_issue := _reset_case()
     if reset_issue: return _error(id, reset_issue)
+    if native.has("location"):
+        var location: String = native.location
+        await game.locations.choose(location)
+        if game.locations.current() != location: return _error(id, "Could not travel to %s." % location)
+        game.ui.dismiss_toast()
+    if native.has("near"):
+        var item: Dictionary = db.objects.get(native.near,{})
+        if item.is_empty() or item.area != db.area: return _error(id, "No %s in this area." % native.near)
+        var gap: float = db.spec(native.near).size[0]*.5 + game.stage.RADIUS + .14
+        var edge := Vector2(item.x,item.z) + Vector2(gap,0.).rotated(-item.yaw)
+        game.stage.arrive(db.area,edge,item.yaw)
     if args.get("sample_conference_tv", false):
         var tv_issue := ConferenceTvSample.place(game)
         if tv_issue: return _error(id, tv_issue)
@@ -375,6 +386,7 @@ func _reset_case() -> String:
         workspace.dock.dismiss()
         if game.work_focus.active or game.monitors.is_focused(): game.monitors.leave()
     game.close_all()
+    if game.locations.current() != "island": game.stage.home()
     game.ui.wifi_signin.observe("none", "")
     game.service.skipped_files.clear()
     if db.hand: game.equip("")

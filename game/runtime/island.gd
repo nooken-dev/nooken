@@ -526,6 +526,11 @@ func _process(dt:float):
             builder.motion(p,over_control and not builder.dragging)
         elif mode=="wire":
             modules.workshop.point(p,over_control or moving_view)
+        elif stage.ride:
+            mouse_id=""
+            focus_id=stage.ride.id
+            stage.interest=""
+            ui.hover("",focus_id,p)
         elif mode=="":
             if monitors.hovering(p):
                 mouse_id=""
@@ -727,6 +732,7 @@ func _input(event:InputEvent):
             elif mode=="build" and builder.section=="Find" and (typing or (builder.mode=="select" and not builder.selected)):build_ui.close_search()
             elif mode=="build" and (builder.mode!="select" or builder.selected) and not builder.only_place:builder.reset()
             elif mode:back(true)
+            elif stage.ride:stage.dismount()
             elif stage.footpath.active:stage.footpath.cancel()
             elif db.hand:equip("")
             elif stage.sit:stage.stand()
@@ -855,7 +861,9 @@ func _unhandled_input(event:InputEvent):
                 elif mode=="wire":modules.workshop.wire_click(stage.pick(event.position))
                 elif mode=="":
                     var hit=stage.pick(event.position)
-                    if ui.teaching():
+                    if stage.ride:
+                        if hit==stage.ride.id:stage.dismount()
+                    elif ui.teaching():
                         if ui.tutorial.step==ui.Tutorial.Step.WALK and not hit:stage.footpath.press(event.position)
                     elif hit:
                         if not carry.arm_world(hit,event.position):click_world(hit,event.position)
@@ -968,6 +976,7 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     stage.footpath.cancel()
     moving_view=false
     var was=mode
+    if page:stage.dismount()
     # A dismissed panel can leave the cursor over a distant prop. Wait
     # for pointer movement before showing its hint. Clicks still pick it.
     if was and not page:_resting_cursor=get_viewport().get_mouse_position()
@@ -1155,6 +1164,7 @@ func open_file(id: String) -> void:
     )
 
 func interaction_target()->String:
+    if stage.ride:return stage.ride.id
     # A stationary mouse may point at a distant prop after the camera moves.
     # E answers the nearby worker. Clicking still picks the object under it.
     if not db.hand and focus_id.begins_with("@") and not mouse_id.begins_with("@"):
@@ -1163,6 +1173,9 @@ func interaction_target()->String:
     return mouse_id if mouse_id else focus_id
 
 func use_hover():
+    if stage.ride:
+        stage.dismount()
+        return
     if db.objects.get(db.hand,{}).get("kind")=="debug_console":
         use(db.hand)
         return
@@ -1191,6 +1204,7 @@ func inserted(current:String,id:String,dragged:=false):
 # already in Pockets have their own direct entry points.
 func approach(id:String,action:Callable,point:=Vector2.INF,preferred_seat:=-1,keep_window:=false):
     if busy:return
+    stage.dismount()
     stage.footpath.cancel()
     if not id.begins_with("@"):
         if not db.objects.has(id):return
@@ -1282,6 +1296,9 @@ func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
 
 func use_world(id:String,allow_details:=true,preferred_seat:=0):
     if busy:return
+    if stage.ride:
+        if id==stage.ride.id:stage.dismount()
+        return
     var character: Dictionary = stage.interactive_character(id)
     if character:
         stage.footpath.cancel()
@@ -1416,6 +1433,7 @@ func enter_room(where:String,landing:Dictionary={}):
         toast(L10n.text("This entrance is unavailable."),"help")
         return
     if leaving and db.objects[house].area!=where:return
+    stage.dismount()
     if mode:close_all()
     busy=true
     sound.cue("door")

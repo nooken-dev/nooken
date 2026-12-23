@@ -1250,6 +1250,7 @@ const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',sel
 const placedByArea=new Map()
 function switchLocation(next,floor=values.officeFloor,lunar=values.lunar){
   const area=()=>inOffice()?'office'+values.officeFloor:onMoon()&&values.lunar==='cabin'?'cabin':values.location
+  if(next!==values.location&&lunar==='rover')lunar='landing'
   if(next===values.location&&floor===values.officeFloor&&lunar===values.lunar)return
   const {paint,undo,redo}=builderState
   placedByArea.set(area(),{paint,undo,redo,ground:new Map(groundItems)})

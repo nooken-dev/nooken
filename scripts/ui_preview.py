@@ -778,6 +778,12 @@ def game_data(stock, asset, cursors):
             "fromOffice": asset(SOURCE / "assets/office-moon.webm"),
             "toOffice": asset(SOURCE / "assets/moon-office.webm"),
             "comets": asset(SOURCE / "assets/moon-comets.webm"),
+            "rover": {
+                "board": gd_literal(source(moon / "plugin.gd"), "ROVER_BOARD"),
+                "exit": gd_literal(source(moon / "plugin.gd"), "ROVER_EXIT"),
+                "controls": gd_literal(source(moon / "plugin.gd"), "ROVER_CONTROLS"),
+                "drive": asset(SOURCE / "assets/moon-rover-drive.webm"),
+            },
         },
         "office": {
             **json.loads(source(ROOT / "plugins/office/manifest.json")),

@@ -281,7 +281,10 @@ controls[(controls.indexOf(document.activeElement)+dir+controls.length)%controls
 function handle(k,pad=false){
 if(bay.hudOverflowOpen())return bay.hudOverflowKey(k,pad)
 const a=document.activeElement
-if(k==='Escape'){previewBack(true);return true}
+if(k==='Escape'){
+  if(!modal.open&&!flyout&&!guide&&bay.key(k))return true
+  previewBack(true);return true
+}
 if(a.matches('[data-day]') && moveDate(k))return true
 if(modal.open && modal.classList.contains('finder') && a.id==='find-query'){
   if(k==='ArrowDown'||k==='ArrowUp'){moveResult(k==='ArrowDown'?1:-1);return true}

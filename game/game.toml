@@ -408,6 +408,12 @@ braking = 39.0
 # Response of the body to a change in direction, in inverse seconds, 1–100.
 turn_response = 19.0
 
+[world.rover]
+# Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live.
+speed = 7.0
+# Steering speed in radians per second, from 0.5 to 4.0. Reloads live.
+turn_rate = 1.9
+
 [world.camera]
 # Closest permitted orbit distance in metres, from 1 to 80. Applies live.
 min_zoom_distance = 3.31

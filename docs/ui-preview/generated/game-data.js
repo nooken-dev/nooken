@@ -3312,6 +3312,20 @@ const gameData = {
       "game.toml"
     ],
     [
+      "world.rover",
+      "speed",
+      "7.0",
+      "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live.",
+      "game.toml"
+    ],
+    [
+      "world.rover",
+      "turn_rate",
+      "1.9",
+      "Steering speed in radians per second, from 0.5 to 4.0. Reloads live.",
+      "game.toml"
+    ],
+    [
       "world.camera",
       "min_zoom_distance",
       "3.31",
@@ -27841,7 +27855,7 @@ const gameData = {
     "permissions": [],
     "badge": "dock_moon",
     "enabled": true,
-    "guide": "Walk around the Moon or orbit the camera to find Earth. Build within the marked belt around the equator.",
+    "guide": "Walk around the Moon or orbit the camera to find Earth. Build and drive a Lunar rover within the marked belt around the equator.",
     "kinds": [
       "moon_habitat",
       "moon_greenhouse",
@@ -27856,7 +27870,13 @@ const gameData = {
     "returning": "ui-preview/assets/moon-return.webm",
     "fromOffice": "ui-preview/assets/office-moon.webm",
     "toOffice": "ui-preview/assets/moon-office.webm",
-    "comets": "ui-preview/assets/moon-comets.webm"
+    "comets": "ui-preview/assets/moon-comets.webm",
+    "rover": {
+      "board": "Drive Lunar rover",
+      "exit": "Get off rover",
+      "controls": "Drive with %s. Esc to get off.",
+      "drive": "ui-preview/assets/moon-rover-drive.webm"
+    }
   },
   "office": {
     "id": "puffin.office",

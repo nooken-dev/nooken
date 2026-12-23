@@ -172,7 +172,7 @@ func _process(delta: float) -> void:
 
 
 func focus() -> void:
-    var p: Vector2 = _stage.db.player
+    var p: Vector2 = _stage.ride.at if _stage.ride else _stage.db.player
     if p != _last_focus:
         var tilt := axes(p)
         transform = Transform3D(tilt.transposed(),Vector3(p.x,-RADIUS-Terrain.elevation(tilt.y),p.y))
@@ -206,19 +206,25 @@ func clear_crossing(at: Vector2, to: Vector2) -> bool:
     return true
 
 
-# Parallel transport of the view along a great circle keeps "forward"
-# continuous across the longitude seam and both poles. Native collision
-# resolves the short step in the occupied, buildable part of the map.
-func advance(at: Vector2, step: Vector2, radius: float) -> Vector2:
-    var before := axes(at)
+static func step_frame(at: Vector2, step: Vector2) -> Basis:
+    if step.is_zero_approx(): return axes(at)
     var axis := Vector3(step.y,0.,-step.x).normalized()
-    var moved := before * Basis(axis,step.length()/RADIUS)
+    return axes(at) * Basis(axis,step.length()/RADIUS)
+
+
+static func transported_turn(moved: Basis, to: Vector2) -> float:
+    var after := axes(to)
+    return atan2(moved.z.dot(after.x),moved.z.dot(after.z))
+
+
+# Parallel transport keeps the view continuous at the seam and both poles.
+func advance(at: Vector2, step: Vector2, radius: float) -> Vector2:
+    var moved := step_frame(at,step)
     var to := coordinates(moved.y)
     var db = _stage.db
     if absf(to.y)<15. and absf(to.x-at.x)<1.:
         to = db.native.walk(db.area,at,to-at,radius)
-    var after := axes(to)
-    var turn := atan2(moved.z.dot(after.x),moved.z.dot(after.z))
+    var turn := transported_turn(moved,to)
     _stage.orbit += turn
     _stage.yaw += turn
     db.heading += turn

@@ -95,6 +95,7 @@ func choose(id: String, floor_id := "") -> void:
     if _app.mode: _app.close_all(false)
     _app.monitors.leave()
     if id == current() and not floor_id: return
+    _app.stage.dismount()
     _app.carry.cancel()
     _app.stage.footpath.cancel()
     _app.busy = true

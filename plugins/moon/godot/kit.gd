@@ -17,6 +17,7 @@ static var _materials := {}
 static var _parts := {}
 static var _canopy: StandardMaterial3D
 static var _atlas: Texture2D
+static var _wheels: Array[ArrayMesh] = []
 
 
 static func _paint(style: int) -> ShaderMaterial:
@@ -62,6 +63,19 @@ static func _assembly(kind: String, style: int) -> Node3D:
                 _canopy.metallic_specular = .56
             mesh.material_override = _canopy
             mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    if kind == "moon_rover":
+        if _wheels.is_empty():
+            _wheels = [Models.new().rover_wheel(-1.), Models.new().rover_wheel(1.)]
+        var wheels := Node3D.new()
+        wheels.name = "Wheels"
+        root.add_child(wheels)
+        for index in _wheels.size():
+            for z in [-1.,0.,1.]:
+                var wheel := MeshInstance3D.new()
+                wheel.mesh = _wheels[index]
+                wheel.material_override = _paint(style)
+                wheels.add_child(wheel)
+                wheel.position = Vector3((2.*index-1.)*Models.WHEEL_HALF_TRACK,.354,z)
     return root
 
 
@@ -86,6 +100,11 @@ static func set_open(model: Node3D, amount: float) -> void:
 
 static func set_azimuth(model: Node3D, radians: float) -> void:
     model.get_node("Receiver").rotation.y = radians
+
+
+static func roll_rover(model: Node3D, travelled: float, turn: float) -> void:
+    for wheel: Node3D in model.get_node("Wheels").get_children():
+        wheel.rotation.x = fposmod((travelled-wheel.position.x*turn)/Models.WHEEL_RADIUS,TAU)
 
 
 static func icon(kind: String, style := 0) -> Texture2D:

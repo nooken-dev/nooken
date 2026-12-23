@@ -2,6 +2,9 @@ extends "res://plugins/external/moon/solids.gd"
 ## Local +Z faces the player. Moving doors are built relative to their hinges.
 const HATCH := Vector3(-.50, 1.84, 1.08)
 const AIRLOCK := Vector3(-.62, 1.22, 2.10)
+const ROVER_SEAT := Vector3(0.,1.23,-.79)
+const WHEEL_RADIUS := .402
+const WHEEL_HALF_TRACK := .9
 
 
 func _port(at: Vector3, radius: float, axis := Basis.IDENTITY) -> void:
@@ -146,8 +149,7 @@ func airlock() -> ArrayMesh:
 
 
 func moon_rover() -> void:
-    # Six independent hubs on a rocking bogie. The deck carries a sample rack
-    # at the back and a pair of stereoscopic survey cameras above the nose.
+    # The driver sits behind the stereoscopic cameras, between the canisters.
     panel(Vector3(0,.49,0), Vector3(1.33,.34,2.58), PETROL, .1)
     panel(Vector3(0,.78,0), Vector3(1.46,.39,2.77), SHELL, .13)
     panel(Vector3(0,.96,0), Vector3(1.49,.122,2.71), TRIM, .055)
@@ -156,15 +158,8 @@ func moon_rover() -> void:
     for side: float in [-1., 1.]:
         var axle := Basis(Vector3.BACK, -side * PI * .5)
         for z in [-1., 0., 1.]:
-            var hub := Vector3(side * .9, .354, z)
+            var hub := Vector3(side * WHEEL_HALF_TRACK, .354, z)
             rod(hub, hub + Vector3(-.32 * side,.28,0), .08, STEEL)
-            spin(hub, [.31,-.16, .37,-.132, .402,-.069, .402,.069, .37,.132, .31,.16], RUBBER, 16, axle)
-            for i in 14:
-                var cleat := hub + Basis(Vector3.RIGHT, TAU * i / 14.) * Vector3.UP * .397
-                rod(cleat - Vector3.RIGHT*.12, cleat + Vector3.RIGHT*.12, .022, PETROL, 5)
-            spin(hub, [.25,.146, .25,.17, .204,.185], STEEL, 12, axle)
-            spin(hub, [.17,.18, .14,.192], TRIM, 12, axle)
-            spin(hub, [.069,.188, .069,.199], GOLD, 6, axle)
         for z in [-.5,.5]:
             var joint := Vector3(side*.959, .658, z)
             for end in [-.5,.5]:
@@ -178,9 +173,9 @@ func moon_rover() -> void:
         var can := Vector3(side * .51, 1.11, -.82)
         spin(can, [.166,-.108, .166,.26, .13,.32], STEEL, 10)
         spin(can, [.171,.13, .171,.24], GOLD, 10)
-    panel(Vector3(0,1.135,-.72), Vector3(.55,.30,.98), PETROL, .053)
-    for i in 5:
-        panel(Vector3(0,1.30,-1.1 + i*.172), Vector3(.48,.047,.121), STEEL, .02)
+    panel(Vector3(0,1.12,-.79), Vector3(.67,.24,.66), PETROL, .06)
+    panel(Vector3(0,1.43,-1.13), Vector3(.67,.58,.14), STEEL, .06)
+    panel(Vector3(0,1.49,-1.05), Vector3(.58,.42,.06), PETROL, .03)
     var mast := Vector3(0,0,.74)
     spin(mast, [.29,1., .29,1.09, .219,1.19], PETROL, 16)
     spin(mast, [.118,1.17, .118,1.67], STEEL, 12)
@@ -191,6 +186,18 @@ func moon_rover() -> void:
         _port(Vector3(.23*side,1.862,1.), .17)
     rod(Vector3(-.57,1.,-.29), Vector3(-.57,1.89,-.29), .028, STEEL)
     orb(Vector3(-.57,1.89,-.29), .07, EMBER)
+
+
+func rover_wheel(side: float) -> ArrayMesh:
+    var axle := Basis(Vector3.BACK, -side * PI * .5)
+    spin(Vector3.ZERO, [.31,-.16, .37,-.132, WHEEL_RADIUS,-.069, WHEEL_RADIUS,.069, .37,.132, .31,.16], RUBBER, 16, axle)
+    for i in 14:
+        var cleat := Basis(Vector3.RIGHT, TAU * i / 14.) * Vector3.UP * (WHEEL_RADIUS-.005)
+        rod(cleat - Vector3.RIGHT*.12, cleat + Vector3.RIGHT*.12, .022, PETROL, 5)
+    spin(Vector3.ZERO, [.25,.146, .25,.17, .204,.185], STEEL, 12, axle)
+    spin(Vector3.ZERO, [.17,.18, .14,.192], TRIM, 12, axle)
+    spin(Vector3.ZERO, [.069,.188, .069,.199], GOLD, 6, axle)
+    return finish()
 
 
 func moon_dish() -> void:

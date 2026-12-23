@@ -10,7 +10,11 @@ const Globe := preload("res://plugins/external/moon/globe.gd")
 const Cabin := preload("res://plugins/external/moon/cabin.gd")
 const Launch := preload("res://plugins/external/moon/launch.gd")
 const Relay := preload("res://plugins/external/moon/relay.gd")
-const GUIDE := "Walk around the Moon or orbit the camera to find Earth. Build within the marked belt around the equator."
+const Rover := preload("res://plugins/external/moon/rover.gd")
+const GUIDE := "Walk around the Moon or orbit the camera to find Earth. Build and drive a Lunar rover within the marked belt around the equator."
+const ROVER_BOARD := "Drive Lunar rover"
+const ROVER_EXIT := "Get off rover"
+const ROVER_CONTROLS := "Drive with %s. Esc to get off."
 var _app
 var _landscape: Dictionary
 var _trip: Launch
@@ -20,6 +24,8 @@ var _relay: Relay
 func activate(app, manager) -> void:
     _app = app
     manager.add_hook(ID,&"warm_graphics",_warm_graphics)
+    manager.add_hook(ID,&"object_action",_object_action)
+    manager.add_hook(ID,&"save_preferences",_save_rover)
     Items.register_kit(Kit)
     app.db.build_collections.Moon = {"locations":["moon"], "terms":"lunar moon space", "layouts":[]}
     var areas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://plugins/external/moon/areas.json"))
@@ -33,6 +39,7 @@ func activate(app, manager) -> void:
 
 
 func deactivate() -> void:
+    _app.stage.dismount()
     if is_instance_valid(_trip): _trip.queue_free()
     _trip = null
     if is_instance_valid(_relay): _relay.queue_free()
@@ -98,6 +105,37 @@ func open_door(model: Node3D, amount: float) -> void:
 
 func decorate(node: Node3D, item: Dictionary) -> void:
     if item.kind == "moon_dish": _app.stage.surface.dishes.append(node)
+
+
+func _object_action(id: String) -> Dictionary:
+    var item: Dictionary = _app.db.objects.get(id,{})
+    if item.get("kind") != "moon_rover" or _app.db.area != "@moon" or not _app.stage.nodes.has(id): return {}
+    if _app.stage.ride and _app.stage.ride.id == id:
+        return {"world_label":L10n.text(ROVER_EXIT),"use":_app.stage.dismount}
+    return {"world_label":L10n.text(ROVER_BOARD),"use":_board_rover.bind(id)}
+
+
+func _board_rover(id: String) -> void:
+    if _app.stage.ride or _app.busy: return
+    _app.stage.ride = Rover.new(_app,id)
+    _app.ui.shortcuts.rebuild()
+    var keys := PackedStringArray()
+    for binding in [["walk_forward","W"],["walk_left","A"],["walk_backward","S"],["walk_right","D"]]:
+        var key: String = _app.ui.key_hint(binding[0],binding[1])
+        if key: keys.append(key)
+    var arrows: bool = not _app.feeds.nested or _app.monitors.workspace.keys.bindings == null
+    if not arrows:
+        for binding: String in ["arrow_forward","arrow_left","arrow_backward","arrow_right"]:
+            var key: String = _app.ui.key_hint(binding,"")
+            if key: keys.append(key)
+    var movement := " / ".join(keys)
+    if arrows and movement: movement = L10n.text("%s or arrow keys") % movement
+    elif arrows: movement = L10n.text("Arrow keys")
+    if movement: _app.toast(L10n.text(ROVER_CONTROLS) % movement,"location")
+
+
+func _save_rover() -> void:
+    if _app.stage.ride: _app.stage.ride.checkpoint()
 
 
 func travel(land: Callable, destination: String) -> void:
