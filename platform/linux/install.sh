@@ -89,12 +89,12 @@ build_packages() {
       libxcb-icccm4-dev libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev libpipewire-0.3-dev \
       libvulkan1 mesa-vulkan-drivers libegl1 libgl1 libgl1-mesa-dri libpulse0 libasound2t64 libmpv2 \
       libdecor-0-plugin-1-cairo fonts-dejavu-core dbus-daemon xdg-utils python3 python3-gi \
-      gir1.2-gtk-3.0 rsync foot
+      gir1.2-gtk-3.0 rsync foot udisks2
   else
     install_packages base-devel git meson ninja bison curl ca-certificates unzip libffi expat wayland \
       wayland-protocols libdrm pixman libxkbcommon pam xkeyboard-config libxau xorg-xwayland libxcb \
       xcb-util-wm libpipewire vulkan-icd-loader mesa libpulse alsa-lib mpv libdecor ttf-dejavu dbus \
-      xdg-utils python python-gobject gtk3 rsync foot
+      xdg-utils python python-gobject gtk3 rsync foot udisks2
   fi
 }
 

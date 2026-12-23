@@ -72,6 +72,7 @@ var status_text:Label
 var task_bar:Button
 ## Asks the player to sign in on hotel, café and office Wi-Fi.
 var wifi_signin := preload("res://ui/wifi_signin.gd").new()
+var removable_drives := preload("res://desktop/removable_drives.gd").new()
 var info:PanelContainer
 var info_text:Label
 var instruction:PanelContainer
@@ -147,6 +148,10 @@ func setup(controller):
     else:
         notices=U.layer(screen)
     _hud()
+    var drive_overlay := U.layer(notices.get_parent())
+    drive_overlay.theme = screen.theme
+    add_child(removable_drives)
+    removable_drives.setup(app,drive_overlay)
     fade=ColorRect.new()
     U.bind_color(fade,^"color",&"hud.transition_cover")
     fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -339,13 +344,19 @@ func set_sharing_position(edge: String) -> void:
 
 
 func sharing_indicator_position(extent: Vector2) -> Vector2:
+    var preference := sharing_position()
+    return _edge_indicator_position(extent,preference == "top" or (preference == "auto" and not _dock_top),.5)
+
+
+func drive_indicator_position(extent: Vector2) -> Vector2:
+    return _edge_indicator_position(extent,true,1.)
+
+
+func _edge_indicator_position(extent: Vector2, top: bool, alignment: float) -> Vector2:
     var gap := U.px(U.SM)
     var bounds := notices.get_global_rect().grow(-gap)
     var last := (bounds.end - extent).max(bounds.position)
-    var preference := sharing_position()
-    var top := preference == "top" or (preference == "auto" and not _dock_top)
-    var origin := Vector2(bounds.get_center().x - extent.x * .5,bounds.position.y if top else last.y)
-    origin = origin.clamp(bounds.position,last)
+    var origin := Vector2(lerpf(bounds.position.x,last.x,alignment),bounds.position.y if top else last.y)
     # Reserve the dock's resting footprint even while it is auto-hidden.
     var dock := _dock_bounds
     if not dock.has_area() and _dock_docked:
@@ -517,6 +528,7 @@ func arrange_hud() -> void:
     play_motion.reserve_edges(Vector2(top,0.))
     if _pockets_top: _position_quickbar()
     wifi_signin.place()
+    removable_drives.place()
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -1029,6 +1041,8 @@ func _place_toast() -> void:
     if _dock_bounds.has_area(): occupied.append(_dock_bounds)
     _toast_occupied(screen,occupied)
     if app.feeds.nested: _toast_occupied(notices,occupied)
+    var drive_bounds := removable_drives.bounds()
+    if drive_bounds.has_area(): occupied.append(drive_bounds)
     var workspace = app.monitors.workspace
     if workspace:
         _toast_occupied(workspace.dock,occupied)

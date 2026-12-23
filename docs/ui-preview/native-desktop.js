@@ -1,5 +1,52 @@
 group('Hosted desktop','desktop')
 
+let sampleDrives=[],driveFrame
+const driveNotice=document.createElement('div')
+driveNotice.className='removable-drive'
+driveNotice.hidden=true
+document.body.append(driveNotice)
+const driveSamples=[{label:'Tidepool',detail:'/dev/sdb1'},{label:'Field backup',detail:'/dev/sdc1'}]
+commands.previewDriveSample=count=>{
+  const previous=sampleDrives.length
+  sampleDrives=driveSamples.slice(0,Number(count))
+  go('hud')
+  const added=sampleDrives.length-previous
+  if(added>0)showToast(added===1?`USB drive connected · ${sampleDrives.at(-1).label}`:`${added} USB drives connected`,'disk_drive')
+}
+function syncDriveIndicator(){
+  cancelAnimationFrame(driveFrame)
+  driveNotice.hidden=sampleDrives.length===0
+  if(driveNotice.hidden){
+    if(driveNotice.contains(anchor))closeFlyout(false)
+    driveNotice.replaceChildren()
+    return
+  }
+  const title=sampleDrives.length===1?`Open ${sampleDrives[0].label}`:`USB drives (${sampleDrives.length})`
+  if(driveNotice.firstElementChild?.getAttribute('aria-label')!==title){
+    driveNotice.innerHTML=round(`data-act="openRemovableDrive" data-tooltip="${esc(title)}"`,title,'disk_drive')
+  }
+  placeDriveIndicator()
+}
+function placeDriveIndicator(){
+  const scale=nativeCanvasScale()||1
+  const size=driveNotice.getBoundingClientRect(),gap=paintMetric('SM')*scale
+  const x=innerWidth-gap-size.width,y=gap
+  const dock=document.querySelector('.app-dock:not(.editor-preview)')
+  const rect=dock?.getBoundingClientRect()
+  const shelf=rect?.width&&rect.height?[new DOMRect(rect.x,dock.offsetTop,rect.width,rect.height)]:[]
+  const hud=visibleOverlayRects('.hud-home,.hud-corner .hud-key,.widget-column,.inventory-row,.held-slot,#resume')
+  const [left,top]=clearOverlayPosition(x,y,size,[...shelf,...hud],gap)??[x,y]
+  driveNotice.style.left=left/scale+'px'
+  driveNotice.style.top=top/scale+'px'
+  driveFrame=requestAnimationFrame(placeDriveIndicator)
+}
+commands.openRemovableDrive=()=>{
+  const open=index=>openSampleWindow('nautilus',sampleDrives[index].label)
+  if(sampleDrives.length===1){open(0);return}
+  if(sampleDrives.length>1)openOptions(driveNotice.firstElementChild,'USB drives',
+    sampleDrives.map(({label,detail})=>`${label} · ${detail}`),-1,open)
+}
+
 const shareSources={
   game:['Entire Puffin Bay screen','Includes notifications and every app you switch to.','laptop'],
   window:['Chrome','Puffin share source','browser'],

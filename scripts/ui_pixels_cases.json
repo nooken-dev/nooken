@@ -9,6 +9,45 @@
       "web": {"route": "hud"}
     },
     {
+      "id": "usb-drive-connected",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "usb_drives": [{"id": "sample-1", "label": "Tidepool", "detail": "/dev/sdb1"}],
+        "assertions": [{"target": "RemovableDrives", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "guide-navigation",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewDriveSample:1']"},
+          {"action": "wait", "ms": 3300}
+        ],
+        "expect": {"view": "hud", "visible": [".removable-drive [aria-label='Open Tidepool']"]}
+      }
+    },
+    {
+      "id": "usb-drive-chooser",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "usb_drives": [
+          {"id": "sample-1", "label": "Tidepool", "detail": "/dev/sdb1"},
+          {"id": "sample-2", "label": "Field backup", "detail": "/dev/sdc1"}
+        ],
+        "steps": [{"action": "click", "target": "RemovableDrives"}],
+        "assertions": [{"target": "RemovableDrives", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "guide-navigation",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewDriveSample:2']"},
+          {"action": "wait", "ms": 3300},
+          {"action": "click", "target": ".removable-drive button"}
+        ],
+        "expect": {"view": "hud", "visible": ["#option-list:popover-open"]}
+      }
+    },
+    {
       "id": "phone",
       "category": "Island",
       "native": {"page": "phone"},

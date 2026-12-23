@@ -696,7 +696,7 @@ func _handle(event: InputEvent) -> bool:
     if workspace and workspace._niri_drag and event is InputEventMouse:
         return workspace.strip_input(event)
     if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and (not workspace or not workspace._split):
-        if feeds.stats.routes_pointer(event) or (workspace and workspace.dock.accepts(event)):
+        if app.ui.removable_drives.routes_pointer(event) or feeds.stats.routes_pointer(event) or (workspace and workspace.dock.accepts(event)):
             if workspace: workspace.hide_title()
             return false
     if panel_transition.visible and event is InputEventMouse:

@@ -202,6 +202,8 @@ Use **+** in the dock for another independently managed window. Puffin Bay alloc
 
 ## Files inside the game
 
+When you plug in USB storage, Puffin Bay posts a notification and shows a drive icon while a volume is connected. Click the icon to open the drive in Files, or choose a drive from the list when several are connected. On native Linux, opening an unmounted drive uses UDisks. In PuffinBay WSL, drives with a Windows drive letter open in Files if mounted in WSL, and in Windows File Explorer otherwise.
+
 Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + Shift + F**. GNOME Files opens in the current computer and starts in its project folder. You can tile it, minimize it and find it again in Launcher. Its operating system actions, including moves and deletes, affect real files.
 
 When Chrome is the Linux default app for a file, clicking the island copy opens it in the current Puffin Bay Chrome profile with its tabs, extensions and sign-in.
@@ -226,7 +228,7 @@ sudo apt install build-essential pkg-config git meson ninja-build bison libffi-d
   mousepad evince xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
   python3-gi gir1.2-gtk-3.0 curl ca-certificates gnupg xz-utils libnss3 libnspr4 \
   libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep \
-  libappstream5 libatomic1 libseccomp2 poppler-utils util-linux \
+  libappstream5 libatomic1 libseccomp2 poppler-utils util-linux udisks2 \
   libpipewire-0.3-dev pipewire-bin libpipewire-0.3-modules libspa-0.2-modules
 bash platform/linux/install-agents.sh
 bash platform/linux/install-t3.sh

@@ -1,3 +1,9 @@
+.removable-drive{position:fixed;display:flex;z-index:12;zoom:var(--native-canvas-scale,1)}
+.removable-drive[hidden]{display:none}
+.removable-drive>.round{--paint-fill:var(--native-tint);--paint-hover-tint:var(--hover-tint);--paint-hover-blend:var(--hover-blend);
+  width:var(--action);height:var(--action);min-height:var(--action);padding:0;color:var(--pine-ink);border:0;box-shadow:none}
+.removable-drive>.round:active{background:var(--paint-press)}
+
 dialog.share-picker{zoom:var(--native-canvas-scale,1);width:min(506px,calc(100dvw / var(--native-canvas-scale,1) - 2 * var(--launcher-inset)));
   max-height:calc(100dvh / var(--native-canvas-scale,1) - 2 * var(--launcher-inset));
   padding:var(--launcher-inset);border-radius:var(--toast-corner)}

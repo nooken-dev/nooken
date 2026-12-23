@@ -461,6 +461,45 @@ func _toasts() -> void:
     await create_timer(.3).timeout
 
 
+func _usb_drives() -> void:
+    var indicator = game.ui.removable_drives
+    var button: Button = indicator._button
+    var menu: PopupMenu = indicator._menu
+    var first := {"id":"sample-1","label":"Tidepool","detail":"/dev/sdb1"}
+    var second := {"id":"sample-2","label":"Field backup","detail":"/dev/sdc1"}
+    var opened: Array[String] = []
+    indicator.request = func(job: String, args: Dictionary, complete: Callable) -> void:
+        if job == "removable_drives" and args.action == "open": opened.append(args.id)
+        complete.call({"opened":true})
+    indicator.observe([])
+    check(not button.visible,"Hide the USB control when there are no drives")
+    for appearance in ["light","dark"]:
+        U.apply_theme(appearance)
+        indicator.observe([first])
+        await process_frame
+        check(button.visible and button.accessibility_name == "Open Tidepool"
+            and root.get_visible_rect().encloses(button.get_global_rect()),"Fit the USB drive control in " + appearance)
+        check(is_instance_valid(game.ui.toast_node),"Announce the drive insertion")
+        game.ui.dismiss_toast()
+        check(button.visible,"Keep the USB drive reachable after the notification closes")
+        await click(button)
+        check(opened.pop_back() == first.id,"One click opens the connected drive")
+        indicator.observe([first,second])
+        game.ui.dismiss_toast()
+        await click(button)
+        check(menu.visible and menu.item_count == 2 and menu.get_item_text(1).begins_with(second.label),
+            "List both connected drives")
+        if menu.visible:
+            menu.index_pressed.emit(1)
+            menu.hide()
+        check(opened.pop_back() == second.id,"Open the selected drive")
+        indicator.observe([])
+        check(not button.visible and not menu.visible,"Remove the control and close its menu after unplugging")
+        game.ui.dismiss_toast()
+    indicator.request = Callable()
+    U.apply_theme(U.theme_mode(db.settings))
+
+
 func _island_actions() -> void:
     var slot: Button = game.ui.quick_slot(0)
     var item: String = slot.get_meta("carry_id","")
@@ -856,6 +895,7 @@ func exercise() -> void:
         await _hud()
         await _performance()
         await _toasts()
+        await _usb_drives()
         await _island_actions()
         await _launcher()
         await create_timer(.3).timeout
