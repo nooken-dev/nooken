@@ -55,11 +55,12 @@ session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
 choice_file="$session/launch-choice"
 host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
 installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
+login_installed="$host_data/puffin-bay-portable-login/Puffin-Bay.run"
 profile="$session"
 normal_launch=false
 try_player=false
-if [[ $0 == "$installed" ]]; then
-    profile="${installed%/*}/profile"
+if [[ $0 == "$installed" || $0 == "$login_installed" ]]; then
+    profile="${0%/*}/profile"
 elif (($# == 0)); then
     try_player=true
 fi
@@ -92,9 +93,9 @@ extract_player() {
 if [[ -n $login_action ]]; then
     extract_player .revision 'platform/linux/portable/*' platform/linux/portable_install.sh
     if [[ $login_action == add ]]; then
-        bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data"
+        bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
     fi
-    /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" "$login_action" "$installed"
+    /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" "$login_action" "$login_installed"
     exit
 fi
 
