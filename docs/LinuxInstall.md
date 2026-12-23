@@ -2,15 +2,11 @@
 
 ## Fedora portable player
 
-Run the Fedora 45 x86-64 `.run` from a Wayland desktop. **Try without installing** opens a temporary session. **Install for this account** keeps saves and adds **Puffin Bay (Portable)** to the app menu.
+Open the Fedora 45 x86-64 `.run` from a Wayland desktop. Choose **Install for this account** and **Continue** to keep your saves, add an app menu entry and register **Puffin Bay (Portable)** for Fedora sign-in. Approve the administrator prompt to register the session and install Fedora’s Sway packages if needed. If you cancel, you can still open the installed player from the app menu or open the downloaded file again to retry sign-in setup.
 
-To add **Puffin Bay (Portable)** to Fedora’s sign-in menu, run the downloaded executable with `--add-login-session` from a terminal.
+Sign out, select your account, and choose **Puffin Bay (Portable)** from the gear at the sign-in screen. Choose your usual desktop from the same menu to use your existing launchers. The portable player has its own executable and save folder. Quitting Puffin Bay in the portable session returns to sign-in. Use **Super + Ctrl + L** to lock it.
 
-```sh
-./Puffin-Bay-REVISION-Fedora45-x86_64.run --add-login-session
-```
-
-Use the filename you downloaded. The sign-in session uses its own executable and save folder. Setup asks for sudo to register the session and offers to install Fedora’s Sway packages if needed. Sign out, select your account, and use the gear at the sign-in screen to choose **Puffin Bay (Portable)**. Choose your usual session to use your existing desktop and launchers. Quitting Puffin Bay in the portable session returns to sign-in. Use **Super + Ctrl + L** to lock it.
+Choose **Try without installing** to play in a temporary session.
 
 Use `--remove-login-session` on the same executable to remove the Fedora sign-in option.
 

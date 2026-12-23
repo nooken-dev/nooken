@@ -94,8 +94,10 @@ if [[ -n $login_action ]]; then
     extract_player .revision 'platform/linux/portable/*' platform/linux/portable_install.sh
     if [[ $login_action == add ]]; then
         bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
+        /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" add "$login_installed"
+    else
+        /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" remove
     fi
-    /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" "$login_action" "$login_installed"
     exit
 fi
 
@@ -167,10 +169,17 @@ status=0
 wait "$player_process" || status=$?
 player_process=
 if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
-    bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data"
+    bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
+    if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" add-graphical "$login_installed"; then
+        message='Sign out and choose Puffin Bay (Portable) from the gear menu at Fedora sign-in.'
+    else
+        message='Puffin Bay is in your app menu. Run the downloaded file again to retry Fedora sign-in setup.'
+    fi
+    if command -v notify-send >/dev/null; then notify-send 'Puffin Bay' "$message" || true; fi
+    printf '%s\n' "$message"
     cleanup
     trap - EXIT
     exec {launch_lock}>&-
-    exec "$installed"
+    exec "$login_installed"
 fi
 exit "$status"
