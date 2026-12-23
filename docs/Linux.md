@@ -202,7 +202,7 @@ Use **+** in the dock for another independently managed window. Puffin Bay alloc
 
 ## Files inside the game
 
-When you plug in USB storage, Puffin Bay posts a notification and shows a drive icon while a volume is connected. Click the icon to open the drive in Files, or choose a drive from the list when several are connected. On native Linux, opening an unmounted drive uses UDisks. In PuffinBay WSL, drives with a Windows drive letter open in Files if mounted in WSL, and in Windows File Explorer otherwise.
+When you plug in USB storage, Puffin Bay posts a notification and shows a USB stick icon while a volume is connected. Click it and choose **Open** or **Eject** for the drive you want. Wait for Puffin Bay to say you can unplug it. If the drive is busy, close any files on it and try again. Native Linux uses [UDisks](https://storaged.org/udisks/docs/gdbus-org.freedesktop.UDisks2.Drive.html). In PuffinBay WSL, Windows-owned drives use [Windows safe removal](https://learn.microsoft.com/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_request_device_ejectw) and open in File Explorer when the drive is only available to Windows.
 
 Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + Shift + F**. GNOME Files opens in the current computer and starts in its project folder. You can tile it, minimize it and find it again in Launcher. Its operating system actions, including moves and deletes, affect real files.
 

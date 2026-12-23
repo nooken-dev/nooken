@@ -6,9 +6,9 @@ driveNotice.className='removable-drive'
 driveNotice.hidden=true
 document.body.append(driveNotice)
 const driveSamples=[{label:'Tidepool',detail:'/dev/sdb1'},{label:'Field backup',detail:'/dev/sdc1'}]
-commands.previewDriveSample=count=>{
+commands.previewDriveSample=(count,state)=>{
   const previous=sampleDrives.length
-  sampleDrives=driveSamples.slice(0,Number(count))
+  sampleDrives=driveSamples.slice(0,Number(count)).map(drive=>({...drive,busy:state==='busy'}))
   go('hud')
   const added=sampleDrives.length-previous
   if(added>0)showToast(added===1?`USB drive connected · ${sampleDrives.at(-1).label}`:`${added} USB drives connected`,'disk_drive')
@@ -21,14 +21,16 @@ function syncDriveIndicator(){
     driveNotice.replaceChildren()
     return
   }
-  const title=sampleDrives.length===1?`Open ${sampleDrives[0].label}`:`USB drives (${sampleDrives.length})`
+  const title=sampleDrives.length===1?`USB drive · ${sampleDrives[0].label}`:`USB drives (${sampleDrives.length})`
   if(driveNotice.firstElementChild?.getAttribute('aria-label')!==title){
-    driveNotice.innerHTML=round(`data-act="openRemovableDrive" data-tooltip="${esc(title)}"`,title,'disk_drive')
+    driveNotice.innerHTML=`<button class="hud-key" type="button" data-act="openRemovableDrive" data-tooltip="${esc(title)}"
+      aria-label="${esc(title)}" aria-haspopup="listbox" aria-expanded="false">${artTile('usb')}</button>`
   }
   placeDriveIndicator()
 }
 function placeDriveIndicator(){
   const scale=nativeCanvasScale()||1
+  driveNotice.style.setProperty('--drive-tile-size',shortcutTileSize('compact')/scale+'px')
   const size=driveNotice.getBoundingClientRect(),gap=paintMetric('SM')*scale
   const x=innerWidth-gap-size.width,y=gap
   const dock=document.querySelector('.app-dock:not(.editor-preview)')
@@ -41,10 +43,21 @@ function placeDriveIndicator(){
   driveFrame=requestAnimationFrame(placeDriveIndicator)
 }
 commands.openRemovableDrive=()=>{
-  const open=index=>openSampleWindow('nautilus',sampleDrives[index].label)
-  if(sampleDrives.length===1){open(0);return}
-  if(sampleDrives.length>1)openOptions(driveNotice.firstElementChild,'USB drives',
-    sampleDrives.map(({label,detail})=>`${label} · ${detail}`),-1,open)
+  if(!sampleDrives.length)return
+  const actions=sampleDrives.flatMap((drive,index)=>{
+    const title=sampleDrives.length===1?drive.label:`${drive.label} · ${drive.detail}`
+    return [
+      [`Open ${title}`,'folder',()=>openSampleWindow('nautilus',drive.label)],
+      [`Eject ${title}`,'eject',()=>{
+        if(drive.busy){showToast('Couldn’t eject the USB drive. Close any files on it and try again.','help');return}
+        sampleDrives.splice(index,1)
+        redraw()
+        showToast(`You can unplug ${drive.label}.`,'eject')
+      }]
+    ]
+  })
+  openOptions(driveNotice.firstElementChild,'USB drives',actions.map(([label])=>label),-1,
+    index=>actions[index][2](),actions.map(([,symbol])=>glyph(symbol)))
 }
 
 const shareSources={

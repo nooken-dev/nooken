@@ -174,6 +174,7 @@ func badge(id: String, glyph_paint: Variant = U.PINE) -> Texture2D:
 
 
 func shortcut_texture(icon: String) -> Texture2D:
+    if icon == "usb": return U.Art.icon(icon)
     var symbol: String = ShortcutCatalog.CONTROL_SYMBOLS.get(icon, "")
     return U.glyph_texture(symbol,U.INK) if symbol else badge(icon,U.INK)
 

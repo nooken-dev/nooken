@@ -22,7 +22,26 @@
           {"action": "click", "target": "[data-act='previewDriveSample:1']"},
           {"action": "wait", "ms": 3300}
         ],
-        "expect": {"view": "hud", "visible": [".removable-drive [aria-label='Open Tidepool']"]}
+        "expect": {"view": "hud", "visible": [".removable-drive [aria-label='USB drive · Tidepool']"]}
+      }
+    },
+    {
+      "id": "usb-drive-actions",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "usb_drives": [{"id": "sample-1", "label": "Tidepool", "detail": "/dev/sdb1"}],
+        "steps": [{"action": "click", "target": "RemovableDrives"}],
+        "assertions": [{"target": "RemovableDrives", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "guide-navigation",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewDriveSample:1']"},
+          {"action": "wait", "ms": 3300},
+          {"action": "click", "target": ".removable-drive button"}
+        ],
+        "expect": {"view": "hud", "visible": ["#option-list:popover-open [role=option]:nth-child(2)"]}
       }
     },
     {

@@ -227,6 +227,7 @@ const tipSelector = '[data-tooltip], .round[aria-label]:not([title])'
 let tipOwner, tipTimer
 let flyout = null, anchor = null, flyoutScroll = 0, tipScroll = 0
 function anchorScale(button) {
+  if (button.closest('.removable-drive')) return nativeCanvasScale() || 1
   return Number(button.closest('[data-native-book]')?.style.getPropertyValue('--native-book-scale')) || 1
 }
 function placeNear(panel, button) {
@@ -241,7 +242,7 @@ function placeNear(panel, button) {
   const downward = below >= height + gap || below > edge.top
   const top = downward ? edge.bottom + gap : edge.top - height - gap
   const row=button.closest('.row')?.getBoundingClientRect()
-  const alignEnd=row&&box.right>=row.right-2
+  const alignEnd=button.closest('.removable-drive')||(row&&box.right>=row.right-2)
   const ideal = panel===optionList&&!locationPicker&&!panel.classList.contains('dock-desktop-menu') ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
   const left = Math.max(12,Math.min(innerWidth-width-12,ideal))
   panel.style.setProperty('--from-edge', downward ? '-6px' : '6px')

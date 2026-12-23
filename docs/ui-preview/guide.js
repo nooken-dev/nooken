@@ -116,8 +116,9 @@ function navigation(){
         act('Empty system tray','nativeExample:tray:empty','grid'),act('One audio device','nativeExample:sound:single','volume'),
         act('AC power','nativeExample:power:ac','power'),act('One local account','nativeExample:accounts:local','person'),
         to('share_picker','Screen sharing','laptop'),to('file_picker','Linux file chooser','folder')))+
-    text('USB drives','A drive icon stays at the edge of the screen while storage is connected, including when the dock hides. Click to open one drive in Files. With several connected, choose one with the pointer or the arrow keys and Enter. Esc dismisses the list. In WSL, drives available only to Windows open in File Explorer.',
+    text('USB drives','The USB stick icon stays at the edge of the screen while storage is connected, including when the dock hides. Click it and choose Open or Eject for the drive you want. Use the arrow keys and Enter in the menu, or Esc to dismiss it. Wait for the safe-to-unplug message after ejecting. In WSL, drives available only to Windows open in File Explorer.',
       actions(act('Connect one sample drive','previewDriveSample:1','disk_drive'),act('Connect two sample drives','previewDriveSample:2','disk_drive'),
+        act('Connect a busy sample drive','previewDriveSample:1:busy','disk_drive'),
         act('Disconnect sample drives','previewDriveSample:0','close')))+
     text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and add a Fedora sign-in option with administrator approval. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village.',
       actions(to('install_choice','First launch','play'),to('tutorial','Island tutorial','help'),to('tour_plugins','Choose plugins','group'),to('desktop_setup','Linux desktop setup','power')))+

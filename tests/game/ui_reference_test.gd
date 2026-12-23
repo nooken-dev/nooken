@@ -464,32 +464,54 @@ func _usb_drives() -> void:
     var menu: PopupMenu = indicator._menu
     var first := {"id":"sample-1","label":"Tidepool","detail":"/dev/sdb1"}
     var second := {"id":"sample-2","label":"Field backup","detail":"/dev/sdc1"}
-    var opened: Array[String] = []
+    var actions: Array[Dictionary] = []
+    var replies: Array[Dictionary] = []
+    var toast_text := func() -> String:
+        if not is_instance_valid(game.ui.toast_node): return ""
+        var messages: Array[Node] = game.ui.toast_node.find_children("*","Label",true,false)
+        return (messages[0] as Label).text if not messages.is_empty() else ""
     indicator.request = func(job: String, args: Dictionary, complete: Callable) -> void:
-        if job == "removable_drives" and args.action == "open": opened.append(args.id)
-        complete.call({"opened":true})
+        if job == "removable_drives": actions.append(args)
+        complete.call({"opened":true} if args.action == "open" else replies.pop_front())
     indicator.observe([])
     check(not button.visible,"Hide the USB control when there are no drives")
     for appearance in ["light","dark"]:
         U.apply_theme(appearance)
         indicator.observe([first])
         await process_frame
-        check(button.visible and button.accessibility_name == "Open Tidepool"
+        check(button.visible and button.accessibility_name == "USB drive · Tidepool"
             and root.get_visible_rect().encloses(button.get_global_rect()),"Fit the USB drive control in " + appearance)
+        check(button.get_node_or_null("ShortcutIcon") is TextureRect,"Use the illustrated HUD shortcut for USB drives")
         check(is_instance_valid(game.ui.toast_node),"Announce the drive insertion")
         game.ui.dismiss_toast()
         check(button.visible,"Keep the USB drive reachable after the notification closes")
         await click(button)
-        check(opened.pop_back() == first.id,"One click opens the connected drive")
-        indicator.observe([first,second])
-        game.ui.dismiss_toast()
+        check(menu.visible and menu.item_count == 2 and menu.get_item_text(0) == "Open Tidepool"
+            and menu.get_item_text(1) == "Eject Tidepool","Offer Open and Eject for a single drive")
+        if menu.visible:
+            menu.index_pressed.emit(0)
+            menu.hide()
+        check(actions.pop_back() == {"action":"open","id":first.id},"Open the selected drive")
+        replies.append({"ejected":false,"reason":"failed"})
         await click(button)
-        check(menu.visible and menu.item_count == 2 and menu.get_item_text(1).begins_with(second.label),
-            "List both connected drives")
         if menu.visible:
             menu.index_pressed.emit(1)
             menu.hide()
-        check(opened.pop_back() == second.id,"Open the selected drive")
+        check(actions.pop_back() == {"action":"eject","id":first.id} and button.visible
+            and toast_text.call().begins_with("Couldn’t eject"),"Keep a busy drive reachable and explain the eject failure")
+        indicator.observe([first,second])
+        game.ui.dismiss_toast()
+        replies.append({"ejected":true})
+        await click(button)
+        check(menu.visible and menu.item_count == 4 and menu.get_item_text(3).begins_with("Eject " + second.label),
+            "Offer both actions for every connected drive")
+        if menu.visible:
+            menu.index_pressed.emit(3)
+            menu.hide()
+        check(actions.pop_back() == {"action":"eject","id":second.id}
+            and toast_text.call() == "You can unplug Field backup.","Confirm only the selected successful eject")
+        indicator.observe([first])
+        check(button.visible,"Keep the other connected drive reachable")
         indicator.observe([])
         check(not button.visible and not menu.visible,"Remove the control and close its menu after unplugging")
         game.ui.dismiss_toast()

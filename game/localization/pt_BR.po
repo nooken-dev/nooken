@@ -3926,6 +3926,9 @@ msgstr "Não foi possível concluir essa ação. Atualize o acesso ao site para 
 msgid "Couldn’t furnish the office. "
 msgstr "Não podia fornecer o escritório. "
 
+msgid "Couldn’t eject the USB drive. Close any files on it and try again."
+msgstr "Não foi possível ejetar a unidade USB. Feche os arquivos que estiverem abertos nela e tente novamente."
+
 msgid "Couldn’t import the %s clip."
 msgstr "Não foi possível importar o clipe %s."
 
@@ -4877,8 +4880,8 @@ msgstr "Duração em segundos para a porta ao lado, portão ou animação da por
 msgid "Duration in seconds for the next furniture drawer animation, 0.05–3."
 msgstr "Duração em segundos para a próxima animação de gaveta de móveis, 0.05 ⁇ 3."
 
-msgid "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "Multiplicador de duração para pop-ups, transições de largura de menu, HUD revela, transições de widget, medidores de relógio, transições de janela VR, indicadores de lançamento de aplicativos, fades de carregamento, fades de torradas e giros de bobina de impressora (0 ⁇ 4). Zero ignora essas animações. Um turno leva três segundos em 1.0 e responde a alterações ao salvar."
+msgid "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+msgstr "Multiplicador de duração para menus flutuantes, transições de largura de menus, exibição do HUD, transições de widgets, medidores do relógio, reordenação no editor do dock, transições de janelas da área de trabalho e de realidade virtual, indicadores de abertura de aplicativos, transições de carregamento e notificações e giros da bobina da impressora (0–4). Zero pula essas animações. Em 1,0, cada giro leva três segundos. As alterações são aplicadas ao salvar."
 
 msgid "Dutch door"
 msgstr "Porta holandesa."
@@ -5017,6 +5020,9 @@ msgstr "Efeitos"
 
 msgid "Eject"
 msgstr "Ejetar"
+
+msgid "Eject %s"
+msgstr "Ejetar %s"
 
 msgid "Emphasized values and subheads (18 to 22)."
 msgstr "Valores enfatizados e subtítulos (18 a 22)."
@@ -11411,6 +11417,9 @@ msgstr "Multiplicador de saturação, 0 ⁇ 3."
 msgid "Saturday"
 msgstr "sábado"
 
+msgid "Safe eject is unavailable for this drive."
+msgstr "A ejeção segura não está disponível para esta unidade."
+
 msgid "Save"
 msgstr "Salvar"
 
@@ -12854,8 +12863,8 @@ msgstr "Vidro fumado, reflexo de borda, rótulos e parte vazia da pista de progr
 msgid "Smooth"
 msgstr "Suave"
 
-msgid "Snap floating windows when dragged to the edge of the workspace."
-msgstr "Apare as janelas flutuantes quando arrastado para a borda do espaço de trabalho."
+msgid "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
+msgstr "Encaixa janelas flutuantes ao soltá-las na borda da área de trabalho. Afaste a janela da borda para restaurar seu tamanho anterior. As alterações são aplicadas ao salvar."
 
 msgid "Snapmaker U1"
 msgstr "Snapmaker U1"
@@ -14903,6 +14912,9 @@ msgstr "USB unidade"
 msgid "USB drive connected · %s"
 msgstr "Unidade USB conectada  ⁇  %s"
 
+msgid "USB drive · %s"
+msgstr "Unidade USB · %s"
+
 msgid "USB drives"
 msgstr "USB unidades"
 
@@ -15824,8 +15836,8 @@ msgstr "O controle da janela paira e pressiona a luz."
 msgid "Window control pressed fill in Dark."
 msgstr "Controle de janela pressionado preencher escuro."
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show the draggable title bar. When off, the title appears on top-edge hover."
-msgstr "As decorações da janela tiram os valores do TOML e atualizam as janelas do aplicativo de área de trabalho aberta ao salvar. Mostre a barra de título arrastável. Quando desligada, o título aparece no cursor superior."
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
+msgstr "As decorações das janelas usam os valores do TOML e atualizam as janelas de aplicativos da área de trabalho abertas ao salvar. Mostra a barra de título arrastável do Puffin Bay. Ao desativar, passe o cursor sobre a borda superior para ver o título ou sobre o canto superior para ver os controles da janela. Os aplicativos Wayland ainda podem iniciar o arraste pelos próprios controles da janela."
 
 msgid "Window layout"
 msgstr "Layout das janelas"
@@ -15958,6 +15970,9 @@ msgstr "Agora você pode virar a câmera com o teclado."
 
 msgid "You can pick several at once."
 msgstr "Você pode escolher vários de uma vez."
+
+msgid "You can unplug %s."
+msgstr "Você já pode desconectar %s."
 
 msgid "You can restore your previous desktop from a Linux terminal."
 msgstr "Você pode restaurar sua área de trabalho anterior de um terminal Linux."
