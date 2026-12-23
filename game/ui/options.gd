@@ -38,7 +38,7 @@ const DETAIL := [
     "Higher GPU load. Soft shadows and 4× anti-aliasing.",
     "Highest GPU load. Finer shadows, close-ups and skylight."
 ]
-const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
+const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1., "key_level": .66}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
@@ -141,7 +141,7 @@ func _changing_page(previous: String, _next: String) -> void:
         connections.leave()
     if previous == "hud_animation": hud_animation.leave()
     if previous in ["plugins","plugin_details"]: plugin_settings.leave()
-    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings","window_settings","phone"]:
+    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings","window_settings"]:
         clear_preferences()
     if previous == "settings": _settings = null
 
@@ -360,7 +360,7 @@ func _layout_choices(box: Control, show_desk := false) -> void:
     else:
         U.wrap(U.txt(box,LayoutPicker.CHOICES[mode][1],U.SMALL,U.SOFT,U.REGULAR))
     var desk := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
-    U.glyph(desk,"laptop" if space.computer else "phone",U.ICON,U.PINE)
+    U.glyph(desk,"laptop" if space.computer else "desktop",U.ICON,U.PINE)
     var title := U.stretch(U.col(desk,0))
     U.trim(U.txt(title,space.title(space.computer),U.BODY,U.INK,U.HEAVY))
     U.txt(title,(L10n.text("Follows default") if space.follows_default else L10n.text("Desk layout")) + "   ·   " + space.layout_name.capitalize(),U.CAPTION,U.SOFT,U.REGULAR)
@@ -661,7 +661,6 @@ func _level(parent: Control, key: String, title: String, quick := false) -> void
 func _preview_audio(changed: bool, key: String) -> void:
     if changed and _level_percent(key) > 0:
         app.sound.preview_level(key)
-        app.plugins.call_hook(&"sound_preview", [key])
 
 
 func _refresh_mute(key: String) -> void:
@@ -688,7 +687,7 @@ func _mute(key: String) -> void:
 
 func reset_volumes() -> void:
     for key: String in SettingsView.MAIN_CHANNELS:
-        if _managed(SOUND,key) or (key == "music" and not app.pages.has("tuner")): continue
+        if _managed(SOUND,key): continue
         _before_mute.erase(key)
         db.settings[key] = Config.number(SOUND,key,VOLUMES[key],0.,1.)
     app.apply_sound_settings()

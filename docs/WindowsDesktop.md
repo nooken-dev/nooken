@@ -1,6 +1,6 @@
 # Windows apps on the island
 
-Puffin Bay has an experimental Windows desktop mode in the existing Godot game. The island, player, work corners and desktop monitors share the same 3D scene. The source application is a real running Windows process. The pixels on the quad come from its selected window. Edits, navigation and saves take effect in that process.
+Puffin Bay has an experimental Windows desktop mode in the existing Godot game. The island, player and desktop monitors share the same 3D scene. The source application is a real running Windows process. The pixels on the quad come from its selected window. Edits, navigation and saves take effect in that process.
 
 The current [Linux experiment](Linux.md) launches applications into a private Wayland display inside the game. The Windows capture path still depends on Windows focus and window placement. Recent changes to native Calculator launch, cropping and foreground handling are experimental. A live Windows retest did not confirm reliable handoff. The results below describe the earlier capture benchmark.
 

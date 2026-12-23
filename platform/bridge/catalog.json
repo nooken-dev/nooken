@@ -374,7 +374,8 @@
     ]
   },
   "tuner": {
-    "name": "Cove Radio",
+    "name": "Radio dial",
+    "search": "cove radio tuner decoration",
     "placement": {"allow": ["dry", "tabletop"]},
     "section": "Media",
     "size": [0.66, 0.32, 0.55],
@@ -1115,6 +1116,53 @@
     "placement": {"allow": ["dry"]},
     "section": "Storage",
     "size": [1.23, 0.76, 1.36]
+  },
+  "whiteboard": {
+    "search": "white board conference writing furniture",
+    "name": "Whiteboard",
+    "placement": {"allow":["dry"]},
+    "section": "Studio",
+    "size": [2.52, 0.6, 2.22]
+  },
+  "meeting_tv": {
+    "search": "tv television screen display conference furniture",
+    "name": "Conference TV",
+    "placement": {"allow":["dry"]},
+    "section": "Media",
+    "size": [2.34, 0.6, 2.14]
+  },
+  "conference_table": {
+    "search": "meeting conference boardroom desk table",
+    "name": "Conference table",
+    "placement": {"allow":["dry"]},
+    "section": "Studio",
+    "size": [3.6, 1.44, 0.78],
+    "surface": true
+  },
+  "meeting_banner": {
+    "search": "standing sign banner furniture",
+    "name": "Display banner",
+    "placement": {"allow":["dry"]},
+    "section": "Studio",
+    "size": [1, 0.44, 2.1]
+  },
+  "handout": {
+    "search": "folded paper brochure booklet",
+    "name": "Folded handout",
+    "placement": {"allow":["dry", "tabletop"]},
+    "section": "Studio",
+    "size": [0.34, 0.25, 0.025],
+    "small": true
+  },
+  "files_drawer": {
+    "search": "drawer file cabinet storage",
+    "storage_fixture": "cabinet",
+    "name": "File drawer",
+    "placement": {"allow":["dry"]},
+    "section": "Storage",
+    "size": [1.23, 0.76, 1.36],
+    "capacity": 64,
+    "accept": ["file"]
   },
   "christmas_tree": {
     "locations": ["island"],

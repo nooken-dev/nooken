@@ -186,11 +186,8 @@ func _boardroom() -> void:
 
 
 func _presentation(x: float, z: float, style: int) -> void:
-    # Use the Meetings tools when available, retaining a media screen and
-    # rolling board on profiles that have turned Meetings off.
-    var meetings: bool = db.active_plugins.has("puffin.meetings")
-    add(_prefix + "_display", "meeting_tv" if meetings else "tv", x, z, 0., style)
-    add("", "whiteboard" if meetings else "office_whiteboard", x + 3.15, z + .46, -.27, style)
+    add(_prefix + "_display", "meeting_tv", x, z, 0., style)
+    add("", "whiteboard", x + 3.15, z + .46, -.27, style)
 
 
 func _kitchen() -> void:

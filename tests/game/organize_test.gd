@@ -4,26 +4,15 @@ func exercise():
     await boot()
     prepare_pockets(["gift_snap","gift_letter"])
     var o=game.modules.organize
-    var studio=game.work_corners()
     var desk=db.root.path_join("Project by the bay")
     DirAccess.make_dir_recursive_absolute(desk)
     var letter=desk.path_join("Sample.md")
     var doc=FileAccess.open(letter,FileAccess.WRITE)
     doc.store_string("The view over the bay")
     doc.close()
-    var n=db.projects.size()
+    var projects: int = db.projects.size()
     game.receive_files(PackedStringArray([desk]))
-    await capture("dropped")
-    check(game.mode=="corner_form" and studio.name_box.text=="Project by the bay" and studio.chosen_path==desk,"Drop a directory onto the island")
-    check(db.projects.size()==n,"A drop alone never links a folder")
-    await click(studio.save_btn)
-    await create_timer(.35).timeout
-    var key=db.active
-    check(db.project().path==desk and db.projects.size()==n+1,"Link the real folder on confirmation")
-    game.close_all()
-    game.receive_files(PackedStringArray([desk]))
-    check(game.mode=="projects" and game.args.get("view")==key,"Reuse an existing work corner")
-    game.close_all()
+    check(game.mode.is_empty() and db.projects.size() == projects,"Dropping a folder does not create an island project")
     game.use("pocket_usb")
     game.receive_files(PackedStringArray([letter]))
     await create_timer(.63).timeout

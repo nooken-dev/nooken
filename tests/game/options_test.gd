@@ -39,7 +39,6 @@ func exercise() -> void:
     await preferences()
     await guide()
     await outfits()
-    await camera_mode()
     await exit_dialog()
 
 
@@ -332,76 +331,6 @@ func outfits() -> void:
     check(prefs.outfit == 2 and prefs.skin == 5 and prefs.hat == 3 and prefs.hair == 7, "Persist the complete appearance")
 
 
-func camera_mode() -> void:
-    var camera = game.plugins.plugin("puffin.phone").camera
-    var stage = game.stage
-    var original := Vector3(stage.orbit, stage.zoom, stage.pitch)
-    game.save()
-    await keyboard(KEY_C)
-    check(game.mode == "camera" and stage.free_cam, "C opens photo mode")
-    await capture("camera")
-    await press("PhotoGrid")
-    check(control("Guides").visible, "Reveal composition grid")
-    await press("HidePlayer")
-    check(not stage.player.visible and control("Wave").disabled, "Scenery-only view")
-    await press("HidePlayer")
-    await press("Wave")
-    check(stage.player.visible and stage.player_action == "wave", "Pose for a picture")
-    await press("Lens2")
-    await drag(area * .5, Vector2(90, 60))
-    await create_timer(.2).timeout
-    check(absf(stage.camera.h_offset) > .2 and absf(stage.camera.v_offset) > .16, "Drag on the camera plane")
-    await drag(area * .5, Vector2(92, -70), MOUSE_BUTTON_RIGHT)
-    check(absf(stage.orbit - original.x) > .15 and stage.pitch < original.z, "Right drag for orbit and tilt")
-    check(is_equal_approx(stage.zoom, camera.LENSES[2]), "Choose a camera lens")
-    await capture("framed")
-    game.save()
-    var prefs: Dictionary = db.prefs("settings")
-    check(Vector3(prefs.view, prefs.zoom, prefs.pitch).is_equal_approx(original), "Photo settings stay out of the gameplay view")
-    var patch := ColorRect.new()
-    patch.color = Color.MAGENTA
-    patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    game.ui.notices.add_child(patch)
-    patch.position = Vector2(100, 130)
-    patch.size = Vector2(90, 90)
-    var count: int = db.inside("bag").size()
-    await press("Shutter")
-    await _photo_arrives(count)
-    check(not camera.saving and game.ui.visible and game.ui.notices.visible and FileAccess.file_exists(camera.last_file), "PNG saved, camera controls and notices restored")
-    var saved := Image.load_from_file(camera.last_file)
-    if saved:
-        check(saved.get_size() == root.size, "Capture full physical window resolution")
-        var point := Vector2i(Vector2(145, 175) * Vector2(root.size) / area)
-        var sample := saved.get_pixelv(point)
-        check(sample.g > .02 or sample.r < .95 or sample.b < .95, "All HUD layers stay out of the snapshot")
-        saved.save_png(DEST + prefix + "snapshot.png")
-    else:
-        check(false, "Photo opens as a PNG")
-    patch.free()
-    var found := false
-    for item in db.inside("bag"):
-        if item.get("filename", "") == camera.last_file.get_file():
-            found = item.kind == "photo" and FileAccess.file_exists(db.image_path(item))
-    check(found, "Rust import creates a real photo prop and thumbnail")
-    var first: String = camera.last_file
-    await keyboard(KEY_SPACE)
-    await keyboard(KEY_ESCAPE)
-    check(game.mode == "" and not stage.free_cam, "Close camera before the second file finishes")
-    await _photo_arrives(count + 1)
-    check(first != camera.last_file and db.inside("bag").size() == count + 2, "Keep both shots with distinct names")
-    check(Vector3(stage.orbit, stage.zoom, stage.pitch).is_equal_approx(original) and stage.camera.h_offset == 0. and stage.camera.v_offset == 0., "Restore the original play camera")
-    check(stage.player.visible and stage.player_action == "", "Clear the pose on exit")
-    game.open("album")
-    await capture("album")
-    game.close_all()
-
-
-func _photo_arrives(count: int) -> void:
-    var expires := Time.get_ticks_msec() + 6000
-    while db.inside("bag").size() <= count and Time.get_ticks_msec() < expires:
-        await process_frame
-
-
 func exit_dialog() -> void:
     await keyboard(KEY_ESCAPE)
     await press("SettingsSystem")
@@ -445,7 +374,7 @@ func restored() -> void:
     check(actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Relaunch restores the selected appearance")
     check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")
-    check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.plugins.plugin("puffin.phone").radio.deck.volume > .1, "Relaunch restores audio and graphics choices")
+    check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._effects > .1, "Relaunch restores audio and graphics choices")
     if game.stage.light.cinematic_supported:
         check(not db.settings.get("cinematic",true), "Relaunch restores the cinematic effects choice")
     var count := 0

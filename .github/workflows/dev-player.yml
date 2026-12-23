@@ -21,7 +21,7 @@ jobs:
         run: |
           python3 -m unittest tests.linux.test_player_update
           stage=$(mktemp -d)
-          git archive HEAD game platform/bridge platform/linux plugins/hermes plugins/office plugins/moon plugins/phone plugins/snapmaker \
+          git archive HEAD game platform/bridge platform/linux plugins/hermes plugins/office plugins/moon plugins/snapmaker \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
           bash scripts/launch/legacy-player.sh "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"

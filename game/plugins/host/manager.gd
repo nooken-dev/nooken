@@ -8,9 +8,7 @@ const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
-const Meetings := preload("res://plugins/bundled/meetings/meetings.gd")
 const HomeAssistant := preload("res://plugins/bundled/home_assistant/home_assistant.gd")
-const WorkCorners := preload("res://plugins/bundled/work_corners/work_corners.gd")
 const StarChime := preload("res://plugins/bundled/star_chime.gd")
 const Optional := preload("res://plugins/host/optional.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
@@ -60,17 +58,13 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
-    for name: String in ["phone"] + Optional.names():
+    for name: String in Optional.names():
         var record := Optional.definition(name)
         if record.is_empty(): continue
         records[record.manifest.id] = record
-    records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
-        "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", false)}
     records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
         "script": HomeAssistant, "badge": "home_assistant",
         "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", false)}
-    records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
-        "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", false)}
     records[StarChime.ID] = {"manifest": StarChime.MANIFEST, "bundled": true, "error": "",
         "script": StarChime, "badge": "star_chime", "default_enabled": U.Config.flag("plugins", "star_chime_enabled", false)}
     return records

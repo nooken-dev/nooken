@@ -12,17 +12,16 @@ Select the printer on the island to open its [centered panel](../ui-preview.html
 
 Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to orbit, right-drag to pan, and scroll to zoom. Try **Measure**, choose the file units and change the glaze. The [toolpath preview](../ui-preview.html#toolpath) shows the sample extrusion moves. Measurements and glaze controls scroll beside the model or stack below it as space narrows.
 
-[Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. [Meetings](../ui-preview.html#meetings) opens presentation slides, a whiteboard, a banner and a handout. In [Agent access](../ui-preview.html#agent_access), choose one storage container and review the files before sharing them for the session.
+[Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).
 
 The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-rendered [add-on commands and items](../ui-preview.html#plugin_content), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
 
 Choose **Preview Neutral UI** or **Preview Breakwater** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
-In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, Harbor Paint, Breakwater, Neutral UI, or Harbor Robot. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors repaints the sample through Paint. Harbor Paint updates shared colors and metrics. Breakwater and Neutral UI also change the interface font, symbols and layout. Harbor Robot appears in **Phone → Island → Outfits**, where you can preview it and choose **Play as character**. Remove a sample from its plugin settings. Game UI stores its samples in a disposable profile.
+In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, Harbor Paint, Breakwater, Neutral UI, or Harbor Robot. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors repaints the sample through Paint. Harbor Paint updates shared colors and metrics. Breakwater and Neutral UI also change the interface font, symbols and layout. Harbor Robot appears in **Pockets → Outfits**, where you can preview it and choose **Play as character**. Remove a sample from its plugin settings. Game UI stores its samples in a disposable profile.
 
-In **Plugins → Phone**, try the phone, album and radio links or open the scoped defaults. Disable Phone to remove its HUD button, shortcuts and camera tools. Re-enable it to use the same sample photos and radio selections.
 
-The demo opens on a furnished island with example printer, system monitor and clock widgets. Try the phone with Tab, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
+The demo opens on a furnished island with example printer, system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
 Open [First launch](../ui-preview.html#install_choice) and select a temporary trial or install for your account to add a Fedora sign-in option with administrator approval. Continue to the practice island. Use WASD or the arrow keys to walk and use + and − or two-finger scrolling to zoom. **Skip tutorial** opens agent setup. The [plugin chooser](../ui-preview.html#tour_plugins) comes next, followed by the furnished village. On a fresh profile, the chooser enables Puffin Watch, VR Headset, Moon and Office. Try [Linux desktop setup](../ui-preview.html#desktop_setup) for the separate alongside or dedicated desktop flow.
 
@@ -56,7 +55,7 @@ Open [Performance](../ui-preview.html#stats) for sample game FPS, frame time, ha
 
 In the guide’s [Navigation](../ui-preview.html#guide-navigation) chapter, open sample Linux connectivity and computer settings states. [Screen sharing](../ui-preview.html#share_picker) shows consent, source selection and the banner with its Stop sharing action. App windows show the window title above the app name. The list grows to fit the available space and scrolls when it fills the dialog. While sharing, change **Sharing banner position** in **Settings → Desktop & HUD**. Auto uses the edge opposite the dock. The [Linux file chooser](../ui-preview.html#file_picker) shows the game window frame around an example chooser. Your installed portal and applications supply the live contents.
 
-Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu) or a HUD shortcut or widget for its corresponding [Edit HUD](../ui-preview.html#hud_shortcuts) section. Hover or use keyboard focus to read the action tooltip. In the phone, **Updates** shows unread notifications and lets you clear the history.
+Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu) or a HUD shortcut or widget for its corresponding [Edit HUD](../ui-preview.html#hud_shortcuts) section. Hover or use keyboard focus to read the action tooltip.
 
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
 
@@ -64,7 +63,6 @@ Right-click the chest on the island to open [Storage](../ui-preview.html#storage
 
 In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
 
-[Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `plugins/phone/godot/art` in filename order at 200 × 200 pixels each.
 
 ## Keep game and preview together
 

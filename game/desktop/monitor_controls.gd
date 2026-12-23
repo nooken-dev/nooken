@@ -197,8 +197,6 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         toggle.tooltip_text = L10n.text("Open apps inside the island") if _native else L10n.text("Return connected windows to the Mac desktop")
     if nested:
         U.round_btn(header,"find",L10n.text("Launcher    ") + desk.workspace.keys.hint("quick_find",L10n.text("Ctrl + Alt + K")),desk.app.open.bind("launcher"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
-        if desk.app.work_corners():
-            U.round_btn(header,"work",L10n.text("Work corners"),desk.app.open.bind("projects"),U.ACTION,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
     U.round_btn(header, "close", L10n.text("Back to layout    Esc") if adding else L10n.text("Back to the island    Esc"), desk.cancel_picker, U.ACTION, U.FOG)
     var strip := U.scroll(page, 0., true)

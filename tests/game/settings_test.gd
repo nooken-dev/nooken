@@ -68,7 +68,6 @@ func exercise() -> void:
     _patch = profile.path_join("settings-qa.toml")
     OS.set_environment("PUFFIN_GAME_CONFIG",_patch)
     await boot(profile)
-    check(game.plugins.set_enabled("puffin.phone",true).is_empty(),"Enable Phone for the separate radio volume checks")
     game.open("settings")
     await create_timer(.45).timeout
     _layout("Environment")
@@ -103,13 +102,13 @@ func exercise() -> void:
     var before: int = game.sound._cursor
     ambience.drag_ended.emit(true)
     check(game.sound._cursor != before,"Releasing the ambience slider plays a preview")
-    await _press("Mute_music")
-    check(is_zero_approx(game.plugins.plugin("puffin.phone").radio.deck.volume) and is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),
+    await _press("Mute_effects")
+    check(is_zero_approx(game.sound._effects) and is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),
         "Mute only the chosen channel")
-    await _press("Mute_music")
+    await _press("Mute_effects")
     await _press("Mute_master")
-    check(is_zero_approx(AudioServer.get_bus_volume_linear(0)) and is_equal_approx(game.plugins.plugin("puffin.phone").radio.deck.volume,.42),
-        "Game mute preserves the radio level")
+    check(is_zero_approx(AudioServer.get_bus_volume_linear(0)) and is_equal_approx(game.sound._effects,.73),
+        "Master mute preserves the effects level")
     await _press("Mute_master")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),"Unmute restores the previous level")
     await _press("ResetVolumes")

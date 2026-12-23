@@ -5,9 +5,8 @@ const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
-const MEETINGS := "puffin.meetings"
+const RETIRED := ["puffin.phone", "puffin.meetings", "puffin.work_corners"]
 const HOME_ASSISTANT := "puffin.home_assistant"
-const WORK_CORNERS := "puffin.work_corners"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
@@ -49,13 +48,13 @@ func _run() -> void:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
     _check(defaults == expected, "Fresh profiles enable only Puffin Watch, VR Headset and the included Moon and Office plugins")
-    for id in ["puffin.phone", MEETINGS, HOME_ASSISTANT, WORK_CORNERS, "puffin.star_chime"]:
+    for id in [HOME_ASSISTANT, "puffin.star_chime"]:
         _check(plugins.set_enabled(id, true).is_empty(), "Opt in to " + id + " for lifecycle coverage")
     if not _entry("puffin.snapmaker").is_empty():
         _check(plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker for the printer fixture")
-    await _meeting_lifecycle()
+    _stock_furniture()
     await _home_assistant_lifecycle()
-    await _work_corners_lifecycle()
+    await _linked_desktop()
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
         "The bundled headset starts available and unworn")
@@ -102,14 +101,14 @@ func _run() -> void:
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
     await _walking_events()
 
-    _app.open("phone", {"phone_tab": "island"})
-    _press(_app.ui, "PhoneAddons")
-    _check(_app.mode == "plugin_content", "Phone Island opens the add-on contributions")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
+    _check(_app.mode == "plugin_content", "Pockets opens the add-on contributions")
     await _live_plugin_metrics(config)
     await _host_theme(folder, config)
     await _file_viewers(folder, config)
-    _app.open("phone", {"phone_tab": "island"})
-    _press(_app.ui, "PhoneAddons")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
     _press(_app.ui, _action("hello"))
     _press(_app.ui, _action("triangle"))
     _press(_app.ui, _action("visitor"))
@@ -132,7 +131,6 @@ func _run() -> void:
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
     await _playable_characters(folder)
     _character_import_validation(folder)
-    await _phone_lifecycle()
     await _app.shutdown()
     _app.queue_free()
     await process_frame
@@ -151,22 +149,9 @@ func _run() -> void:
     await _status()
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
-    _check(not _entry("puffin.phone").active and not _app.pages.has("phone") and not _app.ui.phone_btn,
-        "Phone stays disabled when reopening the island")
-    _toggle("puffin.phone")
-    var restored_phone = plugins.plugin("puffin.phone")
-    _check(restored_phone != null and restored_phone.radio.deck.channel == "jazz"
-        and _app.pages.has("album") and _app.ui.phone_btn != null, "Turning Phone back on restores its apps and saved station")
-    _check(not _entry(WORK_CORNERS).active and not _app.pages.has("projects"), "Work Corners stays disabled after restarting the profile")
-    if _app.feeds.nested:
-        var workspace = _app.monitors.workspace
-        var owner: String = workspace.sessions.for_desk("shore")
-        _check(workspace.computer.is_empty() and owner in workspace.sessions.saved_owners()
-            and workspace.sessions.recent(owner).any(func(item): return item.kind == "editor" and int(item.instance) == 3),
-            "Restarting with Work Corners disabled keeps the physical computer’s app history")
-    _toggle(WORK_CORNERS)
-    _check(_entry(WORK_CORNERS).active and _app.db.projects.paper.notes == "Keep this work corner",
-        "Re-enabling restores access to the saved project")
+    _check(RETIRED.all(func(id): return _entry(id).is_empty()), "Retired plugins stay hidden after reopening the profile")
+    _check(_app.db.objects.get("legacy_whiteboard", {}).get("meeting", {}).has("elements"),
+        "Retained furniture saves keep their existing metadata")
     _check(not _entry(VISOR).active and _app.db.settings.visor, "The headset stays disabled after restarting the profile")
     _toggle(VISOR)
     _check(_app.monitors.wearing_visor() and _app.stage.player.get_accessory(&"puffin.visor") != null
@@ -200,13 +185,13 @@ func _playable_characters(folder: String) -> void:
     _check(picker and not picker.is_visible_in_tree(), "Disabled characters stay out of Outfits")
     _app.open("plugins")
     _toggle(plugin)
-    _app.open("phone", {"phone_tab": "island"})
-    _press(_app.ui, "PhoneAddons")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
     var action := "AddonAction_" + ROBOT.validate_node_name()
     _press(_app.ui, action)
     var wardrobe = _app.modules.options.wardrobe
     _check(_app.mode == "style" and wardrobe.model.playable_scene != null and player.playable_scene == null,
-        "Preview the ZIP character from the phone without changing the player")
+        "Preview the ZIP character from Pockets without changing the player")
     _press(_app.ui, "DiscardLook")
     _check(_app.mode == "plugin_content" and roster.current.is_empty(), "Cancel returns to the add-ons list")
     _press(_app.ui, action)
@@ -376,41 +361,6 @@ func _character_import_validation(folder: String) -> void:
     _app.db.remember()
 
 
-func _phone_lifecycle() -> void:
-    var plugins = _app.plugins
-    var phone = plugins.plugin("puffin.phone")
-    _check(phone != null, "Phone remains available after explicit opt-in")
-    if not phone: return
-    _app.close_all()
-    _app.open("settings", {"category": "integrations"})
-    _press(_app.ui, "OpenPlugins")
-    _press(_app.ui, "Plugin_" + "puffin.phone".validate_node_name())
-    _press(_app.ui, "OpenPhoneDefaults")
-    _check(_app.mode == "phone_defaults" and _app.ui.find_child("StockSearch", true, false) != null,
-        "Phone settings opens its configuration editor")
-    _app.back()
-    _check(_app.mode == "plugin_details" and _app.args.plugin == "puffin.phone",
-        "Back returns to Phone settings")
-    _press(_app.ui, "OpenPhone")
-    _app.open("album")
-    _app.open("tuner")
-    phone.radio._station("jazz")
-    _check(plugins.set_enabled("puffin.phone", false).is_empty() and _app.mode == "plugin_details",
-        "Disabling Phone closes the tuner and removes its pages from Back")
-    for page in ["phone", "album", "camera", "tuner", "web_photo", "phone_defaults"]:
-        _check(not _app.pages.has(page) and not _app.trail.any(func(entry): return entry[0] == page),
-            "Phone disable removes " + page)
-    _check(not _app.ui.phone_btn and not _app.ui.shortcuts.actions.has("camera")
-        and not _app.ui.shortcuts.actions.has("tuner"), "Phone disable removes the island shortcuts")
-    _check(phone.radio.get_children().all(func(voice): return not voice.playing and not voice.stream),
-        "Phone disable stops both radio voices")
-    _check(Actions.call_tool(_app, "puffin_radio", {"action": "play"}).has("error")
-        and not _app.db.build_kind_enabled("tuner"), "Disabled Cove Radio has no agent or Builder action")
-    _check(_app.pages.has("photo") and _app.pages.has("media") and _app.pages.has("connections"),
-        "Island files, local media and connectivity keep their game routes")
-    await process_frame
-
-
 func _walking_events() -> void:
     var denied := Package._manifest({"id": "example.denied", "api": 1, "name": "Denied",
         "version": "1.0.0", "wasm": "plugin.wasm", "events": ["walking_path_drawn"]}, {}, false)
@@ -437,7 +387,7 @@ func _check_device_shortcuts() -> void:
     _check(shortcuts.pins.top == HudCatalog.DEFAULT_TOP, "The top defaults include Devices, the headset and Pockets")
     _app.open("hud_shortcuts")
     var ui: Control = _app.ui.screen
-    _check(ui.find_child("HudAdd_watch",true,false) != null and ui.find_child("HudAdd_album",true,false) == null,
+    _check(ui.find_child("HudAdd_watch",true,false) != null and ui.find_child("HudAdd_build",true,false) == null,
         "Devices recommends wearables")
     var directory = _app.modules.devices
     var added: Dictionary = directory.links.save("printer", "", "Test printer", "127.0.0.1:7181", "")
@@ -450,7 +400,7 @@ func _check_device_shortcuts() -> void:
     _press(ui, "HudAdd_" + pin)
     await process_frame
     _press(ui, "HudTab_bottom")
-    _check(ui.find_child("HudAdd_album",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
+    _check(ui.find_child("HudAdd_build",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
         "App Shortcuts recommends apps")
     _press(ui, "HudDone")
     _check(pin in _app.db.settings.get("hud_shortcuts",{}).get("top",[]), "The paired device pin saves its stable ID")
@@ -772,36 +722,23 @@ func _boot(profile: String) -> void:
     await _app.started
 
 
-func _meeting_lifecycle() -> void:
-    var plugins = _app.plugins
+func _stock_furniture() -> void:
     var db = _app.db
-    _check(_entry(MEETINGS).active and db.build_kind_enabled("whiteboard"), "Meetings starts enabled with its Builder pieces")
-    var board: Dictionary = db.incoming(db.create("whiteboard"))
+    for id: String in RETIRED: db.settings.get_or_add("plugins", {})[id] = true
+    _check(db.remember(), "Store legacy plugin choices in the test profile")
+    _check(RETIRED.all(func(id): return _entry(id).is_empty()), "Removed plugins are absent from Settings")
+    _check(not ["phone","camera","album","tuner","projects","corner_settings","meetings","meeting","web_photo"].any(func(page):
+        return _app.pages.has(page)), "Retired pages are absent from the game")
+    var props := preload("res://world/props.gd")
+    for kind in ["whiteboard","meeting_tv","conference_table","meeting_banner","handout","files_drawer","tuner"]:
+        var model := props.make(kind, 2)
+        _check(db.build_kind_enabled(kind) and U.Art.icon(kind, 2) and model.get_child_count() > 0,
+            db.catalog[kind].name + " is stock furniture with a portrait and model")
+        model.free()
+    var board: Dictionary = db.incoming(db.create("whiteboard","legacy_whiteboard"))
     board.meeting = {"elements":[{"type":"sticky","x":80,"y":40,"text":"Keep the board"}]}
-    var saved: String = db.change({"put":[board]})
-    _check(saved.is_empty(), "Save a whiteboard before toggling the plugin")
-    if saved: return
-    _app.open("phone", {"phone_tab":"island"})
-    _press(_app.ui, "PhoneToolMeetings")
-    _check(_app.mode == "meetings", "Meetings contributes its phone entry and page")
-    _app.use(board.id)
-    _check(_app.mode == "meeting" and _app.ui.overlay.find_child("BoardEditor", true, false) != null,
-        "Player can use the saved board")
-    _check(plugins.set_enabled(MEETINGS, false).is_empty() and _app.mode != "meeting",
-        "Disabling closes the active board")
-    _check(not _app.pages.has("meetings") and not plugins.item_view("whiteboard") and not db.build_kind_enabled("whiteboard"),
-        "Disabling removes the meeting pages, item action and Builder pieces")
-    _app.open("phone", {"phone_tab":"island"})
-    _check(not _app.ui.overlay.find_child("PhoneToolMeetings", true, false), "Phone hides the disabled plugin")
-    _app.open("settings", {"category":"integrations"})
-    _press(_app.ui, "OpenPlugins")
-    _toggle(MEETINGS)
-    await process_frame
-    _app.use(board.id)
-    _check(_entry(MEETINGS).active and _app.mode == "meeting" and db.objects[board.id].meeting == board.meeting,
-        "Re-enabling in Settings restores the editor with the saved drawing")
-    _app.close_all()
-
+    _check(db.change({"put":[board]}).is_empty() and not _app.plugins.item_view("whiteboard"),
+        "An existing whiteboard keeps its data with no plugin item action")
 
 func _home_assistant_lifecycle() -> void:
     var plugins = _app.plugins
@@ -832,84 +769,17 @@ func _home_assistant_lifecycle() -> void:
     _app.close_all()
 
 
-func _work_corners_lifecycle() -> void:
-    var plugins = _app.plugins
-    var db = _app.db
-    var routes := ["projects", "corner_form", "corner_sites"]
-    if _app.feeds.nested: routes.append_array(["corner_settings", "corner_desks", "corner_preset"])
-    _check(_entry(WORK_CORNERS).active and routes.all(func(route): return _app.pages.has(route)),
-        "Work Corners starts enabled with its contributed pages")
-    var space = _app.monitors.workspace
-    var saved_desk := ""
-    var saved_portable := ""
-    if space:
-        saved_desk = space.sessions.for_desk("shore")
-        saved_portable = space.sessions.portable("paper")
-        _check(saved_desk != saved_portable and space.select_computer(saved_desk) and space.computer == saved_desk,
-            "Enabled Work Corners selects a physical desktop profile")
-        var example := {"computer":saved_desk,"kind":"editor","instance":3,"state":"live"}
-        _check(space.sessions.remember(example), "Record a recent app in the physical profile")
-    db.projects.paper.notes = "Keep this work corner"
-    _check(db.persist("projects",db.projects), "Save a project before toggling Work Corners")
-    _app.open("settings", {"category":"integrations"})
-    _press(_app.ui, "OpenPlugins")
-    _press(_app.ui, "Plugin_" + WORK_CORNERS.validate_node_name())
-    _press(_app.ui, "OpenWorkCorners")
-    _check(_app.mode == "projects", "Open Work Corners from its plugin settings")
-    _app.open("corner_form", {"key":"paper"})
-    _check(plugins.set_enabled(WORK_CORNERS, false).is_empty() and _app.mode == "plugin_details",
-        "Disabling closes the corner editor and removes its history entries")
-    _check(not routes.any(func(route): return _app.pages.has(route)) and not HudCatalog.entries(_app).has("projects")
-        and not _app.ui.corner_btn.visible, "Disabling removes Work Corners pages and HUD controls")
-    _check(db.projects.paper.notes == "Keep this work corner", "Disabling preserves the saved corner")
-    if space:
-        _check(space.computer.is_empty() and saved_desk in space.sessions.saved_owners() and not space.sessions.recent(saved_desk).is_empty()
-            and space.select_computer(saved_desk) and not space.select_computer(saved_portable),
-            "Disabling Work Corners retains physical profiles and hides the portable corner")
-        _check(not space.belongs({"computer":saved_desk,"kind":"editor","instance":3,"state":"live"},""),
-            "A desk window stays outside the shared desktop")
-        space.dock._computers()
-        var dock_menu: Control = space.dock.menu
-        _check(dock_menu and dock_menu.name == "Workspaces" and not dock_menu.find_child("DockCorners",true,false)
-            and not dock_menu.find_children("*","Button",true,false).any(func(button):return button.has_meta("computer")),
-            "The dock keeps its workspaces and removes the computer switcher")
-        space.dock.dismiss()
-    _app.open("phone")
-    _check(not _app.ui.overlay.find_child("PhoneCorners",true,false), "The phone hides the disabled corner selector")
-    _app.open("quick_find", {"query":"work corners","owner":saved_desk})
-    var find = _app.modules.quick_find
-    _check("Corners" not in find.filters and find.launch_desk == saved_desk and not find.index.rows.any(func(item):
-        return item.type in ["corner","personal"] or item.get("page") == "projects"),
-        "Launcher keeps the physical computer and excludes disabled corners")
+func _linked_desktop() -> void:
     _app.open("computer", {"id":"shore"})
     _check(_app.mode == "computer" and _app.ui.overlay.find_child("DeskApps",true,false),
-        "A physical computer keeps its apps available")
-    if space: await _physical_desktop_routes(space)
-    _check(not _app.pages.has("codex") and not _app.pages.has("chats"), "Work Corners cannot expose retired chat routes")
-    _app.close_all()
-    var active: String = db.active
-    for key in [KEY_M, KEY_2, KEY_SPACE]:
-        var event := InputEventKey.new()
-        event.pressed = true
-        event.keycode = key
-        event.physical_keycode = key
-        event.ctrl_pressed = key != KEY_M
-        root.push_input(event,true)
-        event = event.duplicate()
-        event.pressed = false
-        root.push_input(event,true)
-    _check(_app.mode.is_empty() and db.active == active, "Work Corners keyboard shortcuts are inactive")
-    _app.open("settings", {"category":"integrations"})
-    _press(_app.ui, "OpenPlugins")
-    _toggle(WORK_CORNERS)
-    _check(routes.all(func(route): return _app.pages.has(route)) and _app.ui.corner_btn.visible,
-        "Re-enabling restores the corner routes and HUD entry")
+        "Physical computers keep their installed app shortcuts")
+    var space = _app.monitors.workspace
     if space:
-        _check(space.sessions.for_desk("shore") == saved_desk and space.sessions.portable("paper") == saved_portable
-            and space.sessions.recent(saved_desk).any(func(item):return item.kind == "editor" and int(item.instance) == 3),
-            "Re-enabling restores the original profile and its recent apps")
-    _toggle(WORK_CORNERS)
-
+        var owner: String = space.sessions.for_desk("shore")
+        _check(space.sessions.folder(owner) == _app.db.projects.studio.path,
+            "Physical desktops keep their linked project directory")
+        await _physical_desktop_routes(space)
+    _app.close_all()
 
 func _physical_desktop_routes(space) -> void:
     var db = _app.db

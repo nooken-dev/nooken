@@ -10,7 +10,7 @@ import { GET as guideImage } from '../src/pages/media/[id].webp'
 
 describe('static addresses', () => {
   it('keeps language and nested destinations under a configured base', () => {
-    expect(href('zh', 'marketplace/phone')).toBe('/zh/marketplace/phone/')
+    expect(href('zh', 'marketplace/office')).toBe('/zh/marketplace/office/')
     expect(href('pt', 'guides/linux')).toBe('/pt/guides/linux/')
     expect(href('en')).toBe('/')
     expect(url('zh/play/', '/puffin-bay')).toBe('/puffin-bay/zh/play/')
@@ -67,7 +67,7 @@ describe('content and the source repository', () => {
     tour(locale).forEach(item => checkMedia(item.media))
   })
 
-  it('never treats source or bundled packages as installable ZIPs', () => {
+  it('never treats source packages as installable ZIPs', () => {
     const samples = pluginIds.filter(id => plugin(id, 'en').command.includes('--install-plugin'))
     expect(samples).toEqual(sampleIds)
     for (const id of sampleIds) {
@@ -75,6 +75,5 @@ describe('content and the source repository', () => {
       expect(pluginCommand(id, true)).toBe(`bash platform/linux/mcp/launch.sh --install-plugin './${id}.zip'`)
     }
     expect(plugin('office', 'en').command).toBe('PUFFIN_EXTERNAL_PLUGINS=office bash scripts/launch/linux.sh')
-    expect(plugin('phone', 'en').kind).toBe('bundled')
   })
 })

@@ -10,9 +10,9 @@ const PAIRED_DEVICE := "paired_device_"
 static func entries(app) -> Dictionary:
     var actions := {
         "help":["Controls","help"], "bag":["Pockets","bag"],
-        "build":["Build","build"], "camera":[], "tuner":[],
+        "build":["Build","build"],
         "t3":["T3 Code","t3"],
-        "album":[], "style":["Outfits","style"],
+        "style":["Outfits","style"],
         "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
         "islands":["Islands","location"], "media":["Now playing","note"],
         "browser":["Browser","browser"]
@@ -20,10 +20,6 @@ static func entries(app) -> Dictionary:
     var contributed := {}
     for provided in app.plugins.call_hook(&"hud_actions"):
         if provided is Dictionary: contributed.merge(provided)
-    # Preserve the catalog positions for formerly built-in actions.
-    for id in ["camera", "tuner", "album"]:
-        if contributed.has(id): actions[id] = contributed[id]
-        else: actions.erase(id)
     if app.modules.options.system.supported(): actions.system_panel = [L10n.text("System tray"),"sliders"]
     if app.feeds.nested:
         actions.t3[1] = "app_t3"

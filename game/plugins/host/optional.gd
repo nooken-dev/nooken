@@ -29,7 +29,7 @@ static func definition(name: String) -> Dictionary:
     var entry_path := name + "/plugin.gd"
     if not ResourceLoader.exists(ROOT + entry_path, "GDScript"): return {}
     var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + name + "/manifest.json"))
-    var is_local := name != "phone" and name not in NAMES
+    var is_local := name not in NAMES
     var prefix := LOCAL_PREFIX if is_local else "puffin."
     if not manifest is Dictionary or manifest.get("id") != prefix + name or manifest.get("build_api") != 1 \
             or not manifest.get("badge") is String:

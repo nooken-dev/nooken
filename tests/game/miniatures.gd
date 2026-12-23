@@ -3,7 +3,7 @@ extends SceneTree
 const Props=preload("res://world/props.gd")
 const Art=preload("res://ui/art.gd")
 const Optional=preload("res://plugins/host/optional.gd")
-const Meetings=preload("res://plugins/bundled/meetings/kit.gd")
+const Furniture=preload("res://features/objects/furniture/kit.gd")
 const Actor=preload("res://world/people/actor.gd")
 var vp:=SubViewport.new()
 var camera:=Camera3D.new()
@@ -38,7 +38,7 @@ func render_all():
     art.env.ambient_light_energy=.78
     art.vignette.set_shader_parameter("amount",0.)
     var total:=0
-    var meeting_only:="--meeting" in OS.get_cmdline_user_args()
+    var furniture_only:="--furniture" in OS.get_cmdline_user_args()
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
     var office_only:="--office" in OS.get_cmdline_user_args()
     var moon_only:="--moon" in OS.get_cmdline_user_args()
@@ -57,12 +57,12 @@ func render_all():
         ids=kit.PORTRAITS if christmas_only else kit.IDS
         if christmas_only: arrangements=kit.ARRANGEMENTS
         collection=Image.create_empty(kit.COLUMNS*Art.CELL,6*kit.ROWS*Art.CELL,false,Image.FORMAT_RGBA8)
-    elif meeting_only: ids=Meetings.PORTRAITS
+    elif furniture_only: ids=Furniture.PORTRAITS
     elif printer_only: ids=["printer"]
-    var extras:=Image.create_empty(Meetings.PORTRAITS.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
+    var extras:=Image.create_empty(Furniture.PORTRAITS.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
     var printer_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
     for style in 6:
-        var sheet:=extras if meeting_only else Image.create_empty(8*Art.CELL,ceili(ids.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
+        var sheet:=extras if furniture_only else Image.create_empty(8*Art.CELL,ceili(ids.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
         for i in ids.size():
             var kind:String=ids[i]
             var obj:Node3D
@@ -79,7 +79,7 @@ func render_all():
             elif kind in ["path","floor"]:
                 obj=paver(kind,style)
             else:
-                if not christmas_only and not meeting_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
+                if not christmas_only and not furniture_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
                     print("Missing piece: ",kind)
                     continue
                 obj=Props.make(kind,style)
@@ -112,7 +112,7 @@ func render_all():
                 quit(1)
                 return
             image.fix_alpha_edges()
-            var cell:=Vector2i(i,style) if meeting_only else Vector2i(i%8,floori(i/8.))
+            var cell:=Vector2i(i,style) if furniture_only else Vector2i(i%8,floori(i/8.))
             if collection:
                 cell=Vector2i(i%kit.COLUMNS,floori(float(i)/kit.COLUMNS)+style*kit.ROWS)
                 collection.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
@@ -122,7 +122,7 @@ func render_all():
                 sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
             obj.free()
             total+=1
-        if not collection and not meeting_only and not printer_only:
+        if not collection and not furniture_only and not printer_only:
             sheet.save_png(ProjectSettings.globalize_path("res://assets/art/miniatures%d.png"%style))
         print("Palette ",style," rendered")
     if collection:
@@ -131,7 +131,7 @@ func render_all():
             push_error("Could not write %s miniatures. %s"%[plugin,error_string(result)])
             quit(1)
             return
-    elif meeting_only:extras.save_png(ProjectSettings.globalize_path("res://plugins/bundled/meetings/miniatures.png"))
+    elif furniture_only:extras.save_png(ProjectSettings.globalize_path("res://features/objects/furniture/miniatures.png"))
     else:printer_art.save_png(ProjectSettings.globalize_path("res://features/objects/assets/printer-miniatures.png"))
     print("Finished ",total," portraits")
     quit()

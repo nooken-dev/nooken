@@ -258,7 +258,7 @@ func refresh() -> void:
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
-        ids, space.sessions.has_corners(),
+        ids,
         _previewing, audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
@@ -781,11 +781,10 @@ func _position_menu(parent: Control) -> void:
     _place(menu, Vector2(center.x - extent.x * .5, y))
 
 func _computers() -> void:
-    if not _menu("Computers" if space.sessions.has_corners() else "Workspaces"): return
+    if not _menu("Workspaces"): return
     var list := U.col(menu,U.GAP)
     U.min_width(list,U.LIMIT)
     var rename := _option(list,"NameWorkspace","edit",L10n.text("Rename workspace"),"",_rename_workspace)
-    space.desk.app.plugins.call_hook(&"dock_computers", [list])
     var quiet: bool = space.desk.app.work_focus.active
     var focus := _option(list,"WorkFocus","moon",L10n.text("Focus mode"),space.keys.prefix_hint("focus","P"),_focus,quiet)
     focus.tooltip_text = L10n.text("Resume the game and audio") if quiet else L10n.text("Pause the game and mute its audio")

@@ -6,7 +6,6 @@ const LINES = "Field observations · 岸\n\nSandpipers at the old pier.\n"
 var reads := 0
 var sample: Variant
 var paper
-var photo
 
 
 func control(id: String) -> Control:
@@ -43,7 +42,6 @@ func exercise():
     await boot()
     prepare_pockets()
     paper = game.modules.pockets.paper
-    photo = game.plugins.plugin("puffin.phone").web_photo
     paper.read_clipboard = contents
     await direct_paste()
     game.close_all()
@@ -52,9 +50,7 @@ func exercise():
     game.close_all()
     await unfinished_notes()
     game.close_all()
-    await image_input()
     game.close_all()
-    await from_tv()
     await done()
 
 
@@ -218,103 +214,3 @@ func unfinished_notes():
     check(await until(func():return not paper.drafts and db.objects.size()==original+1 and game.mode=="bag"), "A corrected save clears the draft just once")
     var file: Array = db.inside("bag").filter(func(o):return o.get("filename","")=="Jetty.md")
     check(file.size() == 1 and FileAccess.get_file_as_string(path(file[0]))==LINES, "Retry kept exact Unicode content")
-
-
-func image_input():
-    var original: int = db.objects.size()
-    sample = Image.create_empty(7, 21, false, Image.FORMAT_RGBA8)
-    paper.paste()
-    check(not photo.source and game.mode == "", "Too-small pictures are refused before crop controls are constructed")
-    var graphic := Image.create_empty(384, 216, false, Image.FORMAT_RGBA8)
-    graphic.fill(Color(1, .6, .1, 0))
-    graphic.fill_rect(Rect2i(50, 12, 201, 130), Color("1b7979"))
-    sample = graphic
-    game.open("album")
-    await create_timer(.3).timeout
-    await click(control("PasteClipping"))
-    await create_timer(.24).timeout
-    check(game.mode == "web_photo" and photo.source and photo.title == "Paste photo", "The Album can preview a pasted bitmap")
-    if game.mode != "web_photo":return
-    check(photo.source.get_pixel(3, 3) == Color.WHITE and graphic.get_pixel(3, 3).a == 0., "Transparent pixels are painted white without changing the original")
-    check(photo.source.get_pixel(180, 100).to_html() == "1b7979ff", "Opaque image pixels are faithful")
-    check(photo.sheet.area().size == graphic.get_size(), "Pasting retains exact bitmap dimensions")
-    await click(control("Discard"))
-    check(game.mode == "album" and db.objects.size() == original and not photo.source, "Cancelled image is discarded")
-    game.close_all()
-    paper.paste()
-    await create_timer(.24).timeout
-    await click(control("Shape1"))
-    photo.filename.text = "Pasted"
-    var wanted: Rect2i = photo.sheet.area()
-    var part: Image = photo.source.get_region(wanted)
-    part.clear_mipmaps()
-    photo.magnify(true)
-    var zoom: float = photo.sheet.zoom
-    check(zoom > 1., "Magnify the pasted photo before suspending the crop")
-    photo.sheet.nudge(Vector2.LEFT,false)
-    photo.sheet.nudge(Vector2.RIGHT,false)
-    check(game.modules.options.has_pending_work(), "Reviewing a photo guards against accidental quit")
-    if game.modules.options.has_pending_work():
-        await game.request_quit()
-        await create_timer(.24).timeout
-        check(game.mode == "confirm_quit" and photo.pending() and not photo.sheet, "Quit confirmation suspends the crop privately")
-        if game.mode == "confirm_quit":
-            await click(control("CancelQuit"))
-            await create_timer(.25).timeout
-        check(game.mode == "web_photo" and photo.filename.text == "Pasted" and photo.sheet.area()==wanted
-            and photo.sheet.ratio==1.0 and is_equal_approx(photo.sheet.zoom,zoom),
-            "Staying restores the crop, zoom, frame and name")
-        if game.mode != "web_photo":return
-    await keyboard(KEY_S, true)
-    check(await until(func():return not photo.saving and db.objects.size()==original+1), "Save a square cutout with Ctrl + S")
-    if not db.objects.has(photo.latest):return
-    var placed: Dictionary = db.objects[photo.latest]
-    var image := Image.load_from_file(path(placed))
-    image.convert(Image.FORMAT_RGB8)
-    check(placed.filename == "Pasted.png" and image.get_size() == Vector2i(216, 216) and image.get_data() == part.get_data(), "Pasted pixels and dimensions verified in the saved file")
-    check(game.mode == "" and not photo.source, "Island reappears with the source freed")
-
-
-func from_tv():
-    var media = game.modules.media
-    var original: int = db.objects.size()
-    game.equip("gift_tape")
-    game.use("telly")
-    check(await until(func():return media.frame_count>=5 and media.ready()), "Real movie ready")
-    if not media.frame:return
-    await keyboard(KEY_X, true, true)
-    check(game.mode == "web_photo" and photo.title == "Film still", "Shared picture shortcut in the local movie player")
-    if game.mode != "web_photo":return
-    check(await until(func():return media.player.get("paused",false)), "Taking a still pauses the tape")
-    await keyboard(KEY_ESCAPE)
-    check(game.mode == "cinema" and media.waiting() and not photo.source and original == db.objects.size(), "Cancel goes back to the paused film")
-    media.seek(5.45)
-    check(await until(func():return absf(media.player.position-5.45)<.11 and not media.player.seeking and media.frame.get_width()==1920), "Paused film ready at full resolution")
-    await create_timer(.42).timeout
-    var frame: Image = media.frame.get_image()
-    frame.convert(Image.FORMAT_RGB8)
-    check(on_screen("CaptureStill") and on_screen("PlaybackPopout"), "PiP and snapshot buttons are both visible")
-    await click(control("CaptureStill"))
-    await create_timer(.33).timeout
-    if not photo.source:
-        check(false, "Camera button opened film still")
-        return
-    var full: Image = photo.source.get_region(photo.sheet.area())
-    full.clear_mipmaps()
-    check(full.get_data()==frame.get_data(), "Capture exactly the displayed video, without toolbar pixels")
-    await click(control("Shape2"))
-    var area: Rect2i = photo.sheet.area()
-    photo.filename.text = "A walk by the sea"
-    game.ui.dismiss_toast()
-    await capture("movie_still")
-    await click(control("SavePin"))
-    check(await until(func():return not photo.saving and db.objects.size()==original+1), "Save a physical still from a local film")
-    check(game.mode == "cinema" and media.waiting() and db.objects.gift_tape.holder == "telly", "The original movie stays in the player at a paused position")
-    var item: Dictionary = db.objects[photo.latest]
-    var saved := Image.load_from_file(path(item))
-    saved.convert(Image.FORMAT_RGB8)
-    check(board_has(item.id) and saved.get_data() == frame.get_region(area).get_data(), "Chosen 3:2 image matches the original frame in the saved PNG")
-    await keyboard(KEY_SPACE)
-    check(await until(func():return media.position()>5.8), "After keeping the picture you can resume the same movie")
-    media._eject()
-

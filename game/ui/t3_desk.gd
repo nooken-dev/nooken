@@ -20,7 +20,6 @@ var texture_title_height:=0
 var toolbar:HBoxContainer
 var app_slot:Control
 var icon:TextureRect
-var corner:Button
 var switcher:Button
 var undock:Button
 var browsers:Button
@@ -129,10 +128,6 @@ func show_desk(params:Dictionary):
     back.tooltip_text=L10n.text("Return to the island    Ctrl + Shift + Q")
     island=app.modules.island_view.control(toolbar)
     island.name="ShowIsland"
-    if app.work_corners():
-        corner=U.button(toolbar,db.project().name.left(21),app.open.bind("projects"),U.GHOST,U.MINT,"work",U.TOOL)
-        corner.name="DeskCorner"
-        corner.tooltip_text=L10n.text("Change work corner    ·    ")+db.project().name
     if computer_id:
         var menu:=U.round_btn(toolbar,"settings",L10n.text("Computer menu"),app.open.bind("computer",{"id":computer_id}),U.TOOL,U.GHOST,U.WHITE)
         menu.name="ComputerSettings"
@@ -164,7 +159,7 @@ func show_desk(params:Dictionary):
     undock=U.button(controls,L10n.text("Undock"),_desktop,U.MINT,U.PINE,"launch",U.TOOL)
     undock.name="UndockT3"
     undock.tooltip_text=L10n.text("Restore the app and keep working in Windows")
-    for button:Button in [corner,switcher,undock]:
+    for button:Button in [switcher,undock]:
         U.min_width(button, U.TOOL)
         U.icon_width(button, U.ICON_MD)
     controls.hide()
@@ -202,7 +197,6 @@ func _sheet(title:String,description:String)->VBoxContainer:
     var labels:=U.col(heading,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(labels)
     U.trim(U.txt(labels,title,U.TITLE,U.DARK,U.HEAVY))
-    if app.work_corners(): U.trim(U.txt(labels,db.project().name,U.BODY,U.PINE))
     U.wrap(U.txt(body,description,U.BODY,U.INK,U.REGULAR))
     return body
 
@@ -475,7 +469,6 @@ func _caption(button:Button,words:String,show_text:bool):
 func _dock_resized():
     if not is_instance_valid(dock):return
     var spare:=dock.offset_left+float(excluded_width)/maxf(.1,_scale().x)
-    if is_instance_valid(corner): _caption(corner,db.project().name.left(21),title_height==0 or spare>=760.)
     _caption(switcher,L10n.text("Windows"),title_height==0 or spare>=895.)
     _caption(undock,L10n.text("Undock"),title_height==0 or spare>=630.)
     _fit_strip()
@@ -538,7 +531,6 @@ func _remember():
         remembered.erase(_key("chrome"))
         remembered.erase(_key("edge"))
     remembered[_key()]=selection
-    app.remember_project_surface("t3",{"native":kind})
 
 func _discard():
     if app.modules.screens.surface=="t3":app.modules.screens.stop_mirror()

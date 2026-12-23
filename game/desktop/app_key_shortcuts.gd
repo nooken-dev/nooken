@@ -103,7 +103,6 @@ func action_conflicts(code: int) -> Array[String]:
         if native:
             if model.translate(model.active_code(id)) == code: result.append(id)
         elif stock_action_enabled(id) and id not in NATIVE_ACTIONS:
-            if not app.work_corners() and (row.group == "Corners" or id in ["projects","resume"]): continue
             if row.code == code or (alias and row.code == (code ^ (Bindings.CTRL | Bindings.ALT | Bindings.WIN))
                     and id not in ["select_all","copy","cut","paste"]):
                 result.append(id)
@@ -290,5 +289,5 @@ func _refresh(redraw := true) -> void:
     app.ui.refresh_keys()
     space.dock._last = ""
     space.refresh_dock()
-    if redraw and app.mode in ["app_library","quick_find","computer","projects",PAGE]: app.redraw()
+    if redraw and app.mode in ["app_library","quick_find","computer",PAGE]: app.redraw()
     elif app.monitors.mode == app.monitors.Mode.PICK: app.monitors.controls.populate_shortcuts()

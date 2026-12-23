@@ -7,7 +7,7 @@ const Book := preload("res://ui/menu_book.gd")
 const CATEGORIES := Book.SETTINGS
 const MAIN_CHANNELS := {
     "master": "Master volume", "effects": "Sound effects",
-    "ambience": "Ambience", "music": "Cove Radio"
+    "ambience": "Ambience"
 }
 const COLOR_THEME := {
     "label": "Color theme",
@@ -289,7 +289,6 @@ func _read_resources() -> void:
 func _audio() -> void:
     var volumes := _group(L10n.text("Volume"),U.SM)
     for key: String in MAIN_CHANNELS:
-        if key == "music" and not app.pages.has("tuner"): continue
         options._level(volumes,key,L10n.text(MAIN_CHANNELS[key]),true)
     _hint(volumes,L10n.text("Release a slider to hear a sample. Speaker buttons mute each channel."))
     _reset = U.button(volumes,L10n.text("Reset volume levels"),options.reset_volumes,U.FOG,U.INK,"reload",U.TOOL)

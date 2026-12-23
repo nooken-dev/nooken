@@ -17,13 +17,12 @@ const CHOICES := {
     "preferences.hud.sharing_position":["auto","top","bottom"],
     "preferences.hud_animation.style":["slide","center","edges","fade","instant"],
     "preferences.hud_shortcuts.top_direction":DIRECTIONS, "preferences.hud_shortcuts.bottom_direction":DIRECTIONS,
-    "display.window.fullscreen_at_start":ON_OFF, "ui.phone.opening_tab":["controls","island","updates"],
+    "display.window.fullscreen_at_start":ON_OFF,
     "input.super_key":["windows","alt","ctrl","ctrl_alt"], "input.ctrl_alt_alias":ON_OFF,
     "desktop.layout.default_window_layout":["dwindle","tiled","floating","niri"],
     "desktop.layout.default_browser":["firefox","chrome"],
     "desktop.windows.shadow_quality":["low","medium","high"],
     "desktop.dock.position":["top","bottom"], "desktop.dock.visibility":["reserved","overlay","auto_hide"],
-    "audio.radio.station":["island","sun","jazz","studio","quiet"],
 }
 const INDICES := {
     "preferences.display.quality":["Auto","Low","Balanced","High","Ultra"],

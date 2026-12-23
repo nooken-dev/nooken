@@ -15,9 +15,9 @@ const APPEARANCE_DEFAULTS := {"icon_size_percent":100, "custom_icon_circles":fal
 const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
 const NAMES := {"launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
-const KEYS := {"bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T", "help":"F1", "settings":"Esc"}
+const KEYS := {"bag":"I", "build":"B", "islands":"T", "help":"F1", "settings":"Esc"}
 const TIPS := {"help":"Controls and shortcuts    F1", "launcher":"Launcher    Super + Space",
-    "camera":"Take a picture    C", "system_panel":"System tray and controls", "t3":"T3 Code    Ctrl + T",
+    "system_panel":"System tray and controls", "t3":"T3 Code    Ctrl + T",
     "app_library":"All apps", "build":"Arrange and build    B"}
 var app
 var ui
@@ -144,7 +144,6 @@ func _load_appearance() -> void:
         elif fallback is String and not DIRECTIONS.has(value):
             value = fallback
         appearance[key] = value
-    ui._size_shortcut(ui.phone_btn)
     ui.widgets.reflow()
 
 

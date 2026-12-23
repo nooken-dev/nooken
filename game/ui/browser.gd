@@ -59,7 +59,6 @@ var history_time:=0.
 var url_seen:=""
 var _needs_save:=false
 var _switching:=false
-var _brand:Button
 var hints=preload("res://ui/browser_hints.gd").new()
 var favorite_url:=""
 var edit_favorite:LineEdit
@@ -103,23 +102,12 @@ func setup(controller):
     app.screen_change.connect(_change)
     app.tick.connect(_tick)
 
-func profile_for(corner:String)->String:
-    return corner if app.work_corners() and db.projects.get(corner,{}).get("separate_sites",false)==true else ""
-
 func profile_activity(profile:String)->Dictionary:
     if not profile:return data
     if not data.has("corners"):data.corners={}
     if not data.corners.has(profile):
         data.corners[profile]={"visits":[],"deliveries":[],"closed":[],"history_on":data.history_on,"zooms":{}}
     return data.corners[profile]
-
-func can_change_profile(corner:String)->bool:
-    if not corner:return true
-    if state.get("pip") and state.pip.workspace==corner:return false
-    if state.get("downloads",[]).any(func(item):return item.workspace==corner):return false
-    if state.get("clearing",false) or state.get("printing",0)>0:return false
-    if current_workspace==corner and state.tabs:return false
-    return data.sessions.get(corner,{}).get("urls",[]).is_empty()
 
 func _change(previous:String,next:String):
     if previous!="browser":return
@@ -293,9 +281,6 @@ func _event(event:Dictionary):
         if event.get("reference",false):
             if not state.get("reference") or event.source!=compare.target or event.source!=state.reference.id:return
         elif empty or not state.visible or event.source!=active_tab().get("id"):return
-    if action=="photograph":
-        app.plugins.call_hook(&"page_photo", [int(event.get("source", -1))])
-        return
     if action=="clip":
         if active_tab().get("url")==event.url:_on_clip(event)
         return
@@ -318,22 +303,20 @@ func show_browser(params:Dictionary):
     _compose()
     _switching=false
     var workspace: String = app.desktop_workspace()
-    var profile=profile_for(workspace)
-    if current_workspace!=workspace or profile!=state.get("profile",""):
+    if current_workspace!=workspace or not state.get("profile","").is_empty():
         _record()
         _switching=true
-        var status=command("workspace_local" if profile else "workspace",workspace)
-        if status.has("error") or status.get("profile","")!=profile:
-            # Never navigate a protected corner in the previous profile.
+        var status=command("workspace",workspace)
+        if status.has("error") or not status.get("profile","").is_empty():
             _switching=false
             app.close_all()
             app.toast(status.get("error",L10n.text("The requested website profile could not be opened.")),"help")
             return
         current_workspace=workspace
-        activity=profile_activity(profile)
-        if not known_profiles.has(profile):
+        activity=profile_activity("")
+        if not known_profiles.has(""):
             command("zooms",JSON.stringify(activity.zooms))
-            known_profiles[profile]=true
+            known_profiles[""]=true
         url_seen=""
         if not started.get(current_workspace,false):
             var old:Dictionary=data.sessions.get(current_workspace,{})
@@ -345,13 +328,6 @@ func show_browser(params:Dictionary):
         _switching=false
     _ready_to_poll=true
     _layout()
-    if params.has("receive"):
-        var sent:Dictionary=command("receive_tab",JSON.stringify(params.receive))
-        if not sent.has("error"):
-            _other_sessions(sent)
-            _record()
-            _save()
-            app.toast(L10n.text("Moved tab to ")+db.project().name,"work")
     var requested:Dictionary=params.get("find_tab",{})
     var tab_index:int=tab_tools.find_tab(requested) if requested else -1
     if params.get("url",""):
@@ -388,12 +364,6 @@ func _compose():
     home_btn.tooltip_text=L10n.text("Return to Puffin Bay · Ctrl + Shift + Q")
     var island_view=app.modules.island_view.control(topline)
     island_view.name="IslandViewButton"
-    if app.work_corners():
-        _brand=U.button(topline,db.project().name.left(18),app.open.bind("projects"),U.CLEAR,U.MINT,"work",U.TOOL,U.SM)
-        _brand.tooltip_text=L10n.text("Switch work corners   ·   ")+(L10n.text("Separate website sign-ins") if profile_for(db.active) else L10n.text("Shared website sign-ins"))
-        if profile_for(db.active):
-            U.glyph_icon(_brand,"lock",U.SUN)
-            U.font_color(_brand,U.SUN)
     strip=U.scroll(topline,0,true)
     strip.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
     strip.mouse_default_cursor_shape=Control.CURSOR_ARROW
@@ -809,7 +779,7 @@ func panel(view:String,force:=false):
         return
     var col=U.col(rail)
     var header=U.row(col,U.GAP)
-    var titles={"personalize":"Start page","home_reset":"Restore shortcuts?","home_photo":"Island photos","shortcut":"Edit shortcut" if landing.slot>=0 else "Add shortcut","tabs":"Open tabs","tab":"Tab options","move_tab":"Move to corner","copy_link":"Review link","rename":"Edit favorite","prefs":"Preferences","menu":"Browser","favorites":"Favorites","downloads":"Downloads","tray":"File tray","history":"History","site":"Current site","clear":"Clear site data?"}
+    var titles={"personalize":"Start page","home_reset":"Restore shortcuts?","home_photo":"Island photos","shortcut":"Edit shortcut" if landing.slot>=0 else "Add shortcut","tabs":"Open tabs","tab":"Tab options","rename":"Edit favorite","prefs":"Preferences","menu":"Browser","favorites":"Favorites","downloads":"Downloads","tray":"File tray","history":"History","site":"Current site","clear":"Clear site data?"}
     U.trim(U.txt(header,titles.get(side,""),U.HEADING,U.INK,U.HEAVY))
     U.round_btn(header,"close",L10n.text("Close panel"),panel.bind(""),U.COMPACT,LEDGE)
     if side=="tray":
@@ -824,19 +794,13 @@ func panel(view:String,force:=false):
     elif side=="shortcut":landing.editor(stack)
     elif side=="tabs":tab_tools.listing(stack)
     elif side=="tab":tab_tools.menu(stack)
-    elif side=="move_tab":tab_tools.corners(stack)
-    elif side=="copy_link":tab_tools.review_copy(stack)
     elif side=="menu":
         var z=U.row(U.sheet(stack,U.WHITE,U.R_SMALL,U.SM,U.SNUG),U.SM)
         U.round_btn(z,"minus",L10n.text("Zoom out   Ctrl + −"),perform.bind("smaller"),U.COMPACT,LEDGE)
         U.stretch(U.button(z,zoom.text,perform.bind("normal"),PAPER,U.INK,"",U.TOOL,U.SNUG))
         U.round_btn(z,"plus",L10n.text("Zoom in   Ctrl + +"),perform.bind("larger"),U.COMPACT,LEDGE)
-        if app.pages.has("web_photo"):
-            _menu_item(stack,L10n.text("Take a page photo"),"camera",perform.bind("photograph"),"Ctrl Shift X").disabled=empty
         _menu_item(stack,L10n.text("Search tabs"),"list",panel.bind("tabs"),"Ctrl Shift A")
         _menu_item(stack,L10n.text("Launcher"),"launcher",app.modules.quick_find.toggle,"Ctrl Alt K")
-        if app.work_corners():
-            _menu_item(stack,L10n.text("Move tab to corner"),"work",tab_tools.choose_corner.bind(active_tab())).disabled=empty
         _menu_item(stack,L10n.text("Favorites"),"bookmark",panel.bind("favorites"),"Ctrl Shift O")
         if empty:_menu_item(stack,L10n.text("Customize start page"),"home",landing.customize)
         else:landing.source_add=_menu_item(stack,L10n.text("Add to start page"),"home",landing.pin_page)
@@ -863,12 +827,6 @@ func panel(view:String,force:=false):
         _menu_item(stack,L10n.text("Preferences"),"settings",panel.bind("prefs"))
         _menu_item(stack,L10n.text("Clear site data…"),"trash",panel.bind("clear"))
     elif side=="prefs":
-        U.txt(stack,L10n.text("Website sign-ins"),U.BODY,U.DARK,U.HEAVY)
-        if app.work_corners():
-            var own=profile_for(db.active)!=""
-            U.wrap(U.txt(stack,L10n.text("This corner has separate cookies and history. Favorites are shared.") if own else L10n.text("This corner shares cookies and history with the other shared corners."),U.SMALL,U.SOFT,U.REGULAR))
-            _menu_item(stack,L10n.text("Edit work corner"),"work",app.open.bind("corner_form",{"key":db.active}))
-        U.gap(stack,U.HAIR,U.XS)
         _menu_item(stack,L10n.text("Customize start page"),"home",landing.customize)
         U.txt(stack,L10n.text("Search engine"),U.BODY,U.DARK,U.HEAVY)
         for engine in ["DuckDuckGo","Google","Bing","Brave"]:
@@ -905,7 +863,6 @@ func panel(view:String,force:=false):
     elif side=="downloads":downloads.panel(stack,col)
     elif side=="clear":
         var scope := "on this desktop"
-        if app.work_corners(): scope = "only in "+db.project().name if profile_for(db.active) else "in every corner that uses shared sign-ins"
         U.wrap(U.txt(stack,L10n.text("This signs you out of sites ")+scope+L10n.text(". It clears this profile’s cookies, site storage, cache, history, zoom and downloads list. Favorites, open tabs and saved files stay."),U.BODY,U.INK,U.REGULAR))
         U.button(stack,L10n.text("Clear browser data"),_clear_data,U.CORAL,U.WHITE)
         U.button(stack,L10n.text("Cancel"),panel.bind("menu"))
@@ -986,10 +943,7 @@ func perform(action:String):
             else:app.close_all()
         "island":app.close_all()
         "quick_find":app.modules.quick_find.toggle.call_deferred()
-        "corner1","corner2","corner3","corner4","corner5","corner6":
-            if app.work_corners(): app.work_corners().activate_index(int(action.right(1))-1,true)
         "compare":compare.toggle()
-        "photograph":app.plugins.call_hook(&"page_photo", [-1])
         "favorites_bar":bookmarks.toggle()
         "devtools":
             if side:panel("")
@@ -1067,8 +1021,6 @@ func shortcut(e:InputEventKey)->bool:
                 if e.shift_pressed:cmd="island"
             KEY_S:
                 if e.shift_pressed:cmd="compare"
-            KEY_X:
-                if e.shift_pressed and app.pages.has("web_photo"):cmd="photograph"
             KEY_T:cmd="reopen" if e.shift_pressed else "new"
             KEY_W:cmd="close"
             KEY_0:cmd="normal"

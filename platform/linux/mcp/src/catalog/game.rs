@@ -61,7 +61,7 @@ fn visual_settings() -> [Tool; 4] {
     [
         Tool::new(
             "puffin_settings",
-            "Read island weather, lighting, graphics, audio levels, radio, outfit and headset. Includes available \
+            "Read island weather, lighting, graphics, audio levels, outfit and headset. Includes available \
              stations, songs, clothing and setting names. No personal data or system settings.",
             vec![],
             Effect::ReadOnly,
@@ -123,49 +123,21 @@ const fn setting_name(description: &'static str) -> Schema {
     Schema::text(Some(1), 48).described(description)
 }
 
-/// Describes the sound, radio and outfit controls.
-fn sound_and_outfit() -> [Tool; 3] {
+/// Describes the sound and outfit controls.
+fn sound_and_outfit() -> [Tool; 2] {
     [
         Tool::new(
             "puffin_set_sound",
             "Set one or more island audio levels (integer percentages, 0 is silent), directional sound or the active \
-             corner's desk keypad sound. Does not alter the system mixer or listen to input.",
+             desk keypad sound. Does not alter the system mixer or listen to input.",
             vec![
                 Field::optional("master", audio_level("Master game volume, independent of hosted apps.")),
                 Field::optional("effects", audio_level("Game actions, including footsteps and typing.")),
                 Field::optional("ambience", audio_level("Sea, birds and weather.")),
-                Field::optional("music", audio_level("Cove Radio volume.")),
                 Field::optional("footsteps", audio_level("Footsteps relative to effects.")),
                 Field::optional("key_level", audio_level("Desk keypad sounds relative to effects.")),
                 Field::optional("directional", Schema::flag().described("Pan sounds according to their location.")),
                 Field::optional("switch", setting_name("Off, Felt, Maple, Porcelain or Ink.")),
-            ],
-            Effect::IslandEdit,
-        ),
-        Tool::new(
-            "puffin_radio",
-            "Control Cove Radio. Supply a station or track ID from puffin_settings, playback action, position in \
-             seconds, or a per-corner preference. Selecting a station or song starts playback. A song without a \
-             station uses Island mix when needed. Use position alone to seek. Playing media takes priority.",
-            vec![
-                Field::optional("action", Schema::choice(&["play", "pause", "next", "previous"])),
-                Field::optional(
-                    "station",
-                    setting_name("Station ID or name. Choose island, sun, jazz, studio or quiet."),
-                ),
-                Field::optional(
-                    "track",
-                    setting_name("Song ID or title. Must belong to the station if both are specified."),
-                ),
-                Field::optional("position", Schema::number(0, 86_400)),
-                Field::optional(
-                    "play_at_work",
-                    Schema::flag().described("Keep playing while using apps in this corner."),
-                ),
-                Field::optional(
-                    "separate",
-                    Schema::flag().described("Keep this corner's station and playhead separate."),
-                ),
             ],
             Effect::IslandEdit,
         ),

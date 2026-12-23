@@ -10,8 +10,8 @@ const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quic
     "editor":"edit", "agent":"agent", "copy":"copy", "close":"close", "close_q":"close",
     "minimize":"minus", "fill":"full", "next":"right", "prev":"left", "split":"dwindle",
     "power":"power", "wifi":"wifi", "bluetooth":"bluetooth", "sound":"volume", "clock":"clock",
-    "lock":"lock", "phone":"phone", "visor":"visor", "bag":"bag", "camera":"camera", "build":"build",
-    "watch":"clock", "help":"help", "settings":"settings", "capture":"camera", "home":"home"}
+    "lock":"lock", "visor":"visor", "bag":"bag", "build":"build",
+    "watch":"clock", "help":"help", "settings":"settings", "home":"home"}
 var palette
 var model: Bindings
 var _query: LineEdit
@@ -86,10 +86,6 @@ func _sidebar() -> void:
     U.clear(_nav)
     var choices := {"All shortcuts":"list"}
     choices.merge(Bindings.GROUPS)
-    if not model.work_corners_enabled:
-        choices.erase("Corners")
-        if _group == "Corners": _group = "All shortcuts"
-    choices["Customized"] = "edit"
     for group: String in choices:
         var selected := _group == group
         var b := U.button(_nav,group,_select_group.bind(group),U.MINT if selected else U.CLEAR,
@@ -116,8 +112,6 @@ func _filter(keep := false) -> void:
     var terms := _query.text.strip_edges().to_lower().replace("windows key","win").replace("super",
         Bindings.PREFIXES[model.prefix].to_lower().replace("windows","win")).replace("+"," ").split(" ",false)
     for id: String in model.bindings:
-        var pages: Dictionary = palette.space.desk.app.pages
-        if id in ["phone", "camera", "capture"] and not pages.has("camera" if id == "capture" else id): continue
         var row: Dictionary = model.rows[id]
         if _group == "Customized":
             if not model.customized(id): continue

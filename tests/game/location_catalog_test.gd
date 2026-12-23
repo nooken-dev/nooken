@@ -77,9 +77,6 @@ func exercise():
     check(not pocket.item_buttons.has("red_pear") and pocket.grid.get_child(tree_slot).disabled, "The bag keeps the slot unavailable")
     game.close_all()
     _check_search("Shell Cottage", "cottage")
-    game.open("projects")
-    check(not game.work_corners().house_btn and game.work_corners().build_btn != null, "Build a workstation from an office corner")
-    game.close_all()
     check(_catalog("Garden").is_empty() and "house" not in _catalog("Homes") and "office_chair" in _catalog("Office"),
         "Agent catalog follows the same location rules as Builder")
     check(not World.call_tool(game, "puffin_inventory", {}).items.any(func(item): return item.kind == "pear_tree"),

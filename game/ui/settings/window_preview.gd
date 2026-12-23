@@ -296,7 +296,7 @@ func _window(rect: Rect2, index: int, focused: bool) -> void:
         var y := inner.position.y+h*.5
         var ink := U.foreground(U.INK)
         if inner.size.x>inset*2.+length+font_size*3. and inner.size.y>h:
-            var title: String = [L10n.text("Photos"),L10n.text("Cove Radio"),L10n.text("Postcards"),L10n.text("Clock")][index]
+            var title: String = [L10n.text("Photos"),L10n.text("Now playing"),L10n.text("Postcards"),L10n.text("Clock")][index]
             draw_string(U.font(U.HEAVY),Vector2(inner.position.x+inset,y+font_size*.33),
                 title,HORIZONTAL_ALIGNMENT_LEFT,inner.size.x-2.*inset-length,font_size,ink)
             var center := Vector2(inner.end.x-inset-length*.5,y)

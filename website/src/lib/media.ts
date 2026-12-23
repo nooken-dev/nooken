@@ -26,13 +26,6 @@ export function tour(locale: Locale) {
         'Pressione B para construir. Ponha a primeira mesa à beira da água ou comece com uma sala mobiliada. Gire com R e clique em um espaço livre para posicionar.'),
     },
     {
-      title: t('A desk per project', '给项目一张桌子', 'Uma mesa por projeto'),
-      media: photo('work-corners', t('Work corners showing Seaside Studio and Field Notes with separate desks.', '工作区中的海边工作室与田野笔记各有自己的书桌。', 'Espaços Seaside Studio e Field Notes com mesas separadas.')),
-      text: t('Press M to link a folder to a work corner. Each Linux computer can keep its own app sessions, even when two desks share a project.',
-        '按 M 将文件夹关联到工作区。即使两张桌子共用一个项目，每台 Linux 电脑仍可保留自己的应用会话。',
-        'Pressione M para vincular uma pasta a um espaço de trabalho. Cada computador Linux mantém suas próprias sessões, mesmo quando duas mesas compartilham o projeto.'),
-    },
-    {
       title: t('Keep a photograph', '收藏一张照片', 'Guarde uma foto'),
       media: photo('display_case', t('A framed photograph and a portable radio on shelves in The Bindery.', '装订铺的陈列架上摆着相框和便携收音机。', 'Uma foto emoldurada e um rádio portátil nas prateleiras da Encadernadora.')),
       text: t('Paste an image into Pockets with Ctrl + V. Put the picture on a shelf and come back to it the next time you visit the room.',

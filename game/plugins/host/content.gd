@@ -1,5 +1,5 @@
 extends Node
-## Owns session-only add-on previews and the phone page that places them.
+## Owns session-only add-on previews and the inventory page that places them.
 
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")

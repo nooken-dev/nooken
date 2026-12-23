@@ -1,6 +1,6 @@
-# Cove Radio sleeve illustrations
+# Record sleeve illustrations
 
-These thirteen full-bleed prints are drawn from original vector paths. The layered skies, cut-paper silhouettes and small flecks are generated locally, without external imagery, installed fonts or network access. The deliverables are opaque 512 × 512 RGB PNG files in `plugins/phone/godot/art`. The radio UI supplies its own mask and vinyl disc.
+These thirteen full-bleed prints are drawn from original vector paths. The layered skies, cut-paper silhouettes and small flecks are generated locally, without external imagery, installed fonts or network access. The deliverables are opaque 512 × 512 RGB PNG files in `game/audio/records/art`.
 
 ## Rebuild and verify
 
