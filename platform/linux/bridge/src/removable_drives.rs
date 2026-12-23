@@ -7,6 +7,7 @@ const LSBLK: &str = "/usr/bin/lsblk";
 const UDISKS: &str = "/usr/bin/udisksctl";
 const POWERSHELL: &str = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
 const SHORT: Duration = Duration::from_secs(3);
+const WINDOWS_TIMEOUT: Duration = Duration::from_secs(6);
 const MISSING: &str = "That USB drive is no longer available.";
 
 #[derive(Serialize)]
@@ -19,8 +20,15 @@ struct Drive {
 }
 
 enum Location {
-    Linux { device: String, mounts: Vec<String> },
-    Windows { root: String },
+    Linux {
+        disk: String,
+        device: String,
+        mounts: Vec<String>,
+    },
+    Windows {
+        root: String,
+        serial: String,
+    },
 }
 
 #[derive(Deserialize)]
@@ -52,12 +60,7 @@ impl BlockDevice {
             || self.children.iter().any(Self::system_volume)
     }
 
-    fn collect(&self, external: bool, drives: &mut Vec<Drive>) {
-        let external =
-            external || (self.kind == "disk" && (self.rm || self.tran.as_deref() == Some("usb")));
-        if !external || self.system_volume() {
-            return;
-        }
+    fn collect(&self, disk: &str, drives: &mut Vec<Drive>) {
         if matches!(self.kind.as_str(), "disk" | "part")
             && self.path.starts_with("/dev/")
             && self.fstype.as_deref().is_some_and(|fs| {
@@ -72,13 +75,14 @@ impl BlockDevice {
                 label: drive_label(self.label.as_deref()),
                 detail: self.path.clone(),
                 location: Location::Linux {
+                    disk: disk.into(),
                     device: self.path.clone(),
                     mounts: self.mountpoints.iter().flatten().cloned().collect(),
                 },
             });
         }
         for child in &self.children {
-            child.collect(external, drives);
+            child.collect(disk, drives);
         }
     }
 }
@@ -117,7 +121,13 @@ fn parse_linux(raw: &str) -> Result<Vec<Drive>, String> {
         serde_json::from_str(raw).map_err(|_| "Couldn’t read the Linux drives.")?;
     let mut drives = Vec::new();
     for device in &data.blockdevices {
-        device.collect(false, &mut drives);
+        if device.kind == "disk"
+            && device.path.starts_with("/dev/")
+            && (device.rm || device.tran.as_deref() == Some("usb"))
+            && !device.system_volume()
+        {
+            device.collect(&device.path, &mut drives);
+        }
     }
     Ok(drives)
 }
@@ -145,7 +155,7 @@ struct WindowsVolume {
     volume_serial_number: Option<String>,
 }
 
-fn powershell(script: &str) -> Result<String, String> {
+fn powershell(script: &str, timeout: Duration) -> Result<String, String> {
     crate::wireless::command(
         POWERSHELL,
         &[
@@ -157,7 +167,7 @@ fn powershell(script: &str) -> Result<String, String> {
             script,
         ],
         None,
-        Duration::from_secs(6),
+        timeout,
     )
     .map_err(|_| "Couldn’t reach the Windows drives.".into())
 }
@@ -177,6 +187,7 @@ fn parse_windows(raw: &str) -> Result<Vec<Drive>, String> {
             label: drive_label(volume.volume_name.as_deref()),
             location: Location::Windows {
                 root: format!("{}\\", volume.device),
+                serial: volume.volume_serial_number.unwrap_or_default(),
             },
             detail: volume.device,
         })
@@ -188,7 +199,7 @@ fn drives() -> Result<Vec<Drive>, String> {
     if (std::env::var_os("WSL_DISTRO_NAME").is_some() || std::env::var_os("WSL_INTEROP").is_some())
         && Path::new(POWERSHELL).is_file()
     {
-        drives.extend(parse_windows(&powershell(WINDOWS_LIST)?)?);
+        drives.extend(parse_windows(&powershell(WINDOWS_LIST, WINDOWS_TIMEOUT)?)?);
     }
     drives.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(drives)
@@ -201,10 +212,10 @@ fn mounted_directory(mounts: &[String]) -> Option<Value> {
         .map(|path| json!({"path":path}))
 }
 
-fn open_drive(drive: Drive) -> Result<Value, String> {
-    match drive.location {
-        Location::Linux { device, mounts } => {
-            if let Some(folder) = mounted_directory(&mounts) {
+fn open_drive(drive: &Drive) -> Result<Value, String> {
+    match &drive.location {
+        Location::Linux { device, mounts, .. } => {
+            if let Some(folder) = mounted_directory(mounts) {
                 return Ok(folder);
             }
             if !Path::new(UDISKS).is_file() {
@@ -214,7 +225,7 @@ fn open_drive(drive: Drive) -> Result<Value, String> {
             }
             let mount = crate::wireless::command(
                 UDISKS,
-                &["mount", "--no-user-interaction", "--block-device", &device],
+                &["mount", "--no-user-interaction", "--block-device", device],
                 None,
                 Duration::from_secs(12),
             );
@@ -237,7 +248,7 @@ fn open_drive(drive: Drive) -> Result<Value, String> {
             }
             folder
         }
-        Location::Windows { root } => open_windows(&root),
+        Location::Windows { root, .. } => open_windows(root),
     }
 }
 
@@ -261,23 +272,85 @@ fn open_windows(root: &str) -> Result<Value, String> {
 
     // The root comes from a checked drive letter. Invoke the Windows folder
     // association for volumes that aren't mounted in the Linux filesystem.
-    powershell(&format!(
-        "Start-Process -FilePath '{root}' -ErrorAction Stop"
-    ))
+    powershell(
+        &format!("Start-Process -FilePath '{root}' -ErrorAction Stop"),
+        WINDOWS_TIMEOUT,
+    )
     .map_err(|_| "Couldn’t open this drive in Windows.")?;
     Ok(json!({"opened":true}))
+}
+
+fn eject_linux(
+    disk: &str,
+    drives: &[Drive],
+    udisks: impl Fn(&str, &str) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    for drive in drives {
+        if let Location::Linux {
+            disk: owner,
+            device,
+            mounts,
+        } = &drive.location
+            && owner == disk
+            && !mounts.is_empty()
+        {
+            udisks("unmount", device)?;
+        }
+    }
+    udisks("power-off", disk)
+}
+
+fn eject_windows(root: &str, serial: &str) -> Result<(), &'static str> {
+    if serial.is_empty() || !serial.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("unavailable");
+    }
+    let script = include_str!("../scripts/desktop/eject_drive.ps1");
+    let letter = root.trim_end_matches('\\');
+    let command = format!("{script}\nInvoke-PuffinDriveEject '{letter}' '{serial}'");
+    let reply = powershell(&command, Duration::from_secs(30)).map_err(|_| "failed")?;
+    match reply.trim() {
+        "ejected" => Ok(()),
+        "missing" => Err("missing"),
+        "unavailable" => Err("unavailable"),
+        _ => Err("failed"),
+    }
+}
+
+fn eject_drive(drive: &Drive, drives: &[Drive]) -> Result<(), &'static str> {
+    match &drive.location {
+        Location::Linux { disk, .. } => {
+            if !Path::new(UDISKS).is_file() {
+                return Err("unavailable");
+            }
+            eject_linux(disk, drives, |action, device| {
+                crate::wireless::command(
+                    UDISKS,
+                    &[action, "--no-user-interaction", "--block-device", device],
+                    None,
+                    Duration::from_secs(30),
+                )
+                .map(|_| ())
+                .map_err(|_| "failed")
+            })
+        }
+        Location::Windows { root, serial } => eject_windows(root, serial),
+    }
 }
 
 pub(crate) fn run(args: &Value) -> Result<Value, String> {
     match args["action"].as_str() {
         Some("list") => Ok(json!({"drives":drives()?})),
-        Some("open") => {
+        Some(action @ ("open" | "eject")) => {
             let id = args["id"].as_str().ok_or(MISSING)?;
-            let drive = drives()?
-                .into_iter()
-                .find(|drive| drive.id == id)
-                .ok_or(MISSING)?;
-            open_drive(drive)
+            let drives = drives()?;
+            let drive = drives.iter().find(|drive| drive.id == id).ok_or(MISSING)?;
+            if action == "open" {
+                return open_drive(drive);
+            }
+            Ok(match eject_drive(drive, &drives) {
+                Ok(()) => json!({"ejected":true}),
+                Err(reason) => json!({"ejected":false,"reason":reason}),
+            })
         }
         _ => Err("Unknown USB drive action.".into()),
     }
@@ -327,6 +400,46 @@ mod tests {
         assert_eq!(drives[0].id, "windows:E::F011");
         assert_eq!(drives[0].label, "Tide pool Ä");
         assert_eq!(drives[1].label, "USB drive");
-        assert!(matches!(&drives[0].location, Location::Windows { root } if root == "E:\\"));
+        assert!(
+            matches!(&drives[0].location, Location::Windows { root, serial } if root == "E:\\" && serial == "F011")
+        );
+    }
+
+    #[test]
+    fn eject_unmounts_only_the_selected_disk_and_stops_on_a_busy_volume() {
+        use std::cell::RefCell;
+
+        let drives = parse_linux(
+            r#"{"blockdevices":[
+              {"path":"/dev/sdb","type":"disk","tran":"usb","rm":false,"mountpoints":[null],"children":[
+                {"path":"/dev/sdb1","type":"part","rm":false,"fstype":"exfat","mountpoints":["/media/notes"]},
+                {"path":"/dev/sdb2","type":"part","rm":false,"fstype":"vfat","mountpoints":["/media/photos"]},
+                {"path":"/dev/sdb3","type":"part","rm":false,"fstype":"vfat","mountpoints":[null]}]},
+              {"path":"/dev/sdc","type":"disk","tran":"usb","rm":true,"fstype":"vfat","mountpoints":["/media/other"]}
+            ]}"#,
+        )
+        .unwrap();
+        let calls = RefCell::new(Vec::new());
+        let remove = |busy| {
+            eject_linux("/dev/sdb", &drives, |action, device| {
+                calls.borrow_mut().push(format!("{action} {device}"));
+                if busy && device == "/dev/sdb2" {
+                    Err("failed")
+                } else {
+                    Ok(())
+                }
+            })
+        };
+        assert_eq!(remove(true), Err("failed"));
+        assert_eq!(calls.take(), ["unmount /dev/sdb1", "unmount /dev/sdb2"]);
+        assert_eq!(remove(false), Ok(()));
+        assert_eq!(
+            calls.take(),
+            [
+                "unmount /dev/sdb1",
+                "unmount /dev/sdb2",
+                "power-off /dev/sdb"
+            ]
+        );
     }
 }

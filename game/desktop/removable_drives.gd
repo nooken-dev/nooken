@@ -12,13 +12,13 @@ var _menu: PopupMenu
 var _drives: Array = []
 var _has_snapshot := false
 var _checking := false
-var _opening := false
+var _working := false
 var _wait := 0.
 
 
 func setup(app, parent: Control) -> void:
     _app = app
-    _button = U.round_btn(parent,"disk_drive",L10n.text("USB drives"),_activate,U.ACTION,U.MINT,U.PINE)
+    _button = app.ui._shortcut(parent,"usb","",_activate,L10n.text("USB drives"),true,true)
     _button.name = "RemovableDrives"
     _button.hide()
     _button.minimum_size_changed.connect(place)
@@ -26,7 +26,7 @@ func setup(app, parent: Control) -> void:
     _menu = PopupMenu.new()
     _menu.name = "RemovableDriveMenu"
     _menu.theme = U.theme()
-    _menu.index_pressed.connect(_open_entry)
+    _menu.index_pressed.connect(_choose_entry)
     _button.add_child(_menu)
     set_process(false)
     if not app.service.qa and not Platform.trial() and OS.get_name() == "Linux" and DisplayServer.get_name() != "headless":
@@ -35,7 +35,7 @@ func setup(app, parent: Control) -> void:
 
 
 func _process(delta: float) -> void:
-    if _checking or _opening: return
+    if _checking or _working: return
     _wait -= delta
     if _wait > 0.: return
     _checking = true
@@ -58,7 +58,7 @@ func observe(drives: Array) -> void:
     _menu.hide()
     _button.visible = not drives.is_empty()
     if _button.visible:
-        var title := L10n.text("Open %s") % drives[0].label if drives.size() == 1 else L10n.text("USB drives (%d)") % drives.size()
+        var title := L10n.text("USB drive · %s") % drives[0].label if drives.size() == 1 else L10n.text("USB drives (%d)") % drives.size()
         _button.tooltip_text = title
         _button.accessibility_name = title
         place()
@@ -69,6 +69,7 @@ func observe(drives: Array) -> void:
 
 func place() -> void:
     if not is_instance_valid(_button) or not _button.visible: return
+    _app.ui._size_shortcut(_button,true,true)
     _button.size = _button.get_combined_minimum_size()
     _button.global_position = _app.ui.drive_indicator_position(_button.size)
 
@@ -82,13 +83,14 @@ func routes_pointer(event: InputEventMouse) -> bool:
 
 
 func _activate() -> void:
-    if _drives.is_empty(): return
-    if _drives.size() == 1:
-        _open_entry(0)
-        return
+    if _drives.is_empty() or _working: return
     _menu.clear()
+    var folder := U.glyph_texture("folder",U.INK)
+    var eject := U.glyph_texture("eject",U.INK)
     for drive in _drives:
-        _menu.add_item("%s · %s" % [drive.label,drive.detail])
+        var title: String = drive.label if _drives.size() == 1 else "%s · %s" % [drive.label,drive.detail]
+        _add_entry(folder,L10n.text("Open %s") % title,"open",drive)
+        _add_entry(eject,L10n.text("Eject %s") % title,"eject",drive)
     var extent := _menu.get_contents_minimum_size()
     var gap := U.px(U.SM)
     var anchor := bounds()
@@ -101,19 +103,38 @@ func _activate() -> void:
     _menu.set_focused_item.call_deferred(0)
 
 
-func _open_entry(index: int) -> void:
-    if _opening or not request.is_valid() or index < 0 or index >= _drives.size(): return
-    _opening = true
+func _add_entry(icon: Texture2D, label: String, action: String, drive: Dictionary) -> void:
+    _menu.add_icon_item(icon,label)
+    _menu.set_item_metadata(_menu.item_count - 1,{"action":action,"drive":drive})
+
+
+func _choose_entry(index: int) -> void:
+    if _working or not request.is_valid() or index < 0 or index >= _menu.item_count: return
+    var entry: Dictionary = _menu.get_item_metadata(index)
+    var drive: Dictionary = entry.drive
+    var action: String = entry.action
+    _working = true
     _button.disabled = true
-    request.call("removable_drives",{"action":"open","id":_drives[index].id},_opened)
+    request.call("removable_drives",{"action":action,"id":drive.id},_completed.bind(drive,action))
 
 
-func _opened(result: Dictionary) -> void:
-    _opening = false
+func _completed(result: Dictionary, drive: Dictionary, action: String) -> void:
+    _working = false
     _button.disabled = false
     _wait = 0.
     if result.has("error"):
-        _app.toast(result.error,"help")
+        _app.toast(L10n.text(result.error),"help")
+        return
+    if action == "eject":
+        if result.get("ejected",false):
+            _app.toast(L10n.text("You can unplug %s.") % drive.label,"eject")
+        else:
+            var message: String
+            match result.get("reason",""):
+                "missing": message = L10n.text("That USB drive is no longer available.")
+                "unavailable": message = L10n.text("Safe eject is unavailable for this drive.")
+                _: message = L10n.text("Couldn’t eject the USB drive. Close any files on it and try again.")
+            _app.toast(message,"help")
         return
     if not result.has("path"): return
     var path: String = result.path

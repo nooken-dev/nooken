@@ -3926,6 +3926,9 @@ msgstr "Couldn’t finish this action. Refresh site access to try again."
 msgid "Couldn’t furnish the office. "
 msgstr "Couldn’t furnish the office. "
 
+msgid "Couldn’t eject the USB drive. Close any files on it and try again."
+msgstr "Couldn’t eject the USB drive. Close any files on it and try again."
+
 msgid "Couldn’t import the %s clip."
 msgstr "Couldn’t import the %s clip."
 
@@ -4877,8 +4880,8 @@ msgstr "Duration in seconds for the next door, gate or elevator door animation, 
 msgid "Duration in seconds for the next furniture drawer animation, 0.05–3."
 msgstr "Duration in seconds for the next furniture drawer animation, 0.05–3."
 
-msgid "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+msgid "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+msgstr "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
 
 msgid "Dutch door"
 msgstr "Dutch door"
@@ -5017,6 +5020,9 @@ msgstr "Effects"
 
 msgid "Eject"
 msgstr "Eject"
+
+msgid "Eject %s"
+msgstr "Eject %s"
 
 msgid "Emphasized values and subheads (18 to 22)."
 msgstr "Emphasized values and subheads (18 to 22)."
@@ -11411,6 +11417,9 @@ msgstr "Saturation multiplier, 0–3."
 msgid "Saturday"
 msgstr "Saturday"
 
+msgid "Safe eject is unavailable for this drive."
+msgstr "Safe eject is unavailable for this drive."
+
 msgid "Save"
 msgstr "Save"
 
@@ -12854,8 +12863,8 @@ msgstr "Smoked glass, edge reflection, labels and empty part of the progress tra
 msgid "Smooth"
 msgstr "Smooth"
 
-msgid "Snap floating windows when dragged to the edge of the workspace."
-msgstr "Snap floating windows when dragged to the edge of the workspace."
+msgid "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
+msgstr "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
 
 msgid "Snapmaker U1"
 msgstr "Snapmaker U1"
@@ -14903,6 +14912,9 @@ msgstr "USB drive"
 msgid "USB drive connected · %s"
 msgstr "USB drive connected · %s"
 
+msgid "USB drive · %s"
+msgstr "USB drive · %s"
+
 msgid "USB drives"
 msgstr "USB drives"
 
@@ -15824,8 +15836,8 @@ msgstr "Window control hover and pressed fills in Light."
 msgid "Window control pressed fill in Dark."
 msgstr "Window control pressed fill in Dark."
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show the draggable title bar. When off, the title appears on top-edge hover."
-msgstr "Window decorations take their values from TOML and update open desktop app windows on save. Show the draggable title bar. When off, the title appears on top-edge hover."
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
+msgstr "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. When off, hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
 
 msgid "Window layout"
 msgstr "Window layout"
@@ -15958,6 +15970,9 @@ msgstr "You can now turn the camera with the keyboard."
 
 msgid "You can pick several at once."
 msgstr "You can pick several at once."
+
+msgid "You can unplug %s."
+msgstr "You can unplug %s."
 
 msgid "You can restore your previous desktop from a Linux terminal."
 msgstr "You can restore your previous desktop from a Linux terminal."
