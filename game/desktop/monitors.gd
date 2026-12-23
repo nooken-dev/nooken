@@ -701,6 +701,7 @@ func _handle(event: InputEvent) -> bool:
         return workspace.strip_input(event)
     if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and (not workspace or not workspace._split):
         if app.ui.removable_drives.routes_pointer(event) or feeds.stats.routes_pointer(event) or (workspace and workspace.dock.accepts(event)):
+            flat.hide_edge_actions()
             if workspace: workspace.hide_title()
             return false
     if panel_transition.visible and event is InputEventMouse:
@@ -767,7 +768,8 @@ func _handle(event: InputEvent) -> bool:
         return false
     if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and feeds.nested:
         take_client_window_move()
-    if not _held and not flat._drag and not spatial.busy() and controls.accepts(event):
+    if not _held and not flat._drag and not flat._button_down and not spatial.busy() and controls.accepts(event):
+        flat.hide_edge_actions()
         if workspace: workspace.hide_title()
         return false
     if mode == Mode.USE:
@@ -776,11 +778,15 @@ func _handle(event: InputEvent) -> bool:
         if flat.visible and not _held:
             if workspace and not flat._drag and not flat._button_down:
                 if workspace.strip_input(event) or workspace.split_input(event):
+                    flat.hide_edge_actions()
                     workspace.hide_title()
                     return true
                 var front: Dictionary = workspace.hit(event.position)
                 if event is InputEventMouseMotion:
-                    workspace.hover_title(front,event.position)
+                    if front and front.id != selected: flat.hide_edge_actions()
+                    else: flat.hover_edge_actions(event.position)
+                    if flat.edge_actions_visible(): workspace.hide_title()
+                    else: workspace.hover_title(front,event.position)
                 if front and front.id != selected:
                     if event is InputEventMouseButton and event.pressed:
                         if workspace.native_windows.focus_target(front.id) != front.id:

@@ -34,6 +34,7 @@ var _world: Button
 var _minimize: Button
 var _maximize: Button
 var _close: Button
+var _edge_actions: Panel
 var _status := WindowStatus.new()
 var _has_frame := false
 var _read_only := false
@@ -155,6 +156,10 @@ func setup(controller, close_dialog := Callable()) -> void:
     _visual.mouse_filter = MOUSE_FILTER_IGNORE
     _visual.draw.connect(_draw_frame_controls)
     add_child(_visual)
+    if _managed() and not _read_only:
+        _edge_actions = U.panel(_visual,_ink,U.R_CHIP)
+        _edge_actions.name = "WindowEdgeActions"
+        _edge_actions.hide()
     if not _read_only and desk.feeds.nested:
         _resize_timer = Timer.new()
         _resize_timer.one_shot = true
@@ -237,6 +242,8 @@ func _highlight_paint() -> void:
     var border: Color = _appearance.border_color
     _corners.set_shader_parameter("border_color", border if _selected else Appearance.inactive_border(border))
     _plate.bg_color = U.color(_ink if _selected else _inactive)
+    if _edge_actions:
+        _edge_actions.add_theme_stylebox_override("panel", U.plate(_ink,U.R_CHIP,0,0,0,&"desktop.window_border",U.RULE))
     U.font_color(_caption, &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text")
     _surface.queue_redraw()
     _visual.queue_redraw()
@@ -514,7 +521,10 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     var span := width - 2. * margin
     var visible_bar := _header >= 12. and span > 18.
     for item: Control in [_caption,_choose,_world,_minimize,_maximize,_close]: item.visible = visible_bar
-    if not visible_bar: return
+    if not visible_bar:
+        if _edge_actions: _layout_edge_actions(width)
+        return
+    if _edge_actions: _edge_actions.hide()
     var unit := minf(1., span / design_width)
     var height := _header - 2. * TITLE_ROW_INSET
     var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
@@ -545,9 +555,55 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     for child: Control in [_choose,_caption,_world,_minimize,_maximize,_close]:
         child.scale = Vector2.ONE * unit
 
+func _layout_edge_actions(width: float) -> void:
+    var padding := float(U.px(U.XS))
+    var inset := _border + padding
+    var leading: bool = _appearance.get("action_side", "trailing") == "leading"
+    var unit := clampf((width - 2. * inset) / (3. * _button_width), .1, 1.)
+    var cell := Vector2(_button_width,_bar_min - 2. * TITLE_ROW_INSET)
+    _edge_actions.size = cell * Vector2(3.,1.) * unit
+    var left := inset if leading else width - _edge_actions.size.x - inset
+    _edge_actions.position = Vector2(_grip + left,_grip + inset)
+    var buttons := [_close,_maximize,_minimize] if leading else [_minimize,_maximize,_close]
+    for i in buttons.size():
+        var button: Button = buttons[i]
+        button.position = _edge_actions.position + Vector2(i * cell.x * unit,0.)
+        button.size = cell
+        button.scale = Vector2.ONE * unit
+        button.visible = _edge_actions.visible
+    _refresh_maximize_button()
+
+func edge_actions_visible() -> bool:
+    return is_instance_valid(_edge_actions) and _edge_actions.visible
+
+func hover_edge_actions(point: Vector2) -> void:
+    if not _edge_actions or _header > 0. or _settle_progress < 1. or not _selected:
+        hide_edge_actions()
+        return
+    var panel := _edge_actions.get_global_rect()
+    var pixel := point * density
+    # Reveal from the rim, keeping the app's own controls clickable farther down.
+    var edge := Rect2(Vector2(panel.position.x * density.x,bounds.position.y - _grip),
+        Vector2(panel.size.x * density.x,_grip + _border + U.px(U.XS) * 2.))
+    if edge.has_point(pixel) or edge_actions_visible() and panel.has_point(point):
+        _edge_actions.show()
+        _minimize.show()
+        _maximize.show()
+        _close.show()
+    else:
+        hide_edge_actions()
+
+func hide_edge_actions() -> void:
+    if not edge_actions_visible(): return
+    _edge_actions.hide()
+    _minimize.hide()
+    _maximize.hide()
+    _close.hide()
+
 func highlight(active: bool) -> void:
     if _selected == active: return
     _selected = active
+    if not active: hide_edge_actions()
     _highlight_paint()
 
 func _restore_position() -> Vector2:
@@ -754,7 +810,7 @@ func wants_gui(event: InputEventMouse) -> bool:
         if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
             _button_down = false
         return true
-    if not _on_bar(_frame_point(event.position)): return false
+    if not edge_actions_visible() and not _on_bar(_frame_point(event.position)): return false
     for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         if button.visible and button.get_global_rect().has_point(event.position):
             if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -936,6 +992,7 @@ func _restore_live_resize() -> void:
 
 func cancel() -> bool:
     _button_down = false
+    hide_edge_actions()
     if not _drag:
         return false
     var live := _wayland_drag()

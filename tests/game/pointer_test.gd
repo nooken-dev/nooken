@@ -180,6 +180,50 @@ func check_snap_restore(view) -> void:
     space.zoom(view.id)
     await save_window_config(WINDOW_PATCH % ["true","true",RECOLORED_BORDER])
 
+func check_titleless_editor(computer: String) -> void:
+    var settings_dir := OS.get_environment("XDG_CONFIG_HOME")
+    check(settings_dir.begins_with(output + "/"), "File association uses the disposable QA profile")
+    if not settings_dir.begins_with(output + "/"): return
+    DirAccess.make_dir_recursive_absolute(settings_dir)
+    var associations := FileAccess.open(settings_dir.path_join("mimeapps.list"), FileAccess.WRITE)
+    var path: String = output.path_join("Titleless document.txt")
+    var document := FileAccess.open(path, FileAccess.WRITE)
+    if not associations or not document:
+        check(false, "Create the Mousepad document fixture")
+        return
+    associations.store_string("[Default Applications]\ntext/plain=org.xfce.mousepad.desktop;\n")
+    associations.close()
+    document.store_string("Window controls regression")
+    document.close()
+    await pause(.1)
+    check(space.open_path(path, computer), "Open a real file with its default editor")
+    var slot := await ready_slot("default_app", computer)
+    if slot < 0: return
+    var view = space.views[slot]
+    await pause(.2)
+    var info: Dictionary = feeds.info(slot)
+    var dock_button: Button = space.dock._tasks.get(slot)
+    var icons := dock_button.find_children("*", "TextureRect", true, false) if dock_button else []
+    check(info.get("app_kind") == "editor" and not icons.is_empty()
+        and icons[0].texture == game.ui.badge("app_editor"), "A document opened in Mousepad uses its dock artwork")
+    check(view._header == 0. and not view._close.visible, "The editor opens without a title bar")
+    var rim: Vector2 = Vector2(view.bounds.end.x - 24., view.bounds.position.y + 2.) / view.density
+    await hover(rim)
+    check(view.edge_actions_visible() and view._minimize.visible and view._maximize.visible and view._close.visible,
+        "Hovering the titleless window's corner reveals its controls")
+    var source_pixel: Vector2 = Vector2(view.source.position) + Vector2(view.source.size) * .5
+    await hover(view.point_for(source_pixel))
+    check(not view.edge_actions_visible(), "The compact controls leave the document unobstructed")
+    await hover(rim)
+    if view._close.visible:
+        await click(view._close)
+    else:
+        space.close_app(slot)
+    var deadline := Time.get_ticks_msec() + 2500
+    while feeds.info(slot).get("state") not in [null,"closed"] and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(feeds.info(slot).get("state") in [null,"closed"], "The titleless editor can close through its window controls")
+
 func run_desks():
     pointer = feeds.cursor
     check(pointer.enabled, "Wayland cursor feedback installed")
@@ -247,6 +291,8 @@ func run_desks():
     await hit(point(a,.94))
     await pause(.22)
     check(pointer.hotspot == Vector2i(8,9),"Hotspot changes without further mouse motion")
+    await check_titleless_editor(computer_profile("shore"))
+    desk.focus_screen(web)
     check(space.launch("chrome",computer_profile("shore")),"Launch Chrome beside Firefox")
     var chrome := await ready_slot("chrome",computer_profile("shore"))
     if chrome < 0: return

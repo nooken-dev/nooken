@@ -38,7 +38,7 @@ func _eligible(id: int) -> bool:
     if not space.views.has(id): return false
     var view = space.views[id]
     var frame := Rect2i(Vector2i.ZERO,root.size)
-    if not view.is_visible_in_tree() or view.resizing() or view._status.visible or view._settle_progress < 1.: return false
+    if not view.is_visible_in_tree() or view.resizing() or view._status.visible or view.edge_actions_visible() or view._settle_progress < 1.: return false
     if view.source!=frame or view.display_rect!=Rect2(frame): return false
     var info: Dictionary = _feeds.info(id)
     return info.get("state")=="live" and not info.get("suspended",false) \

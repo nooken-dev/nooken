@@ -44,6 +44,12 @@
   corner-shape:superellipse(1.585);transition:none
 }
 .live-window>*{pointer-events:none}
+.live-window[hidden]{display:none}
+.live-window>.window-edge-actions{position:absolute;z-index:2;inset-block-start:var(--mark-inset);inset-inline-end:var(--mark-inset);display:none;gap:0;padding:0;background:var(--frame-fill);border:var(--outline) solid var(--border-paint);border-radius:var(--small-corner)}
+.no-title .live-window>.window-edge-actions{display:flex;visibility:hidden}
+.no-title .live-window[data-edge-open]>.window-edge-actions{visibility:visible;pointer-events:auto}
+.window-edge-actions>.round{width:var(--mark-space);height:var(--bar-height);min-width:0;min-height:0;color:var(--frame-ink);background:transparent;border:0;box-shadow:none}
+.window-edge-actions>.round:hover,.window-edge-actions>.round:focus-visible{background:var(--fog);color:var(--ink)}
 .live-window.focused{z-index:1}
 .live-window:not(.focused){--frame-fill:var(--desktop-inactive-title-surface);--frame-ink:var(--desktop-inactive-title-text)}
 [data-arrange=Floating] .live-window{cursor:grab}

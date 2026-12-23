@@ -923,6 +923,17 @@ const char *pb_title(void *server) {
     return title ? title : "";
 }
 
+const char *pb_app_id(void *server) {
+    struct server *s = server;
+    if (!s || !s->main) return "";
+#if PB_HAVE_X11
+    if (s->main->xsurface)
+        return s->main->xsurface->class ? s->main->xsurface->class : "";
+#endif
+    const char *id = s->main->toplevel->app_id;
+    return id ? id : "";
+}
+
 int pb_take_minimize(void *server) {
     struct server *s = server;
     if (!s || !s->minimize_requested) return 0;

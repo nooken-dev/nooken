@@ -107,6 +107,7 @@ struct Api {
     x11: Option<(Label, Label)>,
     x11_ignore_max_size: Option<Action>,
     title: Label,
+    app_id: Option<Label>,
     poll: Poll,
     poll_covered: Poll,
     take_minimize: unsafe extern "C" fn(Server) -> i32,
@@ -176,6 +177,7 @@ impl Api {
                     .map(|(display, authority)| (*display, *authority)),
                 x11_ignore_max_size: lib.get(b"pb_x11_ignore_max_size\0").ok().map(|s| *s),
                 title: sym!("title"),
+                app_id: lib.get::<Label>(b"pb_app_id\0").ok().map(|s| *s),
                 poll,
                 // Legacy builds still dispatch every event without a pixel read.
                 poll_covered: lib.get::<Poll>(b"pb_poll_covered\0").map_or(poll, |f| *f),
@@ -967,6 +969,15 @@ impl Client {
             "mapped":self.has_window(), "protocol":protocol,
             "resizable":flags & windows::FIXED == 0, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames,
             "received":self.frames + self.dropped, "dropped":self.dropped});
+
+        if self.launch.kind == "default_app"
+            && let Some(label) = self.api.app_id
+        {
+            let app_id = String::from_utf8_lossy(Self::label(&self.server, label));
+            if app_id.eq_ignore_ascii_case("org.xfce.mousepad") || app_id.eq_ignore_ascii_case("mousepad") {
+                info["app_kind"] = json!("editor");
+            }
+        }
 
         if self.float_on_launch {
             info["float_on_launch"] = json!(true);

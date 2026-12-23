@@ -81,6 +81,7 @@ int pb_damage(void *server, unsigned long long serial, int bounds[4]);
  * 1 submitted, 0 no damage, -1 use the regular renderer. NULL stops. */
 int pb_present(void *server, void *display, void *surface, int width, int height);
 const char *pb_title(void *server); /* borrowed until next poll */
+const char *pb_app_id(void *server); /* Wayland app ID or X11 class, borrowed until next poll */
 /* A display can be reused by a new toplevel in one poll. Zero means unmapped. */
 unsigned long long pb_window_generation(void *server);
 int pb_take_minimize(void *server); /* consume the app's request once */

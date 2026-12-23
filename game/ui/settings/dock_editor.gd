@@ -3,6 +3,7 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Items := preload("res://desktop/dock_items.gd")
+const REORDER_SECONDS := .2
 
 var options
 var _space
@@ -107,7 +108,12 @@ func refresh(focus_item := "", focus_action := "") -> void:
                 if not focus.disabled: focus.grab_focus.call_deferred()
 
 func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int, managed: bool) -> Control:
-    var card := U.sheet(list, U.FOG, U.R_SMALL, U.SM, U.XS)
+    # The lane arranges the slot. Its card is free to animate to that position.
+    var slot := Control.new()
+    slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    list.add_child(slot)
+    var card := U.sheet(slot, U.FOG, U.R_SMALL, U.SM, U.XS)
+    U.fill(card)
     card.name = "DockItem_" + key.replace(":", "_")
     card.mouse_filter = Control.MOUSE_FILTER_PASS
     var label := _name(key)
@@ -126,6 +132,7 @@ func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int
     var hint := (L10n.text("Hide ") if shown else L10n.text("Show ")) + label
     _action(row, "minus" if shown else "plus", hint, "ToggleDockItem",
         _move.bind(key, not shown, _shown.size(), "ToggleDockItem"), managed)
+    slot.custom_minimum_size = card.get_combined_minimum_size()
     return card
 
 func _action(parent: Control, icon: String, hint: String, action_name: String, action: Callable, disabled: bool) -> void:
@@ -158,17 +165,27 @@ func _hint(key: String) -> String:
         "focus": return L10n.text("Appears in Focus mode.")
     return _name(key)
 
-func _drag(_at: Vector2, source: Control, key: String) -> Variant:
+func _drag(at: Vector2, source: Control, key: String) -> Variant:
     if _managed(): return null
     var preview := Control.new()
-    var chip := U.sheet(preview, U.FRAME_RIM, U.R_SMALL, U.GAP, U.SM)
-    chip.position = Vector2(U.px(U.MD), U.px(U.GAP))
-    var row := U.row(chip, U.SNUG)
-    _icon(row, key)
-    U.txt(row, _name(key), U.SMALL, U.KEYCAP)
-    preview.tree_exiting.connect(_clear_indicator)
+    preview.name = "DockDragGhost"
+    preview.theme = source.theme
+    preview.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+    preview.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+    var ghost := source.duplicate(0) as Control
+    preview.add_child(ghost)
+    ghost.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    ghost.size = source.size
+    ghost.position = -at
+    ghost.modulate.a = .85
+    var opacity := source.modulate.a
+    source.modulate.a *= .4
+    preview.tree_exiting.connect(func():
+        if is_instance_valid(source): source.modulate.a = opacity
+        _clear_indicator()
+    )
     source.set_drag_preview(preview)
-    return {"dock_editor": _lists[0].get_instance_id(), "item": key}
+    return {"dock_editor": _lists[0].get_instance_id(), "item": key, "grab": at}
 
 func _can_drop(_at: Vector2, data: Variant, shown: bool) -> bool:
     if _managed() or not data is Dictionary or data.get("dock_editor") != _lists[0].get_instance_id():
@@ -194,7 +211,7 @@ func _can_drop(_at: Vector2, data: Variant, shown: bool) -> bool:
 
 func _drop(_at: Vector2, data: Variant, shown: bool) -> void:
     var slot := _slot() if shown else 0
-    _move.call_deferred(data.item, shown, slot)
+    _move.call_deferred(data.item, shown, slot, "", options.app._pointer - data.grab)
 
 func _pointer_in(control: Control) -> Vector2:
     # The Windows presenter delivers its mouse positions through viewport input.
@@ -210,8 +227,11 @@ func _slot() -> int:
 
 func _draw_indicator(scroll: ScrollContainer) -> void:
     if _indicator != scroll: return
-    var stroke := U.px(U.SELECT)
-    scroll.draw_line(Vector2(stroke, _drop_y), Vector2(scroll.size.x - U.px(U.LG), _drop_y), U.color(U.TEAL), stroke, true)
+    var inset := float(U.px(U.XXS))
+    var height := float(U.px(U.SM))
+    var band := Rect2(Vector2(inset, clampf(_drop_y - height * .5, inset, scroll.size.y - height - inset)),
+        Vector2(scroll.size.x - U.px(U.LG), height))
+    scroll.draw_style_box(U.plate(U.MINT,U.R_SMALL,0,0,0,U.TEAL,U.RULE),band)
 
 func _leave_lane(scroll: ScrollContainer) -> void:
     if _indicator == scroll: _clear_indicator()
@@ -236,7 +256,7 @@ func _scroll_while_dragging() -> void:
     if _indicator.scroll_vertical != before:
         _can_drop(at, _indicator.get_viewport().gui_get_drag_data(), _indicator == _scrolls[0])
 
-func _move(key: String, shown: bool, at: int, focus := "") -> void:
+func _move(key: String, shown: bool, at: int, focus := "", drop_origin: Variant = null) -> void:
     if options.app.mode != "dock_settings" or _managed(): return
     if key in Items.SEPARATORS:
         key = "%s:%d" % [key,_space.dock.items.count(key)]
@@ -247,6 +267,9 @@ func _move(key: String, shown: bool, at: int, focus := "") -> void:
     if shown: entries.insert(clampi(at, 0, entries.size()), key)
     if entries == _shown: return
 
+    var origins := _row_origins()
+    if drop_origin is Vector2: origins[key] = drop_origin
+    var destinations := origins.duplicate()
     var items: Array[String] = []
     var focus_item := key
     var separators := {}
@@ -254,13 +277,44 @@ func _move(key: String, shown: bool, at: int, focus := "") -> void:
         var entry := _entry(item)
         if entry in Items.SEPARATORS:
             var index: int = separators.get(entry,0)
-            if key == item: focus_item = "%s:%d" % [entry,index]
+            var numbered := "%s:%d" % [entry,index]
+            if key == item: focus_item = numbered
+            if origins.has(item): destinations[numbered] = origins[item]
+            else: destinations.erase(numbered)
             separators[entry] = index+1
         items.append(entry)
     _space.set_dock_items(items)
     refresh(focus_item, focus)
+    _animate_rows(destinations)
     if focus and not shown and _entry(key) in Items.SEPARATORS:
         _add_separator[_entry(key)].grab_focus.call_deferred()
+
+func _row_origins() -> Dictionary:
+    var origins := {}
+    for lane in _lists.size():
+        var keys := _shown if lane == 0 else _hidden
+        for i in keys.size():
+            var card: Control = _lists[lane].get_child(i).get_child(0)
+            origins[keys[i]] = card.get_global_rect().position
+    return origins
+
+func _animate_rows(origins: Dictionary) -> void:
+    var duration := U.seconds(REORDER_SECONDS)
+    if U.reduced_motion or duration <= 0.: return
+    var cards := {}
+    for lane in _lists.size():
+        var keys := _shown if lane == 0 else _hidden
+        for i in keys.size():
+            if origins.has(keys[i]): cards[keys[i]] = _lists[lane].get_child(i).get_child(0)
+    await _lists[0].get_tree().process_frame
+    for key in cards:
+        var card: Control = cards[key]
+        if not is_instance_valid(card) or not card.is_visible_in_tree(): continue
+        var shift: Vector2 = card.get_parent().get_global_transform().affine_inverse() * origins[key]
+        if shift.length_squared() < 1.: continue
+        card.position = shift
+        card.create_tween().set_ignore_time_scale(true).tween_property(card, "position", Vector2.ZERO, duration) \
+            .set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _restore() -> void:
     _space.set_dock_items(null)

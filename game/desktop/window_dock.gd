@@ -262,7 +262,7 @@ func refresh() -> void:
         _previewing, audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token, space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)])
+        key += str([info.token, Apps.presentation_kind(info), space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)])
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
             _task_tip(task, id)
@@ -653,13 +653,12 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
             if title: return title
     var alias: String = space.sessions.nickname(info)
     if alias: return alias
-    return str(_choice(info.kind)[1])
+    return str(_choice(Apps.presentation_kind(info))[1])
 
 
 func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var info: Dictionary = space.feeds.info(id)
     var minimized: bool = space.hidden(id)
-    var item := _choice(info.kind)
     var button := U.button(row,"",_press.bind(id),U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
     button.name = "Window%d" % id
     var cell := U.control_size(item_size)
@@ -672,7 +671,7 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var named := app_titles == "show"
     var group := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,U.XS if named else 0)
-    U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
+    U.texture(group,space.desk.controls.window_icon(info),minf(_app_icon,U.control_size(item_size) - 4.))
     var instance := int(info.get("instance",0))
     if named:
         var label := U.txt(group,_label(info,ids),U.SMALL,U.INK,U.HEAVY)

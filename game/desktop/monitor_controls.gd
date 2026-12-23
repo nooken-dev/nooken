@@ -319,7 +319,7 @@ func _icon(key: String) -> Texture2D:
     return U.badge_texture(resource) if ResourceLoader.exists(resource) else U.glyph_texture(key, U.PINE)
 
 func window_icon(item: Dictionary) -> Texture2D:
-    var kind: String = item.get("kind", "")
+    var kind := Apps.presentation_kind(item)
     if nested: return _icon(Apps.choice(kind)[2])
     var exe := str(item.get("exe", "")).get_file().to_lower()
     for choice in shortcuts:

@@ -299,22 +299,39 @@ register('dock_settings','Customize dock','sliders',()=>{
     ${lane('hidden','Hidden',separatorButtons,hidden.map(id=>dockItem(id,0,false)).join(''))}</div>
     <footer class="settings-footer">${button('Reset items',`data-act="restoreDock" ${dockItemsEdited?'':'disabled'}`,'undo')}${hint('Drag to show, hide or reorder.')}${act('Done','back','check','primary')}</footer></div>`
 })
-function redrawDockEditor(focus=''){
+function redrawDockEditor(focus='',origins,hiddenOrigins){
   const positions=[...content.querySelectorAll('[data-dock-lane]')].map(lane=>lane.scrollTop)
   render(false,focus)
   for(const [i,lane] of [...content.querySelectorAll('[data-dock-lane]')].entries())lane.scrollTop=positions[i]||0
   if(focus)content.querySelector(focus)?.scrollIntoView({block:'nearest'})
+  const duration=200*appliedStock('ui.motion.duration_scale')
+  if(!origins||values.motion||duration<=0)return
+  for(const row of content.querySelectorAll('.dock-editor-lane .editor-item')){
+    const first=row.hasAttribute('data-dock-item')?origins[Number(row.dataset.dockItem)]:hiddenOrigins.get(row.dataset.dockHidden)
+    if(!first)continue
+    const last=row.getBoundingClientRect(),x=first.left-last.left,y=first.top-last.top
+    if(Math.hypot(x,y)>1)row.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],
+      {duration,easing:'cubic-bezier(.22,1,.36,1)'})
+  }
 }
-function moveDockItem(index,id,at,shown,focus=''){
+function moveDockItem(index,id,at,shown,focus='',dropOrigin){
   const before=lists.dock,items=[...before]
-  if(index!==undefined){[id]=items.splice(index,1);if(index<at)at--}
-  if(shown)items.splice(at,0,id)
+  const origins=[...content.querySelectorAll('[data-dock-item]')].map(row=>row.getBoundingClientRect())
+  const hidden=new Map([...content.querySelectorAll('[data-dock-hidden]')].map(row=>[row.dataset.dockHidden,row.getBoundingClientRect()]))
+  let origin=hidden.get(id)
+  if(index!==undefined){[id]=items.splice(index,1);[origin]=origins.splice(index,1);if(index<at)at--}
+  origin=dropOrigin||origin
+  if(shown){
+    items.splice(at,0,id)
+    origins.splice(at,0,origin)
+  }else hidden.set(id,origin)
   if(JSON.stringify(items)===JSON.stringify(before))return
   lists.dock=items
   dockItemsEdited=true
-  if(focus==='move')redrawDockEditor(`[data-act="moveDock:${at}:${at<index?-1:1}"]:enabled,[data-act="hideDock:${at}"]`)
-  else if(focus)redrawDockEditor(shown?`[data-act="hideDock:${at}"]`:`[data-act="showDock:${id}"]`)
-  else redrawDockEditor()
+  let target=''
+  if(focus==='move')target=`[data-act="moveDock:${at}:${at<index?-1:1}"]:enabled,[data-act="hideDock:${at}"]`
+  else if(focus)target=shown?`[data-act="hideDock:${at}"]`:`[data-act="showDock:${id}"]`
+  redrawDockEditor(target,origins,hidden)
 }
 commands.moveDock=(index,step)=>moveDockItem(Number(index),'',Number(index)+(Number(step)<0?-1:2),true,'move')
 commands.hideDock=index=>moveDockItem(Number(index),'',0,false,'toggle')
@@ -329,9 +346,18 @@ content.addEventListener('dragstart',event=>{
   const item=event.target.closest('[data-dock-item],[data-dock-hidden]')
   if(!item)return
   const {dockItem,dockHidden}=item.dataset
-  dockDrag={index:dockItem===undefined?undefined:Number(dockItem),id:dockHidden}
+  const box=item.getBoundingClientRect(),x=event.clientX-box.left,y=event.clientY-box.top
+  dockDrag={index:dockItem===undefined?undefined:Number(dockItem),id:dockHidden,x,y}
   event.dataTransfer.effectAllowed='move'
   event.dataTransfer.setData('text/plain',dockDrag.id||lists.dock[dockDrag.index])
+  const ghost=item.cloneNode(true)
+  ghost.classList.add('dock-drag-image')
+  ghost.inert=true
+  Object.assign(ghost.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'})
+  document.body.append(ghost)
+  event.dataTransfer.setDragImage(ghost,x,y)
+  item.classList.add('dock-drag-source')
+  requestAnimationFrame(()=>ghost.remove())
 })
 function dockDrop(event){
   if(!dockDrag)return
@@ -349,8 +375,9 @@ function dockDrop(event){
     (item||lane).dataset.dockDrop=item&&after?'after':'before'
     return
   }
+  const origin={left:event.clientX-dockDrag.x,top:event.clientY-dockDrag.y}
   dockDrag=undefined
-  moveDockItem(index,id,at,shown)
+  moveDockItem(index,id,at,shown,'',origin)
 }
 content.addEventListener('dragover',dockDrop)
 content.addEventListener('drop',dockDrop)
@@ -358,7 +385,11 @@ content.addEventListener('dragleave',event=>{
   const lane=event.target.closest('[data-dock-lane]')
   if(dockDrag&&lane&&!lane.contains(event.relatedTarget))clearDockDrop()
 })
-content.addEventListener('dragend',()=>{dockDrag=undefined;clearDockDrop()})
+content.addEventListener('dragend',()=>{
+  dockDrag=undefined
+  content.querySelector('.dock-drag-source')?.classList.remove('dock-drag-source')
+  clearDockDrop()
+})
 const hudCorners=['top','bottom','widgets']
 const hudCornerTitles=()=>[body.dataset.hudTop==='top_left'?'Top left':'Top right',
   body.dataset.hudBottom==='bottom_center'?'Bottom center':'Bottom right','Widgets']
