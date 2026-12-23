@@ -47,11 +47,11 @@ func clear(key:String):
     if pending==key:pending=""
     _update()
     if app.mode=="computer":app.redraw()
-    app.toast("Cleared screens in "+db.projects[key].name,"eye")
+    app.toast(L10n.text("Cleared screens in ")+db.projects[key].name,"eye")
 
 func send_to_desks(source:String):
     if mirroring():stop_mirror()
-    if pending:app.toast("Finishing the previous still.","eye");return
+    if pending:app.toast(L10n.text("Finishing the previous still."),"eye");return
     var reply:Dictionary=JSON.parse_string(db.native.send_screen(source))
     if reply.has("error"):
         app.toast(reply.error,"help")
@@ -59,7 +59,7 @@ func send_to_desks(source:String):
     pending=db.active
     timeout=11.
     if source=="browser":app.modules.browser.panel("")
-    app.toast("Preparing a still for "+db.project().name+"…","eye")
+    app.toast(L10n.text("Preparing a still for ")+db.project().name+"…","eye")
 
 func mirroring()->bool:
     return not live.is_empty()
@@ -79,13 +79,13 @@ func _identity()->String:
     return ""
 
 func start_mirror(source:String,id:String):
-    if pending:app.toast("Finishing the previous still.","eye");return
+    if pending:app.toast(L10n.text("Finishing the previous still."),"eye");return
     if mirroring():stop_mirror()
     if not app.stage.nodes.has(id) or db.objects.get(id,{}).get("project","")!=db.active:return
     surface=source
     start_key=_identity()
     if not start_key:
-        app.toast("Open a work window first.","eye")
+        app.toast(L10n.text("Open a work window first."),"eye")
         return
     live=db.active
     linked=id
@@ -132,7 +132,7 @@ func _live_tick(dt:float):
     var img=Image.new()
     if bytes.size()<3 or img.load_jpg_from_buffer(bytes)!=OK:
         stop_mirror()
-        app.toast("This view could not be mirrored.","help")
+        app.toast(L10n.text("This view could not be mirrored."),"help")
         return
     img.generate_mipmaps()
     if local_image and local_image.get_size()==Vector2(img.get_size()):
@@ -154,7 +154,7 @@ func _tick(dt:float):
     pending=""
     var img=Image.new()
     if bytes.size()<3 or img.load_jpg_from_buffer(bytes)!=OK:
-        app.toast("This surface could not be shown.","help")
+        app.toast(L10n.text("This surface could not be shown."),"help")
         return
     img.generate_mipmaps()
     shots[key]=ImageTexture.create_from_image(img)
@@ -162,8 +162,8 @@ func _tick(dt:float):
     var count=0
     for k in displayed.values():
         if k==key:count+=1
-    if count:app.toast("Still on %d screen%s  ·  Clear from any linked computer"%[count,"" if count==1 else "s"],"eye")
-    else:app.toast("Still ready  ·  Assign a computer to this corner.","eye")
+    if count:app.toast(L10n.text("Still on %d screen%s  ·  Clear from any linked computer")%[count,"" if count==1 else "s"],"eye")
+    else:app.toast(L10n.text("Still ready  ·  Assign a computer to this corner."),"eye")
 
 func _refresh(ids:Array,_tiles:Array):
     for id in ids:

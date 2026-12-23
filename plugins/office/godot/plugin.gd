@@ -79,9 +79,9 @@ func prepare() -> String:
         var items := []
         for area: String in FLOORS: items.append_array(Layout.seed(db, area).put)
         for item: Dictionary in items:
-            if db.objects.has(item.id): return "An existing item already uses this office ID."
+            if db.objects.has(item.id): return L10n.text("An existing item already uses this office ID.")
         var problem: String = db.change({"put":items})
-        if problem: return "Couldn’t furnish the office. " + problem
+        if problem: return L10n.text("Couldn’t furnish the office. ") + problem
     db.settings.office_furnished = true
     return ""
 
@@ -114,7 +114,7 @@ func _switch_curtains(area: String, toggle: Button) -> void:
 
 
 func draw_directory(root: Control) -> void:
-    U.wrap(U.txt(root, "Choose a floor or use the elevators beside the lobby compass.", U.BODY, U.SOFT))
+    U.wrap(U.txt(root, L10n.text("Choose a floor or use the elevators beside the lobby compass."), U.BODY, U.SOFT))
     for area: String in DIRECTORY:
         var floor_info: Array = DIRECTORY[area]
         var line := U.row(U.sheet(root, U.WHITE, U.R_GROUP, U.LG, U.LG), U.MD)
@@ -123,19 +123,19 @@ func draw_directory(root: Control) -> void:
         U.stretch(body)
         var title := U.row(body, U.SM)
         U.txt(title, floor_info[0], U.LEAD, U.INK, U.HEAVY)
-        if area == _app.db.area: U.badge(title, "You’re here")
+        if area == _app.db.area: U.badge(title, L10n.text("You’re here"))
         U.wrap(U.txt(body, floor_info[1], U.SMALL, U.SOFT, U.REGULAR))
         var actions := U.row(body, U.MD)
-        var visit := U.button(actions, "Go to lobby", _app.locations.choose.bind("office", area),
+        var visit := U.button(actions, L10n.text("Go to lobby"), _app.locations.choose.bind("office", area),
             U.FACE, U.INK, "location", U.TOOL)
         U.stretch(visit)
         visit.name = "OfficeLobby" + str(DIRECTORY.keys().find(area) + 1)
-        visit.accessibility_name = "Go to lobby · " + floor_info[0]
-        U.wrap(U.txt(actions, "Curtains open", U.BODY, U.INK, U.HEAVY))
-        var toggle := U.toggle(actions, "Curtains open · " + floor_info[0], _curtains_open(area), Callable())
+        visit.accessibility_name = L10n.text("Go to lobby · ") + floor_info[0]
+        U.wrap(U.txt(actions, L10n.text("Curtains open"), U.BODY, U.INK, U.HEAVY))
+        var toggle := U.toggle(actions, L10n.text("Curtains open · ") + floor_info[0], _curtains_open(area), Callable())
         toggle.name = "OfficeCurtains" + str(DIRECTORY.keys().find(area) + 1)
         toggle.pressed.connect(_switch_curtains.bind(area, toggle))
-    U.button(root, "Build in Office", _app.open.bind("build_catalog", {"section":"Office"}),
+    U.button(root, L10n.text("Build in Office"), _app.open.bind("build_catalog", {"section":L10n.text("Office")}),
         U.ACTIVE, U.ACTIVE_INK, "build").name = "OfficeBuild"
 
 

@@ -203,7 +203,7 @@ func play(id: String, focus: bool):
     if focus:
         app.open("cinema" if is_movie else "media")
     elif not player.has("error"):
-        app.toast("Playing " + db.title(source), "play")
+        app.toast(L10n.text("Playing ") + db.title(source), "play")
 
 
 func _start(item: Dictionary) -> void:
@@ -306,7 +306,7 @@ func browse(id: String, collection := false) -> void:
 
 func select(id: String, going_back := false, automatic := false) -> bool:
     if not deck.available(id):
-        app.toast("Choose an available recording.", "help")
+        app.toast(L10n.text("Choose an available recording."), "help")
         return false
     var checked := native("check", db.objects[id].asset)
     if checked.has("error"):
@@ -335,7 +335,7 @@ func select(id: String, going_back := false, automatic := false) -> bool:
     if retain:
         panels.refresh()
     if app.mode not in ["cinema", "media"] and not pip_visible:
-        app.toast("Playing " + db.title(source), "play")
+        app.toast(L10n.text("Playing ") + db.title(source), "play")
     return true
 
 
@@ -372,7 +372,7 @@ func _eject():
     stop()
     app.sound.cue("eject")
     app.close_all()
-    app.toast(db.title(old) + " · Pockets", "bag")
+    app.toast(db.title(old) + L10n.text(" · Pockets"), "bag")
 
 
 func _target_quality() -> String:
@@ -729,7 +729,7 @@ func take_still() -> void:
     if app.mode != "cinema" or not app.pages.has("web_photo") or not is_movie or panels.visible():
         return
     if not ready() or not frame or _pending_seek >= .0 or _scrub >= .0 or player.get("seeking", false):
-        app.toast("Wait for a frame to appear before taking a still.", "camera")
+        app.toast(L10n.text("Wait for a frame to appear before taking a still."), "camera")
         return
     # Freeze exactly the pixels driving the TV and cinema. Pausing and
     # seeking the decoder are asynchronous, so sample before requesting pause.
@@ -813,7 +813,7 @@ func photo(params:Dictionary):
     var o:Dictionary=db.objects[id]
     var image=Props.image(db.image_path(o,false))
     if not image:
-        app.toast("This photograph is unavailable.","help")
+        app.toast(L10n.text("This photograph is unavailable."),"help")
         app.back.call_deferred()
         return
     ui.dim(Config.number("media.photo", "backdrop_opacity", .76, 0., 1.))
@@ -821,11 +821,11 @@ func photo(params:Dictionary):
     U.fill(panel)
     var layout=U.col(panel,U.LG)
     var header=U.row(layout)
-    U.round_btn(header,"back","Back",app.back,U.LARGE,U.GHOST,U.WHITE)
+    U.round_btn(header,"back",L10n.text("Back"),app.back,U.LARGE,U.GHOST,U.WHITE)
     U.trim(U.txt(header,db.title(id),U.TITLE,U.WHITE,U.HEAVY))
-    U.round_btn(header,"minus","Zoom out",_zoom_step.bind(false,false),U.LARGE,U.GHOST,U.WHITE)
-    U.round_btn(header,"plus","Zoom in",_zoom_step.bind(true,false),U.LARGE,U.GHOST,U.WHITE)
-    U.round_btn(header,"close","Return to island",app.close_all,U.LARGE,U.GHOST,U.WHITE)
+    U.round_btn(header,"minus",L10n.text("Zoom out"),_zoom_step.bind(false,false),U.LARGE,U.GHOST,U.WHITE)
+    U.round_btn(header,"plus",L10n.text("Zoom in"),_zoom_step.bind(true,false),U.LARGE,U.GHOST,U.WHITE)
+    U.round_btn(header,"close",L10n.text("Return to island"),app.close_all,U.LARGE,U.GHOST,U.WHITE)
     photo_clip=Control.new()
     photo_clip.clip_contents=true
     U.stretch(photo_clip,true)
@@ -836,9 +836,9 @@ func photo(params:Dictionary):
     photo_clip.resized.connect(_position_photo)
     photo_clip.gui_input.connect(_photo_event)
     var toolbar=U.row(layout,U.GAP,BoxContainer.ALIGNMENT_CENTER)
-    U.button(toolbar,"Display in a frame",app.open.bind("send_to",{"id":id}),U.MINT,U.PINE,"eye",U.LARGE)
-    U.button(toolbar,"Options",app.open.bind("item",{"id":params.get("frame",id)}),U.PAPER,U.INK,"more",U.LARGE)
-    U.button(toolbar,"Export",app.modules.pockets._export.bind(id),U.PAPER,U.INK,"upload",U.LARGE)
+    U.button(toolbar,L10n.text("Display in a frame"),app.open.bind("send_to",{"id":id}),U.MINT,U.PINE,"eye",U.LARGE)
+    U.button(toolbar,L10n.text("Options"),app.open.bind("item",{"id":params.get("frame",id)}),U.PAPER,U.INK,"more",U.LARGE)
+    U.button(toolbar,L10n.text("Export"),app.modules.pockets._export.bind(id),U.PAPER,U.INK,"upload",U.LARGE)
     _position_photo.call_deferred()
 
 func _set_photo_zoom(value: float) -> void:

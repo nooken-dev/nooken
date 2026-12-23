@@ -30,7 +30,7 @@ func upload(game, args: Dictionary) -> Dictionary:
         if not payload.svg is String or payload.svg.to_utf8_buffer().size()>MAX_SVG: return INVALID
     elif not payload.get("data") is String or payload.data.length()>MAX_DATA:
         return INVALID
-    if assets.size() >= 128: return {"error":"Artwork upload limit reached for this session."}
+    if assets.size() >= 128: return {"error":L10n.text("Artwork upload limit reached for this session.")}
     var ticket := _ticket()
     while _results.size() >= 128: _results.erase(_results.keys().front())
     var pending := {"request":ticket,"pending":true}
@@ -48,7 +48,7 @@ func _chunk(args: Dictionary) -> Dictionary:
         if now - _uploads[key].time > 15000: _uploads.erase(key)
     var id = args.get("upload")
     if not args.has("upload"):
-        if _uploads.size() >= 3: return {"error":"Finish another artwork upload first."}
+        if _uploads.size() >= 3: return {"error":L10n.text("Finish another artwork upload first.")}
         id = _ticket()
         _uploads[id] = {"parts":PackedStringArray(),"bytes":0,"time":now,"svg_text":args.svg_text}
     if not id is String or not _uploads.has(id): return INVALID

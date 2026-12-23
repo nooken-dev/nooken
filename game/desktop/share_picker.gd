@@ -66,7 +66,7 @@ func _window(slot: int) -> Dictionary:
 
 func _restore(type: int, token: String) -> void:
     if type == SCREEN and token == "" and _game.feeds.native.has_method("desktop_share_frame"):
-        _show_stream(true,"Puffin Bay")
+        _show_stream(true,L10n.text("Puffin Bay"))
         return
     if type == WINDOW and token:
         for slot: int in _game.feeds.clients:
@@ -103,16 +103,16 @@ func _open(game, owner: Dictionary, types: int) -> void:
     var body := U.col(frame,U.MD)
     var heading := U.row(body,U.GAP)
     U.glyph(heading,"laptop",U.ICON,U.PINE)
-    U.txt(heading,"Choose what to share",U.HEADING,U.INK,U.HEAVY)
+    U.txt(heading,L10n.text("Choose what to share"),U.HEADING,U.INK,U.HEAVY)
     var requester := Apps.name_of(game.feeds.info(owner.slot))
-    U.wrap(U.txt(body,"%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private." % requester,U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(body,L10n.text("%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private.") % requester,U.SMALL,U.SOFT,U.REGULAR))
     if types & SCREEN:
-        _choice(body,-1,"Entire Puffin Bay screen","Includes notifications and every app you switch to.")
+        _choice(body,-1,L10n.text("Entire Puffin Bay screen"),L10n.text("Includes notifications and every app you switch to."))
     if types & WINDOW:
         _window_choices(body,frame,center)
     var actions := U.row(body,U.GAP,BoxContainer.ALIGNMENT_END)
-    _register(U.button(actions,"Cancel",shutdown,U.FOG,U.INK,"",U.TOOL),"CancelShare")
-    _confirm = U.button(actions,"Share",_approve,U.PINE,U.WHITE,"check",U.TOOL)
+    _register(U.button(actions,L10n.text("Cancel"),shutdown,U.FOG,U.INK,"",U.TOOL),"CancelShare")
+    _confirm = U.button(actions,L10n.text("Share"),_approve,U.PINE,U.WHITE,"check",U.TOOL)
     _register(_confirm,"ConfirmShare")
     _confirm.disabled = true
     _buttons[0].grab_focus()
@@ -124,9 +124,9 @@ func _window_choices(body: VBoxContainer, frame: PanelContainer, center: CenterC
         var info := _window(slot)
         if not info.is_empty(): windows[slot] = info
     var group := U.col(body,U.SM)
-    U.txt(group,"App windows",U.SMALL,U.PINE,U.HEAVY)
+    U.txt(group,L10n.text("App windows"),U.SMALL,U.PINE,U.HEAVY)
     if windows.is_empty():
-        U.txt(group,"No other windows are open.",U.SMALL,U.SOFT,U.REGULAR)
+        U.txt(group,L10n.text("No other windows are open."),U.SMALL,U.SOFT,U.REGULAR)
         return
 
     var scroll := U.scroll(group)
@@ -233,12 +233,12 @@ func _approve() -> void:
         var info := _window(slot)
         if not info or info.token != token:
             shutdown()
-            _game.toast("That window is no longer available.","laptop")
+            _game.toast(L10n.text("That window is no longer available."),"laptop")
             return
         size = Vector2i(info.width,info.height)
     if size.x < 2 or size.y < 2 or (slot < 0 and not feeds.native.has_method("desktop_share_frame")):
         shutdown()
-        _game.toast("Screen sharing is unavailable.","laptop")
+        _game.toast(L10n.text("Screen sharing is unavailable."),"laptop")
         return
     var fit := minf(1.,minf(1920. / size.x,1080. / size.y))
     var reply := {"token":_owner.token,"id":_owner.id,"status":"ok","source":token,
@@ -247,9 +247,9 @@ func _approve() -> void:
     var result: Dictionary = feeds._call("portal_reply",_owner.slot,JSON.stringify(reply))
     if not result.get("sent",false):
         shutdown()
-        _game.toast("Couldn’t start sharing. Try again.","laptop")
+        _game.toast(L10n.text("Couldn’t start sharing. Try again."),"laptop")
         return
-    var label: String = "Puffin Bay" if slot < 0 else _selected.get_meta("label")
+    var label: String = L10n.text("Puffin Bay") if slot < 0 else _selected.get_meta("label")
     _dismiss()
     _show_stream(slot < 0,label)
 
@@ -262,8 +262,8 @@ func _show_stream(screen: bool, label: String) -> void:
     var row := U.row(_indicator,U.SM)
     U.gap(row,U.XXS)
     U.glyph(row,"laptop",U.ICON_MD,U.MINT)
-    U.txt(row,"Sharing " + label.left(24),U.CAPTION,U.WHITE)
-    _stop = U.button(row,"Stop sharing",shutdown,&"desktop.sharing_stop",U.WHITE,"stop",U.DENSE)
+    U.txt(row,L10n.text("Sharing ") + label.left(24),U.CAPTION,U.WHITE)
+    _stop = U.button(row,L10n.text("Stop sharing"),shutdown,&"desktop.sharing_stop",U.WHITE,"stop",U.DENSE)
     _stop.name = "StopSharing"
     _stop.focus_mode = Control.FOCUS_NONE
     _place_indicator()

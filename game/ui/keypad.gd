@@ -78,7 +78,7 @@ func trigger(index: int, id := "") -> bool:
     if index < 0 or index > 8 or not app.initialized or app.busy:
         return false
     if id and not db.objects.has(id):
-        app.toast("That desk has moved away.", "help")
+        app.toast(L10n.text("That desk has moved away."), "help")
         return false
     var project := Layout.corner_for(db, db.objects.get(id, {}))
     var key: Dictionary = Layout.bank(db.projects[project])[index]
@@ -131,7 +131,7 @@ func edit_layout() -> void:
         keys = draft.keys
         saved = draft.saved
         selected = draft.index
-        app.toast("Your layout draft is here. Save keys to apply it.", "edit")
+        app.toast(L10n.text("Your layout draft is here. Save keys to apply it."), "edit")
     editing = true
     _compose()
 
@@ -165,7 +165,7 @@ func save() -> bool:
         return false
     var project: Dictionary = db.projects[corner]
     if saved != Layout.bank(project):
-        app.toast("The saved layout changed. Cancel to reload it.", "help")
+        app.toast(L10n.text("The saved layout changed. Cancel to reload it."), "help")
         return false
     for i in 9:
         if keys[i] == saved[i]:
@@ -210,7 +210,7 @@ func save() -> bool:
         app.args.erase("edit")
         _compose()
     if count:
-        app.toast("Saved %d key%s in %s" % [count, "" if count == 1 else "s", project.name], "check")
+        app.toast(L10n.text("Saved %d key%s in %s") % [count, "" if count == 1 else "s", project.name], "check")
     return true
 
 func _style() -> int:
@@ -249,7 +249,7 @@ func _header(parent: Control) -> void:
     U.texture(line, app.ui.badge("keypad"), U.EMBLEM)
     var legend := U.col(line, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(legend)
-    U.txt(legend, "Edit desk keys" if editing else "Desk keys", U.TITLE, U.DARK, U.HEAVY)
+    U.txt(legend, L10n.text("Edit desk keys") if editing else L10n.text("Desk keys"), U.TITLE, U.DARK, U.HEAVY)
     var item: Dictionary = db.objects.get(source, {})
     var name: String = "Shared by this corner’s keyboards"
     if item.get("kind") == "keyboard":
@@ -259,12 +259,12 @@ func _header(parent: Control) -> void:
     U.trim(U.txt(legend, instructions, U.SMALL, U.SOFT, U.REGULAR))
     if editing:
         controls.count = U.txt(line, "", U.BODY, U.PINE, U.HEAVY)
-        controls.swap = U.button(line, "Swap", _swap_mode, U.SEA, U.PINE, "move", U.LARGE)
-        controls.swap.tooltip_text = "Swap this key with another"
+        controls.swap = U.button(line, L10n.text("Swap"), _swap_mode, U.SEA, U.PINE, "move", U.LARGE)
+        controls.swap.tooltip_text = L10n.text("Swap this key with another")
         controls.cancel = U.button(line, _return_label(), _cancel, U.FOG, U.INK, "back", U.LARGE)
     else:
-        U.button(line, "Edit draft" if drafts.has(corner) else "Edit keys", edit_layout, U.SUN, U.INK, "edit", U.LARGE)
-        U.round_btn(line, "close", "Back to island", app.back, U.LARGE, U.FOG, U.INK)
+        U.button(line, L10n.text("Edit draft") if drafts.has(corner) else L10n.text("Edit keys"), edit_layout, U.SUN, U.INK, "edit", U.LARGE)
+        U.round_btn(line, "close", L10n.text("Back to island"), app.back, U.LARGE, U.FOG, U.INK)
 
 func _rack(parent: Control) -> void:
     var tint: StringName = BODIES[_style()]
@@ -311,37 +311,37 @@ func _footer() -> void:
     if not editing:
         controls.hint = U.trim(U.txt(line, "", U.BODY, U.PINE))
         _hover(-1)
-        U.key(line, "Alt + 0", U.MINT, U.PINE)
-        U.txt(line, "Open", U.SMALL, U.SOFT)
+        U.key(line, L10n.text("Alt + 0"), U.MINT, U.PINE)
+        U.txt(line, L10n.text("Open"), U.SMALL, U.SOFT)
     elif confirm:
         U.glyph(line, "help", U.ICON_LG, COLOUR_ERROR)
-        U.stretch(U.txt(line, "Discard your unsaved changes?", U.LEAD, COLOUR_ERROR, U.HEAVY))
-        U.button(line, "Keep editing", _keep_editing, U.MINT, U.PINE, "edit", U.LARGE)
-        U.button(line, "Discard changes", _cancel, U.CORAL, U.WHITE, "trash", U.LARGE)
+        U.stretch(U.txt(line, L10n.text("Discard your unsaved changes?"), U.LEAD, COLOUR_ERROR, U.HEAVY))
+        U.button(line, L10n.text("Keep editing"), _keep_editing, U.MINT, U.PINE, "edit", U.LARGE)
+        U.button(line, L10n.text("Discard changes"), _cancel, U.CORAL, U.WHITE, "trash", U.LARGE)
     else:
         var helper := U.row(line, U.SNUG)
         helper.custom_minimum_size.x = 655
         U.key(helper, "1 – 9", U.FOG, U.INK)
-        U.txt(helper, "Select a key", U.SMALL, U.SOFT)
+        U.txt(helper, L10n.text("Select a key"), U.SMALL, U.SOFT)
         U.gap(helper, U.GAP)
-        U.key(helper, "Ctrl + S", U.FOG, U.INK)
-        U.txt(helper, "Save", U.SMALL, U.SOFT)
+        U.key(helper, L10n.text("Ctrl + S"), U.FOG, U.INK)
+        U.txt(helper, L10n.text("Save"), U.SMALL, U.SOFT)
         U.gap(helper)
-        U.button(helper, "Reset key", _reset, U.FOG, U.INK, "reload", U.TOOL)
+        U.button(helper, L10n.text("Reset key"), _reset, U.FOG, U.INK, "reload", U.TOOL)
         controls.note = U.trim(U.txt(line, "", U.SMALL, U.SOFT))
-        U.button(line, "Save keys", save, U.PINE, U.WHITE, "check", U.LARGE)
+        U.button(line, L10n.text("Save keys"), save, U.PINE, U.WHITE, "check", U.LARGE)
         _status()
 
 func _return_label() -> String:
-    return "Back to settings" if app.args.has("corner") else "Try keys"
+    return L10n.text("Back to settings") if app.args.has("corner") else "Try keys"
 
 func _status() -> void:
     if not editing:
         return
     var count := changed_count()
-    controls.count.text = "%d unsaved" % count if count else ""
-    controls.cancel.text = "Cancel" if count else _return_label()
-    controls.swap.text = "Pick another key" if swapping else "Swap"
+    controls.count.text = L10n.text("%d unsaved") % count if count else ""
+    controls.cancel.text = L10n.text("Cancel") if count else _return_label()
+    controls.swap.text = L10n.text("Pick another key") if swapping else L10n.text("Swap")
     if confirm or not is_instance_valid(controls.get("note")):
         return
     var key: Dictionary = keys[selected]
@@ -353,7 +353,7 @@ func _status() -> void:
 func _hover(i: int) -> void:
     if editing or not is_instance_valid(controls.get("hint")):
         return
-    var hint := "1 – 9 here    ·    Alt + 1 – 9 on the island"
+    var hint := L10n.text("1 – 9 here    ·    Alt + 1 – 9 on the island")
     if i >= 0 and i < keys.size():
         hint = actions.describe(keys[i])
     controls.hint.text = hint
@@ -368,7 +368,7 @@ func _refresh_key(i: int) -> void:
     var key: Dictionary = keys[i]
     var cap = switches[i]
     cap.set_key(i, key, editing, i == selected, keys[i] != saved[i], not actions.validate(key).is_empty())
-    cap.tooltip_text = "%s   ·   Alt + %d\n%s" % [key.label, i + 1, actions.describe(key)]
+    cap.tooltip_text = L10n.text("%s   ·   Alt + %d\n%s") % [key.label, i + 1, actions.describe(key)]
 
 func changed() -> void:
     if confirm:

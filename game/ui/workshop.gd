@@ -92,8 +92,8 @@ func distribute(id:String,only:Array=[])->int:
         _pulse(id)
         app.sound.cue("drop")
         app.service.inventory_changed.emit()
-    var label:="Sorted %d"%moves.size() if moves else "No free destination"
-    if waiting:label+="  ·  %d left in the tray"%waiting
+    var label:=L10n.text("Sorted %d")%moves.size() if moves else L10n.text("No free destination")
+    if waiting:label+=L10n.text("  ·  %d left in the tray")%waiting
     app.toast(label,"check" if moves else "folder")
     return moves.size()
 
@@ -110,10 +110,10 @@ func machine(p:Dictionary):
 
 func _controls(root:Control,o:Dictionary)->HBoxContainer:
     var line=U.row(root,U.SM)
-    U.round_btn(line,"more","Item options",app.open.bind("item",{"id":o.id}))
+    U.round_btn(line,"more",L10n.text("Item options"),app.open.bind("item",{"id":o.id}))
     if o.kind!="toolbox":
-        U.button(line,"Tray" if o.kind=="sorter" else ("Change photo" if o.kind=="plotter" else "Files"),app.open.bind("storage",{"id":o.id}),U.MINT,U.PINE,"folder")
-        U.button(line,"Import",app.import_files.bind(o.id),U.FOG,U.INK,"download")
+        U.button(line,L10n.text("Tray") if o.kind=="sorter" else (L10n.text("Change photo") if o.kind=="plotter" else L10n.text("Files")),app.open.bind("storage",{"id":o.id}),U.MINT,U.PINE,"folder")
+        U.button(line,L10n.text("Import"),app.import_files.bind(o.id),U.FOG,U.INK,"download")
     U.gap(line)
     return line
 
@@ -127,15 +127,15 @@ func _sorter(o:Dictionary):
     U.stretch(text)
     U.trim(U.txt(text,db.project().name,U.LEAD,U.DARK,U.HEAVY))
     var incoming:bool=app.service.inbox()==id
-    U.trim(U.txt(text,"Drops and downloads arrive here" if incoming else "Drops and downloads go to "+db.title(app.service.inbox()),U.SMALL,U.DARK,U.REGULAR))
-    if db.stored(id):U.badge(bar,"Place on island",U.PAPER,U.DARK)
-    else:U.button(bar,"Use pockets" if incoming else "Receive here",_set_inbox.bind("" if incoming else id),U.WHITE,U.PINE,"download")
+    U.trim(U.txt(text,L10n.text("Drops and downloads arrive here") if incoming else L10n.text("Drops and downloads go to ")+db.title(app.service.inbox()),U.SMALL,U.DARK,U.REGULAR))
+    if db.stored(id):U.badge(bar,L10n.text("Place on island"),U.PAPER,U.DARK)
+    else:U.button(bar,L10n.text("Use pockets") if incoming else L10n.text("Receive here"),_set_inbox.bind("" if incoming else id),U.WHITE,U.PINE,"download")
     var head=U.row(root)
-    U.txt(head,"Delivery routes",U.LEAD,U.INK,U.HEAVY)
-    U.badge(head,"%d in tray"%items.size(),U.FOG,U.INK)
+    U.txt(head,L10n.text("Delivery routes"),U.LEAD,U.INK,U.HEAVY)
+    U.badge(head,L10n.text("%d in tray")%items.size(),U.FOG,U.INK)
     U.gap(head)
     var auto:bool=o.get("automatic",false)
-    U.button(head,"Sort on arrival" if auto else "Sort by hand",_automatic.bind(id,not auto),U.MINT if auto else U.FOG,U.PINE if auto else U.INK,"check" if auto else "pointer",U.TOOL,null,null,U.BODY)
+    U.button(head,L10n.text("Sort on arrival") if auto else L10n.text("Sort by hand"),_automatic.bind(id,not auto),U.MINT if auto else U.FOG,U.PINE if auto else U.INK,"check" if auto else "pointer",U.TOOL,null,null,U.BODY)
     scroll=U.scroll(root,290.)
     var stack=U.col(scroll,U.SNUG)
     U.stretch(stack)
@@ -153,12 +153,12 @@ func _sorter(o:Dictionary):
             var cap:int=db.spec(dst).capacity
             U.badge(row,"%d / %d"%[n,cap],U.SUN if n>=cap else U.MINT,U.DARK,U.CAPTION)
         else:
-            U.trim(U.txt(row,"No connection" if not dst else "Missing destination",U.SMALL,U.SOFT,U.REGULAR))
-        U.button(row,"Change" if linked else "Connect",_choose.bind(id,kind,"route"),U.FOG if linked else U.MINT,U.PINE,"", U.COMPACT,null,null,U.SMALL)
-        U.round_btn(row,"pointer","Pick a destination in the world",_choose.bind(id,kind,"wire"),U.COMPACT,U.SEA,U.DARK)
+            U.trim(U.txt(row,L10n.text("No connection") if not dst else L10n.text("Missing destination"),U.SMALL,U.SOFT,U.REGULAR))
+        U.button(row,L10n.text("Change") if linked else L10n.text("Connect"),_choose.bind(id,kind,"route"),U.FOG if linked else U.MINT,U.PINE,"", U.COMPACT,null,null,U.SMALL)
+        U.round_btn(row,"pointer",L10n.text("Pick a destination in the world"),_choose.bind(id,kind,"wire"),U.COMPACT,U.SEA,U.DARK)
     scroll.set_deferred("scroll_vertical",routes_scroll)
     var foot=_controls(root,o)
-    U.button(foot,"Sort tray",distribute.bind(id),U.PINE,U.WHITE,"send").disabled=items.is_empty()
+    U.button(foot,L10n.text("Sort tray"),distribute.bind(id),U.PINE,U.WHITE,"send").disabled=items.is_empty()
 
 func _set_inbox(id:String):
     db.project().inbox=id
@@ -190,25 +190,25 @@ func route(p:Dictionary):
         var count:int=db.inside(dst).size()
         var cap:int=db.spec(dst).capacity
         U.badge(row,"%d / %d"%[count,cap],U.SUN if count>=cap else U.MINT,U.DARK)
-        U.round_btn(row,"send","Connect",connect_route.bind(p,dst),U.TOOL,U.PINE,U.WHITE)
+        U.round_btn(row,"send",L10n.text("Connect"),connect_route.bind(p,dst),U.TOOL,U.PINE,U.WHITE)
     var footer=U.row(root)
-    U.button(footer,"Disconnect",connect_route.bind(p,""),U.FOG,U.INK,"close")
+    U.button(footer,L10n.text("Disconnect"),connect_route.bind(p,""),U.FOG,U.INK,"close")
     U.gap(footer)
-    U.button(footer,"Pick on island",_swap.bind("wire",p),U.MINT,U.PINE,"pointer")
+    U.button(footer,L10n.text("Pick on island"),_swap.bind("wire",p),U.MINT,U.PINE,"pointer")
 
 func _swap(page:String,p:Dictionary):
     app._navigate(page,p)
 
 func connect_route(p:Dictionary,dest:String):
     if not db.objects.has(p.id):app.close_all();return
-    if dest and not _can(dest,p.kind):app.toast("Choose a container that fits "+TYPES[p.kind].to_lower()+".","help");return
+    if dest and not _can(dest,p.kind):app.toast(L10n.text("Choose a container that fits ")+TYPES[p.kind].to_lower()+".","help");return
     var routes:Dictionary=db.objects[p.id].get("routes",{}).duplicate()
     if dest:routes[p.kind]=dest
     else:routes.erase(p.kind)
     if update(p.id,"routes",routes):
         app.back()
         _pulse(p.id)
-        app.toast("Connected · "+db.title(dest) if dest else "Disconnected","link")
+        app.toast(L10n.text("Connected · ")+db.title(dest) if dest else L10n.text("Disconnected"),"link")
 
 func wire(p:Dictionary):
     ink=U.layer(ui.overlay)
@@ -220,16 +220,16 @@ func wire(p:Dictionary):
     U.texture(bar,U.Art.icon(p.kind),68,62)
     var tags=U.col(bar,0)
     U.stretch(tags)
-    U.trim(U.txt(tags,TYPES[p.kind]+"  ·  Pick a destination",U.LEAD,U.INK,U.HEAVY))
-    hint=U.trim(U.txt(tags,"Move with WASD, then click a place to connect.",U.SMALL,U.SOFT,U.REGULAR))
-    U.button(bar,"All places",_swap.bind("route",p),U.MINT,U.PINE,"list")
-    U.round_btn(bar,"close","Cancel",app.back)
+    U.trim(U.txt(tags,TYPES[p.kind]+L10n.text("  ·  Pick a destination"),U.LEAD,U.INK,U.HEAVY))
+    hint=U.trim(U.txt(tags,L10n.text("Move with WASD, then click a place to connect."),U.SMALL,U.SOFT,U.REGULAR))
+    U.button(bar,L10n.text("All places"),_swap.bind("route",p),U.MINT,U.PINE,"list")
+    U.round_btn(bar,"close",L10n.text("Cancel"),app.back)
 
 func point(pos:Vector2,blocked:bool):
     cursor=pos
     hover="" if blocked else app.stage.pick(cursor)
-    if _can(hover,app.args.kind):hint.text=db.title(hover)+" · Click to connect"
-    else:hint.text="Move with WASD, then click a place to connect."
+    if _can(hover,app.args.kind):hint.text=db.title(hover)+L10n.text(" · Click to connect")
+    else:hint.text=L10n.text("Move with WASD, then click a place to connect.")
     ink.queue_redraw()
 
 func wire_click(id:String):
@@ -263,19 +263,19 @@ func _plotter(o:Dictionary):
         var header=U.row(U.sheet(root,U.SEA,U.R_CARD,U.LG,U.SNUG))
         U.texture(header,U.Art.item(db,o),137,113)
         var copy=U.col(header,U.XXS)
-        U.txt(copy,"Choose a photo from your pockets",U.LEAD,U.DARK,U.HEAVY)
-        U.txt(copy,"You can also insert a picture by hand.",U.SMALL,U.DARK,U.REGULAR)
+        U.txt(copy,L10n.text("Choose a photo from your pockets"),U.LEAD,U.DARK,U.HEAVY)
+        U.txt(copy,L10n.text("You can also insert a picture by hand."),U.SMALL,U.DARK,U.REGULAR)
         var grid=U.grid(U.scroll(root,97.,true),1)
         grid.columns=200
         for it in db.inside("bag"):
             if it.kind=="photo":app.modules.pockets._tile(grid,it,app.modules.pockets._insert.bind(it.id,id),"",132,125)
-        if grid.get_child_count()==0:U.txt(grid,"No photos here yet. Import a picture or take a camera shot.",U.BODY,U.SOFT)
+        if grid.get_child_count()==0:U.txt(grid,L10n.text("No photos here yet. Import a picture or take a camera shot."),U.BODY,U.SOFT)
         _controls(root,o)
         return
     var original:Dictionary=pages[0]
     var thumb:Texture2D=Props.image(db.image_path(original))
     if not thumb:
-        U.txt(root,"This picture has no preview. Try a PNG or JPEG.",U.SMALL,U.SOFT)
+        U.txt(root,L10n.text("This picture has no preview. Try a PNG or JPEG."),U.SMALL,U.SOFT)
         _controls(root,o)
         return
     if last_source!=original.id:
@@ -286,7 +286,7 @@ func _plotter(o:Dictionary):
     var paper=U.col(U.sheet(middle,&"workshop.plotter_panel",U.R_CARD,U.LG,U.LG))
     var paper_title=U.row(paper,U.SNUG)
     U.trim(U.txt(paper_title,db.title(original.id),U.BODY,U.DARK,U.HEAVY))
-    U.round_btn(paper_title,"rotate","Rotate clockwise",_turn,U.TOOL,U.WHITE,U.DARK)
+    U.round_btn(paper_title,"rotate",L10n.text("Rotate clockwise"),_turn,U.TOOL,U.WHITE,U.DARK)
     var mount=U.sheet(paper,U.WHITE,U.R_SMALL,U.GAP,U.GAP)
     U.stretch(mount,true)
     proof=U.texture(mount,null,374,308)
@@ -296,17 +296,17 @@ func _plotter(o:Dictionary):
     print_size=U.txt(paper,"",U.SMALL,U.DARK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
     var controls=U.col(middle,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(controls)
-    U.txt(controls,"New file",U.BODY,U.DARK,U.HEAVY)
-    var file=U.input(controls,"Print name",recipe.name,U.ACTION)
+    U.txt(controls,L10n.text("New file"),U.BODY,U.DARK,U.HEAVY)
+    var file=U.input(controls,L10n.text("Print name"),recipe.name,U.ACTION)
     file.max_length=120
     file.text_changed.connect(func(t):recipe.name=t)
-    _choice(controls,"Center crop","shape",SHAPES)
-    _choice(controls,"Finish","finish",FINISHES)
-    _choice(controls,"Longest edge","edge",{512:"512 px",1024:"1,024 px",2048:"2,048 px",3072:"3,072 px"})
-    _choice(controls,"File type","jpeg",{false:"PNG",true:"JPEG"})
+    _choice(controls,L10n.text("Center crop"),"shape",SHAPES)
+    _choice(controls,L10n.text("Finish"),"finish",FINISHES)
+    _choice(controls,L10n.text("Longest edge"),"edge",{512:"512 px",1024:"1,024 px",2048:"2,048 px",3072:"3,072 px"})
+    _choice(controls,L10n.text("File type"),"jpeg",{false:"PNG",true:"JPEG"})
     var foot=_controls(root,o)
-    if db.objects.has(result.get(id,"")):U.button(foot,"Last print",app.open.bind("item",{"id":result[id]}),U.MINT,U.PINE,"eye")
-    go=U.button(foot,"Printing…" if jobs.has(id) else "Print to pockets",make_print.bind(id),U.PINE,U.WHITE,"camera",U.LARGE)
+    if db.objects.has(result.get(id,"")):U.button(foot,L10n.text("Last print"),app.open.bind("item",{"id":result[id]}),U.MINT,U.PINE,"eye")
+    go=U.button(foot,L10n.text("Printing…") if jobs.has(id) else L10n.text("Print to pockets"),make_print.bind(id),U.PINE,U.WHITE,"camera",U.LARGE)
     go.disabled=jobs.has(id)
     _update_proof(original)
 
@@ -336,7 +336,7 @@ func _update_proof(original:Dictionary):
     image=image.get_region(Rect2i(Vector2i((w-cut.x)/2,(h-cut.y)/2),cut))
     proof.texture=ImageTexture.create_from_image(image)
     proof.material.set_shader_parameter("finish",FINISHES.keys().find(recipe.finish))
-    print_size.text="Centered  ·  "+SHAPES[recipe.shape]+"  ·  "+str(90*int(recipe.rotation))+"°  ·  "+("JPEG" if recipe.jpeg else "PNG")
+    print_size.text=L10n.text("Centered  ·  ")+SHAPES[recipe.shape]+"  ·  "+str(90*int(recipe.rotation))+"°  ·  "+(L10n.text("JPEG") if recipe.jpeg else L10n.text("PNG"))
 
 func make_print(id:String):
     var photo:Array=db.inside(id)
@@ -344,11 +344,11 @@ func make_print(id:String):
     var params:Dictionary=recipe.duplicate()
     params.asset=photo[0].asset
     params.name=params.name.strip_edges().validate_filename()
-    if not params.name:app.toast("Choose a name for your print.","help");return
+    if not params.name:app.toast(L10n.text("Choose a name for your print."),"help");return
     jobs[id]=app.service.request("print",params,_printed.bind(id))
     if is_instance_valid(go):
         go.disabled=true
-        go.text="Printing…"
+        go.text=L10n.text("Printing…")
     _pulse(id,Props.image(db.image_path(photo[0])))
 
 func _printed(response:Dictionary,id:String):
@@ -364,7 +364,7 @@ func _printed(response:Dictionary,id:String):
     app.service.inventory_changed.emit()
     _pulse(id,Props.image(db.image_path(item)))
     app.sound.cue("pickup")
-    app.toast("Printed "+item.filename+"  ·  "+db.title(item.holder),"bag")
+    app.toast(L10n.text("Printed ")+item.filename+"  ·  "+db.title(item.holder),"bag")
 
 func _storage(o:Dictionary):
     var id:String=o.id
@@ -377,23 +377,23 @@ func _storage(o:Dictionary):
     U.texture(banner,U.Art.item(db,o),132,120)
     var text=U.col(banner,U.XXS)
     U.stretch(text)
-    U.txt(text,"%d of %d slots"%[contents.size(),cap],U.HEADING,U.DARK,U.HEAVY)
-    U.txt(text,String.humanize_size(used)+"  ·  Stored on the island",U.SMALL,U.DARK)
+    U.txt(text,L10n.text("%d of %d slots")%[contents.size(),cap],U.HEADING,U.DARK,U.HEAVY)
+    U.txt(text,String.humanize_size(used)+L10n.text("  ·  Stored on the island"),U.SMALL,U.DARK)
     var row=U.row(root)
-    U.txt(row,"Backup folder",U.LEAD,U.INK,U.HEAVY)
+    U.txt(row,L10n.text("Backup folder"),U.LEAD,U.INK,U.HEAVY)
     U.gap(row)
-    U.button(row,"Choose folder",_choose_dir.bind(id),U.MINT,U.PINE,"folder")
+    U.button(row,L10n.text("Choose folder"),_choose_dir.bind(id),U.MINT,U.PINE,"folder")
     var saved:String=o.get("backup","")
-    var path=U.trim(U.txt(U.sheet(root,U.WHITE,U.R_CONTROL,U.LG,U.MD),saved if saved else "No destination selected",U.SMALL,U.DARK,U.REGULAR))
+    var path=U.trim(U.txt(U.sheet(root,U.WHITE,U.R_CONTROL,U.LG,U.MD),saved if saved else L10n.text("No destination selected"),U.SMALL,U.DARK,U.REGULAR))
     path.tooltip_text=saved
-    U.wrap(U.txt(root,"Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place.",U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(root,L10n.text("Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place."),U.SMALL,U.SOFT,U.REGULAR))
     if result.has(id):
-        var label=U.trim(U.txt(root,"Last backup · "+result[id].get_file(),U.SMALL,U.PINE,U.HEAVY))
+        var label=U.trim(U.txt(root,L10n.text("Last backup · ")+result[id].get_file(),U.SMALL,U.PINE,U.HEAVY))
         label.tooltip_text=result[id]
     U.gap(root)
     var foot=_controls(root,o)
-    U.button(foot,"Open ZIP",app.import_files.bind(id,true),U.FOG,U.INK,"folder")
-    U.button(foot,"Backing up…" if jobs.has(id) else "Back up",backup.bind(id),U.PINE,U.WHITE,"upload").disabled=not saved or not contents or jobs.has(id)
+    U.button(foot,L10n.text("Open ZIP"),app.import_files.bind(id,true),U.FOG,U.INK,"folder")
+    U.button(foot,L10n.text("Backing up…") if jobs.has(id) else L10n.text("Back up"),backup.bind(id),U.PINE,U.WHITE,"upload").disabled=not saved or not contents or jobs.has(id)
 
 func _choose_dir(id:String):
     app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR,"Choose a backup folder",set_folder.bind(id))
@@ -418,7 +418,7 @@ func _saved(response:Dictionary,id:String):
     if response.has("error"):app.toast(response.error,"help")
     else:
         _pulse(id)
-        app.toast("Backed up "+response.path.get_file(),"check")
+        app.toast(L10n.text("Backed up ")+response.path.get_file(),"check")
 
 func _caddy(o:Dictionary):
     var root=ui.window(db.title(o.id),727,664,"Choose a set to place and customize. Each piece is usable.")
@@ -431,8 +431,8 @@ func _caddy(o:Dictionary):
         U.stretch(copy)
         U.trim(U.txt(copy,plan[2],U.LEAD,U.INK,U.HEAVY))
         U.trim(U.txt(copy,plan[3],U.SMALL,U.SOFT,U.REGULAR))
-        U.button(line,"Place",app.open.bind("build",{"kind":plan[0]}),U.PINE,U.WHITE,"build")
+        U.button(line,L10n.text("Place"),app.open.bind("build",{"kind":plan[0]}),U.PINE,U.WHITE,"build")
     var foot=_controls(root,o)
-    U.button(foot,"Your layouts",app.modules.plans.library,U.MINT,U.PINE,"folder")
-    U.button(foot,"All pieces",app.open.bind("build"),U.MINT,U.PINE,"grid")
+    U.button(foot,L10n.text("Your layouts"),app.modules.plans.library,U.MINT,U.PINE,"folder")
+    U.button(foot,L10n.text("All pieces"),app.open.bind("build"),U.MINT,U.PINE,"grid")
 

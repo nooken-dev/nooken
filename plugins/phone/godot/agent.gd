@@ -28,7 +28,7 @@ static func _radio_key(value, entries: Dictionary) -> String:
     return ""
 
 static func change(args: Dictionary, tuner) -> Dictionary:
-    if not args: return {"error":"Supply playback settings, or read puffin_settings."}
+    if not args: return {"error":L10n.text("Supply playback settings, or read puffin_settings.")}
     var deck = tuner.deck
     var db = tuner.db
     var station := ""
@@ -38,27 +38,27 @@ static func change(args: Dictionary, tuner) -> Dictionary:
         match key:
             "station":
                 station = _radio_key(args.station,Deck.NAMES)
-                if not station: return {"error":"Unknown station. See puffin_settings."}
+                if not station: return {"error":L10n.text("Unknown station. See puffin_settings.")}
             "track":
                 track = _radio_key(args.track,Deck.TRACKS)
-                if not track: return {"error":"Unknown song. See puffin_settings."}
+                if not track: return {"error":L10n.text("Unknown song. See puffin_settings.")}
             "play_at_work","separate":
-                if not args[key] is bool: return {"error":"Expected a true or false preference."}
+                if not args[key] is bool: return {"error":L10n.text("Expected a true or false preference.")}
             "action":
                 if not args.action is String or args.action not in ["play","pause","next","previous"]:
-                    return {"error":"Choose play, pause, next or previous."}
+                    return {"error":L10n.text("Choose play, pause, next or previous.")}
                 action = args.action
             "position":
                 var v = args.position
                 if not (v is int or v is float) or not is_finite(v) or v < 0 or v > 86400:
-                    return {"error":"Choose a position in seconds."}
-            _: return {"error":"Unknown radio setting."}
+                    return {"error":L10n.text("Choose a position in seconds.")}
+            _: return {"error":L10n.text("Unknown radio setting.")}
     if station and track and track not in Deck.LISTS[station]:
-        return {"error":"Choose a song from this station or omit the station."}
+        return {"error":L10n.text("Choose a song from this station or omit the station.")}
     if action in ["next","previous"] and (station or track or args.has("position")):
-        return {"error":"Use next or previous separately from station, track and seek."}
+        return {"error":L10n.text("Use next or previous separately from station, track and seek.")}
     if args.has("position") and (station or track or args.has("separate") or not deck.ready() or args.position > deck.duration):
-        return {"error":"Seek within a loaded song, separately from station, track and corner changes."}
+        return {"error":L10n.text("Seek within a loaded song, separately from station, track and corner changes.")}
     # Match the tuner page's shared/corner transition without constructing its UI.
     if args.has("separate") and args.separate != tuner._separate(db.active):
         if args.separate:

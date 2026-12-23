@@ -80,11 +80,12 @@ func _ready():
     if not game_config: game_config = Config.new()
     game_config.use_profile(onboarding_destination if onboarding_destination else Platform.session_folder(qa_path,session_profile))
     if not game_config.is_inside_tree(): add_child(game_config)
+    L10n.start(Platform.session_folder(qa_path,session_profile), onboarding_destination)
     _configure_gameplay()
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
     get_tree().auto_accept_quit=false
     var win=get_window()
-    win.title="Puffin Bay Trial" if Platform.trial() else "GameOS   ·   Puffin Bay"
+    win.title=L10n.text("Puffin Bay Trial") if Platform.trial() else L10n.text("GameOS   ·   Puffin Bay")
     win.min_size=windows.configured_minimum()
     if not startup and DisplayServer.get_name()!="headless":
         startup = LaunchScreen.new()
@@ -92,7 +93,7 @@ func _ready():
     _boot.call_deferred()
 
 func _boot():
-    await _loading("Opening your island…",.30)
+    await _loading(L10n.text("Opening your island…"),.30)
     var mac_check:bool=OS.get_name()=="macOS" and "--verify-mac-window" in OS.get_cmdline_user_args()
     var diagnostic := Platform.diagnostic_profile(qa_path)
     if diagnostic:
@@ -117,13 +118,15 @@ func _boot():
         printerr(problem)
         if diagnostic or not startup: get_tree().quit(2)
         return
+    if not practice:
+        L10n.apply(db.settings)
     U.apply_theme(U.theme_mode(db.settings))
     get_window().theme = U.theme()
     catalog=db.catalog
     locations.setup(self)
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
     set_vsync(db.vsync_enabled())
-    await _loading("Building the island…",.45)
+    await _loading(L10n.text("Building the island…"),.45)
     add_child(sound)
     sound.setup()
     U.audio=weakref(sound)
@@ -131,7 +134,7 @@ func _boot():
     add_child(stage)
     stage.setup(db)
     stage.footpath.blocked.connect(func(message:String):toast(message,"location"))
-    await _loading("Preparing tools and controls…",.66)
+    await _loading(L10n.text("Preparing tools and controls…"),.66)
     add_child(service)
     service.setup(db,not qa_path.is_empty())
     var native_wayland: bool = not service.qa and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
@@ -191,7 +194,7 @@ func _boot():
     ui.shortcuts.start()
     startup_assets.clear()
     if startup:
-        await _loading("Warming graphics…",.86)
+        await _loading(L10n.text("Warming graphics…"),.86)
         await _warm_graphics()
         await startup.finish()
         startup = null
@@ -220,7 +223,7 @@ func _boot():
         monitors.prepare_screens()
         if not ui.teaching():
             if feeds.nested:
-                toast("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts" if monitors.workspace.keys.alternate() else "Super + Space opens Launcher    ·    Super + K shows shortcuts", "keyboard")
+                toast(L10n.text("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts") if monitors.workspace.keys.alternate() else L10n.text("Super + Space opens Launcher    ·    Super + K shows shortcuts"), "keyboard")
             else:
                 var hints := plugins.call_hook(&"desktop_start_hint")
                 var hint: Array = hints.front() if not hints.is_empty() else ["F8 opens apps and windows.", "desktop_browser"]
@@ -243,7 +246,7 @@ func _boot():
         if mac_check: test.mac_window.call_deferred(self)
         else: test.run.call_deferred(self)
     if db.warning:toast(db.warning,"help")
-    elif db.debug_console_delivery:toast("Debug Console delivered to "+db.title(db.debug_console_delivery),"bag")
+    elif db.debug_console_delivery:toast(L10n.text("Debug Console delivered to ")+db.title(db.debug_console_delivery),"bag")
     var player_ready := OS.get_environment("PUFFIN_PLAYER_READY")
     if not player_ready.is_empty():
         var ready := FileAccess.open(player_ready,FileAccess.WRITE)
@@ -926,7 +929,7 @@ func open(page:String,params:Dictionary={},remember:=true):
         if page=="reader":
             var report: Dictionary = db.objects.get(params.get("id",""),{})
             if not report.get("asset",""):
-                toast("This island copy is unavailable.","help")
+                toast(L10n.text("This island copy is unavailable."),"help")
                 return
             if space.launch("pdf",owner,true,-1,{"pdf_asset":report.asset}):
                 sound.cue("paper")
@@ -943,17 +946,17 @@ func open(page:String,params:Dictionary={},remember:=true):
     if page=="editor":
         if params.has("relative"):
             service.request("open_project_text", {"project":db.project().path,"relative":params.relative},
-                func(result): toast(result.get("error","Opening text editor"),"help" if result.has("error") else "launch"))
+                func(result): toast(result.get("error",L10n.text("Opening text editor")),"help" if result.has("error") else "launch"))
         elif OS.get_name()=="Windows":
             modules.computer.launch_native("editor")
         else:
-            toast("Open a text editor from your desktop.","help")
+            toast(L10n.text("Open a text editor from your desktop."),"help")
         return
     if page=="":
         close_all()
         return
     if page != "build" and not pages.has(page):
-        toast("No app registered for "+page+".","help")
+        toast(L10n.text("No app registered for ")+page+".","help")
         return
     if page=="build" or not remember:trail.clear()
     elif mode and page!=mode:
@@ -1150,7 +1153,7 @@ func label_for(id:String) -> String:
 
 func open_source(o:Dictionary):
     if not db.projects.has(o.project):
-        toast("This source pin’s project is unavailable.","help")
+        toast(L10n.text("This source pin’s project is unavailable."),"help")
         return
     open_project(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
 
@@ -1158,7 +1161,7 @@ func open_file(id: String) -> void:
     if not allow_host_apps(): return
     var item: Dictionary = db.objects.get(id,{})
     if not db.spec(id).get("file",false) or not item.get("asset",""):
-        toast("The island copy is unavailable.","help")
+        toast(L10n.text("The island copy is unavailable."),"help")
         return
     if mode=="item" and args.get("id")==id:back()
     service.request("open_file",{"asset":item.asset},func(reply: Dictionary):
@@ -1168,7 +1171,7 @@ func open_file(id: String) -> void:
             monitors.workspace.open_path(reply.path)
         elif OS.get_name()=="Windows":
             if OS.shell_open(reply.path)!=OK:
-                toast("Couldn’t open %s. Check the default app for this file type." % item.filename,"help")
+                toast(L10n.text("Couldn’t open %s. Check the default app for this file type.") % item.filename,"help")
     )
 
 func interaction_target()->String:
@@ -1222,7 +1225,7 @@ func approach(id:String,action:Callable,point:=Vector2.INF,preferred_seat:=-1,ke
 
 func _while_held(id:String,holder:String,action:Callable):
     if db.objects.get(id,{}).get("holder","")==holder:action.call()
-    else:toast("That item has moved.","help")
+    else:toast(L10n.text("That item has moved."),"help")
 
 # Preserve the single atomic move and its undo record. A cancelled trip
 # leaves the source and any items it would have replaced exactly as they were.
@@ -1235,14 +1238,14 @@ func deliver(id:String,into:String,action:Callable,point:=Vector2.INF,keep_windo
 
 func _deliver_to(id:String,into:String,point:Vector2,revision:int,commit:Callable,keep_window:bool):
     if db.revision!=revision:
-        toast("Move cancelled. The island changed.","help")
+        toast(L10n.text("Move cancelled. The island changed."),"help")
         return
     approach(into,commit,point,-1,keep_window)
     if stage.footpath.approaching():stage.footpath.carry(id)
 
 func _finish_delivery(revision:int,action:Callable):
     if db.revision!=revision:
-        toast("Move cancelled. The island changed.","help")
+        toast(L10n.text("Move cancelled. The island changed."),"help")
         return
     action.call()
 
@@ -1435,7 +1438,7 @@ func enter_room(where:String,landing:Dictionary={}):
     # Locate can enter another room from anywhere. The destination may
     # have no local facade. Validate it before blocking navigation.
     if not db.objects.has(house) or not db.spec(house).get("room",false) or db.objects[house].holder:
-        toast("This entrance is unavailable.","help")
+        toast(L10n.text("This entrance is unavailable."),"help")
         return
     if leaving and db.objects[house].area!=where:return
     if mode:close_all()
@@ -1490,7 +1493,7 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
     var corners := work_corners()
     if dirs and corners:
         corners.link_folder(dirs.front())
-        if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
+        if dirs.size()>1:toast(L10n.text("Link one project at a time. Drop the next folder when you’re ready."),"folder")
 
 # Capture the destination and camera ray at button-up, before the app writes
 # its offer or the import worker touches disk.
@@ -1577,7 +1580,7 @@ func import_here():
     if mode=="storage":
         target=modules.pockets.storage_import_target(args.get("id",""))
         if not target:
-            toast("Open Pockets to import files.","help")
+            toast(L10n.text("Open Pockets to import files."),"help")
             return
     import_files(target)
 
@@ -1587,7 +1590,7 @@ func import_files(holder:="bag",archive:=false,slot:=-1):
         return
     var filters=PackedStringArray(["*.zip ; Portable drive"]) if archive else PackedStringArray()
     var spot:={"pocket":slot} if slot>=0 else {}
-    file_dialog(FileDialog.FILE_MODE_OPEN_FILES,"Import files into "+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)
+    file_dialog(FileDialog.FILE_MODE_OPEN_FILES,L10n.text("Import files into ")+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)
 
 func save(automatic := false):
     if not initialized:return
@@ -1629,7 +1632,7 @@ func request_quit(exit_code := 0):
 func _main_profile() -> String:
     return Platform.session_folder(qa_path)
 
-func reload_session(action: String) -> void:
+func reload_session(action: String, reopen_system_settings := false) -> void:
     if busy or checking_quit: return
     var profile := session_profile
     match action:
@@ -1645,6 +1648,8 @@ func reload_session(action: String) -> void:
     var launcher := preload("res://runtime/launch.gd").new()
     launcher.qa_path = qa_path
     launcher.session_profile = profile
+    if action == "reset": launcher.onboarding_profile = onboarding_destination
+    launcher.reopen_system_settings = reopen_system_settings
     # The old scene and its native profile lock must be released before boot.
     var tree := get_tree()
     tree.process_frame.connect(tree.root.add_child.bind(launcher), CONNECT_ONE_SHOT)

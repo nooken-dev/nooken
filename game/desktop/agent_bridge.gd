@@ -205,7 +205,7 @@ func _call_tool(tool, args) -> Dictionary:
     var prop: Dictionary = game.db.create(args.kind, "", Vector2(args.x,args.z))
     var error: String = game.db.change({"put":[prop]},true,false,false,{"direct":true,"agent":true})
     if error: return {"error":"Placement blocked. Try an open spot on the ground."}
-    game.toast("Agent placed %s   ·   Ctrl + Z to undo" % args.kind, "check")
+    game.toast(L10n.text("Agent placed %s   ·   Ctrl + Z to undo") % args.kind, "check")
     return {"placed":args.kind,"id":World._token(game.db,prop.id),"x":prop.x,"z":prop.z}
 
 func _move(args: Dictionary) -> Dictionary:
@@ -238,5 +238,5 @@ func _move(args: Dictionary) -> Dictionary:
             or not camera.is_position_in_frustum(center) or facing <= .08):
         return {"error":"Keep this screen above ground, facing the camera and within view."}
     screen.global_transform = Transform3D(basis, center)
-    game.toast("Agent moved screen %d" % int(args.screen), "computer")
+    game.toast(L10n.text("Agent moved screen %d") % int(args.screen), "computer")
     return _pose(screen)

@@ -68,7 +68,7 @@ func setup(folder: String, practice := false) -> String:
     elif ClassDB.class_exists("IslandBridge"):
         native = ClassDB.instantiate("IslandBridge")
     else:
-        return "The Rust extension is missing. Run Setup to build the game."
+        return L10n.text("The Rust extension is missing. Run Setup to build the game.")
     root = folder
     var ready: Dictionary = JSON.parse_string(native.configure(folder))
     if ready.has("error"): return ready.error
@@ -95,9 +95,9 @@ func setup(folder: String, practice := false) -> String:
     devices = prefs("devices")
     journal = prefs("journal")
     if not projects.has("studio"):
-        projects.studio = project_entry("Seaside Studio", info.studio)
+        projects.studio = project_entry(L10n.text("Seaside Studio"), info.studio)
     if not projects.has("paper"):
-        projects.paper = project_entry("Field Notes", root.path_join("Field Notes"))
+        projects.paper = project_entry(L10n.text("Field Notes"), root.path_join("Field Notes"))
         DirAccess.make_dir_recursive_absolute(projects.paper.path)
     active = settings.get("corner","studio")
     if not projects.has(active): active="studio"
@@ -128,7 +128,9 @@ func setup(folder: String, practice := false) -> String:
             settings.tutorial_agent = onboarding.tutorial_agent
         if onboarding.get("app_theme") in ["dark", "light", "system"]:
             settings.app_theme = onboarding.app_theme
-        if not persist("settings", settings): return "Couldn’t save your completed tutorial."
+        if not settings.has(L10n.KEY) and onboarding.get(L10n.KEY) in L10n.MODES:
+            settings[L10n.KEY] = onboarding[L10n.KEY]
+        if not persist("settings", settings): return L10n.text("Couldn’t save your completed tutorial.")
     _deliver_debug_console()
     var saved: Array = settings.get("where",[])
     # Location plugins register after the stage is ready. Start from a safe
@@ -329,14 +331,19 @@ func lookup_item(id:String)->Dictionary:
     return archive[id].item if archive.has(id) else objects.get(id,{})
 
 func title(id: String) -> String:
-    if id=="bag":return "Pockets"
-    if id==LOCKER:return "Locker"
+    if id=="bag":return L10n.text("Pockets")
+    if id==LOCKER:return L10n.text("Locker")
     if id=="bay":return "Puffin Bay"
-    if location_areas.has(id):return location_areas[id].name
+    if location_areas.has(id):return L10n.text(location_areas[id].name)
     if islands.has(id):return islands[id].name
     var item:Dictionary=lookup_item(id)
     if not item:return ""
-    return item.name if not item.name.is_empty() else catalog[item.kind].name
+    return item.name if not item.name.is_empty() else catalog_name(item.kind)
+
+
+func catalog_name(kind: String) -> String:
+    var words: String = catalog.get(kind, {}).get("name", "")
+    return words if kind.begins_with(SharedObjects.PREFIX) else L10n.text(words)
 
 func create(kind: String, id: String="", at:=Vector2.ZERO, yaw:=0.0, style:=0, where:="") -> Dictionary:
     var item := {"id":id if id else native.uid(),"kind":kind,"area":where if where else area,
@@ -443,12 +450,12 @@ func pocket_resize(count: int) -> Dictionary:
     return _resize_plan(count,pocket_bar().slice(0,count))
 
 func pocket_move(id: String, slot: int) -> Dictionary:
-    if slot<0 or slot>=pocket_slots or not objects.has(id):return {"error":"Choose a pocket slot."}
+    if slot<0 or slot>=pocket_slots or not objects.has(id):return {"error":L10n.text("Choose a pocket slot.")}
     var item: Dictionary=objects[id]
     var other: String=pocket_bar()[slot]
-    if other==id:return {"error":"Already in this slot"}
-    if other and item.holder!="bag":return {"error":"Choose an empty pocket slot."}
-    if item.group and item.holder!="bag":return {"error":"Move the group together in Build."}
+    if other==id:return {"error":L10n.text("Already in this slot")}
+    if other and item.holder!="bag":return {"error":L10n.text("Choose an empty pocket slot.")}
+    if item.group and item.holder!="bag":return {"error":L10n.text("Move the group together in Build.")}
     # Reordering does not separate grouped pieces or change their metadata.
     var moved := item.duplicate(true) if item.holder=="bag" else at_slot(item,"bag",slot)
     moved.slot=slot
@@ -462,7 +469,7 @@ func pocket_move(id: String, slot: int) -> Dictionary:
 func move_stored_group(id:String,holder:String)->String:
     var source:=parent(id)
     if source not in ["bag",LOCKER] or holder not in ["bag",LOCKER] or source==holder or not objects[id].group:
-        return "That group has moved."
+        return L10n.text("That group has moved.")
     var used:={}
     for o in inside(holder):used[int(o.slot)]=true
     var slot:=0
@@ -499,10 +506,10 @@ func transfer(id: String, holder: String, replace:=false) -> String:
 # The pointer preview and ordinary insert action share slot allocation,
 # including the transfer of a displaced photo or recording back to Pockets.
 func transfer_plan(id:String,holder:String,replace:=false)->Dictionary:
-    if not objects.has(id):return {"error":"Pick something up first."}
+    if not objects.has(id):return {"error":L10n.text("Pick something up first.")}
     var item: Dictionary=objects[id]
-    if not accepts(holder,item):return {"error":"This doesn’t fit in "+title(holder)+"."}
-    if item.group:return {"error":"Ungroup the pieces before separating them."}
+    if not accepts(holder,item):return {"error":L10n.text("This doesn’t fit in ")+title(holder)+"."}
+    if item.group:return {"error":L10n.text("Ungroup the pieces before separating them.")}
     var updates: Array=[]
     var slot:=next_slot(holder)
     if holder=="bag" and slot>=pocket_slots:return {"error":POCKET_FULL}
@@ -526,9 +533,9 @@ func file_or_link(item:Dictionary)->bool:
 # A pin reserves only a spatial slot. No source bytes, directory enumeration
 # or Windows paths cross into the island save. Multi-pin moves are atomic.
 func pin_sources(key:String,requests:Array,holder:="bag")->Dictionary:
-    if not projects.has(key) or not requests:return {"error":"Choose a file from an existing corner."}
+    if not projects.has(key) or not requests:return {"error":L10n.text("Choose a file from an existing corner.")}
     if holder!="bag" and objects.get(holder,{}).get("kind","")!="usb":
-        return {"error":"Choose Pockets or an available USB drive."}
+        return {"error":L10n.text("Choose Pockets or an available USB drive.")}
     var slots:={}
     for item in inside(holder):slots[int(item.slot)]=true
     var slot:=0
@@ -536,7 +543,7 @@ func pin_sources(key:String,requests:Array,holder:="bag")->Dictionary:
     for req in requests:
         while slots.has(slot):slot+=1
         if slot>=int(spec(holder).capacity):
-            return {"error":POCKET_FULL if holder=="bag" else "Choose a drive with enough free slots."}
+            return {"error":POCKET_FULL if holder=="bag" else L10n.text("Choose a drive with enough free slots.")}
         var relative:String=req.relative.replace("\\","/")
         var cursor:Dictionary=req.get("cursor",{})
         var marker=create("code_pin")
@@ -554,8 +561,8 @@ func pin_sources(key:String,requests:Array,holder:="bag")->Dictionary:
     return {"pins":updates}
 
 func transfer_files(selection:Dictionary,holder:String)->Dictionary:
-    if not selection:return {"error":"Select a file first."}
-    if holder!="bag" and not objects.has(holder):return {"error":"That storage is no longer here."}
+    if not selection:return {"error":L10n.text("Select a file first.")}
+    if holder!="bag" and not objects.has(holder):return {"error":L10n.text("That storage is no longer here.")}
     var slots:={}
     var cap:int=int(spec(holder).get("capacity",0))
     for item in inside(holder):slots[int(item.slot)]=true
@@ -563,39 +570,39 @@ func transfer_files(selection:Dictionary,holder:String)->Dictionary:
     var slot:=0
     for id in selection:
         if not objects.has(id) or parent(id)!=selection[id]:
-            return {"error":"A file moved since you selected it. Check its location."}
+            return {"error":L10n.text("A file moved since you selected it. Check its location.")}
         var file:Dictionary=objects[id]
         if file.holder==holder:continue
-        if file.group:return {"error":"Ungroup "+title(id)+" before moving it."}
-        if not file_or_link(file):return {"error":"Choose files, bookmarks or source pins."}
+        if file.group:return {"error":L10n.text("Ungroup ")+title(id)+" before moving it."}
+        if not file_or_link(file):return {"error":L10n.text("Choose files, bookmarks or source pins.")}
         if not accepts(holder,file):return {"error":title(id)+" doesn’t fit here."}
         while slots.has(slot):slot+=1
-        if slot>=cap:return {"error":POCKET_FULL if holder=="bag" else "There isn’t enough room for the selection."}
+        if slot>=cap:return {"error":POCKET_FULL if holder=="bag" else L10n.text("There isn’t enough room for the selection.")}
         updates.append(at_slot(file,holder,slot))
         slot+=1
-    if not updates:return {"error":"These are already in "+title(holder)+"."}
+    if not updates:return {"error":L10n.text("These are already in ")+title(holder)+"."}
     var error:=change({"put":updates},true)
     return {"error":error} if error else {"items":updates}
 
 func shelve(selection:Dictionary)->String:
-    if not selection:return "Choose files to archive."
+    if not selection:return L10n.text("Choose files to archive.")
     var places:={}
     for id in selection:
         if not objects.has(id) or parent(id)!=selection[id]:
-            return "A file moved. Check your selection first."
+            return L10n.text("A file moved. Check your selection first.")
         var place:=location(id)
         var label:=place.strip_escapes().strip_edges().left(400)
         places[id]=label if label else "Island"
     return change({"shelve":places})
 
 func retrieve(ids:Array,pockets:bool)->String:
-    if not ids:return "Choose files to restore."
+    if not ids:return L10n.text("Choose files to restore.")
     var restore:={}
     var used:={}
     var next:=0
     for o in inside("bag"):used[int(o.slot)]=true
     for id in ids:
-        if not archive.has(id):return "That file has already been restored."
+        if not archive.has(id):return L10n.text("That file has already been restored.")
         if pockets:
             while used.has(next):next+=1
             restore[id]=next
@@ -811,7 +818,7 @@ func undo(back:=true,place:="") -> String:
     var src:=undo_stack if back else redo_stack
     var dst:=redo_stack if back else undo_stack
     var ix=history_index(back,place)
-    if ix<0:return "Nothing to undo here." if back else "Nothing to redo here."
+    if ix<0:return L10n.text("Nothing to undo here.") if back else L10n.text("Nothing to redo here.")
     var entry: Array=src[ix]
     var patch:Dictionary=entry[0 if back else 1].duplicate(true)
     var ids:=_targets(patch)

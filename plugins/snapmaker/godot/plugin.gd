@@ -43,7 +43,7 @@ func draw_plugin_settings(page, parent: Control) -> void:
     var records: Array = status.links.items("printer")
     var record: Dictionary = records.front() if records else {}
     if records.size() > 1:
-        var picker := U.dropdown(devices, "Printer")
+        var picker := U.dropdown(devices, L10n.text("Printer"))
         picker.name = "ConfiguredPrinter"
         for item: Dictionary in records:
             picker.add_item(item.name)

@@ -34,7 +34,7 @@ func _ready() -> void:
     center.add_child(_stack)
 
     var title_size := Config.integer("ui.loading","title_size_px",36,22,64)
-    _title = _label("Puffin Bay",M.scaled(title_size,"font"),M.metric(M.STRONG))
+    _title = _label(L10n.text("Puffin Bay"),M.scaled(title_size,"font"),M.metric(M.STRONG))
     _bar = ProgressBar.new()
     _bar.custom_minimum_size = Vector2(M.px(M.TILE_XL),M.px(M.XS))
     _bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -43,7 +43,7 @@ func _ready() -> void:
     _bar.show_percentage = false
     _stack.add_child(_bar)
     var status_size := Config.integer("ui.loading","message_size_px",15,12,28)
-    _status = _label("Loading game resources…",M.scaled(status_size,"font"),M.metric(M.REGULAR))
+    _status = _label(L10n.text("Loading game resources…"),M.scaled(status_size,"font"),M.metric(M.REGULAR))
     _status.name = "LoadingStage"
     _status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _read_palette()
@@ -58,7 +58,7 @@ func failed(message: String) -> void:
     _status.text = message
     _bar.hide()
     _close = Button.new()
-    _close.text = "Close"
+    _close.text = L10n.text("Close")
     _close.custom_minimum_size = Vector2(M.px(M.NORMAL),M.px(M.TOOL))
     _close.add_theme_font_override("font",_title.get_theme_font("font"))
     _close.add_theme_font_size_override("font_size",M.px(M.SMALL))
@@ -70,7 +70,7 @@ func failed(message: String) -> void:
 
 
 func finish() -> void:
-    progress("Ready",1.)
+    progress(L10n.text("Ready"),1.)
     var duration := Config.number("ui.loading","fade_seconds",.24,0.,2.)
     duration *= Config.number("ui.motion","duration_scale",1.,0.,4.)
     if duration > 0.:
@@ -84,6 +84,7 @@ func _label(text: String, px: int, weight: int) -> Label:
     var label := Label.new()
     var font := FontVariation.new()
     font.base_font = BASE_FONT
+    font.fallbacks = [L10n.CJK_FONT]
     font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"):weight}
     label.add_theme_font_override("font",font)
     label.add_theme_font_size_override("font_size",px)

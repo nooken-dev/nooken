@@ -49,11 +49,11 @@ func request(job: String, args: Dictionary, callback: Callable) -> void:
     if transport.is_valid():
         transport.call(job, args, callback)
     elif callback.is_valid():
-        callback.call_deferred({"error":"System controls are unavailable in this session."})
+        callback.call_deferred({"error":L10n.text("System controls are unavailable in this session.")})
 
 
 func draw(args: Dictionary) -> void:
-    var box: VBoxContainer = app.modules.options._page("Computer settings", "Controls for this computer", "settings", 910, 662)
+    var box: VBoxContainer = app.modules.options._page(L10n.text("Computer settings"), L10n.text("Controls for this computer"), "settings", 910, 662)
     _tabs = U.row(box, U.SM)
     _body = U.col(box, U.MD)
     U.stretch(_body, true)
@@ -87,17 +87,17 @@ func _host_page() -> void:
     var box := U.col(U.sheet(_body, U.WHITE, U.R_GROUP, U.XXL, U.XXL), U.LG, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(box.get_parent(), true)
     U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), TABS[_tab][1], U.ICON_HERO, U.PINE)
-    U.txt(box, "Managed by Windows", U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(box, "These controls are available in Windows Settings.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box, L10n.text("Managed by Windows"), U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box, L10n.text("These controls are available in Windows Settings."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     if OS.get_name() == "Windows" and not app.feeds.nested:
         var name: String = "Taskbar" if _tab == "tray" else TABS[_tab][0]
-        U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), "Open " + name, _open_windows, U.MINT, U.PINE, "launch")
+        U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), L10n.text("Open ") + name, _open_windows, U.MINT, U.PINE, "launch")
 
 
 func _open_windows() -> void:
     var uri: String = "ms-settings:" + TABS[_tab][2]
     if OS.shell_open(uri) == OK: return
-    app.toast("Open Windows Settings on the host computer.", "help")
+    app.toast(L10n.text("Open Windows Settings on the host computer."), "help")
 
 
 func _clear() -> void:
@@ -159,7 +159,7 @@ func session(action: String) -> void:
             text = "There’s unfinished work. Save it before continuing or you may lose changes."
         U.wrap(U.txt(box, text, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     var buttons := U.row(box, U.MD, BoxContainer.ALIGNMENT_CENTER)
-    U.button(buttons, "Cancel", cancel_prompt).name = "CancelSession"
+    U.button(buttons, L10n.text("Cancel"), cancel_prompt).name = "CancelSession"
     U.button(buttons, detail[0], _submit.bind(action), U.PINE if action == "suspend" else &"settings.destructive_fill",
         U.WHITE, detail[1]).name = "ConfirmSession"
 
@@ -180,7 +180,7 @@ func _session_result(result: Dictionary) -> void:
     _sending = false
     if result.has("error") or not result.get("success", false):
         if is_instance_valid(_body): _select(_tab)
-        app.toast(result.get("error", "The system could not complete that action."), "help")
+        app.toast(result.get("error", L10n.text("The system could not complete that action.")), "help")
     elif app.mode == "system_panel":
         app.close_all()
 

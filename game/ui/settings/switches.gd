@@ -32,8 +32,8 @@ class Keycap extends Button:
         U.min_width(self,U.TILE_SM)
         U.min_height(self,U.TILE_LG)
         mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-        tooltip_text=TITLES[idx]+"  ·  "+FEEL[idx]
-        accessibility_description=FEEL[idx]
+        tooltip_text=L10n.text(TITLES[idx])+"  ·  "+L10n.text(FEEL[idx])
+        accessibility_description=L10n.text(FEEL[idx])
         focus_mode=Control.FOCUS_ALL
         for state in ["normal","pressed","hover","hover_pressed","focus","disabled"]:
             add_theme_stylebox_override(state,StyleBoxEmpty.new())
@@ -65,14 +65,14 @@ class Keycap extends Button:
         draw_style_box(U.plate(c[2],U.R_SMALL,0,0,0,U.CLEAR,0,false),Rect2(x-30,y+2,60,41))
         var legend := U.color(&"typing_switches.key_legend_ink" if idx==4 else &"typing_switches.key_legend")
         if idx>0:
-            draw_string(U.font(U.HEAVY),Vector2(x-28,y+32),TITLES[idx].left(1),HORIZONTAL_ALIGNMENT_CENTER,56,U.px(U.HEADING),legend)
+            draw_string(U.font(U.HEAVY),Vector2(x-28,y+32),L10n.text(TITLES[idx]).left(1),HORIZONTAL_ALIGNMENT_CENTER,56,U.px(U.HEADING),legend)
         else:
             draw_line(Vector2(x-9,y+23),Vector2(x+9,y+23),legend,3.,true)
         if active:
             draw_circle(Vector2(size.x-16,17),9,U.color(&"typing_switches.selection_marker"),true,-1.,true)
             draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.color(&"typing_switches.selection_check"),2.1,true)
-        draw_string(U.font(U.HEAVY),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.BODY),U.foreground(U.PINE if active else U.INK))
-        draw_string(U.font(U.REGULAR),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.CAPTION),U.foreground(U.SOFT))
+        draw_string(U.font(U.HEAVY),Vector2(0,98),L10n.text(TITLES[idx]),HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.BODY),U.foreground(U.PINE if active else U.INK))
+        draw_string(U.font(U.REGULAR),Vector2(0,118),L10n.text(FEEL[idx]),HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.CAPTION),U.foreground(U.SOFT))
         if has_focus(): draw_style_box(U.focus_ring(U.R_CARD),field)
 
 func render(parent:Control,controller,project:String):
@@ -81,7 +81,7 @@ func render(parent:Control,controller,project:String):
     caps.clear()
     var top=U.row(parent)
     U.glyph(top,"volume",U.ICON,U.PINE)
-    U.txt(top,"Desk keypad sounds",U.LEAD,U.DARK,U.HEAVY)
+    U.txt(top,L10n.text("Desk keypad sounds"),U.LEAD,U.DARK,U.HEAVY)
     var project_name=U.trim(U.txt(top,app.db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
     project_name.tooltip_text=project_name.text
     U.stretch(project_name)
@@ -100,12 +100,12 @@ func refresh():
     var chosen:int=IDS.find(app.sound.switches.get(corner,""))
     for cap in caps:
         cap.active=cap.idx==maxi(chosen,0)
-        cap.accessibility_name=TITLES[cap.idx]+(", selected" if cap.active else "")
+        cap.accessibility_name=L10n.text(TITLES[cap.idx])+(L10n.text(", selected") if cap.active else "")
         cap.queue_redraw()
-    if chosen<=0:hint.text="Choose a switch to hear it and use it for this corner’s desk keys."
-    elif not app.sound.typing_enabled(corner):hint.text="Raise Sound effects and Desk keys to hear this corner’s keys."
-    elif app.sound.media_ducked:hint.text="Typing sounds pause during browser or media playback."
-    else:hint.text="Press a desk key to hear the selected switch."
+    if chosen<=0:hint.text=L10n.text("Choose a switch to hear it and use it for this corner’s desk keys.")
+    elif not app.sound.typing_enabled(corner):hint.text=L10n.text("Raise Sound effects and Desk keys to hear this corner’s keys.")
+    elif app.sound.media_ducked:hint.text=L10n.text("Typing sounds pause during browser or media playback.")
+    else:hint.text=L10n.text("Press a desk key to hear the selected switch.")
 
 func select(index:int):
     var config:Dictionary=app.sound.switches.duplicate()

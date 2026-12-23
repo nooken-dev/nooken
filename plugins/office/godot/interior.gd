@@ -132,7 +132,7 @@ static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, v
             part.add_child(pane)
             view.dress_window(pane, width, section.transform * part.transform)
         elif role == "arch":
-            _letters(part, "EXIT", Vector3(0., 2.54, .138), 1.07, .3)
+            _letters(part, L10n.text("EXIT"), Vector3(0., 2.54, .138), 1.07, .3)
 
 
 static func _panel(role: String, width: float) -> ArrayMesh:
@@ -197,11 +197,14 @@ static func _model(key: String, style: int) -> MeshInstance3D:
 
 static func _letters(parent: Node3D, caption: String, at: Vector3, width: float, height: float) -> void:
     var word := Label3D.new()
-    word.font = LETTERS
+    var face := FontVariation.new()
+    face.base_font = LETTERS
+    face.fallbacks = [L10n.CJK_FONT]
+    word.font = face
     word.font_size = 96
     word.outline_size = 0
     word.text = caption
-    var span := LETTERS.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, word.font_size)
+    var span := face.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, word.font_size)
     word.pixel_size = minf(width / maxf(1., span.x), height / word.font_size)
     word.double_sided = false
     word.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -233,7 +236,7 @@ static func decorate(obj: Node3D, o: Dictionary) -> void:
         plaque.rotation.y = PI
         plaque.scale = Vector3(.65, .85, 1.)
         plaque.position = Vector3(.92 * signf(o.x), 2.825, -.838)
-        _letters(plaque, "LIFT  " + ("01" if o.area == "@office" else "02"),
+        _letters(plaque, L10n.text("LIFT  %s") % ("01" if o.area == "@office" else "02"),
             Vector3(0., 0., .046), 1.24, .243)
         obj.add_child(plaque)
         return

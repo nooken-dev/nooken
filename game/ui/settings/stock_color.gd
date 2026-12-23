@@ -233,7 +233,7 @@ func _build(key: String, original: Variant, current: Color) -> void:
     U.separation(self,U.SM)
     var title := U.row(self,U.SM)
     U.trim(U.txt(title,key,U.BODY,U.PINE,U.HEAVY))
-    var cancel := U.round_btn(title,"close","Cancel color",dismissed.emit,U.COMPACT)
+    var cancel := U.round_btn(title,"close",L10n.text("Cancel color"),dismissed.emit,U.COMPACT)
     _spectrum = Spectrum.new()
     _spectrum.name = "Spectrum"
     add_child(_spectrum)
@@ -241,13 +241,13 @@ func _build(key: String, original: Variant, current: Color) -> void:
         _color = Color.from_hsv(_hue.value/360.,s,v,_color.a)
         _sync()
     )
-    _hue = _slider("Hue","Hue",360)
+    _hue = _slider("Hue",L10n.text("Hue"),360)
     _hue.value_changed.connect(func(h: float):
         _color = Color.from_hsv(h/360.,_spectrum.saturation,_spectrum.brightness,_color.a)
         _sync()
     )
     if not _linear:
-        _opacity = _slider("Alpha","Opacity",255)
+        _opacity = _slider("Alpha",L10n.text("Opacity"),255)
         _opacity.value_changed.connect(func(a: float):
             _color.a8 = roundi(a)
             _sync()
@@ -257,11 +257,11 @@ func _build(key: String, original: Variant, current: Color) -> void:
     for i in count:
         var cell := U.col(channels,U.XXS)
         U.stretch(cell)
-        var label := ["Red","Green","Blue","Alpha"][i] as String
+        var label := [L10n.text("Red"),L10n.text("Green"),L10n.text("Blue"),L10n.text("Alpha")][i] as String
         U.txt(cell,label.left(1),U.CAPTION,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
         var field := U.input(cell,"0","",U.COMPACT)
         field.name = "Byte"+label
-        field.accessibility_name = label+" from 0 to 255"
+        field.accessibility_name = label+L10n.text(" from 0 to 255")
         field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
         field.clear_button_enabled = false
         field.max_length = 3
@@ -272,21 +272,21 @@ func _build(key: String, original: Variant, current: Color) -> void:
         _channels.append(field)
         field.text_changed.connect(_channel_edit.bind(i))
     var preview := U.row(self,U.SM)
-    swatch(preview,"Restore opening color",_restore,_initial,U.TOOL)
-    var after := swatch(preview,"New color",Callable(),_color,U.TOOL)
+    swatch(preview,L10n.text("Restore opening color"),_restore,_initial,U.TOOL)
+    var after := swatch(preview,L10n.text("New color"),Callable(),_color,U.TOOL)
     after.disabled = true
     _preview = after.get_node("Chip")
-    _hex = U.input(preview,"Hex color","",U.TOOL)
+    _hex = U.input(preview,L10n.text("Hex color"),"",U.TOOL)
     _hex.name = "ColorHex"
-    _hex.accessibility_name = "Hex color"
+    _hex.accessibility_name = L10n.text("Hex color")
     _hex.max_length = 7 if _linear else 9
     _hex.clear_button_enabled = false
     U.interface_text(_hex)
     _hex.text_changed.connect(_hex_edit)
     _error = U.wrap(U.txt(self,"",U.CAPTION,&"settings.destructive_text"))
     var actions := U.row(self,U.SM,BoxContainer.ALIGNMENT_END)
-    U.button(actions,"Cancel",dismissed.emit,U.CANCEL_FILL,U.ACTIVE_INK,"",U.TOOL).name = "ColorCancel"
-    _apply = U.button(actions,"Use color",_choose,U.PINE,U.WHITE,"check",U.TOOL)
+    U.button(actions,L10n.text("Cancel"),dismissed.emit,U.CANCEL_FILL,U.ACTIVE_INK,"",U.TOOL).name = "ColorCancel"
+    _apply = U.button(actions,L10n.text("Use color"),_choose,U.PINE,U.WHITE,"check",U.TOOL)
     _apply.name = "ColorApply"
     cancel.focus_previous = cancel.get_path_to(_apply)
     _apply.focus_next = _apply.get_path_to(cancel)

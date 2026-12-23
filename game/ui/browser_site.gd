@@ -43,7 +43,7 @@ func sync():
 func panel(stack:Control,col:Control):
     var tab:Dictionary=browser.active_tab()
     if not tab or browser.empty:
-        U.wrap(U.txt(stack,"Open a web page first.",U.BODY,U.SOFT))
+        U.wrap(U.txt(stack,L10n.text("Open a web page first."),U.BODY,U.SOFT))
         return
     source=int(tab.id)
     address=tab.url
@@ -60,27 +60,27 @@ func panel(stack:Control,col:Control):
     U.glyph(line,"lock" if address.begins_with("https:") else "browser",U.ICON,U.PINE)
     U.wrap(U.txt(line,origin,U.BODY,U.DARK,U.HEAVY))
     U.trim(U.txt(header,browser._tab_title(tab),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=address
-    if not address.begins_with("https:"):U.txt(header,"HTTP · Unencrypted",U.CAPTION,U.CORAL)
+    if not address.begins_with("https:"):U.txt(header,L10n.text("HTTP · Unencrypted"),U.CAPTION,U.CORAL)
     if tab.get("loading",false) or not browser._http(address):
-        U.wrap(U.txt(stack,"Let the page finish loading before managing site access.",U.SMALL,U.SOFT,U.REGULAR))
-        U.button(col,"Try again",browser.panel.bind("site",true),U.MINT,U.PINE,"reload")
+        U.wrap(U.txt(stack,L10n.text("Let the page finish loading before managing site access."),U.SMALL,U.SOFT,U.REGULAR))
+        U.button(col,L10n.text("Try again"),browser.panel.bind("site",true),U.MINT,U.PINE,"reload")
         return
     var line2=U.row(stack,U.SNUG)
-    U.stretch(U.button(line2,"Copy link",browser.perform.bind("copy"),U.FOG,U.INK,"copy",U.TOOL,U.SM))
-    U.stretch(U.button(line2,"Open externally",browser.perform.bind("external"),U.FOG,U.INK,"launch",U.TOOL,U.SM))
+    U.stretch(U.button(line2,L10n.text("Copy link"),browser.perform.bind("copy"),U.FOG,U.INK,"copy",U.TOOL,U.SM))
+    U.stretch(U.button(line2,L10n.text("Open externally"),browser.perform.bind("external"),U.FOG,U.INK,"launch",U.TOOL,U.SM))
     U.gap(stack,0,U.XXS)
     cookie_btn=browser._menu_item(stack,"Cookies","file",_review_remove)
     cookie_btn.disabled=true
     var title=U.row(stack,U.SM)
-    U.trim(U.txt(title,"Site access",U.BODY,U.DARK,U.HEAVY))
-    U.round_btn(title,"reload","Refresh settings",browser.panel.bind("site",true),U.DENSE,U.FOG)
-    summary=U.wrap(U.txt(stack,"Checking the browser profile…",U.CAPTION,U.SOFT,U.REGULAR))
+    U.trim(U.txt(title,L10n.text("Site access"),U.BODY,U.DARK,U.HEAVY))
+    U.round_btn(title,"reload",L10n.text("Refresh settings"),browser.panel.bind("site",true),U.DENSE,U.FOG)
+    summary=U.wrap(U.txt(stack,L10n.text("Checking the browser profile…"),U.CAPTION,U.SOFT,U.REGULAR))
     rows=U.col(stack,U.SNUG)
     prompt=U.sheet(col,U.WHITE,U.R_CONTROL,U.MD,U.GAP)
     prompt.visible=false
     note=U.wrap(U.txt(col,"",U.CAPTION,U.PINE))
     note.visible=false
-    reload=U.button(col,"Reload page",_reload,U.PINE,U.WHITE,"reload")
+    reload=U.button(col,L10n.text("Reload page"),_reload,U.PINE,U.WHITE,"reload")
     reload.visible=false
     U.gap(stack,0,U.XS)
     browser._menu_item(stack,"Save page as PDF","file",browser.perform.bind("save_pdf")).disabled=browser.state.get("printing",0)>0
@@ -95,34 +95,34 @@ func _command(params:Dictionary):
     if result.has("error"):
         _feedback(result.error,false)
         changing=false
-        if params.operation=="permissions":summary.text="Couldn’t check this site’s permissions."
+        if params.operation=="permissions":summary.text=L10n.text("Couldn’t check this site’s permissions.")
 
 func accept(event:Dictionary):
     if not current() or event.ticket!=ticket or event.source!=source:return
     if event.result==null:
         changing=false
-        _feedback("Couldn’t finish this action. Refresh site access to try again.",false)
-        if event.part=="permissions":summary.text="Site access unavailable."
+        _feedback(L10n.text("Couldn’t finish this action. Refresh site access to try again."),false)
+        if event.part=="permissions":summary.text=L10n.text("Site access unavailable.")
         return
     origin=event.site
     match event.part:
         "cookies":
             cookie_count=int(event.result)
             cookie_btn.disabled=cookie_count==0
-            cookie_btn.find_child("MenuTitle",true,false).text="Cookies for this page   ·   %d"%cookie_count
-            cookie_btn.tooltip_text="Remove cookies that match this address." if cookie_count else "No matching cookies"
+            cookie_btn.find_child("MenuTitle",true,false).text=L10n.text("Cookies for this page   ·   %d")%cookie_count
+            cookie_btn.tooltip_text=L10n.text("Remove cookies that match this address.") if cookie_count else L10n.text("No matching cookies")
         "permissions":
             ready=true
             changing=false
             states=event.result
-            summary.text="These settings apply "+_scope()+". Default uses the browser’s normal behavior."
+            summary.text=L10n.text("These settings apply ")+_scope()+L10n.text(". Default uses the browser’s normal behavior.")
             _draw()
         "removed":
             changing=false
-            _feedback("Removed %d matching cookie%s. Reload to see the change."%[int(event.result),"" if int(event.result)==1 else "s"],true)
+            _feedback(L10n.text("Removed %d matching cookie%s. Reload to see the change.")%[int(event.result),"" if int(event.result)==1 else "s"],true)
             _command({"operation":"cookies"})
         "set":
-            _feedback("Site access saved. Reload the page to use it.",true)
+            _feedback(L10n.text("Site access saved. Reload the page to use it."),true)
             _command({"operation":"permissions"})
 
 func _feedback(message:String,can_reload:bool):
@@ -146,8 +146,8 @@ func _draw():
             U.stretch(btn)
             if which=="allow" and not origin.begins_with("https://"):
                 btn.disabled=true
-                btn.tooltip_text="Persistent Allow requires HTTPS."
-            elif on:btn.tooltip_text="Current setting"
+                btn.tooltip_text=L10n.text("Persistent Allow requires HTTPS.")
+            elif on:btn.tooltip_text=L10n.text("Current setting")
             controls[key][which]=btn
 
 func _cancel():
@@ -158,7 +158,7 @@ func _cancel():
 
 func _review_remove():
     if not current() or changing or cookie_count<=0:return
-    _confirm("remove","Remove cookies?","You may be signed out "+_scope()+". Related subdomains can share these cookies. Other site storage stays.",{"operation":"remove"},"Remove")
+    _confirm("remove",L10n.text("Remove cookies?"),L10n.text("You may be signed out ")+_scope()+L10n.text(". Related subdomains can share these cookies. Other site storage stays."),{"operation":"remove"},L10n.text("Remove"))
 
 func _change(kind:String,value:String):
     if not current() or changing or not ready:return
@@ -167,7 +167,7 @@ func _change(kind:String,value:String):
     var data={"operation":"set","kind":kind,"state":value}
     if value=="allow":
         if not origin.begins_with("https://"):return
-        _confirm(kind,"Allow "+KINDS[kind].to_lower()+"?","This site can use this permission again without asking "+_scope()+". Choose Default to reset it.",data,"Allow")
+        _confirm(kind,L10n.text("Allow ")+KINDS[kind].to_lower()+"?",L10n.text("This site can use this permission again without asking ")+_scope()+L10n.text(". Choose Default to reset it."),data,L10n.text("Allow"))
         return
     changing=true
     _command(data)
@@ -184,7 +184,7 @@ func _confirm(kind:String,title:String,detail:String,data:Dictionary,label:Strin
     U.wrap(U.txt(col,origin,U.SMALL,U.PINE))
     U.wrap(U.txt(col,detail,U.CAPTION,U.SOFT,U.REGULAR))
     var line=U.row(col,U.SNUG)
-    cancel_btn=U.button(line,"Cancel",_cancel,U.FOG,U.INK,"",U.TOOL)
+    cancel_btn=U.button(line,L10n.text("Cancel"),_cancel,U.FOG,U.INK,"",U.TOOL)
     apply_btn=U.button(line,label,_apply,U.CORAL if kind=="remove" else U.PINE,U.WHITE,"",U.TOOL)
     U.stretch(cancel_btn)
     U.stretch(apply_btn)

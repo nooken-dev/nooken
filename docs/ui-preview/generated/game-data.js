@@ -802,6 +802,7 @@ const gameData = {
     "cursor": 0,
     "motion": false,
     "theme": 1,
+    "language": 0,
     "time": 0,
     "weather": 0,
     "wildlife": true,
@@ -947,22 +948,6 @@ const gameData = {
     [
       "Loading game resources…",
       0.0
-    ],
-    [
-      "Opening your island…",
-      0.3
-    ],
-    [
-      "Building the island…",
-      0.45
-    ],
-    [
-      "Preparing tools and controls…",
-      0.66
-    ],
-    [
-      "Warming graphics…",
-      0.86
     ],
     [
       "Ready",
@@ -1536,69 +1521,7 @@ const gameData = {
       "Build": "build",
       "Corners": "work"
     },
-    "titles": {
-      "launcher": "Open launcher",
-      "keys": "Keyboard shortcuts",
-      "app_library": "Browse all apps",
-      "all_apps": "All apps · alternate",
-      "quick_find": "Launcher (alternate shortcut)",
-      "focus": "Toggle Focus mode",
-      "screens": "Apps and screen layout · island",
-      "stats": "Show desktop statistics · island",
-      "fullscreen": "Full screen · island",
-      "desktop_screens": "Apps and screen layout · desktop",
-      "desktop_stats": "Show desktop statistics · desktop",
-      "desktop_fullscreen": "Full screen · Puffin Bay",
-      "back": "Leave the focused window",
-      "escape": "Send plain Escape to the app",
-      "terminal": "Terminal",
-      "browser": "Web browser",
-      "browser_enter": "Web browser · alternate",
-      "files": "File manager",
-      "editor": "Text editor",
-      "calculator": "Calculator",
-      "agent": "T3 Code",
-      "agent_enter": "T3 Code · alternate",
-      "default_agent": "Default agent · T3 Code",
-      "select_all": "Select all in app",
-      "copy": "Copy in app",
-      "cut": "Cut in app",
-      "paste": "Paste in app",
-      "close": "Close window",
-      "close_q": "Close window · alternate",
-      "minimize": "Minimize to dock",
-      "fill": "Full screen · window",
-      "maximize": "Maximize with dock",
-      "app_fullscreen": "Full screen inside app",
-      "float": "Toggle floating window",
-      "split": "Flip split direction or stack in Niri",
-      "layout": "Next layout",
-      "layout_prev": "Previous layout",
-      "next": "Next window in dock order",
-      "prev": "Previous window in dock order",
-      "cycle": "Next window in dock order · alternate",
-      "reverse": "Previous window in dock order · alternate",
-      "drag": "Move window",
-      "size": "Resize window",
-      "save_width": "Save width",
-      "restore_width": "Restore width",
-      "page_next": "Next workspace",
-      "page_prev": "Previous workspace",
-      "page_last": "Last used workspace",
-      "wheel_next": "Scroll to next workspace",
-      "wheel_prev": "Scroll to previous workspace",
-      "system_panel": "System and power menu",
-      "lock": "Lock this computer",
-      "sound": "Audio controls",
-      "bluetooth": "Bluetooth",
-      "wifi": "Wi-Fi",
-      "power": "Power controls",
-      "settings": "Display and settings",
-      "clock": "Date and time",
-      "capture": "Camera controls",
-      "orbit_left": "Rotate view left",
-      "orbit_right": "Rotate view right"
-    },
+    "titles": {},
     "icons": {
       "launcher": "find",
       "keys": "keyboard",
@@ -1906,6 +1829,16 @@ const gameData = {
         "Keep the banner near the bottom."
       ],
       "hint": "Choose where Stop sharing appears. Auto uses the edge opposite the dock."
+    },
+    "language": {
+      "label": "Language",
+      "choices": [
+        "Auto",
+        "English",
+        "Português (Brasil)",
+        "简体中文"
+      ],
+      "hint": "Auto follows your system language and uses English if it isn’t supported."
     },
     "time": [
       "Day",
@@ -2341,6 +2274,12 @@ const gameData = {
       "on",
       "off"
     ],
+    "preferences.language.language": [
+      "auto",
+      "en",
+      "pt_BR",
+      "zh_CN"
+    ],
     "preferences.display.app_theme": [
       "dark",
       "light",
@@ -2729,6 +2668,13 @@ const gameData = {
       "app_theme",
       "\"light\"",
       "Appearance of Puffin Bay and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
+      "game.toml"
+    ],
+    [
+      "preferences.language",
+      "language",
+      "\"auto\"",
+      "Interface language: auto (default) uses the first supported system language, or English. Choices: auto, en (English), pt_BR (Brazilian Portuguese), zh_CN (Simplified Chinese). A new choice reloads the island after confirmation. TOML changes apply at the next launch or reload.",
       "game.toml"
     ],
     [

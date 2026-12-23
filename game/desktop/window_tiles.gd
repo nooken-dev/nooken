@@ -129,7 +129,7 @@ func draw_dividers() -> void:
             # A floating window can overlap a split. Keep its client and
             # title bar on top of both the painted grip and its hit target.
             space.move_child(hit,space.stack_clip.get_index())
-            hit.tooltip_text = "Drag to resize the split. Double-click to make it even."
+            hit.tooltip_text = L10n.text("Drag to resize the split. Double-click to make it even.")
             U.panel(hit,U.PAPER,U.R_TRACK).mouse_filter = Control.MOUSE_FILTER_IGNORE
             _controls.append(hit)
         var node := _controls[i]

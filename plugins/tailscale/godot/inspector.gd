@@ -49,7 +49,7 @@ func setup() -> void:
     _state = U.trim(U.txt(presence, "", U.SMALL, Style.MUTED, U.REGULAR))
 
     _network = U.col(_detail, U.XS)
-    U.txt(_network, "Network", U.SMALL, U.INK, U.STRONG)
+    U.txt(_network, L10n.text("Network"), U.SMALL, U.INK, U.STRONG)
     _addresses = U.col(_network, U.XS)
 
     _actions = U.row(_detail, U.SM)
@@ -58,20 +58,20 @@ func setup() -> void:
     _connect = Style.action(_actions, "Connect", _toggle_menu, "terminal")
     _connect.name = "TailscaleConnectMenu"
     _connect.toggle_mode = true
-    _connect.tooltip_text = "Show SSH connection options"
+    _connect.tooltip_text = L10n.text("Show SSH connection options")
 
     _menu = U.sheet(_detail, &"tailscale.sidebar", U.R_SMALL, U.MD, U.MD)
     _menu.name = "TailscaleSSHMenu"
     var options := U.col(_menu, U.SM)
     var menu_header := U.row(options, U.SM)
-    U.stretch(U.txt(menu_header, "Connect via SSH", U.SMALL, U.INK, U.STRONG))
+    U.stretch(U.txt(menu_header, L10n.text("Connect via SSH"), U.SMALL, U.INK, U.STRONG))
     Style.icon_button(menu_header, "close", "Close SSH options", func(): close_menu(true))
     _login = Style.field(options, "SSH username (optional)")
     _login.name = "TailscaleSSHUsername"
-    _login.accessibility_name = "SSH username, optional"
+    _login.accessibility_name = L10n.text("SSH username, optional")
     _login.max_length = 64
-    _method(options, "OpenSSH", "Uses your system SSH client and its configured credentials.", false).name = "TailscaleSSH"
-    _tailscale_ssh = _method(options, "Tailscale SSH", "Uses your tailnet identity. The destination must have Tailscale SSH enabled.", true)
+    _method(options, L10n.text("OpenSSH"), L10n.text("Uses your system SSH client and its configured credentials."), false).name = "TailscaleSSH"
+    _tailscale_ssh = _method(options, L10n.text("Tailscale SSH"), L10n.text("Uses your tailnet identity. The destination must have Tailscale SSH enabled."), true)
     _tailscale_ssh.name = "TailscaleSSHViaTailnet"
     close_menu()
 
@@ -96,7 +96,7 @@ func display(device: Dictionary, current: bool, running: bool, activity: bool, l
         _device_glyph = glyph
         U.glyph_icon(_icon, glyph, Style.MUTED)
     var online: bool = running if current else device.online
-    var status := local_state if current else ("Online" if online else "Offline")
+    var status := local_state if current else (L10n.text("Online") if online else L10n.text("Offline"))
     var metadata: Array[String] = [status]
     var os: String = device.get("os", "")
     if current: metadata.append("This device")
@@ -108,7 +108,7 @@ func display(device: Dictionary, current: bool, running: bool, activity: bool, l
         Style.paint_dot(_dot, online)
     _render_network(device, current)
     _send.disabled = not running or activity or not device.get("can_send", false)
-    _send.tooltip_text = "Choose files to send to this device" if device.get("can_send", false) else "Taildrop is unavailable for this device"
+    _send.tooltip_text = L10n.text("Choose files to send to this device") if device.get("can_send", false) else L10n.text("Taildrop is unavailable for this device")
     _connect.disabled = not running or device.get("ips", []).is_empty()
     _tailscale_ssh.visible = platform != "macOS"
     if _connect.disabled or current: close_menu()
@@ -164,11 +164,11 @@ func _render_network(device: Dictionary, current: bool) -> void:
     if values == _values: return
     _values = values
     U.clear(_addresses)
-    if dns: _network_row("Hostname", dns, "TailscaleCopyDNS")
+    if dns: _network_row(L10n.text("Hostname"), dns, "TailscaleCopyDNS")
     var ip4_name := "TailscaleCopyLocalIP" if current else "TailscaleCopyPeerIP"
     for address in ips:
-        if ":" in address: _network_row("IPv6 address", address, "TailscaleCopyIPv6")
-        else: _network_row("IPv4 address", address, ip4_name)
+        if ":" in address: _network_row(L10n.text("IPv6 address"), address, "TailscaleCopyIPv6")
+        else: _network_row(L10n.text("IPv4 address"), address, ip4_name)
 
 
 func _method(options: Control, title: String, explanation: String, use_tailscale: bool) -> Button:

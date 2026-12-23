@@ -54,15 +54,15 @@ func _ground_changed(_ids: Array, tiles: Array) -> void:
 
 
 func draw(_args: Dictionary) -> void:
-    var box: VBoxContainer = _app.modules.options._page("Plugin content", "Commands and items from enabled plugins.", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
+    var box: VBoxContainer = _app.modules.options._page(L10n.text("Plugin content"), L10n.text("Commands and items from enabled plugins."), "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
     _scroll = U.scroll(box)
     U.min_height(_scroll, U.TILE_XL)
     _list = U.stretch(U.col(_scroll)) as VBoxContainer
     _list.name = "AddonList"
     var footer := U.row(box, U.GAP)
-    U.button(footer, "Manage plugins", _app.open.bind("plugins"), U.FACE, U.INK, "group", U.TOOL).name = "ManagePlugins"
+    U.button(footer, L10n.text("Manage plugins"), _app.open.bind("plugins"), U.FACE, U.INK, "group", U.TOOL).name = "ManagePlugins"
     U.gap(footer)
-    U.button(footer, "Done", _app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneAddons"
+    U.button(footer, L10n.text("Done"), _app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneAddons"
     _refresh()
 
 
@@ -88,8 +88,8 @@ func _refresh(force := true) -> void:
                 if button.get_meta(&"addon_key") == focus_key: focus = button
     if entries.is_empty():
         var empty := U.col(U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD), U.XS)
-        U.txt(empty, "No add-on commands or items", U.BODY, U.INK, U.HEAVY)
-        U.wrap(U.txt(empty, "Install and enable an add-on in Plugins to use it here.", U.SMALL, U.SOFT, U.REGULAR))
+        U.txt(empty, L10n.text("No add-on commands or items"), U.BODY, U.INK, U.HEAVY)
+        U.wrap(U.txt(empty, L10n.text("Install and enable an add-on in Plugins to use it here."), U.SMALL, U.SOFT, U.REGULAR))
     _scroll.set_deferred(&"scroll_vertical", position)
     if focus: focus.grab_focus.call_deferred()
 
@@ -167,7 +167,7 @@ func _perform(plugin: String, group: String, item: Dictionary) -> void:
 
 
 func _place(plugin: String, key: String, asset: String) -> String:
-    if _placed.size() >= MAX_PLACED: return "Remove an add-on model before placing another."
+    if _placed.size() >= MAX_PLACED: return L10n.text("Remove an add-on model before placing another.")
     var loaded := Assets.model(_manager.asset_bytes(plugin, asset))
     if loaded.has("error"): return loaded.error
     var scene: Node3D = loaded.scene
@@ -178,7 +178,7 @@ func _place(plugin: String, key: String, asset: String) -> String:
     var spot := _nearby(radius)
     if not spot.is_finite():
         scene.free()
-        return "Move somewhere with more open ground and try again."
+        return L10n.text("Move somewhere with more open ground and try again.")
     var center := bounds.get_center()
     scene.position -= Vector3(center.x, bounds.position.y, center.z)
     var node := Node3D.new()
@@ -233,7 +233,7 @@ func _wearing(key: String) -> bool:
 func _wear(plugin: String, key: String, item: Dictionary) -> String:
     for current: String in _equipped.keys():
         if not _wearing(current): _equipped.erase(current)
-    if item.socket in _equipped.values(): return "Take off the add-on already using that attachment point."
+    if item.socket in _equipped.values(): return L10n.text("Take off the add-on already using that attachment point.")
     var loaded := Assets.model(_manager.asset_bytes(plugin, item.asset))
     if loaded.has("error"): return loaded.error
     var scene: Node3D = loaded.scene
@@ -242,10 +242,10 @@ func _wear(plugin: String, key: String, item: Dictionary) -> String:
     var limit := .62 if item.socket == "head" else .34
     if edge.length() > limit:
         scene.free()
-        return "This wearable is too large or too far from its attachment origin."
+        return L10n.text("This wearable is too large or too far from its attachment origin.")
     if not _app.stage.player.attach_accessory(StringName(key), Package.SOCKETS[item.socket], scene):
         scene.free()
-        return "The player has no usable attachment point for this wearable."
+        return L10n.text("The player has no usable attachment point for this wearable.")
     _equipped[key] = item.socket
     return ""
 

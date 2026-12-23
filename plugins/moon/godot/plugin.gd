@@ -73,10 +73,10 @@ func prepare() -> String:
     if not db.objects.values().any(func(o): return o.area == "@moon"):
         var plan := Layout.seed(db)
         for item: Dictionary in plan.put:
-            if db.objects.has(item.id): return "An existing item already uses this lunar building ID."
+            if db.objects.has(item.id): return L10n.text("An existing item already uses this lunar building ID.")
         plan.put.append_array(Cabin.furnish(db, "moon_home"))
         var problem: String = db.change(plan)
-        if problem: return "Couldn’t prepare the landing site. " + problem
+        if problem: return L10n.text("Couldn’t prepare the landing site. ") + problem
     db.settings.moon_furnished = true
     return ""
 
@@ -130,8 +130,8 @@ func draw_directory(root: Control) -> void:
     U.texture(row, U.Art.icon("moon_flag"), U.TILE_MD)
     var body := U.col(row, U.GAP)
     U.stretch(body)
-    U.txt(body, "Landing site", U.LEAD, U.INK, U.HEAVY)
-    U.button(body, "Return to landing site", _app.locations.choose.bind("moon", "@moon"),
+    U.txt(body, L10n.text("Landing site"), U.LEAD, U.INK, U.HEAVY)
+    U.button(body, L10n.text("Return to landing site"), _app.locations.choose.bind("moon", "@moon"),
         U.FACE, U.INK, "location", U.TOOL).name = "MoonLanding"
-    U.button(root, "Build on the Moon", _app.open.bind("build_catalog", {"section":"Moon"}),
+    U.button(root, L10n.text("Build on the Moon"), _app.open.bind("build_catalog", {"section":L10n.text("Moon")}),
         U.ACTIVE, U.ACTIVE_INK, "build").name = "MoonBuild"

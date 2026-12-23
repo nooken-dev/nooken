@@ -11,17 +11,13 @@ const DRAWERS: Array = ["book_divider", "workbench", "tea_table"]
 const SKIN = preload("res://features/interiors/interiors.gdshader")
 const KIT = preload("res://features/objects/kit.gd")
 const DATE_INK = preload("res://features/interiors/date_ink.gd")
-const MONTHS = [
-    "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
-    "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
-]
-const DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
 
 static var _models := {}
 static var _skins := {}
 static var _night := 0.
 static var _hands := Vector3.ZERO
 static var _date := 0
+static var _date_locale := ""
 static var _letters: DATE_INK
 
 
@@ -130,18 +126,24 @@ static func _update_clock(t: Dictionary) -> void:
         for paint: ShaderMaterial in _skins.values():
             paint.set_shader_parameter("needles", angles)
     var key := int(t.year) * 10000 + int(t.month) * 100 + int(t.day)
-    if key != _date and _models.has("calendar"):
+    if _models.has("calendar") and (key != _date or _date_locale != TranslationServer.get_locale()):
         _date = key
         _print_day(t)
 
 
-## All calendars share one sheet of ink. Only rebuild it on a date change.
+## All calendars share one sheet of ink.
 static func _print_day(t: Dictionary) -> void:
-    if not _letters:
-        _letters = DATE_INK.new()
+    var locale := TranslationServer.get_locale()
+    var heading := L10n.text("{month}  {year}")
+    if not _letters or _date_locale != locale:
+        var labels := (L10n.MONTHS + L10n.DAYS).map(func(words): return L10n.text(words).to_upper())
+        labels.append(heading.format({"month":"", "year":""}))
+        _letters = DATE_INK.new(labels)
+        _date_locale = locale
     var color := "c74431" if t.weekday in [0, 6] else "225356"
     _letters.begin_page()
-    _letters.line("%s  %04d" % [MONTHS[t.month-1], t.year], .505, .536, .057, "863e27")
+    var month := L10n.text(L10n.MONTHS[t.month-1]).to_upper()
+    _letters.line(heading.format({"month":month, "year":t.year}), .505, .536, .057, "863e27")
     _letters.line("%02d" % t.day, .308, .436, .212, color)
-    _letters.line(DAYS[t.weekday], .12, .477, .047, "2e6062")
+    _letters.line(L10n.text(L10n.DAYS[t.weekday]).to_upper(), .12, .477, .047, "2e6062")
     _letters.end_page()

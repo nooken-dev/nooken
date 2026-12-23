@@ -32,7 +32,7 @@ func _create():
     popup=Window.new()
     popup.visible=false
     popup.force_native=true
-    popup.title="Local suggestions"
+    popup.title=L10n.text("Local suggestions")
     popup.borderless=true
     popup.unfocusable=true
     popup.transient=true

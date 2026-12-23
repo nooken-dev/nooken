@@ -111,7 +111,7 @@ static func host_theme_contrast_error(colors: Dictionary) -> String:
             if not text is Color or not surface is Color: continue
             var background := Color(paper, 1.).blend(surface)
             if _contrast(background.blend(text), background) < MIN_HOST_CONTRAST:
-                return "%s has too little contrast in %s appearance. Use at least %d:1 against its background." % [
+                return L10n.text("%s has too little contrast in %s appearance. Use at least %d:1 against its background.") % [
                     pair[2], mode, int(MIN_HOST_CONTRAST)]
     return ""
 

@@ -44,7 +44,7 @@ func prepare(id:=""):
 func panel(col:Control):
     prepare()
     origin=Vector2.INF
-    search=U.input(col,"Find a file, drive or place",query,U.TOOL)
+    search=U.input(col,L10n.text("Find a file, drive or place"),query,U.TOOL)
     search.text_changed.connect(_filter)
     search.text_submitted.connect(_first)
     var scroller=U.scroll(col,66)
@@ -53,16 +53,16 @@ func panel(col:Control):
     var line=U.row(col,U.SNUG)
     tally=U.button(line,"",_view_selected,U.MINT,U.PINE,"", U.COMPACT)
     U.stretch(tally)
-    clear_btn=U.button(line,"Clear",reset,U.FOG,U.INK,"close", U.COMPACT)
-    grip=U.button(col,"Drag files onto the page",Callable(),U.PINE,U.WHITE,"move",U.LARGE,U.SM,U.R_CONTROL,U.SMALL)
+    clear_btn=U.button(line,L10n.text("Clear"),reset,U.FOG,U.INK,"close", U.COMPACT)
+    grip=U.button(col,L10n.text("Drag files onto the page"),Callable(),U.PINE,U.WHITE,"move",U.LARGE,U.SM,U.R_CONTROL,U.SMALL)
     grip.mouse_default_cursor_shape=Control.CURSOR_DRAG
     grip.gui_input.connect(_pointer)
-    grip.tooltip_text="Hold and drag here, then release over an upload area."
+    grip.tooltip_text=L10n.text("Hold and drag here, then release over an upload area.")
     var actions=U.row(col,U.SM)
-    copy_btn=U.button(actions,"Copy files",_send.bind("copy"),U.MINT,U.PINE,"copy",U.TOOL)
-    copy_btn.tooltip_text="Paste into a site or another app with Ctrl + V"
-    path_btn=U.button(actions,"Copy path",_send.bind("path"),U.WHITE,U.PINE,"file",U.TOOL)
-    path_btn.tooltip_text="In the Windows file picker, paste into File name and press Enter"
+    copy_btn=U.button(actions,L10n.text("Copy files"),_send.bind("copy"),U.MINT,U.PINE,"copy",U.TOOL)
+    copy_btn.tooltip_text=L10n.text("Paste into a site or another app with Ctrl + V")
+    path_btn=U.button(actions,L10n.text("Copy path"),_send.bind("path"),U.WHITE,U.PINE,"file",U.TOOL)
+    path_btn.tooltip_text=L10n.text("In the Windows file picker, paste into File name and press Enter")
     U.stretch(copy_btn)
     U.stretch(path_btn)
     hint=U.wrap(U.txt(col,"",U.CAPTION,U.SOFT,U.REGULAR))
@@ -107,7 +107,7 @@ func refresh():
     list.sort_custom(func(a,b):return a.rank<b.rank if a.rank!=b.rank else a.name.naturalnocasecmp_to(b.name)<0)
     U.clear(rows)
     buttons.clear()
-    if not list:U.wrap(U.txt(rows,"No matches here." if needle else "Drop files into the game to add them to your island.",U.SMALL,U.SOFT,U.REGULAR))
+    if not list:U.wrap(U.txt(rows,L10n.text("No matches here.") if needle else L10n.text("Drop files into the game to add them to your island."),U.SMALL,U.SOFT,U.REGULAR))
     for i in mini(list.size(),limit):
         var info=list[i]
         var o:Dictionary=db.objects[info.id]
@@ -123,7 +123,7 @@ func refresh():
         var mark=U.glyph(line,"check",U.ICON,U.PINE)
         buttons[o.id]={"button":btn,"mark":mark}
         _mark(o.id)
-    if list.size()>limit:U.button(rows,"Show more",_more)
+    if list.size()>limit:U.button(rows,L10n.text("Show more"),_more)
     _update()
 
 func _mark(id:String):
@@ -135,7 +135,7 @@ func _mark(id:String):
 func toggle(id:String):
     if id in chosen:chosen.erase(id)
     elif chosen.size()>=LIMIT:
-        hint.text="Choose up to %d files at a time."%LIMIT
+        hint.text=L10n.text("Choose up to %d files at a time.")%LIMIT
         return
     elif db.objects.get(id,{}).has("asset"):chosen.append(id)
     if only:refresh()
@@ -145,10 +145,10 @@ func toggle(id:String):
 
 func _update():
     var n=chosen.size()
-    tally.text="Show all files" if only else ("%d selected  ·  Review"%n if n else "Select files")
+    tally.text=L10n.text("Show all files") if only else ("%d selected  ·  Review"%n if n else "Select files")
     for btn in [tally,clear_btn,grip,copy_btn,path_btn]:btn.disabled=n==0
-    path_btn.text="Copy paths" if n>1 else "Copy path"
-    hint.text="Only a drop or paste shares files with a site." if not n else "On sites with a file picker, paste the path into File name."
+    path_btn.text=L10n.text("Copy paths") if n>1 else L10n.text("Copy path")
+    hint.text=L10n.text("Only a drop or paste shares files with a site.") if not n else L10n.text("On sites with a file picker, paste the path into File name.")
 
 func assets()->Array:
     return chosen.map(func(id):return db.objects.get(id,{}).get("asset",""))
@@ -182,11 +182,11 @@ func _send(mode:String):
         hint.text=response.error
         return
     match mode:
-        "drag":hint.text="Drop accepted. Check the page to finish." if response.dropped else "No drop. Try Copy files, then Ctrl + V."
+        "drag":hint.text=L10n.text("Drop accepted. Check the page to finish.") if response.dropped else L10n.text("No drop. Try Copy files, then Ctrl + V.")
         "copy":
-            hint.text="Files copied. Use Ctrl + V to paste where supported."
+            hint.text=L10n.text("Files copied. Use Ctrl + V to paste where supported.")
             if not browser.empty:browser.command("focus")
         "path":
             DisplayServer.clipboard_set(response.path)
-            hint.text="Copied. Paste into File name in the Windows file picker."
+            hint.text=L10n.text("Copied. Paste into File name in the Windows file picker.")
 

@@ -49,13 +49,13 @@ func draw(_args: Dictionary) -> void:
     var close := _frame.close_button
     close.name = "PhoneClose"
     var phone_key: String = ui.key_hint("phone", "Tab")
-    close.tooltip_text = "Close phone · %sEsc" % (phone_key + " or " if phone_key else "")
-    close.accessibility_name = "Close phone"
+    close.tooltip_text = L10n.text("Close phone · %sEsc") % (phone_key + L10n.text(" or ") if phone_key else "")
+    close.accessibility_name = L10n.text("Close phone")
     var head := U.row(layout, U.MD)
     U.texture(head, ui.badge("phone"), U.ICON_FEATURE)
     var header := U.col(head, 0)
     U.stretch(header)
-    U.trim(U.txt(header, "Kitt’s phone", U.HEADING, U.PINE, U.HEAVY))
+    U.trim(U.txt(header, L10n.text("Kitt’s phone"), U.HEADING, U.PINE, U.HEAVY))
     _time = U.trim(U.txt(header, "", U.CAPTION, U.SOFT))
     app.plugins.call_hook(&"phone_header", [head])
     _tabs = U.row(layout, U.SM)
@@ -142,9 +142,9 @@ func _build_tabs() -> void:
 func _update_badge():
     var button: Button = _tab_buttons.get("updates")
     if not is_instance_valid(button): return
-    button.text = "Updates %d" % _unread if _unread else "Updates"
-    button.tooltip_text = "%d unread updates" % _unread if _unread else "Recent updates"
-    button.accessibility_name = button.text + (", selected" if _tab == "updates" else "")
+    button.text = L10n.text("Updates %d") % _unread if _unread else L10n.text("Updates")
+    button.tooltip_text = L10n.text("%d unread updates") % _unread if _unread else L10n.text("Recent updates")
+    button.accessibility_name = button.text + (L10n.text(", selected") if _tab == "updates" else "")
 
 
 func _controls():
@@ -156,7 +156,7 @@ func _controls():
         U.stretch(button)
         button.name = "PhoneConnections" if radio == "wifi" else "PhoneBluetooth"
         button.accessibility_name = RADIOS[radio]
-        button.tooltip_text = "Open %s settings" % RADIOS[radio]
+        button.tooltip_text = L10n.text("Open %s settings") % RADIOS[radio]
         var row := U.row(button, U.SM)
         U.fill(row, U.GAP)
         U.glyph(row, radio, U.ICON_MD, U.PINE)
@@ -168,7 +168,7 @@ func _controls():
         _radio_labels[radio] = U.trim(U.txt(labels, desc, U.CAPTION, U.SOFT))
         U.glyph(row, "right", U.ICON_MD, U.INK)
     var audio := U.col(U.sheet(_page, U.WHITE, U.R_CARD, U.LG, U.MD), U.SNUG)
-    U.txt(audio, "Sound", U.BODY, U.INK, U.HEAVY)
+    U.txt(audio, L10n.text("Sound"), U.BODY, U.INK, U.HEAVY)
     if options.system.transport.is_valid():
         _native_volume = true
         _volume.setup(app, options.system)
@@ -176,12 +176,12 @@ func _controls():
     else:
         options._level(audio, "effects", "Game sound effects")
     var sound := U.row(audio, U.SM)
-    _shortcut(sound, "Footsteps & typing", "keyboard", app.open.bind("sound_detail"), U.COMPACT)
+    _shortcut(sound, L10n.text("Footsteps & typing"), "keyboard", app.open.bind("sound_detail"), U.COMPACT)
     if options.system.supported():
-        _shortcut(sound, "System sound", "volume", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
+        _shortcut(sound, L10n.text("System sound"), "volume", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
     var media_header := U.row(_page, U.SNUG)
-    U.stretch(U.txt(media_header, "Now playing", U.SMALL, U.DARK, U.HEAVY))
-    U.button(media_header, "Players", app.open.bind("media"), U.CLEAR, U.PINE, "right", U.DENSE, null, null, U.BODY)
+    U.stretch(U.txt(media_header, L10n.text("Now playing"), U.SMALL, U.DARK, U.HEAVY))
+    U.button(media_header, L10n.text("Players"), app.open.bind("media"), U.CLEAR, U.PINE, "right", U.DENSE, null, null, U.BODY)
     _media = U.col(_page, U.SNUG)
     _media.hide()
     if not app.feeds.nested:
@@ -190,12 +190,12 @@ func _controls():
         _local_sound.clip_text = true
         _local_sound.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         U.stretch(_local_sound)
-        _local_pause = U.round_btn(sound_row, "pause", "Pause island player", app.modules.media.pause, U.TOOL, U.PINE, U.WHITE)
+        _local_pause = U.round_btn(sound_row, "pause", L10n.text("Pause island player"), app.modules.media.pause, U.TOOL, U.PINE, U.WHITE)
     radio.phone_strip(_page)
     var bottom := U.row(_page, U.SM)
-    _shortcut(bottom, "Game settings", "settings", app.open.bind("settings"), U.ACTION).name = "PhoneSettings"
+    _shortcut(bottom, L10n.text("Game settings"), "settings", app.open.bind("settings"), U.ACTION).name = "PhoneSettings"
     if options.system.supported():
-        _shortcut(bottom, "System tray", "grid", app.open.bind("system_panel"), U.ACTION)
+        _shortcut(bottom, L10n.text("System tray"), "grid", app.open.bind("system_panel"), U.ACTION)
     _next_poll = 0
     _read_radios()
     _refresh_media()
@@ -216,13 +216,13 @@ func _radio_result(data: Dictionary, radio: String, ticket: int):
     if ticket != _request_id: return
     var label: Label = _radio_labels[radio]
     if not data.get("available", false):
-        label.text = "Unavailable"
+        label.text = L10n.text("Unavailable")
     elif not data.get("powered", false):
-        label.text = "Off"
+        label.text = L10n.text("Off")
     else:
         var connected: Array = data.get("networks" if radio == "wifi" else "devices", []).filter(
             func(device): return device.get("connected", false))
-        label.text = "On" if connected.is_empty() else str(connected[0].get("name", "Connected"))
+        label.text = L10n.text("On") if connected.is_empty() else str(connected[0].get("name", "Connected"))
     label.get_parent().get_parent().get_parent().tooltip_text = RADIOS[radio] + " · " + label.text
 
 
@@ -265,7 +265,7 @@ func _refresh_media():
             _local_sound.tooltip_text = _local_sound.text
             var paused: bool = player.waiting()
             U.glyph_icon(_local_pause,"play" if paused else "pause",U.WHITE,paused)
-            _local_pause.tooltip_text = ("Resume " if paused else "Pause ") + _local_sound.text
+            _local_pause.tooltip_text = (L10n.text("Resume ") if paused else L10n.text("Pause ")) + _local_sound.text
 
 
 func _island():
@@ -278,8 +278,8 @@ func _island():
         var button := Layout.app_tile(grid,tool[0],ui.badge(badge),app.open.bind(page))
         button.name = "PhoneTool" + tool[2].capitalize()
     var links := U.row(_page, U.SM)
-    _shortcut(links, "Add-ons", "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
-    _shortcut(links, "Launcher", "launcher", app.open.bind("launcher"), U.ACTION)
+    _shortcut(links, L10n.text("Add-ons"), "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
+    _shortcut(links, L10n.text("Launcher"), "launcher", app.open.bind("launcher"), U.ACTION)
 
 
 func notice(message: String, icon: String):
@@ -309,8 +309,8 @@ func _trim_notices() -> void:
 
 func _updates():
     var header := U.row(_page, U.SM)
-    U.stretch(U.txt(header, "Recent updates", U.BODY, U.DARK, U.HEAVY))
-    _all_read = U.button(header, "Clear", _clear_notices, U.FOG, U.PINE, "", U.DENSE)
+    U.stretch(U.txt(header, L10n.text("Recent updates"), U.BODY, U.DARK, U.HEAVY))
+    _all_read = U.button(header, L10n.text("Clear"), _clear_notices, U.FOG, U.PINE, "", U.DENSE)
     _all_read.name = "PhoneClear"
     _list = U.col(_page, U.SNUG)
     _render_notices()
@@ -327,7 +327,7 @@ func _render_notices():
     U.clear(_list)
     _all_read.visible = not _notices.is_empty()
     if _notices.is_empty():
-        U.wrap(U.txt(U.sheet(_list, U.WHITE, U.R_CONTROL, U.MD, U.LG), "No recent updates", U.SMALL, U.SOFT))
+        U.wrap(U.txt(U.sheet(_list, U.WHITE, U.R_CONTROL, U.MD, U.LG), L10n.text("No recent updates"), U.SMALL, U.SOFT))
         return
     for entry in _notices:
         var row := U.row(U.sheet(_list, U.WHITE, U.R_CONTROL, U.MD, U.GAP), U.GAP)

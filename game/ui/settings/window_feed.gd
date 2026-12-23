@@ -44,14 +44,14 @@ func setup(game, preview: Control, bar: Control) -> void:
     _game = game
     _preview = preview
     clip_contents = true
-    _layout = U.dropdown(bar,"Preview layout")
+    _layout = U.dropdown(bar,L10n.text("Preview layout"))
     _layout.name = "PreviewLayout"
     U.min_width(_layout,U.WIDE)
     for key: String in Picker.CHOICES: _layout.add_item(key.capitalize())
     _layout.item_selected.connect(func(index: int): _arrange(Picker.CHOICES.keys()[index]))
-    _picker = U.button(bar,"Windows · 1",_open_picker,U.FACE,U.INK,"window_restore",U.TOOL)
+    _picker = U.button(bar,L10n.text("Windows · 1"),_open_picker,U.FACE,U.INK,"window_restore",U.TOOL)
     _picker.name = "PreviewSource"
-    _zoom = U.round_btn(bar,"full","Fit entire window",_toggle_zoom,U.TOOL,U.FACE)
+    _zoom = U.round_btn(bar,"full",L10n.text("Fit entire window"),_toggle_zoom,U.TOOL,U.FACE)
     _zoom.name = "PreviewZoom"
     get_window().size_changed.connect(_place)
     _refresh_sources()
@@ -61,7 +61,7 @@ func setup(game, preview: Control, bar: Control) -> void:
 func _toggle_zoom() -> void:
     _actual_size = not _actual_size
     U.glyph_icon(_zoom,"full" if _actual_size else "find",U.INK)
-    _zoom.tooltip_text = "Fit entire window" if _actual_size else "Show actual pixels"
+    _zoom.tooltip_text = L10n.text("Fit entire window") if _actual_size else L10n.text("Show actual pixels")
     _zoom.accessibility_name = _zoom.tooltip_text
     _place()
 
@@ -74,8 +74,8 @@ func _open_picker() -> void:
     U.separation(list,U.SM)
     _popup.open(self,_picker,list,true)
     var top := U.row(list,U.SM)
-    U.stretch(U.txt(top,"Preview windows",U.LEAD,U.PINE,U.HEAVY))
-    var done := U.round_btn(top,"close","Close preview windows list",_close_picker,U.TOOL,U.FACE)
+    U.stretch(U.txt(top,L10n.text("Preview windows"),U.LEAD,U.PINE,U.HEAVY))
+    var done := U.round_btn(top,"close",L10n.text("Close preview windows list"),_close_picker,U.TOOL,U.FACE)
     for id: int in _choices:
         var row := U.row(list,U.SM)
         U.glyph(row,"island" if id==MAP else "camera" if id==CAMERA else "desktop",U.ICON_MD,U.PINE)
@@ -122,13 +122,13 @@ func _toggle(id: int) -> void:
 
 
 func _update_picker() -> void:
-    _picker.text = "Windows · %d" % _ids.size()
-    _picker.accessibility_name = "Choose preview windows, %d selected" % _ids.size()
+    _picker.text = L10n.text("Windows · %d") % _ids.size()
+    _picker.accessibility_name = L10n.text("Choose preview windows, %d selected") % _ids.size()
     _zoom.visible = _ids.any(func(id): return id>=0)
     for id: int in _switches:
         var toggle: Button = _switches[id]
         toggle.disabled = _ids.size()==1 and id in _ids
-        toggle.tooltip_text = "Keep at least one window open." if toggle.disabled else ""
+        toggle.tooltip_text = L10n.text("Keep at least one window open.") if toggle.disabled else ""
         U.set_toggle(toggle,id in _ids)
 
 
@@ -263,7 +263,7 @@ func _show(id: int, rect: Rect2) -> void:
         var viewport := _builtin(id)
         image = viewport.get_texture()
         region = Rect2i(Vector2i.ZERO,pixels)
-        if id==MAP: title = _game.db.title(_game.db.region_of(_game.db.area))+" · Island map"
+        if id==MAP: title = _game.db.title(_game.db.region_of(_game.db.area))+L10n.text(" · Island map")
     else:
         var screen = _game.monitors.screens.get(id)
         if not screen or screen.state!="live" or not screen.video.albedo_texture: return

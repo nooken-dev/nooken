@@ -51,7 +51,7 @@ static func portal(game, request: Dictionary) -> void:
         _reply(game,owner,"error")
         return
     var title := str(request.title).strip_escapes().strip_edges().left(160)
-    if not title: title = "Choose a file"
+    if not title: title = L10n.text("Choose a file")
     game.file_dialog(action,title,Callable(),request.name,PackedStringArray(request.filters),request.folder,owner)
 
 
@@ -76,7 +76,7 @@ static func _reply(game, owner: Dictionary, status: String, paths := PackedStrin
     if status == "ok" and result.has("error"):
         # An oversized selection can fail before the request is consumed.
         _reply(game,owner,"error")
-        game.toast("The app couldn’t receive your selection.","folder")
+        game.toast(L10n.text("The app couldn’t receive your selection."),"folder")
 
 
 func owns(owner: Dictionary) -> bool:
@@ -109,7 +109,7 @@ func open(game, action: int, title: String, callback: Callable, filename: String
         _open_linux(title,folder,leaf,filters)
     elif DisplayServer.file_dialog_show(title,folder,leaf,false,action as DisplayServer.FileDialogMode,
             filters,_native_done,get_window().get_window_id()) != OK:
-        _error("Couldn’t open the system file picker.")
+        _error(L10n.text("Couldn’t open the system file picker."))
 
 
 func _open_linux(title: String, folder: String, leaf: String, filters: PackedStringArray) -> void:
@@ -118,7 +118,7 @@ func _open_linux(title: String, folder: String, leaf: String, filters: PackedStr
         "filters":filters,"width":size.x,"height":size.y}
     var reply: Dictionary = _game.feeds._call("picker_start",-1,JSON.stringify(request))
     if reply.get("status") != "pending":
-        _error(reply.get("error","Couldn’t open the Linux file picker."))
+        _error(reply.get("error",L10n.text("Couldn’t open the Linux file picker.")))
         return
     _slot = int(reply.slot)
     _title = title
@@ -152,7 +152,7 @@ func _process(_delta: float) -> void:
     match result.get("status"):
         "cancelled": _cancel()
         "ok": _finish("ok",PackedStringArray(result.paths),int(result.get("current_filter",-1)))
-        _: _error(result.get("error","Couldn’t open the Linux file picker."))
+        _: _error(result.get("error",L10n.text("Couldn’t open the Linux file picker.")))
 
 
 func _poll_window(resizable: bool) -> void:
@@ -166,7 +166,7 @@ func _poll_window(resizable: bool) -> void:
                 {"title":_title,"resizable":resizable})
             _focus()
     if not _image and Time.get_ticks_msec() >= _deadline:
-        _error("The Linux file picker took too long to open.")
+        _error(L10n.text("The Linux file picker took too long to open."))
 
 
 func _focus_in() -> void:

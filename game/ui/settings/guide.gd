@@ -342,9 +342,9 @@ static func _topic(app, chapter: int) -> Dictionary:
     var topic: Dictionary = (LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item).duplicate(true)
     var model = app.monitors.workspace.keys.bindings if app.feeds.nested else null
     if model and item.name == "PC apps":
-        topic.tip = "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts." % model.PREFIXES[model.prefix]
+        topic.tip = L10n.text("Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts.") % model.PREFIXES[model.prefix]
         topic.keys = []
-        topic.keys.append(["Esc","Send Escape to the focused app."])
+        topic.keys.append(["Esc",L10n.text("Send Escape to the focused app.")])
         for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","back","desktop_screens","desktop_stats","desktop_fullscreen"]:
             if model.bindings[id]: topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])
     for contribution in app.plugins.call_hook(&"guide_keys",[item.name]):
@@ -354,17 +354,17 @@ static func _topic(app, chapter: int) -> Dictionary:
             if entry.size() == 2: topic.keys.insert(maxi(0, topic.keys.size() - 1), entry)
     if not app.work_corners():
         if item.name == "Work":
-            topic.title = "Open the desktop"
-            topic.tip = "Use the same desktop from the island or from a computer."
-            topic.keys = [["F8","Open apps and screens."],["Ctrl + Alt + K","Find windows, files and island tools."]]
+            topic.title = L10n.text("Open the desktop")
+            topic.tip = L10n.text("Use the same desktop from the island or from a computer.")
+            topic.keys = [["F8",L10n.text("Open apps and screens.")],[L10n.text("Ctrl + Alt + K"),L10n.text("Find windows, files and island tools.")]]
             topic.action = ["All apps","app_library"] if app.feeds.nested else ["Browser","browser"]
         else:
-            topic.keys = topic.keys.filter(func(entry):return not entry[1].contains("Personal apps") and entry[0] != "Ctrl + Space")
+            topic.keys = topic.keys.filter(func(entry):return not entry[1].contains(L10n.text("Personal apps")) and entry[0] != "Ctrl + Space")
             for entry in topic.keys:
-                if entry[0]=="Ctrl + Shift + A": entry[1]="Find open browser tabs."
+                if entry[0]=="Ctrl + Shift + A": entry[1]=L10n.text("Find open browser tabs.")
             if item.name=="Browser" and app.feeds.nested:
-                topic.title = "Choose a browser"
-                topic.tip = "Desktop links use the same browser choice on every island."
+                topic.title = L10n.text("Choose a browser")
+                topic.tip = L10n.text("Desktop links use the same browser choice on every island.")
     if not model:
         if not app.pages.has("phone"):
             topic.keys = topic.keys.filter(func(entry): return entry[1] != "Open or put away your phone.")
@@ -373,9 +373,9 @@ static func _topic(app, chapter: int) -> Dictionary:
         "F8":"screens","F9":"stats","Ctrl + Space":"resume"}
     if item.name == "Explore":
         ids.merge({"Tab":"phone"})
-        topic.keys[2][1] = "Reset your view."
-        topic.keys[3][0] = "Click / " + model.hint("interact")
-        topic.keys[4][0] = "Right click / " + model.hint("inspect")
+        topic.keys[2][1] = L10n.text("Reset your view.")
+        topic.keys[3][0] = L10n.text("Click / ") + model.hint("interact")
+        topic.keys[4][0] = L10n.text("Right click / ") + model.hint("inspect")
     if item.name != "PC apps":
         for entry in topic.keys:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
@@ -387,23 +387,23 @@ static func _topic(app, chapter: int) -> Dictionary:
 static func draw(app, body: VBoxContainer, actions: Control, chapter: int, change: Callable) -> void:
     var info: Dictionary = _topic(app,chapter)
     var row := U.row(body,U.SM)
-    U.wrap(U.txt(row,"Field guide",U.BODY,U.INK,U.HEAVY))
-    U.round_btn(row,"left","Previous topic",change.bind(chapter-1),U.ACTION,U.FACE).name = "GuidePrevious"
-    var index := U.dropdown(row,"Field guide")
+    U.wrap(U.txt(row,L10n.text("Field guide"),U.BODY,U.INK,U.HEAVY))
+    U.round_btn(row,"left",L10n.text("Previous topic"),change.bind(chapter-1),U.ACTION,U.FACE).name = "GuidePrevious"
+    var index := U.dropdown(row,L10n.text("Field guide"))
     index.name = "GuideIndex"
     for i in CHAPTERS.size():
         var topic: Dictionary = CHAPTERS[i]
         if app.feeds.nested: topic = LINUX_TOPICS.get(topic.name,topic)
-        index.add_item(topic.name)
-        index.set_item_tooltip(i,topic.title)
+        index.add_item(L10n.text(topic.name))
+        index.set_item_tooltip(i,L10n.text(topic.title))
     index.select(chapter)
     index.item_selected.connect(change)
-    U.round_btn(row,"right","Next topic",change.bind(chapter+1),U.ACTION,U.FACE).name = "GuideNext"
+    U.round_btn(row,"right",L10n.text("Next topic"),change.bind(chapter+1),U.ACTION,U.FACE).name = "GuideNext"
     var page := U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.LG)
     page.name = "GuidePage"
     var content := U.col(page,U.GAP)
-    U.wrap(U.txt(content,info.title,U.LEAD,U.HEADING_INK,U.HEAVY)).name = "GuideTitle"
-    U.wrap(U.txt(content,info.tip,U.SMALL,U.SOFT)).name = "GuideTip"
+    U.wrap(U.txt(content,L10n.text(info.title),U.LEAD,U.HEADING_INK,U.HEAVY)).name = "GuideTitle"
+    U.wrap(U.txt(content,L10n.text(info.tip),U.SMALL,U.SOFT)).name = "GuideTip"
     for i in info.keys.size():
         _entry(content,info.keys[i],i)
     var footer := Layout.flow(actions,U.GAP)
@@ -425,14 +425,14 @@ static func _entry(parent: Control, parts: Array, index: int) -> void:
         U.bind_appearance(base,NodePath("border_width_" + side),U.px.bind(U.RULE))
     U.bind_appearance(base,^"border_width_bottom",U.px.bind(U.SELECT))
     U.min_width(chip, U.TOOL)
-    U.txt(chip,parts[0],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    U.wrap(U.txt(row,parts[1],U.BODY,U.INK,U.REGULAR))
+    U.txt(chip,L10n.text(parts[0]),U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(row,L10n.text(parts[1]),U.BODY,U.INK,U.REGULAR))
 
 
 static func _jump(app, row: Control, recipe: Array, id: String) -> void:
     if recipe[1] in ["projects","corner_form"] and not app.work_corners():return
     var primary := id == "GuideAction"
     var args: Dictionary = recipe[2].duplicate(true) if recipe.size() > 2 else {}
-    var button := U.button(row, recipe[0], app.open.bind(recipe[1], args),
+    var button := U.button(row, L10n.text(recipe[0]), app.open.bind(recipe[1], args),
         U.ACTIVE if primary else U.FACE, U.ACTIVE_INK if primary else U.INK, "", U.ACTION)
     button.name = id

@@ -123,26 +123,26 @@ func _ready() -> void:
 
 func _navigation(column: Control) -> void:
     var row := Paint.row(column, Paint.SM, BoxContainer.ALIGNMENT_CENTER)
-    _infinity = Paint.button(row, "Infinite canvas", _expand, Paint.FOG, Paint.INK, "", Paint.COMPACT)
+    _infinity = Paint.button(row, L10n.text("Infinite canvas"), _expand, Paint.FOG, Paint.INK, "", Paint.COMPACT)
     _infinity.name = "InfiniteCanvas"
-    _infinity.tooltip_text = "Draw beyond the page. Pan with the middle mouse button or Space and drag."
+    _infinity.tooltip_text = L10n.text("Draw beyond the page. Pan with the middle mouse button or Space and drag.")
     _hint = Paint.txt(row, "", Paint.CAPTION, Paint.SOFT, Paint.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     Paint.trim(_hint)
     Paint.stretch(_hint)
     _progress = Paint.txt(row, "", Paint.SMALL, Paint.PINE)
     _navigation_bar = Paint.row(row, Paint.XS)
-    _hand = Paint.button(_navigation_bar, "Pan", _toggle_pan, Paint.FOG, Paint.INK, "move", Paint.COMPACT)
+    _hand = Paint.button(_navigation_bar, L10n.text("Pan"), _toggle_pan, Paint.FOG, Paint.INK, "move", Paint.COMPACT)
     _hand.name = "PanCanvas"
-    Paint.round_btn(_navigation_bar,"minus","Zoom out",_scale.bind(.8),Paint.DENSE,Paint.FOG,Paint.INK)
+    Paint.round_btn(_navigation_bar,"minus",L10n.text("Zoom out"),_scale.bind(.8),Paint.DENSE,Paint.FOG,Paint.INK)
     _percent = Paint.button(_navigation_bar,"100%",_reset_zoom,Paint.CLEAR,Paint.INK,"",Paint.COMPACT,Paint.XS)
-    _percent.tooltip_text = "Reset zoom"
+    _percent.tooltip_text = L10n.text("Reset zoom")
     _percent.custom_minimum_size.x = 58
-    Paint.round_btn(_navigation_bar,"plus","Zoom in",_scale.bind(1.25),Paint.DENSE,Paint.FOG,Paint.INK)
-    Paint.button(_navigation_bar, "Fit all", _fit_all, Paint.FOG, Paint.INK, "", Paint.COMPACT).name = "FitAll"
+    Paint.round_btn(_navigation_bar,"plus",L10n.text("Zoom in"),_scale.bind(1.25),Paint.DENSE,Paint.FOG,Paint.INK)
+    Paint.button(_navigation_bar, L10n.text("Fit all"), _fit_all, Paint.FOG, Paint.INK, "", Paint.COMPACT).name = "FitAll"
 
 func _expand() -> void:
     if infinite and not Data.validate(_items).is_empty():
-        _hint.text = "Move everything inside the original page before switching back."
+        _hint.text = L10n.text("Move everything inside the original page before switching back.")
         return
     infinite = not infinite
     _canvas.infinite = infinite
@@ -184,8 +184,8 @@ func _context_menu() -> void:
         button.custom_minimum_size.x = 184
         _layers.append(button)
     list.add_child(HSeparator.new())
-    Paint.button(list,"Duplicate",func(): _menu.hide(); _duplicate(),Paint.CLEAR,Paint.INK,"copy", Paint.COMPACT)
-    Paint.button(list,"Delete",func(): _menu.hide(); _remove(),Paint.CLEAR,Paint.CORAL,"trash", Paint.COMPACT)
+    Paint.button(list,L10n.text("Duplicate"),func(): _menu.hide(); _duplicate(),Paint.CLEAR,Paint.INK,"copy", Paint.COMPACT)
+    Paint.button(list,L10n.text("Delete"),func(): _menu.hide(); _remove(),Paint.CLEAR,Paint.CORAL,"trash", Paint.COMPACT)
     _menu.hide()
 
 func _show_layers(pos: Vector2, pointer: Vector2) -> void:
@@ -235,10 +235,10 @@ func _toolbar(column: VBoxContainer) -> void:
         button.name = key
         _tools[key] = button
     row = _group(bar)
-    _fill = Paint.button(row, "Ink", func(): _sync_palette(), Paint.SEA, Paint.PINE, "", Paint.DENSE, Paint.SNUG)
+    _fill = Paint.button(row, L10n.text("Ink"), func(): _sync_palette(), Paint.SEA, Paint.PINE, "", Paint.DENSE, Paint.SNUG)
     _fill.toggle_mode = true
     Paint.min_width(_fill, Paint.ACTION)
-    _fill.tooltip_text = "Switch between ink and fill. Pick the same fill again to clear it."
+    _fill.tooltip_text = L10n.text("Switch between ink and fill. Pick the same fill again to clear it.")
     for code in COLORS:
         var swatch := Paint.button(row, "", _recolor.bind(code), Paint.CLEAR, Paint.INK, "", Paint.DENSE, 0)
         Paint.min_width(swatch, Paint.DENSE)
@@ -248,16 +248,16 @@ func _toolbar(column: VBoxContainer) -> void:
         Paint.watch_draw(swatch)
         _swatches[code] = swatch
     row = _group(bar)
-    _action(row, "minus", "Smaller text", _resize_font.bind(-2))
+    _action(row, "minus", L10n.text("Smaller text"), _resize_font.bind(-2))
     _font_label = Paint.txt(row, "", Paint.SMALL, Paint.INK, Paint.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     Paint.min_width(_font_label, Paint.DENSE)
-    _action(row, "plus", "Larger text", _resize_font.bind(2))
+    _action(row, "plus", L10n.text("Larger text"), _resize_font.bind(2))
     row = _group(bar)
-    _action(row, "undo", "Undo  ·  Ctrl Z", _history.bind(false))
-    _action(row, "redo", "Redo  ·  Ctrl Y", _history.bind(true))
-    _action(row, "edit", "Edit label  ·  Enter", _edit_selected)
-    _action(row, "copy", "Duplicate  ·  Ctrl D", _duplicate)
-    _action(row, "trash", "Delete  ·  Del", _remove)
+    _action(row, "undo", L10n.text("Undo  ·  Ctrl Z"), _history.bind(false))
+    _action(row, "redo", L10n.text("Redo  ·  Ctrl Y"), _history.bind(true))
+    _action(row, "edit", L10n.text("Edit label  ·  Enter"), _edit_selected)
+    _action(row, "copy", L10n.text("Duplicate  ·  Ctrl D"), _duplicate)
+    _action(row, "trash", L10n.text("Delete  ·  Del"), _remove)
 
 func _group(parent: Control) -> HBoxContainer:
     return Paint.row(Paint.sheet(parent, Paint.WHITE, Paint.R_CONTROL, Paint.XS, Paint.XS), Paint.HAIR, BoxContainer.ALIGNMENT_CENTER)
@@ -295,7 +295,7 @@ func _current_color() -> String:
     return _items[_selected].get("color", Data.DEFAULT_COLOR)
 
 func _sync_palette() -> void:
-    _fill.text = "Fill" if _fill.button_pressed else "Ink"
+    _fill.text = L10n.text("Fill") if _fill.button_pressed else L10n.text("Ink")
     for button in _swatches.values():
         button.queue_redraw()
 
@@ -320,7 +320,7 @@ func _refresh(message := "") -> void:
     _actions.trash.disabled = not has_item
     for button in _actions.values():
         button.modulate.a = 0.32 if button.disabled else 1.0
-    _infinity.text = "∞  Infinite canvas" if not infinite else "∞  Infinite canvas  ✓"
+    _infinity.text = L10n.text("∞  Infinite canvas") if not infinite else L10n.text("∞  Infinite canvas  ✓")
     _infinity.add_theme_stylebox_override("normal",Paint.plate(Paint.MINT if infinite else Paint.FOG,Paint.R_SMALL,Paint.MD))
     _navigation_bar.visible = infinite
     _hand.add_theme_stylebox_override("normal",Paint.plate(Paint.SUN if _panning else Paint.FOG,Paint.R_SMALL,Paint.GAP))
@@ -333,15 +333,15 @@ func _refresh(message := "") -> void:
             _checks.append(i)
             if task.get("checked",false): done += 1
     _progress.visible = not _checks.is_empty()
-    _progress.text = "%d / %d done" % [done, _checks.size()]
+    _progress.text = L10n.text("%d / %d done") % [done, _checks.size()]
     _hint.text = TOOLS[_tool][2]
-    if infinite and _tool == "select": _hint.text = "Scroll to zoom  ·  Space + drag to pan  ·  Right-click for layers"
+    if infinite and _tool == "select": _hint.text = L10n.text("Scroll to zoom  ·  Space + drag to pan  ·  Right-click for layers")
     if _panning:
         _surface.mouse_default_cursor_shape = CURSOR_MOVE
-        _hint.text = "Drag to pan. Choose Select to edit."
+        _hint.text = L10n.text("Drag to pan. Choose Select to edit.")
     if has_item:
-        _hint.text = "Drag a handle to resize. Right-click for layers." if can_write else "Drag to move your stroke or press Delete to remove it."
-    if has_item and _items[_selected].type == "check": _hint.text = "Click the box to tick it. Press Enter to edit the task."
+        _hint.text = L10n.text("Drag a handle to resize. Right-click for layers.") if can_write else L10n.text("Drag to move your stroke or press Delete to remove it.")
+    if has_item and _items[_selected].type == "check": _hint.text = L10n.text("Click the box to tick it. Press Enter to edit the task.")
     if not message.is_empty():
         _hint.text = message
 
@@ -612,7 +612,7 @@ func _begin(pos: Vector2, double_click: bool) -> void:
             return
         _tool = "text"
     if _items.size() >= Data.MAX_ITEMS:
-        _refresh("The board is full. Delete an element to make space.")
+        _refresh(L10n.text("The board is full. Delete an element to make space."))
         return
     _mode = "create"
     _draft = {"type": "text" if _tool == "bullet" else _tool, "color": _ink}
@@ -623,7 +623,7 @@ func _begin(pos: Vector2, double_click: bool) -> void:
         _point_budget = mini(_point_budget, Data.MAX_STROKE)
         if _point_budget < 2:
             _cancel()
-            _refresh("Delete a pen stroke to make space.")
+            _refresh(L10n.text("Delete a pen stroke to make space."))
             return
         _draft.points = [[pos.x, pos.y]]
     else:
@@ -640,7 +640,7 @@ func _drag(pos: Vector2, snap: bool) -> void:
         if points.size() < _point_budget and pos.distance_to(Data.point(points[-1])) >= 2:
             points.append([pos.x, pos.y])
         elif points.size() >= _point_budget:
-            _hint.text = "Stroke limit reached. Release to start a new stroke."
+            _hint.text = L10n.text("Stroke limit reached. Release to start a new stroke.")
     else:
         var rect := _draw_bounds(pos, snap)
         _draft.x = rect.position.x
@@ -694,13 +694,13 @@ func _release() -> void:
 func _build_text_editor() -> void:
     _panel = Paint.sheet(self, Paint.PAPER, Paint.R_CARD, Paint.GAP, Paint.GAP)
     var col := Paint.col(_panel, Paint.SM)
-    _entry = Paint.text_box(col, "Write a label…", Paint.EDIT_SHORT)
+    _entry = Paint.text_box(col, L10n.text("Write a label…"), Paint.EDIT_SHORT)
     _entry.text_changed.connect(_count_text)
     var row := Paint.row(col, Paint.SNUG)
     _counter = Paint.txt(row, "", Paint.CAPTION, Paint.SOFT)
     Paint.stretch(_counter)
-    Paint.button(row, "Cancel", _dismiss, Paint.FOG, Paint.INK, "", Paint.DENSE, Paint.MD, Paint.R_SMALL, Paint.SMALL)
-    Paint.button(row, "Done", _finish_edit, Paint.PINE, Paint.WHITE, "check", Paint.DENSE, Paint.MD, Paint.R_SMALL, Paint.SMALL)
+    Paint.button(row, L10n.text("Cancel"), _dismiss, Paint.FOG, Paint.INK, "", Paint.DENSE, Paint.MD, Paint.R_SMALL, Paint.SMALL)
+    Paint.button(row, L10n.text("Done"), _finish_edit, Paint.PINE, Paint.WHITE, "check", Paint.DENSE, Paint.MD, Paint.R_SMALL, Paint.SMALL)
     _panel.hide()
 
 func _place_editor() -> void:
@@ -723,7 +723,7 @@ func _open_editor(item: Dictionary, bullets: bool) -> void:
         if i != _selected:
             _text_budget -= _items[i].get("text", "").length()
     _text_budget = mini(_text_budget, Data.MAX_LABEL)
-    _entry.placeholder_text = "One idea per line…" if bullets else "Write a label…"
+    _entry.placeholder_text = L10n.text("One idea per line…") if bullets else L10n.text("Write a label…")
     _entry.text = item.get("text", "")
     if bullets:
         _entry.text = _entry.text.trim_prefix("• ").replace("\n• ", "\n")
@@ -733,7 +733,7 @@ func _open_editor(item: Dictionary, bullets: bool) -> void:
     _place_editor()
     _entry.grab_focus()
     _entry.select_all()
-    _hint.text = "Press Ctrl Enter to apply or Esc to cancel."
+    _hint.text = L10n.text("Press Ctrl Enter to apply or Esc to cancel.")
 
 func _words() -> String:
     var words := _entry.text
@@ -756,7 +756,7 @@ func _edit_result() -> Array:
 
 func _finish_edit() -> void:
     if _words().length() > _text_budget:
-        _hint.text = "Shorten this label to %d characters." % _text_budget
+        _hint.text = L10n.text("Shorten this label to %d characters.") % _text_budget
         _entry.grab_focus()
         return
     _commit(_edit_result(), _selected if _selected >= 0 else _items.size())

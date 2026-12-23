@@ -126,9 +126,9 @@ func _populate() -> void:
     list.custom_minimum_size.x = minf(428.,dock.size.x-52.)
     var head := U.row(list,U.SM)
     U.glyph(head,"volume",U.ICON_MD,U.PINE)
-    U.stretch(U.txt(head,"Sound sources",U.LEAD,U.INK,U.HEAVY))
-    if _playing: U.badge(head,str(_playing)+" playing",U.MINT,U.PINE,U.CAPTION)
-    U.round_btn(head,"close","Close",dock.dismiss,U.MINI)
+    U.stretch(U.txt(head,L10n.text("Sound sources"),U.LEAD,U.INK,U.HEAVY))
+    if _playing: U.badge(head,str(_playing)+L10n.text(" playing"),U.MINT,U.PINE,U.CAPTION)
+    U.round_btn(head,"close",L10n.text("Close"),dock.dismiss,U.MINI)
     var rows := list
     if sources.size()>4:
         rows = U.col(U.scroll(list,minf(368.,dock.size.y-220.)),U.SM)
@@ -152,12 +152,12 @@ func update_phone_source(card: Control, item: Dictionary) -> void:
     var pause := card.find_child("SoundPause", true, false) as Button
     if pause:
         U.glyph_icon(pause,"pause" if item.playing else "play",U.WHITE)
-        pause.tooltip_text = ("Pause " if item.playing else "Resume ") + title
+        pause.tooltip_text = (L10n.text("Pause ") if item.playing else L10n.text("Resume ")) + title
         pause.accessibility_name = pause.tooltip_text
     var mute := card.find_child("SoundMute", true, false) as Button
     if mute:
         U.glyph_icon(mute,"mute" if item.muted else "volume",U.PINE)
-        mute.tooltip_text = ("Unmute " if item.muted else "Mute ") + item.name
+        mute.tooltip_text = (L10n.text("Unmute ") if item.muted else L10n.text("Mute ")) + item.name
         mute.accessibility_name = mute.tooltip_text
 
 func _phone_action(token: String, action: String) -> void:
@@ -197,17 +197,17 @@ func _row(parent: Control, token: String, item: Dictionary, compact := false) ->
     if item.muted or not item.playing: detail = _status(item)+"  ·  "+detail
     U.trim(U.txt(lines,detail,U.CAPTION,U.SOFT)).name = "SoundWhere"
     U.glyph(body,"launch",U.ICON_SM,U.PINE)
-    jump.tooltip_text = "Go to "+where+"\n"+title
+    jump.tooltip_text = L10n.text("Go to ")+where+"\n"+title
     jump.accessibility_name = jump.tooltip_text
     if item.get("can_mute",false):
         var mute_action := _phone_action.bind(token,"mute") if compact else _act.bind(token,item,"unmute" if item.muted else "mute")
-        var mute := U.round_btn(row,"mute" if item.muted else "volume",("Unmute " if item.muted else "Mute ")+where,
+        var mute := U.round_btn(row,"mute" if item.muted else "volume",(L10n.text("Unmute ") if item.muted else L10n.text("Mute "))+where,
             mute_action,U.COMPACT,U.FOG,U.PINE)
         mute.name = "SoundMute"
         mute.accessibility_name = mute.tooltip_text
     if item.can_pause:
         var pause_action := _phone_action.bind(token,"pause") if compact else _act.bind(token,item,"pause" if item.playing else "play")
-        var pause := U.round_btn(row,"pause" if item.playing else "play",("Pause " if item.playing else "Resume ")+title+"\n"+where,
+        var pause := U.round_btn(row,"pause" if item.playing else "play",(L10n.text("Pause ") if item.playing else L10n.text("Resume "))+title+"\n"+where,
             pause_action,U.ACTION,U.PINE,U.WHITE)
         pause.name = "SoundPause"
         pause.accessibility_name = pause.tooltip_text
@@ -222,7 +222,7 @@ func _jump(token: String, item: Dictionary) -> void:
         RECORD: game.open("media")
         _:
             if not space.find_window(token):
-                game.toast("That window has closed.","volume")
+                game.toast(L10n.text("That window has closed."),"volume")
             else:
                 if game.mode == "phone": game.close_all()
                 if space.attach(token,-1,true) and item.can_raise: _send(token,"raise")

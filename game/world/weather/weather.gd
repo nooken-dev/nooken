@@ -164,8 +164,8 @@ func _build() -> void:
     _splash.shader = IMPACT
     _rain.set_shader_parameter("weather_cover", _cover)
     _splash.set_shader_parameter("weather_cover", _cover)
-    _drops = _field("Precipitation", RAIN.back(), _rain, 1)
-    _ripples = _field("Impacts", SPLASH.back(), _splash, 3)
+    _drops = _field(L10n.text("Precipitation"), RAIN.back(), _rain, 1)
+    _ripples = _field(L10n.text("Impacts"), SPLASH.back(), _splash, 3)
     _configure_parameters()
 
 func prepare_draw() -> void:

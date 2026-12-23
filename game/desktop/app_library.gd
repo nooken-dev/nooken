@@ -101,33 +101,33 @@ func present(params: Dictionary) -> void:
     var top := U.row(body,U.GAP)
     U.texture(top,app.ui.badge("all_apps"),U.ICON_FEATURE)
     var namebox := U.stretch(U.col(top,U.TIGHT))
-    U.trim(U.txt(namebox,"New app window" if _extra else "All apps",U.HEADING,U.INK,U.HEAVY))
+    U.trim(U.txt(namebox,L10n.text("New app window") if _extra else L10n.text("All apps"),U.HEADING,U.INK,U.HEAVY))
     U.trim(U.txt(namebox,space.title(_owner),U.CAPTION,U.SOFT))
-    _new_window = U.round_btn(top,"window_restore","New window    Shift + Enter",_submit.bind(true),U.COMPACT)
+    _new_window = U.round_btn(top,"window_restore",L10n.text("New window    Shift + Enter"),_submit.bind(true),U.COMPACT)
     _new_window.name = "LibraryNew"
     _new_window.visible = not _extra
-    U.round_btn(top,"close","Back    Esc",app.back,U.COMPACT).name = "CloseLibrary"
+    U.round_btn(top,"close",L10n.text("Back    Esc"),app.back,U.COMPACT).name = "CloseLibrary"
 
     var search := U.row(body,U.SM)
-    _query = U.input(search,"Search apps",params.get("query",""))
+    _query = U.input(search,L10n.text("Search apps"),params.get("query",""))
     _query.name = "SearchApps"
-    _query.accessibility_name = "Search apps"
+    _query.accessibility_name = L10n.text("Search apps")
     _query.text_changed.connect(_find)
     _query.text_submitted.connect(func(_text): _submit())
-    _refresh = U.round_btn(search,"reload","Refresh apps and icons    F5",refresh,U.ACTION)
+    _refresh = U.round_btn(search,"reload",L10n.text("Refresh apps and icons    F5"),refresh,U.ACTION)
     _refresh.name = "RefreshApps"
 
     var header := U.row(body,U.SM)
     _count = U.trim(U.txt(header,"",U.CAPTION,U.SOFT))
     var pages := U.row(header,U.XS)
-    _prev = U.round_btn(pages,"back","Previous page    Page Up",_page.bind(-1),U.DENSE)
+    _prev = U.round_btn(pages,"back",L10n.text("Previous page    Page Up"),_page.bind(-1),U.DENSE)
     _prev.name = "PreviousApps"
-    _next = U.round_btn(pages,"right","Next page    Page Down",_page.bind(1),U.DENSE)
+    _next = U.round_btn(pages,"right",L10n.text("Next page    Page Down"),_page.bind(1),U.DENSE)
     _next.name = "NextApps"
     var views := U.row(header,U.XS)
-    _grid_view = U.button(views,"Grid",_choose_view.bind("grid"),U.FACE,U.INK,"grid",U.COMPACT)
+    _grid_view = U.button(views,L10n.text("Grid"),_choose_view.bind("grid"),U.FACE,U.INK,"grid",U.COMPACT)
     _grid_view.name = "LibraryGrid"
-    _list_view = U.button(views,"List",_choose_view.bind("list"),U.FACE,U.INK,"list",U.COMPACT)
+    _list_view = U.button(views,L10n.text("List"),_choose_view.bind("list"),U.FACE,U.INK,"list",U.COMPACT)
     _list_view.name = "LibraryList"
     _mark_view()
 
@@ -205,9 +205,9 @@ func _status() -> void:
     var page := _page_size()
     var start := _selected - _selected % page
     var n := _results.size()
-    _count.text = "%d app%s" % [n,"" if n == 1 else "s"]
-    if n > page: _count.text = "%d–%d of %d" % [start+1,mini(n,start+page),n]
-    if pending: _count.text += "   ·   Checking for apps…"
+    _count.text = L10n.plural("%d app", "%d apps", n) % n
+    if n > page: _count.text = L10n.text("%d–%d of %d") % [start+1,mini(n,start+page),n]
+    if pending: _count.text += L10n.text("   ·   Checking for apps…")
     _count.tooltip_text = _count.text
     _prev.get_parent().visible = n > page
     _prev.disabled = start == 0
@@ -215,7 +215,7 @@ func _status() -> void:
     _new_window.disabled = n == 0
     _error.text = problem
     _error.visible = not problem.is_empty()
-    if is_instance_valid(_empty): _empty.text = "Checking for apps…" if pending else "No matching apps"
+    if is_instance_valid(_empty): _empty.text = L10n.text("Checking for apps…") if pending else L10n.text("No matching apps")
 
 func _find(query: String, preserve := false) -> void:
     app.args.query = query
@@ -237,7 +237,7 @@ func _draw_page() -> void:
         U.stretch(empty.get_parent())
         U.glyph(empty,"find",U.ICON_XL,U.PINE).size_flags_horizontal = U.MID
         _empty = U.wrap(U.txt(empty,"",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
-        U.wrap(U.txt(empty,"Try a different name or keyword.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+        U.wrap(U.txt(empty,L10n.text("Try a different name or keyword."),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     for i in range(first,mini(first + page,_results.size())):
         _cards.append(_app_button(_results[i],i,keys.get(_results[i][0],"")))
     if _cards and _cards.size() < _columns:
@@ -250,7 +250,7 @@ func _draw_page() -> void:
 func _app_button(entry: Array, index: int, key: String) -> Button:
     var kind: String = entry[0]
     var title := Apps.display_name(kind)
-    var opened := "%d open" % _live[kind] if _live.has(kind) else ""
+    var opened := L10n.text("%d open") % _live[kind] if _live.has(kind) else ""
     var list := _view == "list"
     var button := U.button(_grid,"",_open.bind(kind),U.FACE,U.INK,"",U.ROW_SM if list else U.TILE_MD,0,U.R_CONTROL)
     button.name = "App_" + kind

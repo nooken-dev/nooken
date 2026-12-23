@@ -16,7 +16,7 @@ func setup(app) -> void:
 
 
 func options() -> Array:
-    return _places.values()
+    return _places.values().map(_display_entry)
 
 
 func current() -> String:
@@ -24,7 +24,11 @@ func current() -> String:
 
 
 func current_entry() -> Dictionary:
-    return _places.get(current(), ISLAND)
+    return _display_entry(_places.get(current(), ISLAND))
+
+
+func _display_entry(entry: Dictionary) -> Dictionary:
+    return entry.merged({"name": L10n.text(entry.name)}, true)
 
 
 func register(provider: Node, entry: Dictionary, areas: Dictionary) -> void:

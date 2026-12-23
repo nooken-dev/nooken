@@ -30,10 +30,10 @@ func setup(controller, host) -> void:
 func draw(parent: VBoxContainer, change: Callable) -> void:
     _panel = parent
     var shortcuts := U.row(parent, U.GAP)
-    _audio = U.button(shortcuts, "Sound", change.bind("sound"), U.MINT, U.PINE, "volume", U.HERO)
-    _power = U.button(shortcuts, "Power", change.bind("power"), &"settings.tray_power_background", U.INK, "power", U.HERO)
+    _audio = U.button(shortcuts, L10n.text("Sound"), change.bind("sound"), U.MINT, U.PINE, "volume", U.HERO)
+    _power = U.button(shortcuts, L10n.text("Power"), change.bind("power"), &"settings.tray_power_background", U.INK, "power", U.HERO)
     _clock = U.button(shortcuts, app.ui.stamp.text, change.bind("clock"), &"settings.tray_clock_background", U.INK, "clock", U.HERO)
-    _clock.tooltip_text = "Date & time"
+    _clock.tooltip_text = L10n.text("Date & time")
     _power.name = "TrayPower"
     for button in [_audio, _power, _clock]: U.stretch(button)
     var sheet := U.sheet(parent, U.WHITE, U.R_GROUP, U.XL, U.LG)
@@ -87,8 +87,8 @@ func _summary(data: Dictionary, ticket: int) -> void:
     _reading = false
     var level := int(data.get("volume",-1))
     var battery := int(data.get("battery",-1))
-    _audio.text = "Sound" if level < 0 else ("Muted" if data.get("muted",false) else "Volume  %d%%" % level)
-    _power.text = "AC power" if data.get("ac") == true else "Power"
+    _audio.text = L10n.text("Sound") if level < 0 else ("Muted" if data.get("muted",false) else "Volume  %d%%" % level)
+    _power.text = L10n.text("AC power") if data.get("ac") == true else L10n.text("Power")
     if battery >= 0:
         var state := "Charging" if data.get("battery_status") == "Charging" else "Battery"
         _power.text = "%s  %d%%" % [state,battery]
@@ -112,26 +112,26 @@ func _render() -> void:
     U.clear(_items)
     var header := U.row(_items, U.GAP)
     if _menu:
-        U.round_btn(header, "back", "Return to the tray", cancel_prompt, U.COMPACT, U.FOG, U.PINE)
-    U.trim(U.txt(header, _menu.get("title", "System tray"), U.LEAD, U.DARK, U.HEAVY))
+        U.round_btn(header, "back", L10n.text("Return to the tray"), cancel_prompt, U.COMPACT, U.FOG, U.PINE)
+    U.trim(U.txt(header, _menu.get("title", L10n.text("System tray")), U.LEAD, U.DARK, U.HEAVY))
     if not _menu:
-        U.button(header, "Refresh", _refresh.bind(true), U.MINT, U.PINE, "reload", U.COMPACT)
+        U.button(header, L10n.text("Refresh"), _refresh.bind(true), U.MINT, U.PINE, "reload", U.COMPACT)
     if _problem:
         U.wrap(U.txt(_items, _problem, U.SMALL, &"settings.warning_text"))
     var rows: Array = _menu.get("rows", _icons)
     if rows.is_empty():
         U.gap(_items)
         U.glyph(U.row(_items, 0, BoxContainer.ALIGNMENT_CENTER), "grid", U.ICON_XL, U.PINE)
-        U.txt(_items, "No menu actions" if _menu else "No tray apps", U.LEAD, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(_items, L10n.text("No menu actions") if _menu else L10n.text("No tray apps"), U.LEAD, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         if not _menu:
-            U.txt(_items, "Apps that publish a tray icon will appear here.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+            U.txt(_items, L10n.text("Apps that publish a tray icon will appear here."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
         U.gap(_items)
         return
     var list := U.col(U.scroll(_items), U.SNUG)
     U.stretch(list)
     for i in rows.size():
         var row: Dictionary = rows[i]
-        var title: String = row.get("title", "Application")
+        var title: String = row.get("title", L10n.text("Application"))
         if _menu:
             var glyph := "right" if row.get("submenu",false) else ("check" if row.get("checked",false) else "")
             var entry := U.button(list, title, _act.bind({"action":"menu","id":_menu.id,"entry":row.id}, _menu.title),
@@ -152,7 +152,7 @@ func _render() -> void:
         button.tooltip_text = title
         button.gui_input.connect(_pointer.bind(row))
         U.stretch(button)
-        U.round_btn(strip, "more", "Open menu", _act.bind({"action":"context","id":row.id}, title),
+        U.round_btn(strip, "more", L10n.text("Open menu"), _act.bind({"action":"context","id":row.id}, title),
             U.LARGE, U.MINT, U.PINE).name = "TrayMenu" + str(i)
 
 

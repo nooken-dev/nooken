@@ -61,36 +61,36 @@ func show_files(params:Dictionary):
     var left=U.col(split,U.MD)
     U.stretch(left,true)
     var bar=U.row(left,U.SNUG)
-    var scope=U.button(bar,"All locations" if anywhere else db.title(source).left(20),_toggle,U.MINT,U.PINE,"location", U.ACTION)
-    scope.tooltip_text="Look in "+(db.title(source) if anywhere else "all locations")
-    search=U.input(bar,"Filter files",params.get("query",""))
-    select_all=U.button(bar,"Select all",_all,U.FOG,U.INK,"", U.ACTION)
-    select_all.tooltip_text="Select the filtered results    Ctrl + A"
+    var scope=U.button(bar,L10n.text("All locations") if anywhere else db.title(source).left(20),_toggle,U.MINT,U.PINE,"location", U.ACTION)
+    scope.tooltip_text=L10n.text("Look in ")+(db.title(source) if anywhere else L10n.text("all locations"))
+    search=U.input(bar,L10n.text("Filter files"),params.get("query",""))
+    select_all=U.button(bar,L10n.text("Select all"),_all,U.FOG,U.INK,"", U.ACTION)
+    select_all.tooltip_text=L10n.text("Select the filtered results    Ctrl + A")
     var area=U.scroll(left,260.)
     grid=U.grid(area,4)
     U.stretch(grid)
     var footer=U.row(left,U.SM)
-    previous=U.round_btn(footer,"left","Previous page",_page.bind(-1),U.TOOL,U.FOG)
+    previous=U.round_btn(footer,"left",L10n.text("Previous page"),_page.bind(-1),U.TOOL,U.FOG)
     page_text=U.txt(footer,"",U.SMALL,U.SOFT)
-    next=U.round_btn(footer,"right","Next page",_page.bind(1),U.TOOL,U.FOG)
+    next=U.round_btn(footer,"right",L10n.text("Next page"),_page.bind(1),U.TOOL,U.FOG)
     U.gap(footer)
     count=U.txt(footer,"",U.BODY,U.PINE,U.HEAVY)
-    U.button(footer,"Clear",_clear,U.FOG,U.INK,"close",U.TOOL)
+    U.button(footer,L10n.text("Clear"),_clear,U.FOG,U.INK,"close",U.TOOL)
     var pane=U.sheet(split,U.WHITE,U.R_GROUP,U.LG,U.MD)
     pane.custom_minimum_size.x=378
     var col=U.col(pane)
-    U.txt(col,"Move to",U.LEAD,U.DARK,U.HEAVY)
-    target_search=U.input(col,"Find a drive, case or shelf",params.get("dest_query",""),U.ACTION)
+    U.txt(col,L10n.text("Move to"),U.LEAD,U.DARK,U.HEAVY)
+    target_search=U.input(col,L10n.text("Find a drive, case or shelf"),params.get("dest_query",""),U.ACTION)
     destinations=U.col(U.scroll(col,206.),U.SNUG)
     U.stretch(destinations)
     status=U.trim(U.txt(col,"",U.SMALL,U.SOFT,U.REGULAR))
-    move_btn=U.button(col,"Move files",_move,U.PINE,U.WHITE,"right",U.HERO)
+    move_btn=U.button(col,L10n.text("Move files"),_move,U.PINE,U.WHITE,"right",U.HERO)
     var actions=U.row(body,U.SM)
-    undo_btn=U.button(actions,"Undo move",_undo,U.FOG,U.INK,"undo",U.LARGE)
-    export_btn=U.button(actions,"Export ZIP",_export,U.MINT,U.PINE,"upload",U.LARGE)
-    archive_btn=U.button(actions,"Archive",_archive,U.FOG,U.INK,"folder",U.LARGE)
+    undo_btn=U.button(actions,L10n.text("Undo move"),_undo,U.FOG,U.INK,"undo",U.LARGE)
+    export_btn=U.button(actions,L10n.text("Export ZIP"),_export,U.MINT,U.PINE,"upload",U.LARGE)
+    archive_btn=U.button(actions,L10n.text("Archive"),_archive,U.FOG,U.INK,"folder",U.LARGE)
     U.gap(actions)
-    U.button(actions,"Done",app.back,U.PINE,U.WHITE,"check",U.LARGE)
+    U.button(actions,L10n.text("Done"),app.back,U.PINE,U.WHITE,"check",U.LARGE)
     search.text_changed.connect(_query)
     target_search.text_changed.connect(_dest_query)
     _filter()
@@ -135,9 +135,9 @@ func _page(step:int):
     var last=mini(offset+PER_PAGE,filtered.size())
     previous.disabled=page==0
     next.disabled=last==filtered.size()
-    page_text.text="%d – %d of %d"%[offset+1,last,filtered.size()] if filtered else "0 files"
+    page_text.text=L10n.text("%d – %d of %d")%[offset+1,last,filtered.size()] if filtered else L10n.text("0 files")
     if not filtered:
-        U.txt(grid,"No matching files here.",U.BODY,U.SOFT)
+        U.txt(grid,L10n.text("No matching files here."),U.BODY,U.SOFT)
     for n in range(offset,last):
         var id:String=filtered[n]
         var card=U.button(grid,"",_pick.bind(id),U.WHITE,U.INK,"",U.TILE_LG,0,U.R_CARD)
@@ -171,12 +171,12 @@ func _sync():
             card.add_theme_stylebox_override("hover",U.plate(&"organize.sync_hover",U.R_CARD))
             card.add_theme_stylebox_override("pressed",U.plate(U.FOG,U.R_CARD))
     select_all.disabled=filtered.is_empty()
-    select_all.text="Deselect all" if filtered and filtered.all(func(id):return selected.has(id)) else "Select all"
-    count.text="%d selected"%selected.size()
+    select_all.text=L10n.text("Deselect all") if filtered and filtered.all(func(id):return selected.has(id)) else L10n.text("Select all")
+    count.text=L10n.text("%d selected")%selected.size()
     undo_btn.disabled=not _can_undo()
     var markers:=selected.keys().filter(func(id):return db.objects.get(id,{}).get("kind","")=="code_pin").size()
     export_btn.disabled=selected.is_empty() or markers>0
-    export_btn.tooltip_text="Deselect source pins before exporting. They're shortcuts to live files." if markers else "Export the selected files to ZIP"
+    export_btn.tooltip_text=L10n.text("Deselect source pins before exporting. They're shortcuts to live files.") if markers else L10n.text("Export the selected files to ZIP")
     archive_btn.disabled=selected.is_empty()
     _targets()
 
@@ -232,7 +232,7 @@ func _targets():
     U.clear(destinations)
     places.clear()
     var valid:=false
-    var message:="Choose a destination."
+    var message:=L10n.text("Choose a destination.")
     for id in list:
         if not query.is_empty() and not query in (db.title(id)+" "+db.location(id)+" "+db.objects.get(id,{}).get("kind","")).to_lower():continue
         var held:int=home.get(id,0)
@@ -242,11 +242,11 @@ func _targets():
         var enabled:bool=needed>0 and fits>=needed
         if selected_target:
             valid=enabled
-            if not needed:message="These files are already here."
-            elif not enabled:message="Choose somewhere with more room."
-            elif held:message="%d here already   ·   Move %d more"%[held,needed]
-            elif id!="bag" and db.objects[id].kind=="sorter" and db.objects[id].get("automatic",false):message="The sorting rules will run."
-            else:message="%d files ready to move"%needed if needed!=1 else "1 file ready to move"
+            if not needed:message=L10n.text("These files are already here.")
+            elif not enabled:message=L10n.text("Choose somewhere with more room.")
+            elif held:message=L10n.text("%d here already   ·   Move %d more")%[held,needed]
+            elif id!="bag" and db.objects[id].kind=="sorter" and db.objects[id].get("automatic",false):message=L10n.text("The sorting rules will run.")
+            else:message=L10n.text("%d files ready to move")%needed if needed!=1 else L10n.text("1 file ready to move")
         var card=U.button(destinations,"",_to.bind(id),U.PINE if selected_target else U.FOG,U.INK,"",U.ROW_LG,0,U.R_CONTROL)
         U.stretch(card)
         var row=U.row(card,U.SM)
@@ -260,11 +260,11 @@ func _targets():
         card.tooltip_text=db.title(id)+"\n"+info
         U.glyph(row,"check" if selected_target else "right",U.ICON_SM,U.WHITE if selected_target else U.PINE)
         places[id]=card
-    if not places:U.txt(destinations,"No matching storage",U.SMALL,U.SOFT)
+    if not places:U.txt(destinations,L10n.text("No matching storage"),U.SMALL,U.SOFT)
     scroll.set_deferred("scroll_vertical",prior)
-    move_btn.text="Move %d file%s"%[selected.size(),"" if selected.size()==1 else "s"] if selected else "Move files"
+    move_btn.text=L10n.plural("Move %d file", "Move %d files", selected.size()) % selected.size() if selected else L10n.text("Move files")
     move_btn.disabled=not valid
-    status.text="Select files to move or export." if selected.is_empty() else message
+    status.text=L10n.text("Select files to move or export.") if selected.is_empty() else message
     status.tooltip_text=status.text
 
 func _to(id:String):
@@ -286,7 +286,7 @@ func _move():
     selected.clear()
     anchor=""
     _filter()
-    app.toast("%d file%s moved to "%[n,"" if n==1 else "s"]+db.title(target),"check")
+    app.toast(L10n.plural("%d file moved to %s", "%d files moved to %s", n) % [n, db.title(target)],"check")
 
 func _can_undo()->bool:
     return not undo_entry.is_empty() and not db.undo_stack.is_empty() and is_same(undo_entry,db.undo_stack.back())
@@ -298,7 +298,7 @@ func _undo():
     undo_entry=[]
     selected.clear()
     _filter()
-    app.toast("Files returned to their previous locations.","undo")
+    app.toast(L10n.text("Files returned to their previous locations."),"undo")
 
 func _archive():
     if selected:app.open("shelve",{"items":selected.duplicate()})
@@ -312,7 +312,7 @@ func _export():
     app.file_dialog(FileDialog.FILE_MODE_SAVE_FILE,"Export selected files as ZIP",func(path):
         app.service.request("export",{"items":files,"path":path},func(result):
             if result.has("error"):app.toast(result.error,"help")
-            else:app.toast("Exported "+path.get_file(),"check"))
+            else:app.toast(L10n.text("Exported ")+path.get_file(),"check"))
     ,"Puffin Bay files.zip",PackedStringArray(["*.zip ; ZIP archive"]))
 
 func shortcut(event:InputEventKey)->bool:

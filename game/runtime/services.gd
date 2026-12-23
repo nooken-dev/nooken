@@ -77,7 +77,7 @@ func _recover(data:Dictionary):
         if changes:
             var problem:String=db.change({"put":changes})
             if problem:notice.emit(problem,"help")
-            else:notice.emit("Recovered %d files. Check Pockets and Locker."%changes.size(),"bag")
+            else:notice.emit(L10n.text("Recovered %d files. Check Pockets and Locker.")%changes.size(),"bag")
     if first_install:_souvenirs()
 
 func _souvenirs():
@@ -118,7 +118,7 @@ func _finish_welcome():
     first_install=false
     for id in WELCOME_IDS:
         if not db.objects.has(id) and not db.archive.has(id):
-            notice.emit("A welcome item couldn’t be saved. We’ll try again next time.","help")
+            notice.emit(L10n.text("A welcome item couldn’t be saved. We’ll try again next time."),"help")
             return
     db.settings.souvenirs=true
     db.remember()
@@ -133,7 +133,7 @@ func queue_import(paths:PackedStringArray,holder:="bag",op:="import",spot:Dictio
     var files:=[]
     for path in paths:
         if DirAccess.dir_exists_absolute(path):
-            notice.emit("Choose a project folder from Work corners to edit it in place.","folder")
+            notice.emit(L10n.text("Choose a project folder from Work corners to edit it in place."),"folder")
             continue
         if op=="import" and paths.size()>1:
             files.append(path)
@@ -244,15 +244,15 @@ func commit_delivery(data:Dictionary,delivery:Dictionary):
             return
         if not delivery.get("quiet",false):
             if batches.has(db.LOCKER) and requested!=db.LOCKER:
-                notice.emit("Pockets full   ·   %d of %d saved in Locker"%[batches[db.LOCKER].size(),updates.size()],"bag")
+                notice.emit(L10n.text("Pockets full   ·   %d of %d saved in Locker")%[batches[db.LOCKER].size(),updates.size()],"bag")
             elif batches.size()==1:
-                notice.emit(("%s · "%updates[0].name if updates.size()==1 else "%d items · "%updates.size())+db.title(updates[0].holder),"bag")
+                notice.emit(("%s · "%updates[0].name if updates.size()==1 else L10n.text("%d items · ")%updates.size())+db.title(updates[0].holder),"bag")
             else:
-                notice.emit("%d in %s · %d in Pockets"%[batches[requested].size(),db.title(requested),batches.bag.size()],"bag")
+                notice.emit(L10n.text("%d in %s · %d in Pockets")%[batches[requested].size(),db.title(requested),batches.bag.size()],"bag")
             for tray:String in batches:
                 if tray not in ["bag",db.LOCKER]:arrived.emit(tray,batches[tray])
     if skipped:
-        notice.emit("%d copied, %d skipped   ·   Check Pockets"%[updates.size(),skipped.size()],"help")
+        notice.emit(L10n.text("%d copied, %d skipped   ·   Check Pockets")%[updates.size(),skipped.size()],"help")
     if skipped or updates:inventory_changed.emit()
 
 func export_item(id:String,path:String):
@@ -265,6 +265,6 @@ func export_item(id:String,path:String):
     request("export",args,func(res):
         active_transfer=""
         if res.has("error"):notice.emit(res.error,"help")
-        else:notice.emit("Exported "+res.path.get_file(),"check")
+        else:notice.emit(L10n.text("Exported ")+res.path.get_file(),"check")
     )
 

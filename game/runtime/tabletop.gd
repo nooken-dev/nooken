@@ -14,7 +14,7 @@ static func locate_ray(eye:Vector3,ray:Vector3,descriptor:Dictionary,support:Tra
         const Levels=preload("res://runtime/display_levels.gd")
         var inverse:=support.affine_inverse()
         var aim=Levels.aim(inverse*eye,inverse.basis*ray,shelves,descriptor.size)
-        if aim==null:return "Point at a shelf."
+        if aim==null:return L10n.text("Point at a shelf.")
         var turn:=wrapf(angle-yaw,-PI,PI)
         # A file brought from Pockets faces the aisle, not diagonally across
         # adjacent prints. R and Shift+R can still change its orientation.
@@ -23,7 +23,7 @@ static func locate_ray(eye:Vector3,ray:Vector3,descriptor:Dictionary,support:Tra
         return ""
     var inverse:=support.affine_inverse()
     var point=Plane(Vector3.UP,size[2]).intersects_ray(inverse*eye,inverse.basis*ray)
-    if point==null:return "Aim at the table."
+    if point==null:return L10n.text("Aim at the table.")
     var local:Vector3=point
     var difference:float=angle-yaw
     var aligned:=snappedf(difference,PI*.5)

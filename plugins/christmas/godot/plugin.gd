@@ -58,9 +58,9 @@ func draw_plugin_settings(page, parent: Control) -> void:
     var preview := U.row(card, U.MD, BoxContainer.ALIGNMENT_CENTER)
     for kind: String in ["snowman", "snow_globe", "holiday_gifts", "toy_train"]:
         U.texture(preview, U.Art.icon(kind), U.EMBLEM)
-    U.wrap(U.txt(card, "Seasonal furniture and animated decorations are available in Build.", U.SMALL, U.SOFT))
+    U.wrap(U.txt(card, L10n.text("Seasonal furniture and animated decorations are available in Build."), U.SMALL, U.SOFT))
     var open: Callable = _app.open.bind("build_catalog", {"section": Kit.SECTION})
-    U.button(card, "View collection", open, U.ACTIVE, U.ACTIVE_INK, "build").name = "ChristmasCollection"
+    U.button(card, L10n.text("View collection"), open, U.ACTIVE, U.ACTIVE_INK, "build").name = "ChristmasCollection"
 
 
 func _update_clock() -> void:
@@ -90,19 +90,19 @@ static func _recipe(catalog: Dictionary, id: String, title: String, pieces: Arra
 
 static func layouts(catalog: Dictionary) -> Array:
     return [
-        _recipe(catalog, Kit.ARRANGEMENTS[0], "Village square", [
+        _recipe(catalog, Kit.ARRANGEMENTS[0], L10n.text("Village square"), [
             ["christmas_tree", 0., 0., 0.], ["gingerbread_house", -5.08, -2.18, .17],
             ["winter_chalet", 5.08, -2.18, -.17], ["winter_lantern", -3.08, 1.87, .12],
             ["winter_lantern", 3.08, 1.87, -.12], ["reindeer", -1.69, 1.53, .58],
             ["snowman", 1.76, 1.24, -.37], ["holiday_gifts", .17, 1.51, -.18],
         ]),
-        _recipe(catalog, Kit.ARRANGEMENTS[1], "Cocoa break", [
+        _recipe(catalog, Kit.ARRANGEMENTS[1], L10n.text("Cocoa break"), [
             ["snowflake_rug", 0., 0., 0.], ["sleigh_sofa", 0., -1.12, 0.],
             ["yule_table", 0., .65, 0.], ["holly_chair", -1.84, -.11, 1.09],
             ["tabletop_fir", -.59, -.11, .18, 2], ["cookie_plate", .03, .07, 0., 2],
             ["holiday_cocoa", .672, .186, -.24, 2], ["gingerbread", .563, -.223, -.31, 2],
         ]),
-        _recipe(catalog, Kit.ARRANGEMENTS[2], "New Year’s Eve", [
+        _recipe(catalog, Kit.ARRANGEMENTS[2], L10n.text("New Year’s Eve"), [
             ["midnight_clock", 0., 0., 0.], ["new_year_stars", -1.28, -.12, 0.],
             ["new_year_stars", 1.28, -.12, 0.], ["holiday_gifts", .22, .92, -.18],
         ]),

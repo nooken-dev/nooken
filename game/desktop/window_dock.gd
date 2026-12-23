@@ -393,20 +393,20 @@ func _add_item(row: Control, key: String, count: int) -> Button:
             U.min_height(line, U.ICON)
             line.size_flags_vertical = U.MID
         "new":
-            var add := U.round_btn(row,"plus","Launcher    "+space.keys.prefix_hint("launcher","Space"),
+            var add := U.round_btn(row,"plus",L10n.text("Launcher    ")+space.keys.prefix_hint("launcher",L10n.text("Space")),
                 desk.app.open.bind("launcher"),minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
             add.name = "NewWindow"
         "audio":
             if audio.sources: audio.button(row)
         "system":
             if OS.get_name() in ["Linux", "Windows"]:
-                return _tool(row, "DockSystemTray", "sliders", "", "Open the system tray and controls", desk.app.open.bind("system_panel"))
+                return _tool(row, "DockSystemTray", "sliders", "", L10n.text("Open the system tray and controls"), desk.app.open.bind("system_panel"))
         "focus":
             if desk.app.work_focus.active:
-                _tool(row, "ExitFocus", "moon", "", "Resume the game    " + space.keys.prefix_hint("focus", "P"),
+                _tool(row, "ExitFocus", "moon", "", L10n.text("Resume the game    ") + space.keys.prefix_hint("focus", "P"),
                     space.set_focus.bind(false), U.ACTIVE, U.ACTIVE_INK)
         "layout":
-            var hint: String = "Window layout    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
+            var hint: String = L10n.text("Window layout    ·    ") + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
             return _tool(row, "WindowOptions", space.layout_name, "", hint, _options)
         "island":
             return _location_button(row)
@@ -445,7 +445,7 @@ func _location_bevel(button: Button, place: Dictionary) -> void:
 func _location_button(row: Control) -> Button:
     var current: Dictionary = space.desk.app.locations.current_entry()
     var can_choose: bool = space.desk.app.locations.options().size() > 1
-    var hint: String = "Choose location · " + current.name
+    var hint: String = L10n.text("Choose location · ") + current.name
     # Follow the dock's context menu gesture to offer travel in app views
     # while keeping the badge's one-click return.
     var action: Callable = space.desk.leave if space.showing else _location_menu
@@ -465,12 +465,12 @@ func _location_button(row: Control) -> Button:
     if can_choose:
         button.gui_input.connect(_location_context.bind(button))
     button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
-    if space.showing: hint = "Return to " + current.name + "    " + space.keys.hint("back","Esc")
-    if button.disabled: hint = "You are on the island"
+    if space.showing: hint = L10n.text("Return to ") + current.name + "    " + space.keys.hint("back",L10n.text("Esc"))
+    if button.disabled: hint = L10n.text("You are on the island")
     button.tooltip_text = hint
     button.accessibility_name = hint
     if space.showing and can_choose:
-        button.accessibility_description = "Right-click or press Shift + F10 to choose a location"
+        button.accessibility_description = L10n.text("Right-click or press Shift + F10 to choose a location")
         button.tooltip_text += "\n" + button.accessibility_description
     return button
 
@@ -491,7 +491,7 @@ func _location_menu() -> void:
     var locations = space.desk.app.locations
     var places: Array = locations.options()
     if places.size() < 2 or not _menu("LocationMenu"): return
-    menu.accessibility_name = "Choose location"
+    menu.accessibility_name = L10n.text("Choose location")
     var list := U.col(menu,U.GAP)
     U.min_width(list,U.PICKER)
     var selected: Button
@@ -562,7 +562,7 @@ func _highlight(button: Button, active: bool) -> void:
 func _workspace_strip(row: Control, numbers: Array[int]) -> void:
     var group := U.row(row,U.XXS)
     group.name = "WorkspaceStrip"
-    group.accessibility_name = "Workspaces"
+    group.accessibility_name = L10n.text("Workspaces")
     var pages = space.pages
     var current: int = pages.current()
     for number in numbers:
@@ -575,12 +575,12 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
             U.min_width(button,U.SHORT)
         button.name = "Workspace%d" % number
         var title: String = pages.title(number)
-        button.accessibility_name = title + (", active" if active else "")
+        button.accessibility_name = title + (L10n.text(", active") if active else "")
         var key: String = space.keys.prefix_hint("page%d"%number,str(number%10))
         button.tooltip_text = title + ("    ·    " + key if key else "")
         if active:
-            button.tooltip_text += "\nClick for workspace options"
-            button.accessibility_name += ", open workspace options"
+            button.tooltip_text += L10n.text("\nClick for workspace options")
+            button.accessibility_name += L10n.text(", open workspace options")
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
@@ -613,10 +613,10 @@ func _rename_workspace() -> void:
     var list := U.col(menu,U.GAP)
     U.min_width(list,U.LIMIT)
     var index: int = space.pages.current()
-    U.txt(list,"Rename workspace",U.BODY,U.INK,U.HEAVY)
+    U.txt(list,L10n.text("Rename workspace"),U.BODY,U.INK,U.HEAVY)
     var field := U.input(list,space.pages.default_name(index),space.pages.custom_name(index),U.ACTION)
     field.name = "WorkspaceName"
-    field.accessibility_name = "Workspace name"
+    field.accessibility_name = L10n.text("Workspace name")
     field.max_length = space.pages.MAX_NAME_LENGTH
     var save := func():
         if not space.pages.rename(index,field.text): return
@@ -624,8 +624,8 @@ func _rename_workspace() -> void:
         refresh()
         _focus_switcher()
     var footer := U.row(list,U.SM,BoxContainer.ALIGNMENT_END)
-    U.button(footer,"Cancel",close_focused_menu,U.FACE,U.INK,"",U.COMPACT)
-    U.button(footer,"Save",save,U.ACTIVE,U.ACTIVE_INK,"check",U.COMPACT).name = "SaveWorkspaceName"
+    U.button(footer,L10n.text("Cancel"),close_focused_menu,U.FACE,U.INK,"",U.COMPACT)
+    U.button(footer,L10n.text("Save"),save,U.ACTIVE,U.ACTIVE_INK,"check",U.COMPACT).name = "SaveWorkspaceName"
     field.text_submitted.connect(func(_text): save.call())
     _position_menu(active_workspace_button())
     field.grab_focus()
@@ -657,8 +657,8 @@ func _tip(id: int) -> String:
 func _task_tip(button: Button, id: int) -> void:
     button.accessibility_name = _tip(id)
     var key: String = button.get_meta("app_key","")
-    if key: button.accessibility_name += "    ·    Launch shortcut " + key
-    button.tooltip_text = button.accessibility_name + "\nRight-click for window actions"
+    if key: button.accessibility_name += L10n.text("    ·    Launch shortcut ") + key
+    button.tooltip_text = button.accessibility_name + L10n.text("\nRight-click for window actions")
 
 func _label(info: Dictionary, ids: Array[int]) -> String:
     var instance := int(info.get("instance",0))
@@ -721,19 +721,19 @@ func _task_menu(event: InputEvent, id: int) -> void:
     list.custom_minimum_size.x = 224.
     var keys = space.keys
     if state.minimized:
-        _option(list,"RestoreApp","up","Restore", "", _window_action.bind(space.desk.focus_screen.bind(id)))
+        _option(list,"RestoreApp","up",L10n.text("Restore"), "", _window_action.bind(space.desk.focus_screen.bind(id)))
     else:
-        _option(list,"MaximizeApp","collapse" if state.maximized else "full","Restore layout" if state.maximized else "Maximize",
+        _option(list,"MaximizeApp","collapse" if state.maximized else "full",L10n.text("Restore layout") if state.maximized else L10n.text("Maximize"),
             keys.hint("maximize",""),_window_action.bind(space.zoom.bind(id)))
-        _option(list,"MinimizeApp","minus","Minimize",keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
+        _option(list,"MinimizeApp","minus",L10n.text("Minimize"),keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
         if space.desk.spatial_available():
             var place: Dictionary = space.desk.app.locations.current_entry()
-            var label: String = "View on the island" if place.id == "island" else "View in " + place.name
+            var label: String = L10n.text("View on the island") if place.id == "island" else L10n.text("View in ") + place.name
             _option(list,"ShowInWorld",place.icon,label,"",_window_action.bind(space.desk.show_in_world.bind(id)))
-    _option(list,"CloseApp","close","Close app",keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
+    _option(list,"CloseApp","close",L10n.text("Close app"),keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
     var kind: String = space.feeds.info(id).kind
     if Apps.available(kind):
-        _option(list,"EditAppShortcut","keyboard","App keyboard shortcut",_tasks[id].get_meta("app_key",""),
+        _option(list,"EditAppShortcut","keyboard",L10n.text("App keyboard shortcut"),_tasks[id].get_meta("app_key",""),
             _window_action.bind(space.app_keys.edit.bind(kind)))
     _position_menu(_tasks[id])
 
@@ -784,14 +784,14 @@ func _computers() -> void:
     if not _menu("Computers" if space.sessions.has_corners() else "Workspaces"): return
     var list := U.col(menu,U.GAP)
     U.min_width(list,U.LIMIT)
-    var rename := _option(list,"NameWorkspace","edit","Rename workspace","",_rename_workspace)
+    var rename := _option(list,"NameWorkspace","edit",L10n.text("Rename workspace"),"",_rename_workspace)
     space.desk.app.plugins.call_hook(&"dock_computers", [list])
     var quiet: bool = space.desk.app.work_focus.active
-    var focus := _option(list,"WorkFocus","moon","Focus mode",space.keys.prefix_hint("focus","P"),_focus,quiet)
-    focus.tooltip_text = "Resume the game and audio" if quiet else "Pause the game and mute its audio"
-    _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open)
-    _option(list,"CustomizeDock","sliders","Customize dock","",space.desk.app.open.bind("dock_settings"))
-    _option(list,"WindowSettings","settings","Window layout",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
+    var focus := _option(list,"WorkFocus","moon",L10n.text("Focus mode"),space.keys.prefix_hint("focus","P"),_focus,quiet)
+    focus.tooltip_text = L10n.text("Resume the game and audio") if quiet else L10n.text("Pause the game and mute its audio")
+    _option(list,"KeyboardShortcuts","keyboard",L10n.text("Keyboard shortcuts"),space.keys.prefix_hint("keys","K","/"),space.palette.open)
+    _option(list,"CustomizeDock","sliders",L10n.text("Customize dock"),"",space.desk.app.open.bind("dock_settings"))
+    _option(list,"WindowSettings","settings",L10n.text("Window layout"),space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
     var available := size.y - bar.size.y - absf(bar.resting.y if edge == "top" else size.y-bar.get_rect().end.y) - U.px(U.SECTION)
     if menu.get_combined_minimum_size().y>available:
         var scroller := U.scroll(menu)

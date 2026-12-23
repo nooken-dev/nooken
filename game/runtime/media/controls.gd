@@ -161,13 +161,13 @@ func refresh() -> void:
     if dark:
         info.text = phase + "   ·   " + where
         if done and next_name:
-            info.text += "   ·   Up next   " + next_name
+            info.text += L10n.text("   ·   Up next   ") + next_name
         if m.ready() and not status.get("video", true):
-            message.text = "Audio only"
+            message.text = L10n.text("Audio only")
         else:
             message.text = status.get("error", "") if failed else ("" if m.frame else "Loading…")
         W.paint_icon(focus_button, "full" if m.cinema_focus else "collapse", W.LIGHT)
-        focus_button.tooltip_text = ("Keep controls visible" if m.cinema_focus else "Auto-hide controls") + "    F"
+        focus_button.tooltip_text = (L10n.text("Keep controls visible") if m.cinema_focus else L10n.text("Auto-hide controls")) + "    F"
     else:
         info.text = phase + "   ·   " + where
         var tags := PackedStringArray()
@@ -177,35 +177,35 @@ func refresh() -> void:
         if tags.is_empty():
             tags.append(m.db.location(m.device))
         artist.text = status.get("error", "") if failed else "   ·   ".join(tags)
-        upcoming.text = "Next   ·   " + next_name if next_name else "Add a record to play next"
+        upcoming.text = L10n.text("Next   ·   ") + next_name if next_name else L10n.text("Add a record to play next")
     W.update(timeline, m)
     duration.text = W.clocks(m)
     var icon := "reload" if done or failed else ("play" if waiting else "pause")
     W.paint_icon(play_button, icon, U.INK)
-    play_button.tooltip_text = ("Try again" if failed else ("Play" if waiting else "Pause")) + "    Space"
+    play_button.tooltip_text = (L10n.text("Try again") if failed else ("Play" if waiting else "Pause")) + L10n.text("    Space")
     W.paint_icon(mute_button, "mute" if m.gain == 0. else "volume", ink)
-    mute_button.tooltip_text = ("Unmute" if m.gain == 0. else "Mute") + "    M"
+    mute_button.tooltip_text = (L10n.text("Unmute") if m.gain == 0. else L10n.text("Mute")) + "    M"
     mute_button.disabled = m.preference_managed("volume")
     volume.editable = not mute_button.disabled
     if not volume.has_focus():
         volume.set_value_no_signal(m.gain)
-    volume.tooltip_text = "Volume   %d%%" % roundi(m.gain)
-    speed_button.text = str(m.rate) + "×"
-    queue_button.text = "Up next" + ("   %d" % m.deck.queue.size() if m.deck.queue else "")
-    prev_button.tooltip_text = ("Previous   ·   " + m.db.title(m.deck.previous[0]) if m.deck.previous else "Restart") + "    B"
-    next_button.tooltip_text = ("Next   ·   " + next_name if next_name else "Choose what plays next") + "    N"
+    volume.tooltip_text = L10n.text("Volume   %d%%") % roundi(m.gain)
+    speed_button.text = str(m.rate) + L10n.text("×")
+    queue_button.text = L10n.text("Up next") + ("   %d" % m.deck.queue.size() if m.deck.queue else "")
+    prev_button.tooltip_text = (L10n.text("Previous   ·   ") + m.db.title(m.deck.previous[0]) if m.deck.previous else L10n.text("Restart")) + "    B"
+    next_button.tooltip_text = (L10n.text("Next   ·   ") + next_name if next_name else L10n.text("Choose what plays next")) + "    N"
     if is_instance_valid(back_seek):
         var step: float = m.skip_seconds()
         var amount := String.num(step, 2)
         var ten := is_equal_approx(step, 10.)
         W.paint_icon(back_seek, "previous10" if ten else "rewind", ink)
         W.paint_icon(forward_seek, "next10" if ten else "fast_forward", ink)
-        back_seek.tooltip_text = "Back %s seconds   J" % amount
-        forward_seek.tooltip_text = "Forward %s seconds   L" % amount
+        back_seek.tooltip_text = L10n.text("Back %s seconds   J") % amount
+        forward_seek.tooltip_text = L10n.text("Forward %s seconds   L") % amount
     W.paint_icon(loop_button, "repeat", active if m.repeat else ink)
-    loop_button.tooltip_text = ("Stop repeating" if m.repeat else "Repeat this recording") + "    R"
+    loop_button.tooltip_text = (L10n.text("Stop repeating") if m.repeat else L10n.text("Repeat this recording")) + "    R"
     loop_button.disabled = m.preference_managed("repeat")
-    loop_button.text = ("Repeat on" if m.repeat else "Repeat") if not compact else ""
+    loop_button.text = (L10n.text("Repeat on") if m.repeat else L10n.text("Repeat")) if not compact else ""
     var selected := int(status.get("subtitle", 0)) > 0
     W.paint_icon(track_button, "captions" if dark else "tracks", active if selected else ink)
 
@@ -233,21 +233,21 @@ func _transport(parent):
     mute_button.name = "PlaybackMute"
     volume = W.volume(row, m, dark, 88 if compact else 110)
     U.gap(row)
-    speed_button = U.button(row, "1×", m.panels.show.bind("speed"), chip, ink, "", U.TOOL)
-    speed_button.tooltip_text = "Playback speed and resume settings    [   ]"
+    speed_button = U.button(row, L10n.text("1×"), m.panels.show.bind("speed"), chip, ink, "", U.TOOL)
+    speed_button.tooltip_text = L10n.text("Playback speed and resume settings    [   ]")
     speed_button.name = "PlaybackSpeed"
     if compact:
         loop_button = W.button(row, "repeat", "Repeat this recording", m._loop, U.TOOL, chip, ink)
     else:
-        loop_button = U.button(row, "Repeat", m._loop, chip, ink, "", U.TOOL)
+        loop_button = U.button(row, L10n.text("Repeat"), m._loop, chip, ink, "", U.TOOL)
         W.paint_icon(loop_button, "repeat", ink)
     loop_button.name = "PlaybackRepeat"
     track_button = W.button(row, "captions" if dark else "tracks", "Audio, captions and chapters" if dark else "Audio tracks and chapters",
         m.panels.show.bind("captions" if dark else "audio"), U.TOOL, chip, ink)
     track_button.name = "PlaybackTracks"
-    queue_button = U.button(row, "Up next", m.browse.bind(m.device), U.MINT, U.PINE, "", U.TOOL)
+    queue_button = U.button(row, L10n.text("Up next"), m.browse.bind(m.device), U.MINT, U.PINE, "", U.TOOL)
     W.paint_icon(queue_button, "queue", U.PINE)
-    queue_button.tooltip_text = "Queue and collection    Q"
+    queue_button.tooltip_text = L10n.text("Queue and collection    Q")
     queue_button.name = "PlaybackQueue"
 
 
@@ -268,7 +268,7 @@ func cinema():
     head = U.sheet(bg, W.NIGHT, U.R_GROUP, U.MD, U.SM)
     U.anchor(head, Control.PRESET_TOP_LEFT, Vector2(440 if compact else 555, 68), Vector2(24, 23))
     var nav := U.row(head)
-    U.round_btn(nav, "back", "Back to the island    Esc", m.app.close_all, U.ACTION, U.GHOST, U.WHITE)
+    U.round_btn(nav, "back", L10n.text("Back to the island    Esc"), m.app.close_all, U.ACTION, U.GHOST, U.WHITE)
     var text := U.col(nav, U.TIGHT)
     U.stretch(text)
     title = U.trim(U.txt(text, "", U.LEAD, U.WHITE, U.HEAVY))
@@ -279,8 +279,8 @@ func cinema():
     if m.app.pages.has("web_photo"):
         var camera := W.button(links, "camera", "Pause and crop a still    Ctrl + Shift + X", m.take_still, U.TOOL, U.GHOST, W.LIGHT)
         camera.name = "CaptureStill"
-    var pop := U.button(links, "Float", m._floating, U.MINT, U.PINE, "pip", U.TOOL)
-    pop.tooltip_text = "Picture in picture    P"
+    var pop := U.button(links, L10n.text("Float"), m._floating, U.MINT, U.PINE, "pip", U.TOOL)
+    pop.tooltip_text = L10n.text("Picture in picture    P")
     pop.name = "PlaybackPopout"
     focus_button = W.button(links, "full", "Auto-hide controls   F", m._switch_focus, U.TOOL, U.GHOST, W.LIGHT)
     var eject := W.button(links, "eject", "Eject to pockets", m._eject, U.TOOL, U.GHOST, W.LIGHT)
@@ -314,11 +314,11 @@ func record():
     bar = U.sheet(shell, U.CLEAR, 0, U.XXS, 0)
     _transport(bar)
     var actions := U.row(shell, U.GAP)
-    var eject := U.button(actions, "Eject", m._eject, U.FOG, U.INK, "eject")
+    var eject := U.button(actions, L10n.text("Eject"), m._eject, U.FOG, U.INK, "eject")
     eject.name = "PlaybackEject"
-    U.button(actions, "Switch record", m.browse.bind(m.device, true), U.FOG, U.INK, "note").name = "SwitchRecord"
+    U.button(actions, L10n.text("Switch record"), m.browse.bind(m.device, true), U.FOG, U.INK, "note").name = "SwitchRecord"
     U.gap(actions)
-    U.button(actions, "Listen while working", m.app.close_all, U.PINE, U.WHITE, "play")
+    U.button(actions, L10n.text("Listen while working"), m.app.close_all, U.PINE, U.WHITE, "play")
     refresh()
 
 
@@ -341,8 +341,8 @@ func devices():
             U.trim(U.txt(copy, m.db.title(media[0].id), U.SMALL, U.PINE))
             var picture: bool = media[0].kind == "photo"
             W.button(row, "eye" if picture else "play", "View" if picture else "Play", m.play.bind(o.id, true), U.ACTION, U.MINT, U.PINE)
-        U.button(row, "Browse", m.browse.bind(o.id), U.PINE, U.WHITE, "find")
-        U.round_btn(row, "eject", "Open storage", m.app.open.bind("storage", {"id":o.id}), U.ACTION, U.FOG)
+        U.button(row, L10n.text("Browse"), m.browse.bind(o.id), U.PINE, U.WHITE, "find")
+        U.round_btn(row, "eject", L10n.text("Open storage"), m.app.open.bind("storage", {"id":o.id}), U.ACTION, U.FOG)
     if not list.get_child_count():
-        U.button(list, "Build a TV", m.app.open.bind("build", {"kind":"tv"}))
-    U.button(shell, "Bring files", m.app.import_files, U.MINT, U.PINE, "download")
+        U.button(list, L10n.text("Build a TV"), m.app.open.bind("build", {"kind":"tv"}))
+    U.button(shell, L10n.text("Bring files"), m.app.import_files, U.MINT, U.PINE, "download")

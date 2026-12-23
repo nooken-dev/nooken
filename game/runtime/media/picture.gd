@@ -90,7 +90,7 @@ func _keep_in_view(main: Window) -> void:
 
 
 func new_source() -> void:
-    title = "GameOS   ·   " + m.db.title(m.source)
+    title = L10n.text("GameOS   ·   ") + m.db.title(m.source)
     set_frame(m.frame)
     refresh()
 
@@ -138,13 +138,13 @@ func refresh():
     var waiting: bool = m.waiting()
     var action := "reload" if m.player.get("ended", false) or m.player.has("error") else ("play" if waiting else "pause")
     W.paint_icon(play_button, action, U.INK)
-    play_button.tooltip_text = ("Play" if waiting else "Pause") + "    Space"
-    prev_button.tooltip_text = ("Previous" if m.deck.previous else "Restart") + "    B"
-    next_button.tooltip_text = ("Next" if m.deck.queue else "Choose what plays next") + "    N"
+    play_button.tooltip_text = (L10n.text("Play") if waiting else L10n.text("Pause")) + L10n.text("    Space")
+    prev_button.tooltip_text = (L10n.text("Previous") if m.deck.previous else L10n.text("Restart")) + "    B"
+    next_button.tooltip_text = (L10n.text("Next") if m.deck.queue else L10n.text("Choose what plays next")) + "    N"
     time.text = W.clocks(m) if size.x >= 391 else U.num_time(m.position())
     volume.set_value_no_signal(m.gain)
     W.paint_icon(mute_button, "mute" if m.gain == .0 else "volume", W.LIGHT)
-    mute_button.tooltip_text = ("Unmute" if m.gain == .0 else "Mute") + "    M"
+    mute_button.tooltip_text = (L10n.text("Unmute") if m.gain == .0 else L10n.text("Mute")) + "    M"
     mute_button.disabled = m.preference_managed("volume")
     volume.editable = not mute_button.disabled
     W.paint_icon(caption_button, "captions", W.ACTIVE if int(m.player.get("subtitle", 0)) > 0 else W.LIGHT)

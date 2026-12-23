@@ -328,14 +328,14 @@ func interact(id: String, action: Callable, leave_menu: Callable, point := Vecto
     cancel()
     var at := _position(id, point)
     if not at.is_finite():
-        blocked.emit("Visit that location first.")
+        blocked.emit(L10n.text("Visit that location first."))
         return
     var slot := -1
     var entry := Vector2.INF
     if preferred_seat >= 0:
         slot = _stage.free_seat_slot(id, preferred_seat)
         if slot < 0:
-            blocked.emit("There’s no free seat here.")
+            blocked.emit(L10n.text("There’s no free seat here."))
             return
         entry = _stage.seat_entry(id, slot)
         action = action.bind(slot)
@@ -393,12 +393,12 @@ func go(at: Vector2, from_map := false) -> bool:
     target = at
     var outside: bool = _db.outdoors(_area)
     if not at.is_finite() or (outside and not _stage.bay.can_walk(at)):
-        blocked.emit("Choose a spot on land or the pier." if outside else "Choose a spot on the floor.")
+        blocked.emit(L10n.text("Choose a spot on land or the pier.") if outside else L10n.text("Choose a spot on the floor."))
         return false
     if not _db.native.can_stand(_area, at, _stage.RADIUS):
         if outside or at.abs().min(_db.dimensions(_area)) == at.abs():
             _place(at)
-        _finish("Choose open ground.")
+        _finish(L10n.text("Choose open ground."))
         return false
     _stage.stand()
     _place(at)
@@ -423,7 +423,7 @@ func _request() -> void:
         remaining.append_array(_queue)
         _queue = remaining
         if not _queue:
-            _finish("No clear route to that spot.")
+            _finish(L10n.text("No clear route to that spot."))
             return
         target = _queue.back()
         _dirty = true
@@ -447,7 +447,7 @@ func _request() -> void:
     if approaching():
         _aim = _position(_subject, _aim)
         if not _aim.is_finite():
-            _finish("That’s no longer here.")
+            _finish(L10n.text("That’s no longer here."))
             return
         target = _aim
         var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
@@ -474,7 +474,7 @@ func _poll() -> void:
         var result: Variant = _db.native.poll_path()
         if result == null:
             if Time.get_ticks_msec() - _pending_since > 3000:
-                _finish("No clear route to that spot.")
+                _finish(L10n.text("No clear route to that spot."))
             return
         _pending_since = -1
         if not approaching(): _queue.pop_front()
@@ -490,7 +490,7 @@ func _poll() -> void:
                 target = _route[-1]
                 _tip = target
                 return
-            _finish("No clear route to that spot.")
+            _finish(L10n.text("No clear route to that spot."))
             return
         _route.append_array(result)
         if approaching():
@@ -599,7 +599,7 @@ func _retry() -> void:
         _retries += 1
         _request()
     else:
-        _finish("No clear route to that spot.")
+        _finish(L10n.text("No clear route to that spot."))
 
 
 func steer(dt: float, move: Vector2, running: bool) -> Vector2:
@@ -617,12 +617,12 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
     if approaching():
         _elapsed += dt
         if _elapsed > 25.:
-            _finish("No clear route to that spot.")
+            _finish(L10n.text("No clear route to that spot."))
             return Vector2.ZERO
         if _subject.begins_with("@") and _subject != "@exit" and not _subject.begins_with("@drop"):
             var at := _position(_subject, _aim)
             if not at.is_finite():
-                _finish("They’ve moved on.")
+                _finish(L10n.text("They’ve moved on."))
                 return Vector2.ZERO
             if _db.native.in_reach(_area, _db.player, _subject, at):
                 _arrived = true

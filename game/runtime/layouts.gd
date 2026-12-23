@@ -29,12 +29,12 @@ func from_selection(picks:Array)->Dictionary:
         if not _copyable(selected):skipped+=1;continue
         if selected.on and selected.on in picks:continue
         if db.spec(id).get("wall",false):
-            return {"error":"Select the panel too, or place another wall fitting from Homeware."}
+            return {"error":L10n.text("Select the panel too, or place another wall fitting from Homeware.")}
         roots.append(selected)
         for o in db.mounted(id):
             if _copyable(o):decorators.append(o)
             else:skipped+=1
-    if not roots:return {"error":"Select furniture or scenery to copy. Files and links keep their own identity."}
+    if not roots:return {"error":L10n.text("Select furniture or scenery to copy. Files and links keep their own identity.")}
     var list=roots+decorators
     var index:={}
     for i in list.size():index[list[i].id]=i
@@ -72,7 +72,7 @@ func from_selection(picks:Array)->Dictionary:
         props.append(part)
     var plan:={"name":db.catalog[icon].name+" set","icon":icon,"style":props[0].style,"pieces":props,
         "yard":yard,"structure":rigid,"roots":roots.size(),"omitted":skipped}
-    if not available(plan):return {"error":"Some of these pieces aren’t available here."}
+    if not available(plan):return {"error":L10n.text("Some of these pieces aren’t available here.")}
     return plan
 
 func create(plan:Dictionary,seed:String,origin:Vector2,turn:float,dye:int=-1)->Dictionary:
@@ -104,7 +104,7 @@ func create(plan:Dictionary,seed:String,origin:Vector2,turn:float,dye:int=-1)->D
     return {"put":objects}
 
 func save(layout:Dictionary,title:String)->String:
-    if title.strip_edges().is_empty():return "Name your layout."
+    if title.strip_edges().is_empty():return L10n.text("Name your layout.")
     var copy=layout.duplicate(true)
     copy.name=title.strip_edges().left(48)
     copy.uid=db.native.uid()

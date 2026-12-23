@@ -102,56 +102,56 @@ func _show(step: Step) -> void:
     match step:
         Step.CHOOSE, Step.PORTABLE:
             var trial := step == Step.PORTABLE
-            _header(body, "Welcome to Puffin Bay", "Choose how the game opens on this PC.")
+            _header(body, L10n.text("Welcome to Puffin Bay"), L10n.text("Choose how the game opens on this PC."))
             var options := _flow(body)
             if trial:
-                _option(options, Mode.ALONGSIDE, "Try without installing",
-                    "Play for this session. The trial clears its saves when you quit.", "play")
-                _option(options, Mode.DEDICATED, "Install for this account",
-                    "Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administrator approval.", "download")
+                _option(options, Mode.ALONGSIDE, L10n.text("Try without installing"),
+                    L10n.text("Play for this session. The trial clears its saves when you quit."), "play")
+                _option(options, Mode.DEDICATED, L10n.text("Install for this account"),
+                    L10n.text("Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administrator approval."), "download")
                 _options[Mode.ALONGSIDE].button.name = "TryWithoutInstalling"
                 _options[Mode.DEDICATED].button.name = "InstallForAccount"
             else:
-                _option(options, Mode.ALONGSIDE, "Alongside your desktop",
-                    "Play as an app in your current Linux desktop.", "desktop")
-                _option(options, Mode.DEDICATED, "Boot into Puffin Bay",
-                    "Start this PC at the Puffin Bay lock screen.", "power")
+                _option(options, Mode.ALONGSIDE, L10n.text("Alongside your desktop"),
+                    L10n.text("Play as an app in your current Linux desktop."), "desktop")
+                _option(options, Mode.DEDICATED, L10n.text("Boot into Puffin Bay"),
+                    L10n.text("Start this PC at the Puffin Bay lock screen."), "power")
             _select_mode(_mode)
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
-            _action(footer, "Continue", _continue_mode, U.ACTIVE, "right").name = "ContinueStartup"
+            _action(footer, L10n.text("Continue"), _continue_mode, U.ACTIVE, "right").name = "ContinueStartup"
             focus = _options[_mode].button
         Step.PLUGINS:
             focus = _show_plugins(body)
         Step.DEDICATED:
-            _header(body, "Boot into Puffin Bay", "Setup opens a Linux terminal for administrator approval.")
+            _header(body, L10n.text("Boot into Puffin Bay"), L10n.text("Setup opens a Linux terminal for administrator approval."))
             var note := U.row(U.sheet(body, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
             U.glyph(note, "lock", U.ICON_LG)
             var copy := U.col(note, U.XS)
             U.stretch(copy)
-            U.txt(copy, "At the next boot", U.LEAD, U.INK, U.HEAVY)
-            _label(copy, "Puffin Bay opens at its lock screen. Unlock with your Linux account password.")
-            _label(body, "You can restore your previous desktop from a Linux terminal.")
+            U.txt(copy, L10n.text("At the next boot"), U.LEAD, U.INK, U.HEAVY)
+            _label(copy, L10n.text("Puffin Bay opens at its lock screen. Unlock with your Linux account password."))
+            _label(body, L10n.text("You can restore your previous desktop from a Linux terminal."))
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
-            _back = _action(footer, "Back", _show.bind(Step.CHOOSE), U.FOG, "back")
-            _action(footer, "Copy setup command", _copy_command, U.FOG, "copy")
-            _open = _action(footer, "Open setup terminal", _open_terminal, U.ACTIVE, "terminal")
+            _back = _action(footer, L10n.text("Back"), _show.bind(Step.CHOOSE), U.FOG, "back")
+            _action(footer, L10n.text("Copy setup command"), _copy_command, U.FOG, "copy")
+            _open = _action(footer, L10n.text("Open setup terminal"), _open_terminal, U.ACTIVE, "terminal")
             _open.disabled = not FileAccess.file_exists("/usr/bin/foot")
-            _command = U.input(body, "Setup command")
+            _command = U.input(body, L10n.text("Setup command"))
             _command.name = "SetupCommand"
             _command.editable = false
-            _command.accessibility_name = "Setup command"
+            _command.accessibility_name = L10n.text("Setup command")
             _command.clear_button_enabled = false
             U.interface_text(_command)
             _command.hide()
             focus = _back
         Step.READY:
-            _header(body, "Ready for the next boot", "Puffin Bay will open when this PC restarts.")
+            _header(body, L10n.text("Ready for the next boot"), L10n.text("Puffin Bay will open when this PC restarts."))
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
-            focus = _action(footer, "Continue to the island", finished.emit, U.ACTIVE, "play")
+            focus = _action(footer, L10n.text("Continue to the island"), finished.emit, U.ACTIVE, "play")
     _status = U.wrap(U.txt(body, "", U.BODY, U.SOFT))
     _status.hide()
     if step == Step.DEDICATED and _open.disabled:
-        _message("Copy the setup command and run it in a Linux terminal.")
+        _message(L10n.text("Copy the setup command and run it in a Linux terminal."))
     _focus_choice.call_deferred(focus)
 
 
@@ -219,7 +219,7 @@ func _select_mode(mode: Mode) -> void:
         var ink := U.ACTIVE_INK if active else U.INK
         U.set_choice(option.button, active)
         option.button.focus_mode = Control.FOCUS_ALL if active else Control.FOCUS_CLICK
-        option.button.accessibility_name = option.title.text + (", selected" if active else "")
+        option.button.accessibility_name = option.title.text + (L10n.text(", selected") if active else "")
         U.font_color(option.title, ink)
         U.font_color(option.details, ink if active else U.SOFT)
         U.glyph_icon(option.icon, option.symbol, ink)
@@ -230,7 +230,7 @@ func _continue_mode() -> void:
         var path := OS.get_environment("PUFFIN_PORTABLE_CHOICE_FILE")
         if _mode == Mode.DEDICATED:
             if not _portable_choice(path, "install"):
-                _message("Couldn’t contact the portable installer. You can still try the game for this session.")
+                _message(L10n.text("Couldn’t contact the portable installer. You can still try the game for this session."))
                 return
             get_tree().quit(INSTALL_PORTABLE)
         else:
@@ -252,7 +252,7 @@ func _portable_choice(path: String, value: String) -> bool:
 
 
 func _show_plugins(parent: Control) -> Button:
-    _header(parent, "Choose plugins", "You can change these later in Settings → Integrations → Plugins.")
+    _header(parent, L10n.text("Choose plugins"), L10n.text("You can change these later in Settings → Integrations → Plugins."))
     if _plugin_records.is_empty():
         var host := load(PLUGIN_HOST_PATH) as GDScript
         _plugin_records = host.bundled_definitions()
@@ -264,7 +264,7 @@ func _show_plugins(parent: Control) -> Button:
             _plugin_choices[id] = value if value is bool else _plugin_records[id].default_enabled
     var surface := U.sheet(parent, U.WHITE, U.R_CARD, 0, 0)
     var scroll := U.scroll(surface)
-    scroll.accessibility_name = "Available plugins"
+    scroll.accessibility_name = L10n.text("Available plugins")
     U.min_height(scroll, U.EDIT_PAGE)
     var list := U.col(U.stretch(U.pad(scroll, U.MD, U.MD)), U.MD)
     var ids := _plugin_records.keys()
@@ -280,13 +280,13 @@ func _show_plugins(parent: Control) -> Button:
         var copy := U.stretch(U.col(row, U.XXS))
         U.wrap(U.txt(copy, manifest.name, U.BODY, U.INK, U.HEAVY))
         U.wrap(U.txt(copy, manifest.description, U.SMALL, U.SOFT))
-        var toggle := U.toggle(row, "Enable " + str(manifest.name), _plugin_choices[id], Callable())
+        var toggle := U.toggle(row, L10n.text("Enable ") + str(manifest.name), _plugin_choices[id], Callable())
         toggle.name = "SetupPlugin_" + id.validate_node_name()
         toggle.accessibility_description = manifest.description
         toggle.pressed.connect(_toggle_plugin.bind(id, toggle))
         if not focus: focus = toggle
     var footer := _flow(parent, FlowContainer.ALIGNMENT_END)
-    var next := _action(footer, "Enter island", _confirm_plugins, U.ACTIVE, "right")
+    var next := _action(footer, L10n.text("Enter island"), _confirm_plugins, U.ACTIVE, "right")
     next.name = "ApplyPluginChoices"
     return focus if focus else next
 
@@ -330,28 +330,28 @@ func _alongside() -> void:
                 finished.emit()
                 return
             DirAccess.remove_absolute(staged)
-    _message("Puffin Bay couldn’t save your choice. Check that your home directory is writable.")
+    _message(L10n.text("Puffin Bay couldn’t save your choice. Check that your home directory is writable."))
 
 
 func _copy_command() -> void:
     var path := "'" + _installer.replace("'", "'\"'\"'") + "'"
-    _command.text = "/bin/bash " + path + " --mode dedicated"
+    _command.text = "/bin/bash " + path + " --mode dedicated" # l10n: verbatim shell command
     DisplayServer.clipboard_set(_command.text)
     _command.show()
     _command.grab_focus()
     _command.select_all()
-    _message("Run this command in a Linux terminal.")
+    _message(L10n.text("Run this command in a Linux terminal."))
 
 
 func _open_terminal() -> void:
     _terminal = OS.create_process("/usr/bin/foot", ["--hold", "--title=Puffin Bay setup",
         "/bin/bash", _installer, "--mode", "dedicated"])
     if _terminal < 0:
-        _message("Couldn’t open the setup terminal. Copy the command to run it yourself.")
+        _message(L10n.text("Couldn’t open the setup terminal. Copy the command to run it yourself."))
         return
     _open.disabled = true
     _back.disabled = true
-    _message("Finish setup in the terminal, then return here.")
+    _message(L10n.text("Finish setup in the terminal, then return here."))
 
 
 func _check_setup() -> void:
@@ -363,7 +363,7 @@ func _check_setup() -> void:
         _terminal = -1
         _open.disabled = false
         _back.disabled = false
-        _message("Setup hasn’t finished. Open the terminal again or copy the setup command.")
+        _message(L10n.text("Setup hasn’t finished. Open the terminal again or copy the setup command."))
 
 
 func _input(event: InputEvent) -> void:

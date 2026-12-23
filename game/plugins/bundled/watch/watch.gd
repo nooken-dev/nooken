@@ -133,7 +133,7 @@ func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -
     updated.emit()
     if changed and app.feeds.nested: app.monitors.workspace.refresh_dock()
     if save_now and not app.db.persist("settings",app.db.settings):
-        app.toast("Watch changed for this session. Couldn’t save the outfit.","help")
+        app.toast(L10n.text("Watch changed for this session. Couldn’t save the outfit."),"help")
 
 func _show_widget(on: bool) -> void:
     app.ui.widgets.show_card("watch", _active and on and worn and not hud_metrics.is_empty())
@@ -162,7 +162,7 @@ func _toggle_hud_metric(id: String) -> bool:
     app.db.settings.watch_hud_metrics = selection
     _read_hud_metrics()
     if not app.db.persist("settings", app.db.settings):
-        app.toast("Watch readings changed for this session. Couldn’t save your choices.", "help")
+        app.toast(L10n.text("Watch readings changed for this session. Couldn’t save your choices."), "help")
     return id in hud_metrics
 
 
@@ -265,7 +265,7 @@ func _open_dock(dock) -> void:
 func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
     if not _active: return
     if not draft.has("watch"): draft.watch = worn
-    _preview_button = U.button(row,"Watch",_toggle_preview.bind(wardrobe,draft),U.FOG,U.INK,app.ui.badge("watch"))
+    _preview_button = U.button(row,L10n.text("Watch"),_toggle_preview.bind(wardrobe,draft),U.FOG,U.INK,app.ui.badge("watch"))
     _preview_button.name = "PreviewWatch"
     wardrobe.style_accessory(_preview_button)
 
@@ -282,7 +282,7 @@ func _wardrobe_preview(actor, draft: Dictionary) -> void:
     var trying_watch: bool = draft.get("watch",worn)
     _dress_actor(actor,trying_watch)
     _preview_button.set_pressed_no_signal(trying_watch)
-    _preview_button.tooltip_text = "Take off the watch" if trying_watch else "Wear to see CPU, memory and disk space"
+    _preview_button.tooltip_text = L10n.text("Take off the watch") if trying_watch else L10n.text("Wear to see CPU, memory and disk space")
 
 
 func _wardrobe_apply(draft: Dictionary) -> void:
@@ -293,7 +293,7 @@ func _devices_header(directory) -> void:
     if not _active: return
     var button: Button = directory.plugin_device(ID, "Puffin Watch", "CPU, memory and free space", "watch")
     button.name = "DeviceWatch"
-    button.tooltip_text = "CPU, memory and disk space    " + app.ui.key_hint("watch","H")
+    button.tooltip_text = L10n.text("CPU, memory and disk space    ") + app.ui.key_hint("watch","H")
 
 
 func draw_plugin_settings(page, parent: Control) -> void:
@@ -304,15 +304,15 @@ func draw_plugin_settings(page, parent: Control) -> void:
     page.preference(card, "Wear watch", "Show your computer’s activity on your wrist and HUD.", worn,
         wear, Config.prefers_file("preferences.appearance", "watch")).name = "WearWatch"
     var row := U.row(card, U.MD)
-    U.stretch(U.txt(row, "Strap", U.BODY, U.INK, U.HEAVY))
-    var picker := U.dropdown(row, "Watch strap")
+    U.stretch(U.txt(row, L10n.text("Strap"), U.BODY, U.INK, U.HEAVY))
+    var picker := U.dropdown(row, L10n.text("Watch strap"))
     picker.name = "WatchStrap"
     for strap in Device.STRAPS: picker.add_item(strap)
     picker.select(band)
     picker.item_selected.connect(func(index: int): equip(worn, index))
     if Config.prefers_file("preferences.appearance", "watch_band"):
         picker.disabled = true
-        U.wrap(U.txt(card, "The strap is managed by your configuration file.", U.SMALL, U.SOFT))
+        U.wrap(U.txt(card, L10n.text("The strap is managed by your configuration file."), U.SMALL, U.SOFT))
     var metrics: VBoxContainer = page.section(parent, "HUD readings")
     var managed := Config.prefers_file(HUD_PREFERENCES, "hud_metrics")
     for id: String in Data.HUD_METRICS:
@@ -345,12 +345,12 @@ func _outfit_choices(choices: Dictionary) -> void:
 func _outfit_validate(key: String, value: Variant) -> Variant:
     if not _active: return null
     if key == "watch":
-        return {"value":value} if value is bool else {"error":"Watch must be a boolean."}
+        return {"value":value} if value is bool else {"error":L10n.text("Watch must be a boolean.")}
     if key == "watch_band":
         if value is String and value.length() <= 48:
             for i in Device.STRAPS.size():
                 if value.strip_edges().nocasecmp_to(Device.STRAPS[i]) == 0: return {"value":i}
-        return {"error":"Unknown watch band. Read puffin_settings for the available names."}
+        return {"error":L10n.text("Unknown watch band. Read puffin_settings for the available names.")}
     return null
 
 

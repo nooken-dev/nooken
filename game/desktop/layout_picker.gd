@@ -38,4 +38,4 @@ static func draw(parent: Control, selected: String, choose: Callable, defaults :
                 check.size_flags_vertical = U.MID
                 U.glyph(check,"check",U.ICON_SM,U.KEYCAP)
         button.tooltip_text = CHOICES[mode][1]
-        button.accessibility_name = mode.capitalize() + (" selected" if active else "") + ". " + button.tooltip_text
+        button.accessibility_name = mode.capitalize() + (L10n.text(" selected") if active else "") + ". " + button.tooltip_text

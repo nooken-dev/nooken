@@ -176,15 +176,15 @@ func _motion(event: InputEventMouse) -> void:
         else:
             _angles.y += motion.x * deg_to_rad(Config.number("desktop.spatial", "turn_degrees_per_px", .3, .01, 2.))
         pose.basis = Basis.from_euler(_angles) * Basis.from_scale(_pose.basis.get_scale())
-        words = turn_label() + ("    ·    Release Shift to turn" if _tilting else "    ·    Shift to tilt") + "    ·    Esc to cancel"
+        words = turn_label() + (L10n.text("    ·    Release Shift to turn") if _tilting else L10n.text("    ·    Shift to tilt")) + L10n.text("    ·    Esc to cancel")
     elif _edge != Vector2.ZERO:
         _resize(screen, camera, at)
-        if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, screen.size_label() + "    ·    Esc to cancel")
+        if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, screen.size_label() + L10n.text("    ·    Esc to cancel"))
         return
     else:
         # Keep the exact point grabbed under the mouse at every depth.
         pose.origin = camera.project_position(at, _depth) + (_pose.origin - _grab)
-        words = "Scroll for depth    ·    Esc to cancel"
+        words = L10n.text("Scroll for depth    ·    Esc to cancel")
     _place(screen, camera, pose)
     if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, words)
 
@@ -292,9 +292,9 @@ func hover(hit: Dictionary, point: Vector2) -> void:
     var screen: Surface = desk.screens[hit.id]
     var points := _project(get_viewport().get_camera_3d(), screen)
     var edge := _edge_at(points, point)
-    var words := "Click to open    ·    Drag to move    ·    Right-drag to turn    ·    Shift to tilt"
+    var words := L10n.text("Click to open    ·    Drag to move    ·    Right-drag to turn    ·    Shift to tilt")
     if edge != Vector2.ZERO:
-        words = "Drag to resize"
+        words = L10n.text("Drag to resize")
     _display(points, edge, words)
 
 func _display(points: PackedVector2Array, edge: Vector2, words: String) -> void:

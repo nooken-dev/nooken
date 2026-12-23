@@ -51,12 +51,12 @@ var _status_labels: Dictionary[String, Label] = {}
 static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
     records[WATCH] = {"manifest": {"id": WATCH, "name": "Puffin Watch", "version": "1.0.0",
-        "description": "Wear a watch that shows your CPU, memory, and free disk space.",
+        "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
         "permissions": ["system_metrics", "hud"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
     records[VISOR] = {"manifest": {"id": VISOR, "name": "VR Headset", "version": "1.0.0",
-        "description": "Wear the headset to see, use, and arrange live app screens on the island.",
+        "description": L10n.text("Wear the headset to see, use, and arrange live app screens on the island."),
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
@@ -120,6 +120,7 @@ func list_plugins() -> Array[Dictionary]:
     for id: String in _records:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
+        var first_party: bool = record.bundled and not id.begins_with(Optional.LOCAL_PREFIX)
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
         if record.bundled: permissions.assign(manifest.get("access", []))
@@ -129,9 +130,9 @@ func list_plugins() -> Array[Dictionary]:
             permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
         if has_interface: permissions.append("Replace the game interface layout, fonts, and icons")
-        entries.append({"id": id, "name": manifest.name, "version": manifest.version, "badge": record.get("badge", "group"),
-            "description": manifest.description, "bundled": record.bundled, "enabled": _enabled(id),
-            "active": _active.has(id), "error": record.error, "permissions": permissions,
+        entries.append({"id": id, "name": L10n.text(manifest.name) if first_party else manifest.name, "version": manifest.version, "badge": record.get("badge", "group"),
+            "description": L10n.text(manifest.description) if first_party else manifest.description, "bundled": record.bundled, "enabled": _enabled(id),
+            "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
             "has_interface": has_interface})
     return entries
 
@@ -159,11 +160,11 @@ func asset_bytes(id: String, path: String) -> PackedByteArray:
 
 func run_command(id: String, command: String) -> String:
     if not _active.has(id) or _records[id].bundled:
-        return "Enable this plugin before running its commands."
+        return L10n.text("Enable this plugin before running its commands.")
     for entry: Dictionary in _records[id].manifest.commands:
         if entry.id == command:
             return "" if _enqueue(id, "command", {"command": command}) else "The plugin is busy. Try again shortly."
-    return "This plugin has no such command."
+    return L10n.text("This plugin has no such command.")
 
 
 func use_offline_sample_archive(reader: RefCounted) -> bool:
@@ -180,7 +181,7 @@ func install_package(path: String) -> String:
     var data := _read_package(path)
     if data.has("error"): return data.error
     if _records.get(data.manifest.id, {}).get("digest") == data.digest:
-        return "This package is already installed."
+        return L10n.text("This package is already installed.")
     return _install_package(data)
 
 
@@ -200,25 +201,25 @@ func _read_package(path: String) -> Dictionary:
 func _install_package(data: Dictionary) -> String:
     var id: String = data.manifest.id
     if DirAccess.make_dir_recursive_absolute(plugins_directory()) != OK:
-        return "Could not open the profile’s Plugins folder."
+        return L10n.text("Could not open the profile’s Plugins folder.")
     var destination := _path(id)
     var temporary := destination + ".pending"
     var file := FileAccess.open(temporary, FileAccess.WRITE)
     if not file:
-        return "Could not write the plugin package."
+        return L10n.text("Could not write the plugin package.")
     var stored := file.store_buffer(data.bytes)
     file.close()
     if not stored:
         DirAccess.remove_absolute(temporary)
-        return "Could not write the plugin package."
+        return L10n.text("Could not write the plugin package.")
     var previous: Variant = _choices().get(id)
     if previous != null and not _save_choice(id, null):
         DirAccess.remove_absolute(temporary)
-        return "Could not clear the previous package’s approval."
+        return L10n.text("Could not clear the previous package’s approval.")
     if DirAccess.rename_absolute(temporary, destination) != OK:
         DirAccess.remove_absolute(temporary)
         if previous != null: _save_choice(id, previous)
-        return "Could not install the plugin package."
+        return L10n.text("Could not install the plugin package.")
     # Approval is tied to the package bytes. A replacement starts disabled.
     _deactivate(id)
     _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": ""}
@@ -243,7 +244,7 @@ func agent_install_package(filename: String, expected: String, replaces: String,
     var base := DirAccess.open(Platform.host_path(plugins_directory()))
     var staging := DirAccess.open(Platform.host_path(plugin_uploads_directory()))
     if not base or base.is_link("Incoming") or not staging or staging.is_link(filename):
-        return {"error": "Put a regular ZIP file in the profile’s Plugins/Incoming folder."}
+        return {"error": L10n.text("Put a regular ZIP file in the profile’s Plugins/Incoming folder.")}
     var data := _read_package(staging.get_current_dir().path_join(filename))
     if data.has("error"): return data
     var manifest: Dictionary = data.manifest
@@ -256,13 +257,13 @@ func agent_install_package(filename: String, expected: String, replaces: String,
         "installed_version": previous.get("manifest", {}).get("version", ""), "installed_digest": current}
     if expected.is_empty(): return result
     if expected != data.digest:
-        return {"error": "The ZIP changed. Inspect it again before installing."}
+        return {"error": L10n.text("The ZIP changed. Inspect it again before installing.")}
     if previous and current != data.digest and (current.is_empty() or current != replaces):
-        return {"error": "The installed package changed. Inspect it and provide its installed_digest as replaces."}
+        return {"error": L10n.text("The installed package changed. Inspect it and provide its installed_digest as replaces.")}
     if not previous and replaces:
-        return {"error": "The package being replaced is no longer installed."}
+        return {"error": L10n.text("The package being replaced is no longer installed.")}
     if previous and current != data.digest and manifest.version == previous.manifest.version:
-        return {"error": "Increase the version in plugin.json before replacing an installed package."}
+        return {"error": L10n.text("Increase the version in plugin.json before replacing an installed package.")}
     if current != data.digest:
         var problem := _install_package(data)
         if problem: return {"error": problem}
@@ -279,13 +280,13 @@ func agent_install_package(filename: String, expected: String, replaces: String,
 
 func remove_plugin(id: String) -> String:
     if not _records.has(id) or _records[id].bundled:
-        return "Only installed add-ons can be removed."
+        return L10n.text("Only installed add-ons can be removed.")
     if not _save_choice(id, null):
-        return "Could not update saved plugin settings."
+        return L10n.text("Could not update saved plugin settings.")
     if DirAccess.remove_absolute(_path(id)) != OK:
         _deactivate(id)
         changed.emit()
-        return "Could not remove the package from the Plugins folder."
+        return L10n.text("Could not remove the package from the Plugins folder.")
     _deactivate(id)
     _records.erase(id)
     changed.emit()
@@ -294,7 +295,7 @@ func remove_plugin(id: String) -> String:
 
 func set_enabled(id: String, enabled: bool) -> String:
     if not _records.has(id):
-        return "This plugin is no longer installed."
+        return L10n.text("This plugin is no longer installed.")
     if enabled:
         var problem := _activate(id)
         _records[id].error = problem
@@ -305,7 +306,7 @@ func set_enabled(id: String, enabled: bool) -> String:
     if not _save_choice(id, choice):
         if enabled and not _enabled(id): _deactivate(id)
         changed.emit()
-        return "Could not save the plugin setting."
+        return L10n.text("Could not save the plugin setting.")
     if not enabled:
         _deactivate(id)
         _records[id].error = ""
@@ -440,7 +441,7 @@ func _discover() -> void:
         var data := Package.read(bytes, _archive, false)
         if data.has("error") or data.manifest.id != id:
             _records[id] = {"manifest": {"id": id, "name": id, "version": "Unknown", "description": "",
-                "permissions": []}, "bundled": false, "digest": "", "error": data.get("error", "The package ID changed.")}
+                "permissions": []}, "bundled": false, "digest": "", "error": data.get("error", L10n.text("The package ID changed."))}
             continue
         _records[id] = {"manifest": data.manifest, "bundled": false, "digest": _digest(bytes), "error": ""}
 
@@ -511,12 +512,12 @@ func _activate(id: String) -> String:
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data.error
     if data.manifest.id != id or _digest(bytes) != _records[id].digest:
-        return "The package changed on disk. Reinstall it to review the new version."
+        return L10n.text("The package changed on disk. Reinstall it to review the new version.")
     # Packages installed before animated clips were required can still use the host rig.
     var problem := Assets.validate(data.manifest, data.files)
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():
-        return "WebAssembly plugins are unavailable in this build."
+        return L10n.text("WebAssembly plugins are unavailable in this build.")
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
     for viewer: Dictionary in data.manifest.viewers:
@@ -678,7 +679,7 @@ func _receive(reply: String) -> void:
         return
     if job.receive.is_valid():
         var view: Variant = output.get("preview", {})
-        job.receive.call(view if view is Dictionary else {"error": "The plugin returned an invalid preview."})
+        job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
     var permissions: Array = _records[id].manifest.permissions
     if "notifications" in permissions and output.get("notice") is String:
         var notice: String = output.notice.substr(0, 140).replace("\n", " ").replace("\r", " ")

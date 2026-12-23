@@ -99,7 +99,7 @@ func candidate(b,p:Vector2,mouse:Variant)->Dictionary:
     var width=absi(span.x)+1
     var depth=absi(span.y)+1
     if roof and width*depth>100:
-        b.reason="Draw up to 100 roof tiles per stroke."
+        b.reason=L10n.text("Draw up to 100 roof tiles per stroke.")
         return {"put":[]}
     for x in width:
         for z in depth:
@@ -111,14 +111,14 @@ func candidate(b,p:Vector2,mouse:Variant)->Dictionary:
                 # Continue a wall across an existing door without bricking it up.
                 if drawing and other.kind!=k:continue
                 if other.kind!=k and db.mounted(other.id):
-                    b.reason="Move the wall decorations before replacing this panel."
+                    b.reason=L10n.text("Move the wall decorations before replacing this panel.")
                 piece=other.duplicate(true)
                 piece.kind=k
                 piece.style=b.tint
                 if k!=other.kind:piece.open=false
                 swapped.append(other.id)
             pieces.append(piece)
-    if not pieces and not b.reason:b.reason="An opening is already here."
+    if not pieces and not b.reason:b.reason=L10n.text("An opening is already here.")
     if drawing and roof:instruction="%d × %d m   ·   Release to roof the area"%[width*2,depth*2]
     elif drawing:instruction="%d m   ·   %d pieces   ·   Release to build"%[maxi(width,depth)*2,pieces.size()]
     elif swapped:

@@ -79,7 +79,7 @@ func show_table(params: Dictionary) -> void:
     var id: String = params.get("id", "")
     var item: Dictionary = db.objects.get(id, {})
     if not _supported(item):
-        _loading("Choose a CSV or TSV file from Pockets.")
+        _loading(L10n.text("Choose a CSV or TSV file from Pockets."))
         return
     var previous: Sheet = sessions.get(item.asset)
     if previous and (previous.dirty() or previous.pending):
@@ -103,21 +103,21 @@ func _read(item: Dictionary, reload: bool) -> void:
 func _loading(error := "") -> void:
     U.clear(page)
     var bar := U.row(U.sheet(page, TOP, 0, U.XXL, U.GAP), U.LG)
-    U.button(bar, "Island", app.close_all, U.GHOST, U.WHITE, "home")
-    U.txt(bar, "Tables", U.HEADING, U.WHITE, U.HEAVY)
+    U.button(bar, L10n.text("Island"), app.close_all, U.GHOST, U.WHITE, "home")
+    U.txt(bar, L10n.text("Tables"), U.HEADING, U.WHITE, U.HEAVY)
     var middle := U.center(page)
     U.stretch(middle, true)
     var box := U.col(middle)
     box.custom_minimum_size.x = 490
     U.texture(box, U.Art.icon("sheet"), 145).size_flags_horizontal = U.MID
-    U.txt(box, "Table unavailable" if error else "Reading your table…", U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box, L10n.text("Table unavailable") if error else L10n.text("Reading your table…"), U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     if error:
         U.wrap(U.txt(box, error, U.LEAD, U.INK, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
         var options := U.row(box, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-        U.button(options, "Go back", app.back, U.FOG, U.DARK, "back")
+        U.button(options, L10n.text("Go back"), app.back, U.FOG, U.DARK, "back")
         var item: Dictionary = db.objects.get(app.args.get("id", ""), {})
         if _supported(item):
-            U.button(options, "View file", app.open.bind("item", {"id": item.id}),
+            U.button(options, L10n.text("View file"), app.open.bind("item", {"id": item.id}),
                 U.PINE, U.WHITE, "file")
 
 func _received(data: Dictionary, item: Dictionary, generation: int, reload: bool) -> void:
@@ -144,7 +144,7 @@ func _received(data: Dictionary, item: Dictionary, generation: int, reload: bool
             active.select(previous.cursor)
             active.scroll = previous.scroll
         if reload:
-            app.toast("Reloaded the island copy.", "check")
+            app.toast(L10n.text("Reloaded the island copy."), "check")
     _draw_table()
 
 func _draw_table() -> void:
@@ -158,7 +158,7 @@ func _draw_table() -> void:
     var warning := U.row(notice, U.GAP)
     U.glyph(warning, "help", U.ICON, BROWN)
     problem = U.trim(U.txt(warning, "", U.BODY, BROWN))
-    controls.dismiss = U.round_btn(warning, "close", "Dismiss", _dismiss, U.DENSE, U.CLEAR, BROWN)
+    controls.dismiss = U.round_btn(warning, "close", L10n.text("Dismiss"), _dismiss, U.DENSE, U.CLEAR, BROWN)
     _edit_bar(body)
     var board := U.sheet(body, U.WHITE, U.R_CARD, U.SNUG, U.SNUG)
     U.stretch(board, true)
@@ -175,21 +175,21 @@ func _draw_table() -> void:
 func _header() -> void:
     var bar := U.row(U.sheet(page, TOP, 0, U.XXL, U.MD), U.GAP)
     if app.trail:
-        U.round_btn(bar, "back", "Back", app.back, U.ACTION, U.GHOST, U.WHITE)
-    U.button(bar, "Island", app.close_all, U.GHOST, U.WHITE, "home")
+        U.round_btn(bar, "back", L10n.text("Back"), app.back, U.ACTION, U.GHOST, U.WHITE)
+    U.button(bar, L10n.text("Island"), app.close_all, U.GHOST, U.WHITE, "home")
     U.gap(bar, U.XS)
     U.texture(bar, U.Art.icon("sheet"), U.ICON_HERO)
-    U.button(bar, "Tables", _chooser, U.CLEAR, U.MINT, "down", U.ACTION).tooltip_text = "Choose another table"
+    U.button(bar, L10n.text("Tables"), _chooser, U.CLEAR, U.MINT, "down", U.ACTION).tooltip_text = L10n.text("Choose another table")
     U.txt(bar, "/", U.HEADING, &"table.header_text", U.REGULAR)
     var title := U.trim(U.txt(bar, active.filename, U.HEADING, U.WHITE, U.HEAVY))
     title.tooltip_text = active.filename
     status = U.txt(bar, "", U.SMALL, U.MINT, U.HEAVY)
     U.gap(bar, U.XS)
-    controls.reload = U.button(bar, "Reload", _reload, U.GHOST, U.WHITE, "reload", U.TOOL)
-    controls.duplicate_file = U.button(bar, "Save a copy", _save.bind(true), U.GHOST, U.WHITE, "copy", U.TOOL)
-    controls.duplicate_file.tooltip_text = "Keep a separate copy in Pockets    Ctrl + Shift + S"
-    controls.save = U.button(bar, "Save", _save.bind(false), U.SUN, U.DARK, "check", U.ACTION)
-    controls.save.tooltip_text = "Save this island copy    Ctrl + S"
+    controls.reload = U.button(bar, L10n.text("Reload"), _reload, U.GHOST, U.WHITE, "reload", U.TOOL)
+    controls.duplicate_file = U.button(bar, L10n.text("Save a copy"), _save.bind(true), U.GHOST, U.WHITE, "copy", U.TOOL)
+    controls.duplicate_file.tooltip_text = L10n.text("Keep a separate copy in Pockets    Ctrl + Shift + S")
+    controls.save = U.button(bar, L10n.text("Save"), _save.bind(false), U.SUN, U.DARK, "check", U.ACTION)
+    controls.save.tooltip_text = L10n.text("Save this island copy    Ctrl + S")
 
 func _separator(parent: Control) -> void:
     var rule := U.panel(parent, &"table.separator_panel", U.R_TRACK)
@@ -198,27 +198,27 @@ func _separator(parent: Control) -> void:
 
 func _tools(body: VBoxContainer) -> void:
     var tools := U.row(body, U.SM)
-    controls.undo = U.round_btn(tools, "undo", "Undo    Ctrl + Z", _history.bind(false), U.ACTION, U.WHITE)
-    controls.redo = U.round_btn(tools, "redo", "Redo    Ctrl + Y", _history.bind(true), U.ACTION, U.WHITE)
+    controls.undo = U.round_btn(tools, "undo", L10n.text("Undo    Ctrl + Z"), _history.bind(false), U.ACTION, U.WHITE)
+    controls.redo = U.round_btn(tools, "redo", L10n.text("Redo    Ctrl + Y"), _history.bind(true), U.ACTION, U.WHITE)
     _separator(tools)
-    U.button(tools, "Copy", _copy.bind(false), U.WHITE, U.DARK, "copy", U.TOOL).tooltip_text = "Copy selected cells    Ctrl + C"
-    U.button(tools, "Paste", _paste, U.WHITE, U.DARK, "download", U.TOOL).tooltip_text = "Paste at the first selected cell    Ctrl + V"
+    U.button(tools, L10n.text("Copy"), _copy.bind(false), U.WHITE, U.DARK, "copy", U.TOOL).tooltip_text = L10n.text("Copy selected cells    Ctrl + C")
+    U.button(tools, L10n.text("Paste"), _paste, U.WHITE, U.DARK, "download", U.TOOL).tooltip_text = L10n.text("Paste at the first selected cell    Ctrl + V")
     _separator(tools)
-    controls.row = U.button(tools, "Row", _add.bind(false), U.WHITE, U.DARK, "plus", U.TOOL)
-    controls.row.tooltip_text = "Append a row"
-    controls.column = U.button(tools, "Column", _add.bind(true), U.WHITE, U.DARK, "plus", U.TOOL)
-    controls.column.tooltip_text = "Append a column"
-    controls.header = U.button(tools, "Header", _toggle_header, U.MINT, U.DARK, "pin", U.TOOL)
-    controls.header.tooltip_text = "Pin the first row and keep it out of sorts"
+    controls.row = U.button(tools, L10n.text("Row"), _add.bind(false), U.WHITE, U.DARK, "plus", U.TOOL)
+    controls.row.tooltip_text = L10n.text("Append a row")
+    controls.column = U.button(tools, L10n.text("Column"), _add.bind(true), U.WHITE, U.DARK, "plus", U.TOOL)
+    controls.column.tooltip_text = L10n.text("Append a column")
+    controls.header = U.button(tools, L10n.text("Header"), _toggle_header, U.MINT, U.DARK, "pin", U.TOOL)
+    controls.header.tooltip_text = L10n.text("Pin the first row and keep it out of sorts")
     _separator(tools)
-    controls.asc = U.button(tools, "Sort", _sort.bind(true), U.WHITE, U.DARK, "up", U.TOOL)
-    controls.asc.accessibility_name = "Sort ascending"
-    controls.desc = U.button(tools, "Sort", _sort.bind(false), U.WHITE, U.DARK, "down", U.TOOL)
-    controls.desc.accessibility_name = "Sort descending"
+    controls.asc = U.button(tools, L10n.text("Sort"), _sort.bind(true), U.WHITE, U.DARK, "up", U.TOOL)
+    controls.asc.accessibility_name = L10n.text("Sort ascending")
+    controls.desc = U.button(tools, L10n.text("Sort"), _sort.bind(false), U.WHITE, U.DARK, "down", U.TOOL)
+    controls.desc.accessibility_name = L10n.text("Sort descending")
     U.gap(tools)
     var finder := U.row(U.sheet(tools, U.WHITE, U.R_CONTROL, U.MD, 0), U.XXS)
     U.glyph(finder, "find", U.ICON_MD, U.PINE)
-    search = U.input(finder, "Find in table", active.query, U.ACTION)
+    search = U.input(finder, L10n.text("Find in table"), active.query, U.ACTION)
     search.accessibility_name = search.placeholder_text
     U.min_width(search, U.PICKER)
     search.add_theme_stylebox_override("normal", U.plate(U.WHITE, U.R_SMALL, U.GAP, U.XS))
@@ -226,28 +226,28 @@ func _tools(body: VBoxContainer) -> void:
     search.text_changed.connect(_search_changed)
     count = U.txt(finder, "", U.SMALL, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     U.min_width(count, U.SHORT)
-    U.round_btn(finder, "up", "Previous match    Shift + F3", _match.bind(-1), U.COMPACT, U.CLEAR, U.PINE)
-    U.round_btn(finder, "down", "Next match    F3", _match.bind(1), U.COMPACT, U.CLEAR, U.PINE)
+    U.round_btn(finder, "up", L10n.text("Previous match    Shift + F3"), _match.bind(-1), U.COMPACT, U.CLEAR, U.PINE)
+    U.round_btn(finder, "down", L10n.text("Next match    F3"), _match.bind(1), U.COMPACT, U.CLEAR, U.PINE)
 
 func _edit_bar(body: VBoxContainer) -> void:
     var edit := U.row(body, U.GAP)
     address = U.input(edit, "A1", "", U.LARGE)
-    address.accessibility_name = "Cell address"
+    address.accessibility_name = L10n.text("Cell address")
     address.size_flags_horizontal = Control.SIZE_FILL
     U.min_width(address, U.WIDE)
     address.alignment = HORIZONTAL_ALIGNMENT_CENTER
     address.max_length = 22
     address.clear_button_enabled = false
     address.text_submitted.connect(_go)
-    address.tooltip_text = "Jump to a cell    Ctrl + G"
+    address.tooltip_text = L10n.text("Jump to a cell    Ctrl + G")
     address.add_theme_font_override("font", U.font(U.HEAVY))
     U.font_color(address,U.PINE)
     var strip := U.sheet(edit, U.WHITE, U.R_CONTROL, U.MD, 0)
     U.stretch(strip)
     var value := U.row(strip, U.SM)
     U.glyph(value, "edit", U.ICON_MD, U.SOFT)
-    entry = U.text_box(value, "Type a value or double-click a cell", U.LARGE)
-    entry.accessibility_name = "Cell value"
+    entry = U.text_box(value, L10n.text("Type a value or double-click a cell"), U.LARGE)
+    entry.accessibility_name = L10n.text("Cell value")
     entry.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
     entry.scroll_fit_content_height = false
     entry.scroll_smooth = false
@@ -255,16 +255,16 @@ func _edit_bar(body: VBoxContainer) -> void:
     entry.add_theme_stylebox_override("focus", U.plate(SOFT, U.R_SMALL, U.GAP, U.SNUG))
     entry.text_changed.connect(_draft)
     entry.focus_exited.connect(_blur)
-    U.round_btn(value, "check", "Apply cell and move down    Enter", _apply_entry, U.COMPACT, U.MINT, U.PINE)
+    U.round_btn(value, "check", L10n.text("Apply cell and move down    Enter"), _apply_entry, U.COMPACT, U.MINT, U.PINE)
 
 func _footer(body: VBoxContainer) -> void:
     var bottom := U.row(body)
     var delimiter: String = active.style.delimiter
     var kind := "TSV" if delimiter == "\t" else ("CSV · semicolon" if delimiter == ";" else "CSV")
-    U.badge(bottom, kind + "  ·  UTF-8", SOFT, U.PINE, U.CAPTION)
+    U.badge(bottom, kind + L10n.text("  ·  UTF-8"), SOFT, U.PINE, U.CAPTION)
     dimensions = U.txt(bottom, "", U.SMALL, U.SOFT)
     selection = U.trim(U.txt(bottom, "", U.SMALL, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
-    U.txt(bottom, "F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find", U.SMALL, U.SOFT, U.REGULAR)
+    U.txt(bottom, L10n.text("F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find"), U.SMALL, U.SOFT, U.REGULAR)
 
 func _highlight(button: Button, on: bool, icon: String) -> void:
     var fg := U.WHITE if on else U.DARK
@@ -282,12 +282,12 @@ func _refresh() -> void:
     var busy := not active.pending.is_empty()
     var edited := active.dirty()
     var conflict := active.conflict
-    status.text = "Unsaved draft" if edited else "Island copy"
+    status.text = L10n.text("Unsaved draft") if edited else L10n.text("Island copy")
     U.font_color(status,U.SUN if edited else U.MINT)
     if busy:
         status.text = {"paste": "Pasting…", "sort": "Sorting…"}.get(active.pending, "Saving…")
     elif conflict:
-        status.text = "Changed on disk"
+        status.text = L10n.text("Changed on disk")
     controls.save.disabled = busy or not edited or conflict
     controls.reload.disabled = busy
     controls.duplicate_file.disabled = busy
@@ -297,8 +297,8 @@ func _refresh() -> void:
     controls.asc.disabled = busy or not sortable
     controls.desc.disabled = busy or not sortable
     var key := Sheet.letter(active.cursor.x)
-    controls.asc.tooltip_text = "Sort rows by column " + key + " · ascending"
-    controls.desc.tooltip_text = "Sort rows by column " + key + " · descending"
+    controls.asc.tooltip_text = L10n.text("Sort rows by column ") + key + L10n.text(" · ascending")
+    controls.desc.tooltip_text = L10n.text("Sort rows by column ") + key + L10n.text(" · descending")
     var error := active.message
     if error.is_empty() and conflict:
         error = "This island copy changed elsewhere. Save a separate copy to keep your edits, or reload to review the other version."
@@ -306,10 +306,10 @@ func _refresh() -> void:
     controls.dismiss.visible = not conflict
     problem.text = error
     problem.tooltip_text = error
-    dimensions.text = "%s rows  ×  %s columns" % [active.rows.size(), active.width]
+    dimensions.text = L10n.text("%s rows  ×  %s columns") % [active.rows.size(), active.width]
     count.text = ""
     if not active.query.is_empty():
-        count.text = "%d / %d" % [active.match_number(), active.matches.size()] if active.matches else "No match"
+        count.text = "%d / %d" % [active.match_number(), active.matches.size()] if active.matches else L10n.text("No match")
     _highlight(controls.header, active.header, "pin")
     _highlight(controls.asc, active.cursor.x == active.sort_col and active.ascending, "up")
     _highlight(controls.desc, active.cursor.x == active.sort_col and not active.ascending, "down")
@@ -328,9 +328,9 @@ func _selection() -> void:
     var a := active.first()
     var b := active.last()
     var amount := (b.x - a.x + 1) * (b.y - a.y + 1)
-    selection.text = "Literal text   ·   Formulas stay as typed"
+    selection.text = L10n.text("Literal text   ·   Formulas stay as typed")
     if amount > 1:
-        selection.text = "%s cells selected" % amount
+        selection.text = L10n.text("%s cells selected") % amount
         if amount <= 6000:
             var sum := 0.0
             var found := 0
@@ -341,7 +341,7 @@ func _selection() -> void:
                         sum += float(cell)
                         found += 1
             if found and is_finite(sum):
-                selection.text += "    ·    Sum  " + String.num(sum, 5)
+                selection.text += L10n.text("    ·    Sum  ") + String.num(sum, 5)
     _refresh()
 
 func _height() -> void:
@@ -356,7 +356,7 @@ func _draft(leaving := false) -> void:
     active.draft = entry.text if active.drafting else ""
     _height()
     grid.queue_redraw()
-    status.text = "Unsaved draft" if active.dirty() else "Island copy"
+    status.text = L10n.text("Unsaved draft") if active.dirty() else L10n.text("Island copy")
     U.font_color(status,U.SUN if active.dirty() else U.MINT)
     controls.save.disabled = not active.dirty() or not active.pending.is_empty() or active.conflict
     controls.undo.disabled = not active.drafting and active.undo_stack.is_empty()
@@ -418,7 +418,7 @@ func _go(place: String) -> void:
     if not _commit():
         return
     if not active.locate(place):
-        app.toast("Enter a cell address in this table, such as B2.", "help")
+        app.toast(L10n.text("Enter a cell address in this table, such as B2."), "help")
     grid.grab_focus()
     grid.reveal()
     _selection()
@@ -460,7 +460,7 @@ func _sort(increasing: bool) -> void:
     var col := active.cursor.x
     var task := Sheet.order_rows.bind(active.rows, active.origins, col, int(active.header), increasing)
     if worker.start(task) != OK:
-        _issue("Could not start the sort. Try again in a moment.")
+        _issue(L10n.text("Could not start the sort. Try again in a moment."))
         return
     active.pending = "sort"
     sorts.append({"worker": worker, "sheet": active, "version": active.revision, "header": active.header,
@@ -477,7 +477,7 @@ func _process(_dt: float) -> void:
         var draft: Sheet = task.sheet
         draft.pending = ""
         if not result is Dictionary or draft.revision != task.version or draft.header != task.header or draft.drafting:
-            draft.message = "The table changed while sorting. Choose the column and sort again."
+            draft.message = L10n.text("The table changed while sorting. Choose the column and sort again.")
             if active == draft:
                 _refresh()
             continue
@@ -518,7 +518,7 @@ func _copy(cut: bool) -> void:
         active.clear_cells()
         _changed()
     else:
-        app.toast("Copied " + active.address() + ".", "copy")
+        app.toast(L10n.text("Copied ") + active.address() + ".", "copy")
         grid.grab_focus()
 
 func _paste() -> void:
@@ -526,10 +526,10 @@ func _paste() -> void:
         return
     var text: String = read_clipboard.call()
     if text.is_empty():
-        app.toast("Copy some cells first.", "copy")
+        app.toast(L10n.text("Copy some cells first."), "copy")
         return
     if text.length() > 8 * 1024 * 1024:
-        _issue("Paste up to 8 MiB at a time.")
+        _issue(L10n.text("Paste up to 8 MiB at a time."))
         return
     grid.grab_focus()
     active.pending = "paste"
@@ -599,7 +599,7 @@ func _saved(data: Dictionary, draft: Sheet, copied: bool, version: int, order: P
             draft.message = issue
         else:
             app.service.inventory_changed.emit()
-            app.toast("Saved " + item.filename + " to "+db.title(item.holder)+".", "bag")
+            app.toast(L10n.text("Saved ") + item.filename + L10n.text(" to ")+db.title(item.holder)+".", "bag")
             # Finish Save As only if no newer edits arrived during the copy.
             if draft.revision == version and not draft.drafting:
                 sessions.erase(draft.asset)
@@ -613,12 +613,12 @@ func _saved(data: Dictionary, draft: Sheet, copied: bool, version: int, order: P
             prop.bytes = data.bytes
             var issue: String = db.change({"put": [prop]}, false, false, true)
             if issue:
-                draft.message = "Saved. The displayed file size may be out of date."
-        app.toast("Saved " + draft.filename + " on the island.", "check")
+                draft.message = L10n.text("Saved. The displayed file size may be out of date.")
+        app.toast(L10n.text("Saved ") + draft.filename + L10n.text(" on the island."), "check")
     if draft == active:
         _refresh()
     elif draft.message or draft.conflict:
-        app.toast("Your draft of " + draft.filename + " still needs attention.", "help")
+        app.toast(L10n.text("Your draft of ") + draft.filename + L10n.text(" still needs attention."), "help")
 
 func _popup() -> VBoxContainer:
     var previous := get_viewport().gui_get_focus_owner()
@@ -646,9 +646,9 @@ func _chooser() -> void:
         return
     var content := _popup()
     var title := U.row(content)
-    U.txt(title, "Island tables", U.TITLE, U.DARK, U.HEAVY)
+    U.txt(title, L10n.text("Island tables"), U.TITLE, U.DARK, U.HEAVY)
     U.gap(title)
-    U.round_btn(title, "close", "Close list", _close_popup, U.TOOL)
+    U.round_btn(title, "close", L10n.text("Close list"), _close_popup, U.TOOL)
     var list: Array = []
     for obj: Dictionary in db.objects.values():
         if _supported(obj):
@@ -664,12 +664,12 @@ func _chooser() -> void:
         U.trim(U.txt(info, item.filename, U.BODY, U.DARK, U.HEAVY))
         U.trim(U.txt(info, db.location(item.id), U.SMALL, U.SOFT))
         if sessions.has(item.asset) and sessions[item.asset].dirty():
-            U.badge(row, "Draft", CAUTION, BROWN, U.CAPTION)
+            U.badge(row, L10n.text("Draft"), CAUTION, BROWN, U.CAPTION)
         if item.asset == active.asset:
-            U.button(row, "Here", _close_popup, U.MINT, U.DARK, "check")
+            U.button(row, L10n.text("Here"), _close_popup, U.MINT, U.DARK, "check")
         else:
-            U.button(row, "Open", app.open.bind("table", {"id": item.id}), U.PINE, U.WHITE, "right")
-    U.button(content, "Import files", _import, U.FOG, U.DARK, "plus")
+            U.button(row, L10n.text("Open"), app.open.bind("table", {"id": item.id}), U.PINE, U.WHITE, "right")
+    U.button(content, L10n.text("Import files"), _import, U.FOG, U.DARK, "plus")
 
 func _import() -> void:
     _close_popup()
@@ -680,11 +680,11 @@ func _reload() -> void:
         return
     if active.dirty():
         var box := _popup()
-        U.txt(box, "Reload this table?", U.TITLE, U.DARK, U.HEAVY)
-        U.wrap(U.txt(box, "Reloading replaces your unsaved edits with the current island copy. Save a copy first to keep both.", U.LEAD, U.INK, U.REGULAR))
+        U.txt(box, L10n.text("Reload this table?"), U.TITLE, U.DARK, U.HEAVY)
+        U.wrap(U.txt(box, L10n.text("Reloading replaces your unsaved edits with the current island copy. Save a copy first to keep both."), U.LEAD, U.INK, U.REGULAR))
         var buttons := U.row(box, U.MD, BoxContainer.ALIGNMENT_END)
-        U.button(buttons, "Cancel", _close_popup)
-        U.button(buttons, "Reload table", _confirm_reload, U.CORAL, U.WHITE, "reload")
+        U.button(buttons, L10n.text("Cancel"), _close_popup)
+        U.button(buttons, L10n.text("Reload table"), _confirm_reload, U.CORAL, U.WHITE, "reload")
     else:
         _confirm_reload()
 
@@ -692,7 +692,7 @@ func _confirm_reload() -> void:
     _close_popup()
     var prop: Dictionary = db.objects.get(active.id, {})
     if not _supported(prop) or prop.asset != active.asset:
-        _issue("This file is no longer on the island. Copy the cells to keep your edits.")
+        _issue(L10n.text("This file is no longer on the island. Copy the cells to keep your edits."))
         return
     _read(prop, true)
 

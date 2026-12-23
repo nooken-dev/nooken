@@ -30,16 +30,16 @@ static func bytes_at(path: String) -> PackedByteArray:
 
 static func read(data: PackedByteArray, reader: RefCounted, full: bool) -> Dictionary:
     if data.is_empty():
-        return {"error": "Choose a readable plugin ZIP of at most 16 MiB."}
+        return {"error": L10n.text("Choose a readable plugin ZIP of at most 16 MiB.")}
     if not reader:
-        return {"error": "This build is missing the plugin package reader."}
+        return {"error": L10n.text("This build is missing the plugin package reader.")}
     var result: Dictionary = reader.read_package(data, not full)
     if result.has("error"):
         return result
     var files: Dictionary = result.files
     var raw: Variant = JSON.parse_string(files["plugin.json"].get_string_from_utf8())
     if not raw is Dictionary:
-        return {"error": "plugin.json needs a JSON object."}
+        return {"error": L10n.text("plugin.json needs a JSON object.")}
     var manifest := _manifest(raw, files, full)
     if manifest.has("error"):
         return manifest
@@ -52,90 +52,90 @@ static func read(data: PackedByteArray, reader: RefCounted, full: bool) -> Dicti
 static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictionary:
     var id: Variant = data.get("id")
     if not id is String or id.length() > 80 or id.begins_with("puffin.") or not _matches(id, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$"):
-        return {"error": "Use a plugin ID such as author.plugin-name. The puffin namespace is reserved."}
+        return {"error": L10n.text("Use a plugin ID such as author.plugin-name. The puffin namespace is reserved.")}
     if data.get("api") != API:
-        return {"error": "This plugin requires a different Puffin Bay plugin API."}
+        return {"error": L10n.text("This plugin requires a different Puffin Bay plugin API.")}
     var display_name: Variant = data.get("name")
     var version: Variant = data.get("version")
     var description: Variant = data.get("description", "")
     if not _text(display_name, 60) or not _text(description, 320, true):
-        return {"error": "Use a name of up to 60 characters and a description of up to 320."}
+        return {"error": L10n.text("Use a name of up to 60 characters and a description of up to 320.")}
     if not version is String or version.length() > 32 or not _matches(version, "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][a-zA-Z0-9.+-]+)?$"):
-        return {"error": "Use a version such as 1.0.0."}
+        return {"error": L10n.text("Use a version such as 1.0.0.")}
     var icon: Variant = data.get("icon", "")
     var wasm: Variant = data.get("wasm", "")
     if not _reference(icon, ".png", files, full, true) or not _reference(wasm, ".wasm", files, full, true):
-        return {"error": "The manifest references a missing or invalid icon or Wasm file."}
+        return {"error": L10n.text("The manifest references a missing or invalid icon or Wasm file.")}
     var events: Variant = data.get("events", [])
     var permissions: Variant = data.get("permissions", [])
     if not _choices(events, EVENTS) or not _choices(permissions, PERMISSIONS.keys()):
-        return {"error": "The manifest lists an unsupported event or permission."}
+        return {"error": L10n.text("The manifest lists an unsupported event or permission.")}
     if "walking_path_drawn" in events and "walking_path" not in permissions:
-        return {"error": "Walking path events require the walking_path permission."}
+        return {"error": L10n.text("Walking path events require the walking_path permission.")}
     var manifest := {"id": id, "name": display_name, "version": version, "description": description,
         "icon": icon, "wasm": wasm, "events": events, "permissions": permissions}
     var seen := {}
     for group: String in GROUPS:
         var entries: Variant = data.get(group, [])
         if not entries is Array or entries.size() + seen.size() > 20:
-            return {"error": "List up to 20 contributions per plugin."}
+            return {"error": L10n.text("List up to 20 contributions per plugin.")}
         var normalized: Array[Dictionary] = []
         for entry: Variant in entries:
             if not entry is Dictionary:
-                return {"error": "Each plugin contribution needs an ID and a name."}
+                return {"error": L10n.text("Each plugin contribution needs an ID and a name.")}
             var entry_id: Variant = entry.get("id")
             var entry_name: Variant = entry.get("name")
             var entry_icon: Variant = entry.get("icon", "")
             if not entry_id is String or not _matches(entry_id, "^[a-z][a-z0-9_-]{0,39}$") or seen.has(entry_id):
-                return {"error": "Use unique contribution IDs of up to 40 lowercase characters."}
+                return {"error": L10n.text("Use unique contribution IDs of up to 40 lowercase characters.")}
             if not _text(entry_name, 60) or not _reference(entry_icon, ".png", files, full, true):
-                return {"error": "A plugin contribution has an invalid name or icon."}
+                return {"error": L10n.text("A plugin contribution has an invalid name or icon.")}
             var item := {"id": entry_id, "name": entry_name, "icon": entry_icon}
             if group == "viewers":
                 var extensions: Variant = entry.get("extensions")
                 if not extensions is Array or extensions.is_empty() or extensions.size() > 16:
-                    return {"error": "A file viewer needs 1 to 16 lowercase extensions."}
+                    return {"error": L10n.text("A file viewer needs 1 to 16 lowercase extensions.")}
                 var formats := {}
                 for extension: Variant in extensions:
                     if not extension is String or not _matches(extension, "^[a-z0-9][a-z0-9_-]{0,15}$") or formats.has(extension):
-                        return {"error": "Use unique lowercase file extensions without a leading dot."}
+                        return {"error": L10n.text("Use unique lowercase file extensions without a leading dot.")}
                     formats[extension] = true
                 item.extensions = extensions
             elif group != "commands":
                 var asset: Variant = entry.get("asset")
                 if not _reference(asset, ".glb", files, full):
-                    return {"error": "A plugin contribution is missing its GLB model."}
+                    return {"error": L10n.text("A plugin contribution is missing its GLB model.")}
                 item.asset = asset
             if group == "wearables":
                 var socket: Variant = entry.get("socket")
                 if not socket is String or not SOCKETS.has(socket):
-                    return {"error": "Choose left_wrist, right_wrist, or head for a wearable socket."}
+                    return {"error": L10n.text("Choose left_wrist, right_wrist, or head for a wearable socket.")}
                 item.socket = socket
             normalized.append(item)
             seen[entry_id] = true
         manifest[group] = normalized
     if not manifest.viewers.is_empty() and "file_preview" not in permissions:
-        return {"error": "File viewers require the file_preview permission."}
+        return {"error": L10n.text("File viewers require the file_preview permission.")}
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
             not events.is_empty() or permissions.any(func(permission: String): return permission not in ["theme_overrides", "host_theme"])):
-        return {"error": "Commands, events, and permissions require a Wasm file."}
+        return {"error": L10n.text("Commands, events, and permissions require a Wasm file.")}
     var colors: Variant = data.get("colors", {})
     var overrides: Variant = data.get("color_overrides", {})
     if not _palette(colors) or not overrides is Dictionary or overrides.size() > 8:
-        return {"error": "Use shared, light, or dark color tables with hex colors or $variable references."}
+        return {"error": L10n.text("Use shared, light, or dark color tables with hex colors or $variable references.")}
     if not overrides.is_empty() and "theme_overrides" not in permissions:
-        return {"error": "Changing another plugin’s colors requires the theme_overrides permission."}
+        return {"error": L10n.text("Changing another plugin’s colors requires the theme_overrides permission.")}
     for target: String in overrides:
         if target == id or target.length() > 80 or not _matches(target, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$") or not _palette(overrides[target]):
-            return {"error": "A color override needs another plugin’s ID and valid color tables."}
+            return {"error": L10n.text("A color override needs another plugin’s ID and valid color tables.")}
     manifest.colors = colors
     manifest.color_overrides = overrides
     manifest.host_theme = {}
     if data.has("host_theme") or "host_theme" in permissions:
         if "host_theme" not in permissions:
-            return {"error": "Changing shared game controls requires the host_theme permission."}
+            return {"error": L10n.text("Changing shared game controls requires the host_theme permission.")}
         if wasm or not seen.is_empty() or not events.is_empty() or permissions != ["host_theme"] or colors or overrides:
-            return {"error": "A host theme package may only supply shared Paint colors and metrics."}
+            return {"error": L10n.text("A host theme package may only supply shared Paint colors and metrics.")}
         var theme := _host_theme(data.get("host_theme"), files, full, icon)
         if theme.has("error"): return theme
         manifest.host_theme = theme
@@ -144,7 +144,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
 
 static func _host_theme(value: Variant, files: Dictionary, full: bool, icon: String) -> Dictionary:
     if not value is Dictionary or value.keys().any(func(key: String): return key not in ["colors", "metrics", "interface"]):
-        return {"error": "List a host theme’s colors, metrics, and interface in host_theme."}
+        return {"error": L10n.text("List a host theme’s colors, metrics, and interface in host_theme.")}
     var interface := {}
     if value.has("interface"):
         interface = InterfaceSpec.read(value.interface, files, full)
@@ -152,24 +152,24 @@ static func _host_theme(value: Variant, files: Dictionary, full: bool, icon: Str
         var allowed := ["plugin.json", "LICENSE", "LICENSE.txt", "README.txt", icon]
         allowed.append_array(interface.fonts.values())
         if full and files.keys().any(func(path: String): return path not in allowed):
-            return {"error": "An interface ZIP may only contain its declared UI assets and documentation."}
+            return {"error": L10n.text("An interface ZIP may only contain its declared UI assets and documentation.")}
     var colors: Variant = value.get("colors", {})
     if not colors is Dictionary:
-        return {"error": "Use shared, light, or dark tables for host colors."}
+        return {"error": L10n.text("Use shared, light, or dark tables for host colors.")}
     var color_count := 0
     for mode: String in colors:
         var entries: Variant = colors[mode]
         if mode not in ["shared", "light", "dark"] or not entries is Dictionary:
-            return {"error": "Use shared, light, or dark tables for host colors."}
+            return {"error": L10n.text("Use shared, light, or dark tables for host colors.")}
         for role: String in entries:
             var hex: Variant = entries[role]
             if not Palette.is_host_theme_role(role, not interface.is_empty()) or not hex is String \
                     or (hex.length() != 7 and (interface.is_empty() or hex.length() != 9)) \
                     or not hex.begins_with("#") or not Color.html_is_valid(hex):
-                return {"error": "Use a host Paint role with a hex color value."}
+                return {"error": L10n.text("Use a host Paint role with a hex color value.")}
             color_count += 1
     var entries: Variant = value.get("metrics", {})
-    if not entries is Dictionary: return {"error": "List host metrics as named whole numbers."}
+    if not entries is Dictionary: return {"error": L10n.text("List host metrics as named whole numbers.")}
     var metrics := {}
     for key: String in entries:
         var token := StringName(key)
@@ -179,14 +179,14 @@ static func _host_theme(value: Variant, files: Dictionary, full: bool, icon: Str
             # not use yet. Apply the rest of the recipe on this version.
             if interface and _matches(key, "^[a-z][a-z0-9_]{0,63}$") and InterfaceSpec.valid_future_metric(number):
                 continue
-            return {"error": "Unsupported host theme metric: %s." % key}
+            return {"error": L10n.text("Unsupported host theme metric: %s.") % key}
         var bounds: Array = Metrics.RULES[token]
         if not (number is int or number is float) or not is_finite(float(number)) \
                 or number != floorf(number) or number < bounds[1] or number > bounds[2]:
-            return {"error": "Use a whole number from %d to %d for %s." % [bounds[1], bounds[2], key]}
+            return {"error": L10n.text("Use a whole number from %d to %d for %s.") % [bounds[1], bounds[2], key]}
         metrics[token] = int(number)
     if color_count == 0 and metrics.is_empty() and interface.is_empty():
-        return {"error": "The host theme needs a shared color or metric."}
+        return {"error": L10n.text("The host theme needs a shared color or metric.")}
     return {"colors": colors, "metrics": metrics, "interface": interface}
 
 
