@@ -49,16 +49,26 @@ GDSCRIPT_DATA = {
     "game/ui/settings/system_panel.gd": {"TABS": "first", "ACTIONS": (0, 2)},
     "game/ui/settings/controls.gd": {"PROFILES": (0, 2), "SESSION": "first", "LOCKERS": "values"},
     "game/ui/settings/connections.gd": {"TITLES": "values", "ACTIONS": "values"},
+    "game/ui/settings/hud_animation.gd": {"TIMINGS": "values", "TIMING_HINTS": "values"},
+    "game/ui/settings/shortcut_editor.gd": {"MANAGED": "values", "CIRCLES_HELP": "values"},
+    "game/ui/settings/stock_settings.gd": {
+        "WINDOW_GROUPS": "keys", "WINDOW_SECTIONS": "values", "WINDOW_LABELS": "values", "WINDOW_ENUM_LABELS": "values",
+    },
+    "game/ui/settings/window_preview.gd": {"NOTES": "values"},
+    "game/desktop/layout_picker.gd": {"CHOICES": (1, 2)},
+    "game/desktop/dock_items.gd": {"CONTROLS": "first"},
     "game/plugins/bundled/home_assistant/home_assistant.gd": {"MANIFEST": "manifest"},
     "game/plugins/bundled/star_chime.gd": {"MANIFEST": "manifest"},
     "game/plugins/bundled/watch/watch_readings.gd": {"HUD_METRICS": ("caption", "label", "detail"), "LABELS": "values"},
     "game/plugins/bundled/watch/wristwatch.gd": {"STRAPS": "values"},
     "plugins/tailscale/godot/panel.gd": {"TABS": "values"},
-    "game/ui/options.gd": {"LIGHTS": "values", "WEATHER": "values", "DETAIL": "values", "SESSION_PROMPTS": "values"},
+    "game/ui/options.gd": {"LIGHTS": "values", "WEATHER": "values", "DETAIL": "values", "SESSION_PROMPTS": "values", "DOCK_LABELS": "values"},
     "game/ui/catalog.gd": {"HOME_HELP": "values", "INSTRUCTIONS": "values", "NAMES": "values", "CATEGORIES": "values"},
     "game/ui/settings/guide.gd": {"CHAPTERS": "topics", "WORKSPACE": "topics", "LINUX_TOPICS": "topics"},
     "game/ui/settings/switches.gd": {"TITLES": "values", "FEEL": "values"},
-    "game/ui/hud_shortcuts.gd": {"EDIT_HINT": "values", "TIPS": "values", "DIRECTIONS": "values"},
+    "game/ui/hud_shortcuts.gd": {"EDIT_HINT": "values", "TIPS": "values", "DIRECTIONS": "values", "PLACEMENTS": "values"},
+    "game/ui/hud_motion.gd": {"STYLES": "values"},
+    "game/ui/tutorial_windows.gd": {"LESSONS": (0, 1, 2)},
     "game/plugins/host/package.gd": {"PERMISSIONS": "values"},
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
 }
@@ -106,6 +116,8 @@ def data_strings(value, mode):
     elif mode == "manifest":
         yield value["name"]
         yield value["description"]
+    elif mode == "keys":
+        yield from value
     elif mode == "topics":
         topics = [value] if isinstance(value, dict) and "name" in value else value
         if isinstance(topics, dict):
@@ -197,6 +209,10 @@ def scan_gd(source: str):
             line_end = source.find("\n", token.end())
             if "# l10n: verbatim" in source[line_start:line_end if line_end != -1 else None]:
                 continue
+            # Options translates inline choice labels when it builds the buttons.
+            if len(stack) > 1 and tokens[call][0] == "[" and stack[-2][1:3] == ["_choices", 2]:
+                yield Message(value), "", position
+                continue
             label_argument = (owner in {"U", "Paint"} and argument in PAINT_ARGS.get(method, ())) \
                 or argument in UI_WRAPPERS.get(owner, {}).get(method, ()) \
                 or (index != call and argument in CONTROL_ARGS.get(method, ()))
@@ -228,6 +244,8 @@ def collect_sources():
                 uncovered.append(f"{relative}:{line} unmarked UI literal {value!r}")
         for constant, mode in GDSCRIPT_DATA.get(relative, {}).items():
             symbols = ("ID",) if mode == "manifest" else ()
+            if relative == "game/desktop/dock_items.gd":
+                symbols = ("WINDOWS", "DIVIDER", "SPLITTER")
             for value in data_strings(gd_literal(source, constant, symbols), mode):
                 add(Message(value), "", f"{relative}:{constant}")
     for path in (ROOT / name for name in JSON_DATA):

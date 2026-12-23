@@ -302,7 +302,9 @@ def gd_literal(text, key, references=()):
     if key == "LINUX_TOPICS":
         body = body.replace('"PC apps": WORKSPACE,', "")
     for ref in references:
-        body = re.sub(r":\s*" + ref + r"\b", ":" + script_json(gd_literal(text, ref)), body)
+        value = script_json(gd_literal(text, ref))
+        body = re.sub(r":\s*" + ref + r"\b", ":" + value, body)
+        body = re.sub(r"^(\s*)" + ref + r"\s*:", lambda match: match[1] + value + ":", body, flags=re.M)
     return json.JSONDecoder().raw_decode(re.sub(r",\s*([\]}])", r"\1", body))[0]
 
 
@@ -670,7 +672,10 @@ def game_data(stock, asset, cursors):
         "tourT3Signin": gd_literal(tour_agents, "T3_SIGNIN"),
         "windowNotes": gd_literal(examples, "NOTES"),
         "windowGroups": gd_literal(stock_page, "WINDOW_GROUPS"),
+        "windowLabels": gd_literal(stock_page, "WINDOW_LABELS"),
+        "windowSections": gd_literal(stock_page, "WINDOW_SECTIONS"),
         "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
+        "dockLabels": gd_literal(options, "DOCK_LABELS"),
         "desktopKeys": {
             "groups": gd_literal(desktop_keys, "GROUPS"),
             "titles": dict(re.findall(r'_add\("(\w+)",\s*"([^"]+)"', desktop_keys)),

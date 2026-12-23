@@ -70,8 +70,8 @@ func previous_chrome(_owner: String) -> String:
     return ""
 
 func title(owner: String) -> String:
-    if not owner: return "Desktop"
-    if not linked(owner): return "Other computer"
+    if not owner: return L10n.text("Desktop")
+    if not linked(owner): return L10n.text("Other computer")
     var id := desk_id(owner)
     var label: String = db.title(id)
     var matches: Array[String] = []
@@ -79,7 +79,7 @@ func title(owner: String) -> String:
         if item.kind == "computer" and db.title(item.id) == label: matches.append(item.id)
     if matches.size() < 2: return label
     matches.sort()
-    return "Desk %d  ·  %s" % [matches.find(id)+1,label]
+    return L10n.text("Desk %d  ·  %s") % [matches.find(id)+1,label]
 
 func description(owner: String) -> String:
     return db.location(desk_id(owner)) if linked(owner) else ""

@@ -41,11 +41,12 @@ func draw(_args: Dictionary) -> void:
     for key: String in TIMINGS:
         var group := U.stretch(U.col(times, U.XXS))
         var heading := U.row(group, U.SNUG)
-        U.stretch(U.txt(heading, TIMINGS[key], U.BODY, U.INK, U.HEAVY))
+        var title := L10n.text(TIMINGS[key])
+        U.stretch(U.txt(heading, title, U.BODY, U.INK, U.HEAVY))
         _readings[key] = U.txt(heading, "", U.BODY, U.PINE, U.HEAVY)
         var bar: HSlider = _options._slider(group, "HudMotion_" + key, Vector2(Motion.LIMITS[key]), Motion.STEP_MS, _values[key])
-        bar.accessibility_name = TIMINGS[key]
-        bar.tooltip_text = TIMING_HINTS[key]
+        bar.accessibility_name = title
+        bar.tooltip_text = L10n.text(TIMING_HINTS[key])
         bar.value_changed.connect(_change_time.bind(key))
         _sliders[key] = bar
     _notice = U.wrap(U.txt(times, "", U.SMALL, U.SOFT))

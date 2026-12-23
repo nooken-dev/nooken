@@ -47,7 +47,7 @@ func setup(game, preview: Control, bar: Control) -> void:
     _layout = U.dropdown(bar,L10n.text("Preview layout"))
     _layout.name = "PreviewLayout"
     U.min_width(_layout,U.WIDE)
-    for key: String in Picker.CHOICES: _layout.add_item(key.capitalize())
+    for key: String in Picker.CHOICES: _layout.add_item(Picker.label(key))
     _layout.item_selected.connect(func(index: int): _arrange(Picker.CHOICES.keys()[index]))
     _picker = U.button(bar,L10n.text("Windows · 1"),_open_picker,U.FACE,U.INK,"window_restore",U.TOOL)
     _picker.name = "PreviewSource"
@@ -161,8 +161,8 @@ func _refresh_sources() -> void:
             choices[id] = space.sessions.window_title(info)
         elif screen.area==_game.db.area:
             choices[id] = info.get("title",info.get("exe","Window"))
-    choices[MAP] = "Island map"
-    choices[CAMERA] = "Island camera"
+    choices[MAP] = L10n.text("Island map")
+    choices[CAMERA] = L10n.text("Island camera")
     if choices==_choices: return
     if choices.keys()!=_choices.keys(): _close_picker()
     _choices = choices

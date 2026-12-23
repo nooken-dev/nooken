@@ -164,8 +164,8 @@ func setup(controller, close_dialog := Callable()) -> void:
     _minimize = _action("minus", L10n.text("Back to the island    ·    F8 to return"), _minimize_app, _glyph)
     _minimize.name = "Minimize"
     _maximize = _action("window_maximize", L10n.text("Maximize window"), _toggle_size, _glyph)
-    var close_hint := "Close file picker" if _close_dialog.is_valid() else (
-        "Return window to Mac desktop" if _mac else "Disconnect and keep the app open")
+    var close_hint := L10n.text("Close file picker") if _close_dialog.is_valid() else (
+        L10n.text("Return window to Mac desktop") if _mac else L10n.text("Disconnect and keep the app open"))
     _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect,
         _glyph, &"desktop.window_close_hover", &"desktop.window_close_pressed")
     refresh_keys()
@@ -252,7 +252,7 @@ func _refresh_maximize_button() -> void:
         maximized = id >= 0 and desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)
         hint = "    " + desk.workspace.keys.hint("maximize",L10n.text("Super + Alt + F"))
     U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", _glyph)
-    _set_action_hint(_maximize, ("Restore window" if maximized else "Maximize window") + hint)
+    _set_action_hint(_maximize, (L10n.text("Restore window") if maximized else L10n.text("Maximize window")) + hint)
 
 
 # Returning from the island can reuse a window without reopening its app.

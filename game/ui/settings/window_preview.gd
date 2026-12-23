@@ -138,11 +138,11 @@ func layout(next: String, side: String, visibility: String) -> void:
 func _select(next: String) -> void:
     mode = next if next in SCENES else "frame"
     var demo := mode in Picker.CHOICES and not _feed
-    _title.text = mode.capitalize()+L10n.text("  ·  Layout preview") if demo else L10n.text("Window preview")
+    _title.text = Picker.label(mode)+L10n.text("  ·  Layout preview") if demo else L10n.text("Window preview")
     if _feed:
         _title.text = L10n.text("Live preview")
         _fit_feed()
-    _caption.text = Picker.CHOICES[mode][1] if demo else NOTES[mode]
+    _caption.text = Picker.description(mode) if demo else L10n.text(NOTES[mode])
     if mode=="snap" and not _snap:_caption.text = L10n.text("Snapping is off. Move windows freely up to the edge.")
     _replay.visible = demo and not U.reduced_motion and U.seconds(1.)>0.
     if not demo:set_process(false)

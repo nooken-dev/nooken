@@ -5,12 +5,31 @@ const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Data := preload("res://ui/settings/stock_data.gd")
 const Picker := preload("res://ui/settings/stock_color.gd")
+const LayoutPicker := preload("res://desktop/layout_picker.gd")
 const Rules := preload("res://world/character_rules.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
 const WINDOW_GROUPS := {
     "Frame":["show_title_bar","show_border","border_width_px","corner_radius_px","border_color"],
     "Shadows":["show_shadow","shadow_quality","shadow_size_px","shadow_opacity"],
     "Tiling":["snap_windows","snap_distance_px","tile_gap_px","margin_px"]
+}
+const WINDOW_SECTIONS := {"desktop.layout":"Desktop layout", "desktop.windows":"Window sizing"}
+const WINDOW_LABELS := {
+    "show_title_bar":"Show title bar", "show_border":"Show border", "border_width_px":"Border width (px)",
+    "corner_radius_px":"Corner radius (px)", "border_color":"Border color", "show_shadow":"Show shadow",
+    "shadow_quality":"Shadow quality", "shadow_size_px":"Shadow size (px)", "shadow_opacity":"Shadow opacity",
+    "snap_windows":"Snap windows", "snap_distance_px":"Snap distance (px)", "tile_gap_px":"Tile gap (px)",
+    "margin_px":"Margin (px)", "default_window_layout":"Default window layout", "default_browser":"Default browser",
+    "preferred_tile_size_px":"Preferred tile size (px)", "initial_split_fraction":"Initial split fraction",
+    "agent_window_fraction":"Agent window fraction", "title_height_px":"Title height (px)",
+    "max_title_height_px":"Max title height (px)", "resize_grip_px":"Resize grip (px)",
+    "button_width_px":"Button width (px)", "button_inset_px":"Button inset (px)",
+    "corner_radius_fraction":"Corner radius fraction", "title_text_px":"Title text size (px)",
+    "button_icon_px":"Button icon size (px)",
+}
+const WINDOW_ENUM_LABELS := {
+    "desktop.windows.shadow_quality": {"low":"Low", "medium":"Medium", "high":"High"},
+    "desktop.layout.default_browser": {"firefox":"Firefox", "chrome":"Chrome"},
 }
 const PAGE := 24
 
@@ -179,7 +198,8 @@ func _render(keep_scroll := false) -> void:
             section = group
             table = U.col(U.sheet(_rows,U.WHITE,U.R_CARD,U.LG,U.MD),U.MD)
             var heading := U.row(table,U.SM)
-            U.wrap(U.txt(heading,section,U.LEAD,U.PINE,U.HEAVY))
+            var title := L10n.text(WINDOW_SECTIONS.get(section, section)) if preview else section
+            U.wrap(U.txt(heading,title,U.LEAD,U.PINE,U.HEAVY))
             U.trim(U.txt(heading,field.file,U.CAPTION,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
         else:
             var divider := U.panel(table,U.DIVIDER,U.R_TRACK)
@@ -191,27 +211,27 @@ func _render(keep_scroll := false) -> void:
     _summary()
 
 
+func _field_label(field: Dictionary) -> String:
+    return L10n.text(WINDOW_LABELS.get(field.key, field.key)) if preview else field.key
+
+
 func _build_row(row: VBoxContainer, field: Dictionary) -> void:
     var title := U.row(row,U.SM)
     var name_group := U.row(title,U.SM)
     U.stretch(name_group)
-    var caption: String = field.key
-    if preview:
-        caption = field.key.trim_suffix("_px").replace("_"," ")
-        caption = caption.left(1).to_upper()+caption.substr(1)
-        if field.key.ends_with("_px"):caption+=" (px)"
+    var caption := _field_label(field)
     var label := U.wrap(U.txt(name_group,caption,U.BODY,U.INK,U.HEAVY))
     # Keep the reset next to the last letter while allowing long keys to wrap.
     U.bind_appearance(label,^"custom_maximum_size:x",func():
         return ceilf(U.font(U.HEAVY).get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,U.px(U.BODY)).x))
     label.tooltip_text = field.path+("\n"+L10n.text(field.desc) if preview and field.desc else "")
-    label.accessibility_name = field.path
-    var reset := U.round_btn(name_group,"undo",L10n.text("Restore ")+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
+    label.accessibility_name = caption if preview else field.path
+    var reset := U.round_btn(name_group,"undo",L10n.text("Restore %s") % caption,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
     reset.name = "ResetField"
     reset.visible = _can_restore(field)
     var managed := _data.manual.has(field.path)
     if managed or _data.problem:
-        var info := "Overridden in "+Config.active().paths[-1].get_file() if managed else "Editing unavailable"
+        var info := L10n.text("Overridden in %s") % Config.active().paths[-1].get_file() if managed else L10n.text("Editing unavailable")
         var read_only := U.wrap(U.txt(row,str(_data.value(field)),U.SMALL,U.PINE))
         U.interface_text(read_only)
         U.wrap(U.txt(row,info,U.CAPTION,U.SOFT))
@@ -221,7 +241,7 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
         var current: Variant = _data.value(field)
         match field.kind:
             "bool":
-                var toggle := U.toggle(controls,field.key,current,Callable())
+                var toggle := U.toggle(controls,caption,current,Callable())
                 toggle.name = "StockToggle"
                 toggle.pressed.connect(func():
                     var on := not bool(_data.value(field))
@@ -236,7 +256,7 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
             "color","rgb":
                 var color: Variant = _data.resolved(field,current)
                 var swatch_parent := title if _compact and field.kind=="rgb" else controls
-                var button := Picker.swatch(swatch_parent,"Pick color for "+field.key,_pick.bind(row,field),
+                var button := Picker.swatch(swatch_parent,L10n.text("Pick color for %s") % caption,_pick.bind(row,field),
                         color if color is Color else Color.TRANSPARENT,U.ACTION)
                 button.name = "ColorSwatch"
                 if field.kind=="rgb":
@@ -276,7 +296,7 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
 
 
 func _dropdown(where: Control, row: Control, field: Dictionary, current: Variant) -> void:
-    var control := U.dropdown(where,field.key)
+    var control := U.dropdown(where,_field_label(field))
     control.name = "StockChoice"
     U.interface_text(control)
     var indexed := Data.INDICES.has(field.path)
@@ -284,7 +304,12 @@ func _dropdown(where: Control, row: Control, field: Dictionary, current: Variant
     for i in labels.size():
         var id: int = i-1 if field.path=="preferences.display.quality" else i
         var val: Variant = id if indexed else labels[i]
-        control.add_item("%s · %s" % [val,labels[i]] if indexed else labels[i].capitalize())
+        var label: String = labels[i] if indexed else labels[i].capitalize()
+        if field.path == "desktop.layout.default_window_layout":
+            label = LayoutPicker.label(val)
+        else:
+            label = L10n.text(WINDOW_ENUM_LABELS.get(field.path, {}).get(val, label))
+        control.add_item("%s · %s" % [val,label] if indexed else label)
         control.set_item_metadata(i,val)
         if current == val: control.select(i)
     control.item_selected.connect(func(i: int): _stage(row,field,control.get_item_metadata(i)))
@@ -339,7 +364,7 @@ func _field(parent: Control, row: Control, field: Dictionary, val: Variant, inde
     var number := val is int or val is float
     var control := U.input(parent,"",str(val),U.TOOL)
     control.name = "StockValue"
-    control.accessibility_name = field.key+(L10n.text(" item %d") % (index+1) if index>=0 else "")
+    control.accessibility_name = _field_label(field)+(L10n.text(" item %d") % (index+1) if index>=0 else "")
     control.clear_button_enabled = false
     U.type_size(control,U.SMALL)
     U.interface_text(control)

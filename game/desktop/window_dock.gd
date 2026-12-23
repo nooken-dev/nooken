@@ -406,7 +406,7 @@ func _add_item(row: Control, key: String, count: int) -> Button:
                 _tool(row, "ExitFocus", "moon", "", L10n.text("Resume the game    ") + space.keys.prefix_hint("focus", "P"),
                     space.set_focus.bind(false), U.ACTIVE, U.ACTIVE_INK)
         "layout":
-            var hint: String = L10n.text("Window layout    ·    ") + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
+            var hint: String = L10n.text("Window layout    ·    ") + LayoutPicker.label(space.layout_name) + "    " + space.keys.prefix_hint("layout", "L")
             return _tool(row, "WindowOptions", space.layout_name, "", hint, _options)
         "island":
             return _location_button(row)
@@ -790,7 +790,7 @@ func _computers() -> void:
     focus.tooltip_text = L10n.text("Resume the game and audio") if quiet else L10n.text("Pause the game and mute its audio")
     _option(list,"KeyboardShortcuts","keyboard",L10n.text("Keyboard shortcuts"),space.keys.prefix_hint("keys","K","/"),space.palette.open)
     _option(list,"CustomizeDock","sliders",L10n.text("Customize dock"),"",space.desk.app.open.bind("dock_settings"))
-    _option(list,"WindowSettings","settings",L10n.text("Window layout"),space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
+    _option(list,"WindowSettings","settings",L10n.text("Window layout"),LayoutPicker.label(space.default_layout()),space.desk.app.open.bind("window_settings"))
     var available := size.y - bar.size.y - absf(bar.resting.y if edge == "top" else size.y-bar.get_rect().end.y) - U.px(U.SECTION)
     if menu.get_combined_minimum_size().y>available:
         var scroller := U.scroll(menu)
