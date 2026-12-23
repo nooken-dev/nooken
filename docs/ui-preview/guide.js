@@ -327,9 +327,9 @@ function gnomeUiGuide(){
       to('plugins','Plugins','group'),to('gnome_ui_settings','GNOME UI settings','settings')))+
     text('Appearance','GNOME UI uses GNOME 51’s Adwaita Sans, Adwaita symbols and Libadwaita 1.10 light and dark palettes. Choose Light, Dark or System in Appearance.',
       actions(to('appearance','Appearance settings','moon'),to('guide-type','Type & spacing','edit')))+
-    text('Settings navigation',`Settings has a ${metrics.book_wide_width} × ${metrics.book_height} canvas-pixel target with the categories on the left. Narrow the window to try the same destinations in the category picker. Use Tab to reach a category, the arrow keys to move, Enter to select and Esc to go back.`,
+    text('Settings navigation',`Settings has a ${metrics.book_wide_width} × ${metrics.book_height} canvas-pixel target with separate sidebar and page headers. Use the sidebar search or Ctrl+F (⌘F on macOS) to filter categories. Press Enter to open the first match or Esc to clear the search. The sidebar menu opens Controls and Island controls. Narrow the window to reach the same categories through the header picker.`,
       actions(to('settings','Open Settings','settings'),to('guide-navigation','Navigation','list')))+
-    text('Buttons, switches and popovers',`Hover or press the buttons and use Tab to see the 2 px keyboard ring. Switches measure ${metrics.width_toggle} × ${metrics.toggle_height} canvas pixels and retain their names and On or Off state for assistive technology. Open Frame rate limit for the dropdown. The kitchen sink shows disabled and read-only states.`,
+    text('Boxed preferences',`Display & graphics groups Rendering, Display and Effects into centered lists. Use the Graphics quality or Frame rate limit dropdown and press Tab to move between rows. Hover or press a row to see its feedback. The ${metrics.width_toggle} × ${metrics.toggle_height} switches retain their names and state for assistive technology.`,
       actions(to('graphics','Display & graphics','desktop'),to('kitchen','Kitchen sink','build'),to('guide-buttons','Buttons & states','pointer')))
 }
 commands.tryHarborRobot=()=>{

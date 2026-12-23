@@ -9,5 +9,10 @@ The theme uses the standard blue accent and light and dark palettes of GNOME
 51.2 with Libadwaita 1.10.0. It includes Adwaita Sans and filled Adwaita symbols
 from GNOME 51.0. Puffin Bay draws the controls and handles their navigation.
 
+Settings follows GNOME Control Center's split navigation and header layout.
+Use the search button or Ctrl+F to filter categories. The category picker
+appears in narrow windows. Graphics quality and frame rate are dropdowns in
+the boxed Rendering group, alongside the render scale.
+
 The browser guide opens at #guide-gnome-ui in the supplied offline UI preview.
 See LICENSE.txt for font and icon redistribution notices.

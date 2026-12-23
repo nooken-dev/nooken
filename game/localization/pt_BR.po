@@ -5195,6 +5195,33 @@ msgstr "Descarte."
 msgid "Dismiss    Esc"
 msgstr "Descarte Esc"
 
+msgid "Search settings"
+msgstr "Pesquisar nas configurações"
+
+msgid "Main menu"
+msgstr "Menu principal"
+
+msgid "Rendering"
+msgstr "Renderização"
+
+msgid "Display"
+msgstr "Tela"
+
+msgid "Maximum width of boxed Settings content (440 to 720)."
+msgstr "Largura máxima do conteúdo de Configurações em caixas (440 a 720)."
+
+msgid "Height of the Settings header and sidebar header (40 to 56)."
+msgstr "Altura do cabeçalho de Configurações e da barra lateral (40 a 56)."
+
+msgid "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+msgstr "Largura a partir da qual a barra lateral de Configurações é substituída pelo seletor de categorias (480 a 720)."
+
+msgid "Minimum width of the expanded Settings sidebar (128 to 256)."
+msgstr "Largura mínima da barra lateral de Configurações expandida (128 a 256)."
+
+msgid "Size of the Settings header close button (24 to 44)."
+msgstr "Tamanho do botão Fechar no cabeçalho de Configurações (24 a 44)."
+
 msgid "Display & graphics"
 msgstr "Tela e gráficos"
 

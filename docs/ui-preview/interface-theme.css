@@ -257,6 +257,126 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
 [data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button:active{background:var(--part-navigation-pressed-fill)}
 [data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button[aria-current]:hover{background:var(--part-navigation-selected-hover-fill)}
 [data-interface-theme="gnome-theme"] #book[data-leading-rail] .rail button[aria-current]:active{background:var(--part-navigation-selected-pressed-fill)}
+[data-settings-layout="preferences"] #book{--preferences-nav-width:0px}
+[data-settings-layout="preferences"] #book[data-leading-rail]{
+  --preferences-nav-width:clamp(min(var(--preferences-sidebar-min),var(--menu-nav-width)),25%,var(--menu-nav-width));
+}
+[data-settings-layout="preferences"] #book>.sheet{padding:0}
+[data-settings-layout="preferences"] #book #trail{display:none}
+[data-settings-layout="preferences"] #book .head{
+  position:relative;
+  margin-inline-start:var(--preferences-nav-width);
+  padding:0 var(--book-row-gap);
+  min-height:var(--preferences-header);
+}
+[data-settings-layout="preferences"] #book #heading{font:var(--button-weight) var(--toast-type)/1.2 var(--body)}
+[data-settings-layout="preferences"] #book #close{
+  width:var(--preferences-close);
+  height:var(--preferences-close);
+  min-height:var(--preferences-close);
+  margin-inline-start:auto;
+}
+#preferences-title{
+  position:absolute;
+  inset-inline:var(--action);
+  text-align:center;
+  line-height:1.2;
+  font-size:var(--toast-type);
+  font-weight:var(--button-weight);
+  pointer-events:none;
+}
+[data-settings-layout="preferences"] #book #content{
+  margin-inline-start:var(--preferences-nav-width);
+  padding:var(--book-inset-y) var(--book-edge);
+}
+[data-settings-layout="preferences"] #book .bay-page{
+  width:min(var(--preferences-width),100%);
+  margin-inline:auto;
+  padding:0;
+  gap:var(--book-inset-y);
+}
+[data-settings-layout="preferences"] #book[data-leading-rail] .rail{
+  inset:var(--rule) auto var(--rule) var(--rule);
+  width:var(--preferences-nav-width);
+  border-radius:var(--part-dialog-menu-radius) 0 0 var(--part-dialog-menu-radius);
+  border-inline-end:var(--rule) solid var(--card-outline);
+  overflow:hidden;
+  padding:0;
+  gap:0;
+}
+.settings-sidebar-header{
+  display:flex;
+  flex:none;
+  align-items:center;
+  justify-content:space-between;
+  min-height:var(--preferences-header);
+  padding-inline:var(--menu-gap);
+  border-block-end:var(--rule) solid var(--card-outline);
+  font-size:var(--toast-type);
+  font-weight:var(--button-weight);
+}
+[data-settings-layout="preferences"] #book[data-leading-rail] .settings-sidebar-header button{
+  width:var(--tool-height);
+  min-height:var(--tool-height);
+  justify-content:center;
+  height:auto;
+  padding:0;
+  background:var(--part-button-quiet-normal-fill);
+}
+[data-settings-layout="preferences"] #book[data-leading-rail] .settings-sidebar-header button:hover{
+  background:var(--part-button-quiet-hover-fill);
+}
+[data-settings-layout="preferences"] #book[data-leading-rail] .settings-sidebar-header button:active{
+  background:var(--part-button-quiet-pressed-fill);
+}
+#settings-filter{padding:var(--menu-gap)}
+#settings-filter input{width:100%;min-height:var(--tool-height)}
+.settings-sidebar-items{
+  display:flex;
+  flex-direction:column;
+  gap:var(--rule);
+  overflow:auto;
+  padding:var(--picker-gap);
+}
+[data-settings-layout="preferences"] #book[data-leading-rail] .settings-sidebar-items button{
+  font-size:var(--toast-type);
+  font-weight:400;
+}
+.preferences-group>h2,[data-settings-layout="preferences"] .bay-page h2{
+  margin:0 0 var(--menu-gap);
+  font-size:var(--toast-type);
+  font-weight:var(--button-weight);
+}
+.preferences-list{
+  background:var(--part-card-preferences-normal-fill);
+  border:var(--part-card-preferences-border-width) solid var(--part-card-preferences-normal-border);
+  border-radius:var(--part-card-preferences-radius);
+}
+.preferences-list>*+*{border-block-start:var(--rule) solid var(--card-outline)}
+#content .preferences-list>:is(.row,.settings-link){
+  width:100%;
+  min-height:var(--library-row);
+  gap:var(--menu-gap);
+  padding:var(--menu-gap) var(--book-edge);
+}
+.preferences-list>.row:has(button:enabled):is(:hover,:has([aria-expanded=true])){
+  background:var(--part-preference-row-hover-fill);
+  border-radius:var(--small-corner);
+}
+.preferences-list>.row:has(button:enabled):active{background:var(--part-preference-row-pressed-fill)}
+#content .preferences-list .settings-link{
+  background:transparent;
+  border:0;
+  border-radius:var(--small-corner);
+}
+#content .preferences-list .settings-link+.settings-link{border-block-start:var(--rule) solid var(--card-outline)}
+#content .preferences-list .settings-link:hover{background:var(--part-button-quiet-hover-fill)}
+.preferences-list :is(h3,strong,b){font-size:var(--toast-type);font-weight:400}
+.preferences-list :is(p,small){margin-top:var(--rule);font-size:var(--preferences-caption);font-weight:400}
+.preferences-list .row>.field{min-width:min(var(--stock-number-width),45%)}
+.preferences-list .level{flex:none;width:min(var(--stock-number-width),40%);padding:0}
+.preferences-list .level .row{justify-content:flex-end}
+.preferences-list .level output{font-size:var(--preferences-caption);font-weight:400;color:var(--soft)}
 [data-interface-theme="gnome-theme"] :is(.bay-card,.sink-panel){
   background:var(--part-card-normal-fill);
   border-width:var(--part-card-border-width);

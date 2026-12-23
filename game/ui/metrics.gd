@@ -111,6 +111,11 @@ const BOOK_WIDTH := &"book_width"
 const BOOK_HEIGHT := &"book_height"
 const BOOK_WIDE_WIDTH := &"book_wide_width"
 const BOOK_NAV_WIDTH := &"menu_navigation_width"
+const PREFERENCES_WIDTH := &"preferences_content_width"
+const PREFERENCES_HEADER := &"preferences_header_height"
+const PREFERENCES_BREAKPOINT := &"preferences_sidebar_breakpoint"
+const PREFERENCES_SIDEBAR_MIN := &"preferences_sidebar_min_width"
+const PREFERENCES_CLOSE := &"preferences_close_size"
 
 # Default, lower and upper bound, then the global multiplier.
 const RULES := {
@@ -207,6 +212,11 @@ const RULES := {
     BOOK_HEIGHT: [748, 480, 960, "control"],
     BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
     BOOK_NAV_WIDTH: [176, 128, 256, "control"],
+    PREFERENCES_WIDTH: [560, 440, 720, "control"],
+    PREFERENCES_HEADER: [47, 40, 56, "control"],
+    PREFERENCES_BREAKPOINT: [550, 480, 720, "control"],
+    PREFERENCES_SIDEBAR_MIN: [180, 128, 256, "control"],
+    PREFERENCES_CLOSE: [24, 24, 44, "control"],
 }
 
 static var _theme_metrics: Dictionary = {}

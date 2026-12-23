@@ -5191,6 +5191,33 @@ msgstr "解职"
 msgid "Dismiss    Esc"
 msgstr "开除Esc人"
 
+msgid "Search settings"
+msgstr "搜索设置"
+
+msgid "Main menu"
+msgstr "主菜单"
+
+msgid "Rendering"
+msgstr "渲染"
+
+msgid "Display"
+msgstr "显示"
+
+msgid "Maximum width of boxed Settings content (440 to 720)."
+msgstr "设置分组内容的最大宽度（440 至 720）。"
+
+msgid "Height of the Settings header and sidebar header (40 to 56)."
+msgstr "设置和侧栏标题栏的高度（40 至 56）。"
+
+msgid "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+msgstr "宽度达到或低于此值时，设置侧栏切换为类别选择器（480 至 720）。"
+
+msgid "Minimum width of the expanded Settings sidebar (128 to 256)."
+msgstr "设置侧栏展开时的最小宽度（128 至 256）。"
+
+msgid "Size of the Settings header close button (24 to 44)."
+msgstr "设置标题栏关闭按钮的大小（24 至 44）。"
+
 msgid "Display & graphics"
 msgstr "显示与图形"
 

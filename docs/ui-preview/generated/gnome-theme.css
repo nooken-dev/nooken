@@ -7,6 +7,7 @@ body[data-interface-theme="gnome-theme"]{
   --book-wide-width:980px;
   --menu-nav-width:245px;
   --menu-corner:14px;
+  --preferences-caption:12px;
   --tool-height:34px;
   --tool-icon:16px;
   --dialog-gap:12px;
@@ -425,7 +426,7 @@ body[data-interface-theme="gnome-theme"]{
   --part-button-quiet-disabled-fill:#00000000;
   --part-button-quiet-disabled-ink:#00000666;
   --part-button-close-radius:15px;
-  --part-button-close-padding-x:5px;
+  --part-button-close-padding-x:2px;
   --part-button-close-normal-fill:#00000614;
   --part-button-close-normal-ink:#000006cc;
   --part-button-close-hover-fill:#0000061f;
@@ -517,6 +518,12 @@ body[data-interface-theme="gnome-theme"]{
   --part-card-sidebar-radius:12px;
   --part-card-sidebar-border-width:0px;
   --part-card-sidebar-normal-fill:#ebebed;
+  --part-card-preferences-radius:12px;
+  --part-card-preferences-border-width:1px;
+  --part-card-preferences-normal-fill:#ffffff;
+  --part-card-preferences-normal-border:#00000612;
+  --part-preference-row-hover-fill:#00000606;
+  --part-preference-row-pressed-fill:#00000610;
   --part-dialog-radius:15px;
   --part-dialog-border-width:1px;
   --part-dialog-normal-fill:#fafafb;
@@ -869,7 +876,7 @@ body[data-interface-theme="gnome-theme"].dark{
   --part-button-quiet-disabled-fill:#00000000;
   --part-button-quiet-disabled-ink:#ffffff80;
   --part-button-close-radius:15px;
-  --part-button-close-padding-x:5px;
+  --part-button-close-padding-x:2px;
   --part-button-close-normal-fill:#ffffff1a;
   --part-button-close-normal-ink:#ffffff;
   --part-button-close-hover-fill:#ffffff26;
@@ -961,6 +968,12 @@ body[data-interface-theme="gnome-theme"].dark{
   --part-card-sidebar-radius:12px;
   --part-card-sidebar-border-width:0px;
   --part-card-sidebar-normal-fill:#2e2e32;
+  --part-card-preferences-radius:12px;
+  --part-card-preferences-border-width:1px;
+  --part-card-preferences-normal-fill:#ffffff14;
+  --part-card-preferences-normal-border:#0000065c;
+  --part-preference-row-hover-fill:#ffffff08;
+  --part-preference-row-pressed-fill:#ffffff14;
   --part-dialog-radius:15px;
   --part-dialog-border-width:1px;
   --part-dialog-normal-fill:#36363a;

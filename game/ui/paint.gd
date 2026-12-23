@@ -821,6 +821,63 @@ static func row(p:Node,gap:Variant=MD,align:=BoxContainer.ALIGNMENT_BEGIN)->HBox
     c.alignment=align
     attach(p,c)
     return c
+
+
+static func preferences_list(parent: Control) -> VBoxContainer:
+    var card := sheet(parent,WHITE,R_CARD,0,0,0,true,"card.preferences")
+    card.name = "PreferencesCard"
+    var list := col(card,0)
+    list.set_meta(&"preferences_list",true)
+    return list
+
+
+static func preferences_divider(list: Control) -> void:
+    if list.get_child_count():
+        min_height(panel(list,scoped("settings",CARD_OUTLINE),R_TRACK),RULE)
+
+
+static func preference_row(list: Control, title: String, subtitle := "") -> HBoxContainer:
+    preferences_divider(list)
+    var inset := pad(list,LG,SNUG)
+    min_height(inset,ROW_SM)
+    var line := row(inset,SNUG)
+    var labels := col(line,XXS)
+    stretch(labels)
+    _wrap(txt(labels,title,BODY,INK,REGULAR))
+    if subtitle: _wrap(txt(labels,subtitle,CAPTION,SOFT,REGULAR))
+    return line
+
+
+static func activate_preference_row(line: Control, action: BaseButton) -> void:
+    var inset := line.get_parent_control()
+    var hover := plate(CLEAR,R_SMALL,0,0,0,CLEAR,0,true,"preference_row","hover")
+    var pressed := plate(CLEAR,R_SMALL,0,0,0,CLEAR,0,true,"preference_row","pressed")
+    var popup: PopupMenu = action.get_popup() if action is OptionButton else null
+    inset.mouse_filter = Control.MOUSE_FILTER_PASS
+    inset.draw.connect(func():
+        var open: bool = popup != null and popup.visible
+        if action.disabled or not (open or inset.get_global_rect().has_point(inset.get_global_mouse_position())):
+            return
+        var down := not open and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+        inset.draw_style_box(pressed if down else hover,Rect2(Vector2.ZERO,inset.size)))
+    for control: Control in [inset,action]:
+        control.mouse_entered.connect(inset.queue_redraw)
+        control.mouse_exited.connect(inset.queue_redraw)
+    action.button_down.connect(inset.queue_redraw)
+    action.button_up.connect(inset.queue_redraw)
+    if popup: popup.visibility_changed.connect(inset.queue_redraw)
+    watch_draw(inset)
+    inset.gui_input.connect(func(event: InputEvent):
+        if action.disabled or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+            return
+        inset.queue_redraw()
+        if event.pressed: return
+        action.grab_focus(true)
+        if action is OptionButton: action.show_popup()
+        else: action.pressed.emit()
+        inset.accept_event())
+
+
 static func col(p:Node,gap:Variant=GAP,align:=BoxContainer.ALIGNMENT_BEGIN)->VBoxContainer:
     var c=VBoxContainer.new()
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -878,6 +935,10 @@ static func txt(p:Node,words:String,px:Variant=BODY,color:Variant=INK,weight:Var
     return c
 
 static func wrap(c:Label)->Label:
+    return _wrap(c)
+
+
+static func _wrap(c: Label) -> Label:
     c.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     separation(c,HAIR,&"line_spacing")
     stretch(c)

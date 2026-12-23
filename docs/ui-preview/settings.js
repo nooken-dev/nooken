@@ -58,37 +58,59 @@ function auditionChannel(channel){
 }
 const graphicsEffect=(key,label,copy,available)=>available?set(key,label,copy):
   set(key,label,copy,true).replace('aria-checked="true"','aria-checked="false"').replace('>On</button>','>Off</button>')
+const settingsPreferences=()=>body.dataset.settingsLayout==='preferences'
+const preferencesList=(...items)=>`<div class="preferences-list">${items.join('')}</div>`
+const preferencesGroup=(label,...items)=>`<section class="preferences-group">${title(label)}${preferencesList(...items)}</section>`
+const settingsRows=(...items)=>settingsPreferences()?preferencesList(...items):rows(...items)
+const separatedSwitch=(...args)=>settingsPreferences()?preferencesList(set(...args)):settingsRule+set(...args)
+const graphicsScaleHelp='Lower values reduce GPU load. Apps and the HUD stay sharp.'
+const graphicsFrameHelp='Choose 30 FPS to save power on the desktop.'
+const frameLimit=()=>fps().replace('<h3>Frame rate limit</h3>',`<div><h3>Frame rate limit</h3><p>${graphicsFrameHelp}</p></div>`)
+const graphicsReadings=()=>`<p id="settings-graphics-readout">${graphicsReadout()}</p>`
+function graphicsSettings(){
+  const display=[set('show_fps','Show frame rate','Display a counter on the island.'),
+    set('vsync','VSync','Sync frames with the display to prevent tearing.'),
+    set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),
+    set('battery_saver','Battery saver','Limit island FPS while running on battery power.')]
+  const effects=[graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
+    graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3)]
+  if(!settingsPreferences())return graphicsReadings()+block(preferenceChoices('quality')+hint(graphicsQuality.details[values.quality]))+
+    block(level('render','3D render scale',50)+hint(graphicsScaleHelp))+frameLimit()+rows(...display)+block(title('Effects')+rows(...effects))
+  const slider=range('render','3D render scale',50).replace('<h3>3D render scale</h3>','')
+  return preferencesGroup('Rendering',sub('Graphics quality',graphicsQuality.details[values.quality],
+    pickField('quality',graphicsQuality.label,graphicsQuality.choices)),sub('3D render scale',graphicsScaleHelp,slider),frameLimit())+
+    preferencesGroup('Display',...display)+preferencesGroup('Effects',...effects)+graphicsReadings()
+}
+document.addEventListener('click',event=>{
+  if(event.target.closest('button,input'))return
+  event.target.closest('.preferences-list > .row')?.querySelector('button:enabled')?.click()
+})
 values.fullscreen=false
 const settingsPages={
   environment:()=>block(choices('time','Time of day',timeChoices)+hint('Local time follows this computer’s clock.'))+
     groupRow('weather','Weather',weatherChoices)+
-    settingsRule+set('wildlife','Wildlife','Show birds, fish and insects around the island.'),
+    separatedSwitch('wildlife','Wildlife','Show birds, fish and insects around the island.'),
   appearance:()=>block(preferenceChoices('theme',gameData.settingChoices.theme.choices.map(()=>themeTip))+
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
-    settingsRule+set('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
-  graphics:()=>`<p id="settings-graphics-readout">${graphicsReadout()}</p>`+
-    block(preferenceChoices('quality')+hint(graphicsQuality.details[values.quality]))+
-    block(level('render','3D render scale',50)+hint('Lower values reduce GPU load. Apps and the HUD stay sharp.'))+
-    fps().replace('<h3>Frame rate limit</h3>','<div><h3>Frame rate limit</h3><p>Choose 30 FPS to save power on the desktop.</p></div>')+
-    rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
-    block(title('Effects')+rows(graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
-      graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3))),
+    separatedSwitch('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
+  graphics:()=>graphicsSettings(),
   audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.filter(([key])=>key!=='radio'||values.phonePlugin).map(pair=>speaker(...pair)).join('')}
     ${hint('Release a slider to hear a sample. Speaker buttons mute each channel.')}
     ${act('Reset volume levels','resetAudio','reload','audio-tool')}</section>`+
-    set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
-    rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')),
-  desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
+    (settingsPreferences()?preferencesList(set('directional','Directional sound','Hear nearby sounds from their position on the island.'),
+      settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')):set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
+      rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.'))),
+  desktop_hud:()=>block(title('Desktop')+settingsRows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
     block(preferenceChoices('sharing',gameData.settingChoices.sharing.tips)+hint(gameData.settingChoices.sharing.hint))+
-    settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
+    (settingsPreferences()?'':settingsRule)+block(title('Island')+settingsRows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
     block(preferenceChoices('pockets',gameData.settingChoices.pockets.tips)+hint(gameData.settingChoices.pockets.hint)),
   controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
-    rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.'),
+    settingsRows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.'),
       settingsLink('tutorial','Practice walking, building and using apps on this island.','Replay tutorial','reload')),
-  connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
-  integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
+  connectivity:()=>settingsRows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
+  integrations:()=>settingsRows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
-  system:()=>languageSettings()+rows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
+  system:()=>languageSettings()+settingsRows(settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
     gameUpdates()+
     settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))

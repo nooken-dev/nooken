@@ -88,7 +88,7 @@ static func valid_layout_value(slot: String, field: String, value: Variant) -> b
         "menu.anchor": return value in ["left", "center", "right"]
         "menu.align": return value in ["top", "center", "bottom"]
         "menu.navigation": return value in ["rail", "leading", "trailing", "top", "picker"]
-        "menu.chrome": return value in ["stock", "plain"]
+        "menu.chrome": return value in ["stock", "plain", "preferences"]
         "menu.slots": return _unique_ids(value, MENU_SLOTS)
         "menu.width": return value in ["book_width", "book_wide_width"]
         "hud.top_anchor": return value in ["top_left", "top_center", "top_right"]

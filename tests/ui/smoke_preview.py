@@ -423,10 +423,33 @@ frame.onload = async () => {
                 'The preview draws filled Adwaita paths and hides only the visible switch label')
           check(win.getComputedStyle(toggle).width === '46px' &&
                 win.getComputedStyle(toggle,'::before').width === '20px', 'The compact switch uses its recipe geometry')
-          get('#heading').click()
-          check(doc.querySelectorAll('#option-list [role=option]').length === Object.keys(win.eval('nativeTabs')).length,
-                'The category picker retains the full Settings directory')
-          keydown(doc.activeElement,'Escape')
+          const book = get('#book')
+          const rail = get('.rail')
+          const card = get('.preferences-list')
+          const quality = get('[data-pick=quality]')
+          check(card.contains(quality) && card.contains(get('[data-do=fps]')), 'Rendering preferences share a boxed list')
+          if (book.hasAttribute('data-leading-rail')) {
+            const sidebar = rail.getBoundingClientRect()
+            const sheet = get('.sheet').getBoundingClientRect()
+            check(Math.abs(sidebar.top-sheet.top)<3 && Math.abs(sidebar.bottom-sheet.bottom)<3 && get('#heading').hidden,
+                  'The sidebar covers the window height beside the page header')
+            get('#settings-menu').click()
+            check(doc.querySelectorAll('#option-list [role=menuitem]').length===2, 'The Settings menu shows the two navigation actions')
+            keydown(doc.activeElement,'Escape')
+            get('#settings-find').click()
+            const input = get('#settings-filter input')
+            input.value = 'audio'
+            input.dispatchEvent(new win.Event('input',{bubbles:true}))
+            check(rail.querySelectorAll('.rail-slot:not([hidden])').length===1, 'Sidebar search filters the category list')
+            get('#settings-filter').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}))
+            check(get('#preferences-title').textContent==='Audio' && get('#settings-filter').hidden,
+                  'Submitting the sidebar search navigates and clears it')
+          } else {
+            get('#heading').click()
+            check(doc.querySelectorAll('#option-list [role=option]').length === Object.keys(win.eval('nativeTabs')).length,
+                  'The category picker retains the full Settings directory')
+            keydown(doc.activeElement,'Escape')
+          }
         }
       }
       bay.go('gnome_ui_settings',true)

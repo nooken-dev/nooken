@@ -143,6 +143,8 @@ METRICS = {
     "work-table-row": "TABLE_ROW",
     "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "book-wide-width": "BOOK_WIDE_WIDTH",
     "menu-nav-width": "BOOK_NAV_WIDTH", "menu-corner": "R_GROUP",
+    "preferences-width": "PREFERENCES_WIDTH", "preferences-header": "PREFERENCES_HEADER", "preferences-caption": "CAPTION",
+    "preferences-sidebar-min": "PREFERENCES_SIDEBAR_MIN", "preferences-close": "PREFERENCES_CLOSE",
     "tool-height": "TOOL", "tool-icon": "ICON_MD",
     "dialog-gap": "LG", "frame-shadow-softness": "HAIR",
     "hero-icon": "ICON_HERO", "setup-tile-height": "TILE_MD", "setup-check-size": "ICON_LG", "setup-plugin-list-height": "EDIT_PAGE",

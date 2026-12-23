@@ -745,6 +745,46 @@ const gameData = {
         256,
         "control",
         "Integrated leading or trailing menu navigation width"
+      ],
+      "PREFERENCES_WIDTH": [
+        "preferences_content_width",
+        560,
+        440,
+        720,
+        "control",
+        "Maximum width of boxed Settings content"
+      ],
+      "PREFERENCES_HEADER": [
+        "preferences_header_height",
+        47,
+        40,
+        56,
+        "control",
+        "Height of the Settings header and sidebar header"
+      ],
+      "PREFERENCES_BREAKPOINT": [
+        "preferences_sidebar_breakpoint",
+        550,
+        480,
+        720,
+        "control",
+        "Width at or below which the Settings sidebar yields to the category picker"
+      ],
+      "PREFERENCES_SIDEBAR_MIN": [
+        "preferences_sidebar_min_width",
+        180,
+        128,
+        256,
+        "control",
+        "Minimum width of the expanded Settings sidebar"
+      ],
+      "PREFERENCES_CLOSE": [
+        "preferences_close_size",
+        24,
+        24,
+        44,
+        "control",
+        "Size of the Settings header close button"
       ]
     },
     "buttons": {
@@ -19618,6 +19658,41 @@ const gameData = {
       "menu_navigation_width",
       "176",
       "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_content_width",
+      "560",
+      "Maximum width of boxed Settings content (440 to 720).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_header_height",
+      "47",
+      "Height of the Settings header and sidebar header (40 to 56).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_sidebar_breakpoint",
+      "550",
+      "Width at or below which the Settings sidebar yields to the category picker (480 to 720).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_sidebar_min_width",
+      "180",
+      "Minimum width of the expanded Settings sidebar (128 to 256).",
+      "config.d/ui-metrics.toml"
+    ],
+    [
+      "ui.metrics",
+      "preferences_close_size",
+      "24",
+      "Size of the Settings header close button (24 to 44).",
       "config.d/ui-metrics.toml"
     ],
     [

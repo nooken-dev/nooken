@@ -430,6 +430,32 @@ func _gnome_ui() -> void:
         "Filled 16-unit symbols coexist with stock stroke fallback")
     game.open("settings", {"category": "graphics"})
     await _settle()
+    var sidebar := _rect("MenuSidebar")
+    var sheet_rect := _rect("OptionsPage")
+    var card := _rect("PreferencesCard")
+    check(_shown("SettingsSidebarHeader") and _shown("SettingsPageTitle") and not _shown("SettingsCategory")
+        and absf(sidebar.position.y - sheet_rect.position.y) <= 2 * U.px(U.RULE)
+        and absf(sidebar.end.y - sheet_rect.end.y) <= 2 * U.px(U.RULE),
+        "Wide GNOME Settings has a full-height sidebar and independent headers")
+    check(absf(card.size.x - U.px(U.PREFERENCES_WIDTH)) <= 2 * U.px(U.RULE)
+        and absf(card.get_center().x - ((sidebar.end.x + sheet_rect.end.x) * .5)) <= 2 * U.px(U.RULE)
+        and _shown("QualityPreset"), "Graphics controls use a centered boxed list with a quality dropdown")
+    await keyboard(KEY_F,true)
+    var search := _find("SettingsSearch") as LineEdit
+    check(search and search.has_focus(), "Ctrl+F focuses the GNOME Settings sidebar search")
+    if search and search.has_focus():
+        search.text = "audio"
+        search.text_changed.emit(search.text)
+        check(_shown("SettingsAudio") and not _shown("SettingsGraphics"), "Search filters actual categories")
+        await keyboard(KEY_ENTER)
+        check(_shown("SettingsGraphics") and not _shown("SettingsSearch") and game.args.category == "audio",
+            "Enter opens the matching category and clears the sidebar filter")
+    await _press("SettingsGraphics")
+    await _press("SettingsMenu")
+    var sidebar_menu := game.ui.screen.find_child("SettingsMainMenu",true,false) as PopupMenu
+    check(sidebar_menu and sidebar_menu.visible and sidebar_menu.item_count == 2, "The sidebar menu opens its Settings actions")
+    if sidebar_menu: sidebar_menu.hide()
+    await _settle()
     var toggle := _find("fps") as Button
     var thumb := toggle.get_node_or_null("Thumb") as Control if toggle else null
     check(toggle and thumb and toggle.text.is_empty() and toggle.accessibility_name == "Show frame rate · Off"
@@ -455,7 +481,7 @@ func _gnome_ui() -> void:
             and hover.bg_color == Color("0000061f" if appearance == "light" else "ffffff26"),
             "Dropdown normal and hover fills use the Adwaita overlays in " + appearance)
     var full: Vector2 = game.ui.overlay.size
-    game.ui.overlay.size = COMPACT
+    game.ui.overlay.size = Vector2(U.px(U.PREFERENCES_BREAKPOINT),COMPACT.y)
     await _settle()
     check(not _shown("MenuSidebar") and _shown("SettingsCategory")
         and _picker_items(_find("SettingsCategory") as OptionButton).size() == Settings.CATEGORIES.size(),

@@ -793,7 +793,8 @@ const interfaceThemes = {
       },
       "pages": {
         "settings": {
-          "width": "book_wide_width"
+          "width": "book_wide_width",
+          "chrome": "preferences"
         }
       },
       "controls": {
@@ -887,6 +888,8 @@ const interfaceThemes = {
         "adwaita.button_disabled": "#0000060a",
         "adwaita.hover": "#0000060e",
         "adwaita.pressed": "#00000621",
+        "adwaita.row_hover": "#00000606",
+        "adwaita.row_pressed": "#00000610",
         "adwaita.selected": "#00000614",
         "adwaita.selected_hover": "#0000061b",
         "adwaita.selected_pressed": "#00000627",
@@ -983,6 +986,8 @@ const interfaceThemes = {
         "adwaita.button_disabled": "#ffffff0d",
         "adwaita.hover": "#ffffff12",
         "adwaita.pressed": "#ffffff29",
+        "adwaita.row_hover": "#ffffff08",
+        "adwaita.row_pressed": "#ffffff14",
         "adwaita.selected": "#ffffff1a",
         "adwaita.selected_hover": "#ffffff21",
         "adwaita.selected_pressed": "#ffffff30",
@@ -1185,7 +1190,7 @@ const interfaceThemes = {
       },
       "button.close": {
         "radius": "radius_frame",
-        "padding_x": "space_xs",
+        "padding_x": "space_xxs",
         "states": {
           "normal": {
             "fill": "adwaita.button",
@@ -1411,6 +1416,26 @@ const interfaceThemes = {
         "states": {
           "normal": {
             "fill": "adwaita.sidebar"
+          }
+        }
+      },
+      "card.preferences": {
+        "radius": "radius_card",
+        "border_width": "line_rule",
+        "states": {
+          "normal": {
+            "fill": "adwaita.card",
+            "border": "card_outline"
+          }
+        }
+      },
+      "preference_row": {
+        "states": {
+          "hover": {
+            "fill": "adwaita.row_hover"
+          },
+          "pressed": {
+            "fill": "adwaita.row_pressed"
           }
         }
       },

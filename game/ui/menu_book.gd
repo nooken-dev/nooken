@@ -2,6 +2,7 @@ extends Control
 ## Shared menu shell. A normal Control owns the outer dimensions so that a
 ## tab's minimum content width cannot move the frame or its navigation.
 signal width_expansion_started(tween: Tween)
+signal preferences_layout_changed
 
 const U := preload("res://ui/paint.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
@@ -60,6 +61,7 @@ var _layout := {}
 var _navigation_mode := "rail"
 var _navigation_parent: Control
 var _plain := false
+var _preferences := false
 var _stock_plate: StyleBox
 var _plain_plate: StyleBox
 var _ribbon: PanelContainer
@@ -70,9 +72,21 @@ var _content: HBoxContainer
 var _trail_pad: MarginContainer
 var _heading_pad: MarginContainer
 var _body_pad: MarginContainer
+var _page: VBoxContainer
+var _preferences_title: Label
 var _footer_pad: MarginContainer
 var _side: MarginContainer
 var _side_buttons: VBoxContainer
+var _side_box: VBoxContainer
+var _side_tools: VBoxContainer
+var _side_surface: PanelContainer
+var _side_panel_style: StyleBox
+var _side_pane_style: U.Surface
+var _side_rule: Control
+var _side_search: LineEdit
+var _search_area: VBoxContainer
+var _search_button: Button
+var _side_empty: Label
 var _top: MarginContainer
 var _top_buttons: HFlowContainer
 var _side_inset := 0
@@ -118,9 +132,9 @@ func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected :
     U.stretch(_content,true)
     # Keep the page under the same parent through live composition changes.
     # Some pages add a preview beside the scroll as well as controls inside it.
-    var page := U.col(_content,U.SM)
-    U.stretch(page,true)
-    scroll = U.scroll(page)
+    _page = U.col(_content,U.SM)
+    U.stretch(_page,true)
+    scroll = U.scroll(_page)
     scroll.name = "SettingsScroll" if _settings else "MenuScroll"
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
@@ -148,6 +162,15 @@ func scroll_page() -> VBoxContainer:
     # This page supplies flowing rows instead of a nested list with its own scroll.
     body.size_flags_vertical = SIZE_SHRINK_BEGIN
     return body
+
+
+func uses_preferences_layout() -> bool:
+    return _preferences
+
+
+func focus_navigation() -> void:
+    var action: Control = navigation.get(_current) if not picker.visible else picker
+    if action and action.is_visible_in_tree(): action.grab_focus()
 
 
 func footer() -> HBoxContainer:
@@ -241,7 +264,7 @@ func _build_navigation(parent: Control) -> void:
     for key: String in _tab_keys:
         var data: Array = _tabs[key]
         var label := L10n.text(data[0])
-        var button := U.category(parent,label,data[1],_navigate.bind(key),icon_only)
+        var button := U.category(parent,label,data[1],_activate_tab.bind(key),icon_only)
         button.name = ("Settings" if _settings else "Island") + key.capitalize()
         navigation[key] = button
         if icon_only:
@@ -255,17 +278,24 @@ func _build_navigation(parent: Control) -> void:
             if parent == _side_buttons:
                 button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
                 button.tooltip_text = label
+                if _preferences: U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.REGULAR))
         U.set_category(button,key == _current)
+
+
+func _activate_tab(key: String) -> void:
+    if _preferences and _side_search and _side_search.is_visible_in_tree():
+        _set_sidebar_search(false)
+        if navigation.has(key): navigation[key].grab_focus()
+    _navigate.call(key)
 
 
 func _build_trail(parent: Control) -> void:
     _trail = U.row(parent,U.LG)
     _trail.name = "MenuTrail"
-    _trail.visibility_changed.connect(func():
-        _trail_pad.visible = _trail.visible
-        _queue_navigation_fit())
     _back_button = U.button(_trail,L10n.text("Back"),_back,U.FACE,U.INK,"back",U.TOOL)
     _back_button.name = "MenuBack"
+    _back_button.tooltip_text = L10n.text("Back")
+    _back_button.accessibility_name = L10n.text("Back")
     _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
     _parent.name = "MenuParent"
     if _app.trail:
@@ -286,6 +316,9 @@ func local_parent(title := "", back := Callable()) -> void:
     _local_back = back
     _parent.text = title if title else _base_parent
     _trail.visible = not _parent.text.is_empty()
+    _trail_pad.visible = _trail.visible and not _preferences
+    _back_button.visible = _trail.visible
+    _queue_navigation_fit()
 
 
 func _back() -> void:
@@ -324,6 +357,13 @@ func _build_header(parent: Control) -> void:
     close_button = U.round_btn(header,"close",L10n.text("Close settings") if _settings else L10n.text("Close menu"),
         _app.back if returning else _app.close_all,U.ACTION,U.FACE,U.INK)
     close_button.name = "CloseOptions" if _settings else "WindowClose"
+    if _settings:
+        var title_area := U.pad(parent,U.ACTION,0)
+        title_area.mouse_filter = MOUSE_FILTER_IGNORE
+        _preferences_title = U.trim(U.txt(title_area,"",U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+        _preferences_title.name = "SettingsPageTitle"
+        _preferences_title.mouse_filter = MOUSE_FILTER_IGNORE
+        _preferences_title.hide()
     header.resized.connect(_size_title)
     header.child_order_changed.connect(_size_title)
 
@@ -389,6 +429,7 @@ func select(key: String, title := "") -> void:
     _tip.hide()
     picker.select(_tab_keys.find(key))
     picker.text = title if title else L10n.text(_tabs[key][0])
+    if _preferences_title: _preferences_title.text = picker.text
     scroll.accessibility_name = picker.text
     for id: String in navigation:
         U.set_category(navigation[id],id == _current)
@@ -398,13 +439,15 @@ func select(key: String, title := "") -> void:
 
 func _size_title() -> void:
     if not is_instance_valid(close_button) or not is_inside_tree(): return
+    if _preferences and _side and _side.visible: return
     # Use the frame's available width, even while an old, longer caption is
     # still setting the minimum width of the header during a window resize.
     var width := size.x - (_side_inset + U.px(U.SELECT))*2
     for action: Control in header.get_children():
         if action != picker and action.visible:
             width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
-    var font_size := U.px(U.HEADING if _plain or size.x < U.px(U.LIMIT) * 2 else U.DISPLAY)
+    var font_token := U.BODY if _preferences else (U.HEADING if _plain or size.x < U.px(U.LIMIT) * 2 else U.DISPLAY)
+    var font_size := U.px(font_token)
     var text_size := U.heading_font().get_string_size(picker.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
     picker.add_theme_font_size_override("font_size",font_size)
     picker.custom_minimum_size.x = clampf(text_size.x + U.px(U.ICON) + U.px(U.LG),U.px(U.ACTION),maxf(width,U.px(U.ACTION)))
@@ -425,11 +468,16 @@ func _refresh_layout() -> void:
         _fill_picker()
         for index in _tab_keys.size():
             _navigation_parent.move_child(navigation[_tab_keys[index]],index)
-    _set_chrome(_layout.get("chrome", "stock") == "plain")
+    var chrome: String = _layout.get("chrome","stock")
+    var was_preferences := _preferences
+    _set_chrome(chrome != "stock")
+    _set_preferences(_settings and chrome == "preferences")
     _arrange_navigation(_layout.get("navigation", "rail"))
+    _skin_sidebar()
     _arrange_slots()
     _fit()
     _restore_navigation_focus(focused_key,keyboard_focus)
+    if was_preferences != _preferences: preferences_layout_changed.emit()
 
 
 func _set_chrome(plain: bool) -> void:
@@ -440,6 +488,27 @@ func _set_chrome(plain: bool) -> void:
     sheet.add_theme_stylebox_override("panel",_plain_plate if plain else _stock_plate)
     _ribbon.visible = not plain
     _puffin.visible = not plain
+
+
+func _set_preferences(active: bool) -> void:
+    if active == _preferences: return
+    _preferences = active
+    _heading_pad.reparent(_page if active else _column)
+    if active: _page.move_child(_heading_pad,0)
+    _back_button.reparent(header if active else _trail)
+    _back_button.get_parent().move_child(_back_button,0)
+    _back_button.text = "" if active else L10n.text("Back")
+    _back_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
+    U.style_button(_back_button,U.CLEAR if active else U.FACE,U.INK,U.R_SMALL,U.SM)
+    U.min_height(header,U.PREFERENCES_HEADER if active else 0)
+    U.min_width(close_button,U.PREFERENCES_CLOSE if active else U.ACTION)
+    U.min_height(close_button,U.PREFERENCES_CLOSE if active else U.ACTION)
+    U.separation(_content,0 if active else U.MD)
+    U.separation(_page,0 if active else U.SM)
+    if not active:
+        picker.show()
+        _preferences_title.hide()
+    local_parent(_parent.text,_local_back)
 
 
 func _arrange_navigation(mode: String) -> void:
@@ -457,10 +526,20 @@ func _arrange_navigation(mode: String) -> void:
             if not _side:
                 _side = U.pad(_content,0,0)
                 _side.name = "MenuSidebar"
-                var surface := U.sheet(_side,U.WHITE,U.R_CARD,0,0,0,true,"card.sidebar")
-                U.min_width(surface,U.BOOK_NAV_WIDTH)
-                var view := U.scroll(surface)
-                view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+                var panes := U.row(_side,0)
+                _side_surface = U.sheet(panes,U.WHITE,U.R_CARD,0,0,0,true,"card.sidebar")
+                _side_rule = U.panel(panes,U.scoped("settings",U.CARD_OUTLINE),0)
+                U.min_width(_side_rule,U.RULE)
+                _side_panel_style = _side_surface.get_theme_stylebox("panel")
+                _side_pane_style = U.plate(U.WHITE,U.R_DIALOG,0,0,0,U.CLEAR,0,true,"card.sidebar") as U.Surface
+                _side_pane_style.square_end = SIDE_RIGHT
+                _side_pane_style.measure()
+                U.min_width(_side_surface,U.BOOK_NAV_WIDTH)
+                _side_box = U.col(_side_surface,0)
+                if _settings: _build_sidebar_header()
+                var view := U.scroll(_side_box)
+                U.stretch(view,true)
+                view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
                 view.accessibility_name = picker.accessibility_name
                 var inset := U.pad(view,U.XXS,U.XS)
                 U.stretch(inset)
@@ -483,6 +562,94 @@ func _arrange_navigation(mode: String) -> void:
     _build_navigation(parent)
 
 
+func _build_sidebar_header() -> void:
+    _side_tools = U.col(_side_box,0)
+    var bar := U.row(U.pad(_side_tools,U.SNUG,0),U.SNUG)
+    bar.name = "SettingsSidebarHeader"
+    U.min_height(bar,U.PREFERENCES_HEADER)
+    _search_button = U.round_btn(bar,"find",L10n.text("Search settings"),_toggle_sidebar_search,U.TOOL,U.CLEAR,U.INK)
+    _search_button.name = "SearchSettings"
+    var label := U.trim(U.txt(bar,L10n.text("Settings"),U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+    U.stretch(label)
+    var menu := PopupMenu.new()
+    menu.name = "SettingsMainMenu"
+    menu.theme = U.theme()
+    bar.add_child(menu)
+    menu.add_item(L10n.text("Controls"),0)
+    menu.add_item(L10n.text("Island controls"),1)
+    menu.id_pressed.connect(func(id: int):
+        if id == 0: _activate_tab("controls")
+        else: _app.open("help"))
+    var more := U.round_btn(bar,"more",L10n.text("Main menu"),Callable(),U.TOOL,U.CLEAR,U.INK)
+    more.pressed.connect(func():
+        var origin := more.get_global_rect()
+        menu.popup(Rect2i(Vector2i(origin.position.x,origin.end.y),Vector2i.ZERO)))
+    more.name = "SettingsMenu"
+    _search_area = U.col(U.pad(_side_tools,U.SNUG,0),U.SNUG)
+    _side_search = U.input(_search_area,L10n.text("Search settings"),"",U.TOOL)
+    _side_search.name = "SettingsSearch"
+    _search_area.get_parent().hide()
+    _side_search.text_changed.connect(_filter_sidebar)
+    _side_search.text_submitted.connect(func(_text: String):
+        for key: String in _tab_keys:
+            if navigation[key].visible:
+                _activate_tab(key)
+                break)
+    _side_empty = U.wrap(U.txt(_search_area,L10n.text("No matches"),U.SMALL,U.SOFT,U.REGULAR))
+    _side_empty.hide()
+    U.min_height(U.panel(_side_tools,U.scoped("settings",U.CARD_OUTLINE),U.R_TRACK),U.RULE)
+
+
+func _skin_sidebar() -> void:
+    if not _side_surface: return
+    _side_surface.add_theme_stylebox_override("panel",_side_pane_style if _preferences else _side_panel_style)
+    _side_rule.visible = _preferences
+    if not _preferences: U.min_width(_side_surface,U.BOOK_NAV_WIDTH)
+    if _side_tools:
+        _side_tools.visible = _preferences
+        if not _preferences: _set_sidebar_search(false)
+    for button: Button in navigation.values():
+        if not button.has_meta(&"tab_title"):
+            U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.REGULAR if _preferences else U.HEAVY))
+
+
+func _toggle_sidebar_search() -> void:
+    _set_sidebar_search(not _search_area.get_parent().visible)
+    if not _side_search.is_visible_in_tree(): _search_button.grab_focus()
+
+
+func _set_sidebar_search(visible_search: bool) -> void:
+    _search_area.get_parent().visible = visible_search
+    if visible_search:
+        _side_search.grab_focus()
+    else:
+        _side_search.clear()
+        _filter_sidebar("")
+
+
+func _filter_sidebar(query: String) -> void:
+    var needle := query.strip_edges().to_lower()
+    var matches := 0
+    for key: String in navigation:
+        var button: Button = navigation[key]
+        button.visible = needle.is_empty() or L10n.text(_tabs[key][0]).to_lower().contains(needle)
+        matches += int(button.visible)
+    _side_empty.visible = matches == 0
+
+
+func search_shortcut(event: InputEventKey) -> bool:
+    if not _preferences or not _side or not _side.visible or not event.pressed or event.echo:
+        return false
+    if event.keycode == KEY_ESCAPE and _side_search.is_visible_in_tree():
+        _toggle_sidebar_search()
+        return true
+    if event.keycode == KEY_F and event.is_command_or_control_pressed() and not event.alt_pressed:
+        _set_sidebar_search(true)
+        _side_search.select_all()
+        return true
+    return false
+
+
 func _arrange_slots() -> void:
     # Lateral navigation shares the body's row. The first of those two slots
     # places that row. The separate top navigation can move independently.
@@ -494,7 +661,7 @@ func _arrange_slots() -> void:
     var placed: Array[Control] = []
     for key: String in order + SLOTS:
         var node: Control = slots.get(key)
-        if not node or node in placed: continue
+        if not node or node.get_parent() != _column or node in placed: continue
         if node.get_index() != placed.size(): _column.move_child(node,placed.size())
         placed.append(node)
 
@@ -502,7 +669,7 @@ func _arrange_slots() -> void:
 func _restore_navigation_focus(key: Variant, keyboard_focus: bool) -> void:
     if key == null: return
     var target: Button = navigation.get(key)
-    if not target or not target.is_visible_in_tree(): target = picker
+    if not target or not target.is_visible_in_tree(): target = picker if picker.visible else close_button
     if target.is_visible_in_tree() and not target.has_focus(): target.grab_focus(not keyboard_focus)
 
 
@@ -517,7 +684,7 @@ func _fit() -> void:
     var focused_key: Variant = navigation.find_key(focus) if _layout else null
     var keyboard_focus := is_instance_valid(focus) and focus.has_focus(true)
     var area: Vector2 = _app.ui.overlay.size
-    var width_token: StringName = _layout.get("width",U.BOOK_WIDTH)
+    var width_token: StringName = _layout.get("width",U.BOOK_WIDE_WIDTH if _preferences else U.BOOK_WIDTH)
     var target := preferred_size if preferred_size != Vector2.ZERO else Vector2(U.px(width_token),U.px(U.BOOK_HEIGHT))
     var gutter := float(U.px(U.LG))
     var top := float(U.px(U.LG if _plain else U.GUTTER))
@@ -553,15 +720,51 @@ func _fit() -> void:
     _set_side_insets(_heading_pad)
     _set_side_insets(_body_pad,U.scroll_thickness())
     if _footer_pad: _set_side_insets(_footer_pad)
-    _menu_pad.add_theme_constant_override("margin_top",U.px(U.LG if _plain else U.XXL))
-    _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact or _plain else U.XXL))
+    var edge := U.px(U.RULE if _preferences else U.SELECT)
+    _menu_pad.add_theme_constant_override("margin_left",edge)
+    _menu_pad.add_theme_constant_override("margin_right",edge)
+    _menu_pad.add_theme_constant_override("margin_top",edge if _preferences else U.px(U.LG if _plain else U.XXL))
+    _menu_pad.add_theme_constant_override("margin_bottom",edge if _preferences else U.px(U.LG if compact or _plain else U.XXL))
     if _navigation_mode == "rail": _fit_rail(gutter)
     if not rail.visible: _tip.hide()
     _size_title()
     if not _plain: _size_perch()
-    _fit_labeled_navigation()
+    if _preferences: _fit_preferences()
+    else:
+        _body_pad.add_theme_constant_override("margin_top",U.px(U.SM))
+        _body_pad.add_theme_constant_override("margin_bottom",U.px(U.SM))
+        _fit_labeled_navigation()
     _positioning = false
     _restore_navigation_focus(focused_key,keyboard_focus)
+
+
+func _fit_preferences() -> void:
+    var wide := _side != null and _navigation_mode == "leading" and size.x > U.px(U.PREFERENCES_BREAKPOINT)
+    var sidebar_width := 0
+    if _side:
+        _side.visible = wide
+        _side.add_theme_constant_override("margin_left",0)
+        _side.add_theme_constant_override("margin_right",0)
+        if wide:
+            var maximum := U.px(U.BOOK_NAV_WIDTH)
+            sidebar_width = clampi(floori(size.x * .25),mini(U.px(U.PREFERENCES_SIDEBAR_MIN),maximum),maximum)
+            _side_surface.custom_minimum_size.x = sidebar_width - U.px(U.RULE)
+        if not wide and _search_area.get_parent().visible: _set_sidebar_search(false)
+    var focused := picker.has_focus()
+    picker.visible = not wide
+    _preferences_title.visible = wide
+    if focused and wide:
+        var selected: Button = navigation.get(_current)
+        if selected: selected.grab_focus(true)
+    _heading_pad.add_theme_constant_override("margin_left",U.px(U.SM))
+    _heading_pad.add_theme_constant_override("margin_right",U.px(U.SM))
+    var pane_width := size.x - sidebar_width - U.px(U.RULE) * 2
+    var inset := maxi(U.px(U.LG),roundi((pane_width - U.px(U.PREFERENCES_WIDTH)) * .5))
+    _body_pad.add_theme_constant_override("margin_left",inset)
+    _body_pad.add_theme_constant_override("margin_right",maxi(0,inset - U.scroll_thickness()))
+    var vertical := U.px(U.XXL)
+    _body_pad.add_theme_constant_override("margin_top",vertical)
+    _body_pad.add_theme_constant_override("margin_bottom",vertical)
 
 
 func _fit_rail(gutter: float) -> void:

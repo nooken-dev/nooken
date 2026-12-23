@@ -5195,6 +5195,33 @@ msgstr "Dismiss"
 msgid "Dismiss    Esc"
 msgstr "Dismiss    Esc"
 
+msgid "Search settings"
+msgstr "Search settings"
+
+msgid "Main menu"
+msgstr "Main menu"
+
+msgid "Rendering"
+msgstr "Rendering"
+
+msgid "Display"
+msgstr "Display"
+
+msgid "Maximum width of boxed Settings content (440 to 720)."
+msgstr "Maximum width of boxed Settings content (440 to 720)."
+
+msgid "Height of the Settings header and sidebar header (40 to 56)."
+msgstr "Height of the Settings header and sidebar header (40 to 56)."
+
+msgid "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+msgstr "Width at or below which the Settings sidebar yields to the category picker (480 to 720)."
+
+msgid "Minimum width of the expanded Settings sidebar (128 to 256)."
+msgstr "Minimum width of the expanded Settings sidebar (128 to 256)."
+
+msgid "Size of the Settings header close button (24 to 44)."
+msgstr "Size of the Settings header close button (24 to 44)."
+
 msgid "Display & graphics"
 msgstr "Display & graphics"
 

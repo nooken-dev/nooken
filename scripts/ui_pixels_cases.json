@@ -2754,64 +2754,82 @@
       }
     },
     {
-      "id": "gnome-ui-settings-hover",
+      "id": "gnome-ui-settings",
       "category": "Plugins",
-      "title": "Adwaita Settings with Balanced hovered",
+      "title": "Adwaita Display and graphics preferences",
       "native": {
         "page": "settings",
         "args": {"category": "graphics", "sample_addon": "gnome"},
-        "steps": [{"action": "hover", "target": "quality1"}],
-        "assertions": [{"target": "quality1", "expect": {"hovered": true, "pressed": false}}]
+        "assertions": [{"target": "QualityPreset", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "guide-gnome-ui",
+        "steps": [
+          {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
+          {"action": "click", "target": "[data-go='graphics']"}
+        ],
+        "expect": {"view": "settings", "visible": [".preferences-list [data-pick='quality']", ".preferences-list [data-do='fps']"]}
+      }
+    },
+    {
+      "id": "gnome-ui-settings-hover",
+      "category": "Plugins",
+      "title": "Adwaita graphics quality dropdown hovered",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics", "sample_addon": "gnome"},
+        "steps": [{"action": "hover", "target": "QualityPreset"}],
+        "assertions": [{"target": "QualityPreset", "expect": {"hovered": true, "pressed": false}}]
       },
       "web": {
         "route": "guide-gnome-ui",
         "steps": [
           {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
           {"action": "click", "target": "[data-go='graphics']"},
-          {"action": "hover", "target": "[data-key='quality'][data-val='1']"}
+          {"action": "hover", "target": "[data-pick='quality']"}
         ],
-        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='quality'][data-val='1']:hover"]}
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-pick='quality']:hover"]}
       }
     },
     {
       "id": "gnome-ui-settings-pressed",
       "category": "Plugins",
-      "title": "Adwaita Settings with Balanced pressed",
+      "title": "Adwaita Settings with the VSync switch pressed",
       "native": {
         "page": "settings",
         "args": {"category": "graphics", "sample_addon": "gnome"},
-        "steps": [{"action": "press", "target": "quality1"}],
-        "assertions": [{"target": "quality1", "expect": {"hovered": true, "pressed": true}}]
+        "steps": [{"action": "press", "target": "vsync"}],
+        "assertions": [{"target": "vsync", "expect": {"hovered": true, "pressed": true}}]
       },
       "web": {
         "route": "guide-gnome-ui",
         "steps": [
           {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
           {"action": "click", "target": "[data-go='graphics']"},
-          {"action": "press", "target": "[data-key='quality'][data-val='1']"}
+          {"action": "press", "target": "[data-key='vsync']"}
         ],
-        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='quality'][data-val='1']:active"]}
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='vsync']:active"]}
       }
     },
     {
       "id": "gnome-ui-settings-focus",
       "category": "Plugins",
-      "title": "Adwaita keyboard focus on Balanced",
+      "title": "Adwaita keyboard focus on the render scale",
       "native": {
         "page": "settings",
         "args": {"category": "graphics", "sample_addon": "gnome"},
-        "steps": [{"action": "focus", "target": "quality0"}, {"action": "key", "value": "Tab"}],
-        "assertions": [{"target": "quality1", "expect": {"focused": true, "focus_visible": true}}]
+        "steps": [{"action": "focus", "target": "QualityPreset"}, {"action": "key", "value": "Tab"}],
+        "assertions": [{"target": "render_percent", "expect": {"focused": true, "focus_visible": true}}]
       },
       "web": {
         "route": "guide-gnome-ui",
         "steps": [
           {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
           {"action": "click", "target": "[data-go='graphics']"},
-          {"action": "focus", "target": "[data-key='quality'][data-val='0']"},
+          {"action": "focus", "target": "[data-pick='quality']"},
           {"action": "key", "value": "Tab"}
         ],
-        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='quality'][data-val='1']:focus-visible"]}
+        "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] #render:focus-visible"]}
       }
     },
     {
@@ -2841,7 +2859,12 @@
       "native": {
         "page": "settings",
         "args": {"category": "graphics", "sample_addon": "gnome"},
-        "steps": [{"action": "click", "target": "quality0"}, {"action": "scroll", "target": "SettingsScroll", "value": 500}],
+        "steps": [
+          {"action": "click", "target": "QualityPreset"},
+          {"action": "key", "value": "Home"},
+          {"action": "key", "value": "Enter"},
+          {"action": "scroll", "target": "SettingsScroll", "value": 500}
+        ],
         "assertions": [{"target": "focus", "expect": {"visible": true, "disabled": true}}]
       },
       "web": {
@@ -2849,7 +2872,8 @@
         "steps": [
           {"action": "click", "target": "[data-act='previewInterface:gnome-theme']"},
           {"action": "click", "target": "[data-go='graphics']"},
-          {"action": "click", "target": "[data-key='quality'][data-val='0']"},
+          {"action": "click", "target": "[data-pick='quality']"},
+          {"action": "click", "target": "#option-list [role='option']:first-child"},
           {"action": "scroll", "target": "#content", "value": 500}
         ],
         "expect": {"view": "settings", "visible": ["body[data-interface-theme='gnome-theme'] [data-key='focus']:disabled"]}

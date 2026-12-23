@@ -300,6 +300,11 @@
   --book-wide-width:990px;
   --menu-nav-width:176px;
   --menu-corner:24px;
+  --preferences-width:560px;
+  --preferences-header:47px;
+  --preferences-caption:14px;
+  --preferences-sidebar-min:180px;
+  --preferences-close:24px;
   --tool-height:40px;
   --tool-icon:20px;
   --dialog-gap:16px;

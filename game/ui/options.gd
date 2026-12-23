@@ -146,6 +146,10 @@ func _changing_page(previous: String, _next: String) -> void:
     if previous == "settings": _settings = null
 
 
+func settings_search_shortcut(event: InputEventKey) -> bool:
+    return is_instance_valid(_settings) and _settings.search_shortcut(event)
+
+
 func _input(event: InputEvent) -> void:
     if not app or not app.initialized or app.busy or not event is InputEventKey:
         return
@@ -537,15 +541,17 @@ func _choose(key: String, index: int) -> void:
 
 
 func _switch(target: Control, key: String, title: String, explanation: String) -> void:
-    var row := U.row(target)
-    if app.mode == "settings":
+    var boxed := target.has_meta(&"preferences_list")
+    var row := U.preference_row(target,title,explanation) if boxed else U.row(target)
+    if not boxed and app.mode == "settings":
         var labels := U.col(row,U.XXS)
         U.stretch(labels)
         U.wrap(U.txt(labels,title,U.BODY,U.INK,U.HEAVY))
         U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT,U.REGULAR))
-    else:
+    elif not boxed:
         U.stretch(U.txt(row,title))
     var toggle := U.toggle(row, title, false, _toggle.bind(key))
+    if boxed: U.activate_preference_row(row,toggle)
     toggle.name = key
     toggle.tooltip_text = explanation
     toggle.accessibility_description = explanation

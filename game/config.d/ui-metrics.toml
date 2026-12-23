@@ -227,3 +227,13 @@ book_wide_width = 990
 # Updates visible menus on save when an interface ZIP selects integrated navigation.
 # Integrated leading or trailing menu navigation width (128 to 256).
 menu_navigation_width = 176
+# Maximum width of boxed Settings content (440 to 720).
+preferences_content_width = 560
+# Height of the Settings header and sidebar header (40 to 56).
+preferences_header_height = 47
+# Width at or below which the Settings sidebar yields to the category picker (480 to 720).
+preferences_sidebar_breakpoint = 550
+# Minimum width of the expanded Settings sidebar (128 to 256).
+preferences_sidebar_min_width = 180
+# Size of the Settings header close button (24 to 44).
+preferences_close_size = 24
