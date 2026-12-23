@@ -15,8 +15,8 @@ const DIRECTORY := {
 }
 const LOBBY := Vector2(0, 9)
 const FLOORS := {
-    "@office":{"name":"Office · 1 · Reception", "size":Vector2(16, 12)},
-    "@office_annex":{"name":"Office · 2 · Studio", "size":Vector2(16, 12)},
+    "@office":{"name":"Office · 1 · Reception", "size":Vector2(16, 12), "prepare_furnishings":true},
+    "@office_annex":{"name":"Office · 2 · Studio", "size":Vector2(16, 12), "prepare_furnishings":true},
 }
 var _app
 var _view: Node3D
@@ -35,13 +35,13 @@ func activate(app, manager) -> void:
         "area":"@office", "spawn":LOBBY}, FLOORS)
     _teleport = Teleport.new()
     app.stage.add_child(_teleport)
-    _teleport.setup(app.stage)
     manager.own(ID, _teleport)
     manager.add_hook(ID, &"object_action", _action)
     manager.add_hook(ID, &"warm_graphics", _warm_graphics)
 
 
 func _warm_graphics(rack: Node3D) -> void:
+    _teleport.warm_graphics(rack)
     var db = _app.db
     if db.area in FLOORS: return
     # Shared furnishings can load imported meshes or generate geometry on

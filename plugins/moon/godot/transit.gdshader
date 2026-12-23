@@ -30,7 +30,7 @@ vec3 streams(vec2 p, float scale, float speed, float shutter, float pixels) {
     p.x += progress*speed;
     vec2 v = p*vec2(scale*.22,scale);
     vec4 seed = textureLod(field,(floor(v)+.5)/256.,0.);
-    vec2 spread = outbound ? vec2(.72,.90) : vec2(.29,.85);
+    vec2 spread = outbound ? vec2(.72,.90) : vec2(.65,.93);
     vec2 uv = (fract(v)-.5-(seed.xy-.5)*spread)*vec2(4.54545,1.);
     float tail = shutter*(.15+.85*seed.z*seed.z)*cover;
     vec2 point = vec2(max(abs(uv.x)-tail,0.),uv.y);
@@ -39,7 +39,7 @@ vec3 streams(vec2 p, float scale, float speed, float shutter, float pixels) {
     float shine = exp(-d*.88)+.065*exp(-d*.046);
     shine *= .07+.93*smoothstep(-1.,.78,uv.x/max(.001,tail));
     vec3 ice = mix(vec3(.26,.56,1.),vec3(1.,.81,.56),seed.x);
-    float visible = outbound ? step(.77,seed.w) : step(.34,seed.y);
+    float visible = outbound ? step(.77,seed.w) : step(.68,seed.y);
     return ice*shine*(.7+seed.z*seed.z*3.9)*visible;
 }
 
@@ -110,28 +110,21 @@ vec3 orbital_sky(vec2 p, vec2 flow, float aspect, float pixels) {
     return lunar_disc(sky,(p-moon_at)/moon_radius,.85/(pixels*moon_radius));
 }
 
-vec3 nebula_sky(vec2 p, vec2 ahead, vec2 flow, float pixels) {
-    vec2 drift = progress*vec2(.877,-.48);
-    vec2 q = p+drift*.18;
-    float warp = cloud(q*2.08+8.6);
-    float haze = cloud(q*4.7+warp*1.5);
-    float lane = abs(q.y+.32*q.x+.12+(warp-.5)*.73);
-    float detail = cloud((p+drift*.49)*14.+haze*.86);
-    float gas = smoothstep(.22,.87,haze*.73+detail*.27);
-    float cloudlight = exp(-lane*6.5)*gas*(.44+detail*detail*1.74);
-    vec3 nebula = mix(vec3(.042,.123,.44),vec3(.46,.084,.356),smoothstep(-.58,.56,q.x+.4*warp));
-    vec3 sky = vec3(.002,.004,.021)+nebula*gas*gas*.29;
-    sky += mix(nebula,vec3(1.18,.47,.12),smoothstep(.51,.79,haze))*cloudlight*1.6;
-    // Soft, directional shutter on passing dust. Keep the ship and the
-    // distant point stars at full render resolution.
-    vec2 front = (p+drift*1.65)*vec2(27.,36.);
-    float wisps = 0.;
-    for (int i=0;i<5;i++) {
-        wisps += dust(front+ahead*(float(i)-2.)*.44)*.2;
-    }
-    sky += vec3(.057,.32,.73)*pow(max(0.,wisps-.24),2.)*exp(-abs(lane-.31)*5.);
-    sky += streams(flow,105.,.1,.011,pixels)*.54+streams(flow,31.,1.16,.68,pixels)+streams(flow,11.,4.4,1.52,pixels);
-    return sky;
+vec4 reentry(vec2 p, vec2 flow) {
+    vec2 wind = flow * vec2(4.7,10.) + vec2(progress * 7.9,progress * 2.2);
+    float billows = cloud(wind);
+    float streaks = cloud(wind * vec2(.49,1.76) + vec2(progress * 11.8,12.));
+    float thickness = billows * .78 + streaks * .22;
+    float front = flow.x * mix(.63,-.56,smoothstep(.51,.65,crossing)) + .64 * (thickness - .5);
+    float edge = cover * 1.05 - .49 + front;
+    float density = smoothstep(-.15,.14,edge);
+    float rim = exp(-abs(edge + .015) * 17.) * (1. - smoothstep(.82,1.,cover));
+    float sun = exp(-abs(p.y + .14 - .22 * p.x) * 4.9);
+    vec3 shade = mix(vec3(.22,.44,.65),vec3(.82,.55,.36),sun);
+    vec3 vapor = mix(shade,vec3(1.22,1.14,1.00),smoothstep(.29,.71,thickness));
+    vapor += vec3(.68,.25,.055) * rim * (.48 + streaks);
+    float solid = smoothstep(.72,1.,cover);
+    return vec4(vapor,mix(density,1.,solid) * smoothstep(0.,.11,cover));
 }
 
 void fragment() {
@@ -140,6 +133,12 @@ void fragment() {
     vec2 p = (SCREEN_UV-.5)*vec2(aspect,1.);
     vec2 ahead = vec2(sin(bank),-cos(bank));
     vec2 flow = vec2(dot(p,ahead),dot(p,vec2(-ahead.y,ahead.x)));
-    ALBEDO = outbound ? orbital_sky(p,flow,aspect,pixels) : nebula_sky(p,ahead,flow,pixels);
-    ALPHA = cover;
+    if (outbound) {
+        ALBEDO = orbital_sky(p,flow,aspect,pixels);
+        ALPHA = cover;
+    } else {
+        vec4 vapor = reentry(p,flow);
+        ALBEDO = vapor.rgb;
+        ALPHA = vapor.a;
+    }
 }

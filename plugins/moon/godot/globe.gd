@@ -150,6 +150,9 @@ func reset_view() -> void:
     _stage.pitch = 14.
     _stage.zoom = _stage.clamp_zoom(11.)
 
+func flight_sky() -> MeshInstance3D:
+    return _sky
+
 
 func grid(active: bool, spacing: float) -> void:
     _ground.set_shader_parameter("spacing",spacing if active else 0.)

@@ -81,6 +81,32 @@ const dockPlaces=()=>[{id:'island',name:'Island',art:'dock_island'},
   ...(values.officePlugin?[{id:'office',name:gameData.office.name,art:'dock_office'}]:[]),
   ...(values.moonPlugin?[{id:'moon',name:gameData.moon.name,art:'dock_moon'}]:[])]
 const spatialAction=()=>onMoon()?'View on the Moon':inOffice()?'View in '+gameData.office.name:'View on the island'
+const officeDoorWaiting=clip=>clip?.checkVisibility()&&clip.currentTime>=.37&&clip.currentTime<.88
+function officeDoorHit(clip,event){
+  if(!officeDoorWaiting(clip)||!clip.videoWidth)return false
+  // Map the pointer back to the recorded frame after object-fit cropping.
+  const rect=clip.getBoundingClientRect()
+  const scale=Math.max(rect.width/clip.videoWidth,rect.height/clip.videoHeight)
+  const x=.5+(event.clientX-rect.left-rect.width*.5)/(clip.videoWidth*scale)
+  const y=.5+(event.clientY-rect.top-rect.height*.5)/(clip.videoHeight*scale)
+  return x>=.51&&x<=.62&&y>=.35&&y<=.68
+}
+document.addEventListener('click',event=>{
+  const clip=document.querySelector('.location-flight[data-transport="teleport"]')
+  if(officeDoorHit(clip,event)){
+    clip.currentTime=.88
+    event.stopPropagation()
+    event.preventDefault()
+  }
+},true)
+document.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||!['w','d','arrowup','arrowright'].includes(event.key.toLowerCase()))return
+  const clip=document.querySelector('.location-flight[data-transport="teleport"]')
+  if(officeDoorWaiting(clip)){
+    clip.currentTime=.88
+    event.preventDefault()
+  }
+})
 commands.chooseLocation=id=>{
   if(!dockPlaces().some(place=>place.id===id))return
   const flight=onMoon()!==(id==='moon')

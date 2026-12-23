@@ -6,7 +6,10 @@ const OFFICE := "puffin.office"
 const DESK := "office_pc_1_desk"
 const DOOR := "office_door_boardroom"
 var _capture := false
-var _saw_lift := false
+var _saw_step := false
+var _prepared_desk: Node3D
+var _prepared_floor: MeshInstance3D
+var _entered_early := false
 
 
 func _settled() -> void:
@@ -48,7 +51,7 @@ func _open_locations(dock) -> bool:
     return true
 
 
-func _choose(destination: String) -> void:
+func _choose(destination: String, enter := false) -> void:
     if game.feeds.nested:
         var dock = game.monitors.workspace.dock
         if not await _open_locations(dock): return
@@ -57,6 +60,7 @@ func _choose(destination: String) -> void:
         await keyboard(KEY_T)
         await create_timer(.4).timeout
         if not await _press(game.ui.overlay, "Travel" + destination): return
+    if enter: await _enter_door()
     await _settled()
     check(game.locations.current() == destination.to_lower(), "Arrive via the location selector · " + destination)
 
@@ -115,8 +119,23 @@ func _crossing(previous: String, area: String) -> void:
 
 func _watch_departure(_dt: float) -> void:
     var stage = game.stage
-    if stage.travel_director and stage.player.visible:
-        _saw_lift = _saw_lift or stage.player.position.y > stage.altitude(db.player) + .20
+    var incoming = stage._arrival_models
+    if incoming and incoming.furnishings.nodes.has(DESK):
+        _prepared_desk = incoming.furnishings.nodes[DESK]
+    if incoming and incoming.floor: _prepared_floor = incoming.floor
+    var spell = stage.travel_director
+    if spell and stage.player.visible and db.area == "bay":
+        var feet := Vector2(stage.player.position.x, stage.player.position.z)
+        _saw_step = _saw_step or (spell._leaf.rotation.y > .65 and feet.distance_to(db.player) > .25)
+
+
+func _enter_door() -> void:
+    var stage = game.stage
+    var spell = stage.travel_director
+    if not spell: return
+    var knob: Vector3 = spell.to_global(Vector3(.5,.90,0.))
+    await hit(stage.camera.unproject_position(knob), MOUSE_BUTTON_LEFT, true)
+    _entered_early = spell._requested and (spell._crossing or spell._elapsed < spell.AUTO_ENTER_SECONDS)
 
 
 func _film_teleport() -> void:
@@ -186,10 +205,13 @@ func exercise() -> void:
     var start: Vector2 = db.player
     var avatar: Node3D = game.stage.player
     game.tick.connect(_watch_departure)
-    await _choose("Office")
+    await _choose("Office", true)
     game.tick.disconnect(_watch_departure)
-    check(_saw_lift and game.stage.player == avatar and avatar.visible and avatar.scale.is_equal_approx(Vector3.ONE),
-        "The same avatar lifts off and returns to its standing scale")
+    check(_saw_step and game.stage.player == avatar and avatar.visible and avatar.scale.is_equal_approx(Vector3.ONE),
+        "The same avatar walks through the open door at its standing scale")
+    check(_entered_early, "Click the door to enter before automatic travel")
+    check(is_instance_valid(_prepared_desk) and game.stage.nodes.get(DESK) == _prepared_desk and game.stage.boxes.has(DESK),
+        "The decorated desk and its picking bounds are ready before arrival")
     if db.area != "@office":
         check(false, "Office opens at reception")
         await done()
@@ -212,9 +234,22 @@ func exercise() -> void:
     game.use_world("office_pc_1_seat")
     await _settled()
     check(stage.sit == "office_pc_1_seat", "Approach and sit in the task chair")
+    game.tick.connect(_watch_departure)
     game.locations.choose("island")
     check(stage.sit.is_empty() and is_zero_approx(stage.player._sit), "The avatar stands as the spell starts from a chair")
+    var step := InputEventKey.new()
+    step.keycode = KEY_UP
+    step.physical_keycode = KEY_UP
+    step.pressed = true
+    Input.parse_input_event(step)
+    await create_timer(.16).timeout
+    step.pressed = false
+    Input.parse_input_event(step)
+    check(stage.travel_director and stage.travel_director._requested, "Walking toward the door starts entry")
     await _settled()
+    game.tick.disconnect(_watch_departure)
+    check(is_instance_valid(_prepared_floor) and _prepared_floor == stage.ground,
+        "The Island reuses the floor built during departure")
     await _choose("Office")
     game.use_world("office_pc_1")
     check(game.mode == "computer" and game.args.id == "office_pc_1", "Open a real work computer")

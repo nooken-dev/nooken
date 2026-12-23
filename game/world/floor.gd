@@ -15,19 +15,20 @@ func _init():
     material_override=material
     cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func rebuild(db, extra:Dictionary={}) -> void:
+func rebuild(db, extra:Dictionary={}, area: String="") -> void:
+    if area.is_empty(): area = db.area
     var map: Dictionary={}
-    var outdoors: bool = db.outdoors(db.area)
-    if not outdoors and not db.location_areas.has(db.area):
-        var extents=Vector2i(db.dimensions(db.area))
-        var base={"kind":"floor","style":db.objects[db.area].get("floor_style",0)}
+    var outdoors: bool = db.outdoors(area)
+    if not outdoors and not db.location_areas.has(area):
+        var extents=Vector2i(db.dimensions(area))
+        var base={"kind":"floor","style":db.objects[area].get("floor_style",0)}
         for x in range(-extents.x,extents.x):
             for z in range(-extents.y,extents.y):map[Vector2i(x,z)]=base
     var tiles: Dictionary = db.tiles
     if extra:
         tiles = tiles.duplicate()
         tiles.merge(extra, true)
-    var prefix:String=db.area+":"
+    var prefix:String=area+":"
     for key:String in tiles:
         if not key.begins_with(prefix) or tiles[key]==null:continue
         var loc=Vector2i(key.get_slice(":",1).to_int(),key.get_slice(":",2).to_int())

@@ -4,6 +4,7 @@ extends Node3D
 signal finished
 const Kit := preload("res://plugins/external/moon/kit.gd")
 const Engines := preload("res://plugins/external/moon/engines.gd")
+const Heavens := preload("res://plugins/external/moon/heavens.gd")
 const TRANSFER := 1.17
 const DURATION := 2.52
 const SKY_REVEAL := .78
@@ -11,12 +12,17 @@ const SKY_CLEAR := 1.56
 const ORBIT_START := .92
 const ORBIT_END := 1.42
 const OUTBOUND_EXTENSION := .86
+const RETURN_EXTENSION := 1.02
 var elapsed := 0.
 var _stage
 var _arrival: Callable
 var _ship: Node3D
 var _fx
 var _stars: MeshInstance3D
+var _home_sky: MeshInstance3D
+var _lunar_sky: MeshInstance3D
+var _sky_time := 0.
+var _return_heading := 0.
 var _rate := 1.
 var _base: Transform3D
 var _pilot: Transform3D
@@ -37,6 +43,9 @@ func _ready() -> void:
     add_child(_fx)
     _stars = backdrop()
     add_child(_stars)
+    _home_sky = Heavens.firmament()
+    _home_sky.hide()
+    add_child(_home_sky)
 
 
 func warm_graphics() -> void:
@@ -93,6 +102,7 @@ func start(app, land: Callable) -> void:
     _stage.travel_director = self
     if app.feeds.nested: app.monitors.workspace.refresh_dock()
     _setup_shot()
+    if not _outbound: _carry_sky()
     _stage.sound.cue("door")
     advance(0.)
 
@@ -106,6 +116,30 @@ func _setup_shot() -> void:
     _find_site(at,db)
     _hide_bystanders()
     _fx.position = _base.origin
+
+
+func _carry_sky() -> void:
+    _lunar_sky = _stage.surface.flight_sky()
+    _home_sky.global_transform = _lunar_sky.global_transform
+    _sky_time = _lunar_sky.material_override.get_shader_parameter("elapsed")
+    _home_sky.show()
+    _lunar_sky.hide()
+    # Orbit the ship toward the Earth already visible from this point on
+    # the Moon. Keep the approach angle when the scene changes under clouds.
+    var back := _base.basis.inverse() * -(_home_sky.global_basis * Heavens.EARTH)
+    _return_heading = atan2(back.x,back.z) - .26
+
+
+func _track_earth(camera: Camera3D, time: float) -> void:
+    _home_sky.global_position = camera.global_position
+    var into_orbit := smoothstep(.77,1.16,time)
+    var aim := camera.global_basis * Vector3(-.19,-.24,-1.)
+    var local := (_home_sky.global_basis.inverse() * aim).normalized()
+    var earth := Heavens.EARTH.normalized().slerp(local, into_orbit * .82)
+    var radius := lerpf(.092,.63,pow(into_orbit,1.9))
+    var paint := _home_sky.material_override as ShaderMaterial
+    paint.set_shader_parameter("approach",Vector4(earth.x,earth.y,earth.z,radius))
+    paint.set_shader_parameter("elapsed",_sky_time+elapsed)
 
 
 func _find_site(at: Vector3, db) -> void:
@@ -148,19 +182,23 @@ func _restore() -> void:
     _stage.camera.fov = _zoom
 
 
+func _exit_tree() -> void:
+    if is_instance_valid(_lunar_sky): _lunar_sky.show()
+
+
 func advance(delta: float) -> void:
     elapsed += minf(delta,.075)*_rate
-    var extra := OUTBOUND_EXTENSION if _outbound else 0.
-    # Extend the space shot between launch and descent. The scene switches
-    # while the backdrop is opaque in either direction.
+    var extra := OUTBOUND_EXTENSION if _outbound else RETURN_EXTENSION
+    # Extend the space shot between launch and descent.
     var orbit_span := ORBIT_END - ORBIT_START + extra
     var time := elapsed - clampf(elapsed-ORBIT_START,0.,orbit_span)*extra/orbit_span
-    var crossing := clampf(inverse_lerp(SKY_REVEAL,SKY_CLEAR+extra,elapsed),0.,1.) if _outbound else 0.
+    var crossing := clampf(inverse_lerp(SKY_REVEAL,SKY_CLEAR+extra,elapsed),0.,1.)
     if not _ignited and time>=.57:
         _ignited = true
         _stage.sound.cue("attention_thunder")
         _stage.sound.gust((1.52+extra) / _rate)
     if _arrival.is_valid() and time>=TRANSFER:
+        _home_sky.hide()
         _restore()
         _arrival.call()
         _arrival = Callable()
@@ -169,6 +207,8 @@ func advance(delta: float) -> void:
         _restore()
         _stage.travel_director = null
         _stage.snap_view()
+        if is_instance_valid(_lunar_sky): _lunar_sky.show()
+        _lunar_sky = null
         hide()
         _stage = null
         finished.emit()
@@ -178,9 +218,13 @@ func advance(delta: float) -> void:
         _stage.sound.cue("drop")
     var leaving := time<TRANSFER
     var cover := smoothstep(SKY_REVEAL,1.02,time)*(1.-smoothstep(1.34,SKY_CLEAR,time))
+    if not _outbound:
+        # The leading cloud edge reaches the entire view before the island
+        # loads. Open breaks in that same moving cloud bank as we descend.
+        cover = smoothstep(.94,1.14,time)*(1.-smoothstep(1.27,1.62,time))
     var cruise := smoothstep(.72,1.085,time)*(1.-smoothstep(1.27,1.64,time))
     var approach := smoothstep(.30,.89,crossing)
-    var bank := cruise*(1.07-.22*approach)
+    var bank := cruise*(1.07-.22*approach) if _outbound else cruise*(-.94+1.37*approach)
     var board := smoothstep(.13,.51,time)*(1.-smoothstep(1.78,2.16,time))
     var opening := smoothstep(.012,.19,time)*(1.-smoothstep(.43,.58,time))
     opening += smoothstep(1.63,1.79,time)*(1.-smoothstep(2.11,2.26,time))
@@ -191,9 +235,19 @@ func advance(delta: float) -> void:
     if leaving: height += 1.2*(1.-smoothstep(.0,.16,time))
     var shake := .03*sin(time*111.)*smoothstep(.45,.57,time)*(1.-smoothstep(.62,.84,time))
     _ship.transform = _base.translated(Vector3(shake,height,0.))
+    var glide := Vector3.ZERO
+    if not _outbound:
+        # Keep a continuous diagonal approach across the world swap, then
+        # straighten above the landing site before the legs touch down.
+        var drift := smoothstep(.76,1.16,time)*(1.-smoothstep(1.32,1.71,time))
+        glide = _base.basis * Vector3(-3.55,0.,.94) * drift
+        _ship.transform = _ship.transform.translated(glide).rotated_local(Vector3.BACK,.31*drift)
+        _fx.position = _base.origin+glide
     if time<.15: _ship.scale = Vector3.ONE*lerpf(.03,1.,smoothstep(.0,.15,time))
     var burst := time-(.56 if leaving else 1.54)
     var power := smoothstep(.5,.63,time)*(1.-smoothstep(1.6,1.75,time)) + smoothstep(2.16,2.24,time)
+    if not _outbound and not leaving:
+        power *= 1. + .41*smoothstep(1.46,1.6,time)*(1.-smoothstep(1.66,1.76,time))
     _fx.fire(burst,height,power,elapsed)
     var pilot = _stage.player
     pilot.visible = board<.985
@@ -210,12 +264,19 @@ func advance(delta: float) -> void:
     var track := smoothstep(.0,.32,time) if leaving else 1.-smoothstep(2.03,DURATION,time)
     var centre := _base.origin + Vector3.UP*(2.48 + height - 3.1*clear - 1.25*cruise)
     if _outbound: centre += _base.basis.x*(1.-2.*crossing)*.82*cruise
+    else: centre += glide*.84 + _base.basis.x*.63*cruise*(1.-2.*approach)
     var arm := Vector3(.31 + .38*approach*cruise,.21-.24*cruise,1.).normalized()
+    if not _outbound:
+        var swivel := smoothstep(.69,1.07,time)*(1.-smoothstep(1.27,1.70,time))
+        var pitch := .21 - .18 * cruise
+        var heading := lerp_angle(.30,_return_heading,swivel)
+        arm = Vector3(sin(heading),pitch,cos(heading)).normalized()
     var range_m := 10.3 + (6.4-2.1*approach)*cruise
     var eye := centre + _base.basis*arm*range_m
     var shot := Transform3D(Basis.looking_at(centre-eye)*Basis(Vector3.BACK,bank),eye)
     camera.transform = _lens.interpolate_with(shot,track)
     camera.fov = lerpf(_zoom,41.,track)
+    if not _outbound and leaving: _track_earth(camera,time)
     _stage.light.focus(lerpf(_stage.distance,range_m,track),_stage._distance_blur and track<.98,false)
     _stars.visible = cover>0.
     if _stars.visible:
