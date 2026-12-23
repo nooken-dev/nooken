@@ -784,8 +784,9 @@ const interfaceThemes = {
   },
   "gnome-theme": {
     "name": "GNOME UI",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "description": "Apply GNOME 51 Adwaita colors, Adwaita Sans, symbolic icons, and compact controls to Puffin Bay.",
+    "icon": "../plugins/gnome-theme/icon.png",
     "layout": {
       "menu": {
         "anchor": "center",

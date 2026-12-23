@@ -1,4 +1,4 @@
-GNOME UI 1.1.1 for Puffin Bay
+GNOME UI 1.1.2 for Puffin Bay
 
 Open Settings > Integrations > Plugins > Install from ZIP and select
 gnome-theme.zip. Open GNOME UI, review the host theme permission and enable it.

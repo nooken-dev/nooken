@@ -408,6 +408,10 @@ frame.onload = async () => {
       bay.go('guide-gnome-ui',true)
       check(get(preview).getAttribute('aria-pressed') === 'false', 'The GNOME UI chapter opens directly')
       get(preview).click()
+      bay.go('plugins',true)
+      const badge = get('[data-go=gnome_ui_settings] img.badge')
+      check(offlineAsset(badge.src) && badge.getAttribute('src').includes('/gnome-theme/icon.png'),
+            'The installed GNOME UI row uses the package icon')
       for (const [width,height] of [[1920,1080],[1000,654],[390,844]]) {
         frame.width = width
         frame.height = height
@@ -464,6 +468,8 @@ frame.onload = async () => {
         }
       }
       bay.go('gnome_ui_settings',true)
+      check(get('.plugin-title img.badge').getBoundingClientRect().width > 0,
+            'The compact plugin details show the same badge')
       get('#content [data-key=gnomeUiPlugin]').click()
       check(!doc.body.dataset.interfaceTheme && !doc.body.dataset.toggleLabels, 'Disabling GNOME UI restores stock switches')
       get('[data-act=askSamplePluginRemoval]').click()

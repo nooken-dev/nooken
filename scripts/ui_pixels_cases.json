@@ -2548,7 +2548,10 @@
           {"action": "type", "target": "DirectorySearch", "value": "GNOME UI"},
           {"action": "key", "value": "Enter"}
         ],
-        "assertions": [{"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}}]
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
+          {"target": "PluginBadge", "expect": {"visible": true}}
+        ]
       },
       "web": {
         "route": "plugins",
@@ -2557,7 +2560,7 @@
           {"action": "click", "target": "[data-act='installSamplePlugin:gnome_ui_settings']"},
           {"action": "click", "target": "[data-go='gnome_ui_settings']"}
         ],
-        "expect": {"view": "gnome_ui_settings", "visible": ["[data-key='gnomeUiPlugin'][aria-checked='false']"]}
+        "expect": {"view": "gnome_ui_settings", "visible": [".plugin-title img.badge", "[data-key='gnomeUiPlugin'][aria-checked='false']"]}
       }
     },
     {

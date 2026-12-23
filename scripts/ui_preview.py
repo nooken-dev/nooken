@@ -458,12 +458,14 @@ def sizes_and_motion(stock):
     return "\n  ".join(entries)
 
 
-def interface_sample(stock, font_url, id):
+def interface_sample(stock, font_url, asset, id):
     folder = ROOT / "plugins" / id
     manifest = json.loads(source(folder / "plugin.json"))
     theme = manifest["host_theme"]
     interface = theme["interface"]
     sample = {key: manifest[key] for key in ("name", "version", "description")}
+    if icon := manifest.get("icon"):
+        sample["icon"] = asset(folder / icon)
     layout = interface["layout"]
     menus = {kind: [CATEGORIES.get(id, id) if kind == "settings" else ROUTES.get(id, id) for id in ids]
              for kind, ids in layout.get("menus", {}).items()}
@@ -820,9 +822,10 @@ def render(stock, standalone=False):
         )
         for path, art in cursor_art.items()
     }
-    data, tabs = game_data(stock, embedded_asset if standalone else preview_asset, cursors)
+    asset = embedded_asset if standalone else preview_asset
+    data, tabs = game_data(stock, asset, cursors)
     font_url = embedded_asset if standalone else lambda path: relative_url(path, GENERATED)
-    interface_samples = {id: interface_sample(stock, font_url, id) for id in INTERFACE_SAMPLES}
+    interface_samples = {id: interface_sample(stock, font_url, asset, id) for id in INTERFACE_SAMPLES}
     scripts = {SOURCE / f"{name}.js": source(SOURCE / f"{name}.js") for name in SCRIPTS}
     screens, revision = game_screens()
     check_routes(set(screens) | set(data["menu"]["island"]) | set(data["menu"]["owners"]), tabs, "\n".join(scripts.values()))

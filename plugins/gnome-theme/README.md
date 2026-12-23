@@ -35,7 +35,12 @@ content, canvas scaling, focus behavior and motion. GTK's text rasterization,
 window shadows, responsive breakpoints and GNOME Shell surfaces can differ
 in a pixel comparison.
 
-## Release 1.1.1
+## Release 1.1.2
+
+The package includes a GNOME UI icon for the Plugins directory and its details page.
+See the [GNOME UI guide](../../docs/ui-preview.html#guide-gnome-ui).
+
+### Release 1.1.1
 
 Hosted windows and Window appearance previews use circular Adwaita title-bar
 controls and the original minimize, maximize, restore and close symbols.

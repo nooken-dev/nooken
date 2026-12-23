@@ -811,7 +811,7 @@ const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',
   version:'1.0.0',archive:'island-addon.zip',options:()=>actions(to('plugin_content','Plugin content','folder'))}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
-  return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
+  return {id,key,themeId,label:theme.name,ico:'paint',image:theme.icon,summary:theme.description,version:theme.version,
     access:'Change game and add-on colors, typography, and layout, Replace the game interface layout, fonts, and icons',
     archive:themeId+'.zip'}
 }
@@ -871,7 +871,7 @@ const available=id=>{
   return routeAvailable(id)&&(!plugin||values[plugin.key])
 }
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
-const pluginBadge=p=>badge(p.art||p.ico)
+const pluginBadge=p=>p.image?`<img class="badge" src="${esc(p.image)}" alt="">`:badge(p.art||p.ico)
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')

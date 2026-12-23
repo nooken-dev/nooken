@@ -410,6 +410,9 @@ func _gnome_ui() -> void:
             return
     check(_entry(id).get("has_interface", false) and not _entry(id).get("enabled", true),
         "GNOME UI installs with its appearance permission pending")
+    var badge := _find("PluginBadge") as TextureRect
+    check(badge and badge.texture is ImageTexture and badge.texture.get_size() == Vector2(128,128),
+        "The host shows the packaged GNOME UI badge before the theme is approved")
     await _press("TogglePlugin")
     check(U.Interface.active_id() == id and U.font().get_font_name() == "Adwaita Sans",
         "Approval applies the original Adwaita Sans to existing Paint controls")

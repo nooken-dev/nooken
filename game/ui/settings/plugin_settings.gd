@@ -105,7 +105,7 @@ func _entry(entry: Dictionary) -> void:
     var id: String = entry.id
     var title: String = entry.name
     var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":L10n.text("%s settings") % title})
-    var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
+    var tile := _directory.entry(title, entry.description, _badge(entry), open, id)
     tile.name = "Plugin_" + id.validate_node_name()
     var status := L10n.text("Enabled") if entry.active else (L10n.text("Inactive") if entry.enabled else L10n.text("Disabled"))
     tile.accessibility_description = status + ". " + entry.description
@@ -114,10 +114,15 @@ func _entry(entry: Dictionary) -> void:
     line.move_child(tag, line.get_child_count() - 2)
 
 
+func _badge(entry: Dictionary) -> Texture2D:
+    var icon: Texture2D = _manager.package_icon(entry.id)
+    return icon if icon else _options.ui.badge(entry.badge)
+
+
 func _draw_details(entry: Dictionary) -> void:
     var intro := section(_list)
     var top := U.row(intro, U.MD)
-    U.texture(top, _options.ui.badge(entry.badge), U.BADGE)
+    U.texture(top, _badge(entry), U.BADGE).name = "PluginBadge"
     var text := U.stretch(U.col(top, U.XS))
     U.txt(text, L10n.text("Enable plugin"), U.LEAD, U.INK, U.HEAVY)
     U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))
