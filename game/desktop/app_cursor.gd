@@ -70,6 +70,11 @@ func track(id: int) -> void:
     set_process(true)
     DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)
 
+func use_viewport(window: Window = null) -> void:
+    if custom_viewport == window: return
+    leave()
+    custom_viewport = window
+
 
 func hover(id: int, pixel: Vector2i) -> void:
     if enabled and _native.desktop_hover(id,pixel):
@@ -211,6 +216,8 @@ func _process(_dt: float) -> void:
         return
     if _dragging: _preview()
     if _sprite != null and _sprite.visible:
-        var unit := get_viewport().get_visible_rect().size / Vector2(get_window().size).max(Vector2.ONE)
+        var window := custom_viewport as Window
+        if not is_instance_valid(window): window = get_window()
+        var unit := window.get_visible_rect().size / Vector2(window.size).max(Vector2.ONE)
         _sprite.scale = unit
-        _sprite.position = get_viewport().get_mouse_position() - Vector2(hotspot) * unit
+        _sprite.position = window.get_mouse_position() - Vector2(hotspot) * unit

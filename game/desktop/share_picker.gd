@@ -39,7 +39,7 @@ static func portal(game, request: Dictionary) -> void:
         return
     var picker := new()
     game.share_picker = picker
-    game.add_child(picker)
+    game.companions.dialog_parent(owner.slot).add_child(picker)
     picker.name = "SharePicker"
     picker.layer = 72
     picker._game = game
@@ -255,6 +255,7 @@ func _approve() -> void:
 
 
 func _show_stream(screen: bool, label: String) -> void:
+    if get_parent() != _game: reparent(_game, false)
     sharing = true
     _indicator = U.sheet(self,U.NIGHT,U.R_CARD,U.SNUG,U.XS)
     _indicator.name = "SharingIndicator"

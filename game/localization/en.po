@@ -16099,17 +16099,14 @@ msgstr "App launcher opened on %s."
 msgid "Open apps here"
 msgstr "Open apps here"
 
-msgid "Select another display to open native apps."
-msgstr "Select another display to open native apps."
-
-msgid "The native app launcher is unavailable."
-msgstr "The native app launcher is unavailable."
-
 msgid "Apply color"
 msgstr "Apply color"
 
-msgid "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
-msgstr "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
+msgid "Drag an app by its title bar or top border to another display. Its window stays in Puffin Bay. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgstr "Drag an app by its title bar or top border to another display. Its window stays in Puffin Bay. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+
+msgid "Select another connected display to open its Launcher."
+msgstr "Select another connected display to open its Launcher."
 
 msgid "On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality."
 msgstr "On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality."

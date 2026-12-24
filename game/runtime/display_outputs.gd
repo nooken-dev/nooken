@@ -67,33 +67,15 @@ func arrange(before: Dictionary, positions: Dictionary) -> Dictionary:
 
 func open_apps(output: String) -> Dictionary:
     if has_companions() and _app.companions.open_launcher(output): return await read()
-    return await _sway({"action": "apps", "output": output})
+    return {"error": L10n.text("Select another connected display to open its Launcher.")}
 
 
 func set_background(output: String, mode: String, color: String) -> Dictionary:
     return await _sway({"action": "set_background", "output": output, "background": {"mode": mode, "color": color}})
 
 
-func place_window(output: String, window: String, at := []) -> Dictionary:
-    var command := {"action": "place_window", "output": output, "window": window}
-    if not at.is_empty(): command.at = at
-    return await _sway(command)
-
-
-func focus_window(window: String) -> void:
-    await _sway({"action": "focus_window", "window": window})
-
-
-func desktop_window(output: String, id: int, command: String) -> Dictionary:
-    return await _sway({"action": "desktop_window", "output": output, "id": id, "command": command})
-
-
-func desktop_workspace(output: String, workspace: String) -> Dictionary:
-    return await _sway({"action": "desktop_workspace", "output": output, "workspace": workspace})
-
-
-func move_focused_app(output: String) -> Dictionary:
-    return await _sway({"action": "move_focused_app", "output": output})
+func place_window(output: String, window: String) -> Dictionary:
+    return await _sway({"action": "place_window", "output": output, "window": window})
 
 
 func move_to(output: String) -> Dictionary:

@@ -100,8 +100,8 @@ func _display_arrangement() -> void:
     await hit(origin + right.get_center())
     check(not _control("OpenDisplayApps").disabled, "Select the other display as the app launcher destination")
     await _press("OpenDisplayApps")
-    check(_control("DisplayStatus").text == "App launcher opened on DP-1.",
-        "Open apps on the selected display")
+    check(_control("DisplayStatus").text == "Select another connected display to open its Launcher.",
+        "Explain why a display without a game canvas cannot open the Launcher")
     await _reveal(map)
     origin = map.get_global_position()
     start = origin + left.get_center()

@@ -319,6 +319,11 @@ func _process(dt: float) -> void:
     for screen: Surface in screens.values():
         if workspace and workspace.native_windows.pictures.has(screen.id): continue
         var info: Dictionary = feeds.info(screen.id)
+        if app.companions.has_app(screen.id):
+            screen.visible = false
+            screen.present(info, feeds.texture(screen.id))
+            app.companions.update_app(screen.id, screen, info)
+            continue
         screen.visible = _in_world(screen, info)
         if screen.visible and camera: screen.project_view(camera, mode == Mode.EDIT or mode == Mode.PICK)
         var here: bool = screen.area == app.db.area or (workspace and workspace.showing)

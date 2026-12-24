@@ -19,11 +19,8 @@ HEADER = struct.Struct("<6sII")
 MAGIC = b"i3-ipc"
 COMMAND, OUTPUTS, TREE = 0, 3, 4
 CONNECTOR = re.compile(r"[A-Za-z0-9_.-]{1,80}\Z")
-CAMERA_TITLE = "Puffin Bay camera · "
-APP_TITLE = "Puffin Bay app · "
 DOCK_TITLE = "Puffin Bay workspace · "
 DEFAULT_BACKGROUND = {"mode": "camera", "color": "#000000"}
-MINIMIZED = "puffin-minimized-"
 
 
 class Sway:
@@ -89,9 +86,7 @@ def windows(tree):
             workspace = node["name"]
         app = node.get("app_id") or (node.get("window_properties") or {}).get("class")
         if node.get("pid") and app:
-            hidden_on = next((mark[len(MINIMIZED):] for mark in node.get("marks", []) if mark.startswith(MINIMIZED)), "")
-            yield node | {"app_id": app, "output": hidden_on or output,
-                          "workspace": workspace, "hidden": bool(hidden_on)}
+            yield node | {"app_id": app, "output": output, "workspace": workspace}
         for child in node.get("nodes", []) + node.get("floating_nodes", []):
             yield from visit(child, output, workspace)
 
@@ -100,7 +95,7 @@ def windows(tree):
 
 def game_window(views):
     return next((view for view in views if view["app_id"] == "GameOS"
-                 and not (view.get("name") or "").startswith((CAMERA_TITLE, APP_TITLE, DOCK_TITLE))), None)
+                 and not (view.get("name") or "").startswith(DOCK_TITLE)), None)
 
 
 def move_window(sway, view, output):
@@ -112,17 +107,6 @@ def move_window(sway, view, output):
 
 def send(folder, **message):
     write(folder / f"command-{time.time_ns()}-{os.getpid()}.json", message)
-
-
-def pause_for_workspace(folder):
-    # Stop submitting to the main swapchain before Sway hides its surface.
-    ticket = str(time.time_ns())
-    ready = folder / ("paint-paused-" + ticket)
-    send(folder, action="pause-view", ticket=ticket)
-    deadline = time.monotonic() + .45
-    while not ready.exists() and time.monotonic() < deadline:
-        time.sleep(.02)
-    ready.unlink(missing_ok=True)
 
 
 def resume_workspace(sway, game, outputs):
@@ -155,69 +139,48 @@ def adjacent(outputs, current, direction):
 
 def action(sway, folder, command, argument):
     outputs = sway.outputs()
-    views = windows(sway.call(TREE))
-    game = game_window(views)
-    focused = next((view for view in views if view.get("focused")), None)
-    if command in ("apps-focused", "workspace-number"):
+    game = game_window(windows(sway.call(TREE)))
+    if not game:
+        return
+    if command == "move":
+        if argument in ("left", "right", "up", "down"):
+            targets = {}
+            for output in outputs:
+                name = output["name"]
+                destination = adjacent(outputs, name, argument)
+                if destination:
+                    targets[name] = destination["name"]
+            send(folder, action="app", targets=targets)
+        return
+    if command in ("apps-focused", "workspace-number", "move-workspace", "close-app"):
         target = next((output for output in outputs if output.get("focused")), None)
-    elif command == "move":
-        if not focused or argument not in ("left", "right", "up", "down"):
-            return
-        target = adjacent(outputs, focused["output"], argument)
     else:
         target = next((output for output in outputs if output["name"] == argument), None)
     if not target:
         return
     name = target["name"]
     if command == "apps-focused":
-        if game:
-            send(folder, action="dock", output=name, key="open-apps")
-        else:
-            sway.command(f"exec /usr/bin/fuzzel --output={name}")
-        return
-    if command == "workspace-number":
+        send(folder, action="dock", output=name, key="open-apps")
+    elif command in ("workspace-number", "move-workspace"):
         if argument in ("11", "12", "13", "14"):
-            if game and game["output"] == name and game["workspace"] == target.get("current_workspace") != argument:
-                pause_for_workspace(folder)
-            sway.command(f"workspace number {argument}")
-        return
-    if command == "play" and game:
+            send(folder, action="workspace", output=name, index=int(argument) - 10, move=command == "move-workspace")
+    elif command == "close-app":
+        send(folder, action="close-app", output=name)
+    elif command == "play":
         resume_workspace(sway, game, outputs)
-    if command == "play" or (focused and game and focused["id"] == game["id"]):
-        send(folder, action="play" if command == "play" else "app", output=name)
-    elif focused and not (focused.get("name") or "").startswith(CAMERA_TITLE):
-        title = (focused.get("name") or "").removesuffix(" (DEBUG)")
-        if game and game["output"] == name and title.startswith(APP_TITLE):
-            resume_workspace(sway, game, outputs)
-            send(folder, action="return", window=title)
-        elif game and game["output"] == name and game.get("fullscreen_mode") and game["workspace"] == target.get("current_workspace"):
-            workspace = f"Apps-{name}"
-            pause_for_workspace(folder)
-            sway.command(f"workspace {workspace}; move workspace to output {name}; "
-                         f'[con_id={focused["id"]}] move container to workspace {workspace}, focus')
-        else:
-            move_window(sway, focused, target)
+        send(folder, action="play", output=name)
 
 
-def panels(outputs, tree, views, game, game_visible):
-    nodes = {node["name"]: node for node in tree["nodes"]}
+def panels(outputs, game, game_visible):
     result = {}
     for output in outputs:
-        name, current = output["name"], output.get("current_workspace")
+        name = output["name"]
         game_here = game is not None and game["output"] == name
-        workspace_nodes = nodes.get(name, {}).get("nodes", [])
         result[name] = {
             "game_here": game_here,
             "visible": not game_here or not game_visible,
             "rect": output["rect"],
             "scale": output.get("scale", 1),
-            "workspaces": [{"name": node["name"], "active": node["name"] == current}
-                           for node in workspace_nodes if node["type"] == "workspace"],
-            "windows": [{"id": view["id"], "title": (view.get("name") or view["app_id"]).removesuffix(" (DEBUG)"),
-                         "app_id": view["app_id"], "active": view.get("focused", False),
-                         "hidden": view["hidden"], "fullscreen": bool(view.get("fullscreen_mode"))}
-                        for view in views if view["output"] == name and view is not game
-                        and not (view.get("name") or "").startswith((CAMERA_TITLE, DOCK_TITLE))],
         }
     return result
 
@@ -225,10 +188,8 @@ def panels(outputs, tree, views, game, game_visible):
 def assign_companions(sway, output):
     # Map companion surfaces on the right output before Vulkan submits their first frame.
     name = output.replace(".", r"\.")
-    camera = json.dumps(f"^{CAMERA_TITLE}{name}( |$)", ensure_ascii=False)
-    app = json.dumps(f"^{APP_TITLE}{name} · ", ensure_ascii=False)
-    return sway.command(f'for_window [app_id="GameOS" title={camera}] move container to output {output}; '
-                        f'for_window [app_id="GameOS" title={app}] move container to output {output}')
+    dock = json.dumps(f"^{DOCK_TITLE}{name}( |$)", ensure_ascii=False)
+    return sway.command(f'for_window [app_id="GameOS" title={dock}] move container to output {output}')
 
 
 def stop(process):
@@ -273,6 +234,7 @@ def manage(sway, folder, wallpaper):
     last_display = None
     assigned = set()
     stopping = False
+    dedicated = os.environ.get("PUFFIN_DEDICATED_DESKTOP") == "1"
 
     def exit_soon(*_):
         nonlocal stopping
@@ -293,6 +255,11 @@ def manage(sway, folder, wallpaper):
                 continue
             game = game_window(views)
             live = {output["name"]: output for output in outputs}
+            if dedicated:
+                # Keep any pre-existing outer apps intact when upgrading the seat.
+                for view in views:
+                    if view["app_id"] != "GameOS" and view["output"] in live:
+                        sway.command(f'[con_id={view["id"]}] move scratchpad')
             for name in live.keys() - assigned:
                 if assign_companions(sway, name):
                     assigned.add(name)
@@ -323,7 +290,7 @@ def manage(sway, folder, wallpaper):
 
             visible = {output["name"]: output.get("current_workspace") for output in outputs}
             # Skip the camera's draw while a fullscreen app covers its output.
-            covered = sorted({view["output"] for view in views if view is not game and not view["hidden"] and view.get("fullscreen_mode")
+            covered = sorted({view["output"] for view in views if view is not game and not dedicated and view.get("fullscreen_mode")
                               and not (view.get("name") or "").startswith(DOCK_TITLE)
                               and view["workspace"] == visible.get(view["output"])})
             game_visible = bool(game and current not in covered and game["workspace"] == visible.get(current))
@@ -331,10 +298,8 @@ def manage(sway, folder, wallpaper):
                 "game": current, "game_rect": game["rect"] if game else {}, "outputs": [{"name": name, "rect": output["rect"],
                     "refresh": (output.get("current_mode") or {}).get("refresh", 0)} for name, output in sorted(live.items())],
                 "backgrounds": modes, "covered": covered,
-                "panels": panels(outputs, tree, views, game, game_visible),
+                "panels": panels(outputs, game, game_visible),
                 "game_visible": game_visible,
-                "apps": {(view["name"] or "").removesuffix(" (DEBUG)"): view["output"] for view in views
-                         if (view.get("name") or "").startswith(APP_TITLE)},
             }
             if snapshot != last_state:
                 write(state, snapshot)

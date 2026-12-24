@@ -155,7 +155,7 @@ func _add_workspace_controls() -> void:
     _color.text_submitted.connect(func(_text: String): _save_color())
     _apply_color = U.button(_solid, L10n.text("Apply color"), _save_color, U.PINE, U.WHITE, "check", U.TOOL)
     _apply_color.name = "ApplyCompanionColor"
-    U.wrap(U.txt(_companion, L10n.text("Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."), U.SMALL, U.SOFT, U.REGULAR))
+    U.wrap(U.txt(_companion, L10n.text("Drag an app by its title bar or top border to another display. Its window stays in Puffin Bay. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."), U.SMALL, U.SOFT, U.REGULAR))
 
 
 func _add_direction(parent: Control, icon: String, label: String, direction: Vector2i) -> void:
@@ -204,7 +204,7 @@ func _show(result: Dictionary, message := "", keep_draft := false) -> void:
         _companion_workspaces = result.get("companion_workspaces", false)
         _backgrounds = result.get("backgrounds", {})
         _default_background = result.get("default_background", _displays.default_background())
-    if _apps: _apps.visible = result.get("native_apps", false) and _outputs.size() > 1
+    if _apps: _apps.visible = _companion_workspaces and _outputs.size() > 1
     _before = {}
     _picker.clear()
     var pick := 0
@@ -437,7 +437,7 @@ func _update_buttons() -> void:
     if _move: _move.disabled = _busy or _outputs.size() < 2 or _selected() == _active
     if _apps:
         _apps.disabled = _busy or _active.is_empty() or _selected() == _active
-        _apps.tooltip_text = L10n.text("Select another display to open native apps.") if _selected() == _active else ""
+        _apps.tooltip_text = L10n.text("Select another connected display to open its Launcher.") if _selected() == _active else ""
     if _apply:
         _apply.disabled = _busy or _positions == _before
         _reset.disabled = _apply.disabled
@@ -513,10 +513,6 @@ func _show_error(message: String) -> void:
             _status.text = L10n.text("Use logical pixels. Keep display edges touching so the pointer can cross between them.")
         "The compositor could not move the game to that display.":
             _status.text = L10n.text("The compositor could not move the game to that display.")
-        "Select another display to open native apps.":
-            _status.text = L10n.text("Select another display to open native apps.")
-        "The native app launcher is unavailable.":
-            _status.text = L10n.text("The native app launcher is unavailable.")
         _:
             _status.text = message
     _update_buttons()

@@ -60,9 +60,10 @@ static func _present(game, owner: Dictionary) -> bool:
     var space = desk.workspace
     var id: int = owner.slot
     if not game.initialized or game.busy or game.checking_quit or game.mode or not space or space.palette.visible: return false
-    if desk.mode != desk.Mode.USE or desk.selected != id: return false
     var info: Dictionary = game.feeds.info(id)
     if info.get("token") != owner.token or info.get("state") != "live" or space.hidden(id) or info.get("minimized",false): return false
+    if game.companions.has_app(id): return game.companions.app_visible(id)
+    if desk.mode != desk.Mode.USE or desk.selected != id: return false
     if space.showing: return space.views.has(id) and space.views[id].visible
     return desk.screens.has(id) and desk.screens[id].visible
 
@@ -86,6 +87,7 @@ func owns(owner: Dictionary) -> bool:
 func open(game, action: int, title: String, callback: Callable, filename: String,
         filters: PackedStringArray, folder: String, owner: Dictionary) -> void:
     _game = game
+    if get_window() != game.get_window(): game.feeds.cursor.use_viewport(get_window())
     _action = action
     _callback = callback
     _portal = owner

@@ -36,7 +36,7 @@ func poll() -> void:
     if not _pending: return
     var desk = space.desk
     # Wait for the matching button-up before giving focus to a new toplevel.
-    if desk._held or desk.spatial.busy() or desk.mode in [desk.Mode.EDIT,desk.Mode.PICK]: return
+    if desk._held or desk.app.companions.app_pointer_held() or desk.spatial.busy() or desk.mode in [desk.Mode.EDIT,desk.Mode.PICK]: return
     if desk.app._choosing_file(): return
     while _pending:
         var item: Dictionary = _pending.pop_front()
@@ -47,7 +47,8 @@ func poll() -> void:
             and not space.palette.visible and not desk.app.mode and not space.hidden(origin)
         var result: Dictionary = desk.bind_window(slot,item.token,false)
         if result.has("error"): continue # Already withdrawn by the application.
-        if item.get("picture", false):
+        var output: String = desk.app.companions.app_display(origin)
+        if item.get("picture", false) and output.is_empty() and not desk.app.displays.has_companions():
             var picture := Picture.new()
             pictures[slot] = picture
             picture.setup(space, slot, item, pictures.size() - 1)
@@ -56,9 +57,8 @@ func poll() -> void:
             space.pages.place(slot,space.pages.number(origin))
             var screen = desk.screens[slot]
             screen.area = desk.screens[origin].area
-            var output: String = desk.app.companions.app_display(origin)
             if not output.is_empty():
-                desk.app.companions.export_app(slot, output)
+                desk.app.companions.move_app(slot, output)
                 if desk.app.companions.has_app(slot): continue
         if item.has("parent"): space.tiles.float_window(slot)
         if here:

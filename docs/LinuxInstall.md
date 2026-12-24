@@ -58,17 +58,16 @@ Open **Settings → Display & graphics → Displays**. Select a connected monito
 
 The dedicated session also detects displays that Sway reports as powered off. Puffin Bay moves to the visible workspace of an available display and stays there when the other display wakes. Use **Move game here** or **Play here** to switch back.
 
-Every extra display starts with its own workspace and Puffin Bay dock. It uses the island dock’s controls, theme and screen edge. The dock stays available with every background mode, including over fullscreen apps. Use **+** to open the Launcher, the workspace buttons to switch workspaces on that display and **Windows** to bring an open app forward. Use **Move here** to send the focused app to that display. Choose **Settings → Display & graphics → Displays → Workspace background** for each monitor.
+Each display renders the island view, dock, Launcher and app windows together. Extra displays start with their own game workspace. The dock uses the same controls, theme and screen edge across displays and stays available in every background mode. Use **+** to open the Launcher, the workspace buttons to switch workspaces on that display and **Windows** to bring an open app forward. Drag a window by its title bar or top border between displays, or use **Move here** to send the focused app to that display. The same in-game window and app session move together. Open apps return to the game display when their monitor disconnects. Choose **Settings → Display & graphics → Displays → Workspace background** for each monitor.
 
 - **Island wallpaper** shows a static image of the island.
-- **Live island camera** shows the current island. Right-drag to look, middle-drag to pan, and scroll to fly forwards or backwards. Select **Play here** or click the view to glide to the character and move gameplay to that display. The extra camera has its own frame and resolution limits and pauses behind fullscreen apps.
+- **Live island camera** shows the current island. Right-drag to look, middle-drag to pan, and scroll to fly forwards or backwards. Select **Play here** to glide to the character and move gameplay to that display. The extra camera has its own frame and resolution limits and pauses behind fullscreen apps.
 - **Solid color** starts with black. Enter an RGB hex color such as `#123031` and select **Apply color**.
 
 - **Super + Ctrl + Space** opens the app launcher on the focused display.
-- **Super + Ctrl + Shift + arrow** moves the focused window to the monitor in that direction. Puffin Bay apps retain their active session. Choose **Return to island** on their window to bring them back into the game desktop.
-- **Super + drag** moves a floating window. Use the right mouse button to resize it.
-- **Super + Ctrl + 1–4** switches among native workspaces. Add **Shift** to send the focused native window to one of them.
-- **Super + Ctrl + Shift + Q** closes the focused native window.
+- **Super + Ctrl + Shift + arrow** moves the focused game window to the monitor in that direction.
+- **Super + Ctrl + 1–4** switches among game workspaces on the current display. Add **Shift** to send the focused window to one of them.
+- **Super + Ctrl + Shift + Q** closes the focused app window.
 
 VSync follows the game display. Frame limits and battery saver still apply. On a regular Linux desktop, set the physical arrangement in that desktop’s Settings. The [patched Godot runtime](Linux.md#optional-godot-48-wayland-fixes) enables the fullscreen display picker there. Arrange WSLg monitors in Windows Settings.
 
