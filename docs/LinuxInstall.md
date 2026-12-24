@@ -52,6 +52,12 @@ The Razer’s installation uses greetd, a minimal Sway compositor and the game�
 
 The default managed player lives in `~/.local/opt/puffin-bay/player`. Both modes use the same island save under `~/.local/share/GameOS/Puffin Bay` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
 
+## Use multiple monitors
+
+Open **Settings → Display & graphics → Displays**. Select a connected monitor to see its resolution and refresh rate, then choose **Move game here**. When signed in to the dedicated Puffin Bay session, use **Horizontal (X)** and **Vertical (Y)** to position each output in logical pixels. Negative values place a monitor to the left of or above the origin. Keep the edges touching and select **Apply positions** to save the arrangement for this account. The dedicated session also remembers the chosen game display. If you unplug it, the compositor moves the game to an available display.
+
+The island renders on one display. In the dedicated session, the others show a static island backdrop. VSync follows the active output, and the existing frame-rate limit and battery saver continue to apply. On a regular Linux desktop, set the physical arrangement in that desktop’s Settings. The [patched Godot runtime](Linux.md#optional-godot-48-wayland-fixes) also enables the in-game fullscreen display picker there. With stock Godot on Wayland, use the desktop’s own window controls to move the game. Arrange WSLg monitors in Windows Settings.
+
 ## Restore the previous desktop
 
 From another terminal, or from a text console opened with **Ctrl + Alt + F3**, sign into your regular Linux account and run the restore command from the checkout. The previous boot target returns on the next reboot. Your island and app-menu launcher are still available.

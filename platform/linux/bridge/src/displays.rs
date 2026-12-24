@@ -1,0 +1,306 @@
+//! The outer Sway session owns the physical outputs and its window placement.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::io::{Read, Write};
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
+
+const IPC_MAGIC: &[u8; 6] = b"i3-ipc";
+const COMMAND: u32 = 0;
+const GET_OUTPUTS: u32 = 3;
+const GET_TREE: u32 = 4;
+const UNAVAILABLE: &str = "The desktop compositor is unavailable.";
+const DISCONNECTED: &str = "A display changed. Review the connected displays and try again.";
+const POSITION_LIMIT: i32 = 32768;
+static EDIT: Mutex<()> = Mutex::new(());
+
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
+struct Rect {
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+}
+
+impl Rect {
+    fn intersections(self, other: Self) -> (i32, i32) {
+        let x = (self.x + self.width).min(other.x + other.width) - self.x.max(other.x);
+        let y = (self.y + self.height).min(other.y + other.height) - self.y.max(other.y);
+        (x, y)
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+struct Mode {
+    width: i32,
+    height: i32,
+    refresh: i32,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Output {
+    name: String,
+    active: bool,
+    rect: Rect,
+    current_mode: Option<Mode>,
+}
+
+type Positions = BTreeMap<String, [i32; 2]>;
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default)]
+struct Layout {
+    positions: Positions,
+    game: String,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+enum Action {
+    Read,
+    Restore,
+    Move { output: String },
+    Arrange { before: Positions, positions: Positions },
+}
+
+struct Sway {
+    socket: PathBuf,
+    title: String,
+}
+
+impl Sway {
+    fn call(&self, kind: u32, payload: &str) -> Result<Value, String> {
+        self.exchange(kind, payload).map_err(|_| UNAVAILABLE.into())
+    }
+
+    fn exchange(&self, kind: u32, payload: &str) -> std::io::Result<Value> {
+        let mut socket = UnixStream::connect(&self.socket)?;
+        let timeout = Some(Duration::from_secs(2));
+        socket.set_read_timeout(timeout)?;
+        socket.set_write_timeout(timeout)?;
+        let mut header = [0; 14];
+        header[..6].copy_from_slice(IPC_MAGIC);
+        header[6..10].copy_from_slice(&(payload.len() as u32).to_le_bytes());
+        header[10..14].copy_from_slice(&kind.to_le_bytes());
+        socket.write_all(&header)?;
+        socket.write_all(payload.as_bytes())?;
+        socket.read_exact(&mut header)?;
+        let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
+        if &header[..6] != IPC_MAGIC || header[10..14] != kind.to_le_bytes() || length > 8 * 1024 * 1024 {
+            return Err(std::io::Error::other("Invalid Sway reply"));
+        }
+        let mut message = vec![0; length];
+        socket.read_exact(&mut message)?;
+        Ok(serde_json::from_slice(&message)?)
+    }
+
+    fn outputs(&self) -> Result<Vec<Output>, String> {
+        let mut outputs: Vec<Output> = serde_json::from_value(self.call(GET_OUTPUTS, "")?).map_err(|_| UNAVAILABLE.to_string())?;
+        outputs.retain(|o| o.active && o.rect.width > 0 && o.rect.height > 0 && connector(&o.name));
+        outputs.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(outputs)
+    }
+
+    fn game(&self) -> Result<Option<(u64, String)>, String> {
+        fn find(node: &Value, title: &str, games: &mut Vec<u64>) {
+            let main_window = node["name"]
+                .as_str()
+                .is_some_and(|name| name == title || name.strip_suffix(" (DEBUG)") == Some(title));
+            if node["app_id"] == "GameOS" && main_window {
+                games.extend(node["id"].as_u64());
+            }
+            for key in ["nodes", "floating_nodes"] {
+                if let Some(children) = node[key].as_array() {
+                    for child in children {
+                        find(child, title, games);
+                    }
+                }
+            }
+        }
+
+        let tree = self.call(GET_TREE, "")?;
+        let mut candidates = Vec::new();
+        for output in tree["nodes"].as_array().into_iter().flatten() {
+            if let Some(name) = output["name"].as_str().filter(|name| connector(name)) {
+                let mut windows = Vec::new();
+                find(output, &self.title, &mut windows);
+                candidates.extend(windows.into_iter().map(|id| (id, name.to_owned())));
+            }
+        }
+        Ok(candidates.pop().filter(|_| candidates.is_empty()))
+    }
+
+    fn command(&self, command: &str) -> Result<(), String> {
+        let result = self.call(COMMAND, command)?;
+        if result
+            .as_array()
+            .is_some_and(|results| !results.is_empty() && results.iter().all(|r| r["success"].as_bool() == Some(true)))
+        {
+            Ok(())
+        } else {
+            Err("The compositor could not apply the display change.".into())
+        }
+    }
+
+    fn move_game(&self, target: &str, outputs: &[Output]) -> Result<(), String> {
+        if !outputs.iter().any(|o| o.name == target) {
+            return Err(DISCONNECTED.into());
+        }
+        let (id, current) = self.game()?.ok_or("The game window is still opening. Try again in a moment.")?;
+        if current != target {
+            self.command(&format!("[con_id={id}] move container to output {target}, focus"))?;
+            if self.game()?.as_ref().map(|(_, output)| output.as_str()) != Some(target) {
+                return Err(DISCONNECTED.into());
+            }
+        }
+        Ok(())
+    }
+
+    fn position(&self, positions: &Positions, before: &Positions) -> Result<(), String> {
+        let commands = positions
+            .iter()
+            .filter_map(|(output, [x, y])| (before.get(output) != Some(&[*x, *y])).then(|| format!("output {output} pos {x} {y}")))
+            .collect::<Vec<_>>();
+        if !commands.is_empty() {
+            self.command(&commands.join("; "))?;
+        }
+        Ok(())
+    }
+}
+
+fn connector(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 80
+        && value != "__i3"
+        && value.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+}
+
+fn positions(outputs: &[Output]) -> Positions {
+    outputs.iter().map(|o| (o.name.clone(), [o.rect.x, o.rect.y])).collect()
+}
+
+fn validate(outputs: &[Output], positions: &Positions) -> Result<(), String> {
+    if positions.len() != outputs.len() || outputs.iter().any(|o| !positions.contains_key(&o.name)) {
+        return Err(DISCONNECTED.into());
+    }
+    if positions
+        .values()
+        .flatten()
+        .any(|n| !(-POSITION_LIMIT..=POSITION_LIMIT).contains(n))
+    {
+        return Err("Enter display positions between −32768 and 32768.".into());
+    }
+    let rectangles = outputs
+        .iter()
+        .map(|o| {
+            let [x, y] = positions[&o.name];
+            Rect { x, y, ..o.rect }
+        })
+        .collect::<Vec<_>>();
+    let mut neighbors = vec![Vec::new(); rectangles.len()];
+    for (i, rect) in rectangles.iter().enumerate() {
+        for (j, other) in rectangles.iter().enumerate().skip(i + 1) {
+            match rect.intersections(*other) {
+                (x, y) if x > 0 && y > 0 => return Err("Display positions overlap.".into()),
+                (0, n) | (n, 0) if n > 0 => {
+                    neighbors[i].push(j);
+                    neighbors[j].push(i);
+                }
+                _ => {}
+            }
+        }
+    }
+    if !neighbors.is_empty() {
+        let mut seen = vec![false; neighbors.len()];
+        let mut reachable = vec![0];
+        while let Some(index) = reachable.pop() {
+            if !std::mem::replace(&mut seen[index], true) {
+                reachable.extend(&neighbors[index]);
+            }
+        }
+        if seen.contains(&false) {
+            return Err("Keep the edges of the displays touching so the pointer can travel between them.".into());
+        }
+    }
+    Ok(())
+}
+
+fn remember(path: &Path, layout: &Layout) -> std::io::Result<()> {
+    let folder = path.parent().unwrap();
+    std::fs::create_dir_all(folder)?;
+    let mut staged = tempfile::NamedTempFile::new_in(folder)?;
+    serde_json::to_writer(staged.as_file_mut(), layout)?;
+    staged.persist(path)?;
+    Ok(())
+}
+
+/// Run one display request on the native job worker.
+pub(super) fn run(arguments: &Value) -> Result<Value, String> {
+    let dedicated = std::env::var("PUFFIN_DEDICATED_DESKTOP").as_deref() == Ok("1")
+        || std::env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBayPortable");
+    if !dedicated {
+        return Err(UNAVAILABLE.into());
+    }
+    let sway = Sway {
+        socket: std::env::var_os("SWAYSOCK").map(PathBuf::from).ok_or(UNAVAILABLE)?,
+        title: arguments["title"].as_str().ok_or(UNAVAILABLE)?.to_owned(),
+    };
+    let path = dirs::config_dir().ok_or(UNAVAILABLE)?.join("puffin-bay/displays.json");
+    let _guard = EDIT.lock().map_err(|_| UNAVAILABLE)?;
+    let mut layout: Layout = std::fs::read(&path)
+        .ok()
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .unwrap_or_default();
+    let outputs = sway.outputs()?;
+    match serde_json::from_value(arguments.clone()).map_err(|_| "Invalid display change.")? {
+        Action::Read => {}
+        Action::Restore => {
+            let before = positions(&outputs);
+            let mut restored = before.clone();
+            for (name, position) in &mut restored {
+                if let Some(saved) = layout.positions.get(name) {
+                    *position = *saved;
+                }
+            }
+            if validate(&outputs, &restored).is_ok() {
+                for (name, position) in &layout.positions {
+                    if connector(name) && position.iter().all(|n| (-POSITION_LIMIT..=POSITION_LIMIT).contains(n)) {
+                        // Sway stores connector settings even when the cable is out.
+                        restored.entry(name.clone()).or_insert(*position);
+                    }
+                }
+                sway.position(&restored, &before)?;
+            }
+            if outputs.iter().any(|o| o.name == layout.game) {
+                sway.move_game(&layout.game, &outputs)?;
+            }
+        }
+        Action::Move { output } => {
+            sway.move_game(&output, &outputs)?;
+            layout.game = output;
+            remember(&path, &layout).map_err(|_| "The game moved, but the display preference could not be saved.")?;
+        }
+        Action::Arrange { before, positions: next } => {
+            if before != positions(&outputs) {
+                return Err(DISCONNECTED.into());
+            }
+            validate(&outputs, &next)?;
+            let applied = sway.position(&next, &before).and_then(|()| {
+                if positions(&sway.outputs()?) != next {
+                    return Err(DISCONNECTED.into());
+                }
+                layout.positions.extend(next.clone());
+                remember(&path, &layout).map_err(|_| "The display arrangement could not be saved.".into())
+            });
+            if applied.is_err() {
+                let _ = sway.position(&before, &next);
+                applied?;
+            }
+        }
+    }
+    Ok(json!({"outputs":sway.outputs()?,"game":sway.game()?.map(|(_, output)| output)}))
+}

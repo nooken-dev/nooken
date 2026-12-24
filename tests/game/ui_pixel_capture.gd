@@ -323,6 +323,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         if native.setup == "plugins": _setup.confirm_plugins = func(_choices): return ""
         game.add_child(_setup)
     if args.get("sample_asset") == "skipped": AssetSample.skipped(game)
+    _host.sample_displays(game, int(native.get("display_count", 0)))
     if not page.is_empty(): game.open(page, args.duplicate(true))
     var host_issue := await _wait_host(native.get("host_wait", []))
     if host_issue: return _error(id, host_issue)

@@ -119,6 +119,10 @@ func exercise() -> void:
     check(is_equal_approx(db.prefs("settings").master,.81),"Changing categories flushes the pending mix")
     await _shot("graphics")
     _layout("Graphics")
+    await _press("DisplaySettings")
+    check(game.mode == "displays" and _control("ConnectedDisplay") != null, "Open Displays from Display & graphics")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "settings" and game.args.category == "graphics", "Back from Displays restores Display & graphics")
     var cap := _control("FrameLimit") as OptionButton
     var original := Engine.max_fps
     cap.item_selected.emit(cap.get_item_index(30))

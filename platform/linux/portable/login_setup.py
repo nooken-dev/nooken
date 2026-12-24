@@ -11,7 +11,7 @@ import tempfile
 
 SESSION_DIR = Path("/usr/local/libexec/puffin-bay-portable")
 ENTRY = Path("/usr/share/wayland-sessions/puffin-bay-portable.desktop")
-SWAY_PACKAGES = ("sway", "swayidle", "swaylock")
+SWAY_PACKAGES = ("sway", "swaybg", "swayidle", "swaylock")
 
 
 def session_files():

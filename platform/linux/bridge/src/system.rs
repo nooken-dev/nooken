@@ -9,6 +9,8 @@ mod accounts;
 mod clock;
 #[path = "controls.rs"]
 mod controls;
+#[path = "displays.rs"]
+mod displays;
 #[path = "removable_drives.rs"]
 mod removable_drives;
 #[path = "lock_watch.rs"]
@@ -42,6 +44,8 @@ fn local() -> Result<(), String> {
 pub(crate) enum Job {
     /// Inspect or change hardware controls.
     Controls,
+    /// Manage outputs in the dedicated Sway session.
+    Displays,
     /// Inspect or change the login account.
     Accounts,
     /// Inspect or change the system clock.
@@ -60,6 +64,7 @@ impl Job {
     pub(crate) fn run(self, arguments: &Value) -> Result<Value, String> {
         let execute: fn(&Value) -> Result<Value, String> = match self {
             Self::Controls => return controls::run(arguments),
+            Self::Displays => displays::run,
             Self::RemovableDrives => return removable_drives::run(arguments),
             Self::Accounts => accounts::run,
             Self::Clock => clock::run,

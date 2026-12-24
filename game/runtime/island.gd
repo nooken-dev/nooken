@@ -19,6 +19,7 @@ var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
 var windows=preload("res://runtime/window_layout.gd").new()
+var displays := preload("res://runtime/display_outputs.gd").new()
 var battery_saver := preload("res://runtime/battery_saver.gd").new()
 var world_rendering := preload("res://runtime/world_rendering.gd").new()
 var work_focus=preload("res://desktop/work_focus.gd").new()
@@ -136,6 +137,8 @@ func _boot():
     await _loading(L10n.text("Preparing tools and controls…"),.66)
     add_child(service)
     service.setup(db,not qa_path.is_empty())
+    displays.setup(self)
+    if not service.qa: await displays.restore()
     var native_wayland: bool = not service.qa and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
             and not OS.has_environment("PUFFIN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
             and not OS.has_environment("WSL_INTEROP") and not OS.has_environment("SSH_CONNECTION")

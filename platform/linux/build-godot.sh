@@ -15,6 +15,7 @@ flock -n 8 || { echo "The private engine is already building." >&2; exit 1; }
 # Pin the exact upstream source and the patched files.
 revision=6b1d9928daae3867beddb1110a99468b4b09cf34
 thread=platform/linuxbsd/wayland/wayland_thread.cpp
+thread_header=platform/linuxbsd/wayland/wayland_thread.h
 display=platform/linuxbsd/wayland/display_server_wayland.cpp
 bokeh=servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl
 render_server=servers/rendering/rendering_server_default.cpp
@@ -22,7 +23,7 @@ if [[ ! -d source ]]; then
   git clone --single-branch --depth 1 --branch 4.8-stable https://github.com/godotengine/godot.git source
 fi
 cd source
-if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$display" ":(exclude)$bokeh" ":(exclude)$render_server"; then
+if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$thread_header" ":(exclude)$display" ":(exclude)$bokeh" ":(exclude)$render_server"; then
   echo "Unexpected engine sources in $PWD. Use a clean cache." >&2
   exit 1
 fi
@@ -39,8 +40,6 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 9e87d03f5a6a93067517519132144e5b76c0b11e3077a0ff3a226f7e1857dc88 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-startup.patch"
 fi
-echo "cafb558f2896c5de8725b6cbefa9e177180f585030819eac9a341e615a17faa4  $thread" | sha256sum -c -
-
 if git diff --quiet HEAD -- "$display"; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-intel.patch"
 fi
@@ -50,8 +49,13 @@ fi
 if git diff --quiet HEAD -- "$render_server"; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-render-thread.patch"
 fi
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == cafb558f2896c5de8725b6cbefa9e177180f585030819eac9a341e615a17faa4 ]]; then
+  git apply "${patch_file%/*}/godot-4.8-wayland-displays.patch"
+fi
 sha256sum -c - <<CHECKS
-59c2fa1208b24992ae1a617cbbbe1ba65532eeb2eee24c0a0342a2dc1ab0c932  $display
+715aa32543900ba0c135eaf946561c6e0127560228feb1d3faaafab57b6ecdc7  $thread
+ede88ea74222ac2e4ac2290aaf81cba9fdc3b3455e2443a1e0c125571f490191  $thread_header
+4cd80519d07c8ff8f253ee4c940a729f9e1512d400abdb946f8c3350a47742b0  $display
 26fecc84a93a3257aedea9ebb2bd2e0ea563eb9e30c58ed608cd3484eb22403a  $bokeh
 65da579af7a8e1314c2f63f4c2abd85effa948e62f38ba1be17e4c491c5b07bb  $render_server
 CHECKS
@@ -75,4 +79,5 @@ version="$("$engine" --version)"
 install -m 755 "$engine" "$root/godot-4.8.new"
 mv -fT -- "$root/godot-4.8.new" "$root/godot-4.8"
 touch "$root/godot-4.8.cursor-fd-fixed"
+touch "$root/godot-4.8.wayland-displays"
 echo "Ready for the next Puffin Bay launch at $root/godot-4.8"

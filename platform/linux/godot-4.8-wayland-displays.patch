@@ -1,0 +1,104 @@
+--- a/platform/linuxbsd/wayland/display_server_wayland.cpp
++++ b/platform/linuxbsd/wayland/display_server_wayland.cpp
+@@ -1145,13 +1145,16 @@
+ }
+ 
+ int DisplayServerWayland::window_get_current_screen(DisplayServerEnums::WindowID p_window_id) const {
++	MutexLock mutex_lock(wayland_thread.mutex);
+ 	ERR_FAIL_COND_V(!windows.has(p_window_id), DisplayServerEnums::INVALID_SCREEN);
+-	// Standard Wayland APIs don't support getting the screen of a window.
+-	return 0;
++	return wayland_thread.window_get_screen(p_window_id);
+ }
+ 
+ void DisplayServerWayland::window_set_current_screen(int p_screen, DisplayServerEnums::WindowID p_window_id) {
+-	// Standard Wayland APIs don't support setting the screen of a window.
++	MutexLock mutex_lock(wayland_thread.mutex);
++	ERR_FAIL_COND(!windows.has(p_window_id));
++	ERR_FAIL_INDEX(p_screen, get_screen_count());
++	wayland_thread.window_set_fullscreen_screen(p_window_id, p_screen);
+ }
+ 
+ Point2i DisplayServerWayland::window_get_position(DisplayServerEnums::WindowID p_window_id) const {
+--- a/platform/linuxbsd/wayland/wayland_thread.h
++++ b/platform/linuxbsd/wayland/wayland_thread.h
+@@ -321,6 +321,7 @@
+ 		bool icon_set = false;
+ 
+ 		HashSet<struct wl_output *> wl_outputs;
++		struct wl_output *next_fullscreen_output = nullptr;
+ 
+ 		// NOTE: If for whatever reason this callback is destroyed _while_ the event
+ 		// thread is still running, it might be a good idea to set its user data to
+@@ -1330,6 +1331,8 @@
+ 	void window_set_color_profile(DisplayServerEnums::WindowID p_window_id, ColorProfile p_profile);
+ 
+ 	ScreenData screen_get_data(int p_screen) const;
++	int window_get_screen(DisplayServerEnums::WindowID p_window_id) const;
++	void window_set_fullscreen_screen(DisplayServerEnums::WindowID p_window_id, int p_screen);
+ 	int get_screen_count() const;
+ 
+ 	bool input_has_touch() const;
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -1266,6 +1266,12 @@
+ 
+ 			if (ss->wl_output_name == name) {
+ 				registry->wl_outputs.erase(it);
++				for (KeyValue<DisplayServerEnums::WindowID, WindowState> &window : ss->wayland_thread->windows) {
++					window.value.wl_outputs.erase(wl_output);
++					if (window.value.next_fullscreen_output == wl_output) {
++						window.value.next_fullscreen_output = nullptr;
++					}
++				}
+ 
+ 				memdelete(ss);
+ 				wl_output_destroy(wl_output);
+@@ -4998,13 +5004,15 @@
+ 
+ 		case DisplayServerEnums::WINDOW_MODE_FULLSCREEN:
+ 		case DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN: {
++			struct wl_output *output = ws.next_fullscreen_output;
++			ws.next_fullscreen_output = nullptr;
+ 			if (ws.xdg_toplevel) {
+-				xdg_toplevel_set_fullscreen(ws.xdg_toplevel, nullptr);
++				xdg_toplevel_set_fullscreen(ws.xdg_toplevel, output);
+ 			}
+ 
+ #ifdef LIBDECOR_ENABLED
+ 			if (ws.libdecor_frame) {
+-				libdecor_frame_set_fullscreen(ws.libdecor_frame, nullptr);
++				libdecor_frame_set_fullscreen(ws.libdecor_frame, output);
+ 			}
+ #endif // LIBDECOR_ENABLED
+ 		} break;
+@@ -5384,6 +5392,29 @@
+ 	return wl_output_get_screen_state(registry.wl_outputs.get(p_screen))->data;
+ }
+ 
++int WaylandThread::window_get_screen(DisplayServerEnums::WindowID p_window_id) const {
++	const WindowState *ws = window_get_state(p_window_id);
++	if (ws) {
++		int index = 0;
++		// Only consider live registry outputs. A removed output may no longer
++		// deliver a leave event to a surface that had entered it.
++		for (struct wl_output *output : registry.wl_outputs) {
++			if (ws->wl_outputs.has(output)) {
++				return index;
++			}
++			index++;
++		}
++	}
++	return 0;
++}
++
++void WaylandThread::window_set_fullscreen_screen(DisplayServerEnums::WindowID p_window_id, int p_screen) {
++	WindowState *ws = windows.getptr(p_window_id);
++	if (ws) {
++		ws->next_fullscreen_output = registry.wl_outputs.get(p_screen);
++	}
++}
++
+ int WaylandThread::get_screen_count() const {
+ 	return registry.wl_outputs.size();
+ }

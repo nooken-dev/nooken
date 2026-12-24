@@ -25,7 +25,7 @@ const ISLAND := {
 }
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
-    "app_shortcuts":"desktop",
+    "app_shortcuts":"desktop", "displays":"graphics",
     "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
@@ -33,7 +33,7 @@ const TITLES := {
     "window_settings":"Window layout", "dock_settings":"Customize dock", "hud_shortcuts":"Edit HUD",
     "hud_animation":"HUD animation", "app_shortcuts":"App shortcuts", "plugins":"Plugins", "plugin_details":"Plugin settings",
     "sound_detail":"Footsteps & desk keys", "system_panel":"Computer settings", "stock_settings":"Stock settings",
-    "connections":"Connections", "backup":"Settings backups"
+    "connections":"Connections", "backup":"Settings backups", "displays":"Displays"
 }
 const SLOTS := ["trail", "header", "navigation", "body", "footer"]
 
