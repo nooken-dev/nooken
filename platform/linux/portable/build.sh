@@ -25,8 +25,10 @@ trap 'rm -rf -- "$build"' EXIT
 cd -- "$build"
 ln -s -- "$player" player.zip
 ln -s -- "$runtime" runtime.tar.gz
-sed -e "s/BUILD_REVISION/$revision/" -e "s/PLAYER_SHA256/$player_hash/" \
-    -e "s/RUNTIME_SHA256/$runtime_hash/" -e "s/PORTABLE_TARGET/$target/" "$source/launcher.sh" > launcher.embedded.sh
+sed -e "s/^revision=BUILD_REVISION$/revision=$revision/" \
+    -e "s/^player_sha=PLAYER_SHA256$/player_sha=$player_hash/" \
+    -e "s/^runtime_sha=RUNTIME_SHA256$/runtime_sha=$runtime_hash/" \
+    -e "s/^target=PORTABLE_TARGET$/target=$target/" "$source/launcher.sh" > launcher.embedded.sh
 bash -n launcher.embedded.sh
 cc -std=c17 -Os -Wall -Wextra -Werror -s -Wl,-z,relro,-z,now \
     -DPUFFIN_REVISION=\""${revision:0:8}"\" -DPUFFIN_CACHYOS="$cachyos" \
