@@ -760,7 +760,7 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
 
 func _press(id: int) -> void:
     dismiss()
-    if companion: companion.task_action(id, "focus")
+    if companion: companion.task_action(id, "minimize" if companion.active_window == id else "focus")
     elif space.showing and id == space.desk.selected: space.minimize(id)
     else: space.desk.focus_screen(id)
 

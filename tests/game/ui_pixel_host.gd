@@ -25,7 +25,7 @@ func sample_displays(app: Node, count: int, background := "") -> void:
         app.displays.request = _display_request
         return
     var sample := {
-        "game": "eDP-1", "native_apps": true, "companion_workspaces": true, "backgrounds": {},
+        "game": "eDP-1", "companion_workspaces": true, "backgrounds": {},
         "outputs": [{"name": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080},
             "current_mode": {"width": 1920, "height": 1080, "refresh": 144000}}]}
     if count == 2:

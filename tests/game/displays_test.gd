@@ -23,8 +23,8 @@ func exercise() -> void:
         return
     check(first.game in expected, "The compositor identifies the fullscreen game window")
     var app_launch: Dictionary = await game.displays.open_apps(first.game)
-    check(app_launch.get("error") == "Select another display to open native apps.",
-        "Native apps open on a separate output from the fullscreen game")
+    check(app_launch.get("error") == "Select another connected display to open its Launcher.",
+        "The companion Launcher targets another connected display")
     var left: Dictionary = first.outputs[0]
     var right: Dictionary = first.outputs[1]
     var before := _positions(first)
@@ -110,11 +110,14 @@ func exercise() -> void:
         game.close_all()
         await process_frame
         check(launcher.get_viewport() == root, "The Launcher returns to the main game window on close")
-        var camera = game.companions._cameras.get(right.name)
+        if game.monitors.workspace.Apps.available("terminal"):
+            await _check_hosted_window(right.name, host)
+        var camera = host.camera
         var connected: Dictionary = restored.outputs.filter(func(output: Dictionary) -> bool: return output.name == right.name).front()
-        check(is_instance_valid(camera) and not camera.is_embedded() and camera.world_3d == root.find_world_3d() and
-            camera.size == Vector2i(connected.rect.width, connected.rect.height),
-            "The live camera renders the same island at the second display's native size")
+        check(is_instance_valid(camera) and camera.get_viewport() == host and host.dock.get_viewport() == host and
+            host.world_3d == root.find_world_3d() and host.size == Vector2i(connected.rect.width, connected.rect.height) and
+            not root.transparent_bg and not host.transparent_bg and not host.transparent,
+            "One opaque native-size game viewport renders the island and dock on the second display")
         var look := InputEventMouseMotion.new()
         look.button_mask = MOUSE_BUTTON_MASK_RIGHT
         look.relative = Vector2(95., 30.)
@@ -123,15 +126,15 @@ func exercise() -> void:
         var follow: Transform3D = game.stage.camera.global_transform
         game.stage.camera.global_transform = follow.translated_local(Vector3(1., 2., 3.))
         await process_frame
-        check(camera._camera.global_transform.is_equal_approx(parked), "Gameplay camera movement leaves the parked angle fixed")
+        check(camera.global_transform.is_equal_approx(parked), "Gameplay camera movement leaves the parked angle fixed")
         var started := Time.get_ticks_msec()
         var handed_off: Dictionary = await game.displays.move_to(right.name)
         check(handed_off.get("game") == right.name and Time.get_ticks_msec() - started >= 500,
             "Play on the companion output waits for the live camera glide")
         await game.displays.move_to(left.name)
         await create_timer(1.25).timeout
-        camera = game.companions._cameras.get(right.name)
-        check(is_instance_valid(camera) and camera._camera.global_transform.is_equal_approx(parked),
+        camera = host.camera
+        check(is_instance_valid(camera) and camera.global_transform.is_equal_approx(parked),
             "The old gameplay display returns to its own saved view after a handoff")
         var solid: Dictionary = await game.displays.set_background(right.name, "solid", "#123031")
         await create_timer(.75).timeout
@@ -139,10 +142,41 @@ func exercise() -> void:
             not is_instance_valid(camera), "Solid mode persists the color and releases the live viewport")
         await game.displays.set_background(right.name, "camera", "#123031")
         await create_timer(1.).timeout
-        camera = game.companions._cameras.get(right.name)
+        camera = host.camera
         check(is_instance_valid(camera) and camera.viewpoint.is_equal_approx(parked), "The display keeps its viewpoint when the live renderer is reopened")
     if "--measure-displays" in OS.get_cmdline_user_args(): await _measure("two outputs")
     await done()
+
+
+func _check_hosted_window(output: String, host: Window) -> void:
+    var space = game.monitors.workspace
+    var opened: bool = space.launch("terminal", computer_profile("shore"), true)
+    check(opened, "Start a real app in the game desktop")
+    if not opened: return
+    var slot: int = game.monitors.selected
+    var deadline := Time.get_ticks_msec() + 10000
+    while (game.feeds.info(slot).get("state") != "live" or not game.feeds.texture(slot)) and Time.get_ticks_msec() < deadline:
+        await process_frame
+    var view: Control = space.views.get(slot)
+    if not is_instance_valid(view) or not game.feeds.texture(slot):
+        check(false, "The terminal has a game window and a live feed")
+        return
+    var token: String = game.feeds.info(slot).token
+    check(game.companions.move_app(slot, output, Vector2(180, 165)), "Move the app to a companion display")
+    await process_frame
+    check(host.apps.views.get(slot) == view and view.get_viewport() == host and game.feeds.info(slot).token == token,
+        "The same FlatWindow node and opened client move to the companion viewport")
+    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Puffin Bay app · "),
+        "The window is absent from the outer compositor's toplevels")
+    host.apps.minimize(slot)
+    check(host.windows[slot].hidden and not view.visible, "Minimize to the companion game dock")
+    host.task_action(slot, "focus")
+    check(view.visible and not host.windows[slot].hidden and game.feeds.info(slot).token == token,
+        "The companion dock restores the same window")
+    check(game.companions.bring_home(slot, true, Vector2(180, 165)) and space.views.get(slot) == view and view.get_viewport() == root,
+        "Returning the window reattaches the same FlatWindow in the main game")
+    game.feeds.close_app(slot)
+    await create_timer(.35).timeout
 
 
 func _positions(status: Dictionary) -> Dictionary:

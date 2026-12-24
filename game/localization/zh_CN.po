@@ -16092,17 +16092,14 @@ msgstr "已在 %s 上打开应用启动器。"
 msgid "Open apps here"
 msgstr "在此打开应用"
 
-msgid "Select another display to open native apps."
-msgstr "请选择另一台显示器来打开本机应用。"
-
-msgid "The native app launcher is unavailable."
-msgstr "本机应用启动器不可用。"
-
 msgid "Apply color"
 msgstr "应用颜色"
 
-msgid "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
-msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。也可以按 Super+Ctrl+Shift+方向键，或在目标显示器上选择「移到这里」。"
+msgid "Drag an app by its title bar or top border to another display. Its window stays in Puffin Bay. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。窗口仍留在 Puffin Bay 中。也可以按 Super+Ctrl+Shift+方向键，或选择「移到这里」。"
+
+msgid "Select another connected display to open its Launcher."
+msgstr "请用另一台已连接的显示器打开启动器。"
 
 msgid "On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality."
 msgstr "在使用 NVK 的 Wayland 会话中，全屏模式下的高画质或超高画质支持远景模糊。"

@@ -276,7 +276,8 @@ func find_window(token: String) -> Dictionary:
     return {}
 
 func belongs(info: Dictionary, owner: String) -> bool:
-    return not info.get("picture", false) and sessions.on_desktop(info,owner) and info.get("state","") in ["live","starting"]
+    var regular_frame: bool = not info.get("picture", false) or desk.app.displays.has_companions()
+    return regular_frame and sessions.on_desktop(info,owner) and info.get("state","") in ["live","starting"]
 
 func hidden(id: int) -> bool:
     return feeds.info(id).get("suspended",false)
@@ -530,6 +531,7 @@ func _warn(message: String) -> void:
     else: desk.app.toast(message,"computer")
 
 func forget(id: int) -> void:
+    desk.app.companions.forget_app(id)
     native_windows.forget(id)
     if views.has(id):
         views[id].clear()
@@ -560,6 +562,35 @@ func _view(id: int):
     if window.id != id: window.open(id,desk.screens[id],info)
     else: window.show()
     return window
+
+func take_display_view(id: int) -> View:
+    desk.panel_transition.finish()
+    var view: View = _view(id)
+    _removed(id)
+    views.erase(id)
+    _bound.erase(id)
+    _snaps.erase(id)
+    tiles.remove(id)
+    return view
+
+func accept_display_view(view: View, at: Variant, focus: bool) -> void:
+    var id := view.id
+    views[id] = view
+    _bound[id] = feeds.info(id).get("token", "")
+    tiles.float_window(id)
+    view.move_to_canvas(stack, null, at)
+    if focus:
+        open_view(id)
+        save_floating(id, view.bounds.position, view._full)
+    else:
+        reflow()
+        if not showing: view.hide_view()
+
+func is_tile(id: int) -> bool:
+    return tiles.is_tile(id)
+
+func save_floating(id: int, at: Vector2, pixels: Vector2i) -> void:
+    places.save_flat(id, at, pixels)
 
 func open_view(id: int, mode := OpenMode.DESK) -> void:
     desk.panel_transition.finish()
@@ -1138,9 +1169,12 @@ func covered_slots() -> Array[int]:
     # other workspaces or windows underneath a fullscreen/zoomed client.
     # Still deliver a first texture for new clients and keep seats responsive.
     var covered: Array[int] = []
-    if not showing and not desk.app.work_focus.active: return covered
+    var cover_local: bool = showing or desk.app.work_focus.active
     for id: int in feeds.clients:
-        if native_windows.pictures.has(id) or desk.app.companions.has_app(id): continue
+        if desk.app.companions.has_app(id):
+            if not desk.app.companions.app_visible(id): covered.append(id)
+            continue
+        if not cover_local or native_windows.pictures.has(id): continue
         if not feeds.texture(id) and not desk.app.work_focus.active: continue
         if not showing or not views.has(id) or not views[id].visible:
             covered.append(id)

@@ -596,6 +596,9 @@ func _input(event:InputEvent):
         consume()
         return
     if not initialized:return
+    if companions.primary_input(event):
+        consume()
+        return
     if busy:
         if stage.walking_travel() and stage.travel_director.travel_input(event): consume()
         return
@@ -1560,7 +1563,8 @@ func picker_home()->String:
 func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:=PackedStringArray(),folder:="",portal:={}):
     if _choosing_file():return
     file_picker=Files.new()
-    add_child(file_picker)
+    var host: Node = companions.dialog_parent(portal.slot) if portal.has("slot") else self
+    host.add_child(file_picker)
     file_picker.open(self,action,title,callback,filename,filters,folder,portal)
 
 func import_here():
