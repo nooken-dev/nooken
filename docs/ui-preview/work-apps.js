@@ -35,7 +35,7 @@ const workFiles=[
   {name:'Tide report.pdf',path:'Reports',art:'pdf',size:'6.4 KB',category:'Documents'},
   {name:'South pier.jpg',path:'Photos',art:'photo',size:'1.8 MB',route:'photo',category:'Photos'},
   {name:'The last ferry.mp4',path:'Footage',art:'tape',size:'12.7 MB',route:'cinema',category:'Video & audio'},
-  {name:'Buoy stand.stl',path:'Print studio',art:'model',size:'2.4 MB',route:'model',category:'3D'},
+  {name:'Buoy stand.stl',path:'Print studio',art:'model',size:'2.4 MB',category:'3D'},
   {name:'harbor.ts',path:'src',art:'code',size:'1.2 KB',route:'editor',category:'Code'},
   {name:'Postcards.zip',path:'Archives',art:'archive',size:'8.3 MB',route:'archive',category:'Other'}
 ]

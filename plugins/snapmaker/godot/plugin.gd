@@ -1,14 +1,12 @@
 extends Node
-## Owns the printer status, island prop behavior, and print file viewers.
+## Owns printer status and the island's printer and model props.
 const ID := "puffin.snapmaker"
 const U := preload("res://ui/paint.gd")
-const Studio := preload("res://plugins/external/snapmaker/studio/models.gd")
+const Miniatures := preload("res://plugins/external/snapmaker/miniature.gd")
 const Status := preload("res://plugins/external/snapmaker/status.gd")
 const Widget := preload("res://plugins/external/snapmaker/widget.gd")
-const MESH_FORMATS := ["stl", "obj", "3mf"]
-const TOOLPATH_FORMATS := ["gcode", "gco"]
 
-var studio := Studio.new()
+var miniatures := Miniatures.new()
 var status := Status.new()
 var _app
 
@@ -21,14 +19,10 @@ func activate(app, manager) -> void:
     manager.own(ID, widget.attach(app, status))
     manager.add_hook(ID, &"hud_widget_visibility", widget.show_controls)
     manager.add_hook(ID, &"devices_header", _devices_header)
-    add_child(studio)
-    studio.setup(app, MESH_FORMATS)
+    add_child(miniatures)
+    miniatures.start(app)
     manager.register_page(ID, "device_preview", status.preview)
     manager.register_page(ID, "printer_camera", status.camera)
-    manager.register_page(ID, "model", studio.show_model)
-    manager.register_page(ID, "toolpath", studio.show_toolpath)
-    manager.register_file_viewer(ID, "model", "Inspect model", MESH_FORMATS, "model")
-    manager.register_file_viewer(ID, "toolpath", "Preview toolpath", TOOLPATH_FORMATS, "toolpath")
     manager.add_hook(ID, &"mechanical_ambience", status.ambience)
     widget.show_controls(app.ui.widgets_unlocked())
 
@@ -62,5 +56,5 @@ func draw_plugin_settings(page, parent: Control) -> void:
 
 
 func deactivate() -> void:
-    studio.stop()
+    miniatures.stop()
     status.stop(not _app.busy)

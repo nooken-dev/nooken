@@ -131,8 +131,8 @@ Hold an item and click a compatible container. **X** places it in the world. **C
 | --- | --- |
 | A photograph | Put it into a frame. |
 | A movie or song | Hold the tape or record and use a TV or stereo. A wall cinema accepts either a tape or a photograph. Press **Q** in the [player](Playback.md) for the queue. |
-| A CSV or TSV file | Open [Tables](Tables.md) to sort, edit and save the island copy. |
-| A 3D model | Open it to inspect the shape and dimensions. |
+| A CSV or TSV file | Open the island copy in your [default spreadsheet app](Tables.md). |
+| A 3D model | Place the file on the island or open it in its default app from File details. |
 | A page or quotation | Add a **Web link** or note on your Research board. Use **Thread** between cards, then export the board to Pockets as Markdown. |
 
 ## Paste into Pockets

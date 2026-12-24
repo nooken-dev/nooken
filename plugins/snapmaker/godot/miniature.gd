@@ -1,32 +1,37 @@
-extends RefCounted
-## Props use the cached studio miniature and never the full mesh. A prop may
-## be set up before it enters the scene tree, including in a shelf or a hand.
+extends Node
+## Builds bounded meshes for model file props placed on the island.
 const GROUP := "island_model_displays"
 const MAX_FACES := 1200
 const CLEARANCE := Vector3(0.488, 0.362, 0.316)
+const MESH_FORMATS := ["stl", "obj", "3mf"]
 const GLAZES = ["Lagoon", "Papaya", "Marigold", "Periwinkle", "Orchid", "Porcelain"]
 const U := preload("res://ui/paint.gd")
 const Colors := preload("res://plugins/external/snapmaker/colors.gd")
 
 static var listener: WeakRef
-static var formats := []
 static var cache: Dictionary = {}
 static var finishes: Dictionary = {}
 static var bed: CylinderMesh
+var _app
+var _reading := ""
+var _job := 0
+var _queued := {}
+var _unavailable := {}
 
-static func setup(studio: Node, extensions: Array) -> void:
-    listener = weakref(studio)
-    formats = extensions
-    # The first room is placed before the UI modules are installed.
-    for node in studio.get_tree().get_nodes_in_group(GROUP):
+func start(app) -> void:
+    _app = app
+    listener = weakref(self)
+    # The first room is placed before the optional extensions start.
+    for node in get_tree().get_nodes_in_group(GROUP):
         var asset: String = node.get_meta("model_asset", "")
-        if asset and node.get_meta("model_extension", "") in formats:
-            _load_display(studio.db, node, asset)
+        if asset and node.get_meta("model_extension", "") in MESH_FORMATS:
+            _load_display(_app.db, node, asset)
 
-static func stop(tree: SceneTree) -> void:
+func stop() -> void:
     listener = null
-    formats = []
-    for node in tree.get_nodes_in_group(GROUP):
+    if _job: _app.service.cancel(_job)
+    _app = null
+    for node in get_tree().get_nodes_in_group(GROUP):
         for child: String in ["Sculpture", "PrintBed"]:
             var display: Node = node.get_node_or_null(child)
             if display: display.free()
@@ -45,14 +50,36 @@ static func apply(db, node: Node3D, item: Dictionary) -> void:
     node.set_meta("model_extension", extension)
     if not node.is_in_group(GROUP):
         node.add_to_group(GROUP)
-    if extension in formats: _load_display(db, node, asset)
+    if listener and extension in MESH_FORMATS:
+        _load_display(db, node, asset)
 
 static func _load_display(db, node: Node3D, asset: String) -> void:
     var mesh := _cached(db, asset)
     if mesh:
         _mount(node, mesh, pose(db, asset))
     elif listener and listener.get_ref():
-        listener.get_ref().request_miniature(asset)
+        listener.get_ref()._request(asset)
+
+func _request(asset: String) -> void:
+    if _reading == asset or _unavailable.has(asset): return
+    _queued[asset] = true
+    _read_next.call_deferred()
+
+func _read_next() -> void:
+    if not _app or _reading or _queued.is_empty(): return
+    _reading = _queued.keys().front()
+    _queued.erase(_reading)
+    _job = _app.service.request("model_miniature", {"asset":_reading}, _loaded)
+
+func _loaded(result: Dictionary) -> void:
+    _job = 0
+    if not _app: return
+    if result.get("miniature", false):
+        refresh(get_tree(), _app.db, _reading)
+    else:
+        _unavailable[_reading] = true
+    _reading = ""
+    _read_next()
 
 static func refresh(tree: SceneTree, db, asset: String) -> void:
     var mesh := _cached(db, asset)
@@ -128,7 +155,7 @@ static func _mount(node: Node3D, mesh: ArrayMesh, look: Dictionary) -> void:
             bed.radial_segments = 48
             bed.rings = 4
             var surface := ShaderMaterial.new()
-            surface.shader = preload("res://plugins/external/snapmaker/studio/bed.gdshader")
+            surface.shader = preload("res://plugins/external/snapmaker/bed.gdshader")
             bed.material = surface
         var platform := MeshInstance3D.new()
         platform.name = "PrintBed"
@@ -145,7 +172,7 @@ static func _mount(node: Node3D, mesh: ArrayMesh, look: Dictionary) -> void:
     var paint: int = look.get("paint", 0)
     if not finishes.has(paint):
         var glaze := ShaderMaterial.new()
-        glaze.shader = preload("res://plugins/external/snapmaker/studio/finish.gdshader")
+        glaze.shader = preload("res://plugins/external/snapmaker/finish.gdshader")
         U.bind_color(glaze,^"shader_parameter/pigment",glaze_role(paint))
         glaze.set_shader_parameter("rounded", true)
         finishes[paint] = glaze

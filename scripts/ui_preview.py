@@ -16,7 +16,7 @@ PREVIEW = ROOT / "docs/ui-preview.html"
 GENERATED = SOURCE / "generated"
 SCRIPTS = (
     "preview", "kitchen-sink", "island", "settings", "screens", "gameplay-collections", "work-apps",
-    "apps", "model-studio", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview",
+    "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview",
     "launcher", "keyboard-shortcuts", "native-desktop", "performance", "guide", "hud", "start",
 )
 STYLES = (
@@ -68,15 +68,6 @@ ROLES = {
         "surface", "sidebar", "field", "rule", "hover", "selected", "selected_hover", "control",
         "control_hover", "control_edge", "focus", "online", "offline", "idle",
     )},
-    **{f"model-{name}": f"plugin_defaults.puffin.snapmaker.{role}" for name, role in {
-        "top": "backdrop_top", "bottom": "backdrop_bottom", "shadow": "backdrop_shadow",
-        "stand": "pedestal_top", "measure": "measurements_panel", "toolpath": "toolpath_line",
-        "x": "axis_x", "y": "axis_y", "z": "axis_z", "hover": "highlight_hover",
-        "active-hover": "highlight_hover_active", "press": "highlight_pressed", "idle-press": "highlight_pressed_idle",
-    }.items()},
-    "model-action": "pine", "model-action-ink": "white", "model-preset": "fog", "model-selectable": "mint",
-    **{f"glaze-{glaze}{'-hover' if hover else ''}": f"plugin_defaults.puffin.snapmaker.glaze_{glaze}{'_hover' if hover else ''}"
-       for glaze in ("lagoon", "papaya", "marigold", "periwinkle", "orchid", "porcelain") for hover in (False, True)},
     **{f"watch-{strap}-{part}": f"watch.straps.{strap}_{part}"
        for strap in ("lagoon", "mandarin", "blueberry", "graphite") for part in ("body", "swatch", "shadow")},
     **{f"watch-{metric}-selected{suffix}": f"watch.metrics.{metric}_selection{role}"

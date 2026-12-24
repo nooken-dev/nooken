@@ -425,7 +425,7 @@ func scenarios() -> void:
 
 func model() -> void:
     if not game.plugins.plugin("puffin.snapmaker"):
-        check(game.plugins.set_enabled("puffin.snapmaker",true).is_empty(),"Enable the model viewer fixture")
+        check(game.plugins.set_enabled("puffin.snapmaker",true).is_empty(),"Enable the Snapmaker fixture")
     var sample := path.path_join("Coast marker.obj")
     var file := FileAccess.open(sample, FileAccess.WRITE)
     file.store_string("v 0 0 0\nv 20 0 0\nv 0 20 0\nv 0 0 20\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n")
@@ -444,11 +444,8 @@ func model() -> void:
         return
     await settle()
     board._open_card(card_id(id))
-    for i in 140:
-        if game.plugins.plugin("puffin.snapmaker").studio.preview:
-            break
-        await create_timer(0.03).timeout
-    check(game.mode == "model" and game.plugins.plugin("puffin.snapmaker").studio.preview != null, "Board opens the native parsed mesh viewer")
+    check(game.mode == "item" and game.args.id == id and game.ui.overlay.find_child("OpenFile", true, false) != null,
+        "Board opens File details for the managed mesh")
     game.back()
     await settle()
     await key(KEY_Z, true)

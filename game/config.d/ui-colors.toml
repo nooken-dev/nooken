@@ -355,9 +355,7 @@ file_contents_dark = "#2d3837"
 file_contents_surface = "#f6f4e9"
 # Color used by guide.banner_media and guide.banner_project_files.
 guide_media_surface = "#2a343c"
-# Color used by models.measurements_panel, models.measurements_panel_text.
-measurements_surface = "#eef6ed"
-# Color used by models.measurements_panel, reply.render_panel_2.
+# Color used by reply.render_panel_2.
 measurements_surface_dark = "#293837"
 # Color used by loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffffff66.
 overlay_reflection = "#ffffff66"
@@ -538,9 +536,6 @@ snapmaker_reel_1 = "#ff8652"
 snapmaker_reel_2 = "#42b8be"
 snapmaker_reel_3 = "#f5ce55"
 snapmaker_reel_4 = "#d77aae"
-# Deposited filament in the light and dark toolpath previews.
-snapmaker_toolpath_line = "#164c50"
-snapmaker_toolpath_line_dark = "#8ff9d9"
 # Smoked glass behind the U1 and its print readout.
 snapmaker_widget_surface = "#111523f2"
 snapmaker_widget_edge = "#ffffff29"

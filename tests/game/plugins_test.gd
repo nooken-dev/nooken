@@ -638,13 +638,10 @@ func _file_viewers(folder: String, config: String) -> void:
         if _has_preview(): break
         await create_timer(.025).timeout
     _check(_app.mode == "plugin_file_viewer" and _has_preview(), "A case-insensitive registered extension renders Wasm preview text")
-    var builtin = plugins.plugin(SNAPMAKER)
     _app.use(print_file)
-    for _frame in 80:
-        if builtin.studio.preview: break
-        await create_timer(.025).timeout
-    _check(_app.mode == "toolpath" and is_instance_valid(builtin.studio.preview)
-        and builtin.studio.report.get("segments") == 4, "G-code opens the bundled viewer and renders extrusion geometry")
+    _check(_app.mode == "plugin_file_viewer" and _app.pages.has("printer_camera")
+        and not _app.pages.has("model") and not _app.pages.has("toolpath"),
+        "The approved file viewer opens G-code while Snapmaker exposes its printer controls")
 
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
@@ -657,15 +654,15 @@ func _file_viewers(folder: String, config: String) -> void:
         await create_timer(.025).timeout
     _check(fill.bg_color == Color("62255b"), "The game’s TOML palette wins over enabled theme packages")
     _app.use(print_file)
-    _check(_app.mode == "plugin_file_viewer", "A configured viewer wins for an overlapping extension")
+    _check(_app.mode == "plugin_file_viewer", "A configured file viewer opens its declared extension")
     _check(plugins.set_enabled(ID,false).is_empty() and _app.mode != "plugin_file_viewer",
         "Disabling the guest dismisses its open preview")
     _app.use(print_file)
-    _check(_app.mode == "toolpath", "A disabled preference falls back to the bundled viewer")
+    _check(_app.mode == "item", "G-code returns to File details when its approved viewer is disabled")
     _check(plugins.set_enabled(SNAPMAKER,false).is_empty(), "Disable the bundled Snapmaker")
     _app.use(print_file)
-    _check(_app.mode == "item" and _app.pages.has("devices") and not _app.pages.has("model"),
-        "Disabling Snapmaker removes its viewers and keeps the generic file and device screens")
+    _check(_app.mode == "item" and _app.pages.has("devices") and not _app.pages.has("printer_camera"),
+        "Disabling Snapmaker closes its camera route and keeps File details available")
 
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
