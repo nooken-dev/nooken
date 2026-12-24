@@ -468,21 +468,17 @@ func _locations_changed() -> void:
     _last = ""
     if space.desk.app.initialized: refresh()
 
-func _location_badge(place: Dictionary) -> Texture2D:
-    if place.has("badge_path"): return U.badge_texture(place.badge_path)
-    return space.desk.app.ui.badge(place.get("badge",place.icon))
-
 func _location_bevel(button: Button, place: Dictionary) -> void:
     var face := button.get_theme_stylebox("disabled" if button.disabled else "normal")
     U.bevel(button,face,place.get("edge",U.RIBBON_EDGE),U.RULE)
 
 func _location_button(row: Control) -> Button:
-    var current: Dictionary = space.desk.app.locations.current_entry()
+    var locations = space.desk.app.locations
+    var current: Dictionary = locations.destination(locations.current_instance())
+    if current.is_empty(): current = locations.current_entry()
     var can_choose: bool = not companion
-    var hint := L10n.text("Open Travel")
-    # Follow the dock's context menu gesture to offer travel in app views
-    # while keeping the badge's one-click return.
-    var action: Callable = companion.play_here if companion else (space.desk.leave if space.showing else _open_travel)
+    var hint: String = L10n.text("Choose location · ") + current.name
+    var action: Callable = companion.play_here if companion else (space.desk.leave if space.showing else _location_menu)
     var ribbon: StringName = current.get("ribbon",U.RIBBON)
     var button := U.button(row,"",action,ribbon,U.KEYCAP,"",item_size,0,U.R_CONTROL)
     button.name = "ReturnIsland"
@@ -490,34 +486,93 @@ func _location_button(row: Control) -> Button:
     var group := U.row(button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group)
     var art := U.texture(group,null,U.control_size(item_size))
-    U.bind_icon(art,_location_badge.bind(current))
-    art.name = current.id.capitalize() + "Art"
+    U.bind_icon(art,space.desk.app.ui.location_badge.bind(current))
+    art.name = current.get("kind", current.id).capitalize() + "Art"
     var caption: String = L10n.text("Play here") if companion else current.name
-    button.set_meta("location_label",U.txt(group,caption,U.LEAD,U.KEYCAP,U.HEAVY))
+    var label := U.txt(group,caption,U.LEAD,U.KEYCAP,U.HEAVY)
+    button.set_meta("location_label",label)
     if can_choose:
         button.gui_input.connect(_location_context.bind(button))
     button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
+    if button.custom_minimum_size.x > U.px(U.LIMIT):
+        button.custom_minimum_size.x = U.px(U.LIMIT)
+        U.inset_x(group,U.SM)
+        U.trim(label)
     if space.showing: hint = L10n.text("Return to ") + current.name + "    " + space.keys.hint("back",L10n.text("Esc"))
     if companion: hint = L10n.text("Play here")
     button.tooltip_text = hint
     button.accessibility_name = hint
     if space.showing and can_choose:
-        button.accessibility_description = L10n.text("Right-click or press Shift + F10 to open Travel")
+        button.accessibility_description = L10n.text("Right-click or press Shift + F10 to choose a location")
         button.tooltip_text += "\n" + button.accessibility_description
     return button
 
 func _location_context(event: InputEvent, button: Button) -> void:
     if not space.app_keys.context_event(event): return
     button.accept_event()
-    _open_travel()
+    _location_menu()
 
 func location_context_key(event: InputEventKey) -> bool:
     if not space.app_keys.context_event(event): return false
     var badge := get_viewport().gui_get_focus_owner() as Button
     if not badge or badge.name != &"ReturnIsland" or not bar.is_ancestor_of(badge): return false
     if companion: return false
-    _open_travel()
+    _location_menu()
     return true
+
+func _location_menu() -> void:
+    if not _menu("LocationMenu"): return
+    menu.accessibility_name = L10n.text("Choose location")
+    var locations = space.desk.app.locations
+    var here: String = locations.current_instance()
+    var current: Dictionary = locations.destination(here)
+    var places: Array[Dictionary] = []
+    if current: places.append(current)
+    var kinds := {}
+    for place: Dictionary in locations.destinations():
+        if kinds.has(place.kind): continue
+        kinds[place.kind] = true
+        if place.id != here: places.append(place)
+
+    var body := U.col(menu,U.SM)
+    U.min_width(body,U.PICKER)
+    var list := U.col(body,U.SM)
+    var selected: Button
+    for place: Dictionary in places:
+        var ribbon: StringName = place.get("ribbon",U.RIBBON)
+        var button := U.button(list,place.name,_choose_location.bind(place.id),ribbon,U.KEYCAP,"",U.LARGE,U.MD,U.R_CONTROL,U.BODY)
+        button.name = "DockDestination_" + place.id
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        button.tooltip_text = place.name
+        if place.id == here: U.set_choice(button,true,true,ribbon)
+        _location_bevel(button,place)
+        U.bind_icon(button,space.desk.app.ui.location_badge.bind(place))
+        U.icon_width(button,U.ICON_XL)
+        if place.id == here: selected = button
+    var browse := U.button(body,L10n.text("All locations"),_open_travel,U.FACE,U.INK,"location",U.ACTION,U.MD)
+    browse.name = "DockAllLocations"
+    browse.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    U.icon_width(browse,U.ICON_XL)
+    var dock_rect := bar.get_rect()
+    var available := size.y - dock_rect.end.y if edge == "top" else dock_rect.position.y
+    available -= U.px(U.SECTION)
+    var full_height := menu.get_combined_minimum_size().y
+    if full_height > available:
+        var scroll := U.scroll(body)
+        scroll.name = "LocationChoices"
+        var chrome := full_height - list.get_combined_minimum_size().y
+        scroll.custom_minimum_size.y = maxf(U.px(U.ROW_SM), available - chrome)
+        body.move_child(scroll,0)
+        list.reparent(scroll,false)
+        U.stretch(list)
+    _position_menu(bar.find_child("ReturnIsland",true,false))
+    if selected: selected.grab_focus()
+    else: browse.grab_focus()
+
+func _choose_location(id: String) -> void:
+    dismiss()
+    space.desk.app.locations.choose_instance(id)
 
 func _open_travel() -> void:
     dismiss()

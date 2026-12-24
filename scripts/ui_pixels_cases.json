@@ -479,9 +479,11 @@
       "category": "Island",
       "native": {"page": "islands", "assertions": [
         {"target": "TravelSearch", "expect": {"visible": true}},
+        {"target": "TravelCurrent", "expect": {"visible": true}},
+        {"target": "TravelMap_bay", "expect": {"visible": true}},
         {"target": "MenuBook", "expect": {"visible": false}}
       ]},
-      "web": {"route": "islands", "expect": {"visible": [".travel-results", "[data-travel-search]"], "hidden": [".rail"]}}
+      "web": {"route": "islands", "expect": {"visible": [".travel-destination[aria-current='location']", "[data-travel-search]"], "hidden": [".rail"]}}
     },
     {
       "id": "travel-island-map",
@@ -1179,32 +1181,47 @@
     {
       "id": "devices",
       "category": "Devices",
-      "native": {"page": "devices", "assertions": [{"target": "DeviceDirectory", "expect": {"visible": true}}]},
-      "web": {"route": "devices"}
+      "native": {
+        "page": "settings",
+        "args": {"category": "integrations"},
+        "expected_page": "devices",
+        "steps": [{"action": "click", "target": "OpenDevices"}],
+        "assertions": [
+          {"target": "DeviceDirectory", "expect": {"visible": true}},
+          {"target": "SettingsIntegrations", "expect": {"accessible_name": "Integrations, selected"}},
+          {"target": "IslandDevices", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "integrations",
+        "steps": [{"action": "click", "target": "#content [data-go='devices']"}],
+        "expect": {"view": "devices", "visible": [".rail [aria-label='Integrations'][aria-current='page']", ".device-list"]}
+      }
     },
     {
       "id": "pair-printer",
       "category": "Devices",
       "native": {
-        "page": "device_edit",
-        "args": {"kind": "printer", "prop": "u1"},
+        "page": "settings",
+        "args": {"category": "integrations"},
+        "expected_page": "device_edit",
+        "steps": [
+          {"action": "click", "target": "OpenDevices"},
+          {"action": "click", "target": "text:Pair printer"}
+        ],
         "assertions": [
           {"target": "text:Device name", "expect": {"visible": true, "focused": true}}
         ]
       },
       "web": {
-        "route": "device_detail",
+        "route": "printer_settings",
         "steps": [
-          {"action": "click", "target": "[data-act='connection:edit']"},
-          {"action": "click", "target": "[data-act='askForgetDevice']"},
-          {"action": "click", "target": "[data-act='forgetDevice']"},
-          {"action": "click", "target": "[data-act='linkWorldPrinter']"},
-          {"action": "click", "target": "[data-act='connection:edit']"},
-          {"action": "click", "target": "[data-act='askForgetDevice']"},
-          {"action": "click", "target": "[data-act='forgetDevice']"},
+          {"action": "click", "target": "[data-key='printerPlugin']"},
+          {"action": "click", "target": ".rail [data-nav][aria-label='Integrations']"},
+          {"action": "click", "target": "#content [data-go='devices']"},
           {"action": "click", "target": "[data-act='connection:printer']"}
         ],
-        "expect": {"view": "device_edit", "visible": ["[data-store='deviceName']", "[data-act='saveDevice']"]}
+        "expect": {"view": "devices", "visible": ["[data-store='deviceName']", "[data-act='saveDevice']"]}
       }
     },
     {
@@ -1322,8 +1339,7 @@
         "route": "hud",
         "steps": [
           {"action": "click", "target": "[data-location-menu]"},
-          {"action": "click", "target": "[data-act='selectDestination:moon']"},
-          {"action": "click", "target": "[data-act='visitDestination:moon']"},
+          {"action": "click", "target": "[data-dock-destination='moon']"},
           {"action": "wait", "ms": 3800},
           {"action": "hover", "target": "[data-act=boardRover]"}
         ],
@@ -1345,8 +1361,7 @@
         "route": "hud",
         "steps": [
           {"action": "click", "target": "[data-location-menu]"},
-          {"action": "click", "target": "[data-act='selectDestination:moon']"},
-          {"action": "click", "target": "[data-act='visitDestination:moon']"},
+          {"action": "click", "target": "[data-dock-destination='moon']"},
           {"action": "wait", "ms": 3800},
           {"action": "click", "target": "[data-act=boardRover]"}
         ],
@@ -3836,6 +3851,25 @@
       }
     },
     {
+      "id": "travel-dock-switcher",
+      "title": "Location switcher attached to the dock",
+      "category": "Interaction",
+      "native": {
+        "page": "",
+        "steps": [{"action": "click", "target": "ReturnIsland"}],
+        "assertions": [
+          {"target": "LocationMenu", "expect": {"fully_visible": true}},
+          {"target": "DockDestination_bay", "expect": {"focused": true}},
+          {"target": "DockAllLocations", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "click", "target": "[data-dock='hud']"}],
+        "expect": {"view": "hud", "visible": ["#option-list:popover-open [data-dock-destination='island-0']", "[data-all-locations]"]}
+      }
+    },
+    {
       "id": "travel-from-dock",
       "title": "Travel window from the dock",
       "category": "Interaction",
@@ -3843,20 +3877,23 @@
         "page": "",
         "expected_page": "islands",
         "steps": [
-          {"action": "click", "target": "ReturnIsland"}
+          {"action": "click", "target": "ReturnIsland"},
+          {"action": "click", "target": "DockAllLocations"}
         ],
         "assertions": [
           {"target": "TravelDirectory", "expect": {"visible": true}},
           {"target": "TravelSearch", "expect": {"focused": true}},
-          {"target": "TravelDestination_bay", "expect": {"accessible_name": "Puffin Bay, Island, you’re here", "visible": true}}
+          {"target": "TravelCurrent", "expect": {"visible": true}},
+          {"target": "TravelMap_bay", "expect": {"visible": true}}
         ]
       },
       "web": {
         "route": "hud",
         "steps": [
-          {"action": "click", "target": "[data-dock='hud']"}
+          {"action": "click", "target": "[data-dock='hud']"},
+          {"action": "click", "target": "[data-all-locations]"}
         ],
-        "expect": {"view": "islands", "visible": ["[data-travel-search]:focus", "[data-act='selectDestination:island-0']"]}
+        "expect": {"view": "islands", "visible": ["[data-travel-search]:focus", ".travel-destination[aria-current='location']"]}
       }
     },
     {

@@ -490,9 +490,6 @@ msgstr ", por cento"
 msgid ", selected"
 msgstr ", selecionado"
 
-msgid ", you’re here"
-msgstr ", você está aqui"
-
 msgid ". Occupied slots swap places."
 msgstr "Espaços ocupados trocam de lugar."
 
@@ -867,9 +864,6 @@ msgstr "Escolha uma construção para entrar, um ponto de referência ou marque 
 
 msgid "Rename location"
 msgstr "Renomear local"
-
-msgid "Right-click or press Shift + F10 to open Travel"
-msgstr "Clique com o botão direito ou pressione Shift + F10 para abrir Viagem"
 
 msgid "Search apps and files"
 msgstr "Buscar apps e arquivos"
@@ -14876,3 +14870,15 @@ msgstr "Esmalte Orchid nos objetos de arquivos de modelos."
 
 msgid "Porcelain glaze on model file props."
 msgstr "Esmalte Porcelain nos objetos de arquivos de modelos."
+
+msgid "Choose location"
+msgstr "Escolha a localização"
+
+msgid "Choose location · "
+msgstr "Escolha a localização  ⁇ "
+
+msgid "Right-click or press Shift + F10 to choose a location"
+msgstr "Clique com o botão direito ou pressione Shift + F10 para escolher um local"
+
+msgid "Local controls"
+msgstr "Controles locais"

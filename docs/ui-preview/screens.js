@@ -66,17 +66,16 @@ content.addEventListener('wheel',e=>{
   const islands=['bay','alpine','mist'].map((style,i)=>({style,name:regionStyles[style][0],starter:2-i}))
   let current=0,selectedIsland=0,editing=-1,terrain='coral',pin={x:50,y:66}
   const savedLocations=[]
-  let selectedLocation='island-0',locationDraft={kind:'office'},locationError=''
+  let locationDraft={kind:'office'},locationError=''
   const typeInfo=()=>dockPlaces().map(({id,name})=>({id,kind:id,name:id==='moon'?'Moon base':name}))
   const names=()=>[
     ...islands.map(({name},index)=>({id:'island-'+index,kind:'island',name,index})),
     ...typeInfo().filter(type=>type.id!=='island').map(type=>({...type,name:type.id==='moon'?'Moon':type.name})),
     ...savedLocations.filter(place=>typeInfo().some(type=>type.id===place.kind))
   ]
-  const locationIcon=id=>id==='office'?'work':id
   const kindName=id=>typeInfo().find(type=>type.id===id)?.name||id
   const locationCurrent=()=>values.locationInstance
-  const pickedLocation=()=>names().find(place=>place.id===selectedLocation)||names()[0]
+  commands.travelDestinations=names
   const ownName=(name,index=-1)=>islands.some((island,i)=>index!==i&&island.name.toLowerCase()===name.toLowerCase())
   function defaultName(style){
     const base=regionStyles[style][0]
@@ -142,25 +141,42 @@ content.addEventListener('wheel',e=>{
     go('hud')
     toast('Office · '+Object.values(gameData.office.directory)[values.officeFloor-1][0])
   }
+  const travelArt=place=>'<span class="travel-art">'+badge(dockPlaces().find(type=>type.id===place.kind).art)+'</span>'
+  const travelAction=(label,symbol,command,accessible=label)=>button(label,
+    `data-act="${esc(command)}" data-travel-primary aria-label="${esc(accessible)}"`,symbol)
+  const travelRow=(place,picking)=>{
+    const art=travelArt(place),title=`<strong class="travel-name" title="${esc(place.name)}">${esc(place.name)}</strong>`
+    if(picking)return `<button class="chunk travel-row" type="button" data-name="${esc(place.name)}"
+      data-act="selectLocationType:${esc(place.id)}" data-travel-primary>${art}${title}${icon('right')}</button>`
+    const here=locationCurrent()===place.id,kind=kindName(place.kind)
+    const meta=here?'<span class="sink-tag ready">You’re here</span>':
+      kind===place.name?'':`<small class="travel-kind" title="${esc(kind)}">${esc(kind)}</small>`
+    const map=place.kind==='island'?(here?travelAction('Open map','location','selectRegion:'+place.index):
+      gameIcon('Open map · '+place.name,'selectRegion:'+place.index,'location')):''
+    const rename=savedLocations.includes(place)?gameIcon('Rename · '+place.name,'renameLocation:'+place.id,'edit'):''
+    const primary=here?(place.kind==='island'?'':travelAction('Local controls','location','locationControls')):
+      travelAction('Visit','right','visitDestination:'+place.id,'Visit · '+place.name)
+    return `<div class="travel-destination" data-name="${esc(place.name+' '+kind)}"${here?' aria-current="location"':''}>
+      ${art}${title}${meta}<div class="travel-actions">${map}${rename}${primary}</div></div>`
+  }
   const travelList=(places,picking)=>`<div class="travel-directory">
-    <div class="travel-toolbar"><label class="sink-field"><span class="sink-label">${picking?'Search location types':'Search locations'}</span>
-      <input type="search" class="sink-text" data-travel-search placeholder="${picking?'Name':'Name or type'}" autocomplete="off"
-        value="${esc(values[picking?'typeQuery':'travelQuery']||'')}"></label>
-      ${picking?'':act('New location','newLocation','plus','primary')}</div>
+    <div class="travel-fields"><label class="sink-label" for="travel-search">${picking?'Search location types':'Search locations'}</label>
+      <div class="travel-toolbar">
+        <input type="search" id="travel-search" class="sink-text" data-travel-search placeholder="${picking?'Name':'Name or type'}"
+          autocomplete="off" value="${esc(values[picking?'typeQuery':'travelQuery']||'')}">
+        ${picking?'':act('New location','newLocation','plus','primary')}
+      </div>
+    </div>
     <p data-travel-empty hidden>${picking?'No matching location types.':'No matching locations.'}</p>
-    <div class="travel-results">${places.map(place=>{
-      const here=!picking&&locationCurrent()===place.id
-      const label=kindName(place.kind)
-      const kind=picking||place.name===label?'':label
-      return `<button type="button" class="choice travel-row" data-name="${esc(place.name+' '+kind)}"
-        data-act="${picking?'selectLocationType:':'selectDestination:'}${esc(place.id)}"
-        aria-label="${esc(place.name+(kind?', '+kind:'')+(here?', you’re here':''))}">
-        ${glyph(locationIcon(place.kind))}<span class="travel-row-copy"><strong>${esc(place.name)}</strong>${kind?'<small>'+esc(kind)+'</small>':''}</span>
-        ${here?'<span class="sink-tag ready">You’re here</span>':''}${icon('right')}</button>`
-    }).join('')}</div></div>`
+    <div class="travel-results">${places.map(place=>travelRow(place,picking)).join('')}</div></div>`
   register('islands','Travel','travel',()=>travelList(names().sort((a,b)=>
     a.id===locationCurrent()?-1:b.id===locationCurrent()?1:a.name.localeCompare(b.name,undefined,{numeric:true})),false))
   register('location_types','New location','travel',()=>travelList(typeInfo().sort((a,b)=>a.name.localeCompare(b.name)),true))
+  const directoryHeight=count=>Math.min(paintMetric('BOOK_HEIGHT'),
+    2*(paintMetric('XL')+paintMetric('ACTION')+paintMetric('MD')+paintMetric('FOCUS'))+
+    paintMetric('SMALL')+paintMetric('XS')+count*(paintMetric('ROW_SM')+paintMetric('SM')))
+  screens.get('islands').height=()=>directoryHeight(names().length)
+  screens.get('location_types').height=()=>directoryHeight(typeInfo().length)
   commands.setupTravel=()=>{
     const search=content.querySelector('[data-travel-search]')
     if(!search)return
@@ -169,20 +185,19 @@ content.addEventListener('wheel',e=>{
       const term=search.value.trim().toLowerCase()
       values[view==='location_types'?'typeQuery':'travelQuery']=search.value
       for(const row of results.children)row.hidden=!row.dataset.name.toLowerCase().includes(term)
-      content.querySelector('[data-travel-empty]').hidden=!!results.querySelector('button:not([hidden])')
+      content.querySelector('[data-travel-empty]').hidden=!!results.querySelector(':scope > :not([hidden])')
       results.scrollTop=0
     }
     search.addEventListener('input',filter)
     search.addEventListener('keydown',event=>{
       if(event.key!=='Enter')return
       event.preventDefault()
-      results.querySelector('button:not([hidden])')?.click()
+      results.querySelector('.travel-row:not([hidden]), .travel-destination:not([hidden]) [data-travel-primary]')?.click()
     })
     filter()
     search.focus({preventScroll:true})
   }
   commands.newLocation=()=>{values.typeQuery='';go('location_types')}
-  commands.selectDestination=id=>{selectedLocation=id;go('location_details')}
   commands.selectLocationType=kind=>{
     if(kind==='island'){commands.newRegion();return}
     const stem=kindName(kind)
@@ -194,8 +209,9 @@ content.addEventListener('wheel',e=>{
     go('location_form')
     content.querySelector('[data-store="locationName"]')?.select()
   }
-  commands.renameLocation=()=>{
-    const place=pickedLocation()
+  commands.renameLocation=id=>{
+    const place=savedLocations.find(place=>place.id===id)
+    if(!place)return
     locationDraft={kind:place.kind,id:place.id}
     values.locationName=place.name
     locationError=''
@@ -224,16 +240,12 @@ content.addEventListener('wheel',e=>{
     savedLocations.push(place)
     commands.visitDestination(place.id)
   }
-  register('location_details','Location','travel',()=>{
-    const place=pickedLocation(),here=place.id===locationCurrent()
-    return actions(here?'<span class="sink-tag ready">You’re here</span>':act('Visit','visitDestination:'+place.id,'right','primary'),
-      place.kind==='island'?act('Open map','selectRegion:'+place.index,'location'):'',
-      savedLocations.includes(place)?act('Rename','renameLocation','edit'):'')+
-      (here?(place.kind==='moon'?moonDirectory():place.kind==='office'?officeDirectory():''):'')
-  })
-  screens.get('location_details').title=()=>pickedLocation().name
-  screens.get('location_details').subtitle=()=>kindName(pickedLocation().kind)
-  screens.get('location_details').compact=()=>pickedLocation().kind==='island'||pickedLocation().id!==locationCurrent()
+  const localDestination=()=>names().find(place=>place.kind!=='island'&&place.id===locationCurrent())||
+    names().find(place=>place.kind==='office'||place.kind==='moon')
+  commands.locationControls=()=>go('location_controls')
+  register('location_controls','Local controls','travel',()=>localDestination()?.kind==='moon'?moonDirectory():officeDirectory())
+  screens.get('location_controls').title=()=>localDestination()?.name||'Local controls'
+  screens.get('location_controls').subtitle=()=>localDestination()?kindName(localDestination().kind):''
   register('location_form','New location','travel',()=>`
     <label class="sink-field"><span class="sink-label">Location name</span>
       <input class="sink-text" data-store="locationName" maxlength="52" autocomplete="off" value="${esc(values.locationName||'')}"></label>

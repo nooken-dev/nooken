@@ -39,7 +39,7 @@ const CHAPTERS := [
         "name": "Build", "badge": "build", "icon": "door", "title": "Shape a room",
         "tip": "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots.",
         "action": ["Start building", "build"],
-        "also": ["Open map", "islands"],
+        "also": ["Open map", "island_map"],
         "keys": [
             ["Click / drag", "Click to place. In Select, drag a piece to move it."],
             ["Drag the ground", "Select a group. Shift-click adds or removes pieces."],
