@@ -87,7 +87,7 @@ func direct_paste():
     check(notes.size()==1 and not notes[0].holder and FileAccess.get_file_as_string(path(notes[0]))==LINES,
         "Text lands beside the image and retains its trailing newline")
     check(not db.transfer(copy.id,"bag"), "The floor copy can be picked up")
-    check(not db.transfer(copy.id,db.LOCKER), "The photo can be put away")
+    check(not db.transfer(copy.id,db.UNNUMBERED_POCKETS), "The photo remains in Pockets without using a numbered slot")
     game.open("storage",{"id":"trunk"})
     await create_timer(.25).timeout
     sample = VISIT
@@ -100,12 +100,18 @@ func direct_paste():
     game.close_all()
     check(await until(func():return db.inside("trunk").any(func(o):return o.get("filename")=="Clipboard.png")),
         "Closing storage mid-copy keeps the original destination")
-    game.open("bag",{"locker":true})
+    var bar:Array=db.pocket_bar()
+    var fillers:=[]
+    for slot in bar.size():
+        if not bar[slot]:fillers.append(db.at_slot(db.create("usb"),"bag",slot))
+    check(not db.change({"put":fillers}),"Fill the numbered slots before pasting into Pockets")
+    game.open("bag")
     await create_timer(.26).timeout
     sample = LINES
     await keyboard(KEY_V,true)
-    check(await until(func():return db.inside(db.LOCKER).any(func(o):return o.get("filename")=="Clipboard.txt")),
-        "Paste into the active locker")
+    check(await until(func():return db.inside(db.UNNUMBERED_POCKETS).any(func(o):return o.get("filename")=="Clipboard.txt")),
+        "Paste into Pockets with all numbered slots occupied")
+    check(not db.change({"remove":fillers.map(func(o):return o.id)}),"Clear the test drives from the numbered slots")
 
 
 func notes():

@@ -993,9 +993,9 @@ commands.applyConnection=(kind,mode,index)=>{
 }
 // The plugin owns its preferences. Devices embeds the same controls beside the directory.
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
-  summary:'Say hello from Pockets and preview an island note.',
+  summary:'Say hello and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
-  version:'1.0.0',archive:'island-addon.zip',options:()=>actions(to('plugin_content','Plugin content','folder'))}
+  version:'1.0.0',archive:'island-addon.zip',options:()=>samplePluginContent()}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
   return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
@@ -1005,7 +1005,8 @@ function interfacePlugin(themeId,id,key){
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
 const interfacePlugins=[neutralUiPlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
-  summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip'}
+  summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip',
+  options:()=>harborRobotContent()}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
@@ -1060,7 +1061,7 @@ const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).ma
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
 register('plugins','Plugins','group',()=>`<div class="bay-sticky">${search('Find an installed plugin')}</div>`+
-  rows(installed())+empty+actions(act('Install from ZIP','chooseSampleZip','plus','primary'),to('plugin_content','Plugin content','folder')),'plugin configuration preferences')
+  rows(installed())+empty+actions(act('Install from ZIP','chooseSampleZip','plus','primary')),'plugin configuration preferences')
 group('Plugin settings','group')
 for(const p of plugins){
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?

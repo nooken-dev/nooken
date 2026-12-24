@@ -394,7 +394,7 @@ func scenarios() -> void:
     game.db.active = "studio"
     game.close_all()
     if game.db.parent("gift_letter") != "bag":
-        check(not game.db.transfer("gift_letter", "bag"), "Retrieve the letter from the locker before pinning")
+        check(not game.db.transfer("gift_letter", "bag"), "Assign the letter to a numbered slot before pinning")
     game.equip("gift_letter")
     game.use("wall_notes")
     await settle()

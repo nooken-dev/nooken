@@ -166,8 +166,8 @@ func exercise():
         var obj=db.create("link","sample_"+str(i))
         obj.name="Island bookmark "+str(i)
         obj.url="https://example.org/"+str(i)
-        links.append(db.at_slot(obj,db.LOCKER,i+100))
-        file_ids[obj.id]=db.LOCKER
+        links.append(db.at_slot(obj,db.UNNUMBERED_POCKETS,i+100))
+        file_ids[obj.id]=db.UNNUMBERED_POCKETS
     check(db.change({"put":links}).is_empty() and db.shelve(file_ids).is_empty(),"Archive forty-eight web compasses")
     game.open("archive")
     await settle()
@@ -183,7 +183,9 @@ func exercise():
     await settle()
     check(archive.error_label.visible and db.archive.size()==55 and not db.objects.has("sample_18"),"An oversized restore leaves every file archived")
     await click(archive.original_btn)
-    check(db.archive.size()==7 and db.objects.sample_18.holder==db.LOCKER and db.objects.sample_18.url=="https://example.org/18","Return only matching items and preserve URLs")
+    check(db.archive.size()==7 and db.objects.sample_18.holder==db.UNNUMBERED_POCKETS
+        and db.objects.sample_18.slot==118 and db.objects.sample_18.url=="https://example.org/18",
+        "Restore matching files to their original unnumbered positions and preserve URLs")
     await done()
 
 func restore_saved():

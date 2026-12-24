@@ -889,7 +889,6 @@ const gameData = {
       "my_layouts",
       "note",
       "player_characters",
-      "plugin_content",
       "pocket_slots",
       "region_form",
       "rename",
@@ -2497,7 +2496,7 @@ const gameData = {
       "game.new_island",
       "pocket_slots",
       "6",
-      "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive.",
+      "Initial numbered pocket slots for a fresh save, from 4 to 10. A new player has a USB drive in slot 1.",
       "game.toml"
     ],
     [
@@ -23113,7 +23112,7 @@ const gameData = {
         ],
         [
           "I",
-          "Open Pockets and Locker. Adjust capacity with Pocket slots."
+          "Open Pockets. Choose the number of shortcuts in Pocket slots."
         ],
         [
           "1 – 9, 0",
@@ -23776,7 +23775,7 @@ const gameData = {
     [
       "South pier.jpg",
       "Pier",
-      "Locker"
+      "Pockets"
     ]
   ],
   "lockIllustration": "../platform/linux/lock/art/south-pier.png",
@@ -27066,7 +27065,6 @@ const gameData = {
     "conference_tv": "conference tv",
     "conference_tv_sources": "conference tv",
     "watch": "watch",
-    "plugin_content": "content",
     "plugin_file_viewer": "file viewers",
     "cinema": "playback",
     "media": "playback",

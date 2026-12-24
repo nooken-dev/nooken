@@ -1,6 +1,6 @@
 # Puffin Bay plugins
 
-Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Pockets → Add-ons** to use its commands, place models and characters, and preview playable characters.
+Use **Settings → Integrations → Plugins → Install from ZIP…** to install a plugin. Review its permissions and select **Enable**. Open its entry in Plugins to use its commands, place models and characters, or preview playable characters.
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
@@ -78,7 +78,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
 | `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
-| `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Preview in **Pockets → Add-ons**, then choose **Play as character**. |
+| `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Open the installed plugin in Settings, select **Preview**, then choose **Play as character**. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
@@ -103,7 +103,7 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Pockets → Add-ons**, choose **Preview** beside **Harbor Robot**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
+Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
 
 To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
@@ -156,7 +156,7 @@ Release every new UI plugin with a [published browser guide](ui-preview/README.m
 
 ### Plugin colors
 
-A package can declare `colors` with `shared`, `light`, and `dark` tables. Each role accepts a hex color or a reference to a game color variable such as `"$dialog_surface"`. The game uses these roles in plugin views. For ZIP add-ons, the file preview uses `paper` for the window, `white` for the content, and `ink` and `soft` for text. The Add-ons page and HUD also use scoped roles, including `fog`, `mint`, and `pine`. Roles without a declared color inherit the corresponding game role.
+A package can declare `colors` with `shared`, `light`, and `dark` tables. Each role accepts a hex color or a reference to a game color variable such as `"$dialog_surface"`. The game uses these roles in plugin views. For ZIP add-ons, the file preview uses `paper` for the window, `white` for the content, and `ink` and `soft` for text. Plugin settings and the HUD also use scoped roles, including `fog`, `mint`, and `pine`. Roles without a declared color inherit the corresponding game role.
 
 To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full plugin ID and request `theme_overrides`. A theme package can omit `wasm`.
 
@@ -306,4 +306,4 @@ python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hel
   target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm
 ```
 
-Import `target/plugins/hello-island.zip` in **Settings → Integrations → Plugins**. Enable **Hello Island**, then choose **Run** next to **Say hello** in **Pockets → Add-ons**. Return to the island to see the status line. Share the same ZIP with other players.
+Import `target/plugins/hello-island.zip` in **Settings → Integrations → Plugins**. Enable **Hello Island**, open its settings, then choose **Run** next to **Say hello**. Return to the island to see the status line. Share the same ZIP with other players.

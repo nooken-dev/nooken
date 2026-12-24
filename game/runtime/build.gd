@@ -947,9 +947,9 @@ func can_pack()->bool:
             if spec.get(field,false):return false
     return true
 
-# A locker slot lets Remove send what does not fit in Pockets to the
-# Locker. The Pocket tool passes none, so a full bar still refuses it.
-func _pack(roots:Array,include_roots:bool,locker:=-1)->Array:
+# Remove can keep tabletop items without a number. The Pocket tool requires
+# free numbered slots for the items it packs.
+func _pack(roots:Array,include_roots:bool,unnumbered_slot:=-1)->Array:
     var pack=roots.duplicate() if include_roots else []
     for child:Dictionary in db.objects.values():
         if child.on in roots and not child.id in pack:pack.append(child.id)
@@ -959,17 +959,17 @@ func _pack(roots:Array,include_roots:bool,locker:=-1)->Array:
     for id in pack:
         if not db.objects.has(id):continue
         while n<slots.size() and slots[n]:n+=1
-        if locker>=0 and n>=slots.size():
-            items.append(db.at_slot(db.objects[id],db.LOCKER,locker))
-            locker+=1
+        if unnumbered_slot>=0 and n>=slots.size():
+            items.append(db.at_slot(db.objects[id],db.UNNUMBERED_POCKETS,unnumbered_slot))
+            unnumbered_slot+=1
             continue
         items.append(db.at_slot(db.objects[id],"bag",n))
         n+=1
     return items
 
-func _locker_end()->int:
+func _unnumbered_end()->int:
     var slot:=0
-    for item:Dictionary in db.inside(db.LOCKER):slot=maxi(slot,int(item.slot)+1)
+    for item:Dictionary in db.inside(db.UNNUMBERED_POCKETS):slot=maxi(slot,int(item.slot)+1)
     return slot
 
 func _finish_removal():
@@ -1007,7 +1007,7 @@ func _store_room_contents(rooms:Dictionary,slot:int)->Array:
         # Keep files and other stored items in their containers. Use the
         # support's area for older mounted pieces with a stale area field.
         if item.holder or not rooms.has(db.objects.get(item.on,item).area):continue
-        stored.append(db.at_slot(item,db.LOCKER,slot))
+        stored.append(db.at_slot(item,db.UNNUMBERED_POCKETS,slot))
         slot+=1
     return stored
 
@@ -1029,23 +1029,21 @@ func _remove(ids:Array,direct:bool)->bool:
     if rooms:
         for key:String in db.tiles:
             if rooms.has(key.get_slice(":",0)):flooring[key]=null
-    # Remove always succeeds. Tabletop items fill free pockets first and
-    # the rest go to the Locker, after anything already stored there.
-    var locker:=_locker_end()
-    var accessories:=_pack(tables,false,locker) if tables else []
-    var overflow:=accessories.filter(func(item):return item.holder==db.LOCKER).size()
-    var stored:=_store_room_contents(rooms,locker+overflow)
+    # Tabletop items fill free numbered slots first. Append the rest and
+    # any room contents after existing unnumbered items.
+    var unnumbered_slot:=_unnumbered_end()
+    var accessories:=_pack(tables,false,unnumbered_slot) if tables else []
+    var overflow:=accessories.filter(func(item):return item.holder==db.UNNUMBERED_POCKETS).size()
+    var stored:=_store_room_contents(rooms,unnumbered_slot+overflow)
     var title:String=db.title(ids[0]) if direct else ""
     var edit:={"remove":ids.duplicate(),"put":accessories+stored,"tiles":flooring,"spill":true}
     if not commit(edit,{"direct":true,"despawn":true} if direct else {}):return false
     if direct:
         app.close_all()
         db.remember()
-        var contents:="   ·   Contents moved to Locker" if stored else ""
+        var contents:=L10n.text("   ·   Contents moved to Pockets") if stored else ""
         app.toast(L10n.text("Despawned ")+title+contents+L10n.text("   ·   Ctrl + Z to undo"),"check")
-    elif stored:app.toast(L10n.text("Room contents moved to Pockets → Locker."),"bag")
-    elif overflow==accessories.size() and overflow:app.toast(L10n.text("Pockets are full. Moved tabletop items to Pockets → Locker."),"bag")
-    elif overflow:app.toast(L10n.text("Moved tabletop items to Pockets and Locker."),"bag")
+    elif stored:app.toast(L10n.text("Room contents moved to Pockets."),"bag")
     elif accessories:app.toast(L10n.text("Moved tabletop items to your pockets."),"bag")
     return true
 

@@ -9,9 +9,10 @@ signal corner_changed(previous: String, current: String)
 const TELEVISIONS=["tv","wall_cinema"]
 const PLAYERS=TELEVISIONS+["radio"]
 const PHOTO_FRAMES=["frame","wall_frame","wall_cinema"]
-const LOCKER := "@locker"
+# Keep the saved holder key for unnumbered items in existing islands.
+const UNNUMBERED_POCKETS := "@locker"
 const MAX_POCKETS := 10
-const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+const POCKET_FULL := "Numbered pocket slots are full. Free a slot or add one."
 # The parcel mesh and native placement use the same physical dimensions in metres.
 const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
 const Config := preload("res://config/game_config.gd")
@@ -329,7 +330,7 @@ func item_available(id:String) -> bool:
                 if groups.has(item.group):_restricted_items[item.id]=true
     var outer:=outermost(id)
     if _restricted_items.has(id) or _restricted_items.has(outer):return false
-    return outer in ["bag",LOCKER] or (objects.has(outer) and area_available(objects[outer].area))
+    return outer in ["bag",UNNUMBERED_POCKETS] or (objects.has(outer) and area_available(objects[outer].area))
 
 func lookup_item(id:String)->Dictionary:
     # A board, device key or download can follow an item into the archive.
@@ -337,8 +338,7 @@ func lookup_item(id:String)->Dictionary:
     return archive[id].item if archive.has(id) else objects.get(id,{})
 
 func title(id: String) -> String:
-    if id=="bag":return L10n.text("Pockets")
-    if id==LOCKER:return L10n.text("Locker")
+    if id in ["bag",UNNUMBERED_POCKETS]:return L10n.text("Pockets")
     if id=="bay":return "Puffin Bay"
     if location_areas.has(id):return L10n.text(location_areas[id].name)
     if islands.has(id):return islands[id].name
@@ -370,7 +370,7 @@ func file_item(meta: Dictionary) -> Dictionary:
 # Keep that copy accessible if the last pocket filled while it was working.
 func incoming(item: Dictionary) -> Dictionary:
     var slot := next_slot("bag")
-    return at_slot(item,"bag",slot) if slot<pocket_slots else at_slot(item,LOCKER)
+    return at_slot(item,"bag",slot) if slot<pocket_slots else at_slot(item,UNNUMBERED_POCKETS)
 
 func image_path(o: Dictionary, small:=true) -> String:
     if not o.has("asset"):return ""
@@ -383,15 +383,22 @@ func inside(holder: String) -> Array:
     items.sort_custom(func(a,b):return a.slot<b.slot)
     return items
 
+func pocket_items() -> Array:
+    return inside("bag")+inside(UNNUMBERED_POCKETS)
+
 func mounted(on: String) -> Array:
     var items: Array=[]
     for item: Dictionary in objects.values():
         if item.on==on:items.append(item)
     return items
 
-func next_slot(holder: String) -> int:
+func _occupied_slots(holder: String) -> Dictionary:
     var used: Dictionary={}
     for item in inside(holder):used[int(item.slot)]=true
+    return used
+
+func next_slot(holder: String) -> int:
+    var used:=_occupied_slots(holder)
     var s:=0
     while used.has(s):s+=1
     return s
@@ -424,8 +431,7 @@ func _migrate_pockets() -> String:
     var problem := change(patch)
     if problem:return problem
     settings.erase("quick")
-    var count := inside(LOCKER).size()
-    if count and not warning:warning="%d extra items are safe in Pockets → Locker."%count
+    if inside(UNNUMBERED_POCKETS) and not warning:warning=L10n.text("Your earlier items are in Pockets.")
     return ""
 
 # Resize and store the excess in the same island revision. A group cannot
@@ -437,12 +443,12 @@ func _resize_plan(count: int, order: Array) -> Dictionary:
     for o: Dictionary in items:
         if o.group and o.id not in order:groups[o.group]=true
     var n := 0
-    for o: Dictionary in inside(LOCKER):n=maxi(n,int(o.slot)+1)
+    for o: Dictionary in inside(UNNUMBERED_POCKETS):n=maxi(n,int(o.slot)+1)
     for o: Dictionary in items:
         var index := order.find(o.id)
         if index<0 or groups.has(o.group):
             var stored := o.duplicate(true)
-            stored.holder=LOCKER
+            stored.holder=UNNUMBERED_POCKETS
             stored.slot=n
             updates.append(stored)
             n+=1
@@ -474,7 +480,7 @@ func pocket_move(id: String, slot: int) -> Dictionary:
 
 func move_stored_group(id:String,holder:String)->String:
     var source:=parent(id)
-    if source not in ["bag",LOCKER] or holder not in ["bag",LOCKER] or source==holder or not objects[id].group:
+    if source not in ["bag",UNNUMBERED_POCKETS] or holder not in ["bag",UNNUMBERED_POCKETS] or source==holder or not objects[id].group:
         return L10n.text("That group has moved.")
     var used:={}
     for o in inside(holder):used[int(o.slot)]=true
@@ -492,7 +498,7 @@ func move_stored_group(id:String,holder:String)->String:
     return change({"put":updates})
 
 func accepts(holder: String, item: Dictionary) -> bool:
-    if holder in ["bag",LOCKER]:return true
+    if holder in ["bag",UNNUMBERED_POCKETS]:return true
     if not objects.has(holder) or holder==item.id:return false
     var a: Array=spec(holder).get("accept",[])
     var desc: Dictionary=catalog[item.kind]
@@ -509,6 +515,16 @@ func transfer(id: String, holder: String, replace:=false) -> String:
     if patch.has("error"):return patch.error
     return change(patch)
 
+func transfer_to_pockets(id: String) -> String:
+    var patch:=transfer_to_pockets_plan(id)
+    if patch.has("error"):return patch.error
+    return change(patch)
+
+func transfer_to_pockets_plan(id: String) -> Dictionary:
+    if objects.get(id,{}).get("holder") in ["bag",UNNUMBERED_POCKETS]:
+        return {"error":L10n.text("Already in Pockets.")}
+    return transfer_plan(id,"bag" if next_slot("bag")<pocket_slots else UNNUMBERED_POCKETS)
+
 # The pointer preview and ordinary insert action share slot allocation,
 # including the transfer of a displaced photo or recording back to Pockets.
 func transfer_plan(id:String,holder:String,replace:=false)->Dictionary:
@@ -519,12 +535,14 @@ func transfer_plan(id:String,holder:String,replace:=false)->Dictionary:
     var updates: Array=[]
     var slot:=next_slot(holder)
     if holder=="bag" and slot>=pocket_slots:return {"error":POCKET_FULL}
-    if holder not in ["bag",LOCKER] and slot>=int(spec(holder).capacity):
+    if holder not in ["bag",UNNUMBERED_POCKETS] and slot>=int(spec(holder).capacity):
         if not replace or int(spec(holder).capacity)>1:return {"error":title(holder)+" is full."}
-        # Swapping media returns the displaced item to the slot just freed.
-        var returning := int(item.slot) if item.holder=="bag" else next_slot("bag")
-        if returning>=pocket_slots:return {"error":POCKET_FULL}
-        updates.append(at_slot(inside(holder)[0],"bag",returning))
+        # If the incoming item is in Pockets, reuse the slot it vacates.
+        var displaced:Dictionary=inside(holder)[0]
+        if item.holder in ["bag",UNNUMBERED_POCKETS]:
+            updates.append(at_slot(displaced,item.holder,int(item.slot)))
+        else:
+            updates.append(incoming(displaced))
         slot=0
     updates.append(at_slot(item,holder,slot))
     return {"put":updates}
@@ -569,22 +587,27 @@ func pin_sources(key:String,requests:Array,holder:="bag")->Dictionary:
 func transfer_files(selection:Dictionary,holder:String)->Dictionary:
     if not selection:return {"error":L10n.text("Select a file first.")}
     if holder!="bag" and not objects.has(holder):return {"error":L10n.text("That storage is no longer here.")}
-    var slots:={}
+    var target:=holder
+    var slots:=_occupied_slots(target)
     var cap:int=int(spec(holder).get("capacity",0))
-    for item in inside(holder):slots[int(item.slot)]=true
     var updates:=[]
     var slot:=0
     for id in selection:
         if not objects.has(id) or parent(id)!=selection[id]:
             return {"error":L10n.text("A file moved since you selected it. Check its location.")}
         var file:Dictionary=objects[id]
-        if file.holder==holder:continue
+        if file.holder==holder or (holder=="bag" and file.holder==UNNUMBERED_POCKETS):continue
         if file.group:return {"error":L10n.text("Ungroup ")+title(id)+" before moving it."}
         if not file_or_link(file):return {"error":L10n.text("Choose files, bookmarks or source pins.")}
         if not accepts(holder,file):return {"error":title(id)+" doesn’t fit here."}
         while slots.has(slot):slot+=1
-        if slot>=cap:return {"error":POCKET_FULL if holder=="bag" else L10n.text("There isn’t enough room for the selection.")}
-        updates.append(at_slot(file,holder,slot))
+        if target!=UNNUMBERED_POCKETS and slot>=cap:
+            if holder!="bag":return {"error":L10n.text("There isn’t enough room for the selection.")}
+            target=UNNUMBERED_POCKETS
+            slots=_occupied_slots(target)
+            slot=0
+            while slots.has(slot):slot+=1
+        updates.append(at_slot(file,target,slot))
         slot+=1
     if not updates:return {"error":L10n.text("These are already in ")+title(holder)+"."}
     var error:=change({"put":updates},true)
@@ -634,10 +657,10 @@ func outermost(id: String) -> String:
     return id
 
 func stored(id: String) -> bool:
-    return outermost(id) in ["bag",LOCKER]
+    return outermost(id) in ["bag",UNNUMBERED_POCKETS]
 
 func location(id: String) -> String:
-    if id==LOCKER:return "Locker"
+    if id in ["bag",UNNUMBERED_POCKETS]:return title(id)
     if archive.has(id):return "Island archive"
     # A file in a drive in a case moves with both. Include the objects to
     # look for, including the actual tier if one rests on a display rack.
@@ -645,7 +668,7 @@ func location(id: String) -> String:
     for _depth in 12:
         if not objects.has(id):return ""
         var o:Dictionary=objects[id]
-        if o.holder in ["bag",LOCKER]:
+        if o.holder in ["bag",UNNUMBERED_POCKETS]:
             return title(o.holder) if places.is_empty() else " · ".join(places)+" in "+title(o.holder).to_lower()
         if o.holder or o.on:
             if o.on and spec(o.on).has("shelves"):

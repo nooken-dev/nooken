@@ -629,7 +629,7 @@ def game_data(stock, asset, cursors):
             "dialogOpacity": dialog_opacity,
             "books": sorted(set(gd_literal(hud, "MENU_PAGES")) | {
                 "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
-                "plugin_content", "rename", "search", "send_to", "storage", "player_characters",
+                "rename", "search", "send_to", "storage", "player_characters",
             }),
             "canvas": canvas,
             "windowSize": window_size,
@@ -717,7 +717,7 @@ def game_data(stock, asset, cursors):
         "indices": gd_literal(editor, "INDICES"),
         "stockPageSize": gd_literal(stock_page, "PAGE"),
         "config": list(stock_entries()), "chapters": chapters,
-        "album": [["North Point.jpg", "Spring", "Seaside Studio"], ["South pier.jpg", "Pier", "Locker"]],
+        "album": [["North Point.jpg", "Spring", "Seaside Studio"], ["South pier.jpg", "Pier", "Pockets"]],
         "lockIllustration": asset(ROOT / "platform/linux/lock/art/south-pier.png"),
         "buildCategories": gd_literal(building, "CATEGORIES"),
         "buildSearch": gd_literal(building, "SUGGEST"),

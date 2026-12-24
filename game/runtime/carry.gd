@@ -127,7 +127,7 @@ func _begin():
     if not _current():cancel();return
     dragging=true
     stage.footpath.cancel()
-    if origin.holder=="bag":app.builder.set_carry_grid(true)
+    if origin.holder in ["bag",db.UNNUMBERED_POCKETS]:app.builder.set_carry_grid(true)
     # A drag previews the destination. Distant objects stay in the
     # scene until the courier actually reaches them.
     var local:bool=_practice_drop.is_valid() or db.stored(source) or db.native.in_reach(area,db.player,source,Vector2.ZERO)
@@ -169,7 +169,7 @@ func cancel():
         if stage.carried_by_builder.has(source) and stage.nodes.has(source):stage.nodes[source].visible=true
         stage.carried_by_builder.erase(source)
         app.builder._unghost()
-        if origin.holder=="bag":app.builder.set_carry_grid(false)
+        if origin.holder in ["bag",db.UNNUMBERED_POCKETS]:app.builder.set_carry_grid(false)
         ui.current=""
         stage.interest=""
         dragging=false
@@ -203,7 +203,7 @@ func _quick_at(p:Vector2)->int:
 
 func _into(target:String)->Dictionary:
     if origin.holder==target:return {"error":"Already in "+db.title(target)}
-    var patch:Dictionary=db.transfer_plan(source,target,true)
+    var patch:Dictionary=db.transfer_to_pockets_plan(source) if target=="bag" else db.transfer_plan(source,target,true)
     if patch.has("error"):return patch
     var title:String=db.title(target)
     var text:="Store in "+title
@@ -297,7 +297,7 @@ func _paint():
     hint.text=L10n.text("Release to cancel") if bad and not preview.has("note") else preview.get("note","Release to move   ·   Esc cancels")
     var ghost:bool=preview.get("kind","")=="place"
     # Pocket previews write depth so the floor grid stops behind their surfaces.
-    if ghost:app.builder._set_ghost(preview.patch.put,not bad,origin.holder=="bag")
+    if ghost:app.builder._set_ghost(preview.patch.put,not bad,origin.holder in ["bag",db.UNNUMBERED_POCKETS])
     app.builder.ghosts.visible=ghost
     stage.interest=preview.get("target","")
     var bounds:=_receiver(preview.get("target",""))

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const U := preload("res://ui/paint.gd")
+const Book := preload("res://ui/menu_book.gd")
 const Directory := preload("res://ui/menu_directory.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const WARNING := &"settings.warning_text"
@@ -12,6 +13,7 @@ var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _feedback: Label
 var _plugin := ""
+var _detail_snapshot: Array = []
 var _removing := false
 var sample_package_picker := Callable()
 
@@ -22,7 +24,7 @@ func setup(options) -> void:
 
 
 func draw(params: Dictionary) -> void:
-    var box := _page(L10n.text("Plugins"))
+    var box := _book(L10n.text("Plugins")).body
     _directory = Directory.new()
     _directory.setup(box, L10n.text("Find an installed plugin"), params)
     _scroll = _directory.scroll
@@ -32,23 +34,24 @@ func draw(params: Dictionary) -> void:
     var actions := Layout.flow(box, U.GAP)
     var install := U.button(actions, L10n.text("Install from ZIP"), _pick_package, U.ACTIVE, U.ACTIVE_INK, "plus")
     install.name = "InstallPlugin"
-    link(actions, L10n.text("Plugin content"), "folder", "plugin_content")
     _refresh()
 
 
 func details(params: Dictionary) -> void:
     _plugin = params.get("plugin", "")
-    var box := _page(params.get("title", L10n.text("Plugin settings")), true)
+    var book := _book(params.get("title", L10n.text("Plugin settings")))
+    var box := book.scroll_page()
+    _scroll = book.scroll
     _list = U.col(box, U.LG)
     _add_feedback(box)
     _refresh()
 
 
-func _page(title: String, flowing := false) -> VBoxContainer:
+func _book(title: String) -> Book:
     _manager = _options.app.plugins
     if not _manager.changed.is_connected(_refresh):
         _manager.changed.connect(_refresh, CONNECT_DEFERRED)
-    return _options._page(title, "", "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT), flowing)
+    return _options._book(title, "", "settings")
 
 
 func _add_feedback(box: Control) -> void:
@@ -66,6 +69,7 @@ func leave() -> void:
     _list = null
     _feedback = null
     _plugin = ""
+    _detail_snapshot.clear()
     _removing = false
 
 
@@ -78,18 +82,32 @@ func cancel_prompt() -> bool:
 
 func _refresh(focus_action := &"") -> void:
     if not is_instance_valid(_list) or not _list.is_inside_tree(): return
+    var entries: Array[Dictionary] = _manager.list_plugins()
+    var detail: Dictionary
+    if not _directory:
+        for entry: Dictionary in entries:
+            if entry.id == _plugin:
+                detail = entry
+                break
+        if not detail.is_empty() and not detail.bundled:
+            var snapshot := [detail, _manager.installed_package_digest(_plugin)]
+            # Paint updates the existing controls when another package changes the theme.
+            if focus_action == &"" and snapshot == _detail_snapshot: return
+            _detail_snapshot = snapshot
+        else:
+            _detail_snapshot.clear()
     var focused := _list.get_viewport().gui_get_focus_owner()
     if focus_action == &"" and focused and _list.is_ancestor_of(focused):
         focus_action = focused.name
     var position := _scroll.scroll_vertical if _scroll else 0
     U.clear(_list)
-    var entries: Array[Dictionary] = _manager.list_plugins()
-    for entry in entries:
-        if _directory: _entry(entry)
-        elif entry.id == _plugin: _draw_details(entry)
-    if _directory: _directory.finish()
-    elif _list.get_child_count() == 0:
+    if _directory:
+        for entry: Dictionary in entries: _entry(entry)
+        _directory.finish()
+    elif detail.is_empty():
         U.wrap(U.txt(_list, L10n.text("This plugin is no longer installed."), U.BODY, U.SOFT))
+    else:
+        _draw_details(detail)
     if _scroll: _scroll.set_deferred(&"scroll_vertical", position)
     if focus_action != &"":
         var selected := _list.find_child(focus_action, true, false) as Control
@@ -131,15 +149,15 @@ func _draw_details(entry: Dictionary) -> void:
     if entry.has_interface:
         var status := U.wrap(U.txt(_list, "", U.SMALL, U.SOFT))
         U.bind_appearance(status, ^"text", _interface_status.bind(entry.id, entry.active))
-    elif not entry.active:
+    if entry.active:
+        if entry.bundled:
+            var provider: Node = _manager.plugin(entry.id)
+            if provider and provider.has_method("draw_plugin_settings"):
+                provider.draw_plugin_settings(self, _list)
+        else:
+            _manager.draw_plugin_content(_list, entry.id)
+    elif not entry.has_interface:
         U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
-    elif entry.bundled:
-        # ZIP plugins remain data-only. Only bundled game code can draw controls.
-        var provider: Node = _manager.plugin(entry.id)
-        if provider and provider.has_method("draw_plugin_settings"):
-            provider.draw_plugin_settings(self, _list)
-    else:
-        link(_list, L10n.text("Plugin content"), "folder", "plugin_content")
     if not entry.bundled:
         if _removing:
             _remove_prompt(entry.name)

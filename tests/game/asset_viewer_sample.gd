@@ -23,9 +23,9 @@ static func deliver(game: Node, viewer: String, source: String) -> Dictionary:
     if not file: return {}
     file.store_string(_mesh() if model else _toolpath())
     file.close()
-    game.service.queue_import(PackedStringArray([path]), game.db.LOCKER)
+    game.service.queue_import(PackedStringArray([path]), game.db.UNNUMBERED_POCKETS)
     for attempt in 200:
-        for item: Dictionary in game.db.inside(game.db.LOCKER):
+        for item: Dictionary in game.db.inside(game.db.UNNUMBERED_POCKETS):
             if item.get("filename") == name and item.get("kind") == "model": return item
         await game.get_tree().create_timer(.05).timeout
     return {}

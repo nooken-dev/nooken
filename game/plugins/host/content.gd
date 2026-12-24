@@ -1,5 +1,5 @@
 extends Node
-## Owns session-only add-on previews and the inventory page that places them.
+## Draws package contributions and keeps their session-only placements and wearables.
 
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
@@ -18,9 +18,6 @@ var _world := Node3D.new()
 var _placed: Dictionary[String, Dictionary] = {}
 var _equipped: Dictionary[String, String] = {}
 var _icons: Dictionary[String, Texture2D] = {}
-var _scroll: ScrollContainer
-var _list: VBoxContainer
-var _visible_packages: Variant = null
 
 
 func setup(controller, manager) -> void:
@@ -28,13 +25,10 @@ func setup(controller, manager) -> void:
     _manager = manager
     _world.name = "AddonPlacements"
     _app.stage.add_child(_world)
-    _app.pages["plugin_content"] = draw
-    _manager.changed.connect(_refresh.bind(false), CONNECT_DEFERRED)
     _app.db.changed.connect(_ground_changed)
 
 
 func forget(plugin_id: String) -> void:
-    if _visible_packages and _visible_packages.has(plugin_id): _visible_packages = null
     var prefix := plugin_id + ":"
     for key: String in _placed.keys():
         if key.begins_with(prefix): _remove_model(key)
@@ -53,65 +47,21 @@ func _ground_changed(_ids: Array, tiles: Array) -> void:
     if not tiles.is_empty(): area_changed(_app.db.area, _app.db.area)
 
 
-func draw(_args: Dictionary) -> void:
-    var box: VBoxContainer = _app.modules.options._page(L10n.text("Plugin content"), L10n.text("Commands and items from enabled plugins."), "settings", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
-    _scroll = U.scroll(box)
-    U.min_height(_scroll, U.TILE_XL)
-    _list = U.stretch(U.col(_scroll)) as VBoxContainer
-    _list.name = "AddonList"
-    var footer := U.row(box, U.GAP)
-    U.button(footer, L10n.text("Manage plugins"), _app.open.bind("plugins"), U.FACE, U.INK, "group", U.TOOL).name = "ManagePlugins"
-    U.gap(footer)
-    U.button(footer, L10n.text("Done"), _app.back, U.ACTIVE, U.ACTIVE_INK, "check", U.TOOL).name = "DoneAddons"
-    _refresh()
-
-
-func _refresh(force := true) -> void:
-    if _app.mode != "plugin_content" or not is_instance_valid(_list) or not _list.is_inside_tree(): return
-    var entries: Array[Dictionary] = _manager.content_plugins().filter(func(plugin): return _contributions(plugin) > 0)
-    var packages := {}
-    for plugin: Dictionary in entries:
-        packages[plugin.id] = _manager.installed_package_digest(plugin.id)
-    # Appearance changes already reach these bound controls through Paint.
-    if not force and packages == _visible_packages: return
-    _visible_packages = packages
-    var owner := _list.get_viewport().gui_get_focus_owner()
-    var focus_key: String = owner.get_meta(&"addon_key", "") if owner and _list.is_ancestor_of(owner) else ""
-    var position := _scroll.scroll_vertical
-    U.clear(_list)
-    var focus: Button
-    for plugin: Dictionary in entries:
-        var section := _plugin(plugin)
-        for group: String in GROUPS:
-            for item: Dictionary in plugin[group]:
-                var button := _contribution(section, plugin.id, group, item)
-                if button.get_meta(&"addon_key") == focus_key: focus = button
-    if entries.is_empty():
-        var empty := U.col(U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD), U.XS)
-        U.txt(empty, L10n.text("No add-on commands or items"), U.BODY, U.INK, U.HEAVY)
-        U.wrap(U.txt(empty, L10n.text("Install and enable an add-on in Plugins to use it here."), U.SMALL, U.SOFT, U.REGULAR))
-    _scroll.set_deferred(&"scroll_vertical", position)
-    if focus: focus.grab_focus.call_deferred()
-
-
-func _contributions(plugin: Dictionary) -> int:
-    var count := 0
-    for group: String in GROUPS: count += plugin[group].size()
-    return count
-
-
-func _plugin(plugin: Dictionary) -> VBoxContainer:
-    var group: String = "plugins." + plugin.id + "."
-    var section := U.col(U.sheet(_list, group + "white", U.R_CARD, U.MD, U.MD), U.SNUG)
-    var title := U.row(section, U.GAP)
+func draw(parent: Control, plugin: Dictionary) -> void:
+    if not GROUPS.keys().any(func(group: String): return not plugin[group].is_empty()): return
+    var palette: String = "plugins." + plugin.id + "."
+    var section := U.col(U.sheet(parent, palette + "white", U.R_CARD, U.LG, U.LG), U.MD)
+    section.name = "AddonList"
+    var heading := U.row(section, U.GAP)
     var icon := _icon(plugin.id, plugin.icon)
-    if icon: U.texture(title, icon, U.ICON_XL)
-    else: U.glyph(title, "group", U.ICON, group + "pine")
-    U.trim(U.txt(title, plugin.name, U.LEAD, group + "ink", U.HEAVY))
-    return section
+    if icon: U.texture(heading, icon, U.ICON_XL)
+    U.wrap(U.txt(heading, L10n.text("Plugin content"), U.LEAD, palette + "pine", U.HEAVY))
+    for group: String in GROUPS:
+        for item: Dictionary in plugin[group]:
+            _contribution(section, plugin.id, group, item)
 
 
-func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> Button:
+func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> void:
     var key := _key(plugin, item.id)
     var palette := "plugins." + plugin + "."
     var row := U.row(U.sheet(parent, palette + "fog", U.R_SMALL, U.GAP, U.XS), U.SM)
@@ -121,18 +71,19 @@ func _contribution(parent: Control, plugin: String, group: String, item: Diction
     var names := U.stretch(U.col(row, U.HAIR))
     U.trim(U.txt(names, item.name, U.SMALL, palette + "ink"))
     U.txt(names, GROUPS[group][0], U.CAPTION, palette + "soft", U.REGULAR)
-    var action := "Run"
-    if group == "wearables":
-        action = "Take off" if _wearing(key) else "Wear"
-    elif group == "playable_characters":
-        action = "Preview"
-    elif group != "commands":
-        action = "Remove" if _placed.has(key) else "Place nearby"
-    var button := U.button(row, action, _perform.bind(plugin, group, item), palette + "mint", palette + "pine", "", U.COMPACT)
+    var action := _action_label(group, key)
+    var button := U.button(row, action, Callable(), palette + "mint", palette + "pine", "", U.COMPACT)
     button.name = "AddonAction_" + key.validate_node_name()
     button.accessibility_name = action + " " + item.name
-    button.set_meta(&"addon_key", key)
-    return button
+    button.pressed.connect(_perform.bind(plugin, group, item, button))
+
+
+func _action_label(group: String, key: String) -> String:
+    match group:
+        "commands": return "Run"
+        "playable_characters": return "Preview"
+        "wearables": return "Take off" if _wearing(key) else "Wear"
+        _: return "Remove" if _placed.has(key) else "Place nearby"
 
 
 func _key(plugin: String, contribution: String) -> String:
@@ -148,7 +99,7 @@ func _icon(plugin: String, path: String) -> Texture2D:
     return _icons[key]
 
 
-func _perform(plugin: String, group: String, item: Dictionary) -> void:
+func _perform(plugin: String, group: String, item: Dictionary, button: Button) -> void:
     var key := _key(plugin, item.id)
     if group == "playable_characters":
         _app.open("player_characters", {"character": key})
@@ -163,7 +114,9 @@ func _perform(plugin: String, group: String, item: Dictionary) -> void:
             if _placed.has(key): _remove_model(key)
             else: error = _place(plugin, key, item.asset)
     if not error.is_empty(): _app.toast(error, "help")
-    if group != "commands": _refresh()
+    if group != "commands":
+        button.text = _action_label(group, key)
+        button.accessibility_name = button.text + " " + item.name
 
 
 func _place(plugin: String, key: String, asset: String) -> String:

@@ -1518,7 +1518,7 @@ func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
     var spot:={}
     if mode in ["storage","computer"]:target=args.get("id","")
     elif mode=="bag":
-        landing=db.LOCKER if args.get("locker",false) else "bag"
+        landing="bag"
         for tile in modules.pockets.grid.get_children():
             if tile.has_meta("empty_pocket") and tile.get_global_rect().has_point(point):
                 spot={"pocket":tile.get_meta("empty_pocket")}
@@ -1573,7 +1573,6 @@ func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:
 
 func import_here():
     var target:="bag"
-    if mode=="bag" and args.get("locker",false):target=db.LOCKER
     if mode=="storage":
         target=modules.pockets.storage_import_target(args.get("id",""))
         if not target:
@@ -1582,9 +1581,6 @@ func import_here():
     import_files(target)
 
 func import_files(holder:="bag",archive:=false,slot:=-1):
-    if holder=="bag" and db.next_slot("bag")>=db.pocket_slots:
-        toast(db.POCKET_FULL,"help")
-        return
     var filters=PackedStringArray(["*.zip ; Portable drive"]) if archive else PackedStringArray()
     var spot:={"pocket":slot} if slot>=0 else {}
     file_dialog(FileDialog.FILE_MODE_OPEN_FILES,L10n.text("Import files into ")+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)

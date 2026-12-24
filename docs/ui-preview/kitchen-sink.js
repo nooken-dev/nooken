@@ -49,7 +49,7 @@ const componentCatalog = [
   ['sink-skeleton','reload','Skeleton & spinner','loading placeholder avatar'],
   ['sink-packing','cube','Progress bar','meter percent'],
   ['sink-status','bell','Status tags, errors & toasts','alert retry badge feedback notification'],
-  ['sink-hud','bag','HUD & add-ons','plugin keyboard shortcuts quickbar kbd'],
+  ['sink-hud','bag','HUD & plugins','plugin keyboard shortcuts quickbar kbd'],
   ['sink-motion','pointer','Button states','enabled disabled pressed hovered focus blocked selected busy'],
   ['sink-blocked','lock','Blocked action','reason unavailable requirement'],
   ['sink-timing','clock','Transition timing','duration hover press motion animation'],

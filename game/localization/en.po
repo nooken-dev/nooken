@@ -338,9 +338,6 @@ msgstr "%d in %s · %d in Pockets"
 msgid "%d in tray"
 msgstr "%d in tray"
 
-msgid "%d items"
-msgstr "%d items"
-
 msgid "%d items on drive"
 msgstr "%d items on drive"
 
@@ -798,9 +795,6 @@ msgstr "Add user"
 
 msgid "Add-file icon on empty pocket slots."
 msgstr "Add-file icon on empty pocket slots."
-
-msgid "Add-ons"
-msgstr "Add-ons"
 
 msgid "Address"
 msgstr "Address"
@@ -2725,15 +2719,6 @@ msgstr "Choose how many slots to show. Using an item leaves its slot empty."
 msgid "Choose how the game opens on this PC."
 msgstr "Choose how the game opens on this PC."
 
-msgid "Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details."
-msgstr "Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details."
-
-msgid "Choose Import files to copy files into the Locker."
-msgstr "Choose Import files to copy files into the Locker."
-
-msgid "Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker."
-msgstr "Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker."
-
 msgid "Choose island photo"
 msgstr "Choose island photo"
 
@@ -3391,9 +3376,6 @@ msgstr "Colors from Tailscale's black squircle mark."
 
 msgid "Column"
 msgstr "Column"
-
-msgid "Commands and items from enabled plugins."
-msgstr "Commands and items from enabled plugins."
 
 msgid "Commands, events, and permissions require a Wasm file."
 msgstr "Commands, events, and permissions require a Wasm file."
@@ -5780,9 +5762,6 @@ msgstr "Framed "
 msgid "Freckle"
 msgstr "Freckle"
 
-msgid "Free a pocket slot to take an item out."
-msgstr "Free a pocket slot to take an item out."
-
 msgid "Free hands"
 msgstr "Free hands"
 
@@ -6647,9 +6626,6 @@ msgstr "Indented form rows and wide outer gutters (40 to 96)."
 msgid "Indoor palm"
 msgstr "Indoor palm"
 
-msgid "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive."
-msgstr "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive."
-
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 
@@ -6700,9 +6676,6 @@ msgstr "Install %s for your Linux account to continue."
 
 msgid "Install a desktop terminal to open this SSH session."
 msgstr "Install a desktop terminal to open this SSH session."
-
-msgid "Install and enable an add-on in Plugins to use it here."
-msgstr "Install and enable an add-on in Plugins to use it here."
 
 msgid "Install for this account"
 msgstr "Install for this account"
@@ -6889,9 +6862,6 @@ msgstr "June"
 
 msgid "Keep a copy you can find"
 msgstr "Keep a copy you can find"
-
-msgid "Keep a note in Pockets or Locker"
-msgstr "Keep a note in Pockets or Locker"
 
 msgid "Keep a page beside you"
 msgstr "Keep a page beside you"
@@ -7580,12 +7550,6 @@ msgstr "Lock this computer"
 msgid "Lock this computer using the Linux session's selected locker where supported."
 msgstr "Lock this computer using the Linux session's selected locker where supported."
 
-msgid "Locker"
-msgstr "Locker"
-
-msgid "Locker is empty."
-msgstr "Locker is empty."
-
 msgid "Log saved"
 msgstr "Log saved"
 
@@ -7768,9 +7732,6 @@ msgstr "Manage links"
 
 msgid "Manage permissions for connected agents."
 msgstr "Manage permissions for connected agents."
-
-msgid "Manage plugins"
-msgstr "Manage plugins"
 
 msgid "Manage shortcuts for Linux programs without a menu entry."
 msgstr "Manage shortcuts for Linux programs without a menu entry."
@@ -8125,9 +8086,6 @@ msgstr "Move later"
 msgid "Move restored"
 msgstr "Move restored"
 
-msgid "Move room contents to Pockets → Locker. Ctrl + Z to undo."
-msgstr "Move room contents to Pockets → Locker. Ctrl + Z to undo."
-
 msgid "Move selection."
 msgstr "Move selection."
 
@@ -8157,9 +8115,6 @@ msgstr "Move this window here"
 
 msgid "Move to"
 msgstr "Move to"
-
-msgid "Move to Locker & apply"
-msgstr "Move to Locker & apply"
 
 msgid "Move to open ground"
 msgstr "Move to open ground"
@@ -8220,9 +8175,6 @@ msgstr "Move window."
 
 msgid "Move with WASD, then click a place to connect."
 msgstr "Move with WASD, then click a place to connect."
-
-msgid "Moved tabletop items to Pockets and Locker."
-msgstr "Moved tabletop items to Pockets and Locker."
 
 msgid "Moved tabletop items to your pockets."
 msgstr "Moved tabletop items to your pockets."
@@ -8359,9 +8311,6 @@ msgstr "New profile waits for explicit device pairing"
 msgid "New shortcut"
 msgstr "New shortcut"
 
-msgid "New slots start empty. You can bring items back from Locker."
-msgstr "New slots start empty. You can bring items back from Locker."
-
 msgid "New tab"
 msgstr "New tab"
 
@@ -8448,9 +8397,6 @@ msgstr "Night fraction at or beyond which birds stop calling, from 0 to 1."
 
 msgid "No active print"
 msgstr "No active print"
-
-msgid "No add-on commands or items"
-msgstr "No add-on commands or items"
 
 msgid "No app registered for "
 msgstr "No app registered for "
@@ -9004,9 +8950,6 @@ msgstr "Open Launcher to find apps and files without leaving your island."
 msgid "Open live file"
 msgstr "Open live file"
 
-msgid "Open Locker"
-msgstr "Open Locker"
-
 msgid "Open map"
 msgstr "Open map"
 
@@ -9039,9 +8982,6 @@ msgstr "Open Pockets"
 
 msgid "Open pockets"
 msgstr "Open pockets"
-
-msgid "Open Pockets and Locker. Adjust capacity with Pocket slots."
-msgstr "Open Pockets and Locker. Adjust capacity with Pocket slots."
 
 msgid "Open Pockets to import files."
 msgstr "Open Pockets to import files."
@@ -9892,15 +9832,6 @@ msgstr "Pocket slots   ·   %d"
 msgid "Pockets"
 msgstr "Pockets"
 
-msgid "Pockets are full. Free a slot or add one in Settings."
-msgstr "Pockets are full. Free a slot or add one in Settings."
-
-msgid "Pockets are full. Moved tabletop items to Pockets → Locker."
-msgstr "Pockets are full. Moved tabletop items to Pockets → Locker."
-
-msgid "Pockets full   ·   %d of %d saved in Locker"
-msgstr "Pockets full   ·   %d of %d saved in Locker"
-
 msgid "Pockets position"
 msgstr "Pockets position"
 
@@ -10477,9 +10408,6 @@ msgstr "Record transport slider handle."
 msgid "Recording"
 msgstr "Recording"
 
-msgid "Recovered %d files. Check Pockets and Locker."
-msgstr "Recovered %d files. Check Pockets and Locker."
-
 msgid "Red"
 msgstr "Red"
 
@@ -10707,9 +10635,6 @@ msgstr "Reopen an app profile after it closed."
 
 msgid "Reopen closed tab"
 msgstr "Reopen closed tab"
-
-msgid "Reopen the game to recover this copy in Pockets or Locker."
-msgstr "Reopen the game to recover this copy in Pockets or Locker."
 
 msgid "Repaint"
 msgstr "Repaint"
@@ -11086,9 +11011,6 @@ msgstr "Rolling whiteboard"
 
 msgid "Roof included"
 msgstr "Roof included"
-
-msgid "Room contents moved to Pockets → Locker."
-msgstr "Room contents moved to Pockets → Locker."
 
 msgid "Room finishes and size"
 msgstr "Room finishes and size"
@@ -11479,9 +11401,6 @@ msgstr "Search tabs"
 
 msgid "Search tabs   Ctrl + Shift + A"
 msgstr "Search tabs   Ctrl + Shift + A"
-
-msgid "Search the locker"
-msgstr "Search the locker"
 
 msgid "Search the web"
 msgstr "Search the web"
@@ -12929,14 +12848,8 @@ msgstr "Stopping…"
 msgid "Storage"
 msgstr "Storage"
 
-msgid "Store group in Locker"
-msgstr "Store group in Locker"
-
 msgid "Store here"
 msgstr "Store here"
-
-msgid "Store in Locker"
-msgstr "Store in Locker"
 
 msgid "Stored here"
 msgstr "Stored here"
@@ -13315,9 +13228,6 @@ msgstr "Take"
 
 msgid "Take a seat"
 msgstr "Take a seat"
-
-msgid "Take group to Pockets"
-msgstr "Take group to Pockets"
 
 msgid "Take off"
 msgstr "Take off"
@@ -13966,9 +13876,6 @@ msgstr "This item moved. Pick it from its new location."
 
 msgid "This label and note stay on the board. The file keeps its name."
 msgstr "This label and note stay on the board. The file keeps its name."
-
-msgid "This moves %d %s to Locker. Nothing will be deleted."
-msgstr "This moves %d %s to Locker. Nothing will be deleted."
 
 msgid "This package is already installed."
 msgstr "This package is already installed."
@@ -16779,3 +16686,65 @@ msgstr "Watch changed for this session. Couldn’t save the setting."
 
 msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
 msgstr "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
+
+msgid "   ·   Contents moved to Pockets"
+msgstr "   ·   Contents moved to Pockets"
+
+msgid ". Choose an empty slot."
+msgstr ". Choose an empty slot."
+
+msgid "Already in Pockets."
+msgstr "Already in Pockets."
+
+msgid "Assign group to slots"
+msgstr "Assign group to slots"
+
+msgid "Choose Import files to copy from your computer. Files that don’t fit go to Pockets."
+msgstr "Choose Import files to copy from your computer. Files that don’t fit go to Pockets."
+
+msgid "Initial numbered pocket slots for a fresh save, from 4 to 10. A new player has a USB drive in slot 1."
+msgstr "Initial numbered pocket slots for a fresh save, from 4 to 10. A new player has a USB drive in slot 1."
+
+msgid "Items from these slots stay in Pockets."
+msgstr "Items from these slots stay in Pockets."
+
+msgid "Keep a note in Pockets"
+msgstr "Keep a note in Pockets"
+
+msgid "Move room contents to Pockets. Ctrl + Z to undo."
+msgstr "Move room contents to Pockets. Ctrl + Z to undo."
+
+msgid "New slots start empty."
+msgstr "New slots start empty."
+
+msgid "Numbered pocket slots are full. Free a slot or add one."
+msgstr "Numbered pocket slots are full. Free a slot or add one."
+
+msgid "Numbered slots match the shortcuts on the island."
+msgstr "Numbered slots match the shortcuts on the island."
+
+msgid "Open Pockets. Choose the number of shortcuts in Pocket slots."
+msgstr "Open Pockets. Choose the number of shortcuts in Pocket slots."
+
+msgid "Recovered %d file in Pockets."
+msgid_plural "Recovered %d files in Pockets."
+msgstr[0] "Recovered %d file in Pockets."
+msgstr[1] "Recovered %d files in Pockets."
+
+msgid "Remove from slot"
+msgstr "Remove from slot"
+
+msgid "Remove group from slots"
+msgstr "Remove group from slots"
+
+msgid "Reopen the game to recover this copy in Pockets."
+msgstr "Reopen the game to recover this copy in Pockets."
+
+msgid "Room contents moved to Pockets."
+msgstr "Room contents moved to Pockets."
+
+msgid "Your earlier items are in Pockets."
+msgstr "Your earlier items are in Pockets."
+
+msgid "Your inventory"
+msgstr "Your inventory"

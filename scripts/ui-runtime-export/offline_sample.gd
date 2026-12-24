@@ -287,20 +287,20 @@ func _store_table_copy(plan: Dictionary, commit: bool) -> String:
     if item.get("kind") != copy.kind or item.get("filename") != copy.name or item.get("bytes") != copy.bytes:
         return JSON.stringify({"error":"The sample table copy does not match its file."})
     var bag := {}
-    var locker := {}
+    var unnumbered := {}
     for existing: Dictionary in _objects.objects.values():
         match existing.holder:
             "bag": bag[int(existing.slot)] = true
-            "@locker": locker[int(existing.slot)] = true
+            "@locker": unnumbered[int(existing.slot)] = true
     var slot := 0
     while bag.has(slot): slot += 1
     var holder := "bag"
     if slot >= _objects.pocket_slots:
         holder = "@locker"
         slot = 0
-        while locker.has(slot): slot += 1
+        while unnumbered.has(slot): slot += 1
     if item.get("holder") != holder or item.get("slot") != slot:
-        return JSON.stringify({"error":"The table copy needs its next available pocket or locker slot."})
+        return JSON.stringify({"error":"The table copy needs its next available Pockets slot."})
     var id: String = item.get("id", "")
     if id.is_empty(): return JSON.stringify({"error":"The table copy has no item identifier."})
     if commit:

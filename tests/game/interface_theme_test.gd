@@ -213,28 +213,26 @@ func _shared_controls(folder: String) -> void:
     if not issue.is_empty(): return
     var status := await _status()
     check(status and status.text == "Interface QA", "The approved guest supplies a host-rendered HUD status")
-    game.open("bag")
+    game.open("plugins", {"query": "Interface QA guest"})
     await _settle()
-    check(not _shown("PocketOutfits") and _shown("PocketAddons"), "The themed Pockets panel offers Add-ons")
-    await _press("PocketAddons")
+    await _press("Plugin_" + GUEST.validate_node_name())
     var command_id := "AddonAction_" + (GUEST + ":status").validate_node_name()
     var command := _find(command_id) as Button
-    var done_button := _find("DoneAddons") as Button
-    if not command or not done_button:
-        check(false, "Show the guest command and native Done action together")
+    var remove_button := _find("RemovePlugin") as Button
+    if not command or not remove_button:
+        check(false, "Show the guest command and the native remove action together")
         return
     command.grab_focus()
     var guest_hover := command.get_theme_stylebox("hover") as StyleBoxFlat
     for appearance: String in ["light", "dark"]:
         U.apply_theme(appearance)
         await _settle()
-        var expected := _theme_paint(appearance, "active")
-        var face := done_button.get_theme_stylebox("normal") as StyleBoxFlat
+        var face := remove_button.get_theme_stylebox("normal") as StyleBoxFlat
         var guest_face := command.get_theme_stylebox("normal") as StyleBoxFlat
-        check(not expected.is_empty() and face and face.bg_color == Color(expected) and guest_face
+        check(face and face.bg_color == U.background(U.DANGER_FILL) and guest_face
             and guest_face.bg_color == U.background("plugins." + GUEST + ".mint"),
             "The native and guest buttons use the theme's Paint roles in " + appearance)
-        var native_hover := done_button.get_theme_stylebox("hover") as StyleBoxFlat
+        var native_hover := remove_button.get_theme_stylebox("hover") as StyleBoxFlat
         var accent := U.Palette.resolve("button_focus","border")
         check(guest_hover and command.get_theme_stylebox("hover") == guest_hover
             and guest_hover.border_width_top == U.px(U.RULE) and guest_hover.border_color == accent
@@ -243,10 +241,10 @@ func _shared_controls(folder: String) -> void:
         check(command.has_focus() and _find(command_id) == command and
             command.get_theme_font("font").get_font_name() != _stock_body and
             command.get_theme_font("font").get_font_name() == U.font().get_font_name() and
-            done_button.get_theme_font("font").get_font_name() == U.font().get_font_name() and
+            remove_button.get_theme_font("font").get_font_name() == U.font().get_font_name() and
             (not status or status.get_theme_font("font").get_font_name() == U.font().get_font_name()),
             "The live command, native action and guest status take the body font and preserve focus in " + appearance)
-        var picker := _find("MenuCategory") as OptionButton
+        var picker := _find("SettingsCategory") as OptionButton
         check(picker and picker.get_theme_font("font").get_font_name() == U.heading_font().get_font_name()
             and U.heading_font().get_font_name() != _stock_heading,
             "A real menu heading uses the supplied heading font in " + appearance)
@@ -256,20 +254,20 @@ func _shared_controls(folder: String) -> void:
             and svg != _stock_icon and svg.contains(close), "Named Ink uses the supplied path and falls back for absent icons")
 
     var themed_focus: int = _manifest.host_theme.metrics.line_focus
-    var themed_fill := Color(_theme_paint("dark", "active"))
+    var themed_fill := U.background(U.DANGER_FILL)
     check(themed_focus != _stock_focus and _focus_width(command) == themed_focus
-        and _focus_width(done_button) == themed_focus,
+        and _focus_width(remove_button) == themed_focus,
         "The real native and guest focus rings use the supplied Paint metric")
-    var patch := "\n[ui.metrics]\nline_focus = %d\n\n[ui.palette.shared]\nactive = \"#%s\"\n" % [_stock_focus, LOCAL_PAINT.to_html(false)] + \
+    var patch := "\n[ui.metrics]\nline_focus = %d\n\n[ui.palette.shared]\ndanger_fill = \"#%s\"\n" % [_stock_focus, LOCAL_PAINT.to_html(false)] + \
         "\n[desktop.windows]\ntitle_height_px = 30.0\n"
     patch += """
 [ui.interface.components.button.states.hover]
 border = "soft"
 """
     if _write_config(patch):
-        await _wait_for_paint(done_button, _stock_focus, LOCAL_PAINT)
-        check(_focus_width(command) == _stock_focus and _focus_width(done_button) == _stock_focus and
-            _button_fill(done_button) == LOCAL_PAINT and U.Interface.active_id() == THEME,
+        await _wait_for_paint(remove_button, _stock_focus, LOCAL_PAINT)
+        check(_focus_width(command) == _stock_focus and _focus_width(remove_button) == _stock_focus and
+            _button_fill(remove_button) == LOCAL_PAINT and U.Interface.active_id() == THEME,
             "Live local TOML takes priority over the installed metric and color")
         check(WindowAppearance.settings().get("title_height_px") == 30.0,
             "An explicit local title-bar dimension takes priority over the package's physical pixels")
@@ -279,15 +277,15 @@ border = "soft"
     else:
         check(false, "Write the live local override")
     if _write_config():
-        await _wait_for_paint(done_button, themed_focus, themed_fill)
-        check(_focus_width(command) == themed_focus and _focus_width(done_button) == themed_focus and
-            _button_fill(done_button) == themed_fill,
+        await _wait_for_paint(remove_button, themed_focus, themed_fill)
+        check(_focus_width(command) == themed_focus and _focus_width(remove_button) == themed_focus and
+            _button_fill(remove_button) == themed_fill,
             "Removing local overrides restores the approved theme on the existing controls")
         check(guest_hover.border_color == U.Palette.resolve("button_focus","border"),
             "Removing the local component override restores the packaged hover color")
     else:
         check(false, "Clear the live local override")
-    await _suspend_theme(command, done_button)
+    await _suspend_theme(command, remove_button)
     # Let the real command prove it can publish a fresh response under the theme.
     game.plugins._clear_status(GUEST)
     await _press(command_id)
@@ -295,8 +293,8 @@ border = "soft"
     check(status and status.text == "Interface QA", "The shared guest action still runs its Wasm command")
 
 
-func _suspend_theme(command: Button, done_button: Button) -> void:
-    var themed_icon := done_button.icon
+func _suspend_theme(command: Button, native_button: Button) -> void:
+    var themed_icon := native_button.icon
     var themed_body := command.get_theme_font("font").get_font_name()
     if not _write_config("\n[ui.interface]\nallow_theme_packages = false\n"):
         check(false, "Save the local theme suspension switch")
@@ -304,14 +302,14 @@ func _suspend_theme(command: Button, done_button: Button) -> void:
     await _wait_for_interface("")
     check(_entry(THEME).enabled and _entry(GUEST).active and _stock_interface()
         and command.has_focus() and command.get_theme_font("font").get_font_name() == _stock_body
-        and _focus_width(command) == _stock_focus and done_button.icon != themed_icon and _window_matches(_stock_window),
+        and _focus_width(command) == _stock_focus and native_button.icon != themed_icon and _window_matches(_stock_window),
         "The local switch restores existing controls and keeps approval and guest focus")
     if not _write_config():
         check(false, "Clear the local theme suspension switch")
         return
     await _wait_for_interface(THEME)
     check(_entry(THEME).active and U.Interface.active_id() == THEME and command.has_focus()
-        and command.get_theme_font("font").get_font_name() == themed_body and done_button.icon != null
+        and command.get_theme_font("font").get_font_name() == themed_body and native_button.icon != null
         and U.Ink.svg("close", Color.WHITE) != _stock_icon,
         "Clearing the local switch restores the approved interface on the existing controls")
 
@@ -434,11 +432,6 @@ func _window_matches(expected: Dictionary) -> bool:
     return expected.keys().all(func(key): return settings.get(key) == expected[key])
 
 
-func _theme_paint(appearance: String, role: String) -> String:
-    var colors: Dictionary = _manifest.host_theme.colors
-    return colors.get(appearance, {}).get(role, colors.get("shared", {}).get(role, ""))
-
-
 func _focus_width(button: Button) -> int:
     var focus := button.get_theme_stylebox("focus") as StyleBoxFlat
     return focus.border_width_top if focus else 0
@@ -549,8 +542,10 @@ func _write_sample(package_path: String) -> bool:
     interface.layout.hud.top_anchor = "top_left"
     interface.layout.hud.labels = true
     interface.icons.close = "M5 6L19 18M19 6L5 18"
+    interface.icons.trash = "M4 7h16M9 4h6m-9 3 1 13h10l1-13"
     interface.components.button = {"states": {"hover": {"border": "button_focus", "border_width": "line_rule"}}}
     interface.components["button.primary"].states.hover.erase("border")
+    interface.components["button.danger"].states.hover.erase("border")
     return _write_zip(package_path, _manifest, _archive)
 
 

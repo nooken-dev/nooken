@@ -142,6 +142,11 @@ func content_plugins() -> Array[Dictionary]:
     return entries
 
 
+func draw_plugin_content(parent: Control, id: String) -> void:
+    if _active.has(id) and not _records[id].bundled:
+        _content.draw(parent, Package.display_manifest(_records[id].manifest))
+
+
 func asset_bytes(id: String, path: String) -> PackedByteArray:
     var files: Dictionary = _active.get(id, {}).get("files", {})
     return files.get(path, PackedByteArray())

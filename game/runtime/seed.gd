@@ -22,7 +22,7 @@ static func landing(db) -> Dictionary:
         scene.tile(-1,z)
         scene.tile(0,z)
     scene._pockets()
-    scene.add("debug_console","debug_console",0,0,0.,0,{"holder":db.LOCKER,"slot":3})
+    scene.add("debug_console","debug_console",0,0,0.,0,{"holder":db.UNNUMBERED_POCKETS,"slot":3})
     return {"put":scene.items,"tiles":scene.tiles}
 
 var db
@@ -100,9 +100,9 @@ func _outdoors() -> void:
 
 func _pockets() -> void:
     add("pocket_usb","usb",0,0,0.,3,{"holder":"bag","slot":0})
-    add("frame","frame",0,0,0.,0,{"holder":db.LOCKER,"slot":0})
-    add("travel","case",0,0,0.,1,{"holder":db.LOCKER,"slot":1})
-    add("globe","link",0,0,0.,0,{"holder":db.LOCKER,"slot":2,"url":"https://godotengine.org/","name":"Godot"})
+    add("frame","frame",0,0,0.,0,{"holder":db.UNNUMBERED_POCKETS,"slot":0})
+    add("travel","case",0,0,0.,1,{"holder":db.UNNUMBERED_POCKETS,"slot":1})
+    add("globe","link",0,0,0.,0,{"holder":db.UNNUMBERED_POCKETS,"slot":2,"url":"https://godotengine.org/","name":"Godot"})
 
 # A real photo stand, radio and spare USB drive on different shelves.
 func display(id:String,x:float,z:float,yaw:float,paint:int):

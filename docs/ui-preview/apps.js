@@ -483,18 +483,27 @@ function renderPluginStatus(){
   return samplePluginActive()?'<div class="addon-status" role="status">Hello from the island</div>':''
 }
 const addonAction=(label,command,item)=>button(label,`data-act="${command}" aria-label="${esc(label+' '+item)}"`,'','addon-action')
-register('plugin_content','Plugin content','group',()=>hint('Commands and items from enabled plugins.')+
-  (samplePluginActive()?card('Island add-on',sub('Say hello','Command',addonAction('Run','runSamplePlugin','Say hello')),
-    sub('Wharf marker','Model',addonAction(values.sampleMarker?'Remove':'Place nearby','placeSampleMarker','Wharf marker')),
-    sub('Sailor cap','Wearable',addonAction(values.sampleCap?'Take off':'Wear','wearSampleCap','Sailor cap'))):'')+
-  (robotActive()?card(robotPlugin.label,sub(robotPlugin.label,'Playable character',
-    addonAction('Preview','previewHarborRobot',robotPlugin.label))):'')+
-  (samplePluginActive()||robotActive()?'':card('No add-on commands or items',hint('Install and enable an add-on in Plugins to use it here.')))+
-  actions(to('plugins','Manage plugins','group'),act('Done','back','check','primary')))
+const addonEntry=(item,kind,symbol,label,command)=>`<div class="addon-entry">${icon(symbol)}
+  <div><strong>${esc(item)}</strong><small>${esc(kind)}</small></div>${addonAction(label,command,item)}</div>`
+const addonContent=(...entries)=>`<section class="bay-card addon-content"><h3>Plugin content</h3>${entries.join('')}</section>`
+function samplePluginContent(){
+  return addonContent(addonEntry('Say hello','Command','play','Run','runSamplePlugin'),
+    addonEntry('Wharf marker','Model','group',values.sampleMarker?'Remove':'Place nearby','placeSampleMarker'),
+    addonEntry('Sailor cap','Wearable','shirt',values.sampleCap?'Take off':'Wear','wearSampleCap'))
+}
+function harborRobotContent(){
+  return addonContent(addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot'))
+}
 commands.previewHarborRobot=()=>{go('player_characters');values.previewCharacter=1;redraw()}
 commands.runSamplePlugin=()=>toast('Hello from the island')
-commands.placeSampleMarker=()=>{values.sampleMarker=!values.sampleMarker;redraw()}
-commands.wearSampleCap=()=>{values.sampleCap=!values.sampleCap;redraw()}
+commands.placeSampleMarker=()=>{
+  values.sampleMarker=!values.sampleMarker
+  render(false,'[data-act=placeSampleMarker]')
+}
+commands.wearSampleCap=()=>{
+  values.sampleCap=!values.sampleCap
+  render(false,'[data-act=wearSampleCap]')
+}
 register('plugin_file_viewer','Preview island note','eye',()=>samplePluginActive()?
   '<h2>Island notes</h2>'+card('',hint('Check the mooring ropes before the ferry arrives. Leave the lamp on for the evening crew.')):
   hint('Enable Island add-on in Plugins to preview this file.'))

@@ -806,8 +806,20 @@ func _submenus() -> void:
     if not await _press("MenuBack"): return
     await create_timer(.3).timeout
     if not _settings_frame("desktop"): return
-    for key in ["graphics","controls","connectivity","integrations","agents"]:
+    for key in ["graphics","controls","connectivity","integrations"]:
         if not await _category(key): return
+    if not await _press("OpenPlugins"): return
+    check(game.mode == "plugins" and _find("InstallPlugin"),"Integrations opens the installed plugins")
+    if not await _press("Plugin_puffin_watch"): return
+    check(game.mode == "plugin_details" and game.args.get("plugin") == "puffin.watch" and _find("TogglePlugin"),
+        "The Plugins list opens the selected plugin's controls")
+    if not await _press("MenuBack"): return
+    check(game.mode == "plugins","Back returns to Plugins")
+    if not await _press("MenuBack"): return
+    var return_transition: Tween = game.ui._window_entry
+    if return_transition and return_transition.is_running(): await return_transition.finished
+    if not _settings_frame("integrations"): return
+    if not await _category("agents"): return
     if not await _press("AddCharacterRule"): return
     check(_find("CharacterModel") != null and _find("OptionsPage").get_global_rect().is_equal_approx(_sheet_rect),
         "The agent character editor stays in the settings frame")
@@ -912,11 +924,8 @@ func exercise() -> void:
         await create_timer(.3).timeout
         await keyboard(KEY_I)
         await create_timer(.3).timeout
-        check(game.mode == "bag" and not _find("PocketOutfits") and _find("PocketAddons"),
-            "Pockets opens with Add-ons and no outfit control")
-        if not await _press("PocketAddons"): break
-        check(game.mode == "plugin_content","Add-ons opens from Pockets")
-        await keyboard(KEY_ESCAPE)
+        check(game.mode == "bag" and _find("ImportFiles") and not _find("PocketOutfits") and
+            not _find("PocketAddons") and not _find("LockerTab"),"Pockets opens with its item controls")
         await keyboard(KEY_ESCAPE)
         await create_timer(.4).timeout
         check(not game.mode,"Escape returns to play")

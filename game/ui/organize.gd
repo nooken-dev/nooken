@@ -114,7 +114,7 @@ func _dest_query(text:String):
 
 func _filter():
     filtered=[]
-    var src:Array=db.objects.values() if anywhere else db.inside(source)
+    var src:Array=db.objects.values() if anywhere else (db.pocket_items() if source=="bag" else db.inside(source))
     var query:=search.text.strip_edges().to_lower()
     for item in src:
         if not db.file_or_link(item) or not db.item_available(item.id):continue
@@ -217,6 +217,7 @@ func _targets():
     for key in selected:
         if db.objects.has(key):
             var now:String=db.objects[key].holder
+            if now==db.UNNUMBERED_POCKETS:now="bag"
             home[now]=int(home.get(now,0))+1
     for o in db.objects.values():
         if o.holder:counts[o.holder]=int(counts.get(o.holder,0))+1
@@ -239,7 +240,7 @@ func _targets():
         var fits:int=int(db.spec(id).get("capacity",0))-int(counts.get(id,0))
         var needed:=selected.size()-held
         var selected_target:bool=id==target
-        var enabled:bool=needed>0 and fits>=needed
+        var enabled:bool=needed>0 and (id=="bag" or fits>=needed)
         if selected_target:
             valid=enabled
             if not needed:message=L10n.text("These files are already here.")
@@ -255,7 +256,7 @@ func _targets():
         var col=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(col)
         U.trim(U.txt(col,db.title(id),U.SMALL,U.WHITE if selected_target else U.INK,U.HEAVY))
-        var info="%d free  ·  "%fits+("Pockets" if id=="bag" else db.location(id))
+        var info=L10n.text("Your inventory") if id=="bag" else "%d free  ·  "%fits+db.location(id)
         U.trim(U.txt(col,info,U.CAPTION,U.MINT if selected_target else U.SOFT,U.REGULAR))
         card.tooltip_text=db.title(id)+"\n"+info
         U.glyph(row,"check" if selected_target else "right",U.ICON_SM,U.WHITE if selected_target else U.PINE)

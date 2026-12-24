@@ -6,7 +6,7 @@ Click open ground to walk there. **Hold the left mouse button and drag** to draw
 
 **Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
 
-Press **I** to open Pockets for inventory and installed add-ons. A new island starts with a USB drive in Pockets. Open **Locker** to find the other starter items. Use **Esc** to open Settings and the **Devices** shortcut to manage connected devices.
+Press **I** to open Pockets. A new island starts with a USB drive in the first numbered slot and other starter items in the same inventory. Use **Esc** to open Settings. Open **Integrations → Plugins** for installed plugin actions or use the **Devices** shortcut for connected devices.
 
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 
@@ -99,7 +99,7 @@ Take the watch off and close the preview to stop sampling and clear the graph. *
 
 Place a **Debug Console** from **Builder → Studio**, then click it or press **E** nearby. You can also choose **Use console** in the item’s Pockets details. On a new island, look for one on the tea table west of the starting path.
 
-If the last console disappears, open **Pockets → Replace Debug Console** and choose **Use console**. It goes to the first free pocket, or to the Locker if your pockets are full.
+If the last console disappears, open **Pockets → Replace Debug Console** and choose **Use console**. It appears in Pockets. If every shortcut is occupied, look below the numbered slots.
 
 Switch **Live diagnostics** on to see the island log during play and in Builder. Drag its title to move it. Choose **Expand** for a larger view, or minimize it to a round icon that you can drag and click to reopen. Each save remembers the switch, position, minimized state and text size.
 
@@ -119,7 +119,7 @@ Images become photo items when the browser supplies the image itself. Selected t
 
 The game remembers the drop point and orientation while it copies. Up to 64 files can arrive together, with the first at the pointer and the rest beside it. If the group won’t fit, the surface moves or you leave the area, look in **Pockets**. Press **Super + Shift + Esc** to return to the island from the app. **Ctrl + Z** brings a placed group back into Pockets and **Ctrl + Y** restores its placement.
 
-Choose **Import files** in Pockets, Locker, or an open storage window, then select files from your computer. **Ctrl + O** opens the same chooser for the current destination, or for Pockets when you’re on the island. The game copies the files. If they don’t fit, look in Pockets and then Locker. Open **Pockets → Skipped** to see which files couldn’t be copied.
+Choose **Import files** in Pockets or an open storage window, then select files from your computer. **Ctrl + O** opens the same chooser for the current destination, or for Pockets when you’re on the island. File copies that don’t fit the destination appear in Pockets, below the numbered slots if those are full. Open **Pockets → Skipped** to see which files couldn’t be copied.
 
 You can also drop files from Windows onto a surface or an open storage window. A [post sorter](Connections.md#put-files-to-work) set as the project inbox receives loose Windows drops for that project. Drops onto storage and drops from a hosted app follow your pointer.
 
@@ -151,9 +151,9 @@ Press **Ctrl + V** to place a copy on the island or in the open storage panel. T
 
 Each circle holds one item. Use the item in slot 1 and that circle stays empty. Slot 2 keeps its number. Press **1–9** or **0** for the tenth slot. Click an empty circle to import a file into that slot.
 
-Choose **Pockets → Pocket slots** to set the number of slots from 1 to 10. Reducing the count moves items from the removed slots to the Locker. Press **I** and choose **Open Locker** to retrieve them. Expanding adds empty slots. You can also choose **Store in Locker** on an item and retrieve it later. The Locker keeps extra items from older saves and file copies that arrive when pockets are full.
+Choose **Pockets → Pocket slots** to set the number of numbered shortcuts from 1 to 10. Items from removed slots stay visible in Pockets. Open an item and choose **Move to slot** to assign it to a shortcut, or **Remove from slot** to free its shortcut. Expanding adds empty slots.
 
-Drag an item from Pockets, Locker, an open container or a numbered circle. You can also drag loose items, parcels, travel chests and baskets already on the island. As you start dragging, the island comes into view. Mint corners mark a container or device that can take the item. To place a small prop or file on a table, point at a free part of the tabletop.
+Drag an item from Pockets, an open container or a numbered circle. You can also drag loose items, parcels, travel chests and baskets already on the island. As you start dragging, the island comes into view. Mint corners mark a container or device that can take the item. To place a small prop or file on a table, point at a free part of the tabletop.
 
 Dragging from Pockets or a numbered circle shows the placement grid. Keep the entire footprint inside the grid. On release, a file lands in the spot you chose, and furniture and other fixtures land as parcels. Click a parcel or point at it and press **E** to open Builder with the full-size piece. Click to place it, press **R** to rotate it or press **Esc** to leave the parcel in place.
 
@@ -167,7 +167,7 @@ Dragging from Pockets or a numbered circle shows the placement grid. Keep the en
 
 Right-click the object and choose **Despawn**. Anything stored inside or resting on top tumbles onto nearby clear floor. A drive that falls from a shelf keeps its files. If there isn't room for everything, the object and its contents stay in place.
 
-Despawn a furnished house from outside to move its room contents to **Pockets → Locker**. Files stay inside their drives and containers.
+Despawn a furnished house from outside to move its room contents to **Pockets**. Files stay inside their drives and containers.
 
 **Ctrl + Z** restores the object and its original arrangement. **Ctrl + Y** repeats the removal. For individual files, links and source pins, use **Archive**.
 

@@ -338,9 +338,6 @@ msgstr "%d em %s  ⁇  %d em Bolsos"
 msgid "%d in tray"
 msgstr "%d na bandeja"
 
-msgid "%d items"
-msgstr "%d itens"
-
 msgid "%d items on drive"
 msgstr "%d itens na unidade"
 
@@ -798,9 +795,6 @@ msgstr "Adicionar usuário"
 
 msgid "Add-file icon on empty pocket slots."
 msgstr "⁇ cone de arquivo de adição em espaços vazios."
-
-msgid "Add-ons"
-msgstr "Complementos"
 
 msgid "Address"
 msgstr "Endereço"
@@ -2725,15 +2719,6 @@ msgstr "Escolha quantos slots mostrar. Usar um item deixa seu slot vazio."
 msgid "Choose how the game opens on this PC."
 msgstr "Escolha como o jogo será aberto neste PC."
 
-msgid "Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details."
-msgstr "Escolha Importar arquivos ou um espaço vazio para copiar do seu computador. Para armazenar um item, abra um baú ou escolha um destino nos detalhes do item."
-
-msgid "Choose Import files to copy files into the Locker."
-msgstr "Escolha Importar arquivos para copiar arquivos para o Locker."
-
-msgid "Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker."
-msgstr "Escolha Importar arquivos para copiar do seu computador. Overflow vai para Pockets, em seguida, Locker."
-
 msgid "Choose island photo"
 msgstr "Escolha a foto da ilha"
 
@@ -3391,9 +3376,6 @@ msgstr "Cores do esguicho preto de Tailscale."
 
 msgid "Column"
 msgstr "Coluna"
-
-msgid "Commands and items from enabled plugins."
-msgstr "Comandos e itens de plugins habilitados."
 
 msgid "Commands, events, and permissions require a Wasm file."
 msgstr "Comandos, eventos e permissões requerem um arquivo Wasm."
@@ -5780,9 +5762,6 @@ msgstr "Emoldurado "
 msgid "Freckle"
 msgstr "Sarda"
 
-msgid "Free a pocket slot to take an item out."
-msgstr "Liberte um espaço para tirar um item."
-
 msgid "Free hands"
 msgstr "Mãos livres"
 
@@ -6647,9 +6626,6 @@ msgstr "Linhas de forma recuada e calhas externas largas (40 a 96)."
 msgid "Indoor palm"
 msgstr "Palmeira interior"
 
-msgid "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive."
-msgstr "Capacidade inicial dos bolsos em um novo jogo, de 4 a 10. O jogador começa com um pendrive."
-
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "Predefinições iniciais quando o Construtor abrir. 0 é grosseiro, 1 é normal e 2 é bom."
 
@@ -6700,9 +6676,6 @@ msgstr "Instale %s para que sua conta Linux continue."
 
 msgid "Install a desktop terminal to open this SSH session."
 msgstr "Instale um terminal de área de trabalho para abrir esta sessão SSH."
-
-msgid "Install and enable an add-on in Plugins to use it here."
-msgstr "Instale e ative um complemento nos Plugins para usá-lo aqui."
 
 msgid "Install for this account"
 msgstr "Instalar para esta conta"
@@ -6889,9 +6862,6 @@ msgstr "junho"
 
 msgid "Keep a copy you can find"
 msgstr "Mantenha uma cópia que você possa encontrar"
-
-msgid "Keep a note in Pockets or Locker"
-msgstr "Mantenha uma nota em Pockets or Locker"
 
 msgid "Keep a page beside you"
 msgstr "Mantenha uma página ao seu lado"
@@ -7580,12 +7550,6 @@ msgstr "Bloquear este computador"
 msgid "Lock this computer using the Linux session's selected locker where supported."
 msgstr "Bloqueie este computador usando o cacifo selecionado da sessão Linux onde suportado."
 
-msgid "Locker"
-msgstr "Armário"
-
-msgid "Locker is empty."
-msgstr "O armário está vazio."
-
 msgid "Log saved"
 msgstr "Registro salvo"
 
@@ -7768,9 +7732,6 @@ msgstr "Gerenciar links"
 
 msgid "Manage permissions for connected agents."
 msgstr "Gerenciar permissões para agentes conectados."
-
-msgid "Manage plugins"
-msgstr "Gerenciar plugins"
 
 msgid "Manage shortcuts for Linux programs without a menu entry."
 msgstr "Gerencie atalhos para Linux programas sem uma entrada de menu."
@@ -8125,9 +8086,6 @@ msgstr "Mova-se mais tarde"
 msgid "Move restored"
 msgstr "Mover restaurado"
 
-msgid "Move room contents to Pockets → Locker. Ctrl + Z to undo."
-msgstr "Mova o conteúdo do quarto para Pockets  ⁇  Locker. Ctrl + Z para desfazer."
-
 msgid "Move selection."
 msgstr "Mova a seleção."
 
@@ -8157,9 +8115,6 @@ msgstr "Mova esta janela aqui"
 
 msgid "Move to"
 msgstr "Mover para"
-
-msgid "Move to Locker & apply"
-msgstr "Mover para Locker & aplicar"
 
 msgid "Move to open ground"
 msgstr "Mova-se para o campo aberto"
@@ -8220,9 +8175,6 @@ msgstr "Mova a janela."
 
 msgid "Move with WASD, then click a place to connect."
 msgstr "Mova-se com WASD e clique em um lugar para se conectar."
-
-msgid "Moved tabletop items to Pockets and Locker."
-msgstr "Movido itens de mesa para Pockets e Locker."
 
 msgid "Moved tabletop items to your pockets."
 msgstr "Movido itens de mesa para seus bolsos."
@@ -8359,9 +8311,6 @@ msgstr "Novo perfil aguarda o emparelhamento explícito do dispositivo"
 msgid "New shortcut"
 msgstr "Novo atalho"
 
-msgid "New slots start empty. You can bring items back from Locker."
-msgstr "Novos slots começam vazios. Você pode trazer itens de Locker."
-
 msgid "New tab"
 msgstr "Nova aba"
 
@@ -8448,9 +8397,6 @@ msgstr "Fração noturna em ou além da qual os pássaros param de ligar, de 0 a
 
 msgid "No active print"
 msgstr "Nenhuma impressão ativa"
-
-msgid "No add-on commands or items"
-msgstr "Sem comandos ou itens adicionais"
 
 msgid "No app registered for "
 msgstr "Nenhum aplicativo registrado para "
@@ -9004,9 +8950,6 @@ msgstr "Abra o Launcher para encontrar aplicativos e arquivos sem sair da sua il
 msgid "Open live file"
 msgstr "Abrir arquivo ao vivo"
 
-msgid "Open Locker"
-msgstr "Abra o armário"
-
 msgid "Open map"
 msgstr "Abrir mapa"
 
@@ -9039,9 +8982,6 @@ msgstr "Abrir bolsos"
 
 msgid "Open pockets"
 msgstr "Bolsos abertos"
-
-msgid "Open Pockets and Locker. Adjust capacity with Pocket slots."
-msgstr "Abra Bolsos e Armário, ajuste a capacidade com slots de bolso."
 
 msgid "Open Pockets to import files."
 msgstr "Abra Bolsos para importar arquivos."
@@ -9892,15 +9832,6 @@ msgstr "Slots de bolso  ⁇  %d"
 msgid "Pockets"
 msgstr "Bolsos"
 
-msgid "Pockets are full. Free a slot or add one in Settings."
-msgstr "Os bolsos estão cheios. Livre um slot ou adicione um em Configurações."
-
-msgid "Pockets are full. Moved tabletop items to Pockets → Locker."
-msgstr "Os bolsos estão cheios, itens de mesa movidos para o armário."
-
-msgid "Pockets full   ·   %d of %d saved in Locker"
-msgstr "Bolsos cheios  ⁇  %d de %d salvos em Locker"
-
 msgid "Pockets position"
 msgstr "Posição dos bolsos"
 
@@ -10477,9 +10408,6 @@ msgstr "Gravar a alça deslizante de transporte."
 msgid "Recording"
 msgstr "Gravação"
 
-msgid "Recovered %d files. Check Pockets and Locker."
-msgstr "Recuperou %d arquivos."
-
 msgid "Red"
 msgstr "Vermelho"
 
@@ -10707,9 +10635,6 @@ msgstr "Reabra um perfil de aplicativo depois que ele for fechado."
 
 msgid "Reopen closed tab"
 msgstr "Reiniciar a aba fechada"
-
-msgid "Reopen the game to recover this copy in Pockets or Locker."
-msgstr "Reabra o jogo para recuperar esta cópia em Pockets ou Locker."
 
 msgid "Repaint"
 msgstr "Repintar"
@@ -11086,9 +11011,6 @@ msgstr "Quadro branco de rolamento"
 
 msgid "Roof included"
 msgstr "Telhado incluído"
-
-msgid "Room contents moved to Pockets → Locker."
-msgstr "O conteúdo do quarto foi transferido para Pockets  ⁇  Locker."
 
 msgid "Room finishes and size"
 msgstr "Acabamentos e tamanho do quarto"
@@ -11479,9 +11401,6 @@ msgstr "Pesquisar guias"
 
 msgid "Search tabs   Ctrl + Shift + A"
 msgstr "Pesquisar abas Ctrl + Shift + A"
-
-msgid "Search the locker"
-msgstr "Procure no armário."
 
 msgid "Search the web"
 msgstr "Pesquise na web"
@@ -12929,14 +12848,8 @@ msgstr "Parando..."
 msgid "Storage"
 msgstr "Armazenamento"
 
-msgid "Store group in Locker"
-msgstr "Grupo de lojas no Locker"
-
 msgid "Store here"
 msgstr "Armazene aqui."
-
-msgid "Store in Locker"
-msgstr "Armazene em Locker"
 
 msgid "Stored here"
 msgstr "Armazenado aqui"
@@ -13315,9 +13228,6 @@ msgstr "ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta ta 
 
 msgid "Take a seat"
 msgstr "Sente-se."
-
-msgid "Take group to Pockets"
-msgstr "Leve o grupo para Pockets"
 
 msgid "Take off"
 msgstr "Decolar."
@@ -13966,9 +13876,6 @@ msgstr "Este item se moveu, escolha-o em sua nova localização."
 
 msgid "This label and note stay on the board. The file keeps its name."
 msgstr "A etiqueta e a nota ficam no quadro, o arquivo mantém o nome."
-
-msgid "This moves %d %s to Locker. Nothing will be deleted."
-msgstr "Isso move %d %s para Locker, nada será excluído."
 
 msgid "This package is already installed."
 msgstr "Este pacote já está instalado."
@@ -16779,3 +16686,65 @@ msgstr "O relógio mudou nesta sessão. Não foi possível salvar a configuraç�
 
 msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
 msgstr "Use o pingente do Tailscale e mostre os controles de conexão na interface. Aplica-se ao salvar quando gerenciado por TOML, ou imediatamente ao alterar no Tailscale."
+
+msgid "   ·   Contents moved to Pockets"
+msgstr "   ·   Conteúdo movido para os Bolsos"
+
+msgid ". Choose an empty slot."
+msgstr ". Escolha um espaço vazio."
+
+msgid "Already in Pockets."
+msgstr "Já está nos Bolsos."
+
+msgid "Assign group to slots"
+msgstr "Colocar grupo em espaços numerados"
+
+msgid "Choose Import files to copy from your computer. Files that don’t fit go to Pockets."
+msgstr "Use Importar arquivos para copiar do computador. Os arquivos que não couberem vão para os Bolsos."
+
+msgid "Initial numbered pocket slots for a fresh save, from 4 to 10. A new player has a USB drive in slot 1."
+msgstr "Número inicial de espaços numerados em um novo jogo, de 4 a 10. O primeiro espaço contém um pendrive."
+
+msgid "Items from these slots stay in Pockets."
+msgstr "Os itens desses espaços ficam nos Bolsos."
+
+msgid "Keep a note in Pockets"
+msgstr "Guarde uma nota nos Bolsos"
+
+msgid "Move room contents to Pockets. Ctrl + Z to undo."
+msgstr "Mova o conteúdo do cômodo para os Bolsos. Pressione Ctrl + Z para desfazer."
+
+msgid "New slots start empty."
+msgstr "Os novos espaços começam vazios."
+
+msgid "Numbered pocket slots are full. Free a slot or add one."
+msgstr "Os espaços numerados estão cheios. Libere um espaço ou adicione outro."
+
+msgid "Numbered slots match the shortcuts on the island."
+msgstr "Os espaços numerados correspondem aos atalhos da ilha."
+
+msgid "Open Pockets. Choose the number of shortcuts in Pocket slots."
+msgstr "Abra os Bolsos. Ajuste o número de atalhos em Espaços dos Bolsos."
+
+msgid "Recovered %d file in Pockets."
+msgid_plural "Recovered %d files in Pockets."
+msgstr[0] "Recuperamos %d arquivo nos Bolsos."
+msgstr[1] "Recuperamos %d arquivos nos Bolsos."
+
+msgid "Remove from slot"
+msgstr "Tirar do espaço numerado"
+
+msgid "Remove group from slots"
+msgstr "Tirar grupo dos espaços numerados"
+
+msgid "Reopen the game to recover this copy in Pockets."
+msgstr "Abra o jogo novamente para recuperar esta cópia nos Bolsos."
+
+msgid "Room contents moved to Pockets."
+msgstr "O conteúdo do cômodo foi movido para os Bolsos."
+
+msgid "Your earlier items are in Pockets."
+msgstr "Seus itens anteriores estão nos Bolsos."
+
+msgid "Your inventory"
+msgstr "Seu inventário"

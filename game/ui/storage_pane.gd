@@ -29,8 +29,6 @@ func render(app, split: BoxContainer, items: Array, on_left: bool):
     var panel := U.col(split, U.SNUG)
     U.stretch(panel, true)
     U.txt(panel, L10n.text("Stored here") if inside else L10n.text("In your pockets"), U.LEAD, U.INK, U.HEAVY)
-    if inside and items and owner.db.next_slot("bag")>=owner.db.pocket_slots:
-        U.wrap(U.txt(panel,L10n.text("Free a pocket slot to take an item out."),U.SMALL,U.SOFT,U.REGULAR))
     if items.size() > PER_PAGE or state.get("query", ""):
         var tools := U.row(panel, U.SNUG)
         search = U.input(tools, L10n.text("Find a file"), state.get("query", ""), U.TOOL)
@@ -130,7 +128,7 @@ func _item_row(item:Dictionary):
     owner.item_buttons[id]=details
 
     var destination:String="bag" if inside else owner.holder
-    var plan:Dictionary=db.transfer_plan(id,destination,not inside)
+    var plan:Dictionary=db.transfer_to_pockets_plan(id) if inside else db.transfer_plan(id,destination,true)
     var problem:String=plan.get("error","")
     var swap:bool=plan.get("put",[]).size()>1
     var label:String=L10n.text("Move to Pockets") if inside else (L10n.text("Swap") if swap else L10n.text("Store here"))

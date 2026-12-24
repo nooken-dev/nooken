@@ -189,7 +189,6 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='display'&&view!=='display')resetRack()
   if(id==='wire'&&view!=='wire'){wirePan=[0,0];wireCursor=null}
   if(id==='player_characters'&&view!=='player_characters')resetCharacterPreview()
-  if(id==='bag'&&view!=='bag')lockerOpen=false
   if(id==='pocket_slots'&&view!==id&&replace){slotItem='';pocketCount=null}
   if(id==='storage'&&view!==id)storageRoute()
   if(id==='send_to')sendRoute(view)
@@ -654,8 +653,7 @@ function filter(field,stockPage=0){
   target.querySelectorAll('[data-cluster]').forEach(el=>el.hidden=!el.querySelector('[data-search]:not([hidden])'))
   const empty=target.querySelector('.bay-empty')
   if(empty){
-    empty.hidden=!!total||(!term&&field.dataset.filter==='pockets'&&!lockerOpen)
-    if(field.dataset.filter==='pockets')empty.textContent=lockerOpen&&!term?'Locker is empty.':'No matches here.'
+    empty.hidden=!!total||(!term&&field.dataset.filter==='pockets')
   }
 }
 document.addEventListener('input',e=>{

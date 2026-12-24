@@ -19,8 +19,9 @@ func exercise() -> void:
         check(false, "An existing island receives a console")
         await done()
         return
-    check(db.objects[console_id].holder == db.LOCKER and db.objects[console_id].slot == 1,
-        "A full Pockets sends the console to a free Locker slot")
+    check(db.objects[console_id].holder == db.UNNUMBERED_POCKETS
+        and db.objects[console_id].slot == _first_free(existing, db.UNNUMBERED_POCKETS),
+        "The console appears in Pockets when all numbered slots are occupied")
     var main_index := main_path.path_join("island.json")
     var upgraded: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(main_index))
     var unchanged: Dictionary = upgraded.objects
@@ -29,7 +30,7 @@ func exercise() -> void:
     var revision: int = db.revision
     var saved := FileAccess.get_sha256(main_index)
 
-    game.open("bag", {"locker": true})
+    game.open("bag", {"query": db.title(console_id)})
     await create_timer(.26).timeout
     await click(game.modules.pockets.item_buttons[console_id])
     if not await tap("UseDebugConsole"): await done(); return
@@ -152,14 +153,15 @@ func exercise() -> void:
     check(db.objects.size() == count and db.objects.has("harbour"), "Ctrl + Z restores the whole edit")
     game.use(ITEM)
     if not await tap("DebugMain") or not await _reopen(): await done(); return
-    check(db.root == main_path and db.objects[console_id].holder == db.LOCKER, "Returning reopens the original save")
+    check(db.root == main_path and db.objects[console_id].holder == db.UNNUMBERED_POCKETS, "Returning reopens the original save")
     check(FileAccess.file_exists(test_path.path_join("island.json")), "The test save stays on disk")
     check(not game.ui.screen.find_child("DebugMonitor", true, false), "The main save kept its own preference")
     check(not db.change({"remove": [console_id]}), "Despawn the only remaining console")
     game.open("bag")
     if not await tap("ReplaceDebugConsole"): await done(); return
     console_id = _console_id(db)
-    check(console_id != "" and db.objects[console_id].holder == db.LOCKER, "Replacement uses Locker when Pockets are full")
+    check(console_id != "" and db.objects[console_id].holder == db.UNNUMBERED_POCKETS,
+        "The replacement appears in Pockets without using a numbered slot")
     revision = db.revision
     check(not db.replace_debug_console() and revision == db.revision, "Repeated replacement is a no-op")
     if not await tap("UseDebugConsole"): await done(); return
@@ -326,7 +328,7 @@ func _legacy_save(path: String, full: bool) -> Dictionary:
     check(issue.is_empty(), "Create a disposable island")
     if issue: return {}
     var placed := [profile.create("chair", "landing_chair", profile.player),
-        profile.at_slot(profile.create("usb", "locker_drive"), profile.LOCKER)]
+        profile.at_slot(profile.create("usb", "unnumbered_drive"), profile.UNNUMBERED_POCKETS)]
     if full:
         var bar := profile.pocket_bar()
         for i in bar.size():
@@ -342,19 +344,28 @@ func _legacy_save(path: String, full: bool) -> Dictionary:
 
 
 func _check_pocket_delivery(path: String) -> void:
-    _legacy_save(path, false)
+    var existing := _legacy_save(path, false)
     var profile := SaveIndex.new()
     var issue := profile.setup(path)
     check(issue.is_empty(), "Open an old island with a free pocket")
     if issue: return
     var id := _console_id(profile)
-    check(id != "" and profile.objects[id].holder == "bag" and profile.pocket_bar()[4] == id,
+    check(id != "" and profile.objects[id].holder == "bag" and profile.objects[id].slot == _first_free(existing, "bag"),
         "Delivery uses the first free pocket without moving any starter items")
     if not id: return
     check(profile.change({"pocket_slots": profile.pocket_slots, "remove": [id]}).is_empty(), "Remove the delivered console")
     profile = null
     profile = SaveIndex.new()
     check(profile.setup(path).is_empty() and not _console_id(profile), "A removed console does not come back on the next launch")
+
+
+func _first_free(items: Dictionary, holder: String) -> int:
+    var occupied := {}
+    for item: Dictionary in items.values():
+        if item.holder == holder: occupied[int(item.slot)] = true
+    var slot := 0
+    while occupied.has(slot): slot += 1
+    return slot
 
 
 func tap(id: String) -> bool:

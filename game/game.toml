@@ -77,7 +77,7 @@ tailscale_enabled = false
 poll_fps = 5
 
 [game.new_island]
-# Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive.
+# Initial numbered pocket slots for a fresh save, from 4 to 10. A new player has a USB drive in slot 1.
 pocket_slots = 6
 
 [preferences.display]

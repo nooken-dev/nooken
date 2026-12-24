@@ -45,7 +45,7 @@ Open your configured agent from a computer or the **Launcher**. Send prompts, ch
 
 Ask an agent to design a sofa, a bicycle, or a character figure and add it to your Builder. Local agents can import or extend 3D collections through MCP and install or update ZIP add-ons while you play. The [agent authoring guide](platform/linux/mcp/README.md#author-assets-and-plugins) covers formats, placement, and plugin permissions.
 
-Install a character ZIP, then open **Pockets → Add-ons** to preview and select the character. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
+Install a character ZIP, then open its entry in **Settings → Integrations → Plugins** to preview and select the character. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
 
 ## Game configuration
 

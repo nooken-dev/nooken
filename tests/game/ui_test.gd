@@ -29,7 +29,7 @@ func boot(dir:="",prepare := Callable()):
 func prepare_pockets(items:Array=[],capacity:=10):
     check(not db.change(db.pocket_resize(capacity)),"Set up %d numbered pockets"%capacity)
     for id in items:
-        if db.parent(id)!="bag":check(not db.transfer(id,"bag"),"Retrieve "+id+" from Locker")
+        if db.parent(id)!="bag":check(not db.transfer(id,"bag"),"Assign "+id+" to a numbered pocket slot")
 
 func check(test:bool,words:String):
     checks+=1

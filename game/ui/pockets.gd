@@ -81,13 +81,13 @@ func storage_import_target(id:String)->String:
             return ""
     return id
 
-func _new_list(parent:Control,cols:int):
+func _new_list(parent:Control,cols:int,minimum:=U.TILE_MD):
     var scroll=U.scroll(parent)
     U.min_height(scroll,U.TILE_LG)
     var inset=U.pad(scroll,U.SNUG,U.SNUG)
     U.stretch(inset)
     list=U.col(inset,U.SM)
-    grid=Layout.tiles(list,cols,U.TILE_MD)
+    grid=Layout.tiles(list,cols,minimum)
     _limit=cols*14
     item_buttons.clear()
 
@@ -114,43 +114,31 @@ func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.N
     item_buttons[o.id]=tile
     return tile
 
-func _footer(frame:Control,show_import:=true):
-    var row=Layout.tiles(frame,3,U.WIDE,U.SM)
-    if show_import:U.button(row,L10n.text("Import files"),app.import_files,U.ACTIVE,U.ACTIVE_INK,"download")
-    U.button(row,L10n.text("Resume note") if paper.drafts.has(db.active) else L10n.text("Write a note"),app.open.bind("note"),U.FACE,U.INK,"edit").name="NewPaper"
-    var paste=U.button(row,L10n.text("Paste"),paper.paste,U.FACE,U.INK,"copy")
-    paste.name="PasteClipping"
-    paste.tooltip_text=L10n.text("Review a picture, address or text before saving. Ctrl + V pastes directly.")
-    U.button(row,L10n.text("Archive"),app.open.bind("archive"),U.FACE,U.INK,"folder").name="IslandArchive"
-    U.button(row,L10n.text("Locate"),app.open.bind("search"),U.FACE,U.INK,"find")
-    U.button(row,L10n.text("Build"),app.open.bind("build_catalog"),U.FACE,U.INK,"build")
-    for action in row.get_children():U.stretch(action)
-
 func bag(params:Dictionary):
     var here:bool=params.get("deliver",false)
-    var locker:bool=params.get("locker",false)
-    var frame=_inventory_window(L10n.text("Locker") if locker else ("Deliveries" if here else "Pockets"),"PocketsWindow")
-    var caption:=L10n.text("Choose Import files to copy files into the Locker.") if locker else L10n.text("Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details.")
-    U.wrap(U.txt(frame,caption,U.SMALL,U.SOFT,U.REGULAR))
+    var frame=_inventory_window("Deliveries" if here else "Pockets","PocketsWindow")
+    U.wrap(U.txt(frame,L10n.text("Numbered slots match the shortcuts on the island."),U.SMALL,U.SOFT,U.REGULAR))
     var tools=Layout.flow(frame)
-    var used:int=db.inside(db.LOCKER if locker else "bag").size()
-    U.badge(tools,L10n.text("%d items")%used if locker else L10n.text("%d of %d slots")%[used,db.pocket_slots])
-    U.button(tools,L10n.text("Import files"),app.import_files.bind(db.LOCKER if locker else "bag"),U.ACTIVE,U.ACTIVE_INK,"download",U.TOOL).name="ImportFiles"
-    U.button(tools,L10n.text("Open Pockets") if locker else L10n.text("Open Locker"),app.open.bind("bag",{"locker":not locker}),U.FACE,U.INK,"bag" if locker else "folder",U.TOOL).name="PocketsTab" if locker else "LockerTab"
-    if not locker:
-        U.button(tools,L10n.text("Add-ons"),app.open.bind("plugin_content"),U.FACE,U.INK,"group",U.TOOL).name="PocketAddons"
-    if not db.has_debug_console():
-        U.button(tools,L10n.text("Replace Debug Console"),_replace_console,U.ACTIVE,U.ACTIVE_INK,"terminal",U.TOOL).name="ReplaceDebugConsole"
-    if not locker:U.button(tools,L10n.text("Pocket slots"),app.open.bind("pocket_slots"),U.FACE,U.INK,"sliders",U.TOOL).name="PocketSettings"
-    var toolbar=U.row(frame,U.GAP)
-    search_bar=U.input(toolbar,L10n.text("Search the locker") if locker else L10n.text("Find something in your pockets"),params.get("query",""))
+    U.button(tools,L10n.text("Import files"),app.import_files.bind("bag"),U.ACTIVE,U.ACTIVE_INK,"download",U.TOOL).name="ImportFiles"
+    U.button(tools,L10n.text("Resume note") if paper.drafts.has(db.active) else L10n.text("Write a note"),app.open.bind("note"),U.FACE,U.INK,"edit",U.TOOL).name="NewPaper"
+    var paste=U.button(tools,L10n.text("Paste"),paper.paste,U.FACE,U.INK,"copy",U.TOOL)
+    paste.name="PasteClipping"
+    paste.tooltip_text=L10n.text("Review a picture, address or text before saving. Ctrl + V pastes directly.")
     var skipped:int=app.service.skipped_files.size()
     if skipped:
-        U.button(toolbar,L10n.text("%d skipped")%skipped,app.open.bind("import_issues"),U.ACTIVE,U.ACTIVE_INK,"help",U.TOOL).name="SkippedFiles"
-    if not locker:U.button(toolbar,L10n.text("Organize"),app.open.bind("organize",{"from":"bag"}),U.FACE,U.INK,"group")
-    if db.hand:U.button(toolbar,L10n.text("Free hands"),app.equip.bind(""),U.FACE,U.INK,"bag")
-    _new_list(frame,5)
-    _footer(frame,false)
+        U.button(tools,L10n.text("%d skipped")%skipped,app.open.bind("import_issues"),U.ACTIVE,U.ACTIVE_INK,"help",U.TOOL).name="SkippedFiles"
+    if not db.has_debug_console():
+        U.button(tools,L10n.text("Replace Debug Console"),_replace_console,U.ACTIVE,U.ACTIVE_INK,"terminal",U.TOOL).name="ReplaceDebugConsole"
+    var toolbar=U.row(frame,U.GAP)
+    search_bar=U.input(toolbar,L10n.text("Find something in your pockets"),params.get("query",""))
+    U.button(toolbar,L10n.text("Organize"),app.open.bind("organize",{"from":"bag"}),U.FACE,U.INK,"group")
+    _new_list(frame,maxi(3,ceili(db.pocket_slots/2.0)),U.WIDE)
+    var actions=Layout.flow(frame)
+    U.button(actions,L10n.text("Pocket slots"),app.open.bind("pocket_slots"),U.FACE,U.INK,"sliders",U.TOOL).name="PocketSettings"
+    U.button(actions,L10n.text("Archive"),app.open.bind("archive"),U.FACE,U.INK,"folder",U.TOOL).name="IslandArchive"
+    U.button(actions,L10n.text("Locate"),app.open.bind("search"),U.FACE,U.INK,"find",U.TOOL)
+    U.button(actions,L10n.text("Build"),app.open.bind("build_catalog"),U.FACE,U.INK,"build",U.TOOL)
+    if db.hand:U.button(actions,L10n.text("Free hands"),app.equip.bind(""),U.FACE,U.INK,"bag",U.TOOL)
     search_bar.text_changed.connect(_filter)
     search_bar.text_submitted.connect(_first.bind(false))
     _filter(search_bar.text)
@@ -167,10 +155,13 @@ func _replace_console():
 func pocket_slots(params:Dictionary):
     var id:String=params.get("id","")
     var choosing:=not id.is_empty()
-    if choosing and (db.objects.get(id,{}).get("holder")!="bag" or not db.item_available(id)):
+    var in_slot:bool=db.parent(id)=="bag"
+    if choosing and (db.parent(id) not in ["bag",db.UNNUMBERED_POCKETS] or not db.item_available(id) or db.objects[id].group):
         app.back.call_deferred()
         return
-    var help:String=L10n.text("Choose where to put ")+db.title(id)+L10n.text(". Occupied slots swap places.") if choosing else L10n.text("Choose how many slots to show. Using an item leaves its slot empty.")
+    var help:=L10n.text("Choose how many slots to show. Using an item leaves its slot empty.")
+    if choosing:
+        help=L10n.text("Choose where to put ")+db.title(id)+(L10n.text(". Occupied slots swap places.") if in_slot else L10n.text(". Choose an empty slot."))
     var frame=_inventory_window(L10n.text("Move to slot") if choosing else L10n.text("Pocket slots"),"PocketSlotsWindow")
     U.wrap(U.txt(frame,help,U.SMALL,U.SOFT,U.REGULAR))
     var panel=U.col(U.scroll(frame),U.MD)
@@ -205,7 +196,7 @@ func _slot_controls(panel:Control,count:int,id:String):
         U.min_width(circle,U.ACTION)
         U.style_shortcut(circle,on,U.R_FRAME)
         circle.name="ChoosePocket%d"%(i+1)
-        circle.disabled=reserved
+        circle.disabled=reserved or (choosing and not current.is_empty() and db.parent(id)!="bag")
         circle.tooltip_text=L10n.text("Reserved in another location") if reserved else (db.title(current) if current else "Empty slot")
         circle.accessibility_name=L10n.text("Slot %d, %s")%[i+1,circle.tooltip_text]
         if not choosing:circle.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -214,18 +205,21 @@ func _slot_controls(panel:Control,count:int,id:String):
         U.anchor(U.key(circle,str(i+1),U.FRAME_RIM,U.KEYCAP),Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(U.px(U.XS),U.px(U.XS)))
     if choosing:
         U.gap(panel)
-        U.button(panel,L10n.text("Cancel"),app.back)
+        var actions=Layout.flow(panel)
+        U.button(actions,L10n.text("Cancel"),app.back)
+        if db.parent(id)=="bag":
+            U.button(actions,L10n.text("Remove from slot"),_stash.bind(id,db.UNNUMBERED_POCKETS),U.FOG,U.INK,"bag").name="ClearPocketSlot"
         return
     var moved:int=plan.put.size()
-    var status:=L10n.text("New slots start empty. You can bring items back from Locker.") if count>db.pocket_slots else L10n.text("Items keep their slot numbers. Press 0 to use slot 10.")
-    if moved:status=L10n.text("This moves %d %s to Locker. Nothing will be deleted.")%[moved,"item" if moved==1 else "items"]
+    var status:=L10n.text("New slots start empty.") if count>db.pocket_slots else L10n.text("Items keep their slot numbers. Press 0 to use slot 10.")
+    if moved:status=L10n.text("Items from these slots stay in Pockets.")
     var notice=U.row(panel,U.GAP)
-    U.glyph(notice,"folder" if moved else "bag",U.ICON,U.PINE)
+    U.glyph(notice,"bag",U.ICON,U.PINE)
     U.wrap(U.txt(notice,status,U.SMALL,U.INK,U.REGULAR))
     U.gap(panel)
     var actions=U.row(panel,U.GAP,BoxContainer.ALIGNMENT_END)
     U.button(actions,L10n.text("Cancel"),app.back)
-    var apply=U.button(actions,L10n.text("Move to Locker & apply") if moved else L10n.text("Apply"),_resize.bind(plan),U.ACTIVE,U.ACTIVE_INK,"check",U.LARGE)
+    var apply=U.button(actions,L10n.text("Apply"),_resize.bind(plan),U.ACTIVE,U.ACTIVE_INK,"check",U.LARGE)
     apply.name="ApplyPockets"
     apply.disabled=count==db.pocket_slots
 
@@ -331,32 +325,12 @@ func _filter(text:String):
     _filtered.clear()
     var needle:=text.strip_edges().to_lower()
     var searching:bool=app.mode=="search"
-    var locker:bool=app.mode=="bag" and app.args.get("locker",false)
-    var entries:Array=db.inside(db.LOCKER if locker else "bag") if app.mode=="bag" else db.objects.values()
-    if app.mode=="bag" and not locker and not needle:
-        for i in ui.quick.size():
-            var id:String=ui.quick[i]
-            if id and not db.item_available(id):
-                var locked=U.button(grid,"",Callable(),U.FACE,U.SOFT,"lock",U.NORMAL,0,U.R_CONTROL)
-                U.style_shortcut(locked,false,U.R_CONTROL)
-                locked.disabled=true
-                locked.tooltip_text=L10n.text("Reserved in another location")
-                locked.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+locked.tooltip_text
-                U.stretch(locked)
-                _slot_badge(locked,str(i+1))
-            elif id:
-                _filtered.append(db.objects[id])
-                _tile(grid,db.objects[id],app.open.bind("item",{"id":id}),str(i+1))
-            else:
-                var empty=U.button(grid,"",app.import_files.bind("bag",false,i),U.FACE,U.PINE,"plus",U.NORMAL,0,U.R_CONTROL)
-                empty.set_meta("empty_pocket",i)
-                U.style_shortcut(empty,false,U.R_CONTROL)
-                empty.tooltip_text=L10n.text("Import into slot %d")%(i+1)
-                empty.accessibility_name=empty.tooltip_text
-                U.stretch(empty)
-                _slot_badge(empty,str(i+1))
-        return
+    var show_slots:=not searching and needle.is_empty()
+    if show_slots:_render_slots()
+    var first:=_filtered.size()
+    var entries:Array=db.objects.values() if searching else db.pocket_items()
     for o:Dictionary in entries:
+        if show_slots and o.holder=="bag":continue
         if not db.item_available(o.id):continue
         if searching:
             var spec:Dictionary=db.catalog[o.kind]
@@ -375,19 +349,35 @@ func _filter(text:String):
         _filtered.append(o)
     if searching:
         _filtered.sort_custom(func(a,b):return _sort_order(a)<_sort_order(b))
-    if not _filtered:
-        U.txt(grid,L10n.text("Locker is empty.") if locker and not needle else L10n.text("No matches here."),U.BODY,U.SOFT)
+    if not _filtered and not show_slots:
+        U.txt(grid,L10n.text("No matches here."),U.BODY,U.SOFT)
         return
-    for i in mini(_limit,_filtered.size()):
+    for i in range(first,mini(_limit,_filtered.size())):
         var o:Dictionary=_filtered[i]
         if searching:_result(o)
         else:
-            var action=app.open.bind("item",{"id":o.id})
-            var quick:int=ui.quick.find(o.id)+1
-            var badge: String=str(quick) if quick>0 and app.mode=="bag" else ""
-            _tile(grid,o,action,badge)
+            var badge:=str(int(o.slot)+1) if o.holder=="bag" else ""
+            _tile(grid,o,app.open.bind("item",{"id":o.id}),badge)
     if _filtered.size()>_limit:
         U.button(grid,L10n.text("More…"),_more,U.MINT,U.PINE,"down",U.LARGE)
+
+func _render_slots():
+    for i in ui.quick.size():
+        var id:String=ui.quick[i]
+        if id and db.item_available(id):
+            _filtered.append(db.objects[id])
+            _tile(grid,db.objects[id],app.open.bind("item",{"id":id}),str(i+1))
+            continue
+        var reserved:=not id.is_empty()
+        var button:=U.button(grid,"",Callable() if reserved else app.import_files.bind("bag",false,i),
+            U.FACE,U.SOFT if reserved else U.PINE,"lock" if reserved else "plus",U.NORMAL,0,U.R_CONTROL)
+        U.style_shortcut(button,false,U.R_CONTROL)
+        U.stretch(button)
+        button.disabled=reserved
+        button.tooltip_text=L10n.text("Reserved in another location") if reserved else L10n.text("Import into slot %d")%(i+1)
+        button.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+button.tooltip_text if reserved else button.tooltip_text
+        if not reserved:button.set_meta("empty_pocket",i)
+        _slot_badge(button,str(i+1))
 
 func matches_item(item: Dictionary, needle: String) -> bool:
     if needle.is_empty(): return true
@@ -446,7 +436,7 @@ func storage(params:Dictionary):
     var shell=_inventory_window(db.title(holder),"StorageWindow",true)
     U.wrap(U.txt(shell,sub,U.SMALL,U.SOFT,U.REGULAR))
     if import_target and o.kind!="computer":
-        U.wrap(U.txt(shell,L10n.text("Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker."),U.SMALL,U.SOFT,U.REGULAR))
+        U.wrap(U.txt(shell,L10n.text("Choose Import files to copy from your computer. Files that don’t fit go to Pockets."),U.SMALL,U.SOFT,U.REGULAR))
     var line=Layout.flow(shell)
     U.texture(line,U.Art.icon(o.kind,int(o.style)),U.BADGE)
     U.badge(line,L10n.text("%d of %d slots")%[contents.size(),cap])
@@ -469,7 +459,7 @@ func storage(params:Dictionary):
     U.watch_palette(split,fit)
     item_buttons.clear()
     var eligible:Array=[]
-    for obj in db.inside("bag"):
+    for obj in db.pocket_items():
         if db.accepts(holder,obj) and db.item_available(obj.id):eligible.append(obj)
     panes=[StoragePane.new(),StoragePane.new()]
     panes[0].render(self,split,contents,true)
@@ -518,7 +508,7 @@ func _take(id:String,leave:bool):
     app.approach(id,_pocket.bind(id,leave),Vector2.INF,-1,not leave and app.mode=="storage")
 
 func _pocket(id:String,leave:bool):
-    var msg:String=db.transfer(id,"bag")
+    var msg:String=db.transfer_to_pockets(id)
     if msg:app.toast(msg,"help");return
     app.sound.cue("pickup")
     app.stage.player.gesture("pickup")
@@ -538,12 +528,12 @@ func _export(id:String):
     app.file_dialog(FileDialog.FILE_MODE_SAVE_FILE,"Export a copy",func(path):app.service.export_item(id,path),file)
 
 func _stash(id:String,holder:String):
-    if db.parent(id) not in ["bag",db.LOCKER] or db.parent(id)==holder:return
+    if db.parent(id) not in ["bag",db.UNNUMBERED_POCKETS] or db.parent(id)==holder:return
     var problem:String=db.move_stored_group(id,holder) if db.objects[id].group else db.transfer(id,holder)
     if problem:app.toast(problem,"help");return
     db.remember()
     app.back()
-    app.toast(db.title(id)+"   ·   "+db.title(holder),"folder")
+    app.toast(db.title(id)+L10n.text(" · Pockets"),"bag")
 
 func send_to(params:Dictionary):
     var id:String=params.id
@@ -647,7 +637,8 @@ func item(params:Dictionary):
     var inset=U.pad(options,U.XS,U.XS)
     U.stretch(inset)
     var buttons=U.col(inset,U.GAP)
-    var in_bag:bool=o.holder=="bag"
+    var in_slot:bool=o.holder=="bag"
+    var in_pockets:bool=o.holder in ["bag",db.UNNUMBERED_POCKETS]
     var on_island:bool=not db.stored(id)
     var travel_label:String=app.modules.travel.label(id)
     if file and o.get("asset",""):
@@ -713,12 +704,12 @@ func item(params:Dictionary):
     if can_carry and not o.group:
         var pair=Layout.flow(buttons)
         U.stretch(U.button(pair,L10n.text("Hold") if db.hand!=id else L10n.text("Free hands"),_hold.bind(id) if db.hand!=id else app.equip.bind(""),U.FOG,U.INK,"bag"))
-        if not in_bag:U.stretch(U.button(pair,L10n.text("Pocket"),_take.bind(id,true),U.FOG,U.INK,"download"))
+        if not in_pockets:U.stretch(U.button(pair,L10n.text("Pocket"),_take.bind(id,true),U.FOG,U.INK,"download"))
         else:
             U.stretch(U.button(pair,L10n.text("Move to slot"),app.open.bind("pocket_slots",{"id":id}),U.FOG,U.INK,"move",U.TOOL)).name="MovePocket"
-            U.stretch(U.button(pair,L10n.text("Store in Locker"),_stash.bind(id,db.LOCKER),U.FOG,U.INK,"folder",U.TOOL)).name="StoreInLocker"
-    elif o.group and o.holder in ["bag",db.LOCKER]:
-        U.button(buttons,L10n.text("Store group in Locker") if in_bag else L10n.text("Take group to Pockets"),_stash.bind(id,db.LOCKER if in_bag else "bag"),U.MINT,U.PINE,"bag")
+    elif o.group and in_pockets:
+        U.button(buttons,L10n.text("Remove group from slots") if in_slot else L10n.text("Assign group to slots"),
+            _stash.bind(id,db.UNNUMBERED_POCKETS if in_slot else "bag"),U.MINT,U.PINE,"bag")
     if spec.get("small",false) and not o.group:_item_action(id,buttons,L10n.text("Send to a container or device"),app.open.bind("send_to",{"id":id}),U.FOG,U.INK,"send")
     if file or o.kind=="usb":U.button(buttons,L10n.text("Export a copy") if file else L10n.text("Export as ZIP"),_export.bind(id),U.FOG,U.INK,"upload")
     if not file and not spec.get("room",false):_item_action(id,buttons,L10n.text("Customize") if o.kind!="keyboard" else L10n.text("Mix keycaps"),app.open.bind("customize",{"id":id}),U.FOG,U.INK,"paint")
@@ -732,7 +723,7 @@ func item(params:Dictionary):
         var despawn:=U.button(foot,L10n.text("Despawn"),app.builder.despawn.bind(id),U.DANGER_FILL,U.ACTIVE_INK,"trash",U.LARGE)
         despawn.name="Despawn"
         if spec.get("room",false):
-            despawn.tooltip_text=L10n.text("Move room contents to Pockets → Locker. Ctrl + Z to undo.")
+            despawn.tooltip_text=L10n.text("Move room contents to Pockets. Ctrl + Z to undo.")
         elif db.inside(id) or db.mounted(id):
             despawn.tooltip_text=L10n.text("Leave the contents on the floor. Ctrl + Z to undo.")
         else:

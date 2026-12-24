@@ -1,4 +1,4 @@
-// The offline inventory shares the same numbered slots, locker and album as the island sample.
+// The offline inventory shares the same Pockets and album as the island sample.
 const inventoryRecords=new Map([
   ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Puffin Bay  (16.1, -5.6)',size:'6 B'}],
   ['trunk',{kind:'case',name:'Travel chest',location:'Puffin Bay  (-2.2, 5.2)'}],
@@ -46,12 +46,12 @@ function inventoryKind(id){
 const inventorySpec=id=>gameData.inventoryKinds[inventoryKind(id)]||{}
 function storedIn(id){
   if(pockets.includes(id))return 'bag'
-  if(lockerItems.includes(id))return 'locker'
+  if(unnumberedItems.includes(id))return 'unnumbered'
   for(const [box,inside] of inventoryBoxes)if(inside.includes(id))return box
   return ''
 }
 function storedOffIsland(id){
-  for(let parent=storedIn(id);parent;parent=storedIn(parent))if(parent==='bag'||parent==='locker')return true
+  for(let parent=storedIn(id);parent;parent=storedIn(parent))if(parent==='bag'||parent==='unnumbered')return true
   return false
 }
 function inventoryAccepts(box,id){
@@ -68,27 +68,32 @@ function detachInventory(id){
     pockets[slot]=null
     if(held===slot)held=-1
   }else if(holder){
-    const group=holder==='locker'?lockerItems:inventoryBoxes.get(holder)
+    const group=holder==='unnumbered'?unnumberedItems:inventoryBoxes.get(holder)
     group.splice(group.indexOf(id),1)
   }else rackItems.delete(id)
 }
-function moveInventory(id,box){
-  if(!id||storedIn(id)===box)return false
+function moveInventory(id,box,numberedOnly=false){
+  const source=storedIn(id)
+  if(!id||source===box)return false
   const spare=pockets.slice(0,values.pocket_slots).indexOf(null)
   if(box==='bag'){
-    if(spare<0){toast('Pockets are full. Free a slot first.');return false}
+    if(spare<0&&numberedOnly){toast('Numbered pocket slots are full. Free a slot or add one.');return false}
+    if(source==='unnumbered'&&!numberedOnly)return false
     detachInventory(id)
-    pockets[spare]=id
+    if(spare<0)unnumberedItems.push(id)
+    else pockets[spare]=id
     return true
   }
   if(!inventoryAccepts(box,id)){toast('This doesn’t fit in '+pocketTitle(box)+'.');return false}
   const inside=inventoryBoxes.get(box),capacity=inventorySpec(box).capacity
   if(inside.length>=capacity){
     if(capacity!==1){toast(pocketTitle(box)+' is full.');return false}
-    const returning=storedIn(id)==='bag'?pockets.indexOf(id):spare
-    if(returning<0){toast('Pockets are full. Free a slot first.');return false}
+    const returning=source==='bag'?pockets.indexOf(id):spare
+    const unnumbered=unnumberedItems.indexOf(id)
     detachInventory(id)
-    pockets[returning]=inside[0]
+    if(unnumbered>=0)unnumberedItems.splice(unnumbered,0,inside[0])
+    else if(returning>=0)pockets[returning]=inside[0]
+    else unnumberedItems.push(inside[0])
     inside[0]=id
   }else{
     detachInventory(id)
@@ -189,8 +194,7 @@ function storageResults(side){
     tiles:visible.length?visible.map(id=>{
       const title=pocketTitle(id),op=inside?'storageTake':'storageInsert',swap=!inside&&full&&capacity===1
       const label=inside?'Move to Pockets':swap?'Swap':'Store here'
-      const problem=inside?(allPocketItems().length>=values.pocket_slots?'Pockets are full. Free a slot first.':''):
-        full&&!swap?pocketTitle(inventoryBox)+' is full.':''
+      const problem=!inside&&full&&!swap?pocketTitle(inventoryBox)+' is full.':''
       const tip=problem||(swap?'Move this item here and return the current item to Pockets.':label)
       return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details\nDrag to place')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
         ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
@@ -200,7 +204,6 @@ function storagePane(side){
   const label=side==='inside'?'Stored here':'In your pockets',results=storageResults(side),state=sideState(side)
   return `<section class="storage-pane" data-storage-pane="${side}" aria-label="${label}">
     <h3>${label}</h3>
-    ${side==='inside'&&storageItems(side).length&&allPocketItems().length>=values.pocket_slots?hint('Free a pocket slot to take an item out.'):''}
     ${results.searchTools?`<div class="storage-search"><input class="sink-text" type="search" aria-label="Find a file" placeholder="Find a file" data-storage-query="${side}" value="${esc(state.query)}" ${tooltipAttr(results.matches+' matching items')}>
       ${gameIcon('Previous page','storagePage:'+side+':-1','left',results.previous?'':'disabled')}<output>${results.counter}</output>
       ${gameIcon('Next page','storagePage:'+side+':1','right',results.next?'':'disabled')}</div>`:''}
@@ -256,7 +259,7 @@ register('storage','Storage','drawer',()=>{
     kind==='usb'?act('Open ZIP','storageImport:zip','folder','mint-action'):'',
     target?act('Import files',`storageImport::${target}`,'download','primary'):'',
     kind==='usb'?gameAction('Export ZIP','storageExport','upload','primary','',inside.length?'':'disabled'):'')
-  return `<div class="gameplay-panel storage-screen"><div class="storage-intro">${hint(caption)}${target&&kind!=='computer'?hint('Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker.'):''}</div>${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
+  return `<div class="gameplay-panel storage-screen"><div class="storage-intro">${hint(caption)}${target&&kind!=='computer'?hint('Choose Import files to copy from your computer. Files that don’t fit go to Pockets.'):''}</div>${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
 },'containers files inside transfer')
 screens.get('storage').title=()=>pocketTitle(inventoryBox)
 
@@ -313,7 +316,7 @@ commands.storageImport=(type,box=inventoryBox)=>{
         const id=rememberImportedFile(file)
         if(inventoryAccepts(box,id)&&inventoryBoxes.get(box).length<inventorySpec(box).capacity)moveInventory(id,box)
         else if(pockets.slice(0,values.pocket_slots).includes(null))moveInventory(id,'bag')
-        else lockerItems.push(id)
+        else unnumberedItems.push(id)
       }
       if(view==='storage'||view==='machine'&&box==='sorter')redraw()
     }catch{toast('Couldn’t open this ZIP.')}
