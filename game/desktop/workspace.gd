@@ -350,7 +350,14 @@ func open_request(request: Dictionary) -> void:
     var owner: String = request.computer
     if not sessions.available(owner): return
     var background: bool = request.background
-    if request.has("chrome_file"):
+    if request.has("token"):
+        # The app's open copy already has its link. Only bring it forward.
+        var target: Dictionary = find_window(request.token)
+        if target and not background and select_computer(target.computer): attach(target.token)
+    elif request.has("link"):
+        if request.kind == "default_app": _launch_default(request.kind,{"link":request.link},owner,background)
+        else: launch(request.kind,owner,false,-1,{"link":request.link,"background":background})
+    elif request.has("chrome_file"):
         launch("chrome",owner,false,-1,{"target":request.chrome_file,"background":background,
             "instance":int(request.get("chrome_instance",-1))})
     elif request.has("path"): open_path(request.path,owner,background)
@@ -376,9 +383,11 @@ func _open_resolved_path(result: Dictionary, path: String, owner: String, chrome
     else: _launch_default_path(path,owner,background,false)
 
 func _launch_default_path(path: String, owner: String, background: bool, folder: bool) -> bool:
-    var kind := "nautilus" if folder else "default_app"
-    var args := {"shared":not sessions.scoped(owner)}
-    args["folder" if folder else "target"] = path
+    if folder: return _launch_default("nautilus",{"folder":path},owner,background)
+    return _launch_default("default_app",{"target":path},owner,background)
+
+func _launch_default(kind: String, args: Dictionary, owner: String, background: bool) -> bool:
+    args.shared = not sessions.scoped(owner)
     var reply: Dictionary = feeds.launch(kind,sessions.app_owner(kind,owner),0,args)
     if reply.has("error"):
         _warn(reply.error)
@@ -417,6 +426,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
     if browser_app and target.has("target"): args.target = target.target
     if target.has("url"): args.url = target.url
+    if target.has("link"): args.link = target.link
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
     var singleton := shared and browser_app
@@ -441,7 +451,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
                     if recent.kind == kind and Apps.valid(recent):
                         exact = int(recent.instance)
                         break
-        if used.has(exact) and not (args.has("url") or args.has("target") or args.has("new_window")):
+        if used.has(exact) and not (args.has("url") or args.has("link") or args.has("target") or args.has("new_window")):
             # Open set and paired desk keys explicitly request a single view
             # of these profiles. A regular launch follows the window instead.
             if target.get("together",false):

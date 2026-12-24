@@ -207,6 +207,9 @@ impl Api {
 
 const GONE: &str = "Choose a live Wayland app first.";
 const LEGACY_COVERAGE_BITS: usize = 10;
+/// Long enough to sign in on a web page and return to the app that opened it.
+#[cfg(feature = "godot")]
+const WEB_VISIT: Duration = Duration::from_secs(15 * 60);
 
 /// Borrow a new compositor buffer only until the next poll. Both renderers
 /// can copy directly into their respective destination, exactly once.
@@ -264,6 +267,8 @@ struct Client {
     opener: Option<String>,
     parent: Option<String>,
     created: Instant,
+    #[cfg(feature = "godot")]
+    focused: Option<Instant>,
     unmapped_at: Option<Instant>,
     mapped: bool,
     close_when_mapped: bool,
@@ -285,7 +290,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     Ok(match kind {
         "nautilus" => ("Files", &["--new-window"], 1060, 710),
         "pdf" => ("Document Viewer", &[], 960, 760),
-        "default_app" => ("Default app", &["-I", "-B", "-c", catalog::SCRIPT, "--open"], 960, 660),
+        "default_app" => ("Default app", &["-I", "-B", "-c", catalog::SCRIPT], 960, 660),
         // Electron picks no keyring for an unknown desktop such as PuffinBay.
         // T3 saves its sign-in only in the system keyring.
         "t3" => ("puffin-t3", &["--password-store=gnome-libsecret"], 1240, 810),
@@ -462,6 +467,8 @@ impl Client {
             opener: None,
             parent: None,
             created: Instant::now(),
+            #[cfg(feature = "godot")]
+            focused: None,
             unmapped_at: None,
             mapped: false,
             close_when_mapped: false,
@@ -504,7 +511,13 @@ impl Client {
         let mut preview = None;
 
         let (exe, args, w, h, mut command) = match (entry, terminal) {
-            (Some(app), _) => (app.name.as_str(), &[][..], 960, 660, registry::command(app, portal)?),
+            (Some(app), _) => (
+                app.name.as_str(),
+                &[][..],
+                960,
+                660,
+                registry::command(app, portal, launch.link.as_deref())?,
+            ),
 
             (None, Some((terminal, args))) => {
 
@@ -898,7 +911,7 @@ impl Client {
 
             if let Some(channel) = &mut *self.app().portal.borrow_mut()
                 && channel.ready_to_send()
-                && let Some(request) = self.app().browser_requests.borrow_mut().pop_front()
+                && let Some(request) = self.app().requests.borrow_mut().pop_front()
             {
                 let _ = channel.queue(&request);
             }
@@ -1127,6 +1140,11 @@ impl Client {
             return;
         }
 
+        #[cfg(feature = "godot")]
+        if active {
+            self.focused = Some(Instant::now());
+        }
+
         // SAFETY: these events are local to the owned display seat.
         unsafe {
 
@@ -1311,8 +1329,17 @@ impl Desktop {
             };
 
             if read.insert(Rc::as_ptr(app))
-                && let Some(mut event) = app.links.get().and_then(links::Inbox::next)
+                && let Some(request) = app.links.get().and_then(links::Inbox::next)
             {
+
+                let mut event = match request {
+                    links::Request::Item(event) => event,
+                    links::Request::App(link) => self.route_link(client, link),
+                };
+
+                if event.get("url").is_some() {
+                    app.browsed.set(Some(Instant::now()));
+                }
 
                 event["computer"] = json!(client.launch.computer);
                 event["background"] = json!(Some(token) != focused);
@@ -1328,6 +1355,58 @@ impl Desktop {
         }
 
         None
+    }
+
+    /// Give an app's own link to its open copy, or ask the game to start one.
+    /// Either way the game never picks a command and no other session sees it.
+    #[cfg(feature = "godot")]
+    fn route_link(&self, from: &Client, request: links::AppLink) -> Value {
+        let kinds = self.registry.handlers(&request.id, &request.runs);
+
+        if let Some((token, copy)) = kinds.iter().find_map(|kinds| self.open_copy(kinds, from)) {
+
+            copy.app().requests.borrow_mut().push_back(json!({"app_link":request.link}));
+            return json!({"token":token});
+
+        }
+
+        let home = dirs::home_dir().unwrap_or_default();
+
+        let kind = kinds
+            .iter()
+            .flatten()
+            .find(|kind| {
+                if registry::installed_id(kind) {
+                    self.registry.lookup(kind).is_ok()
+                } else {
+                    native_binary(kind, &home).is_some_and(|binary| binary.is_file())
+                }
+            })
+            .map_or("default_app", String::as_str);
+
+        json!({"kind":kind, "link":request.link})
+    }
+
+    /// The copy that last sent the user to a web page gets the link, since a
+    /// sign-in only works where it began. Otherwise prefer the computer the
+    /// link came from, then the window used last.
+    #[cfg(feature = "godot")]
+    fn open_copy(&self, kinds: &[String], from: &Client) -> Option<(&String, &Client)> {
+        self.clients
+            .iter()
+            .filter(|(_, client)| !client.closed && kinds.contains(&client.launch.kind) && client.app().portal.borrow().is_some())
+            .max_by_key(|(_, client)| {
+
+                let browsed = client.app().browsed.get().filter(|at| at.elapsed() < WEB_VISIT);
+
+                (
+                    browsed,
+                    client.launch.computer == from.launch.computer,
+                    client.focused,
+                    client.created,
+                )
+
+            })
     }
 
     // This is a local GDExtension method, deliberately not a desktop command.
@@ -1723,6 +1802,7 @@ mod tests {
             binary: "/usr/bin/python3".into(),
             args: vec!["-I".into(), "-B".into(), script.to_str().unwrap().into(), mode.into()],
             cwd: None,
+            runs: Vec::new(),
             icon: String::new(),
             terms: String::new(),
             file_manager: false,
@@ -2121,3 +2201,6 @@ mod tests {
 #[cfg(test)]
 #[path = "desktop/launch_tests.rs"]
 mod launch_tests;
+#[cfg(all(test, feature = "godot"))]
+#[path = "desktop/link_tests.rs"]
+mod link_tests;

@@ -30,6 +30,28 @@ pub(super) struct Entry {
     pub binary: PathBuf,
     pub args: Vec<String>,
     pub cwd: Option<PathBuf>,
+    /// The program and its fixed arguments, for comparing entries.
+    #[serde(default)]
+    pub runs: Vec<String>,
+}
+
+fn shortcut(id: &str) -> &'static str {
+    match id {
+        "google-chrome.desktop" => "chrome",
+        "org.xfce.mousepad.desktop" => "editor",
+        "galculator.desktop" => "calculator",
+        "xfce4-terminal.desktop" => "terminal",
+        "firefox.desktop" => "firefox",
+        "com.t3tools.T3Code.desktop" => "t3",
+        _ => "",
+    }
+}
+
+fn installed_kind(id: &str) -> String {
+    // The desktop ID survives an override, translation or binary upgrade.
+    let digest = blake3::hash(id.as_bytes()).to_hex();
+
+    format!("xdg-{}", &digest[..32])
 }
 
 impl Entry {
@@ -49,18 +71,13 @@ impl Entry {
     fn identifier(&self, home: &Path) -> String {
         // Preserve existing app profiles and launch settings only for the
         // matching default shortcuts. Custom commands get their own identity.
-        let alias = match self.kind.as_str() {
-            // This row is synthesized from our verified launcher. Desktop
-            // IDs end in .desktop and cannot claim this reserved name.
-            "nautilus" => return self.kind.clone(),
-            "google-chrome.desktop" => "chrome",
-            "org.xfce.mousepad.desktop" => "editor",
-            "galculator.desktop" => "calculator",
-            "xfce4-terminal.desktop" => "terminal",
-            "firefox.desktop" => "firefox",
-            "com.t3tools.T3Code.desktop" => "t3",
-            _ => "",
-        };
+        // This row is synthesized from our verified launcher. Desktop
+        // IDs end in .desktop and cannot claim this reserved name.
+        if self.kind == "nautilus" {
+            return self.kind.clone();
+        }
+
+        let alias = shortcut(&self.kind);
 
         if !alias.is_empty()
             && self.args.is_empty()
@@ -70,10 +87,43 @@ impl Entry {
             return alias.to_owned();
         }
 
-        // The desktop ID survives an override, translation or binary upgrade.
-        let digest = blake3::hash(self.kind.as_bytes()).to_hex();
+        installed_kind(&self.kind)
+    }
 
-        format!("xdg-{}", &digest[..32])
+    /// Whether a link handler starts this app. The entry an app registers for
+    /// links can be hidden and add options to the command in the app picker.
+    #[cfg(feature = "godot")]
+    fn handles(&self, runs: &[String]) -> bool {
+        let (Some((program, fixed)), Some((other, given))) = (self.runs.split_first(), runs.split_first()) else {
+            return false;
+        };
+
+        program == other
+            && fixed.iter().all(|arg| given.contains(arg))
+            && given.iter().all(|arg| fixed.contains(arg) || arg.starts_with('-'))
+    }
+}
+
+impl Catalog {
+    /// The kinds for a link's own desktop entry, then those of other entries
+    /// for the same program. VS Code and others hide the one for links.
+    #[cfg(feature = "godot")]
+    pub(super) fn handlers(&self, id: &str, runs: &[String]) -> [Vec<String>; 2] {
+        let mut own = vec![installed_kind(id)];
+        let alias = shortcut(id);
+
+        if super::Launch::built_in_handler(alias) {
+            own.push(alias.to_owned());
+        }
+
+        let related = self
+            .apps
+            .iter()
+            .filter(|entry| super::registry::installed_id(&entry.kind) && !own.contains(&entry.kind) && entry.handles(runs))
+            .map(|entry| entry.kind.clone())
+            .collect();
+
+        [own, related]
     }
 }
 
@@ -469,6 +519,50 @@ mod tests {
         let image = image::load_from_memory_with_format(&png, image::ImageFormat::Png).unwrap();
 
         assert_eq!((image.width(), image.height()), (48, 48));
+    }
+
+    #[cfg(feature = "godot")]
+    #[test]
+    fn a_link_entry_finds_the_app_it_belongs_to() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("user");
+
+        for (id, exec) in [
+            ("editor", "env LANG=C true --reuse %F"),
+            ("sibling", "true /opt/sibling.app --reuse"),
+            ("unrelated", "false --reuse"),
+        ] {
+            desktop(&root, id, &format!("Exec={exec}"));
+        }
+
+        desktop(&root, "editor-links", "Exec=true --reuse --open-url %U\nNoDisplay=true");
+
+        let catalog = fixture_catalog(temp.path(), None);
+        let editor = catalog.apps.iter().find(|entry| entry.name == "editor").unwrap();
+        let program = editor.runs[0].clone();
+
+        assert_eq!(editor.runs, [program.as_str(), "--reuse"]);
+        assert_eq!(catalog.apps.len(), 3);
+
+        let runs = |args: &[&str]| {
+            std::iter::once(program.as_str())
+                .chain(args.iter().copied())
+                .map(String::from)
+                .collect::<Vec<_>>()
+        };
+
+        let [own, related] = catalog.handlers("editor-links.desktop", &runs(&["--reuse", "--open-url"]));
+
+        assert_eq!(own, [installed_kind("editor-links.desktop")]);
+        assert_eq!(related, [editor.kind.clone()]);
+
+        // Another script or a missing option is a different app.
+        for args in [&["--reuse", "/opt/other.app"][..], &["--open-url"]] {
+            assert!(catalog.handlers("other.desktop", &runs(args))[1].is_empty());
+        }
+
+        assert_eq!(catalog.handlers("com.t3tools.T3Code.desktop", &[])[0][1], "t3");
+        assert_eq!(catalog.handlers("galculator.desktop", &[])[0].len(), 1);
     }
 
     #[test]

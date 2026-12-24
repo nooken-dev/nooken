@@ -239,6 +239,10 @@ impl Preview {
         let mut cmd = super::files::app_command(Path::new("/bin/bash"))?;
 
         cmd.arg(self.dir.0.join("t3_preview.sh")).arg(binary);
+        // T3 registers itself for its links. This launch can use a temporary
+        // program that is gone when the window closes, so name the real one.
+        cmd.env("T3CODE_DESKTOP_LAUNCHER_PATH", binary);
+
         if self.stream.is_some() {
             cmd.env("PUFFIN_T3_PREVIEW_SOCKET", self.dir.0.join("sock"));
         } else {
@@ -306,6 +310,12 @@ mod tests {
         assert!(command.get_envs().any(|(key, value)| {
             key == "PUFFIN_T3_PREVIEW_SOCKET" && value.is_none()
         }));
+        // Links have to work after this temporary folder is gone.
+        assert!(
+            command
+                .get_envs()
+                .any(|(key, value)| { key == "T3CODE_DESKTOP_LAUNCHER_PATH" && value == Some("/opt/t3/launch".as_ref()) })
+        );
     }
 
     #[test]

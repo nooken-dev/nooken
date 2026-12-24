@@ -53,6 +53,8 @@ pub(super) struct Launch {
     pub(super) pdf_asset: Option<String>,
     #[serde(default, deserialize_with = "supplied")]
     target: Option<PathBuf>,
+    #[serde(default, deserialize_with = "supplied")]
+    pub(super) link: Option<String>,
     #[serde(skip)]
     pub(super) pdf_name: Option<String>,
 }
@@ -77,6 +79,17 @@ pub(crate) fn web_link(link: &str) -> bool {
 
         })
         && crate::web::is_http(link)
+}
+
+/// A link in an app's own scheme, such as a sign-in returning to that app. Web
+/// links and files have their own routes. A scheme can never start an option.
+pub(crate) fn app_link(link: &str) -> bool {
+    !link.contains(char::is_control)
+        && link.split_once(':').is_some_and(|(scheme, _)| {
+            scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+                && scheme.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
+                && !["http", "https", "file"].iter().any(|other| scheme.eq_ignore_ascii_case(other))
+        })
 }
 
 // A hosted sign-in handoff has to reach Firefox without its credential in argv.
@@ -152,12 +165,22 @@ impl Launch {
             return Err("Choose an island PDF.".into());
         }
 
+        if let Some(link) = &request.link
+            && (!(request.opens_links() || request.kind == "default_app")
+                || request.target.is_some()
+                || request.url.is_some()
+                || !app_link(link))
+        {
+            return Err("Choose a link that this app can open.".into());
+        }
+
         match (request.kind.as_str(), &request.target) {
             ("default_app", Some(path)) if path.is_absolute() && (path.is_file() || path.is_dir()) => {}
             ("chrome", Some(path))
                 if cfg!(feature = "godot") && request.url.is_none() && !request.new_window && path.is_absolute() && path.is_file() => {}
             ("firefox", Some(path)) if cfg!(feature = "godot") && request.url.is_none() && !request.new_window
                 && std::env::var_os("XDG_RUNTIME_DIR").is_some_and(|runtime| owner_browser_page(path, Path::new(&runtime))) => {}
+            ("default_app", None) if request.link.is_some() => {}
             ("default_app", _) | (_, Some(_)) => return Err("Choose an available local file or folder.".into()),
             _ => {}
         }
@@ -244,7 +267,7 @@ impl Launch {
 
         // The client may echo its launch argument in the Wayland title.
         if title.is_empty()
-            || self.url.iter().chain(&self.extra_tabs).any(|url| {
+            || self.url.iter().chain(&self.extra_tabs).chain(&self.link).any(|url| {
                 title.contains("://")
                     || url
                         .split_once("://")
@@ -274,7 +297,26 @@ impl Launch {
         !self.shared && !self.computer.is_empty()
     }
 
-    pub(super) fn browser_request(&self) -> Option<serde_json::Value> {
+    /// Built-in apps that can keep the user's regular profile. Each has one
+    /// copy per profile and accepts links after it has started.
+    pub(super) fn built_in_handler(kind: &str) -> bool {
+        matches!(kind, "firefox" | "chrome" | "t3")
+    }
+
+    fn opens_links(&self) -> bool {
+        self.installed() || Self::built_in_handler(&self.kind)
+    }
+
+    /// What to send the app once it has a window in this session.
+    pub(super) fn app_request(&self) -> Option<serde_json::Value> {
+        // A copy on the host desktop can share this profile and take over the
+        // launch. No window opens here in that case, so the link stays here.
+        if let Some(link) = &self.link
+            && Self::built_in_handler(&self.kind)
+        {
+            return Some(serde_json::json!({"app_link":link}));
+        }
+
         if self.kind == "chrome"
             && let Some(path) = &self.target
         {
@@ -422,7 +464,17 @@ impl Launch {
         if self.kind == "default_app"
             && let Some(target) = &self.target
         {
-            command.arg(target);
+            command.arg("--open").arg(target);
+        }
+
+        if let Some(link) = &self.link {
+
+            command.stderr(Stdio::null());
+
+            if self.kind == "default_app" {
+                command.arg("--isolate").arg(link);
+            }
+
         }
 
         let qa = profiles::qa_folder();
@@ -900,7 +952,7 @@ mod tests {
 
         assert_eq!(launch.select([("existing", &previous)].into_iter()), Some("existing"));
         assert_eq!(launch.instance, 0);
-        assert_eq!(launch.browser_request(), Some(json!({"browse":[link,tab],"new_window":false})));
+        assert_eq!(launch.app_request(), Some(json!({"browse":[link,tab],"new_window":false})));
         assert_eq!(launch.title(tab, "Chrome"), "Chrome");
 
         let mut cmd = Command::new(exe);
@@ -935,10 +987,57 @@ mod tests {
             Some("current")
         );
         assert_eq!(launch.profile(home.path()), browser.profile(home.path()));
-        assert_eq!(launch.browser_request(), Some(json!({"chrome_file":photo})));
+        assert_eq!(launch.app_request(), Some(json!({"chrome_file":photo})));
 
         assert!(Launch::parse(&json!({"kind":"chrome","target":photo,"url":"https://example.org"}).to_string()).is_err());
         assert!(Launch::parse(&json!({"kind":"chrome","target":home.path()}).to_string()).is_err());
+    }
+
+    #[test]
+    fn an_app_link_waits_for_a_window_unless_the_profile_is_private() {
+        let link = "t3code://signed-in?code=secret";
+        let id = "xdg-0123456789abcdef0123456789abcdef";
+        let request = |kind: &str| Launch::parse(&json!({"kind":kind, "link":link}).to_string()).unwrap();
+
+        for kind in ["t3", "chrome", "firefox"] {
+            assert_eq!(request(kind).app_request(), Some(json!({"app_link":link})));
+        }
+
+        for kind in [id, "default_app"] {
+            assert_eq!(request(kind).app_request(), None);
+        }
+
+        let home = tempfile::tempdir().unwrap();
+
+        let args = |launch: &Launch| {
+
+            let mut command = Command::new("app");
+
+            launch.configure(&mut command, &[], home.path(), None, home.path()).unwrap();
+            command.get_args().map(|arg| arg.to_str().unwrap().to_owned()).collect::<Vec<_>>()
+
+        };
+
+        assert_eq!(args(&request("default_app")), ["--isolate", link]);
+
+        assert!(args(&request("t3")).is_empty());
+
+        assert_eq!(request(id).title(&format!("Opening {link}"), "Reader"), "Reader");
+
+        for invalid in [
+            json!({"kind":"terminal", "link":link}),
+            json!({"kind":"t3", "link":null}),
+            json!({"kind":"t3", "link":"https://example.org/"}),
+            json!({"kind":"t3", "link":"--gpu-launcher=x:y"}),
+            json!({"kind":"chrome", "link":link, "url":"https://example.org/"}),
+            json!({"kind":"default_app", "link":link, "target":home.path()}),
+        ] {
+
+            let error = Launch::parse(&invalid.to_string()).unwrap_err();
+
+            assert!(!error.contains("secret"), "{error}");
+
+        }
     }
 
     #[test]
@@ -994,7 +1093,7 @@ mod tests {
         assert_ne!(first.profile(data.path()), desk.profile(data.path()));
 
         assert_eq!(second.select([("first", &first), ("desk", &desk)].into_iter()), Some("first"));
-        assert_eq!(second.browser_request(), Some(json!({"browse":[],"new_window":true})));
+        assert_eq!(second.app_request(), Some(json!({"browse":[],"new_window":true})));
     }
 
     #[test]
