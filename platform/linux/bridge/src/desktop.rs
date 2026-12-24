@@ -1805,6 +1805,7 @@ mod tests {
             runs: Vec::new(),
             icon: String::new(),
             terms: String::new(),
+            window_ids: Vec::new(),
             file_manager: false,
         };
 

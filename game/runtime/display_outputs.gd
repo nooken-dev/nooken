@@ -28,7 +28,7 @@ func has_companions() -> bool:
 
 func default_background() -> Dictionary:
     return {
-        "mode": Config.text("display.companion", "background", "wallpaper", BACKGROUNDS),
+        "mode": Config.text("display.companion", "background", "camera", BACKGROUNDS),
         "color": "#" + Config.color("display.companion", "color", Color.BLACK).to_html(false),
     }
 
@@ -82,9 +82,21 @@ func focus_window(window: String) -> void:
     await _sway({"action": "focus_window", "window": window})
 
 
+func desktop_window(output: String, id: int, command: String) -> Dictionary:
+    return await _sway({"action": "desktop_window", "output": output, "id": id, "command": command})
+
+
+func desktop_workspace(output: String, workspace: String) -> Dictionary:
+    return await _sway({"action": "desktop_workspace", "output": output, "workspace": workspace})
+
+
+func move_focused_app(output: String) -> Dictionary:
+    return await _sway({"action": "move_focused_app", "output": output})
+
+
 func move_to(output: String) -> Dictionary:
     if managed():
-        if has_companions(): await _app.companions.approach(output)
+        if has_companions(): return await _app.companions.move_game(output, _sway)
         return await _sway({"action": "move", "output": output})
     if not can_move() or not output.is_valid_int() or int(output) not in range(DisplayServer.get_screen_count()):
         return {"error": "A display changed. Review the connected displays and try again."}

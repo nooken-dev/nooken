@@ -82,6 +82,9 @@ impl Registry {
                     .map(|entry| {
 
                         let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
+                        if !entry.window_ids.is_empty() {
+                            row["window_ids"] = json!(entry.window_ids);
+                        }
 
                         if entry.file_manager {
                             row["file_manager"] = Value::Bool(true);
@@ -171,6 +174,7 @@ mod tests {
             kind: "xdg-0123456789abcdef0123456789abcdef".into(),
             name: "Notebook".into(),
             terms: "open notes".into(),
+            window_ids: Vec::new(),
             file_manager: false,
             icon: "icon".into(),
             source: root.join("launcher.desktop"),

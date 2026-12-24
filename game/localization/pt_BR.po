@@ -17029,14 +17029,8 @@ msgstr "Câmera da ilha ao vivo"
 msgid "Play here"
 msgstr "Jogar aqui"
 
-msgid "Right-drag to look. Middle-drag to pan. Scroll to fly."
-msgstr "Arraste com o botão direito para olhar e com o do meio para deslocar. Role para voar."
-
 msgid "Solid color"
 msgstr "Cor sólida"
-
-msgid "Workspace background"
-msgstr "Fundo da área de trabalho"
 
 msgid "Workspace background saved."
 msgstr "Fundo da área de trabalho salvo."
@@ -17047,17 +17041,23 @@ msgstr "Escala da resolução 3D para câmeras da ilha ao vivo, de 0,4 a 1,0. Ap
 msgid "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch."
 msgstr "Fundo para novos monitores na sessão dedicada do Linux. Use \"wallpaper\", \"camera\" ou \"solid\". Aplicado ao iniciar."
 
-msgid "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch."
-msgstr "Limite de 10 a 30 quadros por segundo para cada câmera da ilha ao vivo. Aplicado ao iniciar."
-
 msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
 msgstr "Cor RGB hexadecimal padrão para fundos sólidos. Altere a cor de cada monitor em Configurações. Aplicado ao iniciar."
 
 msgid "Move here"
 msgstr "Mover para cá"
 
-msgid "No apps found."
-msgstr "Nenhum app encontrado."
+msgid "Display options"
+msgstr "Opções do monitor"
 
-msgid "Resume game"
-msgstr "Retomar o jogo"
+msgid "Display settings"
+msgstr "Configurações do monitor"
+
+msgid "Secondary display view"
+msgstr "Vista do monitor secundário"
+
+msgid "Right-drag to look, middle-drag to pan, and scroll to fly. Each display remembers its angle. Choose Play here on its dock to take control."
+msgstr "Arraste com o botão direito para olhar e com o botão do meio para deslocar. Role para voar. Cada monitor lembra seu ângulo. Escolha Jogar aqui no dock para assumir o controle."
+
+msgid "Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch."
+msgstr "Limite de quadros por segundo para cada câmera ao vivo da ilha, de 10 a 144. O jogo e o monitor podem reduzir esse limite. Entra em vigor ao iniciar."

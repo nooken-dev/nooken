@@ -247,6 +247,7 @@ def entry(app):
     # advertising support for directories alone do not imply a file manager.
     categories = (app.get_categories() or "").split(";")
     return dict(id=app.get_id(), name=name[:160], icon=icon_for(app.get_icon()),
+                window_ids=list(filter(None, (app.get_id().removesuffix(".desktop"), app.get_startup_wm_class()))),
                 file_manager="FileManager" in categories,
                 terms=" ".join(filter(None, terms))[:512],
                 source=app.get_filename(), source_stamp=stamp(app.get_filename()),

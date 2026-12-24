@@ -5,6 +5,7 @@ signal topology_changed
 const CameraWindow := preload("res://desktop/companion_camera.gd")
 const AppWindow := preload("res://desktop/companion_app.gd")
 const DisplayDock := preload("res://desktop/companion_dock.gd")
+const U := preload("res://ui/paint.gd")
 
 var _app
 var _folder := ""
@@ -12,11 +13,15 @@ var _state := {}
 var _cameras := {}
 var _apps := {}
 var _docks := {}
-var _catalog: Array = []
-var _catalog_changed := 0
 var _placing := {}
 var _destination := {}
+var _launching := {}
 var _play_pending := false
+var _moving := false
+var _menu_output := ""
+var _viewpoint_save: Timer
+var _moved_to := ""
+var _moved_until := 0
 var _game_visible := true
 var _view_paused := false
 var _pause_until := 0
@@ -26,6 +31,13 @@ func setup(app) -> void:
     _app = app
     if not app.displays.has_companions(): return
     _folder = OS.get_environment("PUFFIN_OUTPUTS_STATE")
+    _viewpoint_save = Timer.new()
+    _viewpoint_save.one_shot = true
+    _viewpoint_save.wait_time = .4
+    _viewpoint_save.timeout.connect(func(): _app.db.persist("settings", _app.db.settings, true))
+    add_child(_viewpoint_save)
+    app.screen_change.connect(func(_previous: String, page: String):
+        if page.is_empty(): _release_menu.call_deferred())
     var timer := Timer.new()
     timer.wait_time = .25
     add_child(timer)
@@ -56,10 +68,69 @@ func app_display(slot: int) -> String:
 
 
 func open_launcher(output: String) -> bool:
+    return open_page(output, "launcher")
+
+
+func drop_dock(output: String) -> void:
+    if not _docks.has(output): return
+    if output == _menu_output:
+        _app.close_all()
+        _release_menu()
+    _docks[output].queue_free()
+    _docks.erase(output)
+
+
+func play_here(output: String) -> void:
+    _play(output)
+
+
+func move_here(output: String) -> void:
+    var result: Dictionary = await _app.displays.move_focused_app(output)
+    if not result.has("error"): return
+    var slot: int = _app.monitors.selected
+    if _app.monitors.is_focused() and _app.feeds.info(slot).get("state") == "live":
+        export_app(slot, output)
+    else:
+        _app.toast(result.error, "desktop")
+
+
+func hosted_info(title: String) -> Dictionary:
+    for slot: int in _apps:
+        if _apps[slot].title == title: return _app.feeds.info(slot)
+    return {}
+
+
+func open_page(output: String, page: String, args := {}) -> bool:
     var dock: DisplayDock = _docks.get(output)
-    if not dock or not _state.get("panels", {}).get(output, {}).get("visible", false): return false
-    dock.command("open-apps")
+    if not _app.initialized or not is_instance_valid(dock) or not dock.visible: return false
+    if _app.mode and _menu_output != output: _app.close_all()
+    _menu_output = output
+    _app.ui.move_menu_to(dock.menu_canvas)
+    dock.refresh_input(true)
+    _app.open(page, args)
     return true
+
+
+func _release_menu() -> void:
+    if not _app.mode.is_empty() or _menu_output.is_empty(): return
+    var dock: DisplayDock = _docks.get(_menu_output)
+    _menu_output = ""
+    _app.ui.move_menu_to(null)
+    if is_instance_valid(dock): dock.refresh_input(false)
+
+
+func launch_output() -> String:
+    return _menu_output if _app.mode in ["quick_find", "app_library", "app_shortcuts"] else ""
+
+
+func show_hosted(slot: int, output: String) -> void:
+    if has_app(slot):
+        var app: Window = _apps[slot]
+        _destination[app.title] = output
+        _place(app, output)
+    else:
+        _launching[slot] = output
+    _app.close_all()
 
 
 func export_app(slot: int, output: String) -> void:
@@ -77,40 +148,119 @@ func export_app(slot: int, output: String) -> void:
     _place(window, output)
 
 
-func approach(output: String) -> void:
+func move_game(output: String, request: Callable) -> Dictionary:
+    if _moving: return {"error": "A display move is already in progress."}
+    _moving = true
+    var origin: String = _moved_to if not _moved_to.is_empty() else str(_state.get("game") if _state.get("game") != null else "")
+    var target: CameraWindow = _cameras.get(output)
+    var follow := func() -> Transform3D: return _app.stage.camera.global_transform
+    # A timer owned by the controller also completes if an unplug removes the destination mid-flight.
+    if is_instance_valid(target) and not target.covered:
+        target.approach(follow)
+        if not U.reduced_motion: await get_tree().create_timer(CameraWindow.HANDOFF_SECONDS).timeout
+    var start: Transform3D = follow.call()
+    var outgoing: CameraWindow
+    if origin != output and _live_mode(origin):
+        outgoing = _make_camera(origin, start)
+        if is_instance_valid(outgoing) and not outgoing.layered:
+            _remove_camera(origin)
+            outgoing = null
+    var result: Dictionary = await request.call({"action": "move", "output": output})
+    _moving = false
+    if result.get("game") == output and origin != output:
+        _moved_to = output
+        _moved_until = Time.get_ticks_msec() + 600
+        _remove_camera(output)
+        if _live_mode(origin):
+            if not is_instance_valid(outgoing): outgoing = _make_camera(origin, start)
+            if is_instance_valid(outgoing): outgoing.park()
+    else:
+        if is_instance_valid(outgoing): _remove_camera(origin)
+        if is_instance_valid(target): target.park()
+    return result
+
+
+func _live_mode(output: String) -> bool:
+    return _state.get("backgrounds", {}).get(output, {}).get("mode") == "camera"
+
+
+func _parked(output: String) -> Transform3D:
+    var poses: Variant = _app.db.settings.get("display_viewpoints", {})
+    var value: Variant = poses.get(output) if poses is Dictionary else null
+    if value is Array and value.size() == 6 and value.all(func(x):
+        return (x is float or x is int) and is_finite(float(x))):
+        return Transform3D(Basis.from_euler(Vector3(value[3], value[4], value[5])), Vector3(value[0], value[1], value[2]))
+    var pose := CameraWindow.default_view(_app.stage.camera.global_transform)
+    _remember_pose(pose, output)
+    return pose
+
+
+func _remember_pose(pose: Transform3D, output: String) -> void:
+    var saved: Variant = _app.db.settings.get("display_viewpoints", {})
+    var poses: Dictionary = saved.duplicate() if saved is Dictionary else {}
+    var position := pose.origin
+    var angles := pose.basis.get_euler()
+    poses[output] = [position.x, position.y, position.z, angles.x, angles.y, angles.z]
+    _app.db.settings.display_viewpoints = poses
+    _viewpoint_save.start()
+
+
+func _make_camera(name: String, start: Variant = null) -> CameraWindow:
+    if _cameras.has(name): return _cameras[name]
+    for output: Dictionary in _state.get("outputs", []):
+        if output.name != name: continue
+        var camera := CameraWindow.new()
+        camera.setup(_app, name, Vector2i(output.rect.width, output.rect.height), _parked(name), start)
+        camera.viewpoint_changed.connect(_remember_pose.bind(name))
+        camera.play_requested.connect(_play.bind(name))
+        camera.close_requested.connect(_remove_camera.bind(name).call_deferred)
+        _cameras[name] = camera
+        return camera
+    return null
+
+
+func _remove_camera(output: String) -> void:
     var camera: CameraWindow = _cameras.get(output)
-    if not camera or camera.covered: return
-    camera.approach()
-    await get_tree().create_timer(CameraWindow.HANDOFF_SECONDS).timeout
-    if is_instance_valid(camera): camera.end_approach()
+    _cameras.erase(output)
+    if is_instance_valid(camera):
+        camera.hide()
+        camera.queue_free()
 
 
 func _poll() -> void:
     var data := _read("outputs.json")
     if data.is_empty(): return
+    var names: Array = data.outputs.map(func(output): return output.name)
+    if data.game != _moved_to and _moved_to in names and Time.get_ticks_msec() < _moved_until:
+        data.game = _moved_to
+    else:
+        _moved_to = ""
     var changed: bool = data.get("outputs") != _state.get("outputs") or data.get("game") != _state.get("game")
     _state = data
-    _sync_game_view(data.get("game_visible", true))
-    var names: Array = data.outputs.map(func(output): return output.name)
+    if _app.initialized: _sync_game_view(data.get("game_visible", true))
     _sync_docks(data.get("panels", {}))
     for name: String in _cameras.keys():
-        var mode: String = data.backgrounds.get(name, {}).get("mode", "")
-        if name not in names or name == data.game or mode != "camera":
-            _cameras[name].queue_free()
-            _cameras.erase(name)
+        if name not in names or (name == data.game and not _moving) or not _live_mode(name):
+            _remove_camera(name)
     for output: Dictionary in data.outputs:
         var name: String = output.name
-        if name == data.game or data.backgrounds.get(name, {}).get("mode") != "camera": continue
+        if name == data.game or not _live_mode(name): continue
         if not _cameras.has(name):
             if name in data.covered: continue
-            var camera := CameraWindow.new()
-            _cameras[name] = camera
-            camera.setup(_app, name, Vector2i(output.rect.width, output.rect.height))
-            camera.play_requested.connect(_play.bind(name))
+            _make_camera(name)
         var window: CameraWindow = _cameras[name]
         window.covered = name in data.covered
-        if window.output_rect != output.rect:
+        window.use_refresh(float(output.get("refresh", 0)) / 1000.)
+        if not window.layered and window.output_rect != output.rect:
             _place(window, name, output.rect)
+    for slot: int in _launching.keys():
+        var info: Dictionary = _app.feeds.info(slot)
+        var output: String = _launching[slot]
+        if output not in names or info.get("state") in ["closed", "error"]:
+            _launching.erase(slot)
+        elif info.get("state") == "live":
+            _launching.erase(slot)
+            if output != data.game: export_app(slot, output)
     for slot: int in _apps.keys():
         var app: AppWindow = _apps[slot]
         var info: Dictionary = _app.feeds.info(slot)
@@ -125,24 +275,19 @@ func _poll() -> void:
 
 func _sync_docks(panels: Dictionary) -> void:
     for output: String in _docks.keys():
-        if not panels.has(output):
-            _docks[output].queue_free()
-            _docks.erase(output)
+        if not panels.has(output): drop_dock(output)
     if panels.is_empty(): return
-    var catalog_path := _folder.path_join("dock-apps.json")
-    if FileAccess.file_exists(catalog_path):
-        var changed := FileAccess.get_modified_time(catalog_path)
-        if changed != _catalog_changed:
-            _catalog = _read("dock-apps.json").get("apps", [])
-            _catalog_changed = changed
     var edge: String = _app.monitors.workspace.dock.edge if _app.monitors.workspace else "top"
     for output: String in panels:
-        if not _docks.has(output):
+        if not _docks.has(output) and panels[output].get("visible", false):
             var dock := DisplayDock.new()
-            add_child(dock)
-            dock.setup(_folder, output, _app.monitors.workspace)
+            dock.setup(self, output, _app.monitors.workspace, panels[output].rect)
             _docks[output] = dock
-        _docks[output].present(panels[output], _catalog, edge)
+        if _docks.has(output):
+            if output == _menu_output and not panels[output].get("visible", false):
+                _app.ui.move_menu_to(null)
+                _menu_output = ""
+            _docks[output].present(panels[output], edge, _menu_output == output)
 
 
 func _place(window: Window, output: String, rect := {}) -> void:
@@ -161,6 +306,7 @@ func _sync_game_view(visible: bool) -> void:
         _pause_view()
     elif visible and _view_paused and (not _game_visible or Time.get_ticks_msec() >= _pause_until):
         RenderingServer.viewport_set_update_mode(_app.get_window().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_WHEN_VISIBLE)
+        _app.world_rendering.set_host_visible(true)
         _view_paused = false
     _game_visible = visible
 
@@ -169,9 +315,11 @@ func _pause_view() -> void:
     _view_paused = true
     _pause_until = Time.get_ticks_msec() + 1000
     RenderingServer.viewport_set_update_mode(_app.get_window().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
+    if _app.initialized: _app.world_rendering.set_host_visible(false)
 
 
 func _take_commands() -> void:
+    if not _app.initialized: return
     # Each shortcut leaves its own file so rapid presses remain ordered.
     for file: String in DirAccess.get_files_at(_folder):
         if not file.begins_with("command-"): continue
@@ -183,7 +331,9 @@ func _take_commands() -> void:
                 var ack := FileAccess.open(_folder.path_join("paint-paused-" + str(command.ticket)), FileAccess.WRITE)
                 if ack: ack.close()
             "dock":
-                if _docks.has(command.output): _docks[command.output].command(command.key)
+                if command.get("key") == "open-apps":
+                    if command.output == _state.get("game") and _game_visible: _app.open("launcher")
+                    else: open_launcher(command.output)
             "play": _play(command.output)
             "app":
                 var slot: int = _app.monitors.selected

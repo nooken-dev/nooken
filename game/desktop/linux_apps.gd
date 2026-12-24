@@ -146,6 +146,14 @@ static func matches(query: String) -> Array:
 static func presentation_kind(info: Dictionary) -> String:
     return info.get("app_kind", info.get("kind", ""))
 
+static func kind_for_window(app_id: String) -> String:
+    var name := app_id.to_lower().trim_suffix(".desktop")
+    for kind: String in _installed:
+        for window_id: String in _installed[kind].get("window_ids", []):
+            if name == window_id.to_lower(): return kind
+    var alias := name.get_extension() if "." in name else name
+    return alias if TERMS.has(alias) else ""
+
 static func name_of(info: Dictionary) -> String:
     var index := int(info.get("instance",0))
     return choice(presentation_kind(info))[1] + (" " + str(index+1) if index else "")

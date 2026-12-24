@@ -32,6 +32,7 @@ var _directions: Array[Button] = []
 var _fields: Array[LineEdit] = []
 var _outputs: Array = []
 var _active := ""
+var _initial_display := ""
 var _before := {}
 var _positions := {}
 var _busy := false
@@ -47,6 +48,7 @@ var _drag_offset := Vector2.ZERO
 
 func setup(app) -> void:
     _displays = app.displays
+    _initial_display = app.args.get("display", "")
     U.separation(self, U.LG)
     var monitor := U.col(self, U.SM)
     U.txt(monitor, L10n.text("Connected display"), U.LEAD)
@@ -70,6 +72,7 @@ func setup(app) -> void:
     _status.name = "DisplayStatus"
     if _displays.has_companions():
         app.companions.topology_changed.connect(func(): _topology_dirty = true)
+        _add_workspace_controls()
     if _displays.managed():
         _arrangement = U.col(self, U.SM)
         U.txt(_arrangement, L10n.text("Display position"), U.LEAD)
@@ -117,7 +120,6 @@ func setup(app) -> void:
             edit.text_changed.connect(_changed)
         _fields[0].name = "DisplayPositionX"
         _fields[1].name = "DisplayPositionY"
-        _add_workspace_controls()
     else:
         var host_manages := OS.get_name() == "Windows" or OS.has_environment("WSL_DISTRO_NAME")
         var hint := L10n.text("Arrange monitors in Windows Settings.") if host_manages else \
@@ -136,13 +138,13 @@ func setup(app) -> void:
 func _add_workspace_controls() -> void:
     _companion = U.col(self, U.SM)
     _companion.hide()
-    U.txt(_companion, L10n.text("Workspace background"), U.LEAD)
-    _background = U.dropdown(_companion, L10n.text("Workspace background"))
+    U.txt(_companion, L10n.text("Secondary display view"), U.LEAD)
+    _background = U.dropdown(_companion, L10n.text("Secondary display view"))
     _background.name = "CompanionBackground"
     for label in [L10n.text("Island wallpaper"), L10n.text("Live island camera"), L10n.text("Solid color")]:
         _background.add_item(label)
     _background.item_selected.connect(_change_background)
-    _camera_help = U.wrap(U.txt(_companion, L10n.text("Right-drag to look. Middle-drag to pan. Scroll to fly."), U.SMALL, U.SOFT, U.REGULAR))
+    _camera_help = U.wrap(U.txt(_companion, L10n.text("Right-drag to look, middle-drag to pan, and scroll to fly. Each display remembers its angle. Choose Play here on its dock to take control."), U.SMALL, U.SOFT, U.REGULAR))
     _solid = U.row(_companion, U.SM)
     _color = U.input(_solid, L10n.text("Hex color"), "", U.TOOL)
     _color.name = "CompanionColor"
@@ -194,6 +196,7 @@ func _show(result: Dictionary, message := "", keep_draft := false) -> void:
         _show_error(result.error)
         return
     var selected := _selected()
+    if selected.is_empty(): selected = _initial_display
     var previous := _before
     _outputs = result.get("outputs", [])
     _active = str(result.game) if result.get("game") != null else ""
@@ -240,7 +243,7 @@ func _select(index: int) -> void:
     if _companion:
         _companion.visible = _companion_workspaces and not _selected().is_empty()
         var saved: Dictionary = _backgrounds.get(_selected(), _default_background)
-        _background.select(maxi(0, Displays.BACKGROUNDS.find(saved.get("mode", "wallpaper"))))
+        _background.select(Displays.BACKGROUNDS.find(saved.get("mode", "camera")))
         _camera_help.visible = _background.selected == Displays.BACKGROUNDS.find("camera")
         _color.text = saved.get("color", "#000000")
         _solid.visible = _background.selected == Displays.BACKGROUNDS.find("solid")

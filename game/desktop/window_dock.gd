@@ -21,6 +21,8 @@ class Shelf extends PanelContainer:
     var tween: Tween
 
 var space
+var companion
+var source_revision := -1
 var bar := Shelf.new()
 var menu: PanelContainer
 var audio := preload("res://desktop/sound_sources.gd").new()
@@ -55,8 +57,9 @@ var _captured := false
 var _last := ""
 var _tasks := {}
 
-func setup(manager) -> void:
+func setup(manager, display = null) -> void:
     space = manager
+    companion = display
     apply_config()
     audio.setup(self)
     space.desk.app.locations.changed.connect(_locations_changed)
@@ -67,11 +70,6 @@ func setup(manager) -> void:
     bar.minimum_size_changed.connect(_arrange.call_deferred)
     resized.connect(_resized)
     get_window().mouse_exited.connect(_pointer_left)
-
-func setup_companion(manager) -> void:
-    space = manager
-    _setup_shelf()
-    set_process(false)
 
 func _setup_shelf() -> void:
     mouse_filter = MOUSE_FILTER_IGNORE
@@ -109,6 +107,7 @@ func reserved_height() -> float:
 
 # Local playback can start before the first app or monitor is created.
 func _process(_dt: float) -> void:
+    if companion and not companion.visible: return
     var now := Time.get_ticks_msec()
     if _hide_at and now >= _hide_at:
         _hide_at = 0
@@ -153,7 +152,7 @@ func _resized() -> void:
 func _arrange() -> void:
     var extent := bar.get_combined_minimum_size()
     var top := edge == "top"
-    var app_edge: bool = space.showing
+    var app_edge: bool = not companion.windows.is_empty() if companion else space.showing
     var inset := shelf_inset(extent.y, app_edge)
     var y := inset if top else size.y - extent.y - inset
     var previous_y := bar.resting.y
@@ -163,6 +162,9 @@ func _arrange() -> void:
         _at_app_edge = app_edge
         _slide_to_edge(previous_y)
     _pose_shelf(bar.phase)
+    if companion:
+        _align_menu()
+        return
     _reserve_hud_space()
     _align_menu()
     var height := reserved_height()
@@ -251,6 +253,9 @@ func _finish_transition() -> void:
     if not _shown: hide()
 
 func refresh() -> void:
+    if companion:
+        _refresh_display()
+        return
     var desk = space.desk
     _previewing = desk.app.mode == "dock_settings"
     if _previewing: dismiss()
@@ -295,6 +300,24 @@ func refresh() -> void:
         _set_present(_at_reveal_edge())
     _schedule_hide()
 
+func _refresh_display() -> void:
+    var ids: Array[int] = []
+    for id: int in companion.windows: ids.append(id)
+    var pages: Array[int] = []
+    for index in companion.workspaces.size(): pages.append(index)
+    source_revision = Apps.revision
+    if is_instance_valid(menu) and menu.has_meta("task_slot") and not _task_menu_matches(): dismiss()
+    var key := str([source_revision, size, companion.windows, companion.workspaces, audio.sources.is_empty(), space.dock.edge])
+    var rebuilt := key != _last
+    if rebuilt:
+        apply_config()
+        _last = key
+        _build(ids, pages, not ids.is_empty())
+        _arrange.call_deferred()
+    _sync_selection(rebuilt)
+    _set_present(_has_items)
+    companion._repaint()
+
 func window_order() -> Array[int]:
     if Items.APPLICATIONS not in items: return []
     return space.pages.members()
@@ -328,7 +351,7 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
                 for id in ids: _task(task_row,id,ids,keys)
         elif key == "workspace":
             if pages: _workspace_strip(row,pages)
-        elif key != "new" or not has_open_apps:
+        elif key != "new" or not has_open_apps or companion:
             var tool := _add_item(row, key, count)
             if tool: tools.append(tool)
 
@@ -378,43 +401,10 @@ static func add_group(parent: Control, ink: Variant, padding: Variant, gap: Vari
     parent.add_child(panel)
     return U.row(panel,gap,BoxContainer.ALIGNMENT_CENTER)
 
-func companion_group() -> HBoxContainer:
-    apply_config()
-    U.clear(bar)
-    _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
-    return _dock_group()
-
-func companion_layout(open_menu: Control, app_edge: bool) -> Vector2i:
-    var extent := bar.get_combined_minimum_size()
-    var shadow := U.px(U.MD)
-    var inset := maxf(shelf_inset(extent.y, app_edge), shadow)
-    var popup := open_menu.get_combined_minimum_size() if open_menu else Vector2.ZERO
-    var width := maxf(extent.x, popup.x) + shadow * 2.
-    var height := inset + extent.y + shadow
-    if open_menu: height += popup.y + shadow
-    bar.size = extent
-    bar.position = Vector2((width - extent.x) * .5, inset if edge == "top" else height - inset - extent.y).round()
-    if open_menu:
-        open_menu.size = popup
-        open_menu.position = Vector2((width - popup.x) * .5,
-            bar.position.y + extent.y + shadow if edge == "top" else shadow).round()
-    return Vector2i(ceili(width), ceili(height))
-
 func launcher_button(row: Control, hint: String, action: Callable) -> Button:
     var button := U.round_btn(row,"plus",hint,action,minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
     button.name = "NewWindow"
     return button
-
-func companion_tool(row: Control, icon: String, label: String, caption: String, active := false) -> Button:
-    var button := _tool(row, icon, icon, caption, label, Callable())
-    if active: _highlight(button, true)
-    return button
-
-func companion_option(list: Control, icon: String, title: String, active: bool) -> Button:
-    return _option(list, icon, icon, title, "", Callable(), active)
-
-func companion_location(row: Control, caption: String) -> Button:
-    return _location_button(row, caption)
 
 func workspace_button(row: Control, label: String, active: bool, jump := Callable()) -> Button:
     var button := U.button(row,label,jump,U.CLEAR,U.INK if active else U.SOFT,"",U.MINI,U.XS)
@@ -436,8 +426,8 @@ func _add_item(row: Control, key: String, count: int) -> Button:
             U.min_height(line, U.ICON)
             line.size_flags_vertical = U.MID
         "new":
-            launcher_button(row,L10n.text("Launcher    ")+space.keys.prefix_hint("launcher",L10n.text("Space")),
-                desk.app.open.bind("launcher"))
+            var open: Callable = companion.open_page.bind("launcher") if companion else desk.app.open.bind("launcher")
+            launcher_button(row,L10n.text("Launcher    ")+space.keys.prefix_hint("launcher",L10n.text("Space")),open)
         "audio":
             if audio.sources: audio.button(row)
         "system":
@@ -448,6 +438,8 @@ func _add_item(row: Control, key: String, count: int) -> Button:
                 _tool(row, "ExitFocus", "moon", "", L10n.text("Resume the game    ") + space.keys.prefix_hint("focus", "P"),
                     space.set_focus.bind(false), U.ACTIVE, U.ACTIVE_INK)
         "layout":
+            if companion:
+                return _tool(row,"WindowOptions","settings","",L10n.text("Display options"),_options)
             var hint: String = L10n.text("Window layout    ·    ") + LayoutPicker.label(space.layout_name) + "    " + space.keys.prefix_hint("layout", "L")
             return _tool(row, "WindowOptions", space.layout_name, "", hint, _options)
         "island":
@@ -484,14 +476,13 @@ func _location_bevel(button: Button, place: Dictionary) -> void:
     var face := button.get_theme_stylebox("disabled" if button.disabled else "normal")
     U.bevel(button,face,place.get("edge",U.RIBBON_EDGE),U.RULE)
 
-func _location_button(row: Control, companion_caption := "") -> Button:
+func _location_button(row: Control) -> Button:
     var current: Dictionary = space.desk.app.locations.current_entry()
-    var companion := not companion_caption.is_empty()
     var can_choose: bool = not companion and space.desk.app.locations.options().size() > 1
     var hint: String = L10n.text("Choose location · ") + current.name
     # Follow the dock's context menu gesture to offer travel in app views
     # while keeping the badge's one-click return.
-    var action: Callable = Callable() if companion else (space.desk.leave if space.showing else _location_menu)
+    var action: Callable = companion.play_here if companion else (space.desk.leave if space.showing else _location_menu)
     var ribbon: StringName = current.get("ribbon",U.RIBBON)
     var button := U.button(row,"",action,ribbon,U.KEYCAP,"",item_size,0,U.R_CONTROL)
     button.name = "ReturnIsland"
@@ -504,12 +495,13 @@ func _location_button(row: Control, companion_caption := "") -> Button:
     U.bind_icon(art,_location_badge.bind(current))
     art.name = current.id.capitalize() + "Art"
     var ink := &"desktop.dock_disabled_text" if button.disabled else U.KEYCAP
-    button.set_meta("location_label",U.txt(group,companion_caption if companion else current.name,U.LEAD,ink,U.HEAVY))
+    button.set_meta("location_label",U.txt(group,current.name,U.LEAD,ink,U.HEAVY))
     if can_choose:
         button.gui_input.connect(_location_context.bind(button))
     button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
     if space.showing: hint = L10n.text("Return to ") + current.name + "    " + space.keys.hint("back",L10n.text("Esc"))
     if button.disabled: hint = L10n.text("You are on the island")
+    if companion: hint = L10n.text("Play here")
     button.tooltip_text = hint
     button.accessibility_name = hint
     if space.showing and can_choose:
@@ -583,6 +575,7 @@ func _compact_tool(button: Button, cell: float) -> void:
 
 func _sync_selection(rebuilt: bool) -> void:
     var selected: int = space.desk.selected if space.showing and space.desk.mode == space.desk.Mode.USE else -1
+    if companion: selected = companion.active_window
     var changed := selected != _active_task
     if not changed and not rebuilt: return
     _highlight(_tasks.get(_active_task), false)
@@ -609,9 +602,14 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
     var pages = space.pages
     var current: int = pages.current()
     for number in numbers:
-        var active: bool = space.showing and number == current
-        var button := workspace_button(group,pages.display_name(number),active,_jump.bind(number))
+        var active: bool = number == companion.active_workspace if companion else space.showing and number == current
+        var label: String = companion.workspaces[number].name if companion else pages.display_name(number)
+        var button := workspace_button(group,label,active,_jump.bind(number))
         button.name = "Workspace%d" % number
+        if companion:
+            button.tooltip_text = label
+            button.accessibility_name = label + (L10n.text(", active") if active else "")
+            continue
         var title: String = pages.title(number)
         button.accessibility_name = title + (L10n.text(", active") if active else "")
         var key: String = space.keys.prefix_hint("page%d"%number,str(number%10))
@@ -622,7 +620,16 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
-    LayoutPicker.draw(U.col(menu,U.SNUG),space.layout_name,_select_layout)
+    var list := U.col(menu,U.SNUG)
+    if companion:
+        _option(list,"DisplaySettings","desktop",L10n.text("Display settings"),"",func():
+            dismiss()
+            companion.open_page("displays", {"display": companion.connector}))
+        _option(list,"MoveHere","move",L10n.text("Move here"),"",func():
+            dismiss()
+            companion.move_here())
+    else:
+        LayoutPicker.draw(list,space.layout_name,_select_layout)
     _position_menu(bar.find_child("WindowOptions",true,false))
 
 func _option(list: Control, key: String, icon: String, title: String, hint: String, action: Callable, active := false) -> Button:
@@ -677,7 +684,10 @@ func active_workspace_button() -> Button:
     return bar.find_child("Workspace%d" % space.pages.current(),true,false) as Button
 
 func _jump(index: int) -> void:
-    if space.showing and index == space.pages.current():
+    if companion:
+        dismiss()
+        companion.choose_workspace(index)
+    elif space.showing and index == space.pages.current():
         _computers()
     else:
         dismiss()
@@ -688,6 +698,7 @@ func _waiting(info: Dictionary) -> bool:
     return crew and crew.needs_attention(info.token)
 
 func _tip(id: int) -> String:
+    if companion: return companion.info(id).title
     var info: Dictionary = space.feeds.info(id)
     var verb := "Restore" if space.hidden(id) else ("Minimize" if space.showing and id == space.desk.selected else "Focus")
     return verb + " " + space.sessions.window_title(info) + "    ·    " + space.pages.title(space.pages.number(id)) + ("   ·   Needs your input" if _waiting(info) else "")
@@ -699,9 +710,10 @@ func _task_tip(button: Button, id: int) -> void:
     button.tooltip_text = button.accessibility_name + L10n.text("\nRight-click for window actions")
 
 func _label(info: Dictionary, ids: Array[int]) -> String:
+    if companion and info.kind.is_empty(): return info.title
     var instance := int(info.get("instance",0))
     for sibling in ids:
-        var item: Dictionary = space.feeds.info(sibling)
+        var item := _task_info(sibling)
         if item.token != info.token and item.kind == info.kind and int(item.instance) == instance:
             var title := Apps.caption(info)
             if title: return title
@@ -711,8 +723,8 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
 
 
 func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
-    var info: Dictionary = space.feeds.info(id)
-    var minimized: bool = space.hidden(id)
+    var info := _task_info(id)
+    var minimized: bool = companion.windows[id].get("hidden", false) if companion else space.hidden(id)
     var button := U.button(row,"",_press.bind(id),U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
     button.name = "Window%d" % id
     var cell := U.control_size(item_size)
@@ -725,7 +737,8 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var named := app_titles == "show"
     var group := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,U.XS if named else 0)
-    U.texture(group,space.desk.controls.window_icon(info),minf(_app_icon,U.control_size(item_size) - 4.))
+    var icon: Texture2D = U.glyph_texture("grid",U.INK) if info.kind.is_empty() else space.desk.controls.window_icon(info)
+    U.texture(group,icon,minf(_app_icon,U.control_size(item_size) - 4.))
     var instance := int(info.get("instance",0))
     if named:
         var label := U.txt(group,_label(info,ids),U.SMALL,U.INK,U.HEAVY)
@@ -744,7 +757,8 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
 
 func _press(id: int) -> void:
     dismiss()
-    if space.showing and id == space.desk.selected: space.minimize(id)
+    if companion: companion.task_action(id, "focus")
+    elif space.showing and id == space.desk.selected: space.minimize(id)
     else: space.desk.focus_screen(id)
 
 func _task_menu(event: InputEvent, id: int) -> void:
@@ -757,24 +771,31 @@ func _task_menu(event: InputEvent, id: int) -> void:
     var list := U.col(menu,U.XS)
     list.custom_minimum_size.x = 224.
     var keys = space.keys
+    var restore: Callable = companion.task_action.bind(id,"focus") if companion else space.desk.focus_screen.bind(id)
+    var maximize: Callable = companion.task_action.bind(id,"maximize") if companion else space.zoom.bind(id)
+    var minimize: Callable = companion.task_action.bind(id,"minimize") if companion else space.minimize.bind(id)
+    var close: Callable = companion.task_action.bind(id,"close") if companion else space.close_app.bind(id)
     if state.minimized:
-        _option(list,"RestoreApp","up",L10n.text("Restore"), "", _window_action.bind(space.desk.focus_screen.bind(id)))
+        _option(list,"RestoreApp","up",L10n.text("Restore"),"",_window_action.bind(restore))
     else:
         _option(list,"MaximizeApp","collapse" if state.maximized else "full",L10n.text("Restore layout") if state.maximized else L10n.text("Maximize"),
-            keys.hint("maximize",""),_window_action.bind(space.zoom.bind(id)))
-        _option(list,"MinimizeApp","minus",L10n.text("Minimize"),keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
-        if space.desk.spatial_available():
+            "" if companion else keys.hint("maximize",""),_window_action.bind(maximize))
+        _option(list,"MinimizeApp","minus",L10n.text("Minimize"),"" if companion else keys.hint("minimize",""),_window_action.bind(minimize))
+        if state.get("spatial",false):
             var place: Dictionary = space.desk.app.locations.current_entry()
             var label: String = L10n.text("View on the island") if place.id == "island" else L10n.text("View in ") + place.name
             _option(list,"ShowInWorld",place.icon,label,"",_window_action.bind(space.desk.show_in_world.bind(id)))
-    _option(list,"CloseApp","close",L10n.text("Close app"),keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
-    var kind: String = space.feeds.info(id).kind
-    if Apps.available(kind):
+    _option(list,"CloseApp","close",L10n.text("Close app"),"" if companion else keys.hint("close",""),_window_action.bind(close))
+    var kind: String = _task_info(id).kind
+    if not companion and Apps.available(kind):
         _option(list,"EditAppShortcut","keyboard",L10n.text("App keyboard shortcut"),_tasks[id].get_meta("app_key",""),
             _window_action.bind(space.app_keys.edit.bind(kind)))
     _position_menu(_tasks[id])
 
 func _task_state(id: int) -> Dictionary:
+    if companion:
+        var native: Dictionary = companion.windows.get(id, {})
+        return {"token":str(id),"minimized":native.get("hidden",false),"maximized":native.get("fullscreen",false)}
     return {
         "token": space.feeds.info(id).get("token", ""),
         "minimized": space.hidden(id),
@@ -784,7 +805,11 @@ func _task_state(id: int) -> Dictionary:
 
 func _task_menu_matches() -> bool:
     var id: int = menu.get_meta("task_slot")
+    if companion: return companion.windows.has(id) and menu.get_meta("task_state") == _task_state(id)
     return space.belongs(space.feeds.info(id), space.computer) and menu.get_meta("task_state") == _task_state(id)
+
+func _task_info(id: int) -> Dictionary:
+    return companion.info(id) if companion else space.feeds.info(id)
 
 func _window_action(action: Callable) -> void:
     var matches := is_instance_valid(menu) and menu.has_meta("task_slot") and _task_menu_matches()

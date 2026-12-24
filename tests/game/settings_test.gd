@@ -144,7 +144,7 @@ func _display_arrangement() -> void:
     var picker := _control("ConnectedDisplay") as OptionButton
     picker.select(0)
     picker.item_selected.emit(0)
-    check(background.selected == 0 and not hex.is_visible_in_tree(), "The other display keeps its wallpaper")
+    check(background.selected == 1 and not hex.is_visible_in_tree(), "The other display keeps its default live camera")
 
 
 func exercise() -> void:

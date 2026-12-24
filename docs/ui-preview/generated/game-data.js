@@ -2938,7 +2938,7 @@ const gameData = {
     [
       "display.companion",
       "background",
-      "\"wallpaper\"",
+      "\"camera\"",
       "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch.",
       "game.toml"
     ],
@@ -2952,8 +2952,8 @@ const gameData = {
     [
       "display.companion",
       "camera_fps",
-      "24",
-      "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch.",
+      "72",
+      "Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch.",
       "game.toml"
     ],
     [

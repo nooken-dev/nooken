@@ -150,6 +150,16 @@ if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
   scratch=$(mktemp -d)
   trap 'rm -rf -- "$scratch"' EXIT
   prepare_rust
+  if [[ $mode == dedicated && -z ${GODOT:-} ]]; then
+    engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine/godot-4.8"
+    if [[ ! -x $engine_cache || ! -f $engine_cache.wayland-companions || $engine_cache -nt $engine_cache.wayland-companions ]]; then
+      if [[ $distro == ubuntu ]]; then install_packages scons python3-zstandard
+      else install_packages scons python-zstandard
+      fi
+      bash "$here/build-godot.sh"
+    fi
+    export GODOT="$engine_cache"
+  fi
   prepare_godot
   bash "$source_tree/scripts/launch/play.sh" --prepare
 fi
@@ -176,11 +186,6 @@ case "$mode" in
       fail "Update the installed Puffin Bay player, then retry boot setup."
     fi
     desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel)
-    if [[ $distro == ubuntu ]]; then
-      desktop_packages+=(python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1)
-    else
-      desktop_packages+=(python-gobject python-cairo gtk-layer-shell)
-    fi
     # On Ubuntu the root helper preserves the display-manager alias when apt enables greetd.
     if [[ $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
     install_packages "${desktop_packages[@]}"

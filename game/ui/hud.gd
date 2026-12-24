@@ -46,6 +46,8 @@ var action:Control
 var overlay:Control
 var _menu_overlay: Control
 var _launcher_overlay: Control
+var _launcher_canvas: CanvasLayer
+var _menu_host: CanvasLayer
 var _window_panel: Control
 var _window_entry: Tween
 var _leaving: Control
@@ -117,11 +119,11 @@ func setup(controller):
     action=U.layer(screen)
     _menu_overlay=U.layer(screen)
     overlay=_menu_overlay
-    var launcher_canvas := CanvasLayer.new()
-    launcher_canvas.layer=LAUNCHER_LAYER
-    screen.add_child(launcher_canvas)
-    visibility_changed.connect(func(): launcher_canvas.visible=visible)
-    _launcher_overlay=U.layer(launcher_canvas)
+    _launcher_canvas=CanvasLayer.new()
+    _launcher_canvas.layer=LAUNCHER_LAYER
+    screen.add_child(_launcher_canvas)
+    visibility_changed.connect(func(): _launcher_canvas.visible=visible)
+    _launcher_overlay=U.layer(_launcher_canvas)
     _launcher_overlay.theme=screen.theme
     floating=U.layer(screen)
     if app.feeds.nested:
@@ -1009,6 +1011,16 @@ func dismiss_toast() -> void:
         toast_node.queue_free()
 
 
+func move_menu_to(host: CanvasLayer) -> void:
+    if _menu_host == host: return
+    _menu_host = host
+    _menu_overlay.reparent(host if host else screen, false)
+    _launcher_overlay.reparent(host if host else _launcher_canvas, false)
+    _menu_overlay.theme = screen.theme
+    U.fill(_menu_overlay)
+    U.fill(_launcher_overlay)
+
+
 func wipe():
     if _window_entry: _window_entry.kill()
     _window_entry = null
@@ -1017,7 +1029,7 @@ func wipe():
         _leaving.queue_free()
         _leaving = null
     if app.mode.is_empty() and is_instance_valid(_window_panel) and overlay.is_ancestor_of(_window_panel):
-        var canvas := _launcher_overlay.get_parent() as CanvasLayer if overlay == _launcher_overlay else self
+        var canvas := _menu_host if _menu_host else (_launcher_canvas if overlay == _launcher_overlay else self)
         _leaving = Motion.close_window(canvas,overlay,_window_panel,db.settings.get("hud_animation"))
     _window_panel = null
     dismiss_toast()
