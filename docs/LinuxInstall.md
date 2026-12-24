@@ -2,7 +2,11 @@
 
 ## CachyOS portable player
 
-Open the CachyOS x86-64 `.run` from a Wayland desktop to start a temporary fullscreen session. Puffin Bay prepares the player and its profile in temporary storage and clears the profile when you quit. The launcher lists apps from your desktop, and the Browser shortcut uses your installed Firefox or Cachy Browser.
+Open the CachyOS x86-64 `.run` from your Wayland or X11 desktop. Choose **Try without installing** and **Continue** to start fullscreen and begin the tutorial. Quitting clears the trial profile. The launcher lists your installed apps, and the Browser shortcut uses Firefox or Cachy Browser when available.
+
+Choose **Install for this account** and **Continue** to keep saves, add an app menu launcher and register **Puffin Bay (Portable)** with your login manager. Approve the administrator prompt. A terminal opens for approval when the desktop has no graphical authentication agent. Setup installs Sway and its lock tools from the configured CachyOS repositories if they are missing. Sign out after setup confirms registration. Choose **Puffin Bay (Portable)** in the login screen's session picker. The **Puffin Bay (Portable, X11)** entry is provided for X11 setups. Your existing desktop remains available in the same picker.
+
+On a No Desktop installation, run the `.run` from an active local Linux console with graphics drivers available. The terminal login works independently of graphical session registration. A graphical session picker is available when the system has a graphical login manager. Use `--remove-login-session` on the executable to remove its sign-in entries.
 
 ## Fedora portable player
 

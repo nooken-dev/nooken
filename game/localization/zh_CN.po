@@ -6721,8 +6721,8 @@ msgstr "将此便条保持在 %d 个字符内。"
 msgid "Keep your backups private."
 msgstr "保持备份的隐私。"
 
-msgid "Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administrator approval."
-msgstr "保留您的保存。 在有管理员许可的情况下, 添加 Puffin Bay 到 Fedora 的登录菜单。"
+msgid "Keep your saves. Register Puffin Bay as a sign-in session with administrator approval."
+msgstr "保留游戏存档。经管理员授权后，将 Puffin Bay 注册为登录会话。"
 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "保存房间、瓷砖、文件、控制台、占用和保护家具及其支持。"

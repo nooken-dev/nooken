@@ -21,12 +21,8 @@ case "${1:-}" in
     --add-login-session) login_action=add ;;
     --remove-login-session) login_action=remove ;;
 esac
-if [[ -n $login_action && $distro != fedora ]]; then
-    echo 'This portable build opens a temporary play session.' >&2
-    exit 2
-fi
 if [[ -n $login_action && ($# != 1 || $EUID == 0) ]]; then
-    echo 'Run the sign-in setup from your Fedora account with one setup option.' >&2
+    echo 'Run the sign-in setup from your own account with one setup option.' >&2
     exit 2
 fi
 zip_tool=unzip
@@ -55,9 +51,27 @@ wayland=${WAYLAND_DISPLAY:-wayland-0}
 if [[ $wayland != /* ]]; then
     wayland="$desktop_runtime/$wayland"
 fi
-if [[ -z $login_action && ! -S $wayland ]]; then
-    echo 'Open Puffin Bay from your Wayland desktop.' >&2
-    exit 1
+backend=wayland
+display_socket=$wayland
+x11_authority=
+if [[ -z $login_action && ( ! -S $wayland || ( $distro == cachyos && -z ${WAYLAND_DISPLAY:-} \
+        && ${XDG_SESSION_TYPE:-} =~ ^(x11|tty)$ ) ) ]]; then
+    if [[ $distro == cachyos && ${DISPLAY:-} =~ ^(unix)?:([0-9]+)(\.[0-9]+)?$ \
+            && -S /tmp/.X11-unix/X${BASH_REMATCH[2]} ]]; then
+        backend=x11
+        display_socket=/tmp/.X11-unix/X${BASH_REMATCH[2]}
+        x11_authority=${XAUTHORITY:-$HOME/.Xauthority}
+    elif [[ $distro == cachyos && -t 0 && $(tty) =~ ^/dev/tty[0-9]+$ ]]; then
+        backend=drm
+        display_socket=
+    else
+        if [[ $distro == cachyos ]]; then
+            echo 'Open Puffin Bay from your local desktop or an active Linux console.' >&2
+        else
+            echo 'Open Puffin Bay from your Wayland desktop.' >&2
+        fi
+        exit 1
+    fi
 fi
 
 notify() {
@@ -67,34 +81,33 @@ notify() {
     printf '%s\n' "$1"
 }
 
+normal_launch=false
+try_player=false
+profile=
+if [[ $0 == "$installed" || $0 == "$login_installed" ]]; then
+    profile="${0%/*}/profile"
+elif (($# == 0)); then
+    try_player=true
+fi
 if (($# == 0)); then
-    if [[ $distro == fedora && $0 != "$installed" && $0 != "$login_installed" && -x $login_installed && -e $setup_lock ]] \
+    if $try_player && [[ -x $login_installed && -e $setup_lock ]] \
             && ! flock -n "$setup_lock" true; then
         exec "$login_installed"
     fi
-    desktop_socket=$(stat -Lc '%d:%i' -- "$wayland")
+    if [[ -n $display_socket ]]; then desktop_socket=$(stat -Lc '%d:%i' -- "$display_socket"); fi
     exec {launch_lock}>>"$game_lock"
     if ! flock -n "$launch_lock"; then
         notify 'Puffin Bay (Portable) is already running in this account.' >&2
         exit 1
     fi
+    normal_launch=true
+    set -- --fullscreen
 fi
 
 session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
 choice_file="$session/launch-choice"
 ready_file="$session/player-ready"
-profile="$session"
-normal_launch=false
-try_player=false
-if [[ $distro == fedora && ( $0 == "$installed" || $0 == "$login_installed" ) ]]; then
-    profile="${0%/*}/profile"
-elif [[ $distro == fedora && $# == 0 ]]; then
-    try_player=true
-fi
-if (($# == 0)); then
-    normal_launch=true
-    set -- --fullscreen
-fi
+profile=${profile:-$session}
 player_process=
 cleanup() {
     if [[ -n $player_process ]]; then
@@ -156,6 +169,10 @@ overlay=()
 if [[ -d $session/runtime/usr ]]; then
     overlay=(--overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr)
 fi
+if [[ $backend != wayland && ! -x $session/runtime/usr/bin/weston ]]; then
+    echo 'This Puffin Bay build is missing its local Wayland compositor.' >&2
+    exit 1
+fi
 if [[ $distro == fedora ]]; then
     install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
     schemas="$session/runtime/usr/share/glib-2.0/schemas"
@@ -201,7 +218,7 @@ run_player() {
         if [[ -z ${PULSE_SERVER:-} && -S "$desktop_runtime/pulse/native" ]]; then
             export PULSE_SERVER="unix:$desktop_runtime/pulse/native"
         fi
-        unset DISPLAY XAUTHORITY WAYLAND_SOCKET
+        unset WAYLAND_SOCKET
         unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
         unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL PUFFIN_PORTABLE_CHOICE_FILE
         if $try_player && [[ ! -f $choice_file ]]; then
@@ -215,10 +232,26 @@ run_player() {
 
         writable=(--bind "$session" "$session")
         if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
+        display_mounts=()
+        command=(bash "$session/player/linux/run.sh" "$@")
+        if [[ $backend != wayland ]]; then
+            unset WAYLAND_DISPLAY
+            command=(bash "$session/player/platform/linux/portable/weston-player.sh" "$backend" "${command[@]}")
+        fi
+        if [[ $backend == x11 ]]; then
+            display_mounts+=(--ro-bind /tmp/.X11-unix /tmp/.X11-unix)
+            unset XAUTHORITY
+            if [[ -f $x11_authority ]]; then
+                export XAUTHORITY="$session/x11-authority"
+                display_mounts+=(--ro-bind "$x11_authority" "$XAUTHORITY")
+            fi
+        else
+            unset DISPLAY XAUTHORITY
+        fi
         exec "$sandbox" --die-with-parent --unshare-pid --ro-bind / / --dev-bind /dev /dev --proc /proc \
-            "${writable[@]}" --bind "$session/tmp" /tmp "${overlay[@]}" \
-            dbus-run-session -- bash "$session/player/linux/run.sh" "$@"
-    ) &
+            "${writable[@]}" --bind "$session/tmp" /tmp "${display_mounts[@]}" "${overlay[@]}" \
+            dbus-run-session -- "${command[@]}"
+    ) <&0 &
     player_process=$!
     if $try_player; then
         # Confirm before the game opens a save. A stuck desktop portal may keep
@@ -261,19 +294,22 @@ if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == 
     flock -n "$registration_lock" || registration_status=$?
     exec {launch_lock}>&-
     if ((registration_status == 0)); then
-        notify 'Setting up Fedora sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
+        notify 'Setting up Puffin Bay sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
+        setup=add-graphical
+        if [[ $backend == drm ]]; then setup=add; fi
         if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" \
-                add-graphical "$login_installed" {registration_lock}>&-; then
-            message='Sign out and choose Puffin Bay (Portable) from the gear menu at Fedora sign-in.'
+                "$setup" "$login_installed" {registration_lock}>&-; then
+            message='Sign out and choose Puffin Bay (Portable) from the sign-in session menu.'
         else
-            message='Puffin Bay is in your app menu. Open the downloaded file again to retry Fedora sign-in setup.'
+            message='Puffin Bay is in your app menu. Open the downloaded file again to retry sign-in setup.'
         fi
         notify "$message" {registration_lock}>&-
     fi
     exec {registration_lock}>&-
     cleanup
     trap - EXIT
-    if [[ $(stat -Lc '%d:%i' -- "$wayland" 2>/dev/null) == "$desktop_socket" ]] && flock -n "$game_lock" true; then
+    if [[ -z $display_socket || $(stat -Lc '%d:%i' -- "$display_socket" 2>/dev/null) == "$desktop_socket" ]] \
+            && flock -n "$game_lock" true; then
         exec "$login_installed"
     fi
     exit 0
