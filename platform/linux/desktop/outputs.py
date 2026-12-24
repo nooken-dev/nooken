@@ -225,11 +225,27 @@ def panels(outputs, tree, views, game):
             "scale": output.get("scale", 1),
             "workspaces": [{"name": node["name"], "active": node["name"] == current}
                            for node in workspace_nodes if node["type"] == "workspace"],
-            "windows": [{"id": view["id"], "name": (view.get("name") or view["app_id"]).removeprefix(APP_TITLE),
+            "windows": [{"id": view["id"], "name": window_label(view),
                          "active": view.get("focused", False)} for view in views if view["output"] == name
                         and view is not game and not (view.get("name") or "").startswith(CAMERA_TITLE)],
         }
     return result
+
+
+def window_label(view):
+    title = view.get("name") or view["app_id"]
+    if title.startswith(APP_TITLE):
+        return title[len(APP_TITLE):].partition(" · ")[2]
+    return title
+
+
+def assign_companions(sway, output):
+    # Map companion surfaces on the right output before Vulkan submits their first frame.
+    name = output.replace(".", r"\.")
+    camera = json.dumps(f"^{CAMERA_TITLE}{name}( |$)", ensure_ascii=False)
+    app = json.dumps(f"^{APP_TITLE}{name} · ", ensure_ascii=False)
+    return sway.command(f'for_window [app_id="GameOS" title={camera}] move container to output {output}; '
+                        f'for_window [app_id="GameOS" title={app}] move container to output {output}')
 
 
 def stop(process):
@@ -275,6 +291,7 @@ def manage(sway, folder, wallpaper):
     backdrop = None
     last_backgrounds = last_state = None
     last_display = None
+    assigned = set()
     stopping = False
 
     def exit_soon(*_):
@@ -296,6 +313,9 @@ def manage(sway, folder, wallpaper):
                 continue
             game = game_window(views)
             live = {output["name"]: output for output in outputs}
+            for name in live.keys() - assigned:
+                if assign_companions(sway, name):
+                    assigned.add(name)
             current = game["output"] if game else None
             if game and live and (current not in live or (last_display and last_display not in live)):
                 # Sway may have already rehomed the workspace after unplug. It can still

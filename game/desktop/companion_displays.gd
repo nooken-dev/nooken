@@ -69,7 +69,7 @@ func export_app(slot: int, output: String) -> void:
     if info.get("state") != "live": return
     var window := AppWindow.new()
     _apps[slot] = window
-    window.setup(_app, slot, info)
+    window.setup(_app, slot, info, output)
     window.return_requested.connect(_return_app.bind(slot))
     _destination[window.title] = output
     space._removed(slot)
@@ -102,6 +102,7 @@ func _poll() -> void:
         var name: String = output.name
         if name == data.game or data.backgrounds.get(name, {}).get("mode") != "camera": continue
         if not _cameras.has(name):
+            if name in data.covered: continue
             var camera := CameraWindow.new()
             _cameras[name] = camera
             camera.setup(_app, name, Vector2i(output.rect.width, output.rect.height))
@@ -139,7 +140,7 @@ func _sync_docks(panels: Dictionary) -> void:
         if not _docks.has(output):
             var dock := DisplayDock.new()
             add_child(dock)
-            dock.setup(_folder, output)
+            dock.setup(_folder, output, _app.monitors.workspace)
             _docks[output] = dock
         _docks[output].present(panels[output], _catalog, edge)
 
