@@ -19,6 +19,34 @@ var _frame_cap := 0.
 var _flight: Tween
 
 
+class FrameBudget:
+    # Leave room for the active game while its view is missing refresh deadlines.
+    var _target := 0.
+    var _limit := 0.
+    var _next_sample := 0
+    var _healthy := 0
+
+    func sample(target: float, ceiling: float, fps: int, now: int) -> float:
+        if not is_equal_approx(_target, target) or target <= 0. or ceiling <= 0. or _limit <= 0.:
+            _target = target
+            _limit = ceiling
+            _healthy = 0
+            _next_sample = now + 1000
+        if now < _next_sample: return minf(_limit, ceiling)
+        _next_sample = now + 1000
+        if fps < target * .96:
+            _healthy = 0
+            _limit = maxf(minf(30., ceiling), minf(_limit * .85, target * .9))
+        elif fps >= target * .99:
+            _healthy += 1
+            if _healthy >= 4:
+                _limit = minf(ceiling, _limit + 2.)
+                _healthy = 0
+        else:
+            _healthy = 0
+        return minf(_limit, ceiling)
+
+
 func setup(app, output: String, extent: Vector2i, parked: Variant = null, start: Variant = null) -> void:
     hide()
     title = "Puffin Bay camera · " + output
@@ -65,9 +93,14 @@ static func default_view(pose: Transform3D) -> Transform3D:
     return pose.translated_local(Vector3(0., 3., 5.))
 
 
-func use_refresh(refresh: float) -> void:
-    var rate := minf(refresh, _frame_cap) if refresh > 0. else _frame_cap
+func use_refresh(refresh: float, limit := 0.) -> void:
+    var rate := nominal_rate(refresh)
+    if limit > 0.: rate = minf(rate, limit)
     _period = roundi(1000000. / rate)
+
+
+func nominal_rate(refresh: float) -> float:
+    return minf(refresh, _frame_cap) if refresh > 0. else _frame_cap
 
 
 func _process(_delta: float) -> void:

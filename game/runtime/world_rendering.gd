@@ -41,6 +41,10 @@ func enabled() -> bool:
     return (_room_fps > 0 or _outdoor_fps > 0) and _viewport.is_valid()
 
 
+func is_idling() -> bool:
+    return _next_draw > 0
+
+
 func set_host_visible(visible: bool) -> void:
     if visible == _host_visible: return
     _host_visible = visible

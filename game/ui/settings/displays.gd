@@ -72,8 +72,8 @@ func setup(app) -> void:
     _status.name = "DisplayStatus"
     if _displays.has_companions():
         app.companions.topology_changed.connect(func(): _topology_dirty = true)
-        _add_workspace_controls()
     if _displays.managed():
+        _add_workspace_controls()
         _arrangement = U.col(self, U.SM)
         U.txt(_arrangement, L10n.text("Display position"), U.LEAD)
         U.wrap(U.txt(_arrangement, L10n.text("Drag displays to arrange them, or use the arrows to place the selected display."),
