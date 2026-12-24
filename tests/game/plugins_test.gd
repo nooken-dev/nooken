@@ -121,7 +121,7 @@ func _run() -> void:
         for node: Node3D in placements.get_children():
             _check(not node.is_visible_in_tree(), "Island placements stay out of the room")
 
-    _check(_package(path, "1.1.0", 2), "Create an incompatible package")
+    _check(_package(path, "1.1.0", Package.API + 1), "Create an incompatible package")
     _check(not plugins.install_package(path).is_empty() and _entry(ID).active, "An incompatible replacement leaves the running plugin intact")
     _check(_package(path, "1.1.0") and plugins.install_package(path).is_empty(), "Install a new package version")
     _check(_entry(ID).version == "1.1.0" and not _entry(ID).enabled and not plugins._status_labels.has(ID),
@@ -305,7 +305,7 @@ func _playable_characters(folder: String) -> void:
     var update := folder.path_join("character-update.zip")
     _check(_character_update(source, update, true, ["run", "travel"]), "Build an update missing two required clips")
     var missing: String = plugins.install_package(update)
-    _check("run, travel" in missing and roster.current == ROBOT and _entry(plugin).version == "1.1.0",
+    _check("run, travel" in missing and roster.current == ROBOT and _entry(plugin).version == "1.1.1",
         "List both missing clips and keep the approved character during a rejected update")
     _check(_character_update(source, update, false) and not plugins.install_package(update).is_empty() and roster.current == ROBOT,
         "A character update with a missing asset leaves the current character in play")
@@ -339,7 +339,8 @@ func _character_update(source: String, output: String, valid: bool, remove_clips
 
 
 func _character_import_validation(folder: String) -> void:
-    var manifest := {"api": 1, "id": LEGACY_CHARACTER, "name": "QA legacy character", "version": "1.0.0",
+    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": LEGACY_CHARACTER,
+        "name": "QA legacy character", "version": "1.0.0",
         "playable_characters": [{"id": "figure", "name": "QA figure", "asset": "figure.glb"}]}
     var model := _glb(.3)
     var archive := folder.path_join("missing-clips.zip")
@@ -372,7 +373,7 @@ func _character_import_validation(folder: String) -> void:
 
 
 func _walking_events() -> void:
-    var denied := Package._manifest({"id": "example.denied", "api": 1, "name": "Denied",
+    var denied := Package._manifest({"id": "example.denied", "api": Package.API, "min_game_version": "1.1.0", "name": "Denied",
         "version": "1.0.0", "wasm": "plugin.wasm", "events": ["walking_path_drawn"]}, {}, false)
     _check("walking_path permission" in denied.get("error", ""), "Subscriptions require walking path permission")
 
@@ -605,7 +606,7 @@ func _file_viewers(folder: String, config: String) -> void:
 
     var zip := ZIPPacker.new()
     var theme_path := folder.path_join("theme.zip")
-    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": 1,
+    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": Package.API, "min_game_version": "1.1.0",
         "permissions": ["theme_overrides"],
         "color_overrides": {ID: {"shared": {"paper": "#535ea9"}}}}
     zip.open(theme_path)
@@ -942,10 +943,10 @@ func _localized_package() -> void:
     TranslationServer.set_locale(locale)
 
 
-func _package(path: String, version: String, api := 1) -> bool:
+func _package(path: String, version: String, api := Package.API) -> bool:
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
-    var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api,
+    var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api, "min_game_version": "1.1.0",
         "description": "A test plugin.",
         "translations": {
             "pt_BR": {"Plugin QA": "Plugin de teste", "A test plugin.": "Um plugin de teste.",

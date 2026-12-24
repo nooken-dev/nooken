@@ -33,7 +33,13 @@ if [[ "$selection" != none && ( "$qa" != 1 || -n "${PUFFIN_LOCAL_PLUGINS:-}" ) &
     name=$(basename -- "$folder")
     [[ "$name" =~ ^[a-z][a-z0-9_]*$ && ! -L "${folder%/}" ]] || { echo "Skipping local extension folder: $name" >&2; continue; }
     [[ " phone ${known[*]} " != *" $name "* ]] || { echo "Local extension $name uses a first-party name" >&2; exit 2; }
-    if [[ -f "$folder/manifest.json" && -f "$folder/godot/plugin.gd" ]]; then local_names+=("$name"); fi
+    if [[ -f "$folder/manifest.json" && -f "$folder/godot/plugin.gd" ]]; then
+      if python3 "$repo/scripts/launch/plugin_versions.py" "$project/project.godot" "$folder/manifest.json" "local.$name"; then
+        local_names+=("$name")
+      else
+        echo "Skipping incompatible local extension: $name" >&2
+      fi
+    fi
   done
 fi
 for name in "${selected[@]}"; do
@@ -41,6 +47,7 @@ for name in "${selected[@]}"; do
     echo "Missing external plugin $name under $source" >&2
     exit 2
   }
+  python3 "$repo/scripts/launch/plugin_versions.py" "$project/project.godot" "$source/$name/manifest.json" "puffin.$name"
 done
 
 external="$project/plugins/external"

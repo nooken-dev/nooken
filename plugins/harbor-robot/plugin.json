@@ -1,8 +1,9 @@
 {
   "id": "example.harbor-robot",
   "name": "Harbor Robot",
-  "version": "1.1.0",
-  "api": 1,
+  "version": "1.1.1",
+  "api": 2,
+  "min_game_version": "1.1.0",
   "description": "Play as a small harbor maintenance robot with its own animation clips.",
   "playable_characters": [
     {

@@ -4,15 +4,20 @@ extends RefCounted
 const ROOT := "res://plugins/external/"
 const NAMES := ["christmas", "hermes", "office", "moon", "snapmaker", "tailscale"]
 const LOCAL_PREFIX := "local."
+const BUILD_API := 2
 const Package := preload("res://plugins/host/package.gd")
+const Release := preload("res://runtime/release_version.gd")
 
+static var _definitions: Dictionary[String, Dictionary] = {}
 static var _scripts: Dictionary[String, GDScript] = {}
 
 
 static func script(relative_path: String) -> GDScript:
     if not _scripts.has(relative_path):
         var path := ROOT + relative_path
-        _scripts[relative_path] = load(path) if ResourceLoader.exists(path, "GDScript") else null
+        var record := _metadata(relative_path.get_slice("/", 0))
+        var available: bool = not record.is_empty() and not record.blocked and ResourceLoader.exists(path, "GDScript")
+        _scripts[relative_path] = load(path) if available else null
     return _scripts[relative_path]
 
 
@@ -26,21 +31,42 @@ static func names() -> Array[String]:
 
 
 static func definition(name: String) -> Dictionary:
+    var record := _metadata(name).duplicate()
+    if record.is_empty(): return {}
+    record.default_enabled = not record.blocked and GameConfig.flag("plugins", name + "_enabled", name in ["moon", "office"])
+    if record.blocked: return record
+    var entry := script(name + "/plugin.gd")
+    if not entry: return {}
+    if name not in NAMES and not _has_lifecycle(entry):
+        push_error("Local extension %s needs a Node script with activate(app, host) and deactivate()." % name)
+        return {}
+    record.script = entry
+    return record
+
+
+static func _metadata(name: String) -> Dictionary:
+    if not _definitions.has(name): _definitions[name] = _read_metadata(name)
+    return _definitions[name]
+
+
+static func _read_metadata(name: String) -> Dictionary:
     var entry_path := name + "/plugin.gd"
     if not ResourceLoader.exists(ROOT + entry_path, "GDScript"): return {}
     var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + name + "/manifest.json"))
     var is_local := name not in NAMES
     var prefix := LOCAL_PREFIX if is_local else "puffin."
-    if not manifest is Dictionary or manifest.get("id") != prefix + name or manifest.get("build_api") != 1 \
-            or not manifest.get("badge") is String:
+    if not manifest is Dictionary or manifest.get("id") != prefix + name or not manifest.get("badge") is String:
         push_error("Invalid build extension manifest: " + name)
         return {}
+    for field: String in ["name", "description"]:
+        var value: Variant = manifest.get(field)
+        if not value is String or value.strip_edges().is_empty():
+            push_error("Build extension %s needs a %s in its manifest." % [name, field])
+            return {}
+    if Release.components(manifest.get("version")).is_empty():
+        push_error("Build extension %s needs a version such as 1.0.0." % name)
+        return {}
     if is_local:
-        for field: String in ["name", "description", "version"]:
-            var value: Variant = manifest.get(field)
-            if not value is String or value.strip_edges().is_empty():
-                push_error("Local extension %s needs a %s in its manifest." % [name, field])
-                return {}
         for field: String in ["permissions", "access", "settings_sections"]:
             var values: Variant = manifest.get(field, [])
             if not values is Array or not values.all(func(value): return value is String):
@@ -51,14 +77,10 @@ static func definition(name: String) -> Dictionary:
             if permission != "printer_status" and not Package.PERMISSIONS.has(permission):
                 push_error("Local extension %s declares an unknown permission: %s." % [name, permission])
                 return {}
-    var entry := script(entry_path)
-    if not entry: return {}
-    if is_local and not _has_lifecycle(entry):
-        push_error("Local extension %s needs a Node script with activate(app, host) and deactivate()." % name)
-        return {}
-    var default_enabled := GameConfig.flag("plugins", name + "_enabled", name in ["moon", "office"])
-    return {"manifest": manifest, "script": entry, "bundled": true, "error": "",
-        "badge": manifest.badge, "default_enabled": default_enabled}
+    var error := Release.minimum_error(manifest.get("min_game_version")) if manifest.get("build_api") == BUILD_API \
+        else L10n.text("Use a build extension with build_api 2 and a declared min_game_version.")
+    if Release.components(manifest.get("min_game_version")).is_empty(): manifest.min_game_version = ""
+    return {"manifest": manifest, "bundled": true, "error": error, "blocked": not error.is_empty(), "badge": manifest.badge}
 
 
 static func _has_lifecycle(entry: GDScript) -> bool:

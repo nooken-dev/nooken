@@ -14879,3 +14879,24 @@ msgstr "Right-click or press Shift + F10 to choose a location"
 
 msgid "Local controls"
 msgstr "Local controls"
+
+msgid "Use a build extension with build_api 2 and a declared min_game_version."
+msgstr "Use a build extension with build_api 2 and a declared min_game_version."
+
+msgid "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
+msgstr "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
+
+msgid "Declare min_game_version as a Puffin Bay version such as 1.1.0."
+msgstr "Declare min_game_version as a Puffin Bay version such as 1.1.0."
+
+msgid "This build has no valid Puffin Bay version for checking plugin requirements."
+msgstr "This build has no valid Puffin Bay version for checking plugin requirements."
+
+msgid "This plugin requires Puffin Bay %s or later. This game is %s."
+msgstr "This plugin requires Puffin Bay %s or later. This game is %s."
+
+msgid "Incompatible"
+msgstr "Incompatible"
+
+msgid "Requires Puffin Bay %s or later"
+msgstr "Requires Puffin Bay %s or later"

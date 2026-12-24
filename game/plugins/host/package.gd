@@ -3,8 +3,10 @@ extends RefCounted
 const Metrics := preload("res://ui/metrics.gd")
 const Palette := preload("res://ui/palette.gd")
 const InterfaceSpec := preload("res://ui/interface_spec.gd")
+const Release := preload("res://runtime/release_version.gd")
 
-const API := 1
+# Older readers reject this manifest API before they could ignore min_game_version.
+const API := 2
 const MAX_BYTES := 16 * 1024 * 1024
 const GROUPS := ["commands", "models", "characters", "playable_characters", "wearables", "viewers"]
 const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
@@ -74,8 +76,6 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     var id: Variant = data.get("id")
     if not id is String or id.length() > 80 or id.begins_with("puffin.") or not _matches(id, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$"):
         return {"error": L10n.text("Use a plugin ID such as author.plugin-name. The puffin namespace is reserved.")}
-    if data.get("api") != API:
-        return {"error": L10n.text("This plugin requires a different Puffin Bay plugin API.")}
     var display_name: Variant = data.get("name")
     var version: Variant = data.get("version")
     var description: Variant = data.get("description", "")
@@ -83,6 +83,12 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         return {"error": L10n.text("Use a name of up to 60 characters and a description of up to 320.")}
     if not version is String or version.length() > 32 or not _matches(version, "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][a-zA-Z0-9.+-]+)?$"):
         return {"error": L10n.text("Use a version such as 1.0.0.")}
+    var minimum: Variant = data.get("min_game_version")
+    var manifest := {"id": id, "name": display_name, "version": version, "description": description,
+        "min_game_version": minimum if not Release.components(minimum).is_empty() else "", "permissions": []}
+    var compatibility := _compatibility_error(data.get("api"), minimum)
+    if not compatibility.is_empty():
+        return {"error": compatibility, "manifest": manifest}
     var icon: Variant = data.get("icon", "")
     var wasm: Variant = data.get("wasm", "")
     if not _reference(icon, ".png", files, full, true) or not _reference(wasm, ".wasm", files, full, true):
@@ -96,8 +102,8 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     var translations: Variant = data.get("translations", {})
     if not translations is Dictionary or translations.values().any(func(entry): return not entry is Dictionary):
         return {"error": L10n.text("Group plugin translations by language in plugin.json.")}
-    var manifest := {"id": id, "name": display_name, "version": version, "description": description,
-        "icon": icon, "wasm": wasm, "events": events, "permissions": permissions, "translations": translations}
+    manifest.merge({"icon": icon, "wasm": wasm, "events": events, "permissions": permissions,
+        "translations": translations}, true)
     var seen := {}
     for group: String in GROUPS:
         var entries: Variant = data.get(group, [])
@@ -164,6 +170,14 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         if theme.has("error"): return theme
         manifest.host_theme = theme
     return manifest
+
+
+static func _compatibility_error(api: Variant, minimum: Variant) -> String:
+    if api == 1:
+        return L10n.text("Install an updated ZIP that uses plugin API 2 and declares min_game_version.")
+    if api != API:
+        return L10n.text("This plugin requires a different Puffin Bay plugin API.")
+    return Release.minimum_error(minimum)
 
 
 static func _host_theme(value: Variant, files: Dictionary, full: bool, icon: String) -> Dictionary:

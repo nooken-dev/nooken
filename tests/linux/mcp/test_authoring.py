@@ -146,7 +146,7 @@ class TestAuthoring(unittest.TestCase):
                 self.wait_for(read_collection, lambda value: not value["loaded"])
                 self.assertEqual(self.call("build_catalog", section="shared.harbor")["items"], [])
                 self.assertEqual(self.call("objects", kind=KIND)["items"][0], original)
-                self.exercise_plugins(Path(info["plugins"]["directory"]))
+                self.exercise_plugins(info)
             with self.game(root, project):
                 restored = self.call("objects", kind=KIND)["items"][0]
                 self.assertEqual(restored["size"], original["size"])
@@ -155,9 +155,11 @@ class TestAuthoring(unittest.TestCase):
                 staging.rename(folder)
                 self.wait_for(read_collection, lambda value: value["loaded"] and "error" not in value)
 
-    def exercise_plugins(self, folder):
+    def exercise_plugins(self, info):
+        folder = Path(info["plugins"]["directory"])
         filename = "authoring.zip"
-        manifest = {"id": PLUGIN, "name": "Authoring QA", "api": 1, "version": "1.0.0",
+        manifest = {"id": PLUGIN, "name": "Authoring QA", "api": info["plugins"]["api"], "version": "1.0.0",
+                    "min_game_version": info["game_version"],
                     "models": [{"id": "shape", "name": "Shape", "asset": "shape.glb"}]}
 
         def stage():
@@ -180,8 +182,17 @@ class TestAuthoring(unittest.TestCase):
         stage()
         self.assertIn("error", self.call("install_plugin", filename="../" + filename))
         first = self.call("install_plugin", filename=filename)
+        self.assertEqual(first["min_game_version"], info["game_version"])
         self.assertIn("error", self.call("plugins", id=PLUGIN))
         self.assertTrue(self.call("install_plugin", filename=filename, digest=first["digest"], enable=True)["active"])
+        manifest.update(version="2.0.0", min_game_version="999.0.0")
+        stage()
+        blocked = self.call("install_plugin", filename=filename)
+        self.assertIn("999.0.0", blocked["error"])
+        self.assertNotIn("digest", blocked)
+        self.assertTrue(self.call("plugins", id=PLUGIN)["active"])
+        self.assertEqual(self.call("plugins", id=PLUGIN)["version"], "1.0.0")
+        manifest["min_game_version"] = info["game_version"]
         manifest["version"] = "1.1.0"
         stage()
         second = self.call("install_plugin", filename=filename)

@@ -10,12 +10,17 @@ const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Optional := preload("res://plugins/host/optional.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
+const Release := preload("res://runtime/release_version.gd")
 const Platform := preload("res://desktop/platform.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
 const TAILSCALE := "puffin.tailscale"
+const BUNDLED_RELEASES := {
+    "watch": {"version": "1.0.0", "min_game_version": "1.1.0"},
+    "visor": {"version": "1.0.0", "min_game_version": "1.1.0"},
+}
 const RETIRED_PACKAGES := ["example.breakwater", "puffin.home_assistant", "puffin.star_chime"]
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
@@ -47,16 +52,19 @@ var _status_labels: Dictionary[String, Label] = {}
 
 static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
-    records[WATCH] = {"manifest": {"id": WATCH, "name": L10n.text("Puffin Watch"), "version": "1.0.0",
+    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": L10n.text("Puffin Watch"),
         "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
-        "permissions": ["system_metrics", "hud"]}, "bundled": true, "error": "",
+        "permissions": ["system_metrics", "hud"]}), "bundled": true,
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
-    records[VISOR] = {"manifest": {"id": VISOR, "name": L10n.text("VR Headset"), "version": "1.0.0",
+    records[VISOR] = {"manifest": BUNDLED_RELEASES.visor.merged({"id": VISOR, "name": L10n.text("VR Headset"),
         "description": L10n.text("Wear the headset to see, use, and arrange live app screens on the island."),
-        "permissions": []}, "bundled": true, "error": "",
+        "permissions": []}), "bundled": true,
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
+    for record: Dictionary in records.values():
+        record.error = Release.minimum_error(record.manifest.min_game_version)
+        record.blocked = not record.error.is_empty()
     for name: String in Optional.names():
         var record := Optional.definition(name)
         if record.is_empty(): continue
@@ -70,6 +78,7 @@ func setup(controller) -> void:
         _archive = ClassDB.instantiate("PuffinPluginArchive")
     _records = bundled_definitions()
     for id: String in _records:
+        if _records[id].get("blocked", false): continue
         for kind: String in _records[id].manifest.get("build_items", []):
             if _app.catalog.has(kind): _app.catalog[kind].plugin = id
     _apply_startup_choices()
@@ -120,6 +129,7 @@ func list_plugins() -> Array[Dictionary]:
                 else Package.PERMISSIONS[permission])
         if has_interface: permissions.append(L10n.text("Replace the game interface layout, fonts, and icons"))
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
+            "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),
             "description": description, "bundled": record.bundled, "enabled": _enabled(id),
             "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
             "has_interface": has_interface})
@@ -127,10 +137,13 @@ func list_plugins() -> Array[Dictionary]:
 
 
 func settings_sections(id := "") -> Array:
-    if id: return _records.get(id, {}).get("manifest", {}).get("settings_sections", [])
+    if id:
+        var record: Dictionary = _records.get(id, {})
+        return [] if record.get("blocked", false) else record.get("manifest", {}).get("settings_sections", [])
     var sections := []
     for record: Dictionary in _records.values():
-        if record.bundled: sections.append_array(record.manifest.get("settings_sections", []))
+        if record.bundled and not record.get("blocked", false):
+            sections.append_array(record.manifest.get("settings_sections", []))
     return sections
 
 
@@ -182,12 +195,13 @@ func install_package(path: String) -> String:
 func _read_package(path: String) -> Dictionary:
     var bytes := Package.bytes_at(path)
     var data := Package.read(bytes, _archive, true)
-    if data.has("error"): return data
-    if data.manifest.id in RETIRED_PACKAGES:
+    var manifest: Dictionary = data.get("manifest", {})
+    if manifest.get("id") in RETIRED_PACKAGES:
         return {"error": L10n.text("This plugin has been retired.")}
-    var problem := U.Palette.host_theme_contrast_error(data.manifest.host_theme.get("colors", {}))
+    if data.has("error"): return data
+    var problem := U.Palette.host_theme_contrast_error(manifest.host_theme.get("colors", {}))
     if problem: return {"error": problem}
-    problem = Assets.validate(data.manifest, data.files, true)
+    problem = Assets.validate(manifest, data.files, true)
     if problem: return {"error": problem}
     data.bytes = bytes
     data.digest = _digest(bytes)
@@ -249,6 +263,7 @@ func agent_install_package(filename: String, expected: String, replaces: String,
     var current: String = previous.get("digest", "")
     var review: bool = not manifest.permissions.is_empty()
     var result := {"id": id, "name": manifest.name, "version": manifest.version, "digest": data.digest,
+        "min_game_version": manifest.min_game_version,
         "permissions": manifest.permissions, "requires_review": review,
         "installed_version": previous.get("manifest", {}).get("version", ""), "installed_digest": current}
     if expected.is_empty(): return result
@@ -305,7 +320,7 @@ func set_enabled(id: String, enabled: bool) -> String:
         return L10n.text("Could not save the plugin setting.")
     if not enabled:
         _deactivate(id)
-        _records[id].error = ""
+        if not _records[id].get("blocked", false): _records[id].error = ""
     changed.emit()
     return ""
 
@@ -435,11 +450,13 @@ func _discover() -> void:
         if id in RETIRED_PACKAGES or _records.has(id): continue
         var bytes := Package.bytes_at(plugins_directory().path_join(file))
         var data := Package.read(bytes, _archive, false)
-        if data.has("error") or data.manifest.id != id:
-            _records[id] = {"manifest": {"id": id, "name": id, "version": "Unknown", "description": "",
-                "permissions": []}, "bundled": false, "digest": "", "error": data.get("error", L10n.text("The package ID changed."))}
-            continue
-        _records[id] = {"manifest": data.manifest, "bundled": false, "digest": _digest(bytes), "error": ""}
+        var manifest: Dictionary = data.get("manifest", {})
+        var error: String = data.get("error", "")
+        if manifest.get("id") != id:
+            manifest = {"id": id, "name": id, "version": "Unknown", "description": "", "permissions": []}
+            if error.is_empty(): error = L10n.text("The package ID changed.")
+        _records[id] = {"manifest": manifest, "bundled": false, "digest": "" if bytes.is_empty() else _digest(bytes),
+            "error": error, "blocked": not error.is_empty()}
 
 
 func _path(id: String) -> String:
@@ -452,6 +469,7 @@ func _choices() -> Dictionary:
 
 
 func _enabled(id: String) -> bool:
+    if _records[id].get("blocked", false): return false
     var choice: Variant = _choices().get(id)
     if _records[id].bundled:
         return choice if choice is bool else _records[id].default_enabled
@@ -496,6 +514,7 @@ static func _digest(bytes: PackedByteArray) -> String:
 
 
 func _activate(id: String) -> String:
+    if _records[id].get("blocked", false): return _records[id].error
     if _active.has(id): return ""
     if _records[id].bundled:
         var instance: Node = _records[id].script.new()

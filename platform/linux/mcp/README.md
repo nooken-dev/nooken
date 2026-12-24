@@ -112,7 +112,7 @@ To update a collection, write new GLB filenames and atomically replace the manif
 
 #### Install or update a ZIP
 
-1. Build the ZIP with `plugin.json` at its root. API 1 needs `id`, `name`, `version`, and `api`. Use your own dotted ID, such as `harbor.wayfinding`. Up to 20 contributions can reference model GLBs, PNG icons, commands, wearables, or file viewers. The ZIP limit is 16 MiB compressed, 24 MiB expanded and 64 entries.
+1. Build the ZIP with `plugin.json` at its root. API 2 needs `id`, `name`, `version`, `api`, and `min_game_version`. Use your own dotted ID, such as `harbor.wayfinding`. Set the minimum to the earliest game release with the features you use. The `puffin_authoring` tool reports the running game version. Up to 20 contributions can reference model GLBs, PNG icons, commands, wearables, or file viewers. The ZIP limit is 16 MiB compressed, 24 MiB expanded and 64 entries.
 2. Stage it in the `Plugins/Incoming` directory returned by `puffin_authoring`. Call `puffin_install_plugin` with `{"filename":"wayfinding.zip"}` to validate and inspect it. Review the ID, version, and requested permissions.
 3. Repeat the call with the returned `digest`. To replace an installed package, increment its version and also send the returned `installed_digest` as `replaces`. To activate a package with no permissions, add `"enable":true`. Packages requesting permissions can be installed by the agent and enabled by the player in **Settings → Integrations → Plugins**.
 4. Read `puffin_plugins` with the plugin ID to verify its version, activation, and errors. Run an enabled command through `puffin_run_plugin_command` or **Pockets → Add-ons**. The game keeps running during installation and replacement.

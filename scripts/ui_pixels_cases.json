@@ -1284,10 +1284,11 @@
         "page": "plugin_details",
         "args": {"plugin": "puffin.watch", "title": "Puffin Watch settings"},
         "assertions": [
-          {"target": "TogglePlugin", "expect": {"visible": true}}
+          {"target": "TogglePlugin", "expect": {"visible": true}},
+          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Puffin Bay 1.1.0 or later"}}
         ]
       },
-      "web": {"route": "watch_settings"}
+      "web": {"route": "watch_settings", "expect": {"visible": [".plugin-minimum-version"]}}
     },
     {
       "id": "plugin-visor-settings",

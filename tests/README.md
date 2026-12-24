@@ -16,6 +16,8 @@ bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
 ```
 
+Run `res://qa/plugin_versions_test.gd` with a rendered window to verify version checks in Settings, ZIP installation, terminal inspection, and profile reopen after game upgrades and rollbacks. The suite uses the packaged base version and simulates other base versions in its isolated process.
+
 On native Linux, `res://qa/displays_test.gd` exercises the actual Sway display controls. Use a private Sway session with `WLR_BACKENDS=headless`, `WLR_HEADLESS_OUTPUTS=2`, disposable XDG directories, `PUFFIN_DEDICATED_DESKTOP=1`, and `PUFFIN_DISPLAYS_QA=1`. Arrange `HEADLESS-1` and `HEADLESS-2` at adjacent positions and give them different resolutions. The suite moves the game, restores the saved arrangement and simulates a disconnect. Use `-- --measure-displays` to compare draw cadence on the same active output with the spare output disabled and enabled.
 
 Run `res://qa/neutral_ui_test.gd` to install Neutral UI through the ZIP picker, exercise routes in both appearances, check Paint control states and contrast, and verify approval and removal. For PNG captures at 1920 × 1080 and 1000 × 654, run with a rendered display and set `PUFFIN_NEUTRAL_CAPTURES` to an existing absolute output directory.

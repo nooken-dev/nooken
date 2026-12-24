@@ -323,7 +323,7 @@ function gameUpdates(){
   const options=['available','error'].includes(gameUpdate)?
     act('Build on this device','stageGameUpdate:client','build')+act('Download GitHub build','stageGameUpdate:github','download'):''
   const controls=gameUpdate==='ready'?act('Restart to update…','restartGameUpdate','reload','primary'):check+options
-  return block(title('Game updates')+hint('Version  '+runningBuild)+
+  return block(title('Game updates')+hint('Version  '+gameData.gameVersion+' · '+runningBuild)+
     '<div role="status">'+hint(messages[gameUpdate])+'</div><div class="game-update-actions">'+controls+'</div>',
     'game-update')
 }
@@ -977,17 +977,19 @@ commands.applyConnection=(kind,mode,index)=>{
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
   summary:'Say hello and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
-  version:'1.0.0',archive:'island-addon.zip',actions:()=>samplePluginActions()}
+  ...gameData.samplePluginRelease,archive:'island-addon.zip',actions:()=>samplePluginActions()}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
   return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
+    min_game_version:theme.min_game_version,
     access:'Change game and add-on colors, typography, and layout, Replace the game interface layout, fonts, and icons',
     archive:themeId+'.zip'}
 }
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
 const interfacePlugins=[neutralUiPlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
-  summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip',
+  summary:gameData.harborRobot.description,version:gameData.harborRobot.version,
+  min_game_version:gameData.harborRobot.min_game_version,archive:'harbor-robot.zip',
   actions:()=>addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot')}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
@@ -1046,10 +1048,12 @@ register('plugins','Plugins','group',()=>`<div class="bay-sticky">${search('Find
   rows(installed())+empty+actions(act('Install from ZIP','chooseSampleZip','plus','primary')),'plugin configuration preferences')
 group('Plugin settings','group')
 for(const p of plugins){
+  const release=p.startup?gameData.buildPluginReleases[p.startup]:p
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
-      hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''),
+      hint((p.archive?'Installed':'Built in')+' · '+release.version)+
+      '<p class="plugin-minimum-version">Requires Puffin Bay '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
       values[p.key]?p.actions?.()||'':'')+
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):

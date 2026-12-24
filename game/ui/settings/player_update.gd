@@ -2,6 +2,7 @@ extends RefCounted
 ## The Linux player owns downloads, builds and installation across restarts.
 
 const RESTART := 75
+const Release := preload("res://runtime/release_version.gd")
 
 signal changed
 
@@ -20,8 +21,9 @@ func supported() -> bool:
 
 
 func version(commit := "") -> String:
-    if commit.is_empty(): commit = revision
-    return (commit.left(7) if not commit.is_empty() else "local") + "/dev"
+    if not commit.is_empty(): return commit.left(7) + "/dev"
+    var build := revision.left(7) if not revision.is_empty() else "local"
+    return "%s · %s/dev" % [Release.current(), build]
 
 
 func working() -> bool:

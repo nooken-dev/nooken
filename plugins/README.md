@@ -17,7 +17,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 
 Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Puffin Bay's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, Moon, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
 
-To package a first-party extension, update its `manifest.json` version and run one command from the root.
+To package a first-party extension, update its `manifest.json` version and set `min_game_version` to the first Puffin Bay release with the base features it uses. Use `build_api: 2`. The build checks compatibility before staging the extension. Run one command from the root.
 
 ```sh
 python3 scripts/package-plugin.py christmas
@@ -46,6 +46,6 @@ python3 scripts/package_interface_theme.py --source plugins/neutral-theme --outp
 
 ## Local build extensions
 
-A Linux build can include your own extension that uses the same internal Godot interfaces. Put it in `~/.local/share/puffin-bay/extensions/<name>/` with a `manifest.json` and a `godot/plugin.gd`, following the first-party layout. The folder name uses lowercase letters, digits and underscores and must differ from the first-party names. The manifest ID is `local.<name>`, with `build_api` set to `1`, a `name`, `description`, `version` and a `badge` from `game/assets/badges`. The Node script implements `activate(app, host)` and `deactivate()`. Scripts load from `res://plugins/external/<name>/`.
+A Linux build can include your own extension that uses the same internal Godot interfaces. Put it in `~/.local/share/puffin-bay/extensions/<name>/` with a `manifest.json` and a `godot/plugin.gd`, following the first-party layout. The folder name uses lowercase letters, digits and underscores and must differ from the first-party names. The manifest ID is `local.<name>`. Set `build_api` to `2` and include `name`, `description`, `version`, `min_game_version`, and a `badge` from `game/assets/badges`. The Node script implements `activate(app, host)` and `deactivate()`. The build skips incompatible local extensions and reports the reason in the build log.
 
 The next `scripts/launch/linux.sh` build or **Build on this device** update stages it, and it appears in **Settings → Integrations → Plugins** like a first-party extension. Local extensions start enabled and each has its own saved choice. Set `PUFFIN_LOCAL_PLUGINS` to use another folder. Core-only builds (`PUFFIN_EXTERNAL_PLUGINS=none`) leave local extensions out, and QA builds include them only when `PUFFIN_LOCAL_PLUGINS` is set. Local extensions run with the game's full access, so install only code you trust.

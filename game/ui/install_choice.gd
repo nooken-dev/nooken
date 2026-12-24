@@ -256,6 +256,8 @@ func _show_plugins(parent: Control) -> Button:
     if _plugin_records.is_empty():
         var host := load(PLUGIN_HOST_PATH) as GDScript
         _plugin_records = host.bundled_definitions()
+        for id: String in _plugin_records.keys():
+            if _plugin_records[id].get("blocked", false): _plugin_records.erase(id)
         var saved := {}
         for entry in current_plugins:
             if entry.bundled: saved[entry.id] = entry.enabled
