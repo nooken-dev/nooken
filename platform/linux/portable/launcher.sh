@@ -4,10 +4,16 @@ umask 077
 revision=BUILD_REVISION
 player_sha=PLAYER_SHA256
 runtime_sha=RUNTIME_SHA256
+target=PORTABLE_TARGET
 
 . /etc/os-release
-if [[ ${ID:-} != fedora || ${VERSION_ID:-} != 45 || $(uname -m) != x86_64 ]]; then
-    echo 'This Puffin Bay build requires Fedora 45 on x86-64.' >&2
+case "$target" in
+    fedora45) distro=fedora; version=45; distribution='Fedora 45' ;;
+    cachyos) distro=cachyos; version=; distribution=CachyOS ;;
+    *) exit 2 ;;
+esac
+if [[ ${ID:-} != "$distro" || $(uname -m) != x86_64 || ( -n $version && ${VERSION_ID:-} != "$version" ) ]]; then
+    printf 'This Puffin Bay build requires %s on x86-64.\n' "$distribution" >&2
     exit 1
 fi
 login_action=
@@ -15,19 +21,26 @@ case "${1:-}" in
     --add-login-session) login_action=add ;;
     --remove-login-session) login_action=remove ;;
 esac
+if [[ -n $login_action && $distro != fedora ]]; then
+    echo 'This portable build opens a temporary play session.' >&2
+    exit 2
+fi
 if [[ -n $login_action && ($# != 1 || $EUID == 0) ]]; then
     echo 'Run the sign-in setup from your Fedora account with one setup option.' >&2
     exit 2
 fi
-tools=(realpath sha256sum unzip)
+zip_tool=unzip
+if [[ $distro == cachyos ]] && ! command -v unzip >/dev/null; then zip_tool=bsdtar; fi
+tools=(realpath sha256sum "$zip_tool")
 if [[ -n $login_action ]]; then
     tools+=(python3)
 else
-    tools+=(bwrap dbus-run-session flock glib-compile-schemas tar)
+    tools+=(dbus-run-session flock tar)
+    if [[ $distro == fedora ]]; then tools+=(bwrap glib-compile-schemas); fi
 fi
 for tool in "${tools[@]}"; do
     if ! command -v "$tool" >/dev/null; then
-        printf 'Required Fedora command missing: %s\n' "$tool" >&2
+        printf 'Required command on %s: %s\n' "$distribution" "$tool" >&2
         exit 1
     fi
 done
@@ -55,7 +68,7 @@ notify() {
 }
 
 if (($# == 0)); then
-    if [[ $0 != "$installed" && $0 != "$login_installed" && -x $login_installed && -e $setup_lock ]] \
+    if [[ $distro == fedora && $0 != "$installed" && $0 != "$login_installed" && -x $login_installed && -e $setup_lock ]] \
             && ! flock -n "$setup_lock" true; then
         exec "$login_installed"
     fi
@@ -73,9 +86,9 @@ ready_file="$session/player-ready"
 profile="$session"
 normal_launch=false
 try_player=false
-if [[ $0 == "$installed" || $0 == "$login_installed" ]]; then
+if [[ $distro == fedora && ( $0 == "$installed" || $0 == "$login_installed" ) ]]; then
     profile="${0%/*}/profile"
-elif (($# == 0)); then
+elif [[ $distro == fedora && $# == 0 ]]; then
     try_player=true
 fi
 if (($# == 0)); then
@@ -99,7 +112,11 @@ extract_player() {
     local archive="$session/player.zip"
     "$0" --emit-payload player >"$archive"
     printf '%s  %s\n' "$player_sha" "$archive" | sha256sum --check --status
-    unzip -q "$archive" "$@" -d "$session/player"
+    if [[ $zip_tool == bsdtar ]]; then
+        bsdtar -xf "$archive" -C "$session/player" "$@"
+    else
+        unzip -q "$archive" "$@" -d "$session/player"
+    fi
     [[ $(<"$session/player/.revision") == "$revision" ]]
     rm -- "$archive"
 }
@@ -127,12 +144,51 @@ extract_player
     tar -xzf runtime.tar.gz -C runtime
     rm -- runtime.tar.gz
 )
-install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
-schemas="$session/runtime/usr/share/glib-2.0/schemas"
-cp -a --update=none -- /usr/share/glib-2.0/schemas/. "$schemas/"
-glib-compile-schemas "$schemas"
-mkdir -p -- "$profile/config/xdg-desktop-portal"
-printf '[preferred]\ndefault=gtk\n' > "$profile/config/xdg-desktop-portal/portals.conf"
+sandbox=$(type -P bwrap || :)
+if [[ -z $sandbox && -x $session/runtime/bin/bwrap ]]; then
+    sandbox="$session/runtime/bin/bwrap"
+fi
+if [[ -z $sandbox ]]; then
+    echo 'Puffin Bay needs Bubblewrap to start a temporary session.' >&2
+    exit 1
+fi
+overlay=()
+if [[ -d $session/runtime/usr ]]; then
+    overlay=(--overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr)
+fi
+if [[ $distro == fedora ]]; then
+    install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
+    schemas="$session/runtime/usr/share/glib-2.0/schemas"
+    cp -a --update=none -- /usr/share/glib-2.0/schemas/. "$schemas/"
+    glib-compile-schemas "$schemas"
+    mkdir -p -- "$profile/config/xdg-desktop-portal"
+    printf '[preferred]\ndefault=gtk\n' > "$profile/config/xdg-desktop-portal/portals.conf"
+else
+    browser=$(type -P firefox || type -P cachy-browser || :)
+    if [[ -n $browser ]]; then
+        mkdir -p -- "$profile/home/.local/bin"
+        shim="$profile/home/.local/bin/puffin-firefox"
+        {
+            printf '#!/usr/bin/env bash\nbrowser=%q\n' "$browser"
+            cat <<'FIREFOX'
+set -euo pipefail
+unset DISPLAY WAYLAND_SOCKET
+export MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland
+profile=$PUFFIN_FIREFOX_PROFILE
+if [[ ! -d $profile ]]; then
+    mkdir -p -- "$profile"
+    cat > "$profile/prefs.js" <<'PREFS'
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+PREFS
+fi
+exec "$browser" -no-remote -new-instance -profile "$profile" "$@"
+FIREFOX
+        } > "$shim"
+        chmod 755 -- "$shim"
+    fi
+fi
 printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/portable.toml"
 
 run_player() {
@@ -159,9 +215,8 @@ run_player() {
 
         writable=(--bind "$session" "$session")
         if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
-        exec bwrap --die-with-parent --unshare-pid --ro-bind / / --dev-bind /dev /dev --proc /proc \
-            "${writable[@]}" --bind "$session/tmp" /tmp \
-            --overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr \
+        exec "$sandbox" --die-with-parent --unshare-pid --ro-bind / / --dev-bind /dev /dev --proc /proc \
+            "${writable[@]}" --bind "$session/tmp" /tmp "${overlay[@]}" \
             dbus-run-session -- bash "$session/player/linux/run.sh" "$@"
     ) &
     player_process=$!

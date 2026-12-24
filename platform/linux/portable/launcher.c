@@ -41,10 +41,15 @@ int main(int argc, char **argv)
         return 2;
     }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
+#if PUFFIN_CACHYOS
+        puts("Puffin Bay " PUFFIN_REVISION " for CachyOS x86-64\n"
+             "Run from a Wayland desktop. Opens fullscreen with a temporary profile.");
+#else
         puts("Puffin Bay " PUFFIN_REVISION " for Fedora 45 x86-64\n"
              "Run from a Wayland desktop. Choose Install for this account to add a Fedora sign-in option.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
+#endif
         return 0;
     }
 
