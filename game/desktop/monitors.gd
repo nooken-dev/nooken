@@ -86,10 +86,13 @@ func _changed(before: String, after: String) -> void:
                 focus_screen.call_deferred(selected,close_up)
     if after:
         if workspace: workspace.palette.dismiss(false)
-        if workspace and after=="quick_find" and mode==Mode.USE:
+        var travel: bool = after in app.work_focus.TRAVEL_PANELS
+        if workspace and (mode==Mode.USE and (after=="quick_find" or travel) or travel and workspace.showing):
             _blur()
         else:
             leave(after in app.work_focus.DESKTOP_PANELS, after == "app_library" and mode == Mode.PICK)
+    elif mode==Mode.USE and before in app.work_focus.TRAVEL_PANELS:
+        restore_launcher_input()
     elif workspace and app.work_focus.active: workspace.check_focus.call_deferred()
     if workspace: workspace.refresh_dock()
 

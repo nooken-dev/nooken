@@ -806,7 +806,7 @@ function buildSample(){
     <header class="builder-head">${badge('build')}<h2>Builder</h2>
     ${only?'':gameIcon('Undo   Ctrl + Z','buildHistory:undo','undo',undo.length?'':'disabled')+gameIcon('Redo   Ctrl + Y','buildHistory:redo','redo',redo.length?'':'disabled')}
     ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${awayFromIsland()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
-    ${only?'':round(`data-go="islands" ${tooltipAttr('Visit or create an island')}`,'Visit or create an island','location')}</header>
+    ${only?'':round(`data-go="islands" ${tooltipAttr('Open Travel')}`,'Open Travel','location')}</header>
     <div class="builder-done">${act('Done','buildDone','check','primary')}</div>
     ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}
     ${buildPlacement()}<p class="builder-instruction" role="status" ${issue?'data-blocked':''}>${esc(issue||builderInstruction())}</p>${buildTray()}</div>`

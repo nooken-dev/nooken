@@ -38,6 +38,7 @@ var objects: Dictionary
 var archive: Dictionary = {}
 var tiles: Dictionary
 var islands: Dictionary={}
+var location_instances: Dictionary = {}
 var revision := 0
 var info: Dictionary
 var settings: Dictionary
@@ -81,6 +82,7 @@ func setup(folder: String, practice := false) -> String:
     archive = load_result.get("archive", {})
     tiles = load_result.tiles
     islands = load_result.get("islands",{})
+    location_instances = load_result.get("locations", {})
     revision = int(load_result.revision)
     shared_objects.setup(root)
     refresh_shared_objects()
@@ -708,6 +710,13 @@ func area_available(place:String)->bool:
 func location_of(place:String)->String:
     return location_areas.get(region_of(place),{}).get("location","island")
 
+func location_instance_of(place: String) -> String:
+    var region := region_of(place)
+    return location_areas.get(region, {}).get("instance", region)
+
+func location_template(area_id: String) -> String:
+    return location_areas.get(area_id, {}).get("template", area_id)
+
 func region_of(place:String)->String:
     return place if outdoors(place) or location_areas.has(place) else objects.get(place,{}).get("area","bay")
 
@@ -809,6 +818,7 @@ func change(patch: Dictionary, history:=false, preview:=false, replay:=false, co
         _prune(undo_stack,changed_ids)
         _prune(redo_stack,changed_ids)
     revision=int(result.revision)
+    location_instances.merge(patch.get("locations", {}), true)
     var ids: Array=[]
     for key in patch.get("islands",{}):
         if patch.islands[key]==null:islands.erase(key)

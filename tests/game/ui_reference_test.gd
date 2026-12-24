@@ -595,26 +595,16 @@ func _workspaces() -> void:
             check(label and label.get_parent().get_child_count()==2 and not dock.bar.find_child("LocationPicker",true,false),
                 "The dock location badge contains just its artwork and label")
             if not await _dock_press(dock,"ReturnIsland"): return
-            var island := dock.find_child("LocationIsland",true,false) as Button
-            var office := dock.find_child("LocationOffice",true,false) as Button
-            var moon := dock.find_child("LocationMoon",true,false) as Button
-            if game.locations.options().any(func(place):return place.id=="moon"):
-                check(moon and moon.icon == U.badge_texture("res://assets/badges/dock_moon.svg")
-                    and moon.get_theme_stylebox("normal").bg_color == U.background(&"desktop.dock_moon"),
-                    "Moon uses the crater badge and gray ribbon in " + appearance)
-            check(island and office and island.get_index() == 0 and island.has_focus() and
-                island.has_node("ChoiceMark") and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
-                "The dock location picker fits and opens with Island selected")
-            check(island.icon == game.ui.badge("dock_island") and office.icon == game.ui.badge("dock_office") and
-                island.get_theme_stylebox("normal").bg_color == U.background(U.RIBBON) and
-                office.get_theme_stylebox("normal").bg_color == U.background(&"desktop.dock_office") and
-                not office.has_node("ChoiceMark"), "Each location keeps its own artwork and ribbon color in " + appearance)
-            await _snap("location-menu-"+appearance)
-            await keyboard(KEY_DOWN)
-            check(office and office.has_focus(),"Down focuses Office")
+            var directory := _find("TravelDirectory")
+            var search := _find("TravelSearch")
+            var island := _find("TravelDestination_bay") as Button
+            check(directory and island and island.get_index()==0 and island.accessibility_name.ends_with("you’re here")
+                and search and search.has_focus() and root.get_visible_rect().encloses(directory.get_global_rect()),
+                "The Travel window fits and focuses search with the current location first")
+            await _snap("travel-window-"+appearance)
             await keyboard(KEY_ESCAPE)
-            check(not dock.menu and dock.find_child("ReturnIsland",true,false).has_focus(),
-                "Escape returns focus to the current location without travelling")
+            check(not game.mode and game.locations.current_instance()=="bay",
+                "Escape closes Travel without changing the current location")
         space.set_dock_position("bottom")
         await create_timer(.3).timeout
         hud_y = dock.size.y-game.ui.shortcut_margin(false).y-U.control_size(game.ui.shortcut_side(false))*.5
@@ -643,12 +633,11 @@ func _workspaces() -> void:
             if not badge: return
             await hit(badge.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
             await create_timer(.3).timeout
-            check(space.showing and dock.menu_has_focus() and dock.menu.get_meta("anchor")==badge.name
-                and dock.menu.get_global_rect().end.y <= dock.bar.get_global_rect().position.y,
-                "Right-click opens locations above the bottom dock in app view")
-            await _snap("location-menu-bottom-app-"+appearance)
+            check(space.showing and game.mode=="islands" and _find("TravelSearch").has_focus(),
+                "Right-click opens Travel over the app view from the bottom dock")
+            await _snap("travel-window-bottom-app-"+appearance)
             await keyboard(KEY_ESCAPE)
-            check(not dock.menu and badge.has_focus(),"Escape restores focus to the app view location badge")
+            check(not game.mode and space.showing,"Escape returns to the app view")
         space.set_dock_position("top")
         await create_timer(.3).timeout
         check(absf(dock.bar.position.y-dock._app_margin)<=1.,"App views move the top dock to its configured inset")
@@ -661,10 +650,9 @@ func _workspaces() -> void:
             badge.grab_focus()
             await keyboard(KEY_F10,false,true)
             await create_timer(.3).timeout
-            check(space.showing and dock.menu_has_focus() and dock.menu.get_meta("anchor")==badge.name
-                and dock.menu.get_global_rect().position.y >= dock.bar.get_global_rect().end.y,
-                "Shift + F10 opens locations below the top dock in app view")
-            await _snap("location-menu-top-app-"+appearance)
+            check(space.showing and game.mode=="islands" and _find("TravelSearch").has_focus(),
+                "Shift + F10 opens Travel over the app view from the top dock")
+            await _snap("travel-window-top-app-"+appearance)
             await keyboard(KEY_ESCAPE)
         if not await _dock_press(dock,"ReturnIsland"): return
         check(not space.showing and game.ui.play.visible,"The island button leaves an empty desktop")

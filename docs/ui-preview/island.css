@@ -509,19 +509,9 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 }
 
 /* Island chart and the landscape cards share the booklet's choice controls. */
-.region-nav,.region-heading,.region-footer{display:flex;align-items:center;gap:10px;min-width:0}
-.region-nav [data-act=browseIslands]{flex:1}
-.region-directory,.region-map{display:grid;gap:14px}
-.region-directory input{width:100%}
-.region-results{display:grid;gap:10px;overflow-y:auto;max-height:min(440px,44vh);padding:8px 6px}
-.region-results .choice{width:100%;min-width:0;gap:10px;font-size:17px;padding:7px 16px 7px 7px}
-.region-results .choice>span:first-of-type{text-align:left;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.region-results img{height:44px;width:44px;border-radius:10px;object-fit:cover}
-.region-directory [hidden],.region-directory[hidden],.region-map[hidden]{display:none}
-@media(max-width:680px){.region-results .sink-tag{display:none}}
-.region-heading h2,.region-footer :is(strong,p){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-.region-heading h2{flex:1;color:var(--sea);font:26px var(--title);margin:0}
-.region-heading .sink-tag{flex:none}
+.region-footer{display:flex;align-items:center;gap:var(--device-small-gap);min-width:0}
+.region-map{display:grid;gap:var(--device-gap)}
+.region-footer :is(strong,p){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .region-footer>div:first-of-type{flex:1;min-width:110px}
 .region-footer strong{display:block}
 .region-footer .actions{margin:0}
@@ -535,24 +525,22 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 .region-pin{position:absolute;translate:-50% -100%;pointer-events:none;filter:drop-shadow(0 2px 1px var(--shade))}
 .region-pin .sym{color:var(--pin);fill:var(--paper);height:34px;width:34px;stroke-width:3px}
 .region-north{position:absolute;top:12px;right:12px;background:var(--paper);color:var(--sea);font:17px var(--title);width:38px;height:38px;border-radius:50%;display:grid;place-content:center;pointer-events:none}
-.bay-page .region-name{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
-body[data-view=region_form] .bay-page{gap:14px;padding-bottom:0}
-.region-options{display:grid;gap:10px}
-.region-project{display:flex;gap:8px;align-items:center;color:var(--sea);font-size:16px}
-.region-landscapes,.region-starts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:10px}
-.region-landscapes .choice,.region-starts .choice{flex-direction:column;font-size:16px;gap:6px;padding:7px 7px 12px}
+.bay-page .region-name{grid-template-columns:minmax(0,1fr);gap:var(--device-small-gap)}
+.region-options{display:grid;min-width:0;gap:var(--device-gap)}
+.region-options .row{flex-wrap:wrap}
+.region-project{display:flex;gap:var(--device-small-gap);align-items:center;color:var(--sea);font-size:var(--device-body)}
+.region-landscapes,.region-starts{display:grid;min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--library-tile)),1fr));gap:var(--device-small-gap)}
+.region-landscapes .choice,.region-starts .choice{flex-direction:column;min-width:0;font-size:var(--device-small);gap:var(--device-small-gap);padding:var(--device-small-gap)}
+.region-options .choice .mark{top:var(--device-small-gap);right:var(--device-small-gap)}
 .region-landscapes .choice>span:not(.mark){flex:1;display:grid;place-items:center;text-wrap:balance}
-.region-options .landscape{width:100%;aspect-ratio:1.36;object-fit:cover;border-radius:9px;pointer-events:none}
+.region-options .landscape{width:100%;min-width:0;aspect-ratio:1.36;object-fit:cover;border-radius:var(--small-corner);pointer-events:none}
 .region-options p{text-align:center}
-.region-options small{font-size:14px;font-weight:750}
-.region-starts{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))}
-.region-starts .choice{--art:40px}
-body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:sticky;bottom:-12px;background:var(--paper);padding-block:12px;margin:0;justify-content:flex-end;z-index:1}
+.region-options small{font-size:var(--device-small)}
+.region-starts{grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--library-width)),1fr))}
+.region-starts .choice{--art:var(--device-tool-height)}
+body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:sticky;bottom:0;background:var(--paper);padding-block:var(--device-small-gap);margin:0;justify-content:flex-end;z-index:1}
 @media(max-width:540px){
-  .region-heading .sink-tag{display:none}
-  .bay-page .region-name{grid-template-columns:minmax(0,1fr);gap:7px}
   .region-landscapes,.region-starts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .region-project{font-size:14px}
   .region-footer .actions{flex:1 0 100%}
   .region-footer .chunk{flex:auto}
   .region-chart .region-point{--art:32px}

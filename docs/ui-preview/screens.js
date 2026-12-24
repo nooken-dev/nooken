@@ -65,6 +65,18 @@ content.addEventListener('wheel',e=>{
   const palette=Object.fromEntries(config.filter(([s])=>s==='ui.palette.shared.chart').map(([,k,v])=>[k,JSON.parse(v)]))
   const islands=['bay','alpine','mist'].map((style,i)=>({style,name:regionStyles[style][0],starter:2-i}))
   let current=0,selectedIsland=0,editing=-1,terrain='coral',pin={x:50,y:66}
+  const savedLocations=[]
+  let selectedLocation='island-0',locationDraft={kind:'office'},locationError=''
+  const typeInfo=()=>dockPlaces().map(({id,name})=>({id,kind:id,name:id==='moon'?'Moon base':name}))
+  const names=()=>[
+    ...islands.map(({name},index)=>({id:'island-'+index,kind:'island',name,index})),
+    ...typeInfo().filter(type=>type.id!=='island').map(type=>({...type,name:type.id==='moon'?'Moon':type.name})),
+    ...savedLocations.filter(place=>typeInfo().some(type=>type.id===place.kind))
+  ]
+  const locationIcon=id=>id==='office'?'work':id
+  const kindName=id=>typeInfo().find(type=>type.id===id)?.name||id
+  const locationCurrent=()=>values.locationInstance
+  const pickedLocation=()=>names().find(place=>place.id===selectedLocation)||names()[0]
   const ownName=(name,index=-1)=>islands.some((island,i)=>index!==i&&island.name.toLowerCase()===name.toLowerCase())
   function defaultName(style){
     const base=regionStyles[style][0]
@@ -105,9 +117,7 @@ content.addEventListener('wheel',e=>{
       <span class="region-compass" aria-hidden="true"><i></i>N</span><span class="region-scale" aria-hidden="true">5 m</span>
     </div>`
   }
-  const locationButtons=()=>dockPlaces().length<2?'':dockPlaces().map(({id,name})=>gameAction(name,'chooseLocation:'+id,id==='office'?'work':id,id===values.location?'primary':'','',`aria-pressed="${id===values.location}"`)).join('')
   const moonDirectory=()=>`<div class="gameplay-panel gameplay-map office-directory">
-    <div class="region-nav">${locationButtons()}</div>
     ${hint(gameData.moon.guide)}
     <div class="bay-card">${artTile('moon_flag')}<div><h3>Landing site</h3>
     <div class="office-controls">${act('Return to landing site','moonLanding','location')}</div></div></div>
@@ -116,7 +126,6 @@ content.addEventListener('wheel',e=>{
   commands.moonLanding=()=>{switchLocation('moon',values.officeFloor,'landing');go('hud')}
   commands.moonEnter=()=>{switchLocation('moon',values.officeFloor,'cabin');go('hud')}
   const officeDirectory=()=>`<div class="gameplay-panel gameplay-map office-directory">
-    <div class="region-nav">${locationButtons()}</div>
     ${hint('Choose a floor or use the elevators beside the lobby compass.')}
     ${Object.values(gameData.office.directory).map(([title,description,art],i)=>`<div class="bay-card">${artTile(art)}
       <div><h3>${esc(title)} ${i+1===values.officeFloor?'<span class="sink-tag">You’re here</span>':''}</h3>
@@ -133,60 +142,125 @@ content.addEventListener('wheel',e=>{
     go('hud')
     toast('Office · '+Object.values(gameData.office.directory)[values.officeFloor-1][0])
   }
-  register('islands','Your islands','travel',()=>{
-    if(inOffice())return officeDirectory()
-    if(onMoon())return moonDirectory()
+  const travelList=(places,picking)=>`<div class="travel-directory">
+    <div class="travel-toolbar"><label class="sink-field"><span class="sink-label">${picking?'Search location types':'Search locations'}</span>
+      <input type="search" class="sink-text" data-travel-search placeholder="${picking?'Name':'Name or type'}" autocomplete="off"
+        value="${esc(values[picking?'typeQuery':'travelQuery']||'')}"></label>
+      ${picking?'':act('New location','newLocation','plus','primary')}</div>
+    <p data-travel-empty hidden>${picking?'No matching location types.':'No matching locations.'}</p>
+    <div class="travel-results">${places.map(place=>{
+      const here=!picking&&locationCurrent()===place.id
+      const label=kindName(place.kind)
+      const kind=picking||place.name===label?'':label
+      return `<button type="button" class="choice travel-row" data-name="${esc(place.name+' '+kind)}"
+        data-act="${picking?'selectLocationType:':'selectDestination:'}${esc(place.id)}"
+        aria-label="${esc(place.name+(kind?', '+kind:'')+(here?', you’re here':''))}">
+        ${glyph(locationIcon(place.kind))}<span class="travel-row-copy"><strong>${esc(place.name)}</strong>${kind?'<small>'+esc(kind)+'</small>':''}</span>
+        ${here?'<span class="sink-tag ready">You’re here</span>':''}${icon('right')}</button>`
+    }).join('')}</div></div>`
+  register('islands','Travel','travel',()=>travelList(names().sort((a,b)=>
+    a.id===locationCurrent()?-1:b.id===locationCurrent()?1:a.name.localeCompare(b.name,undefined,{numeric:true})),false))
+  register('location_types','New location','travel',()=>travelList(typeInfo().sort((a,b)=>a.name.localeCompare(b.name)),true))
+  commands.setupTravel=()=>{
+    const search=content.querySelector('[data-travel-search]')
+    if(!search)return
+    const results=content.querySelector('.travel-results')
+    const filter=()=>{
+      const term=search.value.trim().toLowerCase()
+      values[view==='location_types'?'typeQuery':'travelQuery']=search.value
+      for(const row of results.children)row.hidden=!row.dataset.name.toLowerCase().includes(term)
+      content.querySelector('[data-travel-empty]').hidden=!!results.querySelector('button:not([hidden])')
+      results.scrollTop=0
+    }
+    search.addEventListener('input',filter)
+    search.addEventListener('keydown',event=>{
+      if(event.key!=='Enter')return
+      event.preventDefault()
+      results.querySelector('button:not([hidden])')?.click()
+    })
+    filter()
+    search.focus({preventScroll:true})
+  }
+  commands.newLocation=()=>{values.typeQuery='';go('location_types')}
+  commands.selectDestination=id=>{selectedLocation=id;go('location_details')}
+  commands.selectLocationType=kind=>{
+    if(kind==='island'){commands.newRegion();return}
+    const stem=kindName(kind)
+    let n=1,label=stem
+    while(names().some(place=>place.kind===kind&&place.name.toLowerCase()===label.toLowerCase()))label=stem+' '+(++n)
+    locationDraft={kind}
+    values.locationName=label
+    locationError=''
+    go('location_form')
+    content.querySelector('[data-store="locationName"]')?.select()
+  }
+  commands.renameLocation=()=>{
+    const place=pickedLocation()
+    locationDraft={kind:place.kind,id:place.id}
+    values.locationName=place.name
+    locationError=''
+    go('location_form')
+    content.querySelector('[data-store="locationName"]')?.select()
+  }
+  commands.visitDestination=id=>{
+    const place=names().find(place=>place.id===id)
+    if(!place)return
+    if(place.kind==='island')current=place.index
+    commands.chooseLocation(place.kind,place.id)
+  }
+  commands.saveLocation=()=>{
+    const {kind,id}=locationDraft
+    const name=values.locationName?.trim()||''
+    locationError=!name?'Enter a location name of 1 to 52 characters.':names().some(place=>
+      place.kind===kind&&place.id!==id&&place.name.toLowerCase()===name.toLowerCase())?
+      'That name is already used for this location type.':''
+    if(locationError){
+      redraw()
+      content.querySelector('[data-store="locationName"]')?.focus()
+      return
+    }
+    if(id){savedLocations.find(place=>place.id===id).name=name;back();return}
+    const place={id:'location-'+savedLocations.length,kind,name}
+    savedLocations.push(place)
+    commands.visitDestination(place.id)
+  }
+  register('location_details','Location','travel',()=>{
+    const place=pickedLocation(),here=place.id===locationCurrent()
+    return actions(here?'<span class="sink-tag ready">You’re here</span>':act('Visit','visitDestination:'+place.id,'right','primary'),
+      place.kind==='island'?act('Open map','selectRegion:'+place.index,'location'):'',
+      savedLocations.includes(place)?act('Rename','renameLocation','edit'):'')+
+      (here?(place.kind==='moon'?moonDirectory():place.kind==='office'?officeDirectory():''):'')
+  })
+  screens.get('location_details').title=()=>pickedLocation().name
+  screens.get('location_details').subtitle=()=>kindName(pickedLocation().kind)
+  screens.get('location_details').compact=()=>pickedLocation().kind==='island'||pickedLocation().id!==locationCurrent()
+  register('location_form','New location','travel',()=>`
+    <label class="sink-field"><span class="sink-label">Location name</span>
+      <input class="sink-text" data-store="locationName" maxlength="52" autocomplete="off" value="${esc(values.locationName||'')}"></label>
+    ${locationError?'<p role="alert">'+esc(locationError)+'</p>':''}
+    ${actions(act('Cancel','back','','cancel'),act(locationDraft.id?'Save name':'Create and visit','saveLocation',locationDraft.id?'check':'right','primary'))}`)
+  screens.get('location_form').title=()=>locationDraft.id?'Rename location':'New location'
+  screens.get('location_form').subtitle=()=>kindName(locationDraft.kind)
+  register('island_map','Island map','travel',()=>{
     const island=islands[selectedIsland]
-    const order=islands.map((_,i)=>i).sort((a,b)=>a===current?-1:b===current?1:islands[a].name.localeCompare(islands[b].name,undefined,{numeric:true}))
-    const options=order.map(i=>{
-      const {name,style,starter}=islands[i]
-      const desks=i===0?2:Number(starter>0)
-      return `<button type="button" class="choice" data-act="selectRegion:${i}" data-name="${esc(name)}" aria-pressed="${i===selectedIsland}" ${tooltipAttr(name+(i===current?' · You’re here':''))}>${landscape(style)}<span>${esc(name)}</span>${i===current?'<small class="sink-tag">You’re here</small>':''}${desks?icon('desktop')+desks:''}${i===selectedIsland?mark:''}</button>`
-    }).join('')
-    const buildings=selectedIsland===0?2:Number(island.starter===2)
-    const computers=selectedIsland===0?2:Number(island.starter>0)
-    const count=(n,label)=>n?`<span class="sink-tag">${n} ${label}${n===1?'':'s'}</span>`:''
-    const here=selectedIsland===current&&!pin.moved&&!pin.title
+    const same=values.location==='island'&&selectedIsland===current
+    const here=same&&!pin.moved&&!pin.title
     const inside=['house','shop'].includes(pin.id)
     const from=islands[current].landing||{x:50,y:66}
-    const walk=selectedIsland===current&&Math.hypot((pin.x-from.x)*.7,(pin.y-from.y)*.5)<8
+    const walk=same&&Math.hypot((pin.x-from.x)*.7,(pin.y-from.y)*.5)<8
     const caption=pin.title||(here?'You’re here':'Your pin')
     const destination=here?'Return':inside?'Go inside':walk?'Walk here':'Visit'
     const coords=[(pin.x-50)*.7+.2,(pin.y-66)*.5+4.9].map(n=>n.toFixed(1)).join(', ')
     const edit=selectedIsland?gameIcon('Edit name and landscape','editRegion','edit'):''
-    return '<div class="gameplay-panel gameplay-map">'+hint('Pick a building to go inside, choose a landmark or drop a pin.')+
-      `<div class="region-nav">${locationButtons()}${dockPlaces().length>2?'</div><div class="region-nav">':''}${act('Find island ('+islands.length+')','browseIslands','find')}${act('New island','newRegion','plus')}</div>
-      <div class="region-directory" hidden><input class="sink-text" type="search" placeholder="Search islands" aria-label="Search islands" autocomplete="off">
-        <p hidden>No matching islands. Try another name.</p><div class="region-results" role="group" aria-label="Your islands">${options}</div></div><div class="region-map">`+
-      `<div class="region-heading"><h2>${esc(island.name)}</h2>${count(buildings,'building')}${count(computers,'computer')}${edit}</div>`+chart(island)+
-      `<div class="region-footer">${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords}   ·   ${esc(island.name)}</p></div>${actions(gameAction('Build here','travel:build','build','',inside?'Build outside':'Build at this pin'),gameAction(destination,'travel','right','primary',here?'Close map':destination+' · '+caption))}</div></div></div>`
+    return '<div class="gameplay-panel gameplay-map"><div class="region-map">'+chart(island)+
+      `<div class="region-footer">${edit}${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords}   ·   ${esc(island.name)}</p></div>${actions(gameAction('Build here','travel:build','build','',inside?'Build outside':'Build at this pin'),gameAction(destination,'travel','right','primary',here?'Close map':destination+' · '+caption))}</div></div></div>`
   })
-  commands.browseIslands=()=>{
-    const button=content.querySelector('[data-act="browseIslands"]')
-    const panel=content.querySelector('.region-directory'),search=panel.querySelector('input')
-    const open=panel.hidden
-    panel.hidden=!open
-    content.querySelector('.region-map').hidden=open
-    button.innerHTML=open?icon('back')+'Show map':icon('find')+'Find island ('+islands.length+')'
-    if(!open){button.focus();return}
-    const results=panel.querySelector('.region-results')
-    search.oninput=()=>{
-      const q=search.value.trim().toLowerCase()
-      for(const item of results.children)item.hidden=!item.dataset.name.toLowerCase().includes(q)
-      panel.querySelector('p').hidden=!!results.querySelector('button:not([hidden])')
-      results.scrollTop=0
-    }
-    search.onkeydown=e=>{
-      if(e.key==='Enter'){e.preventDefault();results.querySelector('button:not([hidden])')?.click()}
-    }
-    search.value=''
-    search.oninput()
-    search.focus()
-  }
+  screens.get('island_map').title=()=>islands[selectedIsland].name
+  screens.get('island_map').subtitle=()=> 'Pick a building to go inside, choose a landmark or drop a pin.'
   commands.selectRegion=index=>{
     selectedIsland=Number(index)
     pin=islands[selectedIsland].landing||{x:50,y:66}
-    redraw()
+    go('island_map')
   }
   commands.landmark=index=>{
     const [id,title,x,y]=regionLandmarks(islands[selectedIsland])[index]
@@ -210,8 +284,8 @@ content.addEventListener('wheel',e=>{
     if(step){e.preventDefault();e.stopPropagation();dropPin(pin.x+step[0],pin.y+step[1])}
   })
   commands.travel=mode=>{
-    switchLocation('island')
     current=selectedIsland
+    switchLocation('island',undefined,undefined,'island-'+current)
     const island=islands[current]
     island.landing={x:pin.x,y:pin.y}
     go(mode==='build'?'builder':'hud')
@@ -265,30 +339,29 @@ content.addEventListener('wheel',e=>{
   }
   setupRegion()
   register('region_form','A new island','island',()=>{
-    const edit=editing>=0&&history.at(-1)?.view==='islands'
+    const edit=editing>=0&&history.at(-1)?.view==='island_map'
     if(!edit&&editing>=0)setupRegion()
     const styles=Object.entries(regionStyles).map(([key,[label,description]])=>
       `<button type="button" class="choice" data-act="landscape:${key}" ${tooltipAttr(label+' · '+description)} aria-pressed="${terrain===key}">${landscape(key)}<span>${esc(label)}</span>${terrain===key?mark:''}</button>`).join('')
     const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-set="islandStarter:${i}" ${tooltipAttr(label+' · '+info)} aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
-    return hint(edit?'Changing the scenery keeps every building and object in place.':'Carry your pockets and apps with you. Each island keeps its own buildings and furniture.')+
-      `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island"></label>`+
+    return `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island"></label>`+
       `<section class="region-options"><h3>Landscape</h3><div class="region-landscapes" role="group" aria-label="Landscape">${styles}</div><p aria-live="polite">${esc(regionStyles[terrain][1])}.</p></section>`+
       (edit?'':`<section class="region-options"><div class="row"><h3>Start with</h3><span class="region-project">${esc(desks[values.selectedDesk])}${icon('work')}</span></div><div class="region-starts" role="group" aria-label="Start with">${starts}</div></section>`)+
       actions(act('Cancel','cancelRegion','','cancel'),act(edit?'Save island':'Create and visit','saveRegion',edit?'check':'right','primary'))
   },'create new island edit name landscape')
   Object.defineProperty(screens.get('region_form'),'name',{get:()=>view==='region_form'&&editing>=0?'Edit island':'A new island'})
   content.addEventListener('keydown',e=>{
-    if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-store="islandName"]')){
+    if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-store="islandName"],[data-store="locationName"]')){
       e.preventDefault()
       e.stopPropagation()
-      commands.saveRegion()
+      if(e.target.dataset.store==='locationName')commands.saveLocation()
+      else commands.saveRegion()
     }
   })
   content.addEventListener('input',e=>{
     if(e.target.matches('[data-store="islandName"]'))e.target.removeAttribute('aria-invalid')
   })
 }
-screens.get('islands').title=()=>awayFromIsland()?locationName()+' directory':'Your islands'
 const workerRoutes=['worker_menu','worker_helper','worker_failed']
 const workerState={following:false,aside:false,archived:false}
 let workerPointer
@@ -1239,13 +1312,20 @@ const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',sel
   ],undo:[],redo:[],target:null,targetSurface:'',homePlan:0,homePlot:0,plan:null,planFinish:null,parcel:''}
 // Keep each floor's sample placements and undo history with that floor.
 const placedByArea=new Map()
-function switchLocation(next,floor=values.officeFloor,lunar=values.lunar){
-  const area=()=>inOffice()?'office'+values.officeFloor:onMoon()&&values.lunar==='cabin'?'cabin':values.location
-  if(next!==values.location&&lunar==='rover')lunar='landing'
-  if(next===values.location&&floor===values.officeFloor&&lunar===values.lunar)return
+const locationVisits=new Map()
+function switchLocation(next,floor,lunar,instance=next===values.location?values.locationInstance:next==='island'?'island-0':next){
+  const area=()=>values.locationInstance+'-'+(inOffice()?values.officeFloor:onMoon()&&values.lunar==='cabin'?'cabin':'ground')
+  const moved=instance!==values.locationInstance
+  if(moved)locationVisits.set(values.locationInstance,{officeFloor:values.officeFloor,lunar:values.lunar==='rover'?'landing':values.lunar,
+    officeCurtains1:values.officeCurtains1,officeCurtains2:values.officeCurtains2})
+  const visit=moved?locationVisits.get(instance):values
+  floor=floor??visit?.officeFloor??1
+  lunar=lunar??visit?.lunar??'landing'
+  if(!moved&&next===values.location&&floor===values.officeFloor&&lunar===values.lunar)return
   const {paint,undo,redo}=builderState
   placedByArea.set(area(),{paint,undo,redo,ground:new Map(groundItems)})
-  Object.assign(values,{location:next,officeFloor:floor,lunar})
+  Object.assign(values,{location:next,locationInstance:instance,officeFloor:floor,lunar,
+    officeCurtains1:visit?.officeCurtains1??true,officeCurtains2:visit?.officeCurtains2??true})
   const saved=placedByArea.get(area())
   clearBuild()
   catalogQuery=''

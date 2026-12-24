@@ -239,9 +239,6 @@ msgstr " · 选择一个可以立即应用的终点。"
 msgid " · View details"
 msgstr " 查看细节"
 
-msgid " · You’re here"
-msgstr " · 你来了"
-
 msgid "%.2f m"
 msgstr "%.2f米"
 
@@ -489,6 +486,9 @@ msgstr "百分数"
 msgid ", selected"
 msgstr ",选定"
 
+msgid ", you’re here"
+msgstr "，你在这里"
+
 msgid ". Occupied slots swap places."
 msgstr ". 空档交换位置。"
 
@@ -602,6 +602,9 @@ msgstr "选中的文件已更改。 在复制前先审查选择。"
 
 msgid "A source pin opens the live project file. A copy is independent."
 msgstr "源针打开现场工程文件。 副本是独立的。"
+
+msgid "A starter item already uses this ID."
+msgstr "已有初始物品使用此标识。"
 
 msgid "A welcome item couldn’t be saved. We’ll try again next time."
 msgstr "一个受欢迎的项目无法保存。 我们下次再试一次。"
@@ -795,17 +798,41 @@ msgstr "复制链接，然后在口袋中选择“粘贴”进行保存。"
 msgid "Could not open your default web browser."
 msgstr "无法打开默认浏览器。"
 
+msgid "Enter a location name of 1 to 52 characters."
+msgstr "请输入 1 至 52 个字符的地点名称。"
+
 msgid "Follow a saved web link from the island."
 msgstr "打开岛上保存的网页链接。"
 
 msgid "Keep website references"
 msgstr "保存网页参考资料"
 
+msgid "Location name"
+msgstr "地点名称"
+
+msgid "Moon base"
+msgstr "月球基地"
+
+msgid "Name or type"
+msgstr "名称或类型"
+
+msgid "New location"
+msgstr "新建地点"
+
 msgid "No installed browser is available."
 msgstr "没有可用的已安装浏览器。"
 
+msgid "No matching location types."
+msgstr "没有匹配的地点类型。"
+
+msgid "No matching locations."
+msgstr "没有匹配的地点。"
+
 msgid "Open %s alongside the browser. Both apps stay live while you work."
 msgstr "在浏览器旁打开 %s。工作时两个应用都会保持运行。"
+
+msgid "Open Travel"
+msgstr "打开旅行窗口"
 
 msgid "Open the web browser from the island."
 msgstr "从岛上打开浏览器。"
@@ -831,8 +858,35 @@ msgstr "将文件、图片、文字或网页链接粘贴到口袋。"
 msgid "Pause the radio and lower ambience during island media playback."
 msgstr "岛上播放媒体时暂停电台并降低环境音量。"
 
+msgid "Pick a building to go inside, choose a landmark or drop a pin."
+msgstr "选择要进入的建筑、选择地标，或在地图上放置标记。"
+
+msgid "Rename location"
+msgstr "重命名地点"
+
+msgid "Right-click or press Shift + F10 to open Travel"
+msgstr "右键点击或按 Shift + F10 打开旅行窗口"
+
 msgid "Search apps and files"
 msgstr "搜索应用和文件"
+
+msgid "Search location types"
+msgstr "搜索地点类型"
+
+msgid "Search locations"
+msgstr "搜索地点"
+
+msgid "Search, create, or visit your saved locations."
+msgstr "搜索、创建或前往已保存的地点。"
+
+msgid "That name is already used for this location type."
+msgstr "此地点类型中已有同名地点。"
+
+msgid "This location is unavailable."
+msgstr "此地点不可用。"
+
+msgid "This location type is unavailable."
+msgstr "此地点类型不可用。"
 
 msgid "This plugin has been retired."
 msgstr "此插件已停用。"
@@ -2420,12 +2474,6 @@ msgstr "选择游戏如何打开此 PC。"
 
 msgid "Choose left_wrist, right_wrist, or head for a wearable socket."
 msgstr "选择左侧的、右侧的或头部的可磨损套座。"
-
-msgid "Choose location"
-msgstr "选择位置"
-
-msgid "Choose location · "
-msgstr "选择位置 □ "
 
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "选择一个或更多的。新工人喜欢免费的人物。"
@@ -4714,12 +4762,6 @@ msgstr "查找设备"
 msgid "Find in %s"
 msgstr "在 %s 中查找"
 
-msgid "Find island"
-msgstr "寻找岛"
-
-msgid "Find island (%d)"
-msgstr "寻找岛屿(%d)"
-
 msgid "Find networks and manage connections."
 msgstr "寻找网络和管理连接。"
 
@@ -5566,12 +5608,6 @@ msgstr "堵车,并按下填充控制在透明表面。"
 msgid "Hover border of island shortcuts."
 msgstr "岛屿捷径的漫游边界"
 
-msgid "Hover fill for an unselected island landscape or starter."
-msgstr "胡佛填补了未选的岛屿景观或起点。"
-
-msgid "Hover fill for the selected island landscape or starter."
-msgstr "胡佛岛填补了选定的岛屿景观或起点。"
-
 msgid "Hover fill of a Settings toggle that is off."
 msgstr "Hover 填充关闭的设置。"
 
@@ -5955,9 +5991,6 @@ msgstr "岛被保存"
 
 msgid "Island storage"
 msgstr "岛屿储存"
-
-msgid "Islands"
-msgstr "岛屿"
 
 msgid "Islands."
 msgstr "群岛。"
@@ -7465,9 +7498,6 @@ msgstr "未找到匹配的应用"
 
 msgid "No matching files here."
 msgstr "这里没有匹配的文件。"
-
-msgid "No matching islands. Try another name."
-msgstr "没有匹配的岛屿,请换个名字"
 
 msgid "No matching items."
 msgstr "没有匹配的项目。"
@@ -9586,9 +9616,6 @@ msgstr "鼠标右键图标"
 msgid "Right-click or F"
 msgstr "右键或 F 键"
 
-msgid "Right-click or press Shift + F10 to choose a location"
-msgstr "右击或按 Shift + F10 键选择位置"
-
 msgid "Rim and fold marker on pinned cards."
 msgstr "折叠和折叠标记在钉卡上。"
 
@@ -9889,9 +9916,6 @@ msgstr "在此搜索以打开游戏中的应用程序。 关闭全部应用程�
 msgid "Search installed apps."
 msgstr "搜索已安装的应用程序"
 
-msgid "Search islands"
-msgstr "搜索岛屿"
-
 msgid "Search log messages"
 msgstr "搜索日志消息"
 
@@ -9990,9 +10014,6 @@ msgstr "区间间距(20至32)。"
 
 msgid "See actions for the item in your hands."
 msgstr "请看您手中的项目动作。"
-
-msgid "See all your islands and choose a destination."
-msgstr "看着你们的岛屿选择目的地"
 
 msgid "See and arrange live app screens on the island."
 msgstr "看到并安排在岛上的现场应用程序屏幕。"
@@ -10731,9 +10752,6 @@ msgstr "显示岛屿文件"
 
 msgid "Show live readings on the island and at your desk"
 msgstr "在岛上和办公桌上显示实时读数"
-
-msgid "Show map"
-msgstr "显示地图"
 
 msgid "Show more"
 msgstr "显示更多"
@@ -13174,9 +13192,6 @@ msgstr "可见度"
 msgid "Visit"
 msgstr "前往"
 
-msgid "Visit or create an island"
-msgstr "访问或创建岛屿"
-
 msgid "Visit that location first."
 msgstr "先去那个地方看看"
 
@@ -13651,9 +13666,6 @@ msgstr "写一个想法、问题或提醒"
 msgid "You  ·  "
 msgstr "你吗?  "
 
-msgid "You are on the island"
-msgstr "你在岛上"
-
 msgid "You can also insert a picture by hand."
 msgstr "也可以手工插入图片。"
 
@@ -13695,9 +13707,6 @@ msgstr "岛屿会自动保存。"
 
 msgid "Your island saves automatically. Save open documents before quitting."
 msgstr "您的岛自动保存。 在退出前保存打开的文档。"
-
-msgid "Your islands"
-msgstr "你的岛屿"
 
 msgid "Your items changed. Check the new preview."
 msgstr "您的项目已更改。 请检查新的预览。"

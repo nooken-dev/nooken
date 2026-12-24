@@ -4,6 +4,23 @@ var stage
 func pause(dt:=.28):
     await create_timer(dt).timeout
 
+func press(key: String):
+    var button := game.ui.overlay.find_child(key, true, false) as Button
+    check(button != null, "Find " + key)
+    if button: await click(button)
+    await pause()
+
+func map(id: String):
+    await press("TravelDestination_" + id)
+    await press("OpenIslandMap")
+
+func new_island():
+    game.close_all()
+    await keyboard(KEY_T)
+    await pause()
+    await press("NewLocation")
+    await press("TravelDestination_island")
+
 func travel_to(button:Button):
     await click(button)
     check(stage.flight.active and game.busy,"Cross-island travel opens the portal")
@@ -23,11 +40,9 @@ func exercise():
         check(stage.nodes.has("second_wardrobe"),"Restored furniture in the right place")
         await keyboard(KEY_T)
         await pause()
-        check(travel.choices.size()==4 and travel.selected==db.area,"Map has all islands after restart")
-        await click(travel.browse)
-        await pause()
-        await click(travel.choices["bay"])
-        await pause()
+        check(game.ui.overlay.find_children("TravelDestination_bay*","Button",true,false).size()==4,
+            "Travel lists all islands after restart")
+        await map("bay")
         await travel_to(travel.visit_button)
         check(db.area=="bay" and stage.nodes.has("cottage") and not stage.nodes.has("second_wardrobe"),"Travel to original island after restart")
         await done()
@@ -38,19 +53,17 @@ func exercise():
     check(db.transfer("gift_snap","pocket_usb").is_empty(),"Place a photo on a USB stick")
     game.equip("pocket_usb")
     await keyboard(KEY_T)
+    await pause()
+    await map("bay")
     await capture("map")
-    var destination := travel.browse as Button
-    check(absf(destination.get_global_rect().get_center().y-travel.add_button.get_global_rect().get_center().y)<=1.,
-        "Island choices and New island are centered on the same line")
-    check(game.mode=="islands" and travel.chart.points.has("shore") and travel.chart.points.has("cottage"),"Travel shortcut opens live map with objects")
+    check(game.mode=="island_map" and travel.chart.points.has("shore") and travel.chart.points.has("cottage"),
+        "Travel opens a live island map with objects")
     await hit(travel.chart.global_position+travel.chart.points.cottage)
     check(travel.marked=="cottage" and travel.pin_label.text=="Shell Cottage","Click actual cottage on the map")
-    await click(travel.add_button)
-    await pause()
+    await new_island()
     check(game.mode=="region_form","Open landscape chooser")
-    var book=game.ui.overlay.find_child("MenuBook",true,false)
-    check(book and book.get_global_rect().encloses(travel.save_button.get_global_rect())
-        and not book.scroll.is_ancestor_of(travel.save_button),"Island actions stay visible outside the scrolling form")
+    check(root.get_visible_rect().encloses(travel.save_button.get_global_rect())
+        and not travel.form_scroll.is_ancestor_of(travel.save_button),"Island actions stay visible outside the scrolling form")
     for tile:Button in travel.styles.values():
         var caption=tile.find_children("*","Label",true,false)[0]
         check(tile.get_global_rect().encloses(caption.get_global_rect()),"Keep landscape text inside its tile: "+caption.text)
@@ -99,25 +112,30 @@ func exercise():
     check(not placed and stage.nodes.has(chair.id),"Independent build area   "+placed)
     await keyboard(KEY_T)
     await pause()
-    await click(travel.edit_button)
-    await pause()
+    await map(key)
+    await press("EditIsland")
     await click(travel.styles.mist)
     await click(travel.save_button)
     await pause()
-    check(game.mode=="islands" and db.region_style()=="mist" and stage.nodes.has(chair.id),"Restyle without losing the furniture")
+    check(game.mode=="island_map" and db.region_style()=="mist" and stage.nodes.has(chair.id),"Restyle without losing the furniture")
     for preset in [0,1]:
-        await click(travel.add_button)
-        await pause()
+        await new_island()
         await click(travel.starts[preset])
         await click(travel.styles["coral" if preset==0 else "autumn"])
         await travel_to(travel.save_button)
         await pause()
-        check(db.area!=key and bool(db.islands.has(db.area)) and stage.nodes.size()==preset*8,"Load starter "+str(preset))
+        var furnishing_kinds: Array = db.objects.values().filter(func(item):
+            return item.area == db.area and not item.holder).map(func(item): return item.kind)
+        furnishing_kinds.sort()
+        var expected := ["chair","computer","desk","keyboard","lamp_desk","rug","usb"] if preset else []
+        check(db.area!=key and db.islands.has(db.area) and furnishing_kinds==expected,
+            "Load the selected starter furnishings")
         var copy=db.create("chair","another"+str(preset),Vector2(11.,8.))
         check(not db.change({"put":[copy]},true),"Build at same coordinates on another island")
         await keyboard(KEY_T)
         await pause()
         if preset==0:
+            await map(db.area)
             var nearby:=Vector2(3.,5.)
             await hit(travel.chart.global_position+travel.chart.locate(nearby))
             check(travel.visit_button.text=="Walk here","A nearby map pin offers walking")
@@ -128,18 +146,17 @@ func exercise():
             await keyboard(KEY_T)
             await pause()
     await capture("islands")
-    await click(travel.browse)
+    var search := game.ui.overlay.find_child("TravelSearch", true, false) as LineEdit
+    check(search and search.has_focus(), "Travel opens with focus in search")
+    search.text="no match"
+    search.text_changed.emit(search.text)
+    check(game.ui.overlay.find_child("NoTravelResults", true, false).visible, "No matches displays an empty result")
+    search.text="JeTT"
+    search.text_changed.emit(search.text)
     await pause()
-    check(travel.search.has_focus() and not travel.view.visible,"Find island focuses search without covering the map")
-    travel.search.text="no match"
-    travel.search.text_changed.emit(travel.search.text)
-    check(travel.empty.visible and not travel.sidebar.visible,"No matches hides the island list")
-    travel.search.text="JeTT"
-    travel.search.text_changed.emit(travel.search.text)
-    await pause()
-    check(travel.choices[key].visible and not travel.choices.bay.visible,"Filter island names regardless of case")
-    await click(travel.choices[key])
-    await pause()
+    check(game.ui.overlay.find_child("TravelDestination_" + key, true, false).visible
+        and not game.ui.overlay.find_child("TravelDestination_bay", true, false).visible, "Filter island names regardless of case")
+    await map(key)
     var point=Vector2(11.,5.)
     await hit(travel.chart.global_position+travel.chart.locate(point))
     check(travel.spot.distance_to(point)<.17 and not travel.marked,"Click free terrain")
@@ -154,7 +171,7 @@ func exercise():
     check(db.objects.has(chair.id),"Redo targets the original island")
     await click(game.build_ui.buttons.Islands)
     await pause()
-    check(game.mode=="islands" and travel.selected==key,"Open map from builder toolbar")
+    check(game.mode=="islands","Open Travel from the builder toolbar")
     game.close_all()
     await done()
 

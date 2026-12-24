@@ -78,10 +78,10 @@ const CHAPTERS := [
     {
         "name": "Travel", "badge": "travel", "icon": "windmill", "title": "Find a place to settle",
         "tip": "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you.",
-        "action": ["Open map", "islands"],
+        "action": ["Open Travel", "islands"],
         "also": ["New island", "region_form"],
         "keys": [
-            ["T", "See all your islands and choose a destination."],
+            ["T", "Search, create, or visit your saved locations."],
             ["Map pin", "Walk to nearby pins or fly to distant ones."],
             ["Go inside", "Select a house or shop on the map to enter it."],
             ["Build here", "Start building at the selected spot."],

@@ -51,16 +51,19 @@ struct Surface {
 static SURFACES: LazyLock<HashMap<String, Surface>> =
     LazyLock::new(|| serde_json::from_str(plugins::SURFACES).expect("location surfaces"));
 
+fn area_template(area: &str) -> &str {
+    area.split_once('~').map_or(area, |(template, _)| template)
+}
+
 fn office(area: &str) -> bool {
     // '@' is not valid in saved object IDs. Existing houses named "office"
     // still resolve to their own interiors.
-    matches!(area, "@office" | "@office_annex")
+    matches!(area_template(area), "@office" | "@office_annex")
 }
 
 impl Spec {
     // Untagged pieces are shared. Cottage interiors belong to Island too.
-    fn supports(&self, area: &str) -> bool {
-        let location = if office(area) { "office" } else { SURFACES.get(area).map_or("island", |s| &s.location) };
+    fn supports(&self, location: &str) -> bool {
         self.locations.is_empty() || self.locations.iter().any(|id| id == location)
     }
 }
@@ -280,7 +283,7 @@ impl Item {
     }
 
     fn lunar_rover(&self) -> bool {
-        self.kind == "moon_rover" && self.area == "@moon" && self.stand() && !self.packed
+        self.kind == "moon_rover" && area_template(&self.area) == "@moon" && self.stand() && !self.packed
     }
 
     fn limits(&self) -> (f32, f32) {
@@ -538,10 +541,46 @@ fn blocked_at(blocks: &[Obb], grid: Option<&WalkGrid>, p: Vec2, r: f32, obstruct
     }
 }
 
+#[derive(Serialize, Deserialize, Clone)]
+struct LocationArea {
+    size: [f32; 2],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    build: Option<[f32; 2]>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct LocationInstance {
+    kind: String,
+    name: String,
+    areas: BTreeMap<String, LocationArea>,
+}
+
+impl LocationInstance {
+    fn valid(&self, id: &str) -> bool {
+        id.len() == 32
+            && id.bytes().all(|byte| byte.is_ascii_hexdigit())
+            && valid_id(&self.kind)
+            && self.kind != "island"
+            && !self.name.trim().is_empty()
+            && self.name.chars().count() <= 52
+            && !self.name.chars().any(char::is_control)
+            && !self.areas.is_empty()
+            && self.areas.iter().all(|(template, room)| {
+                template.strip_prefix('@').is_some_and(valid_id)
+                    && room.size.iter().all(|size| size.is_finite() && *size > 0.0)
+                    && room.build.is_none_or(|build| {
+                        build.iter().zip(room.size).all(|(limit, size)| limit.is_finite() && *limit > 0.0 && *limit <= size)
+                    })
+            })
+    }
+}
+
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]
 struct Land {
     islands: BTreeMap<String, Value>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    locations: BTreeMap<String, LocationInstance>,
     objects: BTreeMap<String, Item>,
     // Older islands used an unbounded bag and a separate list of shortcuts.
     // The player migrates both together on the first load.
@@ -557,6 +596,7 @@ struct Land {
 #[serde(default)]
 struct Patch {
     islands: BTreeMap<String, Value>,
+    locations: BTreeMap<String, LocationInstance>,
     pocket_slots: Option<u8>,
     put: Vec<Item>,
     shelve: BTreeMap<String, String>,
@@ -622,7 +662,7 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
 
     cell.cmpge(-limits.as_ivec2()).all()
         && cell.cmplt(limits.as_ivec2()).all()
-        && ITEMS.get(kind).is_some_and(|spec| spec.paint && spec.supports(area))
+        && ITEMS.get(kind).is_some_and(|spec| spec.paint && spec.supports(data.location(area)))
         && tile["style"].as_f64().is_some_and(|v| {
             v.fract() == 0.
                 && match kind {
@@ -634,8 +674,28 @@ fn valid_tile(key: &str, tile: &Value, data: &Land) -> bool {
 }
 
 impl Land {
+    fn location_area(&self, area: &str) -> Option<(&LocationInstance, &LocationArea)> {
+        let (template, id) = area.split_once('~')?;
+        let instance = self.locations.get(id)?;
+        Some((instance, instance.areas.get(template)?))
+    }
+
+    fn location(&self, area: &str) -> &str {
+        if let Some((instance, _)) = self.location_area(area) {
+            return &instance.kind;
+        }
+        if office(area) { "office" } else { SURFACES.get(area).map_or("island", |surface| &surface.location) }
+    }
+
+    fn surface_build_area(&self, area: &str) -> Option<Vec2> {
+        if let Some((_, room)) = self.location_area(area) {
+            return room.build.map(Vec2::from_array);
+        }
+        SURFACES.get(area).map(|surface| Vec2::from_array(surface.build))
+    }
+
     fn build_limits(&self, area: &str) -> Option<Vec2> {
-        SURFACES.get(area).map(|s| Vec2::from_array(s.build)).or_else(|| self.dimensions(area))
+        self.surface_build_area(area).or_else(|| self.dimensions(area))
     }
 
     fn fits_build_area(&self, item: &Item, bounds: Obb) -> bool {
@@ -644,7 +704,7 @@ impl Land {
     }
 
     fn parked_rover_blocks(&self, area: &str, at: Vec2, radius: f32) -> bool {
-        area == "@moon" && self.objects.values().filter(|item| item.lunar_rover()).any(|item| {
+        area_template(area) == "@moon" && self.objects.values().filter(|item| item.area == area && item.lunar_rover()).any(|item| {
             let bounds = item.bounds(false);
             !self.fits_build_area(item, bounds)
                 && lunar_footprint(bounds, at).expel(Vec2::ZERO, radius).length_squared() > 0.000002
@@ -652,6 +712,9 @@ impl Land {
     }
 
     fn dimensions(&self, area: &str) -> Option<Vec2> {
+        if area.contains('~') {
+            return self.location_area(area).map(|(_, room)| Vec2::from_array(room.size));
+        }
         if let Some(surface) = SURFACES.get(area) {
             return Some(Vec2::from_array(surface.size));
         }
@@ -683,9 +746,9 @@ impl Land {
 
         let anchor = self.objects.get(&container.on).unwrap_or(container);
 
-        let parent = self.objects.get(&anchor.area).filter(|room| SURFACES.contains_key(&room.area));
+        let parent = self.objects.get(&anchor.area).filter(|room| self.surface_build_area(&room.area).is_some());
         let district = parent.map_or(anchor.area.as_str(), |room| room.area.as_str());
-        if !spec.supports(district) || (parent.is_some() && spec.room) {
+        if !spec.supports(self.location(district)) || (parent.is_some() && spec.room) {
             return Err(format!("{} cannot be placed in this location.", item.label()));
         }
 
@@ -699,6 +762,9 @@ impl Land {
 
         if self.islands.iter().any(|(name, record)| !valid_region(name, record)) {
             return Err("Choose a valid island and name.".into());
+        }
+        if self.locations.iter().any(|(id, location)| !location.valid(id)) {
+            return Err("Choose a valid location and name.".into());
         }
 
         archive::validate(self)?;
@@ -924,7 +990,7 @@ impl Land {
                 return Err("This piece belongs outdoors.".into());
             }
 
-            if spec.wall && (SURFACES.contains_key(&o.area) || !o.room_wall(limits)) {
+            if spec.wall && (self.surface_build_area(&o.area).is_some() || !o.room_wall(limits)) {
                 return Err("Choose a solid wall, away from doors and windows.".into());
             }
 
@@ -955,7 +1021,7 @@ impl Land {
             }
 
             if !outdoors(&o.area)
-                && !SURFACES.contains_key(&o.area)
+                && self.surface_build_area(&o.area).is_none()
                 && !spec.walk
                 && b.touches(
                     Obb {
@@ -1227,6 +1293,7 @@ impl Layout {
                 next.islands.insert(id, record);
             }
         }
+        next.locations.extend(patch.locations);
 
         for id in patch.remove {
             if let Some(o) = next.objects.remove(&id) {

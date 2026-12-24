@@ -14,7 +14,7 @@ const defaults={
   motion:systemMotion.matches||gameData.settingsDefaults.motion,fullscreen:true,preview:false,
   side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,christmas:true,visor:false,
   hermesPlugin:gameData.hermes.enabled,officePlugin:gameData.office.enabled,moonPlugin:gameData.moon.enabled,lunar:'landing',location:'island',officeFloor:1,
-  officeCurtains1:true,officeCurtains2:true,
+  officeCurtains1:true,officeCurtains2:true,locationInstance:'island-0',
   watch_band:0,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
@@ -61,7 +61,7 @@ function artTile(id,finish=0){
     const n=tiles.indexOf(id)
     return n<0?badge(id):`<span class="miniature" aria-hidden="true" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(Math.ceil(tiles.length/12)-1)}%"></span>`
 }
-const name=id=>id==='islands'&&awayFromIsland()?'Travel':screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
+const name=id=>screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
 const register=(id,label,ico,draw,keywords='')=>{
   const [name,symbol]=gameData.menu.island[id]||[gameData.menu.titles[id]||label,ico]
   screens.set(id,{id,name,ico:symbol,draw,group:section,keywords:[keywords,gameData.native[id]].filter(Boolean).join(' ')})
@@ -185,6 +185,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='keys'){shortcutReference=openingShortcutReference;openingShortcutReference=false}
   if(id==='confirm_quit'){dialog('quit');return}
   if(id==='devices'&&view!=='devices'&&history.at(-1)?.view!=='devices')resetDeviceList()
+  if(id==='islands'&&view!=='islands')values.travelQuery=''
   if(id==='tailscale'&&view!=='tailscale')resetTailnet()
   if(!replace&&!guide&&id!=='settings'&&history.at(-1)?.view===id&&id!=='hud'){back();return}
   const entering=closed||guide||view==='index'||replace
@@ -240,7 +241,6 @@ function back(keyboard=false){
     deviceTask=formDevice='';pairHere=confirmDeviceRemove=false
     delete values.deviceName;delete values.deviceHost
   }
-  if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
   if(setupViews.includes(view)){
     if(installStep==='dedicated')commands.installBack()
     return
@@ -327,7 +327,7 @@ function menuItems(kind,ids){
 const categoryItems=()=>guide?chapterIds:menuItems('settings',cats)
 const categoryIds=()=>guide?chapterIds:cats
 const categoryInfo=id=>(guide?guidePages:nativeTabs)[id]
-const islandSymbol=id=>id==='islands'&&awayFromIsland()?'location':screens.get(id).ico
+const islandSymbol=id=>screens.get(id).ico
 const islandItems=()=>menuItems('island',islandTabs).filter(routeAvailable)
 function stepCategory(current,dir){
   const items=categoryItems(),ids=categoryIds()
@@ -392,7 +392,9 @@ function layout(){
   body.style.setProperty('--confirmation-opacity',`${100*gameData.menu.dialogOpacity.confirm_quit}%`)
   body.style.setProperty('--scene-shade-ink',gameplayColor('hud.backdrop'))
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
-  const behind=['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)?history.at(-1)?.view:''
+  const travelWindow=['islands','location_details','location_form','location_types','island_map','region_form'].includes(id)
+  const behind=['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)||travelWindow?
+    history.findLast(state=>fieldModes.includes(state.view))?.view:''
   const desktop=behind==='desktop'||['editor','t3'].includes(behind)
   const shortcutIsland=id==='keys'&&!desktop
   const dockPreview=id==='dock_settings'
@@ -432,12 +434,13 @@ function layout(){
   const conferencePanel=['conference_tv','conference_tv_sources'].includes(id)
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
-  const deviceWindow=computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const deviceWindow=travelWindow||computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
   body.toggleAttribute('data-inventory-window',inventoryWindow)
   body.toggleAttribute('data-computer-window',computerWindow)
+  body.toggleAttribute('data-travel-window',travelWindow)
   $('#computer-windows')?.remove()
   $('#computer-footer')?.remove()
   if(id==='computer'){
@@ -445,9 +448,10 @@ function layout(){
     content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
     if(previous!==id)$('#computer-windows button')?.focus({preventScroll:true})
   }
-  if(itemDetails||inventoryWindow||computerWindow){
-    const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):paintMetric('BOOK_HEIGHT')
-    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(id==='storage'?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
+  if(itemDetails||inventoryWindow||computerWindow||travelWindow){
+    const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
+      id==='location_form'||selected()?.compact?.()?paintMetric('BOOK_HEIGHT')/2:paintMetric('BOOK_HEIGHT')
+    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(['storage','island_map'].includes(id)?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
     if(previous!==id&&!computerWindow&&!conferencePanel)$('#close').focus({preventScroll:true})
@@ -472,11 +476,12 @@ function layout(){
       id==='device_detail'?worldPrinter():editedDevice()||currentDevice(formDevice)
     const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':
       id==='route'?deliveryTitle():
-      (itemDetails||inventoryWindow||computerWindow)&&typeof selected().title==='function'?selected().title():selected().name
+      (itemDetails||inventoryWindow||computerWindow||travelWindow)&&typeof selected().title==='function'?selected().title():selected().name
     const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
       machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.',
-      computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]
+      computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]||
+      (travelWindow?selected()?.subtitle?.():'')
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
@@ -489,6 +494,7 @@ function layout(){
   if(id==='keys')setupKeyboardShortcuts()
   if(id==='window_name')setupWindowName()
   if(id==='app_key_shortcut')setupAppKeyEditor()
+  if(travelWindow)commands.setupTravel()
   libraryResize?.disconnect()
   if(id==='app_library')setupAppLibrary()
   if(['hud','hud_shortcuts'].includes(id)||shortcutIsland)refreshClock()

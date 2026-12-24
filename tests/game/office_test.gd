@@ -44,10 +44,9 @@ func _open_locations(dock) -> bool:
     var current: String = game.locations.current().capitalize()
     var pill := dock.bar.find_child("ReturnIsland", true, false) as Button
     var art := pill.find_child(current + "Art", true, false) as TextureRect
-    var selected := dock.menu.find_child("Location" + current, true, false) as Button
-    check(selected and selected.has_focus() and selected.has_node("ChoiceMark") and art and selected.icon == art.texture and
-        selected.get_theme_stylebox("normal").bg_color == pill.get_theme_stylebox("normal").bg_color,
-        "The checked row matches the active dock badge and color for " + current)
+    var row := game.ui.overlay.find_child("TravelDestination_" + game.locations.current_instance(), true, false) as Button
+    check(row and row.accessibility_name.ends_with("you’re here") and art and game.mode == "islands",
+        "The Travel window marks the current destination " + current)
     return true
 
 
@@ -55,11 +54,12 @@ func _choose(destination: String, enter := false) -> void:
     if game.feeds.nested:
         var dock = game.monitors.workspace.dock
         if not await _open_locations(dock): return
-        if not await _press(dock, "Location" + destination): return
     else:
         await keyboard(KEY_T)
         await create_timer(.4).timeout
-        if not await _press(game.ui.overlay, "Travel" + destination): return
+    var id := "bay" if destination == "Island" else destination.to_lower()
+    if not await _press(game.ui.overlay, "TravelDestination_" + id): return
+    if not await _press(game.ui.overlay, "VisitLocation"): return
     if enter: await _enter_door()
     await _settled()
     check(game.locations.current() == destination.to_lower(), "Arrive via the location selector · " + destination)
@@ -74,7 +74,7 @@ func _screens() -> void:
         await create_timer(.4).timeout
         for appearance in ["light","dark"]:
             U.apply_theme(appearance)
-            for page in ["islands", "build_catalog", "build"]:
+            for page in ["islands", "location_details", "build_catalog", "build"]:
                 game.open(page)
                 await capture("office-%s-%s-%d" % [page, appearance, pixels.x])
                 game.close_all()
@@ -291,7 +291,8 @@ func exercise() -> void:
     check(db.area == "@office", "Ride back down")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
-    if await _press(game.ui.overlay, "TravelIsland"): await _settled()
+    if await _press(game.ui.overlay, "TravelDestination_bay") and await _press(game.ui.overlay, "VisitLocation"):
+        await _settled()
     check(db.area == "bay" and db.player.distance_to(start) < .12 and game.stage.bay.visible, "Travel restores the island position")
     var restored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))
     check(original.objects.keys().all(func(id): return restored.objects.get(id) == original.objects[id]),
@@ -301,11 +302,13 @@ func exercise() -> void:
     check(db.objects.size() == count and db.objects[DOOR].open, "Revisiting does not reset the office")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
+    if not await _press(game.ui.overlay, "TravelDestination_office"): return
     if await _press(game.ui.overlay, "OfficeLobby2"): await _settled()
     check(db.area == "@office_annex" and db.player.distance_to(Vector2(0, 9)) < .12,
         "The office directory reaches the studio lobby")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
+    if not await _press(game.ui.overlay, "TravelDestination_office"): return
     if await _press(game.ui.overlay, "OfficeLobby1"): await _settled()
     check(db.area == "@office", "The office directory returns to reception")
     game.use_world("@exit")

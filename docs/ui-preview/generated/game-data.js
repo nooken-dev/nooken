@@ -792,10 +792,6 @@ const gameData = {
         "Build",
         "build"
       ],
-      "islands": [
-        "Islands",
-        "island"
-      ],
       "devices": [
         "Devices",
         "desktop"
@@ -849,12 +845,10 @@ const gameData = {
       "customize",
       "help",
       "import_issues",
-      "islands",
       "item",
       "my_layouts",
       "player_characters",
       "pocket_slots",
-      "region_form",
       "rename",
       "route",
       "search",
@@ -1989,10 +1983,10 @@ const gameData = {
         "walking footsteps sound"
       ],
       [
-        "Map & islands",
-        "find",
+        "Travel",
+        "location",
         "islands",
-        "travel visit landscape"
+        "map islands office moon visit landscape"
       ],
       [
         "Guide",
@@ -14640,20 +14634,6 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
-      "ui.palette.dark.travel",
-      "option_hover",
-      "\"$action_hover_accent_dark\"",
-      "Hover fill for an unselected island landscape or starter.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.travel",
-      "option_selected_hover",
-      "\"$selection_accent_dark\"",
-      "Hover fill for the selected island landscape or starter.",
-      "config.d/ui-dark.toml"
-    ],
-    [
       "ui.palette.dark.character_preview",
       "background",
       "\"#293c38\"",
@@ -16800,20 +16780,6 @@ const gameData = {
       "target_border",
       "\"$selection_accent\"",
       "Border that calls attention to the highlighted control.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.travel",
-      "option_hover",
-      "\"$action_hover_accent\"",
-      "Hover fill for an unselected island landscape or starter.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.travel",
-      "option_selected_hover",
-      "\"$selection_accent\"",
-      "Hover fill for the selected island landscape or starter.",
       "config.d/ui-light.toml"
     ],
     [
@@ -21671,7 +21637,7 @@ const gameData = {
       "title": "Find a place to settle",
       "tip": "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you.",
       "action": [
-        "Open map",
+        "Open Travel",
         "islands"
       ],
       "also": [
@@ -21681,7 +21647,7 @@ const gameData = {
       "keys": [
         [
           "T",
-          "See all your islands and choose a destination."
+          "Search, create, or visit your saved locations."
         ],
         [
           "Map pin",
@@ -25422,6 +25388,10 @@ const gameData = {
     "device_link": "devices",
     "devices": "devices",
     "display": "display",
+    "islands": "location directory",
+    "location_details": "location directory",
+    "location_form": "location directory",
+    "location_types": "location directory",
     "backup": "options",
     "confirm_quit": "options",
     "connections": "options",
@@ -25455,7 +25425,7 @@ const gameData = {
     "window_name": "quick find",
     "watch_settings": "plugin settings",
     "t3": "t3 desk",
-    "islands": "travel",
+    "island_map": "travel",
     "region_form": "travel",
     "machine": "workshop",
     "route": "workshop",

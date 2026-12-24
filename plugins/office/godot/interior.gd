@@ -237,7 +237,7 @@ static func decorate(obj: Node3D, o: Dictionary) -> void:
         plaque.rotation.y = PI
         plaque.scale = Vector3(.65, .85, 1.)
         plaque.position = Vector3(.92 * signf(o.x), 2.825, -.838)
-        _letters(plaque, L10n.text("LIFT  %s") % ("01" if o.area == "@office" else "02"),
+        _letters(plaque, L10n.text("LIFT  %s") % ("01" if o.area.get_slice("~", 0) == "@office" else "02"),
             Vector3(0., 0., .046), 1.24, .243)
         obj.add_child(plaque)
         return

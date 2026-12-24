@@ -19,7 +19,7 @@ const TOOLS=[
     ["Devices","devices","devices","3D printer paired devices"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Footsteps","settings","sound_detail","walking footsteps sound"],
-    ["Map & islands","find","islands","travel visit landscape"],
+    ["Travel","location","islands","map islands office moon visit landscape"],
     ["Guide","puffin","help","controls Skipper help keyboard"],
     ["Settings","settings","settings","appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"]
 ]

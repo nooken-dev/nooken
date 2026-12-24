@@ -1,5 +1,5 @@
 extends Node
-## The expedition, including the cabin, is created once in the current profile.
+## Each expedition has a separate landing site, rover and cabin.
 const ID := "puffin.moon"
 const SPAWN := Vector2(0., 2.5)
 const U := preload("res://ui/paint.gd")
@@ -32,7 +32,7 @@ func activate(app, manager) -> void:
     _landscape = areas["@moon"]
     var size: Array = _landscape.size
     _landscape.size = Vector2(size[0], size[1])
-    app.locations.register(self, {"id":"moon", "name":"Moon", "icon":"moon",
+    app.locations.register(self, {"id":"moon", "name":"Moon", "instance_name":L10n.text("Moon base"), "icon":"moon",
         "badge_path":"res://assets/badges/dock_moon.svg",
         "ribbon":&"desktop.dock_moon", "edge":&"desktop.dock_moon_edge",
         "area":"@moon", "spawn":SPAWN}, areas)
@@ -87,6 +87,13 @@ func prepare() -> String:
     db.settings.moon_furnished = true
     return ""
 
+func starter_layout(areas: Dictionary) -> Dictionary:
+    var area: String = areas["@moon"]
+    var suffix := "_" + area.get_slice("~", 1)
+    var plan := Layout.seed(_app.db, area, suffix)
+    plan.put.append_array(Cabin.furnish(_app.db, "moon_home" + suffix))
+    return plan
+
 
 func build_interior(stage) -> void:
     var globe := Globe.new()
@@ -110,7 +117,7 @@ func decorate(node: Node3D, item: Dictionary) -> void:
 
 func _object_action(id: String) -> Dictionary:
     var item: Dictionary = _app.db.objects.get(id,{})
-    if item.get("kind") != "moon_rover" or _app.db.area != "@moon" or not _app.stage.nodes.has(id): return {}
+    if item.get("kind") != "moon_rover" or _app.db.location_template(_app.db.area) != "@moon" or not _app.stage.nodes.has(id): return {}
     if _app.stage.ride and _app.stage.ride.id == id:
         return {"world_label":L10n.text(ROVER_EXIT),"use":_app.stage.dismount}
     var globe = _app.stage.surface
@@ -142,12 +149,10 @@ func _save_rover() -> void:
     if _app.stage.ride: _app.stage.ride.checkpoint()
 
 
-func travel(land: Callable, destination: String) -> void:
+func travel_to_area(land: Callable, destination: String, target: String) -> void:
     # Only an open-air route has room for the rocket. Keep the same
     # transport in both directions, including saved rooms and Office floors.
     var db = _app.db
-    var saved: Array = db.settings.get("location_returns",{}).get(destination,[])
-    var target: String = saved[0] if saved and saved[0] is String else ("bay" if destination=="island" else "@moon")
     if destination not in ["island","moon"] or not _outdoor(db.area) or not _outdoor(target):
         if not is_instance_valid(_relay):
             _relay = Relay.new()
@@ -163,7 +168,7 @@ func travel(land: Callable, destination: String) -> void:
 
 
 func _outdoor(area: String) -> bool:
-    return area=="@moon" or _app.db.outdoors(area)
+    return _app.db.location_template(area) == "@moon" or _app.db.outdoors(area)
 
 
 func draw_directory(root: Control) -> void:
@@ -173,7 +178,9 @@ func draw_directory(root: Control) -> void:
     var body := U.col(row, U.GAP)
     U.stretch(body)
     U.txt(body, L10n.text("Landing site"), U.LEAD, U.INK, U.HEAVY)
-    U.button(body, L10n.text("Return to landing site"), _app.locations.choose.bind("moon", "@moon"),
+    var instance: String = _app.locations.current_instance()
+    var landing: String = _app.locations.instance_area(instance, "@moon")
+    U.button(body, L10n.text("Return to landing site"), _app.locations.choose_instance.bind(instance, landing),
         U.FACE, U.INK, "location", U.TOOL).name = "MoonLanding"
     U.button(root, L10n.text("Build on the Moon"), _app.open.bind("build_catalog", {"section":L10n.text("Moon")}),
         U.ACTIVE, U.ACTIVE_INK, "build").name = "MoonBuild"

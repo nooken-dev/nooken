@@ -28,6 +28,8 @@ With Office staged, run `res://qa/office_test.gd` and `res://qa/location_catalog
 
 With Office and Moon staged, run `res://qa/travel_profile.gd` in a rendered window. It clicks each of the six directed Travel routes on a fresh profile, then repeats the circuit twice. `TRAVEL_PROFILE` JSON lines contain the intervals between completed draws, time to arrival and draw-pipeline counts. Use the same renderer, resolution, quality, frame cap and VSync setting for both builds.
 
+Run `res://qa/travel_test.gd` in a rendered window with Office and Moon staged to test the Travel directory, creating and renaming locations, switching between named offices and Moon bases, and restoring their rooms and furnishings after a restart. The suite also adds more location types to exercise search and scrolling in a 1000 × 654 window.
+
 With Hermes staged, run `res://qa/hermes_test.gd` for the visitor, official dashboard action, and local event handling. Add `-- --capture-hermes` to a rendered run for island captures. Run `python3 -m unittest tests.plugins.test_hermes_observer` to check the companion Hermes event writer.
 
 On Linux, run `PUFFIN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot python3 -B tests/linux/mcp/test_authoring.py` against the prepared project. It boots an isolated island and exercises live asset import, placement, a malformed update, saved footprints across reopen, and ZIP replacement and permission review through MCP.

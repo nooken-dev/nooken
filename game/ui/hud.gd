@@ -16,7 +16,7 @@ const Tutorial := preload("res://ui/tutorial.gd")
 const Book := preload("res://ui/menu_book.gd")
 # A sheet keeps its dimensions when drilling into an island or Settings page.
 # Project and file browsers have dedicated side-by-side work areas.
-const MENU_PAGES := ["app_shortcuts","islands","region_form","route","my_layouts"]
+const MENU_PAGES := ["app_shortcuts","route","my_layouts"]
 const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.

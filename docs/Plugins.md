@@ -2,6 +2,8 @@
 
 Use **Settings → Integrations → Plugins → Install from ZIP…** to install a plugin. Review its permissions and select **Enable**. Open its entry in Plugins to use its commands, place models and characters, or preview playable characters.
 
+Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Office](../plugins/office/godot/plugin.gd) and [Moon](../plugins/moon/godot/plugin.gd) extensions.
+
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
 **Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Puffin Bay opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose reflects Hermes activity.

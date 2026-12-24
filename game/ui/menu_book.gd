@@ -20,7 +20,6 @@ const SETTINGS := {
 }
 const ISLAND := {
     "bag":["Pockets","bag"], "build":["Build","build"],
-    "islands":["Islands","island"],
     "devices":["Devices","desktop"], "help":["Island controls","help"]
 }
 const OWNERS := {
@@ -193,7 +192,6 @@ func _island_tabs() -> Dictionary:
     var items := {}
     for key: String in ISLAND:
         if key == "build" or _app.pages.has(key): items[key] = ISLAND[key]
-    if items.has("islands") and _app.locations.current() != "island": items.islands = ["Travel", "location"]
     return items
 
 

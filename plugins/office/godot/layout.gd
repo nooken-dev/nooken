@@ -6,15 +6,17 @@ const EAST := PI / 2.
 const WEST := -PI / 2.
 
 var _prefix: String
+var _reception_floor: bool
 
 
 static func seed(database, area: String) -> Dictionary:
     var floor_plan := new()
     floor_plan.db = database
     floor_plan.where = area
-    floor_plan._prefix = area.trim_prefix("@")
+    floor_plan._prefix = area.trim_prefix("@").replace("~", "_")
+    floor_plan._reception_floor = area.get_slice("~", 0) == "@office"
     floor_plan._services()
-    if area == "@office":
+    if floor_plan._reception_floor:
         floor_plan._reception()
         floor_plan._work_floor()
         floor_plan._boardroom()
@@ -33,7 +35,7 @@ func _door(key: String, label: String, x: float, z: float, yaw := 0., style := 0
 
 
 func _services() -> void:
-    var style := 0 if where == "@office" else 2
+    var style := 0 if _reception_floor else 2
     add(_prefix + "_lift_west", "office_elevator", -4., 11.08, NORTH, style)
     add(_prefix + "_lift_east", "office_elevator", 4., 11.08, NORTH, style)
     for x in [-6.7, 6.7]:
