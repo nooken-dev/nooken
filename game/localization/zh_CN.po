@@ -17045,3 +17045,12 @@ msgstr "每个实时海岛镜头的帧率上限为每秒 10 至 30 帧。启动�
 
 msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
 msgstr "纯色背景的默认 RGB 十六进制颜色。可在设置中单独更改各显示器的颜色。启动时生效。"
+
+msgid "Move here"
+msgstr "移到这里"
+
+msgid "No apps found."
+msgstr "未找到应用。"
+
+msgid "Resume game"
+msgstr "继续游戏"

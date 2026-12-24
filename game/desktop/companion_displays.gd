@@ -4,12 +4,16 @@ signal topology_changed
 
 const CameraWindow := preload("res://desktop/companion_camera.gd")
 const AppWindow := preload("res://desktop/companion_app.gd")
+const DisplayDock := preload("res://desktop/companion_dock.gd")
 
 var _app
 var _folder := ""
 var _state := {}
 var _cameras := {}
 var _apps := {}
+var _docks := {}
+var _catalog: Array = []
+var _catalog_changed := 0
 var _placing := {}
 var _destination := {}
 var _play_pending := false
@@ -24,6 +28,11 @@ func setup(app) -> void:
     add_child(timer)
     timer.timeout.connect(_poll)
     timer.start()
+    var commands := Timer.new()
+    commands.wait_time = .07
+    add_child(commands)
+    commands.timeout.connect(_take_commands)
+    commands.start()
     _poll()
 
 
@@ -41,6 +50,13 @@ func focus_app(slot: int) -> bool:
 func app_display(slot: int) -> String:
     var window: Window = _apps.get(slot)
     return _state.get("apps", {}).get(window.title, _destination.get(window.title, "")) if window else ""
+
+
+func open_launcher(output: String) -> bool:
+    var dock: DisplayDock = _docks.get(output)
+    if not dock: return false
+    dock.command("open-apps")
+    return true
 
 
 func export_app(slot: int, output: String) -> void:
@@ -72,6 +88,7 @@ func _poll() -> void:
     var changed: bool = data.get("outputs") != _state.get("outputs") or data.get("game") != _state.get("game")
     _state = data
     var names: Array = data.outputs.map(func(output): return output.name)
+    _sync_docks(data.get("panels", {}))
     for name: String in _cameras.keys():
         var mode: String = data.backgrounds.get(name, {}).get("mode", "")
         if name not in names or name == data.game or mode != "camera":
@@ -99,7 +116,28 @@ func _poll() -> void:
             if target in names: _place(app, target)
             else: _return_app(slot, false)
     if changed: topology_changed.emit()
-    _take_commands()
+
+
+func _sync_docks(panels: Dictionary) -> void:
+    for output: String in _docks.keys():
+        if not panels.has(output):
+            _docks[output].queue_free()
+            _docks.erase(output)
+    if panels.is_empty(): return
+    var catalog_path := _folder.path_join("dock-apps.json")
+    if FileAccess.file_exists(catalog_path):
+        var changed := FileAccess.get_modified_time(catalog_path)
+        if changed != _catalog_changed:
+            _catalog = _read("dock-apps.json").get("apps", [])
+            _catalog_changed = changed
+    var edge: String = _app.monitors.workspace.dock.edge if _app.monitors.workspace else "top"
+    for output: String in panels:
+        if not _docks.has(output):
+            var dock := DisplayDock.new()
+            add_child(dock)
+            dock.setup(_folder, output)
+            _docks[output] = dock
+        _docks[output].present(panels[output], _catalog, edge)
 
 
 func _place(window: Window, output: String, rect := {}) -> void:
@@ -120,6 +158,8 @@ func _take_commands() -> void:
         var command := _read(file)
         DirAccess.remove_absolute(_folder.path_join(file))
         match command.get("action"):
+            "dock":
+                if _docks.has(command.output): _docks[command.output].command(command.key)
             "play": _play(command.output)
             "app":
                 var slot: int = _app.monitors.selected
