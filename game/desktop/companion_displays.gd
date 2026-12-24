@@ -260,9 +260,9 @@ func _poll() -> void:
         if not window.covered: camera_refresh = maxf(camera_refresh, window.nominal_rate(refresh))
         if not window.layered and window.output_rect != output.rect:
             _place(window, name, output.rect)
-    var target := main_refresh if _game_visible and not _app.world_rendering.is_idling() else 0.
-    if Engine.max_fps > 0: target = minf(target, Engine.max_fps)
-    var limit: float = _camera_budget.sample(target, camera_refresh, Engine.get_frames_per_second(), Time.get_ticks_msec())
+    var active_rate := main_refresh if _game_visible and not _app.world_rendering.is_idling() else 0.
+    if Engine.max_fps > 0: active_rate = minf(active_rate, Engine.max_fps)
+    var limit: float = _camera_budget.sample(active_rate, camera_refresh, Engine.get_frames_per_second(), Time.get_ticks_msec())
     for output: Dictionary in data.outputs:
         if _cameras.has(output.name): _cameras[output.name].use_refresh(float(output.get("refresh", 0)) / 1000., limit)
     for slot: int in _launching.keys():
