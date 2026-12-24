@@ -182,14 +182,15 @@ function dockButton(id,title='',art='',kind=''){
 
 function locationButton(walking){
   const places=dockPlaces(),place=places.find(p=>p.id===values.location)||places[0]
-  const title=walking?'Open Travel':'Return to '+place.name+' · '+desktopKeyLabel('back')
-  const action=walking?'data-go="islands"':'data-go="hud"'
-  const contextHint=walking?'':'Right-click or press Shift + F10 to open Travel'
+  const label=commands.travelDestinations().find(destination=>destination.id===values.locationInstance)?.name||place.name
+  const title=walking?'Choose location · '+label:'Return to '+label+' · '+desktopKeyLabel('back')
+  const action=walking?'aria-haspopup="listbox" aria-expanded="false"':'data-go="hud"'
+  const contextHint=walking?'':'Right-click or press Shift + F10 to choose a location'
   const tooltip=contextHint?title+'\n'+contextHint:title
   return `<button type="button" class="dock-control dock-island" data-dock="hud" data-location-menu
     ${action} aria-label="${esc(title)}" data-tooltip="${esc(tooltip)}"
     ${contextHint?`aria-description="${esc(contextHint)}"`:''}>
-    ${badge(place.art)}<span class="dock-label">${esc(place.name)}</span></button>`
+    ${badge(place.art)}<span class="dock-label">${esc(label)}</span></button>`
 }
 
 function workspaceStrip(island,windows){
@@ -266,7 +267,22 @@ function appDock(editing=false,island=view==='hud'){
 function dockMenu(trigger){
   const id=trigger.dataset.dock
   if(id==='hud'){
-    go('islands')
+    const all=commands.travelDestinations(),here=all.find(place=>place.id===values.locationInstance)
+    const kinds=new Set()
+    const places=here?[here]:[]
+    for(const place of all){
+      if(kinds.has(place.kind))continue
+      kinds.add(place.kind)
+      if(place!==here)places.push(place)
+    }
+    const labels=places.map(place=>place.name).concat('All locations')
+    const artwork=places.map(place=>badge(dockPlaces().find(type=>type.id===place.kind).art)).concat(icon('location'))
+    openOptions(trigger,'Choose location',labels,here?0:-1,
+      i=>i===places.length?go('islands'):commands.visitDestination(places[i].id),artwork)
+    if(flyout===optionList){
+      places.forEach((place,i)=>{optionList.children[i].dataset.dockDestination=place.id})
+      optionList.lastElementChild.dataset.allLocations=''
+    }
   }else if(id==='projects'){
     const links=[['Rename workspace',()=>renameWorkspace(trigger),'edit',''],
       ['Focus mode',toggleWorkFocus,'moon',desktopKeyLabel('focus')],

@@ -1361,22 +1361,26 @@ frame.onload = async () => {
     check(doc.body.dataset.view==='hud', 'Return to island')
     check(!get('[data-dock=hud]').querySelector('.sym'),'The walking dock location badge uses its artwork and name')
     get('[data-dock=hud]').click()
-    check(doc.body.dataset.view==='islands' && get('.travel-results button').dataset.act==='selectDestination:island-0' &&
+    const places=[...doc.querySelectorAll('#option-list:popover-open .entry:not([data-all-locations])')]
+    check(doc.body.dataset.view==='hud' && places.length===3 &&
+          new Set(places.map(row=>win.getComputedStyle(row).backgroundColor)).size===3,
+          'The dock quick switcher shows distinct location colors')
+    get('#option-list [data-all-locations]').click()
+    check(doc.body.dataset.view==='islands' && get('.travel-results>.travel-destination').getAttribute('aria-current')==='location' &&
           doc.activeElement.matches('[data-travel-search]') && get('.rail').hidden,
-          'The dock opens the standalone Travel window with search and the current location first')
+          'All locations opens Travel with search and the current location first')
     const placeArt = el => [el.querySelector('img.badge').src,win.getComputedStyle(el).backgroundColor]
     const visitLocation=id=>{
       bay.go('islands',true)
-      get(`[data-act="selectDestination:${id}"]`).click()
       get(`[data-act="visitDestination:${id}"]`).click()
     }
     const travelSearch=get('[data-travel-search]')
     travelSearch.value='offICE'
     travelSearch.dispatchEvent(new win.Event('input',{bubbles:true}))
-    check(doc.querySelectorAll('.travel-results button:not([hidden])').length===1, 'Search filters locations by name without case sensitivity')
+    check(doc.querySelectorAll('.travel-destination:not([hidden])').length===1, 'Search filters locations by name without case sensitivity')
     keydown(doc.activeElement,'Enter')
-    get('[data-act="visitDestination:office"]').click()
-    check(get('[data-dock=hud] .dock-label').textContent==='Office','The dock shows the selected location')
+    check(doc.body.dataset.view==='hud' && get('[data-dock=hud] .dock-label').textContent==='Office',
+          'Enter visits the first match and the dock shows the selected location')
     const officeArt=placeArt(get('[data-dock=hud]'))
     if(!win.eval('values.motion')){
       check(get('.location-flight').dataset.transport==='teleport','The avatar teleports from Island to Office')
@@ -1391,7 +1395,7 @@ frame.onload = async () => {
     get('[data-act="officeFloor:2"]').click()
     check(doc.body.dataset.floor==='2', 'The elevator changes floors')
     bay.go('islands',true)
-    get('[data-act="selectDestination:office"]').click()
+    get('[data-act=locationControls]').click()
     check(get('.office-directory .sink-tag').parentNode.textContent.includes('Studio') &&
           !doc.querySelector('.region-map'), 'Travel shows the current floor and office directory')
     get('[data-act=officeBuild]').click()
@@ -1405,12 +1409,16 @@ frame.onload = async () => {
     check(!appLocation.querySelector('.sym')&&!doc.querySelector('[data-dock=location]'),
           'App view has a single location badge')
     contextmenu(appLocation)
+    check(doc.body.dataset.view==='desktop' && get('#option-list:popover-open [data-all-locations]'),
+          'Right-clicking the badge opens the quick switcher over the app')
+    get('#option-list [data-all-locations]').click()
     check(doc.body.dataset.view==='islands' && doc.activeElement.matches('[data-travel-search]'),
-          'Right-clicking the badge opens the Travel window')
+          'All locations opens the Travel window over the app')
     keydown(doc.activeElement,'Escape')
     check(doc.body.dataset.view==='desktop','Escape returns to the desktop')
     keydown(get('[data-dock=hud]'),'F10',true)
-    check(doc.body.dataset.view==='islands','Shift + F10 opens Travel from the badge')
+    check(doc.body.dataset.view==='desktop' && get('#option-list:popover-open [data-all-locations]'),
+          'Shift + F10 opens the quick switcher from the badge')
     keydown(doc.activeElement,'Escape')
     get('[data-dock=hud]').click()
     check(doc.body.dataset.view==='hud' && get('[data-dock=hud] .dock-label').textContent==='Office',
@@ -1430,7 +1438,7 @@ frame.onload = async () => {
     check(doc.body.dataset.lunar==='cabin', 'The airlock leads to the furnished cabin')
     get('[data-act=moonLanding]').click()
     bay.go('islands',true)
-    get('[data-act="selectDestination:moon"]').click()
+    get('[data-act=locationControls]').click()
     get('[data-act=moonBuild]').click()
     check(doc.querySelectorAll('[data-build-piece^=moon_]').length===8,'Build with all eight lunar pieces')
     bay.go('office_settings',true)
@@ -1440,7 +1448,8 @@ frame.onload = async () => {
     get('[data-key=moonPlugin]').click()
     bay.go('hud',true)
     get('[data-dock=hud]').click()
-    check([...doc.querySelectorAll('.travel-results button')].every(row=>row.dataset.act.startsWith('selectDestination:island-')),
+    get('#option-list [data-all-locations]').click()
+    check([...doc.querySelectorAll('.travel-destination')].every(row=>row.querySelector('[data-badge=dock_island]')),
           'Disabling both plug-ins leaves the saved islands available in Travel')
     bay.go('build',true)
     check(!doc.querySelector('[data-act="buildSection:Office"]') && get('[data-build-piece=house]'),
@@ -1460,16 +1469,16 @@ frame.onload = async () => {
     }
     createOffice('Design Office')
     bay.go('islands',true)
-    get('[data-act="selectDestination:location-0"]').click()
+    get('[data-act=locationControls]').click()
     get('[data-key=officeCurtains1]').click()
     createOffice('Event Office')
     bay.go('islands',true)
-    get('[data-act="selectDestination:location-1"]').click()
+    get('[data-act=locationControls]').click()
     check(get('[data-key=officeCurtains1]').getAttribute('aria-checked')==='true',
           'A new office has its own curtain state')
     visitLocation('location-0')
     bay.go('islands',true)
-    get('[data-act="selectDestination:location-0"]').click()
+    get('[data-act=locationControls]').click()
     check(get('[data-key=officeCurtains1]').getAttribute('aria-checked')==='false',
           'Returning through Travel restores the first office settings')
     bay.go('integrations',true)
@@ -1626,12 +1635,10 @@ frame.onload = async () => {
     input('[data-travel-search]','no such island')
     check(!get('[data-travel-empty]').hidden, 'Empty travel search')
     input('[data-travel-search]','aLpInE')
-    check(doc.querySelectorAll('.travel-results button:not([hidden])').length===1,'Search by island name')
-    get('.travel-results button:not([hidden])').click()
+    check(doc.querySelectorAll('.travel-destination:not([hidden])').length===1,'Search by island name')
     press('selectRegion:1')
     check(get('#heading').textContent.includes('Alpine'), 'Open island map from search')
     bay.go('islands',true)
-    press('selectDestination:island-0')
     press('selectRegion:0')
     press('landmark:0')
     check(get('.region-footer strong').textContent === 'Seaside Studio', 'Select a landmark')
@@ -1649,7 +1656,6 @@ frame.onload = async () => {
     press('saveRegion')
     check(doc.body.dataset.view === 'hud', 'Create and visit an island')
     bay.go('islands')
-    get('.travel-results button').click()
     press('selectRegion:3')
     check(get('#heading > span').textContent === 'Driftwood & Moss' && !doc.querySelector('.region-point'), 'Open meadow')
     press('editRegion')
@@ -1714,12 +1720,30 @@ frame.onload = async () => {
         bay.go('build',true)
         check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
               'Builder has no pattern editor')
+        check(!doc.querySelector('.rail [data-hub][aria-label="Devices"]'),
+              'The Island rail omits Devices')
+
+        bay.go('islands',true)
+        const travelField=get('[data-travel-search]').getBoundingClientRect()
+        const newLocation=get('[data-act=newLocation]').getBoundingClientRect()
+        const currentRow=get('.travel-destination[aria-current=location]')
+        const centerY=el=>{const r=el.getBoundingClientRect();return (r.top+r.bottom)/2}
+        check(Math.abs(travelField.top-newLocation.top)<1 && Math.abs(travelField.height-newLocation.height)<1 &&
+              Math.abs(travelField.left-currentRow.getBoundingClientRect().left)<1,
+              'Travel aligns the search, New location and list at '+width)
+        check(Math.abs(centerY(currentRow.querySelector('.travel-art'))-centerY(currentRow.querySelector('.travel-name')))<1 &&
+              Math.abs(centerY(currentRow.querySelector('.travel-actions'))-centerY(currentRow.querySelector('.sink-tag')))<1,
+              'Travel centers the art, destination name, status and actions at '+width)
 
         bay.go('plugins',true)
         for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
           check(!bay.ids.includes(id), 'Removed plugin route '+id+' is absent')
         }
-        bay.go('devices',true)
+        bay.go('integrations',true)
+        get('#content [data-go=devices]').click()
+        check(doc.body.dataset.view==='devices' &&
+              get('.rail [aria-current="page"]').getAttribute('aria-label')==='Integrations',
+              'The Devices directory opens from Settings Integrations')
         const directory=get('.device-list'), details=get('.device-panel'), book=get('#book')
         if(width===1920){
           check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&

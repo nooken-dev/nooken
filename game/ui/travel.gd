@@ -340,6 +340,7 @@ func _save():
         return
     if editing:
         if selected==db.region_of(db.area) and db.area!=selected:app.stage.bay.set_region(setting)
+        app.locations.changed.emit()
         app.back()
         app.toast(L10n.text("Island saved"),"location")
     else:

@@ -792,10 +792,6 @@ const gameData = {
         "Build",
         "build"
       ],
-      "devices": [
-        "Devices",
-        "desktop"
-      ],
       "help": [
         "Island controls",
         "help"
@@ -809,6 +805,7 @@ const gameData = {
       "app_shortcuts": "desktop_hud",
       "displays": "graphics",
       "sound_detail": "audio",
+      "devices": "integrations",
       "plugins": "integrations",
       "watch_settings": "integrations",
       "agent_access": "integrations",
@@ -21527,7 +21524,7 @@ const gameData = {
       ],
       "also": [
         "Open map",
-        "islands"
+        "island_map"
       ],
       "keys": [
         [
@@ -25389,7 +25386,7 @@ const gameData = {
     "devices": "devices",
     "display": "display",
     "islands": "location directory",
-    "location_details": "location directory",
+    "location_controls": "location directory",
     "location_form": "location directory",
     "location_types": "location directory",
     "backup": "options",

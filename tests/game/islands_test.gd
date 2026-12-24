@@ -11,8 +11,7 @@ func press(key: String):
     await pause()
 
 func map(id: String):
-    await press("TravelDestination_" + id)
-    await press("OpenIslandMap")
+    await press("TravelMap_" + id)
 
 func new_island():
     game.close_all()
@@ -40,7 +39,7 @@ func exercise():
         check(stage.nodes.has("second_wardrobe"),"Restored furniture in the right place")
         await keyboard(KEY_T)
         await pause()
-        check(game.ui.overlay.find_children("TravelDestination_bay*","Button",true,false).size()==4,
+        check(game.ui.overlay.find_children("TravelRow_bay*","PanelContainer",true,false).size()==4,
             "Travel lists all islands after restart")
         await map("bay")
         await travel_to(travel.visit_button)
@@ -154,8 +153,8 @@ func exercise():
     search.text="JeTT"
     search.text_changed.emit(search.text)
     await pause()
-    check(game.ui.overlay.find_child("TravelDestination_" + key, true, false).visible
-        and not game.ui.overlay.find_child("TravelDestination_bay", true, false).visible, "Filter island names regardless of case")
+    check(game.ui.overlay.find_child("TravelRow_" + key, true, false).visible
+        and not game.ui.overlay.find_child("TravelRow_bay", true, false).visible, "Filter island names regardless of case")
     await map(key)
     var point=Vector2(11.,5.)
     await hit(travel.chart.global_position+travel.chart.locate(point))

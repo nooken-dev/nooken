@@ -80,6 +80,13 @@
 }
 #option-list[aria-label="Choose location"] .entry+.entry{margin-top:var(--dock-group-gap)}
 #option-list[aria-label="Choose location"] .entry:focus{outline:var(--outline) solid var(--ring)}
+#option-list[aria-label="Choose location"] .entry>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#option-list[aria-label="Choose location"] .entry[data-all-locations]{
+  --place-fill:var(--button-face);--place-edge:var(--button-lip);color:var(--ink);
+  border:var(--button-outline) solid var(--control-outline);font-size:var(--device-body)
+}
+#option-list[aria-label="Choose location"] [data-all-locations] .option-check{display:none}
+#option-list[aria-label="Choose location"] [data-all-locations]>.sym{width:var(--library-art);height:var(--library-art)}
 #option-list[aria-label="Choose location"] .option-check{
   order:1;margin-left:auto;display:grid;place-items:center
 }

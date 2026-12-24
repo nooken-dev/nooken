@@ -20,12 +20,13 @@ const SETTINGS := {
 }
 const ISLAND := {
     "bag":["Pockets","bag"], "build":["Build","build"],
-    "devices":["Devices","desktop"], "help":["Island controls","help"]
+    "help":["Island controls","help"]
 }
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
     "app_shortcuts":"desktop", "displays":"graphics",
-    "sound_detail":"audio", "plugins":"integrations", "plugin_details":"integrations", "agent_access":"integrations",
+    "sound_detail":"audio", "devices":"integrations", "plugins":"integrations", "plugin_details":"integrations",
+    "agent_access":"integrations",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
 const TITLES := {
@@ -93,7 +94,7 @@ var _positioning := false
 func setup(app, title: String, subtitle := "", tabs: Dictionary = {}, selected := "", navigate := Callable()) -> VBoxContainer:
     _app = app
     if name.is_empty(): name = "MenuBook"
-    _settings = app.mode == "settings" or _settings_index() >= 0 or OWNERS.has(app.mode)
+    _settings = tabs == SETTINGS or app.mode == "settings" or _settings_index() >= 0 or OWNERS.has(app.mode)
     _tabs = tabs if tabs else SETTINGS if _settings else _island_tabs()
     _tab_keys = _tabs.keys()
     _navigate = navigate if navigate.is_valid() else _switch_page

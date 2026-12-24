@@ -40,12 +40,6 @@ func _travel(destination: String, lap: int) -> void:
     if not button:
         check(false, "Find Travel destination " + destination)
         return
-    await click(button)
-    await create_timer(.35).timeout
-    button = game.ui.overlay.find_child("VisitLocation", true, false) as Button
-    if not button:
-        check(false, "Find the Visit action for " + destination)
-        return
     await RenderingServer.frame_post_draw
     var pipelines := int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))
     _frames.clear()

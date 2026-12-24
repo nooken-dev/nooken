@@ -595,10 +595,14 @@ func _workspaces() -> void:
             check(label and label.get_parent().get_child_count()==2 and not dock.bar.find_child("LocationPicker",true,false),
                 "The dock location badge contains just its artwork and label")
             if not await _dock_press(dock,"ReturnIsland"): return
+            check(dock.find_child("LocationMenu", true, false) and not game.mode,
+                "The walking dock opens the quick switcher in place")
+            await _snap("location-switcher-" + appearance)
+            if not await _dock_press(dock,"DockAllLocations"): return
             var directory := _find("TravelDirectory")
             var search := _find("TravelSearch")
-            var island := _find("TravelDestination_bay") as Button
-            check(directory and island and island.get_index()==0 and island.accessibility_name.ends_with("you’re here")
+            var island := _find("TravelRow_bay")
+            check(directory and island and island.get_index()==0 and island.find_child("TravelCurrent", true, false)
                 and search and search.has_focus() and root.get_visible_rect().encloses(directory.get_global_rect()),
                 "The Travel window fits and focuses search with the current location first")
             await _snap("travel-window-"+appearance)
@@ -633,8 +637,11 @@ func _workspaces() -> void:
             if not badge: return
             await hit(badge.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
             await create_timer(.3).timeout
+            check(space.showing and not game.mode and dock.menu_has_focus(),
+                "Right-click opens the quick switcher over the app view from the bottom dock")
+            if not await _dock_press(dock,"DockAllLocations"): return
             check(space.showing and game.mode=="islands" and _find("TravelSearch").has_focus(),
-                "Right-click opens Travel over the app view from the bottom dock")
+                "All locations opens Travel over the app view from the bottom dock")
             await _snap("travel-window-bottom-app-"+appearance)
             await keyboard(KEY_ESCAPE)
             check(not game.mode and space.showing,"Escape returns to the app view")
@@ -650,8 +657,11 @@ func _workspaces() -> void:
             badge.grab_focus()
             await keyboard(KEY_F10,false,true)
             await create_timer(.3).timeout
+            check(space.showing and not game.mode and dock.menu_has_focus(),
+                "Shift + F10 opens the quick switcher over the app view from the top dock")
+            if not await _dock_press(dock,"DockAllLocations"): return
             check(space.showing and game.mode=="islands" and _find("TravelSearch").has_focus(),
-                "Shift + F10 opens Travel over the app view from the top dock")
+                "All locations opens Travel over the app view from the top dock")
             await _snap("travel-window-top-app-"+appearance)
             await keyboard(KEY_ESCAPE)
         if not await _dock_press(dock,"ReturnIsland"): return

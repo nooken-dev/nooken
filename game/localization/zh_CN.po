@@ -486,9 +486,6 @@ msgstr "百分数"
 msgid ", selected"
 msgstr ",选定"
 
-msgid ", you’re here"
-msgstr "，你在这里"
-
 msgid ". Occupied slots swap places."
 msgstr ". 空档交换位置。"
 
@@ -863,9 +860,6 @@ msgstr "选择要进入的建筑、选择地标，或在地图上放置标记。
 
 msgid "Rename location"
 msgstr "重命名地点"
-
-msgid "Right-click or press Shift + F10 to open Travel"
-msgstr "右键点击或按 Shift + F10 打开旅行窗口"
 
 msgid "Search apps and files"
 msgstr "搜索应用和文件"
@@ -14868,3 +14862,15 @@ msgstr "模型文件道具的 Orchid 釉色。"
 
 msgid "Porcelain glaze on model file props."
 msgstr "模型文件道具的 Porcelain 釉色。"
+
+msgid "Choose location"
+msgstr "选择位置"
+
+msgid "Choose location · "
+msgstr "选择位置 □ "
+
+msgid "Right-click or press Shift + F10 to choose a location"
+msgstr "右击或按 Shift + F10 键选择位置"
+
+msgid "Local controls"
+msgstr "位置控制"

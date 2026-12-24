@@ -175,6 +175,11 @@ func badge(id: String, glyph_paint: Variant = U.PINE) -> Texture2D:
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,glyph_paint)
 
 
+func location_badge(place: Dictionary) -> Texture2D:
+    if place.has("badge_path"): return U.badge_texture(place.badge_path)
+    return badge(place.get("badge", place.icon), U.KEYCAP)
+
+
 func shortcut_texture(icon: String) -> Texture2D:
     if icon == "usb": return U.Art.icon(icon)
     var symbol: String = ShortcutCatalog.CONTROL_SYMBOLS.get(icon, "")
@@ -1087,6 +1092,7 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="",pictur
         else: U.anchor(shell,Control.PRESET_CENTER,size)
     overlay.resized.connect(fit)
     shell.tree_exiting.connect(overlay.resized.disconnect.bind(fit),CONNECT_ONE_SHOT)
+    if h == 0: shell.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
     fit.call()
     var content=U.col(shell,U.MD)
     var header=U.row(content)

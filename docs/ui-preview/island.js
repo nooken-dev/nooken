@@ -142,7 +142,7 @@ function beginMenu(){
   if(owner||pluginForPage(view)){cat=cats.indexOf(owner||'integrations');return}
   else if(islandTabs.includes(view))root=view
   else if(view==='archive')root=history.findLast(state=>islandTabs.includes(state.view))?.view||'bag'
-  else root=({'Build':'build','Media':'media','Workspace':'computer','Assistants':'launcher','Desktop':'app_library','Devices':'devices','Connections':'devices'})[selected()?.group]||'bag'
+  else root=({'Build':'build','Media':'media','Workspace':'computer','Assistants':'launcher','Desktop':'app_library'})[selected()?.group]||'bag'
   if(!routeAvailable(root))root='bag'
 }
 function snapshot(){
@@ -208,9 +208,8 @@ function go(id,replace=false,keyboardActivation=false){
   if(entering||closed||guide||isSettings()||id==='index'||(root!=='settings'&&settingsDetail()))beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   if(printerPairBook()){
-    const settings=history.findLast(state=>state.view==='settings')
-    root=settings?'settings':history.findLast(state=>islandTabs.includes(state.view))?.view||'bag'
-    if(settings)cat=settings.cat
+    root='settings'
+    cat=cats.indexOf(settingOwners.devices)
   }
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
@@ -315,7 +314,6 @@ function category(){
   root='settings';view='settings';closed=false
 }
 function chooseTab(i){
-  if(islandTabs[i]==='devices')resetDeviceList()
   history.length=Math.min(rootAt,history.length)
   root=view=islandTabs[i]
   render(true,'#heading')
@@ -392,7 +390,7 @@ function layout(){
   body.style.setProperty('--confirmation-opacity',`${100*gameData.menu.dialogOpacity.confirm_quit}%`)
   body.style.setProperty('--scene-shade-ink',gameplayColor('hud.backdrop'))
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
-  const travelWindow=['islands','location_details','location_form','location_types','island_map','region_form'].includes(id)
+  const travelWindow=['islands','location_controls','location_form','location_types','island_map','region_form'].includes(id)
   const behind=['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)||travelWindow?
     history.findLast(state=>fieldModes.includes(state.view))?.view:''
   const desktop=behind==='desktop'||['editor','t3'].includes(behind)
@@ -450,7 +448,7 @@ function layout(){
   }
   if(itemDetails||inventoryWindow||computerWindow||travelWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
-      id==='location_form'||selected()?.compact?.()?paintMetric('BOOK_HEIGHT')/2:paintMetric('BOOK_HEIGHT')
+      selected()?.height?.()??paintMetric('BOOK_HEIGHT')
     const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(['storage','island_map'].includes(id)?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)

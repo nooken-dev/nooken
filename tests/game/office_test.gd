@@ -41,11 +41,12 @@ func _press(parent: Node, key: String) -> bool:
 
 func _open_locations(dock) -> bool:
     if not await _press(dock, "ReturnIsland"): return false
+    if not await _press(dock, "DockAllLocations"): return false
     var current: String = game.locations.current().capitalize()
     var pill := dock.bar.find_child("ReturnIsland", true, false) as Button
     var art := pill.find_child(current + "Art", true, false) as TextureRect
-    var row := game.ui.overlay.find_child("TravelDestination_" + game.locations.current_instance(), true, false) as Button
-    check(row and row.accessibility_name.ends_with("you’re here") and art and game.mode == "islands",
+    var row := game.ui.overlay.find_child("TravelRow_" + game.locations.current_instance(), true, false) as PanelContainer
+    check(row and row.find_child("TravelCurrent", true, false) and art and game.mode == "islands",
         "The Travel window marks the current destination " + current)
     return true
 
@@ -59,7 +60,6 @@ func _choose(destination: String, enter := false) -> void:
         await create_timer(.4).timeout
     var id := "bay" if destination == "Island" else destination.to_lower()
     if not await _press(game.ui.overlay, "TravelDestination_" + id): return
-    if not await _press(game.ui.overlay, "VisitLocation"): return
     if enter: await _enter_door()
     await _settled()
     check(game.locations.current() == destination.to_lower(), "Arrive via the location selector · " + destination)
@@ -74,7 +74,7 @@ func _screens() -> void:
         await create_timer(.4).timeout
         for appearance in ["light","dark"]:
             U.apply_theme(appearance)
-            for page in ["islands", "location_details", "build_catalog", "build"]:
+            for page in ["islands", "location_controls", "build_catalog", "build"]:
                 game.open(page)
                 await capture("office-%s-%s-%d" % [page, appearance, pixels.x])
                 game.close_all()
@@ -291,7 +291,7 @@ func exercise() -> void:
     check(db.area == "@office", "Ride back down")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
-    if await _press(game.ui.overlay, "TravelDestination_bay") and await _press(game.ui.overlay, "VisitLocation"):
+    if await _press(game.ui.overlay, "TravelDestination_bay"):
         await _settled()
     check(db.area == "bay" and db.player.distance_to(start) < .12 and game.stage.bay.visible, "Travel restores the island position")
     var restored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))

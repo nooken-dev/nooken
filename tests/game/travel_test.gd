@@ -55,18 +55,18 @@ func _create(kind: String, label: String) -> String:
     return id if record else ""
 
 
-func _select(id: String) -> bool:
+func _select(id: String, action := "TravelDestination_") -> bool:
     if not await _open_travel(): return false
     var search := game.ui.overlay.find_child("TravelSearch", true, false) as LineEdit
     var entry: Dictionary = game.locations.destination(id)
     if search and entry:
         search.text = entry.name
         search.text_changed.emit(search.text)
-    return await _press("TravelDestination_" + id)
+    return await _press(action + id)
 
 
 func _visit(id: String) -> void:
-    if await _select(id) and await _press("VisitLocation"): await _arrived("Visit saved destination")
+    if await _select(id): await _arrived("Visit directly from the destination row")
     check(game.locations.current_instance() == id, "Arrive at the selected destination")
 
 
@@ -89,8 +89,16 @@ func exercise() -> void:
         await done()
         return
 
-    await _visit("office")
+    if game.feeds.nested:
+        await _dock_visit_office()
+    else:
+        await _visit("office")
     check(db.area == "@office" and db.objects.has("office_reception"), "Existing Office keeps its original IDs")
+    if failures:
+        await done()
+        return
+    if await _open_travel(): _check_alignment("office")
+    game.close_all()
     _rename_item("office_reception", "Original reception")
     var office := await _create("office", "Design Office")
     if office.is_empty():
@@ -118,7 +126,7 @@ func exercise() -> void:
             await _arrived("Create the second custom office")
             other_office = game.locations.current_instance()
     check(other_office not in ["", "office", office], "Offices can be created repeatedly")
-    if other_office and await _select(other_office) and await _press("RenameLocation"):
+    if other_office and await _select(other_office, "TravelRename_"):
         _name("Event Office")
         if await _press("SaveLocation"):
             check(db.location_instances[other_office].name == "Event Office", "Rename a saved location in place")
@@ -159,7 +167,7 @@ func exercise() -> void:
             return
     var island: String = game.locations.current_instance()
     check(db.islands.get(island, {}).get("name") == "Test Island", "Island creation still creates a named region")
-    if await _select(island) and await _press("OpenIslandMap"):
+    if await _select(island, "TravelMap_"):
         check(game.mode == "island_map" and _button("VisitIsland") != null, "Open the island map from its details")
         game.close_all()
     await _many_locations()
@@ -203,7 +211,13 @@ func _many_locations() -> void:
         check(saved.has("id"), "Save a destination for another registered location type")
     var size := root.size
     root.size = Vector2i(1000, 654)
-    if await _open_travel():
+    var open := false
+    if game.feeds.nested:
+        open = await _dock_browse_many()
+    else:
+        open = await _open_travel()
+    if open:
+        _check_alignment(game.locations.current_instance())
         var scroll := game.ui.overlay.find_child("TravelResults", true, false) as ScrollContainer
         var search := game.ui.overlay.find_child("TravelSearch", true, false) as LineEdit
         check(scroll and scroll.get_v_scroll_bar().visible and root.get_visible_rect().encloses(scroll.get_global_rect()),
@@ -212,9 +226,69 @@ func _many_locations() -> void:
             search.text = "Field Station 11"
             search.text_changed.emit(search.text)
             await keyboard(KEY_ENTER)
-            await create_timer(.3).timeout
-            check(game.mode == "location_details", "Search by name and open the result with Enter")
-            if await _press("VisitLocation"): await _arrived("Visit a different registered location type")
+            await _arrived("Enter on a search result visits it directly")
             check(db.location_of(db.area) == "station_11", "The additional location opens in its own saved area")
     game.close_all()
     root.size = size
+
+
+func _check_alignment(current: String) -> void:
+    var search := game.ui.overlay.find_child("TravelSearch", true, false) as LineEdit
+    var create := _button("NewLocation")
+    var row := game.ui.overlay.find_child("TravelRow_" + current, true, false) as Control
+    var label := row.find_child("TravelName", true, false) as Label if row else null
+    var badge := row.find_child("TravelCurrent", true, false) as Control if row else null
+    var art := row.find_child("TravelArt", true, false) as Control if row else null
+    check(search and create and search.get_global_rect().position.y == create.get_global_rect().position.y
+        and search.size.y == create.size.y, "Search and New location share a horizontal line")
+    check(search and row and label and badge and art and row.get_index() == 0
+        and absf(search.global_position.x - row.global_position.x) <= 1.
+        and absf(art.get_global_rect().get_center().y - label.get_global_rect().get_center().y) <= 1.
+        and absf(badge.get_global_rect().get_center().y - label.get_global_rect().get_center().y) <= 1.,
+        "The current row aligns to the search field and centers its artwork, name, and status")
+
+
+func _dock_visit_office() -> void:
+    await create_timer(.35).timeout
+    var dock: Control = game.monitors.workspace.dock
+    var badge := dock.find_child("ReturnIsland", true, false) as Button
+    if not badge:
+        check(false, "Find the dock location badge")
+        return
+    await click(badge)
+    await create_timer(.3).timeout
+    var menu := dock.find_child("LocationMenu", true, false) as Control
+    check(menu and not game.mode and root.get_visible_rect().encloses(menu.get_global_rect()),
+        "The dock opens an anchored switcher")
+    if not menu: return
+    var island := menu.find_child("DockDestination_bay", true, false) as Button
+    var office := menu.find_child("DockDestination_office", true, false) as Button
+    var moon := menu.find_child("DockDestination_moon", true, false) as Button
+    check(island and office and moon and island.icon and office.icon and moon.icon
+        and island.get_theme_stylebox("normal").bg_color != office.get_theme_stylebox("normal").bg_color
+        and moon.get_theme_stylebox("normal").bg_color != office.get_theme_stylebox("normal").bg_color,
+        "The quick switcher shows each location’s artwork and color")
+    if not office: return
+    await click(office)
+    await _arrived("The dock visits Office with one choice")
+
+
+func _dock_browse_many() -> bool:
+    await create_timer(.35).timeout
+    var dock: Control = game.monitors.workspace.dock
+    var badge := dock.find_child("ReturnIsland", true, false) as Button
+    if not badge: return false
+    await click(badge)
+    await create_timer(.3).timeout
+    var menu := dock.find_child("LocationMenu", true, false) as Control
+    var browse := dock.find_child("DockAllLocations", true, false) as Button
+    var scroll := dock.find_child("LocationChoices", true, false) as ScrollContainer
+    check(menu and browse and scroll and scroll.get_v_scroll_bar().visible
+        and menu.get_global_rect().encloses(browse.get_global_rect())
+        and root.get_visible_rect().encloses(menu.get_global_rect()),
+        "Many location types scroll while All locations stays visible in the dock switcher")
+    if not browse: return false
+    await click(browse)
+    await create_timer(.28).timeout
+    check(game.mode == "islands", "The quick switcher opens the Travel window")
+    return game.mode == "islands"

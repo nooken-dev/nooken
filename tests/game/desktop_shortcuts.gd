@@ -323,8 +323,11 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
             return
         badge.grab_focus()
         await chord(KEY_F10,SHIFT)
+        check(feeds.active==web and space.showing and not game.mode and space.dock.menu_has_focus(),
+             "Shift + F10 opens the quick switcher over the live app")
+        if not await tap_named(space.dock,"DockAllLocations"): return
         check(feeds.active==web and space.showing and game.mode=="islands",
-            "Shift + F10 opens the Travel window over the live app")
+             "All locations opens Travel over the live app")
         await keyboard(KEY_ESCAPE)
     if not await tap_named(space.dock,"ReturnIsland"): return
     check(not space.showing and not space.dock.active_workspace_button().accessibility_name.contains(", active"),
