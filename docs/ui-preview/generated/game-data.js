@@ -2091,7 +2091,6 @@ const gameData = {
       "chrome": "google chrome browser browsers internet web tabs websites research chromium",
       "nautilus": "gnome finder folders file manager explorer documents directories",
       "editor": "editor text code notes",
-      "pdf": "pdf reader documents papers evince zathura",
       "terminal": "console shell command line linux",
       "calculator": "calc maths",
       "t3": "t3code agent coding chat conversations prompts developer",
@@ -12007,13 +12006,6 @@ const gameData = {
     ],
     [
       "ui.colors",
-      "toolbar_surface",
-      "\"#173f42\"",
-      "Color used by reader.top.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
       "tray_item_surface_dark",
       "\"#2c3837\"",
       "Color used by quickbar_border, settings.tray_item_background.",
@@ -19916,13 +19908,6 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.reader",
-      "top",
-      "\"$toolbar_surface\"",
-      "Overlay color for reader style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
       "ui.palette.shared.settings",
       "switch_thumb",
       "\"$slider_handle\"",
@@ -26172,9 +26157,6 @@ const gameData = {
     "drawer": "project drawer",
     "launcher": "quick find",
     "window_name": "quick find",
-    "document_link": "reader",
-    "reader": "reader",
-    "report_notes": "reader",
     "watch_settings": "plugin settings",
     "t3": "t3 desk",
     "table": "table",

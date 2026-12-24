@@ -197,9 +197,6 @@ pub(super) fn scan() -> Result<Catalog, String> {
         command.arg("--files").arg(binary);
     }
 
-    if let Ok(viewer) = super::pdf::viewer() {
-        command.args(["--pdf", viewer]);
-    }
 
     let mut catalog = read_catalog(&mut command)?;
     if let Some(home) = dirs::home_dir() {
@@ -212,9 +209,6 @@ pub(super) fn scan() -> Result<Catalog, String> {
             {
                 catalog.stock.push(kind);
             }
-        }
-        if super::pdf::viewer().is_ok() {
-            catalog.stock.push("pdf");
         }
     }
     Ok(catalog)

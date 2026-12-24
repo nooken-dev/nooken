@@ -98,7 +98,6 @@ ROLES = {
     "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
     "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",
     "work-board-tint": "board.cork_tint", "work-board-inspector": "board.pale",
-    "work-chrome": "reader.top",
     "work-chrome-ink": "media.video_text",
     "work-table-top": "table.top", "work-table-ribbon": "table.ribbon",
     "work-table-header": "table.frozen_cell", "work-grid-rule": "table.grid_rule",

@@ -21,7 +21,6 @@ fn answer(r: Result<Value, String>) -> GString {
 #[class(base=RefCounted,init)]
 struct IslandBridge {
     base: Base<RefCounted>,
-    library: reader::Reader,
     t3_dock: t3::Dock,
     spatial_desktop: desktop::Desktop,
     watch: system_watch::Watch,
@@ -478,17 +477,6 @@ impl IslandBridge {
             self.tasks
                 .print_photo(&self.root, name.to_string(), [size.x, size.y], rgb.as_slice()),
         )
-    }
-
-    #[func]
-    fn reader(&mut self, hwnd: i64, cmd: GString, param: GString, area: Rect2i) -> GString {
-        answer(self.library.command(
-            &self.root,
-            hwnd,
-            &cmd.to_string(),
-            &param.to_string(),
-            [area.position.x, area.position.y, area.size.x, area.size.y],
-        ))
     }
 
     #[func(gd_self)]

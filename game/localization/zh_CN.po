@@ -819,9 +819,6 @@ msgstr "深色外观中打印机警告卡片的背景。"
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "没有保存选择时使用的浏览器。可选“system”“firefox”或“chrome”。如果所选浏览器不可用，则使用系统默认浏览器，再尝试其他已安装的浏览器。保存后在下次启动浏览器或打开链接时生效。"
 
-msgid "Color used by reader.top."
-msgstr "reader.top 使用的颜色。"
-
 msgid "Copy a link and select Paste in Pockets to save it."
 msgstr "复制链接，然后在口袋中选择“粘贴”进行保存。"
 
@@ -1418,9 +1415,6 @@ msgstr "返回布局 Esc"
 
 msgid "Back to player   Esc"
 msgstr "返回玩家 Esc"
-
-msgid "Back to report"
-msgstr "返回报告"
 
 msgid "Back to sound"
 msgstr "返回声音"
@@ -2282,9 +2276,6 @@ msgstr "检查这些文件"
 
 msgid "Check your levels"
 msgstr "检查您的级别"
-
-msgid "Check your save"
-msgstr "检查您的保存"
 
 msgid "Checked "
 msgstr "检查 "
@@ -3331,9 +3322,6 @@ msgstr "复制"
 msgid "Copy a project file to Pockets first."
 msgstr "先将工程文件复制到 Pockets。"
 
-msgid "Copy as Markdown to pockets"
-msgstr "复制为 Markdown 到口袋"
-
 msgid "Copy between desk and disk"
 msgstr "在桌面和磁盘之间复制"
 
@@ -3399,9 +3387,6 @@ msgstr "一次复制64个文件。"
 
 msgid "Copy your game preferences and Stock settings between devices."
 msgstr "复制您的游戏首选项和设备之间的股票设置。"
-
-msgid "Copying your notes to pockets."
-msgstr "复制你的笔记到口袋里"
 
 msgid "Copying…"
 msgstr "正在复制..."
@@ -5683,9 +5668,6 @@ msgstr "隐藏 "
 msgid "Hide island view"
 msgstr "隐藏岛屿视图"
 
-msgid "Hide notes"
-msgstr "隐藏笔记"
-
 msgid "Hide roofs"
 msgstr "隐藏屋顶"
 
@@ -7850,12 +7832,6 @@ msgstr "现在不行"
 msgid "Note"
 msgstr "说明"
 
-msgid "Notes"
-msgstr "页:1"
-
-msgid "Notes stay with this report."
-msgstr "与本报告保持一致。"
-
 msgid "Nothing filed away yet"
 msgstr "还没归档呢"
 
@@ -8333,9 +8309,6 @@ msgstr "正在打开文件拾取器..."
 msgid "Opening on your Mac. Allow viewing and control to use it inside the island."
 msgstr "打开Mac号门允许在岛上查看和控制"
 
-msgid "Opening report…"
-msgstr "开幕报告..."
-
 msgid "Opening SSH terminal…"
 msgstr "正在打开SSH终端..."
 
@@ -8533,9 +8506,6 @@ msgstr "工程抽屉样式的覆盖颜色。"
 
 msgid "Overlay color for quick find append."
 msgstr "快速查找附件的覆盖颜色。"
-
-msgid "Overlay color for reader style."
-msgstr "阅读器样式的覆盖颜色。"
 
 msgid "Overlay color for t3 desk style."
 msgstr "t3 办公桌样式的覆盖颜色。"
@@ -9377,9 +9347,6 @@ msgstr "阅读总数CPU,内存和免费磁盘空间"
 msgid "Read only this tray’s photos for small previews"
 msgstr "只读取此托盘的照片用于小预览"
 
-msgid "Read report"
-msgstr "读取报告"
-
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "在打开岛屿文件预览时读取文件的第一个 8 KiB"
 
@@ -9406,9 +9373,6 @@ msgstr "正在读取本地账户..."
 
 msgid "Reading names…   %s"
 msgstr "读取姓名... %s"
-
-msgid "Reading notes"
-msgstr "读取注释"
 
 msgid "Reading system settings…"
 msgstr "正在读取系统设置..."
@@ -9871,9 +9835,6 @@ msgstr "重试安装"
 msgid "Return"
 msgstr "返回"
 
-msgid "Return    Ctrl + W"
-msgstr "返回 Ctrl+W"
-
 msgid "Return a window to the Mac to free a screen."
 msgstr "将窗口返回Mac, 以释放屏幕。"
 
@@ -10150,9 +10111,6 @@ msgstr "保存宽度"
 msgid "Save your Linux work. Closing this session disconnects Wayland apps."
 msgstr "保存Linux的工作。 关闭此会话断开 Wayland 应用程序。"
 
-msgid "Saved"
-msgstr "已保存"
-
 msgid "Saved "
 msgstr "已保存 "
 
@@ -10176,9 +10134,6 @@ msgstr "保存"
 
 msgid "Saves go to the project file. Moving or removing this pin leaves that file in place."
 msgstr "保存到工程文件。移动或删除此插针后,文件就位。"
-
-msgid "Saving…"
-msgstr "正在保存..."
 
 msgid "Scale model"
 msgstr "缩放模型"
@@ -10563,9 +10518,6 @@ msgstr "将 Escape 发送到焦点应用程序。"
 
 msgid "Send plain Escape to the app"
 msgstr "将普通逃生发送到应用程序"
-
-msgid "Send to"
-msgstr "发送到"
 
 msgid "Send to a container or device"
 msgstr "发送到容器或设备"
@@ -12625,9 +12577,6 @@ msgstr "此游戏支持界面配方版本 %d。"
 msgid "This interface is in use."
 msgstr "此接口正在使用。"
 
-msgid "This island copy is unavailable."
-msgstr "这个岛的复制品没有。"
-
 msgid "This island has no saved dashboards."
 msgstr "这个岛没有保存的仪表板。"
 
@@ -14190,9 +14139,6 @@ msgstr "编织篮子"
 
 msgid "Woven rug"
 msgstr "织地毯"
-
-msgid "Write a note first."
-msgstr "先写个字条"
 
 msgid "Write a title or a note before pinning it."
 msgstr "写一个标题或便条之前钉住它。"

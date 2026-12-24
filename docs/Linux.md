@@ -287,11 +287,9 @@ Run `bash scripts/launch/linux.sh --test-audio` to check playback, isolation, mu
 
 ### Reading PDF documents
 
-Open an island PDF or choose **Read report** in its item details. Puffin Bay looks in `/usr/bin` for GNOME Papers first, then Evince, then Zathura with a PDF plugin. Install `papers` on Arch or `evince` on Ubuntu. Use the reader’s own page, search and zoom controls inside its Puffin Bay window.
+Click an island PDF or select **Open in default app** in its file details. The PDF opens in a separate window from Puffin Bay using your Linux desktop’s file association. On PuffinBay WSL, use the association registered in the Linux distribution. To change the reader, set the default for PDF documents in your desktop or file manager.
 
-Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. The window title shows the original filename. When the title bar is off, hover the top edge to see it. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
-
-Run `bash scripts/launch/linux.sh --test-pdf` to test page rendering, navigation, notes and reopening documents on a disposable island.
+Run `bash scripts/launch/linux.sh --test-pdf` to check the default-app handoff with an isolated PDF association and island profile.
 
 ## WSLg graphics
 
@@ -414,7 +412,7 @@ The native **apps** suite needs Chrome stable, Firefox, Galculator, Xwayland and
 
 The cursor test uses Chrome and Firefox with disposable profiles and a local page. Use a Wayland session with a pointer. It checks both cursor protocols, hidden pointers, custom image hotspots, title controls, scrolling, focus across tiles and fullscreen transitions.
 
-The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests use native Wayland windows. WebView2 is checked on Windows.
+The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux desktop tests use native Wayland windows.
 
 The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset and verifies hidden screens cannot receive clicks. The screen layout check turns the camera, brings Firefox into view, gathers at a custom scale, tries each add button and places Calculator beside it. These checks use private test directories. The same suites run with `--high-refresh` before the test switch.
 

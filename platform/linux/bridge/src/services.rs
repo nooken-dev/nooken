@@ -64,9 +64,9 @@ pub mod workbench {
     }
 }
 
+#[cfg(not(feature = "godot"))]
 pub mod reader {
-    // The fixed Windows PDF reader and editor use the same GDScript
-    // lifecycle calls and both require a native WebView2 control.
+    // The Unreal bridge shares the unavailable workbench implementation on Unix.
     pub type Reader = super::workbench::Workbench;
 }
 

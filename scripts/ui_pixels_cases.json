@@ -826,12 +826,6 @@
       "web": {"route": "table", "entry_args": ["id"]}
     },
     {
-      "id": "document-link",
-      "category": "Work",
-      "native": {"page": "document_link", "args": {"url": "https://example.org/tides"}},
-      "web": {"route": "document_link"}
-    },
-    {
       "id": "computer-main",
       "title": "Computer at Seaside Studio",
       "category": "Desktop",
@@ -1610,8 +1604,9 @@
         ]
       },
       "web": {
-        "route": "hud",
-        "steps": [{"action": "right_click", "target": "[data-floor-file]"}],
+        "route": "bag",
+        "steps": [{"action": "click", "target": "[data-act='item:paper']"}],
+        "expect": {"view": "item", "visible": ["[data-act='openDefaultFile:paper']"]},
         "measure": [".file-summary", ".file-details .detail-actions", ".file-details > .actions"]
       }
     },
@@ -1911,26 +1906,6 @@
       "category": "Hosted apps",
       "web": {"route": "calculator"},
       "boundary": "The native desktop launches the system calculator. The offline example implements a local keypad."
-    },
-    {
-      "id": "document-reader-client",
-      "category": "Hosted apps",
-      "native": {
-        "page": "reader",
-        "skip_reason": "Linux displays the installed PDF reader with an imported PDF. The offline example draws sample pages."
-      },
-      "web": {"route": "reader"},
-      "boundary": "Linux displays the installed PDF reader with an imported PDF. The offline example draws sample pages."
-    },
-    {
-      "id": "document-reading-notes",
-      "category": "Work",
-      "native": {
-        "page": "report_notes",
-        "skip_reason": "The game requires an imported PDF asset and its notes. The starter inventory has no PDF."
-      },
-      "web": {"route": "report_notes"},
-      "boundary": "The game requires an imported PDF asset and its notes. The starter inventory has no PDF."
     },
     {
       "id": "desktop-window-list",

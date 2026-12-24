@@ -2,7 +2,7 @@
 
 #[cfg(not(feature = "godot"))]
 mod bookmarks;
-#[cfg(all(windows, debug_assertions))]
+#[cfg(all(windows, debug_assertions, not(feature = "godot")))]
 mod capture;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod claude;
@@ -33,7 +33,7 @@ mod plugins;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/presenter.rs"]
 mod presenter;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod reader;
 mod save;
 #[cfg(all(windows, not(feature = "godot")))]
@@ -50,7 +50,7 @@ mod table;
 mod tailscale;
 #[cfg(all(windows, not(feature = "godot")))]
 mod terminal;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod view_host;
 // The experimental Unreal workbench uses its own Windows browser.
 #[cfg(all(windows, not(feature = "godot")))]
@@ -72,9 +72,9 @@ mod linux;
 #[cfg(all(unix, not(feature = "godot")))]
 use linux::workbench;
 #[cfg(all(unix, not(feature = "godot")))]
-use linux::{display, web};
+use linux::{display, reader, web};
 #[cfg(unix)]
-use linux::{reader, t3};
+use linux::t3;
 
 #[cfg(windows)]
 #[doc(hidden)]

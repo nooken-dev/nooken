@@ -536,10 +536,6 @@ popup_panel = "#102f3a82"
 # Overlay color for quick find append.
 append_paint = "#ffdfad"
 
-[ui.palette.shared.reader]
-# Overlay color for reader style.
-top = "$toolbar_surface"
-
 [ui.palette.shared.settings]
 # Bright switch thumb against both toggle tracks.
 switch_thumb = "$slider_handle"

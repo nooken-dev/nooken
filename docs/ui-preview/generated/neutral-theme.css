@@ -220,7 +220,6 @@ body[data-interface-theme="neutral-theme"]{
   --work-board-trim:#94513a;
   --work-board-tint:#ffffff;
   --work-board-inspector:#f4edd9;
-  --work-chrome:#173f42;
   --work-chrome-ink:#f3f8eb;
   --work-table-top:#164d48;
   --work-table-ribbon:#f6f3e6;
@@ -617,7 +616,6 @@ body[data-interface-theme="neutral-theme"].dark{
   --work-board-trim:#94513a;
   --work-board-tint:#b2a392;
   --work-board-inspector:#2e3836;
-  --work-chrome:#173f42;
   --work-chrome-ink:#f3f8eb;
   --work-table-top:#164d48;
   --work-table-ribbon:#182635;

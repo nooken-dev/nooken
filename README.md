@@ -75,7 +75,7 @@ Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It 
 
 **To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
-The regular build uses Windows x64 and Vulkan. The PDF reader uses Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
+The regular build uses Windows x64 and Vulkan. PDFs open in the system’s default PDF app. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
 
 Puffin Bay remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\GameOS.exe -- --reset-windows` from this folder.
 
@@ -130,7 +130,7 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 
 ## Build and verify from source
 
-Use an x64 Windows development environment with Rust 1.94 or later targeting MSVC, the Visual Studio C++ tools and Windows SDK, Node.js 22.18 or later, npm and the WebView2 Runtime. The full test suites also use FFmpeg on PATH. Existing game assets are ready to use. Blender is needed only to regenerate the modeled assets.
+Use an x64 Windows development environment with Rust 1.94 or later targeting MSVC, the Visual Studio C++ tools and Windows SDK, Node.js 22.18 or later and npm. The full test suites also use FFmpeg on PATH. Existing game assets are ready to use. Blender is needed only to regenerate the modeled assets.
 
 From the project root in PowerShell, run the command that matches your task.
 

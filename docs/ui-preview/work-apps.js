@@ -32,7 +32,7 @@ const workFiles=[
   {name:'Deliveries.csv',path:'',art:'sheet',size:'93 B',route:'table',category:'Documents'},
   {name:'Ferry stops.txt',path:'Reports',art:'paper',size:'24 B',route:'editor',category:'Documents'},
   {name:'Read me.md',path:'',art:'paper',size:'38 B',route:'editor',category:'Documents'},
-  {name:'Tide report.pdf',path:'Reports',art:'pdf',size:'6.4 KB',route:'reader',category:'Documents'},
+  {name:'Tide report.pdf',path:'Reports',art:'pdf',size:'6.4 KB',category:'Documents'},
   {name:'South pier.jpg',path:'Photos',art:'photo',size:'1.8 MB',route:'photo',category:'Photos'},
   {name:'The last ferry.mp4',path:'Footage',art:'tape',size:'12.7 MB',route:'cinema',category:'Video & audio'},
   {name:'Buoy stand.stl',path:'Print studio',art:'model',size:'2.4 MB',route:'model',category:'3D'},
@@ -223,7 +223,9 @@ commands.boardOpen=i=>{
   if(!card)return
   if(card.kind==='note')commands.editResearchCard('note',i)
   else if(card.kind==='web')go('browser')
+  else if(card.islandFile&&isPocketPdf(card.islandFile))commands.openDefaultFile(card.islandFile)
   else if(card.islandFile)commands.item(card.islandFile)
+  else if(card.file.art==='pdf')commands.openDefaultFile('pdf')
   else go(card.file.route)
 }
 commands.editResearchCard=(kind,i)=>{
@@ -255,36 +257,6 @@ commands.pinWorkFile=i=>{
   modal.close();commands.selectResearchCard(existing<0?boardPicked:existing)
 }
 commands.findBoardCard=i=>{modal.close();commands.selectResearchCard(i)}
-
-let readerNotesVisible=false,readerZoom=100,readerPage=1
-function readingNotes(embedded=false){
-  return appBar('<strong>Reading notes</strong>',appSpacer,'<small role="status">Saved</small>',embedded?appIcon('close','Hide notes','toggleReaderNotes'):'')+
-    `<textarea class="sink-text work-reading-notes" aria-label="Reading notes" placeholder="Notes stay with this report." data-store="reportNotes">${esc(values.reportNotes||'')}</textarea>`+
-    appAction('Copy as Markdown to pockets','exportWorkNotes','bag','primary')
-}
-function workReader(){
-  return appWindow('app-full app-reader',appBar(appAction(history.length?'Back':'Island',history.length?'back':'closeWorkApp',history.length?'back':'home','','Return    Ctrl + W'),
-    artTile('pdf'),'<strong>Tide report.pdf</strong>',appSpacer,appAction('Notes','toggleReaderNotes','edit'),to('send_to','Send to','send'),
-    appAction('Export','exportWorkReport','upload'),appLink('more','Item details','item')),
-    appBar(appSpacer,appIcon('minus','Zoom out','readerZoom:-10'),`<small>${readerZoom}%</small>`,appIcon('plus','Zoom in','readerZoom:10'),
-      appIcon('left','Previous page','readerPage:-1','',readerPage===1),`<small>Page ${readerPage} of 3</small>`,appIcon('right','Next page','readerPage:1','',readerPage===3),appSpacer)+
-    `<div class="work-reader-content"><div class="work-report-view"><article class="work-report" style="--report-scale:${readerZoom/100}"><h3>${['Evening tide','Harbor landing','Ferry times'][readerPage-1]}</h3>
-    <p>${['The ferry leaves Harbor Landing at 18:20.','The path opens from the garden gate to the lighthouse.','Leave before dusk to make the return ferry.'][readerPage-1]}</p>
-    ${appAction('Ferry schedule','openWorkDocumentLink','link')}</article></div>
-    ${readerNotesVisible?`<aside class="work-app-aside">${readingNotes(true)}</aside>`:''}</div>`)
-}
-function workReaderNotes(){return appWindow('app-reading',appHeading('Tide report.pdf'),readingNotes())}
-function workDocumentLink(){
-  return appWindow('app-document-link',appHeading('Open a link from this PDF?','The page will open in your web browser.'),
-    appScroll(hint('https://example.org/tide'))+appBar(appAction('Back to report','back'),appSpacer,appAction('Open in browser','followWorkDocumentLink','browser','primary')))
-}
-commands.toggleReaderNotes=()=>{readerNotesVisible=!readerNotesVisible;appRefresh(readerNotesVisible?'[data-store=reportNotes]':'[data-act=toggleReaderNotes]')}
-commands.readerZoom=step=>{readerZoom=Math.max(50,Math.min(200,readerZoom+Number(step)));redraw()}
-commands.readerPage=step=>{readerPage=Math.max(1,Math.min(3,readerPage+Number(step)));redraw()}
-commands.openWorkDocumentLink=()=>go('document_link')
-commands.followWorkDocumentLink=()=>{if(history.at(-1)?.view==='reader')back();go('browser')}
-commands.exportWorkReport=()=>downloadWorkText('Tide report.txt','Evening tide\n\nThe ferry leaves Harbor Landing at 18:20.\n')
-commands.exportWorkNotes=()=>{if(values.reportNotes?.trim())downloadWorkText('Tide report notes.md','# Tide report\n\n'+values.reportNotes);else toast('Write a note first.')}
 
 const initialWorkTable=[['Item','Recipient','Delivery'],['Parcel','Milo','10:30'],['Postcard','Skipper','11:45'],['Flowers','Kitt','14:00'],['Letter','Pip','18:20']]
 let workTableSaved=structuredClone(initialWorkTable),workTableData=structuredClone(initialWorkTable),workTableCell=[0,0]
@@ -659,8 +631,7 @@ new MutationObserver(()=>{
     for(const selection of drawerChecks)selection.clear()
   }
   enteredWorkRoute=view
-  const initial={reader:'.work-report-view',report_notes:'[data-store=reportNotes]',
-    table:'[role=grid]'}[view]
+  const initial=view==='table'?'[role=grid]':''
   if(initial&&!content.contains(document.activeElement))appFocus(initial)
   if(view==='cinema'){
     const video=movie()
@@ -704,8 +675,7 @@ document.addEventListener('keydown',event=>{
       boardRecord();card.x=(card.x||0)+(key==='arrowright'?distance:key==='arrowleft'?-distance:0)
       card.y=(card.y||0)+(key==='arrowdown'?distance:key==='arrowup'?-distance:0);commands.selectResearchCard(boardPicked)
     }
-  }else if(view==='reader'&&ctrl&&key==='w')action=back
-  else if(view==='table'){
+  }else if(view==='table'){
     const [y,x]=workTableCell
     if(ctrl&&key==='s')action=()=>commands.workTableSave(event.shiftKey?'copy':'original')
     else if(ctrl&&key==='f')action=()=>appFocus(appField('workTableFind'))

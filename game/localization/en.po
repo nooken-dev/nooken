@@ -823,9 +823,6 @@ msgstr "Background of the printer warning card in Dark."
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 
-msgid "Color used by reader.top."
-msgstr "Color used by reader.top."
-
 msgid "Copy a link and select Paste in Pockets to save it."
 msgstr "Copy a link and select Paste in Pockets to save it."
 
@@ -1422,9 +1419,6 @@ msgstr "Back to layout    Esc"
 
 msgid "Back to player   Esc"
 msgstr "Back to player   Esc"
-
-msgid "Back to report"
-msgstr "Back to report"
 
 msgid "Back to sound"
 msgstr "Back to sound"
@@ -2286,9 +2280,6 @@ msgstr "Check these files"
 
 msgid "Check your levels"
 msgstr "Check your levels"
-
-msgid "Check your save"
-msgstr "Check your save"
 
 msgid "Checked "
 msgstr "Checked "
@@ -3335,9 +3326,6 @@ msgstr "Copy"
 msgid "Copy a project file to Pockets first."
 msgstr "Copy a project file to Pockets first."
 
-msgid "Copy as Markdown to pockets"
-msgstr "Copy as Markdown to pockets"
-
 msgid "Copy between desk and disk"
 msgstr "Copy between desk and disk"
 
@@ -3403,9 +3391,6 @@ msgstr "Copy up to 64 files at a time."
 
 msgid "Copy your game preferences and Stock settings between devices."
 msgstr "Copy your game preferences and Stock settings between devices."
-
-msgid "Copying your notes to pockets."
-msgstr "Copying your notes to pockets."
 
 msgid "Copying…"
 msgstr "Copying…"
@@ -5687,9 +5672,6 @@ msgstr "Hide "
 msgid "Hide island view"
 msgstr "Hide island view"
 
-msgid "Hide notes"
-msgstr "Hide notes"
-
 msgid "Hide roofs"
 msgstr "Hide roofs"
 
@@ -7855,12 +7837,6 @@ msgstr "Not now"
 msgid "Note"
 msgstr "Note"
 
-msgid "Notes"
-msgstr "Notes"
-
-msgid "Notes stay with this report."
-msgstr "Notes stay with this report."
-
 msgid "Nothing filed away yet"
 msgstr "Nothing filed away yet"
 
@@ -8338,9 +8314,6 @@ msgstr "Opening file picker…"
 msgid "Opening on your Mac. Allow viewing and control to use it inside the island."
 msgstr "Opening on your Mac. Allow viewing and control to use it inside the island."
 
-msgid "Opening report…"
-msgstr "Opening report…"
-
 msgid "Opening SSH terminal…"
 msgstr "Opening SSH terminal…"
 
@@ -8538,9 +8511,6 @@ msgstr "Overlay color for project drawer style."
 
 msgid "Overlay color for quick find append."
 msgstr "Overlay color for quick find append."
-
-msgid "Overlay color for reader style."
-msgstr "Overlay color for reader style."
 
 msgid "Overlay color for t3 desk style."
 msgstr "Overlay color for t3 desk style."
@@ -9382,9 +9352,6 @@ msgstr "Read aggregate CPU, memory, and free disk space"
 msgid "Read only this tray’s photos for small previews"
 msgstr "Read only this tray’s photos for small previews"
 
-msgid "Read report"
-msgstr "Read report"
-
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "Read the first 8 KiB of an island file when you open its preview"
 
@@ -9411,9 +9378,6 @@ msgstr "Reading local accounts…"
 
 msgid "Reading names…   %s"
 msgstr "Reading names…   %s"
-
-msgid "Reading notes"
-msgstr "Reading notes"
 
 msgid "Reading system settings…"
 msgstr "Reading system settings…"
@@ -9878,9 +9842,6 @@ msgstr "Retry installation"
 msgid "Return"
 msgstr "Return"
 
-msgid "Return    Ctrl + W"
-msgstr "Return    Ctrl + W"
-
 msgid "Return a window to the Mac to free a screen."
 msgstr "Return a window to the Mac to free a screen."
 
@@ -10157,9 +10118,6 @@ msgstr "Save width"
 msgid "Save your Linux work. Closing this session disconnects Wayland apps."
 msgstr "Save your Linux work. Closing this session disconnects Wayland apps."
 
-msgid "Saved"
-msgstr "Saved"
-
 msgid "Saved "
 msgstr "Saved "
 
@@ -10183,9 +10141,6 @@ msgstr "Saves"
 
 msgid "Saves go to the project file. Moving or removing this pin leaves that file in place."
 msgstr "Saves go to the project file. Moving or removing this pin leaves that file in place."
-
-msgid "Saving…"
-msgstr "Saving…"
 
 msgid "Scale model"
 msgstr "Scale model"
@@ -10570,9 +10525,6 @@ msgstr "Send Escape to the focused app."
 
 msgid "Send plain Escape to the app"
 msgstr "Send plain Escape to the app"
-
-msgid "Send to"
-msgstr "Send to"
 
 msgid "Send to a container or device"
 msgstr "Send to a container or device"
@@ -12632,9 +12584,6 @@ msgstr "This game supports interface recipe version %d."
 msgid "This interface is in use."
 msgstr "This interface is in use."
 
-msgid "This island copy is unavailable."
-msgstr "This island copy is unavailable."
-
 msgid "This island has no saved dashboards."
 msgstr "This island has no saved dashboards."
 
@@ -14197,9 +14146,6 @@ msgstr "Woven basket"
 
 msgid "Woven rug"
 msgstr "Woven rug"
-
-msgid "Write a note first."
-msgstr "Write a note first."
 
 msgid "Write a title or a note before pinning it."
 msgstr "Write a title or a note before pinning it."

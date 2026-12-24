@@ -191,7 +191,9 @@ function storageResults(side){
       const label=inside?'Move to Pockets':swap?'Swap':'Store here'
       const problem=!inside&&full&&!swap?pocketTitle(inventoryBox)+' is full.':''
       const tip=problem||(swap?'Move this item here and return the current item to Pockets.':label)
-      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="item:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · View details\nDrag to place')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
+      const fileAction=isPocketPdf(id)?'openDefaultFile':'item'
+      const fileTip=isPocketPdf(id)?'Open in default app':'View details'
+      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="${fileAction}:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · '+fileTip+'\nDrag to place')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
         ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
     }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}
 }
@@ -256,7 +258,7 @@ register('storage','Storage','drawer',()=>{
 screens.get('storage').title=()=>pocketTitle(inventoryBox)
 
 function sendRoute(previous){
-  const fallback=previous==='photo'?albumSource(photo):previous==='reader'?'pdf':selectedItem
+  const fallback=previous==='photo'?albumSource(photo):selectedItem
   sendItem=requestedSend?.id||fallback
   sendDevice=requestedSend?.device||''
   requestedSend=null

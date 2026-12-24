@@ -387,7 +387,7 @@ func _open_file(item: Dictionary, project: String) -> void:
     if item.kind == "link" and not Index.Boards.bookmark_url_ok(item.get("url", "")):
         app.toast(L10n.text("That bookmark has no valid web address."), "help")
         return
-    if app.feeds.nested and not app.monitors.workspace.select_computer(""):
+    if app.feeds.nested and not app.is_pdf(item) and not app.monitors.workspace.select_computer(""):
         return
     if db.active != project:
         app.open_project(project)

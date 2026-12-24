@@ -113,7 +113,7 @@ def desktop_icon(apps, *ids):
     return ""
 
 
-def shortcut_icons(apps, pdf):
+def shortcut_icons(apps):
     # A built-in shortcut can use a different wrapper or arguments from the
     # distribution's launcher. Read its icon without borrowing that command.
     ids = {
@@ -132,12 +132,6 @@ def shortcut_icons(apps, pdf):
     firefox = os.path.expanduser("~/.local/opt/puffin-firefox/icon.png")
     icons["firefox"] = icon_for(Gio.FileIcon.new(Gio.File.new_for_path(firefox))) or icons["firefox"]
     icons["terminal"] = icons["terminal"] or icon_for(Gio.ThemedIcon.new("utilities-terminal"))
-    viewers = {
-        "papers": ("org.gnome.Papers.desktop",),
-        "evince": ("org.gnome.Evince.desktop", "evince.desktop"),
-        "zathura": ("org.pwmt.zathura.desktop", "zathura.desktop"),
-    }
-    icons["pdf"] = desktop_icon(apps, *viewers.get(pdf, ()))
     return {kind: image for kind, image in icons.items() if image}
 
 
@@ -501,6 +495,6 @@ try:
 except OSError:
     pass
 entries.sort(key=lambda item: (item["name"].casefold(), item["id"]))
-print(json.dumps(dict(apps=entries, icons=shortcut_icons(desktop_apps, options.get("--pdf")),
+print(json.dumps(dict(apps=entries, icons=shortcut_icons(desktop_apps),
                       default_browser=default_browser, terminal=terminal,
                       terminals=terminal_entries)))
