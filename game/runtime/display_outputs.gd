@@ -66,6 +66,7 @@ func arrange(before: Dictionary, positions: Dictionary) -> Dictionary:
 
 
 func open_apps(output: String) -> Dictionary:
+    if has_companions() and _app.companions.open_launcher(output): return await read()
     return await _sway({"action": "apps", "output": output})
 
 

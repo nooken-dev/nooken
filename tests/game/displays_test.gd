@@ -84,11 +84,19 @@ func exercise() -> void:
     if game.displays.has_companions():
         await game.displays.set_background(right.name, "camera", "#123031")
         await create_timer(1.5).timeout
+        var frame_path := OS.get_environment("PUFFIN_OUTPUTS_STATE").path_join("dock-%s.frame" % right.name)
+        var frame := FileAccess.open(frame_path, FileAccess.READ)
+        var dock: Variant = JSON.parse_string(frame.get_line()) if frame else null
+        check(dock is Dictionary and dock.buttons.any(func(button: Dictionary) -> bool: return button.argument == "apps") and
+            dock.buttons.any(func(button: Dictionary) -> bool: return button.command == "move-here"),
+            "Puffin Bay paints a companion dock with launcher and window movement controls")
         var camera = game.companions._cameras.get(right.name)
+        var connected: Dictionary = restored.outputs.filter(func(output: Dictionary) -> bool: return output.name == right.name).front()
         check(is_instance_valid(camera) and not camera.is_embedded() and camera.world_3d == root.find_world_3d() and
-            camera.output_rect == right.rect, "Place the live camera on its own native output using the existing island")
+            camera.output_rect == connected.rect, "Place the live camera on its own native output using the existing island")
         var windows: Variant = _sway(["-t", "get_tree"])
-        check(str(windows).contains("Puffin Bay camera · " + str(right.name)), "Sway sees the companion camera window")
+        var target: Array = windows.nodes.filter(func(output: Dictionary) -> bool: return output.name == right.name)
+        check(str(target).contains("Puffin Bay camera · " + str(right.name)), "Sway places the camera window on the selected output")
         var started := Time.get_ticks_msec()
         var handed_off: Dictionary = await game.displays.move_to(right.name)
         check(handed_off.get("game") == right.name and Time.get_ticks_msec() - started >= 500,

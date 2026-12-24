@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import signal
 import socket
@@ -137,7 +136,9 @@ def action(sway, folder, command, argument):
     views = windows(sway.call(TREE))
     game = game_window(views)
     focused = next((view for view in views if view.get("focused")), None)
-    if command == "move":
+    if command == "apps-focused":
+        target = next((output for output in outputs if output.get("focused")), None)
+    elif command == "move":
         if not focused or argument not in ("left", "right", "up", "down"):
             return
         target = adjacent(outputs, focused["output"], argument)
@@ -146,8 +147,11 @@ def action(sway, folder, command, argument):
     if not target:
         return
     name = target["name"]
-    if command == "apps":
-        sway.command(f"focus output {name}; exec /usr/bin/fuzzel --output={name}")
+    if command == "apps-focused":
+        if name in read(folder / "outputs.json").get("panels", {}):
+            send(folder, action="dock", output=name, key="open-apps")
+        else:
+            sway.command(f"exec /usr/bin/fuzzel --output={name}")
         return
     if command == "play" or (focused and game and focused["id"] == game["id"]):
         send(folder, action="play" if command == "play" else "app", output=name)
@@ -163,26 +167,42 @@ def action(sway, folder, command, argument):
             move_window(sway, focused, target)
 
 
-def bar_config(output, play_here):
-    def run(command):
-        return shlex.join([sys.executable, str(Path(__file__).resolve()), command, output])
+def panel_action(sway, folder, output, command, argument):
+    if command in ("play", "move-here"):
+        action(sway, folder, command, output)
+    elif command == "dock":
+        send(folder, action="dock", output=output, key=argument)
+    elif command == "focus":
+        views = windows(sway.call(TREE))
+        if any(view["output"] == output and view["id"] == argument for view in views):
+            sway.command(f"[con_id={argument}] focus")
+    elif command == "workspace":
+        tree = sway.call(TREE)
+        screen = next((node for node in tree["nodes"] if node["name"] == output), None)
+        if screen and any(node["name"] == argument and node["type"] == "workspace" for node in screen["nodes"]):
+            sway.command(f"workspace --no-auto-back-and-forth {json.dumps(argument, ensure_ascii=False)}")
 
-    return {
-        "output": output, "layer": "overlay", "position": "top", "height": 34,
-        "modules-left": ["custom/apps", "sway/workspaces"],
-        "modules-center": ["wlr/taskbar"],
-        "modules-right": ["custom/move", "custom/play"] if play_here else ["custom/move", "custom/resume"],
-        "sway/workspaces": {"all-outputs": False, "sort-by-number": True},
-        "wlr/taskbar": {
-            "all-outputs": False, "format": "{icon} {title}", "icon-size": 18, "max-length": 26,
-            "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close",
-        },
-        "custom/apps": {"format": " Apps ", "tooltip-format": f"Launch an app on {output}", "on-click": run("apps")},
-        "custom/move": {"format": " Move here ", "tooltip-format": "Move the focused window to this display",
-                        "on-click": run("move-here")},
-        "custom/play": {"format": " Play here ", "tooltip-format": "Play on this display", "on-click": run("play")},
-        "custom/resume": {"format": " Resume game ", "tooltip-format": "Return to the island", "on-click": run("play")},
-    }
+
+def panels(outputs, tree, views, game):
+    nodes = {node["name"]: node for node in tree["nodes"]}
+    result = {}
+    for output in outputs:
+        name, current = output["name"], output.get("current_workspace")
+        game_here = game is not None and game["output"] == name
+        if game_here and game["workspace"] == current:
+            continue
+        workspace_nodes = nodes.get(name, {}).get("nodes", [])
+        result[name] = {
+            "game_here": game_here,
+            "rect": output["rect"],
+            "scale": output.get("scale", 1),
+            "workspaces": [{"name": node["name"], "active": node["name"] == current}
+                           for node in workspace_nodes if node["type"] == "workspace"],
+            "windows": [{"id": view["id"], "name": (view.get("name") or view["app_id"]).removeprefix(APP_TITLE),
+                         "active": view.get("focused", False)} for view in views if view["output"] == name
+                        and view is not game and not (view.get("name") or "").startswith(CAMERA_TITLE)],
+        }
+    return result
 
 
 def stop(process):
@@ -222,10 +242,11 @@ def manage(sway, folder, wallpaper):
     state = folder / "outputs.json"
     for command in folder.glob("command-*.json"):
         command.unlink(missing_ok=True)
-    config_bar = folder / "waybar.json"
-    style = Path(__file__).with_name("outputs.css")
-    bar = backdrop = None
-    last_bar = last_backgrounds = last_state = None
+    for frame in folder.glob("dock-*.frame"):
+        frame.unlink(missing_ok=True)
+    panel_host = subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), "panels", ""])
+    backdrop = None
+    last_backgrounds = last_state = None
     last_display = None
     stopping = False
 
@@ -239,7 +260,8 @@ def manage(sway, folder, wallpaper):
         while not stopping:
             try:
                 outputs = sway.outputs()
-                views = windows(sway.call(TREE))
+                tree = sway.call(TREE)
+                views = windows(tree)
             except (OSError, ValueError):
                 if not sway.socket.exists():
                     break
@@ -273,22 +295,13 @@ def manage(sway, folder, wallpaper):
                 last_backgrounds = modes
 
             visible = {output["name"]: output.get("current_workspace") for output in outputs}
-            bars = sorted((name, name != current) for name in live
-                          if name != current or (game and game["workspace"] != visible[name]))
-            if bars != last_bar and shutil.which("waybar"):
-                stop(bar)
-                bar = None
-                if bars:
-                    write(config_bar, [bar_config(name, play_here) for name, play_here in bars])
-                    bar = subprocess.Popen(["waybar", "-l", "warning", "-c", str(config_bar), "-s", str(style)])
-                last_bar = bars
-
             # Skip the camera's draw while a fullscreen app covers its output.
             covered = sorted({view["output"] for view in views if view.get("fullscreen_mode")
                               and view["workspace"] == visible.get(view["output"])})
             snapshot = {
                 "game": current, "outputs": [{"name": name, "rect": live[name]["rect"]} for name in sorted(live)],
                 "backgrounds": modes, "covered": covered,
+                "panels": panels(outputs, tree, views, game),
                 "apps": {(view["name"] or "").removesuffix(" (DEBUG)"): view["output"] for view in views
                          if (view.get("name") or "").startswith(APP_TITLE)},
             }
@@ -297,7 +310,7 @@ def manage(sway, folder, wallpaper):
                 last_state = snapshot
             time.sleep(.4)
     finally:
-        stop(bar)
+        stop(panel_host)
         stop(backdrop)
         state.unlink(missing_ok=True)
 
@@ -308,5 +321,10 @@ if __name__ == "__main__":
     command, argument = sys.argv[1:]
     if command == "watch":
         manage(sway, folder, argument)
+    elif command == "panels":
+        sys.path.insert(0, str(Path(__file__).parent))
+        from panel_host import run
+
+        run(sway, folder, panel_action, send, write)
     else:
         action(sway, folder, command, argument)

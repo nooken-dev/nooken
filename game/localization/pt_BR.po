@@ -17052,3 +17052,12 @@ msgstr "Limite de 10 a 30 quadros por segundo para cada câmera da ilha ao vivo.
 
 msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
 msgstr "Cor RGB hexadecimal padrão para fundos sólidos. Altere a cor de cada monitor em Configurações. Aplicado ao iniciar."
+
+msgid "Move here"
+msgstr "Mover para cá"
+
+msgid "No apps found."
+msgstr "Nenhum app encontrado."
+
+msgid "Resume game"
+msgstr "Retomar o jogo"

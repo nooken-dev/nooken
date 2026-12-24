@@ -17052,3 +17052,12 @@ msgstr "Frame-rate ceiling per live island camera, from 10 to 30 frames per seco
 
 msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
 msgstr "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
+
+msgid "Move here"
+msgstr "Move here"
+
+msgid "No apps found."
+msgstr "No apps found."
+
+msgid "Resume game"
+msgstr "Resume game"

@@ -355,13 +355,16 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
         dismiss()
 
 func _dock_group() -> HBoxContainer:
+    return add_group(_groups, _ink, _pad, _gap)
+
+static func add_group(parent: Control, ink: Variant, padding: Variant, gap: Variant) -> HBoxContainer:
     var panel := PanelContainer.new()
-    panel.name = "DockGroup%d" % (_groups.get_child_count()+1)
-    var plate := U.raised_plate(_ink,U.R_GROUP,U.SM,_pad,U.XS)
+    panel.name = "DockGroup%d" % (parent.get_child_count()+1)
+    var plate := U.raised_plate(ink,U.R_GROUP,U.SM,padding,U.XS)
     panel.add_theme_stylebox_override("panel",plate)
     U.bevel(panel,plate,U.BUTTON_LIP,U.SELECT)
-    _groups.add_child(panel)
-    return U.row(panel,_gap,BoxContainer.ALIGNMENT_CENTER)
+    parent.add_child(panel)
+    return U.row(panel,gap,BoxContainer.ALIGNMENT_CENTER)
 
 func _add_item(row: Control, key: String, count: int) -> Button:
     var desk = space.desk

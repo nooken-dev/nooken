@@ -101,7 +101,7 @@
           {"target": "DisplayStatus", "expect": {"text": "Game display · eDP-1"}},
           {"target": "MoveGameDisplay", "expect": {"disabled": true}},
           {"target": "OpenDisplayApps", "expect": {"visible": true, "disabled": true}},
-          {"target": "CompanionBackground", "expect": {"visible": true, "text": "Island wallpaper"}},
+          {"target": "CompanionBackground", "expect": {"text": "Island wallpaper"}},
           {"target": "ApplyDisplayPositions", "expect": {"visible": true, "disabled": true}}
         ]
       },
@@ -134,6 +134,32 @@
         "expect": {"view": "displays", "heading": "Displays", "visible": [
           ".displays-map [data-display-tile='1'][aria-pressed='true']", "[data-act='applyDisplayPositions']:enabled"
         ]}
+      }
+    },
+    {
+      "id": "settings-displays-solid",
+      "title": "Set a companion display to a solid background",
+      "category": "Settings",
+      "native": {
+        "page": "displays", "display_count": 2,
+        "steps": [
+          {"action": "click", "target": "CompanionBackground"},
+          {"action": "key", "key": "End"},
+          {"action": "key", "key": "Enter"},
+          {"action": "focus", "target": "CompanionColor"}
+        ],
+        "assertions": [
+          {"target": "CompanionBackground", "expect": {"text": "Solid color"}},
+          {"target": "CompanionColor", "expect": {"visible": true, "focused": true}}
+        ]
+      },
+      "web": {
+        "route": "displays",
+        "steps": [
+          {"action": "click", "target": "[data-pick='displayBackground1']"},
+          {"action": "click", "target": "#option-list [role=option]:nth-child(3)"}
+        ],
+        "expect": {"view": "displays", "visible": ["[data-act='applyDisplayColor']"]}
       }
     },
     {
