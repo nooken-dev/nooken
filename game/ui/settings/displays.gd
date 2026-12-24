@@ -8,13 +8,18 @@ var _picker: OptionButton
 var _summary: Label
 var _status: Label
 var _move: Button
+var _apps: Button
 var _refresh: Button
 var _arrangement: VBoxContainer
 var _diagram: Control
+var _board: StyleBoxFlat
 var _tile: StyleBoxFlat
 var _selected_tile: StyleBoxFlat
+var _hover_tile: StyleBoxFlat
+var _focus: StyleBoxFlat
 var _apply: Button
 var _reset: Button
+var _directions: Array[Button] = []
 var _fields: Array[LineEdit] = []
 var _outputs: Array = []
 var _active := ""
@@ -22,6 +27,12 @@ var _before := {}
 var _positions := {}
 var _busy := false
 var _screen_count := 0
+var _tiles := {}
+var _map_scale := 0.
+var _hover := ""
+var _dragging := ""
+var _drag_start := Vector2.ZERO
+var _drag_offset := Vector2.ZERO
 
 
 func setup(app) -> void:
@@ -42,20 +53,44 @@ func setup(app) -> void:
         _move = U.button(actions, L10n.text("Move game here"), _move_game, U.FOG, U.INK, "desktop", U.TOOL)
         _move.name = "MoveGameDisplay"
     if _displays.managed():
+        _apps = U.button(actions, L10n.text("Open apps here"), _open_apps, U.FOG, U.INK, "grid", U.TOOL)
+        _apps.name = "OpenDisplayApps"
+        _apps.hide()
+    _status = U.wrap(U.txt(monitor, "", U.SMALL, U.SOFT, U.REGULAR))
+    _status.name = "DisplayStatus"
+    if _displays.managed():
         _arrangement = U.col(self, U.SM)
         U.txt(_arrangement, L10n.text("Display position"), U.LEAD)
-        U.wrap(U.txt(_arrangement, L10n.text("Use logical pixels. Keep display edges touching so the pointer can cross between them."),
+        U.wrap(U.txt(_arrangement, L10n.text("Drag displays to arrange them, or use the arrows to place the selected display."),
             U.SMALL, U.SOFT, U.REGULAR))
         _diagram = Control.new()
         _diagram.name = "DisplayArrangement"
-        _diagram.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        _diagram.accessibility_name = L10n.text("Display position")
+        _diagram.focus_mode = Control.FOCUS_CLICK
+        _diagram.clip_contents = true
         _arrangement.add_child(_diagram)
-        U.min_height(_diagram, U.EDIT_SHORT)
+        U.min_height(_diagram, U.EDIT_MEDIUM)
         U.watch_draw(_diagram)
-        _tile = U.plate(U.FACE, U.R_SMALL)
+        _board = U.plate(U.PAPER, U.R_SMALL, 0, 0, 0, U.CONTROL_OUTLINE, U.RULE)
+        _tile = U.plate(U.FACE, U.R_SMALL, 0, 0, 0, U.CONTROL_OUTLINE, U.RULE)
+        _hover_tile = U.plate(U.FACE, U.R_SMALL, 0, 0, 0, U.ACTIVE_OUTLINE, U.FOCUS)
         _selected_tile = U.plate(U.ACTIVE, U.R_SMALL, 0, 0, 0, U.ACTIVE_OUTLINE, U.FOCUS)
+        _focus = U.focus_ring(U.R_SMALL)
         _diagram.draw.connect(_draw_arrangement)
-        _diagram.resized.connect(_diagram.queue_redraw)
+        _diagram.gui_input.connect(_map_input)
+        _diagram.mouse_exited.connect(_set_hover.bind(""))
+        _diagram.focus_entered.connect(_diagram.queue_redraw)
+        _diagram.focus_exited.connect(_cancel_drag)
+        _diagram.resized.connect(_cancel_drag)
+        var arrows := U.row(_arrangement, U.SM)
+        _add_direction(arrows, "left", L10n.text("Place display on the left"), Vector2i.LEFT)
+        _add_direction(arrows, "up", L10n.text("Place display above"), Vector2i.UP)
+        _add_direction(arrows, "down", L10n.text("Place display below"), Vector2i.DOWN)
+        _add_direction(arrows, "right", L10n.text("Place display on the right"), Vector2i.RIGHT)
+        var buttons := U.row(_arrangement, U.SM)
+        _apply = U.button(buttons, L10n.text("Apply positions"), _apply_positions, U.PINE, U.WHITE, "check", U.TOOL)
+        _apply.name = "ApplyDisplayPositions"
+        _reset = U.button(buttons, L10n.text("Reset changes"), _reset_positions, U.FOG, U.INK, "reload", U.TOOL)
         var coords := U.row(_arrangement, U.SM)
         for label in [L10n.text("Horizontal (X)"), L10n.text("Vertical (Y)")]:
             var field := U.col(coords, U.XS)
@@ -70,10 +105,6 @@ func setup(app) -> void:
             edit.text_changed.connect(_changed)
         _fields[0].name = "DisplayPositionX"
         _fields[1].name = "DisplayPositionY"
-        var buttons := U.row(_arrangement, U.SM)
-        _apply = U.button(buttons, L10n.text("Apply positions"), _apply_positions, U.PINE, U.WHITE, "check", U.TOOL)
-        _apply.name = "ApplyDisplayPositions"
-        _reset = U.button(buttons, L10n.text("Reset changes"), _reset_positions, U.FOG, U.INK, "reload", U.TOOL)
     else:
         var host_manages := OS.get_name() == "Windows" or OS.has_environment("WSL_DISTRO_NAME")
         var hint := L10n.text("Arrange monitors in Windows Settings.") if host_manages else \
@@ -81,14 +112,21 @@ func setup(app) -> void:
         if not _displays.can_move():
             hint += " " + L10n.text("Use your desktop’s window controls to move the game.")
         U.wrap(U.txt(self, hint, U.SMALL, U.SOFT, U.REGULAR))
-    _status = U.wrap(U.txt(self, "", U.SMALL, U.SOFT, U.REGULAR))
-    _status.name = "DisplayStatus"
     _read()
     var timer := Timer.new()
     timer.wait_time = .5
     timer.timeout.connect(_check_connections)
     add_child(timer)
     timer.start()
+
+
+func _add_direction(parent: Control, icon: String, label: String, direction: Vector2i) -> void:
+    var button := U.button(parent, "", _place_on_side.bind(direction), U.FOG, U.INK, icon, U.TOOL)
+    U.min_width(button, U.TOOL)
+    button.name = "PlaceDisplay" + icon.capitalize()
+    button.accessibility_name = label
+    button.tooltip_text = label
+    _directions.append(button)
 
 
 func _check_connections() -> void:
@@ -102,6 +140,7 @@ func _read() -> void:
 
 
 func _start() -> void:
+    if _diagram: _cancel_drag()
     _busy = true
     _screen_count = DisplayServer.get_screen_count()
     _status.text = L10n.text("Reading displays…")
@@ -121,6 +160,7 @@ func _show(result: Dictionary, message := "", keep_draft := false) -> void:
     var previous := _before
     _outputs = result.get("outputs", [])
     _active = str(result.game) if result.get("game") != null else ""
+    if _apps: _apps.visible = result.get("native_apps", false) and _outputs.size() > 1
     _before = {}
     _picker.clear()
     var pick := 0
@@ -135,12 +175,8 @@ func _show(result: Dictionary, message := "", keep_draft := false) -> void:
     _select(pick)
     if not message.is_empty():
         _status.text = message
-    elif not _active.is_empty():
-        _status.text = L10n.text("Game display · %s") % _name(_active)
-    elif _outputs.is_empty():
-        _status.text = L10n.text("No displays available.")
     else:
-        _status.text = ""
+        _edit_status()
 
 
 func _selected() -> String:
@@ -169,49 +205,195 @@ func _changed(_text: String) -> void:
     if not output.is_empty():
         _positions[output] = _fields.map(func(field: LineEdit):
             return int(field.text) if field.text.is_valid_int() else field.text)
+    _edit_status()
     _update_buttons()
     _diagram.queue_redraw()
 
 
-func _draw_arrangement() -> void:
-    if _outputs.is_empty(): return
+func _edit_status() -> void:
+    if _positions != _before:
+        _status.text = L10n.text("Positions changed. Apply positions to save them.")
+    elif not _active.is_empty():
+        _status.text = L10n.text("Game display · %s") % _name(_active)
+    elif _outputs.is_empty():
+        _status.text = L10n.text("No displays available.")
+    else:
+        _status.text = ""
+
+
+func _rectangles() -> Dictionary:
     var rectangles := {}
-    var bounds := Rect2()
     for output: Dictionary in _outputs:
         var coords: Array = _positions[output.name]
-        var rect := Rect2(float(coords[0]), float(coords[1]), output.rect.width, output.rect.height)
-        bounds = rect if rectangles.is_empty() else bounds.merge(rect)
-        rectangles[output.name] = rect
+        var prior: Array = _before[output.name]
+        var x := int(coords[0]) if str(coords[0]).is_valid_int() else int(prior[0])
+        var y := int(coords[1]) if str(coords[1]).is_valid_int() else int(prior[1])
+        rectangles[output.name] = Rect2i(x, y, output.rect.width, output.rect.height)
+    return rectangles
+
+
+func _fit_tiles(inset: float) -> void:
+    _tiles.clear()
+    var rectangles := _rectangles()
+    if rectangles.is_empty(): return
+    var bounds: Rect2i = rectangles.values()[0]
+    for rect: Rect2i in rectangles.values(): bounds = bounds.merge(rect)
+    var available := _diagram.size - Vector2.ONE * 2. * inset
+    _map_scale = maxf(0., minf(available.x / bounds.size.x, available.y / bounds.size.y))
+    var origin := (_diagram.size - Vector2(bounds.size) * _map_scale) * .5
+    for output: String in rectangles:
+        var rect: Rect2i = rectangles[output]
+        _tiles[output] = Rect2(origin + Vector2(rect.position - bounds.position) * _map_scale,
+            Vector2(rect.size) * _map_scale)
+
+
+func _draw_arrangement() -> void:
+    _diagram.draw_style_box(_board, Rect2(Vector2.ZERO, _diagram.size))
     var inset := float(U.px(U.SM))
-    var scale := maxf(0., minf((_diagram.size.x - 2. * inset) / bounds.size.x,
-        (_diagram.size.y - 2. * inset) / bounds.size.y))
-    var origin := (_diagram.size - bounds.size * scale) * .5
+    if _dragging.is_empty(): _fit_tiles(inset)
+    var selected := _selected()
+    for output: String in _tiles:
+        if output != selected: _draw_tile(output, _tiles[output], inset)
+    if _tiles.has(selected):
+        var tile: Rect2 = _tiles[selected]
+        tile.position += _drag_offset
+        _draw_tile(selected, tile, inset)
+    if _diagram.has_focus():
+        _diagram.draw_style_box(_focus, Rect2(Vector2.ZERO, _diagram.size))
+
+
+func _draw_tile(output: String, tile: Rect2, inset: float) -> void:
+    var selected := output == _selected()
+    var style := _selected_tile if selected else (_hover_tile if output == _hover else _tile)
+    _diagram.draw_style_box(style, tile)
     var text_size := U.px(U.CAPTION)
     var font := U.font(U.STRONG)
-    for output: String in rectangles:
-        var rect: Rect2 = rectangles[output]
-        var tile := Rect2(origin + (rect.position - bounds.position) * scale, rect.size * scale)
-        var selected := output == _selected()
-        _diagram.draw_style_box(_selected_tile if selected else _tile, tile)
-        if tile.size.x > 2. * inset and tile.size.y > text_size:
-            var baseline := tile.get_center().y + (font.get_ascent(text_size) - font.get_descent(text_size)) * .5
-            _diagram.draw_string(font, Vector2(tile.position.x + inset, baseline), output,
-                HORIZONTAL_ALIGNMENT_CENTER, tile.size.x - 2. * inset, text_size, U.foreground(U.ACTIVE_INK if selected else U.INK))
+    if tile.size.x > 2. * inset and tile.size.y > text_size:
+        var baseline := tile.get_center().y + (font.get_ascent(text_size) - font.get_descent(text_size)) * .5
+        _diagram.draw_string(font, Vector2(tile.position.x + inset, baseline), output,
+            HORIZONTAL_ALIGNMENT_CENTER, tile.size.x - 2. * inset, text_size, U.foreground(U.ACTIVE_INK if selected else U.INK))
+
+
+func _hit(at: Vector2) -> String:
+    # The selected display is the top hit when coordinates have been typed over another.
+    var selection := _selected()
+    if _tiles.has(selection) and _tiles[selection].has_point(at): return selection
+    for output: String in _tiles:
+        if _tiles[output].has_point(at): return output
+    return ""
+
+
+func _set_hover(output: String) -> void:
+    _hover = output
+    _diagram.mouse_default_cursor_shape = Control.CURSOR_DRAG if not _dragging.is_empty() else (
+        Control.CURSOR_POINTING_HAND if not output.is_empty() and not _busy else Control.CURSOR_ARROW)
+    _diagram.queue_redraw()
+
+
+func _cancel_drag() -> void:
+    _dragging = ""
+    _drag_offset = Vector2.ZERO
+    _set_hover("")
+
+
+func _input(event: InputEvent) -> void:
+    if not _dragging.is_empty() and event.is_action_pressed(&"ui_cancel"):
+        _cancel_drag()
+        get_viewport().set_input_as_handled()
+
+
+func _map_input(event: InputEvent) -> void:
+    if _busy or _map_scale <= 0.: return
+    if event is InputEventMouseMotion:
+        if _dragging.is_empty():
+            _set_hover(_hit(event.position))
+        else:
+            _drag_offset = event.position - _drag_start
+            _diagram.queue_redraw()
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            var output := _hit(event.position)
+            if output.is_empty(): return
+            for index in _outputs.size():
+                if _outputs[index].name == output:
+                    _picker.select(index)
+                    _select(index)
+                    break
+            _dragging = output
+            _drag_start = event.position
+            _set_hover(output)
+        elif not _dragging.is_empty():
+            var motion: Vector2 = event.position - _drag_start
+            _cancel_drag()
+            if not event.canceled and motion.length() >= U.px(U.XS):
+                var rect: Rect2i = _rectangles()[_selected()]
+                _place(rect.position + Vector2i((motion / _map_scale).round()))
+        _diagram.accept_event()
+
+
+func _place_on_side(direction: Vector2i) -> void:
+    var rect: Rect2i = _rectangles()[_selected()]
+    _place(rect.position, direction)
+
+
+func _place(desired: Vector2i, direction := Vector2i.ZERO) -> void:
+    var rectangles := _rectangles()
+    var selected := _selected()
+    var moving: Rect2i = rectangles[selected]
+    rectangles.erase(selected)
+    var closest := float(INF)
+    var placement := moving.position
+    for anchor: Rect2i in rectangles.values():
+        for side: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN, Vector2i.RIGHT]:
+            if direction != Vector2i.ZERO and side != direction: continue
+            var axis := 0 if side.x else 1
+            var cross := 1 - axis
+            var point := desired
+            point[axis] = anchor.position[axis] - moving.size[axis] if side[axis] < 0 else anchor.end[axis]
+            if direction == Vector2i.ZERO:
+                # Leave a usable edge for the cursor to cross. Snap nearly aligned edges flush.
+                var overlap := maxi(1, floori(mini(moving.size[cross], anchor.size[cross]) * .25))
+                point[cross] = clampi(desired[cross], anchor.position[cross] - moving.size[cross] + overlap,
+                    anchor.end[cross] - overlap)
+                var start := anchor.position[cross]
+                var end := anchor.end[cross] - moving.size[cross]
+                var aligned := start if absi(point[cross] - start) <= absi(point[cross] - end) else end
+                if absf((point[cross] - aligned) * _map_scale) <= U.px(U.SM):
+                    point[cross] = aligned
+            else:
+                point[cross] = anchor.position[cross]
+            var candidate := Rect2i(point, moving.size)
+            if rectangles.values().any(func(rect: Rect2i) -> bool: return candidate.intersects(rect)): continue
+            var distance := Vector2(point).distance_squared_to(Vector2(desired))
+            if distance < closest:
+                closest = distance
+                placement = point
+    if is_inf(closest):
+        _status.text = L10n.text("There is no room on that side. Try a different edge.")
+        return
+    _positions[selected] = [placement.x, placement.y]
+    _select(_picker.selected)
+    _edit_status()
 
 
 func _update_buttons() -> void:
     _picker.disabled = _busy or _outputs.size() < 2
     _refresh.disabled = _busy
     if _move: _move.disabled = _busy or _outputs.size() < 2 or _selected() == _active
+    if _apps:
+        _apps.disabled = _busy or _active.is_empty() or _selected() == _active
+        _apps.tooltip_text = L10n.text("Select another display to open native apps.") if _selected() == _active else ""
     if _apply:
         _apply.disabled = _busy or _positions == _before
         _reset.disabled = _apply.disabled
         for field in _fields: field.editable = not _busy
+        for button in _directions: button.disabled = _busy or _outputs.size() < 2
 
 
 func _reset_positions() -> void:
     _positions = _before.duplicate(true)
     _select(_picker.selected)
+    _edit_status()
 
 
 func _move_game() -> void:
@@ -219,6 +401,13 @@ func _move_game() -> void:
     _start()
     var result: Dictionary = await _displays.move_to(target)
     _show(result, L10n.text("Game moved to %s.") % _name(target), true)
+
+
+func _open_apps() -> void:
+    var target := _selected()
+    _start()
+    var result: Dictionary = await _displays.open_apps(target)
+    _show(result, L10n.text("App launcher opened on %s.") % _name(target), true)
 
 
 func _apply_positions() -> void:
@@ -248,6 +437,10 @@ func _show_error(message: String) -> void:
             _status.text = L10n.text("Use logical pixels. Keep display edges touching so the pointer can cross between them.")
         "The compositor could not move the game to that display.":
             _status.text = L10n.text("The compositor could not move the game to that display.")
+        "Select another display to open native apps.":
+            _status.text = L10n.text("Select another display to open native apps.")
+        "The native app launcher is unavailable.":
+            _status.text = L10n.text("The native app launcher is unavailable.")
         _:
             _status.text = message
     _update_buttons()

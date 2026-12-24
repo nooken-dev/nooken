@@ -22,6 +22,9 @@ func exercise() -> void:
         await done()
         return
     check(first.game in expected, "The compositor identifies the fullscreen game window")
+    var app_launch: Dictionary = await game.displays.open_apps(first.game)
+    check(app_launch.get("error") == "Select another display to open native apps.",
+        "Native apps open on a separate output from the fullscreen game")
     var left: Dictionary = first.outputs[0]
     var right: Dictionary = first.outputs[1]
     var before := _positions(first)

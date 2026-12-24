@@ -100,21 +100,33 @@ const displaySample=[
   {name:'eDP-1', size:[1920,1080], refresh:144, position:[0,0]}
 ]
 let gameDisplay=1, displayMessage='', displayCount=2
+let displayDrag=null
 values.displayOutput=1
+const displaySides={
+  left:['Place display on the left',0,-1],up:['Place display above',1,-1],
+  down:['Place display below',1,1],right:['Place display on the right',0,1]
+}
 const positionKeys=i=>['X','Y'].map(axis=>`display${i}${axis}`)
 const displayPosition=(i,draft=true)=>displaySample[i].position.map((value,axis)=>
   draft?(values[positionKeys(i)[axis]]??value):value)
+const displayCoordinates=i=>displayPosition(i).map((value,axis)=>
+  /^-?\d+$/.test(String(value))?Number(value):displaySample[i].position[axis])
 const displayButton=(label,command,symbol,disabled=false,primary=false)=>
   button(label,`data-act="${command}" ${disabled?'disabled':''}`,symbol,primary?'primary':'')
+const displayStatus=()=>displayMessage||(hasDisplayDraft()?'Positions changed. Apply positions to save them.':
+  'Game display · '+displaySample[gameDisplay].name)
 function displayDiagram(){
-  const positions=displaySample.map((_,i)=>displayPosition(i).map(value=>Number(value)||0))
+  const positions=displaySample.map((_,i)=>displayCoordinates(i))
   const start=[0,1].map(axis=>Math.min(...positions.map(pos=>pos[axis])))
   const size=start.map((origin,axis)=>Math.max(...positions.map((pos,i)=>pos[axis]+displaySample[i].size[axis]))-origin)
-  return `<div class="displays-map" aria-hidden="true" style="--display-map-height:${paintMetric('EDIT_SHORT')}px"><div style="--layout-ratio:${size[0]/size[1]}">`+
+  return `<div class="displays-map" role="group" aria-label="Display position" style="--display-map-height:${paintMetric('EDIT_MEDIUM')}px;`+
+    `--display-caption:${paintMetric('CAPTION')}px;--display-weight:${paintMetric('STRONG')};--display-outline:${paintMetric('FOCUS')}px">`+
+    `<div data-layout-width="${size[0]}" style="--layout-ratio:${size[0]/size[1]}">`+
     displaySample.map((output,i)=>{
       const [left,top]=positions[i].map((pos,axis)=>100*(pos-start[axis])/size[axis])
       const [width,height]=output.size.map((length,axis)=>100*length/size[axis])
-      return `<b class="${i===values.displayOutput?'selected':''}" style="left:${left}%;top:${top}%;width:${width}%;height:${height}%">${output.name}</b>`
+      return `<button type="button" tabindex="-1" data-display-tile="${i}" data-act="selectDisplayTile:${i}" `+
+        `aria-pressed="${i===values.displayOutput}" style="left:${left}%;top:${top}%;width:${width}%;height:${height}%">${output.name}</button>`
     }).join('')+'</div></div>'
 }
 register('displays','Displays','desktop',()=>{
@@ -123,17 +135,20 @@ register('displays','Displays','desktop',()=>{
   const pickDisplay=pickField('displayOutput',label,displaySample.map(d=>d.name))
   const chooser=displayCount===2&&!previewWsl?pickDisplay:button(previewWsl?'Display 1':output.name,'disabled','down')
   const controls=displayButton('Refresh','refreshDisplays','reload')+
-    (previewWsl?'':displayButton('Move game here','moveGameDisplay','desktop',index===gameDisplay||displayCount<2))
+    (previewWsl?'':displayButton('Move game here','moveGameDisplay','desktop',index===gameDisplay||displayCount<2))+
+    (previewWsl||displayCount<2?'':displayButton('Open apps here','openDisplayApps','grid',index===gameDisplay))
+  const status=previewWsl?'':`<div role="status">${hint(displayStatus())}</div>`
   const arrangement=displayCount<2?'':block(title('Display position')+
-    hint('Use logical pixels. Keep display edges touching so the pointer can cross between them.')+displayDiagram()+
-    `<div class="displays-coordinates">${positionKeys(index).map((key,axis)=>
-      input(['Horizontal (X)','Vertical (Y)'][axis],key,output.position[axis],'',false,6)).join('')}</div>`+
+    hint('Drag displays to arrange them, or use the arrows to place the selected display.')+displayDiagram()+
+    actions(...Object.entries(displaySides).map(([side,[label]])=>
+      button('',`data-act="placeDisplay:${side}" aria-label="${label}" ${tooltipAttr(label)}`,side,'display-arrow')))+
     actions(displayButton('Apply positions','applyDisplayPositions','check',!hasDisplayDraft(),true),
-      displayButton('Reset changes','refreshDisplays','reload',!hasDisplayDraft())))
+      displayButton('Reset changes','resetDisplayPositions','reload',!hasDisplayDraft()))+
+    `<div class="displays-coordinates">${positionKeys(index).map((key,axis)=>
+      input(['Horizontal (X)','Vertical (Y)'][axis],key,output.position[axis],'',false,6)).join('')}</div>`)
   return `<div class="displays-page">${block(title(label)+chooser+
-    hint(`${output.size.join(' × ')} px · ${output.refresh} Hz`)+actions(controls))}
-    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):arrangement}
-    <div role="status">${previewWsl?'':hint(displayMessage||'Game display · '+displaySample[gameDisplay].name)}</div></div>`
+    hint(`${output.size.join(' × ')} px · ${output.refresh} Hz`)+actions(controls)+status)}
+    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):arrangement}</div>`
 },'monitor screen arrangement position resolution refresh rate')
 function hasDisplayDraft(){
   return displaySample.some((output,i)=>displayPosition(i).some((value,axis)=>String(value)!==String(output.position[axis])))
@@ -141,10 +156,51 @@ function hasDisplayDraft(){
 function clearDisplayDraft(){
   displaySample.forEach((_,i)=>positionKeys(i).forEach(key=>delete values[key]))
 }
-commands.refreshDisplays=()=>{clearDisplayDraft();displayMessage='';redraw()}
+commands.refreshDisplays=()=>{displayMessage='';redraw()}
+commands.resetDisplayPositions=()=>{clearDisplayDraft();commands.refreshDisplays()}
+commands.selectDisplayTile=index=>renderDisplaySelection(Number(index),`[data-display-tile="${index}"]`)
+function renderDisplaySelection(index,focus){
+  values.displayOutput=index
+  redraw()
+  content.querySelector(focus)?.focus({preventScroll:true})
+}
+function placeDisplay(index,desired,scale,direction=''){
+  const moving=displaySample[index].size
+  const others=displaySample.map((output,i)=>({size:output.size,pos:displayCoordinates(i)})).filter((_,i)=>i!==index)
+  let best=null, distance=Infinity
+  for(const anchor of others)for(const [side,[,axis,sign]] of Object.entries(displaySides)){
+    if(direction&&direction!==side)continue
+    const cross=1-axis, pos=desired.slice()
+    pos[axis]=anchor.pos[axis]+(sign<0?-moving[axis]:anchor.size[axis])
+    if(direction){
+      pos[cross]=anchor.pos[cross]
+    }else{
+      const overlap=Math.max(1,Math.floor(Math.min(moving[cross],anchor.size[cross])/4))
+      pos[cross]=Math.min(anchor.pos[cross]+anchor.size[cross]-overlap,
+        Math.max(anchor.pos[cross]-moving[cross]+overlap,desired[cross]))
+      const aligned=[anchor.pos[cross],anchor.pos[cross]+anchor.size[cross]-moving[cross]]
+      aligned.sort((a,b)=>Math.abs(a-pos[cross])-Math.abs(b-pos[cross]))
+      if(Math.abs(pos[cross]-aligned[0])*scale<=paintMetric('SM'))pos[cross]=aligned[0]
+    }
+    if(others.some(other=>[0,1].every(a=>pos[a]<other.pos[a]+other.size[a]&&pos[a]+moving[a]>other.pos[a])))continue
+    const score=(pos[0]-desired[0])**2+(pos[1]-desired[1])**2
+    if(score<distance){best=pos;distance=score}
+  }
+  displayMessage=best?'':'There is no room on that side. Try a different edge.'
+  if(best)positionKeys(index).forEach((key,axis)=>values[key]=best[axis])
+}
+commands.placeDisplay=side=>{
+  const index=values.displayOutput
+  placeDisplay(index,displayCoordinates(index),0,side)
+  renderDisplaySelection(index,`[data-act="placeDisplay:${side}"]`)
+}
 commands.moveGameDisplay=()=>{
   gameDisplay=values.displayOutput
   displayMessage=`Game moved to ${displaySample[gameDisplay].name}.`
+  redraw()
+}
+commands.openDisplayApps=()=>{
+  displayMessage=`App launcher opened on ${displaySample[values.displayOutput].name}.`
   redraw()
 }
 commands.applyDisplayPositions=()=>{
@@ -157,7 +213,7 @@ commands.applyDisplayPositions=()=>{
     const [x,y]=first.map((pos,axis)=>Math.min(Number(pos)+displaySample[0].size[axis],Number(second[axis])+displaySample[1].size[axis])-
       Math.max(Number(pos),Number(second[axis])))
     if(x>0&&y>0)displayMessage='Display positions overlap.'
-    else if(!((x===0&&y>0)||(y===0&&x>0)))displayMessage='Keep display edges touching so the pointer can cross between them.'
+    else if(!((x===0&&y>0)||(y===0&&x>0)))displayMessage='Use logical pixels. Keep display edges touching so the pointer can cross between them.'
     else{
       displaySample[0].position=first.map(Number)
       displaySample[1].position=second.map(Number)
@@ -176,10 +232,49 @@ commands.displaySample=count=>{
 }
 document.addEventListener('input',event=>{
   if(!event.target.closest('.displays-coordinates'))return
+  displayMessage=''
   const diagram=document.querySelector('.displays-map')
   if(diagram)diagram.outerHTML=displayDiagram()
-  for(const btn of document.querySelectorAll('.displays-page [data-act=applyDisplayPositions], .displays-coordinates + .actions [data-act=refreshDisplays]'))btn.disabled=!hasDisplayDraft()
+  for(const btn of document.querySelectorAll('[data-act=applyDisplayPositions], [data-act=resetDisplayPositions]'))btn.disabled=!hasDisplayDraft()
+  content.querySelector('.displays-page [role=status] p').textContent=displayStatus()
 })
+content.addEventListener('pointerdown',event=>{
+  const tile=event.target.closest('[data-display-tile]')
+  if(!tile||event.button!==0||displayDrag)return
+  const index=Number(tile.dataset.displayTile), layout=tile.parentElement
+  displayDrag={tile,index,id:event.pointerId,start:[event.clientX,event.clientY],
+    scale:layout.getBoundingClientRect().width/Number(layout.dataset.layoutWidth)}
+  tile.setPointerCapture(event.pointerId)
+  layout.querySelectorAll('[data-display-tile]').forEach(el=>el.setAttribute('aria-pressed',String(el===tile)))
+  tile.classList.add('dragging')
+})
+content.addEventListener('pointermove',event=>{
+  if(displayDrag?.id!==event.pointerId)return
+  const {tile,start}=displayDrag
+  tile.style.transform=`translate(${event.clientX-start[0]}px,${event.clientY-start[1]}px)`
+})
+function finishDisplayDrag(event,cancelled){
+  if(displayDrag?.id!==event.pointerId)return
+  const {tile,index,start,scale}=displayDrag
+  displayDrag=null
+  tile.classList.remove('dragging')
+  tile.style.transform=''
+  const offset=[event.clientX-start[0],event.clientY-start[1]]
+  if(cancelled){
+    renderDisplaySelection(values.displayOutput,`[data-display-tile="${values.displayOutput}"]`)
+  }else if(scale>0&&Math.hypot(...offset)>=paintMetric('XS')){
+    placeDisplay(index,displayCoordinates(index).map((pos,axis)=>pos+Math.round(offset[axis]/scale)),scale)
+    renderDisplaySelection(index,`[data-display-tile="${index}"]`)
+  }
+}
+content.addEventListener('pointerup',event=>finishDisplayDrag(event,false))
+content.addEventListener('lostpointercapture',event=>finishDisplayDrag(event,true))
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!displayDrag)return
+  event.stopImmediatePropagation()
+  event.preventDefault()
+  finishDisplayDrag({pointerId:displayDrag.id},true)
+},true)
 
 function languageSettings(){
   const {label,choices,hint:description}=gameData.settingChoices.language

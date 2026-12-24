@@ -175,7 +175,7 @@ case "$mode" in
     if ! "$bindir/puffin-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
       fail "Update the installed Puffin Bay player, then retry boot setup."
     fi
-    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber)
+    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel)
     # On Ubuntu the root helper preserves the display-manager alias when apt enables greetd.
     if [[ $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
     install_packages "${desktop_packages[@]}"

@@ -225,7 +225,9 @@ func _graphics() -> void:
     _link(display, "DisplaySettings", L10n.text("Displays"), L10n.text("Choose the game display and check connected monitors."),
         "desktop", func(): app.open("displays"))
     var effects := _group(L10n.text("Effects"))
-    options._switch(effects,"focus",L10n.text("Distance blur"),L10n.text("Soften distant scenery at High or Ultra quality."))
+    var blur_hint := (L10n.text("Soften distant scenery at Ultra quality on this GPU.") if app.stage.light.integrated_scene()
+        else L10n.text("Soften distant scenery at High or Ultra quality."))
+    options._switch(effects,"focus",L10n.text("Distance blur"),blur_hint)
     options._switch(effects,"cinematic",L10n.text("Cinematic effects"),L10n.text("Extra lighting and lens effects require Ultra and Forward+."))
 
 
@@ -503,7 +505,9 @@ func refresh() -> void:
     for bank: Array in options._banks.values(): locked = locked or bank[0].disabled
     for key: String in options._switches: locked = locked or options.switch_managed(key)
     if _current == "graphics":
-        _detail.text = L10n.text(options.DETAIL[app.db.graphics_quality()])
+        var quality: int = app.db.graphics_quality()
+        _detail.text = (L10n.text("Per-pixel lighting and soft shadows with a smaller 3D render budget.")
+            if app.stage.light.integrated_high(quality) else L10n.text(options.DETAIL[quality]))
         _scale.editable = not options._managed(options.DISPLAY,"render_percent")
         _scale.set_value_no_signal(app.stage.render_percent())
         _percent.text = "%d%%" % roundi(_scale.value)

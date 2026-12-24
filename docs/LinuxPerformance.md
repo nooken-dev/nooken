@@ -4,7 +4,7 @@ Use `bash scripts/launch/linux.sh` from a [Linux checkout](Linux.md#build-on-lin
 
 ## High on discrete Linux GPUs
 
-On discrete Linux GPUs using Forward+, **High** keeps native resolution, full geometry, 4× MSAA, glow, contact shading and distance blur. The sun still covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot filters one cascade per pixel with a wider soft edge.
+On discrete Linux GPUs using Forward+, **High** keeps native resolution at 100% scale, full geometry, glow, contact shading and distance blur. It uses 4× MSAA up to 2560 × 1440 rendered pixels and SMAA at higher resolutions. The sun covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot filters one cascade per pixel with a wider soft edge.
 
 **Ultra** concentrates the first cascade on the nearest six metres and keeps the same shadow atlas and overall range. Native Forward+ defaults to 32 samples per shadow on discrete GPUs. WSL with Dozen and Linux integrated graphics use 16 samples over the same area. Filtered skylight follows the weather and time of day. Ultra defaults to 8× MSAA, with the effective sample count limited by the driver.
 
@@ -28,13 +28,28 @@ For a hardware profile where the island backdrop competes with flat apps, `[desk
 
 ## 4K on integrated Intel graphics
 
-Start with **Light** for walking and working at 4K. On integrated Linux hardware with Forward+, Light renders the island at up to 1536 × 864 pixels of detail. It uses FXAA and softer sun shadows. Balanced increases the budget to 1792 × 1008, adds ambient shading and glow, and uses SMAA. Both presets move some lighting calculations on scenery, paths and furniture to mesh vertices. The character, water, material textures and sun shadows keep per-pixel shading. Switching to High or Ultra restores per-pixel scenery shading, full geometry and native resolution.
+Start with **Light** for walking and working at 4K. On integrated Linux hardware with Forward+, Light renders the island at up to 1536 × 864 pixels of detail. It uses FXAA and softer sun shadows. Balanced increases the budget to 1792 × 1008, adds ambient shading and glow, and uses SMAA. Both presets move some lighting calculations on scenery, paths and furniture to mesh vertices. The character, water, material textures and sun shadows keep per-pixel shading.
+
+**High** restores per-pixel scenery lighting. It uses two soft sun-shadow cascades and FXAA within a budget of 1408 × 784 pixels of detail. The budget leaves room for the more expensive lighting on shared memory. Ambient occlusion, glow and distance blur are skipped in this preset. **Ultra** keeps full geometry and resolution, subject to the render scale.
 
 The pixel budget follows the shape of the window. On displays above 1080p, Light reserves bandwidth for active flat apps by rendering the world behind them at up to 1344 × 756 pixels of detail. Minimizing the last app restores the exploration budget. Flat apps, the HUD and cursor keep their full pixel grid. Screens viewed in 3D through the visor are part of the world.
 
 A saved quality preference takes precedence. New profiles start on Light for integrated GPUs and software rendering on Linux. Software rendering keeps the previous reduced budget. Discrete GPUs retain the 1920 × 1080 Light budget and 2× MSAA on Balanced.
 
 Use **F11** for game fullscreen. **Super + F** fills the game with the selected app and skips covered 3D rendering. **Super + P** also suspends island simulation and audio and releases most 3D render targets. Apps keep running. See [the Linux controls](DesktopKeys.md) for the WSLg equivalents.
+
+### High in the dedicated Fedora session
+
+On the Razer Blade, Godot’s GPU profiler measured the previous High preset at 4.7 FPS on the 3840 × 1600 ultrawide using the Intel UHD 630 at 80% 3D scale. Median GPU render time was 212 ms. The opaque pass took 107 ms, depth of field 24 ms, and glow 15 ms. CPU rendering took 1.2 ms.
+
+The RTX 2080 Max-Q with NVK was tested at native 3840 × 1600, with a 1080p video playing in Firefox on the laptop panel. Sway ran on Intel. Each reading covers the same warmed, seven-second island walk. Timings are completed draw intervals before scanout.
+
+| High at 100% | FPS | p95 frame interval | Intervals above 30 ms |
+| --- | ---: | ---: | ---: |
+| 4× MSAA | 48.9 | 20.3 ms | 8 of 340 |
+| SMAA | 50.0 | 20.3 ms | 0 of 348 |
+
+On this Razer, the dedicated launcher selects the RTX when it starts on AC power and uses Intel when it starts without AC. The display resolution and refresh rate follow the output hosting the game.
 
 ### Sharper Light and Balanced on Intel UHD 770
 

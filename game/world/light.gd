@@ -48,6 +48,8 @@ static var _pixel_lighting := _scenery_lighting.code
 const LIGHT_PIXELS := 1536*864
 const DESKTOP_PIXELS := 1344*756
 const BALANCED_PIXELS := 1792*1008
+const HIGH_INTEGRATED_PIXELS := 1408*784
+const HIGH_MULTISAMPLE_PIXELS := 2560*1440
 const MAX_CINEMATIC_FOCUS := .24
 const CINEMATIC_MEDIUM_PIXELS := 2560*1440
 
@@ -63,6 +65,19 @@ static func compact_gpu() -> bool:
 func integrated_scene() -> bool:
     return OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
         RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+
+
+func integrated_high(preset: int) -> bool:
+    return preset == 2 and integrated_scene()
+
+
+func _discrete_high() -> bool:
+    return quality == 2 and OS.get_name() == "Linux" and cinematic_supported and (
+        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU)
+
+
+func distance_blur_available(preset: int) -> bool:
+    return preset >= 2 and not integrated_high(preset)
 
 
 func _setup_contact(camera: Camera3D) -> void:
@@ -189,6 +204,8 @@ func _shadow_reach() -> void:
         daylight.directional_shadow_max_distance=Config.number("world.lighting","balanced_compact_shadow_distance",24.,5.,90.)
     else:
         daylight.directional_shadow_max_distance=Config.number("world.lighting","shadow_distance",41.,5.,90.)
+        if integrated_high(quality):
+            daylight.directional_shadow_max_distance = minf(daylight.directional_shadow_max_distance, 30.)
 
 # Change the budget only when opening or leaving the flat desktop. Repeated
 # focus and tile changes must not reallocate render targets.
@@ -225,6 +242,8 @@ func resize_world() -> void:
         budget = 1920*1080
     elif quality == 1 and compact:
         budget = BALANCED_PIXELS if integrated_scene() else 1440*810
+    elif integrated_high(quality):
+        budget = HIGH_INTEGRATED_PIXELS
     var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.
     var scaler := _scaling_mode
     if quality == 3 and cinematic_supported and (_ultra_scale < 1. or (_desktop and _desktop_render_limit < 1.)):
@@ -234,9 +253,16 @@ func resize_world() -> void:
     if _desktop: scale = minf(scale, _desktop_render_limit)
     if vp.scaling_3d_mode != scaler: vp.scaling_3d_mode = scaler
     if not is_equal_approx(vp.scaling_3d_scale,scale): vp.scaling_3d_scale = scale
+    if _discrete_high():
+        # Above QHD, keep native detail while avoiding multisampled depth and color traffic.
+        var large := size.x * size.y * scale * scale > HIGH_MULTISAMPLE_PIXELS
+        var samples := Viewport.MSAA_DISABLED if large else Viewport.MSAA_4X
+        var aa := Viewport.SCREEN_SPACE_AA_SMAA if large else Viewport.SCREEN_SPACE_AA_DISABLED
+        if vp.msaa_3d != samples: vp.msaa_3d = samples
+        if vp.screen_space_aa != aa: vp.screen_space_aa = aa
     var detail := 1.
     if quality == 0: detail = (5.5 if compact else 2.)/scale
-    elif quality == 1 and compact: detail = 4./scale
+    elif (quality == 1 and compact) or integrated_high(quality): detail = 4./scale
     elif quality == 3: detail = _ultra_detail
     vp.mesh_lod_threshold = detail
     if _circular_bokeh: _set_cinematic_bokeh_quality()
@@ -255,51 +281,49 @@ func set_quality(value:int, cinematic_enabled := true, render_percent := 100) ->
 
 func _set_quality(value:int) -> void:
     quality=value
-    resize_world()
     var vp=get_viewport()
     var compact := value <= 1 and integrated_scene()
+    var shared_high := integrated_high(value)
     var lighting := "render_mode vertex_lighting;" if compact else _pixel_lighting
     if _scenery_lighting.code != lighting: _scenery_lighting.code = lighting
     var reduced := value == 0 or (value == 1 and compact_gpu())
     # Screen-space AA lets Forward+ finish tone mapping before the 4K
     # upscale. Spend the saved multisample bandwidth on a finer scene.
-    vp.msaa_3d = Viewport.MSAA_DISABLED if compact else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,_ultra_msaa][value]
-    if compact and value == 1:
-        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
-    elif reduced and not compatibility:
-        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-    else:
-        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+    var high_pcf := _discrete_high()
+    if not high_pcf:
+        vp.msaa_3d = Viewport.MSAA_DISABLED if compact or shared_high else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,_ultra_msaa][value]
+        if compact and value == 1:
+            vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+        elif (reduced or shared_high) and not compatibility:
+            vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+        else:
+            vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
     var ultra := value == 3
-    env.ssao_enabled=value>0 and not compatibility and not contact
+    env.ssao_enabled=value>0 and not shared_high and not compatibility and not contact
     env.ssao_radius=.52 if ultra else .70
     if contact:
         contact.visible=value>0
         var shade := contact.mesh.material as ShaderMaterial
         shade.set_shader_parameter("radius",.46 if ultra else .70)
-    env.glow_enabled=value>0
+    env.glow_enabled=value>0 and not shared_high
     # The angular filter collapses to a texel at contact and searches two
     # overlapping cascades. Spend those samples on one smooth PCF disk,
     # with the nearest quarter of the atlas covering the first six metres.
-    var high_pcf := value==2 and OS.get_name()=="Linux" and \
-        RenderingServer.get_current_rendering_method()=="forward_plus" and \
-        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
-    var filtered_sun := ultra or high_pcf
+    var filtered_sun := ultra or high_pcf or shared_high
     daylight.directional_shadow_blend_splits=not filtered_sun
     daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
-    daylight.directional_shadow_split_1=.148 if ultra else .24
+    daylight.directional_shadow_split_1=.148 if ultra else (.35 if shared_high else .24)
     daylight.directional_shadow_split_2=.338 if ultra else .426
     daylight.directional_shadow_split_3=.61 if ultra else .676
     daylight.shadow_normal_bias=.94 if ultra else 1.18
-    edge.visible = not reduced
-    if reduced:
-        # One short, 16-bit shadow map instead of drawing every caster in
-        # multiple cascades and filtering a 4096px atlas at desktop size.
+    edge.visible = not reduced and not shared_high
+    if reduced or shared_high:
+        # The smaller 16-bit atlas limits shadow traffic on shared memory.
         RenderingServer.directional_shadow_atlas_set_size(2048,true)
         var filtering := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if value==0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
         if compact: filtering = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
         RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
-        daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+        daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if shared_high else DirectionalLight3D.SHADOW_ORTHOGONAL
     else:
         RenderingServer.directional_shadow_atlas_set_size(4096,false)
         if not ultra:
@@ -309,7 +333,8 @@ func _set_quality(value:int) -> void:
     if ultra:
         _apply_ultra_shadow_filter()
     else:
-        _shadow_blur=2.35 if high_pcf else (1.22 if compact or value>=2 else 1.)
+        _shadow_blur=2.35 if high_pcf else (2. if shared_high else (1.22 if compact or value>=2 else 1.))
+    resize_world()
 
 
 func _apply_ultra_shadow_filter() -> void:
@@ -371,7 +396,7 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
     if room and exterior_depth.is_valid():
         var boundary: float = exterior_depth.call()
         if compatibility: return
-        var far_only := blur and quality >= 2 and boundary > 0.
+        var far_only := blur and distance_blur_available(quality) and boundary > 0.
         var bokeh := far_only and cinematic and _cinematic_focus_amount > 0.
         _set_circular_bokeh(bokeh)
         if lens.dof_blur_near_enabled: lens.dof_blur_near_enabled = false
@@ -386,7 +411,7 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
             _last_focus_distance = -1.
         return
     if compatibility: return
-    var enabled := blur and quality>=2 and not room
+    var enabled := blur and distance_blur_available(quality) and not room
     # The camera already tracks the player or inspection target. Keep that
     # plane clear and ease out the shallow focus toward the island overview.
     var emphasis := 0.

@@ -1817,7 +1817,7 @@ const gameData = {
       "details": [
         "Lowest GPU load. Simple shadows for longer desktop sessions.",
         "Moderate GPU load. Soft shading, glow and smoother edges.",
-        "Higher GPU load. Soft shadows and 4× anti-aliasing.",
+        "Higher GPU load. Soft shadows and anti-aliasing matched to the render resolution.",
         "Highest GPU load. Finer shadows, close-ups and skylight."
       ]
     },
@@ -2547,7 +2547,7 @@ const gameData = {
       "preferences.display",
       "quality",
       "-1",
-      "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately.",
+      "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA above 2560 × 1440 rendered pixels.",
       "game.toml"
     ],
     [
@@ -2568,7 +2568,7 @@ const gameData = {
       "preferences.display",
       "focus",
       "true",
-      "Blur distant scenery at High and Ultra, including the Office skyline. On the Moon, distance blur is available at High only. Applies immediately.",
+      "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On the Moon, distance blur uses the High effect when available. Applies immediately.",
       "game.toml"
     ],
     [
@@ -3814,7 +3814,7 @@ const gameData = {
       "world.lighting",
       "shadow_distance",
       "41.0",
-      "Sun shadow reach in metres at the other render settings, 5–90.",
+      "Sun shadow reach in metres at the other render settings, 5–90. High on Linux Forward+ integrated GPUs caps this distance at 30 metres.",
       "game.toml"
     ],
     [

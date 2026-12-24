@@ -15,6 +15,7 @@ const GET_OUTPUTS: u32 = 3;
 const GET_TREE: u32 = 4;
 const UNAVAILABLE: &str = "The desktop compositor is unavailable.";
 const DISCONNECTED: &str = "A display changed. Review the connected displays and try again.";
+const APP_LAUNCHER: &str = "/usr/bin/fuzzel";
 const POSITION_LIMIT: i32 = 32768;
 static EDIT: Mutex<()> = Mutex::new(());
 
@@ -64,6 +65,7 @@ enum Action {
     Read,
     Restore,
     Move { output: String },
+    Apps { output: String },
     Arrange { before: Positions, positions: Positions },
 }
 
@@ -158,6 +160,19 @@ impl Sway {
             }
         }
         Ok(())
+    }
+
+    fn open_apps(&self, target: &str, outputs: &[Output]) -> Result<(), String> {
+        if !outputs.iter().any(|output| output.name == target) {
+            return Err(DISCONNECTED.into());
+        }
+        if self.game()?.is_none_or(|(_, output)| output == target) {
+            return Err("Select another display to open native apps.".into());
+        }
+        if !Path::new(APP_LAUNCHER).is_file() {
+            return Err("The native app launcher is unavailable.".into());
+        }
+        self.command(&format!("focus output {target}; exec {APP_LAUNCHER}"))
     }
 
     fn position(&self, positions: &Positions, before: &Positions) -> Result<(), String> {
@@ -284,6 +299,7 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
             layout.game = output;
             remember(&path, &layout).map_err(|_| "The game moved, but the display preference could not be saved.")?;
         }
+        Action::Apps { output } => sway.open_apps(&output, &outputs)?,
         Action::Arrange { before, positions: next } => {
             if before != positions(&outputs) {
                 return Err(DISCONNECTED.into());
@@ -302,5 +318,6 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
             }
         }
     }
-    Ok(json!({"outputs":sway.outputs()?,"game":sway.game()?.map(|(_, output)| output)}))
+    Ok(json!({"outputs":sway.outputs()?,"game":sway.game()?.map(|(_, output)| output),
+        "native_apps":Path::new(APP_LAUNCHER).is_file()}))
 }
