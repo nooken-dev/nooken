@@ -267,6 +267,7 @@ func relayout() -> void:
 
 func _group(frame: Panel, corner: String) -> void:
     var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else _ordered_pins[corner]
+    ids = ids.filter(func(id): return actions.has(id))
     var top := corner == "top"
     var alignment := _alignment(corner)
     var labeled: bool = _layout.get("labels",false)
