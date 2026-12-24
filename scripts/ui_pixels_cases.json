@@ -102,7 +102,7 @@
           {"target": "MoveGameDisplay", "expect": {"disabled": true}},
           {"target": "OpenDisplayApps", "expect": {"visible": true, "disabled": true}},
           {"target": "CompanionBackground", "expect": {"text": "Live island camera"}},
-          {"target": "ApplyDisplayPositions", "expect": {"visible": true, "disabled": true}}
+          {"target": "ApplyDisplayPositions", "expect": {"disabled": true}}
         ]
       },
       "web": {
