@@ -51,7 +51,6 @@ const LEGACY := {
     "light_gray": "widget_secondary_icon",
     "linen": "muted_surface",
     "mandarin_strap": "watch_strap_2_surface",
-    "measurement_mist": "measurements_surface",
     "medium_gray": "widget_inactive_icon",
     "midnight": "world_shadow_dark",
     "model_panel_slate": "measurements_surface_dark",

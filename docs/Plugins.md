@@ -32,7 +32,7 @@ The collection is enabled by default when included in the build. Set `christmas_
 
 The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
-**Snapmaker U1** reads a paired Moonraker printer, animates the island printer, and opens print files from Pockets, the research board, or the island. It inspects STL, OBJ and 3MF meshes and draws the deposited filament of G-code and GCO files. The G-code viewer handles linear moves and XY arcs with I/J centers, up to 128 MiB and four million extrusion segments. Large toolpaths display an even sample of the moves. Disabling Snapmaker stops its reads and restores the idle printer prop. Saved pairings, print files and web dashboards remain available.
+**Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
 **Tailscale** adds a pendant and in-game controls for the local Tailscale client. The extension uses the computer's existing client and account.
 
@@ -169,7 +169,7 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "permissions": ["theme_overrides"],
   "color_overrides": {
     "puffin.snapmaker": {
-      "dark": {"widget_chamber": "#172a32", "toolpath_line": "#ffe4a8"}
+      "dark": {"widget_chamber": "#172a32", "widget_progress": "#ffe4a8"}
     }
   }
 }
@@ -179,10 +179,10 @@ The game’s palette overrides take precedence over enabled theme packages. If m
 
 ```toml
 [ui.colors]
-my_print_line = "#f3ad6e"
+my_print_progress = "#f3ad6e"
 
 [ui.palette.dark.plugins.puffin.snapmaker]
-toolpath_line = "$my_print_line"
+widget_progress = "$my_print_progress"
 fog_hover = "#466171"
 ```
 

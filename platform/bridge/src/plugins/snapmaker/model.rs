@@ -1,6 +1,4 @@
-//! Read-only mesh inspection. The only input is an island asset ID. The
-//! renderer receives a bounded stream of little-endian vectors, never a
-//! user-supplied Godot resource, material, script or third-party file path.
+//! Builds bounded meshes for island model file props from managed assets.
 use crate::{files, save};
 use glam::{DAffine3, DMat3, DMat4, DVec2, DVec3, Vec3};
 
@@ -40,8 +38,8 @@ const XML_BAD: &str = "This 3MF has invalid or unsupported geometry.";
 const NO_MODEL: &str = "No usable triangles were found in this model.";
 static WORKER: Mutex<()> = Mutex::new(());
 
-pub fn execute(root: &Path, args: &Value) -> Result<Value> {
-    // A global ceiling also applies when a player opens several models quickly.
+pub fn prepare_miniature(root: &Path, args: &Value) -> Result<Value> {
+    // The process uses one mesh parser at a time.
     let _guard = match WORKER.try_lock() {
         Ok(guard) => guard,
         Err(TryLockError::Poisoned(e)) => e.into_inner(),
@@ -57,7 +55,7 @@ pub fn execute(root: &Path, args: &Value) -> Result<Value> {
     let format = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_uppercase();
 
     if !matches!(format.as_str(), "STL" | "OBJ" | "3MF") {
-        return Err("Model Studio opens STL, OBJ and 3MF meshes. This file is still safe in your inventory.".into());
+        return Err("Model miniatures support STL, OBJ and 3MF meshes.".into());
     }
 
     let file = File::open(&path).map_err(|_| "Couldn’t read this model.")?;
@@ -82,9 +80,7 @@ pub fn execute(root: &Path, args: &Value) -> Result<Value> {
 
     drop(data);
 
-    let only_mini = args["miniature"].as_bool().unwrap_or(false);
-    let tiny = mesh.miniature();
-    let prepared = if only_mini { None } else { Some(mesh.pack()?) };
+    let miniature = mesh.miniature()?;
     let dir = here.join("Preview").join("Models");
 
     fs::create_dir_all(&dir).map_err(|_| "Couldn’t create a model preview.")?;
@@ -93,23 +89,8 @@ pub fn execute(root: &Path, args: &Value) -> Result<Value> {
         return Err("The preview directory is not local to this island.".into());
     }
 
-    let preview = root.join("Preview").join("Models");
-    let mounted = tiny.is_ok_and(|bytes| save::atomic(&preview.join(format!("{id}.mini")), &bytes).is_ok());
-
-    let Some((mut report, vertices)) = prepared else {
-        return Ok(json!({"miniature":mounted}));
-    };
-
-    report["miniature"] = json!(mounted);
-
-    // Use the ordinary path spelling so Godot can open it on Windows.
-    let output = preview.join(format!("{id}.positions"));
-
-    save::atomic(&output, &vertices).map_err(|_| "Couldn’t save the temporary model preview.")?;
-    report["format"] = json!(format);
-    report["geometry"] = json!(output);
-    report["unitless"] = json!(format != "3MF");
-    Ok(report)
+    save::atomic(&dir.join(format!("{id}.mini")), &miniature).map_err(|_| "Could not save the model miniature.")?;
+    Ok(json!({"miniature": true}))
 }
 
 #[derive(Default)]
@@ -135,9 +116,7 @@ impl Mesh {
         Ok(())
     }
 
-    // Furniture, hand and shelf displays share a small inert cache. The
-    // studio alone sees the original triangles. Pre-cluster only dense files
-    // and leave fine edge placement to a bounded quadric simplification.
+    // Pre-cluster dense files before bounded quadric simplification.
     fn miniature(&self) -> Result<Vec<u8>> {
         let reduced = if self.faces.len() > 24_000 {
             Some(self.cluster(24_000, 72)?)
@@ -158,7 +137,7 @@ impl Mesh {
             }
         };
 
-        let (_, bytes) = small.pack()?;
+        let bytes = small.pack()?;
         let mut out = Vec::with_capacity(4 + bytes.len());
 
         out.extend_from_slice(b"PBM1");
@@ -455,8 +434,7 @@ impl Mesh {
         None
     }
 
-    fn pack(mut self) -> Result<(Value, Vec<u8>)> {
-        let before = self.faces.len();
+    fn pack(mut self) -> Result<Vec<u8>> {
 
         self.faces.retain(|[a, b, c]| (*b - *a).cross(*c - *a).length_squared() > 0.);
 
@@ -488,7 +466,6 @@ impl Mesh {
         let mut smooth = Normals::new(count);
         let mut ids = HashMap::<[u64; 3], u32>::with_capacity(count / 2);
         let mut edges = Vec::with_capacity(count * 3);
-        let (mut area, mut volume) = (0., 0.);
 
         for (index, face) in self.faces.into_iter().enumerate() {
 
@@ -496,11 +473,7 @@ impl Mesh {
             let normal = (b - a).cross(c - a);
             let vector_len = normal.length();
 
-            area += vector_len * 0.5;
             smooth.add(face, (normal / vector_len).as_vec3(), vector_len);
-            // Subtracting the centre reduces cancellation for translated parts.
-            volume += (a - center).dot((b - center).cross(c - center)) / 6.;
-
             let indices = face.map(|p| {
 
                 let key = p.to_array().map(|x| if x == 0. { 0 } else { x.to_bits() });
@@ -519,8 +492,7 @@ impl Mesh {
 
             }
 
-            // CAD Z-up -> Godot Y-up, then reverse the triangle for the
-            // renderer’s clockwise front faces. Preserve raw XYZ in the report.
+            // Convert CAD Z-up to Godot Y-up and use clockwise front faces.
             for point in [a, c, b] {
 
                 let p = (point - center) * scale;
@@ -533,32 +505,19 @@ impl Mesh {
 
         }
 
-        // A pair of opposite directed edges must occur exactly once. Open
-        // meshes, winding errors and non-manifold seams have no volume label.
-        let vertices = ids.len();
-
         drop(ids);
         edges.sort_unstable();
-
-        let mut closed = true;
 
         for shared in edges.chunk_by(|a, b| a.0 >> 1 == b.0 >> 1) {
             if shared.len() == 2 && shared[0].0 + 1 == shared[1].0 {
                 smooth.pair(shared[0].1 as usize, shared[1].1 as usize);
-            } else {
-                closed = false;
             }
         }
 
         drop(edges);
         smooth.append(&mut bytes);
 
-        let solid = closed && volume.abs() > 0.;
-
-        let report = json!({"dimensions":size.to_array(),"area":area,"vertices":vertices,"normals":true,
-            "volume":solid.then_some(volume.abs()),"closed":closed,"triangles":count,"discarded":before-count});
-
-        Ok((report, bytes))
+        Ok(bytes)
     }
 }
 
@@ -1320,56 +1279,32 @@ mod tests {
     }
 
     #[test]
-    fn real_asset_only_and_private_geometry() {
+    fn managed_asset_produces_only_bounded_miniature() {
         let root = tempfile::tempdir().unwrap();
         let ctx = crate::jobs::Context::isolated();
         let saved = files::bring(&ctx, root.path(), "Solid.OBJ", BOX, BOX.len() as u64).unwrap();
-        let report = execute(root.path(), &json!({"asset":saved["asset"]})).unwrap();
-
-        assert_eq!(report["format"], "OBJ");
-        assert_eq!(report["triangles"], 12);
-        assert_eq!(report["vertices"], 8);
-        assert_eq!(report["dimensions"], json!([10., 20., 30.]));
-        assert_eq!(report["closed"], true);
-
-        assert!((report["volume"].as_f64().unwrap() - 6000.).abs() < 1e-7);
-        assert!((report["area"].as_f64().unwrap() - 2200.).abs() < 1e-7);
-
+        let result = prepare_miniature(root.path(), &json!({"asset": saved["asset"]})).unwrap();
+        assert_eq!(result, json!({"miniature": true}));
         assert_eq!(fs::read(saved["path"].as_str().unwrap()).unwrap(), BOX);
-
-        let positions = fs::read(report["geometry"].as_str().unwrap()).unwrap();
-
-        assert_eq!(positions.len(), 12 * 72);
-
-        for value in positions.as_chunks::<4>().0 {
+        let preview = root.path().join("Preview/Models");
+        let filename = saved["asset"].as_str().unwrap();
+        let miniature = fs::read(preview.join(format!("{filename}.mini"))).unwrap();
+        assert_eq!(&miniature[..4], b"PBM1");
+        assert_eq!(miniature.len(), 4 + 12 * 72);
+        assert_eq!(fs::read_dir(preview).unwrap().count(), 1);
+        for value in miniature[4..].as_chunks::<4>().0 {
             assert!(f32::from_le_bytes(*value).abs() <= 1.);
         }
-
-        assert_eq!(report["miniature"], true);
-
-        let mini = Path::new(report["geometry"].as_str().unwrap()).with_extension("mini");
-        let tiny = fs::read(mini).unwrap();
-
-        assert_eq!(&tiny[..4], b"PBM1");
-        assert_eq!(&tiny[4..], positions);
-
-        let only = execute(root.path(), &json!({"asset":saved["asset"],"miniature":true})).unwrap();
-
-        assert_eq!(only, json!({"miniature":true}));
-
-        assert!(execute(root.path(), &json!({"asset":"../Solid.OBJ"})).is_err());
+        assert!(prepare_miniature(root.path(), &json!({"asset": "../Solid.OBJ"})).is_err());
     }
 
     #[test]
-    fn concave_relative_obj_is_open_and_ignores_references() {
+    fn concave_relative_obj_ignores_references() {
         let model = b"mtllib ../unavailable.mtl\nv 0 0 0\nv 2 0 0\nv 2 2 0\nv 1 1 0\nv 0 2 0\nf -5/1/1 -4/1/1 -3/1 -2 -1";
-        let (report, _) = obj(model).unwrap().pack().unwrap();
-
-        assert_eq!(report["triangles"], 3);
-        assert_eq!(report["closed"], false);
-        assert_eq!(report["area"], 3.);
-
-        assert!(report["volume"].is_null());
+        let mesh = obj(model).unwrap();
+        assert_eq!(mesh.faces.len(), 3);
+        let area: f64 = mesh.faces.iter().map(|[a, b, c]| (*b - *a).cross(*c - *a).length() * 0.5).sum();
+        assert_eq!(area, 3.);
     }
 
     #[test]
@@ -1385,7 +1320,7 @@ mod tests {
 
         let expected = stl(ascii).unwrap().pack().unwrap();
 
-        assert_eq!(expected.0["area"], 6.);
+        assert_eq!(expected.len(), 72);
         assert_eq!(expected, stl(&binary).unwrap().pack().unwrap());
 
         binary[108..112].copy_from_slice(&f32::NAN.to_le_bytes());
@@ -1405,19 +1340,15 @@ mod tests {
             ("3D/Objects/A.model", MESH),
             ("Metadata/ignored.txt", "unused"),
         ]);
-        let (report, bytes) = package(&packed).unwrap().pack().unwrap();
-
-        assert_eq!(report["triangles"], 2);
-        assert_eq!(bytes.len(), 144);
-
-        assert!((report["dimensions"][0].as_f64().unwrap() - 28.4).abs() < 1e-8);
-        assert!((report["area"].as_f64().unwrap() - 12.).abs() < 1e-8);
+        let mesh = package(&packed).unwrap();
+        assert_eq!(mesh.faces.len(), 2);
+        assert!(mesh.faces[0][1].abs_diff_eq(DVec3::new(3., 0., 0.), 1e-8));
+        assert!(mesh.faces[1][1].abs_diff_eq(DVec3::new(28.4, 0., 0.), 1e-8));
 
         let cm = MESH.replace("millimeter", "centimeter");
         let simple = zip(&[("3D/3dmodel.model", &cm)]);
-        let (report, _) = package(&simple).unwrap().pack().unwrap();
-
-        assert_eq!(report["dimensions"], json!([30., 40., 0.]));
+        let mesh = package(&simple).unwrap();
+        assert_eq!(mesh.faces, vec![[DVec3::ZERO, DVec3::new(30., 0., 0.), DVec3::new(0., 40., 0.)]]);
     }
 
     #[test]
@@ -1445,7 +1376,7 @@ mod tests {
         let seam = |z: f64| {
 
             let text = format!("v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 -1 {z}\nf 1 2 3\nf 2 1 4");
-            let (_, bytes) = obj(text.as_bytes()).unwrap().pack().unwrap();
+            let bytes = obj(text.as_bytes()).unwrap().pack().unwrap();
             let mut normals = Vec::new();
 
             for point in bytes[72..].as_chunks::<12>().0 {
@@ -1518,18 +1449,5 @@ mod tests {
         }
 
         assert!((high - low).abs_diff_eq(Vec3::new(2., 0.175, 1.5), 0.09));
-    }
-
-    #[test]
-    fn duplicate_or_mixed_winding_has_no_volume() {
-        let duplicate = [BOX, b"f 4 3 2 1\n"].concat();
-        let (report, _) = obj(&duplicate).unwrap().pack().unwrap();
-
-        assert!(report["volume"].is_null());
-
-        let inverted = String::from_utf8_lossy(BOX).replace("f 4 3 2 1", "f 1 2 3 4");
-        let (report, _) = obj(inverted.as_bytes()).unwrap().pack().unwrap();
-
-        assert!(report["volume"].is_null());
     }
 }

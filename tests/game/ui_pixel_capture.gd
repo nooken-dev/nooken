@@ -4,7 +4,6 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
-const Viewers := preload("res://qa/asset_viewer_sample.gd")
 const AddonSample := preload("res://qa/fixtures/sample_addons.gd")
 const PrinterSample := preload("res://qa/fixtures/printer_capture_sample.gd")
 const ConferenceTvSample := preload("res://qa/fixtures/conference_tv_sample.gd")
@@ -30,7 +29,6 @@ var _pointer := Vector2(-1, -1)
 var _held := false
 var _acted: Array[String] = []
 var _host := Host.new()
-var _viewer_items := {}
 var _hud_width := HudWidth.new()
 var _addons: AddonSample
 var _printer := PrinterSample.new()
@@ -274,15 +272,6 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         var tv_issue := ConferenceTvSample.place(game)
         if tv_issue: return _error(id, tv_issue)
         args = {"id":ConferenceTvSample.ID}
-    if native.get("asset_viewer", false):
-        if not Viewers.FILES.has(page) or not args.is_empty():
-            return _error(id, "A bundled viewer case requires an empty Model Studio or Toolpath route.")
-        var item: Dictionary = _viewer_items.get(page, {})
-        if item.is_empty():
-            item = await Viewers.deliver(game, page, db.root.path_join("Asset viewer examples"))
-            if item.is_empty(): return _error(id, "Could not import the bundled viewer sample.")
-            _viewer_items[page] = item
-        args = {"id":item.id}
     if native.get("wifi_signin", false):
         game.ui.wifi_signin.observe("portal", "sample-wifi")
     if native.has("usb_drives"):

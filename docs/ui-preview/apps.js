@@ -476,8 +476,6 @@ commands.wearWatchFromFace=()=>{
 register('visor','VR Headset','visor',()=>card('Headset',sub('Island view','Desktop is ready',status('Connected')),actions(to('desktop','Enter Work Focus','desktop','primary')))+pluginLink('visor'))
 register('printer_camera','Printer camera','video_camera',()=>`<div class="printer-camera-stage"><div class="printer-camera-frame"><img src="${gameData.printerCamera}" alt="Sample view inside the printer"></div></div>
   <div class="printer-camera-stamp" role="status">Live  ·  Sample frame</div>`)
-register('model','Model Studio','cube',()=>studioMarkup(false))
-register('toolpath','Toolpath preview','tracks',()=>studioMarkup(true))
 const samplePluginActive=()=>installedSamples.has(samplePlugin.id)&&values.helloPlugin
 function renderPluginStatus(){
   return samplePluginActive()?'<div class="addon-status" role="status">Hello from the island</div>':''

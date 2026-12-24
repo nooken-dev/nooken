@@ -242,9 +242,6 @@ msgstr " · View details"
 msgid " · You’re here"
 msgstr " · You’re here"
 
-msgid "%.1f × %.1f × %.1f mm"
-msgstr "%.1f × %.1f × %.1f mm"
-
 msgid "%.2f m"
 msgstr "%.2f m"
 
@@ -480,9 +477,6 @@ msgstr "%s twice. Each time, %s."
 
 msgid "%s unavailable"
 msgstr "%s unavailable"
-
-msgid "%s zero-area faces skipped"
-msgstr "%s zero-area faces skipped"
 
 msgid "+  Copy here"
 msgstr "+  Copy here"
@@ -867,9 +861,6 @@ msgstr "All apps · alternate"
 
 msgid "All apps · alternate."
 msgstr "All apps · alternate."
-
-msgid "All edges are paired."
-msgstr "All edges are paired."
 
 msgid "All locations"
 msgstr "All locations"
@@ -1426,9 +1417,6 @@ msgstr "Backdrop of the island frame-rate readout."
 msgid "Backdrop opacity from 0 to 1 when opening a photograph."
 msgstr "Backdrop opacity from 0 to 1 when opening a photograph."
 
-msgid "Backdrop or fill for models photo."
-msgstr "Backdrop or fill for models photo."
-
 msgid "Backed up "
 msgstr "Backed up "
 
@@ -1488,9 +1476,6 @@ msgstr "Background of the window picker toolbar in the monitor view."
 
 msgid "Background of toast notifications."
 msgstr "Background of toast notifications."
-
-msgid "Backing around each axis marker."
-msgstr "Backing around each axis marker."
 
 msgid "Backing up…"
 msgstr "Backing up…"
@@ -1573,9 +1558,6 @@ msgstr "Bird of paradise"
 msgid "Birdsong"
 msgstr "Birdsong"
 
-msgid "Blend the light across gentle curves"
-msgstr "Blend the light across gentle curves"
-
 msgid "Blue"
 msgstr "Blue"
 
@@ -1647,9 +1629,6 @@ msgstr "Border color for display describe."
 
 msgid "Border color for island view build."
 msgstr "Border color for island view build."
-
-msgid "Border color for models measurements."
-msgstr "Border color for models measurements."
 
 msgid "Border color for organize sync."
 msgstr "Border color for organize sync."
@@ -2076,9 +2055,6 @@ msgstr "Center of a Settings slider knob on hover."
 
 msgid "Center of an idle monitor resize handle."
 msgstr "Center of an idle monitor resize handle."
-
-msgid "Center of each selected measurement point."
-msgstr "Center of each selected measurement point."
 
 msgid "Center of the monitor resize handle under the pointer."
 msgstr "Center of the monitor resize handle under the pointer."
@@ -2705,9 +2681,6 @@ msgstr "Close window · alternate"
 msgid "Close window · alternate."
 msgstr "Close window · alternate."
 
-msgid "Closed mesh"
-msgstr "Closed mesh"
-
 msgid "Closest permitted orbit distance in metres, from 1 to 80. Applies live."
 msgstr "Closest permitted orbit distance in metres, from 1 to 80. Applies live."
 
@@ -2750,26 +2723,8 @@ msgstr "Color of the CPU ring, label and chart line."
 msgid "Color of the free storage ring, label and chart line."
 msgstr "Color of the free storage ring, label and chart line."
 
-msgid "Color of the Lagoon glaze chip in the model studio."
-msgstr "Color of the Lagoon glaze chip in the model studio."
-
-msgid "Color of the Marigold glaze chip in the model studio."
-msgstr "Color of the Marigold glaze chip in the model studio."
-
 msgid "Color of the memory ring, label and chart line."
 msgstr "Color of the memory ring, label and chart line."
-
-msgid "Color of the Orchid glaze chip in the model studio."
-msgstr "Color of the Orchid glaze chip in the model studio."
-
-msgid "Color of the Papaya glaze chip in the model studio."
-msgstr "Color of the Papaya glaze chip in the model studio."
-
-msgid "Color of the Periwinkle glaze chip in the model studio."
-msgstr "Color of the Periwinkle glaze chip in the model studio."
-
-msgid "Color of the Porcelain glaze chip in the model studio."
-msgstr "Color of the Porcelain glaze chip in the model studio."
 
 msgid "Color theme"
 msgstr "Color theme"
@@ -2881,12 +2836,6 @@ msgstr "Color used by mint, camera_overlay.shutter_hover, desktop.resize_preview
 
 msgid "Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles."
 msgstr "Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles."
-
-msgid "Color used by models.measurements_panel, models.measurements_panel_text."
-msgstr "Color used by models.measurements_panel, models.measurements_panel_text."
-
-msgid "Color used by models.measurements_panel, reply.render_panel_2."
-msgstr "Color used by models.measurements_panel, reply.render_panel_2."
 
 msgid "Color used by night, model_view.backdrop_shadow."
 msgstr "Color used by night, model_view.backdrop_shadow."
@@ -3500,9 +3449,6 @@ msgstr "Couldn’t save this board. Your previous cards are intact."
 msgid "Couldn’t save this computer’s profile."
 msgstr "Couldn’t save this computer’s profile."
 
-msgid "Couldn’t save this view. "
-msgstr "Couldn’t save this view. "
-
 msgid "Couldn’t save workspaces"
 msgstr "Couldn’t save workspaces"
 
@@ -3728,9 +3674,6 @@ msgstr "Dashboard URL"
 msgid "Dashed grid lines on the watch's timeline."
 msgstr "Dashed grid lines on the watch's timeline."
 
-msgid "Dashed measurement line."
-msgstr "Dashed measurement line."
-
 msgid "Data rate"
 msgstr "Data rate"
 
@@ -3874,9 +3817,6 @@ msgstr "Dense groups (4 to 8)."
 
 msgid "Dense icon tools (28 to 36)."
 msgstr "Dense icon tools (28 to 36)."
-
-msgid "Deposited filament in the light and dark toolpath previews."
-msgstr "Deposited filament in the light and dark toolpath previews."
 
 msgid "Descriptive list items (72 to 88)."
 msgstr "Descriptive list items (72 to 88)."
@@ -4141,9 +4081,6 @@ msgstr "Drag to move the island log"
 
 msgid "Drag to move the performance panel"
 msgstr "Drag to move the performance panel"
-
-msgid "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"
-msgstr "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"
 
 msgid "Drag to paint   ·   Hold Shift for a rectangle"
 msgstr "Drag to paint   ·   Hold Shift for a rectangle"
@@ -4622,9 +4559,6 @@ msgstr "File type"
 msgid "File unavailable"
 msgstr "File unavailable"
 
-msgid "File units"
-msgstr "File units"
-
 msgid "File viewers require the file_preview permission."
 msgstr "File viewers require the file_preview permission."
 
@@ -4651,9 +4585,6 @@ msgstr "Fill behind a keyboard shortcut shown in the guide."
 
 msgid "Fill behind movie frames in cinema and picture-in-picture."
 msgstr "Fill behind movie frames in cinema and picture-in-picture."
-
-msgid "Fill behind the measurement label."
-msgstr "Fill behind the measurement label."
 
 msgid "Fill inside the Builder selection rectangle."
 msgstr "Fill inside the Builder selection rectangle."
@@ -5267,9 +5198,6 @@ msgstr "Gather your references"
 msgid "General panel and dialog background."
 msgstr "General panel and dialog background."
 
-msgid "Geometry"
-msgstr "Geometry"
-
 msgid "Gesture artwork uses the same warm ivory mouse in either appearance."
 msgstr "Gesture artwork uses the same warm ivory mouse in either appearance."
 
@@ -5300,9 +5228,6 @@ msgstr "Glass partition"
 msgid "Glass, text and chart colors on the open watch face."
 msgstr "Glass, text and chart colors on the open watch face."
 
-msgid "Glaze"
-msgstr "Glaze"
-
 msgid "Glint in the drawer handle recess."
 msgstr "Glint in the drawer handle recess."
 
@@ -5311,9 +5236,6 @@ msgstr "Glove"
 
 msgid "Glyph tint of the unavailable Return to island button."
 msgstr "Glyph tint of the unavailable Return to island button."
-
-msgid "Go back"
-msgstr "Go back"
 
 msgid "Go back, free your hands or open settings."
 msgstr "Go back, free your hands or open settings."
@@ -5648,35 +5570,11 @@ msgstr "Hover and pressed fills on controls that rest on a transparent surface."
 msgid "Hover border of island shortcuts."
 msgstr "Hover border of island shortcuts."
 
-msgid "Hover color of the Lagoon glaze chip."
-msgstr "Hover color of the Lagoon glaze chip."
-
-msgid "Hover color of the Marigold glaze chip."
-msgstr "Hover color of the Marigold glaze chip."
-
-msgid "Hover color of the Orchid glaze chip."
-msgstr "Hover color of the Orchid glaze chip."
-
-msgid "Hover color of the Papaya glaze chip."
-msgstr "Hover color of the Papaya glaze chip."
-
-msgid "Hover color of the Periwinkle glaze chip."
-msgstr "Hover color of the Periwinkle glaze chip."
-
-msgid "Hover color of the Porcelain glaze chip."
-msgstr "Hover color of the Porcelain glaze chip."
-
-msgid "Hover fill for an inactive model tool."
-msgstr "Hover fill for an inactive model tool."
-
 msgid "Hover fill for an unselected island landscape or starter."
 msgstr "Hover fill for an unselected island landscape or starter."
 
 msgid "Hover fill for the selected island landscape or starter."
 msgstr "Hover fill for the selected island landscape or starter."
-
-msgid "Hover fill for the selected model tool."
-msgstr "Hover fill for the selected model tool."
 
 msgid "Hover fill of a Settings toggle that is off."
 msgstr "Hover fill of a Settings toggle that is off."
@@ -6407,9 +6305,6 @@ msgstr "Let connected local agents use the game tools over the private local MCP
 msgid "Let in"
 msgstr "Let in"
 
-msgid "Letter drawn over each axis marker."
-msgstr "Letter drawn over each axis marker."
-
 msgid "Library"
 msgstr "Library"
 
@@ -6481,12 +6376,6 @@ msgstr "Line %d   ·   Column %d"
 
 msgid "Line An explicit local or theme value also styles buttons where it omits a newer button metric. Thin borders and dividers (1 to 2)."
 msgstr "Line An explicit local or theme value also styles buttons where it omits a newer button metric. Thin borders and dividers (1 to 2)."
-
-msgid "Line color of deposited filament against the dark preview backdrop."
-msgstr "Line color of deposited filament against the dark preview backdrop."
-
-msgid "Line color of deposited filament in a G-code preview."
-msgstr "Line color of deposited filament in a G-code preview."
 
 msgid "Line color of the resizing grip beside an app window."
 msgstr "Line color of the resizing grip beside an app window."
@@ -6983,12 +6872,6 @@ msgstr "Meadow"
 msgid "Mean frame time"
 msgstr "Mean frame time"
 
-msgid "Measure"
-msgstr "Measure"
-
-msgid "Measurements"
-msgstr "Measurements"
-
 msgid "Measuring…"
 msgstr "Measuring…"
 
@@ -7129,9 +7012,6 @@ msgstr "Mix keycaps"
 
 msgid "Model"
 msgstr "Model"
-
-msgid "Model Studio"
-msgstr "Model Studio"
 
 msgid "Moderate GPU load. Soft shading, glow and smoother edges."
 msgstr "Moderate GPU load. Soft shading, glow and smoother edges."
@@ -8047,9 +7927,6 @@ msgstr "Open Pockets to import files."
 msgid "Open real windows above the island."
 msgstr "Open real windows above the island."
 
-msgid "Open seams"
-msgstr "Open seams"
-
 msgid "Open Settings"
 msgstr "Open Settings"
 
@@ -8302,9 +8179,6 @@ msgstr "Outline of app windows when desktop.windows.border_color is \"palette\".
 msgid "Outline of hosted app windows in both appearances when the border color uses \"palette\"."
 msgstr "Outline of hosted app windows in both appearances when the border color uses \"palette\"."
 
-msgid "Outline of measurement lines and points."
-msgstr "Outline of measurement lines and points."
-
 msgid "Outline of the app window resize preview."
 msgstr "Outline of the app window resize preview."
 
@@ -8343,9 +8217,6 @@ msgstr "Overlay color for devices style."
 
 msgid "Overlay color for display view setup."
 msgstr "Overlay color for display view setup."
-
-msgid "Overlay color for models topology."
-msgstr "Overlay color for models topology."
 
 msgid "Overlay color for project drawer style."
 msgstr "Overlay color for project drawer style."
@@ -8533,23 +8404,14 @@ msgstr "Pick a color variable with ↑ or ↓ and Enter."
 msgid "Pick a destination in the world"
 msgstr "Pick a destination in the world"
 
-msgid "Pick a point"
-msgstr "Pick a point"
-
 msgid "Pick a second card to connect two ideas."
 msgstr "Pick a second card to connect two ideas."
-
-msgid "Pick a second point"
-msgstr "Pick a second point"
 
 msgid "Pick on island"
 msgstr "Pick on island"
 
 msgid "Pick something up first."
 msgstr "Pick something up first."
-
-msgid "Pick two points on the model. Nearby corners snap into place."
-msgstr "Pick two points on the model. Nearby corners snap into place."
 
 msgid "Pick your WeChat window to continue a chat."
 msgstr "Pick your WeChat window to continue a chat."
@@ -8761,9 +8623,6 @@ msgstr "Point at a shelf."
 msgid "Point at clear ground to preview your room   ·   R to rotate"
 msgstr "Point at clear ground to preview your room   ·   R to rotate"
 
-msgid "Point to point"
-msgstr "Point to point"
-
 msgid "Pointer travel in canvas pixels that separates a click from a drag, from 0 to 64. Applies to right-click orbit and clicks in the side-by-side island view. Reloads on save."
 msgstr "Pointer travel in canvas pixels that separates a click from a drag, from 0 to 64. Applies to right-click orbit and clicks in the side-by-side island view. Reloads on save."
 
@@ -8839,9 +8698,6 @@ msgstr "Preparing preview…"
 msgid "Preparing the live view…"
 msgstr "Preparing the live view…"
 
-msgid "Preparing the turntable…"
-msgstr "Preparing the turntable…"
-
 msgid "Preparing tools and controls…"
 msgstr "Preparing tools and controls…"
 
@@ -8859,12 +8715,6 @@ msgstr "Press the new shortcut. Esc cancels."
 
 msgid "Pressed conversation badge and its pointer."
 msgstr "Pressed conversation badge and its pointer."
-
-msgid "Pressed fill for an inactive model tool."
-msgstr "Pressed fill for an inactive model tool."
-
-msgid "Pressed fill for the selected model tool."
-msgstr "Pressed fill for the selected model tool."
 
 msgid "Pressed fill on a button with a transparent resting surface."
 msgstr "Pressed fill on a button with a transparent resting surface."
@@ -8886,9 +8736,6 @@ msgstr "Preview pick"
 
 msgid "Preview transitions for the HUD, dock and windows."
 msgstr "Preview transitions for the HUD, dock and windows."
-
-msgid "Preview unavailable"
-msgstr "Preview unavailable"
 
 msgid "Preview windows"
 msgstr "Preview windows"
@@ -9755,9 +9602,6 @@ msgstr "Rim and fold marker on pinned cards."
 msgid "Ring around the Cove Radio slider handle."
 msgstr "Ring around the Cove Radio slider handle."
 
-msgid "Ring on the selected measurement points."
-msgstr "Ring on the selected measurement points."
-
 msgid "River steps"
 msgstr "River steps"
 
@@ -9896,9 +9740,6 @@ msgstr "Save matching messages to a file"
 msgid "Save name"
 msgstr "Save name"
 
-msgid "Save photos to Pockets in the installed game."
-msgstr "Save photos to Pockets in the installed game."
-
 msgid "Save rule"
 msgstr "Save rule"
 
@@ -9940,9 +9781,6 @@ msgstr "Scale model"
 
 msgid "Scale of suspended island render targets from 0.1 to 1. Applies next time Work Focus opens."
 msgstr "Scale of suspended island render targets from 0.1 to 1. Applies next time Work Focus opens."
-
-msgid "Scaled from the 3MF file"
-msgstr "Scaled from the 3MF file"
 
 msgid "Scan"
 msgstr "Scan"
@@ -10166,9 +10004,6 @@ msgstr "See all your islands and choose a destination."
 msgid "See and arrange live app screens on the island."
 msgstr "See and arrange live app screens on the island."
 
-msgid "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
-msgstr "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
-
 msgid "See the other side   V"
 msgstr "See the other side   V"
 
@@ -10387,9 +10222,6 @@ msgstr "Set local time to %s?"
 
 msgid "Set manually"
 msgstr "Set manually"
-
-msgid "Set miniature"
-msgstr "Set miniature"
 
 msgid "Set password"
 msgstr "Set password"
@@ -10886,9 +10718,6 @@ msgstr "Show desktop statistics · island"
 msgid "Show desktop statistics, including while an app has focus."
 msgstr "Show desktop statistics, including while an app has focus."
 
-msgid "Show each triangle edge"
-msgstr "Show each triangle edge"
-
 msgid "Show errors"
 msgstr "Show errors"
 
@@ -10955,9 +10784,6 @@ msgstr "Show the Hermes visitor if the extension is included. Off by default. Re
 msgid "Show the island while working"
 msgstr "Show the island while working"
 
-msgid "Show the turntable base"
-msgstr "Show the turntable base"
-
 msgid "Show the whole island to choose a different file."
 msgstr "Show the whole island to choose a different file."
 
@@ -11020,9 +10846,6 @@ msgstr "Sign in to an agent to start the build."
 
 msgid "Sign-in needed"
 msgstr "Sign-in needed"
-
-msgid "Signed volume of the closed mesh"
-msgstr "Signed volume of the closed mesh"
 
 msgid "Sink & mirror"
 msgstr "Sink & mirror"
@@ -11098,9 +10921,6 @@ msgstr "Smoked glass behind the U1 and its print readout."
 
 msgid "Smoked glass, edge reflection, labels and empty part of the progress track."
 msgstr "Smoked glass, edge reflection, labels and empty part of the progress track."
-
-msgid "Smooth"
-msgstr "Smooth"
 
 msgid "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
 msgstr "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
@@ -11252,9 +11072,6 @@ msgstr "Speed multiplier of painted currents on buildable stream tiles, 0–4."
 msgid "Speed multiplier of the animated water surface in the koi pond prop, 0–4."
 msgstr "Speed multiplier of the animated water surface in the koi pond prop, 0–4."
 
-msgid "Spin"
-msgstr "Spin"
-
 msgid "Spool %d"
 msgstr "Spool %d"
 
@@ -11269,9 +11086,6 @@ msgstr "Stagger icons from the edges toward the middle."
 
 msgid "Stagger icons from the middle of the screen outward."
 msgstr "Stagger icons from the middle of the screen outward."
-
-msgid "Stand"
-msgstr "Stand"
 
 msgid "Stand up"
 msgstr "Stand up"
@@ -11576,12 +11390,6 @@ msgstr "Surface fill for catalog render."
 msgid "Surface fill for island view build."
 msgstr "Surface fill for island view build."
 
-msgid "Surface fill for models dye."
-msgstr "Surface fill for models dye."
-
-msgid "Surface fill for models measurements."
-msgstr "Surface fill for models measurements."
-
 msgid "Surface fill for pockets swatches."
 msgstr "Surface fill for pockets swatches."
 
@@ -11765,9 +11573,6 @@ msgstr "Take off the add-on already using that attachment point."
 msgid "Take off the VR headset"
 msgstr "Take off the VR headset"
 
-msgid "Take photo"
-msgstr "Take photo"
-
 msgid "Taking off the headset exits 3D arrangement"
 msgstr "Taking off the headset exits 3D arrangement"
 
@@ -11861,12 +11666,6 @@ msgstr "Text color for display describe."
 msgid "Text color for island view build."
 msgstr "Text color for island view build."
 
-msgid "Text color for models dye."
-msgstr "Text color for models dye."
-
-msgid "Text color for models measurements."
-msgstr "Text color for models measurements."
-
 msgid "Text color for organize sync."
 msgstr "Text color for organize sync."
 
@@ -11905,9 +11704,6 @@ msgstr "Text editor."
 
 msgid "Text on import warnings and the full pocket message."
 msgstr "Text on import warnings and the full pocket message."
-
-msgid "Text on the measurement label."
-msgstr "Text on the measurement label."
 
 msgid "Text on the selected Island tab while walking."
 msgstr "Text on the selected Island tab while walking."
@@ -12155,9 +11951,6 @@ msgstr "The player has no usable attachment point for this wearable."
 msgid "The plugin returned an invalid preview."
 msgstr "The plugin returned an invalid preview."
 
-msgid "The preview is incomplete. Try opening this file again."
-msgstr "The preview is incomplete. Try opening this file again."
-
 msgid "The preview worker is busy. Open this file again in a moment."
 msgstr "The preview worker is busy. Open this file again in a moment."
 
@@ -12310,9 +12103,6 @@ msgstr "This drive needs more space. Select fewer files or switch to Pockets."
 
 msgid "This entrance is unavailable."
 msgstr "This entrance is unavailable."
-
-msgid "This file has no units. Read each unit as 1 "
-msgstr "This file has no units. Read each unit as 1 "
 
 msgid "This file isn’t a supported Puffin Bay settings backup."
 msgstr "This file isn’t a supported Puffin Bay settings backup."
@@ -12566,14 +12356,8 @@ msgstr "Tool "
 msgid "Toolbar controls (36 to 44)."
 msgstr "Toolbar controls (36 to 44)."
 
-msgid "Toolpath preview"
-msgstr "Toolpath preview"
-
 msgid "Top"
 msgstr "Top"
-
-msgid "Top finish of the model preview pedestal."
-msgstr "Top finish of the model preview pedestal."
 
 msgid "Top of the model preview backdrop."
 msgstr "Top of the model preview backdrop."
@@ -12815,9 +12599,6 @@ msgstr "Unassign"
 msgid "Unassigned"
 msgstr "Unassigned"
 
-msgid "Unavailable"
-msgstr "Unavailable"
-
 msgid "Unavailable in this session"
 msgstr "Unavailable in this session"
 
@@ -12925,9 +12706,6 @@ msgstr "Updates open sheets on save. Expanded width for editors such as Edit HUD
 
 msgid "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
 msgstr "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
-
-msgid "Upright axis"
-msgstr "Upright axis"
 
 msgid "USB drive"
 msgstr "USB drive"
@@ -13135,9 +12913,6 @@ msgstr "Use the printer’s local IPv4 address. The default port is 7125."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Use the Windows logo key for Super"
-
-msgid "Use this glaze and orientation on the file prop"
-msgstr "Use this glaze and orientation on the file prop"
 
 msgid "Use this name in the dock and Launcher. It stays with "
 msgstr "Use this name in the dock and Launcher. It stays with "
@@ -13880,18 +13655,6 @@ msgstr "Write a title or a note before pinning it."
 msgid "Write an idea, question or reminder"
 msgstr "Write an idea, question or reminder"
 
-msgid "X axis and its marker on the model orientation overlay."
-msgstr "X axis and its marker on the model orientation overlay."
-
-msgid "XYZ"
-msgstr "XYZ"
-
-msgid "Y axis and its marker on the model orientation overlay."
-msgstr "Y axis and its marker on the model orientation overlay."
-
-msgid "Y up"
-msgstr "Y up"
-
 msgid "You  ·  "
 msgstr "You  ·  "
 
@@ -13952,9 +13715,6 @@ msgstr "Your layouts"
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "Your manual overrides changed. Reload before editing."
 
-msgid "Your miniature now wears "
-msgstr "Your miniature now wears "
-
 msgid "Your next print will appear here once it starts."
 msgstr "Your next print will appear here once it starts."
 
@@ -14002,12 +13762,6 @@ msgstr "Yule table"
 
 msgid "YYYY-MM-DD"
 msgstr "YYYY-MM-DD"
-
-msgid "Z axis and its marker on the model orientation overlay."
-msgstr "Z axis and its marker on the model orientation overlay."
-
-msgid "Z up"
-msgstr "Z up"
 
 msgid "Zoom in"
 msgstr "Zoom in"
@@ -15089,3 +14843,27 @@ msgstr "Open Project files on a computer to copy files to Pockets. Open Project 
 
 msgid "Temperature tile and Snapmaker preview surface."
 msgstr "Temperature tile and Snapmaker preview surface."
+
+msgid "See live print status in the HUD and on linked printer props."
+msgstr "See live print status in the HUD and on linked printer props."
+
+msgid "Color used by reply.render_panel_2."
+msgstr "Color used by reply.render_panel_2."
+
+msgid "Lagoon glaze on model file props."
+msgstr "Lagoon glaze on model file props."
+
+msgid "Papaya glaze on model file props."
+msgstr "Papaya glaze on model file props."
+
+msgid "Marigold glaze on model file props."
+msgstr "Marigold glaze on model file props."
+
+msgid "Periwinkle glaze on model file props."
+msgstr "Periwinkle glaze on model file props."
+
+msgid "Orchid glaze on model file props."
+msgstr "Orchid glaze on model file props."
+
+msgid "Porcelain glaze on model file props."
+msgstr "Porcelain glaze on model file props."

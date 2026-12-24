@@ -3,7 +3,7 @@
   "name": "Snapmaker U1",
   "version": "1.0.0",
   "build_api": 1,
-  "description": "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths.",
+  "description": "See live print status in the HUD and on linked printer props.",
   "permissions": ["printer_status", "hud"],
   "badge": "snapmaker_u1"
 }

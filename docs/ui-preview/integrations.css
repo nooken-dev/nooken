@@ -1,4 +1,3 @@
-[data-view=model] #book,[data-view=toolpath] #book{width:min(1360px,100%);height:min(840px,100%)}
 [data-view=tailscale] #book{width:min(784px,100%);height:auto;max-height:100%}
 [data-view=tailscale] #book>.sheet{height:auto;max-height:calc(100vh - var(--device-edge) * 2);background:var(--tailnet-surface);border:0;box-shadow:none}
 [data-view=tailscale] #content{flex:0 1 auto;overflow:hidden}
@@ -103,7 +102,7 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
 .tailnet-inspect header>.sym{background:var(--tailnet-hover);padding:var(--icon-gap);border-radius:var(--small-corner);width:var(--device-tool-height);height:var(--device-tool-height)}
 .tailnet-inspect h3,.tailnet-addresses h3{margin:0}
 .tailnet-inspect .bay-card{background:var(--tailnet-sidebar);border:0}
-.tailnet-inspect .actions,.model-toolpath .actions,.model-studio .actions,.meeting-navigation{justify-content:flex-start;margin:0}
+.tailnet-inspect .actions,.meeting-navigation{justify-content:flex-start;margin:0}
 .tailnet-address{display:grid;grid-template-columns:minmax(max-content,.32fr) auto minmax(0,1fr);gap:var(--device-small-gap);align-items:center}
 .tailnet-address .round{width:var(--integration-compact);height:var(--integration-compact);border:0;box-shadow:none}
 .tailnet-address code{font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -153,43 +152,6 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
   background:var(--strap-swatch);color:var(--watch-screen);box-shadow:none;border-color:var(--strap-shadow)}
 .watch-swatches .round:hover,.watch-swatches .round[aria-pressed=true]{outline:var(--outline) solid var(--watch-foreground);outline-offset:var(--outline)}
 
-.model-studio{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--integration-panel) + var(--device-pad) * 2);gap:var(--device-gap);align-items:start}
-.model-studio>div,.model-studio aside,.model-toolpath{display:grid;gap:var(--icon-gap);min-width:0;align-content:start}
-.model-studio aside{max-height:calc(clamp(var(--integration-height),54vh,660px) + var(--action) * 2);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
-.model-studio aside .bay-row{gap:var(--device-small-gap)}
-.model-studio aside .bay-row .chunk{min-height:var(--compact);padding-inline:var(--icon-gap);font-size:var(--device-small)}
-[data-view=model] #content .chunk,[data-view=toolpath] #content .chunk{box-shadow:none;border:0;background:var(--model-preset);color:var(--ink)}
-[data-view=model] #content .chunk:is([data-act^='studioToggle:'],[data-act=studioMeasure],[data-act=studioMiniature]){background:var(--model-selectable)}
-[data-view=model] #content .chunk:is([aria-pressed=true],.primary){background:var(--model-action);color:var(--model-action-ink)}
-[data-view=model] #content .chunk:hover,[data-view=toolpath] #content .chunk:hover{background:var(--model-hover)}
-[data-view=model] #content .chunk:is([aria-pressed=true],.primary):hover{background:var(--model-active-hover)}
-[data-view=model] #content .chunk:active,[data-view=toolpath] #content .chunk:active{background:var(--model-idle-press)}
-[data-view=model] #content .chunk:is([aria-pressed=true],.primary):active{background:var(--model-press)}
-.model-stage{position:relative;isolation:isolate;min-height:var(--integration-height);height:clamp(var(--integration-height),54vh,660px);
-  border-radius:var(--card-corner);background:linear-gradient(var(--model-top),var(--model-bottom));overflow:hidden}
-.model-stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
-.model-stage canvas:active{cursor:grabbing}
-.model-lens,.model-format,.model-orbit-help,.model-axis{position:absolute;margin:0}
-.model-lens,.model-format,.model-orbit-help{background:var(--face);color:var(--ink);border-radius:var(--card-corner);font-size:var(--device-small);padding:var(--device-small-gap) var(--icon-gap)}
-.model-lens{display:flex;align-items:center;gap:var(--device-small-gap);inset:var(--icon-gap) var(--icon-gap) auto auto}
-.model-lens .round{width:var(--integration-compact);height:var(--integration-compact);box-shadow:none;border:0;background:transparent}
-.model-format{top:var(--icon-gap);left:var(--icon-gap)}
-.model-orbit-help{bottom:var(--icon-gap);right:var(--icon-gap);text-align:center;max-width:calc(100% - 2 * var(--icon-gap));pointer-events:none}
-.model-axis{display:flex;gap:var(--device-small-gap);bottom:var(--icon-gap);left:var(--icon-gap);pointer-events:none}
-.model-axis span{display:grid;place-items:center;width:var(--integration-compact);aspect-ratio:1;border-radius:50%;background:var(--model-x);color:var(--face);font-weight:var(--button-weight)}
-.model-axis span:nth-child(2){background:var(--model-y)}
-.model-axis span:nth-child(3){background:var(--model-z)}
-.model-measure{background:var(--model-measure);padding:var(--icon-gap);border-radius:var(--control-corner);flex-wrap:wrap}
-.model-glazes{display:flex;gap:var(--device-small-gap);flex-wrap:wrap}
-.model-glazes .round{background:var(--glaze);color:var(--ink);box-shadow:none}
-.model-glazes .round:hover{background:var(--glaze-hover)}
-[data-glaze=lagoon]{--glaze:var(--glaze-lagoon);--glaze-hover:var(--glaze-lagoon-hover)}
-[data-glaze=papaya]{--glaze:var(--glaze-papaya);--glaze-hover:var(--glaze-papaya-hover)}
-[data-glaze=marigold]{--glaze:var(--glaze-marigold);--glaze-hover:var(--glaze-marigold-hover)}
-[data-glaze=periwinkle]{--glaze:var(--glaze-periwinkle);--glaze-hover:var(--glaze-periwinkle-hover)}
-[data-glaze=orchid]{--glaze:var(--glaze-orchid);--glaze-hover:var(--glaze-orchid-hover)}
-[data-glaze=porcelain]{--glaze:var(--glaze-porcelain);--glaze-hover:var(--glaze-porcelain-hover)}
-
 .meeting-screen{display:grid;place-items:center;flex:1;min-height:var(--integration-height);background:var(--meeting-matte);border-radius:var(--control-corner);padding:var(--icon-gap)}
 .meeting-slide{display:grid;width:min(100%,935px);grid-template-columns:1fr .65fr;aspect-ratio:16/9;overflow:hidden;color:var(--ink);background:var(--paper)}
 .meeting-slide>div:first-child{padding:clamp(var(--icon-gap),4vw,var(--device-pad));align-self:center}
@@ -215,15 +177,8 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
 .actions>.round[data-board-ink] .sym{color:inherit}
 .actions>.round[aria-pressed=true]{outline:var(--outline) solid var(--ring);outline-offset:var(--outline)}
 
-@media(max-width:870px){
-  .model-studio{grid-template-columns:minmax(0,1fr)}
-  .model-studio aside{max-height:none;overflow:visible}
-  .model-stage{height:clamp(var(--integration-height),46vh,460px)}
-}
 @media(max-height:760px){
-  :is([data-view=model],[data-view=toolpath],[data-view=meeting]) #book{height:min(840px,calc(100% - var(--action) * 2))}
-  .model-stage{height:clamp(var(--integration-height),43vh,460px)}
-  .model-studio aside{max-height:none}
+  [data-view=meeting] #book{height:min(840px,calc(100% - var(--action) * 2))}
 }
 @media(max-width:580px){
   .tailnet-device-layout,.meeting-print{grid-template-columns:minmax(0,1fr)}

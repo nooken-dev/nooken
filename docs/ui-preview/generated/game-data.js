@@ -11785,16 +11785,9 @@ const gameData = {
     ],
     [
       "ui.colors",
-      "measurements_surface",
-      "\"#eef6ed\"",
-      "Color used by models.measurements_panel, models.measurements_panel_text.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
       "measurements_surface_dark",
       "\"#293837\"",
-      "Color used by models.measurements_panel, reply.render_panel_2.",
+      "Color used by reply.render_panel_2.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -12564,20 +12557,6 @@ const gameData = {
       "ui.colors",
       "snapmaker_reel_4",
       "\"#d77aae\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_toolpath_line",
-      "\"#164c50\"",
-      "Deposited filament in the light and dark toolpath previews.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_toolpath_line_dark",
-      "\"#8ff9d9\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -20381,191 +20360,44 @@ const gameData = {
     ],
     [
       "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "axis_x",
-      "\"#c95147\"",
-      "X axis and its marker on the model orientation overlay.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "axis_y",
-      "\"#0d8070\"",
-      "Y axis and its marker on the model orientation overlay.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "axis_z",
-      "\"#436caa\"",
-      "Z axis and its marker on the model orientation overlay.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "axis_outline",
-      "\"#fffff7d9\"",
-      "Backing around each axis marker.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "axis_letter",
-      "\"$raised_surface\"",
-      "Letter drawn over each axis marker.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "pedestal_top",
-      "\"$dialog_surface\"",
-      "Top finish of the model preview pedestal.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "ruler_line",
-      "\"$selection_accent\"",
-      "Dashed measurement line.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "ruler_point_border",
-      "\"$raised_surface\"",
-      "Ring on the selected measurement points.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "ruler_point",
-      "\"$warning_accent\"",
-      "Center of each selected measurement point.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "ruler_label",
-      "\"$raised_surface\"",
-      "Text on the measurement label.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
       "glaze_lagoon",
       "\"#1ca58c\"",
-      "Color of the Lagoon glaze chip in the model studio.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "glaze_lagoon_hover",
-      "\"#37b09a\"",
-      "Hover color of the Lagoon glaze chip.",
+      "Lagoon glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
       "ui.palette.shared.plugin_defaults.puffin.snapmaker",
       "glaze_papaya",
       "\"#ef7057\"",
-      "Color of the Papaya glaze chip in the model studio.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "glaze_papaya_hover",
-      "\"#f1816b\"",
-      "Hover color of the Papaya glaze chip.",
+      "Papaya glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
       "ui.palette.shared.plugin_defaults.puffin.snapmaker",
       "glaze_marigold",
       "\"#eeaa31\"",
-      "Color of the Marigold glaze chip in the model studio.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "glaze_marigold_hover",
-      "\"#f0b44a\"",
-      "Hover color of the Marigold glaze chip.",
+      "Marigold glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
       "ui.palette.shared.plugin_defaults.puffin.snapmaker",
       "glaze_periwinkle",
       "\"#5683c4\"",
-      "Color of the Periwinkle glaze chip in the model studio.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "glaze_periwinkle_hover",
-      "\"#6a92cb\"",
-      "Hover color of the Periwinkle glaze chip.",
+      "Periwinkle glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
       "ui.palette.shared.plugin_defaults.puffin.snapmaker",
       "glaze_orchid",
       "\"#ae76b6\"",
-      "Color of the Orchid glaze chip in the model studio.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "glaze_orchid_hover",
-      "\"#b886bf\"",
-      "Hover color of the Orchid glaze chip.",
+      "Orchid glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
       "ui.palette.shared.plugin_defaults.puffin.snapmaker",
       "glaze_porcelain",
       "\"#f4ecdb\"",
-      "Color of the Porcelain glaze chip in the model studio.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "glaze_porcelain_hover",
-      "\"#f5eedf\"",
-      "Hover color of the Porcelain glaze chip.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "topology_paint",
-      "\"#ffe6ba\"",
-      "Overlay color for models topology.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "topology_paint_2",
-      "\"#8f512b\"",
-      "Overlay color for models topology.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "dye_panel",
-      "\"#31594b21\"",
-      "Surface fill for models dye.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "photo_background",
-      "\"#fffaebab\"",
-      "Backdrop or fill for models photo.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "highlight_hover_active",
-      "\"#2d7d75\"",
-      "Hover fill for the selected model tool.",
+      "Porcelain glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
@@ -20615,13 +20447,6 @@ const gameData = {
       "reel_4",
       "\"$snapmaker_reel_4\"",
       "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
-      "toolpath_line",
-      "\"$snapmaker_toolpath_line\"",
-      "Line color of deposited filament in a G-code preview.",
       "config.d/ui-snapmaker.toml"
     ],
     [
@@ -20723,76 +20548,6 @@ const gameData = {
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "backdrop_top",
-      "\"#9fd0ce\"",
-      "Top of the model preview backdrop.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "backdrop_bottom",
-      "\"#f6f2d6\"",
-      "Bottom of the model preview backdrop.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "backdrop_glow",
-      "\"$dialog_surface\"",
-      "Light in the center of the model preview backdrop.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "backdrop_shadow",
-      "\"#56756e\"",
-      "Shadow under the model pedestal in the preview.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "ruler_edge",
-      "\"$heading\"",
-      "Outline of measurement lines and points.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "ruler_label_background",
-      "\"$heading\"",
-      "Fill behind the measurement label.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "measurements_panel",
-      "\"$measurements_surface\"",
-      "Surface fill for models measurements.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "highlight_hover",
-      "\"#e3dfcf\"",
-      "Hover fill for an inactive model tool.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "highlight_pressed",
-      "\"#14655d\"",
-      "Pressed fill for the selected model tool.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.light.plugin_defaults.puffin.snapmaker",
-      "highlight_pressed_idle",
-      "\"#dcd7c9\"",
-      "Pressed fill for an inactive model tool.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
       "ui.palette.dark.plugin_defaults.puffin.snapmaker",
       "cream",
       "\"$raised_surface_dark\"",
@@ -20811,104 +20566,6 @@ const gameData = {
       "temperature_panel_text",
       "\"#a08d8520\"",
       "Text color for devices temperature.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "backdrop_top",
-      "\"#34484d\"",
-      "Top of the model preview backdrop.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "backdrop_bottom",
-      "\"#294343\"",
-      "Bottom of the model preview backdrop.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "backdrop_glow",
-      "\"#4f655f\"",
-      "Light in the center of the model preview backdrop.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "backdrop_shadow",
-      "\"$world_shadow_dark\"",
-      "Shadow under the model pedestal in the preview.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "ruler_edge",
-      "\"$heading_dark\"",
-      "Outline of measurement lines and points.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "ruler_label_background",
-      "\"$heading_dark\"",
-      "Fill behind the measurement label.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "measurements_panel",
-      "\"$measurements_surface_dark\"",
-      "Surface fill for models measurements.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "measurements_panel_text",
-      "\"$measurements_surface\"",
-      "Text color for models measurements.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "measurements_panel_border",
-      "\"$outline_dark\"",
-      "Border color for models measurements.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "dye_panel_text",
-      "\"#94a9a121\"",
-      "Text color for models dye.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "highlight_hover",
-      "\"#374549\"",
-      "Hover fill for an inactive model tool.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "highlight_pressed",
-      "\"#11564d\"",
-      "Pressed fill for the selected model tool.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "highlight_pressed_idle",
-      "\"#263537\"",
-      "Pressed fill for an inactive model tool.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
-      "toolpath_line",
-      "\"$snapmaker_toolpath_line_dark\"",
-      "Line color of deposited filament against the dark preview backdrop.",
       "config.d/ui-snapmaker.toml"
     ],
     [
@@ -25805,9 +25462,7 @@ const gameData = {
     "wire": "workshop",
     "worker_menu": "crew",
     "device_preview": "plugin",
-    "model": "plugin",
     "printer_camera": "plugin",
-    "toolpath": "plugin",
     "tailscale": "plugin"
   }
 };

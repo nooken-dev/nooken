@@ -6,7 +6,6 @@ var widgets
 
 func run() -> void:
     actual = false
-    external = false
     root.size = Vector2i(1920,1080)
     DirAccess.make_dir_recursive_absolute(path)
     await boot()

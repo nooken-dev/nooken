@@ -433,7 +433,7 @@ function layout(){
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
   const deviceWindow=computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
-    'tailscale','model','toolpath','plugin_file_viewer','display','machine','route'].includes(id)
+    'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
   body.toggleAttribute('data-inventory-window',inventoryWindow)
@@ -474,7 +474,6 @@ function layout(){
       id==='route'?deliveryTitle():
       (itemDetails||inventoryWindow||computerWindow)&&typeof selected().title==='function'?selected().title():selected().name
     const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
-      model:'Seashell.obj',toolpath:'Buoy stand.gcode',
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
       machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.',
       computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]
@@ -485,7 +484,6 @@ function layout(){
   $('#rack-heading-tools')?.remove()
   if(id==='display')$('#close').insertAdjacentHTML('beforebegin',rackToolbar())
   if(previous==='watch'&&id!=='watch')watchBandPreview=null
-  setupModelStudio()
   if(id==='character_rule')refreshCharacterActions()
   if(id==='launcher')setupLauncher()
   if(id==='keys')setupKeyboardShortcuts()

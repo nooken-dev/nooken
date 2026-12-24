@@ -242,9 +242,6 @@ msgstr " 查看细节"
 msgid " · You’re here"
 msgstr " · 你来了"
 
-msgid "%.1f × %.1f × %.1f mm"
-msgstr "%.1f × %.1f × %.1f毫米"
-
 msgid "%.2f m"
 msgstr "%.2f米"
 
@@ -476,9 +473,6 @@ msgstr "%s两次,每次%s"
 
 msgid "%s unavailable"
 msgstr "%s 无"
-
-msgid "%s zero-area faces skipped"
-msgstr "%s 零区域面板跳过"
 
 msgid "+  Copy here"
 msgstr "+ 复制到此处"
@@ -863,9 +857,6 @@ msgstr "所有应用程序 □ 备用"
 
 msgid "All apps · alternate."
 msgstr "所有应用程序备选。"
-
-msgid "All edges are paired."
-msgstr "所有边缘都是对齐的。"
 
 msgid "All locations"
 msgstr "所有地点"
@@ -1422,9 +1413,6 @@ msgstr "岛的回落框架速率读出。"
 msgid "Backdrop opacity from 0 to 1 when opening a photograph."
 msgstr "打开照片时将不透明从 0 倒到 1。"
 
-msgid "Backdrop or fill for models photo."
-msgstr "备份或填充模型照片。"
-
 msgid "Backed up "
 msgstr "备份 "
 
@@ -1484,9 +1472,6 @@ msgstr "显示器视图中窗口拾取工具栏的背景。"
 
 msgid "Background of toast notifications."
 msgstr "吐司通知的背景。"
-
-msgid "Backing around each axis marker."
-msgstr "环绕每个轴的标记。"
 
 msgid "Backing up…"
 msgstr "正在备份..."
@@ -1569,9 +1554,6 @@ msgstr "天堂之鸟"
 msgid "Birdsong"
 msgstr "鸟鸣"
 
-msgid "Blend the light across gentle curves"
-msgstr "将光闪过温柔的曲线"
-
 msgid "Blue"
 msgstr "蓝色"
 
@@ -1643,9 +1625,6 @@ msgstr "显示描述的边框颜色。"
 
 msgid "Border color for island view build."
 msgstr "岛屿视图构造的边框颜色。"
-
-msgid "Border color for models measurements."
-msgstr "模型测量的边框颜色。"
 
 msgid "Border color for organize sync."
 msgstr "组织同步的边框颜色。"
@@ -2072,9 +2051,6 @@ msgstr "设置滑动键中心悬停。"
 
 msgid "Center of an idle monitor resize handle."
 msgstr "空闲监视器中心调整控件大小。"
-
-msgid "Center of each selected measurement point."
-msgstr "每个选定测量点的中心。"
 
 msgid "Center of the monitor resize handle under the pointer."
 msgstr "显示器中心在指针下调整控点大小"
@@ -2701,9 +2677,6 @@ msgstr "关闭窗口 □ 替代窗口"
 msgid "Close window · alternate."
 msgstr "关闭窗口 □ 备用。"
 
-msgid "Closed mesh"
-msgstr "关闭网格"
-
 msgid "Closest permitted orbit distance in metres, from 1 to 80. Applies live."
 msgstr "允许最接近的轨道距离,从1米到80米,应用实时。"
 
@@ -2746,26 +2719,8 @@ msgstr "CPU环、标签和图表线的颜色。"
 msgid "Color of the free storage ring, label and chart line."
 msgstr "免费存储圈、标签和图表线的颜色。"
 
-msgid "Color of the Lagoon glaze chip in the model studio."
-msgstr "模型工作室的岩浆玻璃芯片的颜色"
-
-msgid "Color of the Marigold glaze chip in the model studio."
-msgstr "模型演播室的Marigold玻璃芯片的颜色"
-
 msgid "Color of the memory ring, label and chart line."
 msgstr "内存环、 标签和图表线的颜色。"
-
-msgid "Color of the Orchid glaze chip in the model studio."
-msgstr "模型工作室的兰花玻璃芯片的颜色"
-
-msgid "Color of the Papaya glaze chip in the model studio."
-msgstr "模型工作室的木瓜玻璃芯片的颜色"
-
-msgid "Color of the Periwinkle glaze chip in the model studio."
-msgstr "模范工作室的Periwinkle玻璃芯片的颜色"
-
-msgid "Color of the Porcelain glaze chip in the model studio."
-msgstr "模型工作室的瓷砖芯片的颜色"
 
 msgid "Color theme"
 msgstr "配色主题"
@@ -2877,12 +2832,6 @@ msgstr "薄荷、 相机_ overlay.shutter_hover、 桌面. resize_ preview_ sedg
 
 msgid "Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles."
 msgstr "薄荷、摄像头- overlay. shutter_ hover、 向导. banner_ explore 及相关角色使用的颜色。"
-
-msgid "Color used by models.measurements_panel, models.measurements_panel_text."
-msgstr "模型使用的颜色. 度量_ panel, 模型. 度量_ panel_ text。"
-
-msgid "Color used by models.measurements_panel, reply.render_panel_2."
-msgstr "模型使用的颜色。 度量_ panel, 响应. render_ panel_ 2。"
 
 msgid "Color used by night, model_view.backdrop_shadow."
 msgstr "晚上使用的颜色, 模型_ 视图. backdrop_ shadow。"
@@ -3496,9 +3445,6 @@ msgstr "无法保存此棋盘。 您以前的卡片完好无损。"
 msgid "Couldn’t save this computer’s profile."
 msgstr "无法保存此计算机的配置。"
 
-msgid "Couldn’t save this view. "
-msgstr "无法保存此视图。 "
-
 msgid "Couldn’t save workspaces"
 msgstr "无法保存工作空间"
 
@@ -3724,9 +3670,6 @@ msgstr "仪表板 URL"
 msgid "Dashed grid lines on the watch's timeline."
 msgstr "手表的时针线断了"
 
-msgid "Dashed measurement line."
-msgstr "差劲的测量线"
-
 msgid "Data rate"
 msgstr "数据率"
 
@@ -3870,9 +3813,6 @@ msgstr "密集团体(4至8个)。"
 
 msgid "Dense icon tools (28 to 36)."
 msgstr "密集图标工具(28至36)。"
-
-msgid "Deposited filament in the light and dark toolpath previews."
-msgstr "在光线和黑暗的工具路径预览中嵌入丝状。"
 
 msgid "Descriptive list items (72 to 88)."
 msgstr "说明性清单项目(72至88)。"
@@ -4137,9 +4077,6 @@ msgstr "拖动以移动岛日志"
 
 msgid "Drag to move the performance panel"
 msgstr "拖曳以移动性能面板"
-
-msgid "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom"
-msgstr "拖动到轨道 □ 右拖动到平面 □ 滚动到缩放"
 
 msgid "Drag to paint   ·   Hold Shift for a rectangle"
 msgstr "拖曳以油漆 □ 保持 Shift 矩形"
@@ -4618,9 +4555,6 @@ msgstr "文件类型"
 msgid "File unavailable"
 msgstr "文件无法使用"
 
-msgid "File units"
-msgstr "文件单位"
-
 msgid "File viewers require the file_preview permission."
 msgstr "文件查看器需要文件_ preview 权限。"
 
@@ -4647,9 +4581,6 @@ msgstr "在指南中显示的键盘快捷键后填充。"
 
 msgid "Fill behind movie frames in cinema and picture-in-picture."
 msgstr "在电影框和图片里装满电影框"
-
-msgid "Fill behind the measurement label."
-msgstr "填充测量标签后面。"
 
 msgid "Fill inside the Builder selection rectangle."
 msgstr "填入构建器选择矩形。"
@@ -5263,9 +5194,6 @@ msgstr "收集您的推荐信"
 msgid "General panel and dialog background."
 msgstr "常规面板和对话框背景。"
 
-msgid "Geometry"
-msgstr "几何学"
-
 msgid "Gesture artwork uses the same warm ivory mouse in either appearance."
 msgstr "手势艺术使用相同的温暖象牙鼠标在两种外观。"
 
@@ -5296,9 +5224,6 @@ msgstr "玻璃分区"
 msgid "Glass, text and chart colors on the open watch face."
 msgstr "玻璃,文字和图表的颜色在开放的表面。"
 
-msgid "Glaze"
-msgstr "冰川"
-
 msgid "Glint in the drawer handle recess."
 msgstr "在抽屉里滑动的手柄休息。"
 
@@ -5307,9 +5232,6 @@ msgstr "手套"
 
 msgid "Glyph tint of the unavailable Return to island button."
 msgstr "无法返回岛屿按钮的胶质色调。"
-
-msgid "Go back"
-msgstr "滚回去"
 
 msgid "Go back, free your hands or open settings."
 msgstr "回去吧把手放开或打开设置"
@@ -5644,35 +5566,11 @@ msgstr "堵车,并按下填充控制在透明表面。"
 msgid "Hover border of island shortcuts."
 msgstr "岛屿捷径的漫游边界"
 
-msgid "Hover color of the Lagoon glaze chip."
-msgstr "花岗岩的色调"
-
-msgid "Hover color of the Marigold glaze chip."
-msgstr "玛丽戈德玻璃芯片的胡佛颜色"
-
-msgid "Hover color of the Orchid glaze chip."
-msgstr "兰花玻璃芯片的胡佛颜色"
-
-msgid "Hover color of the Papaya glaze chip."
-msgstr "帕帕亚玻璃芯片的胡佛颜色"
-
-msgid "Hover color of the Periwinkle glaze chip."
-msgstr "悬浮色的Periwinkle玻璃芯片。"
-
-msgid "Hover color of the Porcelain glaze chip."
-msgstr "Porcelain 玻璃芯片的Hover颜色。"
-
-msgid "Hover fill for an inactive model tool."
-msgstr "填充一个不活动模型工具。"
-
 msgid "Hover fill for an unselected island landscape or starter."
 msgstr "胡佛填补了未选的岛屿景观或起点。"
 
 msgid "Hover fill for the selected island landscape or starter."
 msgstr "胡佛岛填补了选定的岛屿景观或起点。"
-
-msgid "Hover fill for the selected model tool."
-msgstr "填充选中的模型工具。"
 
 msgid "Hover fill of a Settings toggle that is off."
 msgstr "Hover 填充关闭的设置。"
@@ -6403,9 +6301,6 @@ msgstr "让连接的本地代理使用游戏工具来取代本地的本地 MCP �
 msgid "Let in"
 msgstr "进来吧"
 
-msgid "Letter drawn over each axis marker."
-msgstr "在每个轴标记上绘制字母。"
-
 msgid "Library"
 msgstr "图书馆"
 
@@ -6477,12 +6372,6 @@ msgstr "第%d列 %d列"
 
 msgid "Line An explicit local or theme value also styles buttons where it omits a newer button metric. Thin borders and dividers (1 to 2)."
 msgstr "直线本地或主题值也样式按钮。 细边框和分隔符 (1- 2)。"
-
-msgid "Line color of deposited filament against the dark preview backdrop."
-msgstr "在黑暗预览背景中嵌入的丝状线条颜色。"
-
-msgid "Line color of deposited filament in a G-code preview."
-msgstr "G- code 预览中嵌入的丝条的线条颜色。"
 
 msgid "Line color of the resizing grip beside an app window."
 msgstr "在应用程序窗口旁调整抓取大小的线条颜色。"
@@ -6979,12 +6868,6 @@ msgstr "草原岛"
 msgid "Mean frame time"
 msgstr "平均时间"
 
-msgid "Measure"
-msgstr "测量"
-
-msgid "Measurements"
-msgstr "计量"
-
 msgid "Measuring…"
 msgstr "测量..."
 
@@ -7125,9 +7008,6 @@ msgstr "混合键盖"
 
 msgid "Model"
 msgstr "型号"
-
-msgid "Model Studio"
-msgstr "模范工作室"
 
 msgid "Moderate GPU load. Soft shading, glow and smoother edges."
 msgstr "中度 GPU 负载柔软的阴影发光和光滑的边缘"
@@ -8042,9 +7922,6 @@ msgstr "打开可导入文件的套件。"
 msgid "Open real windows above the island."
 msgstr "打开岛上的窗户"
 
-msgid "Open seams"
-msgstr "开关"
-
 msgid "Open Settings"
 msgstr "打开设置"
 
@@ -8297,9 +8174,6 @@ msgstr "当桌面. 窗口. 边框_ 颜色为“ palette ” 时, 程序窗口的
 msgid "Outline of hosted app windows in both appearances when the border color uses \"palette\"."
 msgstr "当边框颜色使用“ palette ” 时, 两个外观中的主机应用程序窗口的大纲。"
 
-msgid "Outline of measurement lines and points."
-msgstr "测量线和点的大纲。"
-
 msgid "Outline of the app window resize preview."
 msgstr "应用程序窗口调整预览大小的大纲。"
 
@@ -8338,9 +8212,6 @@ msgstr "设备样式的覆盖颜色。"
 
 msgid "Overlay color for display view setup."
 msgstr "显示视图设置的覆盖颜色。"
-
-msgid "Overlay color for models topology."
-msgstr "模型表层的覆盖颜色。"
 
 msgid "Overlay color for project drawer style."
 msgstr "工程抽屉样式的覆盖颜色。"
@@ -8528,23 +8399,14 @@ msgstr "选择有  ⁇  或  ⁇  和 Enter 的颜色变量。"
 msgid "Pick a destination in the world"
 msgstr "选择世界的目的地"
 
-msgid "Pick a point"
-msgstr "选一个点"
-
 msgid "Pick a second card to connect two ideas."
 msgstr "选第二张卡片来连接两个想法"
-
-msgid "Pick a second point"
-msgstr "选择第二点"
 
 msgid "Pick on island"
 msgstr "岛上选"
 
 msgid "Pick something up first."
 msgstr "先拿东西来"
-
-msgid "Pick two points on the model. Nearby corners snap into place."
-msgstr "在模型上选两点附近角就位了"
 
 msgid "Pick your WeChat window to continue a chat."
 msgstr "选择你的WeChat窗口继续聊天。"
@@ -8756,9 +8618,6 @@ msgstr "指向一个架子"
 msgid "Point at clear ground to preview your room   ·   R to rotate"
 msgstr "点在空地上预览您的房间 ? R 旋转"
 
-msgid "Point to point"
-msgstr "点对点"
-
 msgid "Pointer travel in canvas pixels that separates a click from a drag, from 0 to 64. Applies to right-click orbit and clicks in the side-by-side island view. Reloads on save."
 msgstr "指针以画布像素行驶, 将单击从拖动从 0 到 64。 应用到右键单击轨道, 并单击侧边的岛屿视图。 重新加载于保存。"
 
@@ -8834,9 +8693,6 @@ msgstr "准备预览..."
 msgid "Preparing the live view…"
 msgstr "准备直播视图..."
 
-msgid "Preparing the turntable…"
-msgstr "准备转盘..."
-
 msgid "Preparing tools and controls…"
 msgstr "正在准备工具和操作界面…"
 
@@ -8854,12 +8710,6 @@ msgstr "按新快捷键。 Esc 取消。"
 
 msgid "Pressed conversation badge and its pointer."
 msgstr "按下谈话徽章和指示器"
-
-msgid "Pressed fill for an inactive model tool."
-msgstr "用于非活动模型工具的按下填充。"
-
-msgid "Pressed fill for the selected model tool."
-msgstr "已按下填充选中的模型工具。"
 
 msgid "Pressed fill on a button with a transparent resting surface."
 msgstr "按下按钮, 以透明的休息表面。"
@@ -8881,9 +8731,6 @@ msgstr "预览选择"
 
 msgid "Preview transitions for the HUD, dock and windows."
 msgstr "HUD、码头和窗口的预览转换。"
-
-msgid "Preview unavailable"
-msgstr "预览不可用"
 
 msgid "Preview windows"
 msgstr "预览窗口"
@@ -9748,9 +9595,6 @@ msgstr "折叠和折叠标记在钉卡上。"
 msgid "Ring around the Cove Radio slider handle."
 msgstr "环绕Cove Radio滑板把手"
 
-msgid "Ring on the selected measurement points."
-msgstr "按选定的测量点键。"
-
 msgid "River steps"
 msgstr "河道步骤"
 
@@ -9889,9 +9733,6 @@ msgstr "将匹配的信件保存到文件"
 msgid "Save name"
 msgstr "保存名称"
 
-msgid "Save photos to Pockets in the installed game."
-msgstr "将照片保存到已安装的游戏中。"
-
 msgid "Save rule"
 msgstr "保存规则"
 
@@ -9933,9 +9774,6 @@ msgstr "缩放模型"
 
 msgid "Scale of suspended island render targets from 0.1 to 1. Applies next time Work Focus opens."
 msgstr "被悬停的岛屿使目标从0.1变为1. 下次打开工作焦点时应用。"
-
-msgid "Scaled from the 3MF file"
-msgstr "从 3MF 文件缩放"
 
 msgid "Scan"
 msgstr "扫描"
@@ -10159,9 +9997,6 @@ msgstr "看着你们的岛屿选择目的地"
 msgid "See and arrange live app screens on the island."
 msgstr "看到并安排在岛上的现场应用程序屏幕。"
 
-msgid "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
-msgstr "见 HUD 中的实时打印状态, 检查网格文件, 并预览 G 代码工具路径。"
-
 msgid "See the other side   V"
 msgstr "看见另一边了"
 
@@ -10380,9 +10215,6 @@ msgstr "设定本地时间为%s?"
 
 msgid "Set manually"
 msgstr "手动设置"
-
-msgid "Set miniature"
-msgstr "设置微型"
 
 msgid "Set password"
 msgstr "设置密码"
@@ -10879,9 +10711,6 @@ msgstr "显示桌面统计"
 msgid "Show desktop statistics, including while an app has focus."
 msgstr "显示桌面统计, 包括当应用程序有焦点时。"
 
-msgid "Show each triangle edge"
-msgstr "显示每个三角边缘"
-
 msgid "Show errors"
 msgstr "显示错误"
 
@@ -10948,9 +10777,6 @@ msgstr "如果包含扩展名, 请显示 Hermes 访问者。 默认关闭。 在
 msgid "Show the island while working"
 msgstr "工作时显示岛"
 
-msgid "Show the turntable base"
-msgstr "显示转盘基数"
-
 msgid "Show the whole island to choose a different file."
 msgstr "显示全岛选择不同的文件。"
 
@@ -11013,9 +10839,6 @@ msgstr "注册给代理开始建筑。"
 
 msgid "Sign-in needed"
 msgstr "需要登录"
-
-msgid "Signed volume of the closed mesh"
-msgstr "关闭网格的签名音量"
 
 msgid "Sink & mirror"
 msgstr "沉入镜像( M)"
@@ -11091,9 +10914,6 @@ msgstr "U1后面的烟雾玻璃和它的打印读出。"
 
 msgid "Smoked glass, edge reflection, labels and empty part of the progress track."
 msgstr "烟雾玻璃、边缘反射、标签和进度轨道的空白部分。"
-
-msgid "Smooth"
-msgstr "平滑一点"
 
 msgid "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
 msgstr "将浮动窗口拖到工作区边缘并松开时自动贴靠。拖离边缘可恢复原先的大小。保存后生效。"
@@ -11245,9 +11065,6 @@ msgstr "在可建筑的溪流砖上漆的海流速度乘数, 0 - 4。"
 msgid "Speed multiplier of the animated water surface in the koi pond prop, 0–4."
 msgstr "科伊池塘道具动画水面速度乘数0 -4"
 
-msgid "Spin"
-msgstr "旋转"
-
 msgid "Spool %d"
 msgstr "资源库 %d"
 
@@ -11262,9 +11079,6 @@ msgstr "从边缘到中间的切换图标。"
 
 msgid "Stagger icons from the middle of the screen outward."
 msgstr "从屏幕向外切换图标。"
-
-msgid "Stand"
-msgstr "站起来"
 
 msgid "Stand up"
 msgstr "站起来"
@@ -11569,12 +11383,6 @@ msgstr "用于目录转换的表面填充。"
 msgid "Surface fill for island view build."
 msgstr "建造岛屿视图的表面填充物。"
 
-msgid "Surface fill for models dye."
-msgstr "用于模型染料的表面填充。"
-
-msgid "Surface fill for models measurements."
-msgstr "用于模型测量的表面填充量。"
-
 msgid "Surface fill for pockets swatches."
 msgstr "表面填充口袋观察。"
 
@@ -11758,9 +11566,6 @@ msgstr "已经使用该附件点关闭附加点。"
 msgid "Take off the VR headset"
 msgstr "脱掉VR耳机"
 
-msgid "Take photo"
-msgstr "照张相"
-
 msgid "Taking off the headset exits 3D arrangement"
 msgstr "关闭耳机出口 3D安排"
 
@@ -11854,12 +11659,6 @@ msgstr "显示描述的文本颜色。"
 msgid "Text color for island view build."
 msgstr "岛屿视图构建的文本颜色。"
 
-msgid "Text color for models dye."
-msgstr "模型染色的文本颜色。"
-
-msgid "Text color for models measurements."
-msgstr "模型测量的文字颜色。"
-
 msgid "Text color for organize sync."
 msgstr "组织同步的文本颜色。"
 
@@ -11898,9 +11697,6 @@ msgstr "文本编辑器。"
 
 msgid "Text on import warnings and the full pocket message."
 msgstr "导入警告和完整空格信息时的文字。"
-
-msgid "Text on the measurement label."
-msgstr "测量标签上的文字。"
 
 msgid "Text on the selected Island tab while walking."
 msgstr "走路时选中的岛标签上的文字。"
@@ -12148,9 +11944,6 @@ msgstr "此玩家没有可用附件点用于此可穿戴。"
 msgid "The plugin returned an invalid preview."
 msgstr "插件返回了无效的预览。"
 
-msgid "The preview is incomplete. Try opening this file again."
-msgstr "预览不完整。 请再次打开此文件。"
-
 msgid "The preview worker is busy. Open this file again in a moment."
 msgstr "预览工作人很忙。 请稍候再打开此文件。"
 
@@ -12303,9 +12096,6 @@ msgstr "此驱动器需要更多的空间。 选择更少的文件或切换到�
 
 msgid "This entrance is unavailable."
 msgstr "此入口无法进入。"
-
-msgid "This file has no units. Read each unit as 1 "
-msgstr "此文件没有单位。 读取每个单位为 1 "
 
 msgid "This file isn’t a supported Puffin Bay settings backup."
 msgstr "此文件不是一个支持的 Puffin Bay 设置备份。"
@@ -12559,14 +12349,8 @@ msgstr "工具 "
 msgid "Toolbar controls (36 to 44)."
 msgstr "工具栏控件 (36至44)。"
 
-msgid "Toolpath preview"
-msgstr "工具路径预览"
-
 msgid "Top"
 msgstr "顶部"
-
-msgid "Top finish of the model preview pedestal."
-msgstr "模型预览的顶端结束。"
 
 msgid "Top of the model preview backdrop."
 msgstr "模型预览背景的顶端。"
@@ -12808,9 +12592,6 @@ msgstr "取消指派"
 msgid "Unassigned"
 msgstr "未指定"
 
-msgid "Unavailable"
-msgstr "无可用"
-
 msgid "Unavailable in this session"
 msgstr "此会话无法使用"
 
@@ -12918,9 +12699,6 @@ msgstr "保存时更新打开的工作表。 编辑器的宽度扩大, 如编辑
 
 msgid "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
 msgstr "在接口 ZIP 选择集成导航时更新可显示的菜单。 集成前导或尾随菜单导航宽度( 128 到 256)。"
-
-msgid "Upright axis"
-msgstr "直线轴"
 
 msgid "USB drive"
 msgstr "USB 驱动器"
@@ -13128,9 +12906,6 @@ msgstr "使用打印机的本地 IPv4 地址。 默认端口为 7125。"
 
 msgid "Use the Windows logo key for Super"
 msgstr "超级用户使用 Windows 标识密钥"
-
-msgid "Use this glaze and orientation on the file prop"
-msgstr "在文件道具上使用此玻璃和方向"
 
 msgid "Use this name in the dock and Launcher. It stays with "
 msgstr "在码头和启动器中使用此名称。 它与 "
@@ -13873,18 +13648,6 @@ msgstr "写一个标题或便条之前钉住它。"
 msgid "Write an idea, question or reminder"
 msgstr "写一个想法、问题或提醒"
 
-msgid "X axis and its marker on the model orientation overlay."
-msgstr "X轴及其在模型方向重叠上的标记。"
-
-msgid "XYZ"
-msgstr "XYZ 键"
-
-msgid "Y axis and its marker on the model orientation overlay."
-msgstr "Y轴及其在模型方向重叠上的标记。"
-
-msgid "Y up"
-msgstr "Y 起来"
-
 msgid "You  ·  "
 msgstr "你吗?  "
 
@@ -13945,9 +13708,6 @@ msgstr "您的布局"
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "您的手动操作已更改。 编辑前重新装入。"
 
-msgid "Your miniature now wears "
-msgstr "你的迷你服饰现在 "
-
 msgid "Your next print will appear here once it starts."
 msgstr "下一张指纹一开始就会出现在这里"
 
@@ -13995,12 +13755,6 @@ msgstr "尤尔表"
 
 msgid "YYYY-MM-DD"
 msgstr "YYYY-MM-DD 时间轴"
-
-msgid "Z axis and its marker on the model orientation overlay."
-msgstr "Z轴及其在模型方向重叠上的标记。"
-
-msgid "Z up"
-msgstr "Z 起来"
 
 msgid "Zoom in"
 msgstr "缩放"
@@ -15081,3 +14835,27 @@ msgstr "在电脑上打开“项目文件”，可以将文件复制到口袋。
 
 msgid "Temperature tile and Snapmaker preview surface."
 msgstr "温度卡片和 Snapmaker 预览的底色。"
+
+msgid "See live print status in the HUD and on linked printer props."
+msgstr "在 HUD 和已关联的岛上打印机道具上查看实时打印状态。"
+
+msgid "Color used by reply.render_panel_2."
+msgstr "用于 reply.render_panel_2 的颜色。"
+
+msgid "Lagoon glaze on model file props."
+msgstr "模型文件道具的 Lagoon 釉色。"
+
+msgid "Papaya glaze on model file props."
+msgstr "模型文件道具的 Papaya 釉色。"
+
+msgid "Marigold glaze on model file props."
+msgstr "模型文件道具的 Marigold 釉色。"
+
+msgid "Periwinkle glaze on model file props."
+msgstr "模型文件道具的 Periwinkle 釉色。"
+
+msgid "Orchid glaze on model file props."
+msgstr "模型文件道具的 Orchid 釉色。"
+
+msgid "Porcelain glaze on model file props."
+msgstr "模型文件道具的 Porcelain 釉色。"

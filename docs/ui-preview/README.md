@@ -10,8 +10,6 @@ In [Devices](../ui-preview.html#devices), search the installed devices on the le
 
 Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.
 
-Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to orbit, right-drag to pan, and scroll to zoom. Try **Measure**, choose the file units and change the glaze. The [toolpath preview](../ui-preview.html#toolpath) shows the sample extrusion moves. Measurements and glaze controls scroll beside the model or stack below it as space narrows.
-
 [Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).
 
 Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share screen**, and select a sample window. Return to the TV to try **Stop sharing**. The game projects windows running inside the Linux or WSL player.

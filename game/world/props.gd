@@ -130,7 +130,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))
         "model":
-            var miniature := Optional.script("snapmaker/studio/miniature.gd")
+            var miniature := Optional.script("snapmaker/miniature.gd")
             if miniature: miniature.apply(db,node,o)
         "wall_light":Interiors.set_lit(node,o.get("lit",true))
         "book_divider","workbench","tea_table":Interiors.set_contents(node,db.inside(o.id).size())
