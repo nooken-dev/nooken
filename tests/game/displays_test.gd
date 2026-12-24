@@ -53,8 +53,8 @@ func exercise() -> void:
     check(restored.get("game") == right.name and _positions(restored) == arranged, "Restore the saved game display and positions")
 
     if game.displays.has_companions():
-        var pauses_blur: bool = game.stage.light.blur_pauses_on_disconnect
-        if pauses_blur:
+        var fullscreen_blur: bool = game.stage.light.distance_blur_requires_fullscreen
+        if fullscreen_blur:
             db.settings.quality = 2
             db.settings.render_percent = 100
             db.settings.focus = true
@@ -65,9 +65,12 @@ func exercise() -> void:
         var powered: Dictionary = await game.displays.read()
         check(powered.get("game") == left.name and powered.get("outputs", []).size() == 1 and
             root.size == Vector2i(left.rect.width, left.rect.height), "Powering off the game display moves it to a visible workspace")
-        if pauses_blur:
+        if fullscreen_blur:
+            root.mode = Window.MODE_WINDOWED
+            await create_timer(.5).timeout
             check(not game.stage.light.lens.dof_blur_far_enabled and db.settings.focus and is_equal_approx(root.scaling_3d_scale, 1.),
-                "Display loss pauses NVK distance blur without changing the preference or the render scale")
+                "NVK desktop mode after display loss preserves the blur preference and the render scale")
+            root.mode = Window.MODE_FULLSCREEN
         _sway(["output " + str(right.name) + " power on"])
         await create_timer(.75).timeout
         powered = await game.displays.read()

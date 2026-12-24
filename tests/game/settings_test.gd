@@ -228,8 +228,10 @@ func exercise() -> void:
     await _press("quality0")
     check(_control("cinematic").disabled and _control("focus").disabled,"Unsupported effects are unavailable on Low")
     await _press("quality2")
-    check(_control("focus").disabled == game.stage.light.integrated_scene(),
-        "High explains when the GPU budget excludes distance blur")
+    var fullscreen := root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+    check(_control("focus").disabled == (game.stage.light.integrated_scene() or
+        (game.stage.light.distance_blur_requires_fullscreen and not fullscreen)),
+        "High explains when the GPU or window mode excludes distance blur")
     await _shot("graphics-high")
     var sync: bool = db.vsync_enabled()
     await _press("vsync")

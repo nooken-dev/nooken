@@ -1734,8 +1734,8 @@ msgstr "Bluetooth号"
 msgid "Bluetooth."
 msgstr "Bluetooth号"
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, disconnecting a display pauses distance blur until the game restarts. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在使用 NVK 的 Wayland 会话中，断开显示器会暂停远景模糊，直到重新启动游戏。在月球上，远景模糊会在可用时采用高画质效果。立即生效。"
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在使用 NVK 的 Wayland 会话中，远景模糊需要全屏模式，以避免桌面模式下画面颜色过亮。在月球上，远景模糊会在可用时采用高画质效果。立即生效。"
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
@@ -16590,8 +16590,8 @@ msgstr "应用颜色"
 msgid "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
 msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。也可以按 Super+Ctrl+Shift+方向键，或在目标显示器上选择「移到这里」。"
 
-msgid "On NVK Wayland, Distance blur pauses after a display disconnect until Puffin Bay restarts."
-msgstr "在使用 NVK 的 Wayland 会话中，断开显示器后会暂停远景模糊，直到重新启动 Puffin Bay。"
+msgid "On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality."
+msgstr "在使用 NVK 的 Wayland 会话中，全屏模式下的高画质或超高画质支持远景模糊。"
 
 msgid "Enter a six-digit hex color such as #123031."
 msgstr "请输入六位十六进制颜色，例如 #123031。"

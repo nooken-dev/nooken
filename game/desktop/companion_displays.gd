@@ -274,11 +274,9 @@ func _poll() -> void:
     else:
         _moved_to = ""
     var changed: bool = data.get("outputs") != _state.get("outputs") or data.get("game") != _state.get("game")
-    var disconnected: bool = changed and _state.get("outputs", []).any(func(output): return output.name not in names)
     _state = data
     if _app.initialized:
-        if disconnected and _app.stage.light.pause_distance_blur_after_disconnect():
-            _app.stage.apply_graphics()
+        if changed and _app.stage.light.distance_blur_requires_fullscreen:
             _app.modules.options._paint_switch("focus")
         _sync_game_view(data.get("game_visible", true))
     _sync_docks(data.get("panels", {}))

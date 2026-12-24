@@ -106,8 +106,10 @@ func exercise():
             is_equal_approx(sun.directional_shadow_max_distance,41.), "High keeps all four cascades and full sun coverage")
         check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
             sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
+        var limited_blur := DisplayServer.get_name() == "Wayland" and "(NVK " in RenderingServer.get_video_adapter_name()
+        var supports_blur := not limited_blur or root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
         check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and
-            light.lens.dof_blur_far_enabled, "High keeps glow, contact shading and distance blur")
+            light.lens.dof_blur_far_enabled == supports_blur, "High keeps glow and contact shading, with distance blur on supported drivers and window modes")
     await _ultra(sun, light)
     db.settings.quality = walking_preset
     game.apply_settings()
