@@ -40,15 +40,16 @@ func exercise():
     var ui = game.ui
     check(ui.quick==["pocket_usb","","","","",""],"A fresh island starts with one carried USB drive")
     for id in ["frame","travel","globe","gift_tape","gift_record"]:
-        check(db.parent(id)==db.LOCKER and not db.transfer(id,"bag"),"Retrieve "+id+" from Locker to test slot changes")
+        check(db.parent(id)==db.UNNUMBERED_POCKETS and not db.transfer(id,"bag"),"Assign a numbered slot to "+id)
     var original:Array=ui.quick.duplicate()
     check(original==["pocket_usb","frame","travel","globe","gift_tape","gift_record"],"The six test items match their numbers")
-    check(db.inside(db.LOCKER).size()==2,"Extra welcome copies stay apart")
+    check(db.inside(db.UNNUMBERED_POCKETS).size()==2,"Extra welcome copies keep their unnumbered spots")
     if not await size_to(3):await done();return
-    check(ui.quick==original.slice(0,3) and db.inside(db.LOCKER).size()==5,"Only the removed slots go to Locker")
+    check(ui.quick==original.slice(0,3) and db.inside(db.UNNUMBERED_POCKETS).size()==5,"Keep the items from removed slots in Pockets")
     var before:int=db.revision
     check(db.transfer("gift_letter","bag")==db.POCKET_FULL and db.revision==before,"No fourth item in a three-slot pocket")
-    check(db.transfer_files({"gift_letter":db.LOCKER},"bag").has("error"),"Batch transfers respect capacity")
+    check(db.transfer_files({"gift_letter":db.UNNUMBERED_POCKETS},"bag").has("error") and db.revision==before,
+        "Batch moves leave files already in Pockets in their original spots")
     check(db.pin_sources("studio",[{"relative":"sample.txt"}]).has("error"),"Pins respect capacity")
     await keyboard(KEY_1)
     game.use("shore")
@@ -67,21 +68,24 @@ func exercise():
     check(not db.hand and not game._choosing_file() and not ui._held.visible,"Stowing an item clears the chip and disabled number keys have no action")
     await keyboard(KEY_I)
     await capture("pocket-grid")
-    check(game.modules.pockets.grid.get_child_count()==3,"Pockets also shows the gap")
+    var pockets = game.modules.pockets
+    check(pockets.grid.get_child_count()==3+db.inside(db.UNNUMBERED_POCKETS).size(),"Pockets shows the gap and the unnumbered items together")
     var tile:Control=game.modules.pockets.grid.get_child(0)
     check(game._file_destination(tile.get_global_rect().get_center(),false).spot.get("pocket")==0,"File drops also recognize empty numbered tiles")
-    if not await tap("LockerTab"):await done();return
-    await capture("pocket-locker")
-    check(game.modules.pockets.item_buttons.has("gift_letter"),"Locker items can be retrieved explicitly")
-    check(game._file_destination(Vector2.ZERO,false).holder==db.LOCKER,"A drop in Locker stays out of the pockets")
+    check(pockets.item_buttons.has("gift_letter") and not game.ui.screen.find_child("LockerTab",true,false),
+        "Welcome files are visible directly in Pockets")
+    check(game._file_destination(Vector2.ZERO,false).holder=="bag","A drop in Pockets uses the shared destination")
+    pockets.search_bar.text="Letter from Pip"
+    pockets.search_bar.text_changed.emit(pockets.search_bar.text)
+    check(pockets.item_buttons.keys()==["gift_letter"],"The Pockets search includes unnumbered items")
     game.close_all()
     check(not db.transfer("gift_letter","bag") and ui.quick==["gift_letter","frame","travel"],"A new pickup fills only the free slot")
     if not await tap("PocketSlot1"):await done();return
     if not await tap("PocketSlot1"):await done();return
-    if not await tap("StoreInLocker"):await done();return
+    if not await tap("MovePocket") or not await tap("ClearPocketSlot"):await done();return
     check(not db.hand and ui.quick==["","frame","travel"],"Storing the held item frees the slot and hands")
     if not await size_to(10):await done();return
-    check(ui.quick.count("")==8 and ui.quick[1]=="frame","Expanding adds empty circles without pulling from Locker")
+    check(ui.quick.count("")==8 and ui.quick[1]=="frame","Expanding adds empty circles and keeps unnumbered items in place")
     game.open("item",{"id":"travel"})
     if not await tap("MovePocket") or not await tap("ChoosePocket2"):await done();return
     check(ui.quick.slice(0,3)==["","travel","frame"],"Move to slot swaps only the chosen pair")
@@ -111,14 +115,14 @@ func exercise():
     check(ui.quick==[""] and not db.inside("bag"),"The last empty circle stays empty")
     check(not db.transfer("gift_snap","bag") and not db.transfer("gift_snap","daylight",true),"A full pocket can still swap a photo")
     check(ui.quick==["gift_picture"],"The old print returns to the vacated slot")
-    var stored:int=db.inside(db.LOCKER).size()
+    var stored:int=db.inside(db.UNNUMBERED_POCKETS).size()
     var second:String=db.root.path_join("additional.txt")
     FileAccess.open(second,FileAccess.WRITE).store_string("Second arrival")
     game.service.queue_import(PackedStringArray([second,path]))
     deadline=Time.get_ticks_msec()+6000
-    while Time.get_ticks_msec()<deadline and db.inside(db.LOCKER).size()<stored+2:await process_frame
-    check(ui.quick==["gift_picture"] and db.inside(db.LOCKER).size()==stored+2,"A completed batch cannot overwrite a full pocket or grow the bar")
-    check(not db.transfer("gift_picture",db.LOCKER) and ui.quick==[""],"Emptying the last pocket never pulls a waiting delivery")
+    while Time.get_ticks_msec()<deadline and db.inside(db.UNNUMBERED_POCKETS).size()<stored+2:await process_frame
+    check(ui.quick==["gift_picture"] and db.inside(db.UNNUMBERED_POCKETS).size()==stored+2,"A completed batch cannot overwrite a numbered slot or grow the bar")
+    check(not db.transfer("gift_picture",db.UNNUMBERED_POCKETS) and ui.quick==[""],"Emptying the last slot never pulls a waiting delivery")
     var pair: Array=[]
     for id in ["frame","travel"]:
         var item:Dictionary=db.objects[id].duplicate(true)
@@ -126,5 +130,16 @@ func exercise():
         pair.append(item)
     check(not db.change({"put":pair}) and db.move_stored_group("frame","bag")==db.POCKET_FULL and ui.quick==[""],"A stored group needs enough room for every piece")
     check(not db.change(db.pocket_resize(2)) and not db.move_stored_group("travel","bag") and ui.quick==["frame","travel"],"A whole group can be retrieved after expanding")
-    check(not db.change(db.pocket_resize(1)) and ui.quick==[""] and db.objects.frame.holder==db.LOCKER and db.objects.travel.holder==db.LOCKER,"Resizing never splits a group or fills a vacated slot")
+    check(not db.change(db.pocket_resize(1)) and ui.quick==[""] and db.objects.frame.holder==db.UNNUMBERED_POCKETS
+        and db.objects.travel.holder==db.UNNUMBERED_POCKETS,"Resizing never splits a group or fills a vacated slot")
+    check(not db.transfer("gift_letter","travel"),"Put a managed file in the unnumbered group's container")
+    var letter:Dictionary=db.objects.gift_letter
+    var content:String=db.root.path_join("Objects").path_join(letter.asset).path_join("content").path_join(letter.filename)
+    var digest:=FileAccess.get_sha256(content)
+    var reopened:Dictionary=JSON.parse_string(db.native.load_island())
+    check(not reopened.get("recovered",true) and reopened.objects.frame.holder=="@locker"
+        and reopened.objects.travel.holder=="@locker" and reopened.objects.frame.group=="packed"
+        and reopened.objects.travel.group=="packed" and reopened.objects.gift_letter.holder=="travel"
+        and reopened.objects.gift_letter.asset==letter.asset and not digest.is_empty() and FileAccess.get_sha256(content)==digest,
+        "Reload the existing storage format with the group, child and managed file intact")
     await done()

@@ -543,16 +543,17 @@
       "web": {"route": "bag"}
     },
     {
-      "id": "pockets-locker",
+      "id": "pockets-search",
       "category": "Inventory",
       "native": {
         "page": "bag",
-        "args": {"locker": true},
+        "steps": [{"action": "type", "target": "text:Find something in your pockets", "value": "Letter from Pip"}],
         "assertions": [
-          {"target": "LockerTab", "expect": {"visible": true, "selected": true}}
+          {"target": "ImportFiles", "expect": {"visible": true}},
+          {"target": "LockerTab", "expect": {"visible": false}}
         ]
       },
-      "web": {"route": "bag", "steps": [{"action": "click", "target": "[data-act='bagTab:locker']"}]}
+      "web": {"route": "bag", "steps": [{"action": "type", "target": "[data-filter=pockets]", "value": "Letter from Pip"}]}
     },
     {
       "id": "pocket-slots",
@@ -1525,17 +1526,25 @@
     },
     {
       "id": "addon-content-empty",
+      "title": "An installed package hides contributions until enabled",
       "category": "Plugins",
-      "native": {"page": "plugin_content", "assertions": [{"target": "AddonList", "expect": {"visible": true}}]},
+      "native": {
+        "page": "plugin_details",
+        "args": {"plugin": "example.harbor-notes", "title": "Harbor Notes settings", "sample_addon": "enabled"},
+        "steps": [{"action": "click", "target": "TogglePlugin"}],
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
+          {"target": "AddonList", "expect": {"visible": false}}
+        ]
+      },
       "web": {
-        "route": "plugins",
-        "steps": [
-          {"action": "click", "target": "#content [data-go='hello_settings']"},
-          {"action": "click", "target": "[data-key='helloPlugin']"},
-          {"action": "click", "target": "#trail [data-act='back']"},
-          {"action": "click", "target": "#content [data-go='plugin_content']"}
-        ],
-        "expect": {"view": "plugin_content"}
+        "route": "hello_settings",
+        "steps": [{"action": "click", "target": "[data-key='helloPlugin']"}],
+        "expect": {
+          "view": "hello_settings",
+          "visible": ["[data-key='helloPlugin'][aria-checked='false']"],
+          "hidden": ["[data-act='runSamplePlugin']"]
+        }
       }
     },
     {
@@ -2080,34 +2089,52 @@
           {"target": "text:Harbor Notes settings", "expect": {"visible": true}},
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
           {"target": "RemovePlugin", "expect": {"visible": true}},
-          {"target": "text:Plugin content", "expect": {"visible": false}}
+          {"target": "AddonList", "expect": {"visible": false}}
         ]
       },
-      "web": {"route": "hello_settings"}
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "click", "target": "[data-act='chooseSampleZip']"},
+          {"action": "click", "target": "[data-act='installSamplePlugin']"},
+          {"action": "click", "target": "#content [data-go='hello_settings']"}
+        ],
+        "expect": {
+          "view": "hello_settings",
+          "visible": ["[data-key='helloPlugin'][aria-checked='false']"],
+          "hidden": ["[data-act='runSamplePlugin']"]
+        }
+      }
     },
     {
       "id": "addon-enabled-content",
       "category": "Plugins",
       "native": {
-        "page": "plugins", "args": {"sample_addon": "clean"},
-        "expected_page": "plugin_content", "settle_ms": 500,
+        "page": "settings", "args": {"category": "integrations", "sample_addon": "clean"},
+        "expected_page": "plugin_details", "settle_ms": 500,
         "steps": [
+          {"action": "click", "target": "OpenPlugins"},
           {"action": "click", "target": "InstallPlugin"},
           {"action": "click", "target": "InstallHarborNotesZip"},
           {"action": "wait", "ms": 130},
           {"action": "type", "target": "DirectorySearch", "value": "Harbor Notes"},
           {"action": "key", "value": "Enter"},
-          {"action": "click", "target": "TogglePlugin"},
-          {"action": "wait", "ms": 130},
-          {"action": "click", "target": "text:Plugin content"}
+          {"action": "click", "target": "TogglePlugin"}
         ],
         "assertions": [
+          {"target": "AddonList", "expect": {"visible": true, "args": {"plugin": "example.harbor-notes"}}},
           {"target": "text:Harbor marker", "expect": {"visible": true}},
-          {"target": "text:Place nearby Harbor marker", "expect": {"fully_visible": true}},
-          {"target": "text:No add-on commands or items", "expect": {"visible": false}}
+          {"target": "AddonAction_example_harbor-notes_marker", "expect": {"fully_visible": true, "text": "Place nearby"}}
         ]
       },
-      "web": {"route": "plugin_content", "expect": {"visible": ["[data-act='runSamplePlugin']"]}}
+      "web": {
+        "route": "integrations",
+        "steps": [
+          {"action": "click", "target": "#content [data-go='plugins']"},
+          {"action": "click", "target": "#content [data-go='hello_settings']"}
+        ],
+        "expect": {"view": "hello_settings", "visible": ["[data-act='runSamplePlugin']"]}
+      }
     },
     {
       "id": "addon-file-viewer",
@@ -2158,20 +2185,30 @@
     },
     {
       "id": "addon-content-before",
-      "title": "Clean profile with no approved add-on contributions",
+      "title": "Installed plugins before adding a ZIP package",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugins",
         "args": {"sample_addon": "clean"},
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
-        "steps": [],
         "assertions": [
-          {"target": "text:No add-on commands or items", "expect": {"visible": true}}
+          {"target": "InstallPlugin", "expect": {"fully_visible": true}},
+          {"target": "Plugin_example_harbor-notes", "expect": {"visible": false}}
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugin_content"}
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "click", "target": "#content [data-go='hello_settings']"},
+          {"action": "click", "target": "[data-act='askSamplePluginRemoval']"},
+          {"action": "click", "target": "[data-act='removeSamplePlugin']"}
+        ],
+        "expect": {
+          "view": "plugins",
+          "visible": ["[data-act='chooseSampleZip']"],
+          "hidden": ["#content [data-go='hello_settings']"]
+        }
+      }
     },
     {
       "id": "addon-remove-cancel",
@@ -2307,37 +2344,63 @@
       "title": "An enabled theme package repaints the host model controls",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
-        "args": {"sample_addon": "theme"},
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
-        "steps": [],
+        "page": "plugin_details",
+        "args": {"plugin": "example.harbor-notes", "title": "Harbor Notes settings", "sample_addon": "theme"},
         "assertions": [
           {"target": "text:Harbor marker", "expect": {"visible": true}},
-          {"target": "text:Place nearby Harbor marker", "expect": {"fully_visible": true}}
+          {"target": "AddonAction_example_harbor-notes_marker", "expect": {"fully_visible": true}}
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugin_content"}
+      "web": {"route": "hello_settings", "expect": {"visible": ["[data-act='placeSampleMarker']"]}}
     },
     {
       "id": "addon-model-placement",
       "title": "Place the validated static model using the existing control",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
-        "args": {"sample_addon": "enabled"},
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
+        "page": "plugin_details",
+        "args": {"plugin": "example.harbor-notes", "title": "Harbor Notes settings", "sample_addon": "enabled"},
         "steps": [
-          {"action": "click", "target": "text:Place nearby Harbor marker"}
+          {"action": "click", "target": "AddonAction_example_harbor-notes_marker"}
         ],
         "assertions": [
-          {"target": "text:Remove Harbor marker", "expect": {"fully_visible": true}}
+          {"target": "AddonAction_example_harbor-notes_marker", "expect": {"fully_visible": true, "text": "Remove"}}
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugin_content"}
+      "web": {
+        "route": "hello_settings",
+        "steps": [{"action": "click", "target": "[data-act='placeSampleMarker']"}],
+        "expect": {"view": "hello_settings", "visible": ["[data-act='placeSampleMarker'][aria-label='Remove Wharf marker']"]}
+      }
+    },
+    {
+      "id": "addon-character-preview",
+      "title": "Preview an installed character from its plugin details",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_details",
+        "args": {"plugin": "example.harbor-robot", "title": "Harbor Robot settings", "sample_addon": "character"},
+        "expected_page": "player_characters",
+        "steps": [{"action": "click", "target": "AddonAction_example_harbor-robot_robot"}],
+        "assertions": [
+          {"target": "PlayerCharacter", "expect": {"visible": true, "selected_index": 1, "args": {"character": "example.harbor-robot:robot"}}},
+          {"target": "CancelCharacter", "expect": {"visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "click", "target": "[data-act='chooseSampleZip']"},
+          {"action": "click", "target": "[data-act='installSamplePlugin:harbor_robot_settings']"},
+          {"action": "click", "target": "#content [data-go='harbor_robot_settings']"},
+          {"action": "click", "target": "[data-key='harborRobotPlugin']"},
+          {"action": "click", "target": "[data-act='previewHarborRobot']"}
+        ],
+        "expect": {"view": "player_characters", "visible": [".portrait-stage img[alt='Harbor Robot']"]}
+      }
     },
     {
       "id": "visor-example",
@@ -4080,12 +4143,14 @@
       "title": "Stock native and installed add-on controls",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugin_details",
         "args": {
+          "plugin": "example.harbor-notes",
+          "title": "Harbor Notes settings",
           "sample_addon": "enabled"
         },
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
+        "expected_initial_page": "plugin_details",
+        "expected_page": "plugin_details",
         "steps": [],
         "assertions": [
           {
@@ -4096,31 +4161,31 @@
             }
           },
           {
-            "target": "text:Place nearby Harbor marker",
+            "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
               "font_size": 14
             }
           },
           {
-            "target": "DoneAddons",
+            "target": "TogglePlugin",
             "expect": {
               "fully_visible": true,
               "font_size": 16
             }
           },
           {
-            "target": "ManagePlugins",
+            "target": "RemovePlugin",
             "expect": {
               "fully_visible": true,
-              "font_size": 16
+              "font_size": 18
             }
           }
         ],
         "settle_ms": 530
       },
       "web": {
-        "route": "plugin_content",
+        "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
       }
     },
@@ -4129,17 +4194,13 @@
       "title": "Installing the sample waits for host theme approval",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugins",
         "args": {
           "sample_addon": "enabled"
         },
-        "expected_initial_page": "plugin_content",
+        "expected_initial_page": "plugins",
         "expected_page": "plugin_details",
         "steps": [
-          {
-            "action": "click",
-            "target": "ManagePlugins"
-          },
           {
             "action": "click",
             "target": "InstallPlugin"
@@ -4189,17 +4250,13 @@
       "title": "Approval repaints the existing Paint presets in the plugin details",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugins",
         "args": {
           "sample_addon": "enabled"
         },
-        "expected_initial_page": "plugin_content",
+        "expected_initial_page": "plugins",
         "expected_page": "plugin_details",
         "steps": [
-          {
-            "action": "click",
-            "target": "ManagePlugins"
-          },
           {
             "action": "click",
             "target": "InstallPlugin"
@@ -4258,17 +4315,13 @@
       "title": "The approved host theme reaches the normal contribution button",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugins",
         "args": {
           "sample_addon": "enabled"
         },
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
+        "expected_initial_page": "plugins",
+        "expected_page": "plugin_details",
         "steps": [
-          {
-            "action": "click",
-            "target": "ManagePlugins"
-          },
           {
             "action": "click",
             "target": "InstallPlugin"
@@ -4282,13 +4335,8 @@
             "ms": 250
           },
           {
-            "action": "type",
-            "target": "DirectorySearch",
-            "value": "Harbor Paint"
-          },
-          {
-            "action": "key",
-            "value": "Enter"
+            "action": "click",
+            "target": "Plugin_example_harbor-paint"
           },
           {
             "action": "click",
@@ -4300,7 +4348,11 @@
           },
           {
             "action": "click",
-            "target": "text:Plugin content"
+            "target": "MenuBack"
+          },
+          {
+            "action": "click",
+            "target": "Plugin_example_harbor-notes"
           }
         ],
         "assertions": [
@@ -4312,31 +4364,31 @@
             }
           },
           {
-            "target": "text:Place nearby Harbor marker",
+            "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
               "font_size": 15
             }
           },
           {
-            "target": "DoneAddons",
+            "target": "TogglePlugin",
             "expect": {
               "fully_visible": true,
               "font_size": 17
             }
           },
           {
-            "target": "ManagePlugins",
+            "target": "RemovePlugin",
             "expect": {
               "fully_visible": true,
-              "font_size": 17
+              "font_size": 19
             }
           }
         ],
         "settle_ms": 530
       },
       "web": {
-        "route": "plugin_content",
+        "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
       }
     },
@@ -4345,17 +4397,13 @@
       "title": "Disabling the theme reverts native and add-on sizing",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugins",
         "args": {
           "sample_addon": "enabled"
         },
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
+        "expected_initial_page": "plugins",
+        "expected_page": "plugin_details",
         "steps": [
-          {
-            "action": "click",
-            "target": "ManagePlugins"
-          },
           {
             "action": "click",
             "target": "InstallPlugin"
@@ -4369,13 +4417,8 @@
             "ms": 250
           },
           {
-            "action": "type",
-            "target": "DirectorySearch",
-            "value": "Harbor Paint"
-          },
-          {
-            "action": "key",
-            "value": "Enter"
+            "action": "click",
+            "target": "Plugin_example_harbor-paint"
           },
           {
             "action": "click",
@@ -4399,7 +4442,7 @@
           },
           {
             "action": "click",
-            "target": "MenuBack"
+            "target": "Plugin_example_harbor-notes"
           }
         ],
         "assertions": [
@@ -4411,31 +4454,31 @@
             }
           },
           {
-            "target": "text:Place nearby Harbor marker",
+            "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
               "font_size": 14
             }
           },
           {
-            "target": "DoneAddons",
+            "target": "TogglePlugin",
             "expect": {
               "fully_visible": true,
               "font_size": 16
             }
           },
           {
-            "target": "ManagePlugins",
+            "target": "RemovePlugin",
             "expect": {
               "fully_visible": true,
-              "font_size": 16
+              "font_size": 18
             }
           }
         ],
         "settle_ms": 530
       },
       "web": {
-        "route": "plugin_content",
+        "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
       }
     },
@@ -4444,17 +4487,13 @@
       "title": "Removing an enabled theme reverts native and add-on sizing",
       "category": "Plugins",
       "native": {
-        "page": "plugin_content",
+        "page": "plugins",
         "args": {
           "sample_addon": "enabled"
         },
-        "expected_initial_page": "plugin_content",
-        "expected_page": "plugin_content",
+        "expected_initial_page": "plugins",
+        "expected_page": "plugin_details",
         "steps": [
-          {
-            "action": "click",
-            "target": "ManagePlugins"
-          },
           {
             "action": "click",
             "target": "InstallPlugin"
@@ -4468,13 +4507,8 @@
             "ms": 250
           },
           {
-            "action": "type",
-            "target": "DirectorySearch",
-            "value": "Harbor Paint"
-          },
-          {
-            "action": "key",
-            "value": "Enter"
+            "action": "click",
+            "target": "Plugin_example_harbor-paint"
           },
           {
             "action": "click",
@@ -4498,7 +4532,7 @@
           },
           {
             "action": "click",
-            "target": "MenuBack"
+            "target": "Plugin_example_harbor-notes"
           }
         ],
         "assertions": [
@@ -4510,31 +4544,31 @@
             }
           },
           {
-            "target": "text:Place nearby Harbor marker",
+            "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
               "font_size": 14
             }
           },
           {
-            "target": "DoneAddons",
+            "target": "TogglePlugin",
             "expect": {
               "fully_visible": true,
               "font_size": 16
             }
           },
           {
-            "target": "ManagePlugins",
+            "target": "RemovePlugin",
             "expect": {
               "fully_visible": true,
-              "font_size": 16
+              "font_size": 18
             }
           }
         ],
         "settle_ms": 530
       },
       "web": {
-        "route": "plugin_content",
+        "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
       }
     },
@@ -4653,7 +4687,7 @@
           "sample_addon": "enabled"
         },
         "expected_initial_page": "settings",
-        "expected_page": "plugin_content",
+        "expected_page": "plugin_details",
         "steps": [
           {
             "action": "click",
@@ -4672,13 +4706,8 @@
             "ms": 250
           },
           {
-            "action": "type",
-            "target": "DirectorySearch",
-            "value": "Harbor Paint"
-          },
-          {
-            "action": "key",
-            "value": "Enter"
+            "action": "click",
+            "target": "Plugin_example_harbor-paint"
           },
           {
             "action": "click",
@@ -4736,19 +4765,19 @@
           },
           {
             "action": "click",
-            "target": "text:Plugin content"
+            "target": "Plugin_example_harbor-notes"
           }
         ],
         "assertions": [
           {
-            "target": "text:Place nearby Harbor marker",
+            "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "font_size": 16,
               "fully_visible": true
             }
           },
           {
-            "target": "DoneAddons",
+            "target": "TogglePlugin",
             "expect": {
               "font_size": 17,
               "fully_visible": true
@@ -4759,7 +4788,7 @@
         "isolate_profile": true
       },
       "web": {
-        "route": "plugin_content",
+        "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
       }
     },
@@ -4774,7 +4803,7 @@
           "sample_addon": "enabled"
         },
         "expected_initial_page": "settings",
-        "expected_page": "plugin_content",
+        "expected_page": "plugin_details",
         "steps": [
           {
             "action": "click",
@@ -4793,13 +4822,8 @@
             "ms": 250
           },
           {
-            "action": "type",
-            "target": "DirectorySearch",
-            "value": "Harbor Paint"
-          },
-          {
-            "action": "key",
-            "value": "Enter"
+            "action": "click",
+            "target": "Plugin_example_harbor-paint"
           },
           {
             "action": "click",
@@ -4869,19 +4893,19 @@
           },
           {
             "action": "click",
-            "target": "text:Plugin content"
+            "target": "Plugin_example_harbor-notes"
           }
         ],
         "assertions": [
           {
-            "target": "text:Place nearby Harbor marker",
+            "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "font_size": 15,
               "fully_visible": true
             }
           },
           {
-            "target": "DoneAddons",
+            "target": "TogglePlugin",
             "expect": {
               "font_size": 17,
               "fully_visible": true
@@ -4892,7 +4916,7 @@
         "isolate_profile": true
       },
       "web": {
-        "route": "plugin_content",
+        "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
       }
     },
@@ -5141,10 +5165,10 @@
       }
     },
     {
-      "id": "pockets-addons",
+      "id": "pockets-inventory-actions",
       "category": "Island",
-      "native": {"page": "bag", "assertions": [{"target": "PocketOutfits", "expect": {"visible": false}}, {"target": "PocketAddons", "expect": {"visible": true}}]},
-      "web": {"route": "bag", "expect": {"visible": ["[data-go=plugin_content]"]}}
+      "native": {"page": "bag", "assertions": [{"target": "PocketOutfits", "expect": {"visible": false}}, {"target": "PocketAddons", "expect": {"visible": false}}, {"target": "PocketSettings", "expect": {"visible": true}}]},
+      "web": {"route": "bag", "expect": {"visible": ["[data-act=openPocketPlan]", "[data-act=pocketImport]"]}}
     }
   ]
 }

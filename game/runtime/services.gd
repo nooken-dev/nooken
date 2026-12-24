@@ -77,7 +77,7 @@ func _recover(data:Dictionary):
         if changes:
             var problem:String=db.change({"put":changes})
             if problem:notice.emit(problem,"help")
-            else:notice.emit(L10n.text("Recovered %d files. Check Pockets and Locker.")%changes.size(),"bag")
+            else:notice.emit(L10n.plural("Recovered %d file in Pockets.","Recovered %d files in Pockets.",changes.size())%changes.size(),"bag")
     if first_install:_souvenirs()
 
 func _souvenirs():
@@ -88,9 +88,9 @@ func _souvenirs():
     DirAccess.make_dir_recursive_absolute(staging)
     for gift in [
         ["gift_picture","Spring","North Point.jpg","daylight"],
-        ["gift_tape","Tour","Welcome to Puffin Bay.mp4",db.LOCKER],
-        ["gift_record","Tidepool","Tidepool.ogg",db.LOCKER],
-        ["gift_snap","Pier","South pier.jpg",db.LOCKER],
+        ["gift_tape","Tour","Welcome to Puffin Bay.mp4",db.UNNUMBERED_POCKETS],
+        ["gift_record","Tidepool","Tidepool.ogg",db.UNNUMBERED_POCKETS],
+        ["gift_snap","Pier","South pier.jpg",db.UNNUMBERED_POCKETS],
     ]:
         if db.objects.has(gift[0]) or db.archive.has(gift[0]):continue
         var file:String=staging.path_join(gift[2])
@@ -104,7 +104,7 @@ func _souvenirs():
         deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":_welcome_holder(gift[3]),"quiet":true})
     var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nDrop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
     if not db.objects.has("gift_letter") and not db.archive.has("gift_letter"):
-        deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":db.LOCKER,"quiet":true})
+        deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":db.UNNUMBERED_POCKETS,"quiet":true})
     if not db.objects.has("gift_table") and not db.archive.has("gift_table"):
         var planting="Plot,Plant,Color,Count,Light,Notes\r\nCottage gate,Lupine,Violet,8,Sun,Next to the letterbox\r\nBack step,Nasturtium,Orange,14,Sun,Climbing the trellis\r\nSouth pier,Sea thrift,Pink,12,Sun,Sheltered by rocks\r\nHill path,Hellebore,Cream,6,Shade,By the bench\r\nMill walk,Sunflower,Lemon,11,Sun,Tall variety\r\nKoi pond,Iris,Indigo,9,Partial shade,Divide in autumn\r\nOrchard,Bluebell,Blue,17,Shade,Under pear trees\r\n"
         deliveries.append({"op":"import","params":{"name":"Garden plan.csv","text":planting},"id":"gift_table","holder":_welcome_holder("bookcase"),"quiet":true})
@@ -113,7 +113,7 @@ func _souvenirs():
     if not deliveries and not delivering:_finish_welcome()
 
 func _welcome_holder(holder: String) -> String:
-    return holder if db.objects.has(holder) else db.LOCKER
+    return holder if db.objects.has(holder) else db.UNNUMBERED_POCKETS
 
 func _finish_welcome():
     # Deliveries can also arrive from Windows while recovery is running.
@@ -177,7 +177,7 @@ func _delivered(data:Dictionary):
     if first_install and _welcome_started and not deliveries:_finish_welcome()
 
 func _delivery_slots(holder:String,preferred:=-1)->Dictionary:
-    var used:={"bag":{},db.LOCKER:{}}
+    var used:={"bag":{},db.UNNUMBERED_POCKETS:{}}
     used[holder]={}
     for item:Dictionary in db.objects.values():
         if used.has(item.holder):used[item.holder][int(item.slot)]=true
@@ -196,10 +196,10 @@ func _allocate(slots:Dictionary,item:Dictionary)->Dictionary:
             if slots.preferred<db.pocket_slots and not slots.used.bag.has(slots.preferred):
                 slot=slots.preferred
             slots.preferred=-1
-        if holder==db.LOCKER or slot<int(db.spec(holder).get("capacity",0)):
+        if holder==db.UNNUMBERED_POCKETS or slot<int(db.spec(holder).get("capacity",0)):
             slots.used[holder][slot]=true
             return db.at_slot(item,holder,slot)
-        holder=db.LOCKER if holder=="bag" else "bag"
+        holder=db.UNNUMBERED_POCKETS if holder=="bag" else "bag"
     return {}
 
 # A clipboard job can complete during a file import. Each callback owns its
@@ -221,7 +221,7 @@ func commit_delivery(data:Dictionary,delivery:Dictionary):
         if m.kind=="link":o.url=m.url
         if delivery.has("id"):o.id=delivery.id
         var item:=_allocate(slots,o)
-        var holder:String=item.holder
+        var holder:String="bag" if item.holder==db.UNNUMBERED_POCKETS else item.holder
         updates.append(item)
         if not batches.has(holder):batches[holder]=[]
         batches[holder].append(item)
@@ -246,14 +246,12 @@ func commit_delivery(data:Dictionary,delivery:Dictionary):
             notice.emit(problem,"help")
             return
         if not delivery.get("quiet",false):
-            if batches.has(db.LOCKER) and requested!=db.LOCKER:
-                notice.emit(L10n.text("Pockets full   ·   %d of %d saved in Locker")%[batches[db.LOCKER].size(),updates.size()],"bag")
-            elif batches.size()==1:
+            if batches.size()==1:
                 notice.emit(("%s · "%updates[0].name if updates.size()==1 else L10n.text("%d items · ")%updates.size())+db.title(updates[0].holder),"bag")
             else:
                 notice.emit(L10n.text("%d in %s · %d in Pockets")%[batches[requested].size(),db.title(requested),batches.bag.size()],"bag")
             for tray:String in batches:
-                if tray not in ["bag",db.LOCKER]:arrived.emit(tray,batches[tray])
+                if tray!="bag":arrived.emit(tray,batches[tray])
     if skipped:
         notice.emit(L10n.text("%d copied, %d skipped   ·   Check Pockets")%[updates.size(),skipped.size()],"help")
     if skipped or updates:inventory_changed.emit()

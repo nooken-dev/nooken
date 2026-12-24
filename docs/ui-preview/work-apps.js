@@ -121,10 +121,10 @@ commands.confirmDrawerTransfer=type=>{
 
 const organizeSelected=new Set()
 let organizeEverywhere=false,organizeQuery='',organizeDestination='',organizeTargetQuery='',organizeAnchor=null,organizeUndo=[]
-const organizeDestinations=['Seaside Studio','Portable drive','Garden case','Locker']
+const organizeDestinations=['Seaside Studio','Portable drive','Garden case','Pockets']
 const organizeFiles=()=>workIslandFiles.filter(file=>(organizeEverywhere||!file.location||file.location==='Pockets')&&fileSearch(file,organizeQuery))
 const organizeTiles=()=>organizeFiles().map(file=>fileCard(file,'organizePick',organizeSelected.has(file))).join('')||hint('No matching files.')
-const organizeTargets=()=>organizeDestinations.filter(name=>name.toLowerCase().includes(organizeTargetQuery.toLowerCase())).map(name=>{
+const organizeTargets=()=>organizeDestinations.filter(name=>(name!=='Pockets'||organizeEverywhere)&&name.toLowerCase().includes(organizeTargetQuery.toLowerCase())).map(name=>{
   const i=organizeDestinations.indexOf(name)
   return appAction(name,`organizeTarget:${i}`,'folder',name===organizeDestination?'primary':'')
 }).join('')

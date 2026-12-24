@@ -76,12 +76,13 @@ func fit(names:Array):
 func pockets():
     await keyboard(KEY_I)
     await capture("app_nav_pockets"+suffix)
-    fit(["PocketAddons"])
-    check(not field("PocketOutfits"), "Pockets has no outfit shortcut")
-    await press("PocketAddons")
-    check(game.mode == "plugin_content", "Pockets opens Add-ons")
+    fit(["ImportFiles", "PocketSettings"])
+    check(game.mode == "bag" and not field("PocketAddons") and not field("PocketOutfits") and not field("LockerTab"),
+        "I opens Pockets with its item controls")
+    await press("PocketSettings")
+    check(game.mode == "pocket_slots", "Pockets opens the slot settings")
     game.back()
-    check(game.mode == "bag" and field("PocketAddons"), "Back returns to Pockets")
+    check(game.mode == "bag" and field("ImportFiles"), "Back returns to Pockets")
     game.close_all()
     await keyboard(KEY_T,true)
     check(arrived("t3"),"Ctrl + T opens the chooser even without a detected installation")

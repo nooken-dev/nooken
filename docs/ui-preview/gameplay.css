@@ -31,7 +31,11 @@
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
 :is(.gameplay-pockets,.gameplay-catalog) .gameplay-grid{padding:var(--menu-gap)}
-.gameplay-pockets .gameplay-grid{gap:var(--book-lift)}
+.gameplay-pockets .gameplay-grid{
+  --pocket-tile-width:calc((100% + var(--book-lift))/var(--pocket-columns) - var(--book-lift));
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,max(var(--library-width),var(--pocket-tile-width))),1fr));
+  gap:var(--book-lift)
+}
 .gameplay-catalog .gameplay-grid{gap:var(--device-gap)}
 :is(.gameplay-pockets,.gameplay-catalog) .bay-search>.sym{display:none}
 :is(.gameplay-pockets,.gameplay-catalog) .bay-search .sink-text{
@@ -48,8 +52,6 @@
 .gameplay-pockets .pocket-tools{gap:var(--menu-gap)}
 .gameplay-pockets .pocket-tools .chunk{min-height:var(--picker-height);padding-inline:calc(var(--icon-gap) - var(--outline));font-size:var(--tooltip-type)}
 .pocket-tools .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
-.gameplay-footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--icon-gap);margin-top:auto}
-.gameplay-footer .chunk{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);text-align:center}
 .pocket-counts,.pocket-samples{display:flex;flex-wrap:wrap;gap:var(--icon-gap);justify-content:center}
 .pocket-counts .chunk{min-width:var(--action);padding-inline:var(--outline)}
 .pocket-sample.chunk{position:relative;width:var(--action);height:var(--action);min-height:var(--action);padding:0;border-radius:var(--frame-corner);--art:var(--library-small-icon)}
@@ -519,11 +521,9 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
   .archive-row time{grid-row:2;grid-column:2}
   .archive-row>.miniature{grid-row:span 2}
   .archive-confirmation footer .chunk{padding-inline:var(--action) var(--icon-gap)}
-  .gameplay-footer,.catalog-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .catalog-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .layout-entry{flex-wrap:wrap}
   .layout-entry>div{flex:1 0 60%}
-  .pocket-search{flex-wrap:wrap}
-  .pocket-search .bay-search{flex-basis:100%}
   .radio-deck{grid-template-columns:1fr;min-height:max-content}
   .radio-list{max-height:210px}
   .radio-sheet{padding:var(--menu-gap)}

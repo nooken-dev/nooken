@@ -335,9 +335,6 @@ msgstr "%d 内 %s · 妇女 %d 在套接字中"
 msgid "%d in tray"
 msgstr "%d在托盘中"
 
-msgid "%d items"
-msgstr "%d件"
-
 msgid "%d items on drive"
 msgstr "%d件在驱动中"
 
@@ -794,9 +791,6 @@ msgstr "添加用户"
 
 msgid "Add-file icon on empty pocket slots."
 msgstr "在空空空空空位上添加文件图标。"
-
-msgid "Add-ons"
-msgstr "添加内容"
 
 msgid "Address"
 msgstr "地址"
@@ -2721,15 +2715,6 @@ msgstr "选择要显示的空位。 使用一个项目将空位。"
 msgid "Choose how the game opens on this PC."
 msgstr "选择游戏如何打开此 PC。"
 
-msgid "Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details."
-msgstr "选择导入文件或从计算机复制的空位。要存储项目,请在项目细节中打开一个框或选择目标。"
-
-msgid "Choose Import files to copy files into the Locker."
-msgstr "选择要将文件复制到锁中的文件。"
-
-msgid "Choose Import files to copy from your computer. Overflow goes to Pockets, then Locker."
-msgstr "选择要从计算机复制的文件。 溢流会转到 Pocket, 然后是 Locker。"
-
 msgid "Choose island photo"
 msgstr "选择岛照片"
 
@@ -3387,9 +3372,6 @@ msgstr "来自Tailscale号黑螺旋标记的颜色。"
 
 msgid "Column"
 msgstr "列数"
-
-msgid "Commands and items from enabled plugins."
-msgstr "启用插件中的命令和项目。"
 
 msgid "Commands, events, and permissions require a Wasm file."
 msgstr "命令、事件和权限需要 Wam 文件。"
@@ -5776,9 +5758,6 @@ msgstr "框架 "
 msgid "Freckle"
 msgstr "雀斑"
 
-msgid "Free a pocket slot to take an item out."
-msgstr "空出一个口袋把东西拿出来"
-
 msgid "Free hands"
 msgstr "免费的手"
 
@@ -6643,9 +6622,6 @@ msgstr "缩进式行和宽外槽(40至96)。"
 msgid "Indoor palm"
 msgstr "室内棕榈"
 
-msgid "Initial pocket capacity for a fresh save, from 4 to 10. A new player carries one USB drive."
-msgstr "新存档的初始口袋容量为 4 到 10 格。新玩家携带一个 USB 闪存盘。"
-
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "当 Builder 打开时初始抓取预设。 0 粗糙, 1 正常, 2 正常。"
 
@@ -6696,9 +6672,6 @@ msgstr "继续为您的 Linux 账户安装 %s。"
 
 msgid "Install a desktop terminal to open this SSH session."
 msgstr "安装桌面终端打开此 SSH 会话。"
-
-msgid "Install and enable an add-on in Plugins to use it here."
-msgstr "在此安装并启用插件中的附加内容。"
 
 msgid "Install for this account"
 msgstr "安装此账户"
@@ -6885,9 +6858,6 @@ msgstr "6月"
 
 msgid "Keep a copy you can find"
 msgstr "保存一份可以找到的副本"
-
-msgid "Keep a note in Pockets or Locker"
-msgstr "在口袋或锁中保存便条"
 
 msgid "Keep a page beside you"
 msgstr "在你旁边留一页"
@@ -7576,12 +7546,6 @@ msgstr "锁定此计算机"
 msgid "Lock this computer using the Linux session's selected locker where supported."
 msgstr "使用所支持的 Linux 会话选中的储物柜锁定此计算机。"
 
-msgid "Locker"
-msgstr "储物柜"
-
-msgid "Locker is empty."
-msgstr "锁是空的。"
-
 msgid "Log saved"
 msgstr "日志已保存"
 
@@ -7764,9 +7728,6 @@ msgstr "管理链接"
 
 msgid "Manage permissions for connected agents."
 msgstr "管理连接代理人的权限。"
-
-msgid "Manage plugins"
-msgstr "管理插件"
 
 msgid "Manage shortcuts for Linux programs without a menu entry."
 msgstr "管理 Linux 程序的快捷键, 没有菜单项。"
@@ -8120,9 +8081,6 @@ msgstr "稍后移动"
 msgid "Move restored"
 msgstr "移动恢复"
 
-msgid "Move room contents to Pockets → Locker. Ctrl + Z to undo."
-msgstr "将房间内容移至  ⁇  锁 Ctrl + Z 撤消。"
-
 msgid "Move selection."
 msgstr "移动选中区。"
 
@@ -8152,9 +8110,6 @@ msgstr "将此窗口移到此处"
 
 msgid "Move to"
 msgstr "移动"
-
-msgid "Move to Locker & apply"
-msgstr "移动到锁定程序( A)"
 
 msgid "Move to open ground"
 msgstr "移动到空地"
@@ -8215,9 +8170,6 @@ msgstr "移动窗口。"
 
 msgid "Move with WASD, then click a place to connect."
 msgstr "与 WAID 移动, 然后单击一个连接的地方。"
-
-msgid "Moved tabletop items to Pockets and Locker."
-msgstr "将桌面项目移到口袋和锁上。"
 
 msgid "Moved tabletop items to your pockets."
 msgstr "已移动桌面项目到您的口袋。"
@@ -8354,9 +8306,6 @@ msgstr "新配置等待明确的设备配对"
 msgid "New shortcut"
 msgstr "新建快捷键"
 
-msgid "New slots start empty. You can bring items back from Locker."
-msgstr "新的空位开始。 您可以从 Locker 带回项目。"
-
 msgid "New tab"
 msgstr "新建标签"
 
@@ -8443,9 +8392,6 @@ msgstr "鸟儿停止呼唤的夜分数从0到1"
 
 msgid "No active print"
 msgstr "无活动打印"
-
-msgid "No add-on commands or items"
-msgstr "没有添加命令或项目"
 
 msgid "No app registered for "
 msgstr "没有注册应用程序 "
@@ -8999,9 +8945,6 @@ msgstr "打开启动器以在不离开您的岛屿的情况下找到应用程序
 msgid "Open live file"
 msgstr "打开实时文件"
 
-msgid "Open Locker"
-msgstr "打开锁"
-
 msgid "Open map"
 msgstr "打开地图"
 
@@ -9034,9 +8977,6 @@ msgstr "打开口袋"
 
 msgid "Open pockets"
 msgstr "打开口袋"
-
-msgid "Open Pockets and Locker. Adjust capacity with Pocket slots."
-msgstr "打开口袋和锁, 调整口袋槽的能力。"
 
 msgid "Open Pockets to import files."
 msgstr "打开可导入文件的套件。"
@@ -9887,15 +9827,6 @@ msgstr "口袋槽 %d"
 msgid "Pockets"
 msgstr "口袋"
 
-msgid "Pockets are full. Free a slot or add one in Settings."
-msgstr "口袋满了, 空出一个空位, 或者在设置中添加一个。"
-
-msgid "Pockets are full. Moved tabletop items to Pockets → Locker."
-msgstr "口袋已满。 桌面项目已移动到  ⁇ 锁。"
-
-msgid "Pockets full   ·   %d of %d saved in Locker"
-msgstr "在%d年中,%d个全套口袋被保存在锁中"
-
 msgid "Pockets position"
 msgstr "口袋位置"
 
@@ -10472,9 +10403,6 @@ msgstr "记录运输滑块把手。"
 msgid "Recording"
 msgstr "记录"
 
-msgid "Recovered %d files. Check Pockets and Locker."
-msgstr "回收了%d份文件检查口袋和锁"
-
 msgid "Red"
 msgstr "红色"
 
@@ -10702,9 +10630,6 @@ msgstr "关闭后重新打开一个应用程序配置。"
 
 msgid "Reopen closed tab"
 msgstr "重新打开已关闭标签"
-
-msgid "Reopen the game to recover this copy in Pockets or Locker."
-msgstr "重新打开游戏以在口袋或锁中回收此副本。"
 
 msgid "Repaint"
 msgstr "重新油漆"
@@ -11079,9 +11004,6 @@ msgstr "滚动白板"
 
 msgid "Roof included"
 msgstr "包括屋顶"
-
-msgid "Room contents moved to Pockets → Locker."
-msgstr "房间内的东西移到锁柜"
 
 msgid "Room finishes and size"
 msgstr "房间的结束和大小"
@@ -11472,9 +11394,6 @@ msgstr "搜索标签"
 
 msgid "Search tabs   Ctrl + Shift + A"
 msgstr "搜索标签 Ctrl+Shift+A"
-
-msgid "Search the locker"
-msgstr "搜查储物柜"
 
 msgid "Search the web"
 msgstr "搜索网络"
@@ -12922,14 +12841,8 @@ msgstr "正在停止..."
 msgid "Storage"
 msgstr "储物"
 
-msgid "Store group in Locker"
-msgstr "将组存储在锁中"
-
 msgid "Store here"
 msgstr "在此存储"
-
-msgid "Store in Locker"
-msgstr "保存在锁中"
 
 msgid "Stored here"
 msgstr "存放在这里"
@@ -13308,9 +13221,6 @@ msgstr "拿着"
 
 msgid "Take a seat"
 msgstr "请坐"
-
-msgid "Take group to Pockets"
-msgstr "组到口袋"
 
 msgid "Take off"
 msgstr "起飞"
@@ -13959,9 +13869,6 @@ msgstr "这件东西搬走了,从新地点捡回来"
 
 msgid "This label and note stay on the board. The file keeps its name."
 msgstr "这个标签和笔记留在板上,文件保留它的名字"
-
-msgid "This moves %d %s to Locker. Nothing will be deleted."
-msgstr "将 %d %s 移动到 Locker。 将不删除。"
 
 msgid "This package is already installed."
 msgstr "此软件包已经安装。"
@@ -16772,3 +16679,64 @@ msgstr "手表已在本次会话中更改。无法保存设置。"
 
 msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
 msgstr "佩戴 Tailscale 吊坠，并在界面上显示连接控件。由 TOML 管理时保存后生效，在 Tailscale 中更改时立即生效。"
+
+msgid "   ·   Contents moved to Pockets"
+msgstr "   ·   内容已移到口袋"
+
+msgid ". Choose an empty slot."
+msgstr "。请选择一个空栏位。"
+
+msgid "Already in Pockets."
+msgstr "已经在口袋里了。"
+
+msgid "Assign group to slots"
+msgstr "为整组分配编号栏位"
+
+msgid "Choose Import files to copy from your computer. Files that don’t fit go to Pockets."
+msgstr "选择“导入文件”从电脑复制。放不下的文件会存入口袋。"
+
+msgid "Initial numbered pocket slots for a fresh save, from 4 to 10. A new player has a USB drive in slot 1."
+msgstr "新存档的初始编号口袋栏位，范围为 4 到 10。新玩家的第 1 栏位内有一个 U 盘。"
+
+msgid "Items from these slots stay in Pockets."
+msgstr "这些栏位中的物品会留在口袋里。"
+
+msgid "Keep a note in Pockets"
+msgstr "把便笺存到口袋"
+
+msgid "Move room contents to Pockets. Ctrl + Z to undo."
+msgstr "将房间内的物品移到口袋。按 Ctrl + Z 撤销。"
+
+msgid "New slots start empty."
+msgstr "新栏位默认为空。"
+
+msgid "Numbered pocket slots are full. Free a slot or add one."
+msgstr "编号口袋栏位已满。请腾出一个栏位或添加新栏位。"
+
+msgid "Numbered slots match the shortcuts on the island."
+msgstr "编号栏位对应岛上的快捷键。"
+
+msgid "Open Pockets. Choose the number of shortcuts in Pocket slots."
+msgstr "打开口袋。在“口袋栏位”中设置快捷键数量。"
+
+msgid "Recovered %d file in Pockets."
+msgid_plural "Recovered %d files in Pockets."
+msgstr[0] "已在口袋中恢复 %d 个文件。"
+
+msgid "Remove from slot"
+msgstr "移出编号栏位"
+
+msgid "Remove group from slots"
+msgstr "将整组移出编号栏位"
+
+msgid "Reopen the game to recover this copy in Pockets."
+msgstr "重新打开游戏后，可在口袋中找到恢复的副本。"
+
+msgid "Room contents moved to Pockets."
+msgstr "房间内的物品已移到口袋。"
+
+msgid "Your earlier items are in Pockets."
+msgstr "之前的物品都在口袋里。"
+
+msgid "Your inventory"
+msgstr "你的物品栏"

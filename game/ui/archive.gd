@@ -120,6 +120,9 @@ func _name_of(item:Dictionary)->String:
 func _date(stamp:int)->String:
     return Time.get_date_string_from_unix_time(stamp+int(Time.get_time_zone_from_system().bias)*60)
 
+func _filed_from(entry:Dictionary)->String:
+    return db.title("bag") if entry.item.holder==db.UNNUMBERED_POCKETS else entry.place
+
 func _filter(query:String):
     app.args.query=query
     page=0
@@ -128,7 +131,7 @@ func _filter(query:String):
     for id in db.archive:
         var entry:Dictionary=db.archive[id]
         var item:Dictionary=entry.item
-        if q and not q in (_name_of(item)+" "+entry.place+" "+item.get("filename","")+" "+db.catalog[item.kind].name+" "+db.source_name(item)+" "+_date(entry.stamp)).to_lower():continue
+        if q and not q in (_name_of(item)+" "+_filed_from(entry)+" "+item.get("filename","")+" "+db.catalog[item.kind].name+" "+db.source_name(item)+" "+_date(entry.stamp)).to_lower():continue
         visible_ids.append(id)
     visible_ids.sort_custom(func(a,b):
         var ea:Dictionary=db.archive[a]
@@ -155,15 +158,16 @@ func _list(step:int):
         var record:Dictionary=db.archive[id]
         var file:Dictionary=record.item
         var title:=_name_of(file)
+        var place:=_filed_from(record)
         var btn:=U.button(results,"",_pick.bind(id),U.WHITE,U.INK,"",U.ROW_LG,0,U.R_CONTROL)
-        btn.tooltip_text=title+"   ·   "+record.place
+        btn.tooltip_text=title+"   ·   "+place
         var row=U.row(btn)
         U.fill(row,U.SM)
         U.texture(row,U.Art.item(db,file),U.EMBLEM)
         var text=U.col(row,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(text)
         U.trim(U.txt(text,title,U.BODY,U.INK,U.HEAVY))
-        U.trim(U.txt(text,record.place,U.SMALL,U.SOFT,U.REGULAR))
+        U.trim(U.txt(text,place,U.SMALL,U.SOFT,U.REGULAR))
         U.txt(row,_date(record.stamp),U.CAPTION,U.SOFT,U.REGULAR)
         var dot=U.sheet(row,U.FOG,U.R_SMALL,U.XS,U.XS)
         dot.size_flags_vertical=U.MID
@@ -228,7 +232,8 @@ func _sync():
         U.trim(U.txt(preview,sub,U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
         var label=U.col(U.sheet(preview,U.FOG,U.R_CONTROL,U.MD,U.SM),U.HAIR)
         U.txt(label,L10n.text("Filed from"),U.CAPTION,U.SOFT,U.REGULAR)
-        U.trim(U.txt(label,entry.place,U.BODY,U.INK,U.HEAVY)).tooltip_text=entry.place
+        var place:=_filed_from(entry)
+        U.trim(U.txt(label,place,U.BODY,U.INK,U.HEAVY)).tooltip_text=place
     else:
         var holder=U.center(preview)
         var stack=U.grid(holder,2,U.SM)

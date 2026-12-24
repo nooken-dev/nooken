@@ -55,11 +55,11 @@ func by_name(key: String) -> Dictionary:
 func exercise():
     await boot()
     prepare_pockets()
-    # Reserve all ten numbered slots for reports. The USB itself can be
-    # opened from Locker, so both panes can exercise real pagination.
+    # Reserve all ten numbered slots for reports. Open the USB from Pockets
+    # so both panes can exercise real pagination.
     for item in db.inside("bag"):
-        check(db.transfer(item.id, db.LOCKER).is_empty(), "Set aside " + db.title(item.id))
-    var stored_before: int = db.inside(db.LOCKER).size()
+        check(db.transfer(item.id, db.UNNUMBERED_POCKETS).is_empty(), "Set aside " + db.title(item.id))
+    var stored_before: int = db.inside(db.UNNUMBERED_POCKETS).size()
     pk = game.modules.pockets
     folder = db.root.path_join("Reports")
     DirAccess.make_dir_recursive_absolute(folder)
@@ -81,9 +81,9 @@ func exercise():
     var reader := by_name(report_name(254))
     var extra := by_name(report_name(257))
     check(reader.get("holder")==drive and extra.get("holder")=="bag","Correct destination either side of overflow")
-    check(db.inside("bag").size() == db.pocket_slots and db.inside(db.LOCKER).size() == stored_before + 13,
-        "Ten reports fill Pockets and the remaining thirteen go to Locker")
-    check(by_name(report_name(267)).get("holder") == db.LOCKER, "Overflow preserves the order of reported files")
+    check(db.inside("bag").size() == db.pocket_slots and db.inside(db.UNNUMBERED_POCKETS).size() == stored_before + 13,
+        "Ten reports fill the shortcuts and thirteen stay in Pockets without a shortcut")
+    check(by_name(report_name(267)).get("holder") == db.UNNUMBERED_POCKETS, "Overflow preserves the order of reported files")
     if not reader or not extra or not control("StoredFilter") or not control("PortableCount"):
         check(false, "Missing a large storage area")
         await done()
@@ -106,11 +106,13 @@ func exercise():
     check(pocket.accessibility_name==extra.filename and pocket.tooltip_text.begins_with(extra.filename), "The pocket filename stays available in full")
     var long:=preload("res://ui/file_label.gd").fit("Forest long name ".repeat(5)+"version0103.txt",preload("res://ui/paint.gd").font(870),109.)
     check(long.begins_with("Forest") and long.ends_with("0103.txt") and long.contains("…"),"Long filenames retain both ends")
-    check(control("StoredCount").text=="1 / 29" and control("PortableCount").text=="1 / 2","Both pages have independent counters")
+    var compatible:Array=db.pocket_items().filter(func(item):return db.accepts(drive,item) and db.item_available(item.id))
+    var portable_page:="1 / %d"%ceili(compatible.size()/9.0)
+    check(control("StoredCount").text=="1 / 29" and control("PortableCount").text==portable_page,"Both pages have independent counters")
     check(control("StoredPrevious").disabled and not control("StoredNext").disabled,"Previous and next follow the current page")
     await click(control("StoredNext"))
     await settle()
-    check(control("StoredCount").text=="2 / 29" and control("PortableCount").text=="1 / 2","Navigate only inside the drive")
+    check(control("StoredCount").text=="2 / 29" and control("PortableCount").text==portable_page,"Navigate only inside the drive")
     await search("Portable","257")
     await capture("drive_browse")
     check(pk.item_buttons.has(extra.id) and pk.item_buttons.size()==10,"Filter the right side by a file name")
@@ -119,7 +121,6 @@ func exercise():
     await hit(pk.item_buttons[reader.id].get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
     await settle()
     check(game.mode=="item" and game.args.get("id")==reader.id and db.objects[reader.id].holder==drive,"Right-click inspects a file while it stays in the drive")
-    check(db.transfer(by_name(report_name(266)).id, db.LOCKER).is_empty(), "Free a numbered slot to take a report")
     await keyboard(KEY_ESCAPE)
     await settle()
     check(game.mode=="storage" and control("PortableFilter").text=="257" and control("StoredFilter").text=="254 report","Returning restores both filters")
@@ -128,7 +129,8 @@ func exercise():
         return
     await click(control("MoveToPockets_"+reader.id))
     await settle()
-    check(db.objects[reader.id].holder=="bag" and control("StoredCount").text=="0 / 0","Move to Pockets takes the filtered note")
+    check(db.objects[reader.id].holder==db.UNNUMBERED_POCKETS and control("StoredCount").text=="0 / 0",
+        "Move to Pockets takes the filtered note even when all numbered slots are full")
     await click(control("StoreHere_"+extra.id))
     await settle()
     check(db.objects[extra.id].holder==drive and int(db.objects[extra.id].slot)==253,"Reuse a gap in the drive without shuffling other reports")

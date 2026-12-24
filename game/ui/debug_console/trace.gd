@@ -66,7 +66,7 @@ func _edit(ids: Array, tiles: Array) -> void:
             _items[id] = item.kind
             label = action + " " + item.kind.capitalize()
             if ids.size() == 1:
-                if item.holder in ["bag", db.LOCKER]: label += " → " + db.title(item.holder)
+                if item.holder in ["bag", db.UNNUMBERED_POCKETS]: label += " → " + db.title(item.holder)
                 elif not item.holder and not item.on: label += " " + _point(Vector2(item.x, item.z))
         elif _items.has(id):
             label = L10n.text("Removed ") + str(_items[id]).capitalize()

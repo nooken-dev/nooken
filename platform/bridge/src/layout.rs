@@ -1,6 +1,6 @@
 //! Single authoritative model for placement and walking. Every coordinate is in
 //! metres. A support supplies a local frame (desk, wall), a holder hides an object
-//! in a numbered slot (pocket, drive, container or device).
+//! in a storage slot (pocket, drive, container or device).
 use crate::{plugins, save};
 use glam::{IVec2, Mat2, Mat3, Quat, Vec2};
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,9 @@ use std::{
     path::Path,
     sync::LazyLock,
 };
+
+// This saved holder key marks items without a numbered pocket slot.
+const UNNUMBERED_POCKETS: &str = "@locker";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -670,7 +673,7 @@ impl Land {
     }
 
     // Resolve a mounted or stored item's actual floor, even when a patch moves
-    // only the support. Pockets and the locker have no fixed location.
+    // only the support. Items in Pockets have no fixed location.
     fn check_location(&self, item: &Item, container: &Item) -> Result<(), String> {
         let spec = item.spec();
 
@@ -776,7 +779,7 @@ impl Land {
 
             if !o.holder.is_empty() {
 
-                if !o.on.is_empty() || spec.room || spec.roof || (o.holder != "@locker" && (spec.segment || spec.wall)) {
+                if !o.on.is_empty() || spec.room || spec.roof || (o.holder != UNNUMBERED_POCKETS && (spec.segment || spec.wall)) {
                     return Err("Choose a place on the island for this structure.".into());
                 }
 
@@ -786,9 +789,9 @@ impl Land {
 
                 if o.holder == "bag" {
                     if self.pocket_slots.is_some_and(|n| o.slot >= f32::from(n)) {
-                        return Err("Pockets are full. Free a slot or add one in Settings.".into());
+                        return Err("Numbered pocket slots are full. Free a slot or add one.".into());
                     }
-                } else if o.holder != "@locker" {
+                } else if o.holder != UNNUMBERED_POCKETS {
 
                     let parent = self
                         .objects
@@ -826,7 +829,7 @@ impl Land {
 
                 }
 
-                if !matches!(cursor.holder.as_str(), "" | "bag" | "@locker") {
+                if !matches!(cursor.holder.as_str(), "" | "bag" | UNNUMBERED_POCKETS) {
                     return Err("Use fewer nested containers.".into());
                 }
 

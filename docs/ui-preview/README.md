@@ -16,11 +16,11 @@ Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to or
 
 Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share screen**, and select a sample window. Return to the TV to try **Stop sharing**. The game projects windows running inside the Linux or WSL player.
 
-The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you see host-rendered [add-on commands and items](../ui-preview.html#plugin_content), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
+The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-rendered [commands and items](../ui-preview.html#hello_settings), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
 
 Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
-In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, Harbor Paint, Neutral UI, or Harbor Robot. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors repaints the sample through Paint. Harbor Paint updates shared colors and metrics. Neutral UI also changes the interface font, symbols and layout. Open **Pockets → Add-ons** and select **Preview** beside Harbor Robot, then choose **Play as character**. Remove a sample from its plugin settings. Game UI stores its samples in a disposable profile.
+In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, Harbor Paint, Neutral UI, or Harbor Robot. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors repaints the sample through Paint. Harbor Paint updates shared colors and metrics. Neutral UI also changes the interface font, symbols and layout. Open **Harbor Robot** in Plugins and select **Preview**, then choose **Play as character**. Remove a sample from its plugin settings. Game UI stores its samples in a disposable profile.
 
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
@@ -65,7 +65,7 @@ Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu)
 
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
 
-Right-click the chest on the island to open [Storage](../ui-preview.html#storage). **Store here** moves a compatible item from Pockets and **Move to Pockets** takes a stored item out. Select the item name for details. Use **Import files** in Storage, Pockets, or Locker to choose local files. The photo viewer’s **Display in a frame** action lists compatible holders and shows **Swap** when the selected frame already holds a print.
+Right-click the chest on the island to open [Storage](../ui-preview.html#storage). **Store here** moves a compatible item from Pockets and **Move to Pockets** takes a stored item out. Select the item name for details. Use **Import files** in Storage or Pockets to choose local files. The photo viewer’s **Display in a frame** action lists compatible holders and shows **Swap** when the selected frame already holds a print.
 
 In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
 

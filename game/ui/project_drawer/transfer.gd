@@ -107,17 +107,18 @@ func _deliver(data: Dictionary, item: Dictionary) -> void:
         problem = db.change({"put": [new_prop]})
     if problem:
         # The vault copy remains recoverable at next startup.
-        issues.append({"file": item.filename, "message": L10n.text("Reopen the game to recover this copy in Pockets or Locker.")})
+        issues.append({"file": item.filename, "message": L10n.text("Reopen the game to recover this copy in Pockets.")})
         stopping = true
         return
     destination = new_prop.holder
     copied.append({"key": item.key, "file": item.filename, "id": prop.id, "kind": prop.kind,
         "destination": db.title(destination)})
-    if destination != holder:
+    var in_pockets := destination in ["bag",db.UNNUMBERED_POCKETS]
+    if destination != holder and not (holder == "bag" and in_pockets):
         issues.append({"file": item.filename, "message": L10n.text("The destination changed. This copy is safe in ")+db.title(destination)+"."})
         stopping = true
     app.service.inventory_changed.emit()
-    if destination not in ["bag",db.LOCKER]:
+    if not in_pockets:
         app.service.arrived.emit(destination, [new_prop])
 
 func _complete(data: Dictionary) -> void:

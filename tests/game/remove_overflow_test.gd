@@ -41,13 +41,13 @@ func exercise():
     # Six pockets, two already used, so only four of the fifteen items fit.
     prepare_pockets([], 6)
     for o in db.inside("bag"):
-        check(not db.transfer(o.id, db.LOCKER), "Empty Pockets into the Locker")
+        check(not db.transfer(o.id, db.UNNUMBERED_POCKETS), "Clear the numbered slots")
     var held := _fill_pockets("held_", 2)
-    var locker_before := {}
-    var locker_end := 0
-    for o: Dictionary in db.inside(db.LOCKER):
-        locker_before[o.id] = int(o.slot)
-        locker_end = maxi(locker_end, int(o.slot) + 1)
+    var unnumbered_before := {}
+    var unnumbered_end := 0
+    for o: Dictionary in db.inside(db.UNNUMBERED_POCKETS):
+        unnumbered_before[o.id] = int(o.slot)
+        unnumbered_end = maxi(unnumbered_end, int(o.slot) + 1)
     var pockets_before: Array = db.pocket_bar()
     var snapshot := {}
     for id in desks + tops: snapshot[id] = db.objects[id].duplicate(true)
@@ -61,20 +61,20 @@ func exercise():
         "Remove three desks in one edit although Pockets can't hold their items")
     check(tops.all(func(id): return db.objects.has(id)), "No tabletop item is lost")
     var in_bag := tops.filter(func(id): return db.parent(id) == "bag")
-    var in_locker := tops.filter(func(id): return db.parent(id) == db.LOCKER)
+    var unnumbered := tops.filter(func(id): return db.parent(id) == db.UNNUMBERED_POCKETS)
     check(in_bag.size() == 4 and not db.pocket_bar().has(""), "Fill every free pocket first")
     check(held.all(func(id): return db.pocket_bar().find(id) == pockets_before.find(id)),
         "Keep the items already in Pockets in their slots")
-    check(in_locker.size() == 11, "Send the other eleven items to the Locker")
-    check(locker_before.keys().all(func(id): return int(db.objects[id].slot) == locker_before[id]),
-        "Keep existing Locker slots")
+    check(unnumbered.size() == 11, "Keep the other eleven items in Pockets without numbers")
+    check(unnumbered_before.keys().all(func(id): return int(db.objects[id].slot) == unnumbered_before[id]),
+        "Keep existing unnumbered items in place")
     var slots := {}
-    for id in in_locker:
+    for id in unnumbered:
         var slot := int(db.objects[id].slot)
-        check(slot >= locker_end and not slots.has(slot), "Give " + id + " a new Locker slot")
+        check(slot >= unnumbered_end and not slots.has(slot), "Append " + id + " after earlier items")
         slots[slot] = true
     var saved: Dictionary = JSON.parse_string(db.native.load_island())
-    check(tops.all(func(id): return saved.objects[id].holder in ["bag", db.LOCKER]),
+    check(tops.all(func(id): return saved.objects[id].holder in ["bag", db.UNNUMBERED_POCKETS]),
         "Reload sees every tabletop item stored")
 
     b.history(true)
@@ -82,7 +82,7 @@ func exercise():
         "Undo restores the desks and Pockets")
     check((desks + tops).all(func(id): return db.objects[id] == snapshot[id]),
         "Undo restores every tabletop arrangement exactly")
-    check(db.inside(db.LOCKER).size() == locker_before.size(), "Undo leaves the Locker as it was")
+    check(db.inside(db.UNNUMBERED_POCKETS).size() == unnumbered_before.size(), "Undo restores the unnumbered list")
 
     # The Pocket tool keeps refusing when the items don't fit.
     _fill_pockets("full_", db.pocket_slots - db.inside("bag").size())

@@ -28,11 +28,14 @@ func exercise():
     await click(o.places.pocket_usb)
     await capture("organize")
     check(not o.move_btn.disabled and o.target=="pocket_usb","Assign a destination")
+    var former_tape_slot: Dictionary=db.objects.gift_tape.duplicate(true)
+    var former_photo_slot: Dictionary=db.objects.gift_snap.duplicate(true)
     var rev=db.revision
     await click(o.move_btn)
     check(db.revision==rev+1 and db.inside("pocket_usb").size()==3 and db.objects.gift_tape.holder=="pocket_usb","One persistent multi-file transfer")
     await keyboard(KEY_Z,true)
-    check(db.inside("pocket_usb").size()==1 and db.objects.gift_snap.holder=="bag" and db.objects.gift_tape.holder=="bag","Undo moves only the chosen files back")
+    check(db.inside("pocket_usb").size()==1 and db.objects.gift_snap==former_photo_slot and db.objects.gift_tape==former_tape_slot,
+        "Undo returns files to their exact numbered or unnumbered positions")
     await keyboard(KEY_A,true)
     check(o.selected.size()==o.filtered.size() and o.selected.size()>=4,"Keyboard selects the filtered results")
     o._clear()

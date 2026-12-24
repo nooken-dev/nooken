@@ -97,14 +97,12 @@ func _run() -> void:
     await _localized_package()
     await _walking_events()
 
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
-    _check(_app.mode == "plugin_content", "Pockets opens the add-on contributions")
+    _open_details(ID)
+    _check(_app.ui.find_child("AddonList", true, false) != null, "Plugin settings show the enabled ZIP contributions")
     await _live_plugin_metrics(config)
     await _host_theme(folder, config)
     await _file_viewers(folder, config)
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
+    _open_details(ID)
     _press(_app.ui, _action("hello"))
     _press(_app.ui, _action("triangle"))
     _press(_app.ui, _action("visitor"))
@@ -112,6 +110,10 @@ func _run() -> void:
     var placements := _app.stage.get_node_or_null("AddonPlacements") as Node3D
     _check(placements and placements.get_child_count() == 2, "Model and character contributions appear on the island")
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") != null, "A wearable attaches to the player’s wrist")
+    var placed_action := _app.ui.find_child(_action("triangle"), true, false) as Button
+    var worn_action := _app.ui.find_child(_action("wrist"), true, false) as Button
+    _check(placed_action and placed_action.text == "Remove" and worn_action and worn_action.text == "Take off",
+        "The detail updates placement and wear controls in place")
     _app.stage.arrive("cottage", Vector2.ZERO, 0.)
     if placements:
         for node: Node3D in placements.get_children():
@@ -181,21 +183,20 @@ func _playable_characters(folder: String) -> void:
     if installed: return
     _check(roster.available().is_empty() and _entry(plugin).permissions.is_empty(),
         "The character needs approval and no code permissions")
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
+    _open_details(plugin)
     var action := "AddonAction_" + ROBOT.validate_node_name()
-    _check(not _app.ui.find_child(action, true, false), "Disabled playable characters stay out of Add-ons")
+    _check(not _app.ui.find_child(action, true, false), "A disabled character ZIP has no Preview action in its settings")
     var picker: OptionButton
-    _app.open("plugins")
-    _toggle(plugin)
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
+    _press(_app.ui, "TogglePlugin")
+    await process_frame
+    _check(not _app.ui.find_child(_action("hello"), true, false), "Each plugin detail shows contributions from its own ZIP")
     _press(_app.ui, action)
     var preview = _app.modules.options.character_preview
     _check(_app.mode == "player_characters" and preview.model.playable_scene != null and player.playable_scene == null,
-        "Preview the ZIP character from Pockets without changing the player")
+        "Preview the ZIP character from its settings without changing the player")
     _press(_app.ui, "CancelCharacter")
-    _check(_app.mode == "plugin_content" and roster.current.is_empty(), "Cancel returns to the add-ons list")
+    _check(_app.mode == "plugin_details" and _app.args.get("plugin") == plugin and roster.current.is_empty(),
+        "Cancel returns to the same plugin settings without applying the character")
     _press(_app.ui, action)
     _press(_app.ui, "PlayCharacter")
     _check(roster.current == ROBOT and player.playable_scene != null and _app.stage.player == player,
@@ -263,8 +264,7 @@ func _playable_characters(folder: String) -> void:
     stage.flight.finish()
     _check(_app.db.area == "cottage" and player.playable_scene != null and player.is_visible_in_tree(),
         "Travel lands the same character inside a room")
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
+    _open_details(plugin)
     _press(_app.ui, action)
     _check(plugins.set_enabled(plugin, false).is_empty() and player.playable_scene == null
         and _app.db.settings.get("player_character") == ROBOT, "Disabling the ZIP falls back to Kitt while keeping the choice")
@@ -274,13 +274,14 @@ func _playable_characters(folder: String) -> void:
     _check(picker and picker.disabled and preview.model.playable_scene == null,
         "The preview falls back to Kitt when the add-on is disabled")
     _app.back()
+    _check(_app.mode == "plugin_details" and not _app.ui.find_child(action, true, false),
+        "Back returns to the disabled character plugin")
     _check(player._courier.suit.visible and player._part.Head.layers != 0
         and player.get_accessory(&"qa_equipment") == attachment and attachment.get_parent().name == &"ForearmL",
         "Fallback restores Kitt and moves equipment back to the host socket")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT,
         "Re-enabling restores the saved character")
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
+    await process_frame
     _press(_app.ui, action)
     picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
     if not picker:
@@ -291,8 +292,7 @@ func _playable_characters(folder: String) -> void:
     _press(_app.ui, "PlayCharacter")
     _check(roster.current.is_empty() and player.playable_scene == null and not _app.db.settings.has("player_character"),
         "Pick Kitt from the add-on preview")
-    _app.open("bag")
-    _press(_app.ui, "PocketAddons")
+    _open_details(plugin)
     _press(_app.ui, action)
     picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
     picker.select(1)
@@ -465,12 +465,12 @@ func _host_theme(folder: String, config: String) -> void:
     var id := SampleAddons.PAINT
     var sample: String = SampleAddons.ARCHIVES[id].path
     var action := _app.ui.find_child(_action("hello"), true, false) as Button
-    var done := _app.ui.find_child("DoneAddons", true, false) as Button
-    _check(action != null and done != null, "Host theme test finds a real add-on command and native action")
-    if not action or not done: return
+    var back := _app.ui.find_child("MenuBack", true, false) as Button
+    _check(action != null and back != null, "Host theme test finds the plugin command and Settings Back control")
+    if not action or not back: return
     var addon_state: StyleBoxFlat = action.get_theme_stylebox("normal")
-    var native_state: StyleBoxFlat = done.get_theme_stylebox("normal")
-    var focus_ring: StyleBoxFlat = done.get_theme_stylebox("focus")
+    var native_state: StyleBoxFlat = back.get_theme_stylebox("normal")
+    var focus_ring: StyleBoxFlat = back.get_theme_stylebox("focus")
     var category := U.category(_app.ui.play, "Theme QA", "settings", func(): pass)
     U.set_category(category, true)
     category.hide()
@@ -495,14 +495,14 @@ func _host_theme(folder: String, config: String) -> void:
         _check(plugins.set_enabled(id, true).is_empty(), "Approve the host theme in " + mode)
         await process_frame
         _check(is_instance_valid(action) and action.has_focus() and
-            action.get_theme_stylebox("normal") == addon_state and done.get_theme_stylebox("normal") == native_state,
+            action.get_theme_stylebox("normal") == addon_state and back.get_theme_stylebox("normal") == native_state,
             "Keep the visible add-on command, native action and keyboard focus in " + mode)
         if not is_instance_valid(action): return
         var dark := mode == "dark"
-        _check(native_state.bg_color == Color("483870" if dark else "e3d8ff")
+        _check(native_state.bg_color == Color("353149" if dark else "f2ebff")
             and addon_state.bg_color == Color("3b3653" if dark else "eee7fd"),
             "Apply shared theme colors to both existing action styles in " + mode)
-        _check(done.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
+        _check(back.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
             and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 15
             and addon_state.content_margin_left == 11,
             "Apply type, insets and outlines through normal Paint presets in " + mode)
@@ -522,7 +522,7 @@ func _host_theme(folder: String, config: String) -> void:
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nspace_gap = 10\nline_focus = 2\n" +
-        "\n[ui.palette.shared]\nactive = \"#c7ace8\"\n" +
+        "\n[ui.palette.shared]\nbutton_face = \"#c7ace8\"\n" +
         "\n[ui.palette.shared.settings]\nnavigation = \"#d4c1ef\"\n" +
         "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
     patch.close()
@@ -539,7 +539,7 @@ func _host_theme(folder: String, config: String) -> void:
     deadline = Time.get_ticks_msec() + 6000
     while action.get_theme_font_size("font_size") != 15 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
-    _check(native_state.bg_color == Color("483870") and addon_state.bg_color == Color("3b3653")
+    _check(native_state.bg_color == Color("353149") and addon_state.bg_color == Color("3b3653")
         and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
@@ -817,9 +817,14 @@ func _status() -> void:
         await process_frame
 
 
-func _toggle(id: String) -> void:
+func _open_details(id: String) -> void:
+    if _app.mode != "plugins": _app.open("plugins")
     _press(_app.ui, "Plugin_" + id.validate_node_name())
     _check(_app.mode == "plugin_details" and _app.args.get("plugin") == id, "Open preferences for " + id)
+
+
+func _toggle(id: String) -> void:
+    _open_details(id)
     _press(_app.ui, "TogglePlugin")
     _press(_app.ui, "MenuBack")
     _check(_app.mode == "plugins", "Return from plugin preferences to the directory")

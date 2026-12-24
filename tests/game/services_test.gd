@@ -42,10 +42,12 @@ func _initialize():
         poll.setup(links,service)
         deliveries()
         locations()
+        direct_drop_undo()
         missing_welcome()
         printers()
     print("SERVICE QA: ",checks," checks, ",failures," failures")
     poll.stop()
+    printer.clock.free() # This fixture uses the descriptor without starting the printer window.
     printer.free()
     service.free()
     quit(1 if failures else 0)
@@ -173,5 +175,39 @@ func locations():
         "Moving the case carries the full location with it")
     check(not db.transfer("fixed_gift","press_gallery_stick") and db.location("fixed_gift")=="USB drive · Bottom shelf · Display rack · The Bindery",
         "Files in a displayed drive show the physical shelf and room")
-    check(db.transfer("fixed_gift","bag")==db.POCKET_FULL,"A full pocket cannot accept a loose file")
-    check(not db.transfer("globe",db.LOCKER) and not db.transfer("fixed_gift","bag") and db.location("fixed_gift")=="Pockets","A loose file keeps its direct pocket label")
+    var bar:=db.pocket_bar()
+    var fillers:=[]
+    for slot in bar.size():
+        if not bar[slot]:fillers.append(db.at_slot(db.create("usb"),"bag",slot))
+    check(not db.change({"put":fillers}),"Fill each remaining numbered slot")
+    bar=db.pocket_bar()
+    var unnumbered:=db.UNNUMBERED_POCKETS
+    check(db.transfer("fixed_gift","bag")==db.POCKET_FULL,"Numbered slots keep their capacity")
+    check(not db.transfer_to_pockets("fixed_gift") and db.parent("fixed_gift")==unnumbered
+        and db.location("fixed_gift")=="Pockets" and db.pocket_bar()==bar,"A direct move keeps the file in Pockets when the slots are full")
+    check(not db.transfer("fixed_gift","press_gallery_stick"),"Return the file to its drive for a batch move")
+    var moved:=db.transfer_files({"fixed_gift":"press_gallery_stick","frame":unnumbered},"bag")
+    check(moved.get("items",[]).size()==1 and db.parent("fixed_gift")==unnumbered and db.pocket_bar()==bar,
+        "A batch move accepts overflow and keeps the existing Pockets entries in place")
+    check(not db.transfer("trunk",unnumbered),"Clear one numbered slot for a split delivery")
+    deliver("bag",[file("paper","Slot.txt"),file("paper","Without a slot.txt")])
+    check(notices.back()=="2 items · Pockets" and db.inside("bag").any(func(o):return o.name=="Slot.txt")
+        and db.inside(unnumbered).any(func(o):return o.name=="Without a slot.txt"),"One notice covers both kinds of Pockets placement")
+    var print_copy:=db.incoming(db.file_item(file("photo","Replacement.png")))
+    check(not db.change({"put":[print_copy]}) and not db.transfer(print_copy.id,"daylight",true)
+        and db.parent("fixed_gift")==unnumbered and db.inside(unnumbered).any(func(o):return o.name=="Gulls.png" and o.slot==print_copy.slot),
+        "A media swap uses the unnumbered slot vacated by the replacement")
+
+func direct_drop_undo():
+    var bar:=db.pocket_bar()
+    var names:=["Dropped one.txt","Dropped two.txt"]
+    var items:=[file("paper",names[0]),file("paper",names[1])]
+    service.commit_delivery({"items":items},{"holder":"bag",
+        "spot":{"area":"bay","yaw":0.,"floor":Vector2(-1.15,4.95)}})
+    var copies:=db.objects.values().filter(func(o):return o.get("filename","") in names)
+    var landed:bool=copies.size()==2 and copies.all(func(o):return not o.holder)
+    check(landed,"A real landing creates both copies even with all numbered slots occupied")
+    if not landed:return
+    check(not db.undo() and db.pocket_bar()==bar and copies.all(func(o):
+        return db.parent(o.id)==db.UNNUMBERED_POCKETS and db.objects[o.id].asset==o.asset),
+        "One undo keeps both copies and their asset identities in Pockets")

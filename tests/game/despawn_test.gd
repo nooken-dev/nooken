@@ -13,8 +13,14 @@ func _menu(id: String) -> Button:
     check(stage.pick(cursor) == id, "Pick the intended object")
     await hit(cursor, MOUSE_BUTTON_RIGHT)
     await create_timer(.26).timeout
+    if game.mode == "storage" and game.args.get("id") == id:
+        var options := _button("Options")
+        check(options != null, "Storage offers item options")
+        if not options: return null
+        await click(options)
+        await create_timer(.26).timeout
     var button := _button("Despawn")
-    check(game.mode == "item" and game.args.get("id") == id and button != null, "Right-click offers Despawn")
+    check(game.mode == "item" and game.args.get("id") == id and button != null, "The item's actions offer Despawn")
     return button
 
 
@@ -191,7 +197,8 @@ func _furnished_house(land: String):
     frame.on = panel.id
     frame.y = .8
     var contents := [desk, drive, panel, frame]
-    var existing: Dictionary = db.at_slot(db.create("plant", "spare_plant"), db.LOCKER, 6)
+    var existing_slot: int = db.next_slot(db.UNNUMBERED_POCKETS)
+    var existing: Dictionary = db.at_slot(db.create("plant", "spare_plant"), db.UNNUMBERED_POCKETS, existing_slot)
     var floor_key := "furnished:0:0"
     var problem: String = db.change({"put":[house,paper,existing]+contents,
         "tiles":{floor_key:{"kind":"floor","style":2}}})
@@ -207,31 +214,31 @@ func _furnished_house(land: String):
     await click(button)
     check(not db.objects.has(house.id) and not db.tiles.has(floor_key) and db.revision==revision+1,
         "Despawn a furnished house and its flooring in one edit")
-    check(contents.all(func(item): return db.parent(item.id)==db.LOCKER),
-        "Store furniture and mounted objects in the Locker")
-    check(db.parent(paper.id)==drive.id and db.pocket_bar()==pockets and db.objects[existing.id].slot==6,
-        "Keep the drive's file, numbered pockets and existing Locker slot")
+    check(contents.all(func(item): return db.parent(item.id)==db.UNNUMBERED_POCKETS),
+        "Store furniture and mounted objects in Pockets without taking numbered slots")
+    check(db.parent(paper.id)==drive.id and db.pocket_bar()==pockets and db.objects[existing.id].slot==existing_slot,
+        "Keep the drive's file, numbered pockets and existing unnumbered item")
     var saved: Dictionary = JSON.parse_string(db.native.load_island())
-    check(not saved.objects.has(house.id) and contents.all(func(item): return saved.objects[item.id].holder==db.LOCKER)
+    check(not saved.objects.has(house.id) and contents.all(func(item): return saved.objects[item.id].holder==db.UNNUMBERED_POCKETS)
         and saved.objects[paper.id].holder==drive.id, "Reload sees the stored furnishings and file")
     await keyboard(KEY_Z,true)
     check(db.objects.has(house.id) and db.tiles.has(floor_key)
         and contents.all(func(item): return db.objects[item.id]==item), "Undo restores the room and exact arrangement")
     await keyboard(KEY_Y,true)
-    check(not db.objects.has(house.id) and contents.all(func(item): return db.parent(item.id)==db.LOCKER),
+    check(not db.objects.has(house.id) and contents.all(func(item): return db.parent(item.id)==db.UNNUMBERED_POCKETS),
         "Redo stores the room contents again")
 
     await keyboard(KEY_Z,true)
     game.open("build")
     game.builder.selected=[house.id]
     game.builder.erase_selected()
-    check(not db.objects.has(house.id) and contents.all(func(item): return db.parent(item.id)==db.LOCKER),
+    check(not db.objects.has(house.id) and contents.all(func(item): return db.parent(item.id)==db.UNNUMBERED_POCKETS),
         "Builder can also remove a furnished house")
     game.close_all()
     game.open("item", {"id":frame.id})
     await process_frame
     var place := _button("Place")
-    check(place!=null, "A wall decoration can be placed from the Locker")
+    check(place!=null, "A wall decoration can be placed from Pockets")
     if place:
         await click(place)
         check(game.mode=="build" and game.builder.selected==[frame.id], "Place opens the Builder with the stored decoration")

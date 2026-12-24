@@ -127,7 +127,7 @@ function navigation(){
       actions(act('Connect one sample drive','previewDriveSample:1','disk_drive'),act('Connect two sample drives','previewDriveSample:2','disk_drive'),
         act('Connect a busy sample drive','previewDriveSample:1:busy','disk_drive'),
         act('Disconnect sample drives','previewDriveSample:0','close')))+
-    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and add a Fedora sign-in option with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village with a USB drive in Pockets and your welcome items in Locker.',
+    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and add a Fedora sign-in option with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village with a USB drive in the first pocket slot and your welcome items in Pockets.',
       actions(to('install_choice','First launch','play'),to('tutorial','Island tutorial','help'),to('tour_plugins','Choose plugins','group'),to('desktop_setup','Linux desktop setup','power')))+
     text('Linux lock screen','Choose a locker in Computer settings → Power. Enter your Linux account password to unlock. The game fades its audio and pauses until you return.',
       actions(act('Preview Puffin Bay lock screen','previewPuffinLock','lock')))+
@@ -300,7 +300,7 @@ function pluginGuide(){
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
   return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
-    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. In Pockets → Add-ons, select Preview next to the character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Puffin Bay restores your saved character when its package is enabled again.',
+    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Puffin Bay restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
     text('Hermes Agent','The plugin starts Hermes in the background. Hermes shares the other island agents’ walk, work poses, and status bubbles. Each delegated subagent appears and leaves with the same spell. Hermes walks over for setup or a reply and can signal you beside an open app. Click her or press E when Set up Hermes or Respond to Hermes appears to open the official Hermes Webapp in the hosted browser.',
       actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
@@ -331,7 +331,7 @@ pine = "$focus_accent_dark"</pre>`,
 commands.tryHarborRobot=()=>{
   installedSamples.add(robotPlugin.id)
   values[robotPlugin.key]=true
-  commands.previewHarborRobot()
+  go(robotPlugin.id)
 }
 
 // Build the search index on first use. Palette keys can have different sources

@@ -537,11 +537,11 @@ func check_notepad():
     var until=Time.get_ticks_msec()+6200
     while app.mode=="note" and Time.get_ticks_msec()<until:await get_tree().process_frame
     var found=false
-    for item in app.db.inside("bag")+app.db.inside(app.db.LOCKER):
+    for item in app.db.pocket_items():
         if item.get("filename","")=="Birdwatch.md":
             var path=app.db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
             found=FileAccess.get_file_as_string(path)=="Grey heron by the tide pools.\n"
-    verify(found and not paper.drafts,L10n.text("Keep a note in Pockets or Locker"))
+    verify(found and not paper.drafts,L10n.text("Keep a note in Pockets"))
     app.close_all()
 
 func _key(key:Key,down:bool):

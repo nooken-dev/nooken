@@ -147,13 +147,14 @@ func preferences() -> void:
         if i == 2:
             await capture("settings-night")
     await press("SettingsAudio")
-    for key in ["effects", "ambience", "music"]:
+    for key in ["effects", "ambience", "master"]:
         var bar := control(key)
         var p := bar.get_global_rect()
-        var x := {"effects":.33, "ambience":.77, "music":.58}
+        var x := {"effects":.33, "ambience":.77, "master":.58}
         await hit(Vector2(p.position.x + p.size.x * x[key], p.get_center().y))
         var amount: float = db.settings.get(key, -1.)
-        check(absf(amount - x[key]) < .055 and is_equal_approx(game.sound.get("_" + key), amount), "Live mixer adjusts " + key)
+        var level: float = AudioServer.get_bus_volume_linear(0) if key == "master" else game.sound.get("_" + key)
+        check(absf(amount - x[key]) < .055 and is_equal_approx(level, amount), "Live mixer adjusts " + key)
     check(game.sound.placement.enabled,"Directional sound starts enabled")
     await press("directional")
     check(not game.sound.placement.enabled,"Centre the directional sounds")
@@ -166,7 +167,7 @@ func preferences() -> void:
     check(control("fullscreen").text == "Off", "Reflect window state without changing the host monitor")
     await press("CloseOptions")
     var prefs: Dictionary = db.prefs("settings")
-    check(prefs.fps and prefs.quality == 2 and not prefs.focus and not prefs.vsync and prefs.music > 0., "Persist display and audio")
+    check(prefs.fps and prefs.quality == 2 and not prefs.focus and not prefs.vsync and prefs.master > 0., "Persist display and audio")
     check(opts._fps.is_visible_in_tree() and "fps" in opts._reading.text, "Optional frame counter in game")
     await capture("frame-rate")
 
@@ -208,7 +209,8 @@ func guide() -> void:
     var original_projects: int = db.projects.size()
     for i in chapters.size():
         await _guide_jump(i, chapters[i].action, "GuideAction")
-        await _guide_jump(i, chapters[i].also, "GuideAlternative")
+        if chapters[i].has("also"):
+            await _guide_jump(i, chapters[i].also, "GuideAlternative")
         if chapters[i].has("extra"):
             await _guide_jump(i, chapters[i].extra, "GuideExtra")
     check(db.objects.size() == original_count and db.projects.size() == original_projects, "Jump buttons open a view without automatically building or creating projects")
@@ -284,8 +286,8 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
 func player_appearance() -> void:
     game.close_all()
     await keyboard(KEY_I)
-    check(game.mode == "bag" and not control("PocketOutfits") and control("PocketAddons"),
-        "Pockets keeps Add-ons without the outfit editor")
+    check(game.mode == "bag" and control("ImportFiles") and not control("PocketOutfits") and not control("PocketAddons"),
+        "Pockets opens directly to inventory and its actions")
     check(not game.pages.has("style"), "The outfit route is gone")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_V)
@@ -340,11 +342,8 @@ func restored() -> void:
     check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._effects > .1, "Relaunch restores audio and graphics choices")
     if game.stage.light.cinematic_supported:
         check(not db.settings.get("cinematic",true), "Relaunch restores the cinematic effects choice")
-    var count := 0
-    for item in db.inside("bag"):
-        if item.kind == "photo" and item.get("filename", "").begins_with("Puffin Bay "):
-            count += 1
-    check(count == 2, "Two photo props survive a relaunch")
+    check(db.pocket_items().any(func(item): return item.id == "gift_snap" and item.filename == "South pier.jpg"),
+        "The welcome photo remains in Pockets after relaunch")
     await capture("restored")
 
 

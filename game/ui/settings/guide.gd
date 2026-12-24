@@ -27,7 +27,7 @@ const CHAPTERS := [
         "keys": [
             ["Drop / Ctrl + O", "Bring copies onto the island. Originals stay put."],
             ["Ctrl + V", "Paste files, images, notes or links under the pointer or into open storage."],
-            ["I", "Open Pockets and Locker. Adjust capacity with Pocket slots."],
+            ["I", "Open Pockets. Choose the number of shortcuts in Pocket slots."],
             ["1 – 9, 0", "Hold the item in that slot. The 0 key selects slot 10."],
             ["Space", "See actions for the item in your hands."],
             ["X", "Place a held item or move a prop."],
@@ -358,7 +358,7 @@ static func draw(app, body: VBoxContainer, actions: Control, chapter: int, chang
     U.stretch(footer)
     footer.alignment = FlowContainer.ALIGNMENT_END
     _jump(app,footer,info.action,"GuideAction")
-    _jump(app,footer,info.also,"GuideAlternative")
+    if info.has("also"): _jump(app,footer,info.also,"GuideAlternative")
     if info.has("extra"): _jump(app,footer,info.extra,"GuideExtra")
 
 

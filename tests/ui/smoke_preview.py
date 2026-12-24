@@ -685,7 +685,7 @@ frame.onload = async () => {
         check(get('[data-act="builderGroup:'+sharedGroup+'"]').getAttribute('aria-pressed')==='true' &&
               !doc.querySelector('.placement-panel .finish-swatches'),
               'Place the shared asset under its collection with its authored finish at '+width)
-        const demoInventory = win.eval('JSON.stringify([pockets, lockerItems, held])')
+        const demoInventory = win.eval('JSON.stringify([pockets, unnumberedItems, held])')
         bay.go('install_choice', true)
         const install = get('.install-panel')
         const bootBounds=install.getBoundingClientRect()
@@ -730,8 +730,8 @@ frame.onload = async () => {
         check(get(switchSelector).getAttribute('aria-checked')==='false' &&
               doc.activeElement===get(switchSelector), 'The plugin switch updates without moving focus')
         get('[data-act=installPluginContinue]').click()
-        check(doc.body.dataset.view === 'hud' && win.eval("allPocketItems().join() === 'usb'"),
-              'Confirmed plugin choices open the village with a single USB drive in Pockets')
+        check(doc.body.dataset.view === 'hud' && win.eval("pockets.filter(Boolean).join() === 'usb' && unnumberedItems.includes('paper')"),
+              'Confirmed plugin choices open the village with the USB shortcut and welcome items in Pockets')
         bay.go('desktop_setup', true)
         get('[data-install-mode=dedicated]').click()
         get('[data-act=installContinue]').click()
@@ -755,7 +755,7 @@ frame.onload = async () => {
         bay.go('tour_plugins', true)
         get(switchSelector).click()
         get('[data-act=installPluginContinue]').click()
-        win.eval(`{ const [items, stored, inHand] = ${demoInventory}; pockets.splice(0,pockets.length,...items); lockerItems.splice(0,lockerItems.length,...stored); held = inHand }`)
+        win.eval(`{ const [items, stored, inHand] = ${demoInventory}; pockets.splice(0,pockets.length,...items); unnumberedItems.splice(0,unnumberedItems.length,...stored); held = inHand }`)
         bay.go('hud', true)
         contextmenu(get('.bay-hit[data-go=storage]'))
         const storage=get('[data-inventory-window] .sheet')
@@ -809,8 +809,14 @@ frame.onload = async () => {
         bay.go('bag',true)
         check(get('[data-inventory-window] .sheet') && get('.rail').hidden &&
               get('[data-act=pocketImport]').textContent.includes('Import files'),'Pockets has its own window and import action')
-        get('[data-act="bagTab:locker"]').click()
-        check(get('#heading').textContent==='Locker','The Open Locker action opens the Locker')
+        check(get('[data-act="item:usb"] kbd').textContent==='1' && get('[data-act="item:paper"]') &&
+              !doc.querySelector('[data-act^="bagTab:"]'),'Pockets shows numbered and unnumbered items together')
+        input('[data-filter=pockets]', 'Letter from Pip')
+        check(!get('[data-act="item:paper"]').hidden && get('[data-act="item:usb"]').hidden,
+              'Pockets search finds unnumbered items')
+        get('[data-act="item:paper"]').click()
+        get('[data-act="movePocket:paper"]').click()
+        check(get('[data-act="moveToSlot:0"]').disabled, 'Assigning an unnumbered item uses an empty slot')
         bay.go('hud',true)
         const floorFile='[data-inspect-item="floor_notes"]'
         get(floorFile).click()
@@ -1426,16 +1432,18 @@ frame.onload = async () => {
     get('[data-key=moonPlugin]').click()
     bay.go('office_settings',true)
     get('[data-key=officePlugin]').click()
-    bay.go('plugins',true)
+    bay.go('integrations',true)
+    get('#content [data-go=plugins]').click()
     get('[data-act=chooseSampleZip]').click()
     get('dialog[open] [data-act=installSamplePlugin]').click()
     get('#content [data-go=hello_settings]').click()
     const enablePackage = '#content [data-key=helloPlugin]'
     check(get(enablePackage).getAttribute('aria-checked') === 'false' &&
-          !doc.querySelector('#content [data-go=plugin_content]'), 'An installed ZIP starts disabled')
+          !doc.querySelector('#content [data-act=runSamplePlugin]'), 'An installed ZIP starts disabled')
     get(enablePackage).click()
-    get('#content [data-go=plugin_content]').click()
-    const runCommand = get('[data-act=runSamplePlugin]')
+    const runCommand = get('#content [data-act=runSamplePlugin]')
+    check(doc.body.dataset.view==='hello_settings' && get(enablePackage).getAttribute('aria-checked')==='true',
+          'Enabling the plugin reveals its command in the same details')
     const commandStyle = win.getComputedStyle(runCommand)
     const recipe = name => commandStyle.getPropertyValue('--'+name).trim()
     const paletteProbe = doc.createElement('span')
@@ -1449,6 +1457,27 @@ frame.onload = async () => {
     paletteProbe.remove()
     runCommand.click()
     check(get('#notice').textContent.includes('Hello from the island'), 'The host runs the enabled sample add-on command')
+    get('#trail [data-act=back]').click()
+    check(doc.body.dataset.view==='plugins' && !doc.querySelector('#content [data-act=runSamplePlugin]'),
+          'Back returns to the plugin directory')
+    get('[data-act=chooseSampleZip]').click()
+    get('dialog[open] [data-act="installSamplePlugin:harbor_robot_settings"]').click()
+    get('#content [data-go=harbor_robot_settings]').click()
+    const enableRobot = '#content [data-key=harborRobotPlugin]'
+    check(get(enableRobot).getAttribute('aria-checked')==='false' && !doc.querySelector('[data-act=previewHarborRobot]'),
+          'Harbor Robot requires approval before preview')
+    get(enableRobot).click()
+    get('#content [data-act=previewHarborRobot]').click()
+    check(doc.body.dataset.view==='player_characters' && get('.portrait-stage img').alt==='Harbor Robot',
+          'The plugin details open the Harbor Robot character preview')
+    get('#content [data-act=back]').click()
+    check(doc.body.dataset.view==='harbor_robot_settings' && get('#content [data-act=previewHarborRobot]'),
+          'Cancel returns to Harbor Robot details')
+    get('[data-act=askSamplePluginRemoval]').click()
+    get('[data-act=removeSamplePlugin]').click()
+    get('#trail [data-act=back]').click()
+    check(doc.body.dataset.view==='settings' && get('#content [data-go=plugins]'),
+          'Back from Plugins returns to Integrations')
     bay.go('watch_settings',true)
     get('[data-key=watchMetric_gpu_temperature]').click()
     bay.go('hud',true)
@@ -1583,7 +1612,8 @@ frame.onload = async () => {
     press('travel:build')
     check(doc.body.dataset.view === 'builder', 'Build at a map pin')
     bay.go('bag',true)
-    check(!bay.ids.includes('style') && !doc.querySelector('#content [data-go=style]') && get('#content [data-go=plugin_content]'), 'Pockets keeps Add-ons and has no outfit editor')
+    check(['style','plugin_content'].every(id=>!bay.ids.includes(id) && !doc.querySelector('#content [data-go='+id+']')) &&
+          get('#content [data-act=pocketImport]'), 'Pockets opens with its item actions')
     bay.go('build',true)
     get('[data-act="buildSection:Studio"]').click()
     for (const kind of ['whiteboard','conference_table','meeting_banner','handout']) {

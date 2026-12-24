@@ -416,10 +416,10 @@ function installPreview(){
 }
 commands.installMode=mode=>{installMode=mode;showInstallStep(installStep)}
 commands.beginSampleTour=()=>{
-  for(const id of allPocketItems()){
+  for(const id of pockets.filter(Boolean)){
     if(id==='usb')continue
     detachInventory(id)
-    lockerItems.push(id)
+    unnumberedItems.push(id)
   }
   detachInventory('usb')
   pockets[0]='usb'
@@ -482,8 +482,8 @@ async function playLaunchPreview(){
   if(panel.isConnected)go(next)
 }
 group('Pockets','bag')
-const pockets=['usb','frame','case','link','tape','disc',null,null,null,null]
-const lockerItems=['photo','paper']
+const pockets=['usb',null,null,null,null,null,null,null,null,null]
+const unnumberedItems=['frame','case','link','tape','disc','photo','paper']
 const importedFiles=new Map()
 const albumId=index=>index===1?'photo':'album-photo-'+index
 const albumFile=id=>id==='photo'?gameData.album[1]:id?.startsWith('album-photo-')?gameData.album[Number(id.slice(12))]:id?gameData.album.find(row=>row[3]===id):null
@@ -494,13 +494,12 @@ function pocketLocation(id){
   const mounted=rackItems.get(id)
   if(mounted)return rackShelves[mounted.shelf]+' · Display rack · The Bindery'
   const parent=storedIn(id)
-  if(parent==='bag')return 'Pockets'
-  if(parent==='locker')return 'Locker'
+  if(parent==='bag'||parent==='unnumbered')return 'Pockets'
   if(parent)return pocketTitle(parent)+' · '+pocketLocation(parent)
   return inventoryRecords.get(id)?.location||albumFile(id)?.[2]||'Puffin Bay'
 }
-const allPocketItems=()=>pockets.filter(Boolean)
-let lockerOpen=false,pocketCount=null,slotItem=''
+const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
+let pocketCount=null,slotItem=''
 const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
@@ -514,27 +513,26 @@ commands.pinIslandFile=id=>{
 }
 commands.hold=id=>{
   if(held>=0&&pockets[held]===id){held=-1;go('hud');return}
-  if(!pockets.includes(id)&&!takeToPockets(id))return
+  if(!pockets.includes(id)&&!moveInventory(id,'bag',true))return
   held=pockets.indexOf(id);selectedItem=id;go('hud')
 }
 function takeToPockets(id){
   return moveInventory(id,'bag')
 }
 commands.pocketTake=id=>{if(takeToPockets(id))back()}
-commands.pocketStore=id=>{
-  const slot=pockets.indexOf(id)
-  if(slot<0)return
-  pockets[slot]=null
-  lockerItems.push(id)
-  if(held===slot)held=-1
+commands.clearPocketSlot=()=>{
+  const id=slotItem
+  if(!pockets.includes(id))return
+  const wasHeld=pockets[held]===id
+  detachInventory(id)
+  unnumberedItems.push(id)
+  slotItem=''
   back()
-  if(held===slot)held=-1
+  if(wasHeld)held=-1
   redraw()
 }
-commands.bagTab=tab=>{lockerOpen=tab==='locker';redraw()}
 commands.freeHands=()=>{held=-1;go('hud')}
 commands.pocketImport=slot=>{
-  const intoLocker=view==='bag'&&lockerOpen
   const field=document.createElement('input')
   field.type='file'
   field.multiple=slot===undefined
@@ -543,11 +541,10 @@ commands.pocketImport=slot=>{
     for(const [index,file] of Array.from(field.files).entries()){
       const id=rememberImportedFile(file)
       if(slot!==undefined)pockets[Number(slot)]=id
-      else if(intoLocker)lockerItems.push(id)
       else{
         const vacant=pockets.slice(0,values.pocket_slots).indexOf(null)
         if(vacant>=0)pockets[vacant]=id
-        else lockerItems.push(id)
+        else unnumberedItems.push(id)
       }
       if(index===0&&view==='hud')held=-1
     }
@@ -562,7 +559,6 @@ const bagTile=(id,i)=>{
   const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag to place`:label
   return `<button type="button" class="choice gameplay-tile" data-act="${id?'item:'+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
 }
-const pocketsFooter=(showImport=true)=>`<div class="gameplay-footer">${showImport?act('Import files','pocketImport','download','primary'):''}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}</div>`
 commands.previewPaste=async()=>{
   try{
     const text=await navigator.clipboard?.readText()
@@ -588,15 +584,16 @@ document.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='v'&&view!=='storage'){e.preventDefault();commands.previewPaste()}
 },true)
 register('bag','Pockets','bag',()=>{
-  const count=lockerOpen?`${lockerItems.length} items`:`${allPocketItems().length} of ${values.pocket_slots} slots`
-  const actionsBar=`<div class="actions pocket-tools"><span class="sink-tag storage-capacity">${count}</span>${act('Import files','pocketImport','download','primary')}${lockerOpen?act('Open Pockets','bagTab:pockets','bag'):act('Open Locker','bagTab:locker','folder') +to('plugin_content','Add-ons','group')+act('Pocket slots','openPocketPlan','sliders')}</div>`
-  const tools=`<div class="pocket-search">${search(lockerOpen?'Search the locker':'Find something in your pockets','pockets')}${lockerOpen?'':to('organize','Organize','group')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
-  const visible=lockerOpen?lockerItems:pockets.slice(0,values.pocket_slots)
-  return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose Import files to copy files into the Locker.':'Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details.')}${actionsBar}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter(false)}</div>`
-},'inventory bag locker')
-screens.get('bag').title=()=>lockerOpen?'Locker':'Pockets'
+  const actionsBar=`<div class="actions pocket-tools">${act('Import files','pocketImport','download','primary')}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}</div>`
+  const tools=`<div class="pocket-search">${search('Find something in your pockets','pockets')}${to('organize','Organize','group')}</div>`
+  const tiles=pockets.slice(0,values.pocket_slots).map(bagTile).concat(unnumberedItems.map(id=>bagTile(id,-1))).join('')
+  const footer=`<div class="actions pocket-tools">${act('Pocket slots','openPocketPlan','sliders')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
+  const columns=Math.max(3,Math.ceil(values.pocket_slots/2))
+  return `<div class="gameplay-panel gameplay-pockets">${hint('Numbered slots match the shortcuts on the island.')}${actionsBar}${tools}
+    <div class="gameplay-scroll"><div class="gameplay-grid" style="--pocket-columns:${columns}">${tiles}</div><p class="bay-empty" hidden>No matches here.</p></div>${footer}</div>`
+},'inventory bag')
 register('item','Item details','cube',()=>{
-  const id=selectedItem,inBag=pockets.includes(id),inLocker=lockerItems.includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
+  const id=selectedItem,inPockets=allPocketItems().includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
   if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`
   const opens={link:['Open in browser','browser','browser'],pdf:['Read report','reader','file'],computer:['Computer menu','computer','laptop']}
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
@@ -620,9 +617,9 @@ register('item','Item details','cube',()=>{
   const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin')+
     act('Use on a website',`islandFileTray:${id}`,'upload'):''
   return `<div class="gameplay-panel item-details">${summary}
-    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inBag?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'),inBag?act('Store in Locker','pocketStore:'+id,'folder'):'')}
+    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'))}
     ${kind==='computer'&&inventoryBoxes.has(id)?act('USB port','openStorage:'+id,'folder'):''}${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
-    ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inBag||inLocker?'Place':'Move','place:'+id,'move','primary'))}</div>`
+    ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inPockets?'Place':'Move','place:'+id,'move','primary'))}</div>`
 })
 screens.get('item').title=()=>inventorySpec(selectedItem).file?'File details':'Item details'
 register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(([id])=>compatiblePiece(id)).map(o=>o[0]))+empty)
@@ -679,11 +676,14 @@ commands.movePocket=id=>{slotItem=id;pocketCount=null;go('pocket_slots')}
 commands.pocketCount=n=>{pocketCount=+n;redraw()}
 commands.moveToSlot=n=>{
   const before=pockets.indexOf(slotItem),after=+n
-  if(before<0)return
   const id=slotItem
-  ;[pockets[after],pockets[before]]=[pockets[before],pockets[after]]
+  const inHandId=pockets[held]
+  if(before<0){
+    if(pockets[after]||!unnumberedItems.includes(id))return
+    detachInventory(id)
+    pockets[after]=id
+  }else [pockets[after],pockets[before]]=[pockets[before],pockets[after]]
   slotItem=''
-  const inHandId=pockets[held===before?after:held===after?before:held]
   back()
   held=inHandId?pockets.indexOf(inHandId):-1
   redraw()
@@ -691,7 +691,7 @@ commands.moveToSlot=n=>{
 }
 commands.applyPockets=()=>{
   for(let i=pocketCount;i<values.pocket_slots;i++){
-    if(pockets[i])lockerItems.push(pockets[i])
+    if(pockets[i])unnumberedItems.push(pockets[i])
     pockets[i]=null
   }
   values.pocket_slots=pocketCount
@@ -702,18 +702,19 @@ commands.applyPockets=()=>{
 }
 register('pocket_slots','Pocket slots','grid',()=>{
   const amount=slotItem?values.pocket_slots:pocketCount??values.pocket_slots
+  const inSlot=pockets.includes(slotItem)
   const counts=Array.from({length:pockets.length},(_,i)=>button(i+1,`data-act="pocketCount:${i+1}" aria-pressed="${i+1===amount}" aria-label="${i+1} pocket slots"`,'',i+1===amount?'primary':'')).join('')
   const slots=pockets.slice(0,amount).map((id,i)=>{
     const name=id?pocketTitle(id):'Empty slot',label=`Slot ${i+1}, ${name}`
     const inner=`${id?pocketArt(id):icon('plus')}<kbd class="pocket-number">${i+1}</kbd>`
-    return slotItem?`<button class="chunk pocket-sample ${slotItem===id?'primary':''}" data-act="moveToSlot:${i}" title="${esc(name)}" aria-label="${esc(label)}" aria-pressed="${slotItem===id}">${inner}</button>`:`<div class="chunk pocket-sample" title="${esc(name)}" role="img" aria-label="${esc(label)}">${inner}</div>`
+    return slotItem?`<button class="chunk pocket-sample ${slotItem===id?'primary':''}" data-act="moveToSlot:${i}" title="${esc(name)}" aria-label="${esc(label)}" aria-pressed="${slotItem===id}" ${id&&!inSlot?'disabled':''}>${inner}</button>`:`<div class="chunk pocket-sample" title="${esc(name)}" role="img" aria-label="${esc(label)}">${inner}</div>`
   }).join('')
   const moved=pockets.slice(amount,values.pocket_slots).filter(Boolean).length
-  const info=moved?`This moves ${moved} ${moved===1?'item':'items'} to Locker. Nothing will be deleted.`:amount>values.pocket_slots?'New slots start empty. You can bring items back from Locker.':'Items keep their slot numbers. Press 0 to use slot 10.'
-  return hint(slotItem?`Choose where to put ${pocketTitle(slotItem)}. Occupied slots swap places.`:'Choose how many slots to show. Using an item leaves its slot empty.')+
+  const info=moved?'Items from these slots stay in Pockets.':amount>values.pocket_slots?'New slots start empty.':'Items keep their slot numbers. Press 0 to use slot 10.'
+  return hint(slotItem?`Choose where to put ${pocketTitle(slotItem)}. ${inSlot?'Occupied slots swap places.':'Choose an empty slot.'}`:'Choose how many slots to show. Using an item leaves its slot empty.')+
     `<section class="bay-card pocket-plan">${slotItem?'':`<div class="pocket-counts" role="group" aria-label="Number of pocket slots">${counts}</div>`}<div class="pocket-samples">${slots}</div></section>`+
-    (slotItem?'':`<p class="pocket-notice">${icon(moved?'folder':'bag')}${esc(info)}</p>`)+
-    `<div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?'':button(moved?'Move to Locker & apply':'Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div>`
+    (slotItem?'':`<p class="pocket-notice">${icon('bag')}${esc(info)}</p>`)+
+    `<div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?(inSlot?act('Remove from slot','clearPocketSlot','bag'):''):button('Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div>`
 })
 screens.get('pocket_slots').title=()=>slotItem?'Move to slot':'Pocket slots'
 register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send')))
@@ -911,7 +912,7 @@ function archiveItem(id){
 }
 function archiveFromOrganizer(file){
   const id='archive-work-'+workFiles.indexOf(file),place=file.location||'Pockets'
-  const holder=storedIn(id)||({Pockets:'bag',Locker:'locker','Portable drive':'usb','Garden case':'case'})[place]||''
+  const holder=storedIn(id)||({Pockets:'bag','Portable drive':'usb','Garden case':'case'})[place]||''
   const [amount,unit]=file.size.split(' ')
   const bytes=Math.round(parseFloat(amount)*({B:1,KB:1024,MB:1048576}[unit]||1))||0
   return {id,title:file.name,art:file.art,holder,place,bytes,file}
@@ -1050,13 +1051,13 @@ commands.restoreArchive=destination=>{
     const place=inventoryBoxes.get(holder)
     const free=holder==='bag'?pockets.slice(0,values.pocket_slots).filter(id=>!id).length:
       place?inventorySpec(holder).capacity-place.length:Infinity
-    if(amount>free){archiveError=holder==='bag'?'Pockets are full. Free a slot first.':`${pocketTitle(holder)} has no room for these files.`;refreshArchive();return}
+    if(amount>free){archiveError=holder==='bag'?'Numbered pocket slots are full. Free a slot or add one.':`${pocketTitle(holder)} has no room for these files.`;refreshArchive();return}
   }
   for(const record of records){
     const {id,title,art,file}=record,holder=toPockets?'bag':record.holder
     if(!inventoryRecords.has(id))inventoryRecords.set(id,{kind:({sheet:'paper',pdf:'paper'})[art]||art,name:title})
     if(holder==='bag')pockets[pockets.indexOf(null)]=id
-    else if(holder==='locker')lockerItems.push(id)
+    else if(holder==='unnumbered')unnumberedItems.push(id)
     else inventoryBoxes.get(holder)?.push(id)
     if(file){
       file.location=toPockets?'Pockets':record.place
@@ -1364,13 +1365,13 @@ commands.buildHistory=action=>{
   const state=from.pop()
   builderState.paint=state.pieces
   pockets.splice(0,pockets.length,...state.pockets)
-  lockerItems.splice(0,lockerItems.length,...state.locker)
+  unnumberedItems.splice(0,unnumberedItems.length,...state.unnumbered)
   groundItems.clear()
   for(const [id,position] of state.ground)groundItems.set(id,position)
   held=state.held
   clearBuild();redraw()
 }
-const builderSnapshot=()=>({pieces:structuredClone(builderState.paint),pockets:[...pockets],locker:[...lockerItems],ground:[...groundItems],held})
+const builderSnapshot=()=>({pieces:structuredClone(builderState.paint),pockets:[...pockets],unnumbered:[...unnumberedItems],ground:[...groundItems],held})
 function rememberBuild(){builderState.undo.push(builderSnapshot());builderState.redo.length=0}
 commands.buildDone=()=>{clearBuild();go('hud')}
 commands.buildCancel=()=>{if(builderState.only)commands.buildDone();else{clearBuild();redraw()}}
@@ -1445,7 +1446,7 @@ function placeBuildPiece(x,y,on=''){
   if(parcel)groundItems.delete(parcel)
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
-  if(only&&lockerItems.includes(piece))lockerItems.splice(lockerItems.indexOf(piece),1)
+  if(only&&unnumberedItems.includes(piece))unnumberedItems.splice(unnumberedItems.indexOf(piece),1)
   if(only)commands.buildDone()
   else redraw()
 }
@@ -1468,7 +1469,6 @@ commands.builderRemove=(record=true)=>{
     ?builderState.paint.filter(piece=>piece.on===selected.id):[]
   if(record)rememberBuild()
   builderState.paint=builderState.paint.filter(piece=>piece!==selected&&!tabletop.includes(piece))
-  let overflow=0
   for(const piece of tabletop){
     let id=piece.id
     if(storedIn(id)){
@@ -1476,15 +1476,11 @@ commands.builderRemove=(record=true)=>{
       inventoryRecords.set(id,{kind:inventoryKind(piece.id),name:pocketTitle(piece.id)})
     }
     const slot=pockets.slice(0,values.pocket_slots).indexOf(null)
-    if(slot<0){
-      lockerItems.push(id)
-      overflow++
-    }else pockets[slot]=id
+    if(slot<0)unnumberedItems.push(id)
+    else pockets[slot]=id
   }
   clearBuild();redraw()
-  if(overflow&&overflow===tabletop.length)toast('Pockets are full. Moved tabletop items to Pockets → Locker.','bag')
-  else if(overflow)toast('Moved tabletop items to Pockets and Locker.','bag')
-  else if(tabletop.length)toast('Moved tabletop items to your pockets.','bag')
+  if(tabletop.length)toast('Moved tabletop items to your pockets.','bag')
 }
 world.addEventListener('click',e=>{
   const item=e.target.closest('[data-act^="builderSelect:"]')

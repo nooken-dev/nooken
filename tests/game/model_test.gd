@@ -44,7 +44,7 @@ func run() -> void:
         await create_timer(0.04).timeout
     await create_timer(0.63).timeout
     for item: Dictionary in game.db.inside("bag"):
-        game.db.transfer(item.id,game.db.LOCKER)
+        game.db.transfer(item.id,game.db.UNNUMBERED_POCKETS)
     check(game.db.change(game.db.pocket_resize(10)).is_empty(),"Reserve Pockets for imported models and photos")
     studio = game.plugins.plugin("puffin.snapmaker").studio
     await scenarios()
