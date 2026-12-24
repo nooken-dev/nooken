@@ -16,6 +16,10 @@ case "${1:-}" in
     player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
     exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" apps-focused ''
     ;;
+  workspace)
+    player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+    exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" workspace-number "$2"
+    ;;
   play)
     idle=
     cleanup() {

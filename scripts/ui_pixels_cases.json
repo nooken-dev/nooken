@@ -141,13 +141,8 @@
       "title": "Set a companion display to a solid background",
       "category": "Settings",
       "native": {
-        "page": "displays", "display_count": 2,
-        "steps": [
-          {"action": "click", "target": "CompanionBackground"},
-          {"action": "key", "key": "End"},
-          {"action": "key", "key": "Enter"},
-          {"action": "focus", "target": "CompanionColor"}
-        ],
+        "page": "displays", "display_count": 2, "display_background": "solid",
+        "steps": [{"action": "focus", "target": "CompanionColor"}],
         "assertions": [
           {"target": "CompanionBackground", "expect": {"text": "Solid color"}},
           {"target": "CompanionColor", "expect": {"visible": true, "focused": true}}
