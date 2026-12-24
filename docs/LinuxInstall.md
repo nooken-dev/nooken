@@ -54,9 +54,16 @@ The default managed player lives in `~/.local/opt/puffin-bay/player`. Both modes
 
 ## Use multiple monitors
 
-Open **Settings → Display & graphics → Displays**. Select a connected monitor to see its resolution and refresh rate, then choose **Move game here**. When signed in to the dedicated Puffin Bay session, use **Horizontal (X)** and **Vertical (Y)** to position each output in logical pixels. Negative values place a monitor to the left of or above the origin. Keep the edges touching and select **Apply positions** to save the arrangement for this account. The dedicated session also remembers the chosen game display. If you unplug it, the compositor moves the game to an available display.
+Open **Settings → Display & graphics → Displays**. Select a connected monitor to see its resolution and refresh rate, then choose **Move game here**. In the dedicated session, drag display tiles to arrange them. They snap together when released. Use the arrow buttons or edit **Horizontal (X)** and **Vertical (Y)** for exact positions. Select **Apply positions** to save the arrangement. The dedicated session remembers the game display and moves the game to an available display if you unplug it.
 
-The island renders on one display. In the dedicated session, the others show a static island backdrop. VSync follows the active output, and the existing frame-rate limit and battery saver continue to apply. On a regular Linux desktop, set the physical arrangement in that desktop’s Settings. The [patched Godot runtime](Linux.md#optional-godot-48-wayland-fixes) also enables the in-game fullscreen display picker there. With stock Godot on Wayland, use the desktop’s own window controls to move the game. Arrange WSLg monitors in Windows Settings.
+In the dedicated session, select a second display and choose **Open apps here** to open the native app launcher on it. Sway draws these windows on the selected display. The island and Puffin Bay’s own hosted workspaces render on the game display.
+
+- **Super + Ctrl + Space** opens the native app launcher on the focused display.
+- **Super + drag** moves a floating native window. Use the right mouse button to resize it.
+- **Super + Ctrl + 1–4** switches among native workspaces. Add **Shift** to send the focused native window to one of them.
+- **Super + Ctrl + Shift + Q** closes the focused native window.
+
+VSync follows the game display. Frame limits and battery saver still apply. On a regular Linux desktop, set the physical arrangement in that desktop’s Settings. The [patched Godot runtime](Linux.md#optional-godot-48-wayland-fixes) enables the fullscreen display picker there. Arrange WSLg monitors in Windows Settings.
 
 ## Restore the previous desktop
 

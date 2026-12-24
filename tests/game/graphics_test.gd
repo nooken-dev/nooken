@@ -18,7 +18,7 @@ func exercise():
     var native_size := root.size
     var screen := root.get_visible_rect()
     var light = game.stage.light
-    var saved: int = db.settings.get("quality", 2)
+    var saved: int = db.graphics_quality()
     print("GRAPHICS ",RenderingServer.get_video_adapter_name()," · ",native_size," · default ",saved)
     if RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and OS.get_name()=="Linux":
         check(saved==0,"A new island starts on Light on a Linux integrated GPU")
@@ -86,9 +86,20 @@ func exercise():
     await process_frame
     await RenderingServer.frame_post_draw
     check(not scenery.code.contains("vertex_lighting"),"High restores per-pixel scenery shading")
-    check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
-        root.msaa_3d == Viewport.MSAA_4X, "High restores native 3D, full geometry and 4× MSAA")
     var sun: DirectionalLight3D = light.daylight
+    if integrated:
+        check(is_equal_approx(area * root.scaling_3d_scale**2, minf(area, 1408. * 784.)) and
+            root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA,
+            "High on integrated hardware controls shaded pixels and uses screen-space antialiasing")
+        check(sun.shadow_enabled and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS and
+            not light.env.glow_enabled and not light.env.ssao_enabled and not light.lens.dof_blur_far_enabled,
+            "The integrated High budget keeps soft shadows and skips the expensive post-processing passes")
+    else:
+        var large_discrete := light._discrete_high() and area > 2560. * 1440.
+        var aa_ok := (root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA
+            if large_discrete else root.msaa_3d == Viewport.MSAA_4X)
+        check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
+            aa_ok, "High keeps native 3D, full geometry and antialiasing for the output")
     if OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
             RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
         check(sun.shadow_enabled and sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and
@@ -142,6 +153,7 @@ func _shoreline_visibility() -> void:
 
 func _ultra(sun: DirectionalLight3D, light):
     var previous := Vector3(sun.directional_shadow_split_1,sun.directional_shadow_split_2,sun.directional_shadow_split_3)
+    var previous_lod := root.mesh_lod_threshold
     var stage = game.stage
     var tree: MeshInstance3D = stage.nodes.lower_pear
     var base := tree.mesh
@@ -181,7 +193,8 @@ func _ultra(sun: DirectionalLight3D, light):
     stage.snap_view()
     var restored := Vector3(sun.directional_shadow_split_1,sun.directional_shadow_split_2,sun.directional_shadow_split_3)
     check(tree.mesh==base and previous.is_equal_approx(restored) and
-        light.env.ambient_light_source==Environment.AMBIENT_SOURCE_COLOR and is_equal_approx(root.mesh_lod_threshold,1.),
+        light.env.ambient_light_source==Environment.AMBIENT_SOURCE_COLOR and
+        is_equal_approx(root.mesh_lod_threshold, previous_lod),
         "Leaving Ultra restores geometry, lighting and cascades")
     stage.screen_view.clear()
     stage.snap_view()

@@ -49,6 +49,10 @@ func arrange(before: Dictionary, positions: Dictionary) -> Dictionary:
     return await _sway({"action": "arrange", "before": before, "positions": positions})
 
 
+func open_apps(output: String) -> Dictionary:
+    return await _sway({"action": "apps", "output": output})
+
+
 func move_to(output: String) -> Dictionary:
     if managed(): return await _sway({"action": "move", "output": output})
     if not can_move() or not output.is_valid_int() or int(output) not in range(DisplayServer.get_screen_count()):

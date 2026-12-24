@@ -1761,8 +1761,8 @@ msgstr "Bluetooth号"
 msgid "Bluetooth."
 msgstr "Bluetooth号"
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On the Moon, distance blur is available at High only. Applies immediately."
-msgstr "在高和极高画质下，对远处景物（包括办公室窗外的天际线）应用模糊效果。在月球上，距离模糊仅在高画质下可用。立即生效。"
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在月球上，远景模糊会在可用时采用高画质效果。立即生效。"
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
@@ -6256,8 +6256,8 @@ msgstr "谷歌铬"
 msgid "Graphics quality"
 msgstr "画质"
 
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately."
-msgstr "图形质量。设为 -1 可在启动时检查帧耗时，在低画质和高画质之间选择。0 为低，1 为均衡，2 为高，3 为超高。固定预设立即生效。"
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA above 2560 × 1440 rendered pixels."
+msgstr "图形质量。设为 -1 可在启动时检查帧耗时，在低画质和高画质之间选择。0 为低，1 为均衡，2 为高，3 为超高。固定预设立即生效。 在 Linux Forward+ 集成显卡上，高画质使用较少的渲染像素、屏幕空间抗锯齿和两级柔和阴影。 在 Linux Forward+ 独立显卡上，渲染像素超过 2560 × 1440 时，高画质使用屏幕空间抗锯齿。"
 
 msgid "Green"
 msgstr "绿色"
@@ -6469,8 +6469,8 @@ msgstr "高"
 msgid "High-visibility canvas selections and shutter rim (3 to 6)."
 msgstr "高可见度画布选择和百叶窗(3至6)。"
 
-msgid "Higher GPU load. Soft shadows and 4× anti-aliasing."
-msgstr "高GPU载荷软影和4x反反诈骗"
+msgid "Higher GPU load. Soft shadows and anti-aliasing matched to the render resolution."
+msgstr "GPU 负载较高。柔和阴影和适合渲染分辨率的抗锯齿。"
 
 msgid "Highest GPU load. Finer shadows, close-ups and skylight."
 msgstr "最大的GPU载荷更精细的影子闭合和天窗"
@@ -13285,8 +13285,8 @@ msgstr "周日"
 msgid "Sun printed on the turntable record label."
 msgstr "在转盘记录标签上打印的太阳。"
 
-msgid "Sun shadow reach in metres at the other render settings, 5–90."
-msgstr "太阳的阴影在其它的形态下以米为单位 5 -90"
+msgid "Sun shadow reach in metres at the other render settings, 5–90. High on Linux Forward+ integrated GPUs caps this distance at 30 metres."
+msgstr "太阳的阴影在其它的形态下以米为单位 5 -90 在 Linux Forward+ 集成显卡上，高画质将此距离限制为 30 米。"
 
 msgid "Sun shadow reach in metres in Balanced quality on compact GPUs, 5–90."
 msgstr "太阳阴影在5-90 的紧凑GPU 上以平衡质量到达米。"
@@ -16961,3 +16961,42 @@ msgstr "使用桌面环境的窗口控件移动游戏。"
 
 msgid "Vertical (Y)"
 msgstr "垂直（Y）"
+
+msgid "Drag displays to arrange them, or use the arrows to place the selected display."
+msgstr "拖动显示器来调整布局，或使用箭头放置所选显示器。"
+
+msgid "Per-pixel lighting and soft shadows with a smaller 3D render budget."
+msgstr "使用较低的 3D 渲染分辨率，保留逐像素光照和柔和阴影。"
+
+msgid "Place display above"
+msgstr "将显示器放在上方"
+
+msgid "Place display below"
+msgstr "将显示器放在下方"
+
+msgid "Place display on the left"
+msgstr "将显示器放在左侧"
+
+msgid "Place display on the right"
+msgstr "将显示器放在右侧"
+
+msgid "Positions changed. Apply positions to save them."
+msgstr "位置已更改。选择“应用位置”以保存。"
+
+msgid "Soften distant scenery at Ultra quality on this GPU."
+msgstr "此 GPU 在超高画质下可以柔化远处的景物。"
+
+msgid "There is no room on that side. Try a different edge."
+msgstr "这侧没有足够空间。请试试另一侧。"
+
+msgid "App launcher opened on %s."
+msgstr "已在 %s 上打开应用启动器。"
+
+msgid "Open apps here"
+msgstr "在此打开应用"
+
+msgid "Select another display to open native apps."
+msgstr "请选择另一台显示器来打开本机应用。"
+
+msgid "The native app launcher is unavailable."
+msgstr "本机应用启动器不可用。"

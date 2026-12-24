@@ -83,6 +83,8 @@ pocket_slots = 6
 [preferences.display]
 # Graphics quality. Use -1 to check frame times during startup and choose between Low and High.
 # Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately.
+# High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades.
+# High on Linux Forward+ discrete GPUs uses screen-space AA above 2560 × 1440 rendered pixels.
 quality = -1
 # Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise).
 # Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate.
@@ -91,7 +93,8 @@ frame_limit = 0
 # Applies immediately to the island. Desktop surfaces and the HUD keep their native resolution.
 render_percent = 100
 # Blur distant scenery at High and Ultra, including the Office skyline.
-# On the Moon, distance blur is available at High only. Applies immediately.
+# On Linux Forward+ integrated GPUs, distance blur is available at Ultra.
+# On the Moon, distance blur uses the High effect when available. Applies immediately.
 focus = true
 # Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting
 # uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately.
@@ -568,6 +571,7 @@ light_shadow_distance = 20.0
 # Sun shadow reach in metres in Balanced quality on compact GPUs, 5–90.
 balanced_compact_shadow_distance = 24.0
 # Sun shadow reach in metres at the other render settings, 5–90.
+# High on Linux Forward+ integrated GPUs caps this distance at 30 metres.
 shadow_distance = 41.0
 # Internal 3D resolution at Ultra in Forward+, from 0.5 to 1. Lower values use FSR to upscale the island.
 # The HUD and hosted apps retain the window resolution. Applies immediately.

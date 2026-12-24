@@ -25,7 +25,7 @@ func sample_displays(app: Node, count: int) -> void:
         app.displays.request = _display_request
         return
     var sample := {
-        "game": "eDP-1", "outputs": [{"name": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080},
+        "game": "eDP-1", "native_apps": true, "outputs": [{"name": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080},
             "current_mode": {"width": 1920, "height": 1080, "refresh": 144000}}]}
     if count == 2:
         sample.outputs.push_front({"name": "DP-1", "rect": {"x": 1920, "y": 0, "width": 2560, "height": 1440},

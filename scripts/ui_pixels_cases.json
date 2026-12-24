@@ -100,12 +100,39 @@
           {"target": "ConnectedDisplay", "expect": {"visible": true, "disabled": false}},
           {"target": "DisplayStatus", "expect": {"text": "Game display · eDP-1"}},
           {"target": "MoveGameDisplay", "expect": {"disabled": true}},
+          {"target": "OpenDisplayApps", "expect": {"visible": true, "disabled": true}},
           {"target": "ApplyDisplayPositions", "expect": {"visible": true, "disabled": true}}
         ]
       },
       "web": {
         "route": "displays",
-        "expect": {"view": "displays", "heading": "Displays", "visible": [".displays-map", "[data-act='applyDisplayPositions']:disabled"]}
+        "expect": {"view": "displays", "heading": "Displays", "visible": [".displays-map", "[data-act='applyDisplayPositions']:disabled", "[data-act='openDisplayApps']:disabled"]}
+      }
+    },
+    {
+      "id": "settings-displays-placement",
+      "title": "Place the selected display above its neighbor",
+      "category": "Settings",
+      "native": {
+        "page": "displays", "display_count": 2,
+        "steps": [
+          {"action": "focus", "target": "PlaceDisplayUp"},
+          {"action": "key", "key": "Enter"}
+        ],
+        "assertions": [
+          {"target": "PlaceDisplayUp", "expect": {"focused": true, "accessible_name": "Place display above"}},
+          {"target": "DisplayPositionX", "expect": {"text": "1920"}},
+          {"target": "DisplayPositionY", "expect": {"text": "-1080"}},
+          {"target": "DisplayStatus", "expect": {"text": "Positions changed. Apply positions to save them."}},
+          {"target": "ApplyDisplayPositions", "expect": {"disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "displays",
+        "steps": [{"action": "key", "target": "[data-act='placeDisplay:up']", "value": "Enter"}],
+        "expect": {"view": "displays", "heading": "Displays", "visible": [
+          ".displays-map [data-display-tile='1'][aria-pressed='true']", "[data-act='applyDisplayPositions']:enabled"
+        ]}
       }
     },
     {

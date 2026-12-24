@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 const View := preload("res://ui/settings/settings_view.gd")
 const U := preload("res://ui/paint.gd")
 const Rules := preload("res://world/character_rules.gd")
+const SampleHost := preload("res://qa/ui_pixel_host.gd")
 var _patch: String
 
 
@@ -11,11 +12,7 @@ func _control(id: String) -> Control:
     return game.ui.overlay.find_child(id,true,false)
 
 
-func _press(id: String) -> void:
-    var c := _control(id)
-    if not c:
-        check(false,"Missing " + id)
-        return
+func _reveal(c: Control) -> void:
     var parent := c.get_parent()
     var target := c
     while parent:
@@ -24,6 +21,14 @@ func _press(id: String) -> void:
             target = parent
         parent = parent.get_parent()
     await process_frame
+
+
+func _press(id: String) -> void:
+    var c := _control(id)
+    if not c:
+        check(false,"Missing " + id)
+        return
+    await _reveal(c)
     await click(c)
     await process_frame
     await process_frame
@@ -61,6 +66,70 @@ func _centered_pair(id: String) -> void:
     var face := button.get_global_rect()
     check(art.texture != null and face.grow(1.).encloses(pair) and absf(face.get_center().x-pair.get_center().x) <= 1.,
         "Center icon and label together on " + id)
+
+
+func _display_pointer(point: Vector2, button_pressed: Variant = null) -> void:
+    var event: InputEventMouse
+    if button_pressed == null:
+        event = InputEventMouseMotion.new()
+        event.button_mask = MOUSE_BUTTON_MASK_LEFT
+    else:
+        event = InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = button_pressed
+        if button_pressed: event.button_mask = MOUSE_BUTTON_MASK_LEFT
+    event.position = point
+    event.global_position = point
+    root.push_input(event, true)
+    await process_frame
+
+
+func _display_arrangement() -> void:
+    var map := _control("DisplayArrangement")
+    check(is_instance_valid(map) and map.is_visible_in_tree(), "Two connected monitors show the arrangement")
+    if not is_instance_valid(map) or not map.is_visible_in_tree(): return
+    await _reveal(map)
+    await RenderingServer.frame_post_draw
+    var panel = map.get_parent().get_parent()
+    var origin := map.get_global_position()
+    var left: Rect2 = panel._tiles["eDP-1"]
+    var right: Rect2 = panel._tiles["DP-1"]
+    var start := origin + left.get_center()
+    var destination := Vector2(origin.x + right.end.x + left.size.x * .5, start.y)
+    check(_control("OpenDisplayApps").disabled, "The game display keeps its app surface")
+    await hit(origin + right.get_center())
+    check(not _control("OpenDisplayApps").disabled, "Select the other display as the app launcher destination")
+    await _press("OpenDisplayApps")
+    check(_control("DisplayStatus").text == "App launcher opened on DP-1.",
+        "Open apps on the selected display")
+    await _reveal(map)
+    origin = map.get_global_position()
+    start = origin + left.get_center()
+    destination = Vector2(origin.x + right.end.x + left.size.x * .5, start.y)
+    await _display_pointer(start, true)
+    await _display_pointer(destination)
+    check(panel._dragging == "eDP-1" and panel._drag_offset.x > 0 and _control("ApplyDisplayPositions").disabled,
+        "The grabbed display follows the pointer while the saved layout stays put")
+    await keyboard(KEY_ESCAPE)
+    await _display_pointer(destination, false)
+    check(game.mode == "displays" and _control("ApplyDisplayPositions").disabled,
+        "Escape cancels the drag without leaving Displays or changing the draft")
+    await _display_pointer(start, true)
+    await _display_pointer(destination)
+    await _display_pointer(destination, false)
+    check(_control("DisplayPositionX").text == "4480" and _control("DisplayPositionY").text == "0" and
+        not _control("ApplyDisplayPositions").disabled, "Dropping beyond the right edge snaps the display alongside it")
+    var current: Dictionary = await game.displays.read()
+    check(current.outputs[1].rect.x == 0, "Dragging does not send live output commands")
+    await _reveal(_control("PlaceDisplayUp"))
+    _control("PlaceDisplayUp").grab_focus()
+    await keyboard(KEY_ENTER)
+    check(_control("DisplayPositionX").text == "1920" and _control("DisplayPositionY").text == "-1080",
+        "The placement buttons can arrange a monitor using the keyboard")
+    await _press("ApplyDisplayPositions")
+    current = await game.displays.read()
+    check(current.outputs[1].rect.x == 1920 and current.outputs[1].rect.y == -1080 and
+        _control("ApplyDisplayPositions").disabled, "Apply saves the snapped coordinates")
 
 
 func exercise() -> void:
@@ -119,9 +188,14 @@ func exercise() -> void:
     check(is_equal_approx(db.prefs("settings").master,.81),"Changing categories flushes the pending mix")
     await _shot("graphics")
     _layout("Graphics")
+    var desktop_request: Callable = game.displays.request
+    var display_sample := SampleHost.new()
+    display_sample.sample_displays(game, 2)
     await _press("DisplaySettings")
     check(game.mode == "displays" and _control("ConnectedDisplay") != null, "Open Displays from Display & graphics")
+    if DisplayServer.get_name() != "headless": await _display_arrangement()
     await keyboard(KEY_ESCAPE)
+    game.displays.request = desktop_request
     check(game.mode == "settings" and game.args.category == "graphics", "Back from Displays restores Display & graphics")
     var cap := _control("FrameLimit") as OptionButton
     var original := Engine.max_fps
@@ -139,6 +213,8 @@ func exercise() -> void:
     await _press("quality0")
     check(_control("cinematic").disabled and _control("focus").disabled,"Unsupported effects are unavailable on Low")
     await _press("quality2")
+    check(_control("focus").disabled == game.stage.light.integrated_scene(),
+        "High explains when the GPU budget excludes distance blur")
     await _shot("graphics-high")
     var sync: bool = db.vsync_enabled()
     await _press("vsync")

@@ -40,7 +40,7 @@ const QUALITY := ["Light", "Balanced", "High", "Ultra"]
 const DETAIL := [
     "Lowest GPU load. Simple shadows for longer desktop sessions.",
     "Moderate GPU load. Soft shading, glow and smoother edges.",
-    "Higher GPU load. Soft shadows and 4× anti-aliasing.",
+    "Higher GPU load. Soft shadows and anti-aliasing matched to the render resolution.",
     "Highest GPU load. Finer shadows, close-ups and skylight."
 ]
 const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1., "key_level": .66}
@@ -609,7 +609,7 @@ func _paint_switch(key: String) -> void:
     var on := _flag(key)
     var toggle: Button = _switches[key]
     var unavailable := false
-    if key == "focus": unavailable = db.graphics_quality() < 2
+    if key == "focus": unavailable = not app.stage.light.distance_blur_available(db.graphics_quality())
     if key == "cinematic": unavailable = db.graphics_quality() != 3 or not app.stage.light.cinematic_supported
     toggle.disabled = unavailable or switch_managed(key)
     on = on and not unavailable
