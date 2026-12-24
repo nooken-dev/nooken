@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 ## Exercise the same routes as the HTML reference through real viewport input.
 ## Add -- --capture-reference on a rendered run for screenshots under target/godot.
 const U := preload("res://ui/paint.gd")
+const Apps := preload("res://desktop/linux_apps.gd")
 const Settings := preload("res://ui/settings/settings_view.gd")
 const DESKTOP := Vector2i(1920,1080)
 const SMALL := Vector2i(1000,654)
@@ -245,58 +246,68 @@ func _app_shortcut_conflicts() -> void:
     var keys = game.monitors.workspace.app_keys
     var hud = game.ui.shortcuts
     var pins: Dictionary = hud.pins.duplicate(true)
-    for id in ["bag","app_calculator"]:
+    var choices := Apps.entries().map(func(item): return item[0])
+    choices.erase("t3")
+    if choices.size() < 2: return
+    var primary: String = "calculator" if Apps.available("calculator") else choices.front()
+    choices.erase(primary)
+    var secondary: String = "terminal" if primary != "terminal" and Apps.available("terminal") else choices.front()
+    var pin := "app_" + primary
+    var absent := "app_xdg-00000000000000000000000000000000"
+    for id in ["bag",pin,absent]:
         hud.pins.top.erase(id)
         hud.pins.bottom.erase(id)
         hud.pins.bottom.push_front(id)
     hud.rebuild()
     await create_timer(.3).timeout
-    var calculator: Button = hud._buttons.get("app_calculator")
+    check(not hud._buttons.has(absent),"A saved pin for an unavailable app is hidden")
+    var pinned: Button = hud._buttons.get(pin)
     var pockets: Button = hud._buttons.get("bag")
-    if not calculator:
-        check(false,"The island HUD has the pinned Calculator")
+    if not pinned:
+        check(false,"The island HUD has the pinned installed app")
         return
     var stock_cap := pockets.find_child("Hotkey",true,false) as PanelContainer if pockets else null
     var stock_paint := stock_cap.get_theme_stylebox("panel") as StyleBoxFlat if stock_cap else null
     var stock_offset := stock_cap.position + stock_cap.size - pockets.size if stock_cap else Vector2.ZERO
-    await hit(calculator.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+    await hit(pinned.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
     var field := _find("AppShortcutLetter") as LineEdit
     if not field:
-        check(false,"Right-click edits the pinned Calculator keyboard shortcut")
+        check(false,"Right-click edits the pinned installed app keyboard shortcut")
         return
+    var prior_chord: String = keys.assignments().get(primary,"")
     field.text = "I"
     field.text_changed.emit(field.text)
     check(_find("AppShortcutStatus").text.contains("Pockets") and _find("SaveAppShortcut").text == "Replace shortcut",
         "The editor identifies Pockets's existing I shortcut")
     await keyboard(KEY_ENTER)
-    check(game.mode=="app_key_shortcut" and not keys.assignments().has("calculator"),
+    check(game.mode=="app_key_shortcut" and keys.assignments().get(primary,"") == prior_chord,
         "Typing a conflict and pressing Enter leaves the existing shortcut in place")
     if not await _press("SaveAppShortcut"): return
     await create_timer(.3).timeout
-    calculator = hud._buttons.get("app_calculator")
+    pinned = hud._buttons.get(pin)
     pockets = hud._buttons.get("bag")
-    var badge := calculator.find_child("AppShortcutBadge",true,false) as PanelContainer if calculator else null
+    var badge := pinned.find_child("AppShortcutBadge",true,false) as PanelContainer if pinned else null
     check(pockets and not pockets.find_child("Hotkey",true,false) and not pockets.tooltip_text.contains("    I"),
         "Replacing I clears Pockets's badge and shortcut hint")
-    check(badge and badge.get_child(0).text == "I","Replacing I adds the badge to the pinned Calculator")
+    check(badge and badge.get_child(0).text == "I","Replacing I adds the badge to the pinned installed app")
     var app_paint := badge.get_theme_stylebox("panel") as StyleBoxFlat if badge else null
     check(stock_paint and app_paint and stock_paint.bg_color == app_paint.bg_color and
-        stock_paint.border_color == app_paint.border_color and badge.get_parent() == calculator and
-        (badge.position + badge.size - calculator.size).is_equal_approx(stock_offset),
-        "Calculator and Pockets use the same keycap paint and lower-right offset")
+        stock_paint.border_color == app_paint.border_color and badge.get_parent() == pinned and
+        (badge.position + badge.size - pinned.size).is_equal_approx(stock_offset),
+        "The pinned app and Pockets use the same keycap paint and lower-right offset")
     await _snap("app-shortcut-hud")
-    keys.edit("terminal")
+    keys.edit(secondary)
     await create_timer(.3).timeout
     field = _find("AppShortcutLetter") as LineEdit
     field.text = "I"
     field.text_changed.emit(field.text)
-    check(_find("AppShortcutStatus").text.contains("Calculator"),"The editor also identifies app-to-app conflicts")
+    check(_find("AppShortcutStatus").text.contains(Apps.display_name(primary)),"The editor also identifies app-to-app conflicts")
     if not await _press("SaveAppShortcut"): return
-    check(not keys.assignments().has("calculator") and keys.assignments().get("terminal") == "I",
+    check(not keys.assignments().has(primary) and keys.assignments().get(secondary) == "I",
         "Replacing an app assignment keeps the chord on only the new app")
     check(not game.ui.key_hint("bag","I"),"A game binding stays borrowed when the chord moves between apps")
-    keys.edit("terminal")
+    keys.edit(secondary)
     await create_timer(.3).timeout
     if not await _press("RemoveAppShortcut"): return
     await create_timer(.3).timeout
@@ -313,17 +324,17 @@ func _app_shortcut_conflicts() -> void:
         check(game.ui.key_hint("bag","I") == "I","An orphaned shortcut override from an older profile restores Pockets")
     else:
         bindings.assign("bag",0)
-        game.db.settings.app_key_shortcuts = {"calculator":"I"}
+        game.db.settings.app_key_shortcuts = {primary:"I"}
         game.db.settings.erase("app_shortcut_overrides")
         keys._recover_legacy_defaults()
         keys._refresh(false)
-        check(not game.ui.key_hint("bag","I") and keys.assignments().get("calculator") == "I",
-            "An older native Calculator assignment still owns I after migration")
-        keys.edit("calculator")
+        check(not game.ui.key_hint("bag","I") and keys.assignments().get(primary) == "I",
+            "An older native app assignment still owns I after migration")
+        keys.edit(primary)
         await create_timer(.3).timeout
         if not await _press("RemoveAppShortcut"): return
         check(game.ui.key_hint("bag","") == "I","Removing the upgraded native assignment restores Pockets")
-    keys.edit("calculator")
+    keys.edit(primary)
     await create_timer(.3).timeout
     if not await _press("RecordAppShortcut"): return
     await keyboard(KEY_Z,true)
@@ -331,8 +342,8 @@ func _app_shortcut_conflicts() -> void:
     check(field.text == "Ctrl + Z" and _find("AppShortcutStatus").text.contains("Undo item move"),
         "Recording Ctrl + Z detects the existing island undo binding")
     if not await _press("SaveAppShortcut"): return
-    check(keys.assignments().get("calculator") == "Ctrl + Z","Confirmed modifier combinations are saved")
-    keys.edit("calculator")
+    check(keys.assignments().get(primary) == "Ctrl + Z","Confirmed modifier combinations are saved")
+    keys.edit(primary)
     await create_timer(.3).timeout
     field = _find("AppShortcutLetter") as LineEdit
     field.text = "Super + D"
@@ -342,17 +353,19 @@ func _app_shortcut_conflicts() -> void:
     var chord := InputEventKey.new()
     chord.keycode = KEY_D
     chord.meta_pressed = true
-    check(keys.app_for(chord) == "calculator","A typed Super combination resolves to the assigned app")
-    game.open("launcher",{"query":"Calculator"})
+    check(keys.app_for(chord) == primary,"A typed Super combination resolves to the assigned app")
+    game.open("launcher",{"query":Apps.display_name(primary)})
     await create_timer(.3).timeout
-    _check_app_badge(game.modules.quick_find.buttons.front().get_parent(),"Launcher search")
+    var results: Array[Button] = game.modules.quick_find.buttons
+    var matching := results.filter(func(button): return button.get_meta("app_id","") == primary)
+    _check_app_badge(matching.front().get_parent() if matching else null,"Launcher search")
     game.close_all()
     var desktop_keys = game.monitors.workspace.keys
     if desktop_keys.alternate():
         chord.meta_pressed = false
         chord.ctrl_pressed = true
         chord.alt_pressed = true
-        check(keys.app_for(chord) == "calculator","WSLg also recognizes Ctrl + left Alt for an assigned Super combination")
+        check(keys.app_for(chord) == primary,"WSLg also recognizes Ctrl + left Alt for an assigned Super combination")
     hud.pins = pins
     hud.rebuild()
 

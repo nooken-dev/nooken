@@ -21,7 +21,9 @@ static func entries(app) -> Dictionary:
         if provided is Dictionary: contributed.merge(provided)
     if preload("res://desktop/platform.gd").computer_settings(): actions.system_panel = [L10n.text("System tray"),"sliders"]
     if app.feeds.nested:
-        actions.t3[1] = "app_t3"
+        if Apps.available("t3"): actions.t3[1] = "app_t3"
+        else: actions.erase("t3")
+        if Apps.browsers().is_empty(): actions.erase("browser")
         actions.app_library = [L10n.text("All apps"),"all_apps"]
         actions.selected_agent = [L10n.text("Harness"),"terminal"]
         var provider: String = app.db.settings.get("tutorial_agent","")
