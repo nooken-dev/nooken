@@ -2,7 +2,6 @@ extends Window
 ## The extra viewport samples the same world at its own resolution and cadence.
 signal play_requested
 
-const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const HANDOFF_SECONDS := .55
 
@@ -23,7 +22,6 @@ func setup(app, output: String, extent: Vector2i) -> void:
     borderless = true
     size = extent
     physics_object_picking = false
-    theme = U.theme()
     world_3d = app.get_viewport().find_world_3d()
     scaling_3d_scale = Config.number("display.companion", "camera_scale", 1., .4, 1.)
     _period = roundi(1000000. / Config.number("display.companion", "camera_fps", 24., 10., 30.))
@@ -44,16 +42,6 @@ func setup(app, output: String, extent: Vector2i) -> void:
         environment.sdfgi_enabled = false
         environment.glow_enabled = false
         _camera.environment = environment
-    var help := U.sheet(self, U.PAPER, U.R_CONTROL, U.SM, U.XS)
-    var controls := U.row(help, U.SM)
-    U.wrap(U.txt(controls, L10n.text("Right-drag to look. Middle-drag to pan. Scroll to fly."), U.SMALL))
-    U.button(controls, L10n.text("Play here"), func(): play_requested.emit(), U.PINE, U.WHITE, "desktop", U.TOOL)
-    help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE)
-    var inset := U.px(U.MD)
-    help.offset_left = inset
-    help.offset_right = inset + help.get_combined_minimum_size().x
-    help.offset_top = -inset - help.get_combined_minimum_size().y
-    help.offset_bottom = -inset
     window_input.connect(_handle_input)
     show()
     DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
@@ -91,7 +79,9 @@ func _handle_input(event: InputEvent) -> void:
         if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
             var direction := -1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.
             _camera.translate(Vector3(0., 0., direction * maxf(event.factor, 1.)))
-        elif event.button_index == MOUSE_BUTTON_LEFT and not gui_get_hovered_control():
+        elif event.button_index == MOUSE_BUTTON_LEFT:
             play_requested.emit()
+    elif event is InputEventPanGesture:
+        _camera.translate(Vector3(0., 0., event.delta.y * .05))
     elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ENTER:
         play_requested.emit()

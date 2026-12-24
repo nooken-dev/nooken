@@ -142,6 +142,7 @@ register('displays','Displays','desktop',()=>{
     (previewWsl||displayCount<2?'':displayButton('Open apps here','openDisplayApps','grid',index===gameDisplay))
   const status=previewWsl?'':`<div role="status">${hint(displayStatus())}</div>`
   const background=block(title('Workspace background')+pickField(backgroundKey(index),'Workspace background',displayBackgrounds)+
+    (values[backgroundKey(index)]===1?hint('Right-drag to look. Middle-drag to pan. Scroll to fly.'):'')+
     (values[backgroundKey(index)]===2?`<div class="displays-coordinates">${input('Hex color',colorKey(index),'#000000','',false,7)}
       ${displayButton('Apply color','applyDisplayColor','check',false,true)}</div>`:'')+
     hint('Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display.'))
