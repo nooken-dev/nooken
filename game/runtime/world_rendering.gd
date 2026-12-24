@@ -14,6 +14,7 @@ var _room_delay_usec := 0
 var _outdoor_delay_usec := 0
 var _last_activity := 0
 var _next_draw := 0
+var _host_visible := true
 var _sample_start := 0
 var _sample_frames := 0
 var _fps := 0
@@ -38,6 +39,13 @@ func configure() -> void:
 
 func enabled() -> bool:
     return (_room_fps > 0 or _outdoor_fps > 0) and _viewport.is_valid()
+
+
+func set_host_visible(visible: bool) -> void:
+    if visible == _host_visible: return
+    _host_visible = visible
+    if visible: wake()
+    else: _set_drawing(false)
 
 
 func stop() -> void:
@@ -88,6 +96,7 @@ func frames_per_second(include_idle := true) -> int:
 
 
 func _set_drawing(value: bool) -> void:
+    value = value and _host_visible
     if drawing == value: return
     drawing = value
     # The window keeps its last presented frame. Other viewports and the

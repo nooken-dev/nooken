@@ -490,6 +490,17 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
 
 func attach(token: String, preferred := -1, solo := false) -> bool:
     var slot := slot_for(token)
+    var output: String = desk.app.companions.launch_output()
+    if output:
+        if slot < 0:
+            if not find_window(token): return false
+            slot = _free(preferred)
+            var result: Dictionary = desk.bind_window(slot, token, false)
+            if result.has("error"):
+                _warn(result.error)
+                return false
+        desk.app.companions.show_hosted(slot, output)
+        return true
     if slot >= 0 and Apps.running(feeds.info(slot)):
         if not sessions.available(feeds.info(slot).get("computer","")): return false
         if preferred >= 0 and preferred == desk.layout.pending:

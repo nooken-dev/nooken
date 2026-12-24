@@ -62,7 +62,7 @@ struct Background {
 
 impl Default for Background {
     fn default() -> Self {
-        Self { mode: "wallpaper".into(), color: "#000000".into() }
+        Self { mode: "camera".into(), color: "#000000".into() }
     }
 }
 
@@ -95,6 +95,18 @@ enum Action {
     SetBackground { output: String, background: Background },
     PlaceWindow { output: String, window: String },
     FocusWindow { window: String },
+    DesktopWindow { output: String, id: u64, command: WindowCommand },
+    DesktopWorkspace { output: String, workspace: String },
+    MoveFocusedApp { output: String },
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum WindowCommand {
+    Focus,
+    Close,
+    Maximize,
+    Minimize,
 }
 
 struct Sway {
@@ -171,7 +183,7 @@ impl Sway {
     }
 
     fn companion(&self, title: &str) -> Result<Option<(u64, String)>, String> {
-        if !title.starts_with("Puffin Bay camera · ") && !title.starts_with("Puffin Bay app · ") {
+        if !["Puffin Bay camera · ", "Puffin Bay app · ", "Puffin Bay workspace · "].iter().any(|prefix| title.starts_with(prefix)) {
             return Err("Invalid display window.".into());
         }
         self.window(title)
@@ -186,7 +198,7 @@ impl Sway {
         if current != target {
             command.push_str(&format!(" move container to output {target},"));
         }
-        if title.starts_with("Puffin Bay camera · ") {
+        if title.starts_with("Puffin Bay camera · ") || title.starts_with("Puffin Bay workspace · ") {
             let Rect { width, height, x, y } = output.rect;
             command.push_str(&format!(" floating enable, border none, sticky enable, resize set {width} px {height} px, move absolute position {x} px {y} px"));
         } else {
@@ -206,6 +218,46 @@ impl Sway {
         } else {
             Err("The compositor could not apply the display change.".into())
         }
+    }
+
+    fn desktop_window(&self, output: &str, id: u64, operation: WindowCommand) -> Result<(), String> {
+        let tree = self.call(GET_TREE, "")?;
+        let mark = format!("puffin-minimized-{output}");
+        let hidden = find_node(&tree, &|node| {
+            node["id"] == id && node["marks"].as_array().is_some_and(|marks| marks.iter().any(|value| value == &mark))
+        }).is_some();
+        if !hidden && find_node(&tree, &|node| node["type"] == "output" && node["name"] == output)
+            .and_then(|screen| find_node(screen, &|node| node["id"] == id && node["pid"].is_number())).is_none() {
+            return Err(DISCONNECTED.into());
+        }
+        let selector = format!("[con_id={id}]");
+        let command = match operation {
+            WindowCommand::Focus if hidden => format!("focus output {output}; {selector} scratchpad show; {selector} unmark {mark}"),
+            WindowCommand::Focus => format!("{selector} focus"),
+            WindowCommand::Close => format!("{selector} kill"),
+            WindowCommand::Maximize => format!("{selector} fullscreen toggle"),
+            WindowCommand::Minimize => format!("{selector} mark --add {mark}, move scratchpad"),
+        };
+        self.command(&command)
+    }
+
+    fn desktop_workspace(&self, output: &str, workspace: &str) -> Result<(), String> {
+        let tree = self.call(GET_TREE, "")?;
+        let screen = find_node(&tree, &|node| node["type"] == "output" && node["name"] == output).ok_or(DISCONNECTED)?;
+        if workspace.chars().any(char::is_control) || find_node(screen, &|node| node["type"] == "workspace" && node["name"] == workspace).is_none() {
+            return Err(DISCONNECTED.into());
+        }
+        self.command(&format!("workspace --no-auto-back-and-forth {}", json!(workspace)))
+    }
+
+    fn move_focused_app(&self, output: &str) -> Result<(), String> {
+        let tree = self.call(GET_TREE, "")?;
+        let id = find_node(&tree, &|node| node["focused"] == true && node["pid"].is_number())
+            .and_then(|node| node["id"].as_u64()).ok_or("Focus an app before moving it to another display.")?;
+        if self.game()?.is_some_and(|(game, _)| game == id) {
+            return Err("Focus an app before moving it to another display.".into());
+        }
+        self.command(&format!("[con_id={id}] move container to output {output}, focus"))
     }
 
     fn move_game(&self, target: &str, outputs: &[Output]) -> Result<(), String> {
@@ -247,6 +299,14 @@ impl Sway {
         }
         Ok(())
     }
+}
+
+fn find_node<'a>(node: &'a Value, matches: &impl Fn(&Value) -> bool) -> Option<&'a Value> {
+    if matches(node) {
+        return Some(node);
+    }
+    ["nodes", "floating_nodes"].iter().flat_map(|key| node[*key].as_array().into_iter().flatten())
+        .find_map(|child| find_node(child, matches))
 }
 
 fn connector(value: &str) -> bool {
@@ -383,6 +443,21 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
             if let Some((id, _)) = sway.companion(&window)? {
                 sway.command(&format!("[con_id={id}] focus"))?;
             }
+            return Ok(json!({}));
+        }
+        Action::DesktopWindow { output, id, command } => {
+            if !outputs.iter().any(|screen| screen.name == output) { return Err(DISCONNECTED.into()); }
+            sway.desktop_window(&output, id, command)?;
+            return Ok(json!({}));
+        }
+        Action::DesktopWorkspace { output, workspace } => {
+            if !outputs.iter().any(|screen| screen.name == output) { return Err(DISCONNECTED.into()); }
+            sway.desktop_workspace(&output, &workspace)?;
+            return Ok(json!({}));
+        }
+        Action::MoveFocusedApp { output } => {
+            if !outputs.iter().any(|screen| screen.name == output) { return Err(DISCONNECTED.into()); }
+            sway.move_focused_app(&output)?;
             return Ok(json!({}));
         }
         Action::Arrange { before, positions: next } => {

@@ -105,6 +105,7 @@ values.displayOutput=1
 const displayBackgrounds=['Island wallpaper','Live island camera','Solid color']
 const backgroundKey=i=>`displayBackground${i}`
 const colorKey=i=>`displayColor${i}`
+for(const i of displaySample.keys())values[backgroundKey(i)]=1
 const displaySides={
   left:['Place display on the left',0,-1],up:['Place display above',1,-1],
   down:['Place display below',1,1],right:['Place display on the right',0,1]
@@ -141,8 +142,8 @@ register('displays','Displays','desktop',()=>{
     (previewWsl?'':displayButton('Move game here','moveGameDisplay','desktop',index===gameDisplay||displayCount<2))+
     (previewWsl||displayCount<2?'':displayButton('Open apps here','openDisplayApps','grid',index===gameDisplay))
   const status=previewWsl?'':`<div role="status">${hint(displayStatus())}</div>`
-  const background=block(title('Workspace background')+pickField(backgroundKey(index),'Workspace background',displayBackgrounds)+
-    (values[backgroundKey(index)]===1?hint('Right-drag to look. Middle-drag to pan. Scroll to fly.'):'')+
+  const background=block(title('Secondary display view')+pickField(backgroundKey(index),'Secondary display view',displayBackgrounds)+
+    (values[backgroundKey(index)]===1?hint('Right-drag to look, middle-drag to pan, and scroll to fly. Each display remembers its angle. Choose Play here on its dock to take control.'):'')+
     (values[backgroundKey(index)]===2?`<div class="displays-coordinates">${input('Hex color',colorKey(index),'#000000','',false,7)}
       ${displayButton('Apply color','applyDisplayColor','check',false,true)}</div>`:'')+
     hint('Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display.'))
@@ -156,7 +157,7 @@ register('displays','Displays','desktop',()=>{
       input(['Horizontal (X)','Vertical (Y)'][axis],key,output.position[axis],'',false,6)).join('')}</div>`)
   return `<div class="displays-page">${block(title(label)+chooser+
     hint(`${output.size.join(' × ')} px · ${output.refresh} Hz`)+actions(controls)+status)}
-    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):arrangement+background}</div>`
+    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):background+arrangement}</div>`
 },'monitor screen arrangement position resolution refresh rate workspace wallpaper camera color')
 function hasDisplayDraft(){
   return displaySample.some((output,i)=>displayPosition(i).some((value,axis)=>String(value)!==String(output.position[axis])))

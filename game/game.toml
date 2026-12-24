@@ -263,11 +263,11 @@ battery_frame_cap = 60
 
 [display.companion]
 # Background for new displays in the dedicated Linux session. Use "wallpaper", "camera" or "solid". Applies at launch.
-background = "wallpaper"
+background = "camera"
 # RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch.
 color = "#000000"
-# Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch.
-camera_fps = 24
+# Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch.
+camera_fps = 72
 # 3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch.
 camera_scale = 1.0
 

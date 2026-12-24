@@ -44,7 +44,7 @@ jobs:
   linux:
     needs: source
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     permissions:
       contents: write
     env:
@@ -58,7 +58,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config meson ninja-build bison \
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config meson ninja-build bison scons python3-zstandard \
             libffi-dev libexpat1-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev \
             libxkbcommon-dev xkb-data libxau-dev xwayland libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev \
             libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 libpulse0 rsync
@@ -70,14 +70,16 @@ jobs:
             ~/.cargo/registry
             ~/.cache/puffin/wlroots-0.20.3-*
           key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/puffin/wayland-engine/godot-4.8*
+          key: dev-player-godot-linux-${{ hashFiles('platform/linux/build-godot.sh', 'platform/linux/godot-4.8-*.patch') }}
       - name: Provision the packaged Godot runtime
         run: |
-          asset=Godot_v4.8-stable_linux.x86_64
-          curl --fail --silent --show-error --location --retry 3 \
-            "https://github.com/godotengine/godot/releases/download/4.8-stable/$asset.zip" -o "$RUNNER_TEMP/godot.zip"
-          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $RUNNER_TEMP/godot.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
-          install -Dm755 "$RUNNER_TEMP/$asset" build/engine/godot
+          engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
+          if [[ ! -x $engine ]]; then JOBS="$(nproc)" bash platform/linux/build-godot.sh; fi
+          install -Dm755 "$engine" build/engine/godot
+          touch build/engine/godot{.cursor-fd-fixed,.wayland-displays,.wayland-companions}
       - name: Build and boot-test the Linux player
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"

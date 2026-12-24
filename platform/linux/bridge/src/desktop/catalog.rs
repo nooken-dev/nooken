@@ -23,6 +23,8 @@ pub(super) struct Entry {
     pub name: String,
     pub terms: String,
     #[serde(default)]
+    pub window_ids: Vec<String>,
+    #[serde(default)]
     pub file_manager: bool,
     pub icon: String,
     pub source: PathBuf,

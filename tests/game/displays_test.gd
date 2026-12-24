@@ -82,41 +82,52 @@ func exercise() -> void:
     check(_positions(restored) == arranged and restored.get("game") == left.name,
         "Reconnected display recovers its position without moving the active game")
     if game.displays.has_companions():
+        check(restored.get("default_background", {}).get("mode") == "camera", "New displays default to a live camera")
         await game.displays.set_background(right.name, "camera", "#123031")
         await create_timer(1.5).timeout
-        var frame_path := OS.get_environment("PUFFIN_OUTPUTS_STATE").path_join("dock-%s.frame" % right.name)
-        var frame := FileAccess.open(frame_path, FileAccess.READ)
-        var dock: Variant = JSON.parse_string(frame.get_line()) if frame else null
-        check(dock is Dictionary and dock.buttons.any(func(button: Dictionary) -> bool: return button.argument == "apps") and
-            dock.buttons.any(func(button: Dictionary) -> bool: return button.command == "move-here"),
-            "Puffin Bay paints a companion dock with launcher and window movement controls")
-        if frame and dock is Dictionary:
-            var width := int(dock.width)
-            var height := int(dock.height)
-            var pixels := frame.get_buffer(width * height * 4)
-            var rim := pixels.size() == width * height * 4
-            for x in width:
-                if not rim: break
-                rim = pixels[x * 4 + 3] == 0 and pixels[((height - 1) * width + x) * 4 + 3] == 0
-            check(rim, "The dock frame leaves transparent space above and below its shadow")
+        var host: Window = game.companions._docks.get(right.name)
+        check(is_instance_valid(host) and not host.is_embedded() and host.get_meta("_puffin_layer_ready", false) and
+            host.dock.get_script() == game.monitors.workspace.dock.get_script() and
+            host.dock.bar.find_child("NewWindow", true, false) is Button,
+            "The second display runs the live WindowDock in its own native Godot window")
+        var launcher: Control = game.ui._launcher_overlay
+        check(game.companions.open_launcher(right.name) and game.mode == "quick_find" and
+            launcher.get_viewport() == host and launcher.get_child_count() > 0,
+            "The same game Launcher opens on the second display")
+        game.close_all()
+        await process_frame
+        check(launcher.get_viewport() == root, "The Launcher returns to the main game window on close")
         var camera = game.companions._cameras.get(right.name)
         var connected: Dictionary = restored.outputs.filter(func(output: Dictionary) -> bool: return output.name == right.name).front()
         check(is_instance_valid(camera) and not camera.is_embedded() and camera.world_3d == root.find_world_3d() and
-            camera.output_rect == connected.rect, "Place the live camera on its own native output using the existing island")
-        var windows: Variant = _sway(["-t", "get_tree"])
-        var target: Array = windows.nodes.filter(func(output: Dictionary) -> bool: return output.name == right.name)
-        check(str(target).contains("Puffin Bay camera · " + str(right.name)), "Sway places the camera window on the selected output")
+            camera.size == Vector2i(connected.rect.width, connected.rect.height),
+            "The live camera renders the same island at the second display's native size")
+        var look := InputEventMouseMotion.new()
+        look.button_mask = MOUSE_BUTTON_MASK_RIGHT
+        look.relative = Vector2(95., 30.)
+        camera._handle_input(look)
+        var parked: Transform3D = camera.viewpoint
+        var follow: Transform3D = game.stage.camera.global_transform
+        game.stage.camera.global_transform = follow.translated_local(Vector3(1., 2., 3.))
+        await process_frame
+        check(camera._camera.global_transform.is_equal_approx(parked), "Gameplay camera movement leaves the parked angle fixed")
         var started := Time.get_ticks_msec()
         var handed_off: Dictionary = await game.displays.move_to(right.name)
         check(handed_off.get("game") == right.name and Time.get_ticks_msec() - started >= 500,
             "Play on the companion output waits for the live camera glide")
         await game.displays.move_to(left.name)
-        await create_timer(.75).timeout
+        await create_timer(1.25).timeout
         camera = game.companions._cameras.get(right.name)
+        check(is_instance_valid(camera) and camera._camera.global_transform.is_equal_approx(parked),
+            "The old gameplay display returns to its own saved view after a handoff")
         var solid: Dictionary = await game.displays.set_background(right.name, "solid", "#123031")
         await create_timer(.75).timeout
         check(solid.get("backgrounds", {}).get(right.name) == {"mode": "solid", "color": "#123031"} and
             not is_instance_valid(camera), "Solid mode persists the color and releases the live viewport")
+        await game.displays.set_background(right.name, "camera", "#123031")
+        await create_timer(1.).timeout
+        camera = game.companions._cameras.get(right.name)
+        check(is_instance_valid(camera) and camera.viewpoint.is_equal_approx(parked), "The display keeps its viewpoint when the live renderer is reopened")
     if "--measure-displays" in OS.get_cmdline_user_args(): await _measure("two outputs")
     await done()
 
