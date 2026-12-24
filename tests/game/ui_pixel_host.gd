@@ -25,13 +25,15 @@ func sample_displays(app: Node, count: int) -> void:
         app.displays.request = _display_request
         return
     var sample := {
-        "game": "eDP-1", "native_apps": true, "outputs": [{"name": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080},
+        "game": "eDP-1", "native_apps": true, "companion_workspaces": true, "backgrounds": {},
+        "outputs": [{"name": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080},
             "current_mode": {"width": 1920, "height": 1080, "refresh": 144000}}]}
     if count == 2:
         sample.outputs.push_front({"name": "DP-1", "rect": {"x": 1920, "y": 0, "width": 2560, "height": 1440},
             "current_mode": {"width": 2560, "height": 1440, "refresh": 60000}})
     app.displays.request = func(_job: String, args: Dictionary, reply: Callable) -> void:
         if args.action == "move": sample.game = args.output
+        if args.action == "set_background": sample.backgrounds[args.output] = args.background
         if args.action == "arrange":
             for output: Dictionary in sample.outputs:
                 output.rect.x = args.positions[output.name][0]

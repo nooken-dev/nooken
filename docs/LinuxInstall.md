@@ -56,10 +56,17 @@ The default managed player lives in `~/.local/opt/puffin-bay/player`. Both modes
 
 Open **Settings → Display & graphics → Displays**. Select a connected monitor to see its resolution and refresh rate, then choose **Move game here**. In the dedicated session, drag display tiles to arrange them. They snap together when released. Use the arrow buttons or edit **Horizontal (X)** and **Vertical (Y)** for exact positions. Select **Apply positions** to save the arrangement. The dedicated session remembers the game display and moves the game to an available display if you unplug it.
 
-In the dedicated session, select a second display and choose **Open apps here** to open the native app launcher on it. Sway draws these windows on the selected display. The island and Puffin Bay’s own hosted workspaces render on the game display.
+The dedicated session also detects displays that Sway reports as powered off. Puffin Bay moves to the visible workspace of an available display and stays there when the other display wakes. Use **Move game here** or **Play here** to switch back.
+
+Every extra display starts with its own workspace. The top bar stays available with every background mode. **Apps** opens the app launcher, workspace buttons switch workspaces on that display, and the window list brings an open app forward. Use **Move here** to send the focused app to that display. Choose **Settings → Display & graphics → Displays → Workspace background** for each monitor.
+
+- **Island wallpaper** shows a static image of the island.
+- **Live island camera** shows the current island. Right-drag to look, middle-drag to pan, and scroll to fly forwards or backwards. Select **Play here** or click the view to glide to the character and move gameplay to that display. The extra camera has its own frame and resolution limits and pauses behind fullscreen apps.
+- **Solid color** starts with black. Enter an RGB hex color such as `#123031` and select **Apply color**.
 
 - **Super + Ctrl + Space** opens the native app launcher on the focused display.
-- **Super + drag** moves a floating native window. Use the right mouse button to resize it.
+- **Super + Ctrl + Shift + arrow** moves the focused window to the monitor in that direction. Puffin Bay apps retain their active session. Choose **Return to island** on their window to bring them back into the game desktop.
+- **Super + drag** moves a floating window. Use the right mouse button to resize it.
 - **Super + Ctrl + 1–4** switches among native workspaces. Add **Shift** to send the focused native window to one of them.
 - **Super + Ctrl + Shift + Q** closes the focused native window.
 

@@ -17000,3 +17000,48 @@ msgstr "请选择另一台显示器来打开本机应用。"
 
 msgid "The native app launcher is unavailable."
 msgstr "本机应用启动器不可用。"
+
+msgid "Apply color"
+msgstr "应用颜色"
+
+msgid "Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."
+msgstr "每台附加显示器都有独立的工作区和应用菜单。按 Super+Ctrl+Shift+方向键移动当前应用，或在目标显示器上选择「移到这里」。"
+
+msgid "Enter a six-digit hex color such as #123031."
+msgstr "请输入六位十六进制颜色，例如 #123031。"
+
+msgid "Focus an app before moving it to another display."
+msgstr "请先聚焦要移动到另一台显示器的应用。"
+
+msgid "Island wallpaper"
+msgstr "海岛壁纸"
+
+msgid "Live island camera"
+msgstr "实时海岛镜头"
+
+msgid "Play here"
+msgstr "在此游玩"
+
+msgid "Right-drag to look. Middle-drag to pan. Scroll to fly."
+msgstr "右键拖动环顾，中键拖动平移，滚动滚轮飞行。"
+
+msgid "Solid color"
+msgstr "纯色"
+
+msgid "Workspace background"
+msgstr "工作区背景"
+
+msgid "Workspace background saved."
+msgstr "已保存工作区背景。"
+
+msgid "3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch."
+msgstr "实时海岛镜头的 3D 分辨率比例为 0.4 至 1.0。启动时生效。"
+
+msgid "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch."
+msgstr "Linux 专用会话中新显示器的背景。使用 \"wallpaper\"、\"camera\" 或 \"solid\"。启动时生效。"
+
+msgid "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch."
+msgstr "每个实时海岛镜头的帧率上限为每秒 10 至 30 帧。启动时生效。"
+
+msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
+msgstr "纯色背景的默认 RGB 十六进制颜色。可在设置中单独更改各显示器的颜色。启动时生效。"

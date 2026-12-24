@@ -1,6 +1,9 @@
 extends RefCounted
 ## Physical output placement is separate from the in-island computers and apps.
 
+const Config := preload("res://config/game_config.gd")
+const BACKGROUNDS := ["wallpaper", "camera", "solid"]
+
 var request: Callable
 var _app
 var _window: Window
@@ -19,6 +22,17 @@ func managed() -> bool:
     return request.is_valid()
 
 
+func has_companions() -> bool:
+    return managed() and OS.get_environment("PUFFIN_OUTPUTS_STATE").is_absolute_path()
+
+
+func default_background() -> Dictionary:
+    return {
+        "mode": Config.text("display.companion", "background", "wallpaper", BACKGROUNDS),
+        "color": "#" + Config.color("display.companion", "color", Color.BLACK).to_html(false),
+    }
+
+
 func can_move() -> bool:
     return managed() or (not _window.is_embedded() and (
         DisplayServer.get_name() in ["Windows", "macOS", "X11"] or _wayland_fullscreen()))
@@ -30,7 +44,9 @@ func _wayland_fullscreen() -> bool:
 
 func restore() -> void:
     if managed():
-        await _sway({"action": "restore"})
+        var command := {"action": "restore"}
+        if has_companions(): command.background = default_background()
+        await _sway(command)
 
 
 func read() -> Dictionary:
@@ -53,8 +69,22 @@ func open_apps(output: String) -> Dictionary:
     return await _sway({"action": "apps", "output": output})
 
 
+func set_background(output: String, mode: String, color: String) -> Dictionary:
+    return await _sway({"action": "set_background", "output": output, "background": {"mode": mode, "color": color}})
+
+
+func place_window(output: String, window: String) -> Dictionary:
+    return await _sway({"action": "place_window", "output": output, "window": window})
+
+
+func focus_window(window: String) -> void:
+    await _sway({"action": "focus_window", "window": window})
+
+
 func move_to(output: String) -> Dictionary:
-    if managed(): return await _sway({"action": "move", "output": output})
+    if managed():
+        if has_companions(): await _app.companions.approach(output)
+        return await _sway({"action": "move", "output": output})
     if not can_move() or not output.is_valid_int() or int(output) not in range(DisplayServer.get_screen_count()):
         return {"error": "A display changed. Review the connected displays and try again."}
     var screen := int(output)

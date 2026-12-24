@@ -17007,3 +17007,48 @@ msgstr "Selecione outro monitor para abrir apps nativos."
 
 msgid "The native app launcher is unavailable."
 msgstr "O menu de aplicativos nativos não está disponível."
+
+msgid "Apply color"
+msgstr "Aplicar cor"
+
+msgid "Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."
+msgstr "Cada monitor adicional tem uma área de trabalho e um menu de apps. Mova o app em foco com Super+Ctrl+Shift+uma seta ou use Mover para cá no monitor de destino."
+
+msgid "Enter a six-digit hex color such as #123031."
+msgstr "Insira uma cor hexadecimal de seis dígitos, como #123031."
+
+msgid "Focus an app before moving it to another display."
+msgstr "Coloque um app em foco para movê-lo a outro monitor."
+
+msgid "Island wallpaper"
+msgstr "Papel de parede da ilha"
+
+msgid "Live island camera"
+msgstr "Câmera da ilha ao vivo"
+
+msgid "Play here"
+msgstr "Jogar aqui"
+
+msgid "Right-drag to look. Middle-drag to pan. Scroll to fly."
+msgstr "Arraste com o botão direito para olhar e com o do meio para deslocar. Role para voar."
+
+msgid "Solid color"
+msgstr "Cor sólida"
+
+msgid "Workspace background"
+msgstr "Fundo da área de trabalho"
+
+msgid "Workspace background saved."
+msgstr "Fundo da área de trabalho salvo."
+
+msgid "3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch."
+msgstr "Escala da resolução 3D para câmeras da ilha ao vivo, de 0,4 a 1,0. Aplicada ao iniciar."
+
+msgid "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch."
+msgstr "Fundo para novos monitores na sessão dedicada do Linux. Use \"wallpaper\", \"camera\" ou \"solid\". Aplicado ao iniciar."
+
+msgid "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch."
+msgstr "Limite de 10 a 30 quadros por segundo para cada câmera da ilha ao vivo. Aplicado ao iniciar."
+
+msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
+msgstr "Cor RGB hexadecimal padrão para fundos sólidos. Altere a cor de cada monitor em Configurações. Aplicado ao iniciar."

@@ -10,6 +10,14 @@ var _status: Label
 var _move: Button
 var _apps: Button
 var _refresh: Button
+var _companion: VBoxContainer
+var _background: OptionButton
+var _solid: HBoxContainer
+var _color: LineEdit
+var _apply_color: Button
+var _backgrounds := {}
+var _default_background := {}
+var _companion_workspaces := false
 var _arrangement: VBoxContainer
 var _diagram: Control
 var _board: StyleBoxFlat
@@ -27,6 +35,7 @@ var _before := {}
 var _positions := {}
 var _busy := false
 var _screen_count := 0
+var _topology_dirty := false
 var _tiles := {}
 var _map_scale := 0.
 var _hover := ""
@@ -58,6 +67,8 @@ func setup(app) -> void:
         _apps.hide()
     _status = U.wrap(U.txt(monitor, "", U.SMALL, U.SOFT, U.REGULAR))
     _status.name = "DisplayStatus"
+    if _displays.has_companions():
+        app.companions.topology_changed.connect(func(): _topology_dirty = true)
     if _displays.managed():
         _arrangement = U.col(self, U.SM)
         U.txt(_arrangement, L10n.text("Display position"), U.LEAD)
@@ -105,6 +116,7 @@ func setup(app) -> void:
             edit.text_changed.connect(_changed)
         _fields[0].name = "DisplayPositionX"
         _fields[1].name = "DisplayPositionY"
+        _add_workspace_controls()
     else:
         var host_manages := OS.get_name() == "Windows" or OS.has_environment("WSL_DISTRO_NAME")
         var hint := L10n.text("Arrange monitors in Windows Settings.") if host_manages else \
@@ -120,6 +132,28 @@ func setup(app) -> void:
     timer.start()
 
 
+func _add_workspace_controls() -> void:
+    _companion = U.col(self, U.SM)
+    _companion.hide()
+    U.txt(_companion, L10n.text("Workspace background"), U.LEAD)
+    _background = U.dropdown(_companion, L10n.text("Workspace background"))
+    _background.name = "CompanionBackground"
+    for label in [L10n.text("Island wallpaper"), L10n.text("Live island camera"), L10n.text("Solid color")]:
+        _background.add_item(label)
+    _background.item_selected.connect(_change_background)
+    _solid = U.row(_companion, U.SM)
+    _color = U.input(_solid, L10n.text("Hex color"), "", U.TOOL)
+    _color.name = "CompanionColor"
+    _color.accessibility_name = L10n.text("Hex color")
+    _color.max_length = 7
+    _color.clear_button_enabled = false
+    U.interface_text(_color)
+    _color.text_submitted.connect(func(_text: String): _save_color())
+    _apply_color = U.button(_solid, L10n.text("Apply color"), _save_color, U.PINE, U.WHITE, "check", U.TOOL)
+    _apply_color.name = "ApplyCompanionColor"
+    U.wrap(U.txt(_companion, L10n.text("Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."), U.SMALL, U.SOFT, U.REGULAR))
+
+
 func _add_direction(parent: Control, icon: String, label: String, direction: Vector2i) -> void:
     var button := U.button(parent, "", _place_on_side.bind(direction), U.FOG, U.INK, icon, U.TOOL)
     U.min_width(button, U.TOOL)
@@ -130,7 +164,7 @@ func _add_direction(parent: Control, icon: String, label: String, direction: Vec
 
 
 func _check_connections() -> void:
-    if not _busy and DisplayServer.get_screen_count() != _screen_count:
+    if not _busy and (_topology_dirty or DisplayServer.get_screen_count() != _screen_count):
         _read()
 
 
@@ -142,6 +176,7 @@ func _read() -> void:
 func _start() -> void:
     if _diagram: _cancel_drag()
     _busy = true
+    _topology_dirty = false
     _screen_count = DisplayServer.get_screen_count()
     _status.text = L10n.text("Reading displays…")
     _update_buttons()
@@ -160,6 +195,10 @@ func _show(result: Dictionary, message := "", keep_draft := false) -> void:
     var previous := _before
     _outputs = result.get("outputs", [])
     _active = str(result.game) if result.get("game") != null else ""
+    if _background:
+        _companion_workspaces = result.get("companion_workspaces", false)
+        _backgrounds = result.get("backgrounds", {})
+        _default_background = result.get("default_background", _displays.default_background())
     if _apps: _apps.visible = result.get("native_apps", false) and _outputs.size() > 1
     _before = {}
     _picker.clear()
@@ -196,6 +235,12 @@ func _select(index: int) -> void:
         if _positions.has(output.name):
             var position: Array = _positions[output.name]
             for axis in _fields.size(): _fields[axis].text = str(position[axis])
+    if _companion:
+        _companion.visible = _companion_workspaces and not _selected().is_empty()
+        var saved: Dictionary = _backgrounds.get(_selected(), _default_background)
+        _background.select(maxi(0, Displays.BACKGROUNDS.find(saved.get("mode", "wallpaper"))))
+        _color.text = saved.get("color", "#000000")
+        _solid.visible = _background.selected == Displays.BACKGROUNDS.find("solid")
     _update_buttons()
     if _diagram: _diagram.queue_redraw()
 
@@ -379,6 +424,10 @@ func _place(desired: Vector2i, direction := Vector2i.ZERO) -> void:
 func _update_buttons() -> void:
     _picker.disabled = _busy or _outputs.size() < 2
     _refresh.disabled = _busy
+    if _background:
+        _background.disabled = _busy
+        _color.editable = not _busy
+        _apply_color.disabled = _busy
     if _move: _move.disabled = _busy or _outputs.size() < 2 or _selected() == _active
     if _apps:
         _apps.disabled = _busy or _active.is_empty() or _selected() == _active
@@ -401,6 +450,27 @@ func _move_game() -> void:
     _start()
     var result: Dictionary = await _displays.move_to(target)
     _show(result, L10n.text("Game moved to %s.") % _name(target), true)
+
+
+func _change_background(index: int) -> void:
+    var saved: Dictionary = _backgrounds.get(_selected(), _default_background)
+    await _save_background(Displays.BACKGROUNDS[index], saved.get("color", "#000000"))
+
+
+func _save_color() -> void:
+    if _busy: return
+    var color := _color.text.strip_edges().trim_prefix("#")
+    if color.length() != 6 or not color.is_valid_hex_number():
+        _status.text = L10n.text("Enter a six-digit hex color such as #123031.")
+        return
+    await _save_background("solid", "#" + color)
+
+
+func _save_background(mode: String, color: String) -> void:
+    var target := _selected()
+    _start()
+    var result: Dictionary = await _displays.set_background(target, mode, color)
+    _show(result, L10n.text("Workspace background saved."), true)
 
 
 func _open_apps() -> void:

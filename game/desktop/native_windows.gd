@@ -56,6 +56,10 @@ func poll() -> void:
             space.pages.place(slot,space.pages.number(origin))
             var screen = desk.screens[slot]
             screen.area = desk.screens[origin].area
+            var output: String = desk.app.companions.app_display(origin)
+            if not output.is_empty():
+                desk.app.companions.export_app(slot, output)
+                if desk.app.companions.has_app(slot): continue
         if item.has("parent"): space.tiles.float_window(slot)
         if here:
             if not space.showing: _beside(slot,origin)

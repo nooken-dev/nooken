@@ -92,7 +92,7 @@
     },
     {
       "id": "settings-displays",
-      "title": "Two connected displays with an editable arrangement",
+      "title": "Two connected displays with workspace backgrounds and an editable arrangement",
       "category": "Settings",
       "native": {
         "page": "displays", "display_count": 2,
@@ -101,12 +101,13 @@
           {"target": "DisplayStatus", "expect": {"text": "Game display · eDP-1"}},
           {"target": "MoveGameDisplay", "expect": {"disabled": true}},
           {"target": "OpenDisplayApps", "expect": {"visible": true, "disabled": true}},
+          {"target": "CompanionBackground", "expect": {"visible": true, "text": "Island wallpaper"}},
           {"target": "ApplyDisplayPositions", "expect": {"visible": true, "disabled": true}}
         ]
       },
       "web": {
         "route": "displays",
-        "expect": {"view": "displays", "heading": "Displays", "visible": [".displays-map", "[data-act='applyDisplayPositions']:disabled", "[data-act='openDisplayApps']:disabled"]}
+        "expect": {"view": "displays", "heading": "Displays", "visible": [".displays-map", "[data-pick='displayBackground1']", "[data-act='applyDisplayPositions']:disabled", "[data-act='openDisplayApps']:disabled"]}
       }
     },
     {
