@@ -158,7 +158,7 @@ For example, to open Chrome beside an editor, call `puffin_list_apps` with `{"qu
 - `puffin_debug_metrics` reports live FPS, processing and physics timing, render and memory counters, window size, and desktop state. When the F9 overlay is active, it includes the latest capture interval with frame delivery, drops and latency estimates.
 - `puffin_debug_window` reads a hosted window by the ID from `puffin_workspace` or by a unique app ID or exact display name. For WeChat, look for `protocol`, `mapped`, `resize_pending`, and compare `capture.buffer_px` with `capture.texture_px`. Record `capture.frames` before reproducing a resize, then pass its value as `after_frame` with the expected `width` and `height`. It reports which checks passed. A static app may deliver no new frames until its content changes.
 
-Panel control is off by default. **Settings → Integrations → Agent access → Allow for this session** enables control labels and desk names until the player disables access or exits. Read `puffin_ui` again after navigation. Control IDs expire when their widgets are replaced. This permission cannot be granted by an agent. Direct operations such as weather, building and launching apps work independently of the panel permission.
+Panel controls start allowed for each play session. Choose **Settings → Integrations → Agent access → Turn off panel controls** to revoke panel access for the current session. Read `puffin_ui` again after navigation. Control IDs expire when their widgets are replaced or panel access is revoked. The player controls this permission. Direct operations such as weather, building and launching apps work independently of the panel permission.
 
 ### Report a job
 
@@ -193,6 +193,6 @@ GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -v -s
 bash scripts/launch/linux.sh --test-controls
 ```
 
-The tests use disposable profiles and an isolated inbox. They exercise tool discovery, live Godot settings, placement, containment, undo, permission revocation, expiry and teardown. The Codex integration check uses the installed app-server in an offline namespace and calls MCP directly without a model request. The controls test additionally drives a real Linux Calculator window, checks rain in the renderer, and exercises a player granting and revoking panel access.
+The tests use disposable profiles and an isolated inbox. They exercise tool discovery, live Godot settings, placement, containment, undo, permission revocation, expiry and teardown. The Codex integration check uses the installed app-server in an offline namespace and calls MCP directly without a model request. The controls test drives a real Linux Calculator window, checks rain in the renderer, and verifies that panel access works at startup and can be revoked.
 
 The stdio transport supports the [MCP discovery method](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) and the earlier [initialization handshake](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle).

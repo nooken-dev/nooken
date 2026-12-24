@@ -1121,7 +1121,7 @@ register('agent_access','Agent access','agent',()=>`<div class="agent-access">
     ${permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal','primary'),
       'Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.')}
   </section>
-  <footer class="agent-access-footer">${hint('Permissions turn off when you quit.')}${act('Done','back')}</footer>
+  <footer class="agent-access-footer">${hint('Changes apply to this play session.')}${act('Done','back')}</footer>
 </div>`)
 commands.toggleAgentPermission=key=>{values[key]=!values[key];redraw()}
 const backupSamples=[

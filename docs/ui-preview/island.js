@@ -19,7 +19,7 @@ const defaults={
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
   power:1,autoTime:true,wifi:true,bluetooth:true,tailscale:true,dns:true,routes:true,updates:true,
-  agentTools:true,permission:1,printerProgress:68,pattern:0,snap:1,roofs:true,grid:true,
+  agentTools:true,panelAccess:true,engineLogs:false,permission:1,printerProgress:68,pattern:0,snap:1,roofs:true,grid:true,
   desk:3,showDock:true,showWidgets:true
 }
 Object.assign(values,defaults)

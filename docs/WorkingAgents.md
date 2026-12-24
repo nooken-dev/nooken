@@ -86,6 +86,8 @@ Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` 
 
 ### Privacy and limits
 
+Local MCP panel controls start allowed each play session. Use **Settings → Integrations → Agent access** to turn them off for the current session. Engine log sharing is opt-in on the same panel.
+
 The worker label shows the conversation title when available and a short action. Prompts, file paths, command arguments and replies stay in the app.
 
 Tool reports can arrive faster than an animation. The worker shows a short sequence of recent actions. A question, cancellation or completion takes priority. Shutting down ends running work.

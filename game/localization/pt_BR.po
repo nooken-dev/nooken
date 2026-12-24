@@ -8371,8 +8371,8 @@ msgstr "Painéis de pérolas, metal escovado, vidro e recessos do U1 ilustrado."
 msgid "Performance"
 msgstr "Desempenho"
 
-msgid "Permissions turn off when you quit."
-msgstr "Permissões desligam quando você desiste."
+msgid "Changes apply to this play session."
+msgstr "As alterações valem para esta sessão de jogo."
 
 msgid "Personal"
 msgstr "Pessoal."

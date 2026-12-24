@@ -1,6 +1,6 @@
 extends Node
-## Ordinary game controls are optional. Native apps, messages, file dialogs,
-## device actions, account screens and this permission page stay out of reach.
+## Session permission for ordinary game controls. Native apps, messages, file
+## dialogs, device actions, account screens and this page stay out of reach.
 const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
 const TutorialAgents := preload("res://ui/tutorial_agents.gd")
@@ -9,13 +9,18 @@ const PANELS := ["app_library","settings","sound_detail","help",
 const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
     "TogglePanelAccess","ToggleEngineLogs"]
 var app
-var enabled := false
+var enabled: bool
 var engine_logs := false
 var _salt := ""
 
 func setup(controller) -> void:
     app = controller
+    reset_session_permissions()
     app.pages.agent_access = present
+
+func reset_session_permissions() -> void:
+    _set_panel_access(true)
+    engine_logs = false
 
 func present(_params: Dictionary) -> void:
     var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
@@ -55,13 +60,16 @@ func present(_params: Dictionary) -> void:
     U.wrap(U.txt(body,L10n.text("Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details."),U.SMALL,U.INK,U.REGULAR))
     app.plugins.call_hook(&"agent_access_controls", [body])
     var footer := U.row(root,U.GAP)
-    U.trim(U.txt(footer,L10n.text("Permissions turn off when you quit."),U.SMALL,U.SOFT,U.REGULAR))
+    U.trim(U.txt(footer,L10n.text("Changes apply to this play session."),U.SMALL,U.SOFT,U.REGULAR))
     U.button(footer,L10n.text("Done"),app.back,U.FOG,U.PINE,"", U.TOOL)
 
 func _toggle() -> void:
-    enabled = not enabled
-    _salt = Crypto.new().generate_random_bytes(16).hex_encode() if enabled else ""
+    _set_panel_access(not enabled)
     app.redraw()
+
+func _set_panel_access(allowed: bool) -> void:
+    enabled = allowed
+    _salt = Crypto.new().generate_random_bytes(16).hex_encode() if allowed else ""
 
 func _toggle_engine_logs() -> void:
     engine_logs = not engine_logs

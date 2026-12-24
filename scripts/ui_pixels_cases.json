@@ -1562,11 +1562,17 @@
       "native": {
         "page": "agent_access",
         "assertions": [
-          {"target": "TogglePanelAccess", "expect": {"visible": true}},
-          {"target": "ToggleEngineLogs", "expect": {"visible": true}}
+          {"target": "TogglePanelAccess", "expect": {"visible": true, "text": "Turn off panel controls"}},
+          {"target": "ToggleEngineLogs", "expect": {"visible": true, "text": "Share for this session"}}
         ]
       },
-      "web": {"route": "agent_access"}
+      "web": {
+        "route": "agent_access",
+        "expect": {"visible": [
+          ".agent-permission:has([data-act='toggleAgentPermission:panelAccess']) .sink-tag.ready",
+          ".agent-permission:has([data-act='toggleAgentPermission:engineLogs']) .sink-tag:not(.ready)"
+        ]}
+      }
     },
     {
       "id": "remove-layout-confirmation",
