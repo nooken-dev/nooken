@@ -13,7 +13,7 @@ static func entries(app) -> Dictionary:
         "build":[L10n.text("Build"),"build"],
         "t3":["T3 Code","t3"],
         "settings":[L10n.text("Settings"),"settings"], "devices":[L10n.text("Devices"),"devices"], "connections":[L10n.text("Wi-Fi & Bluetooth"),"wifi"],
-        "islands":[L10n.text("Islands"),"location"], "media":[L10n.text("Now playing"),"note"],
+        "islands":[L10n.text("Travel"),"location"], "media":[L10n.text("Now playing"),"note"],
         "browser":[L10n.text("Browser"),"browser"]
     }
     var contributed := {}

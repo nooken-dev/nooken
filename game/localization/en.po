@@ -239,9 +239,6 @@ msgstr " · Select a finish to apply it immediately."
 msgid " · View details"
 msgstr " · View details"
 
-msgid " · You’re here"
-msgstr " · You’re here"
-
 msgid "%.2f m"
 msgstr "%.2f m"
 
@@ -493,6 +490,9 @@ msgstr ", percent"
 msgid ", selected"
 msgstr ", selected"
 
+msgid ", you’re here"
+msgstr ", you’re here"
+
 msgid ". Occupied slots swap places."
 msgstr ". Occupied slots swap places."
 
@@ -606,6 +606,9 @@ msgstr "A selected file changed. Review the selection before copying."
 
 msgid "A source pin opens the live project file. A copy is independent."
 msgstr "A source pin opens the live project file. A copy is independent."
+
+msgid "A starter item already uses this ID."
+msgstr "A starter item already uses this ID."
 
 msgid "A welcome item couldn’t be saved. We’ll try again next time."
 msgstr "A welcome item couldn’t be saved. We’ll try again next time."
@@ -799,17 +802,41 @@ msgstr "Copy a link and select Paste in Pockets to save it."
 msgid "Could not open your default web browser."
 msgstr "Could not open your default web browser."
 
+msgid "Enter a location name of 1 to 52 characters."
+msgstr "Enter a location name of 1 to 52 characters."
+
 msgid "Follow a saved web link from the island."
 msgstr "Follow a saved web link from the island."
 
 msgid "Keep website references"
 msgstr "Keep website references"
 
+msgid "Location name"
+msgstr "Location name"
+
+msgid "Moon base"
+msgstr "Moon base"
+
+msgid "Name or type"
+msgstr "Name or type"
+
+msgid "New location"
+msgstr "New location"
+
 msgid "No installed browser is available."
 msgstr "No installed browser is available."
 
+msgid "No matching location types."
+msgstr "No matching location types."
+
+msgid "No matching locations."
+msgstr "No matching locations."
+
 msgid "Open %s alongside the browser. Both apps stay live while you work."
 msgstr "Open %s alongside the browser. Both apps stay live while you work."
+
+msgid "Open Travel"
+msgstr "Open Travel"
 
 msgid "Open the web browser from the island."
 msgstr "Open the web browser from the island."
@@ -835,8 +862,35 @@ msgstr "Paste files, a picture, text or a web link into Pockets."
 msgid "Pause the radio and lower ambience during island media playback."
 msgstr "Pause the radio and lower ambience during island media playback."
 
+msgid "Pick a building to go inside, choose a landmark or drop a pin."
+msgstr "Pick a building to go inside, choose a landmark or drop a pin."
+
+msgid "Rename location"
+msgstr "Rename location"
+
+msgid "Right-click or press Shift + F10 to open Travel"
+msgstr "Right-click or press Shift + F10 to open Travel"
+
 msgid "Search apps and files"
 msgstr "Search apps and files"
+
+msgid "Search location types"
+msgstr "Search location types"
+
+msgid "Search locations"
+msgstr "Search locations"
+
+msgid "Search, create, or visit your saved locations."
+msgstr "Search, create, or visit your saved locations."
+
+msgid "That name is already used for this location type."
+msgstr "That name is already used for this location type."
+
+msgid "This location is unavailable."
+msgstr "This location is unavailable."
+
+msgid "This location type is unavailable."
+msgstr "This location type is unavailable."
 
 msgid "This plugin has been retired."
 msgstr "This plugin has been retired."
@@ -2424,12 +2478,6 @@ msgstr "Choose how the game opens on this PC."
 
 msgid "Choose left_wrist, right_wrist, or head for a wearable socket."
 msgstr "Choose left_wrist, right_wrist, or head for a wearable socket."
-
-msgid "Choose location"
-msgstr "Choose location"
-
-msgid "Choose location · "
-msgstr "Choose location · "
 
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "Choose one or more. New workers favor characters that are free."
@@ -4718,12 +4766,6 @@ msgstr "Find devices"
 msgid "Find in %s"
 msgstr "Find in %s"
 
-msgid "Find island"
-msgstr "Find island"
-
-msgid "Find island (%d)"
-msgstr "Find island (%d)"
-
 msgid "Find networks and manage connections."
 msgstr "Find networks and manage connections."
 
@@ -5570,12 +5612,6 @@ msgstr "Hover and pressed fills on controls that rest on a transparent surface."
 msgid "Hover border of island shortcuts."
 msgstr "Hover border of island shortcuts."
 
-msgid "Hover fill for an unselected island landscape or starter."
-msgstr "Hover fill for an unselected island landscape or starter."
-
-msgid "Hover fill for the selected island landscape or starter."
-msgstr "Hover fill for the selected island landscape or starter."
-
 msgid "Hover fill of a Settings toggle that is off."
 msgstr "Hover fill of a Settings toggle that is off."
 
@@ -5959,9 +5995,6 @@ msgstr "Island saved"
 
 msgid "Island storage"
 msgstr "Island storage"
-
-msgid "Islands"
-msgstr "Islands"
 
 msgid "Islands."
 msgstr "Islands."
@@ -7470,9 +7503,6 @@ msgstr "No matching apps"
 
 msgid "No matching files here."
 msgstr "No matching files here."
-
-msgid "No matching islands. Try another name."
-msgstr "No matching islands. Try another name."
 
 msgid "No matching items."
 msgstr "No matching items."
@@ -9593,9 +9623,6 @@ msgstr "Right-click dock icon"
 msgid "Right-click or F"
 msgstr "Right-click or F"
 
-msgid "Right-click or press Shift + F10 to choose a location"
-msgstr "Right-click or press Shift + F10 to choose a location"
-
 msgid "Rim and fold marker on pinned cards."
 msgstr "Rim and fold marker on pinned cards."
 
@@ -9896,9 +9923,6 @@ msgstr "Search here to open an app inside the game. Close All apps to try workin
 msgid "Search installed apps."
 msgstr "Search installed apps."
 
-msgid "Search islands"
-msgstr "Search islands"
-
 msgid "Search log messages"
 msgstr "Search log messages"
 
@@ -9997,9 +10021,6 @@ msgstr "Section margins (20 to 32)."
 
 msgid "See actions for the item in your hands."
 msgstr "See actions for the item in your hands."
-
-msgid "See all your islands and choose a destination."
-msgstr "See all your islands and choose a destination."
 
 msgid "See and arrange live app screens on the island."
 msgstr "See and arrange live app screens on the island."
@@ -10738,9 +10759,6 @@ msgstr "Show island files"
 
 msgid "Show live readings on the island and at your desk"
 msgstr "Show live readings on the island and at your desk"
-
-msgid "Show map"
-msgstr "Show map"
 
 msgid "Show more"
 msgstr "Show more"
@@ -13181,9 +13199,6 @@ msgstr "Visibility"
 msgid "Visit"
 msgstr "Visit"
 
-msgid "Visit or create an island"
-msgstr "Visit or create an island"
-
 msgid "Visit that location first."
 msgstr "Visit that location first."
 
@@ -13658,9 +13673,6 @@ msgstr "Write an idea, question or reminder"
 msgid "You  ·  "
 msgstr "You  ·  "
 
-msgid "You are on the island"
-msgstr "You are on the island"
-
 msgid "You can also insert a picture by hand."
 msgstr "You can also insert a picture by hand."
 
@@ -13702,9 +13714,6 @@ msgstr "Your island saves automatically."
 
 msgid "Your island saves automatically. Save open documents before quitting."
 msgstr "Your island saves automatically. Save open documents before quitting."
-
-msgid "Your islands"
-msgstr "Your islands"
 
 msgid "Your items changed. Check the new preview."
 msgstr "Your items changed. Check the new preview."

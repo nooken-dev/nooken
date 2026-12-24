@@ -239,9 +239,6 @@ msgstr " ⁇  Selecione um acabamento para aplicá-lo imediatamente."
 msgid " · View details"
 msgstr " ⁇  Ver detalhes"
 
-msgid " · You’re here"
-msgstr " Você está aqui"
-
 msgid "%.2f m"
 msgstr "%.2f m"
 
@@ -493,6 +490,9 @@ msgstr ", por cento"
 msgid ", selected"
 msgstr ", selecionado"
 
+msgid ", you’re here"
+msgstr ", você está aqui"
+
 msgid ". Occupied slots swap places."
 msgstr "Espaços ocupados trocam de lugar."
 
@@ -606,6 +606,9 @@ msgstr "Um arquivo selecionado mudou. Revise a seleção antes de copiar."
 
 msgid "A source pin opens the live project file. A copy is independent."
 msgstr "Um pino de origem abre o arquivo do projeto ao vivo. Uma cópia é independente."
+
+msgid "A starter item already uses this ID."
+msgstr "Um item inicial já usa esse ID."
 
 msgid "A welcome item couldn’t be saved. We’ll try again next time."
 msgstr "Um item de boas-vindas não pôde ser salvo. Vamos tentar novamente na próxima vez."
@@ -799,17 +802,41 @@ msgstr "Copie um link e selecione Colar nos Bolsos para salvá-lo."
 msgid "Could not open your default web browser."
 msgstr "Não foi possível abrir seu navegador padrão."
 
+msgid "Enter a location name of 1 to 52 characters."
+msgstr "Digite um nome de 1 a 52 caracteres para o local."
+
 msgid "Follow a saved web link from the island."
 msgstr "Abra um link salvo na ilha."
 
 msgid "Keep website references"
 msgstr "Guardar referências da web"
 
+msgid "Location name"
+msgstr "Nome do local"
+
+msgid "Moon base"
+msgstr "Base lunar"
+
+msgid "Name or type"
+msgstr "Nome ou tipo"
+
+msgid "New location"
+msgstr "Novo local"
+
 msgid "No installed browser is available."
 msgstr "Nenhum navegador instalado está disponível."
 
+msgid "No matching location types."
+msgstr "Nenhum tipo de local encontrado."
+
+msgid "No matching locations."
+msgstr "Nenhum local encontrado."
+
 msgid "Open %s alongside the browser. Both apps stay live while you work."
 msgstr "Abra %s ao lado do navegador. Os dois apps continuam ativos enquanto você trabalha."
+
+msgid "Open Travel"
+msgstr "Abrir Viagem"
 
 msgid "Open the web browser from the island."
 msgstr "Abra o navegador a partir da ilha."
@@ -835,8 +862,35 @@ msgstr "Cole arquivos, uma imagem, texto ou um link nos Bolsos."
 msgid "Pause the radio and lower ambience during island media playback."
 msgstr "Pause o rádio e reduza o som ambiente enquanto a ilha reproduz mídia."
 
+msgid "Pick a building to go inside, choose a landmark or drop a pin."
+msgstr "Escolha uma construção para entrar, um ponto de referência ou marque um lugar no mapa."
+
+msgid "Rename location"
+msgstr "Renomear local"
+
+msgid "Right-click or press Shift + F10 to open Travel"
+msgstr "Clique com o botão direito ou pressione Shift + F10 para abrir Viagem"
+
 msgid "Search apps and files"
 msgstr "Buscar apps e arquivos"
+
+msgid "Search location types"
+msgstr "Pesquisar tipos de local"
+
+msgid "Search locations"
+msgstr "Pesquisar locais"
+
+msgid "Search, create, or visit your saved locations."
+msgstr "Pesquise, crie ou visite seus locais salvos."
+
+msgid "That name is already used for this location type."
+msgstr "Já existe um local desse tipo com esse nome."
+
+msgid "This location is unavailable."
+msgstr "Este local está indisponível."
+
+msgid "This location type is unavailable."
+msgstr "Este tipo de local está indisponível."
 
 msgid "This plugin has been retired."
 msgstr "Este plugin foi descontinuado."
@@ -2424,12 +2478,6 @@ msgstr "Escolha como o jogo será aberto neste PC."
 
 msgid "Choose left_wrist, right_wrist, or head for a wearable socket."
 msgstr "Escolha left_wrist, right_wrist, ou vá para uma tomada wearable."
-
-msgid "Choose location"
-msgstr "Escolha a localização"
-
-msgid "Choose location · "
-msgstr "Escolha a localização  ⁇ "
 
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "Escolha um ou mais, novos trabalhadores favorecem personagens livres."
@@ -4718,12 +4766,6 @@ msgstr "Localizar dispositivos"
 msgid "Find in %s"
 msgstr "Buscar em %s"
 
-msgid "Find island"
-msgstr "Encontre a ilha"
-
-msgid "Find island (%d)"
-msgstr "Encontre a ilha (%d)"
-
 msgid "Find networks and manage connections."
 msgstr "Encontre redes e gerencie conexões."
 
@@ -5570,12 +5612,6 @@ msgstr "Passe o cursor e pressione os controles que repousam em uma superfície 
 msgid "Hover border of island shortcuts."
 msgstr "Passe a borda dos atalhos da ilha."
 
-msgid "Hover fill for an unselected island landscape or starter."
-msgstr "Passe o mouse para uma paisagem de ilha não selecionada ou partida."
-
-msgid "Hover fill for the selected island landscape or starter."
-msgstr "Passe o cursor para a paisagem da ilha selecionada ou partida."
-
 msgid "Hover fill of a Settings toggle that is off."
 msgstr "Passe o mouse no preenchimento de uma opção Configurações que está desativada."
 
@@ -5959,9 +5995,6 @@ msgstr "Ilha salva"
 
 msgid "Island storage"
 msgstr "Armazenamento na ilha"
-
-msgid "Islands"
-msgstr "Ilhas"
 
 msgid "Islands."
 msgstr "Ilhas."
@@ -7470,9 +7503,6 @@ msgstr "Nenhum aplicativo encontrado"
 
 msgid "No matching files here."
 msgstr "Não há arquivos correspondentes aqui."
-
-msgid "No matching islands. Try another name."
-msgstr "Não há ilhas iguais, tente outro nome."
 
 msgid "No matching items."
 msgstr "Sem itens correspondentes."
@@ -9593,9 +9623,6 @@ msgstr "⁇ cone de dock com o botão direito do mouse"
 msgid "Right-click or F"
 msgstr "Clique com o botão direito ou F"
 
-msgid "Right-click or press Shift + F10 to choose a location"
-msgstr "Clique com o botão direito ou pressione Shift + F10 para escolher um local"
-
 msgid "Rim and fold marker on pinned cards."
 msgstr "Marcador de aro e dobra em cartões fixos."
 
@@ -9896,9 +9923,6 @@ msgstr "Procure aqui para abrir um aplicativo dentro do jogo. Feche todos os apl
 msgid "Search installed apps."
 msgstr "Pesquise aplicativos instalados."
 
-msgid "Search islands"
-msgstr "Pesquisar ilhas"
-
 msgid "Search log messages"
 msgstr "Pesquisar mensagens de log"
 
@@ -9997,9 +10021,6 @@ msgstr "Margens de seção (20 a 32)."
 
 msgid "See actions for the item in your hands."
 msgstr "Veja as ações do item em suas mãos."
-
-msgid "See all your islands and choose a destination."
-msgstr "Veja todas as suas ilhas e escolha um destino."
 
 msgid "See and arrange live app screens on the island."
 msgstr "Veja e organize telas de aplicativos ao vivo na ilha."
@@ -10738,9 +10759,6 @@ msgstr "Mostrar arquivos da ilha"
 
 msgid "Show live readings on the island and at your desk"
 msgstr "Mostre leituras ao vivo na ilha e na sua mesa"
-
-msgid "Show map"
-msgstr "Mostrar mapa"
 
 msgid "Show more"
 msgstr "Mostrar mais"
@@ -13181,9 +13199,6 @@ msgstr "Visibilidade"
 msgid "Visit"
 msgstr "Visitar"
 
-msgid "Visit or create an island"
-msgstr "Visitar ou criar uma ilha"
-
 msgid "Visit that location first."
 msgstr "Visite o local primeiro."
 
@@ -13658,9 +13673,6 @@ msgstr "Escreva uma ideia, pergunta ou lembrete"
 msgid "You  ·  "
 msgstr "Você...  "
 
-msgid "You are on the island"
-msgstr "Você está na ilha."
-
 msgid "You can also insert a picture by hand."
 msgstr "Você também pode inserir uma foto à mão."
 
@@ -13702,9 +13714,6 @@ msgstr "Sua ilha é salva automaticamente."
 
 msgid "Your island saves automatically. Save open documents before quitting."
 msgstr "Sua ilha salva automaticamente. Salve documentos abertos antes de sair."
-
-msgid "Your islands"
-msgstr "Suas ilhas"
 
 msgid "Your items changed. Check the new preview."
 msgstr "Seus itens mudaram. Verifique a nova pré-visualização."

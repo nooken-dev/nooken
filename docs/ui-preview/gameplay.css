@@ -228,10 +228,24 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .finish-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:var(--icon-gap)}
 .finish-swatches .round{background:var(--swatch-fill,var(--finish));color:var(--paper);border-radius:var(--frame-corner)}
 .finish-swatches .round:is(:hover,:active,[aria-pressed=true]){background:var(--finish);border-color:var(--sea)}
-.gameplay-map .region-map{min-height:0;flex:1;grid-template-rows:auto minmax(0,1fr) auto}
+.gameplay-map .region-map{min-height:0;flex:1;grid-template-rows:minmax(0,1fr) auto}
 .gameplay-map .region-chart{height:100%;min-height:var(--library-tile)}
-.gameplay-map .region-nav>[data-act=browseIslands]{flex:1}
-.gameplay-map .region-nav{flex-wrap:wrap}
+body.cinematic[data-travel-window] main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
+[data-travel-window] #book{
+  width:min(calc(var(--panel-width) * var(--native-canvas-scale)),100%);
+  height:min(calc(var(--panel-height) * var(--native-canvas-scale)),100%);
+}
+[data-travel-window] #content>.bay-page{display:flex;flex-direction:column}
+[data-travel-window]:is([data-view=islands],[data-view=location_types],[data-view=island_map]) #content{overflow:hidden}
+.travel-directory{display:flex;flex-direction:column;flex:1;min-height:0;gap:var(--device-gap)}
+.travel-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--device-gap)}
+.travel-toolbar .sink-field{flex:1;min-width:min(100%,var(--library-width))}
+.travel-results{display:flex;flex-direction:column;gap:var(--device-small-gap);min-height:0;overflow:auto;padding:var(--outline)}
+.travel-row{flex:none;width:100%;min-width:0;min-height:var(--library-row);gap:var(--device-gap);text-align:left}
+.travel-row-copy{display:grid;flex:1;min-width:0}
+.travel-row-copy :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.travel-row-copy small{color:var(--soft);font-size:var(--device-small)}
+.travel-directory [hidden]{display:none}
 .gameplay-panel.office-directory{gap:var(--dialog-gap)}
 .office-directory .bay-card>div{flex:1;min-width:0}
 .office-controls,.office-controls label{display:flex;align-items:center;gap:var(--menu-gap);flex-wrap:wrap}

@@ -1525,8 +1525,12 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     stand(true)
     var previous: String = db.area
     var same := where == previous
-    if db.location_of(previous)!=db.location_of(where):
-        db.settings.get_or_add("location_returns",{})[db.location_of(previous)]=[previous,db.player.x,db.player.y,db.heading]
+    var origin: String = db.location_instance_of(previous)
+    if origin != db.location_instance_of(where):
+        var returns: Dictionary = db.settings.get_or_add("location_returns", {})
+        var saved := [previous, db.player.x, db.player.y, db.heading]
+        returns[origin] = saved
+        if db.location_of(previous) == "island": returns.island = saved
     db.area=where
     if db.hand and not db.item_available(db.hand):db.hand=""
     db.player=free_spot(where,at)

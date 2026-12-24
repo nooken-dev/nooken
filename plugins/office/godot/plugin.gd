@@ -43,7 +43,7 @@ func activate(app, manager) -> void:
 func _warm_graphics(rack: Node3D) -> void:
     _teleport.warm_graphics(rack)
     var db = _app.db
-    if db.area in FLOORS: return
+    if db.location_of(db.area) == "office": return
     # Shared furnishings can load imported meshes or generate geometry on
     # their first use. Warm the stock floors without committing a layout.
     var furnishings := {}
@@ -85,16 +85,22 @@ func prepare() -> String:
     db.settings.office_furnished = true
     return ""
 
+func starter_layout(areas: Dictionary) -> Dictionary:
+    var items := []
+    for template: String in FLOORS:
+        items.append_array(Layout.seed(_app.db, areas[template]).put)
+    return {"put":items}
+
 
 func prepare_interior(shell: Node3D, area: String, light) -> void:
-    Interior.build(shell, area == "@office_annex", light.cinematic_supported)
+    Interior.build(shell, _app.db.location_template(area) == "@office_annex", light.cinematic_supported)
 
 
 func build_interior(stage) -> void:
     var shell: Node3D = stage.room_shell
     _view = shell.get_node_or_null("OfficeSlab/OfficeView")
     if not _view:
-        _view = Interior.build(shell, _app.db.area == "@office_annex", stage.light.cinematic_supported)
+        _view = Interior.build(shell, _app.db.location_template(_app.db.area) == "@office_annex", stage.light.cinematic_supported)
     _view.setup(stage, _app)
     _view.set_curtains(_curtains_open(_app.db.area), false)
 
@@ -115,8 +121,10 @@ func _switch_curtains(area: String, toggle: Button) -> void:
 
 func draw_directory(root: Control) -> void:
     U.wrap(U.txt(root, L10n.text("Choose a floor or use the elevators beside the lobby compass."), U.BODY, U.SOFT))
-    for area: String in DIRECTORY:
-        var floor_info: Array = DIRECTORY[area]
+    var instance: String = _app.locations.current_instance()
+    for template: String in DIRECTORY:
+        var area: String = _app.locations.instance_area(instance, template)
+        var floor_info: Array = DIRECTORY[template]
         var line := U.row(U.sheet(root, U.WHITE, U.R_GROUP, U.LG, U.LG), U.MD)
         U.texture(line, U.Art.icon(floor_info[2]), U.TILE_MD)
         var body := U.col(line, U.GAP)
@@ -126,14 +134,14 @@ func draw_directory(root: Control) -> void:
         if area == _app.db.area: U.badge(title, L10n.text("You’re here"))
         U.wrap(U.txt(body, floor_info[1], U.SMALL, U.SOFT, U.REGULAR))
         var actions := U.row(body, U.MD)
-        var visit := U.button(actions, L10n.text("Go to lobby"), _app.locations.choose.bind("office", area),
+        var visit := U.button(actions, L10n.text("Go to lobby"), _app.locations.choose_instance.bind(instance, area),
             U.FACE, U.INK, "location", U.TOOL)
         U.stretch(visit)
-        visit.name = "OfficeLobby" + str(DIRECTORY.keys().find(area) + 1)
+        visit.name = "OfficeLobby" + str(DIRECTORY.keys().find(template) + 1)
         visit.accessibility_name = L10n.text("Go to lobby · ") + floor_info[0]
         U.wrap(U.txt(actions, L10n.text("Curtains open"), U.BODY, U.INK, U.HEAVY))
         var toggle := U.toggle(actions, L10n.text("Curtains open · ") + floor_info[0], _curtains_open(area), Callable())
-        toggle.name = "OfficeCurtains" + str(DIRECTORY.keys().find(area) + 1)
+        toggle.name = "OfficeCurtains" + str(DIRECTORY.keys().find(template) + 1)
         toggle.pressed.connect(_switch_curtains.bind(area, toggle))
     U.button(root, L10n.text("Build in Office"), _app.open.bind("build_catalog", {"section":L10n.text("Office")}),
         U.ACTIVE, U.ACTIVE_INK, "build").name = "OfficeBuild"
@@ -141,16 +149,18 @@ func draw_directory(root: Control) -> void:
 
 func decorate(node: Node3D, item: Dictionary) -> void:
     if item.kind == "office_elevator":
-        Kit.set_floor(node, 1 if item.area == "@office" else 2)
+        Kit.set_floor(node, 1 if _app.db.location_template(item.area) == "@office" else 2)
     Interior.decorate(node, item)
 
 
 func _action(id: String) -> Dictionary:
     var item: Dictionary = _app.db.objects.get(id, {})
     if item.get("kind") != "office_elevator" or not _app.stage.nodes.has(id): return {}
-    var upstairs: bool = item.area == "@office"
+    var upstairs: bool = _app.db.location_template(item.area) == "@office"
+    var other: String = _app.locations.instance_area(_app.db.location_instance_of(item.area),
+        "@office_annex" if upstairs else "@office")
     return {"world_label":"Elevator to 2 · Studio" if upstairs else "Elevator to 1 · Reception",
-        "use":_ride.bind(item, "@office_annex" if upstairs else "@office")}
+        "use":_ride.bind(item, other)}
 
 
 # Matching shafts can be moved in Builder. Find the closest working lift at

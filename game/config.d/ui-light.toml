@@ -381,12 +381,6 @@ pending_dot = "$selected_surface"
 # Border that calls attention to the highlighted control.
 target_border = "$selection_accent"
 
-[ui.palette.light.travel]
-# Hover fill for an unselected island landscape or starter.
-option_hover = "$action_hover_accent"
-# Hover fill for the selected island landscape or starter.
-option_selected_hover = "$selection_accent"
-
 [ui.palette.light.character_preview]
 # Background of the playable character preview.
 background = "#d7efdf"

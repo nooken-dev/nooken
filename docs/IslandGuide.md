@@ -14,23 +14,29 @@ Press **F1** while exploring, or talk to Skipper. Pick a topic or use the left a
 
 House windows look out over a miniature of the region. The light, weather and angle of view change as you play. These views use local illustrations rendered from the island models. Moving individual outdoor props leaves the backdrops unchanged.
 
+## Travel
+
+Press **T** or click the dock's location badge to open **Travel**. Search by name or type. Select a saved location and choose **Visit**. Use **New location** to create another island, office, or Moon base. Each location keeps its own rooms, furnishings, and last position. Your pockets and running apps travel with you.
+
+Select an island in Travel and choose **Open map** to choose a landmark or drop a pin. When you're using an app, right-click the dock's location badge or focus it and press **Shift + F10** to open Travel.
+
 ## Visit the Office
 
-Choose **Island → Office** in the dock or press **T** and choose **Office**. Your character summons a door in front of them. Click it or walk toward it to enter. Your character steps through automatically after a short pause. The door works in both directions. **Reduced motion** uses a short fade. Island comes first and is the starting location for new players. While an app is open, use the arrow beside the location to switch, or click the badge to return to the current place. If Office is missing, check **Settings → Integrations → Plugins**.
+Open **Travel**, select an office, and choose **Visit**. On the island, your character summons a door. Click it or walk toward it to enter, or wait for your character to step through. The door works in both directions. **Reduced motion** uses a short fade. If Office is missing, check **Settings → Integrations → Plugins**.
 
-Start at reception. Click a door to walk over and open it, then click it again to close it. The reception floor has open desks, private offices, a boardroom, kitchen, copy centre and washrooms. Click either lift beside the lobby compass to visit the studio, with a project gallery, maker lab, screening room, library and lounge. Press **T** for the floor directory or to return to Island.
+Start at reception. Click a door to walk over and open it, then click it again to close it. The reception floor has open desks, private offices, a boardroom, kitchen, copy centre and washrooms. Click either lift beside the lobby compass to visit the studio, with a project gallery, maker lab, screening room, library and lounge. Select your current office in **Travel** to open its floor directory.
 
-In the **T** directory, switch **Curtains open** off to draw the curtains across that floor. Reception and Studio remember their own positions. Open the curtains and lower the camera angle near a window to see the waterfront. The same time and weather choices you use on Island change the sky, the city lights and the view through the glass. On High and Ultra, **Distance blur** softens the view beyond the room. Ultra adds shafts of sunlight on clear days with Forward+.
+In the floor directory, switch **Curtains open** off to draw the curtains across that floor. Each office saves its curtain settings by floor. Open the curtains and lower the camera angle near a window to see the waterfront. The same time and weather choices you use on Island change the sky, the city lights and the view through the glass. On High and Ultra, **Distance blur** softens the view beyond the room. Ultra adds shafts of sunlight on clear days with Forward+.
 
 Press **B** to move desks, change finishes, draw glass partitions or add doors. You can rename a door to change its sign. **Office** contains the indoor collection and **Rooms** contains construction pieces. Each location shows only compatible items and layouts. If you take a pocket item to a location where it can’t be used, its slot stays reserved until you return.
 
 ## Fly to the Moon
 
-Open the location badge in the dock or press **T** and choose **Moon**. On the open island, your character boards a rocket. On the return flight, the rocket turns toward the Earth you can see from the Moon. Clouds sweep past the ship and part over the island as it comes in to land. Between the Office and Moon, a teleport pad beams you across in a column of light. The pad also handles indoor arrivals and departures. Choose **Island** or **Office** to return. Each destination remembers where you left off. With **Reduced motion** enabled, the trip uses a short fade.
+Open **Travel**, select a Moon base, and choose **Visit**. On the open island, your character boards a rocket. On the return flight, the rocket turns toward the Earth you can see from the Moon. Clouds sweep past the ship and part over the island as it comes in to land. Between the Office and Moon, a teleport pad beams you across in a column of light. The pad also handles indoor arrivals and departures. With **Reduced motion** enabled, the trip uses a short fade.
 
 Walk with **WASD** or click the ground. You can cross both poles and keep going around the globe. Turn with **Q** and **R** or drag with the right mouse button to find Earth. Watch for comets crossing the horizon from either side. Their blue gas trails ripple as the comets shed glowing ice and dust. On High and Ultra, **Distance blur** softens distant terrain while keeping Earth and the stars in focus. **Cinematic** on Ultra adds warmer sunlight and cool rim lighting. With blur enabled, it also softens the near foreground and rounds bright highlights.
 
-Click the habitat to walk to the airlock. Inside, the desk opens your project. Step outside to return to the surface. Press **B** for the Moon collection and its six finishes. The grid shows where you can place buildings and furniture. The polar highlands are open for walking. Press **T** and choose **Return to landing site** to get back to the outpost.
+Click the habitat to walk to the airlock. Inside, the desk opens your project. Step outside to return to the surface. Press **B** for the Moon collection and its six finishes. The grid shows where you can place buildings and furniture. The polar highlands are open for walking. Open your current base in **Travel** and choose **Return to landing site** to get back to the outpost.
 
 Click the Lunar rover or press **E** when **Drive Lunar rover** appears. Use **W** or **↑** to drive forward, **S** or **↓** to reverse, and **A/D** or **←/→** to steer. The rover can cross the marked build belt and follow the rocks and slopes into the highlands. Press **E** or **Esc** to get off and leave the rover parked there. Rovers placed in Builder drive the same way.
 

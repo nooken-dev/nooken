@@ -2,7 +2,6 @@ extends Node
 ## The map is another way into the world. A pin can refer to a spot, a
 ## building entrance or a computer on top of a desk. It stays with the object.
 const U=preload("res://ui/paint.gd")
-const Book=preload("res://ui/menu_book.gd")
 const Layout=preload("res://ui/menu_layout.gd")
 const Chart=preload("res://ui/chart.gd")
 const Seed=preload("res://runtime/seed.gd")
@@ -27,27 +26,19 @@ var setting:="coral"
 var editing:=""
 var pin_label:Label
 var description:Label
+var form_error: Label
+var form_scroll: ScrollContainer
 var save_button:Button
-var add_button:Button
 var visit_button:Button
 var build_button:Button
-var edit_button:Button
 var styles:={}
 var starts:={}
-var choices:={}
-var browse:Button
-var finder:VBoxContainer
-var search:LineEdit
-var empty:Label
-var sidebar:ScrollContainer
-var counts:={}
-var view
 
 func setup(controller):
     app=controller
     db=app.db
     ui=app.ui
-    app.pages.merge({"islands":islands,"region_form":region_form})
+    app.pages.merge({"island_map":island_map,"region_form":region_form})
 
 # Room coordinates are local. Measure a trip through the two front doors
 # before comparing it with a walk on the same island.
@@ -93,6 +84,9 @@ func distant_entrance(id:String)->bool:
 func visit(id:String,inside:=true):
     await _depart(app.stage.destination(id,inside),false)
 
+func visit_destination(target: Dictionary) -> void:
+    await _depart(target, false, true)
+
 func _ordered():
     var keys:Array=db.islands.keys()
     keys.sort_custom(func(a,b):return db.islands[a].get("created",0.)<db.islands[b].get("created",0.))
@@ -113,110 +107,22 @@ func _preview(parent:Control,key:String):
     map.setup(app,"",key,true)
     return map
 
-func islands(params:Dictionary):
-    var entry:Dictionary=app.locations.current_entry()
-    var directory:bool=entry.has("provider")
-    var title:String=entry.name+" directory" if directory else L10n.text("Your islands")
-    var root=ui.window(title,1190,824,"" if directory else "Pick a building to go inside, choose a landmark or drop a pin.")
-    var nav=U.row(root,U.MD)
-    var locations:Array=app.locations.options()
-    if locations.size()>1:
-        for place:Dictionary in locations:
-            var choice:=U.button(nav,place.name,app.locations.choose.bind(place.id),U.FACE,U.INK,place.icon)
-            choice.name="Travel"+place.id.capitalize()
-            U.set_choice(choice,place.id==app.locations.current(),false)
-    if directory:
-        finder=null
-        entry.provider.draw_directory(root)
-        return
-    if locations.size()>2:nav=U.row(root,U.MD)
-    browse=U.button(nav,L10n.text("Find island"),_browse,U.FACE,U.INK,"find",U.ACTION)
-    browse.name="BrowseIslands"
-    U.stretch(browse)
-    add_button=U.button(nav,L10n.text("New island"),app.open.bind("region_form"),U.FACE,U.INK,"plus",U.ACTION)
-    view=U.col(root,U.MD)
-    U.stretch(view,true)
-    finder=U.col(root,U.SM)
-    U.stretch(finder,true)
-    finder.hide()
-    search=U.input(finder,L10n.text("Search islands"))
-    search.name="FindIsland"
-    search.clear_button_enabled=true
-    search.text_changed.connect(_filter_islands)
-    search.text_submitted.connect(_first_island)
-    empty=U.wrap(U.txt(finder,L10n.text("No matching islands. Try another name."),U.BODY,U.SOFT))
-    sidebar=U.scroll(finder)
-    U.min_height(sidebar,U.LIMIT)
-    var list:=U.col(U.stretch(U.pad(sidebar,U.SM,U.SM)),U.MD)
-    var current:String=db.region_of(db.area)
-    var keys:Array=_ordered()
-    keys.sort_custom(func(a,b):return db.title(a).naturalnocasecmp_to(db.title(b))<0)
-    if current in keys:
-        keys.erase(current)
-        keys.push_front(current)
-    counts.clear()
-    for k in keys:counts[k]=[0,0]
-    for o:Dictionary in db.objects.values():
-        if o.holder or (o.kind!="computer" and not db.spec(o.id).get("room",false)):continue
-        var area:String=db.region_of(o.area)
-        if counts.has(area):counts[area][1 if o.kind=="computer" else 0]+=1
-    choices.clear()
-    for k in keys:
-        var btn:=U.button(list,"",_show.bind(k),U.FACE,U.INK,"",U.ROW_SM,0)
-        choices[k]=btn
-        var line:=U.row(btn,U.MD)
-        U.fill(line,U.MD)
-        var style:String=db.islands.get(k,{}).get("style","bay")
-        var file:="res://world/regions/previews/"+style+".jpg"
-        if ResourceLoader.exists(file):
-            U.thumbnail(line,load(file),U.ACTION)
-        else:U.glyph(line,"island",U.ICON_LG,U.PINE)
-        U.trim(U.txt(line,db.title(k),U.BODY,U.INK,U.HEAVY)).name="IslandName"
-        if k==current:U.badge(line,L10n.text("You’re here"),U.MINT)
-        var qty:int=counts[k][1]
-        if qty:
-            U.glyph(line,"desktop",U.ICON,U.INK).name="ComputerIcon"
-            U.txt(line,str(qty),U.SMALL,U.INK).name="ComputerCount"
-        btn.tooltip_text=db.title(k)+(L10n.text(" · You’re here") if k==current else "")
-    var key:String=params.get("view",db.region_of(db.area))
-    _show(key if db.outdoors(key) else "bay")
-
-func _show(key:String):
-    var previous:=selected
-    selected=key
-    app.args.view=key
-    var current:String=db.region_of(db.area)
-    close_finder()
-    U.clear(view)
-    for k in choices:
-        var btn:Button=choices[k]
-        if k!=previous and k!=key and btn.has_meta("painted"):continue
-        btn.set_meta("painted",true)
-        U.set_choice(btn,k==key)
-        var ink:=U.ACTIVE_INK if k==key else U.INK
-        U.font_color(btn.find_child("IslandName",true,false),ink)
-        var number:=btn.find_child("ComputerCount",true,false) as Label
-        if number:
-            U.font_color(number,ink)
-            U.glyph_icon(btn.find_child("ComputerIcon",true,false),"desktop",ink)
-        btn.accessibility_name=btn.tooltip_text+(L10n.text(", selected") if k==key else "")
-    var region_style:String=db.islands.get(key,{}).get("style","bay")
-    var heading=U.row(view,U.GAP)
-    U.trim(U.txt(heading,db.title(key),U.TITLE,U.INK,U.HEAVY))
-    var n=counts[key][0]
-    if n:U.badge(heading,str(n)+(" building" if n==1 else " buildings"),U.MINT)
-    var computers=counts[key][1]
-    if computers:U.badge(heading,str(computers)+(" computer" if computers==1 else " computers"),U.SEA)
-    edit_button=null
-    if key!="bay":
-        edit_button=U.round_btn(heading,"edit",L10n.text("Edit name and landscape"),app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG)
+func island_map(params: Dictionary) -> void:
+    var current: String = db.region_of(db.area)
+    var key: String = params.get("view", current)
+    if not db.outdoors(key): key = "bay"
+    selected = key
+    var view: VBoxContainer = ui.window(db.title(key), roundi(U.px(U.BOOK_WIDE_WIDTH)), roundi(U.px(U.BOOK_HEIGHT)),
+        L10n.text("Pick a building to go inside, choose a landmark or drop a pin."))
     chart=Chart.new()
     view.add_child(chart)
     U.min_height(chart,U.LIMIT)
     U.stretch(chart,true)
-    chart.setup(app,key,region_style)
+    chart.setup(app,key,db.islands.get(key,{}).get("style","bay"))
     chart.chose.connect(_pick)
     var footer=U.row(view)
+    if key!="bay":
+        U.round_btn(footer,"edit",L10n.text("Edit name and landscape"),app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG).name = "EditIsland"
     U.glyph(footer,"location",U.ICON,U.HEADING_INK)
     var caption=U.col(footer,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(caption)
@@ -224,50 +130,12 @@ func _show(key:String):
     description=U.trim(U.txt(caption,"",U.SMALL,U.SOFT,U.REGULAR))
     build_button=U.button(footer,L10n.text("Build here"),_travel.bind(true),U.FACE,U.INK,"build",U.ACTION)
     visit_button=U.button(footer,L10n.text("Visit"),_travel.bind(false),U.ACTIVE,U.ACTIVE_INK,"right",U.ACTION)
+    visit_button.name = "VisitIsland"
     var saved:Array=db.settings.get("landings",{}).get(key,[.16,4.95])
     if current==key and db.area!=key:
         var door=db.objects[db.area]
         _pick(Vector2(door.x,door.z),db.area)
     else:_pick(db.player if db.area==key else Vector2(saved[0],saved[1]),"")
-
-func _browse():
-    if finder.visible:
-        close_finder()
-        return
-    finder.show()
-    view.hide()
-    browse.text=L10n.text("Show map")
-    U.glyph_icon(browse,"back",U.INK)
-    search.clear()
-    _filter_islands("")
-    search.grab_focus()
-
-func close_finder()->bool:
-    if not is_instance_valid(finder):return false
-    var open:=finder.visible
-    finder.hide()
-    view.show()
-    browse.text=L10n.text("Find island (%d)")%choices.size()
-    U.glyph_icon(browse,"find",U.INK)
-    if open:browse.grab_focus()
-    return open
-
-func _filter_islands(query:String):
-    var matches:=0
-    var term:=query.strip_edges()
-    for key in choices:
-        var match_name:bool=term.is_empty() or db.title(key).findn(term)>=0
-        choices[key].visible=match_name
-        if match_name:matches+=1
-    empty.visible=matches==0
-    sidebar.visible=matches>0
-    sidebar.scroll_vertical=0
-
-func _first_island(_query:String):
-    for key in choices:
-        if choices[key].visible:
-            _show(key)
-            return
 
 func _pick(pos:Vector2,id:String):
     marked=id
@@ -313,10 +181,10 @@ func _depart(target:Dictionary,build:bool,from_map:=false):
     # Moon uses a fade for long moves within the same location. A service
     # with an explicit route, such as the Office spell, only runs between endpoints.
     var local_fade:bool=destination==app.locations.current() and provider \
-        and provider.has_method("travel") and not provider.has_method("can_travel")
+        and provider.has_method("travel_to_area") and not provider.has_method("can_travel")
     if way==Route.FLIGHT and (app.locations.flight_provider(destination) or local_fade):
         app.busy=true
-        await app.locations.transition(destination,app.stage.land.bind(target))
+        await app.locations.transition(destination,app.stage.land.bind(target),target.area)
         app.busy=false
     elif way==Route.FLIGHT:
         app.busy=true
@@ -363,13 +231,15 @@ func region_form(params:Dictionary):
     if editing and not db.islands.has(editing):editing=""
     setting=db.islands.get(editing,{}).get("style","coral")
     starter=2
-    var book=Book.new()
-    var root=book.setup(app,L10n.text("Edit island") if editing else L10n.text("A new island"),
-        "Changing the scenery keeps every building and object in place." if editing else
-        "Carry your pockets and apps with you. Each island keeps its own buildings and furniture.")
-    var row=U.row(root,U.LG)
-    U.txt(row,L10n.text("Island name"),U.BODY,U.INK,U.HEAVY)
-    name_box=U.input(row,L10n.text("Name your island"),db.title(editing) if editing else _default_name(setting),U.HERO)
+    var window: VBoxContainer = ui.window(L10n.text("Edit island") if editing else L10n.text("A new island"),
+        roundi(U.px(U.BOOK_WIDTH)), roundi(U.px(U.BOOK_HEIGHT)))
+    form_scroll = U.scroll(window)
+    var root := U.col(U.stretch(U.pad(form_scroll, U.SM, U.SM)), U.MD)
+    var field := U.col(root,U.XS)
+    U.txt(field,L10n.text("Island name"),U.SMALL,U.INK,U.HEAVY)
+    name_box=U.input(field,L10n.text("Name your island"),db.title(editing) if editing else _default_name(setting))
+    name_box.name = "IslandNameField"
+    name_box.accessibility_name = L10n.text("Island name")
     name_box.max_length=52
     name_box.text_submitted.connect(func(_s):_save())
     U.txt(root,L10n.text("Landscape"),U.LEAD,U.INK,U.HEAVY)
@@ -409,9 +279,14 @@ func region_form(params:Dictionary):
             U.trim(U.txt(stack,STARTS[i][1],U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
             U.trim(U.txt(stack,STARTS[i][2],U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
             card.tooltip_text=STARTS[i][1]+" ? "+STARTS[i][2]
-    var actions=book.footer()
+    var actions := Layout.flow(window)
+    actions.alignment = FlowContainer.ALIGNMENT_END
     U.button(actions,L10n.text("Cancel"),app.back,U.CANCEL_FILL,U.ACTIVE_INK)
     save_button=U.button(actions,L10n.text("Save island") if editing else L10n.text("Create and visit"),_save,U.ACTIVE,U.ACTIVE_INK,"check" if editing else "right")
+    save_button.name = "SaveIsland"
+    form_error = U.wrap(U.txt(field, "", U.SMALL, U.CORAL, U.REGULAR))
+    form_error.name = "IslandError"
+    form_error.hide()
     _style(setting)
     _start(starter)
 
@@ -423,8 +298,6 @@ func _highlight(buttons:Dictionary,key):
         btn.accessibility_name=btn.tooltip_text+(L10n.text(", selected") if selected_here else "")
         for label:Label in btn.find_children("*","Label",true,false):
             U.font_color(label,U.ACTIVE_INK if selected_here else U.INK)
-        var role:=&"travel.option_selected_hover" if selected_here else &"travel.option_hover"
-        U.bind_color(btn.get_theme_stylebox("hover"),^"bg_color",role)
 
 func _style(key:String):
     if not editing and (not name_box.text.strip_edges() or name_box.text==_default_name(setting)):
@@ -441,12 +314,12 @@ func _save():
     if app.mode!="region_form":return
     var title=name_box.text.strip_edges()
     if not title:
-        app.toast(L10n.text("Give your island a name."),"help")
+        _island_error(L10n.text("Give your island a name."))
         name_box.grab_focus()
         return
     for id in _ordered():
         if id!=editing and db.title(id).to_lower()==title.to_lower():
-            app.toast(L10n.text("That island name is already on your map."),"help")
+            _island_error(L10n.text("That island name is already on your map."))
             name_box.grab_focus()
             return
     var key:String=editing if editing else "bay_"+db.native.uid()
@@ -463,7 +336,7 @@ func _save():
         patch.tiles=seed.tiles
     var problem:String=db.change(patch)
     if problem:
-        app.toast(problem,"help")
+        _island_error(problem)
         return
     if editing:
         if selected==db.region_of(db.area) and db.area!=selected:app.stage.bay.set_region(setting)
@@ -475,12 +348,19 @@ func _save():
         spot=Vector2(0.,4.56)
         _travel(false)
 
+func _island_error(message: String) -> void:
+    form_error.text = message
+    form_error.show()
+    form_scroll.ensure_control_visible(name_box)
+
 func _furnish(seed,level:int,theme:String):
     var island_key=seed.where
     var tone=Chart.STYLES.keys().find(theme)
     if level==2:
         var cottage=seed.add("","house",0.,-1.,0.,tone,{"size":1,"name":db.project().name+" Cottage","wall_style":tone,"floor_style":tone})
         for z in range(1,14):
+            # The path opens onto soil where the rose arch is planted.
+            if z == 7: continue
             for x in [-1,0]:seed.tile(x,z,tone%3)
         seed.add("","mailbox",2.23,1.8,-.31,tone)
         seed.add("","lamp",-2.35,1.78,0.,tone)

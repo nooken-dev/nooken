@@ -179,6 +179,7 @@ func _boot():
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
     install("travel","res://ui/travel.gd")
+    install("location_directory","res://ui/location_directory.gd")
     install("screens","res://ui/screens.gd")
     install("conference_tv","res://features/objects/furniture/conference_tv.gd")
     install("island_view","res://ui/island_view.gd")
@@ -1009,7 +1010,6 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     if was != page and mode == page: ui.animate_page(was.is_empty())
 
 func back(restore_settings_focus := false):
-    if mode=="islands" and modules.travel.close_finder():return
     if mode=="devices" and modules.devices.close_details():return
     if mode in work_focus.RETURN_PANELS and feeds.nested and (args.has("return_window") or args.has("return_picker") or args.has("return_launcher")):
         var from=args

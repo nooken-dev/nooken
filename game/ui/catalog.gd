@@ -259,7 +259,7 @@ func render():
         var roof=U.button(line,L10n.text("Show roofs") if app.stage.hide_roofs else L10n.text("Hide roofs"),b.cycle_roofs,U.FOG,U.INK,"eye", U.TOOL)
         roof.tooltip_text=L10n.text("Toggle roof cutaway   H")
     if not b.only_place:
-        buttons.Islands=_icon(line,"location",L10n.text("Visit or create an island"),app.open.bind("islands"))
+        buttons.Islands=_icon(line,"location",L10n.text("Open Travel"),app.open.bind("islands"))
     var done=U.button(root,L10n.text("Done"),app.close_all,U.ACTIVE,U.ACTIVE_INK,"check",U.HERO)
     U.anchor(done,Control.PRESET_TOP_RIGHT,Vector2(U.px(U.TILE_LG),U.px(U.HERO)),Vector2(-1,1)*U.px(U.XXL))
     var tools=U.sheet(root,U.PAPER,U.R_GROUP,U.GAP,U.GAP)

@@ -106,12 +106,12 @@ document.addEventListener('keydown',event=>{
     event.preventDefault()
   }
 })
-commands.chooseLocation=id=>{
+commands.chooseLocation=(id,instance=id==='island'?'island-0':id)=>{
   if(!dockPlaces().some(place=>place.id===id))return
   const flight=onMoon()!==(id==='moon')
   const relay=inOffice()||id==='office'
   const spell=(values.location==='island'&&id==='office')||(inOffice()&&id==='island')
-  switchLocation(id)
+  switchLocation(id,undefined,undefined,instance)
   go('hud')
   document.querySelector('.location-flight')?.remove()
   if((!flight&&!spell)||values.motion)return
@@ -182,14 +182,11 @@ function dockButton(id,title='',art='',kind=''){
 
 function locationButton(walking){
   const places=dockPlaces(),place=places.find(p=>p.id===values.location)||places[0]
-  const canChoose=places.length>1
-  const hint='Choose location · '+place.name
-  const title=walking?(canChoose?hint:'You are on the island'):'Return to '+place.name+' · '+desktopKeyLabel('back')
-  const menu='aria-haspopup="listbox" aria-expanded="false"'
-  const action=walking?'aria-current="location" '+(canChoose?menu:'aria-disabled="true" tabindex="-1"'):'data-go="hud"'
-  const contextHint=!walking&&canChoose?'Right-click or press Shift + F10 to choose a location':''
+  const title=walking?'Open Travel':'Return to '+place.name+' · '+desktopKeyLabel('back')
+  const action=walking?'data-go="islands"':'data-go="hud"'
+  const contextHint=walking?'':'Right-click or press Shift + F10 to open Travel'
   const tooltip=contextHint?title+'\n'+contextHint:title
-  return `<button type="button" class="dock-control dock-island" data-dock="hud" ${canChoose?'data-location-menu':''}
+  return `<button type="button" class="dock-control dock-island" data-dock="hud" data-location-menu
     ${action} aria-label="${esc(title)}" data-tooltip="${esc(tooltip)}"
     ${contextHint?`aria-description="${esc(contextHint)}"`:''}>
     ${badge(place.art)}<span class="dock-label">${esc(place.name)}</span></button>`
@@ -269,9 +266,7 @@ function appDock(editing=false,island=view==='hud'){
 function dockMenu(trigger){
   const id=trigger.dataset.dock
   if(id==='hud'){
-    const places=dockPlaces()
-    openOptions(trigger,'Choose location',places.map(p=>p.name),places.findIndex(p=>p.id===values.location),
-      i=>commands.chooseLocation(places[i].id),places.map(p=>badge(p.art)))
+    go('islands')
   }else if(id==='projects'){
     const links=[['Rename workspace',()=>renameWorkspace(trigger),'edit',''],
       ['Focus mode',toggleWorkFocus,'moon',desktopKeyLabel('focus')],

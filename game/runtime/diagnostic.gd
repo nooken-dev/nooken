@@ -460,7 +460,7 @@ func run(game):
     if "--measure" in OS.get_cmdline_user_args():await measure()
     await check_desktop()
     check_audio_assets()
-    app.open("islands")
+    app.open("island_map")
     await get_tree().create_timer(.26).timeout
     verify(app.modules.travel.chart.points.has("shore"),L10n.text("Spatial map and landmarks"))
     app.open("region_form")

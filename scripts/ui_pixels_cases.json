@@ -474,10 +474,21 @@
       "web": {"route": "player_characters"}
     },
     {
-      "id": "islands",
+      "id": "travel-directory",
+      "title": "Travel window with the current destination first",
       "category": "Island",
-      "native": {"page": "islands"},
-      "web": {"route": "islands"}
+      "native": {"page": "islands", "assertions": [
+        {"target": "TravelSearch", "expect": {"visible": true}},
+        {"target": "MenuBook", "expect": {"visible": false}}
+      ]},
+      "web": {"route": "islands", "expect": {"visible": [".travel-results", "[data-travel-search]"], "hidden": [".rail"]}}
+    },
+    {
+      "id": "travel-island-map",
+      "title": "Map of the selected island",
+      "category": "Island",
+      "native": {"page": "island_map", "assertions": [{"target": "VisitIsland", "expect": {"visible": true}}]},
+      "web": {"route": "island_map", "expect": {"visible": [".region-chart"]}}
     },
     {
       "id": "new-island",
@@ -1311,7 +1322,8 @@
         "route": "hud",
         "steps": [
           {"action": "click", "target": "[data-location-menu]"},
-          {"action": "click", "target": "#option-list [role=option]:has([data-badge=dock_moon])"},
+          {"action": "click", "target": "[data-act='selectDestination:moon']"},
+          {"action": "click", "target": "[data-act='visitDestination:moon']"},
           {"action": "wait", "ms": 3800},
           {"action": "hover", "target": "[data-act=boardRover]"}
         ],
@@ -1333,7 +1345,8 @@
         "route": "hud",
         "steps": [
           {"action": "click", "target": "[data-location-menu]"},
-          {"action": "click", "target": "#option-list [role=option]:has([data-badge=dock_moon])"},
+          {"action": "click", "target": "[data-act='selectDestination:moon']"},
+          {"action": "click", "target": "[data-act='visitDestination:moon']"},
           {"action": "wait", "ms": 3800},
           {"action": "click", "target": "[data-act=boardRover]"}
         ],
@@ -3499,47 +3512,61 @@
       }
     },
     {
-      "id": "island-finder",
-      "title": "Find island list with search focused",
+      "id": "travel-search",
+      "title": "Travel search with keyboard focus",
       "category": "Interaction",
       "native": {
         "page": "islands",
-        "steps": [
-          {"action": "click", "target": "BrowseIslands"}
-        ],
         "assertions": [
-          {"target": "FindIsland", "expect": {"visible": true, "focused": true}}
+          {"target": "TravelSearch", "expect": {"visible": true, "focused": true}}
         ]
       },
       "web": {
         "route": "islands",
-        "steps": [
-          {"action": "click", "target": "[data-act='browseIslands']"}
-        ],
-        "expect": {"view": "islands", "visible": [".region-directory input:focus"]}
+        "expect": {"view": "islands", "visible": ["[data-travel-search]:focus"]}
       }
     },
     {
-      "id": "island-finder-escape",
-      "title": "Escape returns from Find island to the map",
+      "id": "travel-type-back",
+      "title": "Escape returns from location types to Travel",
       "category": "Interaction",
       "native": {
         "page": "islands",
         "steps": [
-          {"action": "click", "target": "BrowseIslands"},
+          {"action": "click", "target": "NewLocation"},
           {"action": "key", "value": "Escape"}
         ],
         "assertions": [
-          {"target": "FindIsland", "expect": {"visible": false}}
+          {"target": "TravelSearch", "expect": {"visible": true}},
+          {"target": "NewLocation", "expect": {"visible": true}}
         ]
       },
       "web": {
         "route": "islands",
         "steps": [
-          {"action": "click", "target": "[data-act='browseIslands']"},
+          {"action": "click", "target": "[data-act='newLocation']"},
           {"action": "key", "value": "Escape"}
         ],
-        "expect": {"view": "islands", "visible": [".region-map"], "hidden": [".region-directory"]}
+        "expect": {"view": "islands", "visible": ["[data-act='newLocation']"]}
+      }
+    },
+    {
+      "id": "travel-name-office",
+      "title": "Name a new office",
+      "category": "Interaction",
+      "native": {
+        "page": "location_types",
+        "expected_page": "location_form",
+        "steps": [{"action": "click", "target": "TravelDestination_office"}],
+        "assertions": [
+          {"target": "LocationName", "expect": {"visible": true, "focused": true}},
+          {"target": "SaveLocation", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "location_types",
+        "steps": [{"action": "click", "target": "[data-act='selectLocationType:office']"}],
+        "expect": {"view": "location_form", "visible": ["[data-store='locationName']:focus", "[data-act='saveLocation']"]}
       }
     },
     {
@@ -3809,18 +3836,19 @@
       }
     },
     {
-      "id": "dock-location-picker",
-      "title": "Location menu open with Island selected",
+      "id": "travel-from-dock",
+      "title": "Travel window from the dock",
       "category": "Interaction",
       "native": {
         "page": "",
+        "expected_page": "islands",
         "steps": [
           {"action": "click", "target": "ReturnIsland"}
         ],
         "assertions": [
-          {"target": "LocationMenu", "expect": {"visible": true}},
-          {"target": "LocationIsland", "expect": {"accessible_name": "Island, selected", "focused": true}},
-          {"target": "LocationOffice", "expect": {"accessible_name": "Office", "visible": true}}
+          {"target": "TravelDirectory", "expect": {"visible": true}},
+          {"target": "TravelSearch", "expect": {"focused": true}},
+          {"target": "TravelDestination_bay", "expect": {"accessible_name": "Puffin Bay, Island, you’re here", "visible": true}}
         ]
       },
       "web": {
@@ -3828,7 +3856,7 @@
         "steps": [
           {"action": "click", "target": "[data-dock='hud']"}
         ],
-        "expect": {"view": "hud", "visible": ["#option-list:popover-open[aria-label='Choose location'] [aria-selected='true']:focus"]}
+        "expect": {"view": "islands", "visible": ["[data-travel-search]:focus", "[data-act='selectDestination:island-0']"]}
       }
     },
     {
