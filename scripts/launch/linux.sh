@@ -593,11 +593,14 @@ else
       /usr/bin/python3 -I "$repo/platform/linux/desktop/outputs.py" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
-    elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ]] &&
+    elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable &&
+           -n ${PUFFIN_PLAYER_READY:-} ]] &&
        command -v swaybg >/dev/null; then
-      # One static layer per output. The compositor keeps the buffers without
-      # adding a game viewport or driving a second presentation loop.
-      swaybg -i "$game/assets/art/samples/Pier.bin" -m fill -c '#123031' 9>&- &
+      # Wait until the fullscreen island covers the game output before adding wallpaper.
+      (
+        until [[ -f $PUFFIN_PLAYER_READY ]]; do sleep .1; done
+        exec swaybg -i "$game/assets/art/samples/Pier.bin" -m fill -c '#123031'
+      ) 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
     fi
