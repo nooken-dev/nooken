@@ -11,6 +11,10 @@ var _view: TextureRect
 var _resize := Timer.new()
 
 
+static func preferred_size(info: Dictionary) -> Vector2i:
+    return Vector2i(int(info.get("width", 800)), int(info.get("height", 500))).clamp(Vector2i(320, 200), Vector2i(1440, 900))
+
+
 func setup(app, slot: int, info: Dictionary, output: String) -> void:
     _slot = slot
     _feeds = app.feeds
@@ -21,10 +25,13 @@ func setup(app, slot: int, info: Dictionary, output: String) -> void:
     theme = U.theme()
     title = "Puffin Bay app · %s · %s (%d)" % [output, info.get("title", L10n.text("App")), slot + 1]
     min_size = Vector2i(320, 200)
-    size = Vector2i(int(info.get("width", 800)), int(info.get("height", 500))).clamp(min_size, Vector2i(1440, 900))
+    size = preferred_size(info)
     app.add_child(self)
     var contents := U.fill(U.col(self, 0))
     var bar := U.sheet(contents, U.PAPER, 0, U.SM, U.XS)
+    bar.mouse_filter = Control.MOUSE_FILTER_STOP
+    bar.mouse_default_cursor_shape = Control.CURSOR_MOVE
+    bar.gui_input.connect(_drag_title.bind(bar))
     var toolbar := U.row(bar, U.SM)
     U.button(toolbar, L10n.text("Return to island"), func(): return_requested.emit(), U.FOG, U.INK, "left", U.TOOL)
     var surface := U.panel(contents, &"desktop.window_letterbox", 0)
@@ -45,6 +52,12 @@ func setup(app, slot: int, info: Dictionary, output: String) -> void:
     window_input.connect(_key)
     show()
     DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
+
+
+func _drag_title(event: InputEvent, bar: Control) -> void:
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+        start_drag()
+        bar.accept_event()
 
 
 func _process(_delta: float) -> void:

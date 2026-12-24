@@ -22,7 +22,12 @@ var reopen_system_settings := false
 
 func _ready() -> void:
     Logs.start()
-    get_window().title = L10n.text("GameOS · Puffin Bay")
+    var window := get_window()
+    window.title = L10n.text("GameOS · Puffin Bay")
+    if DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_DEDICATED_DESKTOP") == "1":
+        # The island is the tiled desktop. Floating apps must be able to draw above it.
+        window.mode = Window.MODE_WINDOWED
+        window.borderless = true
     _launch.call_deferred()
 
 

@@ -74,8 +74,10 @@ func set_background(output: String, mode: String, color: String) -> Dictionary:
     return await _sway({"action": "set_background", "output": output, "background": {"mode": mode, "color": color}})
 
 
-func place_window(output: String, window: String) -> Dictionary:
-    return await _sway({"action": "place_window", "output": output, "window": window})
+func place_window(output: String, window: String, at := []) -> Dictionary:
+    var command := {"action": "place_window", "output": output, "window": window}
+    if not at.is_empty(): command.at = at
+    return await _sway(command)
 
 
 func focus_window(window: String) -> void:

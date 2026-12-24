@@ -1744,8 +1744,8 @@ msgstr "Bluetooth"
 msgid "Bluetooth."
 msgstr "Bluetooth."
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "Desfoque o cenário distante nos níveis Alto e Ultra, incluindo a vista do escritório. Em GPUs integradas no Linux com Forward+, o desfoque de distância está disponível no nível Ultra. Na Lua, o desfoque de distância usa o efeito do nível Alto quando disponível. Aplica-se imediatamente."
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, disconnecting a display pauses distance blur until the game restarts. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgstr "Desfoque o cenário distante nos níveis Alto e Ultra, incluindo a vista do escritório. Em GPUs integradas no Linux com Forward+, o desfoque de distância está disponível no nível Ultra. No Wayland com NVK, desconectar um monitor pausa o desfoque de distância até reiniciar o jogo. Na Lua, o desfoque de distância usa o efeito do nível Alto quando disponível. Aplica-se imediatamente."
 
 msgid "Board saved as Markdown in "
 msgstr "Placa salva como Markdown em "
@@ -5813,8 +5813,8 @@ msgstr "ID de modelo completo"
 msgid "Full screen"
 msgstr "Tela cheia"
 
-msgid "Full screen at launch. Use \"auto\" for the platform's usual behavior, \"on\" or \"off\"."
-msgstr "Use \"auto\" para o comportamento usual da plataforma, \"ligado\" ou \"desligado\"."
+msgid "Full screen at launch. Use \"auto\" for the platform's usual behavior, \"on\" or \"off\". In the dedicated Wayland session, \"auto\" fills the workspace and lets app windows appear above the island."
+msgstr "Tela cheia ao iniciar. Use \"auto\" para o comportamento padrão da plataforma, \"on\" para ativar ou \"off\" para desativar. Na sessão dedicada do Wayland, \"auto\" preenche a área de trabalho e permite que as janelas dos apps apareçam sobre a ilha."
 
 msgid "Full screen inside app"
 msgstr "Tela cheia dentro do aplicativo"
@@ -16687,8 +16687,11 @@ msgstr "O menu de aplicativos nativos não está disponível."
 msgid "Apply color"
 msgstr "Aplicar cor"
 
-msgid "Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."
-msgstr "Cada monitor adicional tem uma área de trabalho e um menu de apps. Mova o app em foco com Super+Ctrl+Shift+uma seta ou use Mover para cá no monitor de destino."
+msgid "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
+msgstr "Arraste um app pela barra de título ou pela borda superior para outro monitor. Você também pode usar Super+Ctrl+Shift+uma seta ou escolher Mover para cá no monitor de destino."
+
+msgid "On NVK Wayland, Distance blur pauses after a display disconnect until Puffin Bay restarts."
+msgstr "No Wayland com NVK, o desfoque de distância é pausado ao desconectar um monitor até reiniciar o Puffin Bay."
 
 msgid "Enter a six-digit hex color such as #123031."
 msgstr "Insira uma cor hexadecimal de seis dígitos, como #123031."

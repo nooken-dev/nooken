@@ -26,6 +26,7 @@ var _camera_budget := CameraWindow.FrameBudget.new()
 var _game_visible := true
 var _view_paused := false
 var _pause_until := 0
+var _drag_output := ""
 
 
 func setup(app) -> void:
@@ -65,7 +66,7 @@ func focus_app(slot: int) -> bool:
 
 func app_display(slot: int) -> String:
     var window: Window = _apps.get(slot)
-    return _state.get("apps", {}).get(window.title, _destination.get(window.title, "")) if window else ""
+    return _state.get("apps", {}).get(window.title, _destination.get(window.title, {}).get("output", "")) if window else ""
 
 
 func open_launcher(output: String) -> bool:
@@ -74,6 +75,7 @@ func open_launcher(output: String) -> bool:
 
 func drop_dock(output: String) -> void:
     if not _docks.has(output): return
+    if _drag_output == output: clear_app_drag()
     if output == _menu_output:
         _app.close_all()
         _release_menu()
@@ -127,26 +129,61 @@ func launch_output() -> String:
 func show_hosted(slot: int, output: String) -> void:
     if has_app(slot):
         var app: Window = _apps[slot]
-        _destination[app.title] = output
-        _place(app, output)
+        _destination[app.title] = {"output": output}
+        _place_app(app)
     else:
         _launching[slot] = output
     _app.close_all()
 
 
-func export_app(slot: int, output: String) -> void:
+func app_drop_target(slot: int, point: Vector2, anchor: Vector2) -> Dictionary:
+    var frame: Dictionary = _state.get("game_rect", {})
+    if frame.is_empty() or has_app(slot): return {}
+    var viewport: Rect2 = _app.get_viewport().get_visible_rect()
+    if not viewport.has_area() or viewport.has_point(point): return {}
+    var at := Vector2(frame.x, frame.y) + (point - viewport.position) * Vector2(frame.width, frame.height) / viewport.size
+    for output: Dictionary in _state.get("outputs", []):
+        if output.name == _state.get("game"): continue
+        var rect := Rect2(output.rect.x, output.rect.y, output.rect.width, output.rect.height)
+        if not rect.has_point(at): continue
+        var info: Dictionary = _app.feeds.info(slot)
+        if info.get("state") != "live": return {}
+        var size := Vector2(AppWindow.preferred_size(info))
+        var corner := (at - anchor * size).clamp(rect.position, (rect.end - size).max(rect.position))
+        return {"output": output.name, "at": [roundi(corner.x), roundi(corner.y)],
+                "preview": Rect2(corner - rect.position, size)}
+    return {}
+
+
+func preview_app_drag(slot: int, target: Dictionary) -> void:
+    var output: String = target.get("output", "")
+    if _drag_output != output: clear_app_drag()
+    var dock: DisplayDock = _docks.get(output)
+    if is_instance_valid(dock) and dock.visible:
+        _drag_output = output
+        dock.preview_window(_app.feeds.texture(slot), target.preview)
+
+
+func clear_app_drag() -> void:
+    var dock: DisplayDock = _docks.get(_drag_output)
+    if is_instance_valid(dock): dock.preview_window(null)
+    _drag_output = ""
+
+
+func export_app(slot: int, output: String, at := []) -> bool:
     var space = _app.monitors.workspace
-    if not space or output.is_empty() or output == _state.get("game") or has_app(slot): return
+    if not space or output.is_empty() or output == _state.get("game") or has_app(slot): return false
     var info: Dictionary = _app.feeds.info(slot)
-    if info.get("state") != "live": return
+    if info.get("state") != "live": return false
     var window := AppWindow.new()
     _apps[slot] = window
     window.setup(_app, slot, info, output)
     window.return_requested.connect(_return_app.bind(slot))
-    _destination[window.title] = output
+    _destination[window.title] = {"output": output, "at": at}
     space._removed(slot)
     _app.monitors.refresh_surfaces()
-    _place(window, output)
+    _place_app(window)
+    return true
 
 
 func move_game(output: String, request: Callable) -> Dictionary:
@@ -237,8 +274,13 @@ func _poll() -> void:
     else:
         _moved_to = ""
     var changed: bool = data.get("outputs") != _state.get("outputs") or data.get("game") != _state.get("game")
+    var disconnected: bool = changed and _state.get("outputs", []).any(func(output): return output.name not in names)
     _state = data
-    if _app.initialized: _sync_game_view(data.get("game_visible", true))
+    if _app.initialized:
+        if disconnected and _app.stage.light.pause_distance_blur_after_disconnect():
+            _app.stage.apply_graphics()
+            _app.modules.options._paint_switch("focus")
+        _sync_game_view(data.get("game_visible", true))
     _sync_docks(data.get("panels", {}))
     var main_refresh := 0.
     var camera_refresh := 0.
@@ -259,7 +301,7 @@ func _poll() -> void:
         window.covered = name in data.covered
         if not window.covered: camera_refresh = maxf(camera_refresh, window.nominal_rate(refresh))
         if not window.layered and window.output_rect != output.rect:
-            _place(window, name, output.rect)
+            _place_camera(window, name, output.rect)
     var active_rate := main_refresh if _game_visible and not _app.world_rendering.is_idling() else 0.
     if Engine.max_fps > 0: active_rate = minf(active_rate, Engine.max_fps)
     var limit: float = _camera_budget.sample(active_rate, camera_refresh, Engine.get_frames_per_second(), Time.get_ticks_msec())
@@ -279,8 +321,7 @@ func _poll() -> void:
         if app.token != info.get("token") or info.get("state") in ["closed", "error"]:
             _forget_app(slot)
         elif _destination.has(app.title):
-            var target: String = _destination[app.title]
-            if target in names: _place(app, target)
+            if _destination[app.title].output in names: _place_app(app)
             else: _return_app(slot, false)
     if changed: topology_changed.emit()
 
@@ -302,15 +343,25 @@ func _sync_docks(panels: Dictionary) -> void:
             _docks[output].present(panels[output], edge, _menu_output == output)
 
 
-func _place(window: Window, output: String, rect := {}) -> void:
+func _place_camera(window: CameraWindow, output: String, rect: Dictionary) -> void:
     var id := window.get_instance_id()
     if _placing.has(id): return
     _placing[id] = true
     var result: Dictionary = await _app.displays.place_window(output, window.title)
     _placing.erase(id)
     if not is_instance_valid(window) or not result.get("placed", false): return
-    if window is CameraWindow: window.output_rect = rect
-    else: _destination.erase(window.title)
+    window.output_rect = rect
+
+
+func _place_app(window: Window) -> void:
+    var id := window.get_instance_id()
+    if _placing.has(id): return
+    var target: Dictionary = _destination[window.title]
+    _placing[id] = true
+    var result: Dictionary = await _app.displays.place_window(target.output, window.title, target.get("at", []))
+    _placing.erase(id)
+    if is_instance_valid(window) and result.get("placed", false) and _destination.get(window.title) == target:
+        _destination.erase(window.title)
 
 
 func _sync_game_view(visible: bool) -> void:

@@ -594,6 +594,7 @@ func _highlight(button: Button, active: bool) -> void:
     var fg := U.KEYCAP if active else U.INK
     U.style_button(button, bg, fg, U.R_CONTROL)
     if active: U.bevel(button,button.get_theme_stylebox("normal"),U.RIBBON_EDGE,U.RULE)
+    button.add_theme_stylebox_override("hover", button.get_theme_stylebox("normal"))
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _workspace_strip(row: Control, numbers: Array[int]) -> void:
@@ -727,6 +728,7 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var info := _task_info(id)
     var minimized: bool = companion.windows[id].get("hidden", false) if companion else space.hidden(id)
     var button := U.button(row,"",_press.bind(id),U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
+    button.add_theme_stylebox_override("hover", button.get_theme_stylebox("normal"))
     button.name = "Window%d" % id
     var cell := U.control_size(item_size)
     button.custom_minimum_size.x = cell

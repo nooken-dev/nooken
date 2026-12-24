@@ -770,7 +770,8 @@ func _cut_corner(at: Vector2, border := 0.) -> bool:
     return (q * q).dot(q) > 1.
 
 func _on_bar(at: Vector2) -> bool:
-    return _header > 0. and at.y < bounds.position.y + _border + _header and bounds.has_point(at) and not _cut_corner(at)
+    var has_handle: bool = _header > 0. or (_border > 0. and _managed() and not _frameless and desk.app.displays.has_companions())
+    return has_handle and at.y < bounds.position.y + _border + _header and bounds.has_point(at) and not _cut_corner(at)
 
 func _frame_point(point: Vector2) -> Vector2:
     # Route through the frame the player sees while the motion is in progress.
@@ -837,7 +838,8 @@ func _edge_at(at: Vector2) -> Vector2:
     # Do not steal the first or last row of actual app pixels.
     if at.x < bounds.position.x + _border: edge.x = -1.
     elif at.x >= bounds.end.x - _border: edge.x = 1.
-    if at.y < bounds.position.y + _border + minf(3., _header): edge.y = -1.
+    # When the title is hidden, keep the actual top border available as a move handle.
+    if at.y < bounds.position.y + _border + minf(3., _header) and not (_header == 0. and _on_bar(at)): edge.y = -1.
     elif at.y >= bounds.end.y - _border: edge.y = 1.
     if edge.y and minf(absf(at.x - bounds.position.x), absf(at.x - bounds.end.x)) < 16.:
         edge.x = signf(at.x - bounds.get_center().x)
@@ -869,6 +871,13 @@ func handle(event: InputEventMouse) -> bool:
             _drag = false
             if live: _resize_timer.stop()
             if _edge == Vector2.ZERO:
+                var displays = desk.app.companions
+                displays.clear_app_drag()
+                if _managed() and _moved:
+                    var target := _app_drop(at)
+                    if not target.is_empty() and displays.export_app(id, target.output, target.at):
+                        desk.workspace.cancel_preview()
+                        return true
                 if not _grabbing_tile and (_moved or bounds.position != _from.position): centered = false
                 if _managed() and _moved:
                     desk.workspace.drop_title(id, at, _grabbing_tile, _from.position)
@@ -942,7 +951,10 @@ func _motion(at: Vector2) -> void:
         if _managed():
             if not _moved and delta.length_squared() < 9.: return
             _moved = true
-            desk.workspace.preview_title(id,at,_grabbing_tile)
+            var target := _app_drop(at)
+            desk.app.companions.preview_app_drag(id, target)
+            if target.is_empty(): desk.workspace.preview_title(id,at,_grabbing_tile)
+            else: desk.workspace.cancel_preview()
         if not _grabbing_tile: _place(_from.position + delta)
         return
     var min_size := Vector2(160., 90.) + _decoration_size()
@@ -967,6 +979,10 @@ func _motion(at: Vector2) -> void:
             _mac_next = now + 50
             _send_size(_mac_size)
     _visual.queue_redraw()
+
+func _app_drop(at: Vector2) -> Dictionary:
+    var anchor := ((_start - _from.position) / _from.size.max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2.ONE)
+    return desk.app.companions.app_drop_target(id, at / density, anchor)
 
 func _wayland_drag() -> bool:
     return _resize_timer != null and _drag and _edge != Vector2.ZERO and not _restore_on_drag
@@ -997,6 +1013,7 @@ func cancel() -> bool:
         return false
     var live := _wayland_drag()
     _drag = false
+    desk.app.companions.clear_app_drag()
     _finish_settle()
     allocated = _free_drag
     if _managed(): desk.workspace.cancel_preview()

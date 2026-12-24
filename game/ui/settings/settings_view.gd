@@ -227,6 +227,8 @@ func _graphics() -> void:
     var effects := _group(L10n.text("Effects"))
     var blur_hint := (L10n.text("Soften distant scenery at Ultra quality on this GPU.") if app.stage.light.integrated_scene()
         else L10n.text("Soften distant scenery at High or Ultra quality."))
+    if app.stage.light.blur_pauses_on_disconnect:
+        blur_hint = L10n.text("On NVK Wayland, Distance blur pauses after a display disconnect until Puffin Bay restarts.")
     options._switch(effects,"focus",L10n.text("Distance blur"),blur_hint)
     options._switch(effects,"cinematic",L10n.text("Cinematic effects"),L10n.text("Extra lighting and lens effects require Ultra and Forward+."))
 

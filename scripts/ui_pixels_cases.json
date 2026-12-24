@@ -3833,6 +3833,17 @@
       }
     },
     {
+      "id": "dock-task-hover",
+      "title": "App task hovered on the island dock",
+      "category": "Interaction",
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "hover", "target": ".dock-task[data-window-task='0']", "ms": 150}],
+        "expect": {"view": "hud", "visible": [".dock-task[data-window-task='0']:hover"]}
+      },
+      "boundary": "The offline HUD supplies an open app task. Native app task hover is exercised with a live hosted window on Wayland."
+    },
+    {
       "id": "dock-layout-picker",
       "title": "Layout menu open on the island dock",
       "category": "Interaction",

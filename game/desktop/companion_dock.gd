@@ -22,6 +22,7 @@ var _fallback_rect := {}
 var _pointer_region := Rect2i()
 var _all_input := false
 var _paint_until := 0
+var _drag_image: TextureRect
 
 
 func setup(displays, output: String, workspace, rect: Dictionary) -> void:
@@ -124,6 +125,21 @@ func move_here() -> void:
 
 func play_here() -> void:
     _displays.play_here(connector)
+
+
+func preview_window(image: Texture2D, frame := Rect2()) -> void:
+    if image:
+        if not is_instance_valid(_drag_image):
+            _drag_image = U.texture(self, image, 0)
+            _drag_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        _drag_image.texture = image
+        _drag_image.position = frame.position
+        _drag_image.size = frame.size
+        _drag_image.show()
+    elif is_instance_valid(_drag_image):
+        _drag_image.hide()
+        _drag_image.texture = null
+    _repaint()
 
 
 func refresh_input(modal: bool) -> void:
