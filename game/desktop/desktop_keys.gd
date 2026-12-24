@@ -440,7 +440,7 @@ func _start_app(key: int, shift: bool, ctrl: bool) -> bool:
             KEY_A: kind = "t3"
             _: return false
     else: return false
-    space.launch(kind,owner,kind not in ["t3","chrome","firefox"])
+    space.launch(kind,owner,kind != "t3" and not Apps.browser(kind))
     return true
 
 

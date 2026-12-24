@@ -547,6 +547,13 @@ impl Desktop {
 
         let mut launch = Launch::parse(argument)?;
         let entry = launch.installed().then(|| self.registry.lookup(&launch.kind)).transpose()?;
+        if let Some(app) = entry {
+            if launch.has_web_target() && !app.browser {
+                return Err("Choose an installed browser for web links.".into());
+            }
+            launch.desktop_browser = app.browser;
+        }
+        let terminal = launch.uses_terminal().then(|| self.registry.terminal(&launch)).flatten();
         let live = self
             .clients
             .iter()
@@ -574,7 +581,7 @@ impl Desktop {
 
         let api = Api::load_shared(&mut self.api)?;
         let token = uuid::Uuid::new_v4().simple().to_string();
-        let client = Client::launch(api, launch, entry, &self.root, &token, self.app_theme)?;
+        let client = Client::launch(api, launch, entry, terminal, &self.root, &token, self.app_theme)?;
 
         // A new browser has its page or file on the command line already.
         if client.launch.link.is_some()

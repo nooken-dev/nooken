@@ -64,7 +64,7 @@ func _reply(reply: Dictionary) -> void:
     problem = reply.get("error","")
     var before := Apps.revision
     if reply.has("apps"):
-        Apps.update(reply.apps,reply.get("icons",{}))
+        Apps.update(reply.apps,reply.get("icons",{}),reply.get("stock",[]),reply.get("default_browser",""))
         _catalog_revision = str(int(reply.get("revision",0)))
     if not pending: Apps.refresh_icons()
     if Apps.revision != before: space.app_keys.catalog_changed()

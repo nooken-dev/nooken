@@ -53,6 +53,8 @@ mod t3_events;
 mod t3_preview;
 #[path = "telemetry.rs"]
 mod telemetry;
+#[path = "desktop/terminal.rs"]
+mod terminal;
 #[path = "desktop/theme.rs"]
 mod theme;
 #[cfg(any(feature = "unreal", not(feature = "godot")))]
@@ -307,52 +309,22 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
             1220,
             790,
         ),
-        "claude" => ("xfce4-terminal", &["--disable-server", "--hold", "--execute"], 1020, 680),
-        "codex" => ("xfce4-terminal", &["--disable-server", "--hold", "--execute", "codex"], 960, 660),
-        "opencode" => (
-            "xfce4-terminal",
-            &["--disable-server", "--hold", "--execute", "opencode"],
-            1040,
-            680,
-        ),
+        "claude" => ("Claude Code", &[], 1020, 680),
+        "codex" => ("Codex CLI", &[], 960, 660),
+        "opencode" => ("OpenCode", &[], 1040, 680),
         "calculator" => ("galculator", &[], 400, 520),
         "editor" => ("mousepad", &["--disable-server"], 840, 560),
-        "terminal" => ("xfce4-terminal", &["--disable-server"], 820, 520),
+        "terminal" => ("Terminal", &[], 820, 520),
         "demo" => ("gtk3-demo", &[], 860, 600),
         "animation" => ("gtk3-demo", &["--run=fishbowl"], 640, 480),
         _ => return Err("Unknown Linux app.".into()),
     })
 }
 
-// Keep working Xfce shortcuts on existing desktops. A Wayland-only install
-// may have just Foot, in which case the plain shell and both CLIs can use it.
-fn foot_terminal(kind: &str, home: &Path, bin: &Path, preference: Option<&str>) -> Option<(PathBuf, &'static [&'static str])> {
-    use rustix::fs::{Access, AtFlags, CWD, accessat};
-
-    let args: &'static [&'static str] = match kind {
-        "opencode" if preference == Some("xfce") => return None,
-        "opencode" => &["--hold", "--", "opencode"],
-        "codex" => &["--hold", "--", "codex"],
-        "claude" => &["--hold", "--"],
-        "terminal" => &[],
-        _ => return None,
-    };
-
-    let executable = |path: &Path| path.is_file() && accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS).is_ok();
-    let private = home.join(".local/opt/puffin/foot/launch");
-
-    if kind == "opencode" && executable(&private) {
-        return Some((private, args));
-    }
-
-    if !(kind == "opencode" && preference == Some("foot")) && executable(&bin.join("xfce4-terminal")) {
+fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
+    if kind == "firefox" && std::env::var_os("PUFFIN_PORTABLE_FIREFOX_MISSING").as_deref() == Some(OsStr::new("1")) {
         return None;
     }
-
-    [bin.join("foot"), private].into_iter().find(|p| executable(p)).map(|p| (p, args))
-}
-
-fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
     if kind == "nautilus" {
         return files::executable(home);
     }
@@ -370,6 +342,15 @@ fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
     };
 
     Some(bin.join(exe))
+}
+
+fn terminal_program_available(kind: &str, home: &Path) -> bool {
+    let search = std::env::var_os("PATH").unwrap_or_default();
+    match kind {
+        "terminal" => true,
+        "claude" => crate::claude::binary(home, &search).is_some(),
+        _ => std::env::split_paths(&search).any(|dir| dir.is_absolute() && files::runnable(&dir.join(kind))),
+    }
 }
 
 fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8], &[u8])>, prefer_x11: bool) -> bool {
@@ -489,6 +470,7 @@ impl Client {
         api: Rc<Api>,
         launch: Launch,
         entry: Option<&catalog::Entry>,
+        chosen_terminal: Option<terminal::Terminal>,
         root: &Path,
         token: &str,
         theme: theme::Theme,
@@ -497,20 +479,18 @@ impl Client {
         // The Windows presenter owns its own dialog handling and cannot
         // display the Linux-only picker.
         let private_browser = launch.browser() && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
+        let run_terminal_command = launch.terminal_command();
         // The Unreal client has no Godot file picker. Let apps open their
         // own dialogs on the private display, still isolated by a local bus.
         let portal = !cfg!(feature = "unreal") && theme::use_portal(&launch.kind);
         let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
-        let terminal = foot_terminal(
-            &launch.kind,
-            &home,
-            Path::new("/usr/bin"),
-            std::env::var("PUFFIN_OPENCODE_TERMINAL").ok().as_deref(),
-        );
+        if launch.uses_terminal() && (!terminal_program_available(&launch.kind, &home) || chosen_terminal.is_none()) {
+            return Err("No installed app can run this terminal command.".into());
+        }
         #[cfg(feature = "godot")]
         let mut preview = None;
 
-        let (exe, args, w, h, mut command) = match (entry, terminal) {
+        let (exe, args, w, h, mut command) = match (entry, chosen_terminal.as_ref()) {
             (Some(app), _) => (
                 app.name.as_str(),
                 &[][..],
@@ -519,17 +499,17 @@ impl Client {
                 registry::command(app, portal, launch.link.as_deref())?,
             ),
 
-            (None, Some((terminal, args))) => {
+            (None, Some(terminal)) => {
 
                 let (_, _, w, h) = application(&launch.kind)?;
 
                 let command = if portal {
-                    files::app_command(&terminal)?
+                    files::app_command(&terminal.binary)?
                 } else {
-                    files::private_bus(&terminal)?
+                    files::private_bus(&terminal.binary)?
                 };
 
-                ("foot", args, w, h, command)
+                (terminal.binary.file_name().and_then(OsStr::to_str).unwrap_or("Terminal"), &[][..], w, h, command)
 
             }
 
@@ -547,8 +527,8 @@ impl Client {
                     (exe, native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?)
                 };
 
-                if !binary.is_file() {
-                    return Err(format!("Install {exe} first. See docs/Linux.md."));
+                if !files::runnable(&binary) {
+                    return Err("This app is unavailable. Refresh All apps to see what is installed.".into());
                 }
 
                 let command = if portal || supervise_browser {
@@ -694,19 +674,24 @@ impl Client {
         }
 
         let project = std::env::var_os("PUFFIN_PROJECT").map(PathBuf::from);
-        let mut args = std::borrow::Cow::Borrowed(args);
-
-        client.codex = codex_events::configure(kind, &home, &mut args);
         client
             .launch
-            .configure(&mut command, &args, &home, project.as_deref(), root)
+            .configure(&mut command, args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+        if let Some(terminal) = &chosen_terminal {
+            let mut args = terminal.prepare(&mut command, kind, run_terminal_command);
+            client.codex = codex_events::configure(kind, &home, &mut args);
+            command.args(args.iter());
+        }
 
         #[cfg(feature = "godot")]
         {
             let inbox = links::Inbox::install(&mut command, Path::new(OsStr::from_bytes(socket)))
                 .map_err(|e| format!("Cannot set up managed app launching: {e}"))?;
             let _ = client.app().links.set(inbox);
+        }
+        if client.launch.desktop_browser {
+            command.env_remove("CHROME_USER_DATA_DIR");
         }
 
         if let Some(asset) = &client.launch.pdf_asset {
@@ -724,9 +709,7 @@ impl Client {
         if let Some(request) = authorization {
 
             let parameters = crate::system::authorize(&request)?;
-            let execute = if exe == "foot" { "--" } else { "--execute" };
-
-            command.args(["--hold", execute]).args(parameters);
+            command.args(parameters);
 
         }
 
@@ -736,8 +719,7 @@ impl Client {
                 .map(PathBuf::from)
                 .filter(|p| p.is_absolute() && p.is_file())
                 .ok_or("The agent tutorial launcher is unavailable.")?;
-            let execute = if exe == "foot" { "--" } else { "--execute" };
-            command.args(["--hold", execute, "/usr/bin/python3", "-I", "-B"])
+            command.args(["/usr/bin/python3", "-I", "-B"])
                 .arg(script).args([action, provider]);
         }
 
@@ -1807,6 +1789,7 @@ mod tests {
             terms: String::new(),
             window_ids: Vec::new(),
             file_manager: false,
+            browser: false,
         };
 
         Some(
@@ -1814,6 +1797,7 @@ mod tests {
                 Rc::new(Api::load().unwrap()),
                 Launch::parse(&entry.kind).unwrap(),
                 Some(&entry),
+                None,
                 &dirs::home_dir().unwrap(),
                 "tray-test",
                 theme::Theme::default(),
@@ -2116,68 +2100,6 @@ mod tests {
     }
 
     #[test]
-    fn terminal_fallback_uses_fixed_argv_and_preserves_preferences() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let home = tempfile::tempdir().unwrap();
-        let bin = home.path().join("bin");
-
-        std::fs::create_dir(&bin).unwrap();
-
-        let system = bin.join("foot");
-        let xfce = bin.join("xfce4-terminal");
-        let private = home.path().join(".local/opt/puffin/foot/launch");
-        let choose = |kind, preference| foot_terminal(kind, home.path(), &bin, preference);
-
-        let executable = |file: &Path| {
-
-            std::fs::write(file, "").unwrap();
-            std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o700)).unwrap();
-
-        };
-
-        assert!(choose("opencode", None).is_none());
-
-        std::fs::create_dir_all(private.parent().unwrap()).unwrap();
-        std::fs::write(&private, "").unwrap();
-        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o600)).unwrap();
-
-        assert!(choose("opencode", None).is_none());
-
-        executable(&system);
-
-        for kind in ["codex", "opencode"] {
-
-            let (program, args) = choose(kind, None).unwrap();
-
-            assert_eq!(program, system);
-            assert_eq!(args, ["--hold", "--", kind]);
-
-        }
-
-        assert!(choose("terminal", None).unwrap().1.is_empty());
-        assert!(choose("opencode", Some("xfce")).is_none());
-        assert!(choose("editor", Some("foot")).is_none());
-        assert!(choose("codex --help", None).is_none());
-
-        executable(&xfce);
-
-        for kind in ["codex", "terminal", "opencode"] {
-            assert!(choose(kind, None).is_none());
-        }
-
-        assert_eq!(choose("opencode", Some("foot")).unwrap().0, system);
-
-        executable(&private);
-
-        assert_eq!(choose("opencode", None).unwrap().0, private);
-
-        assert!(choose("opencode", Some("xfce")).is_none());
-        assert!(choose("codex", Some("foot")).is_none());
-        assert!(choose("terminal", Some("foot")).is_none());
-    }
-
-    #[test]
     fn launch_allowlist() {
         assert_eq!(application("calculator").unwrap().0, "galculator");
         assert_eq!(application("t3").unwrap().0, "puffin-t3");
@@ -2185,14 +2107,8 @@ mod tests {
         assert_eq!(application("t3").unwrap().1, ["--password-store=gnome-libsecret"]);
         assert_eq!(application("firefox").unwrap().0, "puffin-firefox");
 
-        for kind in ["opencode", "codex"] {
-
-            let (bin, args, ..) = application(kind).unwrap();
-
-            assert_eq!(bin, "xfce4-terminal");
-            assert_eq!(args.last(), Some(&kind));
-
-        }
+        assert!(Launch::parse("terminal").unwrap().uses_terminal());
+        assert!(Launch::parse("opencode").unwrap().terminal_command());
 
         assert!(application("codex --help").is_err());
         assert!(application("/bin/sh").is_err());

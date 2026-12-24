@@ -27,6 +27,7 @@ func _work_apps(parent: Control, key: String, computer_id: String) -> void:
         var web := Apps.choice(space.browser(owner))
         var keys: Dictionary = space.app_keys.assignments()
         for entry in [[web[0],"Browser"],["t3","T3"],["editor","Code"],["terminal","Terminal"],["codex","Codex"],["opencode","OpenCode"],["claude","Claude"]]:
+            if not Apps.available(entry[0]): continue
             var item := Apps.choice(entry[0])
             var title: String = L10n.text("Claude") if item[0]=="claude" else item[1]
             var params := {"kind":item[0],"owner":owner}

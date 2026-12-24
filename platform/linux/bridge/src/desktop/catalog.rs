@@ -1,5 +1,6 @@
 //! Resolve installed applications locally. Only the opaque kind, name, search
 //! terms and scaled icon belong in a picker response. Keep argv in the bridge.
+use super::{files, terminal};
 use serde::Deserialize;
 
 use std::{
@@ -14,6 +15,13 @@ pub(super) const SCRIPT: &str = include_str!("../../scripts/desktop/catalog.py")
 pub(super) struct Catalog {
     pub apps: Vec<Entry>,
     pub icons: BTreeMap<String, String>,
+    #[serde(default)]
+    pub default_browser: String,
+    pub terminal: Option<terminal::Terminal>,
+    #[serde(default)]
+    pub terminals: Vec<terminal::Terminal>,
+    #[serde(skip)]
+    pub stock: Vec<&'static str>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -26,6 +34,8 @@ pub(super) struct Entry {
     pub window_ids: Vec<String>,
     #[serde(default)]
     pub file_manager: bool,
+    #[serde(default)]
+    pub browser: bool,
     pub icon: String,
     pub source: PathBuf,
     pub source_stamp: Option<(u64, u64, i64, i64)>,
@@ -43,7 +53,7 @@ fn shortcut(id: &str) -> &'static str {
         "org.xfce.mousepad.desktop" => "editor",
         "galculator.desktop" => "calculator",
         "xfce4-terminal.desktop" => "terminal",
-        "firefox.desktop" => "firefox",
+        "firefox.desktop" | "org.mozilla.firefox.desktop" => "firefox",
         "com.t3tools.T3Code.desktop" => "t3",
         _ => "",
     }
@@ -84,7 +94,12 @@ impl Entry {
         if !alias.is_empty()
             && self.args.is_empty()
             && self.cwd.is_none()
-            && super::native_binary(alias, home).as_ref() == Some(&self.binary)
+            && super::native_binary(alias, home).is_some_and(|installed| {
+                files::runnable(&installed) && (installed == self.binary
+                    || (alias == "firefox" && std::env::var_os("PUFFIN_DESKTOP_DATA_HOME").is_some()
+                        && ["/usr/bin/firefox", "/usr/lib/firefox/firefox", "/usr/lib64/firefox/firefox"]
+                            .iter().any(|path| self.binary == Path::new(path))))
+            })
         {
             return alias.to_owned();
         }
@@ -159,9 +174,15 @@ fn read_catalog(command: &mut Command) -> Result<Catalog, String> {
     let mut catalog: Catalog = serde_json::from_slice(&output.stdout).map_err(|_| "Invalid Linux app list.")?;
     let home = dirs::home_dir().unwrap_or_default();
 
+    let mut default_browser = String::new();
     for entry in &mut catalog.apps {
-        entry.kind = entry.identifier(&home);
+        let kind = entry.identifier(&home);
+        if entry.kind == catalog.default_browser {
+            default_browser.clone_from(&kind);
+        }
+        entry.kind = kind;
     }
+    catalog.default_browser = default_browser;
 
     Ok(catalog)
 }
@@ -180,7 +201,23 @@ pub(super) fn scan() -> Result<Catalog, String> {
         command.args(["--pdf", viewer]);
     }
 
-    read_catalog(&mut command)
+    let mut catalog = read_catalog(&mut command)?;
+    if let Some(home) = dirs::home_dir() {
+        catalog.stock.extend(["firefox", "chrome", "t3", "calculator", "editor", "animation"]
+            .into_iter()
+            .filter(|kind| super::native_binary(kind, &home).is_some_and(|path| files::runnable(&path))));
+        for kind in ["terminal", "codex", "opencode", "claude"] {
+            if super::terminal_program_available(kind, &home)
+                && terminal::resolve(&home, kind, kind != "terminal", catalog.terminal.as_ref(), &catalog.terminals).is_some()
+            {
+                catalog.stock.push(kind);
+            }
+        }
+        if super::pdf::viewer().is_ok() {
+            catalog.stock.push("pdf");
+        }
+    }
+    Ok(catalog)
 }
 
 #[cfg(feature = "godot")]

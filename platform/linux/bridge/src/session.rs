@@ -57,6 +57,8 @@ pub(super) struct Launch {
     pub(super) link: Option<String>,
     #[serde(skip)]
     pub(super) pdf_name: Option<String>,
+    #[serde(skip)]
+    pub(super) desktop_browser: bool,
 }
 
 // An omitted target may use a default. An explicit JSON null must fail.
@@ -191,9 +193,9 @@ impl Launch {
                 .url
                 .iter()
                 .chain(&request.extra_tabs)
-                .any(|link| !matches!(request.kind.as_str(), "firefox" | "chrome") || !web_link(link))
+                .any(|link| (!request.browser() && !request.installed()) || !web_link(link))
         {
-            return Err("Choose an HTTP or HTTPS link without credentials for Firefox or Chrome.".into());
+            return Err("Choose an HTTP or HTTPS link without credentials for a browser.".into());
         }
 
         if let Some(relative) = &request.relative
@@ -287,6 +289,18 @@ impl Launch {
 
     pub(super) fn uses_terminal(&self) -> bool {
         matches!(self.kind.as_str(), "terminal" | "codex" | "opencode" | "claude")
+    }
+
+    pub(super) fn terminal_command(&self) -> bool {
+        #[cfg(feature = "godot")]
+        if self.authorization.is_some() || self.agent_lesson.is_some() {
+            return true;
+        }
+        matches!(self.kind.as_str(), "codex" | "opencode" | "claude")
+    }
+
+    pub(super) fn has_web_target(&self) -> bool {
+        self.url.is_some()
     }
 
     pub(super) fn browser(&self) -> bool {
@@ -444,16 +458,6 @@ impl Launch {
                 .unwrap_or(home);
 
             command.current_dir(cwd).env("PWD", cwd).env("PUFFIN_PROJECT", cwd);
-
-            if self.uses_terminal() {
-
-                // Set the directory before Xfce's --execute or Foot's --.
-                let mut option = OsString::from("--working-directory=");
-
-                option.push(cwd);
-                command.arg(option);
-
-            }
 
         } else {
             command.current_dir(home);
@@ -685,7 +689,7 @@ impl Launch {
 
                     command.env("XDG_STATE_HOME", profile.join("state"));
 
-                    if qa.is_some() && kind != "nautilus" {
+                    if self.desktop_browser || (qa.is_some() && kind != "nautilus") {
 
                         // Some applications also use dotfiles directly in HOME.
                         let home = profile.join("home");
@@ -1306,14 +1310,7 @@ mod tests {
             assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
             assert!(env(&cmd, "HOME").unwrap().ends_with("environment/home"));
 
-            let option = format!("--working-directory={}", folder.display());
-            let mut expected = vec![option.as_str(), "--disable-server"];
-
-            if kind != "terminal" {
-                expected.extend(["--hold", "--execute", kind]);
-            }
-
-            assert!(cmd.get_args().eq(expected), "{cmd:?}");
+            assert_eq!(cmd.get_args().len(), 0, "{cmd:?}");
 
         }
     }

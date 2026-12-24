@@ -53,6 +53,8 @@ The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space o
 
 Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop & HUD → App shortcuts to manage entries for Linux programs that lack a launcher.
 
+In the native player the launcher shows apps Puffin Bay can find on the system. Browser follows the system web association and Terminal follows the configured terminal when available. The practice lesson uses a second installed app for its window layout exercise.
+
 Right-click an app in All apps, the Launcher or the island HUD, or select one and press Shift + F10, to open its [App keyboard shortcut](../ui-preview.html#app_key_shortcut). Running apps offer the same editor in their dock menu. Type or record a letter with optional modifiers. Confirm **Replace shortcut** if the same keys already belong to an app or an island action. Look for the keycap at the top right of a grid tile or the right end of a list or search result. On the island HUD it stays at the lower right of the button. Removing or changing its shortcut restores the displaced game binding.
 
 Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.

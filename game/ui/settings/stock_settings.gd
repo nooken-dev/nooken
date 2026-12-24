@@ -29,7 +29,7 @@ const WINDOW_LABELS := {
 }
 const WINDOW_ENUM_LABELS := {
     "desktop.windows.shadow_quality": {"low":"Low", "medium":"Medium", "high":"High"},
-    "desktop.layout.default_browser": {"firefox":"Firefox", "chrome":"Chrome"},
+    "desktop.layout.default_browser": {"system":"System default", "firefox":"Firefox", "chrome":"Chrome"},
 }
 const PAGE := 24
 

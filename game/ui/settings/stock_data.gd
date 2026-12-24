@@ -20,7 +20,7 @@ const CHOICES := {
     "display.window.fullscreen_at_start":ON_OFF,
     "input.super_key":["windows","alt","ctrl","ctrl_alt"], "input.ctrl_alt_alias":ON_OFF,
     "desktop.layout.default_window_layout":["dwindle","tiled","floating","niri"],
-    "desktop.layout.default_browser":["firefox","chrome"],
+    "desktop.layout.default_browser":["system","firefox","chrome"],
     "desktop.windows.shadow_quality":["low","medium","high"],
     "desktop.dock.position":["top","bottom"], "desktop.dock.visibility":["reserved","overlay","auto_hide"],
 }

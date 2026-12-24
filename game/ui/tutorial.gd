@@ -93,7 +93,7 @@ func use_keyboard() -> void:
 
 func _available(lesson: int) -> bool:
     if lesson == Step.KEYS: return _left_key() != "" or _right_key() != ""
-    if lesson in WINDOWS: return _windows != null
+    if lesson in WINDOWS: return _windows != null and _windows.available()
     if lesson in MOUSE_STEPS: return _mouse_route
     if lesson == Step.VISOR: return _app.monitors.spatial_available()
     if lesson == Step.AGENT_BUILD: return _agents.available()
@@ -339,7 +339,7 @@ func _explain() -> void:
     _card.skip_step.visible = step in [Step.ORBIT,Step.KEYS,Step.ZOOM,Step.FILE,Step.PARCEL,Step.BUILD] or step in AGENT_STEPS
     _card.skip_windows.visible = step in WINDOWS and step != Step.RETURN and not panel
     if not panel and step in WINDOWS:
-        var item: Array = Windows.LESSONS[WINDOWS[step]]
+        var item: Array = _windows.lesson()
         title = L10n.text(item[0])
         instruction = _windows.instructions()
         button = L10n.text(item[2])
@@ -360,7 +360,7 @@ func _explain() -> void:
                 art = "practice_chair" if step == Step.PARCEL else ("flowers" if outdoors else "floor_plant")
             "app_library", "quick_find":
                 title = L10n.text("Your real apps")
-                instruction = L10n.text("Search here to open an app inside the game. Close All apps to try working in two windows.") if _windows else L10n.text("Search for an app or file. Press Esc to return to your island.")
+                instruction = L10n.text("Search here to open an app inside the game. Close All apps to try working in two windows.") if _available(Step.BROWSER) else L10n.text("Search for an app or file. Press Esc to return to your island.")
             "settings":
                 title = L10n.text("Make it yours")
                 instruction = L10n.text("Change the look, sound and controls here. Find Replay tutorial under Controls. Close Settings to continue.")
