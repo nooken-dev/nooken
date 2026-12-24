@@ -23,7 +23,6 @@ const TERMS := {
     "opencode":"agent coding prompt terminal chat open code",
     "animation":"gtk demo"
 }
-const OPTIONAL := ["chrome","nautilus"]
 # Key by the launch registry ID, never a window title or the order jobs arrive.
 const AGENTS := {
     "t3":{"model":"rabbit", "tint":1},
@@ -40,11 +39,13 @@ static var _installed := {}
 static var _textures := {}
 static var _labels := {}
 static var _shortcut_icons := {}
+static var _stock: Array = []
+static var default_browser := ""
 
 static func desktop_id(kind: String) -> bool:
     return kind.length() == 36 and kind.begins_with("xdg-") and kind.substr(4).is_valid_hex_number(false)
 
-static func update(rows: Array, icons: Dictionary = {}) -> void:
+static func update(rows: Array, icons: Dictionary = {}, stock: Array = [], browser_kind := "") -> void:
     var current := {}
     for item: Dictionary in rows:
         var kind: String = item.get("kind","")
@@ -52,16 +53,24 @@ static func update(rows: Array, icons: Dictionary = {}) -> void:
         if not item.get("name",""): continue
         current[kind] = item
         _labels[kind] = item.name
-    if current == _installed and icons == _shortcut_icons: return
+    if current == _installed and icons == _shortcut_icons and stock == _stock and browser_kind == default_browser: return
     for key in _textures.keys():
         if _icon_data(key,current,icons) != _icon_data(key,_installed,_shortcut_icons):
             _textures.erase(key)
     _installed = current
     _shortcut_icons = icons
+    _stock = stock
+    default_browser = browser_kind
     revision += 1
 
 static func available(kind: String) -> bool:
-    return _installed.has(kind) or (TERMS.has(kind) and kind not in OPTIONAL)
+    return _installed.has(kind) or kind in _stock
+
+static func browser(kind: String) -> bool:
+    return kind in ["firefox", "chrome"] or _installed.get(kind, {}).get("browser", false)
+
+static func browsers() -> Array:
+    return entries().filter(func(item): return browser(item[0])).map(func(item): return item[0])
 
 static func shortcuts() -> Array:
     var result := []
@@ -87,7 +96,7 @@ static func display_name(kind: String) -> String:
     return "Google Chrome" if kind == "chrome" else choice(kind)[1]
 
 static func uses_native_icon(key: String) -> bool:
-    return key.begins_with("app_") or key in OPTIONAL or desktop_id(key)
+    return key.begins_with("app_") or key in ["chrome", "nautilus"] or desktop_id(key)
 
 static func refresh_icons() -> void:
     if Icons.refresh(): revision += 1
@@ -128,7 +137,6 @@ static func icon_fallback(key: String) -> String:
     return "grid"
 
 static func file_manager() -> String:
-    if available("nautilus"): return "nautilus"
     for kind: String in _installed:
         if _installed[kind].get("file_manager",false): return kind
     return ""
@@ -180,6 +188,7 @@ static func keywords(info: Dictionary) -> String:
     var kind: String = info.get("kind","")
     var terms := "%s %s %s %s" % [name_of(info),"" if desktop_id(kind) else kind,TERMS.get(kind,""),_installed.get(kind,{}).get("terms","")]
     terms += " app apps applications"
+    if browser(kind): terms += " browser web websites internet"
     if info.kind in AGENTS: terms += " agents chats workers"
     if info.has("instance"): terms += " profile "+str(int(info.instance)+1)
     return terms

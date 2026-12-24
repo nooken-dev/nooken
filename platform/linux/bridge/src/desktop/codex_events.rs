@@ -167,7 +167,7 @@ mod tests {
 
         assert!(managed(home, bin.as_os_str()));
 
-        let (_, original, ..) = super::super::application("codex").unwrap();
+        let original = &["--disable-server", "--hold", "--execute", "codex"][..];
         let mut args = Cow::Borrowed(original);
 
         assert!(configure_terminal(&mut args, home, bin.as_os_str(), OsStr::new("0")).is_none());

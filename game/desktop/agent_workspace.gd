@@ -172,11 +172,11 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
         kind = hits[0][0]
     var options := {}
     if args.has("url"):
-        if kind not in ["firefox","chrome"] or not (args.url.begins_with("https://") or args.url.begins_with("http://")): return INVALID
+        if not Apps.browser(kind) or not (args.url.begins_with("https://") or args.url.begins_with("http://")): return INVALID
         options.url = args.url
     var slot := -1
     if args.get("background",false):
-        if kind not in ["firefox","chrome"] or not args.get("new_window",false) or game.monitors.layout.pending>=0: return INVALID
+        if not Apps.browser(kind) or not args.get("new_window",false) or game.monitors.layout.pending>=0: return INVALID
         slot = space._free()
         options.background = true
     if not space.launch(kind,owner,args.get("new_window",false),slot,options):
@@ -192,8 +192,8 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
 
 static func _set_workspace(game,space,owner: String,args: Dictionary) -> Dictionary:
     if not args or args.get("layout","dwindle") not in Tiles.MODES: return INVALID
-    if args.has("browser") and (args.browser not in ["chrome","firefox"] or not Apps.available(args.browser)):
-        return {"error":"Choose an installed browser, chrome or firefox."}
+    if args.has("browser") and args.browser != "system" and (not Apps.browser(args.browser) or not Apps.available(args.browser)):
+        return {"error":"Choose an installed browser."}
     if game.mode and (args.has("workspace") or args.get("focus_mode",false)):
         return {"error":"Return from the current panel before changing workspaces or entering Focus."}
     if owner!=space.computer:

@@ -51,6 +51,8 @@ fn installed_launch_requires_a_registry_match_and_accepts_no_commands() {
 
     assert!(Launch::parse(id).unwrap().installed());
     assert!(desktop.command(0, "launch", -1, id).unwrap_err().contains("unavailable"));
+    let web = json!({"kind":id, "url":"https://example.org/"}).to_string();
+    assert!(desktop.command(0, "launch", -1, &web).unwrap_err().contains("unavailable"));
 
     for bad in [
         id.to_uppercase(),
@@ -60,7 +62,7 @@ fn installed_launch_requires_a_registry_match_and_accepts_no_commands() {
         json!({"kind":id, "args":["--help"]}).to_string(),
         json!({"kind":id, "binary":"/bin/sh"}).to_string(),
         json!({"kind":id, "cwd":"/tmp"}).to_string(),
-        json!({"kind":id, "url":"https://example.org/"}).to_string(),
+        json!({"kind":id, "url":"file:///tmp/sample"}).to_string(),
     ] {
         assert!(Launch::parse(&bad).is_err(), "{bad}");
     }

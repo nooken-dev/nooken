@@ -1152,8 +1152,8 @@ build_redo_alt = "Ctrl+Shift+Z"
 [desktop.layout]
 # Default layout for desks that follow the global setting. Choose "dwindle", "tiled", "floating" or "niri". Reloads on save and follows the profile policy.
 default_window_layout = "dwindle"
-# Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use "firefox" or "chrome". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link.
-default_browser = "firefox"
+# Browser when there is no saved choice. Use "system", "firefox" or "chrome". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link.
+default_browser = "system"
 # Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save.
 margin_px = 10.0
 # Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save.

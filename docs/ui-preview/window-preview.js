@@ -448,7 +448,7 @@ function runExample(mode,field=''){
     preferred_tile_size_px:'Preferred tile size. The layout can shrink it to fit.',
     agent_window_fraction:'A focused agent opens centered on the desktop.',
     resize_grip_px:'The highlight shows the resize area around a floating window.',
-    default_browser:windowValue('default_browser')+' opens new links when available.',
+    default_browser:(windowValue('default_browser')==='system'?'System default':windowValue('default_browser'))+' opens new links when available.',
     max_title_height_px:'Title bars at high display density.',
     corner_radius_px:'Corner radius shapes the Puffin Bay frame around the app.',
     corner_radius_fraction:'Captured windows use the title height to round their corners.'

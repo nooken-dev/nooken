@@ -6,11 +6,11 @@ func _initialize():
     var checks := 0
     var failures := 0
     for case: Array in [
-        ["firefox", true, true, "firefox", "Firefox stays the choice when both browsers are installed"],
-        ["chrome", true, true, "chrome", "Chrome stays the choice when both browsers are installed"],
-        ["firefox", true, false, "chrome", "Links go to Chrome when Firefox isn't installed"],
-        ["chrome", false, true, "firefox", "Links go to Firefox when Chrome isn't installed"],
-        ["firefox", false, false, "firefox", "With no browser, the request still names Firefox so its install hint shows"],
+        ["firefox", ["chrome", "firefox"], "chrome", "firefox", "Keep the saved browser choice"],
+        ["system", ["firefox", "xdg-chromium"], "xdg-chromium", "xdg-chromium", "Use the installed system browser"],
+        ["firefox", ["chrome"], "", "chrome", "Use Chrome when Firefox is missing"],
+        ["firefox", ["xdg-chromium"], "", "xdg-chromium", "Use another installed browser"],
+        ["firefox", [], "firefox", "", "No browser is offered when none is installed"],
     ]:
         checks += 1
         var got: String = Space.browser_for(case[0], case[1], case[2])

@@ -89,12 +89,17 @@ impl Registry {
                         if entry.file_manager {
                             row["file_manager"] = Value::Bool(true);
                         }
+                        if entry.browser {
+                            row["browser"] = Value::Bool(true);
+                        }
 
                         row
 
                     })
                     .collect(),
             );
+            response["stock"] = json!(self.catalog.stock);
+            response["default_browser"] = json!(self.catalog.default_browser);
 
             if !self.catalog.icons.is_empty() {
                 response["icons"] = json!(self.catalog.icons);
@@ -112,6 +117,14 @@ impl Registry {
     #[cfg(feature = "godot")]
     pub(super) fn handlers(&self, id: &str, runs: &[String]) -> [Vec<String>; 2] {
         self.catalog.handlers(id, runs)
+    }
+
+    pub(super) fn terminal(&self, launch: &super::Launch) -> Option<super::terminal::Terminal> {
+        let home = dirs::home_dir()?;
+        super::terminal::resolve(
+            &home, &launch.kind, launch.terminal_command(),
+            self.catalog.terminal.as_ref(), &self.catalog.terminals,
+        )
     }
 
     pub(super) fn lookup(&self, kind: &str) -> Result<&Entry, String> {
@@ -176,6 +189,7 @@ mod tests {
             terms: "open notes".into(),
             window_ids: Vec::new(),
             file_manager: false,
+            browser: false,
             icon: "icon".into(),
             source: root.join("launcher.desktop"),
             source_stamp: None,
@@ -210,7 +224,7 @@ mod tests {
 
         assert_eq!(
             cached,
-            json!({"pending":true, "revision":2, "apps":[{
+            json!({"pending":true, "revision":2, "stock":[], "default_browser":"", "apps":[{
                 "kind":"xdg-0123456789abcdef0123456789abcdef",
                 "name":"Notebook", "terms":"open notes", "icon":"icon"
             }]})
@@ -229,7 +243,9 @@ mod tests {
 
         }
 
-        assert_eq!(registry.query(false, "2"), json!({"pending":false, "revision":3, "apps":[]}));
+        assert_eq!(registry.query(false, "2"), json!({
+            "pending":false, "revision":3, "apps":[], "stock":[], "default_browser":""
+        }));
         assert_eq!(registry.query(false, "3"), json!({"pending":false, "revision":3}));
     }
 

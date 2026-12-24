@@ -202,20 +202,18 @@ func launch_owner() -> String:
     return ""
 
 func browser(owner: String) -> String:
-    var fallback := Config.text("desktop.layout", "default_browser", "firefox", ["firefox", "chrome"])
+    var fallback := Config.text("desktop.layout", "default_browser", "system", ["system", "firefox", "chrome"])
     var scope := sessions.app_owner("chrome",owner)
     var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(scope,fallback)
-    return browser_for(preferred, Apps.available("chrome"), Apps.available("firefox"))
+    return browser_for(preferred, Apps.browsers(), Apps.default_browser)
 
-# Links go to the chosen browser when it is installed, otherwise to the other
-# one, so an app's sign-in link never lands on a browser that isn't there.
-static func browser_for(preferred: String, chrome: bool, firefox: bool) -> String:
-    if preferred == "chrome" and chrome: return "chrome"
-    if preferred == "firefox" and firefox: return "firefox"
-    return "chrome" if chrome else "firefox"
+static func browser_for(preferred: String, available: Array, system_default: String) -> String:
+    for kind in [preferred, system_default, "firefox", "chrome"]:
+        if kind in available: return kind
+    return available.front() if available else ""
 
 func set_browser(owner: String, kind: String) -> void:
-    if kind not in ["chrome","firefox"] or not Apps.available(kind): return
+    if kind != "system" and (not Apps.browser(kind) or not Apps.available(kind)): return
     var settings: Dictionary = desk.app.db.settings
     var chosen: Dictionary = settings.get("desk_browsers",{})
     chosen[sessions.app_owner("chrome",owner)] = kind
@@ -369,7 +367,7 @@ func open_request(request: Dictionary) -> void:
 func open_path(path: String, owner = null, background := false) -> bool:
     var destination: String = launch_owner() if owner == null else owner
     if DirAccess.dir_exists_absolute(Platform.host_path(path)):
-        return _launch_default_path(path,destination,background,Apps.available("nautilus"))
+        return _launch_default_path(path,destination,background,Apps.file_manager() == "nautilus")
     # Clicking the island can hide the desktop before the file opens. Keep
     # that desk’s Chrome profile when opening a local file.
     var chrome_owner := destination
@@ -400,6 +398,9 @@ func _launch_default(kind: String, args: Dictionary, owner: String, background: 
     return select_computer(owner) and attach(reply.token,slot)
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
+    if kind.is_empty():
+        _warn(L10n.text("No installed browser is available."))
+        return false
     if not Apps.available(kind) or not sessions.available(owner):
         _warn(L10n.text("This app or computer is unavailable. Refresh All apps and try again."))
         return false
@@ -433,7 +434,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
     var singleton := shared and browser_app
-    var fresh: bool = (extra and not singleton) or target.has("relative")
+    var fresh: bool = (extra and not singleton) or target.has("relative") or (not browser_app and args.has("url"))
     var exact := 0 if singleton else int(target.get("instance",-1))
     var used := {}
     for item: Dictionary in windows_at(owner):

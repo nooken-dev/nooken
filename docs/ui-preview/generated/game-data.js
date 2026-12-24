@@ -2317,6 +2317,7 @@ const gameData = {
       "niri"
     ],
     "desktop.layout.default_browser": [
+      "system",
       "firefox",
       "chrome"
     ],
@@ -5524,8 +5525,8 @@ const gameData = {
     [
       "desktop.layout",
       "default_browser",
-      "\"firefox\"",
-      "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link.",
+      "\"system\"",
+      "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link.",
       "game.toml"
     ],
     [

@@ -150,7 +150,7 @@ func _matches_filter(record:Dictionary,filter:String)->bool:
         "Windows":return record.type=="window"
         "Agents":return record.get("kind","") in Apps.AGENTS
         "Files":return record.type in ["file","code","archive","folder"]
-        "Web":return record.type in ["tab","star"] or record.get("kind","") in ["firefox","chrome"] or record.get("web",false)
+        "Web":return record.type in ["tab","star"] or Apps.browser(record.get("kind","")) or record.get("web",false)
         "Island":return record.type in ["thing","file"]
         "Tools":return record.type in ["app","launcher","personal","command"]
     return true

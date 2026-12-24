@@ -9,6 +9,7 @@ import shutil
 import signal
 import socket
 import stat
+import subprocess
 import sys
 
 import gi
@@ -22,6 +23,7 @@ mode = sys.argv[1] if len(sys.argv) == 3 else ""
 opening = mode in ("--open", "--deliver", "--isolate")
 checking = mode == "--chrome-handler"
 regular = os.environ.copy()
+profile_data = regular.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
 LINK_LIMIT = 32 * 1024
 if opening:
     # Resolve choices from the user's regular desktop configuration even
@@ -41,6 +43,15 @@ if not os.environ.get("XDG_DATA_DIRS"):
         os.path.join(data, "flatpak/exports/share"),
         "/usr/local/share", "/usr/share",
         "/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop",
+    ])
+
+# The portable profile has its own writable home. Read the host desktop
+# associations and launchers without using that home for application state.
+if host_config := os.environ.get("PUFFIN_DESKTOP_CONFIG_HOME"):
+    os.environ["XDG_CONFIG_HOME"] = host_config
+if host_data := os.environ.get("PUFFIN_DESKTOP_DATA_HOME"):
+    os.environ["XDG_DATA_DIRS"] = host_data + ":" + ":".join([
+        os.path.join(host_data, "flatpak/exports/share"), os.environ["XDG_DATA_DIRS"]
     ])
 
 from gi.repository import Gio, GLib
@@ -246,9 +257,11 @@ def entry(app):
     # Resolve Files by desktop role. Translated labels, a folder icon or
     # advertising support for directories alone do not imply a file manager.
     categories = (app.get_categories() or "").split(";")
+    browser = "WebBrowser" in categories or "x-scheme-handler/https" in (app.get_supported_types() or [])
     return dict(id=app.get_id(), name=name[:160], icon=icon_for(app.get_icon()),
                 window_ids=list(filter(None, (app.get_id().removesuffix(".desktop"), app.get_startup_wm_class()))),
                 file_manager="FileManager" in categories,
+                browser=browser,
                 terms=" ".join(filter(None, terms))[:512],
                 source=app.get_filename(), source_stamp=stamp(app.get_filename()),
                 binary=binary, args=args, cwd=cwd, runs=runs(app))
@@ -266,6 +279,59 @@ def files_entry(binary):
     return dict(id="nautilus", name="Files", icon=icon,
                 terms="GNOME Nautilus files folders directories file manager",
                 binary=binary, args=[], cwd=None, source=binary, source_stamp=source_stamp)
+
+
+def terminal_id(terminals):
+    resolver = linux_program("xdg-terminal-exec")
+    if resolver:
+        try:
+            answer = subprocess.run([resolver, "--print-id"], stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, check=True, text=True, timeout=1.5,
+                                    env=dict(os.environ, XTE_CACHE_ENABLED="0"))
+            chosen = answer.stdout.strip().split(":", 1)[0]
+            if chosen in terminals:
+                return chosen
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    # Smaller desktops may ship the preference list without the resolver.
+    desktop_names = [name.lower() for name in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if name]
+    preferences = [name + "-xdg-terminals.list" for name in desktop_names] + ["xdg-terminals.list"]
+    folders = [GLib.get_user_config_dir(), *GLib.get_system_config_dirs()]
+    for root in folders:
+        for name in preferences:
+            try:
+                with open(os.path.join(root, name), encoding="utf-8") as config:
+                    for line in config:
+                        candidate = line.strip().removeprefix("+").split(":", 1)[0]
+                        if candidate in terminals:
+                            return candidate
+            except (OSError, UnicodeError):
+                continue
+    return ""
+
+
+def terminal_choice(apps, entries):
+    # Match explicit defaults by program, preserving any verified desktop arguments.
+    terminals = {item["id"]: item for item in entries
+                 if "TerminalEmulator" in (apps[item["id"]].get_categories() or "").split(";")}
+    if preferred := linux_program(os.environ.get("TERMINAL", "")):
+        invoked = os.path.realpath(preferred)
+        for item in terminals.values():
+            if os.path.realpath(item["binary"]) == invoked:
+                return item
+        if os.path.basename(preferred) not in ("xdg-terminal-exec", "x-terminal-emulator"):
+            return dict(binary=preferred, args=[], source=preferred, source_stamp=stamp(preferred))
+    if chosen := terminal_id(terminals):
+        return terminals[chosen]
+    if default := Gio.AppInfo.get_default_for_uri_scheme("terminal"):
+        if default.get_id() in terminals:
+            return terminals[default.get_id()]
+    if alternative := linux_program("x-terminal-emulator"):
+        for item in terminals.values():
+            if os.path.realpath(item["binary"]) == os.path.realpath(alternative):
+                return item
+        return dict(binary=alternative, args=[], source=alternative, source_stamp=stamp(alternative))
+    return None
 
 
 def open_default(value):
@@ -367,6 +433,25 @@ for app in desktop_apps.values():
             entries.append(item)
     except (GLib.Error, ValueError, KeyError, OSError):
         continue
+terminal = terminal_choice(desktop_apps, entries)
+terminal_entries = [item for item in entries
+                    if "TerminalEmulator" in (desktop_apps[item["id"]].get_categories() or "").split(";")]
+for item in terminal_entries:
+    info = desktop_apps[item["id"]]
+    for key in ("X-TerminalArgExec", "TerminalArgExec", "X-ExecArg"):
+        if info.has_key(key):
+            item["execute"] = info.get_string(key)
+            break
+default_browser = ""
+for scheme in ("https", "http"):
+    default = Gio.AppInfo.get_default_for_uri_scheme(scheme)
+    for item in entries:
+        if default and item["id"] == default.get_id():
+            item["browser"] = True
+            default_browser = item["id"]
+            break
+    if default_browser:
+        break
 # Only the bridge can supply the canonical Files executable. Keep all
 # desktop entries and the registered handler when it is unavailable.
 manager = None
@@ -380,9 +465,10 @@ if files and linux_program(files):
 if manager:
     entries = [item for item in entries if item["id"] != "org.gnome.Nautilus.desktop"]
     entries.append(manager)
-else:
-    default = Gio.AppInfo.get_default_for_type("inode/directory", False)
-    manager = next((item for item in entries if default and item["id"] == default.get_id()), None)
+default = Gio.AppInfo.get_default_for_type("inode/directory", False)
+if default:
+    default_id = "nautilus" if manager and default.get_id() == "org.gnome.Nautilus.desktop" else default.get_id()
+    manager = next((item for item in entries if item["id"] == default_id), manager)
 if not manager:
     manager = min((item for item in entries if item["file_manager"]),
                   key=lambda item: item["id"], default=None)
@@ -390,7 +476,7 @@ for item in entries:
     item["file_manager"] = item is manager
 # A player may choose a portable program without a .desktop launcher.
 # Store a single private symlink, never shell source or argument strings.
-folder = os.path.join(GLib.get_user_data_dir(), "puffin-bay", "shortcuts")
+folder = os.path.join(profile_data, "puffin-bay", "shortcuts")
 try:
     info = os.lstat(folder)
     if stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid():
@@ -415,4 +501,6 @@ try:
 except OSError:
     pass
 entries.sort(key=lambda item: (item["name"].casefold(), item["id"]))
-print(json.dumps(dict(apps=entries, icons=shortcut_icons(desktop_apps, options.get("--pdf")))))
+print(json.dumps(dict(apps=entries, icons=shortcut_icons(desktop_apps, options.get("--pdf")),
+                      default_browser=default_browser, terminal=terminal,
+                      terminals=terminal_entries)))

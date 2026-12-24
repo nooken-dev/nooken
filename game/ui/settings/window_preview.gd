@@ -177,7 +177,8 @@ func reflect(data: Data, changed: String) -> void:
     _agent_fraction = Vector2(agent[0],agent[1]).clamp(Vector2(.3,.3),Vector2.ONE)
     var tile: Array = data.value(data.fields["desktop.layout.preferred_tile_size_px"])
     _tile_size = Vector2(tile[0],tile[1]).clamp(Vector2(160,96),Vector2(640,480))
-    _browser = str(data.value(data.fields["desktop.layout.default_browser"])).capitalize()
+    var browser := str(data.value(data.fields["desktop.layout.default_browser"]))
+    _browser = L10n.text("System default") if browser == "system" else browser.capitalize()
     var next := "frame"
     if changed in ["tile_gap_px","margin_px"]:next = "spacing"
     if changed in ["snap_windows","snap_distance_px"]:next = "snap"

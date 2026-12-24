@@ -3,6 +3,7 @@ extends RefCounted
 ## windows. Leaving the exercise never closes an app or discards a document.
 const U := preload("res://ui/paint.gd")
 const LayoutPicker := preload("res://desktop/layout_picker.gd")
+const Apps := preload("res://desktop/linux_apps.gd")
 const LESSONS := {
     "browser":["Open a web browser","Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay.","Open browser","browser"],
     "calculator":["Open a second window","Open Calculator alongside the browser. Both apps stay live while you work.","Open Calculator","app_calculator"],
@@ -20,6 +21,25 @@ var _layout := ""
 var _original := ""
 var _owner := ""
 var _elapsed := 0.
+
+func second_app() -> String:
+    for candidate in ["calculator", "terminal", Apps.file_manager(), "editor"]:
+        if Apps.available(candidate): return candidate
+    return ""
+
+
+func available() -> bool:
+    return not _space.browser(_space.launch_owner()).is_empty() and not second_app().is_empty()
+
+
+func lesson() -> Array:
+    var alternate := second_app() if _kind == "calculator" else ""
+    if alternate and alternate != "calculator":
+        var app := Apps.choice(alternate)
+        var name := L10n.text(app[1])
+        return ["Open a second window", L10n.text("Open %s alongside the browser. Both apps stay live while you work.") % name,
+            L10n.text("Open %s") % name, app[2]]
+    return LESSONS[_kind]
 
 
 func _init(app) -> void:
@@ -42,7 +62,7 @@ func hint() -> String:
     var keys = _space.keys
     match _kind:
         "browser": return keys.prefix_hint("browser","Shift + B")
-        "calculator": return keys.prefix_hint("calculator","Shift + Q")
+        "calculator": return keys.prefix_hint("calculator","Shift + Q") if second_app() == "calculator" else ""
         "tiled","niri": return keys.prefix_hint("layout","L")
         "switch": return keys.hint("cycle",L10n.text("Ctrl + F8")) if keys.alternate() else keys.hint("next",L10n.text("Alt + Tab"))
         "return": return keys.prefix_hint("back","Shift + Esc")
@@ -50,7 +70,7 @@ func hint() -> String:
 
 
 func instructions() -> String:
-    var text := L10n.text(LESSONS[_kind][1])
+    var text := L10n.text(lesson()[1])
     if _kind == "switch":
         var other: String = _space.keys.hint("cycle",L10n.text("Ctrl + F8"))
         if other and other != hint(): text += L10n.text(" You can also use %s.") % other
@@ -68,7 +88,7 @@ func act() -> void:
     var owner: String = _space.launch_owner()
     match _kind:
         "browser": _space.launch(_space.browser(owner),owner)
-        "calculator": _space.launch("calculator",owner,true)
+        "calculator": _space.launch(second_app(),owner,true)
         "tiled","niri": _space.set_layout(_kind,false)
         "switch": _desk.cycle_app(1)
         "return": leave()
@@ -83,8 +103,8 @@ func complete(dt: float, card) -> bool:
     var info: Dictionary = _app.feeds.info(_desk.selected)
     if info.get("state") != "live": return false
     match _kind:
-        "browser": return info.get("kind") in ["firefox","chrome"]
-        "calculator": return info.get("kind") == "calculator" and _space.pages.members(false).size() >= 2
+        "browser": return Apps.browser(info.get("kind", ""))
+        "calculator": return info.get("kind") == second_app() and _space.pages.members(false).size() >= 2
         "tiled","niri":
             if _layout != _space.layout_name:
                 _layout = _space.layout_name
@@ -109,7 +129,7 @@ func allows(event: InputEventKey, id: String) -> bool:
     if id == "back" and _desk.is_focused(): return true
     match _kind:
         "browser": return id in ["browser","browser_enter"]
-        "calculator": return id == "calculator"
+        "calculator": return second_app() == "calculator" and id == "calculator"
         "tiled","niri": return id in ["layout","layout_prev"]
         "switch","return": return id in ["next","prev","cycle","reverse","focus_left","focus_right","focus_up","focus_down"]
     return false

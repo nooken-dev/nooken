@@ -173,6 +173,7 @@ if [[ $backend != wayland && ! -x $session/runtime/usr/bin/weston ]]; then
     echo 'This Puffin Bay build is missing its local Wayland compositor.' >&2
     exit 1
 fi
+unset PUFFIN_PORTABLE_FIREFOX_MISSING
 if [[ $distro == fedora ]]; then
     install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
     schemas="$session/runtime/usr/share/glib-2.0/schemas"
@@ -205,6 +206,8 @@ exec "$browser" -no-remote -new-instance -profile "$profile" "$@"
 FIREFOX
         } > "$shim"
         chmod 755 -- "$shim"
+    else
+        export PUFFIN_PORTABLE_FIREFOX_MISSING=1
     fi
 fi
 printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/portable.toml"
@@ -213,6 +216,7 @@ run_player() {
     (
         if [[ -n ${launch_lock:-} ]]; then exec {launch_lock}>&-; fi
         export WAYLAND_DISPLAY="$wayland" XDG_RUNTIME_DIR="$session/run"
+        export PUFFIN_DESKTOP_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" PUFFIN_DESKTOP_DATA_HOME="$host_data"
         export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config"
         export XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" TMPDIR="$session/tmp"
         export XDG_SESSION_TYPE=wayland PIPEWIRE_RUNTIME_DIR="$desktop_runtime"
