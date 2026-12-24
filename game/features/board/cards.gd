@@ -152,6 +152,17 @@ static func url_ok(url: String) -> bool:
             return false
     return true
 
+static func bookmark_url_ok(url: String) -> bool:
+    if not url_ok(url):
+        return false
+    var authority := host(url)
+    if authority.contains("%") or authority.contains("..") or authority.begins_with("."):
+        return false
+    if authority.begins_with("["):
+        var suffix := authority.substr(authority.find("]") + 1)
+        return not suffix or suffix.begins_with(":")
+    return not authority.contains("[") and not authority.contains("]")
+
 static func host(url: String) -> String:
     return url.get_slice("://", 1).get_slice("/", 0).get_slice("?", 0).get_slice("#", 0)
 

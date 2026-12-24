@@ -691,8 +691,6 @@ func item(params:Dictionary):
     if app.pages.has("board"):
         if file or o.kind=="link":_item_action(id,buttons,L10n.text("Pin to research board"),app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
         elif o.kind=="board" and on_island:U.button(buttons,L10n.text("Open board"),app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",U.LARGE)
-    if o.kind in ["keypad","keyboard"] and app.pages.has("keypad"):
-        _item_action(id,buttons,L10n.text("Desk keys"),app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"terminal")
     if file and o.has("asset") and app.pages.has("browser"):
         _item_action(id,buttons,L10n.text("Use on a website"),app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
     if o.kind=="link" and o.holder:U.button(buttons,L10n.text("Open in browser"),app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",U.LARGE)
@@ -792,13 +790,6 @@ func customize(params:Dictionary):
             var size_btn=U.button(row,["8 × 8 m","12 × 10 m","16 × 12 m"][i],_style.bind(o,"size",i),U.FACE,U.INK,"",U.TOOL,U.SM)
             U.stretch(size_btn)
             U.set_choice(size_btn,active,false)
-    if keys:
-        var extra=Layout.flow(frame)
-        var corner=preload("res://features/keypad/layout.gd").corner_for(db,o)
-        var audio=U.button(extra,L10n.text("Key sounds"),app.open.bind("sound_detail",{"corner":corner}),U.FOG,U.PINE,"volume",U.TOOL)
-        audio.name="MixKeyboard"
-        audio.tooltip_text=L10n.text("Try desk keypad sounds for ")+db.projects[corner].name
-        if app.pages.has("keypad"):U.stretch(U.button(extra,L10n.text("Desk keys"),app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"edit"))
     U.gap(frame)
     U.button(frame,L10n.text("Done"),app.back,U.ACTIVE,U.ACTIVE_INK,"check")
 

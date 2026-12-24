@@ -53,14 +53,10 @@ const _BIRDS := [
 	preload("res://audio/fx/bird3.ogg"),
 ]
 const SURFACES:=["grass","sand","stone","wood","water","snow","dirt","rug","wet"]
-const SWITCHES:=["felt","maple","porcelain","ink"]
 const GREETINGS:=["otter","puffin"]
-var switches:Dictionary={}
 var footsteps:=1.
-var key_level:=.66
 var _takes:Dictionary={}
 var _last:Dictionary={}
-var _key_gap:=0.
 var _greet_gap:=0.
 
 const CHIMES:=preload("res://audio/foley/chimes.ogg")
@@ -111,7 +107,6 @@ var _bird_night_cutoff := .87
 var _common_cue_gain := .70
 var _cue_gain := .86
 var _step_interval := .068
-var _key_interval := .032
 var _greet_interval := 1.05
 
 
@@ -120,7 +115,7 @@ func setup() -> void:
 		return
 	_rng.randomize()
 	_apply_config()
-	for label:String in SURFACES+SWITCHES+GREETINGS:
+	for label:String in SURFACES+GREETINGS:
 		var batch:Array[AudioStream]=[]
 		for i in (3 if label in GREETINGS else 4):
 			batch.append(load("res://audio/touch/%s%d.ogg"%[label,i]))
@@ -165,7 +160,6 @@ func _apply_config() -> void:
 	_common_cue_gain = Config.number("audio.effects", "common_action_gain", .70, 0., 1.)
 	_cue_gain = Config.number("audio.effects", "action_gain", .86, 0., 1.)
 	_step_interval = Config.number("audio.effects", "footstep_min_interval_seconds", .068, 0., 1.)
-	_key_interval = Config.number("audio.effects", "key_min_interval_seconds", .032, 0., 1.)
 	_greet_interval = Config.number("audio.effects", "greeting_min_interval_seconds", 1.05, 0., 10.)
 	placement.target = placement.target.clampf(-_max_pan, _max_pan)
 	if not _pause_for_media:
@@ -288,7 +282,6 @@ func _process(delta: float) -> void:
 			elif not track.playing:
 				track.play()
 	_step_delay = maxf(.0, _step_delay - delta)
-	_key_gap = maxf(.0, _key_gap - delta)
 	_greet_gap = maxf(.0, _greet_gap - delta)
 	_bird_delay -= delta
 	if _bird_delay <= .0:
@@ -374,22 +367,11 @@ func greet(visitor:String):
 	_play(_take(visitor),_rng.randf_range(.961,1.046),.83)
 
 
-func typing_enabled(corner:String)->bool:
-	return switches.get(corner,"") in SWITCHES and _effects*key_level>.001
-
-
-func keystroke(corner:String):
-	if _key_gap>0. or media_ducked or not typing_enabled(corner):return
-	_key_gap=_key_interval
-	_play(_take(switches[corner]),_rng.randf_range(.957,1.041),1.,"keys")
-
-
 func _apply_volume(voice:AudioStreamPlayer):
 	var gain:float=voice.get_meta("gain",1.)
 	var level := _effects
 	match voice.get_meta("group",""):
 		"feet":gain*=footsteps
-		"keys":gain*=key_level
 		"preview_master":level=1.
 		"preview_ambience":level=_ambience
 	voice.volume_db=linear_to_db(maxf(.0001,level*gain))

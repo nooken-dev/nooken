@@ -24,6 +24,7 @@ func exercise() -> void:
     db.settings.master = 0.38
     db.settings.app_theme = "light"
     db.settings.hud_shortcuts = {"top": ["bag"], "bottom": ["camera"]}
+    db.settings.key_level = 0.66
     db.settings.personal_apps = [{"path": "/private/example-only"}]
     _write(db.root.path_join("Studio/source.txt"), "Source island notes")
     _write(game.game_config.profile_patch, STOCK)
@@ -44,6 +45,7 @@ func exercise() -> void:
     var raw := FileAccess.get_file_as_string(path)
     check(not "/private/example-only" in raw and not "Source island notes" in raw and not "island.json" in raw,
         "Exclude local apps, documents and island data")
+    check(not data.preferences.has("key_level"), "Exclude the retired desk key level from new backups")
     await _press("RestoreBackup")
     check(game.mode == "confirm_quit", "Restoring from history asks for confirmation")
     await _press("CancelQuit")
@@ -69,8 +71,11 @@ func exercise() -> void:
     _write(game.game_config.profile_patch, "[ui.motion]\nduration_scale = 0.4\n")
     var bad := profiles.path_join("invalid.baysettings")
     var legacy := profiles.path_join("legacy.baybackup")
+    var legacy_sound := profiles.path_join("legacy-sound.baysettings")
     _write(bad, '{"format":"puffin-bay-settings","version":1,"preferences":{"where":["bay"]},"stock_settings":""}')
     _write(legacy, raw)
+    data.preferences.key_level = 0.66
+    _write(legacy_sound, JSON.stringify(data))
     game.open("backup")
     game.modules.options._confirm_settings_restore(bad)
     game.modules.options._confirm_settings_restore(legacy)
@@ -78,8 +83,8 @@ func exercise() -> void:
         "An invalid settings backup or a full-island archive leaves the destination alone")
 
     # This is the selected-file callback shared by the native and Linux pickers.
-    game.modules.options._confirm_settings_restore(path)
-    check(game.mode == "confirm_quit", "Import a settings backup from another profile")
+    game.modules.options._confirm_settings_restore(legacy_sound)
+    check(game.mode == "confirm_quit", "Import an older settings backup from another profile")
     var old_id: int = game.get_instance_id()
     db = null
     await _press("ApproveQuit")
@@ -101,6 +106,7 @@ func exercise() -> void:
         "Apply the backed-up sound and appearance in the ordinary startup path")
     check(db.settings.hud_shortcuts.bottom == ["camera"] and not db.settings.get("fps", false),
         "Restore the backed-up pins and defaults")
+    check(not db.settings.has("key_level"), "Ignore the retired desk key level in an older backup")
     check(Config.number("ui.motion", "duration_scale", 1., 0., 2.) == 0.75,
         "Reload the backed-up TOML override")
     check(db.settings.tutorial_step == 6 and FileAccess.get_file_as_string(document) == "Destination island notes"

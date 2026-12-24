@@ -58,7 +58,6 @@ const SUGGEST={
     "shop":"studio house building",
     "water":"brook pool stream river bridge timber crossing stepping stones estuary lagoon",
     "meadow":"pasture flowers wildflowers moss clover daisies lavender buttercups grass poppy",
-    "keypad":"keyboard keys shortcut macro pad stream deck work",
     "debug_console":"terminal diagnostics logs reset fresh save",
     "studio_sign":"logo pixel design pattern brand project plaque",
     "crest_rug":"carpet paint pixel threads design pattern",

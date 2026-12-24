@@ -10,8 +10,6 @@ body:has(.app-drawer) #book{--work-width:1328px;--work-height:838px}
 body:has(.app-board) #book{--work-width:1476px;--work-height:876px}
 body:has(.app-reading) #book{--work-width:620px;--work-height:536px}
 body:has(.app-document-link) #book{--work-width:711px;--work-height:327px}
-body:has(.app-keypad) #book{--work-width:704px;--work-height:808px}
-body:has(.app-keypad-edit) #book{--work-width:1322px}
 body:has(.app-media) #book{--work-width:756px;--work-height:680px}
 body:has(.app-full) #book{--rest:none;transform:none;transition:none;width:calc(100vw / var(--work-scale));height:calc(100vh / var(--work-scale))}
 body:has(.work-app) #book > .sheet{border:0;border-radius:var(--frame-corner);padding:0;background:transparent;box-shadow:none}
@@ -84,16 +82,6 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
   translate:var(--pin-x) var(--pin-y);background:var(--active);color:var(--active-ink);overflow:hidden}
 .work-pin p{margin:0;overflow-wrap:anywhere}
 .work-pin[aria-pressed=true]{outline:var(--outline) solid var(--ring)}
-.app-keypad .work-app-split{display:flex;align-items:center}
-.work-key-rack{display:flex;flex:1;flex-direction:column;gap:var(--icon-gap);padding:var(--launcher-inset);border-radius:var(--frame-corner);background:var(--work-key-case);min-width:0}
-.work-key-label{display:flex;align-items:center;justify-content:space-between;color:var(--work-chrome-ink)}
-.work-key-label small{color:var(--work-led)}
-.work-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--device-gap);padding:var(--device-gap);border-radius:var(--frame-corner);background:var(--work-key-bed)}
-.work-keycap{display:flex;flex-direction:column;gap:var(--menu-gap);min-height:156px;padding:var(--menu-gap);border-radius:var(--card-corner);color:var(--work-key-ink);background:var(--work-key-paint);box-shadow:inset 0 calc(-1 * var(--device-gap)) color-mix(in srgb,var(--work-key-ink) 30%,transparent);overflow:hidden}
-.work-keycap .sym{width:var(--device-heading);height:var(--device-heading)}
-.work-keycap small{color:inherit;align-self:start}
-.work-keycap[aria-pressed=true]{outline:var(--selected-outline) solid var(--active);outline-offset:var(--outline)}
-.app-keypad-edit .work-app-aside{background:var(--work-key-compose);flex:1;align-self:stretch}
 .work-reading-notes{flex:1;min-height:var(--phone-radio-height);resize:none}
 /* The PDF toolbar and paper represent the embedded document surface. */
 .app-reader{--work-pdf-matte:#333;--work-pdf-paper:#fff;--work-pdf-ink:#212121;background:var(--work-pdf-matte)}
@@ -237,8 +225,7 @@ body:has(.app-debug-window):has(dialog.game-quit[open]) main::before{background:
   .work-file-deck{grid-template-columns:repeat(auto-fill,minmax(min(var(--device-tall-tile),100%),1fr))}
   .work-app-head h2{font-size:var(--device-heading)}
   .work-app-head>.badge{--art:var(--device-thumbnail-size)}
-  .work-key-rack,.work-key-grid,.work-table-body{padding:var(--menu-gap)}
-  .work-keycap{min-height:var(--phone-radio-height)}
+  .work-table-body{padding:var(--menu-gap)}
   .work-web-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .work-web-start{padding:var(--device-gap)}
   .work-web-panel{position:absolute;right:0;top:0;bottom:0;width:min(100%,480px);z-index:2}

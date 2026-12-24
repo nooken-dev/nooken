@@ -271,7 +271,8 @@ func item_spec(o:Dictionary) -> Dictionary:
     return desc.merged({"size":preload("res://features/objects/furniture/kit.gd").item_size(o,desc)},true)
 
 func build_kind_enabled(kind:String,place:="") -> bool:
-    return (kind_available(kind,place) and not catalog[kind].get("shared_missing",false)
+    return (kind_available(kind,place) and catalog[kind].has("section")
+        and not catalog[kind].get("shared_missing",false)
         and (outdoors(place if place else area) or not catalog[kind].get("yard",false)))
 
 func refresh_shared_objects(force := "") -> Array[String]:

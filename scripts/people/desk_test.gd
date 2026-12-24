@@ -3,6 +3,7 @@ extends SceneTree
 const Actor = preload("res://world/people/actor.gd")
 const Props = preload("res://world/props.gd")
 const Seed = preload("res://runtime/seed.gd")
+const Seating = preload("res://world/seating.gd")
 const State = preload("res://runtime/state.gd")
 const DT := 1. / 60.
 const PARTS := ["Body", "ArmL", "ArmR", "ForearmL", "ForearmR", "HandL", "HandR",
@@ -145,15 +146,15 @@ func exercise() -> void:
 	var keys := prop(room, "_keys")
 	var pc := prop(room, "")
 	var desk := prop(room, "_desk")
-	var pad := prop(room, "_pad")
-	var swivel: bool = db.objects[station + "_seat"].kind == "desk_chair"
+	var seat_kind: String = db.objects[station + "_seat"].kind
+	var offset := actor.seat_offset(Seating.SURFACES[seat_kind][0])
 	var transforms := {}
-	for obj in [chair, keys, desk, pc, pad]:
+	for obj in [chair, keys, desk, pc]:
 		transforms[obj] = obj.global_transform
 	var seat := chair if chair is MeshInstance3D else chair.get_node("Craft")
 	var layers: int = seat.layers
 	var shadows: int = seat.cast_shadow
-	var aligned := actor.fit_desk(chair, keys, swivel, pc)
+	var aligned := actor.fit_desk(chair, keys, offset, pc)
 	check(aligned, "reaches keyboard")
 	if not aligned:
 		room.free()
@@ -165,7 +166,6 @@ func exercise() -> void:
 	solids(desk, "desk")
 	solids(actor._desk.view, "chair")
 	solids(pc, "computer")
-	solids(pad, "keypad")
 	var keycaps: Dictionary = surfaces[0]
 	var screen := pc.get_node("Screen") as Node3D
 	var head := actor._part.Head
@@ -213,14 +213,14 @@ func exercise() -> void:
 	actor.leave_desk()
 	check(not actor._desk.view and seat.layers == layers and seat.cast_shadow == shadows, "original chair restored")
 	keys.position.y = chair.position.y
-	check(not actor.fit_desk(chair, keys, swivel, pc), "floor keyboard ignored")
+	check(not actor.fit_desk(chair, keys, offset, pc), "floor keyboard ignored")
 	keys.global_transform = transforms[keys]
-	actor.fit_desk(chair, keys, swivel, pc)
+	actor.fit_desk(chair, keys, offset, pc)
 	actor.pose(.0, "", DT)
 	check(not actor._desk.view and seat.layers == layers, "standing releases chair")
 	for i in 60:
 		actor.pose(.0, "", DT)
-	actor.fit_desk(chair, keys, swivel, pc)
+	actor.fit_desk(chair, keys, offset, pc)
 	var burst := .0
 	for i in 128:
 		var start := actor.global_position

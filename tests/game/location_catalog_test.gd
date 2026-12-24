@@ -101,6 +101,7 @@ func exercise():
     check(not b.kind and not b.plan, "Direct Builder requests cannot preview a hidden piece or set")
     _partitions(b)
     var desks: Dictionary = plans.from_selection(["office_pc_1_desk"])
+    check(db.mounted("office_pc_1_desk").all(func(item):return item.kind!="keypad"), "New Office desks have no keypad")
     check(desks.icon == "computer" and not plans.save(desks, "Office pair"), "Save a furnished desk with its shared computer portrait")
     game.close_all()
     _layouts("Office pair", "Garden pair")
@@ -110,7 +111,8 @@ func exercise():
     chair.group = "work_pair"
     shared.group = chair.group
     var supplies: Dictionary = db.at_slot(db.create("office_supplies", "pens"), "travel")
-    check(not db.change({"put":[chair, shared, supplies]}), "Pack a mixed group and use a shared chest for office supplies")
+    var chest: Dictionary = db.at_slot(db.objects.travel, "bag", 9)
+    check(not db.change({"put":[chair, shared, chest, supplies]}), "Pack a mixed group and use a shared chest for office supplies")
     await game.locations.choose("island")
     check(not _locked(tree_slot) and _locked(7) and _locked(8) and _locked(game.ui.quick.find("travel")),
         "Returning unlocks the tree and reserves the complete group and chest")

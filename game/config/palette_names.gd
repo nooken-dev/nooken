@@ -47,7 +47,6 @@ const LEGACY := {
     "hover_gold": "action_hover_accent",
     "ink": "text_primary",
     "ivory": "raised_surface",
-    "keypad_linen": "keypad_compose_surface",
     "lagoon_strap": "watch_strap_1_surface",
     "lagoon_teal": "primary",
     "light_gray": "widget_secondary_icon",

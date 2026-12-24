@@ -8,15 +8,9 @@ Bring a local video or audio file into the island. Hold the tape or record and u
 
 In the Linux or WSL player, open the app you want to show. Click a **Conference TV**, choose **Share screen**, and select the app's window. Close the panel to see the live picture in the room. Click the TV again to stop sharing or choose a different window. Closing or minimizing the app, switching away from its workspace, or leaving the room ends the share. The game keeps the share in memory for the current session.
 
-### Steps and keyboard sounds
+### Footsteps
 
-Choose **Settings → Audio → Footsteps & typing**. **Sound effects** controls the overall level for both sounds. Footsteps and typing each have their own trim. Try the grass, boards and snow buttons. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
-
-![Steps and keys with Maple selected in Seaside Studio](evidence/native/typing_switches.png)
-
-Choose a switch to hear four taps and use it at the current desk. You can also reach this from a physical keyboard’s **Key sounds** button. **Off** is the default. Felt sounds padded, Maple has a deeper knock, Porcelain gives a bright click, and Ink has a typewriter sound.
-
-The code editor sends an anonymous tap while you type in an editable view. Sounds play locally. The sound feature does not receive key identities, typed characters or code. It stays quiet in websites, dialogs, terminals and chat. An audible website or local movie pauses the taps. Desk shortcuts used on the island can use the same switch.
+Choose **Settings → Audio → Footsteps**. The **Footsteps** level follows the overall **Sound effects** level. Use the grass, boards and snow buttons to hear the difference. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
 
 ### Bring a song into the world
 

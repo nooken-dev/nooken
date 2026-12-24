@@ -449,6 +449,9 @@ frame.onload = async () => {
       check(doc.body.dataset.view === 'sound_detail' && get('#trail .parent-label').textContent === audio &&
             trail.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top,
             'The audio detail shows Back and its parent category above the title')
+      const soundLevels = [...doc.querySelectorAll('#content input[type=range]')]
+      check(heading.textContent.trim() === 'Footsteps' && soundLevels.map(level=>level.id).join(',') === 'effects,footsteps',
+            'Footsteps includes the sound effects and footstep volume sliders')
       get('#trail [data-act=back]').click()
       check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
             doc.activeElement !== get(sound), 'Pointer Back returns to Audio without focusing the opening row')

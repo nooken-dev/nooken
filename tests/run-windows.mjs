@@ -96,7 +96,7 @@ for (const name of nightly) {
     const args=['--path',project,'--disable-crash-handler','--audio-driver','Dummy','--position','4300,200',
         '--resolution',clear,'--script','res://qa/'+name+'.gd']
     if(headless.has(name))args.push('--headless')
-    const extra=name==='devices_test'?['--local-webview']:name==='keypad_test'?['--native']:[]
+    const extra=name==='devices_test'?['--local-webview']:[]
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task])
     if(!await test(name,extra))continue
     if(name==='options_test')await test(name+'-again',['restore'])

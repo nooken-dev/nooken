@@ -197,7 +197,7 @@ hud_corner_surface = "#fffdf1"
 hud_corner_surface_dark = "#273d50"
 # Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles.
 raised_surface = "#fffdf1"
-# Color used by white, typing_switches.tile.
+# Color used by white in the dark palette.
 raised_surface_dark = "#233648"
 # Color used by fog, fog_text.
 muted_surface = "#f3ead7"
@@ -242,7 +242,7 @@ input_outline_dark = "#879cac"
 outline_dark = "#879cac"
 # Outline of hosted app windows in both appearances when the border color uses "palette".
 app_window_border = "#000000"
-# Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles.
+# Color used by board.cork_tint and other tint roles.
 default_tint = "#ffffff"
 # Color used by button_pressed_tint, desktop.window_letterbox, and related roles.
 shadow_tint = "#000000"
@@ -357,10 +357,6 @@ file_contents_dark = "#2d3837"
 file_contents_surface = "#f6f4e9"
 # Color used by guide.banner_media and guide.banner_project_files.
 guide_media_surface = "#2a343c"
-# Color used by keypad.compose_panel, keypad.compose_panel_text.
-keypad_compose_surface = "#f0edde"
-# Color used by keypad.rack_panel_text, keypad.rack_panel_border.
-keypad_rack_outline = "#8b969b"
 # Color used by models.measurements_panel, models.measurements_panel_text.
 measurements_surface = "#eef6ed"
 # Color used by models.measurements_panel, reply.render_panel_2.

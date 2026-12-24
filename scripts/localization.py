@@ -63,7 +63,6 @@ GDSCRIPT_DATA = {
     "game/ui/options.gd": {"LIGHTS": "values", "WEATHER": "values", "DETAIL": "values", "SESSION_PROMPTS": "values", "DOCK_LABELS": "values"},
     "game/ui/catalog.gd": {"HOME_HELP": "values", "INSTRUCTIONS": "values", "NAMES": "values", "CATEGORIES": "values"},
     "game/ui/settings/guide.gd": {"CHAPTERS": "topics", "WORKSPACE": "topics", "LINUX_TOPICS": "topics"},
-    "game/ui/settings/switches.gd": {"TITLES": "values", "FEEL": "values"},
     "game/ui/hud_shortcuts.gd": {"EDIT_HINT": "values", "TIPS": "values", "DIRECTIONS": "values", "PLACEMENTS": "values"},
     "game/ui/hud_motion.gd": {"STYLES": "values"},
     "game/ui/tutorial_windows.gd": {"LESSONS": (0, 1, 2)},

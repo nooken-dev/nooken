@@ -14,7 +14,7 @@ const PREFERENCES := {
         "repeat", "tailscale_pendant", "visor", "vsync", "watch", "wildlife",
     ],
     TYPE_FLOAT: [
-        "ambience", "disc_rate", "effects", "footsteps", "frame_limit", "key_level",
+        "ambience", "disc_rate", "effects", "footsteps", "frame_limit",
         "last_volume", "master", "music", "quality", "render_percent", "snap",
         "tape_rate", "volume", "watch_band",
     ],
@@ -51,7 +51,7 @@ static func read(path: String, config: Config) -> Dictionary:
     if not data is Dictionary or data.get("format") != FORMAT or data.get("version") != VERSION \
             or not data.get("preferences") is Dictionary or not data.get("stock_settings") is String:
         return {"error": L10n.text("This file isn’t a supported Puffin Bay settings backup.")}
-    for key: String in ["outfit", "hat", "hair", "skin"]:
+    for key: String in ["outfit", "hat", "hair", "skin", "key_level"]:
         data.preferences.erase(key)
     if _portable(data.preferences) != data.preferences:
         return {"error": L10n.text("This backup contains invalid preferences.")}

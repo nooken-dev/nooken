@@ -100,7 +100,6 @@ Puffin Bay remembers the island window and the two picture-in-picture players se
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
 | Ctrl + V | [Preview clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a picture, editable note or web compass |
 | B · T | Build or visit another island |
-| Alt + 0 · Alt + 1–9 | View and run the project’s programmable desk keys |
 
 Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
 
@@ -124,7 +123,6 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | Resume a computer and find open windows | [Desk profiles](docs/Corners.md) |
 | Manage sites, favorites, tabs, uploads, downloads and PiP | [Browser](docs/Browser.md) |
 | Send tasks and connect project tools | [Agents and devices](docs/Connections.md) |
-| Program desk shortcuts | [Desk keys](docs/Keypad.md) |
 | Watch local films, add captions or edit CSV data | [Playback](docs/Playback.md) and [Tables](docs/Tables.md) |
 | Recover work, check archive contents and understand exclusions | [Backups](docs/Backups.md) |
 | Install, manage, or write add-ons | [Plugins](docs/Plugins.md) |

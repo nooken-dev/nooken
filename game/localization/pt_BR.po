@@ -116,9 +116,6 @@ msgstr "  ⁇ ltimo minuto"
 msgid "  ·  Layout preview"
 msgstr "  ⁇  Visualização de layout"
 
-msgid "  ·  On"
-msgstr "  ⁇  Ligado"
-
 msgid "  ·  Pick a destination"
 msgstr "  ⁇  Escolha um destino"
 
@@ -146,9 +143,6 @@ msgstr " mais cedo"
 msgid " from 0 to 255"
 msgstr " de 0 a 255"
 
-msgid " icon"
-msgstr " ícone"
-
 msgid " in Sets."
 msgstr " em Sets."
 
@@ -166,9 +160,6 @@ msgstr " é minimizado"
 
 msgid " item %d"
 msgstr " item %d"
-
-msgid " keycap"
-msgstr " keycap"
 
 msgid " later"
 msgstr " Mais tarde."
@@ -418,9 +409,6 @@ msgstr "%d pulou"
 msgid "%d source pins"
 msgstr "%d pinos de origem"
 
-msgid "%d unsaved"
-msgstr "%d não salvos"
-
 msgid "%d USB drives connected"
 msgstr "%d USB unidades conectadas"
 
@@ -447,9 +435,6 @@ msgstr "%s  ⁇  %d fixados"
 
 msgid "%s   ·   %s of %s"
 msgstr "%s  ⁇  %s de %s"
-
-msgid "%s   ·   Alt + %d\n%s"
-msgstr "%s  ⁇  Alt + %d %s"
 
 msgid "%s %d m"
 msgstr "%s %d m"
@@ -585,9 +570,6 @@ msgstr "1 arquivo pronto para mover"
 
 msgid "1 × 1 brush"
 msgstr "1  ⁇  1 pincel"
-
-msgid "1 – 9 here    ·    Alt + 1 – 9 on the island"
-msgstr "1-9 aqui  ⁇  Alt + 1-9 na ilha"
 
 msgid "1×"
 msgstr "1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 ⁇  1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
@@ -736,14 +718,8 @@ msgstr "Fundo de categoria ativa e marcador principal."
 msgid "Active tool   ·   "
 msgstr "Ferramenta ativa  ⁇   "
 
-msgid "Activity light on the keypad case."
-msgstr "Luz de atividade no caso do teclado."
-
 msgid "Add "
 msgstr "Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar "
-
-msgid "Add a browser tab"
-msgstr "Adicionar uma guia do navegador"
 
 msgid "Add a compatible object in the builder first."
 msgstr "Adicione um objeto compatível no construtor primeiro."
@@ -804,9 +780,6 @@ msgstr "Sugestões de endereço"
 
 msgid "Adds a line between items within a dock group."
 msgstr "Adiciona uma linha entre itens dentro de um grupo de docas."
-
-msgid "Adjust footstep levels and try desk keypad sounds."
-msgstr "Ajuste os níveis dos passos e experimente os sons do teclado da mesa."
 
 msgid "Adjust the height of one piece at a time."
 msgstr "Ajuste a altura de uma peça de cada vez."
@@ -879,9 +852,6 @@ msgstr "Apontar para o chão"
 
 msgid "Aim at the table."
 msgstr "Aponte para a mesa."
-
-msgid "Alert light on the keypad case."
-msgstr "Alerta no teclado."
 
 msgid "Background of the printer warning card in Dark."
 msgstr "Fundo do cartão de aviso da impressora no tema escuro."
@@ -990,12 +960,6 @@ msgstr "Já na tela original"
 
 msgid "Alt"
 msgstr "Alt"
-
-msgid "Alt + 0"
-msgstr "Alt + 0"
-
-msgid "Alt + 1 – 9"
-msgstr "Alt + 1 - 9"
 
 msgid "Alt + Tab"
 msgstr "Alt + Tab"
@@ -1453,9 +1417,6 @@ msgstr "De volta ao relógio"
 msgid "Back to island"
 msgstr "De volta à ilha."
 
-msgid "Back to key"
-msgstr "Voltar para a chave"
-
 msgid "Back to layout"
 msgstr "Voltar ao layout"
 
@@ -1470,9 +1431,6 @@ msgstr "De volta ao jogador Esc"
 
 msgid "Back to report"
 msgstr "Voltar ao relatório"
-
-msgid "Back to settings"
-msgstr "Voltar às definições"
 
 msgid "Back to sound"
 msgstr "De volta ao som"
@@ -1543,12 +1501,6 @@ msgstr "Fundo de uma célula correspondente à consulta de pesquisa."
 msgid "Background of a tray item that requests attention."
 msgstr "Fundo de um item da bandeja que pede atenção."
 
-msgid "Background of an unselected typing sound switch at rest."
-msgstr "Fundo de um interruptor de som de digitação não selecionado em repouso."
-
-msgid "Background of an unselected typing sound switch on hover."
-msgstr "Fundo de um interruptor de som de digitação não selecionado no hover."
-
 msgid "Background of blank cells and scroll bar gutters."
 msgstr "Fundo de células em branco e calhas de barra de rolagem."
 
@@ -1600,9 +1552,6 @@ msgstr "Fundo da tag de extensão do arquivo."
 msgid "Background of the guide's chapter index."
 msgstr "Fundo do índice de capítulos do guia."
 
-msgid "Background of the key number chip."
-msgstr "Fundo do chip de número chave."
-
 msgid "Background of the Power shortcut on the system tray."
 msgstr "Fundo do atalho de energia na bandeja do sistema."
 
@@ -1611,9 +1560,6 @@ msgstr "Fundo dos cabeçalhos das linhas e colunas."
 
 msgid "Background of the selected reading chart."
 msgstr "Antecedentes do gráfico de leitura selecionado."
-
-msgid "Background of the selected typing sound switch."
-msgstr "Fundo do interruptor de som de digitação selecionado."
 
 msgid "Background of the table's select-all corner."
 msgstr "Fundo do canto seleto da mesa."
@@ -1650,9 +1596,6 @@ msgstr "Fundo do banner na página do navegador do guia."
 
 msgid "Banner background on the guide's Build page."
 msgstr "Fundo de banner na página de construção do guia."
-
-msgid "Banner background on the guide's Desk Keys page."
-msgstr "Fundo de banner na página de Chaves de Mesa do guia."
 
 msgid "Banner background on the guide's Explore page."
 msgstr "Fundo de banner na página Explorar do guia."
@@ -1780,9 +1723,6 @@ msgstr "Limite ao redor do retângulo de seleção do Construtor."
 msgid "Border around the shutter button."
 msgstr "Limite ao redor do botão do obturador."
 
-msgid "Border around the underside of a keycap."
-msgstr "Fronteira ao redor da parte de baixo de um keycap."
-
 msgid "Border color for archive sync."
 msgstr "Cor da fronteira para sincronização de arquivos."
 
@@ -1803,12 +1743,6 @@ msgstr "A cor da borda para exibição descreve."
 
 msgid "Border color for island view build."
 msgstr "Cor da fronteira para construção da vista da ilha."
-
-msgid "Border color for keypad compose."
-msgstr "Cor da borda para a composição do teclado."
-
-msgid "Border color for keypad rack."
-msgstr "Cor da borda para o porta-chaves."
 
 msgid "Border color for models measurements."
 msgstr "Cor da borda para medições de modelos."
@@ -1927,9 +1861,6 @@ msgstr "Fronteira de um espaço de bolso não selecionado."
 msgid "Border of the active pocket slot."
 msgstr "Fronteira do slot de bolso ativo."
 
-msgid "Border of the selected typing sound switch."
-msgstr "Fronteira do interruptor de som de digitação selecionado."
-
 msgid "Border shading around the guide's keyboard shortcuts."
 msgstr "Sombra de fronteira em torno dos atalhos de teclado do guia."
 
@@ -1941,9 +1872,6 @@ msgstr "Espessura da borda em pixels físicos. Padrão para 4, aceita de 1 a 12 
 
 msgid "Both"
 msgstr "Ambos."
-
-msgid "Both levels follow the Sound effects slider."
-msgstr "Ambos os níveis seguem o controle deslizante de efeitos sonoros."
 
 msgid "Bottle rim, glints, stopper, flower sprite, iridescent wings and light."
 msgstr "Borda de garrafa, brilhos, rolha, flor, asas iridescentes e luz."
@@ -2257,24 +2185,6 @@ msgstr "Carregar itens e arquivos"
 msgid "Carved inset behind the drawer handle."
 msgstr "Esculpido atrás da alça da gaveta."
 
-msgid "Case finish 1 in the style picker."
-msgstr "Caso terminar 1 no seletor de estilo."
-
-msgid "Case finish 2 in the style picker."
-msgstr "O caso termina 2 no seletor de estilo."
-
-msgid "Case finish 3 in the style picker."
-msgstr "Caso terminar 3 no seletor de estilo."
-
-msgid "Case finish 4 in the style picker."
-msgstr "Caso terminar 4 no seletor de estilo."
-
-msgid "Case finish 5 in the style picker."
-msgstr "Caso terminar 5 no seletor de estilo."
-
-msgid "Case finish 6 in the style picker."
-msgstr "O caso termina em 6 no seletor de estilo."
-
 msgid "Catchlight"
 msgstr "Luz de captura"
 
@@ -2392,12 +2302,6 @@ msgstr "Capítulos"
 msgid "Character"
 msgstr "Personagem"
 
-msgid "Character printed on the Ink switch keycap."
-msgstr "Caráter impresso no botão de tinta."
-
-msgid "Character printed on the light typing switch keycaps."
-msgstr "Caractere impresso nas teclas de digitação de luz."
-
 msgid "Character rules"
 msgstr "Regras do personagem"
 
@@ -2424,9 +2328,6 @@ msgstr "Busque uma versão de desenvolvimento mais recente na branch main do Git
 
 msgid "Check live capture and rendering performance."
 msgstr "Verifique o desempenho de captura e renderização ao vivo."
-
-msgid "Check mark in the selected typing sound circle."
-msgstr "Marque a marca no círculo sonoro de digitação selecionado."
 
 msgid "Check sign-in"
 msgstr "Verificar a entrada"
@@ -2515,9 +2416,6 @@ msgstr "Escolha um recipiente que se encaixe "
 msgid "Choose a CSV or TSV file from Pockets."
 msgstr "Escolha um arquivo CSV ou TSV do Pockets."
 
-msgid "Choose a destination"
-msgstr "Escolha um destino"
-
 msgid "Choose a destination."
 msgstr "Escolha um destino."
 
@@ -2596,9 +2494,6 @@ msgstr "Escolha um estado de energia de rádio de amostra."
 msgid "Choose a saved dashboard for this console."
 msgstr "Escolha um painel salvo para este console."
 
-msgid "Choose a saved item"
-msgstr "Escolha um item salvo"
-
 msgid "Choose a saved printer to see its print progress and camera here."
 msgstr "Escolha uma impressora salva para ver o progresso da impressão e a câmera aqui."
 
@@ -2622,9 +2517,6 @@ msgstr "Escolha um lugar no rack"
 
 msgid "Choose a swatch, then click an object to repaint it"
 msgstr "Escolha uma amostra e clique em um objeto para repintá-lo"
-
-msgid "Choose a switch to hear it and use it for this corner’s desk keys."
-msgstr "Escolha um interruptor para ouvi-lo e use-o para as chaves da mesa deste canto."
 
 msgid "Choose a time zone"
 msgstr "Escolha um fuso horário"
@@ -2650,12 +2542,6 @@ msgstr "Escolha um canto de trabalho primeiro."
 msgid "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
 msgstr "Escolha Adicionar arquivos, selecione um item e pressione Arquivo. Você também pode manter um arquivo e usar um gabinete."
 
-msgid "Choose an action"
-msgstr "Escolha uma ação"
-
-msgid "Choose an action."
-msgstr "Escolha uma ação."
-
 msgid "Choose an app or window."
 msgstr "Escolha um aplicativo ou janela."
 
@@ -2670,9 +2556,6 @@ msgstr "Escolha um dispositivo existente."
 
 msgid "Choose an island file or web bookmark."
 msgstr "Escolha um arquivo da ilha ou um marcador da web."
-
-msgid "Choose an island item."
-msgstr "Escolha um item de ilha."
 
 msgid "Choose an open window or launch an app."
 msgstr "Escolha uma janela aberta ou inicie um aplicativo."
@@ -3086,9 +2969,6 @@ msgstr "Cor usada por crachás.color_fffdf2, capture.crop_handle."
 msgid "Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles."
 msgstr "Cor usada por crachás.color_fffef5, settings.slider_fill, settings.slider_highlight_fill e funções relacionadas."
 
-msgid "Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles."
-msgstr "Cor usada por board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint e funções relacionadas."
-
 msgid "Color used by board.popup_panel_text, board.popup_panel_border."
 msgstr "Cor usada por board.popup_panel_text, board.popup_panel_border."
 
@@ -3181,12 +3061,6 @@ msgstr "Cor usada por input_border, input_border_text e funções relacionadas."
 
 msgid "Color used by island_view.build_panel_text, island_view.build_panel_border."
 msgstr "Cor usada por island_view.build_panel_text, island_view.build_panel_border."
-
-msgid "Color used by keypad.compose_panel, keypad.compose_panel_text."
-msgstr "Cor usada pelo teclado.compose_panel, teclado.compose_panel_text."
-
-msgid "Color used by keypad.rack_panel_text, keypad.rack_panel_border."
-msgstr "Cor usada por keypad.rack_panel_text, keypad.rack_panel_border."
 
 msgid "Color used by loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffffff66."
 msgstr "Cor usada por loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffff66."
@@ -3346,9 +3220,6 @@ msgstr "Cor usada por watch.straps.mandarin_body, watch.straps.mandarin_swatch."
 
 msgid "Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles."
 msgstr "Cor usada por branco, câmera_overlay.shutter_border, hud.quickbar_hover_border e funções relacionadas."
-
-msgid "Color used by white, typing_switches.tile."
-msgstr "Cor usada pelo branco, digitando_switches.tile."
 
 msgid "Color used by whiteboard.handle_inner, whiteboard.swatch_dot."
 msgstr "Cor usada por whiteboard.handle_inner, whiteboard.swatch_dot."
@@ -3971,9 +3842,6 @@ msgstr "Grilos"
 msgid "Crickets leap away when the player comes within this many metres, 0–3. Set 0 for idle hops only. Updates on save."
 msgstr "Críquetes saltam quando o jogador chega a tantos metros, 0-3. Defina 0 apenas para saltos ociosos. Atualizações sobre salvar."
 
-msgid "Crisp"
-msgstr "Estalado"
-
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
 
@@ -4331,21 +4199,6 @@ msgstr "Desmarque a página"
 msgid "Deselect source pins before exporting. They're shortcuts to live files."
 msgstr "Desmarque os pins de origem antes de exportar. Eles são atalhos para arquivos vivos."
 
-msgid "Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately."
-msgstr "Aparador de som do teclado de mesa em relação ao ganho de ação, de 0.0 a 1.0. Aplica-se imediatamente."
-
-msgid "Desk keypad sounds"
-msgstr "Som do teclado de mesa"
-
-msgid "Desk keys"
-msgstr "Chaves de mesa"
-
-msgid "Desk keys and research boards"
-msgstr "Chaves de mesa e painéis de pesquisa"
-
-msgid "Desk keys on a project workstation"
-msgstr "Chaves de mesa em uma estação de trabalho do projeto"
-
 msgid "Desk layout"
 msgstr "Layout da mesa"
 
@@ -4451,12 +4304,6 @@ msgstr "Desativado"
 msgid "Discard"
 msgstr "Descartar"
 
-msgid "Discard changes"
-msgstr "Descartar alterações"
-
-msgid "Discard your unsaved changes?"
-msgstr "Descartar suas mudanças não salvas?"
-
 msgid "Disconnect"
 msgstr "Desligar"
 
@@ -4556,9 +4403,6 @@ msgstr "Concluir"
 msgid "Done · Question"
 msgstr "Feito  ⁇  Pergunta"
 
-msgid "Dots on the keycap drag grip in edit mode."
-msgstr "Pontos na alça de arrastar do keycap no modo de edição."
-
 msgid "Double-click"
 msgstr "Clique duas vezes"
 
@@ -4603,9 +4447,6 @@ msgstr "Arrastar"
 
 msgid "Drag "
 msgstr "Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag Drag "
-
-msgid "Drag / Swap"
-msgstr "Arraste / Troque"
 
 msgid "Drag across tiles to remove them"
 msgstr "Arraste através de azulejos para removê-los"
@@ -4814,14 +4655,8 @@ msgstr "Edite valores de configuração, cores e atalhos."
 msgid "Edit dashboard"
 msgstr "Editar painel"
 
-msgid "Edit desk keys"
-msgstr "Editar as chaves da mesa"
-
 msgid "Edit display name for %s"
 msgstr "Editar o nome de exibição para %s"
-
-msgid "Edit draft"
-msgstr "Editar rascunho"
 
 msgid "Edit HUD"
 msgstr "Editar HUD"
@@ -4831,12 +4666,6 @@ msgstr "Editar atalhos HUD"
 
 msgid "Edit island"
 msgstr "Editar ilha"
-
-msgid "Edit keys"
-msgstr "Editar chaves"
-
-msgid "Edit layout"
-msgstr "Editar layout"
 
 msgid "Edit link"
 msgstr "Editar link"
@@ -4955,9 +4784,6 @@ msgstr "Entre na ilha"
 msgid "Enter model ID…"
 msgstr "Digite o ID do modelo..."
 
-msgid "Enter one to four web addresses, one per line."
-msgstr "Digite um a quatro endereços da web, um por linha."
-
 msgid "Enter the 6-digit code shown on the accessory."
 msgstr "Digite o código de 6 dígitos mostrado no acessório."
 
@@ -5006,9 +4832,6 @@ msgstr "Cafeteria"
 msgid "Estimated delay"
 msgstr "Atraso estimado"
 
-msgid "Etched label, number and drawing on each keycap."
-msgstr "Etiqueta gravada, número e desenho em cada keycap."
-
 msgid "Evergreen"
 msgstr "Verde perene"
 
@@ -5017,9 +4840,6 @@ msgstr "Cada cópia colocada ficará em sua ilha, só esse layout salvo será re
 
 msgid "Everything you selected"
 msgstr "Tudo o que você selecionou"
-
-msgid "Exchange two keys. Rename and recolour each cap."
-msgstr "Troque duas chaves, renomeie e recolore cada boné."
 
 msgid "EXIT"
 msgstr "SAÍDA"
@@ -5105,9 +4925,6 @@ msgstr "rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto 
 msgid "Face and storage bar background of the watch."
 msgstr "Fundo da barra de rosto e armazenamento do relógio."
 
-msgid "Face color of an unassigned key in the keypad overlay."
-msgstr "Cor da cara de uma chave não atribuída na sobreposição do teclado."
-
 msgid "Face me"
 msgstr "Encare-me"
 
@@ -5158,9 +4975,6 @@ msgstr "fev."
 
 msgid "February"
 msgstr "fevereiro"
-
-msgid "Felt"
-msgstr "Sentido"
 
 msgid "Field guide"
 msgstr "Guia de campo"
@@ -5564,9 +5378,6 @@ msgstr "Focado"
 msgid "Fold shadow on the glove pointer."
 msgstr "Dobre a sombra no ponteiro da luva."
 
-msgid "Follow a file even when it moves into a case."
-msgstr "Siga um arquivo mesmo quando ele se move em um caso."
-
 msgid "Follow the marker at the edge of the screen back to the ring."
 msgstr "Siga o marcador na borda da tela de volta para o anel."
 
@@ -5587,12 +5398,6 @@ msgstr "Passo a passo em relação ao ganho de ação, de 0.0 a 1.0."
 
 msgid "Footsteps"
 msgstr "Passos"
-
-msgid "Footsteps & desk keys"
-msgstr "Passos e chaves da mesa"
-
-msgid "Footsteps, characters and opt-in key sounds"
-msgstr "Passos, caracteres e sons de tecla opt-in"
 
 msgid "For long text, bring a file with Ctrl + O."
 msgstr "Para texto longo, traga um arquivo com Ctrl + O."
@@ -5774,9 +5579,6 @@ msgstr "sex."
 msgid "Friday"
 msgstr "sexta-feira"
 
-msgid "From open tabs"
-msgstr "A partir de abas abertas"
-
 msgid "From your collection"
 msgstr "Da sua coleção"
 
@@ -5942,9 +5744,6 @@ msgstr "Pão de gengibre"
 msgid "Give "
 msgstr "dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar "
 
-msgid "Give a key a job"
-msgstr "Dê um emprego a uma chave"
-
 msgid "Give the app keyboard focus"
 msgstr "Dê foco ao teclado do aplicativo"
 
@@ -5968,15 +5767,6 @@ msgstr "Cores de vidro, texto e gráfico no mostrador aberto."
 
 msgid "Glaze"
 msgstr "Esmalte"
-
-msgid "Glaze blended into the edge of each chosen keycap color."
-msgstr "Glaze misturado na borda de cada cor de keycap escolhida."
-
-msgid "Glaze color blended into hovered keypad color swatches."
-msgstr "Cor do esmalte misturada em amostras de cores do teclado pairado."
-
-msgid "Glaze on hovered keycaps. Alpha controls the effect strength."
-msgstr "Olhem para as teclas, Alpha controla a força do efeito."
 
 msgid "Glint in the drawer handle recess."
 msgstr "Vire no recesso da gaveta."
@@ -6629,9 +6419,6 @@ msgstr "Palmeira interior"
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "Predefinições iniciais quando o Construtor abrir. 0 é grosseiro, 1 é normal e 2 é bom."
 
-msgid "Ink"
-msgstr "tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta tinta"
-
 msgid "Inner bevel around the watch glass."
 msgstr "Bevel interno ao redor do vidro do relógio."
 
@@ -6890,12 +6677,6 @@ msgstr "Manter o dispositivo"
 msgid "Keep dragging sideways with the right mouse button until the bar fills."
 msgstr "Continue arrastando para o lado com o botão direito do mouse até a barra encher."
 
-msgid "Keep each link to 4096 characters."
-msgstr "Mantenha cada link com 4096 caracteres."
-
-msgid "Keep editing"
-msgstr "Continue editando"
-
 msgid "Keep holding the left mouse button and drag onto open ground."
 msgstr "Continue segurando o botão esquerdo do mouse e arraste para o chão aberto."
 
@@ -6956,15 +6737,6 @@ msgstr "Adicione o menu de entrada do Puffin Bay ao Fedora com a aprovação do 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "Mantém quartos, azulejos, arquivos, consoles, móveis ocupados e protegidos, e seus suportes."
 
-msgid "Key %d"
-msgstr "Chave %d"
-
-msgid "Key label"
-msgstr "Etiqueta chave"
-
-msgid "Key sounds"
-msgstr "Sons-chave"
-
 msgid "Keyboard"
 msgstr "Teclado"
 
@@ -6997,39 +6769,6 @@ msgstr "Capas das teclas"
 
 msgid "Keycaps and small chips (0 to 12)."
 msgstr "Keycaps e chips pequenos (0 a 12)."
-
-msgid "Keypad button %d"
-msgstr "Botão do teclado %d"
-
-msgid "Keypad button 1."
-msgstr "Teclado 1."
-
-msgid "Keypad button 2."
-msgstr "Teclado 2."
-
-msgid "Keypad button 3."
-msgstr "Teclado 3."
-
-msgid "Keypad button 4."
-msgstr "Teclado 4."
-
-msgid "Keypad button 5."
-msgstr "Botão de teclado 5."
-
-msgid "Keypad button 6."
-msgstr "Botão de teclado 6."
-
-msgid "Keypad button 7."
-msgstr "Botão de teclado 7."
-
-msgid "Keypad button 8."
-msgstr "Botão de teclado 8."
-
-msgid "Keypad button 9."
-msgstr "Teclado 9."
-
-msgid "Keypad."
-msgstr "Teclado."
 
 msgid "Keystroke arrived at the Mac window"
 msgstr "Keystroke chegou na janela Mac"
@@ -7751,9 +7490,6 @@ msgstr "Gerenciado pelo seu arquivo de configuração."
 msgid "Map pin"
 msgstr "Pino de mapa"
 
-msgid "Maple"
-msgstr "Bordo"
-
 msgid "Mar"
 msgstr "mar."
 
@@ -7930,9 +7666,6 @@ msgstr "Largura mínima da janela do jogo em pixels, de 640 a 3840 e limitada pe
 
 msgid "Minimum gap between character greeting sounds in seconds, from 0 to 10."
 msgstr "A diferença mínima entre os sons de saudação dos personagens em segundos, de 0 a 10."
-
-msgid "Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately."
-msgstr "A diferença mínima entre os sons do teclado da mesa, em segundos de 0 a 1. Aplica-se imediatamente."
 
 msgid "Minimum gap between footstep sounds in seconds, from 0 to 1."
 msgstr "O intervalo mínimo entre os sons dos passos em segundos, de 0 a 1."
@@ -8737,9 +8470,6 @@ msgstr "Em  ⁇  Sincronizado com o tempo de rede."
 msgid "On · Waiting to synchronize."
 msgstr "Esperando para sincronizar."
 
-msgid "One address per line, up to four\nhttps://example.org/"
-msgstr "Um endereço por linha, até quatro\nhttps://example.org/"
-
 msgid "One recording"
 msgstr "Uma gravação"
 
@@ -8889,9 +8619,6 @@ msgstr "Abra Codex CLI, Claude Code ou OpenCode nesta mesa."
 
 msgid "Open dashboard"
 msgstr "Abrir painel"
-
-msgid "Open desk keys"
-msgstr "Abra as chaves da mesa"
 
 msgid "Open drive"
 msgstr "Unidade aberta"
@@ -9063,9 +8790,6 @@ msgstr "Abra a parte superior"
 
 msgid "Open two tabs first. Right-click a tab to compare it."
 msgstr "Abra duas abas primeiro. Clique com o botão direito do mouse em uma guia para compará-la."
-
-msgid "Open up to four pages together."
-msgstr "Abra até quatro páginas juntas."
 
 msgid "Open USB"
 msgstr "Abra USB"
@@ -9256,9 +8980,6 @@ msgstr "Delinear em torno de rótulos de teclas de atalho."
 msgid "Outline of a disabled Settings slider knob."
 msgstr "Esboço de um botão deslizante Configurações desabilitadas."
 
-msgid "Outline of a focused key or its drag target."
-msgstr "Delinear uma chave focalizada ou seu alvo de arrasto."
-
 msgid "Outline of a Settings slider knob at rest."
 msgstr "Desenho de um botão deslizante Configurações em repouso."
 
@@ -9276,9 +8997,6 @@ msgstr "Delineamento de linhas de medição e pontos."
 
 msgid "Outline of the app window resize preview."
 msgstr "O esboço da janela do aplicativo redimensiona a visualização."
-
-msgid "Outline of the key currently selected for editing."
-msgstr "Delinear a chave selecionada para edição."
 
 msgid "Outline of the snap and swap preview."
 msgstr "Descreva a pré-visualização de snap e swap."
@@ -9315,9 +9033,6 @@ msgstr "Sobreposição de cor para o estilo de dispositivos."
 
 msgid "Overlay color for display view setup."
 msgstr "Sobreposição de cor para a configuração da exibição."
-
-msgid "Overlay color for keypad style."
-msgstr "Sobreposição de cor para o estilo de teclado."
 
 msgid "Overlay color for models topology."
 msgstr "Cor de sobreposição para topologia de modelos."
@@ -9357,51 +9072,6 @@ msgstr "Pinte um retângulo com o pincel selecionado."
 
 msgid "Paint furniture and buildings"
 msgstr "Pintar móveis e edifícios"
-
-msgid "Paint on the lower edge of the Felt keycap."
-msgstr "Pinte na borda inferior do keycap Felt."
-
-msgid "Paint on the lower edge of the Ink keycap."
-msgstr "Pinte na borda inferior da tampa da tinta."
-
-msgid "Paint on the lower edge of the Maple keycap."
-msgstr "Pinte na borda inferior do keycap Maple."
-
-msgid "Paint on the lower edge of the Off keycap."
-msgstr "Pinte na borda inferior do keycap Off."
-
-msgid "Paint on the lower edge of the Porcelain keycap."
-msgstr "Pinte na borda inferior do keycap Porcelana."
-
-msgid "Paint on the main body of the Felt keycap."
-msgstr "Pinte o corpo principal do keycap Felt."
-
-msgid "Paint on the main body of the Ink keycap."
-msgstr "Pinte no corpo principal do keycap de tinta."
-
-msgid "Paint on the main body of the Maple keycap."
-msgstr "Pinte no corpo principal do keycap Maple."
-
-msgid "Paint on the main body of the Off keycap."
-msgstr "Pinte no corpo principal da tampa da tecla Off."
-
-msgid "Paint on the main body of the Porcelain keycap."
-msgstr "Pinte o corpo principal do keycap de porcelana."
-
-msgid "Paint on the upper face of the Felt keycap."
-msgstr "Pinte na face superior do keycap Felt."
-
-msgid "Paint on the upper face of the Ink keycap."
-msgstr "Pinte na parte superior da tampa da tinta."
-
-msgid "Paint on the upper face of the Maple keycap."
-msgstr "Pinte na face superior do keycap Maple."
-
-msgid "Paint on the upper face of the Off keycap."
-msgstr "Pinte na parte superior do keycap Off."
-
-msgid "Paint on the upper face of the Porcelain keycap."
-msgstr "Pinte na face superior do keycap Porcelana."
 
 msgid "Pair"
 msgstr "Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai Pai"
@@ -9589,9 +9259,6 @@ msgstr "Fotos"
 msgid "Photos    %d / %d"
 msgstr "Fotos %d / %d"
 
-msgid "Pick a cap and choose Change for a new action."
-msgstr "Escolha um boné e escolha Change para uma nova ação."
-
 msgid "Pick a color variable with ↑ or ↓ and Enter."
 msgstr "Escolha uma variável de cor com  ⁇  ou  ⁇  e Enter."
 
@@ -9606,9 +9273,6 @@ msgstr "Escolha uma segunda carta para conectar duas ideias."
 
 msgid "Pick a second point"
 msgstr "Escolha um segundo ponto"
-
-msgid "Pick another key"
-msgstr "Escolha outra chave"
 
 msgid "Pick on island"
 msgstr "Escolha na ilha"
@@ -9732,9 +9396,6 @@ msgstr "Coloque no chão."
 
 msgid "Place on island"
 msgstr "Lugar na ilha"
-
-msgid "Place that stored item on the island first."
-msgstr "Coloque o item armazenado na ilha primeiro."
 
 msgid "Place the chair"
 msgstr "Coloque a cadeira."
@@ -9862,9 +9523,6 @@ msgstr "Apontador, marcador de solo e botão do mouse destacado no tutorial."
 msgid "Pollen"
 msgstr "Pólen"
 
-msgid "Porcelain"
-msgstr "Porcelana."
-
 msgid "Position monitors with the group camera"
 msgstr "Monitores de posição com a câmera de grupo"
 
@@ -9946,9 +9604,6 @@ msgstr "Preparando ferramentas e controles…"
 msgid "Press %s to choose another window."
 msgstr "Pressione %s para escolher outra janela."
 
-msgid "Press a desk key to hear the selected switch."
-msgstr "Pressione uma tecla de mesa para ouvir o interruptor selecionado."
-
 msgid "Press Ctrl + D to save a page here."
 msgstr "Pressione Ctrl + D para salvar uma página aqui."
 
@@ -10029,9 +9684,6 @@ msgstr "Página anterior Page Up"
 
 msgid "Previous photos"
 msgstr "Fotos anteriores"
-
-msgid "Previous results"
-msgstr "Resultados anteriores"
 
 msgid "Previous sheet"
 msgstr "Folha anterior"
@@ -10276,9 +9928,6 @@ msgstr "Levantar ]"
 msgid "Raise selection."
 msgstr "Aumentar a seleção."
 
-msgid "Raise Sound effects and Desk keys to hear this corner’s keys."
-msgstr "Aumente os efeitos sonoros e as teclas da mesa para ouvir as teclas deste canto."
-
 msgid "Raised controls, menu frames, focus and field states."
 msgstr "Controles elevados, quadros de menu, foco e estados de campo."
 
@@ -10356,9 +10005,6 @@ msgstr "Pronto"
 
 msgid "Ready for the next boot"
 msgstr "Pronto para a próxima inicialização"
-
-msgid "Ready light on the keypad case."
-msgstr "Luz pronta no estojo do teclado."
 
 msgid "Real HTTPS navigation"
 msgstr "Navegação HTTPS real"
@@ -10696,9 +10342,6 @@ msgstr "Reiniciar o jogo?"
 msgid "Reset items"
 msgstr "Redefinir itens"
 
-msgid "Reset key"
-msgstr "Restaurar a chave"
-
 msgid "Reset view"
 msgstr "Redefinir a vista"
 
@@ -10988,12 +10631,6 @@ msgstr "Marcador de aro e dobra em cartões fixos."
 msgid "Ring around the Cove Radio slider handle."
 msgstr "Toque em torno da alça deslizante Cove Radio."
 
-msgid "Ring around unselected keycap color swatches."
-msgstr "Toque em torno de amostras de cores não selecionadas."
-
-msgid "Ring of a key's edited or warning badge."
-msgstr "Anel de uma chave editado ou crachá de aviso."
-
 msgid "Ring on the selected measurement points."
 msgstr "Toque nos pontos de medição selecionados."
 
@@ -11153,9 +10790,6 @@ msgstr "Salvar em Conjuntos"
 msgid "Save island"
 msgstr "Salvar ilha"
 
-msgid "Save keys"
-msgstr "Salvar chaves"
-
 msgid "Save matching messages to a file"
 msgstr "Salvar mensagens correspondentes em um arquivo"
 
@@ -11180,9 +10814,6 @@ msgstr "Salvar conjunto"
 msgid "Save this island copy    Ctrl + S"
 msgstr "Salve esta ilha cópia Ctrl + S"
 
-msgid "Save this layout before leaving the game."
-msgstr "Salve esse layout antes de sair do jogo."
-
 msgid "Save to pockets"
 msgstr "Poupe nos bolsos"
 
@@ -11201,9 +10832,6 @@ msgstr "salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo 
 msgid "Saved "
 msgstr "Gravado "
 
-msgid "Saved %d key%s in %s"
-msgstr "Salvou %d chave %s em %s"
-
 msgid "Saved dashboard"
 msgstr "Painel salvo"
 
@@ -11212,9 +10840,6 @@ msgstr "Salvo em "
 
 msgid "Saved in the island archive."
 msgstr "Salvo no arquivo da ilha."
-
-msgid "Saved item"
-msgstr "Item salvo"
 
 msgid "Saved printer"
 msgstr "Impressora salva"
@@ -11335,9 +10960,6 @@ msgstr "Pesquisar aplicativos, janelas, guias e itens    "
 
 msgid "Search by file, date or former location"
 msgstr "Pesquisar por arquivo, data ou local anterior"
-
-msgid "Search by name or location"
-msgstr "Pesquisar por nome ou localização"
 
 msgid "Search by name, location or file type"
 msgstr "Pesquisar por nome, localização ou tipo de arquivo"
@@ -11539,9 +11161,6 @@ msgstr "Selecione um grupo. Shift -clique adiciona ou remove peças."
 
 msgid "Select a house or shop on the map to enter it."
 msgstr "Selecione uma casa ou loja no mapa para entrar nela."
-
-msgid "Select a key"
-msgstr "Selecione uma chave"
 
 msgid "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
 msgstr "Selecione uma passagem no navegador e escolha Pin para pesquisar no menu. A fonte viaja com sua cotação."
@@ -11801,12 +11420,6 @@ msgstr "Várias conversas estão funcionando nesta janela."
 msgid "Several windows match. Use a window ID from puffin_workspace."
 msgstr "Várias janelas correspondem. Use uma identificação de janela do puffin_workspace."
 
-msgid "Shade blended into the bottom of a keycap."
-msgstr "Tonalidade misturada no fundo de um keycap."
-
-msgid "Shade blended into the keypad case border and grooves."
-msgstr "Tonalidade misturada na borda e nos sulcos do teclado."
-
 msgid "Shadow behind the side button on the watch."
 msgstr "Sombra atrás do botão lateral no relógio."
 
@@ -11830,9 +11443,6 @@ msgstr "Sombra sob a ilustração da capa Cove Radio."
 
 msgid "Shadow under the model pedestal in the preview."
 msgstr "Sombra sob o pedestal modelo na pré-visualização."
-
-msgid "Shadow underneath a typing switch keycap."
-msgstr "Sombra sob um botão de digitação."
 
 msgid "Shallow surf line beside the beach on the Alpine Lake map."
 msgstr "Linha de surf raso ao lado da praia no mapa do lago alpino."
@@ -12329,9 +11939,6 @@ msgstr "Mostrar opções de conexão SSH"
 msgid "Show still on project screens"
 msgstr "Mostrar ainda nas telas do projeto"
 
-msgid "Show the active layout from the island."
-msgstr "Mostre o layout ativo da ilha."
-
 msgid "Show the bottom-left widget column. Updates on save when managed."
 msgstr "Mostrar a coluna do widget inferior esquerdo. Atualizações ao salvar quando gerenciado."
 
@@ -12413,9 +12020,6 @@ msgstr "Necessário fazer login"
 msgid "Signed volume of the closed mesh"
 msgstr "Volume assinado da malha fechada"
 
-msgid "Silent"
-msgstr "Silêncio."
-
 msgid "Sink & mirror"
 msgstr "Afundar e espelhar"
 
@@ -12476,9 +12080,6 @@ msgstr "Chinelo"
 msgid "Slot %d, %s"
 msgstr "Fenda %d, %s"
 
-msgid "Small circle showing the selected typing sound."
-msgstr "Pequeno círculo mostrando o som de digitação selecionado."
-
 msgid "Small icons (12 to 20)."
 msgstr "⁇ cones pequenos (12 a 20)."
 
@@ -12535,9 +12136,6 @@ msgstr "Tapete de floco de neve"
 
 msgid "Snowman"
 msgstr "Snowman."
-
-msgid "Soft"
-msgstr "Suave."
 
 msgid "Soft, distinct conversation accents on dark speech bubbles."
 msgstr "Acentos de conversação suaves e distintos em bolhas de fala escuras."
@@ -13016,12 +12614,6 @@ msgstr "Preenchimento de superfície para renderização de catálogo."
 msgid "Surface fill for island view build."
 msgstr "Preenchimento de superfície para construção da vista da ilha."
 
-msgid "Surface fill for keypad compose."
-msgstr "Preenchimento de superfície para composição de teclado."
-
-msgid "Surface fill for keypad rack."
-msgstr "Preenchimento de superfície para rack de teclado."
-
 msgid "Surface fill for models dye."
 msgstr "Preenchimento de superfície para tintura de modelos."
 
@@ -13078,9 +12670,6 @@ msgstr "Troque ou mova-se."
 
 msgid "Swap pages"
 msgstr "Trocar páginas"
-
-msgid "Swap this key with another"
-msgstr "Troque esta chave com outra."
 
 msgid "Swap Windows and %s across shortcuts"
 msgstr "Troque Windows e %s por atalhos"
@@ -13337,12 +12926,6 @@ msgstr "A cor do texto para exibição descreve."
 msgid "Text color for island view build."
 msgstr "Cor do texto para construção da vista da ilha."
 
-msgid "Text color for keypad compose."
-msgstr "Cor do texto para a composição do teclado."
-
-msgid "Text color for keypad rack."
-msgstr "Cor do texto para o rack do teclado."
-
 msgid "Text color for models dye."
 msgstr "Cor de texto para tintura de modelos."
 
@@ -13411,9 +12994,6 @@ msgstr "A janela do agente está fechada."
 
 msgid "That bookmark has no valid web address."
 msgstr "Esse marcador não tem um endereço web válido."
-
-msgid "That desk has moved away."
-msgstr "Aquela mesa se afastou."
 
 msgid "That destination has changed."
 msgstr "Esse destino mudou."
@@ -13682,9 +13262,6 @@ msgstr "O controlador de amostra rejeitou o emparelhamento."
 msgid "The sample radio is off."
 msgstr "O rádio de amostra está desligado."
 
-msgid "The saved layout changed. Cancel to reload it."
-msgstr "O layout salvo foi alterado. Cancele para recarregá-lo."
-
 msgid "The shortcuts folder must be a local directory."
 msgstr "A pasta de atalhos deve ser um diretório local."
 
@@ -13813,12 +13390,6 @@ msgstr "Este canto está vazio."
 
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "Isso cria arquivos no seu computador. Os arquivos existentes permanecem intocados. Se um nome for tirado, a nova cópia receberá um número."
-
-msgid "This desktop app isn’t available."
-msgstr "Este aplicativo de desktop não está disponível."
-
-msgid "This desktop app isn’t installed."
-msgstr "Este aplicativo de desktop não está instalado."
 
 msgid "This device"
 msgstr "Este dispositivo"
@@ -13979,17 +13550,8 @@ msgstr "maré maré maré maré maré maré maré maré maré maré maré maré 
 msgid "Tidy"
 msgstr "tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy  tidy tidy tidy tidy  tidy tidy ti                     ti"
 
-msgid "Tile Mousepad next to Firefox"
-msgstr "Tile Mousepad ao lado do Firefox"
-
-msgid "Tile with Mousepad"
-msgstr "Telha com Mousepad"
-
 msgid "Tiled roof"
 msgstr "Telhado"
-
-msgid "Tiling apps is available in the Linux workspace."
-msgstr "Aplicativos de tiling estão disponíveis no espaço de trabalho Linux."
 
 msgid "Time a long toast stays visible before fading, in seconds (0.2–30)."
 msgstr "Tempo um longo brinde permanece visível antes de desaparecer, em segundos (0,2-30)."
@@ -14252,9 +13814,6 @@ msgstr "Tente novamente."
 msgid "Try Builder"
 msgstr "Experimente o Builder"
 
-msgid "Try desk keypad sounds for "
-msgstr "Tente sons de teclado de mesa para "
-
 msgid "Try photo, desk, USB or a file name"
 msgstr "Tente foto, mesa, USB ou um nome de arquivo"
 
@@ -14375,12 +13934,6 @@ msgstr "Digite um valor ou clique duas vezes em uma célula"
 msgid "Type this code on the accessory, then press Enter on it."
 msgstr "Digite este código no acessório e pressione Enter nele."
 
-msgid "Typewriter"
-msgstr "Máquina de escrever"
-
-msgid "Typing sounds pause during browser or media playback."
-msgstr "Os sons de digitação pausam durante a reprodução do navegador ou da mídia."
-
 msgid "Ultra"
 msgstr "Ultra"
 
@@ -14404,9 +13957,6 @@ msgstr "Desfazer Ctrl + Z"
 
 msgid "Undo   Ctrl + Z"
 msgstr "Desfazer Ctrl + Z"
-
-msgid "Undo changes to this key"
-msgstr "Desfazer alterações a esta chave"
 
 msgid "Undo item move."
 msgstr "Desfazer o movimento do item."
@@ -14560,9 +14110,6 @@ msgstr "Use uma pasta dentro do projeto, como Galeria/Impressões."
 
 msgid "Use a host Paint role with a hex color value."
 msgstr "Use um papel de pintura host com um valor de cor hexagonal."
-
-msgid "Use a key directly. On the pad, press 1 – 9."
-msgstr "Use uma tecla diretamente no bloco, pressione 1-9."
 
 msgid "Use a label you’ll recognize in the world."
 msgstr "Use um rótulo que você reconhecerá no mundo."
@@ -15023,9 +14570,6 @@ msgstr "Visibilidade"
 msgid "Visit"
 msgstr "Visitar"
 
-msgid "Visit "
-msgstr "Visitar "
-
 msgid "Visit or create an island"
 msgstr "Visitar ou criar uma ilha"
 
@@ -15127,9 +14671,6 @@ msgstr "Exibição de cinema de parede"
 
 msgid "Wall panels"
 msgstr "Painéis de parede"
-
-msgid "Warm"
-msgstr "Quente"
 
 msgid "Warm application surface with quieter navigation and cooler, clearly interactive controls."
 msgstr "Superfície de aplicação quente com navegação mais silenciosa e controles mais frios e claramente interativos."
@@ -15293,9 +14834,6 @@ msgstr "Os downloads da Web ainda estão em andamento."
 msgid "Web link"
 msgstr "Link da Web"
 
-msgid "Web links, one per line"
-msgstr "Links da Web, um por linha"
-
 msgid "Web on PC"
 msgstr "Web no PC"
 
@@ -15304,9 +14842,6 @@ msgstr "Página Web"
 
 msgid "Web reference"
 msgstr "Referência da Web"
-
-msgid "Web set"
-msgstr "Conjunto de Web"
 
 msgid "Web tools"
 msgstr "Ferramentas da Web"
@@ -15575,9 +15110,6 @@ msgstr "Você chegou ao alfinete."
 msgid "You turned the camera with a right drag. Next, try the keys."
 msgstr "Você virou a câmera com o arrasto direito."
 
-msgid "Your desk keys have unsaved edits."
-msgstr "Suas chaves da mesa têm edições não salvas."
-
 msgid "Your draft of "
 msgstr "Seu rascunho de "
 
@@ -15598,9 +15130,6 @@ msgstr "Suas ilhas"
 
 msgid "Your items changed. Check the new preview."
 msgstr "Seus itens mudaram. Verifique a nova pré-visualização."
-
-msgid "Your layout draft is here. Save keys to apply it."
-msgstr "Seu rascunho de layout está aqui. Salve as chaves para aplicá-lo."
 
 msgid "Your layouts"
 msgstr "Seus layouts"
@@ -15698,9 +15227,6 @@ msgstr "⁇   ⁇   ⁇"
 msgid "A transfer is running for another folder. You can select files while you wait."
 msgstr "Há uma transferência em andamento para outra pasta. Você pode selecionar arquivos enquanto espera."
 
-msgid "Add a link from the open tabs"
-msgstr "Adicionar um link das abas abertas"
-
 msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 msgstr "Navegador usado quando não há uma escolha salva. A área de trabalho compartilhada e cada computador podem ter seu próprio navegador. Use \"firefox\" ou \"chrome\". Se o navegador escolhido não estiver instalado, os links abrem no outro. Salvar aplica a configuração na próxima abertura de um aplicativo ou link."
 
@@ -15721,9 +15247,6 @@ msgstr "Banner de exposição"
 
 msgid "Drop individual files to bring them onto the island."
 msgstr "Arraste arquivos individuais para trazê-los à ilha."
-
-msgid "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
-msgstr "Cada teclado de atalhos tem nove teclas. Teclados e controles pareados compartilham as mesmas cores, ícones e ações."
 
 msgid "Export an island file here."
 msgstr "Exporte um arquivo da ilha para cá."
@@ -15766,12 +15289,6 @@ msgstr "Atalhos, barra rápida e margens externas se adaptam a janelas compactas
 
 msgid "Start a shell in the desk’s folder."
 msgstr "Abra um shell na pasta do computador."
-
-msgid "This desk’s project is no longer available."
-msgstr "O projeto deste computador não está mais disponível."
-
-msgid "Try four sounds for the desk keypad."
-msgstr "Experimente quatro sons para o teclado de atalhos."
 
 msgid "%s is on"
 msgstr "%s está ativado"
@@ -16745,3 +16262,24 @@ msgstr "Seus itens anteriores estão nos Bolsos."
 
 msgid "Your inventory"
 msgstr "Seu inventário"
+
+msgid "Adjust the volume of footsteps."
+msgstr "Ajuste o volume dos passos."
+
+msgid "Color used by board.cork_tint and other tint roles."
+msgstr "Cor usada por board.cork_tint e outras funções de tonalidade."
+
+msgid "Color used by white in the dark palette."
+msgstr "Cor usada para o branco na paleta escura."
+
+msgid "Footstep volume follows the Sound effects level."
+msgstr "O volume dos passos acompanha o nível de Efeitos sonoros."
+
+msgid "Footsteps and characters"
+msgstr "Passos e personagens"
+
+msgid "Keypad"
+msgstr "Teclado numérico"
+
+msgid "Research boards"
+msgstr "Quadros de pesquisa"

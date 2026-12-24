@@ -512,46 +512,6 @@ commands.workTableMatch=step=>{
 commands.workTableChooser=()=>openDialog('Choose another table',appSearch('Find a table','workTableChooser')+
   appAction('Deliveries.csv','dismissWorkDialog','file'),appField('workTableChooser'),'work-app-dialog')
 
-const defaultWorkKeys=[
-  ['Resume','work','desktop',0],['Browser','browser','browser',1],['Code','terminal','editor',2],['T3 Code','launch','t3',2],['Pinboard','pin','board',4],
-  ['Drawer','folder','drawer',5],['Build','build','build',7],['Pockets','bag','bag',6],['Find','find','launcher',0]
-]
-let savedWorkKeys=structuredClone(defaultWorkKeys),workKeys=structuredClone(savedWorkKeys),workKey=0,workKeySwap=false,workKeyConfirm=false
-const workKeyDirty=()=>JSON.stringify(workKeys)!==JSON.stringify(savedWorkKeys)
-function workKeypad(editing){
-  const [label,symbol,route]=workKeys[workKey]
-  const head=appHeading(editing?'Edit desk keys':'Desk keys',editing?'Drag to swap or tap a key to change its action.':'Shared by this corner’s keyboards','keypad',
-    editing?appAction('Swap','workKeySwap','move',workKeySwap?'primary':'','Swap this key with another')+appAction('Cancel','workKeyCancel','back'):
-      appAction('Edit keys','editWorkKeys','edit','primary'))
-  const rack=`<div class="work-key-rack"><div class="work-key-label"><small>● ● ●</small><strong>${appCorner}</strong><span aria-hidden="true">▮▮▮▮</span></div>
-    <div class="work-key-grid">${workKeys.map(([label,symbol,,hue],i)=>`<button class="work-keycap" data-keycap="${i}" data-act="pressWorkKey:${i}" style="--work-key-paint:#${gameData.workKeyColors[hue]}"
-      ${editing?'draggable="true"':''} aria-label="Key ${i+1}, ${esc(label)}" aria-pressed="${editing&&i===workKey}" data-tooltip="${esc(label)}    ${i+1}">
-      <small>${i+1}</small>${glyph(symbol)}<strong>${esc(label)}</strong></button>`).join('')}</div></div>`
-  const inset=editing?`<aside class="bay-card work-app-aside"><strong>Key ${workKey+1} · ${esc(label)}</strong>
-    ${appAction('Choose an action','chooseWorkKey','down')}${input('Key label','workKeyName',label,'',false,32)}
-    ${hint('Action · '+name(route))}${appAction('Reset key','resetWorkKey','reload')}</aside>`:''
-  const footer=editing?(workKeyConfirm?appBar('<strong>Discard your unsaved changes?</strong>',appSpacer,appAction('Keep editing','keepWorkKeys','edit'),appAction('Discard changes','discardWorkKeys','trash','danger')):
-    appBar('<kbd>1 – 9</kbd><small>Select a key</small><kbd>Ctrl + S</kbd><small>Save</small>',appSpacer,
-    `<small>${workKeyDirty()?'Unsaved changes':''}</small>`,appAction('Save keys','saveWorkKeys','check','primary'))):
-    appBar('<small id="work-key-hint">Press a key or use 1–9 to launch.</small>',appSpacer,'<kbd>Alt + 0</kbd><small>Open</small>')
-  return appWindow(editing?'app-keypad app-keypad-edit':'app-keypad',head,`<div class="work-app-split">${rack}${inset}</div>`+footer)
-}
-commands.editWorkKeys=()=>{workKeys=structuredClone(savedWorkKeys);workKeySwap=false;workKeyConfirm=false;go('keypad_edit')}
-commands.pressWorkKey=i=>{
-  const index=Number(i)
-  if(view!=='keypad_edit'){go(savedWorkKeys[index][2]);return}
-  if(workKeySwap&&index!==workKey){[workKeys[index],workKeys[workKey]]=[workKeys[workKey],workKeys[index]];workKeySwap=false}
-  workKey=index;delete values.workKeyName;appRefresh(`[data-keycap="${index}"]`)
-}
-commands.chooseWorkKey=()=>openOptions(content.querySelector('[data-act=chooseWorkKey]'),'Choose an action',defaultWorkKeys.map(key=>key[0]),
-  defaultWorkKeys.findIndex(key=>key[2]===workKeys[workKey][2]),i=>{workKeys[workKey]=[...defaultWorkKeys[i]];delete values.workKeyName;appRefresh('[data-act=chooseWorkKey]')},defaultWorkKeys.map(key=>glyph(key[1])))
-commands.workKeySwap=()=>{workKeySwap=!workKeySwap;redraw()}
-commands.resetWorkKey=()=>{workKeys[workKey]=[...defaultWorkKeys[workKey]];delete values.workKeyName;redraw()}
-commands.workKeyCancel=()=>{if(workKeyDirty()){workKeyConfirm=true;appRefresh('[data-act=keepWorkKeys]')}else back()}
-commands.keepWorkKeys=()=>{workKeyConfirm=false;redraw()}
-commands.discardWorkKeys=()=>{workKeyConfirm=false;delete values.workKeyName;back()}
-commands.saveWorkKeys=()=>{savedWorkKeys=structuredClone(workKeys);delete values.workKeyName;back();toast('Saved keys in '+appCorner+'.')}
-
 let editorText='# Harbor notes\n\nTake photos at sunset.\n',editorSaved=editorText
 function workEditor(){
   return appWindow('app-full app-editor',appBar(appAction('Island','closeWorkApp','home'),'<strong>Read me.md — Mousepad</strong>',appSpacer,appLink('folder','Project files','drawer')),
@@ -786,7 +746,6 @@ document.addEventListener('input',event=>{
     case 'filmPosition':movie().currentTime=Number(value);break
     case 'filmVolume':cinemaVolume=Number(value);movie().volume=cinemaVolume;break
   }
-  if(field.dataset.store==='workKeyName')workKeys[workKey][0]=value.trim()||defaultWorkKeys[workKey][0]
 })
 content.addEventListener('click',event=>{
   const cell=event.target.closest('[data-work-cell]')
@@ -801,33 +760,27 @@ content.addEventListener('dblclick',event=>{
   if(cork){const pin=event.target.closest('[data-board-pin]');if(pin)commands.boardOpen(pin.dataset.boardPin);else commands.editResearchCard('note',-1)}
   if(event.target.matches('.work-movie'))commands.workMovie('focus')
 })
-let workDrag=null
+let boardDrag=null
 content.addEventListener('dragstart',event=>{
-  const pin=event.target.closest('[data-board-pin]'),cap=event.target.closest('[data-keycap]')
-  if(pin){workDrag={kind:'pin',index:Number(pin.dataset.boardPin),x:event.clientX,y:event.clientY};event.dataTransfer.setData('text/plain','Board card')}
-  if(cap){workDrag={kind:'key',index:Number(cap.dataset.keycap)};event.dataTransfer.setData('text/plain','Desk key')}
+  const pin=event.target.closest('[data-board-pin]')
+  if(pin){boardDrag={index:Number(pin.dataset.boardPin),x:event.clientX,y:event.clientY};event.dataTransfer.setData('text/plain','Board card')}
 })
-content.addEventListener('dragover',event=>{if(workDrag&&event.target.closest('.work-cork,[data-keycap]'))event.preventDefault()})
-content.addEventListener('dragend',()=>{workDrag=null})
+content.addEventListener('dragover',event=>{if(boardDrag&&event.target.closest('.work-cork'))event.preventDefault()})
+content.addEventListener('dragend',()=>{boardDrag=null})
 content.addEventListener('drop',event=>{
-  if(!workDrag)return
-  const {kind,index,x,y}=workDrag
-  if(kind==='pin'&&event.target.closest('.work-cork')){
+  if(!boardDrag)return
+  const {index,x,y}=boardDrag,target=event.target.closest('.work-cork')
+  if(target){
     event.preventDefault();boardRecord()
-    const cork=event.target.closest('.work-cork').getBoundingClientRect(),card=content.querySelector(`[data-board-pin="${index}"]`).getBoundingClientRect()
+    const cork=target.getBoundingClientRect(),card=content.querySelector(`[data-board-pin="${index}"]`).getBoundingClientRect()
     boardCards[index].x=(boardCards[index].x||0)+Math.max(cork.left-card.left,Math.min(cork.right-card.right,event.clientX-x))
     boardCards[index].y=(boardCards[index].y||0)+Math.max(cork.top-card.top,Math.min(cork.bottom-card.bottom,event.clientY-y))
     commands.selectResearchCard(index)
-  }else if(kind==='key'){
-    const next=event.target.closest('[data-keycap]');if(!next)return
-    event.preventDefault();workKey=index;workKeySwap=true;commands.pressWorkKey(next.dataset.keycap)
   }
-  workDrag=null
+  boardDrag=null
 })
-content.addEventListener('pointermove',event=>{
+content.addEventListener('pointermove',()=>{
   if(view==='cinema')touchWorkMovie()
-  const cap=event.target.closest('[data-keycap]')
-  if(cap&&view==='keypad')$('#work-key-hint').textContent=cap.getAttribute('aria-label')
 })
 content.addEventListener('wheel',event=>{
   if(!event.target.closest('.work-photo-stage'))return
@@ -861,8 +814,7 @@ document.addEventListener('keydown',event=>{
   const inputName=field.dataset?.appInput
   let action
   if(flyout)return
-  if(!modal.open&&event.altKey&&!ctrl&&key==='0')action=()=>go('keypad')
-  else if(modal.open){
+  if(modal.open){
     if(key==='escape'&&modal.classList.contains('work-app-dialog'))action=()=>{
       modal.close()
       if(view==='board')appFocus('.work-cork')
@@ -920,12 +872,6 @@ document.addEventListener('keydown',event=>{
       const step=({arrowup:[-1,0],arrowdown:[1,0],arrowleft:[0,-1],arrowright:[0,1],enter:[event.shiftKey?-1:1,0],tab:[0,event.shiftKey?-1:1]})[key]
       selectWorkTable(y+step[0],x+step[1])
     }
-  }else if(['keypad','keypad_edit'].includes(view)){
-    if(view==='keypad_edit'&&ctrl&&key==='s')action=commands.saveWorkKeys
-    else if(view==='keypad_edit'&&key==='escape')action=workKeyConfirm?commands.keepWorkKeys:workKeySwap?commands.workKeySwap:typing?()=>field.blur():commands.workKeyCancel
-    else if(!typing&&!ctrl&&!event.shiftKey&&/^[1-9]$/.test(key))action=()=>commands.pressWorkKey(Number(key)-1)
-    else if(!typing&&!ctrl&&view==='keypad'&&key==='e')action=commands.editWorkKeys
-    else if(!typing&&view==='keypad_edit'&&['arrowleft','arrowright','arrowup','arrowdown'].includes(key))action=()=>commands.pressWorkKey((workKey+9+({arrowleft:-1,arrowright:1,arrowup:-3,arrowdown:3})[key])%9)
   }else if(view==='editor'&&ctrl&&key==='s')action=commands.saveWorkEditor
   else if(view==='cinema'&&!typing&&!(key===' '&&field.matches?.('button'))){
     const control=({' ':'play',k:'play',j:'back',l:'forward',arrowleft:'back',arrowright:'forward',m:'mute',f:'focus',c:'captions',r:'repeat',p:'float',home:'start',end:'end',b:'start',n:'end'})[key]

@@ -1094,9 +1094,8 @@
     ]
   },
   "keypad": {
-    "name": "Desk keys",
+    "name": "Keypad",
     "placement": {"allow": ["dry", "tabletop"]},
-    "section": "Studio",
     "size": [
       0.414,
       0.39,

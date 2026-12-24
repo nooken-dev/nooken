@@ -121,7 +121,7 @@ Run from the repository root in Windows PowerShell, with the existing Windows bu
 ```powershell
 .\scripts/launch/windows/Setup.cmd --dev
 cargo test --manifest-path platform/bridge/Cargo.toml --locked --lib
-node tests/run-windows.mjs desktop_geometry ui app_nav keypad --compact
+node tests/run-windows.mjs desktop_geometry ui app_nav --compact
 node scripts/desktop/note-check.mjs
 node scripts/desktop/calc-check.mjs
 node scripts/desktop/browser-check.mjs --covered

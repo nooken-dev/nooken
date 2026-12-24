@@ -3,7 +3,6 @@ extends RefCounted
 ## to a website. Shortcuts resolve only when the player chooses to open one.
 const U=preload("res://ui/paint.gd")
 const Props=preload("res://world/props.gd")
-const Actions=preload("res://features/keypad/actions.gd")
 const Cards=preload("res://features/board/cards.gd")
 const INITIAL=[
     {"title":"DuckDuckGo","url":"https://duckduckgo.com/","icon":"find"},
@@ -330,7 +329,7 @@ func _save_link():
         if domain=="localhost" or domain.is_valid_ip_address():
             url="http://"+url
         elif "." in domain:url="https://"+url
-    if not Actions.web_address(url):
+    if not Cards.bookmark_url_ok(url):
         _problem(L10n.text("Enter an HTTP or HTTPS address without spaces or login details."))
         return
     if not name:name=Cards.host(url).trim_prefix("www.").left(64)

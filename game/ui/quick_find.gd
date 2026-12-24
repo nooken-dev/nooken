@@ -386,6 +386,23 @@ func _can_open_new(item: Dictionary) -> bool:
         and Index.Apps.available(item.kind)
 
 
+func _open_file(item: Dictionary, project: String) -> void:
+    app.close_all()
+    if item.kind == "link" and not Index.Boards.bookmark_url_ok(item.get("url", "")):
+        app.toast(L10n.text("That bookmark has no valid web address."), "help")
+        return
+    if app.feeds.nested and not app.monitors.workspace.select_computer(""):
+        return
+    if db.active != project:
+        app.open_project(project)
+    if item.kind in ["disc","tape"] and db.objects.get(item.holder, {}).get("kind") in db.PLAYERS:
+        app.modules.media.play(item.holder, true)
+    elif not db.spec(item.id).get("accept", []):
+        app.use(item.id)
+    else:
+        app.open("item", {"id":item.id})
+
+
 func follow(go:bool,fresh:=false):
     if app.mode!="quick_find" or selected<0 or selected>=results.size():return
     var r:Dictionary=results[selected]
@@ -450,8 +467,7 @@ func follow(go:bool,fresh:=false):
                 if app.feeds.nested and db.objects[r.id].kind=="computer":app.open("computer",{"id":r.id},false)
                 else:app.open("item",{"id":r.id},false)
             else:
-                app.close_all()
-                app.modules.keypad.actions.run(key,{"action":"item","target":r.id})
+                _open_file(db.objects[r.id],key)
         "app":
             var options:={"address":true} if r.page=="browser" else {}
             if r.has("native"):options.native=r.native

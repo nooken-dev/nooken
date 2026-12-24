@@ -24,7 +24,7 @@ const defaults={
 }
 Object.assign(values,defaults)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',t3:'terminal',claude:'spark'}
+const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>key==='selected_agent'?(chosenIslandAgent?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':glyph('terminal')):

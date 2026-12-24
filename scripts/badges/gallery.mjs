@@ -24,7 +24,7 @@ const labels = {
   game: 'Puffin Bay', all_apps: 'All apps', phone: 'Island phone', work: 'Work corners',
   agent: 'Pip', desktop_browser: 'Web on PC', editor: 'Text editor', bag: 'Pockets',
   style: 'Shirt', find: 'Find', radio: 'Cove Radio', travel: 'Travel', board: 'Pinboard',
-  keypad: 'Desk keys', drawer: 'Project drawer', more: 'More actions', pip: 'Picture in picture',
+  keypad: 'Tidepool Sheets', drawer: 'Project drawer', more: 'More actions', pip: 'Picture in picture',
   previous10: 'Back 10 s', next10: 'Ahead 10 s', window_maximize: 'Maximize',
   window_restore: 'Restore window', full: 'Full screen', collapse: 'Exit full screen',
   minus: 'Minus / minimize', note: 'Music note', mirror_x: 'Mirror horizontally',

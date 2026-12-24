@@ -304,7 +304,7 @@ func _audio() -> void:
     options._switch(_body, "directional", L10n.text("Directional sound"),
         L10n.text("Hear nearby sounds from their position on the island."))
     var more := U.col(_body,U.SM)
-    _link(more,"OpenSoundDetail",L10n.text("Footsteps & desk keys"),L10n.text("Adjust footstep levels and try desk keypad sounds."),"keyboard",app.open.bind("sound_detail"))
+    _link(more,"OpenSoundDetail",L10n.text("Footsteps"),L10n.text("Adjust the volume of footsteps."),"volume",app.open.bind("sound_detail"))
 
 
 func _open_hud_editor() -> void:

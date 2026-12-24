@@ -43,13 +43,12 @@ const DETAIL := [
     "Higher GPU load. Soft shadows and anti-aliasing matched to the render resolution.",
     "Highest GPU load. Finer shadows, close-ups and skylight."
 ]
-const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1., "key_level": .66}
+const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1.}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
     "dock_app_titles":["desktop.dock","app_titles"],"pockets_position":["preferences.hud","pockets_position"],
     "sharing_position":["preferences.hud","sharing_position"]}
-var switch_set = preload("res://ui/settings/switches.gd").new()
 const DANGER := &"settings.destructive_text"
 
 var app
@@ -406,16 +405,13 @@ func _follow_default(box: Control) -> void:
     _layout_choices(box)
 
 
-func sound_detail(args: Dictionary) -> void:
-    var book := _book(L10n.text("Footsteps & desk keys"),L10n.text("Both levels follow the Sound effects slider."),"settings")
+func sound_detail(_args: Dictionary) -> void:
+    var book := _book(L10n.text("Footsteps"),L10n.text("Footstep volume follows the Sound effects level."),"settings")
     var box := book.scroll_page()
     U.separation(box, U.SM)
-    var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.MD)
-    switch_set.render(card, app, args.get("corner", app.db.active))
     var levels := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.SNUG)
     _level(levels, "effects", L10n.text("Sound effects"))
     _level(levels, "footsteps", L10n.text("Footsteps"))
-    _level(levels, "key_level", L10n.text("Desk keys"))
     _sound_managed = U.wrap(U.txt(levels,L10n.text("Some levels are managed in the game configuration."),U.SMALL,U.SOFT,U.REGULAR))
     _sound_managed.visible = _levels.values().any(func(level): return not level[0].editable)
     var row := MenuLayout.flow(book.footer())
@@ -733,7 +729,6 @@ func _volume(value: float, key: String, label: Label) -> void:
     label.text = "%d%%" % roundi(value)
     # Apply each drag sample to the mixer. Coalesce writes to disk.
     app.apply_sound_settings()
-    if app.mode == "sound_detail": switch_set.refresh()
     save_soon()
 
 
@@ -771,7 +766,6 @@ func _refresh_preferences() -> void:
         _refresh_mute(key)
     if app.mode == "sound_detail" and is_instance_valid(_sound_managed):
         _sound_managed.visible = _levels.values().any(func(level): return not level[0].editable)
-        switch_set.refresh()
     if is_instance_valid(_settings): _settings.refresh()
 
 
@@ -887,8 +881,6 @@ func _warnings() -> Array:
         warnings.append(["edit", L10n.text("You have unfinished notes in Pockets.")])
     if app.modules.has("drawer") and app.modules.drawer.busy():
         warnings.append(["folder", L10n.text("Project files are still being copied.")])
-    if app.modules.has("keypad") and app.modules.keypad.dirty():
-        warnings.append(["terminal", L10n.text("Your desk keys have unsaved edits.")])
     if app.modules.has("board") and app.modules.board.dirty():
         warnings.append(["pin", L10n.text("A board edit or export is unfinished.")])
     if app.modules.has("browser") and app.modules.browser.state.get("downloads",[]):

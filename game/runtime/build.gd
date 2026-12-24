@@ -126,7 +126,7 @@ func enter(id:="",pick_kind:="",place_only:=false,options:Dictionary={}):
         selected=db.group_ids(id)
         moving()
     elif pick_kind:
-        if db.catalog.has(pick_kind):section=db.catalog[pick_kind].section
+        if db.catalog.has(pick_kind):section=db.catalog[pick_kind].get("section",section)
         if pick_kind in SETS:
             section="Homes" if pick_kind=="project_home" else ("Media" if pick_kind=="screening" else "Studio")
             if pick_kind=="project_home":home_plan=clampi(int(options.get("home_plan",0)),0,2)

@@ -1,5 +1,5 @@
 extends "res://qa/ui_test.gd"
-## Simulate in-game controls and verify independent desk keypad sounds on a disposable island.
+## Verify terrain sounds and the Footsteps settings on a disposable island.
 var sound
 var stage
 func ctrl(id:String):
@@ -64,61 +64,46 @@ func exercise():
     sound=game.sound
     stage=game.stage
     terrain()
-    check(sound._takes.size()==15,"Complete set of touch sounds")
+    check(sound._takes.size()==11,"Complete set of footstep and greeting sounds")
     for group in sound._takes:
         var prior
         for i in 9:
             var clip=sound._take(group)
             check(clip!=null and clip!=prior and clip.get_length()>.03,"Fresh take on "+group)
             prior=clip
-    var project:String=db.active
-    check(not sound.typing_enabled(project),"Typing is private and silent to start")
     await keyboard(KEY_ESCAPE)
     await create_timer(.35).timeout
     await press("SettingsAudio")
     await press("OpenSoundDetail")
-    check(game.mode=="sound_detail","Discover key sounds via Settings")
+    check(game.mode=="sound_detail","Find Footsteps in Audio settings")
     await create_timer(.35).timeout
-    await press("SwitchMaple")
-    await create_timer(.61).timeout
-    check(sound.typing_enabled(project) and not sound.typing_enabled("paper"),"Only the selected project is audible")
-    check(db.prefs("settings").get("typing_switches",{}).get(project)=="maple","Saved the switch")
-    await bounds("typing_switches")
+    await bounds("footsteps")
+    var steps := ctrl("footsteps") as HSlider
+    var effects := ctrl("effects") as HSlider
+    var prior_effects := effects.value
+    steps.value=0.
     var previous:int=sound._cursor
-    sound.keystroke("paper")
-    check(previous==sound._cursor,"Quiet corner stays quiet")
-    sound.keystroke(project)
-    var pressed=sound._voices[previous]
-    check(previous!=sound._cursor and pressed.stream.resource_path.contains("touch/maple"),"Cap matches its sound")
-    sound.set_playback("file",true)
-    previous=sound._cursor
-    await create_timer(.12).timeout
-    sound.keystroke(project)
-    check(previous==sound._cursor,"Writing during movies is quiet")
-    sound.set_playback("file",false)
-    for key in ["key_level","footsteps"]:
-        var bar=ctrl(key)
-        bar.value=0.
-        check(sound.get(key)==0.,"Independent mute · "+key)
-        bar.value=39.
-        check(is_equal_approx(sound.get(key),.39),"Set · "+key)
+    sound.step("grass")
+    check(sound.footsteps==0. and previous==sound._cursor,"Footsteps can be muted independently")
+    steps.value=39.
+    check(is_equal_approx(sound.footsteps,.39),"Adjust the Footsteps level")
+    effects.value=0.
+    sound.step("grass")
+    check(previous==sound._cursor,"Sound effects also controls Footsteps")
+    effects.value=prior_effects
     await press("StepGrass")
+    check(previous!=sound._cursor,"Play the grass sample")
     await press("DoneSound")
     await create_timer(.3).timeout
     check(is_equal_approx(db.prefs("settings").get("footsteps",-1.),.39),"Save the mix after leaving")
     game.close_all()
-    game.use("shore_keys")
-    await bounds("keyboard_setup")
-    await press("MixKeyboard")
-    await create_timer(.42).timeout
-    check(ctrl("SwitchMaple").active,"A linked keyboard recalls the switch")
-    await press("SwitchOff")
-    check(not sound.typing_enabled(project) and not db.prefs("settings").typing_switches.has(project),"Turn it off again")
-    game.close_all()
-    await create_timer(.80).timeout
+    sound.set_playback("file",true)
+    check(sound.media_ducked,"Playback lowers ambient sounds")
+    sound.set_playback("file",false)
+    await create_timer(sound._recording_hold+.20).timeout
     check(not sound.media_ducked,"Playback hold has ended")
-    game.use("@otter")
-    check(game.mode=="codex" and sound._greet_gap>0.,"Quiet hello opens Codex with no turn")
-    check(not game.service.turn_id(project),"An otter greeting never sends a prompt")
+    previous=sound._cursor
+    sound.greet("otter")
+    check(sound._cursor!=previous and sound._greet_gap>0.,"Play the otter greeting after playback ends")
     await done()
 

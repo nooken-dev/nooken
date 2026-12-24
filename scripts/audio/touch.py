@@ -1,4 +1,4 @@
-"""Cut relative to the heel or switch transient, shape, layer, and check masters.
+"""Cut, shape, layer, and check footstep and greeting masters.
 
 Use --press with an input directory of local .wav and -params.json takes. No
 authority, studio session or source recording is needed for --verify (default).
@@ -27,11 +27,6 @@ ACCENTS = {
     "patter": [.280, 2.935, 4.165, 5.160],
     "shallows": [.105, 1.295, 3.615, 4.660],
     "rug": [1.480, 3.010, 4.240, 5.230],
-    "keymaple": [1.068, 2.868, 3.866, 5.020],
-    "keyceramic": [.338, .982, 1.840, 2.942],
-    "keyfelt": [.956, 1.082, 1.478, 1.600],
-    "keyink": [.470, 1.520, 3.404, 4.454],
-    "keyspace": [1.318, 2.676, 5.450],
 }
 # Material, gain, relative pitch, offset in seconds. Level each part
 # individually before blending so the fibres survive the weight of the heel.
@@ -46,12 +41,6 @@ STEPS = {
     "snow": [("snow", .74, 1.0, .0), ("cloth", .52, 1.05, .001), ("lawn", .14, .76, .011)],
     "wet": [("hall", .62, 1.04, .0), ("patter", .29, 1.12, .015), ("splash", .21, .82, .003)],
 }
-KEYS = {
-    "maple": [("keymaple", .9, .99, .0), ("keyspace", .21, 1.32, .004)],
-    "porcelain": [("keyceramic", .68, .86, .0), ("keymaple", .38, 1.08, .003)],
-    "felt": [("keyfelt", .93, .97, .0), ("keyspace", .13, 1.18, .004)],
-    "ink": [("keyink", .75, .93, .0), ("keyspace", .42, 1.24, .005)],
-}
 GUESTS = {
     "otter": [
         [("guestchirp", 2.11, 2.65, .0, 1.19, 1.), ("puffinHello", 1.173, 1.48, .283, .70, .34)],
@@ -64,7 +53,7 @@ GUESTS = {
         [("puffinHello", 3.15, 3.94, .0, 1.07, 1.), ("guestwings", 4.76, 5.18, .02, .93, .16)],
     ]
 }
-NAMES = {**{k: 4 for k in STEPS | KEYS}, **{k: len(v) for k,v in GUESTS.items()}}
+NAMES = {**{k: 4 for k in STEPS}, **{k: len(v) for k,v in GUESTS.items()}}
 used = set()
 
 
@@ -73,9 +62,8 @@ def recorded(folder, key, start, end, offset, speed, weight):
     frame, data = layer(folder, key, start, end, offset, speed, 1.)
     # Fit the small room in the visual scene. Keep a little air above the
     # hammer's attack without a sharp spike on headphones.
-    roll = 5800 if key.startswith("key") else 8100
     high = 108 if key in ("walk_planks", "walk_cloth") else 80
-    data = signal.sosfilt(signal.butter(2, [high,roll], fs=FS, btype="bandpass",output="sos"), data, axis=0)
+    data = signal.sosfilt(signal.butter(2, [high,8100], fs=FS, btype="bandpass",output="sos"), data, axis=0)
     data = data.mean(axis=1, keepdims=True)
     onset = np.argmax(np.abs(data[:, 0]) > .075 * np.max(np.abs(data)))
     data = edge(data[max(0, onset-round(.003*FS)):], .0014, .034)
@@ -87,14 +75,9 @@ def edit(src, key, i):
         parts = [recorded(src,*part) for part in GUESTS[key][i]]
     else:
         parts = []
-        for k, weight, pitch, delay in (STEPS | KEYS)[key]:
+        for k, weight, pitch, delay in STEPS[key]:
             center = ACCENTS[k][i%len(ACCENTS[k])]
-            if key in KEYS:
-                lead, tail = .016, (.092 if k=="keyfelt" else .126)
-            else:
-                lead, tail = .059, .192
-            source = k if k.startswith("key") else "walk_"+k
-            parts.append(recorded(src,source,max(center-lead,0.),center+tail,delay,pitch,weight))
+            parts.append(recorded(src,"walk_"+k,max(center-.059,0.),center+.192,delay,pitch,weight))
     total = max(a+len(v) for a,v in parts)
     out = np.zeros((total,1))
     for at, sample in parts:
@@ -104,7 +87,6 @@ def edit(src, key, i):
 
 def gain(key):
     if key in GUESTS: return -30.0
-    if key in KEYS: return -41.0 if key=="felt" else -38.0
     return {"rug":-41.7, "water":-37.5, "grass":-40., "snow":-39.5}.get(key,-39.3)
 
 

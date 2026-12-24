@@ -60,7 +60,7 @@ with at((0, TOP, 0), rx(TILT)):
         for z in [-.136, .144]:
             cyl((x, .0009, z), .0055, .0045, BRASS, n=12, bevel=.0011, steps=1)
             small((x, .0032, z), (.006, .001, .0014), INK, .0004, .0002, ry(.5))
-    # Mechanical switch guides remain fixed when a cap moves.
+    # Recessed guides beneath the separate caps.
     for i in range(9):
         x, z = .116 * (i % 3 - 1), .104 * (i // 3 - 1) + .009
         slab((x, .011, z), (.089, .012, .082), SLATE, .016, .004, n=2, steps=1)
@@ -73,8 +73,8 @@ small((-.079, .060, -.196), (.025, .003, .001), SHELL, .0014, .00045)
 box((.073, .060, -.193), (.048, .020, .004), INK, .010, .0018)
 box((.084, .060, -.195), (.020, .016, .003), ACCENT, .0075, .0014)
 
-# Ivory keycap, enamelled lip and stem. Godot instantiates, tints and stamps
-# it with custom vector art. The object's local origin is the top centre.
+# Ivory keycap, enamelled lip and stem. Godot repeats this mesh for the nine
+# caps. The object's local origin is the top centre.
 shop.part("Switch", (0, .145, 0))
 with at((0, .145, 0)):
     slab((0, -.034, 0), (.091, .015, .079), paint("5e5662"), .018, .003, n=2, steps=1)

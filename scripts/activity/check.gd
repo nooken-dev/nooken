@@ -135,7 +135,6 @@ func booth(x: float, style: int, state: String) -> void:
     prop("keyboard",Vector3(x+.067,.859,.267),style,-2.)
     prop("lamp_desk",Vector3(x+1.177,.859,-.16),style,-21.)
     prop("usb",Vector3(x+1.021,.859,.25),style,10.)
-    prop("keypad",Vector3(x-.629,.859,.267),style)
     var chair := prop("desk_chair",Vector3(x+.588,0.,1.19),style,158.)
     Props.shade(chair,.89,.87)
     var texture := cards.picture(state,style,0)

@@ -38,7 +38,7 @@ static func make(kind:String,style:int=0) -> Node3D:
     if kind in Garden.IDS:return Garden.make(kind,style)
     if kind in Interiors.IDS:return Interiors.make(kind,style)
     if kind in Patterns.IDS:return Patterns.make(kind,style)
-    if kind in Keypads.IDS:return Keypads.make(kind,style)
+    if kind in Keypads.IDS:return Keypads.make(style)
     if kind in Boards.IDS:return Boards.make(kind,style)
     if kind in Workshop.IDS:return Workshop.make(kind,style)
     if kind in OUTDOOR:return Pieces.make(kind,style)
@@ -127,7 +127,6 @@ static func update_model(db,node:Node3D,o:Dictionary):
     if Furniture.update_model(node,o):return
     if o.kind in Patterns.IDS:Patterns.update_model(db,node,o);return
     match o.kind:
-        "keypad": Keypads.update_model(db,node,o)
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))
         "model":
@@ -158,7 +157,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
                 var stored:Dictionary=slots[i]
                 var prop:=make(stored.kind,int(stored.style))
                 prop.set_meta(&"stored_id",stored.id)
-                if stored.kind in ["photo","keyboard","keypad","model","pdf"]:update_model(db,prop,stored)
+                if stored.kind in ["photo","keyboard","model","pdf"]:update_model(db,prop,stored)
                 var dims:Array=db.catalog[stored.kind].size
                 var factor:=minf(1.,minf(.37/dims[0],minf(.50/dims[2],.365/dims[1])))
                 prop.scale=Vector3.ONE*factor

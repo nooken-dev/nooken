@@ -61,9 +61,9 @@ Open the agent again from **Settings → Integrations → Agent access**. **Set 
 - Select a computer on the island to open its apps and Project files.
 - **Ctrl + K** opens the project’s installed text editor.
 - **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser.
-- **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to open several pages together.
 - Use the palm tree button to show the island beside a website. Take a seat or mirror the page on a nearby desk.
 - Open your agent from the **Launcher** or a computer and send prompts inside your configured app.
+- Use a full-size keyboard in the world to change its cabinet, letter keys, modifiers and accent colors.
 
 ## Settings
 
@@ -72,7 +72,7 @@ Press **Esc** with empty hands on the island. Choose a category on the left or u
 - **Environment** shows a live view outdoors. Choose the time of day, weather and whether birds, fish and butterflies appear. Local time follows your computer’s clock.
 - **Appearance** controls the app theme and reduced motion. Choose **System** to follow the desktop theme.
 - **Display & graphics** shows FPS, average time per frame and 3D resolution. For lighter desktop use, try **Low** and **30 FPS**. Adjusting 3D render scale keeps app and HUD text sharp.
-- **Audio** has a master fader and individual levels for sound effects and ambience. [Footsteps & typing](Playback.md) opens sound previews.
+- **Audio** has a master fader and individual levels for sound effects and ambience. [Footsteps](Playback.md#footsteps) has its own volume and surface previews.
 - **Desktop & HUD** contains shortcut placement, animation and available window and dock controls. **Controls** contains pointers and keyboard help.
 - **Connectivity** opens Wi-Fi and Bluetooth. **Integrations** opens plugins and available services.
 - **System** contains computer controls, backups and **Quit game**. Quitting asks for confirmation and can disconnect running apps.
@@ -192,7 +192,7 @@ Press **B → Storage → Display rack**. New islands include one in the starter
 
 ## Leave a source pin
 
-Open **Project files**, select a text file, and choose **Make source pins**. Open **Pockets**, hold the marker and press **X** to place it on a desk. You can also put it in a case, carry it on a USB drive or [assign it to a desk key](Keypad.md).
+Open **Project files**, select a text file, and choose **Make source pins**. Open **Pockets**, hold the marker and press **X** to place it on a desk. You can also put it in a case or carry it on a USB drive.
 
 Use the marker to open the live file in the desktop editor. Create a new pin after a file moves or changes name.
 

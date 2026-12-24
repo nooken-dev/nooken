@@ -19,7 +19,7 @@ const FIELDS := {
 }
 const PANELS := ["island","back","apps","windows","quick_find","launcher","shortcuts","settings",
     "sound_detail","bag","build","islands","devices","media",
-    "keypad","help","board","agent_access"]
+    "help","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
     "top_right":Vector2.RIGHT,"bottom_left":Vector2.DOWN,"bottom_right":Vector2.ONE}
 const INVALID := {"error":"Invalid desktop arguments."}
@@ -72,7 +72,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if tool == "puffin_control": return game.modules.agent_access.operate(args)
     if game.mode and game.mode not in ["app_library","computer"] and not _allows_panel(game,game.mode):
         return {"error":"Finish the current island action first."}
-    if game.mode in ["build","keypad","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
+    if game.mode in ["build","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
         return {"error":"Return from the editor first."}
     if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
     if game.mode=="quick_find" and not game.modules.quick_find.query.text.is_empty():
@@ -291,7 +291,6 @@ static func _allows_panel(game, panel: String) -> bool:
 
 static func _panel(game,panel: String) -> Dictionary:
     if not _allows_panel(game,panel): return INVALID
-    if game.mode == "keypad" and game.modules.keypad.dirty():return {"error":"Finish editing desk keys first."}
     var space = game.monitors.workspace
     if space.palette.visible and panel!="shortcuts":
         space.palette.dismiss(panel=="back")

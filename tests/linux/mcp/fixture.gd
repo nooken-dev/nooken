@@ -93,9 +93,9 @@ func set_visor(equipped, _save_now):
 func apply_settings():
     stage.weather.mode = db.settings.get("weather","Clear")
     wall_clock_mode = db.settings.get("lighting","Day")
+    sound.footsteps = db.settings.get("footsteps",1.)
     sound.set_mix(db.settings.get("effects",.73),db.settings.get("ambience",.57))
     if plugins.radio: plugins.radio.sync_volume()
-    sound.switches = db.settings.get("typing_switches",{})
 
 func setup_settings():
     windows.setup(root,{},true)
@@ -225,7 +225,7 @@ func boot():
                 return
             var good: bool = sky_ok and stage.player.visor_equipped
             good = good and saved.get("quality") == 1 and saved.get("fps") == true and not db.vsync_enabled()
-            good = good and saved.get("typing_switches",{}).get(db.active) == "felt" and is_equal_approx(plugins.radio.deck.volume,.30)
+            good = good and is_equal_approx(saved.get("footsteps",0.),.44) and is_equal_approx(sound.footsteps,.44)
             good = good and saved.get("radio_paused") == true and saved.radio_corners.get(db.active,{}).get("song") == "lanterns"
             good = good and screen.position.is_equal_approx(Vector3(1.,2.,1.)) and db.undo_stack.size() == 1 and db.undo(true,db.area).is_empty()
             good = good and feeds.reports == ["web","read","search","carry","command","question","done","idle","edit","done"]

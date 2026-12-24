@@ -162,23 +162,6 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Desk keys", "badge": "keypad", "icon": "keypad", "title": "Give a key a job",
-        "tip": "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
-        "action": ["Open desk keys", "keypad"],
-        "also": ["Edit layout", "keypad", {"edit": true}],
-        "extra": ["Footsteps & desk keys", "sound_detail"],
-        "keys": [
-            ["Alt + 0", "Show the active layout from the island."],
-            ["Alt + 1 – 9", "Use a key directly. On the pad, press 1 – 9."],
-            ["Edit keys", "Pick a cap and choose Change for a new action."],
-            ["Web set", "Open up to four pages together."],
-            ["Saved item", "Follow a file even when it moves into a case."],
-            ["Drag / Swap", "Exchange two keys. Rename and recolour each cap."],
-            ["Ctrl + S", "Save this layout before leaving the game."],
-            ["Footsteps & desk keys", "Try four sounds for the desk keypad."]
-        ]
-    },
-    {
         "name": "Pinboard", "badge": "board", "icon": "board", "title": "Gather your references",
         "tip": "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote.",
         "action": ["Research board", "board"],
