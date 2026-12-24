@@ -1,7 +1,6 @@
 extends RefCounted
 const Streams=preload("res://world/streams/streams.gd")
 const U=preload("res://ui/paint.gd")
-const Book=preload("res://ui/menu_book.gd")
 const Layout=preload("res://ui/menu_layout.gd")
 const HOME_PREVIEWS=preload("res://assets/art/build_homes.png")
 const HOME_CELL=Vector2(176,128)
@@ -141,29 +140,29 @@ func collections_changed() -> void:
     if target is LineEdit and caret >= 0: target.caret_column = caret
     if target: target.grab_focus()
 
-# Pockets and the island rail open the paged catalog. B still goes straight to
-# placement. Both layouts use the same unlocked entries, art and pin state.
+# Pockets and Builder open the same catalog. Both building views share
+# unlocked pieces, artwork, and pins.
 func _catalog(params:Dictionary):
-    var book:=Book.new()
-    var page:=book.setup(app,L10n.text("Build catalog"),"")
+    var page: VBoxContainer = app.ui.window(L10n.text("Build catalog"), U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT))
+    page.get_parent().name = "BuildCatalogWindow"
+    var viewport := U.scroll(page)
+    viewport.name = "CatalogResults"
+    U.min_height(viewport,U.TILE_LG)
+    var inset := U.stretch(U.pad(viewport,U.SNUG,U.SNUG))
+    var results := U.col(inset,U.MD)
     var groups:=_groups()
     if not params.get("section","") in groups:
         params.section=b.section if b.section in groups else groups.front()
-    var tabs:=Layout.tiles(page,4,U.NORMAL,U.SM)
+    var tabs:=Layout.tiles(results,4,U.NORMAL,U.SM)
     for group in groups:
         var tab:=U.button(tabs,_label(group),app.open.bind("build_catalog",{"section":group}),U.FACE,U.INK,"",U.TOOL)
         U.stretch(tab)
         U.set_choice(tab,group==params.section,false)
         tab.name="Catalog"+group
-    var search:=U.input(page,L10n.text("Find in %s") % _label(params.section),params.get("query",""))
+    var search:=U.input(results,L10n.text("Find in %s") % _label(params.section),params.get("query",""))
     search.name="CatalogSearch"
     search.text_changed.connect(_filter_catalog)
     search.text_submitted.connect(_pick_first)
-    var viewport:=U.scroll(page)
-    U.min_height(viewport,U.TILE_LG)
-    var inset:=U.pad(viewport,U.SNUG,U.SNUG)
-    U.stretch(inset)
-    var results:=U.col(inset)
     _catalog_grid=Layout.tiles(results,5,U.TILE_MD,U.MD)
     _catalog_empty=U.wrap(U.txt(results,L10n.text("No matching pieces. Try a shorter name."),U.BODY,U.SOFT))
     _filter_catalog(search.text)

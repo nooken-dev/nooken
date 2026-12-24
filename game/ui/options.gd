@@ -181,13 +181,9 @@ func _page(title: String, subtitle: String, badge: String, _width := 0, _height 
     return book.scroll_page() if scrollable else book.body
 
 
-func _book(title: String, subtitle: String, badge: String) -> Book:
-    # Older callers still pass their preferred window size. One frame now
-    # owns sizing, category navigation and Back throughout a nested visit.
+func _book(title: String, subtitle: String, _badge: String) -> Book:
     var book := Book.new()
     book.setup(app,title,subtitle)
-    book.sheet.name = "OptionsPage"
-    book.close_button.name = "CloseOptions"
     return book
 
 

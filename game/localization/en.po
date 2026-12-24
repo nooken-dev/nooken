@@ -445,9 +445,6 @@ msgstr "%s is ready. Restart to update the game and its agent tools."
 msgid "%s is signed in on this computer."
 msgstr "%s is signed in on this computer."
 
-msgid "%s menu"
-msgstr "%s menu"
-
 msgid "%s needs a nonzero duration."
 msgstr "%s needs a nonzero duration."
 

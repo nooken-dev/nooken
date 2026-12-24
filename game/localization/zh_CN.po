@@ -441,9 +441,6 @@ msgstr "%s已经准备好。 重新开始更新游戏及其代理工具。"
 msgid "%s is signed in on this computer."
 msgstr "%s是在这台电脑上签名的。"
 
-msgid "%s menu"
-msgstr "%s 菜单"
-
 msgid "%s needs a nonzero duration."
 msgstr "%s需要非零时间。"
 

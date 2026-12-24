@@ -10,6 +10,8 @@ Visit **Office** from an island to see your character summon a door. Click the d
 
 Open [Devices](../ui-preview.html#devices) from **Settings → Integrations**. Search the installed devices on the left and choose one to see its controls on the right. Enter opens the first search result. On narrow screens use the Devices arrow or Esc to return to the filtered list. Pairing and editing in the preview use local sample data.
 
+Open [Island controls](../ui-preview.html#help) from **Settings → Controls**. **F1** and Skipper lead to the same guide in the game. Open [Pockets](../ui-preview.html#bag) with **I** and the [Build catalog](../ui-preview.html#build) from Builder’s catalog action.
+
 Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.
 
 [Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).

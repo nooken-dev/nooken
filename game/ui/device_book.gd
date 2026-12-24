@@ -17,7 +17,7 @@ var _compact := false
 func build(app, state: Dictionary, editing: bool) -> void:
     _state = state
     _editing = editing
-    setup(app, L10n.text("Devices"), "", SETTINGS, OWNERS.devices)
+    setup(app, L10n.text("Devices"), "", OWNERS.devices)
     if editing:
         # The extra form lives on the right. Do not push the directory down.
         _trail.visible = app.trail.size() > 1

@@ -4,8 +4,8 @@ const U := preload("res://ui/paint.gd")
 const Settings := preload("res://ui/settings/settings_view.gd")
 const Samples := preload("res://qa/fixtures/sample_addons.gd")
 const ID := Samples.NEUTRAL_UI
-const MENUS := {"phone": "MenuSheet", "bag": "PocketsWindow", "build_catalog": "MenuSheet", "islands": "MenuSheet",
-    "album": "MenuSheet", "devices": "MenuSheet", "help": "OptionsPage", "app_library": "AppLibrary"}
+const MENUS := {"bag": "PocketsWindow", "build_catalog": "BuildCatalogWindow", "islands": "TravelDirectory",
+    "search": "PropSearchWindow", "devices": "OptionsPage", "help": "OptionsPage", "app_library": "AppLibrary"}
 const SIZES := [Vector2i(1920, 1080), Vector2i(1000, 654)]
 
 

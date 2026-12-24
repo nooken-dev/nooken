@@ -36,7 +36,9 @@
   grid-template-columns:repeat(auto-fill,minmax(min(100%,max(var(--library-width),var(--pocket-tile-width))),1fr));
   gap:var(--book-lift)
 }
-.gameplay-catalog .gameplay-grid{gap:var(--device-gap)}
+.gameplay-catalog .gameplay-scroll{display:flex;flex-direction:column;gap:var(--device-gap);padding:var(--menu-gap)}
+.gameplay-catalog .gameplay-scroll>*{flex:none}
+.gameplay-catalog .gameplay-grid{gap:var(--device-gap);padding:var(--outline)}
 :is(.gameplay-pockets,.gameplay-catalog) .bay-search>.sym{display:none}
 :is(.gameplay-pockets,.gameplay-catalog) .bay-search .sink-text{
   min-height:var(--large);padding-inline:var(--icon-gap);border-radius:var(--small-corner);box-shadow:none;
@@ -64,18 +66,20 @@
 .bay-page .gameplay-commit{margin-top:auto}
 .detail-actions{display:flex;flex-direction:column;gap:var(--icon-gap);align-items:stretch}
 .detail-actions>.chunk{width:100%;justify-content:flex-start}
-body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window]) main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
-:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window]) #book{
+body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
+:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) #book{
   width:min(calc(var(--panel-width) * var(--native-canvas-scale)),100%);
   height:min(calc(var(--panel-height) * var(--native-canvas-scale)),100%)
 }
-:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window]) .sheet{
+:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) .sheet{
   zoom:var(--native-canvas-scale);padding:var(--launcher-inset) var(--device-pad);
   border:0;border-radius:var(--frame-corner);
   box-shadow:inset 0 0 0 var(--selected-outline) var(--rim),inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--shortcut-depth) var(--shade)
 }
 :is([data-item-details],[data-inventory-window]) #content{overflow:hidden}
-:is([data-item-details],[data-inventory-window],[data-travel-window]) #heading{font-size:var(--title-size)}
+:is([data-item-details],[data-inventory-window],[data-travel-window],[data-game-window]) #heading{font-size:var(--title-size)}
+[data-game-window][data-view=rename] #book{height:auto;max-height:100%}
+[data-game-window][data-view=rename] #content{flex:0 1 auto}
 #computer-windows{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--device-gap);
   background:var(--tint);padding:var(--device-gap)}
 #computer-windows .chunk{min-height:var(--large)}

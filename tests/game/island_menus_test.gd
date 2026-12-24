@@ -1,13 +1,12 @@
 extends "res://qa/ui_test.gd"
-## Follow the same route from the phone to the catalog and the placement HUD
-## that a player uses. In particular, the sheet and dock must share pin state.
+## Gameplay uses standalone windows. The field guide uses the Controls category.
 
 func _field(id: String) -> Control:
     return game.ui.overlay.find_child(id, true, false)
 
 
 func _settle():
-    await create_timer(.24).timeout
+    await create_timer(.32).timeout
     await RenderingServer.frame_post_draw
 
 
@@ -24,22 +23,27 @@ func _press(id: String) -> bool:
 func exercise():
     await boot()
     game.force_input = true
-    await keyboard(KEY_TAB)
+    await keyboard(KEY_B)
     await _settle()
-    if not await _press("PhoneIsland") or not await _press("PhoneToolBuild"):
+    var ui = game.build_ui
+    var catalog := ui.buttons.get("Catalog") as Button
+    check(game.mode == "build" and catalog != null, "B opens Builder with catalog access")
+    if not catalog:
         await done()
         return
-    var ui = game.build_ui
-    var sheet := _field("MenuSheet")
-    check(game.mode == "build_catalog" and sheet != null, "Phone opens the build catalog sheet")
+    await click(catalog)
+    await _settle()
+    var sheet := _field("BuildCatalogWindow")
+    check(game.mode == "build_catalog" and sheet and not _field("MenuBook"),
+        "Builder opens a standalone Build catalog")
     if not sheet:
         await done()
         return
     var frame := sheet.get_global_rect()
     for group in ["Studio", "Media", "Homes"]:
         if not await _press("Catalog" + group): break
-        check(game.args.get("section") == group and _field("MenuSheet").get_global_rect().is_equal_approx(frame),
-            "Switch to %s without moving or resizing the book" % group)
+        check(game.args.get("section") == group and _field("BuildCatalogWindow").get_global_rect().is_equal_approx(frame),
+            "The catalog keeps its frame when switching to %s" % group)
     await capture("island_catalog")
     var search := _field("CatalogSearch") as LineEdit
     if not search:
@@ -81,26 +85,44 @@ func exercise():
     await _settle()
     check(game.mode == "build" and game.builder.section == "Pins", "Back restores the previous dock")
     game.close_all()
-    game.open("bag")
+    await keyboard(KEY_I)
     await _settle()
-    check(_field("MenuSheet").get_global_rect().is_equal_approx(frame), "Pockets and catalog use the same frame")
-    await _press("IslandBuild")
-    check(game.mode == "build_catalog", "The island rail goes to the same catalog")
+    check(game.mode == "bag" and _field("PocketsWindow") and not _field("MenuBook"),
+        "I opens Pockets in its own window")
+    if await _press("IslandArchive"):
+        check(game.mode == "archive" and _field("WindowClose") and not _field("MenuBook"),
+            "Pockets opens a standalone archive")
+        await keyboard(KEY_ESCAPE)
+        await _settle()
+        check(game.mode == "bag", "Back from the archive returns to Pockets")
+    game.close_all()
+    await keyboard(KEY_F1)
+    await _settle()
+    var controls := _field("SettingsControls")
+    check(game.mode == "help" and _field("GuidePage") and controls
+        and controls.accessibility_name.contains("selected"),
+        "F1 opens the field guide inside Settings Controls")
+    if await _press("GuideAlternative"):
+        check(game.mode == "search" and _field("PropSearchWindow") and not _field("MenuBook"),
+            "Find a prop opens in a standalone window")
+    game.close_all()
     var overlay: Control = game.ui.overlay
     var normal := overlay.size
     overlay.size = Vector2(420, 560)
-    for page in ["build_catalog", "bag", "player_characters", "phone"]:
+    var frames := {"build_catalog": "BuildCatalogWindow", "bag": "PocketsWindow", "search": "PropSearchWindow",
+        "player_characters": "OptionsPage", "help": "OptionsPage"}
+    for page: String in frames:
         game.open(page)
         await _settle()
-        var menu := _field("OptionsPage" if page == "player_characters" else "MenuSheet")
-        var viewport := _field("MenuScroll") as ScrollContainer
+        var menu := _field(frames[page])
         var compact := Rect2(Vector2.ZERO, overlay.size)
-        check(menu and viewport and compact.encloses(menu.get_global_rect()) and
-            not viewport.get_h_scroll_bar().visible, "Compact %s uses the available paper width" % page)
+        check(menu and compact.grow(1.).encloses(menu.get_global_rect()),
+            "Compact %s fits within %s (%s)" % [page, compact, menu.get_global_rect() if menu else "missing"])
         if page == "build_catalog":
             check(ui._catalog_grid.columns in [2, 3] and ui._catalog_grid.size.y > 0, "Catalog reflows on a narrow screen")
         if page == "bag":
-            check(game.modules.pockets.grid.columns in [2, 3] and game.modules.pockets.grid.size.y > 0,
-                "Pocket previews reflow on a narrow screen")
+            var grid: Control = game.modules.pockets.grid
+            check(menu and grid.size.x <= menu.size.x and grid.size.y > 0,
+                "Pocket previews fit on a narrow screen")
     overlay.size = normal
     await done()

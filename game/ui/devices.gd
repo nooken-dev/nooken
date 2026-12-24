@@ -283,7 +283,7 @@ func _form(title: String, subtitle := "") -> VBoxContainer:
         details = _scrolled_body(window)
         return details
     if not app.trail or app.trail.back()[0] != "devices":
-        return Book.new().setup(app, title, subtitle)
+        return Book.new().setup(app, title, subtitle, Book.OWNERS.devices)
     _build_directory(app.trail.back()[1], true)
     var bar := U.row(details, U.MD)
     U.stretch(U.trim(U.txt(bar, title, U.HEADING, U.PINE, U.HEAVY)))

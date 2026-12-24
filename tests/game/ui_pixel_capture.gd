@@ -16,7 +16,7 @@ const MAX_WAIT_MS := 5000
 const UPDATE_SOURCE := "b8ae8a91884396fee74897fd2725bf11e3074650"
 const UPDATE_TARGET := "a57e061000000000000000000000000000000000"
 const UPDATE_FAILURE := "The downloaded ZIP failed its SHA-256 check."
-const ANCHORS := ["OptionsPage", "MenuSheet", "MenuHeader", "MenuRail", "SettingsCategory",
+const ANCHORS := ["OptionsPage", "BuildCatalogWindow", "PropSearchWindow", "MenuHeader", "MenuRail", "SettingsCategory",
     "CloseOptions", "HudPhone", "HudSettings", "IslandClock", "Launcher", "AppLibrary", "CheckQuit"]
 const KEY_ALIASES := {"esc": "Escape", "arrowup": "Up", "arrowdown": "Down",
     "arrowleft": "Left", "arrowright": "Right", "return": "Enter", " ": "Space"}

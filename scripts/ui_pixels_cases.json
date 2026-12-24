@@ -463,9 +463,18 @@
     },
     {
       "id": "island-controls",
-      "category": "Island",
-      "native": {"page": "help"},
-      "web": {"route": "help"}
+      "category": "Settings",
+      "native": {
+        "page": "settings", "args": {"category": "controls"}, "expected_page": "help",
+        "steps": [{"action": "click", "target": "ControlsGuide"}],
+        "assertions": [{"target": "GuidePage", "expect": {"visible": true}},
+                       {"target": "SettingsControls", "expect": {"accessible_name": "Controls, selected"}}]
+      },
+      "web": {
+        "route": "controls",
+        "steps": [{"action": "click", "target": "#content [data-go='help']"}],
+        "expect": {"view": "help", "visible": [".rail [aria-label='Controls'][aria-current='page']", ".guide-topics"]}
+      }
     },
     {
       "id": "playable-characters",
@@ -507,8 +516,13 @@
     {
       "id": "build-catalog",
       "category": "Build",
-      "native": {"page": "build_catalog", "assertions": [{"target": "CatalogSearch", "expect": {"visible": true}}]},
-      "web": {"route": "build"}
+      "native": {
+        "page": "build_catalog",
+        "assertions": [{"target": "CatalogSearch", "expect": {"visible": true}},
+                       {"target": "BuildCatalogWindow", "expect": {"fully_visible": true}},
+                       {"target": "MenuRail", "expect": {"visible": false}}]
+      },
+      "web": {"route": "build", "expect": {"hidden": [".rail", ".perch"]}}
     },
     {
       "id": "build-stock-whiteboard",
@@ -531,8 +545,8 @@
     {
       "id": "saved-layouts",
       "category": "Build",
-      "native": {"page": "my_layouts"},
-      "web": {"route": "my_layouts"},
+      "native": {"page": "my_layouts", "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
+      "web": {"route": "my_layouts", "expect": {"hidden": [".rail", ".perch"]}},
       "title": "Your layouts on a new profile"
     },
     {
@@ -583,26 +597,35 @@
     {
       "id": "rename-item",
       "category": "Inventory",
-      "native": {"page": "rename", "args": {"id": "pocket_usb"}},
-      "web": {"route": "rename"}
+      "native": {"page": "rename", "args": {"id": "pocket_usb"},
+        "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
+      "web": {"route": "rename", "expect": {"hidden": [".rail", ".perch"]}}
     },
     {
       "id": "customize-item",
       "category": "Inventory",
-      "native": {"page": "customize", "args": {"id": "pocket_usb"}},
-      "web": {"route": "customize"}
+      "native": {"page": "customize", "args": {"id": "pocket_usb"},
+        "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
+      "web": {"route": "customize", "expect": {"hidden": [".rail", ".perch"]}}
     },
     {
       "id": "find-prop",
       "category": "Inventory",
-      "native": {"page": "search"},
-      "web": {"route": "search"}
+      "native": {
+        "page": "help", "expected_page": "search",
+        "steps": [{"action": "click", "target": "GuideAlternative"}],
+        "assertions": [{"target": "PropSearchWindow", "expect": {"fully_visible": true}},
+                       {"target": "MenuBook", "expect": {"visible": false}}]
+      },
+      "web": {"route": "help", "steps": [{"action": "click", "target": "#content [data-go='search']"}],
+        "expect": {"view": "search", "hidden": [".rail", ".perch"]}}
     },
     {
       "id": "organize-files",
       "category": "Inventory",
-      "native": {"page": "organize", "args": {"from": "bag"}},
-      "web": {"route": "organize"}
+      "native": {"page": "organize", "args": {"from": "bag"},
+        "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
+      "web": {"route": "organize", "expect": {"hidden": [".rail", ".perch"]}}
     },
     {
       "id": "storage",

@@ -2,7 +2,6 @@ extends Node
 ## The same objects appear in pockets, devices, on shelves and out in the
 ## world. No second copy is made by rearranging them.
 const U=preload("res://ui/paint.gd")
-const Book=preload("res://ui/menu_book.gd")
 const Layout=preload("res://ui/menu_layout.gd")
 const Props=preload("res://world/props.gd")
 const STORAGE_KINDS=["usb","shelf","basket","case","tea_table","workbench","book_divider"]
@@ -43,11 +42,6 @@ func inventory_updated():
 func _refresh():
     _refresh_scheduled=false
     if app.mode in ["bag","storage","search"]:app.redraw()
-
-func _menu(title:String,subtitle:="",scrollable:=false)->VBoxContainer:
-    var book:=Book.new()
-    var body:=book.setup(app,title,subtitle)
-    return book.scroll_page() if scrollable else body
 
 func _inventory_window(title:String,node_name:String,wide:=false)->VBoxContainer:
     var width:=U.BOOK_WIDE_WIDTH if wide else U.BOOK_WIDTH
@@ -291,7 +285,9 @@ func _first(_text:String,travel:bool):
     else:app.open("item",{"id":id})
 
 func search(params:Dictionary):
-    var frame=_menu(L10n.text("Find a prop"),L10n.text("Search names, kinds and places anywhere in your world."))
+    var frame: VBoxContainer = ui.window(L10n.text("Find a prop"), U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT),
+        L10n.text("Search names, kinds and places anywhere in your world."))
+    frame.get_parent().name = "PropSearchWindow"
     search_bar=U.input(frame,L10n.text("Try photo, desk, USB or a file name"),params.get("query",""))
     var row=Layout.flow(frame,U.SNUG)
     category=params.get("category","")
@@ -728,7 +724,8 @@ func rename_item(params:Dictionary):
     if not db.item_available(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var link:bool=o.kind=="link"
-    var shell=_menu(L10n.text("Edit link") if link else L10n.text("Rename item"),L10n.text("Use a label you’ll recognize in the world."),true)
+    var shell: VBoxContainer = ui.window(L10n.text("Edit link") if link else L10n.text("Rename item"),
+        U.px(U.BOOK_WIDTH), 0, L10n.text("Use a label you’ll recognize in the world."))
     U.txt(shell,L10n.text("Name"),U.BODY,U.INK,U.HEAVY)
     var edit=U.input(shell,L10n.text("Name"),db.title(id))
     edit.max_length=96
@@ -765,7 +762,9 @@ func customize(params:Dictionary):
     var o:Dictionary=db.objects[id]
     var room:bool=db.spec(id).get("room",false)
     var keys:bool=o.kind=="keyboard"
-    var frame=_menu(L10n.text("Mix keycaps") if keys else L10n.text("Customize"),db.title(id)+L10n.text(" · Select a finish to apply it immediately."),true)
+    var window: VBoxContainer = ui.window(L10n.text("Mix keycaps") if keys else L10n.text("Customize"),
+        U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT), db.title(id)+L10n.text(" · Select a finish to apply it immediately."))
+    var frame := U.col(U.stretch(U.pad(U.scroll(window), U.XS, U.XS)), U.MD)
     if keys:
         var preview=U.sheet(frame,U.WHITE,U.R_GROUP,U.SM,U.XS)
         _keyboard_preview(preview,o)

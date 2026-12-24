@@ -96,10 +96,12 @@ function fields(){
       actions(jump('Form examples','forms','edit'),find('Field sizes','Metrics','field_')))
 }
 function navigation(){
-  return text('One category, two ways in',`Select a side tab or open the category list from the title. In Settings, scroll the list or use the arrow keys to reach categories when space is tight. The game sizes the book to ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} logical canvas px when there is room. The title remains available as content scrolls. Use Q and E to switch chapters in this guide.`,
+  return text('Settings navigation',`Select a Settings category from the sidebar or the title. Scroll the list or use the arrow keys to reach categories when space is tight. The game sizes Settings to ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} logical canvas px when there is room. The title remains available as content scrolls. Use Q and E to switch chapters in this guide.`,
       actions(action('Open chapter list','chapters','list')))+
     text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Back returns to that category.',
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
+    text('Game windows','Open Pockets with I and use B to open Builder. Its catalog opens in a separate window. The field guide opens under Settings → Controls from F1 or Skipper.',
+      actions(to('bag','Open Pockets','bag'),to('build','Build catalog','build'),to('help','Island controls','help')))+
     text('Scrolling surfaces','Use U.scroll for lists and pages. Put content padding inside the scroll area so the thin thumb sits at the outer edge with space beside the controls.',
       actions(find('Scrollbar thickness','Metrics','scroll_thumb')))+
     text('Travel','Click the dock’s location badge to switch destinations from a small menu. Choose All locations or press T for the searchable Travel window. Visit a saved place directly from its row. The map, rename, and local controls appear next to the locations they apply to. Choose New location to open the scrollable type list.',

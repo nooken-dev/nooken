@@ -152,16 +152,6 @@ func exercise() -> void:
     _patch = profile.path_join("settings-qa.toml")
     OS.set_environment("PUFFIN_GAME_CONFIG",_patch)
     await boot(profile)
-    game.open("build_catalog")
-    await create_timer(.35).timeout
-    var island_picker := _control("MenuCategory") as OptionButton
-    var has_devices := false
-    if island_picker:
-        for item in range(island_picker.item_count):
-            has_devices = has_devices or island_picker.get_item_text(item) == "Devices"
-    check(island_picker and not has_devices and not _control("IslandDevices"),
-        "The Island rail and its compact picker omit Devices")
-    game.close_all()
     game.open("settings")
     await create_timer(.45).timeout
     _layout("Environment")
@@ -287,6 +277,14 @@ func exercise() -> void:
         if id == "controls":
             _centered_pair("cursor0")
             _centered_pair("cursor1")
+            await _press("ControlsGuide")
+            var controls := _control("SettingsControls")
+            check(game.mode == "help" and _control("GuidePage") and controls
+                and controls.accessibility_name.contains("selected"),
+                "Island controls uses the Settings Controls frame")
+            await _press("MenuBack")
+            check(game.mode == "settings" and game.args.category == "controls",
+                "Back from the field guide restores Settings Controls")
         if id == "integrations":
             await _press("OpenDevices")
             var integrations := _control("SettingsIntegrations")

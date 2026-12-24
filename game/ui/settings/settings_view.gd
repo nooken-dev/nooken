@@ -71,7 +71,7 @@ func setup(controller, args: Dictionary) -> void:
     _book = Book.new()
     var category: String = args.get("category","environment")
     if not CATEGORIES.has(category): category = "environment"
-    _book.setup(app,L10n.text(CATEGORIES[category][0]),"",CATEGORIES,category,select)
+    _book.setup(app,L10n.text(CATEGORIES[category][0]),"",category,select)
     _book.add_child(self)
     _scroll = _book.scroll
     var page := _book.scroll_page()
