@@ -6725,8 +6725,8 @@ msgstr "Mantenha esta nota dentro de %d caracteres."
 msgid "Keep your backups private."
 msgstr "Mantenha seus backups privados."
 
-msgid "Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administrator approval."
-msgstr "Adicione o menu de entrada do Puffin Bay ao Fedora com a aprovação do administrador."
+msgid "Keep your saves. Register Puffin Bay as a sign-in session with administrator approval."
+msgstr "Mantenha seus dados salvos. Registre o Puffin Bay como uma sessão de login com a aprovação do administrador."
 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "Mantém quartos, azulejos, arquivos, consoles, móveis ocupados e protegidos, e seus suportes."

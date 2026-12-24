@@ -388,7 +388,7 @@ function installPreview(){
     `<div class="install-options" role="group" aria-label="How Puffin Bay opens">
     ${portable?installOption('alongside','Try without installing','Play for this session. The trial clears its saves when you quit.','play'):
       installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
-    ${portable?installOption('dedicated','Install for this account','Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administrator approval.','download'):
+    ${portable?installOption('dedicated','Install for this account','Keep your saves. Register Puffin Bay as a sign-in session with administrator approval.','download'):
       installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):

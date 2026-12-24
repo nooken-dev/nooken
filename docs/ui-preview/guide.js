@@ -127,7 +127,7 @@ function navigation(){
       actions(act('Connect one sample drive','previewDriveSample:1','disk_drive'),act('Connect two sample drives','previewDriveSample:2','disk_drive'),
         act('Connect a busy sample drive','previewDriveSample:1:busy','disk_drive'),
         act('Disconnect sample drives','previewDriveSample:0','close')))+
-    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and add a Fedora sign-in option with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village with a USB drive in the first pocket slot and your welcome items in Pockets.',
+    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and register a Fedora or CachyOS sign-in session with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village with a USB drive in the first pocket slot and your welcome items in Pockets.',
       actions(to('install_choice','First launch','play'),to('tutorial','Island tutorial','help'),to('tour_plugins','Choose plugins','group'),to('desktop_setup','Linux desktop setup','power')))+
     text('Linux lock screen','Choose a locker in Computer settings → Power. Enter your Linux account password to unlock. The game fades its audio and pauses until you return.',
       actions(act('Preview Puffin Bay lock screen','previewPuffinLock','lock')))+

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable-login/login-player") || {
+    echo 'Install Puffin Bay from this account to use its sign-in session.' >&2
+    exit 1
+}
+[[ $EUID != 0 && $player == */puffin-bay-portable-login/Puffin-Bay.run && -x $player && -n ${DISPLAY:-} ]]
+export XDG_DATA_HOME="${player%/puffin-bay-portable-login/Puffin-Bay.run}"
+export XDG_CURRENT_DESKTOP=PuffinBayPortable XDG_SESSION_DESKTOP=PuffinBayPortable
+export XDG_SESSION_TYPE=x11
+unset WAYLAND_DISPLAY WAYLAND_SOCKET
+exec "$player"

@@ -14,6 +14,7 @@ FILE = Path(__file__).resolve().parents[2] / "platform/linux/portable/login_setu
 SPEC = importlib.util.spec_from_file_location("login_setup", FILE)
 login = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(login)
+AUTHORIZE = login.authorize
 
 
 class PortableLogin(unittest.TestCase):
@@ -22,6 +23,7 @@ class PortableLogin(unittest.TestCase):
         self.home = root / "tester"
         self.session_dir = root / "usr/local/libexec/puffin-bay-portable"
         self.entry = root / "usr/share/wayland-sessions/puffin-bay-portable.desktop"
+        self.x11_entry = root / "usr/share/xsessions/puffin-bay-portable-x11.desktop"
         self.entry.parent.mkdir(parents=True)
         self.gnome = self.entry.with_name("gnome.desktop")
         self.gnome.write_text("[Desktop Entry]\nName=GNOME\nExec=/usr/bin/gnome-session\n")
@@ -32,7 +34,8 @@ class PortableLogin(unittest.TestCase):
         self.player.touch(mode=0o755)
         self.pointer = self.home / ".local/share/puffin-bay-portable-login/login-player"
         self.calls = []
-        self.enterContext(patch.multiple(login, SESSION_DIR=self.session_dir, ENTRY=self.entry))
+        self.enterContext(patch.multiple(login, SESSION_DIR=self.session_dir, ENTRY=self.entry, X11_ENTRY=self.x11_entry))
+        self.distribution = self.enterContext(patch.object(login, "distribution", return_value="fedora"))
         self.packages = self.enterContext(patch.object(login, "missing_packages", return_value=[]))
 
         def authorize(action, assets, graphical):
@@ -89,6 +92,52 @@ class PortableLogin(unittest.TestCase):
         self.assertFalse(self.entry.exists())
         self.assertFalse(self.pointer.is_symlink())
         self.assertTrue(self.player.is_file())
+
+    def test_cachyos_x11_adds_a_distinct_fallback_and_removes_both_entries(self):
+        self.distribution.return_value = "cachyos"
+        self.x11_entry.parent.mkdir()
+        original_x11 = self.x11_entry.with_name("plasma.desktop")
+        original_x11.write_text("[Desktop Entry]\nName=Plasma\nExec=/usr/bin/startplasma-x11\n")
+        with patch.dict(os.environ, XDG_SESSION_TYPE="x11"):
+            login.register(self.home, self.player, graphical=True)
+        self.assertTrue(self.entry.is_file())
+        self.assertIn("Name=Puffin Bay (Portable, X11)\n", self.x11_entry.read_text())
+        self.assertIn("Exec=/usr/local/libexec/puffin-bay-portable/x11-session\n", self.x11_entry.read_text())
+        self.assertTrue(os.access(self.session_dir / "x11-session", os.X_OK))
+        with patch.dict(os.environ, XDG_SESSION_TYPE="wayland"):
+            login.remove()
+        self.assertFalse(self.entry.exists())
+        self.assertFalse(self.x11_entry.exists())
+        self.assertTrue(original_x11.is_file())
+
+    def test_cachyos_uses_the_local_pacman_catalog(self):
+        self.distribution.return_value = "cachyos"
+        self.packages.return_value = ["sway", "swayidle", "swaylock"]
+        with patch.object(login.subprocess, "run") as run:
+            login.register(self.home, self.player, graphical=True)
+        run.assert_called_once_with(
+            ["/usr/bin/pacman", "-S", "--needed", "--noconfirm", "sway", "swayidle", "swaylock"], check=True,
+        )
+
+    def test_cachyos_uses_a_terminal_when_the_graphical_agent_is_missing(self):
+        self.distribution.return_value = "cachyos"
+        with (
+            patch.object(login, "TERMINALS", (("/usr/bin/kitty", "--title=Puffin Bay sign-in setup"),)),
+            patch.object(login.os, "access", return_value=True),
+            patch.object(login.subprocess, "run", side_effect=[subprocess.CalledProcessError(127, "pkexec"), None]) as run,
+        ):
+            AUTHORIZE("add", {}, True)
+        self.assertEqual(run.call_args_list[0].args[0][:2], ["/usr/bin/pkexec", "--disable-internal-agent"])
+        self.assertEqual(run.call_args_list[1].args[0][:4],
+                         ["/usr/bin/kitty", "--title=Puffin Bay sign-in setup", "/usr/bin/sudo", "--"])
+
+    def test_cachyos_canceled_approval_does_not_prompt_again(self):
+        self.distribution.return_value = "cachyos"
+        declined = subprocess.CalledProcessError(126, "pkexec")
+        with patch.object(login.subprocess, "run", side_effect=declined) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                AUTHORIZE("add", {}, True)
+        self.assertEqual(run.call_count, 1)
 
 
 if __name__ == "__main__":

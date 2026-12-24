@@ -108,7 +108,7 @@ func _show(step: Step) -> void:
                 _option(options, Mode.ALONGSIDE, L10n.text("Try without installing"),
                     L10n.text("Play for this session. The trial clears its saves when you quit."), "play")
                 _option(options, Mode.DEDICATED, L10n.text("Install for this account"),
-                    L10n.text("Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administrator approval."), "download")
+                    L10n.text("Keep your saves. Register Puffin Bay as a sign-in session with administrator approval."), "download")
                 _options[Mode.ALONGSIDE].button.name = "TryWithoutInstalling"
                 _options[Mode.DEDICATED].button.name = "InstallForAccount"
             else:
