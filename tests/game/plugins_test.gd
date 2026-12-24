@@ -75,6 +75,7 @@ func _run() -> void:
     var wearable := Actions.call_tool(_app, "puffin_set_wearables", {"visor": true})
     _check(wearable.has("error") and not _app.monitors.wearing_visor(), "The wearables tool cannot equip a disabled headset")
     _check(not _app.pages.has("style"), "The outfit editor is absent")
+    _check(not _app.pages.has("plugin_content"), "There is no standalone plugin content route")
     _app.db.settings.tutorial_step = _app.ui.Tutorial.Step.VISOR
     _app.ui.start_tutorial()
     _check(_app.ui.tutorial.step == _app.ui.Tutorial.Step.AGENT_SETUP,
@@ -98,7 +99,8 @@ func _run() -> void:
     await _walking_events()
 
     _open_details(ID)
-    _check(_app.ui.find_child("AddonList", true, false) != null, "Plugin settings show the enabled ZIP contributions")
+    var controls := _app.ui.find_child("PluginControls", true, false) as Control
+    _check(controls and controls.find_child(_action("hello"), true, false), "The command appears alongside the plugin settings")
     await _live_plugin_metrics(config)
     await _host_theme(folder, config)
     await _file_viewers(folder, config)

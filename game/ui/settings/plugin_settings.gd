@@ -134,6 +134,7 @@ func _entry(entry: Dictionary) -> void:
 
 func _draw_details(entry: Dictionary) -> void:
     var intro := section(_list)
+    intro.name = "PluginControls"
     var top := U.row(intro, U.MD)
     U.texture(top, _options.ui.badge(entry.badge), U.BADGE)
     var text := U.stretch(U.col(top, U.XS))
@@ -155,7 +156,7 @@ func _draw_details(entry: Dictionary) -> void:
             if provider and provider.has_method("draw_plugin_settings"):
                 provider.draw_plugin_settings(self, _list)
         else:
-            _manager.draw_plugin_content(_list, entry.id)
+            _manager.draw_plugin_actions(intro, entry.id)
     elif not entry.has_interface:
         U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
     if not entry.bundled:

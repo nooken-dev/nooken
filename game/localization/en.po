@@ -9796,9 +9796,6 @@ msgstr "Plugged in"
 msgid "Plugged in · "
 msgstr "Plugged in · "
 
-msgid "Plugin content"
-msgstr "Plugin content"
-
 msgid "Plugin removed."
 msgstr "Plugin removed."
 

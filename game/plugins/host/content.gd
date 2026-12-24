@@ -47,18 +47,10 @@ func _ground_changed(_ids: Array, tiles: Array) -> void:
     if not tiles.is_empty(): area_changed(_app.db.area, _app.db.area)
 
 
-func draw(parent: Control, plugin: Dictionary) -> void:
-    if not GROUPS.keys().any(func(group: String): return not plugin[group].is_empty()): return
-    var palette: String = "plugins." + plugin.id + "."
-    var section := U.col(U.sheet(parent, palette + "white", U.R_CARD, U.LG, U.LG), U.MD)
-    section.name = "AddonList"
-    var heading := U.row(section, U.GAP)
-    var icon := _icon(plugin.id, plugin.icon)
-    if icon: U.texture(heading, icon, U.ICON_XL)
-    U.wrap(U.txt(heading, L10n.text("Plugin content"), U.LEAD, palette + "pine", U.HEAVY))
+func draw_actions(parent: Control, plugin: Dictionary) -> void:
     for group: String in GROUPS:
         for item: Dictionary in plugin[group]:
-            _contribution(section, plugin.id, group, item)
+            _contribution(parent, plugin.id, group, item)
 
 
 func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> void:

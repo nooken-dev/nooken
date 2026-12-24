@@ -9791,9 +9791,6 @@ msgstr "插进"
 msgid "Plugged in · "
 msgstr "插进 · "
 
-msgid "Plugin content"
-msgstr "插件内容"
-
 msgid "Plugin removed."
 msgstr "删除插件。"
 
