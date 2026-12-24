@@ -29,6 +29,8 @@ From the Moon landing site, select **Drive Lunar rover** to board. The movement 
 
 Open [First launch](../ui-preview.html#install_choice) and select a temporary trial or install for your account to register a Fedora or CachyOS sign-in session with administrator approval. Continue to the practice island. Use WASD or the arrow keys to walk and use + and − or two-finger scrolling to zoom. **Skip tutorial** opens agent setup. The [plugin chooser](../ui-preview.html#tour_plugins) comes next, followed by the furnished village. On a fresh profile, the chooser enables Puffin Watch, VR Headset, Moon and Office. Try [Linux desktop setup](../ui-preview.html#desktop_setup) for the separate alongside or dedicated desktop flow.
 
+The native player uses a black boot frame before showing the setup prompt or loading progress. The portable sign-in session starts its wallpaper once the island is ready. The [loading preview](../ui-preview.html#loading) begins at the progress screen.
+
 In the [tutorial](../ui-preview.html#tutorial), finish Settings to pick an agent by its app icon. Choose a missing agent to see the offline installation sample. Try **Finish sample sign-in**, copy the example prompt and use **Run sample build** to see how the live tutorial waits for a saved cottage.
 
 Right-click an island object or point at it and press F to open its actions in a centered window. Try the chest or **Island notes.md**. Use Tab to move between actions and Esc to close. Click the file or press E to open the sample in a managed app window. **Open in default app** in File details opens the same app window.
