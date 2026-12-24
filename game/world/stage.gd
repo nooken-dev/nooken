@@ -133,7 +133,7 @@ var hide_roofs:=false
 var free_cam:=false
 var screen_source:Dictionary={}
 var interest:=""
-var desk_keys:=""
+var desk_keyboard:=""
 var sound
 var underfoot:=preload("res://audio/underfoot.gd").new()
 signal regenerated
@@ -691,7 +691,7 @@ func _update(ids:Array,tile_keys:Array):
     for other:Dictionary in db.objects.values():
         if other.on and refresh.has(other.on):refresh[other.id]=true
         if roofing and other.kind=="roof":refresh[other.id]=true
-    var occupied=sit if sit and (refresh.has(sit) or refresh.has(desk_keys)) else ""
+    var occupied=sit if sit and (refresh.has(sit) or refresh.has(desk_keyboard)) else ""
     var slot:=_seat_slot
     if occupied:stand(true)
     for guest:Dictionary in visitors.values():
@@ -811,8 +811,8 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     if action in Actor.PHOTO_POSES:gaze=camera.global_position
     elif sit and not action:
         action="sit"
-        if not _seating.moving and boxes.has(desk_keys):
-            var key_center:Vector3=boxes[desk_keys].center
+        if not _seating.moving and boxes.has(desk_keyboard):
+            var key_center:Vector3=boxes[desk_keyboard].center
             var local=player.to_local(key_center)
             if local.z>0. and local.z<.85 and absf(local.x)<.6:
                 action="work"
@@ -1448,7 +1448,7 @@ func settle(id:String,animate:=true,preferred:=0):
     stand(true)
     var seat_pose:Transform3D=boxes[id].inv.affine_inverse()
     var pos:=seat_offset(o.kind,player,slot)
-    desk_keys=""
+    desk_keyboard=""
     if o.kind in ["chair","desk_chair"]:
         var closest=.9
         for key in boxes:
@@ -1458,7 +1458,7 @@ func settle(id:String,animate:=true,preferred:=0):
             var feet:Vector3=boxes[id].inv*center
             var delta:float=Vector2(feet.x-pos.x,feet.z-pos.z).length()
             if delta<closest and feet.z>pos.z:
-                desk_keys=key
+                desk_keyboard=key
                 closest=delta
     # Keep a walkable position for standing up and for loading a save.
     # Direct placement from across the island still uses the free edge.
@@ -1480,15 +1480,15 @@ func settle(id:String,animate:=true,preferred:=0):
     if not animate:_fit_desk()
 
 func _fit_desk():
-    if not nodes.has(desk_keys):return
-    var pc=nodes.get(db.objects[desk_keys].get("computer",""))
-    if not player.fit_desk(nodes[sit],nodes[desk_keys],seat_offset(db.objects[sit].kind),pc):desk_keys=""
+    if not nodes.has(desk_keyboard):return
+    var pc=nodes.get(db.objects[desk_keyboard].get("computer",""))
+    if not player.fit_desk(nodes[sit],nodes[desk_keyboard],seat_offset(db.objects[sit].kind),pc):desk_keyboard=""
 
 func stand(immediate:=false):
     if not sit and not (immediate and _seating.moving):return
     player.leave_desk()
     sit=""
-    desk_keys=""
+    desk_keyboard=""
     var at:=free_spot(db.area,db.player)
     db.player=at
     var from:=Vector2(player.position.x,player.position.z)

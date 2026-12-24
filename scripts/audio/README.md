@@ -30,7 +30,7 @@ The first command verifies the checked-in masters. The second regenerates the Og
 
 ## Footsteps, switches and greetings
 
-[touch.json](touch.json) lists the separate local MOSS takes for the second session. [touch.py](touch.py) cuts and layers them into 58 short sounds. Each of nine walking surfaces and four keyboards has four variations. The two residents have three greetings each. The game avoids consecutive repeats and changes pitch slightly between taps. To verify the masters or regenerate from the original takes, run
+[touch.json](touch.json) lists the local MOSS takes for footsteps and greetings. [touch.py](touch.py) cuts and layers them into 42 short sounds. Each of nine walking surfaces has four variations. The two residents have three greetings each. The game varies pitch between plays and avoids consecutive repeats. To verify the masters or regenerate from the original takes, run
 
 ```powershell
 & target/audio/env/Scripts/python.exe -B scripts/audio/touch.py

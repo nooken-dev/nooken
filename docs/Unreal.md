@@ -87,7 +87,7 @@ On a Ryzen 9 9950X3D with all 32 logical processors available, the launcher star
 | Work corners, browser, Workbench, Pip | M, Ctrl+L, Ctrl+K, Ctrl+J |
 | Import, system watch, help | Ctrl+O, H, F1 |
 | All apps, T3 Code, VR headset | F8, Ctrl+T, V |
-| Switch work corner, resume its last app, desk keys | Ctrl+1–6, Ctrl+Shift+1–6, Alt+0 |
+| Switch work corner, resume its last app | Ctrl+1–6, Ctrl+Shift+1–6 |
 | Camera | C, left drag to pan, G for guides, Space for a snapshot |
 | Frame rate, fullscreen, back | F9, F11, Esc |
 

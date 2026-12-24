@@ -166,7 +166,6 @@ fn panels() -> [Tool; 3] {
                     "islands",
                     "devices",
                     "media",
-                    "keypad",
                     "help",
                     "board",
                     "agent_access",

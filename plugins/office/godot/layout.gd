@@ -94,7 +94,6 @@ func _workstation(number: int, label: String, x: float, z: float, yaw: float, st
     var desk := add(id + "_desk", "office_desk", x, z, yaw, style)
     top(id, "computer", desk, -.09, -.2, 0., style, {"project":project, "name":label})
     top(id + "_keys", "keyboard", desk, -.19, .35, 0., style, {"computer":id})
-    top(id + "_pad", "keypad", desk, -.91, .31, .03, style, {"computer":id})
     top("", "lamp_desk" if number % 3 == 0 else "office_supplies", desk, .82, -.2, -.19, style)
     var at := Vector2(x, z) + Vector2(-.15, 1.17).rotated(-yaw)
     add(id + "_seat", "office_chair", at.x, at.y, yaw + PI + .08, style, {"computer":id})

@@ -78,7 +78,7 @@ const settingsPages={
     ${hint('Release a slider to hear a sample. Speaker buttons mute each channel.')}
     ${act('Reset volume levels','resetAudio','reload','audio-tool')}</section>`+
     set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
-    rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.')),
+    rows(settingsLink('sound_detail','Adjust the volume of footsteps.')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
     block(preferenceChoices('sharing',gameData.settingChoices.sharing.tips)+hint(gameData.settingChoices.sharing.hint))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
@@ -362,37 +362,19 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   const id=e.target.id
   if(id==='render'&&$('#settings-graphics-readout'))$('#settings-graphics-readout').textContent=graphicsReadout()
-  if(view==='sound_detail'&&['effects','typing'].includes(id)){
-    content.querySelector('.typing-hint').textContent=typingHint()
-  }
   if(view!=='settings'||cats[cat]!=='audio'||!soundSamples[id])return
   const mute=content.querySelector(`[data-act="mute:${id}"]`),label=soundChannels.find(([key])=>key===id)[1]
   const audible=Number(e.target.value)>0
   mute.setAttribute('aria-label',(audible?'Mute ':'Unmute ')+label)
   mute.innerHTML=glyph(audible?'volume':'mute')
 })
-const typingSwitches=[['Off','Silent'],['Felt','Soft'],['Maple','Warm'],['Porcelain','Crisp'],['Ink','Typewriter']]
-const typingHint=()=>!values.typingSound?'Choose a switch to hear it and use it for this corner’s desk keys.':
-  !values.effects||!values.typing?'Raise Sound effects and Desk keys to hear this corner’s keys.':'Press a desk key to hear the selected switch.'
-values.typingSound=0
-register('sound_detail','Footsteps & desk keys','keyboard',()=>`<div class="desktop-settings-page">
+register('sound_detail','Footsteps','volume',()=>`<div class="desktop-settings-page">
 <div class="window-settings-scroll sound-detail">
-  ${hint('Both levels follow the Sound effects slider.')}
-  <section class="bay-card typing-card">
-    <div class="typing-heading">${glyph('volume')}<h3>Desk keypad sounds</h3>${hint('Seaside Studio')}</div>
-    <div class="typing-switches" role="group" aria-label="Desk keypad sounds">${typingSwitches.map(([label,feel],i)=>
-      `<button class="choice typing-switch" data-act="auditionKey:${i}" data-finish="${label.toLowerCase()}" data-tooltip="${label} · ${feel}" aria-label="${label}" aria-description="${feel}" aria-pressed="${i===values.typingSound}"><span aria-hidden="true">${i?label[0]:'–'}</span><b>${label}</b><small>${feel}</small>${i===values.typingSound?mark:''}</button>`).join('')}</div>
-    <p class="typing-hint">${typingHint()}</p>
-  </section>
-  <section class="bay-card sound-detail-levels">${range('effects','Sound effects')}${range('footsteps','Footsteps')}${range('typing','Desk keys')}</section>
+  ${hint('Footstep volume follows the Sound effects level.')}
+  <section class="bay-card sound-detail-levels">${range('effects','Sound effects')}${range('footsteps','Footsteps')}</section>
   </div>
   <div class="audio-actions">${title('Check your levels')}${[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>act(label,'auditionStep:'+surface,'','audio-tool')).join('')}${act('Done','back','check','primary audio-tool')}</div>
 </div>`)
-commands.auditionKey=index=>{
-  values.typingSound=Number(index)
-  if(values.typingSound)playSettingsSound(typingSwitches[index][0].toLowerCase(),values.volume*values.effects*values.typing/1000000)
-  redraw()
-}
 commands.auditionStep=surface=>playSettingsSound(surface,values.volume*values.effects*values.footsteps/1000000)
 register('keys','Keyboard shortcuts','keyboard',()=>keyboardShortcutsPage(),'bindings keys shortcuts')
 register('config','Stock settings','sliders',()=>stockPage(),'defaults toml metrics palette')

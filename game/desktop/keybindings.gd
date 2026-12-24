@@ -132,13 +132,11 @@ func _init() -> void:
         ["address","Browser address",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
         ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
         ["paste_note","Paste onto island or into storage",CTRL | KEY_V],
-        ["keypad","Keypad",ALT | KEY_0], ["undo","Undo item move",CTRL | KEY_Z],
+        ["undo","Undo item move",CTRL | KEY_Z],
         ["redo","Redo item move",CTRL | KEY_Y], ["redo_alt","Redo item move · alternate",CTRL | SHIFT | KEY_Z]]:
         _add(item[0],item[1],item[2],"island")
     for n in range(1,11):
         _add("slot%d" % n,L10n.text("Select pocket %d") % n,KEY_0 + n%10,"island")
-    for n in range(1,10):
-        _add("pad%d" % n,L10n.text("Keypad button %d") % n,ALT | (KEY_0 + n),"island")
     _group = "Movement"
     for item in [["left",KEY_A,KEY_LEFT],["right",KEY_D,KEY_RIGHT],["forward",KEY_W,KEY_UP],["backward",KEY_S,KEY_DOWN]]:
         _add("walk_" + item[0],L10n.text("Walk ") + item[0],item[1],"motion")

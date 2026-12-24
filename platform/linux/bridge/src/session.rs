@@ -1124,7 +1124,7 @@ mod tests {
     }
 
     #[test]
-    fn desk_keys_open_only_validated_additional_tabs_in_one_profile() {
+    fn browser_opens_only_validated_additional_tabs_in_one_profile() {
         let base = tempfile::tempdir().unwrap();
         let link = "https://example.org/a";
         let second = "https://example.org/b?q=$HOME";

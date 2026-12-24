@@ -143,8 +143,6 @@ effects = 0.73
 ambience = 0.57
 # Footstep trim relative to action gain, from 0.0 to 1.0.
 footsteps = 1.0
-# Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately.
-key_level = 0.66
 # Pan water, printers and garden sounds based on their position around the camera.
 directional = true
 
@@ -1068,8 +1066,6 @@ import = "Ctrl+O"
 search = "Ctrl+F"
 # Paste onto island or into storage.
 paste_note = "Ctrl+V"
-# Keypad.
-keypad = "Alt+0"
 # Undo item move.
 undo = "Ctrl+Z"
 # Redo item move.
@@ -1096,24 +1092,6 @@ slot8 = "8"
 slot9 = "9"
 # Select pocket 10.
 slot10 = "0"
-# Keypad button 1.
-pad1 = "Alt+1"
-# Keypad button 2.
-pad2 = "Alt+2"
-# Keypad button 3.
-pad3 = "Alt+3"
-# Keypad button 4.
-pad4 = "Alt+4"
-# Keypad button 5.
-pad5 = "Alt+5"
-# Keypad button 6.
-pad6 = "Alt+6"
-# Keypad button 7.
-pad7 = "Alt+7"
-# Keypad button 8.
-pad8 = "Alt+8"
-# Keypad button 9.
-pad9 = "Alt+9"
 
 # Movement
 # Walk left.
@@ -1375,8 +1353,6 @@ common_action_gain = 0.70
 action_gain = 0.86
 # Minimum gap between footstep sounds in seconds, from 0 to 1.
 footstep_min_interval_seconds = 0.068
-# Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately.
-key_min_interval_seconds = 0.032
 # Minimum gap between character greeting sounds in seconds, from 0 to 10.
 greeting_min_interval_seconds = 1.05
 

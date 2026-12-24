@@ -116,9 +116,6 @@ msgstr "  ·  Last minute"
 msgid "  ·  Layout preview"
 msgstr "  ·  Layout preview"
 
-msgid "  ·  On"
-msgstr "  ·  On"
-
 msgid "  ·  Pick a destination"
 msgstr "  ·  Pick a destination"
 
@@ -146,9 +143,6 @@ msgstr " earlier"
 msgid " from 0 to 255"
 msgstr " from 0 to 255"
 
-msgid " icon"
-msgstr " icon"
-
 msgid " in Sets."
 msgstr " in Sets."
 
@@ -166,9 +160,6 @@ msgstr " is minimized"
 
 msgid " item %d"
 msgstr " item %d"
-
-msgid " keycap"
-msgstr " keycap"
 
 msgid " later"
 msgstr " later"
@@ -418,9 +409,6 @@ msgstr "%d skipped"
 msgid "%d source pins"
 msgstr "%d source pins"
 
-msgid "%d unsaved"
-msgstr "%d unsaved"
-
 msgid "%d USB drives connected"
 msgstr "%d USB drives connected"
 
@@ -447,9 +435,6 @@ msgstr "%s   ·   %d pinned"
 
 msgid "%s   ·   %s of %s"
 msgstr "%s   ·   %s of %s"
-
-msgid "%s   ·   Alt + %d\n%s"
-msgstr "%s   ·   Alt + %d\n%s"
 
 msgid "%s %d m"
 msgstr "%s %d m"
@@ -585,9 +570,6 @@ msgstr "1 file ready to move"
 
 msgid "1 × 1 brush"
 msgstr "1 × 1 brush"
-
-msgid "1 – 9 here    ·    Alt + 1 – 9 on the island"
-msgstr "1 – 9 here    ·    Alt + 1 – 9 on the island"
 
 msgid "1×"
 msgstr "1×"
@@ -736,14 +718,8 @@ msgstr "Active category background and leading marker."
 msgid "Active tool   ·   "
 msgstr "Active tool   ·   "
 
-msgid "Activity light on the keypad case."
-msgstr "Activity light on the keypad case."
-
 msgid "Add "
 msgstr "Add "
-
-msgid "Add a browser tab"
-msgstr "Add a browser tab"
 
 msgid "Add a compatible object in the builder first."
 msgstr "Add a compatible object in the builder first."
@@ -804,9 +780,6 @@ msgstr "Address suggestions"
 
 msgid "Adds a line between items within a dock group."
 msgstr "Adds a line between items within a dock group."
-
-msgid "Adjust footstep levels and try desk keypad sounds."
-msgstr "Adjust footstep levels and try desk keypad sounds."
 
 msgid "Adjust the height of one piece at a time."
 msgstr "Adjust the height of one piece at a time."
@@ -879,9 +852,6 @@ msgstr "Aim at the ground"
 
 msgid "Aim at the table."
 msgstr "Aim at the table."
-
-msgid "Alert light on the keypad case."
-msgstr "Alert light on the keypad case."
 
 msgid "Background of the printer warning card in Dark."
 msgstr "Background of the printer warning card in Dark."
@@ -990,12 +960,6 @@ msgstr "Already on the original screen"
 
 msgid "Alt"
 msgstr "Alt"
-
-msgid "Alt + 0"
-msgstr "Alt + 0"
-
-msgid "Alt + 1 – 9"
-msgstr "Alt + 1 – 9"
 
 msgid "Alt + Tab"
 msgstr "Alt + Tab"
@@ -1453,9 +1417,6 @@ msgstr "Back to clock"
 msgid "Back to island"
 msgstr "Back to island"
 
-msgid "Back to key"
-msgstr "Back to key"
-
 msgid "Back to layout"
 msgstr "Back to layout"
 
@@ -1470,9 +1431,6 @@ msgstr "Back to player   Esc"
 
 msgid "Back to report"
 msgstr "Back to report"
-
-msgid "Back to settings"
-msgstr "Back to settings"
 
 msgid "Back to sound"
 msgstr "Back to sound"
@@ -1543,12 +1501,6 @@ msgstr "Background of a cell matching the search query."
 msgid "Background of a tray item that requests attention."
 msgstr "Background of a tray item that requests attention."
 
-msgid "Background of an unselected typing sound switch at rest."
-msgstr "Background of an unselected typing sound switch at rest."
-
-msgid "Background of an unselected typing sound switch on hover."
-msgstr "Background of an unselected typing sound switch on hover."
-
 msgid "Background of blank cells and scroll bar gutters."
 msgstr "Background of blank cells and scroll bar gutters."
 
@@ -1600,9 +1552,6 @@ msgstr "Background of the file extension tag."
 msgid "Background of the guide's chapter index."
 msgstr "Background of the guide's chapter index."
 
-msgid "Background of the key number chip."
-msgstr "Background of the key number chip."
-
 msgid "Background of the Power shortcut on the system tray."
 msgstr "Background of the Power shortcut on the system tray."
 
@@ -1611,9 +1560,6 @@ msgstr "Background of the row and column headings."
 
 msgid "Background of the selected reading chart."
 msgstr "Background of the selected reading chart."
-
-msgid "Background of the selected typing sound switch."
-msgstr "Background of the selected typing sound switch."
 
 msgid "Background of the table's select-all corner."
 msgstr "Background of the table's select-all corner."
@@ -1650,9 +1596,6 @@ msgstr "Banner background on the guide's Browser page."
 
 msgid "Banner background on the guide's Build page."
 msgstr "Banner background on the guide's Build page."
-
-msgid "Banner background on the guide's Desk Keys page."
-msgstr "Banner background on the guide's Desk Keys page."
 
 msgid "Banner background on the guide's Explore page."
 msgstr "Banner background on the guide's Explore page."
@@ -1780,9 +1723,6 @@ msgstr "Border around the Builder selection rectangle."
 msgid "Border around the shutter button."
 msgstr "Border around the shutter button."
 
-msgid "Border around the underside of a keycap."
-msgstr "Border around the underside of a keycap."
-
 msgid "Border color for archive sync."
 msgstr "Border color for archive sync."
 
@@ -1803,12 +1743,6 @@ msgstr "Border color for display describe."
 
 msgid "Border color for island view build."
 msgstr "Border color for island view build."
-
-msgid "Border color for keypad compose."
-msgstr "Border color for keypad compose."
-
-msgid "Border color for keypad rack."
-msgstr "Border color for keypad rack."
 
 msgid "Border color for models measurements."
 msgstr "Border color for models measurements."
@@ -1927,9 +1861,6 @@ msgstr "Border of an unselected pocket slot."
 msgid "Border of the active pocket slot."
 msgstr "Border of the active pocket slot."
 
-msgid "Border of the selected typing sound switch."
-msgstr "Border of the selected typing sound switch."
-
 msgid "Border shading around the guide's keyboard shortcuts."
 msgstr "Border shading around the guide's keyboard shortcuts."
 
@@ -1941,9 +1872,6 @@ msgstr "Border thickness in physical pixels. Defaults to 4, accepts 1 to 12 and 
 
 msgid "Both"
 msgstr "Both"
-
-msgid "Both levels follow the Sound effects slider."
-msgstr "Both levels follow the Sound effects slider."
 
 msgid "Bottle rim, glints, stopper, flower sprite, iridescent wings and light."
 msgstr "Bottle rim, glints, stopper, flower sprite, iridescent wings and light."
@@ -2257,24 +2185,6 @@ msgstr "Carry items and files"
 msgid "Carved inset behind the drawer handle."
 msgstr "Carved inset behind the drawer handle."
 
-msgid "Case finish 1 in the style picker."
-msgstr "Case finish 1 in the style picker."
-
-msgid "Case finish 2 in the style picker."
-msgstr "Case finish 2 in the style picker."
-
-msgid "Case finish 3 in the style picker."
-msgstr "Case finish 3 in the style picker."
-
-msgid "Case finish 4 in the style picker."
-msgstr "Case finish 4 in the style picker."
-
-msgid "Case finish 5 in the style picker."
-msgstr "Case finish 5 in the style picker."
-
-msgid "Case finish 6 in the style picker."
-msgstr "Case finish 6 in the style picker."
-
 msgid "Catchlight"
 msgstr "Catchlight"
 
@@ -2392,12 +2302,6 @@ msgstr "Chapters"
 msgid "Character"
 msgstr "Character"
 
-msgid "Character printed on the Ink switch keycap."
-msgstr "Character printed on the Ink switch keycap."
-
-msgid "Character printed on the light typing switch keycaps."
-msgstr "Character printed on the light typing switch keycaps."
-
 msgid "Character rules"
 msgstr "Character rules"
 
@@ -2424,9 +2328,6 @@ msgstr "Check GitHub main for a newer development build."
 
 msgid "Check live capture and rendering performance."
 msgstr "Check live capture and rendering performance."
-
-msgid "Check mark in the selected typing sound circle."
-msgstr "Check mark in the selected typing sound circle."
 
 msgid "Check sign-in"
 msgstr "Check sign-in"
@@ -2515,9 +2416,6 @@ msgstr "Choose a container that fits "
 msgid "Choose a CSV or TSV file from Pockets."
 msgstr "Choose a CSV or TSV file from Pockets."
 
-msgid "Choose a destination"
-msgstr "Choose a destination"
-
 msgid "Choose a destination."
 msgstr "Choose a destination."
 
@@ -2596,9 +2494,6 @@ msgstr "Choose a sample radio power state."
 msgid "Choose a saved dashboard for this console."
 msgstr "Choose a saved dashboard for this console."
 
-msgid "Choose a saved item"
-msgstr "Choose a saved item"
-
 msgid "Choose a saved printer to see its print progress and camera here."
 msgstr "Choose a saved printer to see its print progress and camera here."
 
@@ -2622,9 +2517,6 @@ msgstr "Choose a spot on the rack"
 
 msgid "Choose a swatch, then click an object to repaint it"
 msgstr "Choose a swatch, then click an object to repaint it"
-
-msgid "Choose a switch to hear it and use it for this corner’s desk keys."
-msgstr "Choose a switch to hear it and use it for this corner’s desk keys."
 
 msgid "Choose a time zone"
 msgstr "Choose a time zone"
@@ -2650,12 +2542,6 @@ msgstr "Choose a work corner first."
 msgid "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
 msgstr "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
 
-msgid "Choose an action"
-msgstr "Choose an action"
-
-msgid "Choose an action."
-msgstr "Choose an action."
-
 msgid "Choose an app or window."
 msgstr "Choose an app or window."
 
@@ -2670,9 +2556,6 @@ msgstr "Choose an existing device."
 
 msgid "Choose an island file or web bookmark."
 msgstr "Choose an island file or web bookmark."
-
-msgid "Choose an island item."
-msgstr "Choose an island item."
 
 msgid "Choose an open window or launch an app."
 msgstr "Choose an open window or launch an app."
@@ -3086,9 +2969,6 @@ msgstr "Color used by badges.color_fffdf2, capture.crop_handle."
 msgid "Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles."
 msgstr "Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles."
 
-msgid "Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles."
-msgstr "Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles."
-
 msgid "Color used by board.popup_panel_text, board.popup_panel_border."
 msgstr "Color used by board.popup_panel_text, board.popup_panel_border."
 
@@ -3181,12 +3061,6 @@ msgstr "Color used by input_border, input_border_text, and related roles."
 
 msgid "Color used by island_view.build_panel_text, island_view.build_panel_border."
 msgstr "Color used by island_view.build_panel_text, island_view.build_panel_border."
-
-msgid "Color used by keypad.compose_panel, keypad.compose_panel_text."
-msgstr "Color used by keypad.compose_panel, keypad.compose_panel_text."
-
-msgid "Color used by keypad.rack_panel_text, keypad.rack_panel_border."
-msgstr "Color used by keypad.rack_panel_text, keypad.rack_panel_border."
 
 msgid "Color used by loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffffff66."
 msgstr "Color used by loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffffff66."
@@ -3346,9 +3220,6 @@ msgstr "Color used by watch.straps.mandarin_body, watch.straps.mandarin_swatch."
 
 msgid "Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles."
 msgstr "Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles."
-
-msgid "Color used by white, typing_switches.tile."
-msgstr "Color used by white, typing_switches.tile."
 
 msgid "Color used by whiteboard.handle_inner, whiteboard.swatch_dot."
 msgstr "Color used by whiteboard.handle_inner, whiteboard.swatch_dot."
@@ -3971,9 +3842,6 @@ msgstr "Crickets"
 msgid "Crickets leap away when the player comes within this many metres, 0–3. Set 0 for idle hops only. Updates on save."
 msgstr "Crickets leap away when the player comes within this many metres, 0–3. Set 0 for idle hops only. Updates on save."
 
-msgid "Crisp"
-msgstr "Crisp"
-
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
 
@@ -4331,21 +4199,6 @@ msgstr "Deselect page"
 msgid "Deselect source pins before exporting. They're shortcuts to live files."
 msgstr "Deselect source pins before exporting. They're shortcuts to live files."
 
-msgid "Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately."
-msgstr "Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately."
-
-msgid "Desk keypad sounds"
-msgstr "Desk keypad sounds"
-
-msgid "Desk keys"
-msgstr "Desk keys"
-
-msgid "Desk keys and research boards"
-msgstr "Desk keys and research boards"
-
-msgid "Desk keys on a project workstation"
-msgstr "Desk keys on a project workstation"
-
 msgid "Desk layout"
 msgstr "Desk layout"
 
@@ -4451,12 +4304,6 @@ msgstr "Disabled"
 msgid "Discard"
 msgstr "Discard"
 
-msgid "Discard changes"
-msgstr "Discard changes"
-
-msgid "Discard your unsaved changes?"
-msgstr "Discard your unsaved changes?"
-
 msgid "Disconnect"
 msgstr "Disconnect"
 
@@ -4556,9 +4403,6 @@ msgstr "Done"
 msgid "Done · Question"
 msgstr "Done · Question"
 
-msgid "Dots on the keycap drag grip in edit mode."
-msgstr "Dots on the keycap drag grip in edit mode."
-
 msgid "Double-click"
 msgstr "Double-click"
 
@@ -4603,9 +4447,6 @@ msgstr "Drag"
 
 msgid "Drag "
 msgstr "Drag "
-
-msgid "Drag / Swap"
-msgstr "Drag / Swap"
 
 msgid "Drag across tiles to remove them"
 msgstr "Drag across tiles to remove them"
@@ -4814,14 +4655,8 @@ msgstr "Edit configuration values, colors and shortcuts."
 msgid "Edit dashboard"
 msgstr "Edit dashboard"
 
-msgid "Edit desk keys"
-msgstr "Edit desk keys"
-
 msgid "Edit display name for %s"
 msgstr "Edit display name for %s"
-
-msgid "Edit draft"
-msgstr "Edit draft"
 
 msgid "Edit HUD"
 msgstr "Edit HUD"
@@ -4831,12 +4666,6 @@ msgstr "Edit HUD shortcuts"
 
 msgid "Edit island"
 msgstr "Edit island"
-
-msgid "Edit keys"
-msgstr "Edit keys"
-
-msgid "Edit layout"
-msgstr "Edit layout"
 
 msgid "Edit link"
 msgstr "Edit link"
@@ -4955,9 +4784,6 @@ msgstr "Enter island"
 msgid "Enter model ID…"
 msgstr "Enter model ID…"
 
-msgid "Enter one to four web addresses, one per line."
-msgstr "Enter one to four web addresses, one per line."
-
 msgid "Enter the 6-digit code shown on the accessory."
 msgstr "Enter the 6-digit code shown on the accessory."
 
@@ -5006,9 +4832,6 @@ msgstr "Espresso bar"
 msgid "Estimated delay"
 msgstr "Estimated delay"
 
-msgid "Etched label, number and drawing on each keycap."
-msgstr "Etched label, number and drawing on each keycap."
-
 msgid "Evergreen"
 msgstr "Evergreen"
 
@@ -5017,9 +4840,6 @@ msgstr "Every placed copy will stay on your island. Only this saved layout will 
 
 msgid "Everything you selected"
 msgstr "Everything you selected"
-
-msgid "Exchange two keys. Rename and recolour each cap."
-msgstr "Exchange two keys. Rename and recolour each cap."
 
 msgid "EXIT"
 msgstr "EXIT"
@@ -5105,9 +4925,6 @@ msgstr "Face"
 msgid "Face and storage bar background of the watch."
 msgstr "Face and storage bar background of the watch."
 
-msgid "Face color of an unassigned key in the keypad overlay."
-msgstr "Face color of an unassigned key in the keypad overlay."
-
 msgid "Face me"
 msgstr "Face me"
 
@@ -5158,9 +4975,6 @@ msgstr "Feb"
 
 msgid "February"
 msgstr "February"
-
-msgid "Felt"
-msgstr "Felt"
 
 msgid "Field guide"
 msgstr "Field guide"
@@ -5564,9 +5378,6 @@ msgstr "Focused"
 msgid "Fold shadow on the glove pointer."
 msgstr "Fold shadow on the glove pointer."
 
-msgid "Follow a file even when it moves into a case."
-msgstr "Follow a file even when it moves into a case."
-
 msgid "Follow the marker at the edge of the screen back to the ring."
 msgstr "Follow the marker at the edge of the screen back to the ring."
 
@@ -5587,12 +5398,6 @@ msgstr "Footstep trim relative to action gain, from 0.0 to 1.0."
 
 msgid "Footsteps"
 msgstr "Footsteps"
-
-msgid "Footsteps & desk keys"
-msgstr "Footsteps & desk keys"
-
-msgid "Footsteps, characters and opt-in key sounds"
-msgstr "Footsteps, characters and opt-in key sounds"
 
 msgid "For long text, bring a file with Ctrl + O."
 msgstr "For long text, bring a file with Ctrl + O."
@@ -5774,9 +5579,6 @@ msgstr "Fri"
 msgid "Friday"
 msgstr "Friday"
 
-msgid "From open tabs"
-msgstr "From open tabs"
-
 msgid "From your collection"
 msgstr "From your collection"
 
@@ -5942,9 +5744,6 @@ msgstr "Gingerbread"
 msgid "Give "
 msgstr "Give "
 
-msgid "Give a key a job"
-msgstr "Give a key a job"
-
 msgid "Give the app keyboard focus"
 msgstr "Give the app keyboard focus"
 
@@ -5968,15 +5767,6 @@ msgstr "Glass, text and chart colors on the open watch face."
 
 msgid "Glaze"
 msgstr "Glaze"
-
-msgid "Glaze blended into the edge of each chosen keycap color."
-msgstr "Glaze blended into the edge of each chosen keycap color."
-
-msgid "Glaze color blended into hovered keypad color swatches."
-msgstr "Glaze color blended into hovered keypad color swatches."
-
-msgid "Glaze on hovered keycaps. Alpha controls the effect strength."
-msgstr "Glaze on hovered keycaps. Alpha controls the effect strength."
 
 msgid "Glint in the drawer handle recess."
 msgstr "Glint in the drawer handle recess."
@@ -6629,9 +6419,6 @@ msgstr "Indoor palm"
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 
-msgid "Ink"
-msgstr "Ink"
-
 msgid "Inner bevel around the watch glass."
 msgstr "Inner bevel around the watch glass."
 
@@ -6890,12 +6677,6 @@ msgstr "Keep device"
 msgid "Keep dragging sideways with the right mouse button until the bar fills."
 msgstr "Keep dragging sideways with the right mouse button until the bar fills."
 
-msgid "Keep each link to 4096 characters."
-msgstr "Keep each link to 4096 characters."
-
-msgid "Keep editing"
-msgstr "Keep editing"
-
 msgid "Keep holding the left mouse button and drag onto open ground."
 msgstr "Keep holding the left mouse button and drag onto open ground."
 
@@ -6956,15 +6737,6 @@ msgstr "Keep your saves. Add Puffin Bay to Fedora’s sign-in menu with administ
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 
-msgid "Key %d"
-msgstr "Key %d"
-
-msgid "Key label"
-msgstr "Key label"
-
-msgid "Key sounds"
-msgstr "Key sounds"
-
 msgid "Keyboard"
 msgstr "Keyboard"
 
@@ -6997,39 +6769,6 @@ msgstr "Keycaps"
 
 msgid "Keycaps and small chips (0 to 12)."
 msgstr "Keycaps and small chips (0 to 12)."
-
-msgid "Keypad button %d"
-msgstr "Keypad button %d"
-
-msgid "Keypad button 1."
-msgstr "Keypad button 1."
-
-msgid "Keypad button 2."
-msgstr "Keypad button 2."
-
-msgid "Keypad button 3."
-msgstr "Keypad button 3."
-
-msgid "Keypad button 4."
-msgstr "Keypad button 4."
-
-msgid "Keypad button 5."
-msgstr "Keypad button 5."
-
-msgid "Keypad button 6."
-msgstr "Keypad button 6."
-
-msgid "Keypad button 7."
-msgstr "Keypad button 7."
-
-msgid "Keypad button 8."
-msgstr "Keypad button 8."
-
-msgid "Keypad button 9."
-msgstr "Keypad button 9."
-
-msgid "Keypad."
-msgstr "Keypad."
 
 msgid "Keystroke arrived at the Mac window"
 msgstr "Keystroke arrived at the Mac window"
@@ -7751,9 +7490,6 @@ msgstr "Managed by your configuration file."
 msgid "Map pin"
 msgstr "Map pin"
 
-msgid "Maple"
-msgstr "Maple"
-
 msgid "Mar"
 msgstr "Mar"
 
@@ -7930,9 +7666,6 @@ msgstr "Minimum game window width in pixels, from 640 to 3840 and limited by ava
 
 msgid "Minimum gap between character greeting sounds in seconds, from 0 to 10."
 msgstr "Minimum gap between character greeting sounds in seconds, from 0 to 10."
-
-msgid "Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately."
-msgstr "Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately."
 
 msgid "Minimum gap between footstep sounds in seconds, from 0 to 1."
 msgstr "Minimum gap between footstep sounds in seconds, from 0 to 1."
@@ -8737,9 +8470,6 @@ msgstr "On · Synchronized with network time."
 msgid "On · Waiting to synchronize."
 msgstr "On · Waiting to synchronize."
 
-msgid "One address per line, up to four\nhttps://example.org/"
-msgstr "One address per line, up to four\nhttps://example.org/"
-
 msgid "One recording"
 msgstr "One recording"
 
@@ -8889,9 +8619,6 @@ msgstr "Open Codex CLI, Claude Code or OpenCode on this desk."
 
 msgid "Open dashboard"
 msgstr "Open dashboard"
-
-msgid "Open desk keys"
-msgstr "Open desk keys"
 
 msgid "Open drive"
 msgstr "Open drive"
@@ -9063,9 +8790,6 @@ msgstr "Open top"
 
 msgid "Open two tabs first. Right-click a tab to compare it."
 msgstr "Open two tabs first. Right-click a tab to compare it."
-
-msgid "Open up to four pages together."
-msgstr "Open up to four pages together."
 
 msgid "Open USB"
 msgstr "Open USB"
@@ -9256,9 +8980,6 @@ msgstr "Outline around shortcut key labels."
 msgid "Outline of a disabled Settings slider knob."
 msgstr "Outline of a disabled Settings slider knob."
 
-msgid "Outline of a focused key or its drag target."
-msgstr "Outline of a focused key or its drag target."
-
 msgid "Outline of a Settings slider knob at rest."
 msgstr "Outline of a Settings slider knob at rest."
 
@@ -9276,9 +8997,6 @@ msgstr "Outline of measurement lines and points."
 
 msgid "Outline of the app window resize preview."
 msgstr "Outline of the app window resize preview."
-
-msgid "Outline of the key currently selected for editing."
-msgstr "Outline of the key currently selected for editing."
 
 msgid "Outline of the snap and swap preview."
 msgstr "Outline of the snap and swap preview."
@@ -9315,9 +9033,6 @@ msgstr "Overlay color for devices style."
 
 msgid "Overlay color for display view setup."
 msgstr "Overlay color for display view setup."
-
-msgid "Overlay color for keypad style."
-msgstr "Overlay color for keypad style."
 
 msgid "Overlay color for models topology."
 msgstr "Overlay color for models topology."
@@ -9357,51 +9072,6 @@ msgstr "Paint a rectangle with the selected brush."
 
 msgid "Paint furniture and buildings"
 msgstr "Paint furniture and buildings"
-
-msgid "Paint on the lower edge of the Felt keycap."
-msgstr "Paint on the lower edge of the Felt keycap."
-
-msgid "Paint on the lower edge of the Ink keycap."
-msgstr "Paint on the lower edge of the Ink keycap."
-
-msgid "Paint on the lower edge of the Maple keycap."
-msgstr "Paint on the lower edge of the Maple keycap."
-
-msgid "Paint on the lower edge of the Off keycap."
-msgstr "Paint on the lower edge of the Off keycap."
-
-msgid "Paint on the lower edge of the Porcelain keycap."
-msgstr "Paint on the lower edge of the Porcelain keycap."
-
-msgid "Paint on the main body of the Felt keycap."
-msgstr "Paint on the main body of the Felt keycap."
-
-msgid "Paint on the main body of the Ink keycap."
-msgstr "Paint on the main body of the Ink keycap."
-
-msgid "Paint on the main body of the Maple keycap."
-msgstr "Paint on the main body of the Maple keycap."
-
-msgid "Paint on the main body of the Off keycap."
-msgstr "Paint on the main body of the Off keycap."
-
-msgid "Paint on the main body of the Porcelain keycap."
-msgstr "Paint on the main body of the Porcelain keycap."
-
-msgid "Paint on the upper face of the Felt keycap."
-msgstr "Paint on the upper face of the Felt keycap."
-
-msgid "Paint on the upper face of the Ink keycap."
-msgstr "Paint on the upper face of the Ink keycap."
-
-msgid "Paint on the upper face of the Maple keycap."
-msgstr "Paint on the upper face of the Maple keycap."
-
-msgid "Paint on the upper face of the Off keycap."
-msgstr "Paint on the upper face of the Off keycap."
-
-msgid "Paint on the upper face of the Porcelain keycap."
-msgstr "Paint on the upper face of the Porcelain keycap."
 
 msgid "Pair"
 msgstr "Pair"
@@ -9589,9 +9259,6 @@ msgstr "Photos"
 msgid "Photos    %d / %d"
 msgstr "Photos    %d / %d"
 
-msgid "Pick a cap and choose Change for a new action."
-msgstr "Pick a cap and choose Change for a new action."
-
 msgid "Pick a color variable with ↑ or ↓ and Enter."
 msgstr "Pick a color variable with ↑ or ↓ and Enter."
 
@@ -9606,9 +9273,6 @@ msgstr "Pick a second card to connect two ideas."
 
 msgid "Pick a second point"
 msgstr "Pick a second point"
-
-msgid "Pick another key"
-msgstr "Pick another key"
 
 msgid "Pick on island"
 msgstr "Pick on island"
@@ -9732,9 +9396,6 @@ msgstr "Place on ground"
 
 msgid "Place on island"
 msgstr "Place on island"
-
-msgid "Place that stored item on the island first."
-msgstr "Place that stored item on the island first."
 
 msgid "Place the chair"
 msgstr "Place the chair"
@@ -9862,9 +9523,6 @@ msgstr "Pointer, ground marker and highlighted mouse button in the tutorial."
 msgid "Pollen"
 msgstr "Pollen"
 
-msgid "Porcelain"
-msgstr "Porcelain"
-
 msgid "Position monitors with the group camera"
 msgstr "Position monitors with the group camera"
 
@@ -9946,9 +9604,6 @@ msgstr "Preparing tools and controls…"
 msgid "Press %s to choose another window."
 msgstr "Press %s to choose another window."
 
-msgid "Press a desk key to hear the selected switch."
-msgstr "Press a desk key to hear the selected switch."
-
 msgid "Press Ctrl + D to save a page here."
 msgstr "Press Ctrl + D to save a page here."
 
@@ -10029,9 +9684,6 @@ msgstr "Previous page    Page Up"
 
 msgid "Previous photos"
 msgstr "Previous photos"
-
-msgid "Previous results"
-msgstr "Previous results"
 
 msgid "Previous sheet"
 msgstr "Previous sheet"
@@ -10276,9 +9928,6 @@ msgstr "Raise   ]"
 msgid "Raise selection."
 msgstr "Raise selection."
 
-msgid "Raise Sound effects and Desk keys to hear this corner’s keys."
-msgstr "Raise Sound effects and Desk keys to hear this corner’s keys."
-
 msgid "Raised controls, menu frames, focus and field states."
 msgstr "Raised controls, menu frames, focus and field states."
 
@@ -10356,9 +10005,6 @@ msgstr "Ready"
 
 msgid "Ready for the next boot"
 msgstr "Ready for the next boot"
-
-msgid "Ready light on the keypad case."
-msgstr "Ready light on the keypad case."
 
 msgid "Real HTTPS navigation"
 msgstr "Real HTTPS navigation"
@@ -10696,9 +10342,6 @@ msgstr "Reset game?"
 msgid "Reset items"
 msgstr "Reset items"
 
-msgid "Reset key"
-msgstr "Reset key"
-
 msgid "Reset view"
 msgstr "Reset view"
 
@@ -10988,12 +10631,6 @@ msgstr "Rim and fold marker on pinned cards."
 msgid "Ring around the Cove Radio slider handle."
 msgstr "Ring around the Cove Radio slider handle."
 
-msgid "Ring around unselected keycap color swatches."
-msgstr "Ring around unselected keycap color swatches."
-
-msgid "Ring of a key's edited or warning badge."
-msgstr "Ring of a key's edited or warning badge."
-
 msgid "Ring on the selected measurement points."
 msgstr "Ring on the selected measurement points."
 
@@ -11153,9 +10790,6 @@ msgstr "Save in Sets"
 msgid "Save island"
 msgstr "Save island"
 
-msgid "Save keys"
-msgstr "Save keys"
-
 msgid "Save matching messages to a file"
 msgstr "Save matching messages to a file"
 
@@ -11180,9 +10814,6 @@ msgstr "Save set"
 msgid "Save this island copy    Ctrl + S"
 msgstr "Save this island copy    Ctrl + S"
 
-msgid "Save this layout before leaving the game."
-msgstr "Save this layout before leaving the game."
-
 msgid "Save to pockets"
 msgstr "Save to pockets"
 
@@ -11201,9 +10832,6 @@ msgstr "Saved"
 msgid "Saved "
 msgstr "Saved "
 
-msgid "Saved %d key%s in %s"
-msgstr "Saved %d key%s in %s"
-
 msgid "Saved dashboard"
 msgstr "Saved dashboard"
 
@@ -11212,9 +10840,6 @@ msgstr "Saved in "
 
 msgid "Saved in the island archive."
 msgstr "Saved in the island archive."
-
-msgid "Saved item"
-msgstr "Saved item"
 
 msgid "Saved printer"
 msgstr "Saved printer"
@@ -11335,9 +10960,6 @@ msgstr "Search apps, windows, tabs and items    "
 
 msgid "Search by file, date or former location"
 msgstr "Search by file, date or former location"
-
-msgid "Search by name or location"
-msgstr "Search by name or location"
 
 msgid "Search by name, location or file type"
 msgstr "Search by name, location or file type"
@@ -11539,9 +11161,6 @@ msgstr "Select a group. Shift-click adds or removes pieces."
 
 msgid "Select a house or shop on the map to enter it."
 msgstr "Select a house or shop on the map to enter it."
-
-msgid "Select a key"
-msgstr "Select a key"
 
 msgid "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
 msgstr "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
@@ -11801,12 +11420,6 @@ msgstr "Several conversations are working in this window."
 msgid "Several windows match. Use a window ID from puffin_workspace."
 msgstr "Several windows match. Use a window ID from puffin_workspace."
 
-msgid "Shade blended into the bottom of a keycap."
-msgstr "Shade blended into the bottom of a keycap."
-
-msgid "Shade blended into the keypad case border and grooves."
-msgstr "Shade blended into the keypad case border and grooves."
-
 msgid "Shadow behind the side button on the watch."
 msgstr "Shadow behind the side button on the watch."
 
@@ -11830,9 +11443,6 @@ msgstr "Shadow under the Cove Radio cover illustration."
 
 msgid "Shadow under the model pedestal in the preview."
 msgstr "Shadow under the model pedestal in the preview."
-
-msgid "Shadow underneath a typing switch keycap."
-msgstr "Shadow underneath a typing switch keycap."
 
 msgid "Shallow surf line beside the beach on the Alpine Lake map."
 msgstr "Shallow surf line beside the beach on the Alpine Lake map."
@@ -12329,9 +11939,6 @@ msgstr "Show SSH connection options"
 msgid "Show still on project screens"
 msgstr "Show still on project screens"
 
-msgid "Show the active layout from the island."
-msgstr "Show the active layout from the island."
-
 msgid "Show the bottom-left widget column. Updates on save when managed."
 msgstr "Show the bottom-left widget column. Updates on save when managed."
 
@@ -12413,9 +12020,6 @@ msgstr "Sign-in needed"
 msgid "Signed volume of the closed mesh"
 msgstr "Signed volume of the closed mesh"
 
-msgid "Silent"
-msgstr "Silent"
-
 msgid "Sink & mirror"
 msgstr "Sink & mirror"
 
@@ -12476,9 +12080,6 @@ msgstr "Slipper"
 msgid "Slot %d, %s"
 msgstr "Slot %d, %s"
 
-msgid "Small circle showing the selected typing sound."
-msgstr "Small circle showing the selected typing sound."
-
 msgid "Small icons (12 to 20)."
 msgstr "Small icons (12 to 20)."
 
@@ -12535,9 +12136,6 @@ msgstr "Snowflake rug"
 
 msgid "Snowman"
 msgstr "Snowman"
-
-msgid "Soft"
-msgstr "Soft"
 
 msgid "Soft, distinct conversation accents on dark speech bubbles."
 msgstr "Soft, distinct conversation accents on dark speech bubbles."
@@ -13016,12 +12614,6 @@ msgstr "Surface fill for catalog render."
 msgid "Surface fill for island view build."
 msgstr "Surface fill for island view build."
 
-msgid "Surface fill for keypad compose."
-msgstr "Surface fill for keypad compose."
-
-msgid "Surface fill for keypad rack."
-msgstr "Surface fill for keypad rack."
-
 msgid "Surface fill for models dye."
 msgstr "Surface fill for models dye."
 
@@ -13078,9 +12670,6 @@ msgstr "Swap or move up."
 
 msgid "Swap pages"
 msgstr "Swap pages"
-
-msgid "Swap this key with another"
-msgstr "Swap this key with another"
 
 msgid "Swap Windows and %s across shortcuts"
 msgstr "Swap Windows and %s across shortcuts"
@@ -13337,12 +12926,6 @@ msgstr "Text color for display describe."
 msgid "Text color for island view build."
 msgstr "Text color for island view build."
 
-msgid "Text color for keypad compose."
-msgstr "Text color for keypad compose."
-
-msgid "Text color for keypad rack."
-msgstr "Text color for keypad rack."
-
 msgid "Text color for models dye."
 msgstr "Text color for models dye."
 
@@ -13411,9 +12994,6 @@ msgstr "That agent window has closed."
 
 msgid "That bookmark has no valid web address."
 msgstr "That bookmark has no valid web address."
-
-msgid "That desk has moved away."
-msgstr "That desk has moved away."
 
 msgid "That destination has changed."
 msgstr "That destination has changed."
@@ -13682,9 +13262,6 @@ msgstr "The sample controller rejected pairing."
 msgid "The sample radio is off."
 msgstr "The sample radio is off."
 
-msgid "The saved layout changed. Cancel to reload it."
-msgstr "The saved layout changed. Cancel to reload it."
-
 msgid "The shortcuts folder must be a local directory."
 msgstr "The shortcuts folder must be a local directory."
 
@@ -13813,12 +13390,6 @@ msgstr "This corner is empty"
 
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
-
-msgid "This desktop app isn’t available."
-msgstr "This desktop app isn’t available."
-
-msgid "This desktop app isn’t installed."
-msgstr "This desktop app isn’t installed."
 
 msgid "This device"
 msgstr "This device"
@@ -13979,17 +13550,8 @@ msgstr "Tide"
 msgid "Tidy"
 msgstr "Tidy"
 
-msgid "Tile Mousepad next to Firefox"
-msgstr "Tile Mousepad next to Firefox"
-
-msgid "Tile with Mousepad"
-msgstr "Tile with Mousepad"
-
 msgid "Tiled roof"
 msgstr "Tiled roof"
-
-msgid "Tiling apps is available in the Linux workspace."
-msgstr "Tiling apps is available in the Linux workspace."
 
 msgid "Time a long toast stays visible before fading, in seconds (0.2–30)."
 msgstr "Time a long toast stays visible before fading, in seconds (0.2–30)."
@@ -14252,9 +13814,6 @@ msgstr "Try again"
 msgid "Try Builder"
 msgstr "Try Builder"
 
-msgid "Try desk keypad sounds for "
-msgstr "Try desk keypad sounds for "
-
 msgid "Try photo, desk, USB or a file name"
 msgstr "Try photo, desk, USB or a file name"
 
@@ -14375,12 +13934,6 @@ msgstr "Type a value or double-click a cell"
 msgid "Type this code on the accessory, then press Enter on it."
 msgstr "Type this code on the accessory, then press Enter on it."
 
-msgid "Typewriter"
-msgstr "Typewriter"
-
-msgid "Typing sounds pause during browser or media playback."
-msgstr "Typing sounds pause during browser or media playback."
-
 msgid "Ultra"
 msgstr "Ultra"
 
@@ -14404,9 +13957,6 @@ msgstr "Undo    Ctrl + Z"
 
 msgid "Undo   Ctrl + Z"
 msgstr "Undo   Ctrl + Z"
-
-msgid "Undo changes to this key"
-msgstr "Undo changes to this key"
 
 msgid "Undo item move."
 msgstr "Undo item move."
@@ -14560,9 +14110,6 @@ msgstr "Use a folder inside the project, such as Gallery/Prints."
 
 msgid "Use a host Paint role with a hex color value."
 msgstr "Use a host Paint role with a hex color value."
-
-msgid "Use a key directly. On the pad, press 1 – 9."
-msgstr "Use a key directly. On the pad, press 1 – 9."
 
 msgid "Use a label you’ll recognize in the world."
 msgstr "Use a label you’ll recognize in the world."
@@ -15023,9 +14570,6 @@ msgstr "Visibility"
 msgid "Visit"
 msgstr "Visit"
 
-msgid "Visit "
-msgstr "Visit "
-
 msgid "Visit or create an island"
 msgstr "Visit or create an island"
 
@@ -15127,9 +14671,6 @@ msgstr "Wall cinema display"
 
 msgid "Wall panels"
 msgstr "Wall panels"
-
-msgid "Warm"
-msgstr "Warm"
 
 msgid "Warm application surface with quieter navigation and cooler, clearly interactive controls."
 msgstr "Warm application surface with quieter navigation and cooler, clearly interactive controls."
@@ -15293,9 +14834,6 @@ msgstr "Web downloads are still in progress."
 msgid "Web link"
 msgstr "Web link"
 
-msgid "Web links, one per line"
-msgstr "Web links, one per line"
-
 msgid "Web on PC"
 msgstr "Web on PC"
 
@@ -15304,9 +14842,6 @@ msgstr "Web page"
 
 msgid "Web reference"
 msgstr "Web reference"
-
-msgid "Web set"
-msgstr "Web set"
 
 msgid "Web tools"
 msgstr "Web tools"
@@ -15575,9 +15110,6 @@ msgstr "You reached the pin."
 msgid "You turned the camera with a right drag. Next, try the keys."
 msgstr "You turned the camera with a right drag. Next, try the keys."
 
-msgid "Your desk keys have unsaved edits."
-msgstr "Your desk keys have unsaved edits."
-
 msgid "Your draft of "
 msgstr "Your draft of "
 
@@ -15598,9 +15130,6 @@ msgstr "Your islands"
 
 msgid "Your items changed. Check the new preview."
 msgstr "Your items changed. Check the new preview."
-
-msgid "Your layout draft is here. Save keys to apply it."
-msgstr "Your layout draft is here. Save keys to apply it."
 
 msgid "Your layouts"
 msgstr "Your layouts"
@@ -15698,9 +15227,6 @@ msgstr "×"
 msgid "A transfer is running for another folder. You can select files while you wait."
 msgstr "A transfer is running for another folder. You can select files while you wait."
 
-msgid "Add a link from the open tabs"
-msgstr "Add a link from the open tabs"
-
 msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 msgstr "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 
@@ -15721,9 +15247,6 @@ msgstr "Display banner"
 
 msgid "Drop individual files to bring them onto the island."
 msgstr "Drop individual files to bring them onto the island."
-
-msgid "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
-msgstr "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
 
 msgid "Export an island file here."
 msgstr "Export an island file here."
@@ -15766,12 +15289,6 @@ msgstr "Shortcuts, quickbar and outer margins adapt to compact windows and HUD s
 
 msgid "Start a shell in the desk’s folder."
 msgstr "Start a shell in the desk’s folder."
-
-msgid "This desk’s project is no longer available."
-msgstr "This desk’s project is no longer available."
-
-msgid "Try four sounds for the desk keypad."
-msgstr "Try four sounds for the desk keypad."
 
 msgid "%s is on"
 msgstr "%s is on"
@@ -16745,3 +16262,24 @@ msgstr "Your earlier items are in Pockets."
 
 msgid "Your inventory"
 msgstr "Your inventory"
+
+msgid "Adjust the volume of footsteps."
+msgstr "Adjust the volume of footsteps."
+
+msgid "Color used by board.cork_tint and other tint roles."
+msgstr "Color used by board.cork_tint and other tint roles."
+
+msgid "Color used by white in the dark palette."
+msgstr "Color used by white in the dark palette."
+
+msgid "Footstep volume follows the Sound effects level."
+msgstr "Footstep volume follows the Sound effects level."
+
+msgid "Footsteps and characters"
+msgstr "Footsteps and characters"
+
+msgid "Keypad"
+msgstr "Keypad"
+
+msgid "Research boards"
+msgstr "Research boards"

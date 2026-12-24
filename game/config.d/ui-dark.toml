@@ -368,8 +368,6 @@ banner_web_tools = "#3d3d31"
 banner_project_files = "$guide_media_surface"
 # Banner background on the guide's Transfers page.
 banner_transfers = "#293b3c"
-# Banner background on the guide's Desk Keys page.
-banner_desk_keys = "#383a33"
 # Banner background on the guide's Pinboard page.
 banner_pinboard = "$tray_notice_surface_dark"
 # Banner background on the guide's Workshop page.
@@ -414,42 +412,6 @@ hint_background = "$menu_rim_dark"
 build_panel_text = "$build_outline"
 # Border color for island view build.
 build_panel_border = "$build_outline"
-
-[ui.palette.dark.keypad]
-# Surface fill for keypad compose.
-compose_panel = "#2f3936"
-# Text color for keypad compose.
-compose_panel_text = "$keypad_compose_surface"
-# Border color for keypad compose.
-compose_panel_border = "$outline_dark"
-# Text color for keypad rack.
-rack_panel_text = "$keypad_rack_outline"
-# Border color for keypad rack.
-rack_panel_border = "$keypad_rack_outline"
-# Face color of an unassigned key in the keypad overlay.
-cap_unassigned = "#a5bab5"
-# Shade blended into the bottom of a keycap.
-cap_base_shade = "#17262a"
-# Border around the underside of a keycap.
-cap_base_border = "#081b2080"
-# Glaze blended into the edge of each chosen keycap color.
-cap_edge_tint = "#e4efed"
-# Background of the key number chip.
-cap_number_fill = "#17262a26"
-# Glaze on hovered keycaps. Alpha controls the effect strength.
-cap_hover_glaze = "#fff4d444"
-# Outline of the key currently selected for editing.
-cap_selection_border = "#f4c470"
-# Outline of a focused key or its drag target.
-cap_focus_border = "#b9ece0"
-# Ring of a key's edited or warning badge.
-cap_badge_edge = "#e7f8f1"
-# Dots on the keycap drag grip in edit mode.
-cap_drag_grip = "#17262a72"
-# Ring around unselected keycap color swatches.
-swatch_border = "#96aeab32"
-# Glaze color blended into hovered keypad color swatches.
-swatch_hover_tint = "#fff0cd"
 
 [ui.palette.dark.loading]
 # Loading failure Close button text in its disabled state.
@@ -681,16 +643,6 @@ target_border = "$selection_accent_dark"
 option_hover = "$action_hover_accent_dark"
 # Hover fill for the selected island landscape or starter.
 option_selected_hover = "$selection_accent_dark"
-
-[ui.palette.dark.typing_switches]
-# Background of an unselected typing sound switch at rest.
-tile = "$raised_surface_dark"
-# Background of an unselected typing sound switch on hover.
-tile_hover = "$dialog_surface_dark"
-# Background of the selected typing sound switch.
-tile_selected = "$selected_surface_dark"
-# Border of the selected typing sound switch.
-tile_selected_border = "$primary_text_on_dark"
 
 [ui.palette.dark.character_preview]
 # Background of the playable character preview.

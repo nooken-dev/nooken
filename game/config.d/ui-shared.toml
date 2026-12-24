@@ -380,34 +380,6 @@ fps_background = "#183c3be0"
 # Surface fill for island view build.
 build_panel = "#143d3bed"
 
-[ui.palette.shared.keypad]
-# Overlay color for keypad style.
-colour_error = "#a5382c"
-# Surface fill for keypad rack.
-rack_panel = "#20363f"
-# Case finish 1 in the style picker.
-case_finish_1 = "#197f78"
-# Case finish 2 in the style picker.
-case_finish_2 = "#ab5753"
-# Case finish 3 in the style picker.
-case_finish_3 = "#494a65"
-# Case finish 4 in the style picker.
-case_finish_4 = "#765798"
-# Case finish 5 in the style picker.
-case_finish_5 = "#396887"
-# Case finish 6 in the style picker.
-case_finish_6 = "#a45c2c"
-# Ready light on the keypad case.
-ready_indicator = "#7ae6af"
-# Activity light on the keypad case.
-activity_indicator = "#ffdf76"
-# Alert light on the keypad case.
-alert_indicator = "#fc9977"
-# Shade blended into the keypad case border and grooves.
-case_shade = "$shadow_tint"
-# Etched label, number and drawing on each keycap.
-cap_ink = "#263c44"
-
 [ui.palette.shared.loading]
 # Backdrop of the in-game loading screen.
 background = "#123331"
@@ -656,48 +628,6 @@ inlay_edge = "$pendant_enamel_shadow"
 # Inset behind the animated mouse and its instructions.
 hint_background = "$tour_sea"
 key_hint = "$dialog_surface"
-
-[ui.palette.shared.typing_switches]
-# Shadow underneath a typing switch keycap.
-key_shadow = "#2447412b"
-# Character printed on the light typing switch keycaps.
-key_legend = "$heading"
-# Character printed on the Ink switch keycap.
-key_legend_ink = "$raised_surface"
-# Small circle showing the selected typing sound.
-selection_marker = "$primary"
-# Check mark in the selected typing sound circle.
-selection_check = "$raised_surface"
-# Paint on the lower edge of the Off keycap.
-off_side = "#999991"
-# Paint on the main body of the Off keycap.
-off_body = "#deded2"
-# Paint on the upper face of the Off keycap.
-off_top = "#e5e5db"
-# Paint on the lower edge of the Felt keycap.
-felt_side = "#7d9688"
-# Paint on the main body of the Felt keycap.
-felt_body = "#b5d9c5"
-# Paint on the upper face of the Felt keycap.
-felt_top = "#c5e1d1"
-# Paint on the lower edge of the Maple keycap.
-maple_side = "#a67c48"
-# Paint on the main body of the Maple keycap.
-maple_body = "#f0b469"
-# Paint on the upper face of the Maple keycap.
-maple_top = "#f3c489"
-# Paint on the lower edge of the Porcelain keycap.
-porcelain_side = "#748d9e"
-# Paint on the main body of the Porcelain keycap.
-porcelain_body = "#a8cde5"
-# Paint on the upper face of the Porcelain keycap.
-porcelain_top = "#bad8ea"
-# Paint on the lower edge of the Ink keycap.
-ink_side = "#393b48"
-# Paint on the main body of the Ink keycap.
-ink_body = "#525569"
-# Paint on the upper face of the Ink keycap.
-ink_top = "#767989"
 
 [ui.palette.shared.character_preview]
 # Ambient light on the model in the playable character preview.

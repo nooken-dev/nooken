@@ -244,8 +244,6 @@ banner_web_tools = "#ffebc0"
 banner_project_files = "#e6e4f8"
 # Banner background on the guide's Transfers page.
 banner_transfers = "#d8eeec"
-# Banner background on the guide's Desk Keys page.
-banner_desk_keys = "#ffebd1"
 # Banner background on the guide's Pinboard page.
 banner_pinboard = "#ffebbf"
 # Banner background on the guide's Workshop page.
@@ -284,34 +282,6 @@ shortcut_hover_border = "$text_primary"
 # HUD tooltips and notices use the menu rim behind pale lettering.
 toast_background = "$menu_rim"
 hint_background = "$menu_rim"
-
-[ui.palette.light.keypad]
-# Surface fill for keypad compose.
-compose_panel = "$keypad_compose_surface"
-# Face color of an unassigned key in the keypad overlay.
-cap_unassigned = "#c2c7c3"
-# Shade blended into the bottom of a keycap.
-cap_base_shade = "#323446"
-# Border around the underside of a keycap.
-cap_base_border = "#092b3380"
-# Glaze blended into the edge of each chosen keycap color.
-cap_edge_tint = "$default_tint"
-# Background of the key number chip.
-cap_number_fill = "#263c441a"
-# Glaze on hovered keycaps. Alpha controls the effect strength.
-cap_hover_glaze = "#ffffff29"
-# Outline of the key currently selected for editing.
-cap_selection_border = "$selection_accent"
-# Outline of a focused key or its drag target.
-cap_focus_border = "$raised_surface"
-# Ring of a key's edited or warning badge.
-cap_badge_edge = "$raised_surface"
-# Dots on the keycap drag grip in edit mode.
-cap_drag_grip = "#263c4459"
-# Ring around unselected keycap color swatches.
-swatch_border = "#2c454517"
-# Glaze color blended into hovered keypad color swatches.
-swatch_hover_tint = "$default_tint"
 
 [ui.palette.light.loading]
 # Loading failure Close button text in its disabled state.
@@ -470,16 +440,6 @@ target_border = "$selection_accent"
 option_hover = "$action_hover_accent"
 # Hover fill for the selected island landscape or starter.
 option_selected_hover = "$selection_accent"
-
-[ui.palette.light.typing_switches]
-# Background of an unselected typing sound switch at rest.
-tile = "$raised_surface"
-# Background of an unselected typing sound switch on hover.
-tile_hover = "$dialog_surface"
-# Background of the selected typing sound switch.
-tile_selected = "$selected_surface"
-# Border of the selected typing sound switch.
-tile_selected_border = "$primary"
 
 [ui.palette.light.character_preview]
 # Background of the playable character preview.

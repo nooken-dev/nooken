@@ -128,16 +128,13 @@ fn sound_and_outfit() -> [Tool; 2] {
     [
         Tool::new(
             "puffin_set_sound",
-            "Set one or more island audio levels (integer percentages, 0 is silent), directional sound or the active \
-             desk keypad sound. Does not alter the system mixer or listen to input.",
+            "Set island audio levels (integer percentages, 0 is silent) and directional sound.",
             vec![
                 Field::optional("master", audio_level("Master game volume, independent of hosted apps.")),
-                Field::optional("effects", audio_level("Game actions, including footsteps and typing.")),
+                Field::optional("effects", audio_level("Game actions, including footsteps.")),
                 Field::optional("ambience", audio_level("Sea, birds and weather.")),
                 Field::optional("footsteps", audio_level("Footsteps relative to effects.")),
-                Field::optional("key_level", audio_level("Desk keypad sounds relative to effects.")),
                 Field::optional("directional", Schema::flag().described("Pan sounds according to their location.")),
-                Field::optional("switch", setting_name("Off, Felt, Maple, Porcelain or Ink.")),
             ],
             Effect::IslandEdit,
         ),

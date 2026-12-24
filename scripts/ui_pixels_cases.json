@@ -835,18 +835,6 @@
       "web": {"route": "table", "entry_args": ["id"]}
     },
     {
-      "id": "keypad",
-      "category": "Work",
-      "native": {"page": "keypad", "args": {"id": "shore_pad"}},
-      "web": {"route": "keypad", "entry_args": ["id"]}
-    },
-    {
-      "id": "keypad-edit",
-      "category": "Work",
-      "native": {"page": "keypad", "args": {"id": "shore_pad", "edit": true}},
-      "web": {"route": "keypad_edit"}
-    },
-    {
       "id": "document-link",
       "category": "Work",
       "native": {"page": "document_link", "args": {"url": "https://example.org/tides"}},
@@ -3002,7 +2990,7 @@
     },
     {
       "id": "settings-audio-detail-back-focus",
-      "title": "Keyboard focus on Back in Footsteps & desk keys",
+      "title": "Keyboard focus on Back in Footsteps",
       "category": "Interaction",
       "native": {
         "page": "settings",
@@ -3069,7 +3057,7 @@
     },
     {
       "id": "settings-audio-back-escape",
-      "title": "Escape restores focus to Footsteps & desk keys",
+      "title": "Escape restores focus to Footsteps",
       "category": "Interaction",
       "native": {
         "page": "settings",

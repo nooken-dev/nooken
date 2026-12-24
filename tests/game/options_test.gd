@@ -269,7 +269,6 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
     if expected and route.size() > 2:
         var args: Dictionary = route[2]
         match route[1]:
-            "keypad": expected = game.modules.keypad.editing == args.get("edit", false)
             "browser":
                 var browser = game.modules.browser
                 if args.has("panel"):

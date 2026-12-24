@@ -177,7 +177,6 @@ func _boot():
     install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
-    install("keypad","res://ui/keypad.gd")
     install("travel","res://ui/travel.gd")
     install("screens","res://ui/screens.gd")
     install("conference_tv","res://features/objects/furniture/conference_tv.gd")
@@ -438,9 +437,7 @@ func apply_sound_settings() -> void:
     var mix := "preferences.sound"
     _apply_master_volume()
     sound.placement.enabled=Config.preferred(db.settings,mix,"directional",true)
-    sound.key_level=clampf(Config.preferred(db.settings,mix,"key_level",.66),0.,1.)
     sound.footsteps=clampf(Config.preferred(db.settings,mix,"footsteps",1.),0.,1.)
-    if db.settings.get("typing_switches") is Dictionary:sound.switches=db.settings.typing_switches
     sound.set_mix(Config.preferred(db.settings,mix,"effects",.73),Config.preferred(db.settings,mix,"ambience",.57))
     plugins.call_hook(&"sound_settings")
 
@@ -787,11 +784,6 @@ func _input(event:InputEvent):
                 consume()
             return
         if typing:return
-        if mode=="" and event.alt_pressed and key>=KEY_0 and key<=KEY_9 and modules.has("keypad"):
-            if key==KEY_0:open("keypad")
-            else:modules.keypad.trigger(key-KEY_1)
-            consume()
-            return
         if true in plugins.call_hook(&"island_shortcut",[event]):
             consume()
             return
@@ -823,7 +815,9 @@ func _input(event:InputEvent):
                     if db.hand:open("item",{"id":db.hand})
                     else:use_hover()
                 KEY_F1:open("help")
-                KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:hotkey(9 if key==KEY_0 else key-KEY_1)
+                KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:
+                    if event.alt_pressed:return
+                    hotkey(9 if key==KEY_0 else key-KEY_1)
                 KEY_T:open("islands")
                 KEY_HOME:stage.home()
                 _:return
@@ -1132,7 +1126,6 @@ func label_for(id:String) -> String:
         "display_rack":return "Arrange display"
         "debug_console":return "Use Debug Console"
         "keyboard":return "Customize keys"
-        "keypad":return "Desk keys"
         "cabinet":return "Archive "+db.title(db.hand) if modules.archive.can_archive(db.hand) else "Island archive"
         "sorter":return "Sort deliveries"
         "plotter":return "Print photo"
@@ -1286,7 +1279,7 @@ func _world_action(id:String)->WorldAction:
         "pdf","model","code","paper","sheet","mail":
             return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
         "door","gate","lamp_desk","wall_light","fan",\
-        "keyboard","keypad","debug_console",\
+        "keyboard","debug_console",\
         "cabinet","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
         "book_divider","tv","wall_cinema","radio":
@@ -1404,7 +1397,6 @@ func use(id:String,seat_slot:=0):
         "meeting_tv":open("conference_tv",{"id":id})
         "debug_console":open("debug_console",{"id":id})
         "keyboard":open("customize",{"id":id})
-        "keypad":open("keypad",{"id":id})
         "cabinet":
             if stage.nodes.has(id):Props.Cabinet.file(stage.nodes[id])
             stage.player.gesture("place",stage.boxes.get(id,{}).get("center",Vector3.INF))

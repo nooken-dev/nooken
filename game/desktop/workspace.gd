@@ -454,8 +454,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
                         exact = int(recent.instance)
                         break
         if used.has(exact) and not (args.has("url") or args.has("link") or args.has("target") or args.has("new_window")):
-            # Open set and paired desk keys explicitly request a single view
-            # of these profiles. A regular launch follows the window instead.
+            # Opening an app set can collect its profiles in a single view.
             if target.get("together",false):
                 var existing := slot_for(used[exact])
                 pages.place(existing,pages.at_desk(owner),owner)

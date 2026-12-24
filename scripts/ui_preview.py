@@ -89,11 +89,6 @@ ROLES = {
     "native-range-hover": "media.record_progress_hover", "native-range-thumb": "media.record_thumb",
     "native-range-thumb-hover": "media.record_thumb_hover",
     "sharing-shade": "desktop.sharing_shade", "sharing-stop": "desktop.sharing_stop", "sharing-indicator": "night",
-    **{f"typing-{key.replace('_', '-')}": f"typing_switches.{key}" for key in (
-        "tile", "tile_hover", "tile_selected", "tile_selected_border", "key_shadow", "key_legend", "key_legend_ink",
-        "selection_marker", "selection_check",
-        *(f"{style}_{face}" for style in ("off", "felt", "maple", "porcelain", "ink") for face in ("side", "body", "top")),
-    )},
     "carry-background": "dark", "carry-ink": "white", "carry-hint": "sun",
     "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
     "builder-unavailable": "catalog.feedback_text", "builder-feedback-surface": "catalog.render_panel",
@@ -103,8 +98,7 @@ ROLES = {
     "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
     "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",
     "work-board-tint": "board.cork_tint", "work-board-inspector": "board.pale",
-    "work-key-case": "keypad.case_finish_1", "work-key-bed": "keypad.rack_panel", "work-key-compose": "keypad.compose_panel",
-    "work-led": "keypad.ready_indicator", "work-key-ink": "board.card_ink", "work-chrome": "browser.chrome_bar",
+    "work-chrome": "browser.chrome_bar",
     "work-chrome-ink": "media.video_text", "work-chrome-hover": "browser.tab_idle", "work-web-card": "browser.home_panel",
     "work-table-top": "table.top", "work-table-ribbon": "table.ribbon",
     "work-table-header": "table.frozen_cell", "work-grid-rule": "table.grid_rule",
@@ -147,7 +141,7 @@ METRICS = {
     "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
     "scroll-thumb-size": "SCROLL_THUMB", "scroll-start-inset": "XS", "scroll-end-inset": "XXS",
-    "settings-lead": "LEAD", "settings-choice-height": "HERO", "settings-key-width": "TILE_SM",
+    "settings-lead": "LEAD", "settings-choice-height": "HERO",
     "environment-icon": "ICON_HERO",
     "native-clock-type": "CLOCK",
     "settings-lane-height": "LIMIT", "settings-lane-width": "PICKER",
@@ -580,9 +574,7 @@ def game_data(stock, asset, cursors):
     desktop_keys = source(ISLAND / "desktop/keybindings.gd")
     desktop_dock = source(ISLAND / "desktop/window_dock.gd")
     dialog_opacity = {name: float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(ISLAND / f"ui/{script}.gd"))[1])
-                      for name, script in (("board", "board"), ("keypad", "keypad"),
-                                           ("drawer", "project_drawer"), ("confirm_quit", "options"))}
-    dialog_opacity["keypad_edit"] = dialog_opacity["keypad"]
+                      for name, script in (("board", "board"), ("drawer", "project_drawer"), ("confirm_quit", "options"))}
     find_index = source(ISLAND / "runtime/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"world/regions/previews/{key}.jpg") for key in regions}
@@ -601,8 +593,8 @@ def game_data(stock, asset, cursors):
         pockets=["auto", "top", "bottom"].index(preferences["hud"]["pockets_position"]),
         sharing=["auto", "top", "bottom"].index(preferences["hud"]["sharing_position"]),
     )
-    for preview, game in (("volume", "master"), ("typing", "key_level"),
-                          ("effects", "effects"), ("ambience", "ambience"), ("footsteps", "footsteps")):
+    for preview, game in (("volume", "master"), ("effects", "effects"),
+                          ("ambience", "ambience"), ("footsteps", "footsteps")):
         settings_defaults[preview] = round(sound[game] * 100)
     settings_view = source(ISLAND / "ui/settings/settings_view.gd")
     setting_choices = {
@@ -678,8 +670,7 @@ def game_data(stock, asset, cursors):
         "audioSamples": {
             "fairy": asset(ISLAND / "audio/fx/hey_listen.mp3"),
             **{key: asset(ISLAND / f"audio/fx/{key}.ogg") for key in ("click", "bird0", "success")},
-            **{key: asset(ISLAND / f"audio/touch/{key}0.ogg")
-               for key in ("grass", "wood", "snow", "felt", "maple", "porcelain", "ink")},
+            **{key: asset(ISLAND / f"audio/touch/{key}0.ogg") for key in ("grass", "wood", "snow")},
         },
         "launcher": {
             "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(find_index, "ACTIONS"),
@@ -699,7 +690,6 @@ def game_data(stock, asset, cursors):
         # Offline browser playback of the bundled island tour, encoded as WebM.
         "workMovie": asset(SOURCE / "assets/tour.webm"),
         "conferenceIdle": asset(ISLAND / "features/cinema/cove.png"),
-        "workKeyColors": gd_literal(source(ISLAND / "features/keypad/layout.gd"), "PAINT"),
         "workBrowserShortcuts": gd_literal(source(ISLAND / "ui/browser_home.gd"), "INITIAL"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
@@ -734,7 +724,7 @@ def game_data(stock, asset, cursors):
             "portrait": asset(SOURCE / "assets/harbor-robot.webp"),
         },
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
-        "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
+        "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items() if value.get("section")],
         "furnitureKinds": gd_literal(source(ISLAND / "features/objects/furniture/kit.gd"), "IDS") + ["files_drawer"],
         "furniturePortraits": asset(ISLAND / "features/objects/furniture/miniatures.png"),
         "inventoryKinds": {key: {field: spec[field] for field in (

@@ -2,7 +2,6 @@ extends RefCounted
 ## Local settings actions. Use the game's mixer, weather controller, and device controls
 ## directly, without opening a sheet or changing focus.
 const Options = preload("res://ui/options.gd")
-const Switches = preload("res://ui/settings/switches.gd")
 const WEATHER := {"clear":"Clear", "sun":"Clear", "sunny":"Clear", "sunny day":"Clear",
     "rain":"Rain", "rainy":"Rain", "rainy day":"Rain", "raining":"Rain",
     "snow":"Snow", "snowing":"Snow", "snowy":"Snow", "snowy day":"Snow"}
@@ -50,8 +49,6 @@ static func _sound(game) -> Dictionary:
     var result := {"directional":game.sound.placement.enabled}
     for key in Options.VOLUMES:
         result[key] = game.modules.options._level_percent(key)
-    var index := Switches.IDS.find(game.sound.switches.get(game.db.active,""))
-    result.switch = Switches.TITLES[maxi(0,index)]
     return result
 
 static func _wearables(game) -> Dictionary:
@@ -65,7 +62,7 @@ static func _settings(game) -> Dictionary:
     result.sound = _sound(game)
     result.wearables = _wearables(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
-        "switch":Switches.TITLES, "app_theme":Options.APP_THEMES}
+        "app_theme":Options.APP_THEMES}
     game.plugins.call_hook(&"wearable_choices",[result.choices])
     return result
 
@@ -134,13 +131,6 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
             changes[key] = value*.01
         elif key == "directional" and value is bool:
             changes.directional = value
-        elif key == "switch":
-            var index := _choice(value,Switches.TITLES)
-            if index < 0: return {"error":"Choose Off, Felt, Maple, Porcelain or Ink."}
-            var switches: Dictionary = game.sound.switches.duplicate()
-            if index: switches[game.db.active] = Switches.IDS[index]
-            else: switches.erase(game.db.active)
-            changes.typing_switches = switches
         else: return {"error":"Unknown or invalid audio setting."}
     game.db.settings.merge(changes,true)
     game.apply_settings()

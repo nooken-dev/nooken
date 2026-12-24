@@ -116,9 +116,6 @@ msgstr "  · 最后一分钟"
 msgid "  ·  Layout preview"
 msgstr "  · 版式预览"
 
-msgid "  ·  On"
-msgstr "  · 开"
-
 msgid "  ·  Pick a destination"
 msgstr "  选择目的地"
 
@@ -146,9 +143,6 @@ msgstr " 上一个"
 msgid " from 0 to 255"
 msgstr " 0至255岁"
 
-msgid " icon"
-msgstr " 图标"
-
 msgid " in Sets."
 msgstr " 以 Sets 格式显示。"
 
@@ -166,9 +160,6 @@ msgstr " 最小化"
 
 msgid " item %d"
 msgstr " 议程项目%d"
-
-msgid " keycap"
-msgstr " 键盖"
 
 msgid " later"
 msgstr " 以后再说"
@@ -414,9 +405,6 @@ msgstr "%d 跳过"
 msgid "%d source pins"
 msgstr "%d 源针"
 
-msgid "%d unsaved"
-msgstr "未保存 %d"
-
 msgid "%d USB drives connected"
 msgstr "%d USB 驱动器已连接"
 
@@ -443,9 +431,6 @@ msgstr "%s - %d钉"
 
 msgid "%s   ·   %s of %s"
 msgstr "%s   · 妇女   %s 联 合 国 日 刊 %s"
-
-msgid "%s   ·   Alt + %d\n%s"
-msgstr "%s - Alt + %d %s"
 
 msgid "%s %d m"
 msgstr "%s %d 缩略语"
@@ -581,9 +566,6 @@ msgstr "1个文件准备移动"
 
 msgid "1 × 1 brush"
 msgstr "1×1 刷子"
-
-msgid "1 – 9 here    ·    Alt + 1 – 9 on the island"
-msgstr "Alt+1-9在岛上"
 
 msgid "1×"
 msgstr "1x 级"
@@ -732,14 +714,8 @@ msgstr "活动类别背景和主要标记。"
 msgid "Active tool   ·   "
 msgstr "活动工具 □   "
 
-msgid "Activity light on the keypad case."
-msgstr "键盘插件活动灯光"
-
 msgid "Add "
 msgstr "添加 "
-
-msgid "Add a browser tab"
-msgstr "添加浏览器标签"
 
 msgid "Add a compatible object in the builder first."
 msgstr "先在构建器中添加一个兼容的对象。"
@@ -800,9 +776,6 @@ msgstr "回应建议"
 
 msgid "Adds a line between items within a dock group."
 msgstr "在码头组中添加项目之间的线条。"
-
-msgid "Adjust footstep levels and try desk keypad sounds."
-msgstr "调整脚步级别并尝试桌面键盘声音。"
 
 msgid "Adjust the height of one piece at a time."
 msgstr "一次调整一块的高度。"
@@ -875,9 +848,6 @@ msgstr "瞄准地面"
 
 msgid "Aim at the table."
 msgstr "瞄准桌边"
-
-msgid "Alert light on the keypad case."
-msgstr "键盘的警示灯"
 
 msgid "Background of the printer warning card in Dark."
 msgstr "深色外观中打印机警告卡片的背景。"
@@ -986,12 +956,6 @@ msgstr "已经在原始屏幕上"
 
 msgid "Alt"
 msgstr "Alt号"
-
-msgid "Alt + 0"
-msgstr "Alt+0"
-
-msgid "Alt + 1 – 9"
-msgstr "Alt + 1 - 9"
 
 msgid "Alt + Tab"
 msgstr "Alt+标签"
@@ -1449,9 +1413,6 @@ msgstr "回到时钟"
 msgid "Back to island"
 msgstr "回岛去"
 
-msgid "Back to key"
-msgstr "回到密钥"
-
 msgid "Back to layout"
 msgstr "返回到布局"
 
@@ -1466,9 +1427,6 @@ msgstr "返回玩家 Esc"
 
 msgid "Back to report"
 msgstr "返回报告"
-
-msgid "Back to settings"
-msgstr "返回设置"
 
 msgid "Back to sound"
 msgstr "返回声音"
@@ -1539,12 +1497,6 @@ msgstr "匹配搜索查询的单元格背景。"
 msgid "Background of a tray item that requests attention."
 msgstr "需要注意的托盘项目的背景。"
 
-msgid "Background of an unselected typing sound switch at rest."
-msgstr "休息时未选中的打字开关的背景。"
-
-msgid "Background of an unselected typing sound switch on hover."
-msgstr "盘旋时未选中键入开关的背景。"
-
 msgid "Background of blank cells and scroll bar gutters."
 msgstr "空白单元格和滚动条槽的背景。"
 
@@ -1596,9 +1548,6 @@ msgstr "文件扩展标记的背景。"
 msgid "Background of the guide's chapter index."
 msgstr "指南章节索引的背景。"
 
-msgid "Background of the key number chip."
-msgstr "关键数字芯片的背景。"
-
 msgid "Background of the Power shortcut on the system tray."
 msgstr "系统托盘上的 Power 快捷键的背景。"
 
@@ -1607,9 +1556,6 @@ msgstr "行的背景和列标题。"
 
 msgid "Background of the selected reading chart."
 msgstr "选定阅读图表的背景。"
-
-msgid "Background of the selected typing sound switch."
-msgstr "选中的打字声音开关的背景。"
 
 msgid "Background of the table's select-all corner."
 msgstr "桌子上所有角落的背景"
@@ -1646,9 +1592,6 @@ msgstr "指南浏览器页面上的横幅背景。"
 
 msgid "Banner background on the guide's Build page."
 msgstr "指南构建页面上的 Banner 背景。"
-
-msgid "Banner background on the guide's Desk Keys page."
-msgstr "指南台键页面上的 Banner 背景。"
 
 msgid "Banner background on the guide's Explore page."
 msgstr "指南探索页面上的 Banner 背景。"
@@ -1776,9 +1719,6 @@ msgstr "构建器选择矩形周围的边框。"
 msgid "Border around the shutter button."
 msgstr "关节的边框。"
 
-msgid "Border around the underside of a keycap."
-msgstr "钥匙盖的下边有边界"
-
 msgid "Border color for archive sync."
 msgstr "归档同步的边框颜色。"
 
@@ -1799,12 +1739,6 @@ msgstr "显示描述的边框颜色。"
 
 msgid "Border color for island view build."
 msgstr "岛屿视图构造的边框颜色。"
-
-msgid "Border color for keypad compose."
-msgstr "键盘曲的边框颜色。"
-
-msgid "Border color for keypad rack."
-msgstr "键盘架的边框颜色。"
 
 msgid "Border color for models measurements."
 msgstr "模型测量的边框颜色。"
@@ -1923,9 +1857,6 @@ msgstr "一个未选中的空位的边框。"
 msgid "Border of the active pocket slot."
 msgstr "活动口袋的边框。"
 
-msgid "Border of the selected typing sound switch."
-msgstr "选定键入声音开关的边框。"
-
 msgid "Border shading around the guide's keyboard shortcuts."
 msgstr "向导的键盘快捷键周围有边框阴影。"
 
@@ -1937,9 +1868,6 @@ msgstr "边框厚度为物理像素。 默认为 4 , 接受 1 至 12 , 整颗像
 
 msgid "Both"
 msgstr "两者"
-
-msgid "Both levels follow the Sound effects slider."
-msgstr "两个级别都遵循声音效果滑块。"
 
 msgid "Bottle rim, glints, stopper, flower sprite, iridescent wings and light."
 msgstr "瓶子边, 灰, 阻塞, 花状,  ⁇ 翼和光。"
@@ -2253,24 +2181,6 @@ msgstr "携带项目和文件"
 msgid "Carved inset behind the drawer handle."
 msgstr "抽屉把手后面的雕刻"
 
-msgid "Case finish 1 in the style picker."
-msgstr "采样器的箱子完成了 1。"
-
-msgid "Case finish 2 in the style picker."
-msgstr "采样器的2个案子结束"
-
-msgid "Case finish 3 in the style picker."
-msgstr "采样器里有3个案子"
-
-msgid "Case finish 4 in the style picker."
-msgstr "采样器的4个案子就结束了"
-
-msgid "Case finish 5 in the style picker."
-msgstr "采样器里有5个案子"
-
-msgid "Case finish 6 in the style picker."
-msgstr "采样师的6号案子结束"
-
 msgid "Catchlight"
 msgstr "闪光灯"
 
@@ -2388,12 +2298,6 @@ msgstr "章次页次"
 msgid "Character"
 msgstr "字符"
 
-msgid "Character printed on the Ink switch keycap."
-msgstr "印在墨水开关键盘上的字符。"
-
-msgid "Character printed on the light typing switch keycaps."
-msgstr "在轻打键盘上打印的字符。"
-
 msgid "Character rules"
 msgstr "字符规则"
 
@@ -2420,9 +2324,6 @@ msgstr "检查 GitHub 的 main 分支是否有更新的开发版本。"
 
 msgid "Check live capture and rendering performance."
 msgstr "检查现场捕捉和表现。"
-
-msgid "Check mark in the selected typing sound circle."
-msgstr "在选中的键入声音圆中检查标记。"
 
 msgid "Check sign-in"
 msgstr "检查注册"
@@ -2511,9 +2412,6 @@ msgstr "选择合适的容器 "
 msgid "Choose a CSV or TSV file from Pockets."
 msgstr "从口袋中选择 CSV 或 TSV 文件。"
 
-msgid "Choose a destination"
-msgstr "选择目标"
-
 msgid "Choose a destination."
 msgstr "选择目的地。"
 
@@ -2592,9 +2490,6 @@ msgstr "选择一个无线电电源样本状态。"
 msgid "Choose a saved dashboard for this console."
 msgstr "为此控制台选择一个保存的仪表板。"
 
-msgid "Choose a saved item"
-msgstr "选择保存的项目"
-
 msgid "Choose a saved printer to see its print progress and camera here."
 msgstr "在此选择一个已保存的打印机以查看其打印进度和相机。"
 
@@ -2618,9 +2513,6 @@ msgstr "在架子上选择一个位置"
 
 msgid "Choose a swatch, then click an object to repaint it"
 msgstr "选择一个表, 然后单击一个对象来重新油漆它"
-
-msgid "Choose a switch to hear it and use it for this corner’s desk keys."
-msgstr "选择一个可以听到的开关, 并将其用于这个角落的办公用键。"
 
 msgid "Choose a time zone"
 msgstr "选择一个时区"
@@ -2646,12 +2538,6 @@ msgstr "先选个工作角"
 msgid "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet."
 msgstr "选择添加文件, 选择项目并按“ 归档 ” 键。 您也可以持有一个文件并使用一个柜子。"
 
-msgid "Choose an action"
-msgstr "选择动作"
-
-msgid "Choose an action."
-msgstr "选择动作。"
-
 msgid "Choose an app or window."
 msgstr "选择一个应用程序或窗口。"
 
@@ -2666,9 +2552,6 @@ msgstr "选择一个已有的设备。"
 
 msgid "Choose an island file or web bookmark."
 msgstr "选择一个岛屿文件或网页书签。"
-
-msgid "Choose an island item."
-msgstr "选择一个岛屿项目。"
 
 msgid "Choose an open window or launch an app."
 msgstr "选择打开的窗口或启动应用程序。"
@@ -3082,9 +2965,6 @@ msgstr "徽章使用的颜色。 颜色_ fffdf2, 捕捉. crop_ handle。"
 msgid "Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles."
 msgstr "徽章使用的颜色. color_fff5, 设置. slider_fill, 设置. slider_highlight_fill, 及相关角色。"
 
-msgid "Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles."
-msgstr "棋盘. cark_ tint、 键盘. cap_ sedge_ tint、 键盘. swatch_ hover_ tint 所使用的颜色及相关角色。"
-
 msgid "Color used by board.popup_panel_text, board.popup_panel_border."
 msgstr "棋盘.poup_ panel_ text、棋盘.popup_ panel_ 边框使用的颜色。"
 
@@ -3177,12 +3057,6 @@ msgstr "输入框、输入框、文字和相关角色使用的颜色。"
 
 msgid "Color used by island_view.build_panel_text, island_view.build_panel_border."
 msgstr "岛屿_ 视图. building_ panel_ text, 岛_ view. building_ panel_ 边界使用的颜色。"
-
-msgid "Color used by keypad.compose_panel, keypad.compose_panel_text."
-msgstr "键盘中所使用的颜色。 compost_ panel, 键盘中所使用的颜色。 compost_ panel_ text。"
-
-msgid "Color used by keypad.rack_panel_text, keypad.rack_panel_border."
-msgstr "键盘.rack_panel_ text 键盘.rack_panel_ 边框所使用的颜色。"
 
 msgid "Color used by loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffffff66."
 msgstr "装入. close_ deflict_ text、 watch. watch_ reflection、 部件. color_ffffff66 所使用的颜色。"
@@ -3342,9 +3216,6 @@ msgstr "手表. straps. mandarin_body, 手表. straps. mandarin_swatch 使用的
 
 msgid "Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles."
 msgstr "白色、 相机_ overlay. shututter_ 边界、 hud. quickbbar_ hover_ 边界及相关角色使用的颜色。"
-
-msgid "Color used by white, typing_switches.tile."
-msgstr "白色、 打字(_s) 的颜色。"
 
 msgid "Color used by whiteboard.handle_inner, whiteboard.swatch_dot."
 msgstr "白板. handle_ inner, 白板. swatch_ dot 使用的颜色。"
@@ -3967,9 +3838,6 @@ msgstr "板块"
 msgid "Crickets leap away when the player comes within this many metres, 0–3. Set 0 for idle hops only. Updates on save."
 msgstr "当玩家在这么多米内时, 板块跳过 0 - 3。 设置 0 仅用于闲置跳。 保存时更新。"
 
-msgid "Crisp"
-msgstr "缩略图"
-
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
 
@@ -4327,21 +4195,6 @@ msgstr "取消选择页面"
 msgid "Deselect source pins before exporting. They're shortcuts to live files."
 msgstr "在导出前取消选择源针。 它们是活文件的快捷键。"
 
-msgid "Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately."
-msgstr "与动作增益相比,台式键盘声音变小, 从 0.0 到 1.0。 立即应用。"
-
-msgid "Desk keypad sounds"
-msgstr "桌面键盘声音"
-
-msgid "Desk keys"
-msgstr "办公桌键"
-
-msgid "Desk keys and research boards"
-msgstr "服务台钥匙和研究委员会"
-
-msgid "Desk keys on a project workstation"
-msgstr "项目工作站的办公钥匙"
-
 msgid "Desk layout"
 msgstr "办公桌布局"
 
@@ -4447,12 +4300,6 @@ msgstr "已禁用"
 msgid "Discard"
 msgstr "丢弃"
 
-msgid "Discard changes"
-msgstr "丢弃更改"
-
-msgid "Discard your unsaved changes?"
-msgstr "丢弃未保存的更改 ?"
-
 msgid "Disconnect"
 msgstr "断开"
 
@@ -4552,9 +4399,6 @@ msgstr "完成"
 msgid "Done · Question"
 msgstr "问题"
 
-msgid "Dots on the keycap drag grip in edit mode."
-msgstr "编辑模式中键盖拖曳抓抓图上的点。"
-
 msgid "Double-click"
 msgstr "双击"
 
@@ -4599,9 +4443,6 @@ msgstr "拖动"
 
 msgid "Drag "
 msgstr "拖动 "
-
-msgid "Drag / Swap"
-msgstr "拖动/ 交换"
 
 msgid "Drag across tiles to remove them"
 msgstr "拖过瓷砖删除它们"
@@ -4810,14 +4651,8 @@ msgstr "编辑设置值、颜色和快捷键。"
 msgid "Edit dashboard"
 msgstr "编辑仪表板"
 
-msgid "Edit desk keys"
-msgstr "编辑办公桌密钥"
-
 msgid "Edit display name for %s"
 msgstr "编辑 %s 的显示名称"
-
-msgid "Edit draft"
-msgstr "编辑草稿"
 
 msgid "Edit HUD"
 msgstr "编辑 HUD"
@@ -4827,12 +4662,6 @@ msgstr "编辑 HUD 快捷键"
 
 msgid "Edit island"
 msgstr "编辑岛屿"
-
-msgid "Edit keys"
-msgstr "编辑密钥"
-
-msgid "Edit layout"
-msgstr "编辑布局"
 
 msgid "Edit link"
 msgstr "编辑链接"
@@ -4951,9 +4780,6 @@ msgstr "进入岛"
 msgid "Enter model ID…"
 msgstr "输入型号 ID..."
 
-msgid "Enter one to four web addresses, one per line."
-msgstr "输入一至四个网址,每行一个。"
-
 msgid "Enter the 6-digit code shown on the accessory."
 msgstr "输入附件上显示的6位数代码。"
 
@@ -5002,9 +4828,6 @@ msgstr "Espresso 条"
 msgid "Estimated delay"
 msgstr "估计延迟"
 
-msgid "Etched label, number and drawing on each keycap."
-msgstr "每个键盘的标签、编号和图纸都被涂满了。"
-
 msgid "Evergreen"
 msgstr "长青"
 
@@ -5013,9 +4836,6 @@ msgstr "所有放置的文本都将留在您的岛上。 只有这个保存的�
 
 msgid "Everything you selected"
 msgstr "你选择的一切"
-
-msgid "Exchange two keys. Rename and recolour each cap."
-msgstr "交换两把钥匙重新命名和重新彩色每个帽子"
 
 msgid "EXIT"
 msgstr "出口"
@@ -5101,9 +4921,6 @@ msgstr "脸"
 msgid "Face and storage bar background of the watch."
 msgstr "手表的脸和存储栏背景。"
 
-msgid "Face color of an unassigned key in the keypad overlay."
-msgstr "键盘覆盖中未指派密钥的面色。"
-
 msgid "Face me"
 msgstr "面对我"
 
@@ -5154,9 +4971,6 @@ msgstr "2月"
 
 msgid "February"
 msgstr "2月"
-
-msgid "Felt"
-msgstr "感觉"
 
 msgid "Field guide"
 msgstr "岛屿指南"
@@ -5560,9 +5374,6 @@ msgstr "重点"
 msgid "Fold shadow on the glove pointer."
 msgstr "在手套指针上涂上阴影"
 
-msgid "Follow a file even when it moves into a case."
-msgstr "即使它进入一个案子, 也要跟随一个文件。"
-
 msgid "Follow the marker at the edge of the screen back to the ring."
 msgstr "沿着屏幕边缘的标记返回到环。"
 
@@ -5583,12 +5394,6 @@ msgstr "相对于动作增益的脚步减缩, 从 0.0 到 1.0。"
 
 msgid "Footsteps"
 msgstr "脚步数"
-
-msgid "Footsteps & desk keys"
-msgstr "脚步键( C)"
-
-msgid "Footsteps, characters and opt-in key sounds"
-msgstr "脚步、字符和选入密钥声音"
 
 msgid "For long text, bring a file with Ctrl + O."
 msgstr "长文字请携带Ctrl+O的文件。"
@@ -5770,9 +5575,6 @@ msgstr "周五"
 msgid "Friday"
 msgstr "星期五"
 
-msgid "From open tabs"
-msgstr "从打开的标签"
-
 msgid "From your collection"
 msgstr "从您的收藏"
 
@@ -5938,9 +5740,6 @@ msgstr "姜饼"
 msgid "Give "
 msgstr "给 "
 
-msgid "Give a key a job"
-msgstr "给钥匙一个工作"
-
 msgid "Give the app keyboard focus"
 msgstr "给予应用程序键盘焦点"
 
@@ -5964,15 +5763,6 @@ msgstr "玻璃,文字和图表的颜色在开放的表面。"
 
 msgid "Glaze"
 msgstr "冰川"
-
-msgid "Glaze blended into the edge of each chosen keycap color."
-msgstr "玻璃混合到每个选中的键盘颜色的边缘。"
-
-msgid "Glaze color blended into hovered keypad color swatches."
-msgstr "玻璃颜色混入悬浮的键盘颜色表。"
-
-msgid "Glaze on hovered keycaps. Alpha controls the effect strength."
-msgstr "悬浮键盖上的玻璃阿尔法控制着效果强度"
 
 msgid "Glint in the drawer handle recess."
 msgstr "在抽屉里滑动的手柄休息。"
@@ -6625,9 +6415,6 @@ msgstr "室内棕榈"
 msgid "Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine."
 msgstr "当 Builder 打开时初始抓取预设。 0 粗糙, 1 正常, 2 正常。"
 
-msgid "Ink"
-msgstr "墨水( I)"
-
 msgid "Inner bevel around the watch glass."
 msgstr "内脏在手表玻璃上"
 
@@ -6886,12 +6673,6 @@ msgstr "保留设备"
 msgid "Keep dragging sideways with the right mouse button until the bar fills."
 msgstr "继续用鼠标右键拖曳侧向, 直到栏填满。"
 
-msgid "Keep each link to 4096 characters."
-msgstr "保持每个链接到4096个字符。"
-
-msgid "Keep editing"
-msgstr "继续编辑"
-
 msgid "Keep holding the left mouse button and drag onto open ground."
 msgstr "继续按住鼠标的左键, 拖到空地上。"
 
@@ -6952,15 +6733,6 @@ msgstr "保留您的保存。 在有管理员许可的情况下, 添加 Puffin B
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "保存房间、瓷砖、文件、控制台、占用和保护家具及其支持。"
 
-msgid "Key %d"
-msgstr "密钥 %d"
-
-msgid "Key label"
-msgstr "密钥标签"
-
-msgid "Key sounds"
-msgstr "密钥声音"
-
 msgid "Keyboard"
 msgstr "键盘"
 
@@ -6993,39 +6765,6 @@ msgstr "键盖"
 
 msgid "Keycaps and small chips (0 to 12)."
 msgstr "钥匙和小芯片(0至12)。"
-
-msgid "Keypad button %d"
-msgstr "键盘按钮 %d"
-
-msgid "Keypad button 1."
-msgstr "键盘按钮 1。"
-
-msgid "Keypad button 2."
-msgstr "键盘按钮 2。"
-
-msgid "Keypad button 3."
-msgstr "键盘按钮3。"
-
-msgid "Keypad button 4."
-msgstr "键盘按钮 4。"
-
-msgid "Keypad button 5."
-msgstr "键盘按钮5。"
-
-msgid "Keypad button 6."
-msgstr "键盘按钮 6"
-
-msgid "Keypad button 7."
-msgstr "键盘按钮7。"
-
-msgid "Keypad button 8."
-msgstr "键盘按钮 8。"
-
-msgid "Keypad button 9."
-msgstr "键盘按钮 9。"
-
-msgid "Keypad."
-msgstr "键盘"
 
 msgid "Keystroke arrived at the Mac window"
 msgstr "键入到达Mac窗口"
@@ -7747,9 +7486,6 @@ msgstr "由您的配置文件管理。"
 msgid "Map pin"
 msgstr "地图标记"
 
-msgid "Maple"
-msgstr "地图"
-
 msgid "Mar"
 msgstr "3月"
 
@@ -7926,9 +7662,6 @@ msgstr "以像素表示的最小游戏窗口宽度,从640到3840不等,但以Win
 
 msgid "Minimum gap between character greeting sounds in seconds, from 0 to 10."
 msgstr "字符问候声音之间的最小间隔为秒, 从 0 到 10。"
-
-msgid "Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately."
-msgstr "桌面键盘之间最小的间隔, 从 0 到 1 秒。 立即应用。"
 
 msgid "Minimum gap between footstep sounds in seconds, from 0 to 1."
 msgstr "脚步之间的最小距离以秒计, 从 0 到 1。"
@@ -8732,9 +8465,6 @@ msgstr "与网络时间同步。"
 msgid "On · Waiting to synchronize."
 msgstr "正在等待同步。"
 
-msgid "One address per line, up to four\nhttps://example.org/"
-msgstr "每行一个地址，最多四个\nhttps://example.org/"
-
 msgid "One recording"
 msgstr "一个录音"
 
@@ -8884,9 +8614,6 @@ msgstr "打开Codex CLI, Claude Code 或 OpenCode 在这个桌上。"
 
 msgid "Open dashboard"
 msgstr "打开仪表板"
-
-msgid "Open desk keys"
-msgstr "打开办公桌键"
 
 msgid "Open drive"
 msgstr "打开驱动器"
@@ -9058,9 +8785,6 @@ msgstr "打开顶部"
 
 msgid "Open two tabs first. Right-click a tab to compare it."
 msgstr "先打开两个标签。右键单击一个标签来比较它。"
-
-msgid "Open up to four pages together."
-msgstr "一起打开四页"
 
 msgid "Open USB"
 msgstr "打开 USB"
@@ -9251,9 +8975,6 @@ msgstr "快捷键标签周围的大纲。"
 msgid "Outline of a disabled Settings slider knob."
 msgstr "禁用设置滑动键的大纲。"
 
-msgid "Outline of a focused key or its drag target."
-msgstr "焦点键或其拖曳目标的大纲。"
-
 msgid "Outline of a Settings slider knob at rest."
 msgstr "在休息时设置滑块的大纲。"
 
@@ -9271,9 +8992,6 @@ msgstr "测量线和点的大纲。"
 
 msgid "Outline of the app window resize preview."
 msgstr "应用程序窗口调整预览大小的大纲。"
-
-msgid "Outline of the key currently selected for editing."
-msgstr "当前选中用于编辑的密钥大纲。"
 
 msgid "Outline of the snap and swap preview."
 msgstr "抓取和交换预览的大纲。"
@@ -9310,9 +9028,6 @@ msgstr "设备样式的覆盖颜色。"
 
 msgid "Overlay color for display view setup."
 msgstr "显示视图设置的覆盖颜色。"
-
-msgid "Overlay color for keypad style."
-msgstr "键盘样式的覆盖颜色。"
 
 msgid "Overlay color for models topology."
 msgstr "模型表层的覆盖颜色。"
@@ -9352,51 +9067,6 @@ msgstr "用选中的刷子绘制矩形。"
 
 msgid "Paint furniture and buildings"
 msgstr "油漆家具和建筑物"
-
-msgid "Paint on the lower edge of the Felt keycap."
-msgstr "画在Felt键盘的下边缘。"
-
-msgid "Paint on the lower edge of the Ink keycap."
-msgstr "在墨水键盖的下边缘画画"
-
-msgid "Paint on the lower edge of the Maple keycap."
-msgstr "在Maple 键盘的下边缘画画。"
-
-msgid "Paint on the lower edge of the Off keycap."
-msgstr "画在离键盖的下边缘"
-
-msgid "Paint on the lower edge of the Porcelain keycap."
-msgstr "画在波克兰键盘的下边缘"
-
-msgid "Paint on the main body of the Felt keycap."
-msgstr "画在Felt键盘的主体上"
-
-msgid "Paint on the main body of the Ink keycap."
-msgstr "画在墨水键盘的主体上"
-
-msgid "Paint on the main body of the Maple keycap."
-msgstr "画在Maple键盘的主体上。"
-
-msgid "Paint on the main body of the Off keycap."
-msgstr "画在主体离键盖。"
-
-msgid "Paint on the main body of the Porcelain keycap."
-msgstr "画在柏克兰钥匙的主体上"
-
-msgid "Paint on the upper face of the Felt keycap."
-msgstr "画在Felt键盘的上方"
-
-msgid "Paint on the upper face of the Ink keycap."
-msgstr "画在墨水键盘的上面"
-
-msgid "Paint on the upper face of the Maple keycap."
-msgstr "画在梅普尔的顶部"
-
-msgid "Paint on the upper face of the Off keycap."
-msgstr "画在顶端的钥匙盖上。"
-
-msgid "Paint on the upper face of the Porcelain keycap."
-msgstr "画在波克兰的顶部"
 
 msgid "Pair"
 msgstr "对"
@@ -9584,9 +9254,6 @@ msgstr "照片"
 msgid "Photos    %d / %d"
 msgstr "照片%d/%d"
 
-msgid "Pick a cap and choose Change for a new action."
-msgstr "选择一个上限,并选择更改以进行新动作。"
-
 msgid "Pick a color variable with ↑ or ↓ and Enter."
 msgstr "选择有  ⁇  或  ⁇  和 Enter 的颜色变量。"
 
@@ -9601,9 +9268,6 @@ msgstr "选第二张卡片来连接两个想法"
 
 msgid "Pick a second point"
 msgstr "选择第二点"
-
-msgid "Pick another key"
-msgstr "另选密钥"
 
 msgid "Pick on island"
 msgstr "岛上选"
@@ -9727,9 +9391,6 @@ msgstr "地面上的位置"
 
 msgid "Place on island"
 msgstr "在岛上的位置"
-
-msgid "Place that stored item on the island first."
-msgstr "先把存储的物品放在岛上"
 
 msgid "Place the chair"
 msgstr "摆椅子"
@@ -9857,9 +9518,6 @@ msgstr "在教义中指针、地标和突出显示鼠标按钮。"
 msgid "Pollen"
 msgstr "花粉类"
 
-msgid "Porcelain"
-msgstr "瓷器"
-
 msgid "Position monitors with the group camera"
 msgstr "带组相机的位置监视器"
 
@@ -9941,9 +9599,6 @@ msgstr "正在准备工具和操作界面…"
 msgid "Press %s to choose another window."
 msgstr "按 %s 选择另一个窗口。"
 
-msgid "Press a desk key to hear the selected switch."
-msgstr "按桌面键以听到选中的开关。"
-
 msgid "Press Ctrl + D to save a page here."
 msgstr "按 Ctrl + D 键在此保存一页。"
 
@@ -10024,9 +9679,6 @@ msgstr "上页"
 
 msgid "Previous photos"
 msgstr "上一张照片"
-
-msgid "Previous results"
-msgstr "以往结果"
 
 msgid "Previous sheet"
 msgstr "上一张工作表"
@@ -10271,9 +9923,6 @@ msgstr "升起来"
 msgid "Raise selection."
 msgstr "提高选择。"
 
-msgid "Raise Sound effects and Desk keys to hear this corner’s keys."
-msgstr "提高声音效果和桌面键以听到这个角落的钥匙。"
-
 msgid "Raised controls, menu frames, focus and field states."
 msgstr "提升控件、菜单框、焦点和字段状态。"
 
@@ -10351,9 +10000,6 @@ msgstr "就绪"
 
 msgid "Ready for the next boot"
 msgstr "准备迎接下一个靴子"
-
-msgid "Ready light on the keypad case."
-msgstr "键盘的灯亮了"
 
 msgid "Real HTTPS navigation"
 msgstr "真正的 HTTPS 导航"
@@ -10691,9 +10337,6 @@ msgstr "重设游戏 ?"
 msgid "Reset items"
 msgstr "重置项目"
 
-msgid "Reset key"
-msgstr "重置密钥"
-
 msgid "Reset view"
 msgstr "重置视图"
 
@@ -10981,12 +10624,6 @@ msgstr "折叠和折叠标记在钉卡上。"
 msgid "Ring around the Cove Radio slider handle."
 msgstr "环绕Cove Radio滑板把手"
 
-msgid "Ring around unselected keycap color swatches."
-msgstr "环绕未选中的金字塔颜色表。"
-
-msgid "Ring of a key's edited or warning badge."
-msgstr "钥匙的环编辑或警告徽章。"
-
 msgid "Ring on the selected measurement points."
 msgstr "按选定的测量点键。"
 
@@ -11146,9 +10783,6 @@ msgstr "保存在集"
 msgid "Save island"
 msgstr "保存岛屿"
 
-msgid "Save keys"
-msgstr "保存密钥"
-
 msgid "Save matching messages to a file"
 msgstr "将匹配的信件保存到文件"
 
@@ -11173,9 +10807,6 @@ msgstr "保存集"
 msgid "Save this island copy    Ctrl + S"
 msgstr "保存此岛副本 Ctrl + S"
 
-msgid "Save this layout before leaving the game."
-msgstr "在离开游戏前保存此布局。"
-
 msgid "Save to pockets"
 msgstr "保存到口袋"
 
@@ -11194,9 +10825,6 @@ msgstr "已保存"
 msgid "Saved "
 msgstr "已保存 "
 
-msgid "Saved %d key%s in %s"
-msgstr "已保存 %d 键%s 内 %s"
-
 msgid "Saved dashboard"
 msgstr "保存的仪表板"
 
@@ -11205,9 +10833,6 @@ msgstr "保存在 "
 
 msgid "Saved in the island archive."
 msgstr "保存在岛上档案。"
-
-msgid "Saved item"
-msgstr "已保存的项目"
 
 msgid "Saved printer"
 msgstr "保存的打印机"
@@ -11328,9 +10953,6 @@ msgstr "搜索应用程序、窗口、标签和项目    "
 
 msgid "Search by file, date or former location"
 msgstr "按文件、日期或先前位置搜索"
-
-msgid "Search by name or location"
-msgstr "按名称或位置搜索"
 
 msgid "Search by name, location or file type"
 msgstr "按名称、位置或文件类型搜索"
@@ -11532,9 +11154,6 @@ msgstr "选择一个组。 Shift - 单击添加或删除片段。"
 
 msgid "Select a house or shop on the map to enter it."
 msgstr "在地图上选择一个房子或商店来输入它。"
-
-msgid "Select a key"
-msgstr "选择密钥"
 
 msgid "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
 msgstr "在浏览器中选择一个通道, 从菜单中选择 Pin 来研究棋盘。 源代码会随引用而移动。"
@@ -11794,12 +11413,6 @@ msgstr "几场对话在这个窗口中起作用。"
 msgid "Several windows match. Use a window ID from puffin_workspace."
 msgstr "多个窗口匹配。 请使用来自浮雕工作空间的窗口 ID。"
 
-msgid "Shade blended into the bottom of a keycap."
-msgstr "沙发混入了钥匙盖的底部"
-
-msgid "Shade blended into the keypad case border and grooves."
-msgstr "沙德混入了键盘的边框和槽。"
-
 msgid "Shadow behind the side button on the watch."
 msgstr "手表边按钮后面的阴影"
 
@@ -11823,9 +11436,6 @@ msgstr "Cove Radio封面图下的阴影。"
 
 msgid "Shadow under the model pedestal in the preview."
 msgstr "预览中模型标志下的阴影。"
-
-msgid "Shadow underneath a typing switch keycap."
-msgstr "键盘开关键盘下面的阴影"
 
 msgid "Shallow surf line beside the beach on the Alpine Lake map."
 msgstr "阿尔卑斯湖地图上海滩旁的浅滩冲浪线"
@@ -12322,9 +11932,6 @@ msgstr "显示 SSH 连接选项"
 msgid "Show still on project screens"
 msgstr "在工程屏幕上显示"
 
-msgid "Show the active layout from the island."
-msgstr "显示岛内活动的布局。"
-
 msgid "Show the bottom-left widget column. Updates on save when managed."
 msgstr "显示左下方的部件列。 管理时在保存时更新。"
 
@@ -12406,9 +12013,6 @@ msgstr "需要登录"
 msgid "Signed volume of the closed mesh"
 msgstr "关闭网格的签名音量"
 
-msgid "Silent"
-msgstr "安静"
-
 msgid "Sink & mirror"
 msgstr "沉入镜像( M)"
 
@@ -12469,9 +12073,6 @@ msgstr "滑动器"
 msgid "Slot %d, %s"
 msgstr "槽%d,%s"
 
-msgid "Small circle showing the selected typing sound."
-msgstr "小圆显示选中的打字声音。"
-
 msgid "Small icons (12 to 20)."
 msgstr "小图标(12-20)。"
 
@@ -12528,9 +12129,6 @@ msgstr "雪花地毯"
 
 msgid "Snowman"
 msgstr "雪人队"
-
-msgid "Soft"
-msgstr "柔软"
 
 msgid "Soft, distinct conversation accents on dark speech bubbles."
 msgstr "柔软的谈话口音在暗色的言语泡泡。"
@@ -13009,12 +12607,6 @@ msgstr "用于目录转换的表面填充。"
 msgid "Surface fill for island view build."
 msgstr "建造岛屿视图的表面填充物。"
 
-msgid "Surface fill for keypad compose."
-msgstr "键盘组合的表面填充。"
-
-msgid "Surface fill for keypad rack."
-msgstr "键盘架的表面填充量。"
-
 msgid "Surface fill for models dye."
 msgstr "用于模型染料的表面填充。"
 
@@ -13071,9 +12663,6 @@ msgstr "交换或移动上。"
 
 msgid "Swap pages"
 msgstr "交换页面"
-
-msgid "Swap this key with another"
-msgstr "将此密钥与其它密钥交换"
 
 msgid "Swap Windows and %s across shortcuts"
 msgstr "通过快捷键交换Windows和%s"
@@ -13330,12 +12919,6 @@ msgstr "显示描述的文本颜色。"
 msgid "Text color for island view build."
 msgstr "岛屿视图构建的文本颜色。"
 
-msgid "Text color for keypad compose."
-msgstr "键盘曲的文本颜色。"
-
-msgid "Text color for keypad rack."
-msgstr "键盘架的文本颜色。"
-
 msgid "Text color for models dye."
 msgstr "模型染色的文本颜色。"
 
@@ -13404,9 +12987,6 @@ msgstr "那个特工的窗户已经关上了"
 
 msgid "That bookmark has no valid web address."
 msgstr "书签没有有效的网址。"
-
-msgid "That desk has moved away."
-msgstr "那张桌子搬走了"
 
 msgid "That destination has changed."
 msgstr "目的地已经改变。"
@@ -13675,9 +13255,6 @@ msgstr "样本控制器拒绝配对。"
 msgid "The sample radio is off."
 msgstr "收音机样本关闭了"
 
-msgid "The saved layout changed. Cancel to reload it."
-msgstr "保存的布局已更改。 取消以重新装入它。"
-
 msgid "The shortcuts folder must be a local directory."
 msgstr "快捷键文件夹必须是本地目录。"
 
@@ -13806,12 +13383,6 @@ msgstr "这个角落是空的"
 
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "这将在您的计算机上创建文件。 现有文件不会被移动。 如果使用名称, 新副本将获得数字。"
-
-msgid "This desktop app isn’t available."
-msgstr "此桌面应用程序不可用。"
-
-msgid "This desktop app isn’t installed."
-msgstr "此桌面应用程序尚未安装。"
 
 msgid "This device"
 msgstr "此设备"
@@ -13972,17 +13543,8 @@ msgstr "潮汐"
 msgid "Tidy"
 msgstr "⁇"
 
-msgid "Tile Mousepad next to Firefox"
-msgstr "Firefox 旁边的鼠标板"
-
-msgid "Tile with Mousepad"
-msgstr "与鼠标板拼贴"
-
 msgid "Tiled roof"
 msgstr "铺设屋顶"
-
-msgid "Tiling apps is available in the Linux workspace."
-msgstr "Linux号工作空间提供调试应用程序。"
 
 msgid "Time a long toast stays visible before fading, in seconds (0.2–30)."
 msgstr "长吐司在消退前以秒数( 0.2 - 30) 保持可见"
@@ -14245,9 +13807,6 @@ msgstr "再试一次"
 msgid "Try Builder"
 msgstr "尝试构建器"
 
-msgid "Try desk keypad sounds for "
-msgstr "尝试桌面键盘声音 "
-
 msgid "Try photo, desk, USB or a file name"
 msgstr "尝试照片、办公桌、USB或文件名"
 
@@ -14368,12 +13927,6 @@ msgstr "键入值或双击单元格"
 msgid "Type this code on the accessory, then press Enter on it."
 msgstr "在附件上输入此代码, 然后按 Enter 键。"
 
-msgid "Typewriter"
-msgstr "打字机"
-
-msgid "Typing sounds pause during browser or media playback."
-msgstr "在浏览器或媒体播放时键入声音暂停。"
-
 msgid "Ultra"
 msgstr "极高"
 
@@ -14397,9 +13950,6 @@ msgstr "撤销 Ctrl + Z"
 
 msgid "Undo   Ctrl + Z"
 msgstr "撤销 Ctrl + Z"
-
-msgid "Undo changes to this key"
-msgstr "撤销此密钥的更改"
 
 msgid "Undo item move."
 msgstr "撤消项目移动。"
@@ -14553,9 +14103,6 @@ msgstr "使用工程内的一个文件夹, 如 Gallery/ Prints。"
 
 msgid "Use a host Paint role with a hex color value."
 msgstr "使用带有十六进制颜色值的主机绘图角色。"
-
-msgid "Use a key directly. On the pad, press 1 – 9."
-msgstr "直接用钥匙,在垫上按1-9"
 
 msgid "Use a label you’ll recognize in the world."
 msgstr "使用一个在世界上可以识别的标签。"
@@ -15016,9 +14563,6 @@ msgstr "可见度"
 msgid "Visit"
 msgstr "前往"
 
-msgid "Visit "
-msgstr "访问 "
-
 msgid "Visit or create an island"
 msgstr "访问或创建岛屿"
 
@@ -15120,9 +14664,6 @@ msgstr "墙壁电影展"
 
 msgid "Wall panels"
 msgstr "墙壁板"
-
-msgid "Warm"
-msgstr "温暖"
 
 msgid "Warm application surface with quieter navigation and cooler, clearly interactive controls."
 msgstr "温度应用表面导航更安静更冷却更清晰的互动控制"
@@ -15286,9 +14827,6 @@ msgstr "网络下载仍在进行中。"
 msgid "Web link"
 msgstr "网络链接"
 
-msgid "Web links, one per line"
-msgstr "网络链接, 每行一个"
-
 msgid "Web on PC"
 msgstr "PC 网络"
 
@@ -15297,9 +14835,6 @@ msgstr "网页"
 
 msgid "Web reference"
 msgstr "网络参考"
-
-msgid "Web set"
-msgstr "网络集"
 
 msgid "Web tools"
 msgstr "网络工具"
@@ -15568,9 +15103,6 @@ msgstr "你到了针。"
 msgid "You turned the camera with a right drag. Next, try the keys."
 msgstr "你用右拖把相机转了过来下一位试试钥匙"
 
-msgid "Your desk keys have unsaved edits."
-msgstr "您的办公用键有未保存的编辑。"
-
 msgid "Your draft of "
 msgstr "你的草稿 "
 
@@ -15591,9 +15123,6 @@ msgstr "你的岛屿"
 
 msgid "Your items changed. Check the new preview."
 msgstr "您的项目已更改。 请检查新的预览。"
-
-msgid "Your layout draft is here. Save keys to apply it."
-msgstr "您的布局草稿在这里。 请保存密钥以应用它。"
 
 msgid "Your layouts"
 msgstr "您的布局"
@@ -15691,9 +15220,6 @@ msgstr "xx 组合键"
 msgid "A transfer is running for another folder. You can select files while you wait."
 msgstr "另一个文件夹正在传输。等待期间可以选择文件。"
 
-msgid "Add a link from the open tabs"
-msgstr "从打开的标签页添加链接"
-
 msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
 msgstr "没有保存选项时使用的浏览器。共享桌面和每台实体电脑都可以各自选择浏览器。请使用 \"firefox\" 或 \"chrome\"。如果所选浏览器未安装，链接将在另一个浏览器中打开。保存后，下次启动浏览器或打开链接时生效。"
 
@@ -15714,9 +15240,6 @@ msgstr "展示横幅"
 
 msgid "Drop individual files to bring them onto the island."
 msgstr "拖放单个文件以将其带到岛上。"
-
-msgid "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions."
-msgstr "每个快捷键盘有九个快捷键。配对的键盘和快捷键盘共享颜色、图标和操作。"
 
 msgid "Export an island file here."
 msgstr "将岛上的文件导出到这里。"
@@ -15759,12 +15282,6 @@ msgstr "快捷按钮、快捷栏和外边距会随紧凑窗口和 HUD 缩放调�
 
 msgid "Start a shell in the desk’s folder."
 msgstr "在电脑关联的文件夹中启动 shell。"
-
-msgid "This desk’s project is no longer available."
-msgstr "这台电脑关联的项目已不可用。"
-
-msgid "Try four sounds for the desk keypad."
-msgstr "试听桌面快捷键盘的四种音效。"
 
 msgid "%s is on"
 msgstr "%s已开启"
@@ -16737,3 +16254,24 @@ msgstr "之前的物品都在口袋里。"
 
 msgid "Your inventory"
 msgstr "你的物品栏"
+
+msgid "Adjust the volume of footsteps."
+msgstr "调整脚步声的音量。"
+
+msgid "Color used by board.cork_tint and other tint roles."
+msgstr "board.cork_tint 和其他着色角色使用的颜色。"
+
+msgid "Color used by white in the dark palette."
+msgstr "深色调色板中用作白色的颜色。"
+
+msgid "Footstep volume follows the Sound effects level."
+msgstr "脚步声的音量随音效音量调整。"
+
+msgid "Footsteps and characters"
+msgstr "脚步声与角色"
+
+msgid "Keypad"
+msgstr "数字键盘"
+
+msgid "Research boards"
+msgstr "研究板"

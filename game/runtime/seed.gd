@@ -53,7 +53,6 @@ func station(id:String,x:float,z:float,yaw:float,theme:int,project:String,luxe:=
     var desk:=add(id+"_desk","workbench" if luxe else "desk",x,z,yaw,theme)
     top(id,"computer",desk,-.2,-.19,0.,theme,{"project":project,"name":db.projects[project].name})
     top(id+"_keys","keyboard",desk,-.26,.267,-.035,theme,{"computer":id})
-    top(id+"_pad","keypad",desk,-.956,.267,0.,theme,{"computer":id})
     top(id+"_light","lamp_desk",desk,.85,-.16,-.37,theme)
     top(id+"_stick","usb",desk,.694,.25,.19,theme,{"name":"Driftwood USB" if project=="studio" else "Pocket USB"})
     var center=Vector2(x,z)+Vector2(-.04,.44).rotated(-yaw)

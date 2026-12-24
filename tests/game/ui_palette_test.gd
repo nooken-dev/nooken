@@ -11,7 +11,7 @@ const PINK := Color("ff1493")
 const PAGES := [
     "bag", "settings", "stock_settings", "plugins", "plugin_details", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "player_characters",
     "build", "islands", "region_form", "computer", "quick_find", "organize", "archive", "devices",
-    "keypad", "board", "drawer", "confirm_quit", "connections",
+    "board", "drawer", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail",
 ]
 const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings"]

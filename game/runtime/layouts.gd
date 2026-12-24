@@ -13,11 +13,13 @@ func setup(data):
 func available(plan:Dictionary)->bool:
     if not plan.get("pieces",[]):return false
     for part:Dictionary in plan.pieces:
+        # Existing recipes can still recreate the passive prop.
+        if part.kind=="keypad":continue
         if not db.build_kind_enabled(part.kind):return false
     return true
 
 func _copyable(o:Dictionary)->bool:
-    return not o.holder and not db.file_or_link(o)
+    return o.kind!="keypad" and not o.holder and not db.file_or_link(o)
 
 func from_selection(picks:Array)->Dictionary:
     var roots:Array=[]

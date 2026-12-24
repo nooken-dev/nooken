@@ -113,13 +113,13 @@ func grid_checks(b,cards,suffix:String):
 
 func search_checks(b,cards,suffix:String):
     for pair in [["oak workbench","desk"],["workbench","desk"],["usb","usb"],["radio","tuner"],
-            ["keyboard","keyboard"],["desk_chair","desk_chair"],["  DESK   KEYS  ","keypad"],
+            ["keyboard","keyboard"],["desk_chair","desk_chair"],
             ["wall cinema","wall_cinema"],["stream","water"],["desk","workbench"]]:
         cards.find_box.text=pair[0]
         cards.find_box.text_changed.emit(pair[0])
         check(not cards.visible_choices.is_empty() and cards.visible_choices.front()==pair[1],"Best match for "+pair[0])
     await capture("desk"+suffix)
-    check(cards.visible_choices.slice(0,2)==["workbench","desk"] and "keypad" in cards.visible_choices,"Both desks come before Desk keys")
+    check(cards.visible_choices.slice(0,2)==["workbench","desk"] and "keypad" not in cards.visible_choices,"Builder finds both desks without offering a keypad")
     cards.find_box.grab_focus()
     await keyboard(KEY_ENTER)
     check(b.kind=="workbench","Enter picks the Maker desk")

@@ -5,7 +5,6 @@ const U = preload("res://ui/paint.gd")
 const Book = preload("res://ui/menu_book.gd")
 const Layout = preload("res://ui/menu_layout.gd")
 const Links = preload("res://features/board/cards.gd")
-const Actions = preload("res://features/keypad/actions.gd")
 const LIMIT = 262144
 
 var app
@@ -184,7 +183,7 @@ func _left(old: String, new: String):
 
 
 func _link(text: String) -> bool:
-    return text.length() <= 4096 and Actions.web_address(text.strip_edges())
+    return text.length() <= 4096 and Links.bookmark_url_ok(text.strip_edges())
 
 
 func show_editor(_parameters: Dictionary):

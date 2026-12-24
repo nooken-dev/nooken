@@ -51,7 +51,7 @@ func exercise():
     await click(island.seat_button)
     await wait_for_walk()
     await pause(.68)
-    check(stage.sit=="shore_seat" and stage.desk_keys=="shore_keys","Work from the seat with its desk keys")
+    check(stage.sit=="shore_seat" and stage.desk_keyboard=="shore_keys","Work from the seat with its keyboard")
     check(await Native.save(game,browser,"browser.png",OUT+"island_look.png"),"Capture the browser beside the island")
     browser.perform("favorites")
     await pause()

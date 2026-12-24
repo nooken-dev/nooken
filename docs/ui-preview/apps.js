@@ -518,8 +518,6 @@ function deskApps(physical=false){
 register('computer','Computer','desktop',workComputer)
 screens.get('computer').title=()=>desks[values.selectedDesk]
 register('computer_transfer','Copy computer profile','copy',workComputerTransfer)
-register('keypad','Desk keys','keypad',()=>workKeypad(false))
-register('keypad_edit','Edit desk keys','keypad',()=>workKeypad(true))
 register('drawer','Project drawer','drawer',workDrawer)
 register('reader','Document reader','file',workReader)
 register('report_notes','Reading notes','edit',workReaderNotes)

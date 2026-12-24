@@ -562,7 +562,7 @@ static func _prune_removal(game, selected: Dictionary) -> int:
     var db = game.db
     var before := selected.size()
     var pinned := {db.hand:true, db.area:true}
-    for key in ["sit", "desk_keys"]:
+    for key in ["sit", "desk_keyboard"]:
         if key in game.stage: pinned[game.stage.get(key)] = true
     var workspace = game.monitors.workspace
     if workspace and "sessions" in workspace:

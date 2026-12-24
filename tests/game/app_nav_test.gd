@@ -1,7 +1,6 @@
 extends "res://qa/ui_test.gd"
 ## Exercise actual island controls against a local route recorder. The Windows
 ## desk is never installed, so this test can't enumerate or attach a window.
-const Layout=preload("res://features/keypad/layout.gd")
 const Guide=preload("res://ui/settings/guide.gd")
 const KINDS={"T3":"t3","Browser":"browser","WeChat":"wechat"}
 
@@ -44,6 +43,7 @@ func exercise():
         await create_timer(.06).timeout
     await create_timer(.61).timeout
     suffix="_"+str(root.size.x)
+    await unused_alt_digits()
     await pockets()
     await computer()
     await other_routes()
@@ -72,6 +72,20 @@ func fit(names:Array):
             for child in tile.find_children("*","Label",true,false):
                 if not tile.get_global_rect().grow(2.).encloses(child.get_global_rect()):ok=false
         check(ok,id+" fits the viewport and contains its caption")
+
+func unused_alt_digits():
+    check(not game.pages.has("keypad") and not game.modules.has("keypad"),"Desk Keys is no longer registered")
+    for digit: Key in [KEY_0,KEY_1]:
+        for down in [true,false]:
+            var event := InputEventKey.new()
+            event.pressed=down
+            event.keycode=digit
+            event.physical_keycode=digit
+            event.alt_pressed=true
+            root.push_input(event,true)
+            await process_frame
+        check(not game.mode and not db.hand and not game._choosing_file(),
+            "Alt + "+str(digit-KEY_0)+" leaves the island and Pockets alone")
 
 func pockets():
     await keyboard(KEY_I)
@@ -110,9 +124,12 @@ func other_routes():
         await keyboard(KEY_ENTER)
         check(arrived(pair[1]),"Quick find · "+pair[0])
         game.close_all()
-    for pair in [["wechat","wechat"],["desktop_browser","browser"],["t3","t3"]]:
-        check(game.modules.keypad.actions.run("studio",Layout.fresh(pair[0])) and arrived(pair[1]),"Desk key · "+pair[0])
-        game.close_all()
+    game.service.commit_delivery({"kind":"paper","name":"Navigation sample","text":"Sample note"},
+        {"id":"find_sample","quiet":true})
+    game.open("quick_find",{"query":"Navigation sample","filter":"Files"})
+    await keyboard(KEY_ENTER)
+    check(game.mode=="item" and game.args.get("id")=="find_sample","Quick Find opens a saved file in Pockets")
+    game.close_all()
     game.open("help",{"chapter":Guide.CHAPTERS.size()-1})
     await capture("app_nav_guide"+suffix)
     fit(["GuideAction","GuideAlternative","GuideExtra"])

@@ -500,7 +500,7 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
 let pocketCount=null,slotItem=''
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',keypad:'keypad',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
 commands.openDefaultFile=id=>{
@@ -663,7 +663,7 @@ register('customize','Customize','paint',()=>{
     `<div class="finish-preview">${buildArt(selectedItem)}</div>`+
     options.map((label,i)=>`<div class="finish-row"><strong>${label}</strong>${finishSwatches(label,choice[i]??0,'pieceFinish:'+i,room&&i===0)}</div>`).join('')+
     (room?`<div class="finish-row"><strong>Room size</strong>${actions(...['8 × 8 m','12 × 10 m','16 × 12 m'].map((label,i)=>gameAction(label,'pieceFinish:size:'+i,'',(choice.size??1)===i?'primary':'','',`aria-pressed="${(choice.size??1)===i}"`)))}</div>`:'')+
-    (keys?actions(to('sound_detail','Key sounds','volume'),to('keypad','Desk keys','edit')):'')+actions(act('Done','back','check','primary'))
+    actions(act('Done','back','check','primary'))
 })
 screens.get('customize').title=()=>selectedItem==='keyboard'?'Mix keycaps':'Customize'
 let skippedFiles=[['Boardwalk.mov','The file is too large.'],['Kitt.png','The file couldn’t be opened.']]

@@ -199,14 +199,13 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .settings-audio,.sound-detail{display:grid;gap:var(--library-gap)}
 .settings-audio{gap:var(--book-row-gap)}
 .settings-audio>h2,.audio-actions h2{margin:0}
-.audio-actions h2,.typing-heading h3{font-size:var(--settings-lead);font-weight:var(--button-weight)}
+.audio-actions h2{font-size:var(--settings-lead);font-weight:var(--button-weight)}
 .sound-detail p{font-size:var(--library-name);font-weight:var(--reading-weight)}
 .settings-audio .bay-speaker{gap:var(--library-gap)}
 :is(.settings-audio,.sound-detail-levels) .level{display:grid;gap:var(--library-tight)}
 .sound-detail-levels .level h3{font-size:var(--library-body);font-weight:var(--button-weight);color:var(--ink)}
 .bay-page :is(.settings-audio,.sound-detail-levels) .level output{font-size:var(--library-body);font-weight:var(--picker-weight)}
 .sound-detail .bay-card{padding-inline:calc(var(--launcher-inset) - var(--outline))}
-.sound-detail .typing-card{padding-block:calc(var(--library-gap) - var(--outline));gap:var(--library-gap)}
 .sound-detail-levels{padding-block:calc(var(--library-gap) - var(--outline));gap:var(--library-pad)}
 .audio-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--icon-gap)}
 .audio-tool.chunk{
@@ -215,26 +214,6 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 }
 .audio-tool>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
 .settings-audio>.audio-tool{justify-self:start;font-weight:var(--picker-weight)}
-.typing-heading{display:flex;align-items:center;gap:var(--library-gap);min-width:0}
-.typing-heading>.sym{flex:none;color:var(--pine-ink)}
-.sound-detail .typing-heading>p{
-  flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  text-align:right;color:var(--pine-ink);font-weight:var(--picker-weight);
-}
-.typing-switches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--settings-key-width)),1fr));gap:var(--icon-gap)}
-.typing-switches .typing-switch{display:grid;justify-items:center;align-content:start;gap:0;min-height:var(--library-min-tile);padding:var(--library-gap) var(--menu-gap);font-size:var(--library-body);border-radius:var(--card-corner);background:var(--typing-tile);border-color:transparent;box-shadow:none;color:var(--ink)}
-.typing-switches .typing-switch:hover{background:var(--typing-tile-hover)}
-.typing-switches .typing-switch[aria-pressed=true]{background:var(--typing-tile-selected);border-color:var(--typing-tile-selected-border)}
-.typing-switches .typing-switch>span:first-child{display:grid;place-items:center;inline-size:var(--device-art-size);block-size:calc(var(--device-art-size) - var(--library-gap));border:var(--watch-row-narrow) solid var(--keycap-body);border-radius:var(--small-corner);background:var(--keycap-top);box-shadow:0 var(--menu-gap) var(--keycap-side),0 var(--icon-gap) var(--typing-key-shadow);margin-bottom:var(--library-gap);font-size:var(--library-heading);font-weight:var(--button-weight);color:var(--typing-key-legend);transition:transform var(--change-time) var(--quart)}
-.typing-switches .typing-switch:active>span:first-child{transform:translateY(var(--menu-gap))}
-.typing-switches [aria-pressed=true] b{color:var(--pine-ink)}
-.typing-switches small{color:var(--soft);font-size:var(--library-caption);font-weight:var(--reading-weight)}
-.typing-switches .mark{top:var(--menu-gap);right:var(--menu-gap);background:var(--typing-selection-marker);color:var(--typing-selection-check)}
-[data-finish=off]{--keycap-top:var(--typing-off-top);--keycap-body:var(--typing-off-body);--keycap-side:var(--typing-off-side)}
-[data-finish=felt]{--keycap-top:var(--typing-felt-top);--keycap-body:var(--typing-felt-body);--keycap-side:var(--typing-felt-side)}
-[data-finish=maple]{--keycap-top:var(--typing-maple-top);--keycap-body:var(--typing-maple-body);--keycap-side:var(--typing-maple-side)}
-[data-finish=porcelain]{--keycap-top:var(--typing-porcelain-top);--keycap-body:var(--typing-porcelain-body);--keycap-side:var(--typing-porcelain-side)}
-[data-finish=ink]{--keycap-top:var(--typing-ink-top);--keycap-body:var(--typing-ink-body);--keycap-side:var(--typing-ink-side);--typing-key-legend:var(--typing-key-legend-ink)}
 
 #book #content:has(>.bay-page>.desktop-settings-page){display:flex;overflow:hidden;scrollbar-gutter:auto;padding-block-end:0}
 .bay-page:has(>.desktop-settings-page),.desktop-settings-page{flex:1;min-width:0;min-height:0;padding:0}

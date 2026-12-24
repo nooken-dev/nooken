@@ -810,7 +810,6 @@ const gameData = {
     "pockets": 0,
     "sharing": 0,
     "volume": 100,
-    "typing": 66,
     "effects": 73,
     "ambience": 57,
     "footsteps": 100
@@ -861,7 +860,7 @@ const gameData = {
       "hud_animation": "HUD animation",
       "app_shortcuts": "App shortcuts",
       "plugins": "Plugins",
-      "sound_detail": "Footsteps & desk keys",
+      "sound_detail": "Footsteps",
       "system_panel": "Computer settings",
       "config": "Stock settings",
       "connections": "Connections",
@@ -870,10 +869,8 @@ const gameData = {
     },
     "dialogOpacity": {
       "board": 0.45,
-      "keypad": 0.4,
       "drawer": 0.42,
-      "confirm_quit": 0.42,
-      "keypad_edit": 0.4
+      "confirm_quit": 0.42
     },
     "books": [
       "album",
@@ -1907,11 +1904,7 @@ const gameData = {
     "success": "../game/audio/fx/success.ogg",
     "grass": "../game/audio/touch/grass0.ogg",
     "wood": "../game/audio/touch/wood0.ogg",
-    "snow": "../game/audio/touch/snow0.ogg",
-    "felt": "../game/audio/touch/felt0.ogg",
-    "maple": "../game/audio/touch/maple0.ogg",
-    "porcelain": "../game/audio/touch/porcelain0.ogg",
-    "ink": "../game/audio/touch/ink0.ogg"
+    "snow": "../game/audio/touch/snow0.ogg"
   },
   "launcher": {
     "rows": 7,
@@ -2017,22 +2010,16 @@ const gameData = {
         "3D printer paired devices"
       ],
       [
-        "Desk keys",
-        "keypad",
-        "keypad",
-        "keyboard shortcuts macros"
-      ],
-      [
         "Island archive",
         "cabinet",
         "archive",
         "recover restore files"
       ],
       [
-        "Footsteps & desk keys",
+        "Footsteps",
         "settings",
         "sound_detail",
-        "keyboard typing switches walking footsteps sound"
+        "walking footsteps sound"
       ],
       [
         "Write a note",
@@ -2142,16 +2129,6 @@ const gameData = {
   "workCork": "../game/features/board/cork.png",
   "workMovie": "ui-preview/assets/tour.webm",
   "conferenceIdle": "../game/features/cinema/cove.png",
-  "workKeyColors": [
-    "7ce0c4",
-    "a7d8ff",
-    "cebcfa",
-    "ffae84",
-    "ffda74",
-    "fff1ce",
-    "ffa8b3",
-    "c2e68c"
-  ],
   "workBrowserShortcuts": [
     {
       "title": "DuckDuckGo",
@@ -2637,13 +2614,6 @@ const gameData = {
       "footsteps",
       "1.0",
       "Footstep trim relative to action gain, from 0.0 to 1.0.",
-      "game.toml"
-    ],
-    [
-      "preferences.sound",
-      "key_level",
-      "0.66",
-      "Desk keypad sound trim relative to action gain, from 0.0 to 1.0. Applies immediately.",
       "game.toml"
     ],
     [
@@ -5273,13 +5243,6 @@ const gameData = {
     ],
     [
       "input.shortcuts",
-      "keypad",
-      "\"Alt+0\"",
-      "Keypad.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
       "undo",
       "\"Ctrl+Z\"",
       "Undo item move.",
@@ -5367,69 +5330,6 @@ const gameData = {
       "slot10",
       "\"0\"",
       "Select pocket 10.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad1",
-      "\"Alt+1\"",
-      "Keypad button 1.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad2",
-      "\"Alt+2\"",
-      "Keypad button 2.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad3",
-      "\"Alt+3\"",
-      "Keypad button 3.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad4",
-      "\"Alt+4\"",
-      "Keypad button 4.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad5",
-      "\"Alt+5\"",
-      "Keypad button 5.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad6",
-      "\"Alt+6\"",
-      "Keypad button 6.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad7",
-      "\"Alt+7\"",
-      "Keypad button 7.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad8",
-      "\"Alt+8\"",
-      "Keypad button 8.",
-      "game.toml"
-    ],
-    [
-      "input.shortcuts",
-      "pad9",
-      "\"Alt+9\"",
-      "Keypad button 9.",
       "game.toml"
     ],
     [
@@ -6172,13 +6072,6 @@ const gameData = {
       "footstep_min_interval_seconds",
       "0.068",
       "Minimum gap between footstep sounds in seconds, from 0 to 1.",
-      "game.toml"
-    ],
-    [
-      "audio.effects",
-      "key_min_interval_seconds",
-      "0.032",
-      "Minimum gap between desk keypad sounds, in seconds from 0 to 1. Applies immediately.",
       "game.toml"
     ],
     [
@@ -11288,7 +11181,7 @@ const gameData = {
       "ui.colors",
       "raised_surface_dark",
       "\"#233648\"",
-      "Color used by white, typing_switches.tile.",
+      "Color used by white in the dark palette.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -11456,7 +11349,7 @@ const gameData = {
       "ui.colors",
       "default_tint",
       "\"#ffffff\"",
-      "Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles.",
+      "Color used by board.cork_tint and other tint roles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -11968,20 +11861,6 @@ const gameData = {
       "guide_media_surface",
       "\"#2a343c\"",
       "Color used by guide.banner_media and guide.banner_project_files.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "keypad_compose_surface",
-      "\"#f0edde\"",
-      "Color used by keypad.compose_panel, keypad.compose_panel_text.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "keypad_rack_outline",
-      "\"#8b969b\"",
-      "Color used by keypad.rack_panel_text, keypad.rack_panel_border.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -14219,13 +14098,6 @@ const gameData = {
     ],
     [
       "ui.palette.dark.guide",
-      "banner_desk_keys",
-      "\"#383a33\"",
-      "Banner background on the guide's Desk Keys page.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.guide",
       "banner_pinboard",
       "\"$tray_notice_surface_dark\"",
       "Banner background on the guide's Pinboard page.",
@@ -14369,125 +14241,6 @@ const gameData = {
       "build_panel_border",
       "\"$build_outline\"",
       "Border color for island view build.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "compose_panel",
-      "\"#2f3936\"",
-      "Surface fill for keypad compose.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "compose_panel_text",
-      "\"$keypad_compose_surface\"",
-      "Text color for keypad compose.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "compose_panel_border",
-      "\"$outline_dark\"",
-      "Border color for keypad compose.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "rack_panel_text",
-      "\"$keypad_rack_outline\"",
-      "Text color for keypad rack.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "rack_panel_border",
-      "\"$keypad_rack_outline\"",
-      "Border color for keypad rack.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_unassigned",
-      "\"#a5bab5\"",
-      "Face color of an unassigned key in the keypad overlay.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_base_shade",
-      "\"#17262a\"",
-      "Shade blended into the bottom of a keycap.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_base_border",
-      "\"#081b2080\"",
-      "Border around the underside of a keycap.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_edge_tint",
-      "\"#e4efed\"",
-      "Glaze blended into the edge of each chosen keycap color.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_number_fill",
-      "\"#17262a26\"",
-      "Background of the key number chip.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_hover_glaze",
-      "\"#fff4d444\"",
-      "Glaze on hovered keycaps. Alpha controls the effect strength.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_selection_border",
-      "\"#f4c470\"",
-      "Outline of the key currently selected for editing.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_focus_border",
-      "\"#b9ece0\"",
-      "Outline of a focused key or its drag target.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_badge_edge",
-      "\"#e7f8f1\"",
-      "Ring of a key's edited or warning badge.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "cap_drag_grip",
-      "\"#17262a72\"",
-      "Dots on the keycap drag grip in edit mode.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "swatch_border",
-      "\"#96aeab32\"",
-      "Ring around unselected keycap color swatches.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.keypad",
-      "swatch_hover_tint",
-      "\"#fff0cd\"",
-      "Glaze color blended into hovered keypad color swatches.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -15251,34 +15004,6 @@ const gameData = {
       "option_selected_hover",
       "\"$selection_accent_dark\"",
       "Hover fill for the selected island landscape or starter.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.typing_switches",
-      "tile",
-      "\"$raised_surface_dark\"",
-      "Background of an unselected typing sound switch at rest.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.typing_switches",
-      "tile_hover",
-      "\"$dialog_surface_dark\"",
-      "Background of an unselected typing sound switch on hover.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.typing_switches",
-      "tile_selected",
-      "\"$selected_surface_dark\"",
-      "Background of the selected typing sound switch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.typing_switches",
-      "tile_selected_border",
-      "\"$primary_text_on_dark\"",
-      "Border of the selected typing sound switch.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -16991,13 +16716,6 @@ const gameData = {
     ],
     [
       "ui.palette.light.guide",
-      "banner_desk_keys",
-      "\"#ffebd1\"",
-      "Banner background on the guide's Desk Keys page.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.guide",
       "banner_pinboard",
       "\"#ffebbf\"",
       "Banner background on the guide's Pinboard page.",
@@ -17127,97 +16845,6 @@ const gameData = {
       "hint_background",
       "\"$menu_rim\"",
       "",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "compose_panel",
-      "\"$keypad_compose_surface\"",
-      "Surface fill for keypad compose.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_unassigned",
-      "\"#c2c7c3\"",
-      "Face color of an unassigned key in the keypad overlay.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_base_shade",
-      "\"#323446\"",
-      "Shade blended into the bottom of a keycap.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_base_border",
-      "\"#092b3380\"",
-      "Border around the underside of a keycap.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_edge_tint",
-      "\"$default_tint\"",
-      "Glaze blended into the edge of each chosen keycap color.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_number_fill",
-      "\"#263c441a\"",
-      "Background of the key number chip.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_hover_glaze",
-      "\"#ffffff29\"",
-      "Glaze on hovered keycaps. Alpha controls the effect strength.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_selection_border",
-      "\"$selection_accent\"",
-      "Outline of the key currently selected for editing.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_focus_border",
-      "\"$raised_surface\"",
-      "Outline of a focused key or its drag target.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_badge_edge",
-      "\"$raised_surface\"",
-      "Ring of a key's edited or warning badge.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "cap_drag_grip",
-      "\"#263c4459\"",
-      "Dots on the keycap drag grip in edit mode.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "swatch_border",
-      "\"#2c454517\"",
-      "Ring around unselected keycap color swatches.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.keypad",
-      "swatch_hover_tint",
-      "\"$default_tint\"",
-      "Glaze color blended into hovered keypad color swatches.",
       "config.d/ui-light.toml"
     ],
     [
@@ -17708,34 +17335,6 @@ const gameData = {
       "option_selected_hover",
       "\"$selection_accent\"",
       "Hover fill for the selected island landscape or starter.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.typing_switches",
-      "tile",
-      "\"$raised_surface\"",
-      "Background of an unselected typing sound switch at rest.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.typing_switches",
-      "tile_hover",
-      "\"$dialog_surface\"",
-      "Background of an unselected typing sound switch on hover.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.typing_switches",
-      "tile_selected",
-      "\"$selected_surface\"",
-      "Background of the selected typing sound switch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.typing_switches",
-      "tile_selected_border",
-      "\"$primary\"",
-      "Border of the selected typing sound switch.",
       "config.d/ui-light.toml"
     ],
     [
@@ -20014,97 +19613,6 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.keypad",
-      "colour_error",
-      "\"#a5382c\"",
-      "Overlay color for keypad style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "rack_panel",
-      "\"#20363f\"",
-      "Surface fill for keypad rack.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_finish_1",
-      "\"#197f78\"",
-      "Case finish 1 in the style picker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_finish_2",
-      "\"#ab5753\"",
-      "Case finish 2 in the style picker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_finish_3",
-      "\"#494a65\"",
-      "Case finish 3 in the style picker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_finish_4",
-      "\"#765798\"",
-      "Case finish 4 in the style picker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_finish_5",
-      "\"#396887\"",
-      "Case finish 5 in the style picker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_finish_6",
-      "\"#a45c2c\"",
-      "Case finish 6 in the style picker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "ready_indicator",
-      "\"#7ae6af\"",
-      "Ready light on the keypad case.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "activity_indicator",
-      "\"#ffdf76\"",
-      "Activity light on the keypad case.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "alert_indicator",
-      "\"#fc9977\"",
-      "Alert light on the keypad case.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "case_shade",
-      "\"$shadow_tint\"",
-      "Shade blended into the keypad case border and grooves.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.keypad",
-      "cap_ink",
-      "\"#263c44\"",
-      "Etched label, number and drawing on each keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
       "ui.palette.shared.loading",
       "background",
       "\"#123331\"",
@@ -20914,146 +20422,6 @@ const gameData = {
       "key_hint",
       "\"$dialog_surface\"",
       "",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "key_shadow",
-      "\"#2447412b\"",
-      "Shadow underneath a typing switch keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "key_legend",
-      "\"$heading\"",
-      "Character printed on the light typing switch keycaps.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "key_legend_ink",
-      "\"$raised_surface\"",
-      "Character printed on the Ink switch keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "selection_marker",
-      "\"$primary\"",
-      "Small circle showing the selected typing sound.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "selection_check",
-      "\"$raised_surface\"",
-      "Check mark in the selected typing sound circle.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "off_side",
-      "\"#999991\"",
-      "Paint on the lower edge of the Off keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "off_body",
-      "\"#deded2\"",
-      "Paint on the main body of the Off keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "off_top",
-      "\"#e5e5db\"",
-      "Paint on the upper face of the Off keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "felt_side",
-      "\"#7d9688\"",
-      "Paint on the lower edge of the Felt keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "felt_body",
-      "\"#b5d9c5\"",
-      "Paint on the main body of the Felt keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "felt_top",
-      "\"#c5e1d1\"",
-      "Paint on the upper face of the Felt keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "maple_side",
-      "\"#a67c48\"",
-      "Paint on the lower edge of the Maple keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "maple_body",
-      "\"#f0b469\"",
-      "Paint on the main body of the Maple keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "maple_top",
-      "\"#f3c489\"",
-      "Paint on the upper face of the Maple keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "porcelain_side",
-      "\"#748d9e\"",
-      "Paint on the lower edge of the Porcelain keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "porcelain_body",
-      "\"#a8cde5\"",
-      "Paint on the main body of the Porcelain keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "porcelain_top",
-      "\"#bad8ea\"",
-      "Paint on the upper face of the Porcelain keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "ink_side",
-      "\"#393b48\"",
-      "Paint on the lower edge of the Ink keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "ink_body",
-      "\"#525569\"",
-      "Paint on the main body of the Ink keycap.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.typing_switches",
-      "ink_top",
-      "\"#767989\"",
-      "Paint on the upper face of the Ink keycap.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -23548,62 +22916,6 @@ const gameData = {
       ]
     },
     {
-      "name": "Desk keys",
-      "badge": "keypad",
-      "icon": "keypad",
-      "title": "Give a key a job",
-      "tip": "Each keypad has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
-      "action": [
-        "Open desk keys",
-        "keypad"
-      ],
-      "also": [
-        "Edit layout",
-        "keypad",
-        {
-          "edit": true
-        }
-      ],
-      "extra": [
-        "Footsteps & desk keys",
-        "sound_detail"
-      ],
-      "keys": [
-        [
-          "Alt + 0",
-          "Show the active layout from the island."
-        ],
-        [
-          "Alt + 1 – 9",
-          "Use a key directly. On the pad, press 1 – 9."
-        ],
-        [
-          "Edit keys",
-          "Pick a cap and choose Change for a new action."
-        ],
-        [
-          "Web set",
-          "Open up to four pages together."
-        ],
-        [
-          "Saved item",
-          "Follow a file even when it moves into a case."
-        ],
-        [
-          "Drag / Swap",
-          "Exchange two keys. Rename and recolour each cap."
-        ],
-        [
-          "Ctrl + S",
-          "Save this layout before leaving the game."
-        ],
-        [
-          "Footsteps & desk keys",
-          "Try four sounds for the desk keypad."
-        ]
-      ]
-    },
-    {
       "name": "Pinboard",
       "badge": "board",
       "icon": "board",
@@ -23798,7 +23110,6 @@ const gameData = {
     "shop": "studio house building",
     "water": "brook pool stream river bridge timber crossing stepping stones estuary lagoon",
     "meadow": "pasture flowers wildflowers moss clover daisies lavender buttercups grass poppy",
-    "keypad": "keyboard keys shortcut macro pad stream deck work",
     "debug_console": "terminal diagnostics logs reset fresh save",
     "studio_sign": "logo pixel design pattern brand project plaque",
     "crest_rug": "carpet paint pixel threads design pattern",
@@ -24428,11 +23739,6 @@ const gameData = {
     [
       "studio_sign",
       "Studio sign",
-      "Studio"
-    ],
-    [
-      "keypad",
-      "Desk keys",
       "Studio"
     ],
     [
@@ -27083,7 +26389,6 @@ const gameData = {
     "device_link": "devices",
     "devices": "devices",
     "display": "display",
-    "keypad": "keypad",
     "backup": "options",
     "confirm_quit": "options",
     "connections": "options",

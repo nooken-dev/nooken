@@ -17,9 +17,8 @@ const TOOLS=[
     ["Pockets","bag","bag","inventory held items"],
     ["Builder","build","build","design house construction furniture walls"],
     ["Devices","devices","devices","3D printer paired devices"],
-    ["Desk keys","keypad","keypad","keyboard shortcuts macros"],
     ["Island archive","cabinet","archive","recover restore files"],
-    ["Footsteps & desk keys","settings","sound_detail","keyboard typing switches walking footsteps sound"],
+    ["Footsteps","settings","sound_detail","walking footsteps sound"],
     ["Write a note","bag","note","create new text document pocket note compass"],
     ["Map & islands","find","islands","travel visit landscape"],
     ["Guide","puffin","help","controls Skipper help keyboard"],
@@ -144,7 +143,7 @@ func rebuild(app):
     for tool in tools:
         if linux and tool[2]=="browser":continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":db.project().name if tool[2] in ["browser","board","drawer","keypad"] else "Puffin Bay"},tool[3],24)
+            "detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Puffin Bay"},tool[3],24)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:

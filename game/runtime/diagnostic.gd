@@ -430,8 +430,7 @@ func run(game):
         and work_apps.find_child("DeskT3", true, false) is Button,L10n.text("Work apps"))
     app.close_all()
     verify(app.modules.has("media") and app.modules.has("workshop"),L10n.text("Media and tools"))
-    verify(app.modules.has("keypad") and app.modules.has("board"),L10n.text("Desk keys and research boards"))
-    verify(app.stage.nodes.has("shore_pad") and app.db.objects.shore_pad.computer=="shore",L10n.text("Desk keys on a project workstation"))
+    verify(app.modules.has("board"),L10n.text("Research boards"))
     var art=preload("res://ui/art.gd")
     var christmas := Props.christmas()
     var pieces=true
@@ -476,7 +475,7 @@ func run(game):
     await get_tree().create_timer(.26).timeout
     var pos=Vector2(14,6)
     var update=app.builder.placement(pos)
-    verify(update.get("put",[]).size()==8 and db.change(update,false,true).is_empty(),L10n.text("Place a workstation"))
+    verify(update.get("put",[]).size()==7 and db.change(update,false,true).is_empty(),L10n.text("Place a workstation"))
     app.close_all()
     var plots:PackedVector2Array=db.native.home_plots(db.area,db.player,0.)
     verify(plots.size()>=3,L10n.text("Choose a clear building plot"))
@@ -519,12 +518,11 @@ func run(game):
     get_tree().quit(1 if problems else 0)
 
 func check_audio_assets():
-    var db=app.db
     var sounds:=0
     for group in app.sound._takes.values():
         for recording in group:
             if recording is AudioStreamOggVorbis and recording.get_length()>.028:sounds+=1
-    verify(sounds==58 and not app.sound.typing_enabled(db.active),L10n.text("Footsteps, characters and opt-in key sounds"))
+    verify(sounds==42,L10n.text("Footsteps and characters"))
     verify(ResourceLoader.exists("res://views/bay.jpg") and ResourceLoader.exists("res://views/hedge.png"),L10n.text("Window scenery"))
 func check_notepad():
     app.open("note")
