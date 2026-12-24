@@ -191,7 +191,8 @@ else
 set -euo pipefail
 unset DISPLAY WAYLAND_SOCKET
 export MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland
-profile=$PUFFIN_FIREFOX_PROFILE
+# The Personal desktop uses the default profile when no separate one was requested.
+profile=${PUFFIN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
 if [[ ! -d $profile ]]; then
     mkdir -p -- "$profile"
     cat > "$profile/prefs.js" <<'PREFS'
