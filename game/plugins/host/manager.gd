@@ -142,9 +142,9 @@ func content_plugins() -> Array[Dictionary]:
     return entries
 
 
-func draw_plugin_content(parent: Control, id: String) -> void:
+func draw_plugin_actions(parent: Control, id: String) -> void:
     if _active.has(id) and not _records[id].bundled:
-        _content.draw(parent, Package.display_manifest(_records[id].manifest))
+        _content.draw_actions(parent, Package.display_manifest(_records[id].manifest))
 
 
 func asset_bytes(id: String, path: String) -> PackedByteArray:

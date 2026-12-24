@@ -485,14 +485,10 @@ function renderPluginStatus(){
 const addonAction=(label,command,item)=>button(label,`data-act="${command}" aria-label="${esc(label+' '+item)}"`,'','addon-action')
 const addonEntry=(item,kind,symbol,label,command)=>`<div class="addon-entry">${icon(symbol)}
   <div><strong>${esc(item)}</strong><small>${esc(kind)}</small></div>${addonAction(label,command,item)}</div>`
-const addonContent=(...entries)=>`<section class="bay-card addon-content"><h3>Plugin content</h3>${entries.join('')}</section>`
-function samplePluginContent(){
-  return addonContent(addonEntry('Say hello','Command','play','Run','runSamplePlugin'),
-    addonEntry('Wharf marker','Model','group',values.sampleMarker?'Remove':'Place nearby','placeSampleMarker'),
-    addonEntry('Sailor cap','Wearable','shirt',values.sampleCap?'Take off':'Wear','wearSampleCap'))
-}
-function harborRobotContent(){
-  return addonContent(addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot'))
+function samplePluginActions(){
+  return addonEntry('Say hello','Command','play','Run','runSamplePlugin')+
+    addonEntry('Wharf marker','Model','group',values.sampleMarker?'Remove':'Place nearby','placeSampleMarker')+
+    addonEntry('Sailor cap','Wearable','shirt',values.sampleCap?'Take off':'Wear','wearSampleCap')
 }
 commands.previewHarborRobot=()=>{go('player_characters');values.previewCharacter=1;redraw()}
 commands.runSamplePlugin=()=>toast('Hello from the island')

@@ -1534,7 +1534,7 @@
         "steps": [{"action": "click", "target": "TogglePlugin"}],
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
-          {"target": "AddonList", "expect": {"visible": false}}
+          {"target": "AddonAction_example_harbor-notes_marker", "expect": {"visible": false}}
         ]
       },
       "web": {
@@ -2089,7 +2089,7 @@
           {"target": "text:Harbor Notes settings", "expect": {"visible": true}},
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
           {"target": "RemovePlugin", "expect": {"visible": true}},
-          {"target": "AddonList", "expect": {"visible": false}}
+          {"target": "AddonAction_example_harbor-notes_marker", "expect": {"visible": false}}
         ]
       },
       "web": {
@@ -2122,7 +2122,8 @@
           {"action": "click", "target": "TogglePlugin"}
         ],
         "assertions": [
-          {"target": "AddonList", "expect": {"visible": true, "args": {"plugin": "example.harbor-notes"}}},
+          {"target": "PluginControls", "expect": {"visible": true, "args": {"plugin": "example.harbor-notes"}}},
+          {"target": "text:Plugin content", "expect": {"visible": false}},
           {"target": "text:Harbor marker", "expect": {"visible": true}},
           {"target": "AddonAction_example_harbor-notes_marker", "expect": {"fully_visible": true, "text": "Place nearby"}}
         ]

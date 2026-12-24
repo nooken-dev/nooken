@@ -995,7 +995,7 @@ commands.applyConnection=(kind,mode,index)=>{
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
   summary:'Say hello and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
-  version:'1.0.0',archive:'island-addon.zip',options:()=>samplePluginContent()}
+  version:'1.0.0',archive:'island-addon.zip',actions:()=>samplePluginActions()}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
   return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
@@ -1006,7 +1006,7 @@ const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neu
 const interfacePlugins=[neutralUiPlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
   summary:gameData.harborRobot.description,version:gameData.harborRobot.version,archive:'harbor-robot.zip',
-  options:()=>harborRobotContent()}
+  actions:()=>addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot')}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
@@ -1067,7 +1067,8 @@ for(const p of plugins){
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
-      hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''))+
+      hint((p.archive?'Installed':'Built in')+' · '+(p.version||'1.0.0'))+hint(p.access?'Access · '+p.access:''),
+      values[p.key]?p.actions?.()||'':'')+
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+

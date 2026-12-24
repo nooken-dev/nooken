@@ -1442,8 +1442,9 @@ frame.onload = async () => {
           !doc.querySelector('#content [data-act=runSamplePlugin]'), 'An installed ZIP starts disabled')
     get(enablePackage).click()
     const runCommand = get('#content [data-act=runSamplePlugin]')
-    check(doc.body.dataset.view==='hello_settings' && get(enablePackage).getAttribute('aria-checked')==='true',
-          'Enabling the plugin reveals its command in the same details')
+    check(doc.body.dataset.view==='hello_settings' && get(enablePackage).getAttribute('aria-checked')==='true' &&
+          runCommand.closest('.bay-card') === get(enablePackage).closest('.bay-card'),
+          'Enabling the plugin reveals its command beside its settings')
     const commandStyle = win.getComputedStyle(runCommand)
     const recipe = name => commandStyle.getPropertyValue('--'+name).trim()
     const paletteProbe = doc.createElement('span')

@@ -16,7 +16,7 @@ Open [Model Studio](../ui-preview.html#model) for the sample ceramic. Drag to or
 
 Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share screen**, and select a sample window. Return to the TV to try **Stop sharing**. The game projects windows running inside the Linux or WSL player.
 
-The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-rendered [commands and items](../ui-preview.html#hello_settings), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Use **Install from ZIP** to try the install and enable flow. Use **Remove plugin** to try the confirmation and empty content states.
+The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-rendered [commands and items](../ui-preview.html#hello_settings), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Open the installed plugin and enable it to find its actions next to its settings. Use **Remove plugin** to try the confirmation and return to the Plugins list.
 
 Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
