@@ -7099,8 +7099,8 @@ msgstr "在Ctrl+Shift+S口袋中另存一份副本"
 msgid "Keep a single web address without sign-in details."
 msgstr "保留一个没有签名细节的网址。"
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
-msgstr "继续使用发射指示器并跳过显示架旋转。 工人在雨中握着伞或举起爪子。 禁用闪电、 敲门、 气球火炬和仙子瓶( 包括其声音 )。 立即应用。 立即更新观察仪表并停止打印机部件的电源动画。 保持圣诞玩具、 灯光和火焰, 并隐藏烟火暴。 使用短时间淡来隐藏港湾渡轮、 月亮火箭和室内传输, 隐藏灰尘、 暂停彗星和跟踪盘子。"
+msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "继续使用发射指示器并跳过显示架旋转。 工人在雨中握着伞或举起爪子。 禁用闪电、 敲门、 气球火炬和仙子瓶( 包括其声音 )。 立即应用。 立即更新观察仪表并停止打印机部件的电源动画。 保持圣诞玩具、 灯光和火焰, 并隐藏烟火暴。 港湾渡轮、月球火箭和室内切换使用短暂淡入淡出。隐藏月尘并暂停彗星和跟踪天线。月球车轮印仍然可见。"
 
 msgid "Keep at least one window open."
 msgstr "保持至少一个窗口打开。"
@@ -16865,3 +16865,99 @@ msgstr "共享屏幕"
 
 msgid "Sharing %s"
 msgstr "正在共享 %s"
+
+msgid "%d × %d px"
+msgstr "%d × %d 像素"
+
+msgid "%s Hz"
+msgstr "%s 赫兹"
+
+msgid "%s or arrow keys"
+msgstr "%s 或方向键"
+
+msgid "A display changed. Review the connected displays and try again."
+msgstr "显示器连接已变化。请检查已连接的显示器并重试。"
+
+msgid "Apply positions"
+msgstr "应用位置"
+
+msgid "Arrange monitors in Windows Settings."
+msgstr "在 Windows 设置中排列显示器。"
+
+msgid "Arrange monitors in your desktop’s display settings."
+msgstr "在桌面环境的显示设置中排列显示器。"
+
+msgid "Arrow keys"
+msgstr "方向键"
+
+msgid "Choose the game display and check connected monitors."
+msgstr "选择游戏显示器并查看已连接的显示器。"
+
+msgid "Connected display"
+msgstr "已连接的显示器"
+
+msgid "Couldn’t park the rover."
+msgstr "无法停放月球车。"
+
+msgid "Display %d"
+msgstr "显示器 %d"
+
+msgid "Display position"
+msgstr "显示器位置"
+
+msgid "Display positions overlap."
+msgstr "显示器位置重叠。"
+
+msgid "Display positions saved."
+msgstr "显示器位置已保存。"
+
+msgid "Displays"
+msgstr "显示器"
+
+msgid "Enter display positions between −32768 and 32768."
+msgstr "请输入 −32768 到 32768 之间的显示器位置。"
+
+msgid "Enter whole numbers for both display coordinates."
+msgstr "请输入整数作为显示器的两个坐标。"
+
+msgid "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+msgstr "前进速度，以米每秒为单位，范围为 3 到 12。倒车速度减半。更改即时生效。"
+
+msgid "Game display · %s"
+msgstr "游戏显示器 · %s"
+
+msgid "Game moved to %s."
+msgstr "游戏已移至 %s。"
+
+msgid "Horizontal (X)"
+msgstr "水平（X）"
+
+msgid "Move game here"
+msgstr "将游戏移到此处"
+
+msgid "No displays available."
+msgstr "没有可用的显示器。"
+
+msgid "Reading displays…"
+msgstr "正在读取显示器…"
+
+msgid "Reset changes"
+msgstr "重置更改"
+
+msgid "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+msgstr "转向速度，以弧度每秒为单位，范围为 0.5 到 4.0。更改即时生效。"
+
+msgid "The compositor could not move the game to that display."
+msgstr "合成器无法将游戏移到该显示器。"
+
+msgid "The desktop compositor is unavailable."
+msgstr "桌面合成器不可用。"
+
+msgid "Use logical pixels. Keep display edges touching so the pointer can cross between them."
+msgstr "使用逻辑像素。让显示器边缘相接，以便指针在屏幕之间移动。"
+
+msgid "Use your desktop’s window controls to move the game."
+msgstr "使用桌面环境的窗口控件移动游戏。"
+
+msgid "Vertical (Y)"
+msgstr "垂直（Y）"

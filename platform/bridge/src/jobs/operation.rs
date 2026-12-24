@@ -60,6 +60,8 @@ impl Operation {
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "controls" => Self::System(crate::system::Job::Controls),
             #[cfg(all(target_os = "linux", feature = "godot"))]
+            "displays" => Self::System(crate::system::Job::Displays),
+            #[cfg(all(target_os = "linux", feature = "godot"))]
             "accounts" => Self::System(crate::system::Job::Accounts),
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "clock" => Self::System(crate::system::Job::Clock),

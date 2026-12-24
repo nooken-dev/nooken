@@ -102,6 +102,8 @@ function navigation(){
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
     text('Scrolling surfaces','Use U.scroll for lists and pages. Put content padding inside the scroll area so the thin thumb sits at the outer edge with space beside the controls.',
       actions(find('Scrollbar thickness','Metrics','scroll_thumb')))+
+    text('Physical displays','Open Displays from Display & graphics. In a dedicated session, select a monitor to see its mode, move the game or edit its coordinates. Keep monitor edges touching. The diagram follows your draft, and Apply positions saves it. Use Tab to reach the picker and fields. Esc goes back to Display & graphics.',
+      actions(act('Two displays','displaySample:2','desktop'),act('One display','displaySample:1','laptop')))+
     text('Item actions','Right-click an island object or point at it and press F to open its actions in a centered window. Tab moves between actions and Esc closes the window. On the Linux desktop, click a file or press E to open its default app inside Puffin Bay.',
       actions(act('Try item details','item:trunk','cube'),act('Try file details','item:floor_notes','file')))+
     text('Computer desktops','Click a computer or sit in front of it to open its menu. Resume windows is at the top when the computer has open or saved windows. Apps keep running when you return to the island. After restarting Puffin Bay, Resume windows reopens the saved windows on that computer. Use All apps to find another app.',

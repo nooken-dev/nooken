@@ -3,7 +3,7 @@ register('settings','Settings','settings',null,'options preferences')
 const terms={
   environment:'time day night sunset weather snow wildlife',
   appearance:'light dark theme color motion',
-  graphics:'resolution render vsync battery fps ultra cinematic effects',
+  graphics:'resolution render vsync battery fps ultra cinematic effects displays monitors',
   audio:'music volume mute directional sound',
   desktop_hud:'window layout dock animation widgets screen sharing banner',
   controls:'mouse pointer glove keyboard replay tutorial',
@@ -71,6 +71,7 @@ const settingsPages={
     block(level('render','3D render scale',50)+hint('Lower values reduce GPU load. Apps and the HUD stay sharp.'))+
     fps().replace('<h3>Frame rate limit</h3>','<div><h3>Frame rate limit</h3><p>Choose 30 FPS to save power on the desktop.</p></div>')+
     rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
+    rows(settingsLink('displays','Choose the game display and check connected monitors.'))+
     block(title('Effects')+rows(graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
       graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3))),
   audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.map(pair=>speaker(...pair)).join('')}
@@ -93,6 +94,92 @@ const settingsPages={
     settingsResources()+
     settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
 }
+
+const displaySample=[
+  {name:'DP-1', size:[2560,1440], refresh:60, position:[1920,0]},
+  {name:'eDP-1', size:[1920,1080], refresh:144, position:[0,0]}
+]
+let gameDisplay=1, displayMessage='', displayCount=2
+values.displayOutput=1
+const positionKeys=i=>['X','Y'].map(axis=>`display${i}${axis}`)
+const displayPosition=(i,draft=true)=>displaySample[i].position.map((value,axis)=>
+  draft?(values[positionKeys(i)[axis]]??value):value)
+const displayButton=(label,command,symbol,disabled=false,primary=false)=>
+  button(label,`data-act="${command}" ${disabled?'disabled':''}`,symbol,primary?'primary':'')
+function displayDiagram(){
+  const positions=displaySample.map((_,i)=>displayPosition(i).map(value=>Number(value)||0))
+  const start=[0,1].map(axis=>Math.min(...positions.map(pos=>pos[axis])))
+  const size=start.map((origin,axis)=>Math.max(...positions.map((pos,i)=>pos[axis]+displaySample[i].size[axis]))-origin)
+  return `<div class="displays-map" aria-hidden="true" style="--display-map-height:${paintMetric('EDIT_SHORT')}px"><div style="--layout-ratio:${size[0]/size[1]}">`+
+    displaySample.map((output,i)=>{
+      const [left,top]=positions[i].map((pos,axis)=>100*(pos-start[axis])/size[axis])
+      const [width,height]=output.size.map((length,axis)=>100*length/size[axis])
+      return `<b class="${i===values.displayOutput?'selected':''}" style="left:${left}%;top:${top}%;width:${width}%;height:${height}%">${output.name}</b>`
+    }).join('')+'</div></div>'
+}
+register('displays','Displays','desktop',()=>{
+  const index=values.displayOutput, output=displaySample[index]
+  const label='Connected display'
+  const pickDisplay=pickField('displayOutput',label,displaySample.map(d=>d.name))
+  const chooser=displayCount===2&&!previewWsl?pickDisplay:button(previewWsl?'Display 1':output.name,'disabled','down')
+  const controls=displayButton('Refresh','refreshDisplays','reload')+
+    (previewWsl?'':displayButton('Move game here','moveGameDisplay','desktop',index===gameDisplay||displayCount<2))
+  const arrangement=displayCount<2?'':block(title('Display position')+
+    hint('Use logical pixels. Keep display edges touching so the pointer can cross between them.')+displayDiagram()+
+    `<div class="displays-coordinates">${positionKeys(index).map((key,axis)=>
+      input(['Horizontal (X)','Vertical (Y)'][axis],key,output.position[axis],'',false,6)).join('')}</div>`+
+    actions(displayButton('Apply positions','applyDisplayPositions','check',!hasDisplayDraft(),true),
+      displayButton('Reset changes','refreshDisplays','reload',!hasDisplayDraft())))
+  return `<div class="displays-page">${block(title(label)+chooser+
+    hint(`${output.size.join(' × ')} px · ${output.refresh} Hz`)+actions(controls))}
+    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):arrangement}
+    <div role="status">${previewWsl?'':hint(displayMessage||'Game display · '+displaySample[gameDisplay].name)}</div></div>`
+},'monitor screen arrangement position resolution refresh rate')
+function hasDisplayDraft(){
+  return displaySample.some((output,i)=>displayPosition(i).some((value,axis)=>String(value)!==String(output.position[axis])))
+}
+function clearDisplayDraft(){
+  displaySample.forEach((_,i)=>positionKeys(i).forEach(key=>delete values[key]))
+}
+commands.refreshDisplays=()=>{clearDisplayDraft();displayMessage='';redraw()}
+commands.moveGameDisplay=()=>{
+  gameDisplay=values.displayOutput
+  displayMessage=`Game moved to ${displaySample[gameDisplay].name}.`
+  redraw()
+}
+commands.applyDisplayPositions=()=>{
+  const [first,second]=displaySample.map((_,i)=>displayPosition(i))
+  if (![...first,...second].every(value=>/^-?\d+$/.test(String(value)))){
+    displayMessage='Enter whole numbers for both display coordinates.'
+  }else if ([...first,...second].some(value=>Math.abs(Number(value))>32768)){
+    displayMessage='Enter display positions between −32768 and 32768.'
+  }else{
+    const [x,y]=first.map((pos,axis)=>Math.min(Number(pos)+displaySample[0].size[axis],Number(second[axis])+displaySample[1].size[axis])-
+      Math.max(Number(pos),Number(second[axis])))
+    if(x>0&&y>0)displayMessage='Display positions overlap.'
+    else if(!((x===0&&y>0)||(y===0&&x>0)))displayMessage='Keep display edges touching so the pointer can cross between them.'
+    else{
+      displaySample[0].position=first.map(Number)
+      displaySample[1].position=second.map(Number)
+      clearDisplayDraft()
+      displayMessage='Display positions saved.'
+    }
+  }
+  redraw()
+}
+commands.displaySample=count=>{
+  displayCount=Number(count)
+  if(displayCount===1)gameDisplay=values.displayOutput=1
+  clearDisplayDraft()
+  displayMessage=''
+  go('displays')
+}
+document.addEventListener('input',event=>{
+  if(!event.target.closest('.displays-coordinates'))return
+  const diagram=document.querySelector('.displays-map')
+  if(diagram)diagram.outerHTML=displayDiagram()
+  for(const btn of document.querySelectorAll('.displays-page [data-act=applyDisplayPositions], .displays-coordinates + .actions [data-act=refreshDisplays]'))btn.disabled=!hasDisplayDraft()
+})
 
 function languageSettings(){
   const {label,choices,hint:description}=gameData.settingChoices.language
