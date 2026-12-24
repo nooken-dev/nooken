@@ -49,7 +49,7 @@ const LIGHT_PIXELS := 1536*864
 const DESKTOP_PIXELS := 1344*756
 const BALANCED_PIXELS := 1792*1008
 const HIGH_INTEGRATED_PIXELS := 1408*784
-const HIGH_MULTISAMPLE_PIXELS := 2560*1440
+const HIGH_SCREEN_SPACE_AA_PIXELS := 1920*1080
 const MAX_CINEMATIC_FOCUS := .24
 const CINEMATIC_MEDIUM_PIXELS := 2560*1440
 
@@ -254,8 +254,8 @@ func resize_world() -> void:
     if vp.scaling_3d_mode != scaler: vp.scaling_3d_mode = scaler
     if not is_equal_approx(vp.scaling_3d_scale,scale): vp.scaling_3d_scale = scale
     if _discrete_high():
-        # Above QHD, keep native detail while avoiding multisampled depth and color traffic.
-        var large := size.x * size.y * scale * scale > HIGH_MULTISAMPLE_PIXELS
+        # At Full HD and above, keep native detail within the high-refresh frame budget.
+        var large := size.x * size.y >= HIGH_SCREEN_SPACE_AA_PIXELS
         var samples := Viewport.MSAA_DISABLED if large else Viewport.MSAA_4X
         var aa := Viewport.SCREEN_SPACE_AA_SMAA if large else Viewport.SCREEN_SPACE_AA_DISABLED
         if vp.msaa_3d != samples: vp.msaa_3d = samples

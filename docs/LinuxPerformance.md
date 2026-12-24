@@ -4,7 +4,7 @@ Use `bash scripts/launch/linux.sh` from a [Linux checkout](Linux.md#build-on-lin
 
 ## High on discrete Linux GPUs
 
-On discrete Linux GPUs using Forward+, **High** keeps native resolution at 100% scale, full geometry, glow, contact shading and distance blur. It uses 4× MSAA up to 2560 × 1440 rendered pixels and SMAA at higher resolutions. The sun covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot filters one cascade per pixel with a wider soft edge.
+On discrete Linux GPUs using Forward+, **High** keeps native resolution at 100% scale, full geometry, glow, contact shading and distance blur. It uses SMAA for windows of at least 1920 × 1080 pixels and 4× MSAA for smaller windows. The sun covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot filters one cascade per pixel with a wider soft edge.
 
 **Ultra** concentrates the first cascade on the nearest six metres and keeps the same shadow atlas and overall range. Native Forward+ defaults to 32 samples per shadow on discrete GPUs. WSL with Dozen and Linux integrated graphics use 16 samples over the same area. Filtered skylight follows the weather and time of day. Ultra defaults to 8× MSAA, with the effective sample count limited by the driver.
 
@@ -49,7 +49,9 @@ The RTX 2080 Max-Q with NVK was tested at native 3840 × 1600, with a 1080p vide
 | 4× MSAA | 48.9 | 20.3 ms | 8 of 340 |
 | SMAA | 50.0 | 20.3 ms | 0 of 348 |
 
-On this Razer, the dedicated launcher selects the RTX when it starts on AC power and uses Intel when it starts without AC. The display resolution and refresh rate follow the output hosting the game.
+At 1920 × 1080 and 144 Hz, the built-in panel averaged 118.8 FPS with 4× MSAA and 144.0 FPS with SMAA. The SMAA run had a 7.1 ms p95 frame interval with no intervals above 1.5 refresh periods.
+
+On this Razer, the dedicated launcher selects the RTX and the built-in panel’s 144 Hz mode when it starts on AC power. A launch without AC uses Intel and the 60 Hz mode. The game follows the resolution and refresh rate of its current output.
 
 ### Sharper Light and Balanced on Intel UHD 770
 

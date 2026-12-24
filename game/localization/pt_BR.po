@@ -6260,8 +6260,8 @@ msgstr "Google Chrome"
 msgid "Graphics quality"
 msgstr "Qualidade gráfica"
 
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA above 2560 × 1440 rendered pixels."
-msgstr "Qualidade gráfica. Use -1 para medir a duração dos quadros na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. As opções fixas são aplicadas imediatamente. Em GPUs integradas no Linux com Forward+, o nível Alto usa menos pixels, suavização de serrilhado em espaço de tela e duas cascatas de sombras suaves. Em GPUs dedicadas no Linux com Forward+, o nível Alto usa suavização de serrilhado em espaço de tela acima de 2560 × 1440 pixels renderizados."
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels."
+msgstr "Qualidade gráfica. Use -1 para medir a duração dos quadros na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. As opções fixas são aplicadas imediatamente. Em GPUs integradas no Linux com Forward+, o nível Alto usa menos pixels, suavização de serrilhado em espaço de tela e duas cascatas de sombras suaves. Em GPUs dedicadas no Linux com Forward+, o nível Alto usa suavização de serrilhado em espaço de tela nas janelas de pelo menos 1920 × 1080 pixels."
 
 msgid "Green"
 msgstr "Verde."
