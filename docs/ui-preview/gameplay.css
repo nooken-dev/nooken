@@ -64,18 +64,18 @@
 .bay-page .gameplay-commit{margin-top:auto}
 .detail-actions{display:flex;flex-direction:column;gap:var(--icon-gap);align-items:stretch}
 .detail-actions>.chunk{width:100%;justify-content:flex-start}
-body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-window]) main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
-:is([data-item-details],[data-inventory-window],[data-computer-window]) #book{
+body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window]) main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
+:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window]) #book{
   width:min(calc(var(--panel-width) * var(--native-canvas-scale)),100%);
   height:min(calc(var(--panel-height) * var(--native-canvas-scale)),100%)
 }
-:is([data-item-details],[data-inventory-window],[data-computer-window]) .sheet{
+:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window]) .sheet{
   zoom:var(--native-canvas-scale);padding:var(--launcher-inset) var(--device-pad);
   border:0;border-radius:var(--frame-corner);
   box-shadow:inset 0 0 0 var(--selected-outline) var(--rim),inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--shortcut-depth) var(--shade)
 }
 :is([data-item-details],[data-inventory-window]) #content{overflow:hidden}
-:is([data-item-details],[data-inventory-window]) #heading{font-size:var(--title-size)}
+:is([data-item-details],[data-inventory-window],[data-travel-window]) #heading{font-size:var(--title-size)}
 #computer-windows{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--device-gap);
   background:var(--tint);padding:var(--device-gap)}
 #computer-windows .chunk{min-height:var(--large)}
@@ -230,11 +230,6 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .finish-swatches .round:is(:hover,:active,[aria-pressed=true]){background:var(--finish);border-color:var(--sea)}
 .gameplay-map .region-map{min-height:0;flex:1;grid-template-rows:minmax(0,1fr) auto}
 .gameplay-map .region-chart{height:100%;min-height:var(--library-tile)}
-body.cinematic[data-travel-window] main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
-[data-travel-window] #book{
-  width:min(calc(var(--panel-width) * var(--native-canvas-scale)),100%);
-  height:min(calc(var(--panel-height) * var(--native-canvas-scale)),100%);
-}
 [data-travel-window] #content>.bay-page{display:flex;flex-direction:column}
 [data-travel-window]:is([data-view=islands],[data-view=location_types],[data-view=island_map]) #content{overflow:hidden}
 [data-travel-window]:is([data-view=location_form],[data-view=location_controls]) #book{height:auto;max-height:100%}

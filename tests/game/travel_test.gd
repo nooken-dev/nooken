@@ -1,5 +1,6 @@
 extends "res://qa/ui_test.gd"
 ## Exercise the public Travel window with the real layout store and destination plug-ins.
+const U := preload("res://ui/paint.gd")
 
 
 class FieldStation extends Node:
@@ -99,6 +100,14 @@ func exercise() -> void:
         return
     if await _open_travel(): _check_alignment("office")
     game.close_all()
+    var size := root.size
+    var appearance := U.theme_mode(db.settings)
+    root.size = Vector2i(1000, 654)
+    U.apply_theme("dark")
+    if await _open_travel(): _check_alignment("office")
+    game.close_all()
+    root.size = size
+    U.apply_theme(appearance)
     _rename_item("office_reception", "Original reception")
     var office := await _create("office", "Design Office")
     if office.is_empty():
@@ -246,6 +255,12 @@ func _check_alignment(current: String) -> void:
         and absf(art.get_global_rect().get_center().y - label.get_global_rect().get_center().y) <= 1.
         and absf(badge.get_global_rect().get_center().y - label.get_global_rect().get_center().y) <= 1.,
         "The current row aligns to the search field and centers its artwork, name, and status")
+    if game.locations.destinations().size() <= 3:
+        var scroll := game.ui.overlay.find_child("TravelResults", true, false) as ScrollContainer
+        var content := scroll.get_child(0) as Control if scroll and scroll.get_child_count() else null
+        check(content and not scroll.get_v_scroll_bar().visible
+            and scroll.size.y - content.get_combined_minimum_size().y <= U.px(U.MD),
+            "The Travel window fits the short list without excess space")
 
 
 func _dock_visit_office() -> void:
