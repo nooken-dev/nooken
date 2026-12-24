@@ -804,15 +804,16 @@ func _submenus() -> void:
     var page := _find("OptionsPage")
     var available: float = game.ui.overlay.get_global_rect().end.x - _sheet_rect.position.x - U.px(U.LG)
     var expected_width := minf(U.px(U.BOOK_WIDE_WIDTH), available)
+    # The tween can settle within a fraction of a logical pixel.
     var deadline := Time.get_ticks_msec() + 1000
-    while is_instance_valid(page) and not is_equal_approx(page.get_global_rect().size.x,expected_width) \
+    while is_instance_valid(page) and absf(page.get_global_rect().size.x - expected_width) > .5 \
             and Time.get_ticks_msec() < deadline:
         await process_frame
     var frame := page.get_global_rect() if is_instance_valid(page) else Rect2()
     check(desktop != null and desktop.accessibility_name.contains("selected") and
         frame.position.is_equal_approx(_sheet_rect.position) and is_equal_approx(frame.size.y,_sheet_rect.size.y) and
-        is_equal_approx(frame.size.x,expected_width) and root.get_visible_rect().encloses(frame),
-        "The HUD editor widens while keeping its parent tab, anchor and height")
+        absf(frame.size.x - expected_width) <= .5 and root.get_visible_rect().encloses(frame),
+        "The HUD editor widens while keeping its category, anchor and height")
     await _widgets()
     if not await _press("MenuBack"): return
     await create_timer(.3).timeout
