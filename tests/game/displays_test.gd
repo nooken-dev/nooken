@@ -1,0 +1,99 @@
+extends "res://qa/ui_test.gd"
+## Run against a private Sway instance with exactly two headless outputs.
+
+
+func exercise() -> void:
+    var expected := ["HEADLESS-1", "HEADLESS-2"]
+    var outputs: Variant = _sway(["-t", "get_outputs"])
+    if not outputs is Array or outputs.map(func(output): return output.name).any(func(id): return id not in expected) \
+            or outputs.size() != expected.size() or OS.get_environment("PUFFIN_DISPLAYS_QA") != "1":
+        check(false, "Display QA needs a private two-output headless Sway session")
+        quit(1)
+        return
+
+    var profile := profile_root().path_join("displays-%d" % Time.get_ticks_usec())
+    root.title = "Puffin Bay Display QA"
+    await boot(profile)
+    root.mode = Window.MODE_FULLSCREEN
+    await create_timer(.5).timeout
+    var first: Dictionary = await game.displays.read()
+    if first.get("outputs", []).size() != 2:
+        check(false, "Read both compositor outputs through the native job: " + str(first))
+        await done()
+        return
+    check(first.game in expected, "The compositor identifies the fullscreen game window")
+    var left: Dictionary = first.outputs[0]
+    var right: Dictionary = first.outputs[1]
+    var before := _positions(first)
+    var overlap := before.duplicate()
+    overlap[right.name] = overlap[left.name]
+    var rejected: Dictionary = await game.displays.arrange(before, overlap)
+    check(rejected.get("error") == "Display positions overlap." and _positions(await game.displays.read()) == before,
+        "Reject overlapping outputs without changing the compositor")
+    var gap := before.duplicate()
+    gap[right.name] = [left.rect.x + left.rect.width + 128, left.rect.y]
+    rejected = await game.displays.arrange(before, gap)
+    check(rejected.has("error"), "Reject an arrangement that strands the pointer")
+
+    var arranged := {left.name: [0, 0], right.name: [-int(right.rect.width), 0]}
+    var applied: Dictionary = await game.displays.arrange(before, arranged)
+    check(_positions(applied) == arranged, "Apply a negative X coordinate to the second display: " + str(applied))
+    rejected = await game.displays.arrange(before, before)
+    check(rejected.has("error"), "Reject a stale arrangement after the compositor layout changes")
+    var moved: Dictionary = await game.displays.move_to(right.name)
+    await create_timer(.5).timeout
+    check(moved.get("game") == right.name and root.mode == Window.MODE_FULLSCREEN and
+        root.size == Vector2i(right.rect.width, right.rect.height), "Move the live fullscreen game to the second output: " + str(moved))
+    _sway(["move container to output " + str(left.name)])
+    await game.displays.restore()
+    var restored: Dictionary = await game.displays.read()
+    check(restored.get("game") == right.name and _positions(restored) == arranged, "Restore the saved game display and positions")
+
+    _sway(["output " + str(right.name) + " disable"])
+    await create_timer(.5).timeout
+    var unplugged: Dictionary = await game.displays.read()
+    check(unplugged.get("game") == left.name and unplugged.get("outputs", []).size() == 1,
+        "Disconnecting the game display keeps the game on the remaining output: " + str(unplugged))
+    if "--measure-displays" in OS.get_cmdline_user_args():
+        game.world_rendering.stop()
+        db.settings.quality = 0
+        db.settings.frame_limit = 60
+        game.stage.apply_graphics()
+        game.configure_battery_saver()
+        await _measure("one output")
+    _sway(["output " + str(right.name) + " enable"])
+    await create_timer(.5).timeout
+    restored = await game.displays.read()
+    check(_positions(restored) == arranged and restored.get("game") == left.name,
+        "Reconnected display recovers its position without moving the active game")
+    if "--measure-displays" in OS.get_cmdline_user_args(): await _measure("two outputs")
+    await done()
+
+
+func _positions(status: Dictionary) -> Dictionary:
+    var positions := {}
+    for output: Dictionary in status.get("outputs", []):
+        positions[output.name] = [int(output.rect.x), int(output.rect.y)]
+    return positions
+
+
+func _sway(args: PackedStringArray) -> Variant:
+    var reply := []
+    if OS.execute("swaymsg", args, reply, false) != 0 or reply.is_empty(): return null
+    return JSON.parse_string(reply[0])
+
+
+func _measure(label: String) -> void:
+    await create_timer(2.).timeout
+    await RenderingServer.frame_post_draw
+    var start := Time.get_ticks_usec()
+    var previous := start
+    var intervals: Array[int] = []
+    while previous - start < 4000000:
+        await RenderingServer.frame_post_draw
+        var now := Time.get_ticks_usec()
+        intervals.append(now - previous)
+        previous = now
+    intervals.sort()
+    print("Display pacing %s %s: %.1f FPS, %.1f ms p95" % [label, root.size,
+        intervals.size() * 1000000. / (previous - start), intervals[floori((intervals.size() - 1) * .95)] * .001])

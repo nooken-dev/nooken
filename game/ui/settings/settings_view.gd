@@ -222,6 +222,8 @@ func _graphics() -> void:
     options._switch(display,"fullscreen",L10n.text("Full screen"),L10n.text("Shortcut  %s") % (bindings.hint("fullscreen") if bindings else "F11"))
     if app.battery_saver.supported():
         options._switch(display,"battery_saver",L10n.text("Battery saver"),L10n.text("Limit island FPS while running on battery power."))
+    _link(display, "DisplaySettings", L10n.text("Displays"), L10n.text("Choose the game display and check connected monitors."),
+        "desktop", func(): app.open("displays"))
     var effects := _group(L10n.text("Effects"))
     options._switch(effects,"focus",L10n.text("Distance blur"),L10n.text("Soften distant scenery at High or Ultra quality."))
     options._switch(effects,"cinematic",L10n.text("Cinematic effects"),L10n.text("Extra lighting and lens effects require Ultra and Forward+."))

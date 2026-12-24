@@ -7103,8 +7103,8 @@ msgstr "Keep a separate copy in Pockets    Ctrl + Shift + S"
 msgid "Keep a single web address without sign-in details."
 msgstr "Keep a single web address without sign-in details."
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
-msgstr "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
+msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 
 msgid "Keep at least one window open."
 msgstr "Keep at least one window open."
@@ -16872,3 +16872,99 @@ msgstr "Share screen"
 
 msgid "Sharing %s"
 msgstr "Sharing %s"
+
+msgid "%d × %d px"
+msgstr "%d × %d px"
+
+msgid "%s Hz"
+msgstr "%s Hz"
+
+msgid "%s or arrow keys"
+msgstr "%s or arrow keys"
+
+msgid "A display changed. Review the connected displays and try again."
+msgstr "A display changed. Review the connected displays and try again."
+
+msgid "Apply positions"
+msgstr "Apply positions"
+
+msgid "Arrange monitors in Windows Settings."
+msgstr "Arrange monitors in Windows Settings."
+
+msgid "Arrange monitors in your desktop’s display settings."
+msgstr "Arrange monitors in your desktop’s display settings."
+
+msgid "Arrow keys"
+msgstr "Arrow keys"
+
+msgid "Choose the game display and check connected monitors."
+msgstr "Choose the game display and check connected monitors."
+
+msgid "Connected display"
+msgstr "Connected display"
+
+msgid "Couldn’t park the rover."
+msgstr "Couldn’t park the rover."
+
+msgid "Display %d"
+msgstr "Display %d"
+
+msgid "Display position"
+msgstr "Display position"
+
+msgid "Display positions overlap."
+msgstr "Display positions overlap."
+
+msgid "Display positions saved."
+msgstr "Display positions saved."
+
+msgid "Displays"
+msgstr "Displays"
+
+msgid "Enter display positions between −32768 and 32768."
+msgstr "Enter display positions between −32768 and 32768."
+
+msgid "Enter whole numbers for both display coordinates."
+msgstr "Enter whole numbers for both display coordinates."
+
+msgid "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+msgstr "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+
+msgid "Game display · %s"
+msgstr "Game display · %s"
+
+msgid "Game moved to %s."
+msgstr "Game moved to %s."
+
+msgid "Horizontal (X)"
+msgstr "Horizontal (X)"
+
+msgid "Move game here"
+msgstr "Move game here"
+
+msgid "No displays available."
+msgstr "No displays available."
+
+msgid "Reading displays…"
+msgstr "Reading displays…"
+
+msgid "Reset changes"
+msgstr "Reset changes"
+
+msgid "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+msgstr "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+
+msgid "The compositor could not move the game to that display."
+msgstr "The compositor could not move the game to that display."
+
+msgid "The desktop compositor is unavailable."
+msgstr "The desktop compositor is unavailable."
+
+msgid "Use logical pixels. Keep display edges touching so the pointer can cross between them."
+msgstr "Use logical pixels. Keep display edges touching so the pointer can cross between them."
+
+msgid "Use your desktop’s window controls to move the game."
+msgstr "Use your desktop’s window controls to move the game."
+
+msgid "Vertical (Y)"
+msgstr "Vertical (Y)"

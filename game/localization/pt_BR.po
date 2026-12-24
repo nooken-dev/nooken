@@ -7103,8 +7103,8 @@ msgstr "Mantenha uma cópia separada no Pockets Ctrl + Shift + S"
 msgid "Keep a single web address without sign-in details."
 msgstr "Mantenha um único endereço da web sem detalhes de login."
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers, hide dust and pause comets and tracking dishes."
-msgstr "Mantenha os indicadores de lançamento do aplicativo parado e pule a rotação do display-rack. Os trabalhadores seguram um guarda-chuva na chuva ou levantam uma pata. Desativa o relâmpago, bate, a tocha do balão e a garrafa de fadas (incluindo sua voz). Aplica-se imediatamente. Atualize os medidores de relógio instantaneamente e pare a animação do carretel do widget da impressora. Mantenha os brinquedos de Natal, luzes e chamas parados e esconda as explosões de fogo. Use um curto desvanecimento para balsas portuárias, foguetes e transferências na Lua e transferências internas e transferências internas, e esconderijos."
+msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "Mantenha os indicadores de lançamento do aplicativo parado e pule a rotação do display-rack. Os trabalhadores seguram um guarda-chuva na chuva ou levantam uma pata. Desativa o relâmpago, bate, a tocha do balão e a garrafa de fadas (incluindo sua voz). Aplica-se imediatamente. Atualize os medidores de relógio instantaneamente e pare a animação do carretel do widget da impressora. Mantenha os brinquedos de Natal, luzes e chamas parados e esconda as explosões de fogo. Use uma transição breve nas balsas do porto, nos foguetes lunares e nas passagens para interiores. Oculte a poeira lunar e pause os cometas e as antenas de rastreamento. As marcas das rodas continuam visíveis."
 
 msgid "Keep at least one window open."
 msgstr "Mantenha pelo menos uma janela aberta."
@@ -16872,3 +16872,99 @@ msgstr "Compartilhar tela"
 
 msgid "Sharing %s"
 msgstr "Compartilhando %s"
+
+msgid "%d × %d px"
+msgstr "%d × %d pixels"
+
+msgid "%s Hz"
+msgstr "%s hertz"
+
+msgid "%s or arrow keys"
+msgstr "%s ou teclas de seta"
+
+msgid "A display changed. Review the connected displays and try again."
+msgstr "Um monitor mudou. Confira os monitores conectados e tente novamente."
+
+msgid "Apply positions"
+msgstr "Aplicar posições"
+
+msgid "Arrange monitors in Windows Settings."
+msgstr "Organize os monitores nas Configurações do Windows."
+
+msgid "Arrange monitors in your desktop’s display settings."
+msgstr "Organize os monitores nas configurações de vídeo do seu sistema."
+
+msgid "Arrow keys"
+msgstr "Teclas de seta"
+
+msgid "Choose the game display and check connected monitors."
+msgstr "Escolha o monitor do jogo e veja os monitores conectados."
+
+msgid "Connected display"
+msgstr "Monitor conectado"
+
+msgid "Couldn’t park the rover."
+msgstr "Não foi possível estacionar o veículo lunar."
+
+msgid "Display %d"
+msgstr "Monitor %d"
+
+msgid "Display position"
+msgstr "Posição do monitor"
+
+msgid "Display positions overlap."
+msgstr "As posições dos monitores se sobrepõem."
+
+msgid "Display positions saved."
+msgstr "Posições dos monitores salvas."
+
+msgid "Displays"
+msgstr "Monitores"
+
+msgid "Enter display positions between −32768 and 32768."
+msgstr "Informe posições entre −32768 e 32768."
+
+msgid "Enter whole numbers for both display coordinates."
+msgstr "Informe números inteiros nas duas coordenadas do monitor."
+
+msgid "Forward driving speed in metres per second, from 3 to 12. Reverse uses half this speed. Reloads live."
+msgstr "Velocidade de avanço em metros por segundo, de 3 a 12. A marcha a ré usa metade dessa velocidade. Aplica-se imediatamente."
+
+msgid "Game display · %s"
+msgstr "Monitor do jogo · %s"
+
+msgid "Game moved to %s."
+msgstr "O jogo foi movido para %s."
+
+msgid "Horizontal (X)"
+msgstr "Horizontal (eixo X)"
+
+msgid "Move game here"
+msgstr "Mover jogo para cá"
+
+msgid "No displays available."
+msgstr "Nenhum monitor disponível."
+
+msgid "Reading displays…"
+msgstr "Consultando monitores…"
+
+msgid "Reset changes"
+msgstr "Descartar alterações"
+
+msgid "Steering speed in radians per second, from 0.5 to 4.0. Reloads live."
+msgstr "Velocidade de direção em radianos por segundo, de 0,5 a 4,0. Aplica-se imediatamente."
+
+msgid "The compositor could not move the game to that display."
+msgstr "O compositor não conseguiu mover o jogo para esse monitor."
+
+msgid "The desktop compositor is unavailable."
+msgstr "O compositor da área de trabalho está indisponível."
+
+msgid "Use logical pixels. Keep display edges touching so the pointer can cross between them."
+msgstr "Use pixels lógicos. Mantenha as bordas dos monitores encostadas para o ponteiro passar de um para outro."
+
+msgid "Use your desktop’s window controls to move the game."
+msgstr "Use os controles de janela do seu sistema para mover o jogo."
+
+msgid "Vertical (Y)"
+msgstr "Vertical (eixo Y)"

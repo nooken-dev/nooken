@@ -848,6 +848,7 @@ const gameData = {
       "dock_settings": "desktop_hud",
       "hud_shortcuts": "desktop_hud",
       "app_shortcuts": "desktop_hud",
+      "displays": "graphics",
       "sound_detail": "audio",
       "plugins": "integrations",
       "watch_settings": "integrations",
@@ -868,7 +869,8 @@ const gameData = {
       "system_panel": "Computer settings",
       "config": "Stock settings",
       "connections": "Connections",
-      "backup": "Settings backups"
+      "backup": "Settings backups",
+      "displays": "Displays"
     },
     "dialogOpacity": {
       "board": 0.45,
@@ -27951,6 +27953,7 @@ const gameData = {
     "backup": "options",
     "confirm_quit": "options",
     "connections": "options",
+    "displays": "options",
     "dock_settings": "options",
     "help": "options",
     "hud_animation": "options",

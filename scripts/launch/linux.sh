@@ -50,6 +50,10 @@ unset PUFFIN_CURSOR_FD_FIXED
 if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
   export PUFFIN_CURSOR_FD_FIXED=1
 fi
+unset PUFFIN_WAYLAND_DISPLAYS
+if [[ -f "$godot.wayland-displays" && ! "$godot" -nt "$godot.wayland-displays" ]]; then
+  export PUFFIN_WAYLAND_DISPLAYS=1
+fi
 profile="${PUFFIN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
@@ -582,7 +586,17 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
     ' 9>&-
   exit $?
 else
-  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
-    tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
+  (
+    if [[ -n ${SWAYSOCK:-} && ( ${PUFFIN_DEDICATED_DESKTOP:-} == 1 || ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ) ]] &&
+       command -v swaybg >/dev/null; then
+      # One static layer per output. The compositor keeps the buffers without
+      # adding a game viewport or driving a second presentation loop.
+      swaybg -i "$game/assets/art/samples/Pier.bin" -m fill -c '#123031' 9>&- &
+      background=$!
+      trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
+    fi
+    "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+      tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
+  )
   exit $?
 fi

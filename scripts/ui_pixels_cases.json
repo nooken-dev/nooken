@@ -91,6 +91,40 @@
       "web": {"route": "graphics", "entry_args": ["category"]}
     },
     {
+      "id": "settings-displays",
+      "title": "Two connected displays with an editable arrangement",
+      "category": "Settings",
+      "native": {
+        "page": "displays", "display_count": 2,
+        "assertions": [
+          {"target": "ConnectedDisplay", "expect": {"visible": true, "disabled": false}},
+          {"target": "DisplayStatus", "expect": {"text": "Game display · eDP-1"}},
+          {"target": "MoveGameDisplay", "expect": {"disabled": true}},
+          {"target": "ApplyDisplayPositions", "expect": {"visible": true, "disabled": true}}
+        ]
+      },
+      "web": {
+        "route": "displays",
+        "expect": {"view": "displays", "heading": "Displays", "visible": [".displays-map", "[data-act='applyDisplayPositions']:disabled"]}
+      }
+    },
+    {
+      "id": "settings-displays-single",
+      "title": "One connected display",
+      "category": "Settings",
+      "native": {
+        "page": "displays", "display_count": 1,
+        "assertions": [
+          {"target": "ConnectedDisplay", "expect": {"disabled": true}},
+          {"target": "DisplayArrangement", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "guide-navigation", "steps": [{"action": "click", "target": "[data-act='displaySample:1']"}],
+        "expect": {"view": "displays", "heading": "Displays", "hidden": [".displays-map"]}
+      }
+    },
+    {
       "id": "settings-audio",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "audio"}},

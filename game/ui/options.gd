@@ -88,7 +88,7 @@ func setup(controller) -> void:
         "settings": settings, "help": help, "style": style, "stock_settings": stock_settings,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
         "connections": connections.draw, "hud_shortcuts": shortcut_editor.draw,
-        "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw,
+        "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw, "displays": displays,
     })
     if app.feeds.nested:
         app.pages["window_settings"] = window_settings
@@ -234,6 +234,12 @@ func clear_preferences() -> void:
 func settings(args: Dictionary) -> void:
     _settings = SettingsView.new()
     _settings.setup(self,args)
+
+
+func displays(_args: Dictionary) -> void:
+    var panel := preload("res://ui/settings/displays.gd").new()
+    _page(L10n.text("Displays"), "", "desktop", 0, 0, true).add_child(panel)
+    panel.setup(app)
 
 
 func settings_focus_origin() -> StringName:

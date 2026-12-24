@@ -17,6 +17,26 @@ var _system: SystemSample
 var _connections := ConnectionsSample.new()
 var _tailnet: TailnetPreview
 var _table_clipboard := ""
+var _display_request: Callable
+
+
+func sample_displays(app: Node, count: int) -> void:
+    if not count:
+        app.displays.request = _display_request
+        return
+    var sample := {
+        "game": "eDP-1", "outputs": [{"name": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080},
+            "current_mode": {"width": 1920, "height": 1080, "refresh": 144000}}]}
+    if count == 2:
+        sample.outputs.push_front({"name": "DP-1", "rect": {"x": 1920, "y": 0, "width": 2560, "height": 1440},
+            "current_mode": {"width": 2560, "height": 1440, "refresh": 60000}})
+    app.displays.request = func(_job: String, args: Dictionary, reply: Callable) -> void:
+        if args.action == "move": sample.game = args.output
+        if args.action == "arrange":
+            for output: Dictionary in sample.outputs:
+                output.rect.x = args.positions[output.name][0]
+                output.rect.y = args.positions[output.name][1]
+        reply.call_deferred(sample.duplicate(true))
 
 
 func prepare_apps(app: Node) -> void:
@@ -26,6 +46,7 @@ func prepare_apps(app: Node) -> void:
 
 func setup(app: Node) -> void:
     if not app.qa_path: return
+    _display_request = app.displays.request
     app.modules.options.connections.request = _connections.request
     # Injected UI input cannot claim a selection from a physical Wayland seat.
     app.modules.table.read_clipboard = func() -> String: return _table_clipboard
