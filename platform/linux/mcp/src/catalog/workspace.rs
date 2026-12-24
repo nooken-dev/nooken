@@ -175,8 +175,8 @@ fn panels() -> [Tool; 3] {
         ),
         Tool::new(
             "puffin_ui",
-            "Discover available in-game panel controls. The player can enable access for this play session under \
-             Settings > Integrations > Agent access. Only game widgets are available. No native app input, \
+            "Discover available in-game panel controls. Panel access starts allowed, and the player can change it \
+             under Settings > Integrations > Agent access. Only game widgets are available. No native app input, \
              screenshots or private field values. Follow next_offset for more results.",
             paginated([]),
             Effect::ReadOnly,

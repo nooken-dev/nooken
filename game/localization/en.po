@@ -8371,8 +8371,8 @@ msgstr "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 msgid "Performance"
 msgstr "Performance"
 
-msgid "Permissions turn off when you quit."
-msgstr "Permissions turn off when you quit."
+msgid "Changes apply to this play session."
+msgstr "Changes apply to this play session."
 
 msgid "Personal"
 msgstr "Personal"

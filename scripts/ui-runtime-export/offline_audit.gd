@@ -198,10 +198,7 @@ func _reset() -> void:
     if _game.db.native.reset_shortcuts() and _game.modules.has("app_library"):
         _game.modules.app_library.refresh(true)
     if _game.modules.has("agent_access"):
-        var access = _game.modules.agent_access
-        access.enabled = false
-        access.engine_logs = false
-        access._salt = ""
+        _game.modules.agent_access.reset_session_permissions()
     var pockets: Dictionary = _game.db.native.reset_pockets()
     if not pockets.is_empty():
         _game.db.pocket_slots = int(pockets.pocket_slots)

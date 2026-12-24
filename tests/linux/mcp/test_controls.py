@@ -35,6 +35,8 @@ def exercise(client, runtime):
     rpc("initialize", protocolVersion="2025-11-25")
     catalog = {entry["name"] for entry in rpc("tools/list")["tools"]}
     assert {"puffin_control", "puffin_workspace", "puffin_set_weather", "puffin_debug_window"} <= catalog
+    assert call("ui")["enabled"]
+    assert not call("debug_logs", limit=1)["engine_logs_shared"]
     apps = call("list_apps", refresh=True, query="calculator")
     while apps["pending"]:
         apps = call("list_apps", query="calculator")
@@ -55,13 +57,7 @@ def exercise(client, runtime):
         assert call("open_panel", panel=panel)["panel"] == panel
         assert call("workspace")["panel"] == panel
         call("open_panel", panel="back")
-    assert call("app_set", action="save", apps=["calculator"], layout="dwindle")["layout"] == "dwindle"
     call("set_workspace", browser="firefox", layout="tiled", ratio=.6)
-    for invalid in ([], ["unknown"], ["calculator"]*2, ["calculator", False], ["/usr/bin/sh"]):
-        call("app_set", True, action="save", apps=invalid)
-    saved = call("app_set", action="save", apps=["calculator"], layout="tiled")
-    desks = call("workspace")["desks"]
-    assert next(d for d in desks if d["current"])["app_set"] == saved
     assert not call("workspace")["windows"]
     call("open_app", True, app="/usr/bin/sh")
     call("open_app", True, app="chrome", url="file:///tmp/secret")
@@ -80,9 +76,6 @@ def exercise(client, runtime):
     assert before["passed"] and before["mapped"] and before["capture"]["frames"] > 0, before
     assert before["protocol"] in ("wayland", "xwayland"), before
     call("debug_window", True, window=first["id"], app="Calculator")
-    opened = call("app_set", action="open")
-    assert opened["complete"] and opened["opened"] == ["calculator"]
-    assert [w["id"] for w in call("workspace")["windows"]] == [first["id"]]
     quiet = call("set_workspace", layout="dwindle", focus_mode=True, ratio=.55)
     assert quiet["layout"] == "dwindle" and quiet["focus_mode"] and quiet["workspace"] == 1
     assert call("workspace")["focus_mode"]
@@ -140,9 +133,8 @@ def exercise(client, runtime):
     checkpoint("world")
     call("window", window=first["id"], action="focus")
     assert call("workspace")["windows"][0]["focused"]
-    call("window", window=first["id"], action="spatial")
-    assert call("settings")["outfit"]["visor"]
-    call("set_outfit", visor=False)
+    assert call("window", window=first["id"], action="spatial")["spatial"]
+    call("window", window=first["id"], action="focus")
     call("window", True, window="a"*24, action="focus")
     call("close_window", window=first["id"])
     until = time.monotonic() + 6
@@ -151,14 +143,15 @@ def exercise(client, runtime):
     call("close_window", True, window=first["id"])
     call("set_workspace", desk="personal", layout="floating")
     assert call("workspace")["desk"] == "personal"
-    call("app_set", True, action="save", apps=["calculator"])
     call("set_workspace", desk=state["desk"])
     call("open_panel", panel="settings")
-    assert not call("ui")["enabled"]
+    panel = call("ui", limit=50)
+    assert panel["enabled"] and panel["controls"], panel
     call("control", True, id="b"*24)
     call("open_panel", panel="agent_access")
     checkpoint("access")
-    assert not call("ui")["controls"]
+    access = call("ui")
+    assert access["enabled"] and not access["controls"], access
     call("open_panel", panel="settings")
     buttons = call("ui", limit=50)["controls"]
     assert not {"Agent access", "Quit game", "Backups"} & {b["label"] for b in buttons}

@@ -502,16 +502,16 @@
 --- a/desktop/agent_access.gd
 +++ b/desktop/agent_access.gd
 @@ -3,7 +3,8 @@
- ## device actions, account screens and this permission page stay out of reach.
+ ## dialogs, device actions, account screens and this page stay out of reach.
  const U = preload("res://ui/paint.gd")
  const Config = preload("res://config/game_config.gd")
 +const Offline := preload("res://offline_sample.gd")
  const TutorialAgents := preload("res://ui/tutorial_agents.gd")
- const PANELS := ["app_library","settings","style","sound_detail","help",
+ const PANELS := ["app_library","settings","sound_detail","help",
      "islands","computer"]
  const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
-@@ -17,7 +18,8 @@
-     app.pages.agent_access = present
+@@ -23,7 +24,8 @@
+     engine_logs = false
 
  func present(_params: Dictionary) -> void:
 -    var tools: bool = Config.flag("game.session","agent_tools_enabled",true)

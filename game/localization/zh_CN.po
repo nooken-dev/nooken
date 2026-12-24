@@ -8366,8 +8366,8 @@ msgstr "珍珠面板、刷过的金属、玻璃和插图U1的休眠。"
 msgid "Performance"
 msgstr "业绩"
 
-msgid "Permissions turn off when you quit."
-msgstr "退出时取消权限。"
+msgid "Changes apply to this play session."
+msgstr "更改仅适用于本次游戏会话。"
 
 msgid "Personal"
 msgstr "个人资料"

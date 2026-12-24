@@ -14,6 +14,8 @@ func run_desks():
     bridge.setup(game)
     check(bridge.inbox != null and game.modules.has("agent_access"),"Private test bridge ready")
     if not bridge.inbox: return
+    var access = game.modules.agent_access
+    check(access.enabled and not access.engine_logs,"Panel controls start allowed and engine logs start off")
     var patch := runtime.path_join("agent-tools.toml")
     _setting(patch,false)
     await pause(1.5)
@@ -47,8 +49,8 @@ func run_desks():
                     await shot("mcp-weather")
                 "access":
                     check(game.mode=="agent_access","Agent can show the access panel")
+                    check(access.enabled,"Panel access is allowed without a player action")
                     await shot("mcp-access")
-                    if await tap_named(game.ui,"TogglePanelAccess"):check(game.modules.agent_access.enabled,"Player grants widget control for one session")
                 "settings":
                     check(game.mode=="settings" and game.stage.weather.mode=="Snow","Widget automation uses the real weather button")
                     await shot("mcp-settings")
