@@ -71,9 +71,7 @@ async function execute(name, file, args, cap=120000) {
 }
 
 
-const website=new Set(['compare_test','reader_test','web_test','workflow_test'])
 const headless=new Set(['people_test','seed_test','services_test','layout_window_test','desktop_geometry_test','spatial_gesture_test'])
-const skip=new Set(['t3_test','apps_test','tabs_test','pip_test','download_test','upload_test','island_view_test','site_test','transfer_test','link_test','jump_test','profiles_test','integrity_test','window_media_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
@@ -87,7 +85,7 @@ const pluginSuites = {
     tailscale: ['desktop_preferences_test','hud_widgets_test','tailscale_test']
 }
 for (const name of nightly) {
-    if(!picked(name)||skip.has(name)||(website.has(name)&&!flags.has('--public')))continue
+    if(!picked(name)||name==='t3_test')continue
     const missing = Object.keys(pluginSuites).find(plugin => pluginSuites[plugin].includes(name) && !plugins.includes(plugin))
     if (missing) {
         console.log('skip',name,'requires the external',missing,'plugin')
@@ -96,28 +94,26 @@ for (const name of nightly) {
     const args=['--path',project,'--disable-crash-handler','--audio-driver','Dummy','--position','4300,200',
         '--resolution',clear,'--script','res://qa/'+name+'.gd']
     if(headless.has(name))args.push('--headless')
-    const extra=name==='devices_test'?['--local-webview']:[]
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task])
-    if(!await test(name,extra))continue
+    if(!await test(name,[]))continue
+    if(name==='window_media_test'){
+        const profile=readFileSync(join(report,name+'.log'),'utf8').split(/\r?\n/).find(line=>line.startsWith('WINDOW_MEDIA_PROFILE '))
+        if(!profile)throw Error('Missing isolated media test profile')
+        await test(name+'-again',['--restore',profile.slice('WINDOW_MEDIA_PROFILE '.length)])
+    }
     if(name==='options_test')await test(name+'-again',['restore'])
-    if(['archive_test','cinema_test','display_test','landing_test','home_test','project_home_test','islands_test','source_test'].includes(name))await test(name+'-again',['--restore'])
+    if(['archive_test','cinema_test','display_test','landing_test','project_home_test','islands_test','source_test'].includes(name))await test(name+'-again',['--restore'])
 }
 for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],['visitors','scripts/people/visitor_test.gd',true],['gestures','scripts/people/gestures/check.gd',true],['sound','scripts/audio/check.gd',true],['builder_probe','scripts/people/builder_probe/check.gd',true],['build_homes','scripts/build_homes/check.gd',false],['windows','scripts/views/check.gd',false],['rack_mesh','scripts/display_rack/check.gd',true],['cabinet','tests/game/archive_check.gd',false],['activity','scripts/activity/check.gd',false]]) {
     if(!picked(name))continue
     await execute(name,godot,['--path',project,'--disable-crash-handler','--audio-driver','Dummy','--position','4300,200',
         '--resolution',clear,...(headless?['--headless']:[]),'--script',join(root,file),'--log-file',join(report,name+'-godot.log')])
 }
-if(!flags.has('--no-browser')){
-    for(const variant of ['pip','ui','tabs','downloads','uploads','seat','sites','transfer','links','jump','profiles','integrity','photo',...(flags.has('--web-audio')?['mix']:[]),...(flags.has('--native-windows')||single.includes('browser-windows')?['windows']:[])]){
-        if(!picked('browser')&&!single.includes('browser-'+variant))continue
-        await execute('browser-'+variant,process.execPath,['tests/desktop/test-browser.mjs','--'+variant,...(flags.has('--compact')?['--compact']:[])],206000)
-    }
-}
 if((flags.has('--t3')||single.includes('t3'))&&picked('t3')){
     await execute('t3',process.execPath,['tests/desktop/test-t3.mjs','--titlebar','--extended',...(flags.has('--compact')?['--compact','--close']:[])],145000)
 }
 const failed = runs.filter(r=>!r.passed)
-if(!runs.length)throw Error('No suites selected. Add --public to allow live website tests.')
+if(!runs.length)throw Error('No suites selected.')
 console.log(runs.length-failed.length+'/'+runs.length+' runs passed, '+runs.reduce((n,r)=>n+r.count,0)+' checks recorded.')
 if(failed.length){console.error('Review',failed.map(s=>s.name).join(', '));process.exitCode=1}
 if(failed.length || flags.has('--keep-profiles')){

@@ -559,17 +559,23 @@ const bagTile=(id,i)=>{
   const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag to place`:label
   return `<button type="button" class="choice gameplay-tile" data-act="${id?'item:'+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
 }
-commands.previewPaste=async()=>{
+commands.pasteIntoPockets=async()=>{
+  const target=view==='storage'?storageImportTarget()||'bag':'bag'
   try{
     const text=await navigator.clipboard?.readText()
     if(text?.trim()){
-      values.noteName='Clipping.txt'
-      values.noteBody=text
-      go('note')
+      let address
+      try{address=new URL(text.trim())}catch{}
+      let id
+      if(address&&['https:','http:'].includes(address.protocol)&&!address.username&&!address.password){
+        id='clipboard-link-'+inventoryRecords.size
+        inventoryRecords.set(id,{kind:'link',name:address.host,url:address.href,location:'Pockets'})
+      }else id=rememberImportedFile(new File([text],'Clipboard.txt',{type:'text/plain'}))
+      if(moveInventory(id,target))redraw()
       return
     }
   }catch{}
-  toast('Copy a picture, text or a web address first.')
+  toast('Copy files, an image, text or a web link first.')
 }
 document.addEventListener('keydown',e=>{
   if(!['hud','bag','storage'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
@@ -581,10 +587,10 @@ document.addEventListener('keydown',e=>{
       else toast('Open Pockets to import files.')
     }else commands.pocketImport()
   }
-  if(e.key.toLowerCase()==='v'&&view!=='storage'){e.preventDefault();commands.previewPaste()}
+  if(e.key.toLowerCase()==='v'){e.preventDefault();commands.pasteIntoPockets()}
 },true)
 register('bag','Pockets','bag',()=>{
-  const actionsBar=`<div class="actions pocket-tools">${act('Import files','pocketImport','download','primary')}${to('note','Write a note','edit')}${gameAction('Paste','previewPaste','copy','','Review a picture, address or text before saving. Ctrl + V pastes directly.')}</div>`
+  const actionsBar=`<div class="actions pocket-tools">${act('Import files','pocketImport','download','primary')}${gameAction('Paste','pasteIntoPockets','copy','','Paste files, a picture, text or a web link into Pockets.')}</div>`
   const tools=`<div class="pocket-search">${search('Find something in your pockets','pockets')}${to('organize','Organize','group')}</div>`
   const tiles=pockets.slice(0,values.pocket_slots).map(bagTile).concat(unnumberedItems.map(id=>bagTile(id,-1))).join('')
   const footer=`<div class="actions pocket-tools">${act('Pocket slots','openPocketPlan','sliders')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
@@ -614,8 +620,7 @@ register('item','Item details','cube',()=>{
     ${file&&filename!==pocketTitle(id)?`<small title="${esc(filename)}">${esc(filename)}</small>`:''}
     <small>${esc(itemTitle(kind)+(size?' · '+size:''))}</small><small>${esc(pocketLocation(id))}</small>
     ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`
-  const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin')+
-    act('Use on a website',`islandFileTray:${id}`,'upload'):''
+  const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin'):''
   return `<div class="gameplay-panel item-details">${summary}
     <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'))}
     ${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
@@ -717,7 +722,6 @@ register('pocket_slots','Pocket slots','grid',()=>{
     `<div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?(inSlot?act('Remove from slot','clearPocketSlot','bag'):''):button('Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div>`
 })
 screens.get('pocket_slots').title=()=>slotItem?'Move to slot':'Pocket slots'
-register('note','Note','file',()=>input('Title','noteName','Before the boat leaves')+input('Note','noteBody','Pick up the prints from the studio.\nTake a photo of the cherry trees.\nMeet Milo by the mailbox.','',true)+actions(demo('Save note','check','primary'),to('send_to','Share','send')))
 register('frame_display','Photo frame','eye',()=>preview(photo,'Gallery frame')+actions(act('Choose photo','openStorage:frame','photos'),demo('Clear frame','trash','danger'))+groupRow('previewMode','Fit',['Contain','Cover','Original'])+set('slideshow','Slideshow'))
 const rackShelves=['Bottom shelf','Middle shelf','Top shelf']
 const rackItems=new Map([['rack-drive',{shelf:0,slot:0}],['rack-radio',{shelf:1,slot:2}],['rack-frame',{shelf:2,slot:0}]])

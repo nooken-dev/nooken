@@ -24,7 +24,7 @@ var _limit:=84
 var item_buttons:Dictionary={}
 const StoragePane=preload("res://ui/storage_pane.gd")
 var panes:=[]
-var paper=preload("res://ui/pocket_paper.gd").new()
+var clipboard=preload("res://runtime/clipboard_import.gd").new()
 
 func setup(controller):
     app=controller;db=app.db;ui=app.ui
@@ -32,7 +32,7 @@ func setup(controller):
         "customize":customize,"import_issues":import_issues,"pocket_slots":pocket_slots})
     app.screen_change.connect(func(prev,_to):
         if prev=="storage":panes.clear())
-    paper.setup(controller)
+    clipboard.setup(controller)
     app.service.inventory_changed.connect(inventory_updated)
 
 func inventory_updated():
@@ -117,10 +117,9 @@ func bag(params:Dictionary):
     U.wrap(U.txt(frame,L10n.text("Numbered slots match the shortcuts on the island."),U.SMALL,U.SOFT,U.REGULAR))
     var tools=Layout.flow(frame)
     U.button(tools,L10n.text("Import files"),app.import_files.bind("bag"),U.ACTIVE,U.ACTIVE_INK,"download",U.TOOL).name="ImportFiles"
-    U.button(tools,L10n.text("Resume note") if paper.drafts.has(db.active) else L10n.text("Write a note"),app.open.bind("note"),U.FACE,U.INK,"edit",U.TOOL).name="NewPaper"
-    var paste=U.button(tools,L10n.text("Paste"),paper.paste,U.FACE,U.INK,"copy",U.TOOL)
+    var paste=U.button(tools,L10n.text("Paste"),clipboard.paste_here.bind({"holder":"bag","spot":{}}),U.FACE,U.INK,"copy",U.TOOL)
     paste.name="PasteClipping"
-    paste.tooltip_text=L10n.text("Review a picture, address or text before saving. Ctrl + V pastes directly.")
+    paste.tooltip_text=L10n.text("Paste files, a picture, text or a web link into Pockets.")
     var skipped:int=app.service.skipped_files.size()
     if skipped:
         U.button(tools,L10n.text("%d skipped")%skipped,app.open.bind("import_issues"),U.ACTIVE,U.ACTIVE_INK,"help",U.TOOL).name="SkippedFiles"
@@ -682,8 +681,6 @@ func item(params:Dictionary):
     if app.pages.has("board"):
         if file or o.kind=="link":_item_action(id,buttons,L10n.text("Pin to research board"),app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
         elif o.kind=="board" and on_island:U.button(buttons,L10n.text("Open board"),app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",U.LARGE)
-    if file and o.has("asset") and app.pages.has("browser"):
-        _item_action(id,buttons,L10n.text("Use on a website"),app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
     if o.kind=="link" and o.holder:U.button(buttons,L10n.text("Open in browser"),app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",U.LARGE)
     var action: Dictionary = app.plugins.object_action(id)
     if action.get("label",""):

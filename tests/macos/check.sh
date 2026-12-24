@@ -3,7 +3,6 @@
 # Only use a disposable client with the fixture bundle ID and title.
 set -euo pipefail
 cd "$(dirname "$0")"
-web=false
 native=false
 calculator=false
 if [[ ${1:-} == --native-calculator ]]; then
@@ -13,7 +12,6 @@ if [[ ${1:-} == --native-calculator ]]; then
     shift
 fi
 if [[ ${1:-} == --native ]]; then native=true; shift; fi
-if [[ ${1:-} == --browser ]]; then web=true; shift; fi
 app=${1:-"$HOME/Applications/Puffin Bay Preview.app"}
 codesign --verify --deep --strict "$app"
 if pgrep -x 'Puffin Bay Preview' >/dev/null || pgrep -x WindowFixture >/dev/null; then
@@ -21,33 +19,28 @@ if pgrep -x 'Puffin Bay Preview' >/dev/null || pgrep -x WindowFixture >/dev/null
     exit 1
 fi
 base=${TMPDIR:-/tmp}
-if $web; then base="$HOME/Library/Caches"; fi
 stage=$(mktemp -d "$base/puffin-window.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 fixture="$stage/WindowFixture.app"
 args=(--verify-mac-window)
-if $web || $native; then
+if $native; then
     # Exercise the real launch path. The picker indexes the user's Applications
     # directory. Never replace a pre-existing application, even a broken link.
     target="$HOME/Applications/Puffin Bay Window Check.app"
     [[ ! -e $target && ! -L $target ]] || { echo "Test name already in use."; exit 1; }
 fi
-if $web; then
-    bash ../../platform/macos/browser/build.sh "$fixture" --fixture
-else
-    mkdir -p "$fixture/Contents/MacOS"
-    plist="$fixture/Contents/Info.plist"
-    plutil -create xml1 "$plist"
-    plutil -insert CFBundleIdentifier -string local.puffinbay.windowfixture "$plist"
-    plutil -insert CFBundleExecutable -string WindowFixture "$plist"
-    plutil -insert CFBundleName -string WindowFixture "$plist"
-    plutil -insert CFBundlePackageType -string APPL "$plist"
-    xcrun clang -O2 -Wall -fobjc-arc -mmacosx-version-min=14.0 -framework Cocoa \
-        WindowFixture.m -o "$fixture/Contents/MacOS/WindowFixture"
-    codesign -fs - "$fixture"
-fi
+mkdir -p "$fixture/Contents/MacOS"
+plist="$fixture/Contents/Info.plist"
+plutil -create xml1 "$plist"
+plutil -insert CFBundleIdentifier -string local.puffinbay.windowfixture "$plist"
+plutil -insert CFBundleExecutable -string WindowFixture "$plist"
+plutil -insert CFBundleName -string WindowFixture "$plist"
+plutil -insert CFBundlePackageType -string APPL "$plist"
+xcrun clang -O2 -Wall -fobjc-arc -mmacosx-version-min=14.0 -framework Cocoa \
+    WindowFixture.m -o "$fixture/Contents/MacOS/WindowFixture"
+codesign -fs - "$fixture"
 identity=$(stat -f '%d:%i' "$fixture")
-if $web || $native; then
+if $native; then
     mkdir -p "$HOME/Applications"
     mv -n "$fixture" "$target"
     [[ ! -e $fixture ]]
@@ -59,16 +52,16 @@ fi
 cleanup() {
     [[ -d $fixture && ! -L $fixture && $(stat -f '%d:%i' "$fixture") == "$identity" ]] || return 0
     expected="$fixture/Contents/MacOS/WindowFixture"
-    if ! $web && ! $native; then expected+=" --pair"; fi
+    if ! $native; then expected+=" --pair"; fi
     for pid in $(pgrep -x WindowFixture || true); do
         if [[ $(ps -p "$pid" -o command=) == "$expected" ]]; then
             kill -TERM "$pid" || true
         fi
     done
-    if $web || $native; then mv "$fixture" "$stage/WindowFixture.app"; fi
+    if $native; then mv "$fixture" "$stage/WindowFixture.app"; fi
 }
 trap cleanup EXIT
-if ! $web && ! $native; then
+if ! $native; then
     args+=(--pair)
     open -n --stderr "$stage/client.log" "$fixture" --args --pair
     for attempt in {1..60}; do
@@ -78,7 +71,7 @@ if ! $web && ! $native; then
     grep -q 'Window ready' "$stage/client.log"
 fi
 open -n -W "$app" --args --windowed --resolution 1600x960 --log-file "$stage/check.log" -- "${args[@]}"
-if ! $web && ! $native; then cat "$stage/client.log"; fi
+if ! $native; then cat "$stage/client.log"; fi
 cat "$stage/check.log"
 profile=$(sed -n 's/^Diagnostic profile //p' "$stage/check.log" | head -1)
 if [[ -z $profile || ! -f "$profile/mac-check.json" ]]; then
@@ -93,8 +86,6 @@ if $native; then
     grep -q '^Mac check [1-9][0-9]*  \[\]$' "$stage/check.log"
     grep -Fq 'OK Native Mac desktop complete' "$stage/check.log"
     exit
-elif $web; then
-    checks=13
 else
     grep -Fq 'Background hover before click' "$stage/client.log"
     grep -Fq 'Pointer left selected window' "$stage/client.log"

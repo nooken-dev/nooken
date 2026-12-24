@@ -1,5 +1,6 @@
 //! Address bar parsing and search provider selection.
 
+use crate::web_url::parse_http;
 use std::net::Ipv4Addr;
 use url::{Url, form_urlencoded};
 
@@ -41,18 +42,6 @@ impl SearchProvider {
 
         format!("{endpoint}?{query}")
     }
-}
-
-/// Parses a hosted HTTP(S) address without embedded credentials.
-fn parse_http(address: &str) -> Option<Url> {
-    Url::parse(address)
-        .ok()
-        .filter(|url| matches!(url.scheme(), "http" | "https") && url.has_host() && url.username().is_empty() && url.password().is_none())
-}
-
-/// Whether the given URL can be opened in a browser tab.
-pub fn is_http(address: &str) -> bool {
-    parse_http(address).is_some()
 }
 
 /// Resolves a typed address or searches for the input with the selected provider.

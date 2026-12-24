@@ -236,9 +236,8 @@ func scenarios() -> void:
     var photo := card_id("gift_picture")
     var url := "https://example.org/puffin-bay"
     var quote := "Look for sea thrift along the cliffs."
-    game.modules.browser._on_clip({"receiver":"board", "url":url, "title":"Coastal field notes", "text":quote})
-    check(board.current.cards.size() == 3 and board.current.cards[-1].get("quote") == quote,
-        "Actual browser clip handler pins the selection with its citation")
+    check(board.pin_page(url, "Coastal field notes", quote) and board.current.cards.size() == 3 and board.current.cards[-1].get("quote") == quote,
+        "Pin a web reference with a quote and source")
     var web: String = board.selected
     check(board.pin_page(url, "Repeat", quote) and board.selected == web and board.current.cards.size() == 3,
         "Pinning the same passage again points to its card")
@@ -322,16 +321,16 @@ func scenarios() -> void:
     await click("Save changes")
     check(Data.find(board.current, web).quote == quote, "Private annotations do not replace the source quote")
     await capture("connected")
-    var browser: Callable = game.pages.browser
-    game.pages.browser = func(params: Dictionary): opened_url = params.get("url", "")
-    # Keep this handoff inside the test even when a real Linux browser is installed.
+    var browser: Callable = game.shell_open_browser
+    game.shell_open_browser = func(address: String) -> int:
+        opened_url = address
+        return OK
     var nested: bool = game.feeds.nested
     game.feeds.nested = false
     button("Open page").pressed.emit()
     game.feeds.nested = nested
-    check(game.mode == "browser" and opened_url == url, "Browser gets the explicit HTTP URL")
-    game.back()
-    game.pages.browser = browser
+    check(game.mode == "board" and opened_url == url, "The desktop browser gets the explicit HTTP URL")
+    game.shell_open_browser = browser
     await settle()
     await hit(center(photo), true)
     check(game.mode == "photo" and game.args.id == "gift_picture", "Double-click opens the actual photo")
@@ -344,16 +343,8 @@ func scenarios() -> void:
     await settle()
     board._open_card(card_id("gift_code"))
     check(game.mode == "item" and game.args.id == "gift_code","Code card opens its managed file details")
-    var read: Button = game.ui.overlay.find_child("ReadText",true,false)
-    check(read != null,"Managed text can still be read from item details")
-    if read:
-        read.pressed.emit()
-        for attempt in 30:
-            if not is_instance_valid(read): break
-            await create_timer(.07).timeout
-        var fields: Array[Node] = game.ui.overlay.find_children("*","TextEdit",true,false)
-        check(fields.size()==1 and not fields[0].editable and not fields[0].text.is_empty(),
-            "Read the saved file without an editor")
+    var open_file: Button = game.ui.overlay.find_child("OpenFile",true,false)
+    check(open_file != null,"Managed text can still be opened from item details")
     game.back()
     await settle()
     board._open_card(card_id("gift_record"))
@@ -426,6 +417,8 @@ func scenarios() -> void:
     await capture("close")
 
 func model() -> void:
+    if not game.plugins.plugin("puffin.snapmaker"):
+        check(game.plugins.set_enabled("puffin.snapmaker",true).is_empty(),"Enable the model viewer fixture")
     var sample := path.path_join("Coast marker.obj")
     var file := FileAccess.open(sample, FileAccess.WRITE)
     file.store_string("v 0 0 0\nv 20 0 0\nv 0 20 0\nv 0 0 20\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n")

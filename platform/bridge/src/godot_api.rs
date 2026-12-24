@@ -21,10 +21,7 @@ fn answer(r: Result<Value, String>) -> GString {
 #[class(base=RefCounted,init)]
 struct IslandBridge {
     base: Base<RefCounted>,
-    browser: web::Browser,
     library: reader::Reader,
-    display: display::Display,
-    photo: display::Display,
     t3_dock: t3::Dock,
     spatial_desktop: desktop::Desktop,
     watch: system_watch::Watch,
@@ -476,40 +473,6 @@ impl IslandBridge {
     }
 
     #[func]
-    fn send_screen(&mut self, source: GString) -> GString {
-        let dest = match source.to_string().as_str() {
-            "browser" => self.browser.presented_view(),
-            _ => None,
-        };
-
-        answer(self.display.submit(dest))
-    }
-
-    #[func]
-    fn read_screen(&mut self) -> PackedByteArray {
-        PackedByteArray::from(self.display.poll().as_slice())
-    }
-
-    // Full-size crops use a separate receiver so a desk mirror can never
-    // consume the user's photo and a preview can never contain another view.
-    #[func]
-    fn web_photo(&mut self, corner: GString, id: i64, url: GString) -> GString {
-        let view = self.browser.photo_view(&corner.to_string(), id, &url.to_string());
-
-        answer(self.photo.photograph(view))
-    }
-
-    #[func]
-    fn read_photo(&mut self) -> PackedByteArray {
-        PackedByteArray::from(self.photo.poll().as_slice())
-    }
-
-    #[func]
-    fn cancel_photo(&mut self) {
-        self.photo.cancel();
-    }
-
-    #[func]
     fn print_photo(&mut self, name: GString, size: Vector2i, rgb: PackedByteArray) -> GString {
         answer(
             self.tasks
@@ -534,16 +497,5 @@ impl IslandBridge {
         let root = this.bind().root.clone();
 
         answer(handoff::send(&root, &mode.to_string(), &assets.to_string()))
-    }
-
-    #[func]
-    fn web(&mut self, hwnd: i64, cmd: GString, param: GString, area: Rect2i) -> GString {
-        answer(self.browser.command(
-            &self.root,
-            hwnd,
-            &cmd.to_string(),
-            &param.to_string(),
-            [area.position.x, area.position.y, area.size.x, area.size.y],
-        ))
     }
 }

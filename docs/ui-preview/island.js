@@ -159,6 +159,11 @@ function go(id,replace=false,keyboardActivation=false){
   if(id!=='hud'&&values.lunar==='rover')values.lunar='landing'
   id=routeAliases[id]||id
   if(id==='selected_agent'){commands.openSampleIslandAgent();return}
+  if(id==='browser'){
+    if(!['windows','macos'].includes(new URLSearchParams(location.search).get('platform')))openSampleWindow('chrome','Google Chrome')
+    else toast('Opens in your default web browser.','launch')
+    return
+  }
   if(id==='hud'&&returnToTutorial())return
   if(id==='tutorial'&&!replace){resetTutorial();history.length=0;replace=true}
   if(id!==view)connectionPrompt=computerPrompt=null
@@ -388,7 +393,7 @@ function layout(){
   body.style.setProperty('--scene-shade-ink',gameplayColor('hud.backdrop'))
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
   const behind=['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)?history.at(-1)?.view:''
-  const desktop=behind==='desktop'||['browser','editor','t3'].includes(behind)
+  const desktop=behind==='desktop'||['editor','t3'].includes(behind)
   const shortcutIsland=id==='keys'&&!desktop
   const dockPreview=id==='dock_settings'
   body.toggleAttribute('data-shortcut-island',shortcutIsland)

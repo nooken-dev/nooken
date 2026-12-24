@@ -321,8 +321,6 @@ board_popup_outline = "#83929686"
 board_selection_border = "#096d62"
 # Color used by board.selection_inner_border, board.hover_border.
 board_selection_highlight = "#fff8e2"
-# Color used by browser.home_background, browser.home_shortcut.
-browser_surface_dark = "#2a3838"
 # Color used by island_view.build_panel_text, island_view.build_panel_border.
 build_outline = "#859a99ed"
 # Color used by catalog.tile_icon, catalog.tile_icon_text, catalog.tile_icon_border.
@@ -411,7 +409,7 @@ table_separator_surface = "#d6d9c9"
 toast_outline = "#879b9afb"
 # Color used by toast_background, hud.toast_background.
 toast_surface = "#193f3dfb"
-# Color used by browser.chrome_bar, reader.top.
+# Color used by reader.top.
 toolbar_surface = "#173f42"
 # Color used by quickbar_border, settings.tray_item_background.
 tray_item_surface_dark = "#2c3837"

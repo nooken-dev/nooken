@@ -8,7 +8,7 @@ import { stageExtras } from './stage-extras.mjs'
 
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)))
 const flags = new Set(process.argv.slice(2))
-for (const flag of flags) if (!['--dev','--offline','--check','--compact','--web-audio','--t3','--native-windows','--stage-only','--verify-web','--publish-only','--refresh-art','--skip-npm-ci'].includes(flag))throw Error('Unknown argument '+flag)
+for (const flag of flags) if (!['--dev','--offline','--check','--compact','--t3','--stage-only','--publish-only','--refresh-art','--skip-npm-ci'].includes(flag))throw Error('Unknown argument '+flag)
 if (process.platform!=='win32' || process.arch!=='x64')throw Error('Puffin Bay currently builds with Windows x64 Node.js.')
 if (Number(process.versions.node.split('.')[0])<22)throw Error('Install Node 22.18 or newer.')
 const dev=flags.has('--dev')
@@ -57,11 +57,11 @@ function compile(release) {
 }
 function verify(){
     const log=godot('package-check',['--position','4300,200','--resolution','1600x960','--audio-driver','Dummy',
-        '--','--verify-island',...(flags.has('--verify-web')?['--verify-web']:[])],join(staging,'GameOS.exe'))
+        '--','--verify-island'],join(staging,'GameOS.exe'))
     const diagnostics=log.split(/\r?\n/).find(l=>l.startsWith('DIAGNOSTIC '))
     if(!diagnostics)throw Error('No self-check report in package-check.log')
     const report=JSON.parse(diagnostics.slice('DIAGNOSTIC '.length))
-    const minimum=flags.has('--verify-web')?41:38
+    const minimum=36
     if(!Array.isArray(report.problems)||report.problems.length||!Number.isInteger(report.checks)||report.checks<minimum)
         throw Error('Package self-check incomplete. Expected at least '+minimum+' checks.')
     console.log('Exported game passed '+report.checks+' startup checks in a clean profile.')
@@ -121,8 +121,7 @@ if(!flags.has('--publish-only')){
         godot('floor-plans',['--path','game','--position','4300,200','--resolution','1440x906','--audio-driver','Dummy','--script','res://qa/home_art.gd','--','bake'])
     }
     if(flags.has('--check'))command(process.execPath,['tests/run-windows.mjs',
-        ...(flags.has('--verify-web')?['--public']:[]),
-        ...['--compact','--web-audio','--t3','--native-windows'].filter(flag=>flags.has(flag))])
+        ...['--compact','--t3'].filter(flag=>flags.has(flag))])
     if(dev){
         if(!flags.has('--check')){
             stageExtras(developmentPlugins,true)

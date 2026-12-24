@@ -51,7 +51,7 @@ func _work_apps(parent: Control, key: String, computer_id: String) -> void:
 
     var browser := Layout.app_tile(row,"Browser",ui.badge("browser"),app.open_project.bind(key,"browser"))
     browser.name = "DeskWeb"
-    browser.tooltip_text = L10n.text("Open the island browser")
+    browser.tooltip_text = L10n.text("Open your default web browser")
 
 func launch_native(which: String, computer_id := ""):
     if not app.allow_host_apps():return

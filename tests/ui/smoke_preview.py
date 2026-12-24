@@ -358,7 +358,7 @@ frame.onload = async () => {
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
-    const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases), 'selected_agent'])
+    const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases), 'selected_agent', 'browser'])
     function windowAppearance(width) {
       const book = get('#book').getBoundingClientRect()
       const example = get('.window-example')
@@ -835,7 +835,7 @@ frame.onload = async () => {
               'File details stay in an independent popup at '+width)
         check(fileDetails.textContent.includes('Document · 6 B') && !/(Read text|Version history)/.test(fileDetails.textContent),
               'File details show the type and size with the current file actions')
-        for(const label of ['Pin to research board','Use on a website','Hold','Pocket']){
+        for(const label of ['Pin to research board','Hold','Pocket']){
           const button=[...fileDetails.querySelectorAll('.chunk')].find(item=>item.textContent.trim()===label)
           check(button && parseFloat(win.getComputedStyle(button).borderTopWidth)>0,'Outlined file action '+label)
         }
@@ -1656,17 +1656,19 @@ frame.onload = async () => {
         check(get('[data-dock=launcher]'), 'Work Focus keeps the app launcher')
         selectComputer('Work')
         bay.go('browser',true)
-        check(get('#content').textContent.includes('New tab') &&
-              !get('#content').textContent.includes('Island journal'), 'Browser starts on New tab')
+        check(doc.body.dataset.view==='desktop' && !bay.ids.includes('browser') &&
+              get('.desktop-sample-window').getAttribute('aria-label').startsWith('Google Chrome'),
+              'Browser shortcut starts an installed app window')
+        check(!bay.ids.includes('note'), 'The manual note editor is absent')
         doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:' ',ctrlKey:true,altKey:true,bubbles:true}))
-        const search=get('#launcher-query'), app=get('.launcher-app-background')
+        const search=get('#launcher-query'), app=get('.desktop-sample-window')
         const field=search.getBoundingClientRect(), windowBounds=app.getBoundingClientRect()
         const x=field.left+field.width/2, y=field.top+field.height/2
         check(x>windowBounds.left && x<windowBounds.right && y>windowBounds.top && y<windowBounds.bottom &&
               doc.elementFromPoint(x,y)===search && doc.activeElement===search && get('#world-hud').inert,
               'Launcher is visible and interactive above the open browser at '+width)
         get('main').click()
-        check(doc.body.dataset.view==='browser', 'Dismissing the Launcher restores the browser')
+        check(doc.body.dataset.view==='desktop', 'Dismissing the Launcher restores the installed app')
         bay.go('build',true)
         check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
               'Builder has no pattern editor')

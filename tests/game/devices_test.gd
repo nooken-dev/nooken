@@ -2,8 +2,6 @@ extends SceneTree
 ## Run in an isolated copy. Default mode uses a fake read-only service and
 ## a loopback camera, never contacting a printer. Pass -- --live-u1
 ## to check the first configured U1 with no screenshots or identifying output.
-## Pass -- --local-webview to test one dashboard with an isolated loopback
-## HTTP fixture instead of intercepting the browser page route.
 const App=preload("res://runtime/island.gd")
 const Links=preload("res://features/devices/links.gd")
 const Reading=preload("res://plugins/external/snapmaker/reading.gd")
@@ -71,16 +69,13 @@ var db
 var devices
 var printer_status
 var actual:=false
-var external:=false
-var server:TCPServer
 var bad:=0
 var checked:=0
-var page:Dictionary={}
+var opened_urls: Array[String] = []
 var path:=OUTPUT.path_join("case-%s-%s"%[Time.get_ticks_usec(),randi()])
 var fixture:Dictionary={}
 
 func _initialize():
-    external="--local-webview" in OS.get_cmdline_user_args()
     actual="--live-u1" in OS.get_cmdline_user_args()
     call_deferred("run")
 
@@ -97,7 +92,7 @@ func boot():
         game.service.free()
         game.service=FixtureService.new()
         game.db=FixtureState.new()
-        if not external: game.feeds.nested=false
+        game.feeds.nested=false
     game.qa_path=path
     root.add_child(game)
     await game.started
@@ -107,6 +102,8 @@ func boot():
     await create_timer(.62).timeout
     db=game.db
     devices=game.modules.devices
+    if not actual and not game.plugins.plugin(SNAPMAKER):
+        check(game.plugins.set_enabled(SNAPMAKER,true).is_empty(),"Enable the Snapmaker fixture")
     printer_status=game.plugins.plugin(SNAPMAKER).status
 
 func run():
@@ -208,7 +205,9 @@ func simulate(data:Dictionary,index:=0):
 func scenarios():
     fixture=fake_reading()
     game.service.answer=fixture
-    if not external:game.pages.browser=func(args):page=args
+    game.shell_open_browser=func(url: String) -> int:
+        opened_urls.append(url)
+        return OK
     simulate(fixture)
     await exercise_widget()
     await press(game.ui.shortcuts.button_for("devices"))
@@ -706,12 +705,6 @@ func network_console():
     check(not find_button("Add dashboard") and devices.links.save("hub", "", "Weather station", "https://unit.invalid/", "").has("error"),
         "Dashboard creation is unavailable")
     var address:="https://unit.invalid/weather"
-    if external:
-        server=TCPServer.new()
-        var started:=server.listen(0,"127.0.0.1")
-        check(started==OK,"Local browser test fixture started on a private ephemeral port")
-        if started!=OK:return
-        address="http://127.0.0.1:%d/weather"%server.get_local_port()
     var uid: String = db.native.uid()
     db.devices.hubs.append({"id": uid, "type": "dashboard", "name": "Weather station", "url": address})
     game.redraw()
@@ -721,14 +714,10 @@ func network_console():
     await capture("dashboard")
     game.open("devices")
     await click("Weather station")
+    var before: String = game.mode
     await click("Open dashboard")
-    # The native browser consumes its launch URL so back navigation cannot
-    # duplicate the page. Inspect the actual tab as well as the HTTP request.
-    var opened=game.modules.browser.active_tab().get("url","") if external else game.args.get("url","")
-    check(game.mode=="browser" and opened==address,"Dashboard opens the configured browser location")
-    if external:await local_dashboard(address)
-    else:check(page.get("url")==address,"Route handed off without rewriting the address")
-    game.back()
+    check(opened_urls == [address] and game.mode==before,
+        "Dashboard opens the configured address in the default browser")
     await click("Edit dashboard")
     fields("Tide gauge",address)
     await click("Save")
@@ -757,33 +746,6 @@ func validate_inputs():
         check(not Links.dashboard(item).is_empty(),"Accept dashboard address")
     for item in ["file:///abc","ftp://example.org","http://","http://localhost:65536","http:///example","https://host@localhost","https://bad label/","https://-label","https://a.b/secret=123","https://a.b/%3Fkey","https://a.b/#token","https://a.b/%0aheader"]:
         check(Links.dashboard(item).is_empty(),"Reject unsafe dashboard input")
-
-func local_dashboard(address:String):
-    var browser=game.modules.browser
-    var delivered:=false
-    var loaded:=false
-    var peers:=[]
-    var deadline:=Time.get_ticks_msec()+7000
-    while Time.get_ticks_msec()<deadline:
-        if server.is_connection_available():peers.append(server.take_connection())
-        for peer in peers.duplicate():
-            peer.poll()
-            if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED or peer.get_available_bytes()<1:continue
-            var line:String=peer.get_utf8_string(peer.get_available_bytes())
-            if line.begins_with("GET /weather "):delivered=true
-            var body:="<title>Bay test sensor</title>"
-            var response:="HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: %d\r\n\r\n"%body.length()
-            peer.put_data((response+body).to_utf8_buffer())
-            peer.disconnect_from_host()
-            peers.erase(peer)
-        browser.command("status")
-        var active:Dictionary=browser.active_tab()
-        if active.get("title")=="Bay test sensor" and active.get("url")==address and not active.get("loading"):
-            loaded=true
-            break
-        await create_timer(.04).timeout
-    server.stop()
-    check(delivered and loaded,"The embedded WebView2 loaded the loopback dashboard")
 
 func live():
     var known:Dictionary={}

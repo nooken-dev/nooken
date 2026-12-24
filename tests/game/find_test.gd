@@ -34,15 +34,17 @@ func exercise():
     suffix="_small" if root.size.x<1200 else ""
     FileAccess.open(db.project().path.path_join("tidal.ts"),FileAccess.WRITE).store_string("export const water = 'Tide tables'\n")
     db.projects.studio.files=[{"relative":"tidal.ts"}]
-    db.profiles.stars=[{"url":"https://example.org/harbour","title":"Tidal annotations","folder":"Research"}]
-    db.profiles.sessions[game.AppSessions.DESKTOP]={"urls":["https://example.org/tide?secret=omit","https://example.org/ferry"],
-        "titles":["Tidal and moon phases","Ferry timetable"],"current":1}
     var notes=Cards.empty()
     var card=Cards.new_card(db,"note")
     card.title="Tidal height observations"
     card.note="Unpublished details"
     Cards.place(notes,card,1)
     notes.page=0
+    var ref=Cards.new_card(db,"web")
+    ref.title="Tidal annotations"
+    ref.url="https://example.org/harbour"
+    ref.quote=""
+    Cards.place(notes,ref,0)
     db.projects.paper.board=notes
     var pins=db.pin_sources("studio",[{"relative":"tidal.ts","cursor":{"line":1,"column":9}}])
     check(pins.has("pins"),"Create a project marker")
@@ -59,11 +61,8 @@ func exercise():
     await settle()
     check(searcher.selected==19 and searcher.buttons.size()==36 and searcher.scroll.scroll_vertical>0,"Paging extends the list and follows selection")
     await search("TIDAL")
-    if game.feeds.nested:
-        check(searcher.results.size()==4 and not searcher.results.any(func(item): return item.type=="tab"),"Linux indexes files, cards and saved links without importing private browser tabs")
-    else:
-        check(searcher.results.size()==5,"Project and island files, research, favorites and unvisited tabs share a search")
-    check(not game.modules.browser.current_workspace and not game.pages.has("editor"),"Searching does not instantiate an editor or browse to a web page")
+    check(searcher.results.size()==4,"Search project files, island files and research cards")
+    check(not game.pages.has("browser") and not game.pages.has("editor"),"Quick find leaves apps closed while searching")
     await capture("find_tide"+suffix)
     if game.feeds.nested:
         await keyboard(KEY_TAB)
@@ -73,14 +72,7 @@ func exercise():
     await keyboard(KEY_TAB)
     check(searcher.filter=="Files" and searcher.results.size()==2,"Files group the live pin and project file")
     await keyboard(KEY_TAB)
-    if game.feeds.nested:
-        check(searcher.filter=="Web" and searcher.results.size()==1 and top().type=="star","Filter to a saved web link")
-        await search("moon phases")
-        check(searcher.results.is_empty(),"An unvisited legacy tab stays out of the Linux palette")
-    else:
-        check(searcher.filter=="Web" and searcher.results.size()==2,"Filter to saved and live pages")
-        await search("moon phases")
-        check(top().get("type")=="tab" and not game.modules.browser.current_workspace,"Search the saved desktop tab without opening it")
+    check(searcher.filter=="Web" and searcher.results.size()==1 and top().type=="card","Filter to a saved web reference")
     await search("secret=omit")
     check(searcher.results.is_empty() and searcher.action.disabled,"Private query strings do not create search hits")
     searcher.choose("All")

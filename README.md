@@ -75,14 +75,14 @@ Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It 
 
 **To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
-The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
+The regular build uses Windows x64 and Vulkan. The PDF reader uses Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
 
 Puffin Bay remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\GameOS.exe -- --reset-windows` from this folder.
 
 ## Try a project
 
 1. Press **B** and use Build to place a desk and computer. Open the computer to access apps or use **Ctrl + L** to open the [browser](docs/Browser.md).
-2. Select a passage on a page and pin it to the research board, or use **Save as web compass** to keep the link in Pockets.
+2. Copy a page address and choose **Paste** in Pockets to keep the link. Add a **Web link** to save a reference on the Research board.
 3. Use **Project files** at a desk to find local files and make [source pins](docs/IslandGuide.md#leave-a-source-pin). Drop an image on a shelf or frame to keep an island copy.
 
 ## Explore and build
@@ -96,9 +96,9 @@ Puffin Bay remembers the island window and the two picture-in-picture players se
 | F1 · Esc | Open the guide or go back. Esc on the island opens Settings with empty hands. |
 | H | Check [Puffin Watch](docs/IslandGuide.md#puffin-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–6 · X | Open Pockets, hold a quick item or place it |
-| Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside the game browser and hosted Linux apps. |
+| Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
-| Ctrl + V | [Preview clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a picture, editable note or web compass |
+| Ctrl + V | [Paste clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a file, picture, text copy or web link |
 | B · T | Build or visit another island |
 
 Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
@@ -113,7 +113,7 @@ An island file has a stable identity. A loose file stores its position and orien
 
 Use **Settings → System → Settings backups** to save or restore your game preferences and Stock settings on Windows, macOS, Linux and WSL. Read the [settings backup guide](docs/Backups.md).
 
-The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, browser data, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. The standalone [Backup.cmd](scripts/launch/windows/Backup.cmd) makes a checked copy of the whole Windows island with the game closed. [Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
+The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. The standalone [Backup.cmd](scripts/launch/windows/Backup.cmd) makes a checked copy of the whole Windows island with the game closed. [Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
 
 ## Guides
 
@@ -137,17 +137,17 @@ From the project root in PowerShell, run the command that matches your task.
 ```powershell
 .\scripts/launch/windows/Setup.cmd
 .\scripts/launch/windows/Setup.cmd --dev
-.\scripts/launch/windows/Setup.cmd --check --verify-web
-node tests/run-windows.mjs --public --compact
+.\scripts/launch/windows/Setup.cmd --check
+node tests/run-windows.mjs --compact
 ```
 
 - Setup installs pinned Godot 4.8 tools and libmpv under `%LOCALAPPDATA%\GameOSTools`, plus the Windows templates under the Godot configuration directory. It compiles the Rust GDExtension and backup helper, imports assets and checks a staged export before publishing to `dist`.
 - **--dev** stops at an editor-ready [project.godot](game/project.godot). The bridge uses godot-rust with the 4.7 API on the 4.8 runtime. **--refresh-art** re-renders inventory miniatures, home previews and furnished room plans from real meshes.
-- **--check** adds Rust tests, formatting, Clippy and native integration suites. **--verify-web** checks example.org from the exported game and includes public web tests with **--check**. The **--compact** and **--web-audio** options also work with **--check**. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
-- **verify.mjs** uses disposable profiles and local browser fixtures. **--public** includes live public web pages. **--compact** selects 1000 × 654. **--web-audio** also plays a quiet local movie through WebView2 to check music ducking. Logs and JSON reports are in `target/godot/checks`. **--native-windows** adds a two-launch check with the real island, browser and movie windows. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in agent sessions and physical device commands.
+- **--check** adds Rust tests, formatting, Clippy and native integration suites. Add **--compact** to test at 1000 × 654. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
+- **tests/run-windows.mjs** uses disposable profiles. **--compact** selects 1000 × 654. Logs and JSON reports are in `target/godot/checks`. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in agent sessions and physical device commands.
 - **node scripts/tour/record.mjs** records the [guided walkthrough](scripts/tour/README.md) with in-engine audio and a disposable character, project and island.
 - A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 
-The game and UI live under [island](game/). [bridge](platform/bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [backup](platform/windows/backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
+The game and UI live under [island](game/). [bridge](platform/bridge/) contains native services for persistence, desktop windows, playback, coding and hardware. [backup](platform/windows/backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
 
 Format the shared, Windows, Linux and macOS bridge sources with `node scripts/format-bridge.mjs --fix`. The script uses [rustfmt's 140-column configuration](platform/bridge/rustfmt.toml) and then applies the pinned [bclippy](https://github.com/milewski/bclippy) formatter. `node scripts/format-bridge.mjs --check` and Windows Setup `--check` verify the combined output. The first run installs bclippy into `target/bridge-format` as a development tool.

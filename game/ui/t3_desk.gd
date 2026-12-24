@@ -402,13 +402,12 @@ func _browser_choice():
     controls.hide()
     headline.text=_name()
     icon.texture=ui.badge(_badge())
-    var body:=_sheet(L10n.text("Choose a browser"),L10n.text("Use your desktop tabs, extensions and bookmarks, or open the island browser."))
+    var body:=_sheet(L10n.text("Choose a browser"),L10n.text("Use your desktop tabs, extensions and bookmarks."))
     for browser in ["chrome","edge"]:
         var label:=L10n.text("Google Chrome") if browser=="chrome" else L10n.text("Microsoft Edge")
         var available:bool=db.info.apps.get(browser,false)
         var choice:=U.button(body,label+("" if available else L10n.text("   ·   Check windows")),_select_browser.bind(browser,false),U.PINE if available else U.WHITE,U.WHITE if available else U.INK,"laptop",U.LARGE)
         choice.name="Pick"+browser.capitalize()
-    U.button(body,L10n.text("Island browser"),app.open.bind("browser"),U.WHITE,U.PINE,"browser",U.LARGE).name="PickIslandBrowser"
     U.button(body,L10n.text("Back"),app.back,U.FOG,U.INK,"back")
 
 func _select_browser(browser:String,allow_resume:bool):
@@ -533,7 +532,7 @@ func _remember():
     remembered[_key()]=selection
 
 func _discard():
-    if app.modules.screens.surface=="t3":app.modules.screens.stop_mirror()
+    app.modules.screens.stop_mirror()
     live_texture=null
     pixel_size=Vector2i.ZERO
     title_width=0

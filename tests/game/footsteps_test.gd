@@ -97,9 +97,9 @@ func exercise():
     await create_timer(.3).timeout
     check(is_equal_approx(db.prefs("settings").get("footsteps",-1.),.39),"Save the mix after leaving")
     game.close_all()
-    sound.set_playback("file",true)
+    sound.set_playback(true)
     check(sound.media_ducked,"Playback lowers ambient sounds")
-    sound.set_playback("file",false)
+    sound.set_playback(false)
     await create_timer(sound._recording_hold+.20).timeout
     check(not sound.media_ducked,"Playback hold has ended")
     previous=sound._cursor

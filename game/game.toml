@@ -1056,7 +1056,7 @@ home = "Home"
 islands = "T"
 # T3 Code on the island.
 t3 = "Ctrl+T"
-# Browser address.
+# Open the web browser from the island.
 address = "Ctrl+L"
 # Code editor.
 code = "Ctrl+K"
@@ -1305,10 +1305,8 @@ click_burst_ms = 32
 burst_poll_interval_us = 1500
 
 [audio.ducking]
-# Pause the radio and lower ambience while videos, browser audio or local media play.
+# Pause the radio and lower ambience during island media playback.
 pause_for_media = true
-# Seconds to retain the quieter mix after browser audio stops, from 0 to 20.
-browser_hold_seconds = 3.25
 # Seconds to retain the quieter mix after a local recording stops, from 0 to 20.
 recording_hold_seconds = 1.25
 # Fraction of the ambience mix while other media play, from 0 to 1.

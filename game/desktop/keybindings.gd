@@ -129,7 +129,7 @@ func _init() -> void:
         ["place","Place item",KEY_X], ["use","Use held item or interact",KEY_SPACE],
         ["home","Return home",KEY_HOME], ["islands","Islands",KEY_T],
         ["t3","T3 Code on the island",CTRL | KEY_T],
-        ["address","Browser address",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
+        ["address","Open web browser",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
         ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
         ["paste_note","Paste onto island or into storage",CTRL | KEY_V],
         ["undo","Undo item move",CTRL | KEY_Z],

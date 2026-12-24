@@ -47,7 +47,6 @@ var settings_autosaving: bool:
     get: return _preference_jobs.has("settings")
 var projects: Dictionary
 var devices: Dictionary
-var profiles: Dictionary
 var journal: Dictionary
 var player := Vector2(0.16, 4.95)
 var heading := 0.02
@@ -93,7 +92,6 @@ func setup(folder: String, practice := false) -> String:
     if load_result.recovered: warning = "Recovered the last good save. Check your pockets for recovered files."
     settings = prefs("settings")
     projects = prefs("projects")
-    profiles = prefs("browser")
     devices = prefs("devices")
     journal = prefs("journal")
     if not projects.has("studio"):

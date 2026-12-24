@@ -15,7 +15,7 @@ func source() -> Dictionary:
         "link_title": L10n.text("Link a network console"), "edit": L10n.text("Edit dashboard"), "subtitle": L10n.text("Web dashboard"),
         "unlinked_title": L10n.text("No dashboard linked"), "unlinked_note": L10n.text("Choose a saved dashboard for this console."),
         "empty_note": L10n.text("This island has no saved dashboards."), "picker": L10n.text("Saved dashboard"), "link": L10n.text("Link dashboard"),
-        "form_note": L10n.text("Use a dashboard link without login details or tokens. Sign in through the island browser."),
+        "form_note": L10n.text("Use a dashboard link without login details or tokens. Sign in through your web browser."),
         "example_name": L10n.text("Home server"), "address_label": L10n.text("Dashboard URL"),
         "example_address": "https://device.local/dashboard", "address_length": 1024,
         "icon": "link", "palette": ""}
@@ -40,7 +40,7 @@ func draw(parent: Control, record: Dictionary) -> void:
     var button := U.button(box, L10n.text("Open dashboard"), app.open.bind("browser", {"url": address}), U.PINE, U.WHITE, "browser", U.LARGE)
     button.disabled = address.is_empty()
     button.size_flags_horizontal = U.MID
-    U.txt(parent, L10n.text("Opens in your current work corner’s browser."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(parent, L10n.text("Opens in your web browser."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func update_prop(node: Node3D, id: String, _animate: bool) -> void:

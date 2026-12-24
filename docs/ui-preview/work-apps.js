@@ -193,7 +193,7 @@ function workBoard(){
       appAction(chosen.kind==='note'?'Edit note':'Annotate',`editResearchCard:${chosen.kind}:${boardPicked}`,'edit')+
       appBar(appDisabled(appAction(boardLink===boardPicked?'Cancel':'Thread','boardThread','link'),boardCards.length<2),appAction('Unpin','boardUnpin','close')):
       `<strong>On this sheet · ${boardCards.length}</strong>`+appScroll(boardCards.map((card,i)=>appAction(card.title,`selectResearchCard:${i}`,boardArt(card.kind))).join('')||
-      hint('Cards stay with this project. Bring a selection over from the browser to keep the passage and its source together.'))+
+      hint('Cards stay with this project.'))+
       card('Keep the original',hint('Pin a reference here and leave its file exactly where it is.'))}</aside></div>`+
     appBar(appIcon('undo','Undo','boardHistory:undo','Ctrl + Z',!workBoardUndo.length),appIcon('redo','Redo','boardHistory:redo','Ctrl + Y',!workBoardRedo.length),
       appDisabled(appAction('Tidy','boardTidy','grid','','Arrange this sheet into rows'),!boardCards.length),appSpacer,
@@ -222,7 +222,7 @@ commands.boardOpen=i=>{
   const card=boardCards[Number(i)]
   if(!card)return
   if(card.kind==='note')commands.editResearchCard('note',i)
-  else if(card.kind==='web')openWorkAddress(card.url)
+  else if(card.kind==='web')go('browser')
   else if(card.islandFile)commands.item(card.islandFile)
   else go(card.file.route)
 }
@@ -275,162 +275,16 @@ function workReader(){
 }
 function workReaderNotes(){return appWindow('app-reading',appHeading('Tide report.pdf'),readingNotes())}
 function workDocumentLink(){
-  return appWindow('app-document-link',appHeading('Open a link from this PDF?','The page will open in a separate browser tab.'),
+  return appWindow('app-document-link',appHeading('Open a link from this PDF?','The page will open in your web browser.'),
     appScroll(hint('https://example.org/tide'))+appBar(appAction('Back to report','back'),appSpacer,appAction('Open in browser','followWorkDocumentLink','browser','primary')))
 }
 commands.toggleReaderNotes=()=>{readerNotesVisible=!readerNotesVisible;appRefresh(readerNotesVisible?'[data-store=reportNotes]':'[data-act=toggleReaderNotes]')}
 commands.readerZoom=step=>{readerZoom=Math.max(50,Math.min(200,readerZoom+Number(step)));redraw()}
 commands.readerPage=step=>{readerPage=Math.max(1,Math.min(3,readerPage+Number(step)));redraw()}
 commands.openWorkDocumentLink=()=>go('document_link')
-commands.followWorkDocumentLink=()=>{if(history.at(-1)?.view==='reader')back();openWorkAddress('https://example.org/tide',true)}
+commands.followWorkDocumentLink=()=>{if(history.at(-1)?.view==='reader')back();go('browser')}
 commands.exportWorkReport=()=>downloadWorkText('Tide report.txt','Evening tide\n\nThe ferry leaves Harbor Landing at 18:20.\n')
 commands.exportWorkNotes=()=>{if(values.reportNotes?.trim())downloadWorkText('Tide report notes.md','# Tide report\n\n'+values.reportNotes);else toast('Write a note first.')}
-
-const browserTabs=[{address:'',history:[''],index:0}]
-const browserClosed=[],browserHistory=[],browserFavorites=[]
-let browserTab=0,browserPanel='',browserZoom=100,browserRecording=true,browserCompare=false,browserIsland=false
-let browserTrayItem=''
-commands.islandFileTray=id=>{browserTrayItem=id;browserPanel='tray';go('browser')}
-const browserShortcuts=gameData.workBrowserShortcuts.map(item=>({...item}))
-const webTab=()=>browserTabs[browserTab]
-const webTitle=tab=>tab.address?tab.address.replace(/^https?:\/\//,'').replace(/\/$/,''):'New tab'
-function openWorkAddress(raw,newTab=false){
-  const address=raw.trim()
-  if(!address)return
-  if(newTab){browserTabs.push({address:'',history:[''],index:0});browserTab=browserTabs.length-1}
-  const tab=webTab()
-  tab.address=address;tab.history.splice(tab.index+1,Infinity,address);tab.index++
-  if(browserRecording&&!browserHistory.includes(address))browserHistory.unshift(address)
-  browserPanel=''
-  if(view==='browser')appRefresh('.work-web-page');else go('browser')
-}
-const webButton=(symbol,label,key,shortcut='',disabled=false)=>appIcon(symbol,label,'workBrowser:'+key,shortcut,disabled)
-function workBrowser(){
-  const tab=webTab(),empty=!tab.address
-  const tabs=browserTabs.map((item,i)=>`<div class="work-web-tab" ${i===browserTab?'data-current':''}>
-    ${appAction(webTitle(item),`workBrowserTab:${i}`,'browser','',webTitle(item))}${appIcon('close','Close tab',`workBrowserClose:${i}`,'Ctrl + W')}</div>`).join('')
-  const top=appBar(appAction('Island','closeWorkApp','home','','Return to Puffin Bay · Ctrl + Shift + Q'),webButton('island',browserIsland?'Hide island view':'Show the island while working','island'),
-    `<div class="work-web-tabs" aria-label="Open tabs">${tabs}</div>`,webButton('plus','New tab','new','Ctrl + T'),webButton('down','Search tabs','tabs','Ctrl + Shift + A'))
-  const toolbar=appBar(webButton('back','Back','back','Alt + Left',!tab.index),webButton('forward','Forward','forward','Alt + Right',tab.index>=tab.history.length-1),
-    webButton('reload','Reload','reload','Ctrl + R'),webButton('home','Start page','home'),webButton('browser','Site information','site','',empty),
-    appText('Address','webAddress',tab.address,'Search the web or type an address'),appAction(browserZoom+'%','workBrowser:zoom','', '', 'Reset zoom    Ctrl + 0'),
-    webButton('pin','Save favorite','favorite','Ctrl + D',empty),webButton('upload','File tray','tray','Ctrl + Shift + U'),webButton('more','Browser menu','menu'))
-  const wallpaper=values.workBrowserWallpaper===2?'none':`url(${values.workBrowserWallpaper===1?gameData.album[0][1]:workPier()})`
-  const provider=['DuckDuckGo','Google','Bing','Brave'][values.workBrowserEngine||0]
-  return appWindow('app-full app-browser',top+toolbar,`<div class="work-web-view">${browserIsland?'<aside class="work-web-island" role="img" aria-label="Island view"></aside>':''}
-    <div class="work-web-page ${empty?'work-web-home':''}" style="--work-pier:${wallpaper};--web-zoom:${browserZoom/100}" tabindex="-1">
-    ${empty?`<section class="bay-card work-web-start">${appBar(badge('browser'),`<h2>${appCorner}</h2>`,appSpacer,appAction('Customize','workBrowser:customize','settings','','Background and shortcuts for the browser'))}
-      ${appBar(appText(`Search with ${provider}`,'webSearch','',`Search with ${provider} or enter a web address`),webButton('forward','Go','search'))}
-      <div class="work-web-shortcuts">${browserShortcuts.map((item,i)=>appAction(item.title,`openWorkShortcut:${i}`,item.icon,'',`${item.title}\n${item.url}\nRight-click to edit`)).join('')}
-      ${appAction('Add shortcut','editWorkShortcut:-1','plus')}</div></section>`:
-    card(webTitle(tab),hint('This is a local sample web page.'),hint('The ferry leaves Harbor Landing at 18:20.'),
-      to('reader','Open tide report','file'))}</div>
-    ${browserCompare&&browserTabs.length>1?`<div class="work-web-page work-web-reference">${card(webTitle(browserTabs[(browserTab+1)%browserTabs.length]),hint('Reference tab'))}</div>`:''}
-    ${browserPanel?workBrowserPanel():''}</div>`)
-}
-const webMenu=[
-  ['list','Search tabs','tabs','Ctrl Shift A'],['launcher','Launcher','launcher','Ctrl Alt K'],
-  ['bookmark','Favorites','favorites','Ctrl Shift O'],['home','Customize start page','customize'],
-  ['history','History','history','Ctrl H'],['download','Downloads','downloads','Ctrl J'],['upload','File tray','tray','Ctrl Shift U'],
-  ['split','Compare two tabs','compare','Ctrl Shift S','tabs'],['find','Find on page','find','Ctrl F','page'],['full','Full screen','full','F11','page'],
-  ['pin','Pin to research board','pin','','page'],['note','Save excerpt to pockets','notes','','page'],
-  ['file','Save page as PDF','pdf','','page'],['undo','Reopen closed tab','reopen','Ctrl Shift T','closed'],['copy','Copy URL','copy','','page'],
-  ['history','Pause history','record'],['settings','Preferences','prefs'],['trash','Clear site data…','clear']
-]
-const webPanels={menu:'Browser menu',tabs:'Search tabs',favorites:'Favorites',history:'History',downloads:'Downloads',tray:'File tray',site:'Site information',
-  prefs:'Preferences',clear:'Clear site data',customize:'Customize start page',find:'Find on page'}
-function workBrowserPanel(){
-  const page=webTab().address
-  const menu=webMenu.map(([symbol,label,key,shortcut,condition])=>{
-    if(key==='record'&&!browserRecording)label='Record history'
-    if(key==='compare'&&browserCompare)label='End comparison'
-    const disabled=condition==='page'&&!page||condition==='tabs'&&browserTabs.length<2||condition==='closed'&&!browserClosed.length
-    return appDisabled(appAction(label,'workBrowser:'+key,symbol,'',appHelp(label,shortcut)),disabled)
-  }).join('')
-  const entries=record=>record.map((url,i)=>`<button class="entry" data-act="workBrowserEntry:${browserPanel}:${i}" data-web-result="${esc(url.toLowerCase())}">${icon('browser')}${esc(url)}</button>`).join('')
-  const panels={
-    menu:appBar(webButton('minus','Zoom out','smaller','Ctrl + −'),appAction(browserZoom+'%','workBrowser:zoom'),webButton('plus','Zoom in','larger','Ctrl + +'))+`<div class="work-web-menu" role="group" aria-label="Browser actions">${menu}</div>`,
-    tabs:appSearch('Find a tab','webFilter')+browserTabs.map((tab,i)=>`<button class="entry" data-act="workBrowserTab:${i}" data-web-result="${esc(webTitle(tab).toLowerCase())}">${icon('browser')}${esc(webTitle(tab))}</button>`).join(''),
-    favorites:appSearch('Filter favorites','webFilter')+(entries(browserFavorites)||hint('No favorites yet.')),
-    history:(entries(browserHistory)||hint(browserRecording?'Nothing here yet.':'History is paused, including recently closed pages.')),
-    downloads:hint('No downloads yet.'),tray:(browserTrayItem?sub(pocketTitle(browserTrayItem),pocketLocation(browserTrayItem)):
-      hint('Choose an island file to use on a page.'))+to('drawer','Project files','folder'),site:hint(page),
-    prefs:pick('workBrowserEngine','Search engine',['DuckDuckGo','Google','Bing','Brave'])+
-      set('workBrowserSuggestions','Address suggestions')+appAction('Back to menu','workBrowser:menu'),
-    clear:hint('This clears this sample profile’s history and zoom. Favorites and open tabs stay.')+appAction('Clear browser data','workBrowser:confirmClear','trash','danger'),
-    customize:pick('workBrowserWallpaper','Background',['Pier','Garden','Plain'])+
-      appAction('Add shortcut','editWorkShortcut:-1','plus'),
-    find:appSearch('Find on page','webFind')+`<small id="work-browser-matches" role="status"></small>`
-  }
-  return `<aside class="bay-card work-app-aside work-web-panel" aria-label="${webPanels[browserPanel]}">${appBar(`<strong>${webPanels[browserPanel]}</strong>`,appSpacer,webButton('close','Close panel','dismiss'))}${appScroll(panels[browserPanel])}</aside>`
-}
-commands.workBrowser=key=>{
-  const tab=webTab()
-  if(Object.hasOwn(webPanels,key)){
-    browserPanel=browserPanel===key?'':key
-    const first=({tabs:appField('webFilter'),favorites:appField('webFilter'),find:appField('webFind'),menu:'.work-web-menu button:enabled'})[browserPanel]
-    appRefresh(browserPanel?first||'.work-web-panel button':null)
-    return
-  }
-  switch(key){
-    case 'dismiss':browserPanel='';appRefresh('[data-act="workBrowser:menu"]');return
-    case 'new':browserTabs.push({address:'',history:[''],index:0});browserTab=browserTabs.length-1;browserPanel='';appRefresh(appField('webAddress'));return
-    case 'home':if(tab.address){tab.address='';tab.history.splice(++tab.index,Infinity,'')}break
-    case 'back':if(tab.index)tab.address=tab.history[--tab.index];break
-    case 'forward':if(tab.index<tab.history.length-1)tab.address=tab.history[++tab.index];break
-    case 'reload':toast('Reloaded page.');break
-    case 'search':openWorkAddress(content.querySelector(appField('webSearch')).value);return
-    case 'smaller':browserZoom=Math.max(50,browserZoom-10);break
-    case 'larger':browserZoom=Math.min(200,browserZoom+10);break
-    case 'zoom':browserZoom=100;break
-    case 'favorite':
-      if(!tab.address)return
-      if(browserFavorites.includes(tab.address))browserFavorites.splice(browserFavorites.indexOf(tab.address),1)
-      else browserFavorites.unshift(tab.address)
-      break
-    case 'compare':browserCompare=browserTabs.length>1&&!browserCompare;browserPanel='';browserIsland=false;break
-    case 'record':browserRecording=!browserRecording;break
-    case 'island':browserIsland=!browserIsland;browserPanel='';browserCompare=false;break
-    case 'confirmClear':browserHistory.length=0;browserClosed.length=0;browserZoom=100;browserPanel='';break
-    case 'launcher':go('launcher');return
-    case 'full':browserPanel='';document.body.classList.toggle('work-browser-full');break
-    case 'pin':pushBoardCard({kind:'web',title:webTitle(tab),url:tab.address});go('board');return
-    case 'notes':go('note');return
-    case 'pdf':go('reader');return
-    case 'reopen':if(browserClosed.length){browserTabs.push(browserClosed.pop());browserTab=browserTabs.length-1}break
-    case 'copy':if(tab.address)downloadWorkText('address.txt',tab.address);return
-    case 'shortcut':browserPanel='customize';break
-  }
-  redraw()
-}
-commands.workBrowserTab=i=>{browserTab=Number(i);browserPanel='';appRefresh(appField('webAddress'))}
-commands.workBrowserClose=i=>{
-  i=Number(i)
-  const [closed]=browserTabs.splice(i,1)
-  if(browserRecording&&closed.address)browserClosed.push(closed)
-  if(!browserTabs.length)browserTabs.push({address:'',history:[''],index:0})
-  browserTab=Math.min(browserTabs.length-1,browserTab-(i<browserTab?1:0));browserPanel='';appRefresh(appField('webAddress'))
-}
-commands.workBrowserEntry=(kind,i)=>openWorkAddress((kind==='favorites'?browserFavorites:browserHistory)[Number(i)])
-commands.openWorkShortcut=i=>openWorkAddress(browserShortcuts[Number(i)].url)
-commands.editWorkShortcut=i=>{
-  const shortcut=browserShortcuts[Number(i)]
-  values.workShortcutTitle=shortcut?.title||'';values.workShortcutUrl=shortcut?.url||''
-  openDialog(shortcut?'Edit shortcut':'Add shortcut',input('Name','workShortcutTitle','','',false,80)+input('Address','workShortcutUrl','','https://example.org')+
-    appBar(appSpacer,appAction('Cancel','dismissWorkDialog','','cancel'),appAction('Save',`saveWorkShortcut:${i}`,'check','primary')),
-    '[data-store=workShortcutTitle]','work-app-dialog')
-}
-commands.saveWorkShortcut=i=>{
-  const index=Number(i),title=values.workShortcutTitle.trim(),url=values.workShortcutUrl.trim()
-  if(!title||!/^https?:\/\//i.test(url))return
-  const record={title,url,icon:browserShortcuts[index]?.icon||'browser'}
-  if(index<0)browserShortcuts.push(record);else browserShortcuts[index]=record
-  modal.close();redraw()
-}
-content.addEventListener('contextmenu',event=>{
-  const shortcut=event.target.closest('[data-act^="openWorkShortcut:"]')
-  if(shortcut){event.preventDefault();commands.editWorkShortcut(shortcut.dataset.act.split(':')[1])}
-})
 
 const initialWorkTable=[['Item','Recipient','Delivery'],['Parcel','Milo','10:30'],['Postcard','Skipper','11:45'],['Flowers','Kitt','14:00'],['Letter','Pip','18:20']]
 let workTableSaved=structuredClone(initialWorkTable),workTableData=structuredClone(initialWorkTable),workTableCell=[0,0]
@@ -742,8 +596,6 @@ document.addEventListener('input',event=>{
     case 'organizeSearch':organizeQuery=value;$('#organize-files').innerHTML=organizeTiles();break
     case 'organizeDestinations':organizeTargetQuery=value;$('#organize-destinations').innerHTML=organizeTargets();break
     case 'boardFiles':case 'boardCards':for(const row of modal.querySelectorAll('[data-work-board-result]'))row.hidden=!row.dataset.workBoardResult.includes(value.toLowerCase());break
-    case 'webFilter':for(const row of all('[data-web-result]'))row.hidden=!row.dataset.webResult.includes(value.toLowerCase());break
-    case 'webFind':$('#work-browser-matches').textContent=value?(content.querySelector('.work-web-page').textContent.toLowerCase().includes(value.toLowerCase())?'1 match':'0 matches'):'';break
     case 'workTableFind':{
       workTableQuery=value
       const matches=workTableMatches()
@@ -808,7 +660,7 @@ new MutationObserver(()=>{
   }
   enteredWorkRoute=view
   const initial={reader:'.work-report-view',report_notes:'[data-store=reportNotes]',
-    browser:appField('webAddress'),table:'[role=grid]'}[view]
+    table:'[role=grid]'}[view]
   if(initial&&!content.contains(document.activeElement))appFocus(initial)
   if(view==='cinema'){
     const video=movie()
@@ -816,7 +668,6 @@ new MutationObserver(()=>{
     video.volume=cinemaVolume;video.playbackRate=cinemaRate;video.loop=cinemaRepeat
     for(const signal of ['loadedmetadata','timeupdate','play','pause'])video.addEventListener(signal,()=>{syncWorkMovie();if(signal!=='timeupdate')touchWorkMovie()})
   }
-  if(view!=='browser')document.body.classList.remove('work-browser-full')
 }).observe(content,{childList:true})
 
 document.addEventListener('keydown',event=>{
@@ -854,21 +705,7 @@ document.addEventListener('keydown',event=>{
       card.y=(card.y||0)+(key==='arrowdown'?distance:key==='arrowup'?-distance:0);commands.selectResearchCard(boardPicked)
     }
   }else if(view==='reader'&&ctrl&&key==='w')action=back
-  else if(view==='browser'){
-    if(key==='enter'&&['webAddress','webSearch'].includes(inputName))action=()=>openWorkAddress(field.value)
-    else if(key==='enter'&&inputName==='webFilter')action=()=>content.querySelector('[data-web-result]:not([hidden])')?.click()
-    else if(key==='escape'&&browserPanel)action=()=>commands.workBrowser('dismiss')
-    else if(browserPanel&&field.closest?.('.work-web-panel')&&['arrowup','arrowdown','home','end'].includes(key)&&!typing)
-      action=()=>cycleFocus(content.querySelectorAll('.work-web-panel button:enabled:not([hidden])'),event.key)
-    else if(key==='escape'&&document.body.classList.contains('work-browser-full'))action=()=>commands.workBrowser('full')
-    else if(ctrl&&key==='l')action=()=>{const address=content.querySelector(appField('webAddress'));address.focus();address.select()}
-    else if(ctrl&&key==='w')action=()=>commands.workBrowserClose(browserTab)
-    else if(ctrl&&key==='t')action=()=>commands.workBrowser(event.shiftKey?'reopen':'new')
-    else if(ctrl&&event.shiftKey&&['a','o','u','s'].includes(key))action=()=>commands.workBrowser(({a:'tabs',o:'favorites',u:'tray',s:'compare'})[key])
-    else if(ctrl&&['f','h','j','r','d','0'].includes(key))action=()=>commands.workBrowser(({f:'find',h:'history',j:'downloads',r:'reload',d:'favorite',0:'zoom'})[key])
-    else if(key==='f11')action=()=>commands.workBrowser('full')
-    else if(event.altKey&&['arrowleft','arrowright'].includes(key))action=()=>commands.workBrowser(key==='arrowleft'?'back':'forward')
-  }else if(view==='table'){
+  else if(view==='table'){
     const [y,x]=workTableCell
     if(ctrl&&key==='s')action=()=>commands.workTableSave(event.shiftKey?'copy':'original')
     else if(ctrl&&key==='f')action=()=>appFocus(appField('workTableFind'))

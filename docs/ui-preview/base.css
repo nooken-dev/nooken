@@ -31,7 +31,7 @@ body.dark{
 html,body{height:100%;margin:0;overflow:hidden}
 body{font:750 17px/1.35 var(--body),sans-serif;color:var(--ink);background:#65b6bd;font-variant-numeric:tabular-nums;user-select:none;-webkit-tap-highlight-color:transparent}
 :where(*){scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
-:where(.native-file-browser,.work-web-page){scrollbar-width:auto;scrollbar-color:auto}
+:where(.native-file-browser){scrollbar-width:auto;scrollbar-color:auto}
 button,input{font:inherit;color:inherit;appearance:none;background:none;border:none;padding:0;margin:0;border-radius:var(--button-corner);min-height:var(--action);cursor:pointer;touch-action:manipulation}
 button{font-weight:var(--button-weight);display:inline-flex;align-items:center;justify-content:center;gap:var(--icon-gap);line-height:1.15;position:relative;transition:background-color var(--hover-time) var(--quint)}
 button:disabled{cursor:default;color:var(--soft)}
