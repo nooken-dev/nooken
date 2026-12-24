@@ -142,14 +142,10 @@ fn sound_and_outfit() -> [Tool; 2] {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_set_outfit",
-            "Wear a saved look immediately. Supply one or more names from puffin_settings, or set visor to show or \
-             hide spatial screens. Names ignore case. Cannot remove the visor during active spatial interaction.",
+            "puffin_set_wearables",
+            "Equip the Puffin Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
+             active spatial interaction.",
             vec![
-                Field::optional("outfit", setting_name("Outfit name, such as Citrus Post or Blueberry.")),
-                Field::optional("hat", setting_name("Headwear, such as Sun hat, Natural or Auto.")),
-                Field::optional("hair", setting_name("Hair color or Auto.")),
-                Field::optional("skin", setting_name("Skin tone or Auto.")),
                 Field::optional(
                     "watch",
                     Schema::flag().described("Wear the system monitor on the wrist and show readings in the HUD."),

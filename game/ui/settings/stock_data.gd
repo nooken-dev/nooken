@@ -27,10 +27,6 @@ const CHOICES := {
 const INDICES := {
     "preferences.display.quality":["Auto","Low","Balanced","High","Ultra"],
     "preferences.builder.snap":["Coarse","Normal","Fine"],
-    "preferences.appearance.outfit":["Citrus Post","Blueberry","Lemon Soda","Tidepool"],
-    "preferences.appearance.hair":["Auto","Chestnut","Espresso","Strawberry","Honey","Midnight","Ash","Lilac"],
-    "preferences.appearance.skin":["Auto","Pearl","Peach","Warm","Caramel","Umber","Cocoa"],
-    "preferences.appearance.hat":["Auto","Post cap","Buns","Sprout","Sun hat","Natural"],
     "preferences.appearance.watch_band":["Lagoon","Mandarin","Blueberry","Graphite"],
 }
 const VARIABLE := "ui.colors."

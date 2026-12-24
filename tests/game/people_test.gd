@@ -119,18 +119,13 @@ func visor() -> void:
 	check(not actor.get_accessory(&"puffin.visor"), "headset starts off")
 	check(actor.attach_accessory(&"puffin.visor", &"Head", gear, true) and gear.mesh and gear.get_parent() == head,
 		"visor attached to the animated head")
-	for style in Actor.STYLE_NAMES.size():
-		actor.set_style(style)
-		for hat in Actor.HAT_NAMES.size():
-			actor.set_features(0, 0, hat)
-			gear.show()
-			var follows_head := true
-			for frame in 60:
-				actor.pose(3.6 if frame < 30 else 0., "" if frame < 30 else "phone", DT)
-				follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform)
-			check(follows_head, "headset follows walking and phone poses")
-			gear.hide()
-			check(not gear.visible and actor.hat == hat and actor.style == style, "headset preserves headwear and clothing")
+	gear.show()
+	var follows_head := true
+	for frame in 60:
+		actor.pose(3.6 if frame < 30 else 0., "" if frame < 30 else "phone", DT)
+		follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform)
+	check(follows_head, "Headset follows walking and phone poses")
+	check(actor._part.HatPost.visible and not actor._part.HatStraw.visible, "The headset leaves Kitt’s original cap in place")
 	actor.detach_accessory(&"puffin.visor")
 	check(not actor.get_accessory(&"puffin.visor"), "unregistered headset leaves the head socket")
 

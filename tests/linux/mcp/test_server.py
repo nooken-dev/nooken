@@ -52,7 +52,7 @@ class TestBridge(unittest.TestCase):
                 self.assertTrue({"puffin_scene", "puffin_activity", "puffin_notify",
                                  "puffin_move_screen", "puffin_place_decor", "puffin_settings",
                                  "puffin_set_weather", "puffin_set_lighting", "puffin_set_graphics",
-                                 "puffin_set_sound", "puffin_set_outfit", "puffin_radio"} <= names)
+                                 "puffin_set_sound", "puffin_set_wearables", "puffin_radio"} <= names)
                 for spec in tools:
                     schema = spec["inputSchema"]
                     self.assertFalse(schema["additionalProperties"], spec["name"])
@@ -127,7 +127,8 @@ class TestBridge(unittest.TestCase):
                         self.assertEqual(defaults["sound"]["switch"], "Off")
                         self.assertEqual(defaults["sound"]["music"], 42)
                         self.assertIn("Rain", defaults["choices"]["weather"])
-                        self.assertIn("Blueberry", defaults["choices"]["outfit"]["outfit"])
+                        self.assertNotIn("outfit", defaults)
+                        self.assertNotIn("outfit", defaults["choices"])
                         self.assertIn("error", tool("puffin_set_weather", weather=True))
                         self.assertIn("error", tool("puffin_set_weather", weather="x"*500))
                         self.assertIn("error", tool("puffin_set_weather", weather="rain", lighting="mist"))
@@ -156,11 +157,8 @@ class TestBridge(unittest.TestCase):
                         levels = tool("puffin_set_sound", master=82, footsteps=44, effects=76, ambience=25,
                                       music=30, key_level=8, switch="felt", directional=False)
                         self.assertEqual((levels["music"], levels["switch"]), (30, "Felt"))
-                        self.assertIn("error", tool("puffin_set_outfit", outfit="Not a real outfit"))
-                        outfit = tool("puffin_set_outfit", outfit="lemon soda", hat="Sun hat",
-                                      skin="Caramel", hair="Lilac", visor=True)
-                        self.assertTrue(outfit["visor"])
-                        self.assertEqual(outfit["outfit"], "Lemon Soda")
+                        self.assertIn("error", tool("puffin_set_wearables", hat="Sun hat"))
+                        self.assertTrue(tool("puffin_set_wearables", visor=True)["visor"])
                         self.assertIn("error", tool("puffin_radio", station="jazz", track="fog"))
                         tune = tool("puffin_radio", station="jazz", track="low_tide",
                                     play_at_work=True, separate=True)

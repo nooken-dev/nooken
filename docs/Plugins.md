@@ -1,6 +1,6 @@
 # Puffin Bay plugins
 
-Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Pockets → Add-ons** to use its commands, place models and characters, and preview playable characters. Choose an enabled playable character from **Pockets → Outfits**.
+Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Pockets → Add-ons** to use its commands, place models and characters, and preview playable characters.
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
@@ -78,7 +78,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
 | `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
-| `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Preview in **Add-ons** or **Outfits**, then choose **Play as character**. |
+| `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Preview in **Pockets → Add-ons**, then choose **Play as character**. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
 
@@ -103,7 +103,7 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Pockets → Outfits**, choose **Harbor Robot**, and select **Play as character**. The choice is saved per island profile. You can switch back to Kitt in Outfits. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
+Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Pockets → Add-ons**, choose **Preview** beside **Harbor Robot**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
 
 To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
@@ -119,7 +119,7 @@ To make your own character, copy the [sample manifest and model](../plugins/harb
 }
 ```
 
-Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. Both ZIP installation and agent inspection check every playable GLB and list missing required clips. A rejected update keeps the installed version. Use a separate static GLB for any Builder figure, prop, or wearable. Kitt’s outfit, headwear, hair, and skin options are available when Kitt is selected. [Animation and export guide](CharacterAnimations.md)
+Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. Both ZIP installation and agent inspection check every playable GLB and list missing required clips. A rejected update keeps the installed version. Use a separate static GLB for any Builder figure, prop, or wearable. [Animation and export guide](CharacterAnimations.md)
 
 ### File viewers
 

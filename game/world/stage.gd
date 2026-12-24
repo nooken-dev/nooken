@@ -160,11 +160,10 @@ func setup(database) -> void:
     add_child(table)
     add_child(vanish)
     add_child(player)
-    player.setup("player",int(Config.preferred(db.settings,"preferences.appearance","outfit",0)))
+    player.setup()
     player.watch_walls(self)
     player.floor_height=altitude
     player.flat_floor_height=shared_altitude
-    features()
     Props.shade(player,1.04,.85,.025)
     for name:String in ["otter","puffin"]:
         var start:=Vector2(-9.7,3.89) if name=="otter" else Vector2(8.32,-1.47)
@@ -191,7 +190,6 @@ func setup(database) -> void:
     Config.watch(self,[WALKING_CAMERA,BUILDER_CAMERA,SNAPSHOT_CAMERA],_configure_zoom_limits)
     Config.watch(self,["world.lighting"],_configure_lighting)
     Config.watch(self,["world.garden"],Props.Garden.configure)
-    Config.watch(self,["preferences.appearance","profile"],features.bind(true))
 
 func _configure_movement() -> void:
     _walk_speed=Config.number("world.movement","walk_speed",2.94,1.5,4.)
@@ -329,14 +327,6 @@ func remove_visitor(id:String) -> void:
 func interactive_character(id: String) -> Dictionary:
     var entry: Dictionary = interactive_characters.get(id, {})
     return entry if entry and entry.actor.is_visible_in_tree() else {}
-
-func features(update_outfit := false):
-    var section := "preferences.appearance"
-    if update_outfit:
-        var outfit := posmod(int(Config.preferred(db.settings,section,"outfit",0)),Actor.STYLE_NAMES.size())
-        if outfit != player.style: player.set_style(outfit)
-    player.set_features(int(Config.preferred(db.settings,section,"hair",0)),
-        int(Config.preferred(db.settings,section,"skin",0)),int(Config.preferred(db.settings,section,"hat",0)))
 
 func lighting(value:float):
     night=value

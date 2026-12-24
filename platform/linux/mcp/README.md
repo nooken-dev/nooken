@@ -42,7 +42,7 @@ The game connects its managed OpenCode launcher to the release's local MCP serve
 | `puffin_set_weather`, `puffin_set_lighting` | Choose clear, rain or snow. Set day, sunset, night or local time independently. |
 | `puffin_set_graphics` | Change quality, distance blur, VSync, fullscreen, FPS display or wildlife. |
 | `puffin_set_sound` | Adjust mixer levels, directional audio, and typing sounds. |
-| `puffin_set_outfit` | Select a look, hat, hair, skin tone or headset. Set `visor` to show or hide 3D screens. |
+| `puffin_set_wearables` | Equip the watch or headset and choose a watch strap. Set `visor` to show or hide 3D screens. |
 
 ### Explore, build and organize
 

@@ -3,22 +3,6 @@ extends Node3D
 ## Local +Z points forward, +Y points up, (0,0,0) is centered on the ground.
 
 const Config := preload("res://config/game_config.gd")
-const STYLE_NAMES := ["Citrus Post", "Blueberry", "Lemon Soda", "Tidepool"]
-const HAIR_NAMES := ["Auto", "Chestnut", "Espresso", "Strawberry", "Honey", "Midnight", "Ash", "Lilac"]
-const SKIN_NAMES := ["Auto", "Pearl", "Peach", "Warm", "Caramel", "Umber", "Cocoa"]
-const HAT_NAMES := ["Auto", "Post cap", "Buns", "Sprout", "Sun hat", "Natural"]
-const _HATS := [&"HatPost", &"HatBow", &"HatSprout", &"HatStraw"]
-const _HAIR := [
-	[], ["703925","482739","b45c36"], ["412b34","261c2b","674033"],
-	["a4412c","5b302c","e27545"], ["e49c44","9a512a","ffce7d"],
-	["292433","1a1826","45405a"], ["947d73","53494b","cdb293"],
-	["975592","5c386c","de81c0"]
-]
-const _SKIN := [
-	[], ["ffd3b7","fa8277","ffad84","de755b"], ["ffb583","fc705f","fb976e","df614a"],
-	["ee9364","f55b4e","ec8056","cb563d"], ["c06d43","d64d42","b95435","8d352d"],
-	["8e4931","b0433d","a45237","722426"], ["5a3029","963434","71322b","461f27"]
-]
 # The original cap remains teal. Other couriers use distinct caps, cuffs
 # and apron panels even against an overcast sky. Leave faces and fur alone.
 const _UNIFORM_SLOTS := [44, 45, 47, 38, 57, 63, 40]
@@ -30,7 +14,7 @@ const _UNIFORMS := [
 ]
 const Courier = preload("res://world/people/courier.gd")
 const PlayableModel := preload("res://world/people/playable_model.gd")
-const _COURIER_ART := [&"Head", &"Locks", &"LocksFree", &"Daisy", &"FootL", &"FootR"] + _HATS
+const _COURIER_ART := [&"Head", &"Locks", &"HatPost", &"FootL", &"FootR"]
 const _FABRIC := preload("res://world/people/fabric.gdshader")
 const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
@@ -150,9 +134,6 @@ var kind := "player"
 var style := 0
 var agent_palette := -1
 var agent_accessory := 0
-var hair := 0
-var skin := 0
-var hat := 0
 var _checking := .0
 var _wrist_follow := .0
 
@@ -242,6 +223,9 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_rabbit_sweater = _part.Body.mesh
 	if kind == "player":
 		_courier = Courier.new(_rig, _part)
+		for key: StringName in [&"HatBow", &"HatSprout", &"HatStraw", &"Daisy", &"LocksFree"]:
+			if _part.has(key): _part[key].hide()
+		_part[&"HatPost"].show()
 	_rng.seed = hash(kind) + get_instance_id()
 	_age = _rng.randf_range(.0, 30.0)
 	_blink = _age + _rng.randf_range(1.4, 4.5)
@@ -371,7 +355,7 @@ func _animate_character(action: String, dt: float) -> void:
 
 
 ## Enable visual wall clearance after attaching to a stage. The player and
-## residents share one room index. Preview and outfit rigs can omit it.
+## residents share one room index. Character previews can omit it.
 func watch_walls(stage) -> void:
 	_walls = _WALLS.new(self, stage)
 	_walls.set_accessory(_wearable, agent_accessory != _WARDROBE.SCARF)
@@ -380,7 +364,7 @@ func watch_walls(stage) -> void:
 
 
 func set_style(index: int) -> void:
-	style = posmod(index, STYLE_NAMES.size())
+	style = 0 if kind == "player" else posmod(index, _SWATCHES.size())
 	_dress()
 
 
@@ -406,13 +390,6 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 	for cap in [&"Beanie", &"Sailor"]:
 		if _part.has(cap):
 			_part[cap].visible = accessory != _WARDROBE.BERET
-
-
-func set_features(hair_index: int, skin_index: int, hat_index: int) -> void:
-	hair = posmod(hair_index, HAIR_NAMES.size())
-	skin = posmod(skin_index, SKIN_NAMES.size())
-	hat = posmod(hat_index, HAT_NAMES.size())
-	_dress()
 
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
@@ -456,16 +433,6 @@ func _dress() -> void:
 		return
 	var row: Array = _SWATCHES[style].duplicate()
 	if kind == "player":
-		for i in _HAIR[hair].size():
-			row[8 + i] = _HAIR[hair][i]
-		for i in _SKIN[skin].size():
-			row[11 + i] = _SKIN[skin][i]
-		var headdress := style if hat == 0 else hat - 1
-		for i in _HATS.size():
-			_part[_HATS[i]].visible = i == headdress
-		if _part.has(&"Daisy"):
-			_part[&"Daisy"].visible = headdress == 2
-		_part[&"LocksFree"].visible = headdress != 0 and headdress != 3
 		_courier.dress(row)
 		_paint.set_shader_parameter(&"swatches", _swatch_texture(row))
 		return
@@ -872,9 +839,6 @@ func _head(breath: float, idle: float) -> void:
 	if _part.has(&"Locks"):
 		_part[&"Locks"].rotation = Vector3(.016 * _gait.bounce, -.025 * _gait.swing - .023 * _gait.turn,
 			-.021 * _gait.sway + .008 * breath + .024 * _joy * sin(6.2 * _age))
-		_part[&"LocksFree"].rotation = _part[&"Locks"].rotation
-		if _part[&"HatSprout"].visible:
-			_part[&"HatSprout"].rotation.z = .117 * _gait.sway + .038 * breath + .142 * _joy * sin(_age * 8.61)
 	if _part.has(&"Beanie"):
 		_part[&"Beanie"].rotation.z = .021 * _gait.sway + .012 * breath + .026 * _remote * sin(3.2 * _age)
 	if _part.has(&"EarL"):

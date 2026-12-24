@@ -13,58 +13,33 @@ const gameIcon=(label,command,symbol,extra='')=>round(`data-act="${command}" ${t
 group('Island','island')
 register('hud','Island HUD','game',null,'start game home widgets')
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
-const lookLabels={outfit:'Outfit',hat:'Headwear',hair:'Hair',skin:'Skin tone'}
-let lookDraft=null,portraitTurn=0,portraitZoom=false
-function resetLook(){
-  lookDraft={outfit:values.style,hat:values.hat,hair:values.hair,skin:values.skin,watch:values.watch,pendant:values.pendant,visor:values.visor}
-  values.lookCharacter=robotActive()?values.playerCharacter||0:0
-  portraitTurn=0;portraitZoom=false
+let portraitTurn=0,portraitZoom=false
+function resetCharacterPreview(){
+  values.previewCharacter=robotActive()?values.playerCharacter||0:0
+  portraitTurn=0
+  portraitZoom=false
 }
-function wardrobeArt([viewBox,path,palette]){
-  let i=0
-  const art=path.replaceAll('%s',()=>gameplayColor(palette[i++]))
-  return `<svg class="wardrobe-art" viewBox="${viewBox}" aria-hidden="true">${art}</svg>`
-}
-function lookChoices(key,names){
-  const selected=lookDraft[key],color=key==='hair'||key==='skin'
-  return `<section class="look-choices" data-look-group="${key}"><header><strong>${lookLabels[key]}</strong><span>${names[selected]}</span></header><div role="group" aria-label="${lookLabels[key]}">
-    ${names.map((name,i)=>{
-      const active=selected===i,tip=i===0&&key!=='outfit'?'Match the outfit':name
-      const swatch=color&&i!==0?gameplayColor(`wardrobe.swatches.${key}_${name.toLowerCase()}`):''
-      const check=color&&i!==0?gameplayColor(`wardrobe.swatches.${key}_${name.toLowerCase()}_check`):''
-      const art=color?i===0?icon('spark'):active?icon('check'):'':wardrobeArt(gameData.wardrobeArt[key][i])+(key==='outfit'?`<span>${name}</span>`:'')
-      return `<button class="choice ${color?'look-swatch':''}" data-act="look:${key}:${i}" ${tooltipAttr(tip)} aria-label="${lookLabels[key]}, ${tip}" aria-pressed="${active}" style="--swatch:${swatch||'var(--face)'};--swatch-ink:${check||'var(--sea)'}">${art}</button>`
-    }).join('')}</div></section>`
-}
-register('style','Outfits','style',()=>{
-  if(!lookDraft)resetLook()
-  const robot=robotActive()&&values.lookCharacter===1
-  const portrait=robot?gameData.harborRobot.portrait:outfits[lookDraft.outfit]
-  const name=robot?robotPlugin.label:gameData.wardrobe.outfit[lookDraft.outfit]
-  const picker=robotActive()?`<div class="wardrobe-character"><strong>Character</strong>${pickField('lookCharacter','Character',['Kitt',robotPlugin.label])}</div>`:''
-  const accessories=[values.watchPlugin?['watch','Watch','clock']:null,values.visorPlugin?['visor','VR headset','eye']:null,values.tailscalePlugin?['pendant','Pendant','link']:null].filter(Boolean)
-  return hint('Choose a character or customize Kitt’s outfit.')+picker+`<div class="wardrobe-body" ${robot?'data-playable':''}><div class="wardrobe-portrait"><div class="portrait-stage" style="--portrait-backdrop:${gameplayColor('wardrobe.portrait_card')};--portrait-turn:${portraitTurn}deg;--portrait-zoom:${portraitZoom?1.6:1}">
-    ${wardrobeArt(gameData.wardrobeArt.backdrop)}<img src="${portrait}" alt="${esc(name)}" draggable="false">${gameIcon(portraitZoom?'View outfit':'Look closer','portraitZoom',portraitZoom?'minus':'find')}</div>
-    <div class="portrait-actions">${gameIcon('Turn left','portraitTurn:-1','left')}<span>Drag to turn</span>${gameIcon('Turn right','portraitTurn:1','right')}</div></div>
-    ${robot?'':`<div class="bay-card wardrobe-choices">${Object.entries(gameData.wardrobe).map(([key,names])=>lookChoices(key,names)).join('')}</div>`}</div>`+
-    actions(...accessories.map(([key,label,symbol])=>gameAction(label,'lookAccessory:'+key,symbol,lookDraft[key]?'primary':'','',`aria-pressed="${!!lookDraft[key]}"`)))+
-    `<div class="actions wardrobe-footer">
-      ${robot?'':gameAction('Match outfit','matchLook','undo','','Use this outfit’s original hat, hair and skin tone')}
-      ${act('Cancel','back','','cancel')}
-      ${robot?button('Play as character',`data-act="wearLook" aria-label="Play as ${esc(name)}"`,'check','primary'):act('Wear it','wearLook','check','primary')}
-    </div>`
-},'hair skin hat outfits')
-commands.look=(key,i)=>{lookDraft[key]=Number(i);redraw()}
-commands.lookAccessory=key=>{lookDraft[key]=!lookDraft[key];redraw()}
-commands.matchLook=()=>{for(const key of ['hat','hair','skin'])lookDraft[key]=0;redraw()}
-commands.wearLook=()=>{
-  const robot=robotActive()&&values.lookCharacter===1
-  if(robotActive())values.playerCharacter=values.lookCharacter
-  for(const [key,value] of Object.entries(lookDraft)){
-    if(!robot||!(key in lookLabels))values[key==='outfit'?'style':key]=value
-  }
+register('player_characters','Playable characters','person',()=>{
+  const robot=robotActive()&&values.previewCharacter===1
+  const name=robot?robotPlugin.label:'Kitt'
+  const portrait=robot?gameData.harborRobot.portrait:gameData.kittPortrait
+  const picker=robotActive()?pickField('previewCharacter','Character',['Kitt',robotPlugin.label]):'<strong>Kitt</strong>'
+  const zoomLabel=portraitZoom?'Show full character':'Look closer'
+  return hint('Choose a character to play on this island.')+
+    '<div class="character-choice"><strong>Character</strong>'+picker+'</div>'+
+    '<div class="character-portrait" style="--portrait-backdrop:'+gameplayColor('character_preview.background')+
+      ';--portrait-turn:'+portraitTurn+'deg;--portrait-zoom:'+(portraitZoom?1.6:1)+'">'+
+    '<div class="portrait-stage"><img src="'+portrait+'" alt="'+esc(name)+'" draggable="false">'+
+      gameIcon(zoomLabel,'portraitZoom',portraitZoom?'minus':'find')+'</div>'+
+    '<div class="portrait-actions">'+gameIcon('Turn left','portraitTurn:-1','left')+'<span>Drag to turn</span>'+
+      gameIcon('Turn right','portraitTurn:1','right')+'</div></div>'+
+    actions(act('Cancel','back','','cancel'),
+      button('Play as character','data-act="playCharacter" aria-label="Play as '+esc(name)+'"','check','primary'))
+},'installed playable add-on Kitt Harbor Robot')
+commands.playCharacter=()=>{
+  values.playerCharacter=robotActive()?values.previewCharacter:0
   go('hud')
-  toast(robot?'Playing as '+robotPlugin.label:'Wearing '+gameData.wardrobe.outfit[values.style])
+  toast('Playing as '+(values.playerCharacter===1?robotPlugin.label:'Kitt'))
 }
 commands.portraitTurn=dir=>{portraitTurn+=Number(dir)*90;redraw()}
 commands.portraitZoom=()=>{portraitZoom=!portraitZoom;redraw()}
@@ -614,7 +589,7 @@ document.addEventListener('keydown',e=>{
 },true)
 register('bag','Pockets','bag',()=>{
   const count=lockerOpen?`${lockerItems.length} items`:`${allPocketItems().length} of ${values.pocket_slots} slots`
-  const actionsBar=`<div class="actions pocket-tools"><span class="sink-tag storage-capacity">${count}</span>${act('Import files','pocketImport','download','primary')}${lockerOpen?act('Open Pockets','bagTab:pockets','bag'):act('Open Locker','bagTab:locker','folder') +to('style','Outfits','shirt')+to('plugin_content','Add-ons','group')+act('Pocket slots','openPocketPlan','sliders')}</div>`
+  const actionsBar=`<div class="actions pocket-tools"><span class="sink-tag storage-capacity">${count}</span>${act('Import files','pocketImport','download','primary')}${lockerOpen?act('Open Pockets','bagTab:pockets','bag'):act('Open Locker','bagTab:locker','folder') +to('plugin_content','Add-ons','group')+act('Pocket slots','openPocketPlan','sliders')}</div>`
   const tools=`<div class="pocket-search">${search(lockerOpen?'Search the locker':'Find something in your pockets','pockets')}${lockerOpen?'':to('organize','Organize','group')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
   const visible=lockerOpen?lockerItems:pockets.slice(0,values.pocket_slots)
   return `<div class="gameplay-panel gameplay-pockets">${hint(lockerOpen?'Choose Import files to copy files into the Locker.':'Choose Import files or an empty slot to copy from your computer. To store an item, open a chest or choose a destination in the item’s details.')}${actionsBar}${tools}<div class="gameplay-scroll"><div class="gameplay-grid">${visible.map((id,i)=>bagTile(id,lockerOpen?-1:i)).join('')}</div><p class="bay-empty" ${visible.length?'hidden':''}>${lockerOpen?'Locker is empty.':'No matches here.'}</p></div>${pocketsFooter(false)}</div>`

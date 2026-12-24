@@ -249,7 +249,7 @@ frame.onload = async () => {
       const motion = {motion:values.motion,hudStyle:values.hudStyle}
       Object.assign(values,{topDirection:1,bottomDirection:1,iconSize:160,corner:1,motion:false,hudStyle:0})
       bay.go('hud_shortcuts',true)
-      for (const id of ['style','connections','help','drawer','watch']) {
+      for (const id of ['devices','connections','help','drawer','watch']) {
         input('[data-filter=hud]',id)
         get('[data-act="addHud:bottom:'+id+'"]').click()
       }
@@ -292,8 +292,8 @@ frame.onload = async () => {
           check(!panel.open && panel.isConnected && panel.getAnimations().some(animation=>animation.transitionProperty==='opacity') &&
                 more===doc.activeElement,'Escape restores focus while the grid fades out')
           more.click()
-          get('.hud-overflow[open] [data-go=style]').click()
-          check(bay.currentView()==='style' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
+          get('.hud-overflow[open] [data-go=islands]').click()
+          check(bay.currentView()==='islands' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
         }
       }
       values.motion = true
@@ -1583,7 +1583,7 @@ frame.onload = async () => {
     press('travel:build')
     check(doc.body.dataset.view === 'builder', 'Build at a map pin')
     bay.go('bag',true)
-    check(get('#content [data-go=style]') && get('#content [data-go=plugin_content]'),'Pockets offers Outfits and Add-ons')
+    check(!bay.ids.includes('style') && !doc.querySelector('#content [data-go=style]') && get('#content [data-go=plugin_content]'), 'Pockets keeps Add-ons and has no outfit editor')
     bay.go('build',true)
     get('[data-act="buildSection:Studio"]').click()
     for (const kind of ['whiteboard','conference_table','meeting_banner','handout']) {
@@ -1636,8 +1636,7 @@ frame.onload = async () => {
         bay.go('build',true)
         check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
               'Builder has no pattern editor')
-        bay.go('style',true)
-        check(!doc.querySelector('#content [data-go=patterns]'), 'Outfits has no pattern editor')
+
         bay.go('plugins',true)
         for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
           check(!bay.ids.includes(id), 'Removed plugin route '+id+' is absent')

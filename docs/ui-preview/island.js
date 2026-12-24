@@ -1,7 +1,7 @@
 // The mock is a local, in-memory session. Only stock configuration and artwork
 // are bundled. No game bridge, account, machine or network APIs are connected.
 gameData.album = gameData.album.map(([label, key, location]) => [label, samplePhotos[key], location])
-const {badges,tiles,config,outfits,catalog}=gameData
+const {badges,tiles,config,catalog}=gameData
 const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
 body.classList.add('cinematic')
 const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
@@ -15,7 +15,7 @@ const defaults={
   side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,christmas:true,visor:false,
   hermesPlugin:gameData.hermes.enabled,officePlugin:gameData.office.enabled,moonPlugin:gameData.moon.enabled,lunar:'landing',location:'island',officeFloor:1,
   officeCurtains1:true,officeCurtains2:true,
-  watch_band:0,style:0,hat:0,hair:0,skin:0,pocket_slots:6,
+  watch_band:0,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
   power:1,autoTime:true,wifi:true,bluetooth:true,tailscale:true,dns:true,routes:true,updates:true,
@@ -24,7 +24,7 @@ const defaults={
 }
 Object.assign(values,defaults)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',t3:'terminal',claude:'spark'}
+const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',keypad:'keyboard',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>key==='selected_agent'?(chosenIslandAgent?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':glyph('terminal')):
@@ -188,7 +188,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'&&!(view==='app_key_shortcut'&&shortcutApp.hud)){values.corner=0;hudEditorFocus=''}
   if(id==='display'&&view!=='display')resetRack()
   if(id==='wire'&&view!=='wire'){wirePan=[0,0];wireCursor=null}
-  if(id==='style'&&view!=='style')resetLook()
+  if(id==='player_characters'&&view!=='player_characters')resetCharacterPreview()
   if(id==='bag'&&view!=='bag')lockerOpen=false
   if(id==='pocket_slots'&&view!==id&&replace){slotItem='';pocketCount=null}
   if(id==='storage'&&view!==id)storageRoute()
@@ -575,14 +575,14 @@ function changed(key,b){
   if(view==='dock_settings'&&['dockposition','dockapptitles'].includes(key)){world.innerHTML=appDock(true);fitDock()}
   if(key==='pockets'||key==='dockposition')fitHUD()
   if(key==='channel')values.track=stationIds[values.channel][0]
-  if(key==='theme'&&['style','builder','tutorial','customize'].includes(view)){redraw();return}
+  if(key==='theme'&&['player_characters','builder','tutorial','customize'].includes(view)){redraw();return}
   if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return
   if(key==='tailscale'){
     if(!values.tailscale)tailnetMenu=false
     renderTailnet('[data-key=tailscale]')
     return
   }
-  if(['gameWidgets','showWidgets'].includes(key)||plugins.some(p=>p.key===key)||['defaultLayout','quality','hudStyle','preview','wifi','bluetooth','style'].includes(key)){
+  if(['gameWidgets','showWidgets'].includes(key)||plugins.some(p=>p.key===key)||['defaultLayout','quality','hudStyle','preview','wifi','bluetooth','previewCharacter'].includes(key)){
     redraw()
     content.querySelector('[data-key="'+key+'"][aria-pressed=true],[data-key="'+key+'"][role=switch]')?.focus({preventScroll:true})
   }

@@ -27,7 +27,7 @@ Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.s
 
 Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
 
-**VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Try it in **Pockets → Outfits** or turn off the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
+**VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Manage the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
 
 **Desk profiles** · On Linux, open a computer on the island to use its saved apps and workspaces. **Ctrl + Alt + K** finds apps, windows, and island objects. [Desk profiles and Quick Find](docs/Corners.md)
 
@@ -45,7 +45,7 @@ Open your configured agent from a computer or the **Launcher**. Send prompts, ch
 
 Ask an agent to design a sofa, a bicycle, or a character figure and add it to your Builder. Local agents can import or extend 3D collections through MCP and install or update ZIP add-ons while you play. The [agent authoring guide](platform/linux/mcp/README.md#author-assets-and-plugins) covers formats, placement, and plugin permissions.
 
-Install a character ZIP, then switch characters in **Pockets → Outfits**. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
+Install a character ZIP, then open **Pockets → Add-ons** to preview and select the character. The [playable character guide](docs/Plugins.md#playable-characters) includes a ready-to-install robot and the manifest for making your own.
 
 ## Game configuration
 

@@ -111,17 +111,17 @@ func _performance() -> void:
 func _launcher_ranking() -> void:
     var finder = game.modules.quick_find
     for attempt in 3:
-        game.open("launcher",{"query":"outfits","filter":"Tools"})
+        game.open("launcher",{"query":"island archive","filter":"Tools"})
         if attempt == 0:
             await create_timer(.3).timeout
             await click(finder.buttons[0])
         else:
             await keyboard(KEY_ENTER)
-        check(game.mode=="style","Launcher opens the exact tool on use %d" % (attempt+1))
+        check(game.mode=="archive","Launcher opens the exact tool on use %d" % (attempt+1))
         game.close_all()
     game.open("quick_find")
     await process_frame
-    check(finder.results and finder.results[0].get("page")=="style","Both routes show the most-used tool at the top")
+    check(finder.results and finder.results[0].get("page")=="archive","Both routes show the most-used tool at the top")
     game.close_all()
     game.open("quick_find",{"query":"pockets","filter":"Tools"})
     await process_frame
@@ -131,14 +131,14 @@ func _launcher_ranking() -> void:
     while "settings" in db._preference_jobs and Time.get_ticks_msec()<until:
         await process_frame
     var saved: Dictionary = db.prefs("settings").get(finder.usage.GROUP,{})
-    var outfits: Dictionary = saved.get("tool:style",{})
-    check(saved.size()==1 and outfits.get("weight",0.)>2.9 and outfits.size()==2,
+    var archive: Dictionary = saved.get("tool:archive",{})
+    check(saved.size()==1 and archive.get("weight",0.)>2.9 and archive.size()==2,
         "Launcher usage saves the app ID, weight and time")
-    if outfits:
+    if archive:
         var restored := preload("res://runtime/launcher_usage.gd").new()
         restored.setup(db)
-        var after := restored.scores(outfits.at+14.*86400.)
-        check(is_equal_approx(after.get("tool:style",0.),outfits.weight*.5),"Older use contributes half after the configured time")
+        var after := restored.scores(archive.at+14.*86400.)
+        check(is_equal_approx(after.get("tool:archive",0.),archive.weight*.5),"Older use contributes half after the configured time")
 
 
 func _check_app_badge(result: Control, layout: String) -> void:
@@ -912,10 +912,8 @@ func exercise() -> void:
         await create_timer(.3).timeout
         await keyboard(KEY_I)
         await create_timer(.3).timeout
-        check(game.mode == "bag" and _find("PocketOutfits") and _find("PocketAddons"),"Pockets opens with Outfits and Add-ons")
-        if not await _press("PocketOutfits"): break
-        check(game.mode == "style","Outfits opens from Pockets")
-        await keyboard(KEY_ESCAPE)
+        check(game.mode == "bag" and not _find("PocketOutfits") and _find("PocketAddons"),
+            "Pockets opens with Add-ons and no outfit control")
         if not await _press("PocketAddons"): break
         check(game.mode == "plugin_content","Add-ons opens from Pockets")
         await keyboard(KEY_ESCAPE)

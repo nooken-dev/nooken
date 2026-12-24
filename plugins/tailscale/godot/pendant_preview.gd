@@ -26,12 +26,12 @@ func _ready() -> void:
     var world := WorldEnvironment.new()
     world.environment = Environment.new()
     world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    U.bind_color(world.environment, ^"ambient_light_color", &"wardrobe.ambient_light")
+    U.bind_color(world.environment, ^"ambient_light_color", &"character_preview.ambient_light")
     world.environment.ambient_light_energy = .8
     _viewport.add_child(world)
     var light := DirectionalLight3D.new()
     light.rotation_degrees = Vector3(-32, -31, 0)
-    U.bind_color(light, ^"light_color", &"wardrobe.key_light")
+    U.bind_color(light, ^"light_color", &"character_preview.key_light")
     light.light_energy = 1.45
     _viewport.add_child(light)
     var camera := Camera3D.new()

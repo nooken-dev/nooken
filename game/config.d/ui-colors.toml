@@ -88,9 +88,9 @@ primary = "#126456"
 primary_ink_on_light = "#126456"
 # Color used by pine, camera_overlay.tool_hover.
 primary_dark = "#274760"
-# Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
+# Color used by sea, settings.switch_on_hover, and related roles.
 secondary = "#cdece9"
-# Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
+# Color used by sea, settings.switch_on_hover, and related roles.
 secondary_dark = "#274760"
 # Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.
 primary_text_on_dark = "#a7d5f1"
@@ -98,7 +98,7 @@ primary_text_on_dark = "#a7d5f1"
 focus_accent = "#12a58d"
 # Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
 focus_accent_dark = "#237c6e"
-# Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles.
+# Color used by teal_text, teal_border, and related roles.
 focus_accent_text_on_dark = "#77dfc7"
 # Metal, cord, and network inlay for the Tailscale pendant badge.
 pendant_rim_highlight = "#ffe3ad"
@@ -423,10 +423,8 @@ tray_item_surface_dark = "#2c3837"
 tray_notice_surface = "#ffedbf"
 # Color used by guide.banner_pinboard, settings.tray_power_background, settings.tray_attention_background.
 tray_notice_surface_dark = "#3d3e31"
-# Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow.
-wardrobe_highlight_shadow = "#4b3a2d"
-# Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel.
-wardrobe_skin_shadow = "#4b372d"
+# Shadow behind the dark watch side button.
+watch_side_button_shadow = "#4b3a2d"
 # Color used by catalog.tile_icon, watch.case_wall.
 watch_case_surface = "#4b3f2d"
 # Color used by watch.straps.lagoon_body, watch.straps.lagoon_swatch.

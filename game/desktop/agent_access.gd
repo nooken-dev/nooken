@@ -4,7 +4,7 @@ extends Node
 const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
 const TutorialAgents := preload("res://ui/tutorial_agents.gd")
-const PANELS := ["app_library","settings","style","sound_detail","help",
+const PANELS := ["app_library","settings","sound_detail","help",
     "islands","computer"]
 const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
     "TogglePanelAccess","ToggleEngineLogs"]

@@ -55,7 +55,7 @@ const DANGER := &"settings.destructive_text"
 var app
 var db
 var ui
-var wardrobe := preload("res://ui/settings/wardrobe.gd").new()
+var character_preview := preload("res://ui/settings/character_preview.gd").new()
 var glove := preload("res://ui/glove_cursor.gd").new()
 var connections := preload("res://ui/settings/connections.gd").new()
 var system := preload("res://ui/settings/system_panel.gd").new()
@@ -85,7 +85,7 @@ func setup(controller) -> void:
     ui = app.ui
     U.watch_palette(self,glove.refresh_palette)
     app.pages.merge({
-        "settings": settings, "help": help, "style": style, "stock_settings": stock_settings,
+        "settings": settings, "help": help, "player_characters": player_characters, "stock_settings": stock_settings,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
         "connections": connections.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw, "displays": displays,
@@ -102,7 +102,7 @@ func setup(controller) -> void:
     hud_animation.setup(self)
     dock_editor.setup(self)
     app.screen_change.connect(_changing_page)
-    app.plugins.changed.connect(wardrobe.refresh_characters, CONNECT_DEFERRED)
+    app.plugins.changed.connect(character_preview.refresh_characters, CONNECT_DEFERRED)
     app.tick.connect(_tick)
     app.applied_settings.connect(_refresh_preferences)
     DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
@@ -135,8 +135,8 @@ func _tick(delta: float) -> void:
         _save_delay -= delta
         if _save_delay <= 0.:
             db.remember()
-    if app.mode == "style":
-        wardrobe.animate(delta)
+    if app.mode == "player_characters":
+        character_preview.animate(delta)
     if app.mode == "confirm_quit" and not app.busy and _quit_state != _warnings():
         app.redraw()
 
@@ -875,9 +875,9 @@ func _chapter(index: int) -> void:
     app.redraw()
 
 
-func style(_args: Dictionary) -> void:
-    var body := _page(L10n.text("Outfits"),L10n.text("Choose a character or customize Kitt’s outfit."),"style")
-    wardrobe.draw(app, body)
+func player_characters(_args: Dictionary) -> void:
+    var body := _page(L10n.text("Playable characters"), L10n.text("Choose a character to play on this island."), "person")
+    character_preview.draw(app, body)
 
 
 func _warnings() -> Array:

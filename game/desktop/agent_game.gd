@@ -1,8 +1,7 @@
 extends RefCounted
-## Local settings actions. Use the game's mixer, weather controller, and wardrobe
+## Local settings actions. Use the game's mixer, weather controller, and device controls
 ## directly, without opening a sheet or changing focus.
 const Options = preload("res://ui/options.gd")
-const Wardrobe = preload("res://ui/settings/wardrobe.gd")
 const Switches = preload("res://ui/settings/switches.gd")
 const WEATHER := {"clear":"Clear", "sun":"Clear", "sunny":"Clear", "sunny day":"Clear",
     "rain":"Rain", "rainy":"Rain", "rainy day":"Rain", "raining":"Rain",
@@ -21,7 +20,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
             return _set_sky(game, args, tool == "puffin_set_weather")
         "puffin_set_graphics": return _set_graphics(game, args)
         "puffin_set_sound": return _set_sound(game, args)
-        "puffin_set_outfit": return _set_outfit(game, args)
+        "puffin_set_wearables": return _set_wearables(game, args)
     return {}
 
 static func _name(value) -> String:
@@ -55,22 +54,19 @@ static func _sound(game) -> Dictionary:
     result.switch = Switches.TITLES[maxi(0,index)]
     return result
 
-static func _outfit(game) -> Dictionary:
+static func _wearables(game) -> Dictionary:
     var result := {}
-    for key in Wardrobe.NAMES:
-        var options: Array = Wardrobe.NAMES[key]
-        result[key] = options[game.stage.player.get("style" if key == "outfit" else key)]
-    game.plugins.call_hook(&"outfit_values",[result])
+    game.plugins.call_hook(&"wearable_values",[result])
     return result
 
 static func _settings(game) -> Dictionary:
     var result := _sky(game)
     result.graphics = _graphics(game)
     result.sound = _sound(game)
-    result.outfit = _outfit(game)
+    result.wearables = _wearables(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
-        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "app_theme":Options.APP_THEMES}
-    game.plugins.call_hook(&"outfit_choices",[result.choices])
+        "switch":Switches.TITLES, "app_theme":Options.APP_THEMES}
+    game.plugins.call_hook(&"wearable_choices",[result.choices])
     return result
 
 static func _save(game, result: Dictionary) -> Dictionary:
@@ -150,28 +146,18 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
     game.apply_settings()
     return _save(game,_sound(game))
 
-static func _set_outfit(game, args: Dictionary) -> Dictionary:
-    if not args: return {"error":"Supply clothing, appearance or accessory settings."}
-    if game.mode == "style" or game.trail.any(func(page): return page[0] == "style"):
-        return {"error":"Finish the current outfit draft first."}
+static func _set_wearables(game, args: Dictionary) -> Dictionary:
+    if args.is_empty(): return {"error":"Supply a watch or headset setting."}
     var changes := {}
-    var accessory_changes := {}
-    for key in args:
-        if Wardrobe.NAMES.has(key):
-            var index := _choice(args[key],Wardrobe.NAMES[key])
-            if index < 0: return {"error":"Unknown appearance. Read puffin_settings for the available names."}
-            changes[key] = index
-        else:
-            var accepted := false
-            for response in game.plugins.call_hook(&"outfit_validate",[key,args[key]]):
-                if not response is Dictionary: continue
-                if response.has("error"): return response
-                if response.has("value"):
-                    accessory_changes[key] = response.value
-                    accepted = true
-                    break
-            if not accepted: return {"error":"Unknown or invalid outfit setting."}
-    game.db.settings.merge(changes,true)
-    if changes: game.stage.features(changes.has("outfit"))
-    if accessory_changes: game.plugins.call_hook(&"outfit_apply",[accessory_changes])
-    return _save(game,_outfit(game))
+    for key: String in args:
+        var accepted := false
+        for response in game.plugins.call_hook(&"wearable_validate", [key, args[key]]):
+            if not response is Dictionary: continue
+            if response.has("error"): return response
+            if response.has("value"):
+                changes[key] = response.value
+                accepted = true
+                break
+        if not accepted: return {"error":"Unknown or invalid wearable setting."}
+    game.plugins.call_hook(&"wearable_apply", [changes])
+    return _save(game, _wearables(game))

@@ -1,12 +1,12 @@
 # Island guide
 
-You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Pockets → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
+You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt.
 
 Click open ground to walk there. **Hold the left mouse button and drag** to draw a route. Kitt follows the glowing trail as you draw and finishes it when you let go. Press **Esc** to stop, use **WASD** to take over, or click a new destination. Drag with the right mouse button to turn the view and scroll to zoom.
 
 **Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
 
-Press **I** to open Pockets for inventory, outfits and installed add-ons. A new island starts with a USB drive in Pockets. Open **Locker** to find the other starter items. Use **Esc** to open Settings and the **Devices** shortcut to manage connected devices.
+Press **I** to open Pockets for inventory and installed add-ons. A new island starts with a USB drive in Pockets. Open **Locker** to find the other starter items. Use **Esc** to open Settings and the **Devices** shortcut to manage connected devices.
 
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 
@@ -89,7 +89,7 @@ Use **Lock** when you step away. You’ll be asked to confirm **Sleep**, **Resta
 
 ## Puffin Watch
 
-Press **H** with empty hands, select the watch next to the clock or open **Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
+Press **H** with empty hands, select the watch next to the clock or open **Devices → Puffin Watch**. Choose a band, then **Wear watch**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
 
 Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
 

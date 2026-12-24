@@ -153,21 +153,13 @@ directional = true
 visor = false
 
 [preferences.appearance]
-# Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool.
-outfit = 0
-# Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac.
-hair = 0
-# Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa.
-skin = 0
-# Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural.
-hat = 0
 # Wear the Puffin Watch and show its system readings in the HUD.
 # Applies on save when managed by TOML, or immediately when changed in the game.
 watch = false
 # Watch strap index, 0 to 3. Lagoon, Mandarin, Blueberry, Graphite.
 watch_band = 0
 # Wear the Tailscale pendant and show its connection controls in the HUD.
-# Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale.
+# Applies on save when managed by TOML, or immediately when changed in Tailscale.
 tailscale_pendant = false
 
 [preferences.agents]

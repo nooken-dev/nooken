@@ -181,7 +181,7 @@ impl Watch {
 impl Drop for Watch {
     fn drop(&mut self) {
         // Stop native code before the extension can unload. Never join
-        // during an ordinary wardrobe change.
+        // when the player changes devices.
         if let Some(worker) = self.sampler.take() {
 
             drop(worker.requests);

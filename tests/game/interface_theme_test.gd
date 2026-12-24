@@ -215,7 +215,7 @@ func _shared_controls(folder: String) -> void:
     check(status and status.text == "Interface QA", "The approved guest supplies a host-rendered HUD status")
     game.open("bag")
     await _settle()
-    check(_shown("PocketOutfits") and _shown("PocketAddons"), "The themed Pockets panel offers Outfits and Add-ons")
+    check(not _shown("PocketOutfits") and _shown("PocketAddons"), "The themed Pockets panel offers Add-ons")
     await _press("PocketAddons")
     var command_id := "AddonAction_" + (GUEST + ":status").validate_node_name()
     var command := _find(command_id) as Button

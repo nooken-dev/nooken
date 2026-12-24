@@ -177,7 +177,6 @@ func passage() -> void:
 	check(not stage.pick(floor_hit), "Visible floor below the lintel can be clicked")
 	check(stage.pick(device_hit) == "drive", "USB reachable through open partition")
 	db.player = Vector2(1.33, 1.86)
-	stage.player.set_features(0, 0, 4)
 	stage._resolve_pose()
 	var prior: Vector2 = db.player
 	var cross := false
@@ -187,7 +186,7 @@ func passage() -> void:
 		check(prior.distance_to(db.player) <= 5.45 * DT + .001, "Physical movement independent of rig")
 		prior = db.player
 		if absf(db.player.y) < .115:
-			clear(stage.player, [DOOR, "p8"], "Wide brim at jamb")
+			clear(stage.player, [DOOR, "p8"], "Kitt at the jamb")
 			if not cross:
 				check(not stage.toggle(DOOR).is_empty(), "Cannot close over player")
 				cross = true
@@ -196,13 +195,11 @@ func passage() -> void:
 	check(cross and db.player.y < -.68, "Cross the open partition")
 	check(not stage.toggle(DOOR), "Close from far side")
 	await create_timer(.39).timeout
-	stage.player.set_features(0, 0, 0)
 
 
 # Step the stage's own cubic opening and closing tweens at 120 Hz, including
 # the instant after a db.changed signal rebuilds the associated door mesh.
 func sliding() -> void:
-	stage.player.set_features(0, 0, 4)
 	for entity in [DOOR, "p8"]:
 		var centre: float = db.objects[entity].x
 		for x in [.0, .26, -.62, .83]:
@@ -248,7 +245,6 @@ func sliding() -> void:
 				check(db.objects[entity].open == opening, "Physical state")
 				check(not stage.sliding.has(entity), "Complete opening before entry")
 				check(worst < .033, "Smooth sliding contact")
-	stage.player.set_features(0, 0, 0)
 	db.hand = ""
 	stage._hold()
 
@@ -288,8 +284,6 @@ func contacts() -> void:
 
 func under_shelf() -> void:
 	var actor := stage.player
-	actor.set_style(2)
-	actor.set_features(0, 0, 0)
 	var shelf := db.create("wall_shelf", "ledge", Vector2(.0, .131), .0, 0, "home")
 	shelf.on = WALL
 	for elevation in [1.62, 1.68]:
@@ -314,17 +308,15 @@ func under_shelf() -> void:
 		for i in 110:
 			stage.walk(DT, Vector2.DOWN if i < 82 else Vector2.ZERO, false)
 		check(actor._walls.duck < .001, "Stand tall again")
-	actor.set_style(0)
 	check(not db.change({"remove": ["ledge"]}), "Remove wall shelf")
 
 
 func aisle() -> void:
-	# 735 mm of space for a 732 mm walker. The sun hat is 997 mm wide.
+	# 735 mm of space for a 732 mm walker.
 	var shelf := db.create("shelf", "back", Vector2(-1., 1.09), .0, 0, "home")
 	check(not db.change({"remove":["corner"], "put":[shelf]}), "Replace one partition with a tight aisle")
 	db.hand = "chest"
 	stage._hold()
-	stage.player.set_features(0, 0, 4)
 	stage.arrive("home", Vector2(-4., .4475), PI * .5)
 	var actor := stage.player
 	var worst := .0
@@ -341,7 +333,7 @@ func aisle() -> void:
 		if i % 24 == 0:
 			clear(actor, [WALL, "back"], "Carrying a travel chest")
 	check(absf(db.player.x + 1.) < .03, "Reached centre of passage")
-	check(minimum > .70 and minimum < .85, "The wide brim fits")
+	check(minimum > .70 and minimum <= 1., "Kitt fits through the aisle")
 	check(actor._walls._size.x > .995, "Chest and grip remain full width at rest")
 	check(worst < .063, "No sudden displacement entering a narrow aisle")
 	var sole := INF

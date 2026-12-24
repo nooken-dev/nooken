@@ -76,18 +76,12 @@ func fit(names:Array):
 func pockets():
     await keyboard(KEY_I)
     await capture("app_nav_pockets"+suffix)
-    fit(["PocketOutfits","PocketAddons"])
-    await press("PocketOutfits")
-    check(game.mode == "style", "Outfits is available in Pockets")
-    for id in ["PreviewWatch","PreviewVisor"]:
-        var accessory=field(id)
-        if not accessory: continue
-        var margin=accessory.get_theme_stylebox("normal").get_content_margin(SIDE_LEFT)
-        for state in ["pressed","hover_pressed"]:
-            check(accessory.get_theme_stylebox(state).get_content_margin(SIDE_LEFT)==margin,
-                "Accessory icon stays put on "+id+" when "+state)
+    fit(["PocketAddons"])
+    check(not field("PocketOutfits"), "Pockets has no outfit shortcut")
+    await press("PocketAddons")
+    check(game.mode == "plugin_content", "Pockets opens Add-ons")
     game.back()
-    check(game.mode == "bag" and field("PocketOutfits"), "Back returns to Pockets")
+    check(game.mode == "bag" and field("PocketAddons"), "Back returns to Pockets")
     game.close_all()
     await keyboard(KEY_T,true)
     check(arrived("t3"),"Ctrl + T opens the chooser even without a detected installation")

@@ -1017,9 +1017,6 @@ msgstr "环境音"
 msgid "Ambience response rate per second while entering the quieter media mix, from 0.1 to 60."
 msgstr "在进入较安静的媒体组合时,每秒对安非他明的回复率从0.1到60。"
 
-msgid "Ambient light on the model in the wardrobe portrait."
-msgstr "衣橱肖像中的模型的周围光线。"
-
 msgid "Amount of bloom affecting the whole frame, 0–1."
 msgstr "影响整个框架的开花量 0比1"
 
@@ -1626,17 +1623,11 @@ msgstr "桌子上所有角落的背景"
 msgid "Background of the title hint that appears on hover when the title bar is hidden."
 msgstr "当标题栏被隐藏时悬停时显示的标题提示的背景。"
 
-msgid "Background of the wardrobe portrait card."
-msgstr "衣橱肖像卡的背景"
-
 msgid "Background of the window picker toolbar in the monitor view."
 msgstr "显示器视图中窗口拾取工具栏的背景。"
 
 msgid "Background of toast notifications."
 msgstr "吐司通知的背景。"
-
-msgid "Background sky in the wardrobe portrait illustration."
-msgstr "衣橱肖像画中的背景天空。"
 
 msgid "Backing around each axis marker."
 msgstr "环绕每个轴的标记。"
@@ -1649,18 +1640,6 @@ msgstr "备份文件夹"
 
 msgid "Backup history"
 msgstr "备份历史"
-
-msgid "Badge on the Blueberry outfit sticker."
-msgstr "蓝莓服装贴纸上的徽章"
-
-msgid "Badge on the Citrus Post outfit sticker."
-msgstr "贴在Citrus邮报上的徽章"
-
-msgid "Badge on the Lemon Soda outfit sticker."
-msgstr "柠檬酱贴纸上的徽章"
-
-msgid "Badge on the Tidepool outfit sticker."
-msgstr "贴在潮池牌上的徽章"
 
 msgid "Bake %s with linear or step interpolation."
 msgstr "含线性或级级内插的烤箱%s。"
@@ -1941,18 +1920,6 @@ msgstr "当控制将白色角色作为边缘时, 将边框颜色。"
 msgid "Border color when a control uses the world hint role as its edge."
 msgstr "当控制使用世界提示作用作为边缘时的边框颜色。"
 
-msgid "Border of a hair or skin swatch when hovered."
-msgstr "头发或皮肤的边框当悬浮。"
-
-msgid "Border of a hair or skin swatch when pressed."
-msgstr "按下头发或皮肤观察时的边框。"
-
-msgid "Border of a selected watch or visor preview toggle on hover."
-msgstr "选中的手表或面板预览的边框, 以悬停方式切换。"
-
-msgid "Border of a selected watch or visor preview toggle."
-msgstr "选定表或面板预览的边框以切换。"
-
 msgid "Border of an unselected pocket slot on hover and press."
 msgstr "悬浮和按下一个未选中的口袋的边框。"
 
@@ -1961,9 +1928,6 @@ msgstr "一个未选中的空位的边框。"
 
 msgid "Border of the active pocket slot."
 msgstr "活动口袋的边框。"
-
-msgid "Border of the selected outfit or headwear card."
-msgstr "所选服装或头饰卡的边框。"
 
 msgid "Border of the selected typing sound switch."
 msgstr "选定键入声音开关的边框。"
@@ -2042,12 +2006,6 @@ msgstr "灯塔的亮度整个晚上,0 -12。"
 
 msgid "Brightness of the pier lantern at full night, 0–8."
 msgstr "码头灯笼的亮度整个晚上,0 -8。"
-
-msgid "Brim paint on the Post Cap headwear sticker."
-msgstr "贴在邮戳头巾上的涂料"
-
-msgid "Brim paint on the Sun Hat headwear sticker."
-msgstr "在太阳帽头巾上涂漆"
 
 msgid "Bring "
 msgstr "带 "
@@ -2283,12 +2241,6 @@ msgstr "被捕获的窗口使用标题高度绕过他们的角落。"
 msgid "Card edges contrast with both the raised fill and the paper behind it. Defaults for light and dark appearances. Hex overrides repaint on save."
 msgstr "纸盘边缘与加满的纸和后面的纸形成对比。 光和暗外观的默认值。 在保存时, Hex 覆盖重新油漆。"
 
-msgid "Card fill when hovering over an outfit or headwear option."
-msgstr "套装或首饰选项盘旋时填满了牌。"
-
-msgid "Card fill when pressing an outfit or headwear option."
-msgstr "按下服装或头饰选项时填满牌。"
-
 msgid "Card title"
 msgstr "名片标题"
 
@@ -2478,45 +2430,6 @@ msgstr "检查现场捕捉和表现。"
 msgid "Check mark in the selected typing sound circle."
 msgstr "在选中的键入声音圆中检查标记。"
 
-msgid "Check mark on the selected Ash hair swatch."
-msgstr "检查选中的 Ash 头发表上的标记。"
-
-msgid "Check mark on the selected Caramel skin swatch."
-msgstr "检查选中的焦糖皮肤表上的标记。"
-
-msgid "Check mark on the selected Chestnut hair swatch."
-msgstr "选中的栗子毛表检查标记。"
-
-msgid "Check mark on the selected Cocoa skin swatch."
-msgstr "检查选定可可皮肤表上的标记。"
-
-msgid "Check mark on the selected Espresso hair swatch."
-msgstr "检查选中的 Espresso 头发表上的标记。"
-
-msgid "Check mark on the selected Honey hair swatch."
-msgstr "检查选中的蜂蜜头发表上的标记。"
-
-msgid "Check mark on the selected Lilac hair swatch."
-msgstr "检查选中的 Lilac 头发表上的标记。"
-
-msgid "Check mark on the selected Midnight hair swatch."
-msgstr "选中的午夜发表检查标记。"
-
-msgid "Check mark on the selected Peach skin swatch."
-msgstr "检查选中的桃色皮肤表上的标记。"
-
-msgid "Check mark on the selected Pearl skin swatch."
-msgstr "检查选定珍珠皮肤观察上的标记。"
-
-msgid "Check mark on the selected Strawberry hair swatch."
-msgstr "检查选中的草莓毛表上的标记。"
-
-msgid "Check mark on the selected Umber skin swatch."
-msgstr "检查选中的 Umber 皮肤表上的标记。"
-
-msgid "Check mark on the selected Warm skin swatch."
-msgstr "选中的温暖皮肤表上检查标记。"
-
 msgid "Check sign-in"
 msgstr "检查注册"
 
@@ -2588,9 +2501,6 @@ msgstr "选择一个二进制 glTF 2. 0 型号, 最多 8 MiB。"
 
 msgid "Choose a browser"
 msgstr "选择浏览器"
-
-msgid "Choose a character or customize Kitt’s outfit."
-msgstr "选择一个字符或定制 Kitt 的装备。"
 
 msgid "Choose a Chrome or Edge window."
 msgstr "选择一个铬或边框窗口。"
@@ -3118,12 +3028,6 @@ msgstr "允许最接近的轨道距离,从1米到80米,应用实时。"
 msgid "Cloth on the glove pointer."
 msgstr "手套指针上的衣物"
 
-msgid "Cloth paint on the Post Cap headwear sticker."
-msgstr "贴在贴上帽子贴纸的布料"
-
-msgid "Cloud outlines in the wardrobe portrait illustration."
-msgstr "衣橱肖像画中的云状图案"
-
 msgid "Cloud sofa"
 msgstr "云沙发"
 
@@ -3141,18 +3045,6 @@ msgstr "折叠"
 
 msgid "Collapse widgets"
 msgstr "折叠部件"
-
-msgid "Collar on the Blueberry outfit sticker."
-msgstr "蓝莓服装贴纸上的领带"
-
-msgid "Collar on the Citrus Post outfit sticker."
-msgstr "花旗贴在Citrus邮报上"
-
-msgid "Collar on the Lemon Soda outfit sticker."
-msgstr "柠檬汽水贴纸上的领带"
-
-msgid "Collar on the Tidepool outfit sticker."
-msgstr "潮流套装贴上的领带"
 
 msgid "Collection"
 msgstr "收藏品"
@@ -3391,9 +3283,6 @@ msgstr "回复所用的颜色. table_ background_ 2, 回复. table_ background_ 
 msgid "Color used by scroll_thumb, scroll_thumb_text, scroll_thumb_border."
 msgstr "滚动图案、滚动图案、滚动图案、滚动图案边界所用的颜色。"
 
-msgid "Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles."
-msgstr "海洋使用的颜色、 设置. switch_ on_hover、 衣柜、 适合_ hover 以及相关角色。"
-
 msgid "Color used by settings.tray_power_background, settings.tray_attention_background."
 msgstr "设置中使用的颜色. tray_ power_ backform, 设置. tray_ attention_ background 所使用的颜色。"
 
@@ -3442,20 +3331,11 @@ msgstr "橘子、橘子、橘子、橘子的边框和相关角色使用的颜色
 msgid "Color used by teal, media.record_progress, media.record_progress_hover, and related roles."
 msgstr "用于 teal、 媒体. record_ progress、 媒体. record_ progress_ hover 及相关角色的颜色。"
 
-msgid "Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles."
-msgstr "用于 Teal_ text、 teal_ 边界、 衣柜、 hair_ 和_ skin_hover_ 边界的颜色及相关角色。"
-
 msgid "Color used by toast_background, hud.toast_background."
 msgstr "土司背面、 hud. toast_ 背面使用的颜色。"
 
 msgid "Color used by toast_background_text, toast_background_border."
 msgstr "吐司背景文字使用的颜色,吐司背景边框颜色。"
-
-msgid "Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow."
-msgstr "衣柜用的颜色. skin_peach, watch. side_ button_shadow。"
-
-msgid "Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel."
-msgstr "衣柜的颜色观光温暖衣柜观光观光"
 
 msgid "Color used by watch.straps.blueberry_body, watch.straps.blueberry_swatch."
 msgstr "手表的颜色. straps. blueberry_body, 手表的颜色. blueberry_ swatch."
@@ -4107,9 +3987,6 @@ msgstr "当玩家在这么多米内时, 板块跳过 0 - 3。 设置 0 仅用于
 
 msgid "Crisp"
 msgstr "缩略图"
-
-msgid "Crown paint on the Sun Hat headwear sticker."
-msgstr "皇冠涂在太阳帽的头贴纸上"
 
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
@@ -5236,18 +5113,6 @@ msgstr "F2 编辑 □ 标签 □ Ctrl + F 查找"
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 打开应用程序。 按 V 将 VR 耳机挂上或摘下。"
 
-msgid "Fabric on the Blueberry outfit sticker."
-msgstr "蓝莓服装贴纸上的Fabric"
-
-msgid "Fabric on the Citrus Post outfit sticker."
-msgstr "在Citrus邮局的贴纸上写着Fabric"
-
-msgid "Fabric on the Lemon Soda outfit sticker."
-msgstr "柠檬苏达服装贴纸上的法布里克"
-
-msgid "Fabric on the Tidepool outfit sticker."
-msgstr "潮流套装贴上的Fabric"
-
 msgid "Face"
 msgstr "脸"
 
@@ -5413,12 +5278,6 @@ msgstr "装满一个悬浮的口袋"
 msgid "Fill of a pocket slot while pressed."
 msgstr "按下时填充一个空位。"
 
-msgid "Fill of a selected watch or visor preview toggle on hover."
-msgstr "填充选中的手表或面板预览, 以悬停方式切换。"
-
-msgid "Fill of a selected watch or visor preview toggle."
-msgstr "填充选中的表或面板预览以切换。"
-
 msgid "Fill of an inactive browser tab."
 msgstr "填充一个非活动浏览器标签。"
 
@@ -5434,50 +5293,11 @@ msgstr "悬浮时填充活动耳机快捷键。"
 msgid "Fill of the Add shortcut tile on the browser home page."
 msgstr "填写浏览器主页上的添加快捷键牌。"
 
-msgid "Fill of the Ash hair swatch."
-msgstr "填满灰色的头发表。"
-
-msgid "Fill of the Caramel skin swatch."
-msgstr "装满焦糖的皮肤表"
-
-msgid "Fill of the Chestnut hair swatch."
-msgstr "填满栗子头发表"
-
 msgid "Fill of the Clear area option in diagnostics."
 msgstr "填充诊断中的清晰区域选项。"
 
-msgid "Fill of the Cocoa skin swatch."
-msgstr "装满可可皮表"
-
 msgid "Fill of the confirmation button for clearing an area."
 msgstr "填充清除区域的确认按钮。"
-
-msgid "Fill of the Espresso hair swatch."
-msgstr "填满埃斯普雷斯索的头发表"
-
-msgid "Fill of the Honey hair swatch."
-msgstr "填满蜂蜜的头发表。"
-
-msgid "Fill of the Lilac hair swatch."
-msgstr "填满莉拉克的头发表。"
-
-msgid "Fill of the Midnight hair swatch."
-msgstr "填满午夜的头发表"
-
-msgid "Fill of the Peach skin swatch."
-msgstr "填满桃皮表"
-
-msgid "Fill of the Pearl skin swatch."
-msgstr "装满珍珠的皮肤表"
-
-msgid "Fill of the Strawberry hair swatch."
-msgstr "填满草莓毛表"
-
-msgid "Fill of the Umber skin swatch."
-msgstr "填充安伯的皮肤表"
-
-msgid "Fill of the Warm skin swatch."
-msgstr "填充温暖的皮肤表。"
 
 msgid "Fill the work area"
 msgstr "填充工作区"
@@ -6280,9 +6100,6 @@ msgstr "穿过手表的王冠"
 msgid "Grooves behind the Cove Radio sleeve."
 msgstr "Cove Radio套袖子后面的洞穴"
 
-msgid "Ground in the wardrobe portrait illustration."
-msgstr "在衣橱肖像画的地上"
-
 msgid "Group"
 msgstr "组"
 
@@ -6294,15 +6111,6 @@ msgstr "组面板(0至32)。"
 
 msgid "Guard unsaved note"
 msgstr "警卫未保存便条"
-
-msgid "Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac."
-msgstr "头发指数0比7 汽车切斯特努特埃斯普雷斯索草莓蜂蜜午夜灰莉拉克"
-
-msgid "Hair paint on the Buns headwear sticker."
-msgstr "头巾上的头发画画"
-
-msgid "Hair paint on the Natural headwear sticker."
-msgstr "头发涂在天然头巾标签上"
 
 msgid "Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built."
 msgstr "绘制向导的宽度为 0.025 - 0. 5 米的一半。 当轨迹网格是下一个构建时应用。"
@@ -6333,9 +6141,6 @@ msgstr "· 应用程序和屏幕布局    "
 
 msgid "Headset on    ·    Drag a screen to move it"
 msgstr "· 拖动屏幕移动它"
-
-msgid "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
-msgstr "头盔指数,0比5 自动,邮帽,包,喷雾,太阳帽,自然。"
 
 msgid "Height multiplier for ocean swells and effects riding them, 0–2."
 msgstr "海洋的高度乘以膨胀和影响,0比2。"
@@ -6480,9 +6285,6 @@ msgstr "突出显示活动重复、标题或音频音轨控制。"
 
 msgid "Highlight on the head of each pin."
 msgstr "突出每个针头的头部。"
-
-msgid "Highlight paint on the Natural headwear sticker."
-msgstr "突出地涂上天然头饰贴纸"
 
 msgid "Highlights along the connecting threads."
 msgstr "沿连接线突出显示。"
@@ -7324,9 +7126,6 @@ msgstr "大型艺术品瓷砖(128至160)。"
 msgid "Large section breaks (24 to 40)."
 msgstr "大段休息(24至40)。"
 
-msgid "Large sparkles in the wardrobe portrait illustration."
-msgstr "衣橱肖像画中的大火花"
-
 msgid "Larger"
 msgstr "较大"
 
@@ -7380,12 +7179,6 @@ msgstr "布局"
 
 msgid "Leaf"
 msgstr "叶子"
-
-msgid "Leaf light paint on the Sprout headwear sticker."
-msgstr "喷漆在喷雾头贴上叶色"
-
-msgid "Leaf paint on the Sprout headwear sticker."
-msgstr "叶涂在喷雾头贴纸上"
 
 msgid "Leather, oak, and the rims of brass fittings."
 msgstr "皮革橡树和铜饰的边缘"
@@ -7888,9 +7681,6 @@ msgstr "装满了环礁手表带"
 msgid "Main fill of the Mandarin watch strap."
 msgstr "装满了普通手表带"
 
-msgid "Main light on the model in the wardrobe portrait."
-msgstr "衣橱肖像里模型的主要灯光"
-
 msgid "Main text and line icon color on light surfaces."
 msgstr "光表面的主要文字和线条图标颜色。"
 
@@ -8013,12 +7803,6 @@ msgstr "主音量"
 
 msgid "Match case"
 msgstr "匹配大小写"
-
-msgid "Match outfit"
-msgstr "匹配装备"
-
-msgid "Match the outfit"
-msgstr "配对衣服"
 
 msgid "Maximize"
 msgstr "最大化"
@@ -9518,12 +9302,6 @@ msgstr "Puffin Bay地图上的冲浪线"
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "外部工作空间间距,物理像素为0至64,将现有窗口在保存中回流。"
 
-msgid "Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool."
-msgstr "不适用指数。 0是Citrus Post, 1是蓝莓, 2是柠檬苏达, 3是潮水。"
-
-msgid "Outfits"
-msgstr "服装"
-
 msgid "Outline around shortcut key labels, matching the dark cap surface."
 msgstr "快捷键标签周围的轮廓, 匹配暗盖表面。"
 
@@ -9788,9 +9566,6 @@ msgstr "一次粘贴到8MB"
 msgid "Paste with Ctrl + V on sites that accept files."
 msgstr "在接收文件的网站上粘贴Ctrl+V。"
 
-msgid "Patch paint on the Post Cap headwear sticker."
-msgstr "贴在邮戳头巾上的涂料"
-
 msgid "Patchwork rug"
 msgstr "补丁地毯"
 
@@ -9832,12 +9607,6 @@ msgstr "U1插图上的珍珠封套、贝丝和蓝色玻璃。"
 
 msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 msgstr "珍珠面板、刷过的金属、玻璃和插图U1的休眠。"
-
-msgid "Pendant"
-msgstr "脚本"
-
-msgid "Pendant changed for this session. Couldn’t save the outfit."
-msgstr "Pendant 更改了此会话。 无法保存装备。"
 
 msgid "Performance"
 msgstr "业绩"
@@ -11057,12 +10826,6 @@ msgstr "重新开始更新..."
 msgid "Resting background of a system tray item."
 msgstr "正在恢复系统托盘项目的背景。"
 
-msgid "Resting border of the selected hair or skin swatch."
-msgstr "正在恢复所选头发或皮肤观察的边框。"
-
-msgid "Resting fill of the selected outfit or headwear card."
-msgstr "填充选中的服装或头饰卡。"
-
 msgid "Resting fill on an unselected pocket slot."
 msgstr "在一个未选中的空位上休息"
 
@@ -11259,9 +11022,6 @@ msgstr "复议请求"
 
 msgid "RGB"
 msgstr "RGB 键"
-
-msgid "Ribbon paint on the Sun Hat headwear sticker."
-msgstr "太阳帽头巾上的丝带涂料"
 
 msgid "ridge"
 msgstr "山脊"
@@ -11617,18 +11377,6 @@ msgstr "海玻璃,按花瓣和萤火虫灯为仙子瓶。"
 msgid "Sealed letter"
 msgstr "封存信件"
 
-msgid "Seams on the Blueberry outfit sticker."
-msgstr "蓝莓衣贴上的印子"
-
-msgid "Seams on the Citrus Post outfit sticker."
-msgstr "贴在Citrus邮局的贴纸上"
-
-msgid "Seams on the Lemon Soda outfit sticker."
-msgstr "贴上柠檬酱贴纸"
-
-msgid "Seams on the Tidepool outfit sticker."
-msgstr "缝合在潮水池的贴纸上"
-
 msgid "Search"
 msgstr "搜索"
 
@@ -11754,9 +11502,6 @@ msgstr "电影标题中的次要信息文本。"
 
 msgid "Secondary labels and toolbars (14 to 18)."
 msgstr "二级标签和工具栏(14-18)。"
-
-msgid "Secondary light on the model in the wardrobe portrait."
-msgstr "衣橱肖像中的模型的第二光线"
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "二级 Tailscale 控制和字段边缘。"
@@ -12150,18 +11895,6 @@ msgstr "阴影坠落选择“ 低 ” 表示线性选择“ 中等 ” 表示光
 
 msgid "Shadow of the connecting threads."
 msgstr "连接线的阴影"
-
-msgid "Shadow on the Blueberry outfit sticker."
-msgstr "蓝莓服装贴纸上的影子"
-
-msgid "Shadow on the Citrus Post outfit sticker."
-msgstr "在Citrus邮报上贴上影子"
-
-msgid "Shadow on the Lemon Soda outfit sticker."
-msgstr "柠檬酱贴纸上的影子"
-
-msgid "Shadow on the Tidepool outfit sticker."
-msgstr "潮池的影子贴上贴纸"
 
 msgid "Shadow opacity nearest the frame, from 0 to 1. Zero is transparent and 1 is opaque. Updates on save."
 msgstr "阴影不透明离框架最近, 从 0 到 1。 零透明, 1 透明。 保存时更新。"
@@ -12790,9 +12523,6 @@ msgstr "每个雨量的乘数,0.1-3。"
 msgid "Size multiplier of each snowflake, 0.1–3."
 msgstr "每一雪花的乘数,0.1-3。"
 
-msgid "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
-msgstr "皮肤色素指数 0比6 汽车珍珠桃子温暖卡拉梅尔乌伯可可"
-
 msgid "Skip build"
 msgstr "跳过构建"
 
@@ -12834,9 +12564,6 @@ msgstr "你口袋里的小东西会在这里出现"
 
 msgid "Small props can be raised or placed on a tabletop."
 msgstr "小型道具可以举起或放在桌面上。"
-
-msgid "Small sparkles in the wardrobe portrait illustration."
-msgstr "衣橱肖像画中的小火花"
 
 msgid "Smaller"
 msgstr "小一点"
@@ -12979,9 +12706,6 @@ msgstr "可磨损部件的主要仪表空间( 88 至 100 )。"
 msgid "Space Optical leading between two stacked labels only (-4 to 0)."
 msgstr "空间光学引导只介于两个堆叠的标签之间(4至0)。"
 
-msgid "Spark paint on the Auto headwear sticker."
-msgstr "自动头饰贴纸上的火花涂料"
-
 msgid "Spatial map and landmarks"
 msgstr "空间地图和地标"
 
@@ -13062,9 +12786,6 @@ msgstr "标准符号(20至28)。"
 
 msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 msgstr "打印机等插图布局的标准宽度参考( 320至400)。"
-
-msgid "Star paint on the Auto headwear sticker."
-msgstr "汽车头巾上的星漆"
 
 msgid "Starry spruce"
 msgstr "星光条纹"
@@ -13164,9 +12885,6 @@ msgstr "静水记录标签"
 
 msgid "Stitch on the glove pointer."
 msgstr "在手套指针上缝合"
-
-msgid "Stitch paint on the Post Cap headwear sticker."
-msgstr "贴在邮戳头巾上的涂料"
 
 msgid "Stock settings"
 msgstr "默认设置"
@@ -13600,17 +13318,8 @@ msgstr "起飞"
 msgid "Take off the add-on already using that attachment point."
 msgstr "已经使用该附件点关闭附加点。"
 
-msgid "Take off the headset"
-msgstr "把耳机脱下来"
-
-msgid "Take off the pendant"
-msgstr "脱下绳子"
-
 msgid "Take off the VR headset"
 msgstr "脱掉VR耳机"
-
-msgid "Take off the watch"
-msgstr "脱下手表"
 
 msgid "Take photo"
 msgstr "照张相"
@@ -14358,9 +14067,6 @@ msgstr "潮汐"
 
 msgid "Tidy"
 msgstr "⁇"
-
-msgid "Ties paint on the Buns headwear sticker."
-msgstr "邦斯的头饰贴纸上画的领带"
 
 msgid "Tile Mousepad next to Firefox"
 msgstr "Firefox 旁边的鼠标板"
@@ -15136,9 +14842,6 @@ msgstr "在文件道具上使用此玻璃和方向"
 msgid "Use this name in the dock and Launcher. It stays with "
 msgstr "在码头和启动器中使用此名称。 它与 "
 
-msgid "Use this outfit’s original hat, hair and skin tone"
-msgstr "使用这身衣服的原始帽子、头发和皮肤的语气"
-
 msgid "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 msgstr "使用 TOML 代替被支持的设置的保存选项。 使用错误的保存选项优先。 配置设置留在保存中, 所以删除覆盖可以恢复被保存的选项。"
 
@@ -15382,9 +15085,6 @@ msgstr "视图 "
 msgid "View on the island"
 msgstr "观赏岛上"
 
-msgid "View outfit"
-msgstr "查看装备"
-
 msgid "View photo"
 msgstr "查看照片"
 
@@ -15441,9 +15141,6 @@ msgstr "对经常行动,包括皮卡、门、印刷和翻页,数量从0减到1�
 
 msgid "Volume trim for other action sounds including building and notifications, from 0 to 1."
 msgstr "其他动作的音量减缩,包括建筑物和通知,从0到1。"
-
-msgid "VR headset"
-msgstr "VR 耳机"
 
 msgid "VSync"
 msgstr "VSync号"
@@ -15553,9 +15250,6 @@ msgstr "洗手间"
 msgid "Watch"
 msgstr "看着"
 
-msgid "Watch changed for this session. Couldn’t save the outfit."
-msgstr "此会话的观察方式已更改。 无法保存装备。"
-
 msgid "Watch detail chart and the background of the dock's small dial."
 msgstr "看详细图和码头小拨号的背景"
 
@@ -15613,9 +15307,6 @@ msgstr "戴表显示你的CPU, 内存和免费磁盘空间。"
 msgid "Wear headset"
 msgstr "戴耳机"
 
-msgid "Wear it"
-msgstr "穿上它"
-
 msgid "Wear or remove the VR headset on the island."
 msgstr "在岛上穿戴或摘下VR耳机。"
 
@@ -15631,20 +15322,8 @@ msgstr "佩戴耳机在岛上观看、使用和安排实时应用程序屏幕。
 msgid "Wear the Puffin Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 msgstr "使用 Piffin 监视器并在 HUD 中显示其系统读数。 由 TOML 管理时, 或当游戏改变时, 立即应用。"
 
-msgid "Wear the Tailscale pendant"
-msgstr "穿Tailscale套装饰"
-
-msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale."
-msgstr "在 HUD 中穿戴Tailscale 支架并显示其连接控制。 由 TOML 管理时, 或当换成 Outfits 或 Tailscale 时, 立即应用。"
-
 msgid "Wear the VR headset to see 3D apps"
 msgstr "戴VR耳机看3D应用程序"
-
-msgid "Wear to see CPU, memory and disk space"
-msgstr "穿到CPU,内存和磁盘空间"
-
-msgid "Wear to see virtual screens on the island"
-msgstr "穿在岛上看虚拟屏幕"
 
 msgid "Wear VR headset"
 msgstr "佩戴VR个耳机"
@@ -15660,9 +15339,6 @@ msgstr "宽度表半径(28至36)。"
 
 msgid "Wearable HUD clock panel on hover."
 msgstr "穿戴的HUD时钟板悬浮。"
-
-msgid "Wearing "
-msgstr "穿戴 "
 
 msgid "Weather"
 msgstr "天气"
@@ -17054,3 +16730,42 @@ msgstr "按住右键拖动以转动视角，按住中键拖动以平移，滚动
 
 msgid "Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch."
 msgstr "岛屿实时镜头的帧率上限为每秒 10 至 144 帧。游戏和显示器可能进一步限制帧率。启动时生效。"
+
+msgid "Ambient light on the model in the playable character preview."
+msgstr "可玩角色预览中模型的环境光。"
+
+msgid "Background of the playable character preview."
+msgstr "可玩角色预览的背景。"
+
+msgid "Choose a character to play on this island."
+msgstr "选择在这座岛上使用的角色。"
+
+msgid "Color used by sea, settings.switch_on_hover, and related roles."
+msgstr "用于 sea、settings.switch_on_hover 和相关角色的颜色。"
+
+msgid "Color used by teal_text, teal_border, and related roles."
+msgstr "用于 teal_text、teal_border 和相关角色的颜色。"
+
+msgid "Main light on the model in the playable character preview."
+msgstr "可玩角色预览中模型的主光。"
+
+msgid "Pendant changed for this session. Couldn’t save the setting."
+msgstr "吊坠已在本次会话中更改。无法保存设置。"
+
+msgid "Playable characters"
+msgstr "可玩角色"
+
+msgid "Secondary light on the model in the playable character preview."
+msgstr "可玩角色预览中模型的辅光。"
+
+msgid "Shadow behind the dark watch side button."
+msgstr "深色主题下手表侧边按钮的阴影。"
+
+msgid "Show full character"
+msgstr "显示完整角色"
+
+msgid "Watch changed for this session. Couldn’t save the setting."
+msgstr "手表已在本次会话中更改。无法保存设置。"
+
+msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
+msgstr "佩戴 Tailscale 吊坠，并在界面上显示连接控件。由 TOML 管理时保存后生效，在 Tailscale 中更改时立即生效。"

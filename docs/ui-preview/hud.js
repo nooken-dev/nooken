@@ -2,17 +2,17 @@
 const points=[
   [25,37,21,27,'islands','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
   [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'worker_menu','View agent'],
-  [50,57,7,20,'style','Change outfit'],[61,56,8,19,'hermes','Open Hermes dashboard'],
+  [61,56,8,19,'hermes','Open Hermes dashboard'],
   [62,49,15,18,'computer','Use desk','shore'],[77,51,7,14,'device_detail','Snapmaker U1','printer'],
   [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
 ]
 const roverBindings=['walk_forward','walk_left','walk_backward','walk_right','arrow_forward','arrow_left','arrow_backward','arrow_right']
 const moonPoints=()=>values.lunar==='rover'?[[50,62,19,31,'hud',gameData.moon.rover.exit,'','leaveRover']]:values.lunar==='cabin'?[
-  [50,17,16,20,'computer','Use desk'],[50,61,8,22,'style','Change outfit'],
+  [50,17,16,20,'computer','Use desk'],
   [88,60,14,22,'storage','Open shelf'],[50,89,20,12,'hud','Leave habitat','','moonLanding']
-]:values.lunar==='far'?[[50,60,8,22,'style','Change outfit'],[75,48,19,24,'hud','Enter lunar habitat','','moonEnter']]:[
-  [50,60,8,22,'style','Change outfit'],[34,45,21,26,'hud','Enter lunar habitat','','moonEnter'],
+]:values.lunar==='far'?[[75,48,19,24,'hud','Enter lunar habitat','','moonEnter']]:[
+  [34,45,21,26,'hud','Enter lunar habitat','','moonEnter'],
   [72,53,15,16,'hud',gameData.moon.rover.board,'','boardRover'],[86,56,9,22,'islands','Moon directory']
 ]
 commands.previewMoonRover=()=>{
@@ -62,10 +62,10 @@ const floorFile=()=>awayFromIsland()||storedIn('floor_notes')||archiveEntries.ha
     ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
 const officePoints=()=>values.officeFloor===1?[
   [26,13,15,20,'computer','Use desk'],[74,13,15,20,'computer','Use desk'],
-  [50,35,24,18,'islands','Office directory'],[50,59,8,20,'style','Change outfit'],
+  [50,35,24,18,'islands','Office directory'],
   [10,65,17,36,'islands','Elevator to 2 · Studio','',2],[90,65,17,36,'islands','Elevator to 2 · Studio','',2]
 ]:[
-  [42,29,16,20,'computer','Use desk'],[50,59,8,20,'style','Change outfit'],
+  [42,29,16,20,'computer','Use desk'],
   [77,32,16,21,'storage','Open shelf'],[82,68,20,21,'islands','Office directory'],
   [58,96,18,8,'islands','Elevator to 1 · Reception','',1]
 ]

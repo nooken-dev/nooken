@@ -72,11 +72,9 @@ func _run() -> void:
         and not _app.stage.player.get_accessory(&"puffin.visor") and _app.db.settings.visor
         and not _app.stage.player._walls._attachments.has(&"puffin.visor"), "Disabling removes the headset and preserves the wear choice")
     _check(not _app.ui.shortcuts.button_for("visor") and not _app.set_visor(true), "The disabled headset has no HUD toggle or equip action")
-    var outfit := Actions.call_tool(_app, "puffin_set_outfit", {"visor": true})
-    _check(outfit.has("error") and not _app.monitors.wearing_visor(), "The outfit tool cannot equip a disabled headset")
-    _app.open("style")
-    _check(not _app.ui.overlay.find_child("PreviewVisor", true, false), "The disabled headset is absent from Outfits")
-    _app.back()
+    var wearable := Actions.call_tool(_app, "puffin_set_wearables", {"visor": true})
+    _check(wearable.has("error") and not _app.monitors.wearing_visor(), "The wearables tool cannot equip a disabled headset")
+    _check(not _app.pages.has("style"), "The outfit editor is absent")
     _app.db.settings.tutorial_step = _app.ui.Tutorial.Step.VISOR
     _app.ui.start_tutorial()
     _check(_app.ui.tutorial.step == _app.ui.Tutorial.Step.AGENT_SETUP,
@@ -129,6 +127,8 @@ func _run() -> void:
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
     await _playable_characters(folder)
     _character_import_validation(folder)
+    _app.db.settings.merge({"outfit": 2, "hair": 7, "hat": 3, "skin": 5}, true)
+    _check(_app.db.remember(), "Load a save with legacy outfit preferences on the next boot")
     await _app.shutdown()
     _app.queue_free()
     await process_frame
@@ -143,6 +143,9 @@ func _run() -> void:
     _check(plugins.remove_plugin(LEGACY_CHARACTER).is_empty(), "Remove the legacy test package")
     _check(plugins.remove_plugin(SampleAddons.ROBOT).is_empty() and _app.stage.player.playable_scene == null
         and plugins.player_characters.available().is_empty(), "Removing the selected character returns the player to Kitt")
+    var kitt = _app.stage.player
+    _check(kitt.style == 0 and kitt._part.HatPost.visible and not kitt._part.HatSprout.visible,
+        "Legacy outfit preferences do not change Kitt’s standard look")
     _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
     await _status()
     _app.open("settings",{"category":"integrations"})
@@ -178,22 +181,23 @@ func _playable_characters(folder: String) -> void:
     if installed: return
     _check(roster.available().is_empty() and _entry(plugin).permissions.is_empty(),
         "The character needs approval and no code permissions")
-    _app.open("style")
-    var picker := _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
-    _check(picker and not picker.is_visible_in_tree(), "Disabled characters stay out of Outfits")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
+    var action := "AddonAction_" + ROBOT.validate_node_name()
+    _check(not _app.ui.find_child(action, true, false), "Disabled playable characters stay out of Add-ons")
+    var picker: OptionButton
     _app.open("plugins")
     _toggle(plugin)
     _app.open("bag")
     _press(_app.ui, "PocketAddons")
-    var action := "AddonAction_" + ROBOT.validate_node_name()
     _press(_app.ui, action)
-    var wardrobe = _app.modules.options.wardrobe
-    _check(_app.mode == "style" and wardrobe.model.playable_scene != null and player.playable_scene == null,
+    var preview = _app.modules.options.character_preview
+    _check(_app.mode == "player_characters" and preview.model.playable_scene != null and player.playable_scene == null,
         "Preview the ZIP character from Pockets without changing the player")
-    _press(_app.ui, "DiscardLook")
+    _press(_app.ui, "CancelCharacter")
     _check(_app.mode == "plugin_content" and roster.current.is_empty(), "Cancel returns to the add-ons list")
     _press(_app.ui, action)
-    _press(_app.ui, "Wear")
+    _press(_app.ui, "PlayCharacter")
     _check(roster.current == ROBOT and player.playable_scene != null and _app.stage.player == player,
         "Play as the model on the same player actor")
     if not player.playable_scene: return
@@ -259,36 +263,42 @@ func _playable_characters(folder: String) -> void:
     stage.flight.finish()
     _check(_app.db.area == "cottage" and player.playable_scene != null and player.is_visible_in_tree(),
         "Travel lands the same character inside a room")
-    _app.open("style")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
+    _press(_app.ui, action)
     _check(plugins.set_enabled(plugin, false).is_empty() and player.playable_scene == null
         and _app.db.settings.get("player_character") == ROBOT, "Disabling the ZIP falls back to Kitt while keeping the choice")
     await process_frame
     await process_frame
     picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
-    _check(picker and not picker.is_visible_in_tree() and wardrobe.model.playable_scene == null,
-        "An open Outfits view stops previewing the disabled character")
+    _check(picker and picker.disabled and preview.model.playable_scene == null,
+        "The preview falls back to Kitt when the add-on is disabled")
     _app.back()
     _check(player._courier.suit.visible and player._part.Head.layers != 0
         and player.get_accessory(&"qa_equipment") == attachment and attachment.get_parent().name == &"ForearmL",
         "Fallback restores Kitt and moves equipment back to the host socket")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT,
         "Re-enabling restores the saved character")
-    _app.open("style")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
+    _press(_app.ui, action)
     picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
     if not picker:
-        _check(false, "Outfits shows the character picker")
+        _check(false, "The add-on preview shows the character picker")
         return
     picker.select(0)
     picker.item_selected.emit(0)
-    _press(_app.ui, "Wear")
+    _press(_app.ui, "PlayCharacter")
     _check(roster.current.is_empty() and player.playable_scene == null and not _app.db.settings.has("player_character"),
-        "Pick Kitt directly from Outfits")
-    _app.open("style")
+        "Pick Kitt from the add-on preview")
+    _app.open("bag")
+    _press(_app.ui, "PocketAddons")
+    _press(_app.ui, action)
     picker = _app.ui.find_child("PlayerCharacter", true, false) as OptionButton
     picker.select(1)
     picker.item_selected.emit(1)
-    _press(_app.ui, "Wear")
-    _check(roster.current == ROBOT, "Select an installed character directly from Outfits")
+    _press(_app.ui, "PlayCharacter")
+    _check(roster.current == ROBOT, "Select an installed character from the add-on preview")
     player.detach_accessory(&"qa_equipment")
     var update := folder.path_join("character-update.zip")
     _check(_character_update(source, update, true, ["run", "travel"]), "Build an update missing two required clips")
@@ -398,7 +408,7 @@ func _check_device_shortcuts() -> void:
     _press(ui, "HudAdd_" + pin)
     await process_frame
     _press(ui, "HudTab_bottom")
-    _check(ui.find_child("HudAdd_style",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
+    _check(ui.find_child("HudAdd_islands",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
         "App Shortcuts recommends tools outside Devices")
     _press(ui, "HudDone")
     _check(pin in _app.db.settings.get("hud_shortcuts",{}).get("top",[]), "The paired device pin saves its stable ID")

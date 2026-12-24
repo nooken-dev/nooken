@@ -246,22 +246,6 @@ def stylesheet(path, standalone):
     return re.sub(r"""url\(\s*(?P<quote>["']?)(?P<url>[^"'\s)]+)(?P=quote)\s*\)""", replace_url, source(path))
 
 
-def wardrobe_art():
-    game = source(ISLAND / "ui/settings/wardrobe.gd")
-    def roles(key):
-        return gd_literal(game.replace('&"wardrobe.stickers.', '"wardrobe.stickers.'), key)
-
-    backdrop = re.search(r'const BACKDROP := """(.*?)"""', game, re.S)[1].strip()
-    shirt = re.search(r'const SHIRT := """(.*?)"""', game, re.S)[1].strip()
-    hats = re.findall(r"^\s*'([^']+)',?$", game.split("const HATS := [", 1)[1].split("]", 1)[0], re.M)
-    shirt_roles = [[colors[i] for i in (0, 1, 3, 0, 2, 4)] for colors in roles("OUTFIT_PAINT")]
-    return {
-        "backdrop": ["0 0 350 350", backdrop, roles("BACKDROP_PAINT")],
-        "outfit": [["0 0 72 62", shirt, colors] for colors in shirt_roles],
-        "hat": [["0 0 72 62", ink, colors] for ink, colors in zip(hats, roles("HAT_PAINT"), strict=True)],
-    }
-
-
 def setting_art():
     """Keep the weather and time cards scalable and available to the dark appearance."""
     drawings = {}
@@ -568,7 +552,6 @@ def game_data(stock, asset, cursors):
     catalog.update(json.loads(source(moon / "catalog.json")))
     building = source(ISLAND / "ui/catalog.gd")
     plans = source(ISLAND / "runtime/project_home.gd")
-    actor = source(ISLAND / "world/people/actor.gd")
     game_settings = tomllib.loads(source(ISLAND / "game.toml"))
     window = game_settings["display"]["window"]
     project = source(ISLAND / "project.godot")
@@ -646,7 +629,7 @@ def game_data(stock, asset, cursors):
             "dialogOpacity": dialog_opacity,
             "books": sorted(set(gd_literal(hud, "MENU_PAGES")) | {
                 "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
-                "plugin_content", "rename", "search", "send_to", "storage", "style",
+                "plugin_content", "rename", "search", "send_to", "storage", "player_characters",
             }),
             "canvas": canvas,
             "windowSize": window_size,
@@ -745,11 +728,7 @@ def game_data(stock, asset, cursors):
             for i, (label, info) in enumerate(zip(gd_literal(plans, "LABELS"), gd_literal(plans, "BLURBS"), strict=True))
         ],
         "finishes": gd_literal(source(ISLAND / "features/objects/kit.gd"), "STYLES"),
-        "wardrobe": {key: gd_literal(actor, name + "_NAMES") for key, name in (
-            ("outfit", "STYLE"), ("hat", "HAT"), ("hair", "HAIR"), ("skin", "SKIN")
-        )},
-        "wardrobeArt": wardrobe_art(),
-        "outfits": [asset(SOURCE / f"assets/look-{i}.webp") for i in range(4)],
+        "kittPortrait": asset(SOURCE / "assets/kitt-portrait.webp"),
         "harborRobot": {
             **json.loads(source(ROOT / "plugins/harbor-robot/plugin.json")),
             "portrait": asset(SOURCE / "assets/harbor-robot.webp"),

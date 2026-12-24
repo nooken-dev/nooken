@@ -81,7 +81,7 @@ func run_desks():
     await pause(2.4)
     check(watch.readings.serial >= 2 and watch.readings.levels.min_axis_index() >= 0 and
         watch.readings.levels[watch.readings.levels.min_axis_index()] >= 0., "Preview receives all three native readings")
-    check(not actor.get_accessory(ID) and not watch.worn,"Preview keeps current outfit")
+    check(not actor.get_accessory(ID) and not watch.worn,"Preview leaves the watch off")
     var face := game.ui.find_child("WatchFace", true, false) as WatchFace
     check(face and face._screen_color().get_luminance() < .3, "The dark Watch face uses dark glass")
     game.modules.options.set_theme_index(1)
@@ -114,23 +114,19 @@ func run_desks():
     await pause(.65)
     if device: await wrist_detail(device)
     check(game.mode == "" and watch.worn,"H returns to the island")
-    game.open("style")
-    if not await tap_named(game.ui,"PreviewWatch"): return
-    if not await tap_named(game.ui,"DiscardLook"): return
-    check(watch.worn and actor.get_accessory(ID) != null,"Cancelling a fitting preserves the watch")
-    game.open("style")
-    if not await tap_named(game.ui,"PreviewWatch"): return
-    if not await tap_named(game.ui,"Wear"): return
-    check(not watch.worn and watch._timer.is_stopped() and watch.readings.history.is_empty(),"Taking it off in Outfit stops and forgets samples")
-    game.open("style")
-    if not await tap_named(game.ui,"PreviewWatch"): return
-    await shot("watch-fit")
-    if not await tap_named(game.ui,"Wear"): return
-    check(watch.worn and watch.band == 1,"Wardrobe puts the same watch back on")
-    var result := Actions.call_tool(game,"puffin_set_outfit",{"watch":true,"watch_band":"Graphite"})
-    check(not result.has("error") and watch.band == 3 and result.get("watch_band") == "Graphite","Outfit tool uses the same watch")
-    var invalid := Actions.call_tool(game,"puffin_set_outfit",{"watch":false,"watch_band":"unknown"})
-    check(invalid.has("error") and watch.worn,"Invalid choices do not change the outfit")
+    game.open("watch")
+    if not await tap_named(game.ui,"WearWatch"): return
+    game.close_all()
+    check(not watch.worn and watch._timer.is_stopped() and watch.readings.history.is_empty(),
+        "Taking off the watch stops and clears samples")
+    game.open("watch")
+    if not await tap_named(game.ui,"WearWatch"): return
+    game.close_all()
+    check(watch.worn and watch.band == 1,"Put the same watch back on from its own panel")
+    var result := Actions.call_tool(game,"puffin_set_wearables",{"watch":true,"watch_band":"Graphite"})
+    check(not result.has("error") and watch.band == 3 and result.get("watch_band") == "Graphite","Wearables tool uses the same watch")
+    var invalid := Actions.call_tool(game,"puffin_set_wearables",{"watch":false,"watch_band":"unknown"})
+    check(invalid.has("error") and watch.worn,"Invalid choices leave the watch equipped")
     game.open("watch")
     var sampler: Timer = watch._timer
     check(game.plugins.set_enabled(ID,false).is_empty(),"The Watch can be disabled while its page is open")
@@ -143,7 +139,7 @@ func run_desks():
     check(game.mode != "watch","The Watch shortcut stays inactive while disabled")
     check(game.plugins.set_enabled(ID,true).is_empty(),"The Watch can be re-enabled live")
     watch = game.plugins.plugin(ID)
-    check(watch != null and watch.worn and watch.band == 3 and actor.get_accessory(ID) != null,"Re-enabling restores the saved outfit and band")
+    check(watch != null and watch.worn and watch.band == 3 and actor.get_accessory(ID) != null,"Re-enabling restores the saved watch and band")
     if not watch: return
     game.open("settings",{"category":"appearance"})
     await pause(.3)

@@ -8,8 +8,6 @@ const ACCESSORY := &"puffin.visor"
 
 var _app
 var _active := false
-var _preview_actor
-var _preview_button: Button
 
 
 func activate(controller, manager) -> void:
@@ -22,12 +20,9 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"hud_action", _hud_action)
     manager.add_hook(ID, &"hud_shortcut_built", _hud_shortcut_built)
     manager.add_hook(ID, &"hud_keys_changed", _refresh_shortcut)
-    manager.add_hook(ID, &"wardrobe_controls", _wardrobe_controls)
-    manager.add_hook(ID, &"wardrobe_preview", _wardrobe_preview)
-    manager.add_hook(ID, &"wardrobe_apply", _wardrobe_apply)
-    manager.add_hook(ID, &"outfit_values", _outfit_values)
-    manager.add_hook(ID, &"outfit_validate", _outfit_validate)
-    manager.add_hook(ID, &"outfit_apply", _wardrobe_apply)
+    manager.add_hook(ID, &"wearable_values", _wearable_values)
+    manager.add_hook(ID, &"wearable_validate", _wearable_validate)
+    manager.add_hook(ID, &"wearable_apply", _wearable_apply)
     manager.add_hook(ID, &"guide_keys", _guide_keys)
     _app.monitors.set_spatial_equipment(equip)
     var saved: Variant = Config.preferred(_app.db.settings, "preferences.controls", "visor", false)
@@ -38,7 +33,6 @@ func activate(controller, manager) -> void:
 func deactivate() -> void:
     _active = false
     _app.stage.player.detach_accessory(ACCESSORY)
-    if is_instance_valid(_preview_actor): _preview_actor.detach_accessory(ACCESSORY)
     _app.monitors.set_spatial_equipment(Callable())
     _refresh_surfaces()
 
@@ -86,7 +80,7 @@ func _fit(actor, equipped: bool) -> bool:
 func _refresh_surfaces() -> void:
     if not _app.initialized or _app.busy: return
     _app.ui.shortcuts.refresh_plugins()
-    if _app.mode in ["style", "help"]: _app.redraw()
+    if _app.mode in ["devices", "help"]: _app.redraw()
 
 
 func _start_hint() -> Array:
@@ -146,37 +140,11 @@ func _paint_shortcut(button: Button) -> void:
         &"hud.shortcut_active_hover" if wearing else &"hud.shortcut_hover")
 
 
-func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
-    if not _active: return
-    if not draft.has("visor"): draft.visor = _app.monitors.wearing_visor()
-    _preview_button = U.button(row, L10n.text("VR headset"), _try_on.bind(wardrobe, draft), U.FOG, U.INK, _app.ui.badge("visor"))
-    _preview_button.name = "PreviewVisor"
-    wardrobe.style_accessory(_preview_button)
-
-
-func _try_on(wardrobe, draft: Dictionary) -> void:
-    draft.visor = _preview_button.button_pressed
-    wardrobe.refresh_preview()
-
-
-func _wardrobe_preview(actor, draft: Dictionary) -> void:
-    if not _active or not is_instance_valid(_preview_button): return
-    _preview_actor = actor
-    var wearing: bool = draft.get("visor", false)
-    _fit(actor, wearing)
-    _preview_button.set_pressed_no_signal(wearing)
-    _preview_button.tooltip_text = L10n.text("Take off the headset") if wearing else L10n.text("Wear to see virtual screens on the island")
-
-
-func _wardrobe_apply(draft: Dictionary) -> void:
-    if _active and draft.has("visor"): equip(draft.visor, false)
-
-
-func _outfit_values(result: Dictionary) -> void:
+func _wearable_values(result: Dictionary) -> void:
     if _active: result.visor = _app.monitors.wearing_visor()
 
 
-func _outfit_validate(key: String, value: Variant) -> Dictionary:
+func _wearable_validate(key: String, value: Variant) -> Dictionary:
     if not _active or key != "visor" or not value is bool: return {}
     var desk = _app.monitors
     if not value and desk.wearing_visor() and (desk.spatial.busy() or desk.mode in [desk.Mode.EDIT, desk.Mode.PICK]
@@ -195,3 +163,7 @@ func _guide_keys(chapter: String) -> Array:
         [L10n.text("Drag"), L10n.text("Move a 3D screen. Scroll as you drag for depth.")],
         [L10n.text("Edges"), L10n.text("Drag an edge or corner to resize a screen.")],
         [L10n.text("Right drag"), L10n.text("Turn a screen. Hold Shift and drag vertically to tilt up to 20°.")]]
+
+
+func _wearable_apply(changes: Dictionary) -> void:
+    if _active and changes.has("visor"): equip(changes.visor, false)
