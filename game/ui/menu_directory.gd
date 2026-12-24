@@ -11,21 +11,25 @@ var _params: Dictionary
 
 func setup(parent: Control, label: String, params: Dictionary) -> void:
     _params = params
-    search = U.input(parent, label, params.get("filter", ""), U.ACTION)
+    var field := U.pad(parent, 0, 0)
+    U.bind_appearance(field, ^"theme_override_constants/margin_right", U.scroll_thickness)
+    search = U.input(field, label, params.get("filter", ""), U.ACTION)
     search.accessibility_name = label
     search.name = "DirectorySearch"
     search.text_changed.connect(_filter)
     search.text_submitted.connect(_open_first)
     scroll = U.scroll(parent)
+    scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
     U.min_height(scroll, U.TILE_LG)
-    var gutter := U.stretch(U.pad(scroll, U.SNUG, U.SM))
-    rows = U.col(gutter, U.SM)
+    var inset := U.stretch(U.pad(scroll, 0, U.SM))
+    rows = U.col(inset, U.SM)
     _empty = U.wrap(U.txt(parent, L10n.text("No matches. Try another name."), U.SMALL, U.SOFT))
     _empty.hide()
 
 
 func entry(title: String, summary: String, art: Texture2D, action: Callable, keywords := "") -> Button:
-    var tile := U.button(rows, "", action, U.FACE, U.INK, "", U.ROW_MD, 0, U.R_CARD)
+    var tile := U.button(rows, "", action, U.FACE, U.INK, "", U.ROW_MD, 0, U.R_CARD,
+        null, true, "", true)
     tile.accessibility_name = title
     tile.accessibility_description = summary
     tile.tooltip_text = title

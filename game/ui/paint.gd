@@ -990,7 +990,7 @@ const BUTTONS := {
 
 static func button(p: Node, words: String, act: Callable = Callable(), bg: Variant = FOG,
         fg: Variant = INK, icon: Variant = "", height: Variant = ACTION, padx: Variant = null,
-        r: Variant = null, px: Variant = null, themed := true, part := "") -> Button:
+        r: Variant = null, px: Variant = null, themed := true, part := "", inset_focus := false) -> Button:
     var spec: Array = BUTTONS.get(height, BUTTONS[ACTION])
     if padx == null: padx = spec[0]
     if r == null: r = spec[1]
@@ -1004,6 +1004,7 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
     if bg in [SUN] and fg in [DARK,INK]: bg = ACTIVE
     if bg in ACTION_FILLS and fg in [WHITE,INK,DARK]: fg = ACTIVE_INK
     var c := Button.new()
+    if inset_focus: c.set_meta(&"inset_focus", true)
     c.text = words
     min_height(c,height)
     c.size_flags_vertical = MID
@@ -1050,7 +1051,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
     var focus := func(_usage: String) -> Color:
         var custom: Variant = Palette.plugin_state(bg, "focus", "border")
         return custom if custom is Color else _border(&"button_focus")
-    c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,false,part))
+    c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,c.has_meta(&"inset_focus"),part))
     var action: bool = bg in ACTION_FILLS
     var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
     var book_tab := c.has_meta(&"tab_title")

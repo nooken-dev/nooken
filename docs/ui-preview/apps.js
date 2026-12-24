@@ -24,7 +24,7 @@ const deviceEntries=()=>connections.filter(d=>d.kind!=='printer'||values.printer
 function deviceList(){
   const list=deviceEntries()
   if(!list.some(d=>d.id===deviceId)){deviceId=list[0]?.id||'';deviceTask='';deviceOpen=false}
-  return search('Find a device','devices')+'<div class="device-list" role="group" aria-label="Installed devices">'+
+  return search('Find a device','devices')+'<div class="device-list directory-list" role="group" aria-label="Installed devices">'+
     list.map(d=>`<button class="choice device-row" data-search="${esc(d.kind||d.key)}" data-act="selectDevice:${d.id}" aria-pressed="${d.id===deviceId}">
       ${d.kind?artTile(d.kind):badge(d.ico)}<span><b>${esc(d.label)}</b><small>${esc(d.reading)}</small></span>
       ${icon('right')}${mark}</button>`).join('')+empty+'</div>'+
