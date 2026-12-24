@@ -5,7 +5,7 @@ const {badges,tiles,config,catalog}=gameData
 const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
 body.classList.add('cinematic')
 const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
-let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
+let view='settings',section='',photo=0,held=-1,selectedItem='usb',rootAt=0
 const setupViews=['install_choice','desktop_setup','tour_plugins']
 const fieldModes=['hud','desktop','stats',...setupViews,'loading','loading_failed','builder','wire','tutorial','worker_menu','worker_helper','worker_failed']
 const cats=Object.keys(nativeTabs)
@@ -63,7 +63,7 @@ function artTile(id,finish=0){
 }
 const name=id=>screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
 const register=(id,label,ico,draw,keywords='')=>{
-  const [name,symbol]=gameData.menu.island[id]||[gameData.menu.titles[id]||label,ico]
+  const [name,symbol]=[gameData.menu.titles[id]||label,ico]
   screens.set(id,{id,name,ico:symbol,draw,group:section,keywords:[keywords,gameData.native[id]].filter(Boolean).join(' ')})
 }
 const group=(label,ico)=>{section=label;groups.set(label,ico)}
@@ -127,8 +127,7 @@ function popupPick(button,key){
 function showDemo(label){toast(label+' · Preview only')}
 const selected=()=>screens.get(view)
 const isSettings=()=>view==='settings'
-// Rails contain only top-level destinations. A page inherits the rail it was entered from.
-const islandTabs=Object.keys(gameData.menu.island)
+// Settings subpages keep the selected category from their parent.
 const settingOwners={
   screens:'graphics',keys:'controls',bluetooth:'connectivity',
   window_appearance_stock:'system',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
@@ -136,18 +135,13 @@ const settingOwners={
 }
 function beginMenu(){
   rootAt=history.length
-  root='settings'
   if(guide||closed||isSettings()||view==='index')return
   const owner=settingOwners[view]
-  if(owner||pluginForPage(view)){cat=cats.indexOf(owner||'integrations');return}
-  else if(islandTabs.includes(view))root=view
-  else if(view==='archive')root=history.findLast(state=>islandTabs.includes(state.view))?.view||'bag'
-  else root=({'Build':'build','Media':'media','Workspace':'computer','Assistants':'launcher','Desktop':'app_library'})[selected()?.group]||'bag'
-  if(!routeAvailable(root))root='bag'
+  if(owner||pluginForPage(view))cat=cats.indexOf(owner||'integrations')
 }
 function snapshot(){
   const el=document.activeElement
-  return {view,cat,guide,page,root,rootAt,scroll:content.scrollTop,held,selectedItem,
+  return {view,cat,guide,page,rootAt,scroll:content.scrollTop,held,selectedItem,
     inventoryBox,sendItem,sendDevice,drawerDrive,drawerSource,
     launcher:view==='launcher'?[$('#launcher-query')?.value,$('#launcher-filter')?.value,Number($('#launcher-results [aria-selected=true]')?.getAttribute('aria-posinset')||1)-1]:null,
     library:view==='app_library'?[$('#library-query')?.value,Number($('#library-results [aria-selected=true]')?.dataset.index||0)]:null,
@@ -189,6 +183,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='tailscale'&&view!=='tailscale')resetTailnet()
   if(!replace&&!guide&&id!=='settings'&&history.at(-1)?.view===id&&id!=='hud'){back();return}
   const entering=closed||guide||view==='index'||replace
+  const fromSettings=isSettings()||settingsDetail()||printerPairBook()
   if(id==='hud'){history.length=0;workFocus=true}
   else if(!replace&&(id!==view||guide))history.push(snapshot())
   if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'&&!(view==='app_key_shortcut'&&shortcutApp.hud)){values.corner=0;hudEditorFocus=''}
@@ -205,12 +200,8 @@ function go(id,replace=false,keyboardActivation=false){
   if(guide)page=chapter
   view=guide?'settings':screens.has(id)?id:'settings'
   detail='';closed=fieldModes.includes(view)&&!guide
-  if(entering||closed||guide||isSettings()||id==='index'||(root!=='settings'&&settingsDetail()))beginMenu()
-  else if(root!=='settings'&&islandTabs.includes(view))root=view
-  if(printerPairBook()){
-    root='settings'
-    cat=cats.indexOf(settingOwners.devices)
-  }
+  if(entering||closed||guide||isSettings()||id==='index'||(!fromSettings&&settingsDetail()))beginMenu()
+  if(printerPairBook())cat=cats.indexOf(settingOwners.devices)
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
   if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)){
@@ -228,7 +219,7 @@ function defaultParent(){
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
   if(pluginForPage(view))return 'plugins'
-  return root==='settings'?cats[cat]:root!==view?root:''
+  return settingsDetail()?cats[cat]:''
 }
 function back(keyboard=false){
   if(modal.open){modal.close();return}
@@ -262,7 +253,7 @@ function back(keyboard=false){
     if(guide||closed){go('settings',true);return}
     go('hud');return
   }
-  ;({view,cat,guide,page,held,selectedItem,root,rootAt,inventoryBox,sendItem,sendDevice,drawerDrive,drawerSource}=state)
+  ;({view,cat,guide,page,held,selectedItem,rootAt,inventoryBox,sendItem,sendDevice,drawerDrive,drawerSource}=state)
   closed=fieldModes.includes(view)&&!guide
   render(true)
   if(state.launcher)setupLauncher(...state.launcher)
@@ -311,12 +302,7 @@ function showTrail(){
 }
 function category(){
   history.length=Math.min(rootAt,history.length)
-  root='settings';view='settings';closed=false
-}
-function chooseTab(i){
-  history.length=Math.min(rootAt,history.length)
-  root=view=islandTabs[i]
-  render(true,'#heading')
+  view='settings';closed=false
 }
 function menuItems(kind,ids){
   const preferred=activeInterface()?.layout.menus[kind]||[]
@@ -325,48 +311,30 @@ function menuItems(kind,ids){
 const categoryItems=()=>guide?chapterIds:menuItems('settings',cats)
 const categoryIds=()=>guide?chapterIds:cats
 const categoryInfo=id=>(guide?guidePages:nativeTabs)[id]
-const islandSymbol=id=>screens.get(id).ico
-const islandItems=()=>menuItems('island',islandTabs).filter(routeAvailable)
 function stepCategory(current,dir){
   const items=categoryItems(),ids=categoryIds()
   return ids.indexOf(items[(items.indexOf(ids[current])+dir+items.length)%items.length])
 }
 function openNavigation(button){
-  button.toggleAttribute('data-hide-scrollbar',!guide&&root==='settings')
-  if(guide||root==='settings'){
-    const ids=categoryIds(),items=categoryItems()
-    openOptions(button,guide?'UI guide':'Settings category',items.map(id=>categoryInfo(id)[0]),items.indexOf(ids[index()]),
-      i=>navigate(ids.indexOf(items[i])),items.map(id=>icon(categoryInfo(id)[1])))
-  }else{
-    const items=activeInterface()?islandItems():islandTabs
-    openOptions(button,locationName()+' menu',items.map(name),items.indexOf(root),i=>chooseTab(islandTabs.indexOf(items[i])),items.map(id=>glyph(islandSymbol(id))))
-  }
+  button.toggleAttribute('data-hide-scrollbar',!guide)
+  const ids=categoryIds(),items=categoryItems()
+  openOptions(button,guide?'UI guide':'Settings category',items.map(id=>categoryInfo(id)[0]),items.indexOf(ids[index()]),
+    i=>navigate(ids.indexOf(items[i])),items.map(id=>icon(categoryInfo(id)[1])))
 }
 function redraw(){render(false)}
-function turn(dir){
-  if(body.hasAttribute('data-device-window'))return false
-  if(view==='index')return true
-  if(root==='settings')return false
-  const availableTabs=islandItems()
-  const next=(availableTabs.indexOf(root)+dir+availableTabs.length)%availableTabs.length
-  chooseTab(islandTabs.indexOf(availableTabs[next]))
-  return true
-}
 function panel(){
   if(closed)return ''
   const plugin=pluginForDevice(view)
   if(plugin&&!values[plugin.key])return '<div class="bay-page">'+card(plugin.label+' is disabled',hint('Open the plugin’s settings to enable it.'),pluginLink(view))+'</div>'
   return '<div class="bay-page">'+(isSettings()?settingsPages[cats[cat]]():selected().draw())+'</div>'
 }
-function drawRail(rail,island){
-  const ids=island?islandTabs:categoryIds()
-  const items=island?islandItems():categoryItems()
-  const current=island?root:ids[index()]
+function drawRail(rail){
+  const ids=categoryIds(),current=ids[index()]
   const leading=body.dataset.menuNavigation==='leading'
-  rail.innerHTML=items.map(id=>{
-    const [label,symbol]=island?[name(id),islandSymbol(id)]:categoryInfo(id)
+  rail.innerHTML=categoryItems().map(id=>{
+    const [label,symbol]=categoryInfo(id)
     const text=esc(label)
-    return `<span class="rail-slot"><button data-${island?'hub':'nav'}="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
+    return `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
   }).join('')
 }
 function layout(){
@@ -424,21 +392,23 @@ function layout(){
   showTrail()
   $('#close').toggleAttribute('data-return',id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud')
   const rail=$('.rail')
-  const island=!guide&&root!=='settings'
-  rail.setAttribute('aria-label',guide?'Guide chapters':island?locationName()+' menu':'Settings categories')
+  rail.setAttribute('aria-label',guide?'Guide chapters':'Settings categories')
   const layoutDialog=['name_layout','remove_layout'].includes(id)
   const pairBook=printerPairBook()
+  const settingsNavigation=guide||isSettings()||settingsDetail()||pairBook
   const itemDetails=id==='item'
   const conferencePanel=['conference_tv','conference_tv_sources'].includes(id)
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
-  const deviceWindow=travelWindow||computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const gameWindow=['build','my_layouts','archive','organize','search','customize','rename'].includes(id)
+  const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
   body.toggleAttribute('data-inventory-window',inventoryWindow)
   body.toggleAttribute('data-computer-window',computerWindow)
   body.toggleAttribute('data-travel-window',travelWindow)
+  body.toggleAttribute('data-game-window',gameWindow)
   $('#computer-windows')?.remove()
   $('#computer-footer')?.remove()
   if(id==='computer'){
@@ -446,43 +416,50 @@ function layout(){
     content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
     if(previous!==id)$('#computer-windows button')?.focus({preventScroll:true})
   }
-  if(itemDetails||inventoryWindow||computerWindow||travelWindow){
+  if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
       selected()?.height?.()??paintMetric('BOOK_HEIGHT')
-    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(['storage','island_map'].includes(id)?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
+    const wide=['storage','island_map','archive','organize'].includes(id)
+    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(wide?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
-    if(previous!==id&&!computerWindow&&!conferencePanel)$('#close').focus({preventScroll:true})
   }
   book.toggleAttribute('data-printer-pair-book',pairBook)
   book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
   $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
-  rail.hidden=id==='index'||deviceWindow||layoutDialog
-  if(!rail.hidden)drawRail(rail,island)
-  heading.disabled=id==='index'||deviceWindow||layoutDialog
+  rail.hidden=!settingsNavigation||deviceWindow||layoutDialog
+  if(rail.hidden)rail.replaceChildren()
+  else drawRail(rail)
+  $('.perch').hidden=!settingsNavigation&&id!=='index'
+  heading.disabled=rail.hidden
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
-    const label=id==='index'?'Puffin Bay':island?locationName():'Settings'
-    $('.ribbon').innerHTML=glyph(island&&onMoon()?'moon':island&&inOffice()?'work':island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
+    if(!$('.perch').hidden){
+      const label=id==='index'?'Puffin Bay':'Settings'
+      $('.ribbon').innerHTML=glyph(id==='index'?'island':'settings')+'<span>'+label+'</span>'
+    }
     const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
-    $('#close').setAttribute('aria-label',isSettings()||pairBook&&!island?'Close settings':pairBook?'Close menu':'Return to island')
-    if(!isSettings())heading.innerHTML=esc(title)+(id==='index'||deviceWindow||layoutDialog?'':icon('down'))
+    $('#close').setAttribute('aria-label',settingsNavigation?'Close settings':'Close')
+    if(!isSettings())heading.innerHTML=esc(title)+(rail.hidden?'':icon('down'))
   }
   if(deviceWindow){
     const record=id==='printer_camera'?currentDevice(cameraDevice)||worldPrinter()||localPrinters()[0]:
       id==='device_detail'?worldPrinter():editedDevice()||currentDevice(formDevice)
     const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':
       id==='route'?deliveryTitle():
-      (itemDetails||inventoryWindow||computerWindow||travelWindow)&&typeof selected().title==='function'?selected().title():selected().name
+      typeof selected().title==='function'?selected().title():selected().name
     const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
       machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.',
+      organize:'Select prints, tapes, documents and bookmarks. Hold Shift to include a range.',
+      archive:'Find files you’ve put away. Every cabinet opens the same archive.',
       computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]||
       (travelWindow?selected()?.subtitle?.():'')
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
+    if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel)$('#close').focus({preventScroll:true})
   }
   $('#rack-heading-tools')?.remove()
   if(id==='display')$('#close').insertAdjacentHTML('beforebegin',rackToolbar())
@@ -523,14 +500,13 @@ function paintMetric(token){
   return stockApplied.get(row.i)??activeInterface()?.metrics[key]??row.initial
 }
 function fitNativeBook(){
-  const {books,owners}=gameData.menu
   const scale=nativeCanvasScale()
   const plain=body.dataset.menuChrome==='plain'
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','screens'].includes(view)
   const native=!closed&&!guide&&!body.matches('[data-device-window]')&&
-    (isSettings()||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
+    (isSettings()||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
   const pixels=paintMetric
@@ -678,7 +654,6 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return
   const d=b.dataset
-  if(d.hub!=null){chooseTab(+d.hub);return}
   if(d.go){go(d.go,false,e.detail===0);return}
   if(d.demo){showDemo(d.demo);return}
   if(d.pick){popupPick(b,d.pick);return}

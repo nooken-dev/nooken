@@ -36,7 +36,7 @@ WAIT_FOR_GAME = """new Promise((resolve, reject) => {
     check();
 })"""
 PLATFORMS = ("omarchy", "portable")
-PANELS = ("OptionsPage", "MenuSheet", "MenuHeader", "MenuRail", "Launcher", "AppLibrary", "WindowPreview")
+PANELS = ("OptionsPage", "BuildCatalogWindow", "PropSearchWindow", "MenuHeader", "MenuRail", "Launcher", "AppLibrary", "WindowPreview")
 # The native driver expresses wheel motion in units of 120 per notch. Godot
 # Web turns DOM pixel wheel deltas into the same wheel factor at 0.03 per px.
 NATIVE_WHEEL_NOTCH = 120

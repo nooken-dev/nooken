@@ -1257,8 +1257,11 @@ register('build','Build catalog','build',()=>{
   const groups=buildGroups()
   if(!groups.includes(catalogGroup))catalogGroup=groups[0]
   const tabs=groups.map(group=>gameAction(groupTitle(group),'buildSection:'+group,'',group===catalogGroup?'primary':'','',`aria-pressed="${group===catalogGroup}"`)).join('')
-  return `<div class="gameplay-panel gameplay-catalog"><div class="catalog-tabs" role="group" aria-label="Build categories">${tabs}</div>
-    ${search('Find in '+groupTitle(catalogGroup),'buildCatalog',catalogQuery)}<div class="gameplay-scroll"><div class="gameplay-grid">${buildEntries(catalogGroup).map(buildTile).join('')}</div><p class="bay-empty" hidden>No matching pieces. Try a shorter name.</p></div>
+  return `<div class="gameplay-panel gameplay-catalog"><div class="gameplay-scroll">
+    <div class="catalog-tabs" role="group" aria-label="Build categories">${tabs}</div>
+    ${search('Find in '+groupTitle(catalogGroup),'buildCatalog',catalogQuery)}
+    <div class="gameplay-grid">${buildEntries(catalogGroup).map(buildTile).join('')}</div>
+    <p class="bay-empty" hidden>No matching pieces. Try a shorter name.</p></div>
     ${actions(to('my_layouts','Layouts','grid'),act('Build tools','startBuilder','sliders','primary'))}</div>`
 })
 screens.get('build').title='Build catalog'

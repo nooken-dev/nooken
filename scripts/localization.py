@@ -40,7 +40,7 @@ CONTROL_ARGS = {"add_item": (0,), "add_icon_item": (1,), "set_item_text": (1,),
 # Descriptors remain English source messages until their rendering code requests them.
 GDSCRIPT_DATA = {
     "game/localization/l10n.gd": {"DAYS": "values", "SHORT_DAYS": "values", "MONTHS": "values", "SHORT_MONTHS": "values"},
-    "game/ui/menu_book.gd": {"SETTINGS": "first", "ISLAND": "first", "TITLES": "values"},
+    "game/ui/menu_book.gd": {"SETTINGS": "first", "TITLES": "values"},
     "game/ui/settings/settings_view.gd": {
         "COLOR_THEME": "values", "MAIN_CHANNELS": "values", "GRAPHICS_QUALITY": "values",
         "MOUSE_POINTER": "values", "POCKETS_POSITION": "values", "SHARING_POSITION": "values",

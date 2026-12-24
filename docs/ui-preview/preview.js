@@ -179,7 +179,7 @@ if(focus)$(focus)?.focus({preventScroll:true})
 const token = name => getComputedStyle(body).getPropertyValue('--' + name).trim()
 function toast(t){bay.toast(t)}
 function navigate(i){if(guide)page=i;else{bay.category(i);detail='';cat=i}render(true,'#heading')}
-function turnChapter(dir){if(!guide&&bay.turn(dir))return;navigate(bay.stepCategory(index(),dir))}
+function turnChapter(dir){navigate(bay.stepCategory(index(),dir))}
 function previewBack(keyboard=false){
 if(flyout){closeFlyout();return}
 if(!tip.hidden){hideTip();return}

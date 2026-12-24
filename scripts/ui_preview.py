@@ -516,9 +516,8 @@ def check_routes(screens, tabs, scripts):
 def game_data(stock, asset, cursors):
     menu = source(ISLAND / "ui/menu_book.gd")
     settings = gd_literal(menu, "SETTINGS")
-    island = gd_literal(menu, "ISLAND")
     tabs = {CATEGORIES.get(k, k): v for k, v in settings.items()}
-    for name, symbol in [*settings.values(), *island.values()]:
+    for name, symbol in settings.values():
         if symbol not in stock["icons"]:
             raise ValueError(f"Missing Ink symbol {symbol} for {name}")
     guide = source(ISLAND / "ui/settings/guide.gd")
@@ -600,14 +599,9 @@ def game_data(stock, asset, cursors):
         "paint": {key: stock[key] for key in ("metrics", "buttons", "scaleBounds")},
         "settingsDefaults": settings_defaults,
         "menu": {
-            "island": island,
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},
             "dialogOpacity": dialog_opacity,
-            "books": sorted(set(gd_literal(hud, "MENU_PAGES")) | {
-                "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "pocket_slots",
-                "rename", "search", "send_to", "storage", "player_characters",
-            }),
             "canvas": canvas,
             "windowSize": window_size,
             "minimumWindow": [window["minimum_width"], window["minimum_height"]],
@@ -768,7 +762,7 @@ def render(stock, standalone=False):
     interface_samples = {id: interface_sample(stock, font_url, id) for id in INTERFACE_SAMPLES}
     scripts = {SOURCE / f"{name}.js": source(SOURCE / f"{name}.js") for name in SCRIPTS}
     screens, revision = game_screens()
-    check_routes(set(screens) | set(data["menu"]["island"]) | set(data["menu"]["owners"]), tabs, "\n".join(scripts.values()))
+    check_routes(set(screens) | set(data["menu"]["owners"]), tabs, "\n".join(scripts.values()))
     data["native"] = {ROUTES.get(page, page): file for page, file in screens.items()}
     paint_css = (
         f':root{{\n  {theme_variables(stock, "light")}\n  {sizes_and_motion(stock)}\n}}\n'

@@ -14,10 +14,6 @@ const APP_BADGES := {
 }
 const Tutorial := preload("res://ui/tutorial.gd")
 const Book := preload("res://ui/menu_book.gd")
-# A sheet keeps its dimensions when drilling into an island or Settings page.
-# Project and file browsers have dedicated side-by-side work areas.
-const MENU_PAGES := ["app_shortcuts","route","my_layouts"]
-const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
 const LAUNCHER_LAYER := 100 # Above desktop panels and below the app cursor.
@@ -1075,13 +1071,8 @@ func set_backdrop_opacity(amount: float) -> void:
 
 
 func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="",picture_aspect:=0.)->VBoxContainer:
-    if not group and (app.mode in MENU_PAGES or app.mode in WIDE_PAGES or app.mode in Book.OWNERS):
-        var book := Book.new()
-        if app.mode in WIDE_PAGES:
-            book.preferred_size = Vector2(w,h).max(Vector2(U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT)))
-        return book.setup(app,title,subtitle)
-    # Keep compact confirmations, specialized work surfaces and plugin
-    # palettes in their own window, including their existing header slot.
+    if not group and Book.OWNERS.has(app.mode):
+        return Book.new().setup(app,title,subtitle)
     dim()
     var shell=U.sheet(overlay,U.scoped(group,U.PAPER),U.R_FRAME,U.XXL,U.XL)
     var fit := func():

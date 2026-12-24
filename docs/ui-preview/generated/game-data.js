@@ -783,20 +783,6 @@ const gameData = {
     "footsteps": 100
   },
   "menu": {
-    "island": {
-      "bag": [
-        "Pockets",
-        "bag"
-      ],
-      "build": [
-        "Build",
-        "build"
-      ],
-      "help": [
-        "Island controls",
-        "help"
-      ]
-    },
     "owners": {
       "window_settings": "desktop_hud",
       "hud_animation": "desktop_hud",
@@ -804,6 +790,8 @@ const gameData = {
       "hud_shortcuts": "desktop_hud",
       "app_shortcuts": "desktop_hud",
       "displays": "graphics",
+      "help": "controls",
+      "player_characters": "appearance",
       "sound_detail": "audio",
       "devices": "integrations",
       "plugins": "integrations",
@@ -833,25 +821,6 @@ const gameData = {
       "drawer": 0.42,
       "confirm_quit": 0.42
     },
-    "books": [
-      "album",
-      "app_shortcuts",
-      "archive",
-      "bag",
-      "build",
-      "customize",
-      "help",
-      "import_issues",
-      "item",
-      "my_layouts",
-      "player_characters",
-      "pocket_slots",
-      "rename",
-      "route",
-      "search",
-      "send_to",
-      "storage"
-    ],
     "canvas": [
       1600,
       960

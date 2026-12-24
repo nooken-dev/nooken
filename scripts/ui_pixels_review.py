@@ -100,7 +100,7 @@ def review(details, surface, viewport, case, evidence):
     items = controls(details, surface)
     measured = {}
     if godot_evidence(details, surface):
-        anchors = ("OptionsPage", "MenuSheet", "Launcher", "AppLibrary")
+        anchors = ("OptionsPage", "BuildCatalogWindow", "PropSearchWindow", "Launcher", "AppLibrary")
         panels = [(name, value.get("pixel_rect")) for name, value in details.get("controls", {}).items() if name in anchors]
     else:
         panels = [(name, rows[0].get("rect")) for name, rows in details.get("geometry", {}).items()

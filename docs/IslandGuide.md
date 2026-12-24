@@ -10,7 +10,7 @@ Press **I** to open Pockets. A new island starts with a USB drive in the first n
 
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 
-Press **F1** while exploring, or talk to Skipper. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
+Open **Settings → Controls → Island controls** for the field guide. **F1** and talking to Skipper open the same guide. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
 
 House windows look out over a miniature of the region. The light, weather and angle of view change as you play. These views use local illustrations rendered from the island models. Moving individual outdoor props leaves the backdrops unchanged.
 

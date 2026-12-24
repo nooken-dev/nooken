@@ -1720,8 +1720,21 @@ frame.onload = async () => {
         bay.go('build',true)
         check(!bay.ids.includes('patterns') && !doc.querySelector('#content [data-go=patterns]'),
               'Builder has no pattern editor')
-        check(!doc.querySelector('.rail [data-hub][aria-label="Devices"]'),
-              'The Island rail omits Devices')
+        check(get('.rail').hidden && !get('.rail').children.length && get('#heading').disabled &&
+              get('.perch').hidden,'The Build catalog opens without the Island navigation')
+        for (const id of ['search','bag','archive','organize','my_layouts']){
+          bay.go(id,true)
+          check(get('.rail').hidden && get('.perch').hidden && get('#heading').disabled,
+                id+' opens in a standalone window')
+        }
+        bay.go('controls',true)
+        get('#content [data-go=help]').click()
+        check(doc.body.dataset.view==='help' && !get('.perch').hidden &&
+              get('.rail [aria-current=page]').getAttribute('aria-label')==='Controls',
+              'Island controls belongs to Settings Controls')
+        bay.back()
+        check(doc.body.dataset.view==='settings' && get('#heading').textContent.includes('Controls'),
+              'Back from the field guide returns to Controls')
 
         bay.go('islands',true)
         const travelField=get('[data-travel-search]').getBoundingClientRect()

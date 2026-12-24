@@ -56,6 +56,9 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 [data-view=organize] #content>.bay-page{height:100%}
 [data-view=organize] #book{width:min(1196px,100%)}
 .app-organize .work-app-split{--work-aside-max:32%}
+.app-organize .work-app-search>.sym{display:none}
+.app-organize .work-app-aside>.work-app-search{flex:none}
+.app-organize .work-app-scroll>.chunk{flex:none;justify-content:flex-start}
 .work-book .work-file-deck{background:var(--paper);border:0;padding:0}
 .app-dialog{justify-content:space-between}
 .app-drawer{border:var(--large) solid var(--work-wood);border-top-width:var(--icon-gap);border-inline-width:var(--icon-gap);position:relative;box-shadow:inset 0 0 0 var(--outline) var(--work-drawer-edge),0 var(--menu-gap) var(--work-drawer-edge)}
