@@ -20,7 +20,7 @@ const SETTINGS := {
 }
 const ISLAND := {
     "bag":["Pockets","bag"], "build":["Build","build"],
-    "islands":["Islands","island"], "style":["Outfits","shirt"],
+    "islands":["Islands","island"],
     "devices":["Devices","desktop"], "help":["Island controls","help"]
 }
 const OWNERS := {

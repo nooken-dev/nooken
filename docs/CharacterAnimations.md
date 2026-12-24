@@ -20,7 +20,7 @@ Model upright in metres with **+Y up** and **+Z forward**. Puffin Bay centers th
 | `LeftWristSocket` and `RightWristSocket` | The forearm frames for wrist equipment. Match the sample orientation and check the watch during `inspect_wrist`. |
 | `BodySocket` | The torso anchor for a pendant. |
 
-When a marker is absent, the game uses its standard attachment point. Preview the character in Outfits, then check it while walking, carrying an item, seated at a desk, using the phone, checking the watch, and travelling. Pair authored motion with the game’s equipment and seat sizes during that check.
+When a marker is absent, the game uses its standard attachment point. Preview the character in **Pockets → Add-ons**, then check it while walking, carrying an item, seated at a desk, using the phone, checking the watch, and travelling. Pair authored motion with the game’s equipment and seat sizes during that check.
 
 ## Export and package
 

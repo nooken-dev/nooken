@@ -160,7 +160,6 @@ fn panels() -> [Tool; 3] {
                     "launcher",
                     "shortcuts",
                     "settings",
-                    "style",
                     "sound_detail",
                     "bag",
                     "build",

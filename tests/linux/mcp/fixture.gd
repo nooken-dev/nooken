@@ -25,11 +25,6 @@ class Worker:
 
 class Actor:
     var visor_equipped := false
-    var style := 0
-    var hair := 0
-    var hat := 0
-    var skin := 0
-    func set_style(index: int): style = index
 
 class Stand extends Node3D:
     var workspace
@@ -39,10 +34,6 @@ class Stand extends Node3D:
     var weather := {"mode":"Clear"}
     var editing := false
     var light := {"room":false, "compatibility":false, "cinematic":false, "lens":{"dof_blur_far_enabled":false}}
-    func features(update_outfit := false):
-        var settings: Dictionary = get_tree().db.settings
-        if update_outfit: player.set_style(settings.outfit)
-        for key in ["hat","skin","hair"]: player.set(key,settings.get(key,0))
     func wearing_visor(): return player.visor_equipped
     func refresh_typing(): pass
     enum Mode { WALK, PICK, USE, EDIT }
@@ -65,9 +56,9 @@ class Accessories:
         match hook:
             &"agent_settings": radio_agent.describe(params[0], radio)
             &"agent_radio": return [radio_agent.change(params[0], radio)]
-            &"outfit_validate": return [headset._outfit_validate(params[0],params[1])]
-            &"outfit_values": headset._outfit_values(params[0])
-            &"outfit_apply":
+            &"wearable_validate": return [headset._wearable_validate(params[0],params[1])]
+            &"wearable_values": headset._wearable_values(params[0])
+            &"wearable_apply":
                 if params[0].has("visor"): headset._app.set_visor(params[0].visor,false)
         return []
 
@@ -196,7 +187,7 @@ func boot():
         ["puffin_set_graphics",{"fps":1}],
         ["puffin_set_sound",{"ambience":-2}],
         ["puffin_set_sound",{"effects":97.2}],
-        ["puffin_set_outfit",{"hat":"invalid"}],
+        ["puffin_set_wearables",{"hat":"invalid"}],
         ["puffin_radio",{"action":"next","position":3.}]
     ]:
         if not bridge._call_tool(invalid[0],invalid[1]).has("error"):
@@ -210,7 +201,7 @@ func boot():
         stage.mode = Stand.Mode.USE
         set_visor(true,false)
         var sky = bridge._call_tool("puffin_set_weather",{"weather":"RAIN","lighting":"sunset"})
-        var blocked = bridge._call_tool("puffin_set_outfit",{"visor":false})
+        var blocked = bridge._call_tool("puffin_set_wearables",{"visor":false})
         if not blocked.has("error") or stage.mode != Stand.Mode.USE or stage.weather.mode != "Rain" or sky.get("lighting") != "Sunset":
             quit(2)
             return
@@ -232,7 +223,7 @@ func boot():
                 stage.spatial = null
                 quit(0 if sky_ok else 1)
                 return
-            var good: bool = sky_ok and stage.player.style == 2 and stage.player.visor_equipped
+            var good: bool = sky_ok and stage.player.visor_equipped
             good = good and saved.get("quality") == 1 and saved.get("fps") == true and not db.vsync_enabled()
             good = good and saved.get("typing_switches",{}).get(db.active) == "felt" and is_equal_approx(plugins.radio.deck.volume,.30)
             good = good and saved.get("radio_paused") == true and saved.radio_corners.get(db.active,{}).get("song") == "lanterns"

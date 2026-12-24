@@ -151,7 +151,7 @@ func _icon(plugin: String, path: String) -> Texture2D:
 func _perform(plugin: String, group: String, item: Dictionary) -> void:
     var key := _key(plugin, item.id)
     if group == "playable_characters":
-        _app.open("style", {"character": key})
+        _app.open("player_characters", {"character": key})
         return
     var error: String
     match group:

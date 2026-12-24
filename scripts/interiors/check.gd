@@ -192,26 +192,23 @@ func seat_fit():
         if node.mesh:
             parts[node]=node.mesh.get_faces()
     for action in ["sit","work"]:
-        for hat in range(6):
-            hero.set_style(hat)
-            hero.set_features(0,0,hat)
-            for i in 8:hero.pose(.0,action,.1)
-            var crossings:={}
-            for part: MeshInstance3D in parts:
-                if not part.is_visible_in_tree():continue
-                var transform:=item.global_transform.affine_inverse()*part.global_transform
-                if not bounds.intersects(transform*part.mesh.get_aabb()):continue
-                var points:PackedVector3Array=transform*parts[part]
-                for i in range(0,points.size(),3):
-                    if minf(points[i].y,minf(points[i+1].y,points[i+2].y))>bounds.end.y:continue
-                    for j in 3:
-                        var hit:=shell.intersect_segment(points[i+j],points[i+(j+1)%3])
-                        if hit.is_empty():continue
-                        if part.name in [&"Body",&"ThighL",&"ThighR"] and hit.position.y<.514:continue
-                        crossings[part.name]=hit.position
-                        break
-                    if crossings.has(part.name):break
-            verify(crossings.is_empty(),"%s hat %d collision %s"%[action,hat,str(crossings)])
+        for i in 8:hero.pose(.0,action,.1)
+        var crossings:={}
+        for part: MeshInstance3D in parts:
+            if not part.is_visible_in_tree():continue
+            var transform:=item.global_transform.affine_inverse()*part.global_transform
+            if not bounds.intersects(transform*part.mesh.get_aabb()):continue
+            var points:PackedVector3Array=transform*parts[part]
+            for i in range(0,points.size(),3):
+                if minf(points[i].y,minf(points[i+1].y,points[i+2].y))>bounds.end.y:continue
+                for j in 3:
+                    var hit:=shell.intersect_segment(points[i+j],points[i+(j+1)%3])
+                    if hit.is_empty():continue
+                    if part.name in [&"Body",&"ThighL",&"ThighR"] and hit.position.y<.514:continue
+                    crossings[part.name]=hit.position
+                    break
+                if crossings.has(part.name):break
+        verify(crossings.is_empty(),"%s collision %s"%[action,str(crossings)])
     clear_items()
 
 

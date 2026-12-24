@@ -23,8 +23,7 @@ const TOOLS=[
     ["Write a note","bag","note","create new text document pocket note compass"],
     ["Map & islands","find","islands","travel visit landscape"],
     ["Guide","puffin","help","controls Skipper help keyboard"],
-    ["Settings","settings","settings","appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"],
-    ["Outfits","style","style","clothes appearance hair hat"]
+    ["Settings","settings","settings","appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"]
 ]
 const FILTERS=["All","Files","Web","Island","Tools"]
 const WORK_FILTERS=["All","Windows","Agents","Files","Web","Island","Tools"]

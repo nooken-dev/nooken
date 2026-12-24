@@ -481,45 +481,9 @@ tile_selected = "$selected_surface"
 # Border of the selected typing sound switch.
 tile_selected_border = "$primary"
 
-[ui.palette.light.wardrobe]
-# Background of the wardrobe portrait card.
-portrait_card = "#d7efdf"
-# Border of a hair or skin swatch when hovered.
-hair_and_skin_hover_border = "$focus_accent"
-# Border of a hair or skin swatch when pressed.
-hair_and_skin_pressed_border = "$focus_accent"
-# Resting border of the selected hair or skin swatch.
-hair_and_skin_selected_border = "$primary"
-# Card fill when hovering over an outfit or headwear option.
-outfit_hover = "$secondary"
-# Card fill when pressing an outfit or headwear option.
-outfit_pressed = "$secondary"
-# Resting fill of the selected outfit or headwear card.
-outfit_selected = "$selected_surface"
-# Border of the selected outfit or headwear card.
-outfit_selected_border = "$primary"
-# Fill of a selected watch or visor preview toggle.
-accessory_selected = "$selected_surface"
-# Fill of a selected watch or visor preview toggle on hover.
-accessory_selected_hover = "$secondary"
-# Border of a selected watch or visor preview toggle.
-accessory_selected_border = "$primary"
-# Border of a selected watch or visor preview toggle on hover.
-accessory_selected_hover_border = "$primary"
-
-[ui.palette.light.wardrobe.swatches]
-# Fill of the Honey hair swatch.
-hair_honey = "#e49c44"
-# Fill of the Ash hair swatch.
-hair_ash = "#947d73"
-# Fill of the Pearl skin swatch.
-skin_pearl = "#ffd3b7"
-# Fill of the Peach skin swatch.
-skin_peach = "#ffb583"
-# Fill of the Warm skin swatch.
-skin_warm = "#ee9364"
-# Fill of the Caramel skin swatch.
-skin_caramel = "#c06d43"
+[ui.palette.light.character_preview]
+# Background of the playable character preview.
+background = "#d7efdf"
 
 [ui.palette.light.watch]
 # Glass, text and chart colors on the open watch face.

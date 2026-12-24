@@ -245,32 +245,19 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .region-compass i::before{content:"";width:calc(var(--icon-gap) * 1.5);height:var(--icon-size);background:linear-gradient(var(--sea) 50%,var(--paper) 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .region-scale{bottom:var(--gap);left:var(--gap);border-bottom:var(--outline) solid var(--paper);width:calc(var(--action) * 1.1);font-size:var(--library-caption);font-weight:var(--button-weight)}
 .region-player{width:var(--icon-gap);height:var(--icon-gap);background:var(--sea);border:var(--outline) solid var(--paper);border-radius:50%;transform:translate(-50%,-50%)}
-.wardrobe-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr);gap:var(--menu-gap);align-items:stretch}
-.bay-page:has(.wardrobe-body[data-playable]){display:flex;flex-direction:column;min-height:100%}
-.wardrobe-body[data-playable]{flex:1;grid-template-columns:minmax(0,1fr)}
-.wardrobe-portrait{display:flex;flex-direction:column;min-width:0;border-radius:var(--card-corner);background:var(--portrait-backdrop,var(--hover-fill));overflow:hidden}
+.character-portrait{display:flex;flex-direction:column;min-width:0;border-radius:var(--card-corner);background:var(--portrait-backdrop,var(--hover-fill));overflow:hidden}
 .portrait-stage{position:relative;display:grid;place-items:center;min-height:var(--device-tall-tile);flex:1;background:var(--portrait-backdrop);overflow:hidden;cursor:grab}
 .portrait-stage:active{cursor:grabbing}
-.portrait-stage>.wardrobe-art{position:absolute;inset:0;width:100%;height:100%;padding:var(--icon-gap)}
-.portrait-stage>img{position:relative;width:80%;height:80%;object-fit:contain;transform:scale(var(--portrait-zoom)) rotateY(var(--portrait-turn));transition:transform var(--page-time) var(--quint)}
-.wardrobe-body[data-playable] .portrait-stage>img{position:absolute;inset:0;margin:auto;width:100%;height:100%}
+.portrait-stage>img{position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;transform:scale(var(--portrait-zoom)) rotateY(var(--portrait-turn));transition:transform var(--page-time) var(--quint)}
 .portrait-stage>.round{position:absolute;top:var(--icon-gap);right:var(--icon-gap)}
 .portrait-actions{display:flex;justify-content:center;align-items:center;gap:var(--icon-gap);padding:var(--icon-gap);font-size:var(--library-caption)}
-.wardrobe-body[data-playable] .portrait-actions{justify-content:space-between}
 .portrait-actions>.round{width:var(--compact);min-height:var(--compact)}
-.wardrobe-choices{display:grid;gap:var(--menu-gap);min-width:0;margin:0}
-.wardrobe-character{display:grid;align-content:start;gap:var(--icon-gap);min-width:0;margin-bottom:var(--menu-gap)}
-.wardrobe-character .field{width:100%;min-width:0}
-.wardrobe-footer [data-act=wearLook]{flex:1}
-.look-choices{min-width:0}
-.look-choices header{display:flex;justify-content:space-between;align-items:baseline;gap:var(--icon-gap);margin-bottom:var(--icon-gap)}
-.look-choices header>span{color:var(--sea);font-size:var(--library-caption)}
-.look-choices>div{display:flex;gap:var(--outline)}
-.look-choices>div>.choice{flex:1;min-width:var(--action);display:flex;flex-direction:column;min-height:var(--action);gap:0;padding:var(--outline)}
-.look-choices .wardrobe-art{width:var(--action);max-width:100%;height:var(--action)}
-.look-choices .choice>span:not(.sym){font-size:var(--library-caption);white-space:normal;overflow-wrap:anywhere;text-align:center}
-.look-choices .choice.look-swatch{min-width:0;min-height:var(--compact);border-radius:var(--card-corner);background:var(--swatch);color:var(--swatch-ink)}
-.look-choices .choice.look-swatch:is(:hover,[aria-pressed=true]){border-color:var(--sea)}
+
+.bay-page:has(.character-portrait){display:flex;flex-direction:column;min-height:100%}
+.character-portrait{flex:1}
+.character-choice{display:grid;gap:var(--icon-gap);margin-bottom:var(--menu-gap)}
+.character-choice .field{width:100%;min-width:0}
+.actions [data-act=playCharacter]{flex:1}
 
 /* Cove Radio is a centered radio window. Its track list scrolls separately. */
 body[data-view=tuner] main{align-items:center;justify-content:center;padding:var(--gap)}
@@ -514,7 +501,6 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
   .archive-idle{min-height:0;--art:var(--device-thumbnail-size)}
   .storage-panes{grid-template-columns:1fr;overflow:auto}
   .storage-pane{min-height:var(--device-tall-tile)}
-  .wardrobe-body{grid-template-columns:1fr}
   .portrait-stage{min-height:var(--device-thumbnail-size);height:var(--device-tall-tile)}
   .radio-header>div{display:none}
   .builder-instruction{max-width:85vw;text-align:center;white-space:normal}

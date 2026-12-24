@@ -1,5 +1,5 @@
 extends Node
-## The island, wardrobe and dock share one watch and one metrics sampler.
+## The island and dock share one watch and one metrics sampler.
 const U = preload("res://ui/paint.gd")
 const Config = U.Config
 const Device = preload("res://plugins/bundled/watch/wristwatch.gd")
@@ -23,8 +23,6 @@ var supported := false
 var _timer := Timer.new()
 var _widget: Button
 var _dock_control: Button
-var _preview_actor
-var _preview_button: Button
 var _active := false
 
 
@@ -50,16 +48,13 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID,&"hud_actions",_hud_actions)
     manager.add_hook(ID,&"dock_state",_dock_state)
     manager.add_hook(ID,&"dock_item",_dock_item)
-    manager.add_hook(ID,&"wardrobe_controls",_wardrobe_controls)
-    manager.add_hook(ID,&"wardrobe_preview",_wardrobe_preview)
-    manager.add_hook(ID,&"wardrobe_apply",_wardrobe_apply)
     manager.add_hook(ID,&"devices_header",_devices_header)
     manager.add_hook(ID,&"find_tools",_find_tool)
     manager.add_hook(ID,&"guide_keys",_guide_keys)
-    manager.add_hook(ID,&"outfit_values",_outfit_values)
-    manager.add_hook(ID,&"outfit_choices",_outfit_choices)
-    manager.add_hook(ID,&"outfit_validate",_outfit_validate)
-    manager.add_hook(ID,&"outfit_apply",_outfit_apply)
+    manager.add_hook(ID,&"wearable_values",_wearable_values)
+    manager.add_hook(ID,&"wearable_choices",_wearable_choices)
+    manager.add_hook(ID,&"wearable_validate",_wearable_validate)
+    manager.add_hook(ID,&"wearable_apply",_wearable_apply)
     Config.watch(self,["ui.watch"],_apply_config)
     Config.watch(self,["preferences.appearance","profile"],_read_equipment)
     Config.watch(self, [HUD_PREFERENCES, "profile"], _read_hud_metrics)
@@ -79,10 +74,6 @@ func deactivate() -> void:
         _dock_control.hide()
         _dock_control.queue_free()
     app.stage.player.detach_accessory(ACCESSORY)
-    if is_instance_valid(_preview_actor): _preview_actor.detach_accessory(ACCESSORY)
-    if is_instance_valid(_preview_button) and _preview_button.get_parent():
-        _preview_button.get_parent().remove_child(_preview_button)
-        _preview_button.queue_free()
     if app.stage.player_action == WRIST_POSE: app.stage.player_action = ""
     if app.initialized and not app.busy: _refresh_surfaces()
 
@@ -93,7 +84,7 @@ func _refresh_surfaces() -> void:
         var dock = app.monitors.workspace.dock
         if not _active and is_instance_valid(dock.menu) and dock.menu.name == "WatchMenu": dock.dismiss()
         app.monitors.workspace.refresh_dock()
-    if app.mode in ["devices","style","help"]: app.redraw()
+    if app.mode in ["devices","help"]: app.redraw()
 
 
 func _read_equipment() -> void:
@@ -133,7 +124,7 @@ func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -
     updated.emit()
     if changed and app.feeds.nested: app.monitors.workspace.refresh_dock()
     if save_now and not app.db.persist("settings",app.db.settings):
-        app.toast(L10n.text("Watch changed for this session. Couldn’t save the outfit."),"help")
+        app.toast(L10n.text("Watch changed for this session. Couldn’t save the setting."),"help")
 
 func _show_widget(on: bool) -> void:
     app.ui.widgets.show_card("watch", _active and on and worn and not hud_metrics.is_empty())
@@ -262,33 +253,6 @@ func _open_dock(dock) -> void:
     dock._position_menu(dock.bar.find_child("DockWatch",true,false))
 
 
-func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
-    if not _active: return
-    if not draft.has("watch"): draft.watch = worn
-    _preview_button = U.button(row,L10n.text("Watch"),_toggle_preview.bind(wardrobe,draft),U.FOG,U.INK,app.ui.badge("watch"))
-    _preview_button.name = "PreviewWatch"
-    wardrobe.style_accessory(_preview_button)
-
-
-func _toggle_preview(wardrobe, draft: Dictionary) -> void:
-    draft.watch = _preview_button.button_pressed
-    wardrobe.preview_pose(WRIST_POSE,1.8 if draft.watch else 0.)
-    wardrobe.refresh_preview()
-
-
-func _wardrobe_preview(actor, draft: Dictionary) -> void:
-    if not _active: return
-    _preview_actor = actor
-    var trying_watch: bool = draft.get("watch",worn)
-    _dress_actor(actor,trying_watch)
-    _preview_button.set_pressed_no_signal(trying_watch)
-    _preview_button.tooltip_text = L10n.text("Take off the watch") if trying_watch else L10n.text("Wear to see CPU, memory and disk space")
-
-
-func _wardrobe_apply(draft: Dictionary) -> void:
-    if _active and draft.has("watch"): equip(draft.watch,-1,false)
-
-
 func _devices_header(directory) -> void:
     if not _active: return
     var button: Button = directory.plugin_device(ID, L10n.text("Puffin Watch"), L10n.text("CPU, memory and free space"), "watch")
@@ -332,17 +296,17 @@ func _guide_keys(chapter: String) -> Array:
     return [app.ui.key_hint("watch","H"),"Check Puffin Watch for CPU, memory and disk space."]
 
 
-func _outfit_values(outfit: Dictionary) -> void:
+func _wearable_values(equipment: Dictionary) -> void:
     if not _active: return
-    outfit.watch = worn
-    outfit.watch_band = Device.STRAPS[band]
+    equipment.watch = worn
+    equipment.watch_band = Device.STRAPS[band]
 
 
-func _outfit_choices(choices: Dictionary) -> void:
+func _wearable_choices(choices: Dictionary) -> void:
     if _active: choices.watch_band = Device.STRAPS
 
 
-func _outfit_validate(key: String, value: Variant) -> Variant:
+func _wearable_validate(key: String, value: Variant) -> Variant:
     if not _active: return null
     if key == "watch":
         return {"value":value} if value is bool else {"error":L10n.text("Watch must be a boolean.")}
@@ -354,6 +318,6 @@ func _outfit_validate(key: String, value: Variant) -> Variant:
     return null
 
 
-func _outfit_apply(changes: Dictionary) -> void:
+func _wearable_apply(changes: Dictionary) -> void:
     if _active and (changes.has("watch") or changes.has("watch_band")):
         equip(changes.get("watch",worn),changes.get("watch_band",-1),false)

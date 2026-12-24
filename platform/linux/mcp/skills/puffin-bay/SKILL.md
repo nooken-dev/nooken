@@ -24,7 +24,7 @@ Use the configured `puffin-bay` MCP server. The installed Linux command is `~/.l
 
 1. Build one rig and bake the full animation set into the character GLB. Read the clip-by-clip guide for the exact names, action poses, contact timing, loop seams, and attachment markers. [Playable character clips](references/playable-character-clips.md)
 2. Reference the GLB under `playable_characters` in `plugin.json`. Inspect the ZIP with `puffin_install_plugin` before installing. Use the reported clip names to fix the GLB if validation fails.
-3. Enable the package, then use **Pockets → Outfits → Character** to preview and pick **Play as character**. Exercise the character in game to check motion and attachment alignment.
+3. Enable the package, then use **Pockets → Add-ons → Preview** to preview and pick **Play as character**. Exercise the character in game to check motion and attachment alignment.
 
 ## Create or update functionality
 

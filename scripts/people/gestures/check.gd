@@ -174,9 +174,8 @@ func interruptions() -> void:
 func wall_contacts() -> void:
 	var drift := .0
 	var gap := INF
-	actor.set_features(0, 0, 4)
 	var vertices := {}
-	for id in ["HandL", "HandR", "Head", "HatStraw"]:
+	for id in ["HandL", "HandR", "Head", "HatPost"]:
 		var part := actor._part[id] as MeshInstance3D
 		vertices[id] = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var face := (actor._part.Head as MeshInstance3D).mesh.generate_triangle_mesh()

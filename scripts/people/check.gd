@@ -55,17 +55,7 @@ func check():
 		require(absf(rest_min) < .003, "foot at rest")
 		require(absf(rest_max - (1.785 if kind == "player" else 1.4)) < .059, "height including plume")
 		if kind == "player":
-			for style in Actor.STYLE_NAMES.size():
-				actor.set_style(style)
-				for i in range(8):
-					var h = i % Actor.HAT_NAMES.size()
-					actor.set_features(i, i % Actor.SKIN_NAMES.size(), h)
-					var hats = 0
-					for node in Actor._HATS:
-						hats += int(actor._part[node].visible)
-					require(hats == (0 if h == 5 else 1), "hat count")
-			actor.set_style(0)
-			actor.set_features(0, 0, 0)
+			require(actor._part.HatPost.visible and not actor._part.HatStraw.visible, "standard cap")
 		var swings = 0
 		for speed in [0., .375, 1.25, 2.9, 5.5]:
 			var floor_min = 500.

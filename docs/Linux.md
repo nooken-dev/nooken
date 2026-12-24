@@ -149,7 +149,7 @@ Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is 
 
 ### Virtual screens
 
-The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Pockets → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
+The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also equip it in the VR Headset plugin settings. This is a wearable for your character. No VR hardware is required.
 
 The headset reveals the current workspace’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 

@@ -491,7 +491,7 @@ register('plugin_content','Plugin content','group',()=>hint('Commands and items 
     addonAction('Preview','previewHarborRobot',robotPlugin.label))):'')+
   (samplePluginActive()||robotActive()?'':card('No add-on commands or items',hint('Install and enable an add-on in Plugins to use it here.')))+
   actions(to('plugins','Manage plugins','group'),act('Done','back','check','primary')))
-commands.previewHarborRobot=()=>{go('style');values.lookCharacter=1;redraw()}
+commands.previewHarborRobot=()=>{go('player_characters');values.previewCharacter=1;redraw()}
 commands.runSamplePlugin=()=>toast('Hello from the island')
 commands.placeSampleMarker=()=>{values.sampleMarker=!values.sampleMarker;redraw()}
 commands.wearSampleCap=()=>{values.sampleCap=!values.sampleCap;redraw()}

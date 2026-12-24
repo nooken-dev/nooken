@@ -1021,9 +1021,6 @@ msgstr "Ambience"
 msgid "Ambience response rate per second while entering the quieter media mix, from 0.1 to 60."
 msgstr "Ambience response rate per second while entering the quieter media mix, from 0.1 to 60."
 
-msgid "Ambient light on the model in the wardrobe portrait."
-msgstr "Ambient light on the model in the wardrobe portrait."
-
 msgid "Amount of bloom affecting the whole frame, 0–1."
 msgstr "Amount of bloom affecting the whole frame, 0–1."
 
@@ -1630,17 +1627,11 @@ msgstr "Background of the table's select-all corner."
 msgid "Background of the title hint that appears on hover when the title bar is hidden."
 msgstr "Background of the title hint that appears on hover when the title bar is hidden."
 
-msgid "Background of the wardrobe portrait card."
-msgstr "Background of the wardrobe portrait card."
-
 msgid "Background of the window picker toolbar in the monitor view."
 msgstr "Background of the window picker toolbar in the monitor view."
 
 msgid "Background of toast notifications."
 msgstr "Background of toast notifications."
-
-msgid "Background sky in the wardrobe portrait illustration."
-msgstr "Background sky in the wardrobe portrait illustration."
 
 msgid "Backing around each axis marker."
 msgstr "Backing around each axis marker."
@@ -1653,18 +1644,6 @@ msgstr "Backup folder"
 
 msgid "Backup history"
 msgstr "Backup history"
-
-msgid "Badge on the Blueberry outfit sticker."
-msgstr "Badge on the Blueberry outfit sticker."
-
-msgid "Badge on the Citrus Post outfit sticker."
-msgstr "Badge on the Citrus Post outfit sticker."
-
-msgid "Badge on the Lemon Soda outfit sticker."
-msgstr "Badge on the Lemon Soda outfit sticker."
-
-msgid "Badge on the Tidepool outfit sticker."
-msgstr "Badge on the Tidepool outfit sticker."
 
 msgid "Bake %s with linear or step interpolation."
 msgstr "Bake %s with linear or step interpolation."
@@ -1945,18 +1924,6 @@ msgstr "Border color when a control uses the white role as its edge."
 msgid "Border color when a control uses the world hint role as its edge."
 msgstr "Border color when a control uses the world hint role as its edge."
 
-msgid "Border of a hair or skin swatch when hovered."
-msgstr "Border of a hair or skin swatch when hovered."
-
-msgid "Border of a hair or skin swatch when pressed."
-msgstr "Border of a hair or skin swatch when pressed."
-
-msgid "Border of a selected watch or visor preview toggle on hover."
-msgstr "Border of a selected watch or visor preview toggle on hover."
-
-msgid "Border of a selected watch or visor preview toggle."
-msgstr "Border of a selected watch or visor preview toggle."
-
 msgid "Border of an unselected pocket slot on hover and press."
 msgstr "Border of an unselected pocket slot on hover and press."
 
@@ -1965,9 +1932,6 @@ msgstr "Border of an unselected pocket slot."
 
 msgid "Border of the active pocket slot."
 msgstr "Border of the active pocket slot."
-
-msgid "Border of the selected outfit or headwear card."
-msgstr "Border of the selected outfit or headwear card."
 
 msgid "Border of the selected typing sound switch."
 msgstr "Border of the selected typing sound switch."
@@ -2046,12 +2010,6 @@ msgstr "Brightness of the lighthouse beam at full night, 0–12."
 
 msgid "Brightness of the pier lantern at full night, 0–8."
 msgstr "Brightness of the pier lantern at full night, 0–8."
-
-msgid "Brim paint on the Post Cap headwear sticker."
-msgstr "Brim paint on the Post Cap headwear sticker."
-
-msgid "Brim paint on the Sun Hat headwear sticker."
-msgstr "Brim paint on the Sun Hat headwear sticker."
 
 msgid "Bring "
 msgstr "Bring "
@@ -2287,12 +2245,6 @@ msgstr "Captured windows use the title height to round their corners."
 msgid "Card edges contrast with both the raised fill and the paper behind it. Defaults for light and dark appearances. Hex overrides repaint on save."
 msgstr "Card edges contrast with both the raised fill and the paper behind it. Defaults for light and dark appearances. Hex overrides repaint on save."
 
-msgid "Card fill when hovering over an outfit or headwear option."
-msgstr "Card fill when hovering over an outfit or headwear option."
-
-msgid "Card fill when pressing an outfit or headwear option."
-msgstr "Card fill when pressing an outfit or headwear option."
-
 msgid "Card title"
 msgstr "Card title"
 
@@ -2482,45 +2434,6 @@ msgstr "Check live capture and rendering performance."
 msgid "Check mark in the selected typing sound circle."
 msgstr "Check mark in the selected typing sound circle."
 
-msgid "Check mark on the selected Ash hair swatch."
-msgstr "Check mark on the selected Ash hair swatch."
-
-msgid "Check mark on the selected Caramel skin swatch."
-msgstr "Check mark on the selected Caramel skin swatch."
-
-msgid "Check mark on the selected Chestnut hair swatch."
-msgstr "Check mark on the selected Chestnut hair swatch."
-
-msgid "Check mark on the selected Cocoa skin swatch."
-msgstr "Check mark on the selected Cocoa skin swatch."
-
-msgid "Check mark on the selected Espresso hair swatch."
-msgstr "Check mark on the selected Espresso hair swatch."
-
-msgid "Check mark on the selected Honey hair swatch."
-msgstr "Check mark on the selected Honey hair swatch."
-
-msgid "Check mark on the selected Lilac hair swatch."
-msgstr "Check mark on the selected Lilac hair swatch."
-
-msgid "Check mark on the selected Midnight hair swatch."
-msgstr "Check mark on the selected Midnight hair swatch."
-
-msgid "Check mark on the selected Peach skin swatch."
-msgstr "Check mark on the selected Peach skin swatch."
-
-msgid "Check mark on the selected Pearl skin swatch."
-msgstr "Check mark on the selected Pearl skin swatch."
-
-msgid "Check mark on the selected Strawberry hair swatch."
-msgstr "Check mark on the selected Strawberry hair swatch."
-
-msgid "Check mark on the selected Umber skin swatch."
-msgstr "Check mark on the selected Umber skin swatch."
-
-msgid "Check mark on the selected Warm skin swatch."
-msgstr "Check mark on the selected Warm skin swatch."
-
 msgid "Check sign-in"
 msgstr "Check sign-in"
 
@@ -2592,9 +2505,6 @@ msgstr "Choose a binary glTF 2.0 model up to 8 MiB."
 
 msgid "Choose a browser"
 msgstr "Choose a browser"
-
-msgid "Choose a character or customize Kitt’s outfit."
-msgstr "Choose a character or customize Kitt’s outfit."
 
 msgid "Choose a Chrome or Edge window."
 msgstr "Choose a Chrome or Edge window."
@@ -3122,12 +3032,6 @@ msgstr "Closest permitted orbit distance in metres, from 1 to 80. Applies live."
 msgid "Cloth on the glove pointer."
 msgstr "Cloth on the glove pointer."
 
-msgid "Cloth paint on the Post Cap headwear sticker."
-msgstr "Cloth paint on the Post Cap headwear sticker."
-
-msgid "Cloud outlines in the wardrobe portrait illustration."
-msgstr "Cloud outlines in the wardrobe portrait illustration."
-
 msgid "Cloud sofa"
 msgstr "Cloud sofa"
 
@@ -3145,18 +3049,6 @@ msgstr "Collapse"
 
 msgid "Collapse widgets"
 msgstr "Collapse widgets"
-
-msgid "Collar on the Blueberry outfit sticker."
-msgstr "Collar on the Blueberry outfit sticker."
-
-msgid "Collar on the Citrus Post outfit sticker."
-msgstr "Collar on the Citrus Post outfit sticker."
-
-msgid "Collar on the Lemon Soda outfit sticker."
-msgstr "Collar on the Lemon Soda outfit sticker."
-
-msgid "Collar on the Tidepool outfit sticker."
-msgstr "Collar on the Tidepool outfit sticker."
 
 msgid "Collection"
 msgstr "Collection"
@@ -3395,9 +3287,6 @@ msgstr "Color used by reply.table_background_2, reply.table_background_2_text."
 msgid "Color used by scroll_thumb, scroll_thumb_text, scroll_thumb_border."
 msgstr "Color used by scroll_thumb, scroll_thumb_text, scroll_thumb_border."
 
-msgid "Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles."
-msgstr "Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles."
-
 msgid "Color used by settings.tray_power_background, settings.tray_attention_background."
 msgstr "Color used by settings.tray_power_background, settings.tray_attention_background."
 
@@ -3446,20 +3335,11 @@ msgstr "Color used by tangerine, tangerine_text, tangerine_border, and related r
 msgid "Color used by teal, media.record_progress, media.record_progress_hover, and related roles."
 msgstr "Color used by teal, media.record_progress, media.record_progress_hover, and related roles."
 
-msgid "Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles."
-msgstr "Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles."
-
 msgid "Color used by toast_background, hud.toast_background."
 msgstr "Color used by toast_background, hud.toast_background."
 
 msgid "Color used by toast_background_text, toast_background_border."
 msgstr "Color used by toast_background_text, toast_background_border."
-
-msgid "Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow."
-msgstr "Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow."
-
-msgid "Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel."
-msgstr "Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel."
 
 msgid "Color used by watch.straps.blueberry_body, watch.straps.blueberry_swatch."
 msgstr "Color used by watch.straps.blueberry_body, watch.straps.blueberry_swatch."
@@ -4111,9 +3991,6 @@ msgstr "Crickets leap away when the player comes within this many metres, 0–3.
 
 msgid "Crisp"
 msgstr "Crisp"
-
-msgid "Crown paint on the Sun Hat headwear sticker."
-msgstr "Crown paint on the Sun Hat headwear sticker."
 
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
@@ -5240,18 +5117,6 @@ msgstr "F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find"
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 opens apps. Press V to put on or take off the VR headset."
 
-msgid "Fabric on the Blueberry outfit sticker."
-msgstr "Fabric on the Blueberry outfit sticker."
-
-msgid "Fabric on the Citrus Post outfit sticker."
-msgstr "Fabric on the Citrus Post outfit sticker."
-
-msgid "Fabric on the Lemon Soda outfit sticker."
-msgstr "Fabric on the Lemon Soda outfit sticker."
-
-msgid "Fabric on the Tidepool outfit sticker."
-msgstr "Fabric on the Tidepool outfit sticker."
-
 msgid "Face"
 msgstr "Face"
 
@@ -5417,12 +5282,6 @@ msgstr "Fill of a pocket slot on hover."
 msgid "Fill of a pocket slot while pressed."
 msgstr "Fill of a pocket slot while pressed."
 
-msgid "Fill of a selected watch or visor preview toggle on hover."
-msgstr "Fill of a selected watch or visor preview toggle on hover."
-
-msgid "Fill of a selected watch or visor preview toggle."
-msgstr "Fill of a selected watch or visor preview toggle."
-
 msgid "Fill of an inactive browser tab."
 msgstr "Fill of an inactive browser tab."
 
@@ -5438,50 +5297,11 @@ msgstr "Fill of the active headset shortcut on hover."
 msgid "Fill of the Add shortcut tile on the browser home page."
 msgstr "Fill of the Add shortcut tile on the browser home page."
 
-msgid "Fill of the Ash hair swatch."
-msgstr "Fill of the Ash hair swatch."
-
-msgid "Fill of the Caramel skin swatch."
-msgstr "Fill of the Caramel skin swatch."
-
-msgid "Fill of the Chestnut hair swatch."
-msgstr "Fill of the Chestnut hair swatch."
-
 msgid "Fill of the Clear area option in diagnostics."
 msgstr "Fill of the Clear area option in diagnostics."
 
-msgid "Fill of the Cocoa skin swatch."
-msgstr "Fill of the Cocoa skin swatch."
-
 msgid "Fill of the confirmation button for clearing an area."
 msgstr "Fill of the confirmation button for clearing an area."
-
-msgid "Fill of the Espresso hair swatch."
-msgstr "Fill of the Espresso hair swatch."
-
-msgid "Fill of the Honey hair swatch."
-msgstr "Fill of the Honey hair swatch."
-
-msgid "Fill of the Lilac hair swatch."
-msgstr "Fill of the Lilac hair swatch."
-
-msgid "Fill of the Midnight hair swatch."
-msgstr "Fill of the Midnight hair swatch."
-
-msgid "Fill of the Peach skin swatch."
-msgstr "Fill of the Peach skin swatch."
-
-msgid "Fill of the Pearl skin swatch."
-msgstr "Fill of the Pearl skin swatch."
-
-msgid "Fill of the Strawberry hair swatch."
-msgstr "Fill of the Strawberry hair swatch."
-
-msgid "Fill of the Umber skin swatch."
-msgstr "Fill of the Umber skin swatch."
-
-msgid "Fill of the Warm skin swatch."
-msgstr "Fill of the Warm skin swatch."
 
 msgid "Fill the work area"
 msgstr "Fill the work area"
@@ -6284,9 +6104,6 @@ msgstr "Grooves across the watch crown."
 msgid "Grooves behind the Cove Radio sleeve."
 msgstr "Grooves behind the Cove Radio sleeve."
 
-msgid "Ground in the wardrobe portrait illustration."
-msgstr "Ground in the wardrobe portrait illustration."
-
 msgid "Group"
 msgstr "Group"
 
@@ -6298,15 +6115,6 @@ msgstr "Group panels (0 to 32)."
 
 msgid "Guard unsaved note"
 msgstr "Guard unsaved note"
-
-msgid "Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac."
-msgstr "Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac."
-
-msgid "Hair paint on the Buns headwear sticker."
-msgstr "Hair paint on the Buns headwear sticker."
-
-msgid "Hair paint on the Natural headwear sticker."
-msgstr "Hair paint on the Natural headwear sticker."
 
 msgid "Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built."
 msgstr "Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built."
@@ -6337,9 +6145,6 @@ msgstr "Headset on    ·    Apps and screen layout    "
 
 msgid "Headset on    ·    Drag a screen to move it"
 msgstr "Headset on    ·    Drag a screen to move it"
-
-msgid "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
-msgstr "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
 
 msgid "Height multiplier for ocean swells and effects riding them, 0–2."
 msgstr "Height multiplier for ocean swells and effects riding them, 0–2."
@@ -6484,9 +6289,6 @@ msgstr "Highlight for an active repeat, caption or audio-track control."
 
 msgid "Highlight on the head of each pin."
 msgstr "Highlight on the head of each pin."
-
-msgid "Highlight paint on the Natural headwear sticker."
-msgstr "Highlight paint on the Natural headwear sticker."
 
 msgid "Highlights along the connecting threads."
 msgstr "Highlights along the connecting threads."
@@ -7328,9 +7130,6 @@ msgstr "Large artwork tiles (128 to 160)."
 msgid "Large section breaks (24 to 40)."
 msgstr "Large section breaks (24 to 40)."
 
-msgid "Large sparkles in the wardrobe portrait illustration."
-msgstr "Large sparkles in the wardrobe portrait illustration."
-
 msgid "Larger"
 msgstr "Larger"
 
@@ -7384,12 +7183,6 @@ msgstr "Layouts"
 
 msgid "Leaf"
 msgstr "Leaf"
-
-msgid "Leaf light paint on the Sprout headwear sticker."
-msgstr "Leaf light paint on the Sprout headwear sticker."
-
-msgid "Leaf paint on the Sprout headwear sticker."
-msgstr "Leaf paint on the Sprout headwear sticker."
 
 msgid "Leather, oak, and the rims of brass fittings."
 msgstr "Leather, oak, and the rims of brass fittings."
@@ -7892,9 +7685,6 @@ msgstr "Main fill of the Lagoon watch strap."
 msgid "Main fill of the Mandarin watch strap."
 msgstr "Main fill of the Mandarin watch strap."
 
-msgid "Main light on the model in the wardrobe portrait."
-msgstr "Main light on the model in the wardrobe portrait."
-
 msgid "Main text and line icon color on light surfaces."
 msgstr "Main text and line icon color on light surfaces."
 
@@ -8017,12 +7807,6 @@ msgstr "Master volume"
 
 msgid "Match case"
 msgstr "Match case"
-
-msgid "Match outfit"
-msgstr "Match outfit"
-
-msgid "Match the outfit"
-msgstr "Match the outfit"
 
 msgid "Maximize"
 msgstr "Maximize"
@@ -9523,12 +9307,6 @@ msgstr "Outer surf line on the Puffin Bay map."
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 
-msgid "Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool."
-msgstr "Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool."
-
-msgid "Outfits"
-msgstr "Outfits"
-
 msgid "Outline around shortcut key labels, matching the dark cap surface."
 msgstr "Outline around shortcut key labels, matching the dark cap surface."
 
@@ -9793,9 +9571,6 @@ msgstr "Paste up to 8 MiB at a time."
 msgid "Paste with Ctrl + V on sites that accept files."
 msgstr "Paste with Ctrl + V on sites that accept files."
 
-msgid "Patch paint on the Post Cap headwear sticker."
-msgstr "Patch paint on the Post Cap headwear sticker."
-
 msgid "Patchwork rug"
 msgstr "Patchwork rug"
 
@@ -9837,12 +9612,6 @@ msgstr "Pearl enclosure, bevels and blue glass on the U1 illustration."
 
 msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 msgstr "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
-
-msgid "Pendant"
-msgstr "Pendant"
-
-msgid "Pendant changed for this session. Couldn’t save the outfit."
-msgstr "Pendant changed for this session. Couldn’t save the outfit."
 
 msgid "Performance"
 msgstr "Performance"
@@ -11062,12 +10831,6 @@ msgstr "Restart to update…"
 msgid "Resting background of a system tray item."
 msgstr "Resting background of a system tray item."
 
-msgid "Resting border of the selected hair or skin swatch."
-msgstr "Resting border of the selected hair or skin swatch."
-
-msgid "Resting fill of the selected outfit or headwear card."
-msgstr "Resting fill of the selected outfit or headwear card."
-
 msgid "Resting fill on an unselected pocket slot."
 msgstr "Resting fill on an unselected pocket slot."
 
@@ -11266,9 +11029,6 @@ msgstr "Review request\nOpen the conversation"
 
 msgid "RGB"
 msgstr "RGB"
-
-msgid "Ribbon paint on the Sun Hat headwear sticker."
-msgstr "Ribbon paint on the Sun Hat headwear sticker."
 
 msgid "ridge"
 msgstr "ridge"
@@ -11624,18 +11384,6 @@ msgstr "Sea glass, pressed petals and firefly light for the fairy bottle."
 msgid "Sealed letter"
 msgstr "Sealed letter"
 
-msgid "Seams on the Blueberry outfit sticker."
-msgstr "Seams on the Blueberry outfit sticker."
-
-msgid "Seams on the Citrus Post outfit sticker."
-msgstr "Seams on the Citrus Post outfit sticker."
-
-msgid "Seams on the Lemon Soda outfit sticker."
-msgstr "Seams on the Lemon Soda outfit sticker."
-
-msgid "Seams on the Tidepool outfit sticker."
-msgstr "Seams on the Tidepool outfit sticker."
-
 msgid "Search"
 msgstr "Search"
 
@@ -11761,9 +11509,6 @@ msgstr "Secondary information text in the cinema header."
 
 msgid "Secondary labels and toolbars (14 to 18)."
 msgstr "Secondary labels and toolbars (14 to 18)."
-
-msgid "Secondary light on the model in the wardrobe portrait."
-msgstr "Secondary light on the model in the wardrobe portrait."
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "Secondary Tailscale controls and field edges."
@@ -12157,18 +11902,6 @@ msgstr "Shadow falloff. Choose \"low\" for linear, \"medium\" for smooth, or \"h
 
 msgid "Shadow of the connecting threads."
 msgstr "Shadow of the connecting threads."
-
-msgid "Shadow on the Blueberry outfit sticker."
-msgstr "Shadow on the Blueberry outfit sticker."
-
-msgid "Shadow on the Citrus Post outfit sticker."
-msgstr "Shadow on the Citrus Post outfit sticker."
-
-msgid "Shadow on the Lemon Soda outfit sticker."
-msgstr "Shadow on the Lemon Soda outfit sticker."
-
-msgid "Shadow on the Tidepool outfit sticker."
-msgstr "Shadow on the Tidepool outfit sticker."
 
 msgid "Shadow opacity nearest the frame, from 0 to 1. Zero is transparent and 1 is opaque. Updates on save."
 msgstr "Shadow opacity nearest the frame, from 0 to 1. Zero is transparent and 1 is opaque. Updates on save."
@@ -12797,9 +12530,6 @@ msgstr "Size multiplier of each rain streak, 0.1–3."
 msgid "Size multiplier of each snowflake, 0.1–3."
 msgstr "Size multiplier of each snowflake, 0.1–3."
 
-msgid "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
-msgstr "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
-
 msgid "Skip build"
 msgstr "Skip build"
 
@@ -12841,9 +12571,6 @@ msgstr "Small items in your pockets will appear here."
 
 msgid "Small props can be raised or placed on a tabletop."
 msgstr "Small props can be raised or placed on a tabletop."
-
-msgid "Small sparkles in the wardrobe portrait illustration."
-msgstr "Small sparkles in the wardrobe portrait illustration."
 
 msgid "Smaller"
 msgstr "Smaller"
@@ -12986,9 +12713,6 @@ msgstr "Space for the leading gauge in wearable widgets (88 to 100)."
 msgid "Space Optical leading between two stacked labels only (-4 to 0)."
 msgstr "Space Optical leading between two stacked labels only (-4 to 0)."
 
-msgid "Spark paint on the Auto headwear sticker."
-msgstr "Spark paint on the Auto headwear sticker."
-
 msgid "Spatial map and landmarks"
 msgstr "Spatial map and landmarks"
 
@@ -13069,9 +12793,6 @@ msgstr "Standard symbols (20 to 28)."
 
 msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 msgstr "Standard width reference for illustrated layouts such as the printer (320 to 400)."
-
-msgid "Star paint on the Auto headwear sticker."
-msgstr "Star paint on the Auto headwear sticker."
 
 msgid "Starry spruce"
 msgstr "Starry spruce"
@@ -13171,9 +12892,6 @@ msgstr "Stillwater record label."
 
 msgid "Stitch on the glove pointer."
 msgstr "Stitch on the glove pointer."
-
-msgid "Stitch paint on the Post Cap headwear sticker."
-msgstr "Stitch paint on the Post Cap headwear sticker."
 
 msgid "Stock settings"
 msgstr "Stock settings"
@@ -13607,17 +13325,8 @@ msgstr "Take off"
 msgid "Take off the add-on already using that attachment point."
 msgstr "Take off the add-on already using that attachment point."
 
-msgid "Take off the headset"
-msgstr "Take off the headset"
-
-msgid "Take off the pendant"
-msgstr "Take off the pendant"
-
 msgid "Take off the VR headset"
 msgstr "Take off the VR headset"
-
-msgid "Take off the watch"
-msgstr "Take off the watch"
 
 msgid "Take photo"
 msgstr "Take photo"
@@ -14365,9 +14074,6 @@ msgstr "Tide"
 
 msgid "Tidy"
 msgstr "Tidy"
-
-msgid "Ties paint on the Buns headwear sticker."
-msgstr "Ties paint on the Buns headwear sticker."
 
 msgid "Tile Mousepad next to Firefox"
 msgstr "Tile Mousepad next to Firefox"
@@ -15143,9 +14849,6 @@ msgstr "Use this glaze and orientation on the file prop"
 msgid "Use this name in the dock and Launcher. It stays with "
 msgstr "Use this name in the dock and Launcher. It stays with "
 
-msgid "Use this outfit’s original hat, hair and skin tone"
-msgstr "Use this outfit’s original hat, hair and skin tone"
-
 msgid "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 msgstr "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 
@@ -15389,9 +15092,6 @@ msgstr "View in "
 msgid "View on the island"
 msgstr "View on the island"
 
-msgid "View outfit"
-msgstr "View outfit"
-
 msgid "View photo"
 msgstr "View photo"
 
@@ -15448,9 +15148,6 @@ msgstr "Volume trim for frequent actions including pickup, doors, printing and p
 
 msgid "Volume trim for other action sounds including building and notifications, from 0 to 1."
 msgstr "Volume trim for other action sounds including building and notifications, from 0 to 1."
-
-msgid "VR headset"
-msgstr "VR headset"
 
 msgid "VSync"
 msgstr "VSync"
@@ -15560,9 +15257,6 @@ msgstr "Washroom"
 msgid "Watch"
 msgstr "Watch"
 
-msgid "Watch changed for this session. Couldn’t save the outfit."
-msgstr "Watch changed for this session. Couldn’t save the outfit."
-
 msgid "Watch detail chart and the background of the dock's small dial."
 msgstr "Watch detail chart and the background of the dock's small dial."
 
@@ -15620,9 +15314,6 @@ msgstr "Wear a watch that shows your CPU, memory, and free disk space."
 msgid "Wear headset"
 msgstr "Wear headset"
 
-msgid "Wear it"
-msgstr "Wear it"
-
 msgid "Wear or remove the VR headset on the island."
 msgstr "Wear or remove the VR headset on the island."
 
@@ -15638,20 +15329,8 @@ msgstr "Wear the headset to see, use, and arrange live app screens on the island
 msgid "Wear the Puffin Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 msgstr "Wear the Puffin Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 
-msgid "Wear the Tailscale pendant"
-msgstr "Wear the Tailscale pendant"
-
-msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale."
-msgstr "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale."
-
 msgid "Wear the VR headset to see 3D apps"
 msgstr "Wear the VR headset to see 3D apps"
-
-msgid "Wear to see CPU, memory and disk space"
-msgstr "Wear to see CPU, memory and disk space"
-
-msgid "Wear to see virtual screens on the island"
-msgstr "Wear to see virtual screens on the island"
 
 msgid "Wear VR headset"
 msgstr "Wear VR headset"
@@ -15667,9 +15346,6 @@ msgstr "Wearable gauge radius (28 to 36)."
 
 msgid "Wearable HUD clock panel on hover."
 msgstr "Wearable HUD clock panel on hover."
-
-msgid "Wearing "
-msgstr "Wearing "
 
 msgid "Weather"
 msgstr "Weather"
@@ -17061,3 +16737,42 @@ msgstr "Right-drag to look, middle-drag to pan, and scroll to fly. Each display 
 
 msgid "Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch."
 msgstr "Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch."
+
+msgid "Ambient light on the model in the playable character preview."
+msgstr "Ambient light on the model in the playable character preview."
+
+msgid "Background of the playable character preview."
+msgstr "Background of the playable character preview."
+
+msgid "Choose a character to play on this island."
+msgstr "Choose a character to play on this island."
+
+msgid "Color used by sea, settings.switch_on_hover, and related roles."
+msgstr "Color used by sea, settings.switch_on_hover, and related roles."
+
+msgid "Color used by teal_text, teal_border, and related roles."
+msgstr "Color used by teal_text, teal_border, and related roles."
+
+msgid "Main light on the model in the playable character preview."
+msgstr "Main light on the model in the playable character preview."
+
+msgid "Pendant changed for this session. Couldn’t save the setting."
+msgstr "Pendant changed for this session. Couldn’t save the setting."
+
+msgid "Playable characters"
+msgstr "Playable characters"
+
+msgid "Secondary light on the model in the playable character preview."
+msgstr "Secondary light on the model in the playable character preview."
+
+msgid "Shadow behind the dark watch side button."
+msgstr "Shadow behind the dark watch side button."
+
+msgid "Show full character"
+msgstr "Show full character"
+
+msgid "Watch changed for this session. Couldn’t save the setting."
+msgstr "Watch changed for this session. Couldn’t save the setting."
+
+msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
+msgstr "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."

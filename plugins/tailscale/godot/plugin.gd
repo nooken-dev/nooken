@@ -1,5 +1,5 @@
 extends Node
-## Integrate the pendant into the island HUD, Devices, Find, and Outfits.
+## Integrate the pendant into the island HUD, Devices and Find.
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const Pendant := preload("res://plugins/external/tailscale/pendant.gd")
@@ -27,8 +27,6 @@ var _copy: Button
 var _details: VBoxContainer
 var _heading: Label
 var _actions: HBoxContainer
-var _preview_actor
-var _preview_button: Button
 
 
 func activate(controller, manager) -> void:
@@ -48,9 +46,6 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"hud_actions", func(): return {PAGE: ["Tailscale", APP_BADGE, "", "device"]} if _active else {})
     manager.add_hook(ID, &"devices_header", _devices_header)
     manager.add_hook(ID, &"find_tools", func(): return ["Tailscale", APP_BADGE, PAGE, "tailnet VPN addresses IP MagicDNS Taildrop SSH network pendant"])
-    manager.add_hook(ID, &"wardrobe_controls", _wardrobe_controls)
-    manager.add_hook(ID, &"wardrobe_preview", _wardrobe_preview)
-    manager.add_hook(ID, &"wardrobe_apply", _wardrobe_apply)
     var ui = app.ui
     _widget = ui.widgets.create_card(PAGE, "Tailscale", app.open.bind(PAGE))
     manager.own(ID, _widget)
@@ -93,15 +88,13 @@ func deactivate() -> void:
     client.stop()
     _widget.hide()
     app.stage.player.detach_accessory(ID)
-    if is_instance_valid(_preview_actor): _preview_actor.detach_accessory(ID)
-    if is_instance_valid(_preview_button): _preview_button.hide()
     app.ui.widgets.reflow()
     if app.initialized: _refresh_surfaces()
 
 
 func _refresh_surfaces() -> void:
     app.ui.shortcuts.refresh_plugins()
-    if app.mode in ["devices", "style"] and not app.busy: app.redraw()
+    if app.mode == "devices" and not app.busy: app.redraw()
 
 
 func _configure_poll() -> void:
@@ -215,7 +208,7 @@ func equip(on: bool, save_now := true) -> void:
     app.db.settings[EQUIPMENT] = on
     _equip(on)
     if save_now and not app.db.persist("settings", app.db.settings):
-        app.toast(L10n.text("Pendant changed for this session. Couldn’t save the outfit."), "help")
+        app.toast(L10n.text("Pendant changed for this session. Couldn’t save the setting."), "help")
 
 
 func _equip(on: bool) -> void:
@@ -237,28 +230,3 @@ func _dress(actor, on: bool) -> void:
             device.free()
             return
     device.connected(client.state == "Running")
-
-
-func _wardrobe_controls(wardrobe, row: Control, draft: Dictionary) -> void:
-    if not _active: return
-    if not draft.has(EQUIPMENT): draft[EQUIPMENT] = worn
-    var toggle := func():
-        draft[EQUIPMENT] = _preview_button.button_pressed
-        wardrobe.refresh_preview()
-    _preview_button = U.button(row, L10n.text("Pendant"), toggle, U.FOG, U.INK, app.ui.badge(PAGE))
-    _preview_button.name = "PreviewTailscalePendant"
-    wardrobe.style_accessory(_preview_button)
-    _preview_button.disabled = managed()
-
-
-func _wardrobe_preview(actor, draft: Dictionary) -> void:
-    if not _active: return
-    _preview_actor = actor
-    var fitting: bool = draft.get(EQUIPMENT, worn)
-    _dress(actor, fitting)
-    _preview_button.set_pressed_no_signal(fitting)
-    _preview_button.tooltip_text = L10n.text("Take off the pendant") if fitting else L10n.text("Wear the Tailscale pendant")
-
-
-func _wardrobe_apply(draft: Dictionary) -> void:
-    if draft.has(EQUIPMENT): equip(draft[EQUIPMENT], false)

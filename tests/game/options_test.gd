@@ -21,7 +21,7 @@ func exercise() -> void:
     await boot(folder)
     if not args.has("restore"):prepare_pockets()
     opts = game.modules.get("options")
-    check(opts != null, "Install settings, guide, camera and outfits")
+    check(opts != null, "Install settings and the island guide")
     if not opts:
         await done()
         return
@@ -38,7 +38,7 @@ func exercise() -> void:
     mark.close()
     await preferences()
     await guide()
-    await outfits()
+    await player_appearance()
     await exit_dialog()
 
 
@@ -281,54 +281,16 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
     await RenderingServer.frame_post_draw
 
 
-func outfits() -> void:
-    game.open("style")
-    await capture("style")
-    var designer = opts.wardrobe
-    var before: int = game.stage.player.style
-    await press("outfit1")
-    await press("hat4")
-    await press("skin3")
-    await press("hair7")
-    check(designer.model.style == 1 and designer.model.skin == 3 and designer.model.hair == 7 and designer.model.hat == 4, "Portrait accepts all four appearance controls")
-    check(game.stage.player.style == before and designer.model.get_world_3d() != game.stage.player.get_world_3d(), "Preview is a separate live character")
-    await press("PreviewVisor")
-    check(designer.model.get_accessory(&"puffin.visor") != null and not game.monitors.wearing_visor(), "Trying on a headset stays in the portrait")
-    await press("DiscardLook")
-    check(not game.monitors.wearing_visor() and not db.settings.get("visor",false), "Discard headset preview without changing the island")
-    check(game.stage.player.style == before and game.mode == "", "Cancel leaves the player unchanged")
-    game.open("style")
-    await create_timer(.26).timeout
-    for key in designer.NAMES:
-        var member: String = "style" if key == "outfit" else key
-        var matches := true
-        for index in designer.NAMES[key].size():
-            await press(key + str(index))
-            matches = matches and designer.model.get(member) == index
-        check(matches, "All " + key + " options update the rig")
-    await press("Match")
-    check(designer.model.hat == 0 and designer.model.skin == 0 and designer.model.hair == 0, "Match outfit returns to model defaults")
-    var pos := control("Portrait").get_global_rect().get_center()
-    var angle: float = designer.model.rotation.y
-    await drag(pos, Vector2(90., 0.))
-    await create_timer(.21).timeout
-    check(absf(designer.model.rotation.y - angle) > 1., "Drag to rotate in the preview")
-    await press("TurnLeft")
-    await press("outfit2")
-    await press("hat3")
-    await press("skin5")
-    await press("hair7")
-    await capture("look")
-    await press("PortraitZoom")
-    await press("PreviewVisor")
-    await capture("portrait")
-    check(designer.view.size < 1.42, "Zoom for a closer look")
-    await press("Wear")
-    var actor = game.stage.player
-    check(game.mode == "" and actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Wear the chosen appearance in the world")
-    var prefs: Dictionary = db.prefs("settings")
-    check(actor.get_accessory(&"puffin.visor") != null and prefs.get("visor",false), "Wear and save the headset with a custom hairstyle and hat")
-    check(prefs.outfit == 2 and prefs.skin == 5 and prefs.hat == 3 and prefs.hair == 7, "Persist the complete appearance")
+func player_appearance() -> void:
+    game.close_all()
+    await keyboard(KEY_I)
+    check(game.mode == "bag" and not control("PocketOutfits") and control("PocketAddons"),
+        "Pockets keeps Add-ons without the outfit editor")
+    check(not game.pages.has("style"), "The outfit route is gone")
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_V)
+    check(game.monitors.wearing_visor() and game.stage.player.get_accessory(&"puffin.visor") != null,
+        "The island shortcut equips the headset independently")
 
 
 func exit_dialog() -> void:
@@ -371,7 +333,8 @@ func exit_dialog() -> void:
 func restored() -> void:
     var actor = game.stage.player
     check(opts.glove.enabled, "Relaunch restores the glove before opening Settings")
-    check(actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Relaunch restores the selected appearance")
+    check(actor.style == 0 and actor._part.HatPost.visible and not actor._part.HatSprout.visible,
+        "Relaunch uses Kitt’s standard look")
     check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")
     check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._effects > .1, "Relaunch restores audio and graphics choices")

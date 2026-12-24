@@ -8,7 +8,7 @@ const WorkerTag := preload("res://ui/worker_tag.gd")
 const FieldKit := preload("res://world/people/field_kit.gd")
 const PINK := Color("ff1493")
 const PAGES := [
-    "bag", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "style",
+    "bag", "settings", "stock_settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "player_characters",
     "build", "islands", "region_form", "computer", "quick_find", "organize", "archive", "devices",
     "keypad", "board", "drawer", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail",

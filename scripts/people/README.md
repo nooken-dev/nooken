@@ -21,7 +21,7 @@ Reimport the output under `game/people` in Godot.
 * `player.glb` carries the head with twelve facial controls, hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
 * `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
 * `courier_run.tres` and `courier_wave.tres` hold the Blender arm rotations and facial tracks. Running follows the planted foot's phase. The greeting is mirrored to the island's waving hand. Phone, watch, typing and carrying targets can override the sampled arms.
-* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the original face and iris paintings. Vertex colors hold linear albedo. The second UV layer selects the wardrobe dye and material finish in `courier.gdshader`.
+* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the original face and iris paintings. Vertex colors hold linear albedo. The second UV layer selects the dye and material finish in `courier.gdshader`.
 
 Run `bash scripts/launch/linux.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
@@ -56,7 +56,7 @@ The gait fits a plane to the terrain under each foot. It uses the toe and heel o
 
 Pass a world point to `set_interest(point)` to guide the eyes and head. Call `set_interest()` to release it. Points behind the character fade out. After an interaction succeeds, call `gesture(name, world_point)` once for `pickup`, `place`, `stow`, `tap` or one of the portrait poses. The point is optional. Gestures are visual feedback only and never change inventory or wait for the motion to finish.
 
-The outfit and appearance selectors come from `STYLE_NAMES`, `HAIR_NAMES`, `SKIN_NAMES` and `HAT_NAMES`. Pass the corresponding indexes to `set_style(index)` and `set_features(hair, skin, hat)`. Auto follows the outfit.
+Kitt uses the original colors and post cap. Resident models use `set_style(index)` for their palette variant.
 
 Set `held_size` to the final width, height and depth of the prop in metres, scaled to a maximum edge of 0.49 m. Center the prop on `hand_socket`. If the model origin sits at the base, offset the model by `-held_size.y * .5` on its local Y axis. For a custom handset, call `show_phone_model(false)` and attach the replacement to `phone_socket` with the display facing local −Z.
 
@@ -78,6 +78,6 @@ godot --headless --path game --script ../scripts/people/desk_test.gd
 godot --headless --path game --script ../scripts/people/gestures/check.gd
 ```
 
-The workshop check reports visible mesh bounds, outfit selection, blink and attachment behaviour, plus CPU time per pose. The regression test exercises the rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and pencil grip. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift. On Linux the crew test checks window assignments, duplicate instances and worker retirement alongside Pip.
+The workshop check reports visible mesh bounds, blink and attachment behaviour, plus CPU time per pose. The regression test exercises the rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and pencil grip. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift. On Linux the crew test checks window assignments, duplicate instances and worker retirement alongside Pip.
 
 The desk check needs the built IslandBridge extension for the prop catalogue. It reconstructs all three furnished workstations in memory without opening a save. It uses the imported triangles to check keyboard contact, lift, clearance from the desk, chair and equipment, and correct cushion height. It also verifies monitor gaze, interruptions, chair restoration and joint stability. The same script checks sitting down on both chair designs, the sofa and the bed.

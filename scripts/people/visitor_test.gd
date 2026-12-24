@@ -126,7 +126,6 @@ func parcel() -> void:
 	place("puffin", Vector2(9., 4.))
 	db.hand = "travel"
 	stage._hold()
-	stage.player.set_features(0, 0, 4)
 	for i in 32:
 		stage.tick(1. / 60., Vector2.ZERO, false)
 	var pip: Node3D = stage.visitors.otter.actor
@@ -141,7 +140,6 @@ func parcel() -> void:
 	print("Closest pass with a chest ", snappedf(nearest, .001), " m")
 	db.hand = ""
 	stage._hold()
-	stage.player.set_features(0, 0, 0)
 
 
 func carry_contact() -> void:

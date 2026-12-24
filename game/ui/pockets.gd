@@ -138,7 +138,6 @@ func bag(params:Dictionary):
     U.button(tools,L10n.text("Import files"),app.import_files.bind(db.LOCKER if locker else "bag"),U.ACTIVE,U.ACTIVE_INK,"download",U.TOOL).name="ImportFiles"
     U.button(tools,L10n.text("Open Pockets") if locker else L10n.text("Open Locker"),app.open.bind("bag",{"locker":not locker}),U.FACE,U.INK,"bag" if locker else "folder",U.TOOL).name="PocketsTab" if locker else "LockerTab"
     if not locker:
-        U.button(tools,L10n.text("Outfits"),app.open.bind("style"),U.FACE,U.INK,"shirt",U.TOOL).name="PocketOutfits"
         U.button(tools,L10n.text("Add-ons"),app.open.bind("plugin_content"),U.FACE,U.INK,"group",U.TOOL).name="PocketAddons"
     if not db.has_debug_console():
         U.button(tools,L10n.text("Replace Debug Console"),_replace_console,U.ACTIVE,U.ACTIVE_INK,"terminal",U.TOOL).name="ReplaceDebugConsole"

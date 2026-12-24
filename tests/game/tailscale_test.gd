@@ -193,14 +193,9 @@ func _fixture() -> void:
     _check(not client.transferring and not client.busy, "Cancel the child process and restore controls")
     await _visuals("transfers")
 
-    _app.open("style")
-    _press("PreviewTailscalePendant")
-    _press("DiscardLook")
-    _check(_plugin.worn and _app.stage.player.get_accessory(ID) == pendant, "Canceling an outfit fitting keeps the pendant")
-    _app.open("style")
-    await _visuals("fitting")
-    _press("PreviewTailscalePendant")
-    _press("Wear")
+    _app.open("tailscale")
+    _press("WearTailscalePendant")
+    _app.close_all()
     _check(not _plugin.worn and not _app.stage.player.get_accessory(ID) and _plugin._timer.is_stopped(),
         "Taking off the pendant removes the mesh and stops background polling")
     _check(_app.plugins.set_enabled(ID, false).is_empty() and not _app.pages.has("tailscale"), "Disable the bundled integration in Plugins")

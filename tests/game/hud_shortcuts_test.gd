@@ -188,15 +188,15 @@ func check_overflow() -> void:
     var shortcuts = game.ui.shortcuts
     var saved_pins: Dictionary = shortcuts.pins.duplicate(true)
     var saved_appearance: Dictionary = shortcuts.appearance.duplicate()
-    shortcuts.pins.top = ["bag","visor","devices","islands","style","build"]
+    shortcuts.pins.top = ["bag","visor","devices","islands","browser","build"]
     shortcuts.rebuild()
     await process_frame
-    var wrap := control("Hud_style")
+    var wrap := control("Hud_browser")
     var settings: Rect2 = game.ui.settings_btn.get_global_rect()
     check(wrap != null and is_equal_approx(wrap.get_global_rect().end.x,settings.end.x)
         and wrap.get_global_rect().position.y >= settings.end.y,"Wrapped top shortcuts use the screen edge below Settings")
     shortcuts.pins.top = saved_pins.top
-    var pins: Array = ["browser","t3","islands","help","build","style","media","connections","launcher","settings","watch"]
+    var pins: Array = ["browser","t3","islands","help","build","devices","media","connections","launcher","settings","watch"]
     shortcuts.pins.bottom = pins.filter(func(id): return shortcuts.actions.has(id))
     shortcuts.appearance.bottom_direction = "vertical"
     shortcuts.appearance.icon_size_percent = 160
@@ -211,10 +211,10 @@ func check_overflow() -> void:
         var grid := control("HudOverflowGrid")
         var browser := control("HudOverflow_browser") as Button
         var t3 := control("HudOverflow_t3") as Button
-        var style := control("HudOverflow_style") as Button
-        check(grid != null and browser != null and t3 != null and style != null and browser.is_visible_in_tree()
-            and style.is_visible_in_tree() and root.get_visible_rect().encloses(grid.get_global_rect())
-            and browser.text.is_empty() and style.text.is_empty() and not style.accessibility_name.is_empty()
+        var devices := control("HudOverflow_devices") as Button
+        check(grid != null and browser != null and t3 != null and devices != null and browser.is_visible_in_tree()
+            and devices.is_visible_in_tree() and root.get_visible_rect().encloses(grid.get_global_rect())
+            and browser.text.is_empty() and devices.text.is_empty() and not devices.accessibility_name.is_empty()
             and is_equal_approx(browser.global_position.y,t3.global_position.y),
             "More opens a bounded icon grid with accessible names for all shortcuts")
         if not grid: return
@@ -247,9 +247,9 @@ func check_overflow() -> void:
         await hit(Vector2(2.,root.get_visible_rect().size.y * .5),MOUSE_BUTTON_LEFT)
         check(not control("HudOverflowGrid") and not game.stage.footpath.active,"Clicking outside dismisses More without walking")
         await keyboard(KEY_ENTER)
-        if control("HudOverflow_style"):
-            await click(control("HudOverflow_style"))
-            check(game.mode == "style" and not control("HudOverflowGrid"),"Selecting a shortcut closes More and opens its page")
+        if control("HudOverflow_devices"):
+            await click(control("HudOverflow_devices"))
+            check(game.mode == "devices" and not control("HudOverflowGrid"),"Selecting a shortcut closes More and opens its page")
             game.close_all()
             await create_timer(.3).timeout
         else: check(false,"Enter reopens More from its focused shortcut")
@@ -339,10 +339,10 @@ func customize() -> void:
     await capture("editor")
     if not await press("HudRemove_bag"): return
     if not await press("HudRemove_visor"): return
-    await search("style")
-    if not await press("HudAdd_style"): return
-    if not await press("HudEarlier_style"): return
-    check(db.prefs("settings").hud_shortcuts.top == ["style","devices"], "Save custom order by action ID")
+    await search("browser")
+    if not await press("HudAdd_browser"): return
+    if not await press("HudEarlier_browser"): return
+    check(db.prefs("settings").hud_shortcuts.top == ["browser","devices"], "Save custom order by action ID")
     await press("fps")
     if not await press("HudTab_bottom"): return
     if game.feeds.nested:
@@ -357,8 +357,8 @@ func customize() -> void:
     await keyboard(KEY_I)
     check(game.mode == "bag", "Pockets key works without its drop target")
     game.close_all()
-    if not await press("Hud_style"): return
-    check(game.mode == "style", "New shortcut opens its page")
+    if not await press("Hud_browser"): return
+    check(game.mode == "browser", "New shortcut opens its page")
     game.close_all()
     if game.feeds.nested:
         check((control("HudSystemTray") != null) == game.ui.shortcuts.actions.has("system_panel")
@@ -622,11 +622,11 @@ func restore() -> void:
         check(game.ui.shortcuts.pins.bottom == ["browser","selected_agent","build"], "Reset restores the stock bottom row")
     await hit(game.ui.shortcuts.button_for("visor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.25).timeout
-    for id in ["style","watch","connections","settings","islands","help"]:
+    for id in ["browser","watch","connections","settings","islands","help"]:
         await search(id)
         if not await press("HudAdd_" + id): return
     await press("HudTab_bottom")
-    for id in ["settings","style","watch"]:
+    for id in ["settings","browser","watch"]:
         await search(id)
         if not await press("HudAdd_" + id): return
     await press("HudDone")
@@ -650,5 +650,5 @@ func restore() -> void:
         and is_equal_approx(first_extra.end.x,second_extra.end.x)
         and first_extra.position.y > end_of_row.end.y and second_extra.position.y > first_extra.end.y,
         "The first four shortcuts form a row and overflow stacks down its right edge")
-    check(control("Hud_style").get_global_rect().get_center().y > bounds.get_center().y,
+    check(control("Hud_browser").get_global_rect().get_center().y > bounds.get_center().y,
         "Pinning in the other corner moves the existing shortcut")

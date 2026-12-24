@@ -468,10 +468,10 @@
       "web": {"route": "help"}
     },
     {
-      "id": "outfits",
+      "id": "playable-characters",
       "category": "Island",
-      "native": {"page": "style"},
-      "web": {"route": "style"}
+      "native": {"page": "player_characters"},
+      "web": {"route": "player_characters"}
     },
     {
       "id": "islands",
@@ -2343,7 +2343,7 @@
       "id": "visor-example",
       "category": "Plugins",
       "web": {"route": "visor"},
-      "boundary": "The dedicated headset screen is an offline example. The game equips the headset through Devices, Outfits, its plugin settings or the island shortcut."
+      "boundary": "The dedicated headset screen is an offline example. The game equips the headset through Devices, its plugin settings or the island shortcut."
     },
     {
       "id": "printer-edit-saved",
@@ -3542,24 +3542,18 @@
       }
     },
     {
-      "id": "outfit-selection",
-      "title": "A new outfit selected for preview",
-      "category": "Interaction",
+      "id": "character-preview-zoom",
+      "title": "Zoom in on the playable character preview",
+      "category": "Island",
       "native": {
-        "page": "style",
-        "steps": [
-          {"action": "click", "target": "outfit1"}
-        ],
-        "assertions": [
-          {"target": "outfit1", "expect": {"selected": true}}
-        ]
+        "page": "player_characters",
+        "steps": [{"action": "click", "target": "PortraitZoom"}],
+        "assertions": [{"target": "PortraitZoom", "expect": {"visible": true}}]
       },
       "web": {
-        "route": "style",
-        "steps": [
-          {"action": "click", "target": "[data-act='look:outfit:1']"}
-        ],
-        "expect": {"view": "style", "visible": ["[data-act='look:outfit:1'][aria-pressed='true']"]}
+        "route": "player_characters",
+        "steps": [{"action": "click", "target": "[data-act='portraitZoom']"}],
+        "expect": {"view": "player_characters", "visible": ["[data-act='portraitZoom'][aria-label='Show full character']"]}
       }
     },
     {
@@ -5136,10 +5130,10 @@
       }
     },
     {
-      "id": "pockets-outfits",
+      "id": "pockets-addons",
       "category": "Island",
-      "native": {"page": "bag", "assertions": [{"target": "PocketOutfits", "expect": {"visible": true}}, {"target": "PocketAddons", "expect": {"visible": true}}]},
-      "web": {"route": "bag", "expect": {"visible": ["[data-go=style]", "[data-go=plugin_content]"]}}
+      "native": {"page": "bag", "assertions": [{"target": "PocketOutfits", "expect": {"visible": false}}, {"target": "PocketAddons", "expect": {"visible": true}}]},
+      "web": {"route": "bag", "expect": {"visible": ["[data-go=plugin_content]"]}}
     }
   ]
 }

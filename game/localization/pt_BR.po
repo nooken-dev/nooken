@@ -1021,9 +1021,6 @@ msgstr "Sons do ambiente"
 msgid "Ambience response rate per second while entering the quieter media mix, from 0.1 to 60."
 msgstr "Taxa de resposta de ambiência por segundo ao entrar no mix de mídia mais silencioso, de 0,1 a 60."
 
-msgid "Ambient light on the model in the wardrobe portrait."
-msgstr "Luz ambiente no modelo no retrato do guarda-roupa."
-
 msgid "Amount of bloom affecting the whole frame, 0–1."
 msgstr "Quantidade de flores que afetam todo o quadro, 0 ⁇ ."
 
@@ -1630,17 +1627,11 @@ msgstr "Fundo do canto seleto da mesa."
 msgid "Background of the title hint that appears on hover when the title bar is hidden."
 msgstr "Fundo da dica de título que aparece no hover quando a barra de título está escondida."
 
-msgid "Background of the wardrobe portrait card."
-msgstr "Fundo do cartão de retrato do guarda-roupa."
-
 msgid "Background of the window picker toolbar in the monitor view."
 msgstr "Fundo da barra de ferramentas do seletor de janelas na exibição do monitor."
 
 msgid "Background of toast notifications."
 msgstr "Antecedentes de notificações de brindes."
-
-msgid "Background sky in the wardrobe portrait illustration."
-msgstr "Céu de fundo na ilustração de retrato do guarda-roupa."
 
 msgid "Backing around each axis marker."
 msgstr "Voltando em torno de cada marcador de eixo."
@@ -1653,18 +1644,6 @@ msgstr "Pasta de cópia de segurança"
 
 msgid "Backup history"
 msgstr "Histórico de backup"
-
-msgid "Badge on the Blueberry outfit sticker."
-msgstr "Emblema no adesivo de roupa Blueberry."
-
-msgid "Badge on the Citrus Post outfit sticker."
-msgstr "Emblema no adesivo do Citrus Post."
-
-msgid "Badge on the Lemon Soda outfit sticker."
-msgstr "Emblema no adesivo de roupa Lemon Soda."
-
-msgid "Badge on the Tidepool outfit sticker."
-msgstr "Emblema no adesivo da roupa da Tidepool."
 
 msgid "Bake %s with linear or step interpolation."
 msgstr "Asse %s com interpolação linear ou passo."
@@ -1945,18 +1924,6 @@ msgstr "Cor da borda quando um controle usa o papel branco como sua borda."
 msgid "Border color when a control uses the world hint role as its edge."
 msgstr "Cor da fronteira quando um controle usa o papel de dica do mundo como sua borda."
 
-msgid "Border of a hair or skin swatch when hovered."
-msgstr "Borda de um cabelo ou uma amostra de pele quando pairava."
-
-msgid "Border of a hair or skin swatch when pressed."
-msgstr "Borda de uma amostra de cabelo ou pele quando pressionada."
-
-msgid "Border of a selected watch or visor preview toggle on hover."
-msgstr "Borda de um relógio selecionado ou visualização da viseira alternando no hover."
-
-msgid "Border of a selected watch or visor preview toggle."
-msgstr "Borda de um relógio selecionado ou viseira de visualização alternar."
-
 msgid "Border of an unselected pocket slot on hover and press."
 msgstr "Fronteira de um espaço de bolso não selecionado no hover and press."
 
@@ -1965,9 +1932,6 @@ msgstr "Fronteira de um espaço de bolso não selecionado."
 
 msgid "Border of the active pocket slot."
 msgstr "Fronteira do slot de bolso ativo."
-
-msgid "Border of the selected outfit or headwear card."
-msgstr "Fronteira da roupa selecionada ou cartão de headwear."
 
 msgid "Border of the selected typing sound switch."
 msgstr "Fronteira do interruptor de som de digitação selecionado."
@@ -2046,12 +2010,6 @@ msgstr "Brilho do raio do farol à noite, 0-12."
 
 msgid "Brightness of the pier lantern at full night, 0–8."
 msgstr "Brilho da lanterna do píer na noite inteira, 0-8."
-
-msgid "Brim paint on the Post Cap headwear sticker."
-msgstr "Pintura Brim no adesivo de headwear Post Cap."
-
-msgid "Brim paint on the Sun Hat headwear sticker."
-msgstr "Pintar Brim no adesivo de headwear da Sun Hat."
 
 msgid "Bring "
 msgstr "Trazer "
@@ -2287,12 +2245,6 @@ msgstr "Janelas capturadas usam a altura do título para virar os cantos."
 msgid "Card edges contrast with both the raised fill and the paper behind it. Defaults for light and dark appearances. Hex overrides repaint on save."
 msgstr "As bordas do cartão contrastam com o preenchimento levantado e o papel por trás dele."
 
-msgid "Card fill when hovering over an outfit or headwear option."
-msgstr "Preenchimento de cartão quando pairar sobre uma roupa ou opção de headwear."
-
-msgid "Card fill when pressing an outfit or headwear option."
-msgstr "Preenchimento de cartão ao pressionar uma roupa ou opção de headwear."
-
 msgid "Card title"
 msgstr "Título do cartão"
 
@@ -2482,45 +2434,6 @@ msgstr "Verifique o desempenho de captura e renderização ao vivo."
 msgid "Check mark in the selected typing sound circle."
 msgstr "Marque a marca no círculo sonoro de digitação selecionado."
 
-msgid "Check mark on the selected Ash hair swatch."
-msgstr "Verifique a marca na amostra de cabelo Ash selecionada."
-
-msgid "Check mark on the selected Caramel skin swatch."
-msgstr "Marque a marca na amostra de pele Caramel selecionada."
-
-msgid "Check mark on the selected Chestnut hair swatch."
-msgstr "Marque a marca da amostra de cabelo de castanha selecionada."
-
-msgid "Check mark on the selected Cocoa skin swatch."
-msgstr "Marque a marca na amostra de pele de cacau selecionada."
-
-msgid "Check mark on the selected Espresso hair swatch."
-msgstr "Marque a marca na amostra de cabelo Espresso selecionada."
-
-msgid "Check mark on the selected Honey hair swatch."
-msgstr "Marque a marca da amostra de cabelo de mel selecionada."
-
-msgid "Check mark on the selected Lilac hair swatch."
-msgstr "Verifique a marca na amostra de cabelo Lilac selecionada."
-
-msgid "Check mark on the selected Midnight hair swatch."
-msgstr "Marque a marca da amostra de cabelo da meia-noite selecionada."
-
-msgid "Check mark on the selected Peach skin swatch."
-msgstr "Marque a marca na amostra de pele de pêssego selecionada."
-
-msgid "Check mark on the selected Pearl skin swatch."
-msgstr "Marque a marca na amostra de pele de pérola selecionada."
-
-msgid "Check mark on the selected Strawberry hair swatch."
-msgstr "Marque a marca na amostra de cabelo de morango selecionada."
-
-msgid "Check mark on the selected Umber skin swatch."
-msgstr "Marque a marca na amostra de pele Umber selecionada."
-
-msgid "Check mark on the selected Warm skin swatch."
-msgstr "Marque a marca na amostra de pele quente selecionada."
-
 msgid "Check sign-in"
 msgstr "Verificar a entrada"
 
@@ -2592,9 +2505,6 @@ msgstr "Escolha um modelo binário glTF 2.0 até 8 MiB."
 
 msgid "Choose a browser"
 msgstr "Escolher um navegador"
-
-msgid "Choose a character or customize Kitt’s outfit."
-msgstr "Escolha um personagem ou personalize a roupa do Kitt."
 
 msgid "Choose a Chrome or Edge window."
 msgstr "Escolha uma janela Chrome ou Edge."
@@ -3122,12 +3032,6 @@ msgstr "A distância orbital mais próxima permitida em metros, de 1 a 80."
 msgid "Cloth on the glove pointer."
 msgstr "Pano no ponteiro da luva."
 
-msgid "Cloth paint on the Post Cap headwear sticker."
-msgstr "Tinta de pano no adesivo de headwear Post Cap."
-
-msgid "Cloud outlines in the wardrobe portrait illustration."
-msgstr "Os contornos de nuvens na ilustração de retrato do guarda-roupa."
-
 msgid "Cloud sofa"
 msgstr "Sofá de nuvens"
 
@@ -3145,18 +3049,6 @@ msgstr "Colapso"
 
 msgid "Collapse widgets"
 msgstr "Cortar widgets"
-
-msgid "Collar on the Blueberry outfit sticker."
-msgstr "Colar no adesivo de roupa Blueberry."
-
-msgid "Collar on the Citrus Post outfit sticker."
-msgstr "Colar no adesivo Citrus Post."
-
-msgid "Collar on the Lemon Soda outfit sticker."
-msgstr "Colar no adesivo de roupa Lemon Soda."
-
-msgid "Collar on the Tidepool outfit sticker."
-msgstr "Colar no adesivo da roupa da Tidepool."
 
 msgid "Collection"
 msgstr "Coleção"
@@ -3395,9 +3287,6 @@ msgstr "Cor usada por reply.table_background_2, reply.table_background_2_text."
 msgid "Color used by scroll_thumb, scroll_thumb_text, scroll_thumb_border."
 msgstr "Cor usada por scroll_thumb, scroll_thumb_text, scroll_thumb_border."
 
-msgid "Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles."
-msgstr "Cor usada pelo mar, settings.switch_on_hover, roupeiro.outfit_hover e funções relacionadas."
-
 msgid "Color used by settings.tray_power_background, settings.tray_attention_background."
 msgstr "Cor usada por settings.tray_power_background, settings.tray_attention_background."
 
@@ -3446,20 +3335,11 @@ msgstr "Cor usada pela tangerina, tangerina_texto, tangerina_border, e papéis r
 msgid "Color used by teal, media.record_progress, media.record_progress_hover, and related roles."
 msgstr "Cor usada por teal, media.record_progress, media.record_progress_hover, e papéis relacionados."
 
-msgid "Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles."
-msgstr "Cor usada por teal_text, teal_border, roupeiro.hair_and_skin_hover_border, e papéis relacionados."
-
 msgid "Color used by toast_background, hud.toast_background."
 msgstr "Cor usada por toast_background, hud.toast_background."
 
 msgid "Color used by toast_background_text, toast_background_border."
 msgstr "Cor usada por toast_background_text, toast_background_border."
-
-msgid "Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow."
-msgstr "Cor usada pelo guarda-roupa.Swatches.Skin_peach, watch.side_button_shadow."
-
-msgid "Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel."
-msgstr "Cor usada pelo guarda-roupa. relógios. pele_quente, guarda-roupa. relógios. pele_caramelo."
 
 msgid "Color used by watch.straps.blueberry_body, watch.straps.blueberry_swatch."
 msgstr "Cor usada por watch.straps.blueberry_body, watch.straps.blueberry_swatch."
@@ -4111,9 +3991,6 @@ msgstr "Críquetes saltam quando o jogador chega a tantos metros, 0-3. Defina 0 
 
 msgid "Crisp"
 msgstr "Estalado"
-
-msgid "Crown paint on the Sun Hat headwear sticker."
-msgstr "A pintura da coroa no adesivo de headwear da Sun Hat."
 
 msgid "Ctrl + A"
 msgstr "Ctrl + A"
@@ -5240,18 +5117,6 @@ msgstr "F2 Editar  ⁇  Tab Próxima célula  ⁇  Ctrl + F Encontrar"
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 Abra aplicativos. Pressione V para colocar ou tirar o VR fone de ouvido."
 
-msgid "Fabric on the Blueberry outfit sticker."
-msgstr "Tecido no adesivo de roupa Blueberry."
-
-msgid "Fabric on the Citrus Post outfit sticker."
-msgstr "Tecido no adesivo Citrus Post."
-
-msgid "Fabric on the Lemon Soda outfit sticker."
-msgstr "Tecido no adesivo de roupa Lemon Soda."
-
-msgid "Fabric on the Tidepool outfit sticker."
-msgstr "Tecido no adesivo da roupa da Tidepool."
-
 msgid "Face"
 msgstr "rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto rosto"
 
@@ -5417,12 +5282,6 @@ msgstr "Preenchimento de um espaço de bolso no hover."
 msgid "Fill of a pocket slot while pressed."
 msgstr "Preenchendo um espaço de bolso enquanto pressionado."
 
-msgid "Fill of a selected watch or visor preview toggle on hover."
-msgstr "Preenchimento de um relógio selecionado ou visualização da viseira alternando no hover."
-
-msgid "Fill of a selected watch or visor preview toggle."
-msgstr "Preenchimento de um relógio selecionado ou visualização da viseira."
-
 msgid "Fill of an inactive browser tab."
 msgstr "Preencha uma guia do navegador inativo."
 
@@ -5438,50 +5297,11 @@ msgstr "Preencha o atalho do fone de ouvido ativo no hover."
 msgid "Fill of the Add shortcut tile on the browser home page."
 msgstr "Preencha o bloco Adicionar atalhos na página inicial do navegador."
 
-msgid "Fill of the Ash hair swatch."
-msgstr "Encha a amostra de cabelo Ash."
-
-msgid "Fill of the Caramel skin swatch."
-msgstr "Encha a amostra de pele de Caramel."
-
-msgid "Fill of the Chestnut hair swatch."
-msgstr "Chestnut Hair Swatch."
-
 msgid "Fill of the Clear area option in diagnostics."
 msgstr "Preencha a opção Clear Area em diagnósticos."
 
-msgid "Fill of the Cocoa skin swatch."
-msgstr "Encha a amostra de pele de cacau."
-
 msgid "Fill of the confirmation button for clearing an area."
 msgstr "Preencha o botão de confirmação para limpar uma área."
-
-msgid "Fill of the Espresso hair swatch."
-msgstr "Cheio da amostra de cabelo da Espresso."
-
-msgid "Fill of the Honey hair swatch."
-msgstr "Encha a amostra de cabelo de mel."
-
-msgid "Fill of the Lilac hair swatch."
-msgstr "Encha a amostra de cabelo de Lilac."
-
-msgid "Fill of the Midnight hair swatch."
-msgstr "Cheio da amostra de cabelo da meia-noite."
-
-msgid "Fill of the Peach skin swatch."
-msgstr "Encha a amostra de pele de Peach."
-
-msgid "Fill of the Pearl skin swatch."
-msgstr "Preenchendo a amostra de pele de pérola."
-
-msgid "Fill of the Strawberry hair swatch."
-msgstr "Cheio da amostra de cabelo de morango."
-
-msgid "Fill of the Umber skin swatch."
-msgstr "Encha a amostra de pele de Umber."
-
-msgid "Fill of the Warm skin swatch."
-msgstr "Preenchendo a amostra de pele quente."
 
 msgid "Fill the work area"
 msgstr "Preencha a área de trabalho"
@@ -6284,9 +6104,6 @@ msgstr "Grooves através da coroa do relógio."
 msgid "Grooves behind the Cove Radio sleeve."
 msgstr "Grooves atrás da manga Cove Radio."
 
-msgid "Ground in the wardrobe portrait illustration."
-msgstr "Aterrar na ilustração de retrato do guarda-roupa."
-
 msgid "Group"
 msgstr "Grupo"
 
@@ -6298,15 +6115,6 @@ msgstr "Painéis de grupo (0 a 32)."
 
 msgid "Guard unsaved note"
 msgstr "Guarda não salva."
-
-msgid "Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac."
-msgstr "⁇ ndice de cabelo, 0 a 7. Auto, Castanha, Espresso, Morango, Mel, Meia-noite, Cinza, Lilás."
-
-msgid "Hair paint on the Buns headwear sticker."
-msgstr "Tinta de cabelo no adesivo para a cabeça da Buns."
-
-msgid "Hair paint on the Natural headwear sticker."
-msgstr "Tinta de cabelo no adesivo de headwear Natural."
 
 msgid "Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built."
 msgstr "Metade da largura em metros do guia desenhado, 0,025  ⁇  0,5. Aplica-se quando a malha da trilha é construída a seguir."
@@ -6337,9 +6145,6 @@ msgstr "Headset em  ⁇  Apps e layout de tela    "
 
 msgid "Headset on    ·    Drag a screen to move it"
 msgstr "⁇  Arraste uma tela para movê-la"
-
-msgid "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural."
-msgstr "⁇ ndice de headwear, 0 a 5. Auto, Post cap, Buns, Sprout, chapéu de sol, Natural."
 
 msgid "Height multiplier for ocean swells and effects riding them, 0–2."
 msgstr "Multiplicador de altura para ondas oceânicas e efeitos montando-os, 0 ⁇ 2."
@@ -6484,9 +6289,6 @@ msgstr "Destaque para uma repetição ativa, legenda ou controle de trilha de á
 
 msgid "Highlight on the head of each pin."
 msgstr "Destaque na cabeça de cada alfinete."
-
-msgid "Highlight paint on the Natural headwear sticker."
-msgstr "Destaque a pintura no adesivo de headwear Natural."
 
 msgid "Highlights along the connecting threads."
 msgstr "Destaques ao longo dos fios de conexão."
@@ -7328,9 +7130,6 @@ msgstr "Grandes peças de arte (128 a 160)."
 msgid "Large section breaks (24 to 40)."
 msgstr "Grandes quebras de seção (24 a 40)."
 
-msgid "Large sparkles in the wardrobe portrait illustration."
-msgstr "Grandes brilhos na ilustração de retrato do guarda-roupa."
-
 msgid "Larger"
 msgstr "Maior"
 
@@ -7384,12 +7183,6 @@ msgstr "Layouts"
 
 msgid "Leaf"
 msgstr "Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha Folha"
-
-msgid "Leaf light paint on the Sprout headwear sticker."
-msgstr "Tinta de luz de folha no adesivo Sprout."
-
-msgid "Leaf paint on the Sprout headwear sticker."
-msgstr "Tinta de folha no adesivo Sprout Headwear."
 
 msgid "Leather, oak, and the rims of brass fittings."
 msgstr "Couro, carvalho, e as bordas de acessórios de latão."
@@ -7892,9 +7685,6 @@ msgstr "Preenchimento principal da pulseira de relógio Lagoon."
 msgid "Main fill of the Mandarin watch strap."
 msgstr "Preenchimento principal da pulseira de relógio mandarim."
 
-msgid "Main light on the model in the wardrobe portrait."
-msgstr "Luz principal no modelo no retrato do guarda-roupa."
-
 msgid "Main text and line icon color on light surfaces."
 msgstr "Texto principal e cor do ícone de linha em superfícies de luz."
 
@@ -8017,12 +7807,6 @@ msgstr "Volume geral"
 
 msgid "Match case"
 msgstr "Caso de correspondência"
-
-msgid "Match outfit"
-msgstr "Roupa de fósforo"
-
-msgid "Match the outfit"
-msgstr "Combinar com a roupa"
 
 msgid "Maximize"
 msgstr "Maximizar"
@@ -9523,12 +9307,6 @@ msgstr "Linha de surf no mapa Puffin Bay."
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "Margem de espaço de trabalho externo em pixels físicos, de 0 a 64. Reflui as janelas existentes ao salvar."
 
-msgid "Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool."
-msgstr "0 é Citrus Post, 1 é Blueberry, 2 é Lemon Soda e 3 é Tidepool."
-
-msgid "Outfits"
-msgstr "Trajes"
-
 msgid "Outline around shortcut key labels, matching the dark cap surface."
 msgstr "Delinear em torno de rótulos de teclas de atalho, combinando com a superfície da tampa escura."
 
@@ -9793,9 +9571,6 @@ msgstr "Cole até 8 MiB de cada vez."
 msgid "Paste with Ctrl + V on sites that accept files."
 msgstr "Cole com Ctrl + V em sites que aceitam arquivos."
 
-msgid "Patch paint on the Post Cap headwear sticker."
-msgstr "Pintura de remendo no adesivo de headwear Post Cap."
-
 msgid "Patchwork rug"
 msgstr "Tapete Patchwork"
 
@@ -9837,12 +9612,6 @@ msgstr "Cerco de pérola, bisel e vidro azul na ilustração do U1."
 
 msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
 msgstr "Painéis de pérolas, metal escovado, vidro e recessos do U1 ilustrado."
-
-msgid "Pendant"
-msgstr "Pingente"
-
-msgid "Pendant changed for this session. Couldn’t save the outfit."
-msgstr "O pingente mudou para esta sessão, não consegui salvar a roupa."
 
 msgid "Performance"
 msgstr "Desempenho"
@@ -11062,12 +10831,6 @@ msgstr "Reinicie a atualização..."
 msgid "Resting background of a system tray item."
 msgstr "Fundo descansado de um item da bandeja do sistema."
 
-msgid "Resting border of the selected hair or skin swatch."
-msgstr "Limite de descanso da amostra de cabelo ou pele selecionada."
-
-msgid "Resting fill of the selected outfit or headwear card."
-msgstr "Descansando o preenchimento da roupa selecionada ou headwear cartão."
-
 msgid "Resting fill on an unselected pocket slot."
 msgstr "Descansando em um espaço de bolso não selecionado."
 
@@ -11266,9 +11029,6 @@ msgstr "Abrir a conversa"
 
 msgid "RGB"
 msgstr "RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB RGB"
-
-msgid "Ribbon paint on the Sun Hat headwear sticker."
-msgstr "Tinta de fita no adesivo de headwear da Sun Hat."
 
 msgid "ridge"
 msgstr "crista"
@@ -11624,18 +11384,6 @@ msgstr "Vidro marinho, pétalas prensadas e luz de vaga-lume para a garrafa de f
 msgid "Sealed letter"
 msgstr "Carta selada"
 
-msgid "Seams on the Blueberry outfit sticker."
-msgstr "Costuras no adesivo de roupa Blueberry."
-
-msgid "Seams on the Citrus Post outfit sticker."
-msgstr "Costuras no adesivo do Citrus Post."
-
-msgid "Seams on the Lemon Soda outfit sticker."
-msgstr "Costuras no adesivo Lemon Soda."
-
-msgid "Seams on the Tidepool outfit sticker."
-msgstr "Costuras no adesivo de roupa da Tidepool."
-
 msgid "Search"
 msgstr "Buscar"
 
@@ -11761,9 +11509,6 @@ msgstr "Texto de informação secundária no cabeçalho do cinema."
 
 msgid "Secondary labels and toolbars (14 to 18)."
 msgstr "Etiquetas secundárias e barras de ferramentas (14 a 18)."
-
-msgid "Secondary light on the model in the wardrobe portrait."
-msgstr "Luz secundária sobre o modelo no retrato do guarda-roupa."
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "Secundário Tailscale controles e bordas de campo."
@@ -12157,18 +11902,6 @@ msgstr "Escolha \"baixo\" para linear, \"médio\" para suave, ou \"alto\" para G
 
 msgid "Shadow of the connecting threads."
 msgstr "Sombra dos fios de conexão."
-
-msgid "Shadow on the Blueberry outfit sticker."
-msgstr "Sombra no adesivo de roupa Blueberry."
-
-msgid "Shadow on the Citrus Post outfit sticker."
-msgstr "Adesivo de roupa Shadow on the Citrus Post."
-
-msgid "Shadow on the Lemon Soda outfit sticker."
-msgstr "Sombra no adesivo Lemon Soda."
-
-msgid "Shadow on the Tidepool outfit sticker."
-msgstr "Sombra no adesivo da roupa da Tidepool."
 
 msgid "Shadow opacity nearest the frame, from 0 to 1. Zero is transparent and 1 is opaque. Updates on save."
 msgstr "Opacidade de sombra mais próxima do quadro, de 0 a 1. Zero é transparente e 1 é opaco."
@@ -12797,9 +12530,6 @@ msgstr "Multiplicador de tamanho de cada raia de chuva, 0,1 ⁇ 3."
 msgid "Size multiplier of each snowflake, 0.1–3."
 msgstr "Multiplicador de tamanho de cada floco de neve, 0,1-3."
 
-msgid "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa."
-msgstr "⁇ ndice de tom de pele, 0 a 6. Auto, Pérola, Pêssego, Quente, Caramelo, Umber, Cacau."
-
 msgid "Skip build"
 msgstr "Pular a construção"
 
@@ -12841,9 +12571,6 @@ msgstr "Pequenos itens em seus bolsos aparecerão aqui."
 
 msgid "Small props can be raised or placed on a tabletop."
 msgstr "Pequenos adereços podem ser levantados ou colocados em uma mesa."
-
-msgid "Small sparkles in the wardrobe portrait illustration."
-msgstr "Pequenos brilhos na ilustração de retrato do guarda-roupa."
 
 msgid "Smaller"
 msgstr "Menores"
@@ -12986,9 +12713,6 @@ msgstr "Espaço para o medidor principal em widgets wearable (88 a 100)."
 msgid "Space Optical leading between two stacked labels only (-4 to 0)."
 msgstr "Espaço  ⁇ ptico levando apenas entre duas etiquetas empilhadas (-4 a 0)."
 
-msgid "Spark paint on the Auto headwear sticker."
-msgstr "Pintura de faísca no autocolante de headwear."
-
 msgid "Spatial map and landmarks"
 msgstr "Mapa espacial e pontos turísticos"
 
@@ -13069,9 +12793,6 @@ msgstr "Símbolos padrão (20 a 28)."
 
 msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
 msgstr "Referência de largura padrão para layouts ilustrados, como a impressora (320 a 400)."
-
-msgid "Star paint on the Auto headwear sticker."
-msgstr "Tinta de estrela no autocolante de headwear."
 
 msgid "Starry spruce"
 msgstr "Abeto estrelado"
@@ -13171,9 +12892,6 @@ msgstr "Gravadora Stillwater."
 
 msgid "Stitch on the glove pointer."
 msgstr "Ponto no ponteiro da luva."
-
-msgid "Stitch paint on the Post Cap headwear sticker."
-msgstr "Tinta de ponto no adesivo de headwear Post Cap."
 
 msgid "Stock settings"
 msgstr "Configurações padrão"
@@ -13607,17 +13325,8 @@ msgstr "Decolar."
 msgid "Take off the add-on already using that attachment point."
 msgstr "Tire o add-on já usando esse ponto de fixação."
 
-msgid "Take off the headset"
-msgstr "Tire o fone de ouvido"
-
-msgid "Take off the pendant"
-msgstr "Tire o pingente."
-
 msgid "Take off the VR headset"
 msgstr "Tire o headset VR"
-
-msgid "Take off the watch"
-msgstr "Tire o relógio."
 
 msgid "Take photo"
 msgstr "Tire uma foto."
@@ -14365,9 +14074,6 @@ msgstr "maré maré maré maré maré maré maré maré maré maré maré maré 
 
 msgid "Tidy"
 msgstr "tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy tidy  tidy tidy tidy tidy  tidy tidy ti                     ti"
-
-msgid "Ties paint on the Buns headwear sticker."
-msgstr "Laços pintados no adesivo de headwear da Buns."
 
 msgid "Tile Mousepad next to Firefox"
 msgstr "Tile Mousepad ao lado do Firefox"
@@ -15143,9 +14849,6 @@ msgstr "Use este esmalte e a orientação no arquivo"
 msgid "Use this name in the dock and Launcher. It stays with "
 msgstr "Use este nome na doca e no lançador. "
 
-msgid "Use this outfit’s original hat, hair and skin tone"
-msgstr "Use o chapéu original desta roupa, cabelo e tom de pele."
-
 msgid "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 msgstr "Use TOML sobre opções salvas para configurações suportadas. Com opções falsas e salvas, as configurações do perfil permanecem na opção salvar, portanto, a remoção de uma substituição restaura a opção salva."
 
@@ -15389,9 +15092,6 @@ msgstr "Ver em "
 msgid "View on the island"
 msgstr "Vista da ilha"
 
-msgid "View outfit"
-msgstr "Ver roupa"
-
 msgid "View photo"
 msgstr "Ver foto"
 
@@ -15448,9 +15148,6 @@ msgstr "Corte de volume para ações frequentes, incluindo pickup, portas, impre
 
 msgid "Volume trim for other action sounds including building and notifications, from 0 to 1."
 msgstr "Corte de volume para outros sons de ação, incluindo construção e notificações, de 0 a 1."
-
-msgid "VR headset"
-msgstr "VR fone de ouvido"
 
 msgid "VSync"
 msgstr "VSync"
@@ -15560,9 +15257,6 @@ msgstr "Banheiro."
 msgid "Watch"
 msgstr "Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch Watch"
 
-msgid "Watch changed for this session. Couldn’t save the outfit."
-msgstr "O relógio mudou para esta sessão, não consegui salvar a roupa."
-
 msgid "Watch detail chart and the background of the dock's small dial."
 msgstr "Veja o gráfico de detalhes e o fundo do pequeno mostrador da doca."
 
@@ -15620,9 +15314,6 @@ msgstr "Use um relógio que mostre seu CPU, memória e espaço livre em disco."
 msgid "Wear headset"
 msgstr "Usar fone de ouvido"
 
-msgid "Wear it"
-msgstr "Use-o."
-
 msgid "Wear or remove the VR headset on the island."
 msgstr "Use ou remova o fone de ouvido VR na ilha."
 
@@ -15638,20 +15329,8 @@ msgstr "Use o fone de ouvido para ver, usar e organizar telas de aplicativos ao 
 msgid "Wear the Puffin Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 msgstr "Use o Puffin Watch e mostre suas leituras de sistema no HUD. Aplica-se ao salvar quando gerenciado pelo TOML, ou imediatamente quando alterado no jogo."
 
-msgid "Wear the Tailscale pendant"
-msgstr "Use o pingente Tailscale"
-
-msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale."
-msgstr "Use o pingente Tailscale e mostre seus controles de conexão no HUD. Aplica-se ao salvar quando gerenciado pelo TOML, ou imediatamente quando alterado em Outfits ou Tailscale."
-
 msgid "Wear the VR headset to see 3D apps"
 msgstr "Use o fone de ouvido VR para ver aplicativos 3D"
-
-msgid "Wear to see CPU, memory and disk space"
-msgstr "Vista para ver CPU, memória e espaço em disco"
-
-msgid "Wear to see virtual screens on the island"
-msgstr "Use para ver telas virtuais na ilha"
 
 msgid "Wear VR headset"
 msgstr "Usar fone de ouvido VR"
@@ -15667,9 +15346,6 @@ msgstr "Raio de calibre vestível (28 a 36)."
 
 msgid "Wearable HUD clock panel on hover."
 msgstr "Painel de relógio HUD usável no hover."
-
-msgid "Wearing "
-msgstr "Vestindo "
 
 msgid "Weather"
 msgstr "Clima"
@@ -17061,3 +16737,42 @@ msgstr "Arraste com o botão direito para olhar e com o botão do meio para desl
 
 msgid "Frame-rate ceiling per live island camera, from 10 to 144 frames per second. The game and the monitor can limit this further. Applies at launch."
 msgstr "Limite de quadros por segundo para cada câmera ao vivo da ilha, de 10 a 144. O jogo e o monitor podem reduzir esse limite. Entra em vigor ao iniciar."
+
+msgid "Ambient light on the model in the playable character preview."
+msgstr "Luz ambiente no modelo da prévia do personagem jogável."
+
+msgid "Background of the playable character preview."
+msgstr "Fundo da prévia do personagem jogável."
+
+msgid "Choose a character to play on this island."
+msgstr "Escolha um personagem para jogar nesta ilha."
+
+msgid "Color used by sea, settings.switch_on_hover, and related roles."
+msgstr "Cor usada em sea, settings.switch_on_hover e funções relacionadas."
+
+msgid "Color used by teal_text, teal_border, and related roles."
+msgstr "Cor usada em teal_text, teal_border e funções relacionadas."
+
+msgid "Main light on the model in the playable character preview."
+msgstr "Luz principal no modelo da prévia do personagem jogável."
+
+msgid "Pendant changed for this session. Couldn’t save the setting."
+msgstr "O pingente mudou nesta sessão. Não foi possível salvar a configuração."
+
+msgid "Playable characters"
+msgstr "Personagens jogáveis"
+
+msgid "Secondary light on the model in the playable character preview."
+msgstr "Luz secundária no modelo da prévia do personagem jogável."
+
+msgid "Shadow behind the dark watch side button."
+msgstr "Sombra atrás do botão lateral escuro do relógio."
+
+msgid "Show full character"
+msgstr "Mostrar personagem inteiro"
+
+msgid "Watch changed for this session. Couldn’t save the setting."
+msgstr "O relógio mudou nesta sessão. Não foi possível salvar a configuração."
+
+msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
+msgstr "Use o pingente do Tailscale e mostre os controles de conexão na interface. Aplica-se ao salvar quando gerenciado por TOML, ou imediatamente ao alterar no Tailscale."

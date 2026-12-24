@@ -1,6 +1,6 @@
 extends Control
 ## Host for the bottom-left HUD. Cards keep their own artwork and live plugin data.
-## A single width and order survive resizing, changing outfits and unloading plugins.
+## A single width and order survive resizing and unloading plugins.
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const PREFERENCES := "preferences.hud_widgets"

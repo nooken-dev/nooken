@@ -692,45 +692,9 @@ tile_selected = "$selected_surface_dark"
 # Border of the selected typing sound switch.
 tile_selected_border = "$primary_text_on_dark"
 
-[ui.palette.dark.wardrobe]
-# Background of the wardrobe portrait card.
-portrait_card = "#293c38"
-# Border of a hair or skin swatch when hovered.
-hair_and_skin_hover_border = "$focus_accent_text_on_dark"
-# Border of a hair or skin swatch when pressed.
-hair_and_skin_pressed_border = "$focus_accent_text_on_dark"
-# Resting border of the selected hair or skin swatch.
-hair_and_skin_selected_border = "$primary_text_on_dark"
-# Card fill when hovering over an outfit or headwear option.
-outfit_hover = "$secondary_dark"
-# Card fill when pressing an outfit or headwear option.
-outfit_pressed = "$secondary_dark"
-# Resting fill of the selected outfit or headwear card.
-outfit_selected = "$selected_surface_dark"
-# Border of the selected outfit or headwear card.
-outfit_selected_border = "$primary_text_on_dark"
-# Fill of a selected watch or visor preview toggle.
-accessory_selected = "$selected_surface_dark"
-# Fill of a selected watch or visor preview toggle on hover.
-accessory_selected_hover = "$secondary_dark"
-# Border of a selected watch or visor preview toggle.
-accessory_selected_border = "$primary_text_on_dark"
-# Border of a selected watch or visor preview toggle on hover.
-accessory_selected_hover_border = "$primary_text_on_dark"
-
-[ui.palette.dark.wardrobe.swatches]
-# Fill of the Honey hair swatch.
-hair_honey = "#4b3e2d"
-# Fill of the Ash hair swatch.
-hair_ash = "#3b3632"
-# Fill of the Pearl skin swatch.
-skin_pearl = "#403830"
-# Fill of the Peach skin swatch.
-skin_peach = "$wardrobe_highlight_shadow"
-# Fill of the Warm skin swatch.
-skin_warm = "$wardrobe_skin_shadow"
-# Fill of the Caramel skin swatch.
-skin_caramel = "$wardrobe_skin_shadow"
+[ui.palette.dark.character_preview]
+# Background of the playable character preview.
+background = "#293c38"
 
 [ui.palette.dark.watch]
 # Surface and outline of the island system monitor.
@@ -751,7 +715,7 @@ clock_hover_background = "#174d55f5"
 # Main brass color of the watch crown.
 crown = "$action_hover_accent_dark"
 # Shadow behind the side button on the watch.
-side_button_shadow = "$wardrobe_highlight_shadow"
+side_button_shadow = "$watch_side_button_shadow"
 # Metal on the side button of the watch.
 side_button = "#433f2f"
 # Outer metal rim of the watch case.

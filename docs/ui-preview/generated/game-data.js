@@ -829,10 +829,6 @@ const gameData = {
         "Islands",
         "island"
       ],
-      "style": [
-        "Outfits",
-        "shirt"
-      ],
       "devices": [
         "Devices",
         "desktop"
@@ -892,6 +888,7 @@ const gameData = {
       "item",
       "my_layouts",
       "note",
+      "player_characters",
       "plugin_content",
       "pocket_slots",
       "region_form",
@@ -899,8 +896,7 @@ const gameData = {
       "route",
       "search",
       "send_to",
-      "storage",
-      "style"
+      "storage"
     ],
     "canvas": [
       1600,
@@ -2062,12 +2058,6 @@ const gameData = {
         "settings",
         "settings",
         "appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"
-      ],
-      [
-        "Outfits",
-        "style",
-        "style",
-        "clothes appearance hair hat"
       ]
     ],
     "halfLife": 14.0,
@@ -2382,39 +2372,6 @@ const gameData = {
       "Normal",
       "Fine"
     ],
-    "preferences.appearance.outfit": [
-      "Citrus Post",
-      "Blueberry",
-      "Lemon Soda",
-      "Tidepool"
-    ],
-    "preferences.appearance.hair": [
-      "Auto",
-      "Chestnut",
-      "Espresso",
-      "Strawberry",
-      "Honey",
-      "Midnight",
-      "Ash",
-      "Lilac"
-    ],
-    "preferences.appearance.skin": [
-      "Auto",
-      "Pearl",
-      "Peach",
-      "Warm",
-      "Caramel",
-      "Umber",
-      "Cocoa"
-    ],
-    "preferences.appearance.hat": [
-      "Auto",
-      "Post cap",
-      "Buns",
-      "Sprout",
-      "Sun hat",
-      "Natural"
-    ],
     "preferences.appearance.watch_band": [
       "Lagoon",
       "Mandarin",
@@ -2706,34 +2663,6 @@ const gameData = {
     ],
     [
       "preferences.appearance",
-      "outfit",
-      "0",
-      "Outfit index. 0 is Citrus Post, 1 is Blueberry, 2 is Lemon Soda and 3 is Tidepool.",
-      "game.toml"
-    ],
-    [
-      "preferences.appearance",
-      "hair",
-      "0",
-      "Hair index, 0 to 7. Auto, Chestnut, Espresso, Strawberry, Honey, Midnight, Ash, Lilac.",
-      "game.toml"
-    ],
-    [
-      "preferences.appearance",
-      "skin",
-      "0",
-      "Skin tone index, 0 to 6. Auto, Pearl, Peach, Warm, Caramel, Umber, Cocoa.",
-      "game.toml"
-    ],
-    [
-      "preferences.appearance",
-      "hat",
-      "0",
-      "Headwear index, 0 to 5. Auto, Post cap, Buns, Sprout, Sun hat, Natural.",
-      "game.toml"
-    ],
-    [
-      "preferences.appearance",
       "watch",
       "false",
       "Wear the Puffin Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
@@ -2750,7 +2679,7 @@ const gameData = {
       "preferences.appearance",
       "tailscale_pendant",
       "false",
-      "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Outfits or Tailscale.",
+      "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale.",
       "game.toml"
     ],
     [
@@ -10807,14 +10736,14 @@ const gameData = {
       "ui.colors",
       "secondary",
       "\"#cdece9\"",
-      "Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.",
+      "Color used by sea, settings.switch_on_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "secondary_dark",
       "\"#274760\"",
-      "Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.",
+      "Color used by sea, settings.switch_on_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -10842,7 +10771,7 @@ const gameData = {
       "ui.colors",
       "focus_accent_text_on_dark",
       "\"#77dfc7\"",
-      "Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles.",
+      "Color used by teal_text, teal_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -12275,16 +12204,9 @@ const gameData = {
     ],
     [
       "ui.colors",
-      "wardrobe_highlight_shadow",
+      "watch_side_button_shadow",
       "\"#4b3a2d\"",
-      "Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "wardrobe_skin_shadow",
-      "\"#4b372d\"",
-      "Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel.",
+      "Shadow behind the dark watch side button.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -15361,129 +15283,10 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
-      "ui.palette.dark.wardrobe",
-      "portrait_card",
+      "ui.palette.dark.character_preview",
+      "background",
       "\"#293c38\"",
-      "Background of the wardrobe portrait card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "hair_and_skin_hover_border",
-      "\"$focus_accent_text_on_dark\"",
-      "Border of a hair or skin swatch when hovered.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "hair_and_skin_pressed_border",
-      "\"$focus_accent_text_on_dark\"",
-      "Border of a hair or skin swatch when pressed.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "hair_and_skin_selected_border",
-      "\"$primary_text_on_dark\"",
-      "Resting border of the selected hair or skin swatch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "outfit_hover",
-      "\"$secondary_dark\"",
-      "Card fill when hovering over an outfit or headwear option.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "outfit_pressed",
-      "\"$secondary_dark\"",
-      "Card fill when pressing an outfit or headwear option.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "outfit_selected",
-      "\"$selected_surface_dark\"",
-      "Resting fill of the selected outfit or headwear card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "outfit_selected_border",
-      "\"$primary_text_on_dark\"",
-      "Border of the selected outfit or headwear card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "accessory_selected",
-      "\"$selected_surface_dark\"",
-      "Fill of a selected watch or visor preview toggle.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "accessory_selected_hover",
-      "\"$secondary_dark\"",
-      "Fill of a selected watch or visor preview toggle on hover.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "accessory_selected_border",
-      "\"$primary_text_on_dark\"",
-      "Border of a selected watch or visor preview toggle.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe",
-      "accessory_selected_hover_border",
-      "\"$primary_text_on_dark\"",
-      "Border of a selected watch or visor preview toggle on hover.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe.swatches",
-      "hair_honey",
-      "\"#4b3e2d\"",
-      "Fill of the Honey hair swatch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe.swatches",
-      "hair_ash",
-      "\"#3b3632\"",
-      "Fill of the Ash hair swatch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe.swatches",
-      "skin_pearl",
-      "\"#403830\"",
-      "Fill of the Pearl skin swatch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe.swatches",
-      "skin_peach",
-      "\"$wardrobe_highlight_shadow\"",
-      "Fill of the Peach skin swatch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe.swatches",
-      "skin_warm",
-      "\"$wardrobe_skin_shadow\"",
-      "Fill of the Warm skin swatch.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.wardrobe.swatches",
-      "skin_caramel",
-      "\"$wardrobe_skin_shadow\"",
-      "Fill of the Caramel skin swatch.",
+      "Background of the playable character preview.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -15573,7 +15376,7 @@ const gameData = {
     [
       "ui.palette.dark.watch",
       "side_button_shadow",
-      "\"$wardrobe_highlight_shadow\"",
+      "\"$watch_side_button_shadow\"",
       "Shadow behind the side button on the watch.",
       "config.d/ui-dark.toml"
     ],
@@ -17937,129 +17740,10 @@ const gameData = {
       "config.d/ui-light.toml"
     ],
     [
-      "ui.palette.light.wardrobe",
-      "portrait_card",
+      "ui.palette.light.character_preview",
+      "background",
       "\"#d7efdf\"",
-      "Background of the wardrobe portrait card.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "hair_and_skin_hover_border",
-      "\"$focus_accent\"",
-      "Border of a hair or skin swatch when hovered.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "hair_and_skin_pressed_border",
-      "\"$focus_accent\"",
-      "Border of a hair or skin swatch when pressed.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "hair_and_skin_selected_border",
-      "\"$primary\"",
-      "Resting border of the selected hair or skin swatch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "outfit_hover",
-      "\"$secondary\"",
-      "Card fill when hovering over an outfit or headwear option.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "outfit_pressed",
-      "\"$secondary\"",
-      "Card fill when pressing an outfit or headwear option.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "outfit_selected",
-      "\"$selected_surface\"",
-      "Resting fill of the selected outfit or headwear card.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "outfit_selected_border",
-      "\"$primary\"",
-      "Border of the selected outfit or headwear card.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "accessory_selected",
-      "\"$selected_surface\"",
-      "Fill of a selected watch or visor preview toggle.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "accessory_selected_hover",
-      "\"$secondary\"",
-      "Fill of a selected watch or visor preview toggle on hover.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "accessory_selected_border",
-      "\"$primary\"",
-      "Border of a selected watch or visor preview toggle.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe",
-      "accessory_selected_hover_border",
-      "\"$primary\"",
-      "Border of a selected watch or visor preview toggle on hover.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe.swatches",
-      "hair_honey",
-      "\"#e49c44\"",
-      "Fill of the Honey hair swatch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe.swatches",
-      "hair_ash",
-      "\"#947d73\"",
-      "Fill of the Ash hair swatch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe.swatches",
-      "skin_pearl",
-      "\"#ffd3b7\"",
-      "Fill of the Pearl skin swatch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe.swatches",
-      "skin_peach",
-      "\"#ffb583\"",
-      "Fill of the Peach skin swatch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe.swatches",
-      "skin_warm",
-      "\"#ee9364\"",
-      "Fill of the Warm skin swatch.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.wardrobe.swatches",
-      "skin_caramel",
-      "\"#c06d43\"",
-      "Fill of the Caramel skin swatch.",
+      "Background of the playable character preview.",
       "config.d/ui-light.toml"
     ],
     [
@@ -21374,444 +21058,24 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.wardrobe",
+      "ui.palette.shared.character_preview",
       "ambient_light",
       "\"#d4eaff\"",
-      "Ambient light on the model in the wardrobe portrait.",
+      "Ambient light on the model in the playable character preview.",
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.wardrobe",
+      "ui.palette.shared.character_preview",
       "key_light",
       "\"#fff0ce\"",
-      "Main light on the model in the wardrobe portrait.",
+      "Main light on the model in the playable character preview.",
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.wardrobe",
+      "ui.palette.shared.character_preview",
       "fill_light",
       "\"#fff8e4\"",
-      "Secondary light on the model in the wardrobe portrait.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "backdrop_sky",
-      "\"#eef6da\"",
-      "Background sky in the wardrobe portrait illustration.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "backdrop_ground",
-      "\"#edebc2\"",
-      "Ground in the wardrobe portrait illustration.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "backdrop_clouds",
-      "\"#fffbe6\"",
-      "Cloud outlines in the wardrobe portrait illustration.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "backdrop_big_sparkles",
-      "\"#f8b957\"",
-      "Large sparkles in the wardrobe portrait illustration.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "backdrop_little_sparkles",
-      "\"$default_tint\"",
-      "Small sparkles in the wardrobe portrait illustration.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_citrus_post_shadow",
-      "\"#255157\"",
-      "Shadow on the Citrus Post outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_citrus_post_fabric",
-      "\"#17a692\"",
-      "Fabric on the Citrus Post outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_citrus_post_seams",
-      "\"#82ded0\"",
-      "Seams on the Citrus Post outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_citrus_post_collar",
-      "\"#fff2ce\"",
-      "Collar on the Citrus Post outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_citrus_post_badge",
-      "\"#ff623e\"",
-      "Badge on the Citrus Post outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_blueberry_shadow",
-      "\"#3b3957\"",
-      "Shadow on the Blueberry outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_blueberry_fabric",
-      "\"#7064ab\"",
-      "Fabric on the Blueberry outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_blueberry_seams",
-      "\"#f8a282\"",
-      "Seams on the Blueberry outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_blueberry_collar",
-      "\"#fff0d6\"",
-      "Collar on the Blueberry outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_blueberry_badge",
-      "\"#db7193\"",
-      "Badge on the Blueberry outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_lemon_soda_shadow",
-      "\"#7a4725\"",
-      "Shadow on the Lemon Soda outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_lemon_soda_fabric",
-      "\"#f6972a\"",
-      "Fabric on the Lemon Soda outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_lemon_soda_seams",
-      "\"#ffcf54\"",
-      "Seams on the Lemon Soda outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_lemon_soda_collar",
-      "\"#fff7d5\"",
-      "Collar on the Lemon Soda outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_lemon_soda_badge",
-      "\"#76be55\"",
-      "Badge on the Lemon Soda outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_tidepool_shadow",
-      "\"#75343a\"",
-      "Shadow on the Tidepool outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_tidepool_fabric",
-      "\"#e85343\"",
-      "Fabric on the Tidepool outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_tidepool_seams",
-      "\"#f5724b\"",
-      "Seams on the Tidepool outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_tidepool_collar",
-      "\"#fff2c9\"",
-      "Collar on the Tidepool outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "shirt_tidepool_badge",
-      "\"#288bb3\"",
-      "Badge on the Tidepool outfit sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_auto_star",
-      "\"#219d89\"",
-      "Star paint on the Auto headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_auto_spark",
-      "\"#fbb543\"",
-      "Spark paint on the Auto headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_post_cap_cloth",
-      "\"#f36a48\"",
-      "Cloth paint on the Post Cap headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_post_cap_brim",
-      "\"#ce482b\"",
-      "Brim paint on the Post Cap headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_post_cap_patch",
-      "\"#fff5db\"",
-      "Patch paint on the Post Cap headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_post_cap_stitch",
-      "\"#198a76\"",
-      "Stitch paint on the Post Cap headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_buns_hair",
-      "\"#87512d\"",
-      "Hair paint on the Buns headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_buns_ties",
-      "\"#f2768f\"",
-      "Ties paint on the Buns headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_sprout_leaf",
-      "\"#5eaa3f\"",
-      "Leaf paint on the Sprout headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_sprout_leaf_light",
-      "\"#98ca42\"",
-      "Leaf light paint on the Sprout headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_sun_hat_brim",
-      "\"#ecb551\"",
-      "Brim paint on the Sun Hat headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_sun_hat_crown",
-      "\"#ffda78\"",
-      "Crown paint on the Sun Hat headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_sun_hat_ribbon",
-      "\"#dc5c43\"",
-      "Ribbon paint on the Sun Hat headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_natural_hair",
-      "\"#915332\"",
-      "Hair paint on the Natural headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.stickers",
-      "hat_natural_highlight",
-      "\"#c0834b\"",
-      "Highlight paint on the Natural headwear sticker.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_chestnut",
-      "\"#703925\"",
-      "Fill of the Chestnut hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_chestnut_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Chestnut hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_espresso",
-      "\"#412b34\"",
-      "Fill of the Espresso hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_espresso_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Espresso hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_strawberry",
-      "\"#a4412c\"",
-      "Fill of the Strawberry hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_strawberry_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Strawberry hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_honey_check",
-      "\"$heading\"",
-      "Check mark on the selected Honey hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_midnight",
-      "\"#292433\"",
-      "Fill of the Midnight hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_midnight_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Midnight hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_ash_check",
-      "\"$heading\"",
-      "Check mark on the selected Ash hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_lilac",
-      "\"#975592\"",
-      "Fill of the Lilac hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "hair_lilac_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Lilac hair swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_pearl_check",
-      "\"$heading\"",
-      "Check mark on the selected Pearl skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_peach_check",
-      "\"$heading\"",
-      "Check mark on the selected Peach skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_warm_check",
-      "\"$heading\"",
-      "Check mark on the selected Warm skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_caramel_check",
-      "\"$heading\"",
-      "Check mark on the selected Caramel skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_umber",
-      "\"#8e4931\"",
-      "Fill of the Umber skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_umber_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Umber skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_cocoa",
-      "\"#5a3029\"",
-      "Fill of the Cocoa skin swatch.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.wardrobe.swatches",
-      "skin_cocoa_check",
-      "\"$raised_surface\"",
-      "Check mark on the selected Cocoa skin swatch.",
+      "Secondary light on the model in the playable character preview.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -24596,163 +23860,7 @@ const gameData = {
     "Tide",
     "Sunflower"
   ],
-  "wardrobe": {
-    "outfit": [
-      "Citrus Post",
-      "Blueberry",
-      "Lemon Soda",
-      "Tidepool"
-    ],
-    "hat": [
-      "Auto",
-      "Post cap",
-      "Buns",
-      "Sprout",
-      "Sun hat",
-      "Natural"
-    ],
-    "hair": [
-      "Auto",
-      "Chestnut",
-      "Espresso",
-      "Strawberry",
-      "Honey",
-      "Midnight",
-      "Ash",
-      "Lilac"
-    ],
-    "skin": [
-      "Auto",
-      "Pearl",
-      "Peach",
-      "Warm",
-      "Caramel",
-      "Umber",
-      "Cocoa"
-    ]
-  },
-  "wardrobeArt": {
-    "backdrop": [
-      "0 0 350 350",
-      "\u003ccircle cx=\"175\" cy=\"174\" r=\"153\" fill=\"%s\"/>\n    \u003cpath d=\"M24 198 Q80 168 183 189 T326 182 Q310 312 175 328 Q43 316 24 198\" fill=\"%s\"/>\n    \u003cpath d=\"M19 184h38m218 3h51M60 160h23m181-7h21\" stroke=\"%s\" stroke-linecap=\"round\" stroke-width=\"5\"/>\n    \u003cpath d=\"M55 68q3 17 16 17q-13 2-16 17q-2-15-15-17q14 0 15-17M295 218q2 17 15 17q-13 1-15 17q-2-15-16-17q14-1 16-17\" fill=\"%s\"/>\n    \u003cpath d=\"M41 115q1 8 8 8q-7 1-8 8q-1-7-8-8q7-1 8-8M284 67q2 13 13 14q-11 1-13 14q-2-12-13-14q10-2 13-14\" fill=\"%s\"/>",
-      [
-        "wardrobe.stickers.backdrop_sky",
-        "wardrobe.stickers.backdrop_ground",
-        "wardrobe.stickers.backdrop_clouds",
-        "wardrobe.stickers.backdrop_big_sparkles",
-        "wardrobe.stickers.backdrop_little_sparkles"
-      ]
-    ],
-    "outfit": [
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M22 7Q36 1 50 7L67 19Q69 22 66 26L58 36Q55 38 52 35L49 32V52Q49 57 45 57H26Q22 57 22 52V32L19 35Q16 38 13 35L5 25Q3 21 6 18Z\" fill=\"%s\"/>\n    \u003cpath d=\"M22 7Q36 1 50 7L66 18Q68 20 65 24L58 32Q55 34 52 32L49 28V49Q49 52 45 52H26Q22 52 22 49V28L19 32Q16 34 13 31L6 22Q4 19 7 17Z\" fill=\"%s\"/>\n    \u003cpath d=\"M25 6Q35 1 47 6C48 20 24 20 25 6Z\" fill=\"%s\"/>\n    \u003cpath d=\"M28 5Q36 2 44 5C43 13 29 13 28 5Z\" fill=\"%s\"/>\n    \u003cpath d=\"M8 25l8-7m47 7l-8-7M35 18v32\" stroke=\"%s\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n    \u003crect x=\"38\" y=\"22\" rx=\"2\" width=\"9\" height=\"7\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.shirt_citrus_post_shadow",
-          "wardrobe.stickers.shirt_citrus_post_fabric",
-          "wardrobe.stickers.shirt_citrus_post_collar",
-          "wardrobe.stickers.shirt_citrus_post_shadow",
-          "wardrobe.stickers.shirt_citrus_post_seams",
-          "wardrobe.stickers.shirt_citrus_post_badge"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M22 7Q36 1 50 7L67 19Q69 22 66 26L58 36Q55 38 52 35L49 32V52Q49 57 45 57H26Q22 57 22 52V32L19 35Q16 38 13 35L5 25Q3 21 6 18Z\" fill=\"%s\"/>\n    \u003cpath d=\"M22 7Q36 1 50 7L66 18Q68 20 65 24L58 32Q55 34 52 32L49 28V49Q49 52 45 52H26Q22 52 22 49V28L19 32Q16 34 13 31L6 22Q4 19 7 17Z\" fill=\"%s\"/>\n    \u003cpath d=\"M25 6Q35 1 47 6C48 20 24 20 25 6Z\" fill=\"%s\"/>\n    \u003cpath d=\"M28 5Q36 2 44 5C43 13 29 13 28 5Z\" fill=\"%s\"/>\n    \u003cpath d=\"M8 25l8-7m47 7l-8-7M35 18v32\" stroke=\"%s\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n    \u003crect x=\"38\" y=\"22\" rx=\"2\" width=\"9\" height=\"7\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.shirt_blueberry_shadow",
-          "wardrobe.stickers.shirt_blueberry_fabric",
-          "wardrobe.stickers.shirt_blueberry_collar",
-          "wardrobe.stickers.shirt_blueberry_shadow",
-          "wardrobe.stickers.shirt_blueberry_seams",
-          "wardrobe.stickers.shirt_blueberry_badge"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M22 7Q36 1 50 7L67 19Q69 22 66 26L58 36Q55 38 52 35L49 32V52Q49 57 45 57H26Q22 57 22 52V32L19 35Q16 38 13 35L5 25Q3 21 6 18Z\" fill=\"%s\"/>\n    \u003cpath d=\"M22 7Q36 1 50 7L66 18Q68 20 65 24L58 32Q55 34 52 32L49 28V49Q49 52 45 52H26Q22 52 22 49V28L19 32Q16 34 13 31L6 22Q4 19 7 17Z\" fill=\"%s\"/>\n    \u003cpath d=\"M25 6Q35 1 47 6C48 20 24 20 25 6Z\" fill=\"%s\"/>\n    \u003cpath d=\"M28 5Q36 2 44 5C43 13 29 13 28 5Z\" fill=\"%s\"/>\n    \u003cpath d=\"M8 25l8-7m47 7l-8-7M35 18v32\" stroke=\"%s\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n    \u003crect x=\"38\" y=\"22\" rx=\"2\" width=\"9\" height=\"7\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.shirt_lemon_soda_shadow",
-          "wardrobe.stickers.shirt_lemon_soda_fabric",
-          "wardrobe.stickers.shirt_lemon_soda_collar",
-          "wardrobe.stickers.shirt_lemon_soda_shadow",
-          "wardrobe.stickers.shirt_lemon_soda_seams",
-          "wardrobe.stickers.shirt_lemon_soda_badge"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M22 7Q36 1 50 7L67 19Q69 22 66 26L58 36Q55 38 52 35L49 32V52Q49 57 45 57H26Q22 57 22 52V32L19 35Q16 38 13 35L5 25Q3 21 6 18Z\" fill=\"%s\"/>\n    \u003cpath d=\"M22 7Q36 1 50 7L66 18Q68 20 65 24L58 32Q55 34 52 32L49 28V49Q49 52 45 52H26Q22 52 22 49V28L19 32Q16 34 13 31L6 22Q4 19 7 17Z\" fill=\"%s\"/>\n    \u003cpath d=\"M25 6Q35 1 47 6C48 20 24 20 25 6Z\" fill=\"%s\"/>\n    \u003cpath d=\"M28 5Q36 2 44 5C43 13 29 13 28 5Z\" fill=\"%s\"/>\n    \u003cpath d=\"M8 25l8-7m47 7l-8-7M35 18v32\" stroke=\"%s\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n    \u003crect x=\"38\" y=\"22\" rx=\"2\" width=\"9\" height=\"7\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.shirt_tidepool_shadow",
-          "wardrobe.stickers.shirt_tidepool_fabric",
-          "wardrobe.stickers.shirt_tidepool_collar",
-          "wardrobe.stickers.shirt_tidepool_shadow",
-          "wardrobe.stickers.shirt_tidepool_seams",
-          "wardrobe.stickers.shirt_tidepool_badge"
-        ]
-      ]
-    ],
-    "hat": [
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M36 5Q38 27 60 31Q39 34 36 57Q33 34 12 31Q32 28 36 5\" fill=\"%s\"/>\u003ccircle cx=\"58\" cy=\"11\" r=\"5\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.hat_auto_star",
-          "wardrobe.stickers.hat_auto_spark"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M12 41Q9 8 36 8Q63 8 60 42\" fill=\"%s\"/>\u003cpath d=\"M17 37Q36 31 55 37Q76 54 36 54Q-4 54 17 37\" fill=\"%s\"/>\u003ccircle cx=\"36\" cy=\"24\" r=\"9\" fill=\"%s\"/>\u003cpath d=\"M31 20q9 0 10 8q-9 1-10-8\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.hat_post_cap_cloth",
-          "wardrobe.stickers.hat_post_cap_brim",
-          "wardrobe.stickers.hat_post_cap_patch",
-          "wardrobe.stickers.hat_post_cap_stitch"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cg fill=\"%s\">\u003ccircle cx=\"16\" cy=\"20\" r=\"14\"/>\u003ccircle cx=\"56\" cy=\"20\" r=\"14\"/>\u003cpath d=\"M11 53Q9 16 36 16Q63 16 61 53Q37 46 11 53\"/>\u003c/g>\u003cg fill=\"%s\">\u003ccircle cx=\"23\" cy=\"27\" r=\"5\"/>\u003ccircle cx=\"49\" cy=\"27\" r=\"5\"/>\u003c/g>",
-        [
-          "wardrobe.stickers.hat_buns_hair",
-          "wardrobe.stickers.hat_buns_ties"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M36 49Q16 21 6 15Q34 12 36 36Q44 7 67 13Q57 36 39 36L38 50Z\" fill=\"%s\"/>\u003cpath d=\"M36 40Q13 33 6 15Q29 15 36 40\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.hat_sprout_leaf",
-          "wardrobe.stickers.hat_sprout_leaf_light"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cellipse cx=\"36\" cy=\"42\" rx=\"35\" ry=\"13\" fill=\"%s\"/>\u003cpath d=\"M13 40Q17 8 36 8Q55 8 59 40Q37 49 13 40\" fill=\"%s\"/>\u003cpath d=\"M14 33Q36 41 58 33L59 41Q36 49 13 41\" fill=\"%s\"/>",
-        [
-          "wardrobe.stickers.hat_sun_hat_brim",
-          "wardrobe.stickers.hat_sun_hat_crown",
-          "wardrobe.stickers.hat_sun_hat_ribbon"
-        ]
-      ],
-      [
-        "0 0 72 62",
-        "\u003cpath d=\"M11 51Q6 10 36 10Q66 10 61 51L53 39L50 45L43 33L37 41L29 32Q24 42 11 51\" fill=\"%s\"/>\u003cpath d=\"M21 26Q25 19 32 18\" fill=\"none\" stroke=\"%s\" stroke-width=\"5\" stroke-linecap=\"round\"/>",
-        [
-          "wardrobe.stickers.hat_natural_hair",
-          "wardrobe.stickers.hat_natural_highlight"
-        ]
-      ]
-    ]
-  },
-  "outfits": [
-    "ui-preview/assets/look-0.webp",
-    "ui-preview/assets/look-1.webp",
-    "ui-preview/assets/look-2.webp",
-    "ui-preview/assets/look-3.webp"
-  ],
+  "kittPortrait": "ui-preview/assets/kitt-portrait.webp",
   "harborRobot": {
     "id": "example.harbor-robot",
     "name": "Harbor Robot",
@@ -27986,11 +27094,11 @@ const gameData = {
     "help": "options",
     "hud_animation": "options",
     "hud_shortcuts": "options",
+    "player_characters": "options",
     "plugins": "options",
     "settings": "options",
     "sound_detail": "options",
     "config": "options",
-    "style": "options",
     "system_panel": "options",
     "window_settings": "options",
     "organize": "organize",

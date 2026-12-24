@@ -9,8 +9,7 @@ const AIR := .009
 const LEAF_CLOSED := .698 / 6.
 const LEAF_OPEN := .827
 # Allow room for a lifted chin and swaying accessories below a shelf.
-# Heights are measured from the floor in wardrobe order.
-const CROWNS := [1.85, 1.68, 1.72, 1.70, 1.63]
+const KITT_CROWN := 1.85
 const PANELS := ["wall", "window", "arch", "door", "fence", "gate", "rose_arch"]
 const TALL := ["house", "shop", "board", "book_divider", "shelf", "cabinet", "printer", "tv", "display_rack"]
 
@@ -170,8 +169,6 @@ var _reserve := PackedFloat32Array()
 var _radii := PackedVector3Array()
 var _size := Vector3.ONE
 var _head_pose: Transform3D
-var _brim_pose: Transform3D
-var _brim: Node3D
 var _narrow := false
 var _dressed := false
 var _travel := .0
@@ -192,13 +189,10 @@ func _init(actor, stage) -> void:
 	else:
 		room = Room.new(stage)
 	var head: Node3D = actor._part.Head
-	_brim = actor._part.get(&"HatStraw")
 	for part in actor._part.values():
 		if part is MeshInstance3D and part.mesh:
 			var shape := Part.new(part)
-			if part == _brim:
-				shape.group = 2
-			elif part == head or head.is_ancestor_of(part):
+			if part == head or head.is_ancestor_of(part):
 				shape.group = 1
 			_parts.append(shape)
 	_rig_parts = _parts.size()
@@ -228,8 +222,7 @@ func set_attachment(id: StringName, wearable: Node3D, follows_head: bool) -> voi
 func _stoop(actor, dt: float) -> void:
 	var target := .0
 	if actor.kind == "player" and not _seated:
-		var hat: int = actor.style if actor.hat == 0 else actor.hat - 1
-		var height: float = actor.position.y + CROWNS[hat] + AIR
+		var height: float = actor.position.y + KITT_CROWN + AIR
 		for slab: Slab in _nearby:
 			if not slab.overhead or slab.floor_y >= height:
 				continue
@@ -248,8 +241,6 @@ func begin(actor, dt: float) -> Vector3:
 		actor._rig.transform = Transform3D.IDENTITY
 	if _dressed:
 		actor._part.Head.transform = _head_pose
-		if _brim:
-			_brim.transform = _brim_pose
 		_dressed = false
 	var p := Vector2(actor.position.x, actor.position.z)
 	_travel = _last.distance_to(p)
@@ -407,9 +398,6 @@ func _pinch() -> float:
 	return amount
 
 
-# A sun hat is wider than the face and much wider than the feet. In a
-# squeeze, fit those three envelopes separately. This leaves the natural
-# stride and grip untouched whenever there is room below the brim.
 func _tailor(actor, dt: float) -> void:
 	var target := Vector3.ONE
 	for i in _planes.size():
@@ -417,8 +405,6 @@ func _tailor(actor, dt: float) -> void:
 		var free := face.w + Vector2(face.x, face.y).dot(_offset)
 		target = target.min(Vector3.ONE * free / _radii[i].max(Vector3.ONE * .001))
 	_size = target.clamp(Vector3.ONE * _scale, Vector3.ONE).min(_size + Vector3.ONE * dt * 1.28)
-	if _brim and _brim.visible:
-		_size.y = minf(_size.y, _size.z / .946)
 	var head: Node3D = actor._part.Head
 	var torso: Transform3D = actor._part.Body.transform
 	_head_pose = head.transform
@@ -429,13 +415,6 @@ func _tailor(actor, dt: float) -> void:
 		Vector3.UP * neck.origin.y * (1. - height))
 	var fitted := face_fit * neck
 	head.transform = (torso_fit * torso).affine_inverse() * fitted
-	if _brim:
-		_brim_pose = _brim.transform
-		if _brim.visible:
-			var brim_width := minf(_size.z, _size.y)
-			face_fit.basis = Basis.from_scale(Vector3(brim_width, height, brim_width))
-			face_fit.origin.y += (_size.y - brim_width) * .31
-			_brim.transform = fitted.affine_inverse() * face_fit * neck * _brim_pose
 	_dressed = true
 
 

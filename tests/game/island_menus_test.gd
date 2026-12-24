@@ -89,10 +89,10 @@ func exercise():
     var overlay: Control = game.ui.overlay
     var normal := overlay.size
     overlay.size = Vector2(420, 560)
-    for page in ["build_catalog", "bag", "style", "phone"]:
+    for page in ["build_catalog", "bag", "player_characters", "phone"]:
         game.open(page)
         await _settle()
-        var menu := _field("OptionsPage" if page == "style" else "MenuSheet")
+        var menu := _field("OptionsPage" if page == "player_characters" else "MenuSheet")
         var viewport := _field("MenuScroll") as ScrollContainer
         var compact := Rect2(Vector2.ZERO, overlay.size)
         check(menu and viewport and compact.encloses(menu.get_global_rect()) and
