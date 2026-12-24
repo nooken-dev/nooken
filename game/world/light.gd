@@ -17,9 +17,8 @@ var lens:=CameraAttributesPractical.new()
 var vignette:=ShaderMaterial.new()
 var quality := -1
 var cinematic_supported := RenderingServer.get_current_rendering_method() == "forward_plus"
-var blur_pauses_on_disconnect := (DisplayServer.get_name() == "Wayland" and
+var distance_blur_requires_fullscreen := (DisplayServer.get_name() == "Wayland" and
     "(NVK " in RenderingServer.get_video_adapter_name())
-var _distance_blur_paused := false
 var cinematic := false
 var edge := ColorRect.new()
 
@@ -80,14 +79,9 @@ func _discrete_high() -> bool:
 
 
 func distance_blur_available(preset: int) -> bool:
-    return not _distance_blur_paused and preset >= 2 and not integrated_high(preset)
-
-
-func pause_distance_blur_after_disconnect() -> bool:
-    if not blur_pauses_on_disconnect or _distance_blur_paused: return false
-    # Re-enabling depth of field can bring the washout back in the same NVK session.
-    _distance_blur_paused = true
-    return true
+    # NVK can wash out the 3D image with depth of field on a composited Wayland window.
+    return preset >= 2 and not integrated_high(preset) and (not distance_blur_requires_fullscreen or
+        get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN])
 
 
 func _setup_contact(camera: Camera3D) -> void:

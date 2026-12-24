@@ -580,6 +580,7 @@ func _fullscreen_settled() -> void:
         db.settings.fullscreen = actual
         _paint_switch("fullscreen")
         db.remember()
+    _paint_switch("focus")
 
 
 func _flag(key: String) -> bool:

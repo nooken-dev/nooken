@@ -1738,8 +1738,8 @@ msgstr "Bluetooth"
 msgid "Bluetooth."
 msgstr "Bluetooth."
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, disconnecting a display pauses distance blur until the game restarts. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, disconnecting a display pauses distance blur until the game restarts. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgstr "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
 
 msgid "Board saved as Markdown in "
 msgstr "Board saved as Markdown in "
@@ -16597,8 +16597,8 @@ msgstr "Apply color"
 msgid "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
 msgstr "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
 
-msgid "On NVK Wayland, Distance blur pauses after a display disconnect until Puffin Bay restarts."
-msgstr "On NVK Wayland, Distance blur pauses after a display disconnect until Puffin Bay restarts."
+msgid "On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality."
+msgstr "On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality."
 
 msgid "Enter a six-digit hex color such as #123031."
 msgstr "Enter a six-digit hex color such as #123031."
