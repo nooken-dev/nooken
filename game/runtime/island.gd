@@ -1195,8 +1195,7 @@ func inserted(current:String,id:String,dragged:=false):
     db.remember()
     toast("%s  ·  %s"%[db.title(current),db.title(id)],"check")
     var kind:String=db.objects[id].kind
-    if kind=="computer":open("storage",{"id":current})
-    elif kind in db.PLAYERS:
+    if kind in db.PLAYERS:
         if not dragged or db.objects[current].kind!="photo":modules.media.play(id,true)
     elif kind=="sorter":service.arrived.emit(id,[db.objects[current]])
     elif kind=="plotter":open("machine",{"id":id})
@@ -1259,7 +1258,7 @@ func _world_action(id:String)->WorldAction:
         return WorldAction.VIEW if modules.crew.by_visitor.has(id.substr(1)) else WorldAction.APPROACH
     if not db.objects.has(id):return WorldAction.DETAILS
     if db.objects[id].get("packed",false) and not db.objects[id].holder:return WorldAction.BUILD
-    # Inserting a drive, framing a photo and pinning a document require hands.
+    # Inserting media, framing a photo and pinning a document require hands.
     if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
     if db.spec(id).get("room",false) or db.spec(id).get("seat",false):return WorldAction.APPROACH
@@ -1531,11 +1530,10 @@ func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
             # follow a project's sorter when one is configured.
             if landing=="bag" and not db.spec(target).get("capacity",0):
                 spot=preload("res://runtime/landing.gd").aim(stage,point,target)
+    if db.item_available(target) and db.objects[target].kind=="computer":
+        return {"holder":"bag","spot":{}}
     if db.item_available(target) and db.spec(target).get("capacity",0)>0:
-        if db.objects[target].kind=="computer":
-            var drive:Array=db.inside(target)
-            landing=drive.front().id if drive else "bag"
-        else:landing=target
+        landing=target
     elif pasting and mode in ["","build"] and not spot and not ui.pocket_rect().has_point(point) and carry._quick_at(point)<0:
         # A cursor over the avatar, sky or a toolbar has no floor ray.
         spot={"area":db.area,"yaw":stage.yaw,"floor":db.player+Vector2.DOWN.rotated(-db.heading)*1.15}

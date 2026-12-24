@@ -47,6 +47,16 @@ const workIslandFiles=[3,4,5,0].map(i=>workFiles[i])
 const drawerFilters=['All','Photos','Video & audio','Documents','Code','3D','Other']
 const drawerChecks=[new Set(),new Set()]
 let drawerMode=0,drawerFilter='All',drawerQuery='',drawerPreview=false,drawerLargest=false,drawerDrive=0,drawerFolder=''
+let drawerSource='',nextDrawerSource=''
+function enterDrawer(){
+  drawerSource=nextDrawerSource
+  drawerDrive=drawerSource?1:0
+}
+commands.openDriveDrawer=id=>{
+  nextDrawerSource=id
+  go('drawer')
+  nextDrawerSource=''
+}
 const drawerFiles=()=>{
   const files=drawerMode?workIslandFiles:workFiles
   const filtered=files.filter(file=>(drawerFilter==='All'||drawerFilter===file.category)&&fileSearch(file,drawerQuery))
@@ -56,8 +66,9 @@ const drawerTiles=()=>drawerFiles().map(file=>fileCard(file,'drawerPick',drawerC
   `<div class="work-empty">${badge('drawer')}<h2>Nothing matches</h2>${hint('Try a shorter name or a different filter.')}
     ${appAction('Clear filters','drawerReset','reload')}</div>`
 function drawerDetail(){
-  const selection=[...drawerChecks[drawerMode]],name=drawerDrive?'Portable drive':'Pockets'
-  return `<strong>${drawerMode?'Export to':'Copy to'}</strong>${card('',sub(drawerMode?appCorner:name,drawerMode?'Project folder':'6 free slots',drawerMode?'':appIcon('down','Change destination','drawerTarget')))}
+  const selection=[...drawerChecks[drawerMode]],name=drawerDrive?pocketTitle(drawerSource):'Pockets'
+  const change=!drawerMode&&drawerSource?appIcon('down','Change destination','drawerTarget'):''
+  return `<strong>${drawerMode?'Export to':'Copy to'}</strong>${card('',sub(drawerMode?appCorner:name,drawerMode?'Project folder':'6 free slots',change))}
     ${drawerMode?appText('Project subfolder','drawerFolder',drawerFolder,'Project root')+hint('Optional subfolder. New folders are created when you export.'):
       hint('Keep the originals in your project. Each copy becomes a separate island item.')}
     ${appBar(`<strong>${selection.length} selected</strong>`,appSpacer,selection.length?appAction('Clear','drawerClear'): '')}
@@ -66,7 +77,7 @@ function drawerDetail(){
     ${hint(drawerMode?'Only saved versions are copied. Existing files keep their names.':selection.length?'A source pin opens the live project file. A copy is independent.':'Private names, hidden files and build output stay out of the drawer.')}
     ${!drawerMode&&selection.length===1&&selection[0].route==='editor'?to('editor','Open in Mousepad','editor'):''}
     ${!drawerMode&&selection.length?appAction(selection.length===1?'Make source pin':`Make ${selection.length} source pins`,'drawerTransfer:pin','pin'):''}
-    ${appDisabled(appAction(drawerMode?'Review export':'Copy to '+name,'drawerTransfer:copy',drawerMode?'upload':'download','primary'),!selection.length)}`
+    ${appDisabled(appAction(drawerMode?'Review export':drawerDrive?'Copy to USB':'Copy to Pockets','drawerTransfer:copy',drawerMode?'upload':'download','primary'),!selection.length)}`
 }
 function workDrawer(){
   const choice=(label,key,on,symbol='')=>button(label,`data-act="${key}" aria-pressed="${on}"`,symbol,on?'primary':'')
@@ -100,7 +111,7 @@ commands.drawerPick=i=>{
 }
 commands.drawerClear=()=>{drawerChecks[drawerMode].clear();redraw()}
 commands.drawerSelect=()=>{for(const file of drawerFiles())drawerChecks[drawerMode].add(file);redraw()}
-commands.drawerTarget=()=>openOptions(content.querySelector('[data-act=drawerTarget]'),'Copy to',['Pockets','Portable drive'],drawerDrive,i=>{drawerDrive=i;redraw()})
+commands.drawerTarget=()=>openOptions(content.querySelector('[data-act=drawerTarget]'),'Copy to',['Pockets',pocketTitle(drawerSource)],drawerDrive,i=>{drawerDrive=i;redraw()})
 commands.drawerTransfer=type=>{
   const selected=[...drawerChecks[drawerMode]]
   if(!selected.length)return
@@ -600,7 +611,7 @@ function workComputer(){
   const {apps}=previewComputerProfile()
   return `<section class="work-book app-computer">${card('',sub('Apps','',
     to('app_library','All apps','grid',apps.length?'':'primary')+appLink('pin','Research board','board')))}
-    ${deskApps(true)}${card('',sub('USB port','Insert a drive from your pockets',to('bag','Insert','right')))}
+    ${deskApps(true)}
     ${appBar(to('drawer','Project files','folder'),to('customize','Keycaps','paint'),
       act(previewSeatedDesk===values.selectedDesk?'Stand up':'Sit at desk','computerSeat','laptop'))}</section>`
 }

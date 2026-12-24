@@ -115,7 +115,8 @@ func computer():
     game.close_all()
     game.equip("pocket_usb")
     game.use("shore")
-    check(game.mode=="storage" and db.objects.pocket_usb.holder=="shore","USB insertion takes priority over desktop apps")
+    check(game.mode=="computer" and db.hand=="pocket_usb" and db.objects.pocket_usb.holder=="bag","A held USB drive leaves the desk menu and Pockets available")
+    check(not db.accepts("shore",db.objects.pocket_usb),"Computers are unavailable as drive destinations")
     game.close_all()
 
 func other_routes():

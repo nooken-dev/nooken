@@ -16,7 +16,7 @@ const inventoryRecords=new Map([
 ])
 const inventoryBoxes=new Map([
   ['trunk',['tides','harbor-report']],['usb',[]],['case',[]],['basket',[]],['frame',[]],
-  ['daylight',['album-photo-0']],['wall-print',[]],['rack-frame',[]],['rack-drive',[]],['shore',['shore-stick']],['shore-stick',[]],
+  ['daylight',['album-photo-0']],['wall-print',[]],['rack-frame',[]],['rack-drive',[]],['shore-stick',[]],
   ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
 ])
 const boxState=new Map()
@@ -25,7 +25,7 @@ const televisions=['tv','wall_cinema']
 const players=[...televisions,'radio']
 const photoFrames=['frame','wall_frame','wall_cinema']
 const albumSource=index=>gameData.album[index]?.[3]||albumId(index)
-const deskObjects=['tv','wall_cinema','radio','computer','frame','wall_frame']
+const deskObjects=['tv','wall_cinema','radio','frame','wall_frame']
 const storagePageSize=9
 let inventoryBox='trunk',nextInventoryBox='',sendItem='usb',sendDevice='',requestedSend=null
 let builtContainerSerial=0
@@ -114,14 +114,9 @@ commands.openStorage=id=>{
 commands.storageTake=id=>{
   if(moveInventory(id,'bag')){redraw();toast(pocketTitle(id)+' · Pockets')}
 }
-commands.storageEject=()=>{
-  const drive=inventoryBox
-  if(moveInventory(drive,'bag')){go('hud');toast(pocketTitle(drive)+' · Pockets')}
-}
 commands.storageInsert=(id,box=inventoryBox)=>{
   if(!moveInventory(id,box))return
   const kind=inventoryKind(box)
-  if(kind==='computer'){commands.openStorage(id);return}
   if(kind==='plotter'){go('machine');return}
   if(players.includes(kind)&&inventoryKind(id)!=='photo'){go(kind==='radio'?'media':'cinema');return}
   if(photoFrames.includes(kind)){go('hud');toast('Framed '+pocketTitle(id));return}
@@ -234,16 +229,15 @@ content.addEventListener('contextmenu',event=>{
 })
 const storageCaption={wall_cinema:'Insert a photo for still art or a videotape for a moving picture.',tv:'Insert a videotape to watch it on this TV.',
   radio:'Place a record in the stereo to listen.',frame:'Choose a photograph to display in this frame.',wall_frame:'Choose a photograph to display in this frame.',
-  usb:'Carry files between computers or export them as a ZIP.'}
+  usb:'Keep island files together or export them as a ZIP.'}
 function storageImportTarget(box=inventoryBox){
   const kind=inventoryKind(box)
-  if(kind==='computer')return inventoryBoxes.get(box)[0]||''
-  return ['tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?'':box
+  return ['computer','tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?'':box
 }
 function storageActions(kind,inside){
   const id=inventoryBox,media=inside[0],direct=storedIn(id)==='bag'
-  return actions(act('Options','item:'+id,'more'),kind==='usb'?to('drawer','Project files','folder','mint-action'):'',inventorySpec(id).capacity>1?to('organize','Organize','group','mint-action'):'',
-    ['sorter','nas','plotter'].includes(kind)?to('machine','Controls','settings'):'',kind==='computer'&&media?act('Open drive','openStorage:'+media,'folder','primary'):'',
+  return actions(act('Options','item:'+id,'more'),kind==='usb'?act('Project files','openDriveDrawer:'+id,'folder','mint-action'):'',inventorySpec(id).capacity>1?to('organize','Organize','group','mint-action'):'',
+    ['sorter','nas','plotter'].includes(kind)?to('machine','Controls','settings'):'',
     photoFrames.includes(kind)&&media&&inventoryKind(media)==='photo'?act('View','storageView','eye','primary'):'',
     players.includes(kind)&&media&&inventoryKind(media)!=='photo'?to(kind==='radio'?'media':'cinema','Play','play','primary'):'',
     direct?act('Hold','hold:'+id,'bag'):'',to('hud','Done','check','primary'))
@@ -252,14 +246,12 @@ group('Pockets','bag')
 register('storage','Storage','drawer',()=>{
   const kind=inventoryKind(inventoryBox),inside=inventoryBoxes.get(inventoryBox),count=inside.length
   const target=storageImportTarget()
-  const caption=kind==='computer'?(count?'Import files copies to the connected USB drive.':'Store a USB drive here before importing files.'):
-    storageCaption[kind]||'Use Store here or Move to Pockets to move an item between the two lists.'
+  const caption=storageCaption[kind]||'Use Store here or Move to Pockets to move an item between the two lists.'
   const tools=actions(pocketArt(inventoryBox),`<span class="sink-tag storage-capacity">${count} of ${inventorySpec(inventoryBox).capacity} slots</span>`,
-    kind==='usb'&&inventoryKind(storedIn(inventoryBox))==='computer'?act('Eject','storageEject','eject'):'',
     kind==='usb'?act('Open ZIP','storageImport:zip','folder','mint-action'):'',
     target?act('Import files',`storageImport::${target}`,'download','primary'):'',
     kind==='usb'?gameAction('Export ZIP','storageExport','upload','primary','',inside.length?'':'disabled'):'')
-  return `<div class="gameplay-panel storage-screen"><div class="storage-intro">${hint(caption)}${target&&kind!=='computer'?hint('Choose Import files to copy from your computer. Files that don’t fit go to Pockets.'):''}</div>${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
+  return `<div class="gameplay-panel storage-screen"><div class="storage-intro">${hint(caption)}${target?hint('Choose Import files to copy from your computer. Files that don’t fit go to Pockets.'):''}</div>${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
 },'containers files inside transfer')
 screens.get('storage').title=()=>pocketTitle(inventoryBox)
 

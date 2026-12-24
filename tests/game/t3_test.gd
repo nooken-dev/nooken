@@ -242,10 +242,8 @@ func exercise():
     game.close_all()
     game.equip("pocket_usb")
     game.use("shore")
-    check(db.objects.pocket_usb.holder=="shore" and game.mode=="storage","USB insertion takes priority over T3")
-    game.close_all()
-    game.use("shore")
     await create_timer(.25).timeout
+    check(db.objects.pocket_usb.holder=="bag","Opening the T3 desk leaves its held drive in Pockets")
     check(game.mode=="t3" and desk.computer_id=="shore" and button("ComputerSettings"),"Using the 3D computer goes straight to its T3 desk")
     check(desk.choices.size()==1 and not desk.pending,"Explicit selection before attaching")
     if failures:await done();return

@@ -106,7 +106,7 @@ func exercise():
     await keyboard(KEY_1)
     check(db.hand=="pocket_usb","Hold drive by quick slot")
     game.use("shore")
-    check(db.objects.pocket_usb.holder=="shore","Insert the held USB drive")
+    check(game.mode=="computer" and db.objects.pocket_usb.holder=="bag","Desk opens while the USB drive stays in Pockets")
     done()
 func done():
     print("QA checks ",checks," issues ",failures)

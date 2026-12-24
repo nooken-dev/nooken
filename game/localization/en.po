@@ -329,9 +329,6 @@ msgstr "%d in %s · %d in Pockets"
 msgid "%d in tray"
 msgstr "%d in tray"
 
-msgid "%d items on drive"
-msgstr "%d items on drive"
-
 msgid "%d items stay behind"
 msgstr "%d items stay behind"
 
@@ -6434,9 +6431,6 @@ msgstr "Input controls use the same colors in the sidebar and in a sheet."
 msgid "Insert"
 msgstr "Insert"
 
-msgid "Insert a drive from your pockets"
-msgstr "Insert a drive from your pockets"
-
 msgid "Inset behind the animated mouse and its instructions."
 msgstr "Inset behind the animated mouse and its instructions."
 
@@ -8712,9 +8706,6 @@ msgstr "Open pockets"
 
 msgid "Open Pockets to import files."
 msgstr "Open Pockets to import files."
-
-msgid "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
-msgstr "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
 
 msgid "Open real windows above the island."
 msgstr "Open real windows above the island."
@@ -14084,9 +14075,6 @@ msgstr "USB drives"
 msgid "USB drives (%d)"
 msgstr "USB drives (%d)"
 
-msgid "USB port"
-msgstr "USB port"
-
 msgid "Use"
 msgstr "Use"
 
@@ -16280,3 +16268,9 @@ msgstr "Keypad"
 
 msgid "Research boards"
 msgstr "Research boards"
+
+msgid "Keep island files together or export them as a ZIP."
+msgstr "Keep island files together or export them as a ZIP."
+
+msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
+msgstr "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."

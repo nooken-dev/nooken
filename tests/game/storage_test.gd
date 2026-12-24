@@ -57,8 +57,8 @@ func exercise():
     game.close_all()
     game.equip("pocket_usb")
     game.use("shore")
-    await capture("connected")
-    check(db.objects.pocket_usb.holder=="shore" and game.mode=="storage","Physical PC accepts a drive and shows its contents")
+    await capture("desk")
+    check(db.objects.pocket_usb.holder=="bag" and game.mode=="computer","A portable drive stays in Pockets when using a computer")
     game.close_all()
     await done()
 

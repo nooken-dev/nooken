@@ -703,7 +703,7 @@
         "page": "drawer",
         "assertions": [{"target": "DrawerSearch", "expect": {"fully_visible": true, "accessible_name": "Search files"}}]
       },
-      "web": {"route": "drawer", "expect": {"visible": ["[data-app-input=drawerSearch]"]}}
+      "web": {"route": "drawer", "expect": {"visible": ["[data-app-input=drawerSearch]"], "hidden": ["[data-act=drawerTarget]"]}}
     },
     {
       "id": "project-drawer-search",
@@ -849,10 +849,15 @@
         "args": {"id": "shore"},
         "assertions": [
           {"target": "OpenMonitors", "expect": {"text": "All apps", "fully_visible": true, "disabled": false}},
+          {"target": "text:Project files", "expect": {"fully_visible": true}},
+          {"target": "text:USB port", "expect": {"visible": false}},
           {"target": "CopyComputerProfile", "expect": {"fully_visible": true, "disabled": false}}
         ]
       },
-      "web": {"route": "computer", "expect": {"visible": [".app-computer [data-go='app_library']", "#computer-footer [data-act='computerTransfer']"]}}
+      "web": {"route": "computer", "expect": {
+        "visible": [".app-computer [data-go='app_library']", ".app-computer [data-go='drawer']", "#computer-footer [data-act='computerTransfer']"],
+        "hidden": [".app-computer [data-go='bag']"]
+      }}
     },
     {
       "id": "work-computer-resume",

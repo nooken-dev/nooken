@@ -123,7 +123,7 @@ Choose **Import files** in Pockets or an open storage window, then select files 
 
 You can also drop files from Windows onto a surface or an open storage window. A [post sorter](Connections.md#put-files-to-work) set as the project inbox receives loose Windows drops for that project. Drops onto storage and drops from a hosted app follow your pointer.
 
-Open **Project files** on a computer to copy a selection from its linked folder to Pockets or an inserted USB drive. Choose **Island files** to copy in the other direction. Review the destination before exporting.
+Open **Project files** on a computer to copy a selection from its linked folder to Pockets. Open **Project files** from a portable drive to copy files directly to that drive. Choose **Island files** to copy in the other direction. Review the destination before exporting.
 
 Hold an item and click a compatible container. **X** places it in the world. **Ctrl + F** can locate it again, even inside a case.
 
@@ -157,7 +157,7 @@ Drag an item from Pockets, an open container or a numbered circle. You can also 
 
 Dragging from Pockets or a numbered circle shows the placement grid. Keep the entire footprint inside the grid. On release, a file lands in the spot you chose, and furniture and other fixtures land as parcels. Click a parcel or point at it and press **E** to open Builder with the full-size piece. Click to place it, press **R** to rotate it or press **Esc** to leave the parcel in place.
 
-- Drop a file on an island USB drive, including a drive in a quick slot. Put the drive in a chest or plug it into a computer. Everything inside travels with it. When a drive is plugged in, drop a Windows file on the computer or its open USB port to copy it to that drive. Without an inserted drive, those drops land in Pockets.
+- Drop a file on an island USB drive, including a drive in a quick slot. Carry the drive or put it in a chest to move it with its contents. Drops on a computer go to Pockets.
 - Drop a photograph onto a frame. If the frame already holds a print, the old one returns to Pockets. Drop a tape on a TV or a record on a stereo to start playback. Drag a file or web bookmark to a research board to pin a reference while the original stays put.
 - Drag a prop to the Pockets button to take it with you or to an empty circle to choose its slot. Drag between occupied circles to swap items. A compatible drive, case, basket or frame accepts the item inside it. Use **Move to slot** in the item's details for a direct swap.
 - Press **R** for a quarter turn or **Shift + R** for 15°. **Esc**, right-click or switching away cancels. A blocked drop leaves the original untouched.

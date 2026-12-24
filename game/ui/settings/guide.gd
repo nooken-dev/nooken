@@ -149,7 +149,7 @@ const CHAPTERS := [
     },
     {
         "name": "Transfers", "badge": "transfers", "icon": "nas", "title": "Copy between desk and disk",
-        "tip": "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact.",
+        "tip": "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive.",
         "action": ["Project drawer", "drawer"],
         "keys": [
             ["Project files", "Choose files to copy from the linked folder."],

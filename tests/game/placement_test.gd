@@ -141,10 +141,10 @@ func exercise():
     var mouse:=Vector2(872,432)
     hud.hover("shore","",mouse)
     var before=hud.info_text.text
-    check(before.begins_with("Work"),"A nearby workstation offers to work")
+    check(before=="Open desktop","A nearby computer offers to open the desktop")
     game.hotkey(0)
     hud.hover("shore","",mouse)
-    check(db.hand=="pocket_usb" and hud.info_text.text=="Insert "+db.title(db.hand),"Equipment changes the prompt at a stationary pointer")
+    check(db.hand=="pocket_usb" and hud.info_text.text==before,"A held USB drive leaves the work prompt available")
     game.equip("")
     hud.hover("shore","",mouse)
     check(hud.info_text.text==before,"Put the USB away to restore the work prompt")

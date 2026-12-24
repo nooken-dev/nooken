@@ -326,9 +326,6 @@ msgstr "%d 内 %s · 妇女 %d 在套接字中"
 msgid "%d in tray"
 msgstr "%d在托盘中"
 
-msgid "%d items on drive"
-msgstr "%d件在驱动中"
-
 msgid "%d items stay behind"
 msgstr "%d件物品留在后面"
 
@@ -6430,9 +6427,6 @@ msgstr "输入控件在侧边栏和工作表中使用相同的颜色。"
 msgid "Insert"
 msgstr "插入"
 
-msgid "Insert a drive from your pockets"
-msgstr "从口袋插入驱动器"
-
 msgid "Inset behind the animated mouse and its instructions."
 msgstr "在动画鼠标及其指令后面嵌入。"
 
@@ -8707,9 +8701,6 @@ msgstr "打开口袋"
 
 msgid "Open Pockets to import files."
 msgstr "打开可导入文件的套件。"
-
-msgid "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
-msgstr "在计算机上打开工程文件。 复制到 Pocket 或插入 USB 驱动器。 现有的工程文件保持完整。"
 
 msgid "Open real windows above the island."
 msgstr "打开岛上的窗户"
@@ -14077,9 +14068,6 @@ msgstr "USB 驱动器"
 msgid "USB drives (%d)"
 msgstr "USB驱动器(%d)"
 
-msgid "USB port"
-msgstr "USB 个端口"
-
 msgid "Use"
 msgstr "使用"
 
@@ -16272,3 +16260,9 @@ msgstr "数字键盘"
 
 msgid "Research boards"
 msgstr "研究板"
+
+msgid "Keep island files together or export them as a ZIP."
+msgstr "将岛屿文件集中存放，或导出为 ZIP 文件。"
+
+msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
+msgstr "在电脑上打开“项目文件”，可以将文件复制到口袋。在 USB 闪存盘中打开“项目文件”，可以将文件复制到该闪存盘。"

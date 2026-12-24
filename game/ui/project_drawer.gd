@@ -103,12 +103,6 @@ func _drives() -> Array[String]:
     var drives: Array[String] = []
     if db.objects.get(requested_drive, {}).get("kind") == "usb":
         drives.append(requested_drive)
-    for item: Dictionary in db.objects.values():
-        if item.kind != "usb" or item.id in drives:
-            continue
-        var parent: Dictionary = db.objects.get(item.holder, {})
-        if parent.get("kind") == "computer" and parent.get("project", db.active) == db.active:
-            drives.append(item.id)
     return drives
 
 func _picked() -> Dictionary:

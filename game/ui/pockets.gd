@@ -74,10 +74,7 @@ func opens_storage(id:String)->bool:
 
 func storage_import_target(id:String)->String:
     match db.objects.get(id,{}).get("kind",""):
-        "computer":
-            var drives:Array=db.inside(id)
-            return drives[0].id if drives else ""
-        "","tv","wall_cinema","radio","frame","wall_frame","plotter":
+        "","computer","tv","wall_cinema","radio","frame","wall_frame","plotter":
             return ""
     return id
 
@@ -416,7 +413,7 @@ func visit(id:String):
 
 func storage(params:Dictionary):
     holder=params.get("id","")
-    if not db.item_available(holder):app.back.call_deferred();return
+    if not db.item_available(holder) or not db.spec(holder).get("capacity",0):app.back.call_deferred();return
     var o:Dictionary=db.objects[holder]
     if o.kind=="case" or o.kind in Props.Interiors.DRAWERS:app.stage.open_case(holder)
     var contents:Array=db.inside(holder)
@@ -430,19 +427,16 @@ func storage(params:Dictionary):
         "radio":sub="Place a record in the stereo to listen."
         "frame","wall_frame":sub="Choose a photograph to display in this frame."
         "usb":
-            sub="Carry files between computers or export them as a ZIP."
+            sub=L10n.text("Keep island files together or export them as a ZIP.")
             if contents.any(func(item):return item.kind=="code_pin"):sub="Source pins stay here. ZIP export includes only files and bookmarks."
-        "computer":sub="Import files copies to the connected USB drive." if contents else "Store a USB drive here before importing files."
     var shell=_inventory_window(db.title(holder),"StorageWindow",true)
     U.wrap(U.txt(shell,sub,U.SMALL,U.SOFT,U.REGULAR))
-    if import_target and o.kind!="computer":
+    if import_target:
         U.wrap(U.txt(shell,L10n.text("Choose Import files to copy from your computer. Files that don’t fit go to Pockets."),U.SMALL,U.SOFT,U.REGULAR))
     var line=Layout.flow(shell)
     U.texture(line,U.Art.icon(o.kind,int(o.style)),U.BADGE)
     U.badge(line,L10n.text("%d of %d slots")%[contents.size(),cap])
     if o.kind=="usb":
-        if db.objects.has(o.holder) and db.objects[o.holder].kind=="computer":
-            U.button(line,L10n.text("Eject"),_take.bind(holder,true),U.FOG,U.INK,"eject")
         U.button(line,L10n.text("Open ZIP"),app.import_files.bind(holder,true),U.MINT,U.PINE,"folder")
     if import_target:
         U.button(line,L10n.text("Import files"),app.import_files.bind(import_target),U.ACTIVE,U.ACTIVE_INK,"download").name="ImportFiles"
@@ -473,7 +467,6 @@ func storage(params:Dictionary):
     if cap==1 and contents:
         if o.kind in db.PLAYERS and contents[0].kind!="photo":U.button(nav,L10n.text("Play"),_play.bind(holder),U.PINE,U.WHITE,"play")
         if o.kind in db.PHOTO_FRAMES and contents[0].kind=="photo":U.button(nav,L10n.text("View"),app.open.bind("photo",{"id":contents[0].id,"frame":holder}),U.PINE,U.WHITE,"eye")
-        if o.kind=="computer":U.button(nav,L10n.text("Open drive"),app.open.bind("storage",{"id":contents[0].id}),U.PINE,U.WHITE,"folder")
     if o.holder=="bag":U.button(nav,L10n.text("Hold"),app.equip.bind(holder),U.MINT,U.PINE,"bag")
     U.button(nav,L10n.text("Done"),app.close_all,U.ACTIVE,U.ACTIVE_INK,"check")
     _focus_popup(shell)
@@ -494,7 +487,6 @@ func _store(id:String,into:String):
     if kind=="plotter":app.open("machine",{"id":into});return
     if kind=="sorter":app.service.arrived.emit(into,[db.objects[id]])
     if kind in db.PLAYERS and db.objects[id].kind!="photo":_play(into);return
-    if kind=="computer":app.open("storage",{"id":id});return
     if kind in db.PHOTO_FRAMES:
         app.close_all()
         app.toast(L10n.text("Framed ")+db.title(id),"check")
@@ -673,7 +665,6 @@ func item(params:Dictionary):
         _item_action(id,buttons,L10n.text("Room finishes and size"),app.open.bind("customize",{"id":id}),U.MINT,U.PINE,"paint")
     elif o.kind=="computer" and on_island:
         U.button(buttons,L10n.text("Computer menu") if app.modules.screens.default_app(id) else L10n.text("Work here"),app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",U.LARGE).name="ComputerMenu"
-        _item_action(id,buttons,L10n.text("USB port"),app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
     elif o.kind=="debug_console":
         _item_action(id,buttons,L10n.text("Use console"),app.use.bind(id),U.PINE,U.WHITE,"terminal",U.LARGE).name="UseDebugConsole"
     elif o.kind=="cabinet":

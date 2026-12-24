@@ -148,7 +148,7 @@ function beginMenu(){
 function snapshot(){
   const el=document.activeElement
   return {view,cat,guide,page,root,rootAt,scroll:content.scrollTop,held,selectedItem,
-    inventoryBox,sendItem,sendDevice,
+    inventoryBox,sendItem,sendDevice,drawerDrive,drawerSource,
     launcher:view==='launcher'?[$('#launcher-query')?.value,$('#launcher-filter')?.value,Number($('#launcher-results [aria-selected=true]')?.getAttribute('aria-posinset')||1)-1]:null,
     library:view==='app_library'?[$('#library-query')?.value,Number($('#library-results [aria-selected=true]')?.dataset.index||0)]:null,
     origin:el?.dataset.go||el?.dataset.act,query:content.querySelector('[data-filter]')?.value,
@@ -191,6 +191,7 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='player_characters'&&view!=='player_characters')resetCharacterPreview()
   if(id==='pocket_slots'&&view!==id&&replace){slotItem='';pocketCount=null}
   if(id==='storage'&&view!==id)storageRoute()
+  if(id==='drawer'&&view!==id)enterDrawer()
   if(id==='send_to')sendRoute(view)
   if(cats.includes(id)){cat=cats.indexOf(id);id='settings'}
   const chapter=guideChapter(id)
@@ -257,7 +258,7 @@ function back(keyboard=false){
     if(guide||closed){go('settings',true);return}
     go('hud');return
   }
-  ;({view,cat,guide,page,held,selectedItem,root,rootAt,inventoryBox,sendItem,sendDevice}=state)
+  ;({view,cat,guide,page,held,selectedItem,root,rootAt,inventoryBox,sendItem,sendDevice,drawerDrive,drawerSource}=state)
   closed=fieldModes.includes(view)&&!guide
   render(true)
   if(state.launcher)setupLauncher(...state.launcher)

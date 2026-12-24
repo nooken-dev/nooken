@@ -214,7 +214,6 @@ func _into(target:String)->Dictionary:
                 text=("Display in " if origin.kind=="photo" else "Play on ")+title
             "frame","wall_frame":text="Frame photo"
             "plotter":text="Prepare a print"
-            "computer":text="Plug in USB drive"
             "sorter":text="Deliver to "+title
     var note:="Release to move   ·   Esc cancels"
     if patch.put.size()>1:note="Old item goes to Pockets"

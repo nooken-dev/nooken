@@ -618,7 +618,7 @@ register('item','Item details','cube',()=>{
     act('Use on a website',`islandFileTray:${id}`,'upload'):''
   return `<div class="gameplay-panel item-details">${summary}
     <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'))}
-    ${kind==='computer'&&inventoryBoxes.has(id)?act('USB port','openStorage:'+id,'folder'):''}${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
+    ${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
     ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inPockets?'Place':'Move','place:'+id,'move','primary'))}</div>`
 })
 screens.get('item').title=()=>inventorySpec(selectedItem).file?'File details':'Item details'

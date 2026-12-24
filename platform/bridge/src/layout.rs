@@ -1116,7 +1116,35 @@ impl Land {
 }
 
 fn parse(bytes: &[u8]) -> Result<Land, String> {
-    let data: Land = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let mut data: Land = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+
+    // Older islands could store a drive in a computer's only slot. Unnumbered
+    // Pockets can take those drives without replacing anything in the quick bar.
+    let drives: Vec<_> = data
+        .objects
+        .values()
+        .filter(|item| {
+            item.kind == "usb"
+                && item.slot == 0.
+                && data.objects.get(&item.holder).is_some_and(|parent| parent.kind == "computer")
+        })
+        .map(|item| item.id.clone())
+        .collect();
+    if !drives.is_empty() {
+        let occupied: HashSet<_> = data
+            .objects
+            .values()
+            .filter(|item| item.holder == UNNUMBERED_POCKETS)
+            .map(|item| item.slot as usize)
+            .collect();
+        let free = (0..).filter(|slot| !occupied.contains(slot));
+        for (id, slot) in drives.into_iter().zip(free) {
+            if let Some(drive) = data.objects.get_mut(&id) {
+                drive.holder = UNNUMBERED_POCKETS.to_owned();
+                drive.slot = slot as f32;
+            }
+        }
+    }
 
     data.validate(None)?;
     Ok(data)
@@ -1735,7 +1763,7 @@ mod tests {
         let root = tmp.path();
         let mut l = Layout::default();
         let photo = json!({"id":"p","kind":"photo","holder":"drive","asset":"uuid"});
-        let mut drive = json!({"id":"drive","kind":"usb","holder":"mac"});
+        let mut drive = json!({"id":"drive","kind":"usb","on":"station","x":0.85,"y":0.86,"z":0.25});
         let desk = json!({"id":"station","kind":"desk","yaw":FRAC_PI_2});
         let mac = json!({"id":"mac","kind":"computer","on":"station","y":0.86});
 
@@ -1744,6 +1772,7 @@ mod tests {
         for patch in [
             json!({"remove":["drive"]}),
             json!({"remove":["station"]}),
+            json!({"put":[{"id":"drive","kind":"usb","holder":"mac"}]}),
             json!({"put":[{"id":"p","kind":"photo","holder":"mac"}]}),
             json!({"put":[{"id":"q","kind":"tape","holder":"drive","slot":0}]}),
             json!({"put":[{"id":"mac","kind":"computer","on":"station","x":1.24,"y":0.86}]}),
@@ -1754,6 +1783,7 @@ mod tests {
         }
 
         drive["holder"] = json!("bag");
+        drive["on"] = json!("");
         commit(&mut l, root, json!({"put":[drive]})).unwrap();
 
         assert_eq!(l.data.revision, 2);
@@ -1770,7 +1800,43 @@ mod tests {
 
         assert_eq!(recovered["recovered"], true);
         assert_eq!(recovered["revision"], 1);
-        assert_eq!(recovered["objects"]["drive"]["holder"], "mac");
+        assert_eq!(recovered["objects"]["drive"]["on"], "station");
+    }
+
+    #[test]
+    fn old_desk_drives_are_returned_to_pockets_when_loading_an_island() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut layout = Layout::default();
+        commit(
+            &mut layout,
+            root,
+            json!({"pocket_slots":4,"put":[
+                {"id":"pc","kind":"computer","x":4.0},
+                {"id":"drive","kind":"usb","holder":"bag","slot":1},
+                {"id":"photo","kind":"photo","holder":"drive","asset":"uuid"},
+                {"id":"other","kind":"usb","holder":UNNUMBERED_POCKETS,"slot":0}
+            ]}),
+        )
+        .unwrap();
+        let mut old = layout.state();
+        old["objects"]["drive"]["holder"] = json!("pc");
+        old["objects"]["drive"]["slot"] = json!(0);
+        let bytes = serde_json::to_vec(&old).unwrap();
+        let path = root.join("island.json");
+        fs::write(&path, &bytes).unwrap();
+        fs::write(root.join("island.last.json"), &bytes).unwrap();
+
+        for recovered in [false, true] {
+            let loaded = layout.read(root).unwrap();
+            assert_eq!(loaded["recovered"], recovered);
+            assert_eq!(loaded["objects"]["drive"]["holder"], UNNUMBERED_POCKETS);
+            assert_eq!(loaded["objects"]["drive"]["slot"], 1.0);
+            assert_eq!(loaded["objects"]["other"]["slot"], 0.0);
+            assert_eq!(loaded["objects"]["photo"]["holder"], "drive");
+            assert_eq!(loaded["objects"]["photo"]["asset"], "uuid");
+            fs::write(&path, b"interrupt").unwrap();
+        }
     }
 
     #[test]
