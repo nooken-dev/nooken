@@ -137,7 +137,7 @@ function navigation(){
       actions(act('Preview Puffin Bay lock screen','previewPuffinLock','lock')))+
     text('Settings backups','Create a sample backup while the island is open, or try the import and restore confirmation.',
       actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:empty','folder')))+
-    text('Game updates','System shows the running version and keeps the restart behind a confirmation.',
+    text('Game updates','System shows the game version and the running build revision. Restart stays behind a confirmation.',
       actions(to('system','Game updates','reload'),act('Checksum error','previewUpdateError','download')))+
     text('Hosted desktop defaults','In a session without a live workspace, Desktop & HUD opens these scoped Stock settings editors.',
       actions(to('window_settings_stock','Window layout defaults','tiled'),to('dock_settings_stock','Customize dock defaults','sliders')))+
@@ -300,7 +300,7 @@ function pluginGuide(){
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
       to('settings','Settings','settings'),to('hud','Island HUD','island')))+
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
-  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search for the plugin to enable it or change its settings. Installed ZIPs supply commands, status text, icons and previews. The host draws them with Paint so sizes and colors follow the player.',
+  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Each plug-in lists its version and the earliest compatible game version. Puffin Bay blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plug-in controls with Paint.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
     text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Puffin Bay restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+

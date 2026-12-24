@@ -126,6 +126,7 @@ func _entry(entry: Dictionary) -> void:
     var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
     tile.name = "Plugin_" + id.validate_node_name()
     var status := L10n.text("Enabled") if entry.active else (L10n.text("Inactive") if entry.enabled else L10n.text("Disabled"))
+    if entry.blocked: status = L10n.text("Incompatible")
     tile.accessibility_description = status + ". " + entry.description
     var line: HBoxContainer = tile.get_node("Line")
     var tag := U.badge(line, status, U.MINT if entry.active else U.FOG, U.PINE if entry.active else U.INK, U.CAPTION)
@@ -142,8 +143,14 @@ func _draw_details(entry: Dictionary) -> void:
     U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))
     var toggle := U.toggle(top, L10n.text("Enable %s") % entry.name, entry.enabled, _toggle.bind(entry.id, not entry.enabled))
     toggle.name = "TogglePlugin"
+    if entry.blocked:
+        toggle.disabled = true
+        toggle.accessibility_description = entry.error
     var origin := L10n.text("Built in") if entry.bundled else L10n.text("Installed")
     U.wrap(U.txt(intro, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT))
+    if not entry.min_game_version.is_empty():
+        var requirement := L10n.text("Requires Puffin Bay %s or later") % entry.min_game_version
+        U.wrap(U.txt(intro, requirement, U.SMALL, U.SOFT)).name = "PluginMinimumVersion"
     if not entry.permissions.is_empty():
         U.wrap(U.txt(intro, L10n.text("Access · ") + ", ".join(entry.permissions), U.SMALL, U.SOFT))
     if not entry.error.is_empty(): U.wrap(U.txt(intro, entry.error, U.SMALL, WARNING))
@@ -157,7 +164,7 @@ func _draw_details(entry: Dictionary) -> void:
                 provider.draw_plugin_settings(self, _list)
         else:
             _manager.draw_plugin_actions(intro, entry.id)
-    elif not entry.has_interface:
+    elif not entry.has_interface and not entry.blocked:
         U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
     if not entry.bundled:
         if _removing:

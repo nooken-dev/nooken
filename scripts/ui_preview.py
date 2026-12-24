@@ -419,7 +419,7 @@ def interface_sample(stock, font_url, id):
     manifest = json.loads(source(folder / "plugin.json"))
     theme = manifest["host_theme"]
     interface = theme["interface"]
-    sample = {key: manifest[key] for key in ("name", "version", "description")}
+    sample = {key: manifest[key] for key in ("name", "version", "description", "min_game_version")}
     layout = interface["layout"]
     menus = {kind: [CATEGORIES.get(id, id) if kind == "settings" else ROUTES.get(id, id) for id in ids]
              for kind, ids in layout.get("menus", {}).items()}
@@ -593,11 +593,20 @@ def game_data(stock, asset, cursors):
         raise ValueError("Each Graphics quality choice needs a detail")
     setting_choices["time"] = gd_literal(options, "LIGHTS")
     setting_choices["weather"] = gd_literal(options, "WEATHER")
+    release_fields = ("version", "min_game_version")
+    plugin_releases = gd_literal(source(ISLAND / "plugins/host/manager.gd"), "BUNDLED_RELEASES")
+    for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+        manifest = json.loads(source(path))
+        plugin_releases[path.parent.name] = {key: manifest[key] for key in release_fields}
+    sample_plugin = json.loads(source(ROOT / "tests/plugins/fixtures/hello/plugin.json"))
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
         # Only Paint's named recipes and bounds need additional metadata.
         "paint": {key: stock[key] for key in ("metrics", "buttons", "scaleBounds")},
         "settingsDefaults": settings_defaults,
+        "gameVersion": re.search(r'^config/version="([^"]+)"$', source(ISLAND / "project.godot"), re.M)[1],
+        "buildPluginReleases": plugin_releases,
+        "samplePluginRelease": {key: sample_plugin[key] for key in release_fields},
         "menu": {
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},

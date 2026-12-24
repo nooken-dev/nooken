@@ -14871,3 +14871,24 @@ msgstr "右击或按 Shift + F10 键选择位置"
 
 msgid "Local controls"
 msgstr "位置控制"
+
+msgid "Use a build extension with build_api 2 and a declared min_game_version."
+msgstr "请使用 build_api 为 2 且声明了 min_game_version 的构建扩展。"
+
+msgid "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
+msgstr "请安装使用插件 API 2 且声明了 min_game_version 的新版 ZIP。"
+
+msgid "Declare min_game_version as a Puffin Bay version such as 1.1.0."
+msgstr "请将 min_game_version 设为 Puffin Bay 的版本号，例如 1.1.0。"
+
+msgid "This build has no valid Puffin Bay version for checking plugin requirements."
+msgstr "此构建缺少有效的 Puffin Bay 版本号，无法检查插件要求。"
+
+msgid "This plugin requires Puffin Bay %s or later. This game is %s."
+msgstr "此插件需要 Puffin Bay %s 或更高版本。当前版本为 %s。"
+
+msgid "Incompatible"
+msgstr "不兼容"
+
+msgid "Requires Puffin Bay %s or later"
+msgstr "需要 Puffin Bay %s 或更高版本"

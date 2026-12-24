@@ -1,7 +1,6 @@
 --- a/project.godot
 +++ b/project.godot
-@@ -8,11 +8,14 @@
- config/version="1.0.0"
+@@ -9,11 +9,14 @@
  config/description="A living island for files, tools and devices"
  run/main_scene="res://world.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
@@ -9,7 +8,8 @@
  config/use_custom_user_dir=true
  config/custom_user_dir_name="GameOS/Puffin Bay"
  boot_splash/show_image=false
- boot_splash/bg_color=Color(0.07,0.2,0.192,1)
+ ; Match the blank desktop while the engine is preparing the loading screen.
+ boot_splash/bg_color=Color(0,0,0,1)
 +
 +[autoload]
 +OfflineAudit="*res://offline_audit.gd"
@@ -522,15 +522,15 @@
      U.texture(status,app.ui.badge("agent"),U.BADGE)
 --- a/ui/settings/player_update.gd
 +++ b/ui/settings/player_update.gd
-@@ -2,6 +2,7 @@
- ## The Linux player owns downloads, builds and installation across restarts.
+@@ -3,6 +3,7 @@
 
  const RESTART := 75
+ const Release := preload("res://runtime/release_version.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
 
  signal changed
 
-@@ -13,9 +14,38 @@
+@@ -14,9 +15,38 @@
  var _child := {}
  var _output := ""
  var _finished := false
@@ -569,7 +569,7 @@
      return OS.get_name() == "Linux" and revision.length() == 40 and FileAccess.file_exists(_script)
 
 
-@@ -25,7 +55,7 @@
+@@ -27,7 +57,7 @@
 
 
  func working() -> bool:
@@ -578,7 +578,7 @@
 
 
  func check() -> void:
-@@ -43,7 +73,12 @@
+@@ -45,7 +75,12 @@
      problem = ""
      _output = ""
      _finished = false
@@ -592,7 +592,7 @@
      state = phase if working() else "error"
      if not working(): problem = L10n.text("Couldn’t start the Puffin Bay updater.")
      changed.emit()
-@@ -51,9 +86,15 @@
+@@ -53,9 +88,15 @@
 
  func poll() -> void:
      if not working(): return
@@ -611,7 +611,7 @@
      var line := _output.find("\n")
      var updated := false
      while line >= 0:
-@@ -67,8 +108,9 @@
+@@ -69,8 +110,9 @@
              _finished = state in ["current","available","ready","error"]
              updated = true
      if not running:

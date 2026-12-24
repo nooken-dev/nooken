@@ -782,6 +782,45 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
+  "gameVersion": "1.1.0",
+  "buildPluginReleases": {
+    "watch": {
+      "version": "1.0.0",
+      "min_game_version": "1.1.0"
+    },
+    "visor": {
+      "version": "1.0.0",
+      "min_game_version": "1.1.0"
+    },
+    "christmas": {
+      "version": "1.0.1",
+      "min_game_version": "1.1.0"
+    },
+    "hermes": {
+      "version": "1.3.1",
+      "min_game_version": "1.1.0"
+    },
+    "moon": {
+      "version": "1.0.1",
+      "min_game_version": "1.1.0"
+    },
+    "office": {
+      "version": "1.0.1",
+      "min_game_version": "1.1.0"
+    },
+    "snapmaker": {
+      "version": "1.0.1",
+      "min_game_version": "1.1.0"
+    },
+    "tailscale": {
+      "version": "1.0.1",
+      "min_game_version": "1.1.0"
+    }
+  },
+  "samplePluginRelease": {
+    "version": "1.0.0",
+    "min_game_version": "1.1.0"
+  },
   "menu": {
     "owners": {
       "window_settings": "desktop_hud",
@@ -2054,8 +2093,9 @@ const gameData = {
   "hermes": {
     "id": "puffin.hermes",
     "name": "Hermes Agent",
-    "version": "1.3.0",
-    "build_api": 1,
+    "version": "1.3.1",
+    "build_api": 2,
+    "min_game_version": "1.1.0",
     "description": "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works.",
     "access": [
       "Start the local Hermes Webapp, open its dashboard, and read local activity events"
@@ -22144,8 +22184,9 @@ const gameData = {
   "harborRobot": {
     "id": "example.harbor-robot",
     "name": "Harbor Robot",
-    "version": "1.1.0",
-    "api": 1,
+    "version": "1.1.1",
+    "api": 2,
+    "min_game_version": "1.1.0",
     "description": "Play as a small harbor maintenance robot with its own animation clips.",
     "playable_characters": [
       {
@@ -25258,8 +25299,9 @@ const gameData = {
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
-    "version": "1.0.0",
-    "build_api": 1,
+    "version": "1.0.1",
+    "build_api": 2,
+    "min_game_version": "1.1.0",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
     "permissions": [],
     "badge": "dock_moon",
@@ -25290,8 +25332,9 @@ const gameData = {
   "office": {
     "id": "puffin.office",
     "name": "Office",
-    "version": "1.0.0",
-    "build_api": 1,
+    "version": "1.0.1",
+    "build_api": 2,
+    "min_game_version": "1.1.0",
     "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
     "permissions": [],
     "badge": "work",

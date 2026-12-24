@@ -1,5 +1,6 @@
 extends SceneTree
 ## Use the normal main scene and the disposable profile supplied by the player.
+const Release := preload("res://runtime/release_version.gd")
 
 func _initialize() -> void:
     change_scene_to_file.call_deferred("res://world.tscn")
@@ -15,7 +16,8 @@ func _verify() -> void:
             app.open("settings", {"category":"system"})
             await process_frame
             var label := app.ui.overlay.find_child("GameVersion",true,false) as Label
-            if label == null or not label.text.contains(OS.get_environment("PUFFIN_BUILD_REVISION").left(7) + "/dev"):
+            if label == null or not label.text.contains(Release.current()) \
+                    or not label.text.contains(OS.get_environment("PUFFIN_BUILD_REVISION").left(7) + "/dev"):
                 push_error("The installed version did not open System settings.")
                 quit(1)
                 return

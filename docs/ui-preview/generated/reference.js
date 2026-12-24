@@ -144,8 +144,9 @@ const defaultStroke = 2.2;
 const interfaceThemes = {
   "neutral-theme": {
     "name": "Neutral UI",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark.",
+    "min_game_version": "1.1.0",
     "layout": {
       "menu": {
         "anchor": "center",

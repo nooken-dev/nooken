@@ -1,8 +1,9 @@
 {
   "id": "example.harbor-paint",
   "name": "Harbor Paint",
-  "version": "1.0.1",
-  "api": 1,
+  "version": "1.0.2",
+  "api": 2,
+  "min_game_version": "1.1.0",
   "description": "Give game and add-on controls a violet palette, larger labels, and clearer focus rings.",
   "permissions": ["host_theme"],
   "host_theme": {

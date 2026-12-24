@@ -28,9 +28,9 @@ Use the configured `puffin-bay` MCP server. The installed Linux command is `~/.l
 
 ## Create or update functionality
 
-Use an available game tool when it already supports the requested behavior. Use a ZIP plugin for new commands, events, viewers, wearables, or themes covered by plugin API 1. The local authoring guide describes the Wasm ABI and supported host effects. For features that need new engine or gameplay hooks, work in the game's `plugins/` source and test that build using the repository instructions.
+Use an available game tool when it already supports the requested behavior. Use a ZIP plugin for new commands, events, viewers, wearables, or themes covered by plugin API 2. The local authoring guide describes the Wasm ABI and supported host effects. For features that need new engine or gameplay hooks, work in the game's `plugins/` source and test that build using the repository instructions.
 
-1. Build the ZIP with `plugin.json` at its root. Use a stable author-owned package ID and change its version for each update.
+1. Build the ZIP with `plugin.json` at its root. Use a stable author-owned package ID and change its version for each update. Declare `min_game_version` using the earliest game release with the features the ZIP uses. Get the running version from `puffin_authoring`.
 2. Put the ZIP into the Incoming directory from `puffin_authoring`. Call `puffin_install_plugin` with its filename alone to inspect. Install by passing back the returned digest. For an update, also send the installed digest as `replaces`.
 3. Pass `enable=true` for a package that requests no permissions. For other packages, tell the player which permissions to review in **Settings → Integrations → Plugins**. Check activation and errors with `puffin_plugins`, then exercise the intended behavior. Use `puffin_run_plugin_command` to invoke an enabled command.
 

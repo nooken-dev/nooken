@@ -1,4 +1,4 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -6,6 +6,31 @@ const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
 const source = process.env.PUFFIN_PLUGIN_SOURCE || join(root, 'plugins')
 const project = join(root, 'game')
 const known = ['christmas', 'hermes', 'office', 'moon', 'snapmaker', 'tailscale']
+
+function versionParts(value) {
+    if (typeof value !== 'string') return null
+    const match = /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/.exec(value)
+    return match?.[0] === value ? match.slice(1).map(Number) : null
+}
+
+function checkCompatibility(name) {
+    const path = join(source, name, 'manifest.json')
+    const manifest = JSON.parse(readFileSync(path, 'utf8'))
+    if (manifest?.id !== 'puffin.' + name || manifest?.build_api !== 2 || !versionParts(manifest.version)) {
+        throw Error(path + ' must declare its plugin ID, build_api 2, and version')
+    }
+    const minimum = versionParts(manifest.min_game_version)
+    if (!minimum) throw Error(path + ' must declare min_game_version as a version such as 1.1.0')
+    const version = /^config\/version="([^"]+)"$/m.exec(readFileSync(join(project, 'project.godot'), 'utf8'))?.[1]
+    const current = versionParts(version)
+    if (!current) throw Error('project.godot must declare a valid Puffin Bay version')
+    for (let index = 0; index < current.length; index += 1) {
+        if (current[index] > minimum[index]) return
+        if (current[index] < minimum[index]) {
+            throw Error(path + ' requires Puffin Bay ' + manifest.min_game_version + ' or later. This game is ' + version)
+        }
+    }
+}
 
 function generatedFolder(path) {
     const entry = lstatSync(path, { throwIfNoEntry: false })
@@ -25,6 +50,7 @@ export function stageExtras(selection, qa) {
             !existsSync(join(source, name, 'manifest.json'))) {
             throw Error('Missing external plugin ' + name + ' under ' + source)
         }
+        checkCompatibility(name)
     }
     generatedFolder(project)
     const plugins = generatedFolder(join(project, 'plugins'))

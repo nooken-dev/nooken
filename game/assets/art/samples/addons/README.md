@@ -4,10 +4,10 @@ The guide shows Harbor Notes, Harbor Colors, Harbor Paint, Neutral UI, and Harbo
 
 | Archive | Contents | SHA-256 |
 | --- | --- | --- |
-| `harbor-notes.zip` | Plugin manifest, sample readme and an original three-vertex GLB marker | `7fa42625ccbae84b82ca6a5cf6600ad12df999b92326d67c104f24d68b900177` |
-| `harbor-colors.zip` | Plugin manifest with light and dark Paint role overrides and a sample readme | `eeebf6d7b35f9872697d6ba7be8541a861b8cbb6878f7dccf8ba9d24ddadd22a` |
-| `harbor-paint.zip` | A data-only manifest with shared host colors and bounded Paint metrics | `5081551b2c06b860c4f21d59c6a18ffe945c82f65822b217aef4ee83a5272f15` |
-| `neutral-theme.zip` | shadcn Neutral interface recipe, Geist, and its OFL license | `7ce86c8a463c81a80273443454b2bbc5ffabdc06eda1e23b4efdea7f34af26f1` |
-| `harbor-robot.zip` | A playable character manifest with rigid and skinned artwork and a complete set of animation clips | `11d8f51c3dde609737c687edee941997516e24364fa3b5d2baaae487eacef845` |
+| `harbor-notes.zip` | Plugin manifest, sample readme and an original three-vertex GLB marker | `8f89923bacdfbf21f4f7184bebe338e29597b091141b28f885f7772157249dbb` |
+| `harbor-colors.zip` | Plugin manifest with light and dark Paint role overrides and a sample readme | `8650aa0ee07a337e6bc58dbdda403ebcfb200eed4965e573a26c22d208440f8e` |
+| `harbor-paint.zip` | A data-only manifest with shared host colors and bounded Paint metrics | `61c48ff773521775dc0b9961212b4b97a70d598ad1ea18480704db5797a2a8dd` |
+| `neutral-theme.zip` | shadcn Neutral interface recipe, Geist, and its OFL license | `d700e60ba95929aafce618899ef31e8f2e03fbe50f1dc925fd17f6b416388de4` |
+| `harbor-robot.zip` | A playable character manifest with rigid and skinned artwork and a complete set of animation clips | `323303eb65e76091a0795b9d65c3833ffc852149f3727df4e35c324b73bfc955` |
 
 The generated marker uses the repository QA triangle fixture’s geometry format. The sample viewer reads the game’s Letter from Pip starter asset through the host read service. Existing engine, font and game notices continue to apply to the guide.

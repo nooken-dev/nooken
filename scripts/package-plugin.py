@@ -2,12 +2,12 @@
 """Build one versioned first-party plugin source archive."""
 
 import argparse
-import json
-import re
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+from launch.plugin_versions import build_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale")
@@ -15,10 +15,8 @@ PLUGINS = ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale")
 
 def package(name: str, output: Path) -> Path:
     source = ROOT / "plugins" / name
-    manifest = json.loads((source / "manifest.json").read_text(encoding="utf8"))
+    manifest = build_manifest(source / "manifest.json", f"puffin.{name}")
     version = manifest["version"]
-    if manifest["id"] != f"puffin.{name}" or manifest["build_api"] != 1 or not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ValueError(f"Invalid ID, build API, or version in {source / 'manifest.json'}")
 
     # Use the tracked source list so machine-local files cannot enter a release.
     paths = subprocess.check_output(

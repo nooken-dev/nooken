@@ -3,6 +3,7 @@ extends RefCounted
 ## and Builder placement path as the player.
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
 const Package := preload("res://plugins/host/package.gd")
+const Release := preload("res://runtime/release_version.gd")
 const INVALID := {"error": "Invalid authoring tool arguments."}
 const FIELDS := {
     "puffin_authoring": [],
@@ -65,7 +66,9 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
                 "plugins": {"directory": incoming_dir, "manifest_name": "plugin.json",
                     "api": Package.API, "permissions": Package.PERMISSIONS, "events": Package.EVENTS,
                     "format": "Put plugin.json at the ZIP root. For behavior use an import-free Wasm guest "
-                        + "and the documented host events and permissions."},
+                        + "and the documented host events and permissions.",
+                    "required_fields": ["id", "name", "version", "api", "min_game_version"]},
+                "game_version": Release.current(),
                 "revision": OS.get_environment("PUFFIN_BUILD_REVISION")}
         "puffin_import_collection":
             if not args.has_all(["collection", "ticket"]): return INVALID
