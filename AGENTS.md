@@ -26,6 +26,12 @@ Every pull request must include a video recording attached directly to its GitHu
 
 After each completed game change, update Puffin Bay on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. Ask the owner before closing or restarting a running local game. If the local game is closed, launch the updated version. Restart the dedicated Razer game after updating it. Preserve the island saves and verify the running revisions.
 
+## Feature map
+
+Update the [Puffin Bay feature map](https://puffin-bay-feature-map.rafael250098.chatgpt.site) whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
+
+Use the atlas authoring files in `target/puffin-bay-atlas/work/` when available. To access the hosted source, open the existing GPT Site through Sites using project ID `appgprj_6b2ca7060d74819187aa34de2dc338b3`. Publish the map update to that Site when the game change reaches `main` or the plugin release ships, then verify the updated entries, connections, and media on the live map.
+
 ## Game tests
 
 Run from the repository root with a disposable QA profile. The launchers stage [the Godot suites](tests/game/) at `res://qa/`.
