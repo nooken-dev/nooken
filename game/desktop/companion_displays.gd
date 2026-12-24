@@ -22,6 +22,7 @@ var _menu_output := ""
 var _viewpoint_save: Timer
 var _moved_to := ""
 var _moved_until := 0
+var _camera_budget := CameraWindow.FrameBudget.new()
 var _game_visible := true
 var _view_paused := false
 var _pause_until := 0
@@ -239,20 +240,31 @@ func _poll() -> void:
     _state = data
     if _app.initialized: _sync_game_view(data.get("game_visible", true))
     _sync_docks(data.get("panels", {}))
+    var main_refresh := 0.
+    var camera_refresh := 0.
     for name: String in _cameras.keys():
         if name not in names or (name == data.game and not _moving) or not _live_mode(name):
             _remove_camera(name)
     for output: Dictionary in data.outputs:
         var name: String = output.name
-        if name == data.game or not _live_mode(name): continue
+        var refresh := float(output.get("refresh", 0)) / 1000.
+        if name == data.game:
+            main_refresh = refresh
+            continue
+        if not _live_mode(name): continue
         if not _cameras.has(name):
             if name in data.covered: continue
             _make_camera(name)
         var window: CameraWindow = _cameras[name]
         window.covered = name in data.covered
-        window.use_refresh(float(output.get("refresh", 0)) / 1000.)
+        if not window.covered: camera_refresh = maxf(camera_refresh, window.nominal_rate(refresh))
         if not window.layered and window.output_rect != output.rect:
             _place(window, name, output.rect)
+    var target := main_refresh if _game_visible and not _app.world_rendering.is_idling() else 0.
+    if Engine.max_fps > 0: target = minf(target, Engine.max_fps)
+    var limit: float = _camera_budget.sample(target, camera_refresh, Engine.get_frames_per_second(), Time.get_ticks_msec())
+    for output: Dictionary in data.outputs:
+        if _cameras.has(output.name): _cameras[output.name].use_refresh(float(output.get("refresh", 0)) / 1000., limit)
     for slot: int in _launching.keys():
         var info: Dictionary = _app.feeds.info(slot)
         var output: String = _launching[slot]

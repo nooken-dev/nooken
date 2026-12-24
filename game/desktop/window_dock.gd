@@ -495,7 +495,8 @@ func _location_button(row: Control) -> Button:
     U.bind_icon(art,_location_badge.bind(current))
     art.name = current.id.capitalize() + "Art"
     var ink := &"desktop.dock_disabled_text" if button.disabled else U.KEYCAP
-    button.set_meta("location_label",U.txt(group,current.name,U.LEAD,ink,U.HEAVY))
+    var caption: String = L10n.text("Play here") if companion else current.name
+    button.set_meta("location_label",U.txt(group,caption,U.LEAD,ink,U.HEAVY))
     if can_choose:
         button.gui_input.connect(_location_context.bind(button))
     button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
