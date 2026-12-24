@@ -29,9 +29,6 @@ msgstr "\nClique com o botão direito do mouse para ações de janela"
 msgid "\nRight-click or Shift + F10 for keyboard shortcut"
 msgstr "\nClique com o botão direito ou Shift + F10 para atalho de teclado"
 
-msgid "\nRight-click to edit"
-msgstr "\nClique com o botão direito para editar"
-
 msgid "\nRight-click to edit HUD shortcuts"
 msgstr "\nClique com o botão direito para editar atalhos do HUD"
 
@@ -88,9 +85,6 @@ msgstr "   ⁇  Clique com o botão direito para fixar"
 
 msgid "   ·   Right-click to unpin"
 msgstr "   ⁇  Clique com o botão direito do mouse para desfixar"
-
-msgid "   ·   Saved to "
-msgstr "   ⁇  Salvo para "
 
 msgid "   ·   Select to reattach"
 msgstr "   ⁇  Selecione para recolocar"
@@ -194,9 +188,6 @@ msgstr " Em campo aberto"
 msgid " opens new links when available."
 msgstr " abre novos links quando disponível."
 
-msgid " or enter a web address"
-msgstr " ou digite um endereço da web"
-
 msgid " outside"
 msgstr " Lá fora"
 
@@ -294,9 +285,6 @@ msgstr "%d copiados, %d ignorados"
 
 msgid "%d error%s"
 msgstr "%d erro %s"
-
-msgid "%d favorites added"
-msgstr "%d favoritos adicionados"
 
 msgid "%d file"
 msgid_plural "%d files"
@@ -535,23 +523,11 @@ msgstr ", por cento"
 msgid ", selected"
 msgstr ", selecionado"
 
-msgid ". Choose Default to reset it."
-msgstr "Escolha Padrão para redefini-lo."
-
-msgid ". Default uses the browser’s normal behavior."
-msgstr ". O padrão usa o comportamento normal do navegador."
-
-msgid ". It clears this profile’s cookies, site storage, cache, history, zoom and downloads list. Favorites, open tabs and saved files stay."
-msgstr ". Limpa os cookies deste perfil, o armazenamento do site, o cache, o histórico, o zoom e a lista de downloads. Favoritos, guias abertas e arquivos salvos ficam."
-
 msgid ". Occupied slots swap places."
 msgstr "Espaços ocupados trocam de lugar."
 
 msgid ". Open the installed desktop app on this PC, then refresh."
 msgstr ". Abra o aplicativo de área de trabalho instalado neste PC e atualize."
-
-msgid ". Related subdomains can share these cookies. Other site storage stays."
-msgstr ". Subdomínios relacionados podem compartilhar esses cookies. Outros locais de armazenamento ficam."
 
 msgid "0 fields"
 msgstr "0 campos"
@@ -646,9 +622,6 @@ msgstr "Um pacote de tema de host só pode fornecer cores e métricas de Paint c
 msgid "A new island"
 msgstr "Uma nova ilha."
 
-msgid "A PDF is still being created."
-msgstr "Um PDF ainda está sendo criado."
-
 msgid "A plugin contribution has an invalid name or icon."
 msgstr "Uma contribuição de plugin tem um nome ou ícone inválido."
 
@@ -672,9 +645,6 @@ msgstr "Um ZIP precisa de arquivos ou marcadores."
 
 msgid "A+"
 msgstr "A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+ A+"
-
-msgid "Aa"
-msgstr "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 msgid "AC power"
 msgstr "Potência AC"
@@ -721,6 +691,9 @@ msgstr "Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Adicionar Ad
 msgid "Add a compatible object in the builder first."
 msgstr "Adicione um objeto compatível no construtor primeiro."
 
+msgid "Add a link to the current sheet on the Research board."
+msgstr "Adicione um link à folha aberta no Quadro de pesquisa."
+
 msgid "Add a matching screen "
 msgstr "Adicionar uma tela correspondente "
 
@@ -739,8 +712,8 @@ msgstr "Adicione um atalho ou deixe claro."
 msgid "Add a standard user"
 msgstr "Adicionar um usuário padrão"
 
-msgid "Add another copy"
-msgstr "Adicionar outra cópia"
+msgid "Add a web link or pin an island file to keep a reference on this sheet."
+msgstr "Adicione um link ou fixe um arquivo da ilha para guardar uma referência nesta folha."
 
 msgid "Add files"
 msgstr "Adicionar ficheiros"
@@ -760,9 +733,6 @@ msgstr "Adiciona iluminação mais suave e bokeh na qualidade Ultra com Forward+
 msgid "Add to queue"
 msgstr "Adicionar à fila"
 
-msgid "Add to start page"
-msgstr "Adicionar à página inicial"
-
 msgid "Add user"
 msgstr "Adicionar usuário"
 
@@ -771,9 +741,6 @@ msgstr "⁇ cone de arquivo de adição em espaços vazios."
 
 msgid "Address"
 msgstr "Endereço"
-
-msgid "Address suggestions"
-msgstr "Sugestões de endereço"
 
 msgid "Adds a line between items within a dock group."
 msgstr "Adiciona uma linha entre itens dentro de um grupo de docas."
@@ -853,6 +820,57 @@ msgstr "Aponte para a mesa."
 msgid "Background of the printer warning card in Dark."
 msgstr "Fundo do cartão de aviso da impressora no tema escuro."
 
+msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
+msgstr "Navegador usado quando não há escolha salva. Use \"system\", \"firefox\" ou \"chrome\". Se a opção não estiver disponível, use o navegador padrão do sistema ou outro que esteja instalado. Ao salvar, a alteração vale para a próxima abertura do navegador ou de um link."
+
+msgid "Color used by reader.top."
+msgstr "Cor usada em reader.top."
+
+msgid "Copy a link and select Paste in Pockets to save it."
+msgstr "Copie um link e selecione Colar nos Bolsos para salvá-lo."
+
+msgid "Could not open your default web browser."
+msgstr "Não foi possível abrir seu navegador padrão."
+
+msgid "Follow a saved web link from the island."
+msgstr "Abra um link salvo na ilha."
+
+msgid "Keep website references"
+msgstr "Guardar referências da web"
+
+msgid "No installed browser is available."
+msgstr "Nenhum navegador instalado está disponível."
+
+msgid "Open %s alongside the browser. Both apps stay live while you work."
+msgstr "Abra %s ao lado do navegador. Os dois apps continuam ativos enquanto você trabalha."
+
+msgid "Open the web browser from the island."
+msgstr "Abra o navegador a partir da ilha."
+
+msgid "Open your default web browser"
+msgstr "Abrir o navegador padrão"
+
+msgid "Open your web browser"
+msgstr "Abrir o navegador"
+
+msgid "Open your web browser."
+msgstr "Abra seu navegador."
+
+msgid "Opens in your web browser."
+msgstr "Abre no seu navegador."
+
+msgid "Paste a web address into Pockets or add a web link to the Research board."
+msgstr "Cole um endereço nos Bolsos ou adicione um link ao Quadro de pesquisa."
+
+msgid "Paste files, a picture, text or a web link into Pockets."
+msgstr "Cole arquivos, uma imagem, texto ou um link nos Bolsos."
+
+msgid "Pause the radio and lower ambience during island media playback."
+msgstr "Pause o rádio e reduza o som ambiente enquanto a ilha reproduz mídia."
+
+msgid "Search apps and files"
+msgstr "Buscar apps e arquivos"
+
 msgid "This plugin has been retired."
 msgstr "Este plugin foi descontinuado."
 
@@ -880,9 +898,6 @@ msgstr "Todos os aplicativos  ⁇  alternam."
 msgid "All edges are paired."
 msgstr "Todas as bordas estão emparelhadas."
 
-msgid "All favorites   Ctrl + Shift + O"
-msgstr "Todos os favoritos Ctrl + Shift + O"
-
 msgid "All locations"
 msgstr "Todos os locais"
 
@@ -897,12 +912,6 @@ msgstr "Todos os lugares"
 
 msgid "All shortcuts"
 msgstr "Todos os atalhos"
-
-msgid "Allow"
-msgstr "Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir Permitir"
-
-msgid "Allow "
-msgstr "Permitir "
 
 msgid "Allow a sanderling to approach a player who pauses in a calm place."
 msgstr "Permita que um sanderling se aproxime de um jogador que faz uma pausa em um lugar calmo."
@@ -1023,9 +1032,6 @@ msgstr "outro dispositivo"
 
 msgid "Another enabled interface is in use."
 msgstr "Outra interface habilitada está em uso."
-
-msgid "Another page"
-msgstr "Outra página"
 
 msgid "Antialiasing width for rounded Paint outlines and their bevels, in screen pixels (0.75–2.0). Updates open surfaces when saved."
 msgstr "Largura anti-aliasing para contornos de pintura arredondados e seus chanfros, em pixels de tela (0.75 ⁇ 2.0). Atualiza superfícies abertas quando salvas."
@@ -1393,17 +1399,11 @@ msgstr "B  ⁇  Jardim"
 msgid "Back"
 msgstr "Voltar"
 
-msgid "Back    Alt + Left"
-msgstr "Voltar Alt + Esquerda"
-
 msgid "Back    Esc"
 msgstr "Voltar Esc"
 
 msgid "Back %s seconds   J"
 msgstr "Voltar %s segundos J"
-
-msgid "Back on the right"
-msgstr "De volta à direita"
 
 msgid "Back to categories"
 msgstr "Voltar às categorias"
@@ -1420,9 +1420,6 @@ msgstr "Voltar ao layout"
 msgid "Back to layout    Esc"
 msgstr "Voltar ao layout Esc"
 
-msgid "Back to menu"
-msgstr "Voltar ao menu"
-
 msgid "Back to player   Esc"
 msgstr "De volta ao jogador Esc"
 
@@ -1431,9 +1428,6 @@ msgstr "Voltar ao relatório"
 
 msgid "Back to sound"
 msgstr "De volta ao som"
-
-msgid "Back to start page"
-msgstr "Voltar para a página inicial"
 
 msgid "Back to the island    Esc"
 msgstr "De volta à ilha Esc"
@@ -1477,12 +1471,6 @@ msgstr "Retroceder ou preencher a foto das modelos."
 msgid "Backed up "
 msgstr "Apoiado "
 
-msgid "Background"
-msgstr "Fundo"
-
-msgid "Background and shortcuts for this work corner"
-msgstr "Fundo e atalhos para este canto de trabalho"
-
 msgid "Background behind import warnings and alternate filenames."
 msgstr "Antecedentes por trás de avisos de importação e nomes de arquivos alternativos."
 
@@ -1521,15 +1509,6 @@ msgstr "Fundo do texto selecionado no log."
 
 msgid "Background of the 3D monitor gesture hint and rims of the resize handles."
 msgstr "Antecedentes do monitor 3D, sugestão de gestos e bordas das alças de redimensionamento."
-
-msgid "Background of the address toolbar ledge."
-msgstr "Fundo da borda da barra de ferramentas de endereço."
-
-msgid "Background of the browser controls and active tab."
-msgstr "Fundo dos controles do navegador e guia ativo."
-
-msgid "Background of the browser tab bar."
-msgstr "Fundo da barra de abas do navegador."
 
 msgid "Background of the card list beside the board."
 msgstr "Fundo da lista de cartas ao lado do quadro."
@@ -1654,9 +1633,6 @@ msgstr "Pássaro do paraíso"
 msgid "Birdsong"
 msgstr "Canto dos pássaros"
 
-msgid "Birdwatch.md"
-msgstr "Birdwatch.md"
-
 msgid "Blend the light across gentle curves"
 msgstr "Misture a luz através de curvas suaves"
 
@@ -1687,14 +1663,8 @@ msgstr "Placa salva como Markdown em "
 msgid "Boardroom"
 msgstr "Sala de reuniões"
 
-msgid "Bookmark the page. Ctrl + Shift + B toggles the bar."
-msgstr "Marque a página. Ctrl + Shift + B alterna a barra."
-
 msgid "Bookmark this page in your browser."
 msgstr "Marque esta página no seu navegador."
-
-msgid "Bookmarks and file sharing"
-msgstr "Favoritos e compartilhamento de arquivos"
 
 msgid "Boot into Puffin Bay"
 msgstr "Bota em Puffin Bay"
@@ -1710,9 +1680,6 @@ msgstr "Border em torno de um slot de bolso numerado não selecionado."
 
 msgid "Border around shared single-line inputs."
 msgstr "Border em torno de entradas de linha única compartilhada."
-
-msgid "Border around the browser home search field."
-msgstr "Border em torno do campo de busca do navegador."
 
 msgid "Border around the Builder selection rectangle."
 msgstr "Limite ao redor do retângulo de seleção do Construtor."
@@ -1933,9 +1900,6 @@ msgstr "Brilho da lanterna do píer na noite inteira, 0-8."
 msgid "Bring "
 msgstr "Trazer "
 
-msgid "Bring a bookmarks HTML file from another browser or press Ctrl + D to save a site."
-msgstr "Traga um arquivo HTML de favoritos de outro navegador ou pressione Ctrl + D para salvar um site."
-
 msgid "Bring a local file or eject one from another player."
 msgstr "Traga um arquivo local ou ejete um de outro jogador."
 
@@ -1972,9 +1936,6 @@ msgstr "Navegue por todos os aplicativos."
 msgid "Browse and edit bindings for the desktop."
 msgstr "Navegue e edite ligações para a área de trabalho."
 
-msgid "Browse and organize your favorites."
-msgstr "Navegue e organize seus favoritos."
-
 msgid "Browse collection"
 msgstr "Procurar coleção"
 
@@ -1986,18 +1947,6 @@ msgstr "Navegue pelas gravações de coleta e fila."
 
 msgid "Browser"
 msgstr "Navegador"
-
-msgid "Browser address."
-msgstr "Endereço do navegador."
-
-msgid "Browser home shortcut tile fill."
-msgstr "Preenchimento do bloco de atalho do navegador."
-
-msgid "Browser menu"
-msgstr "Menu do navegador"
-
-msgid "Browser start page"
-msgstr "Página inicial do navegador"
 
 msgid "Browsers"
 msgstr "Navegadores"
@@ -2115,9 +2064,6 @@ msgstr "Cancelar Esc"
 
 msgid "Cancel color"
 msgstr "Cancelar cor"
-
-msgid "Cancel download"
-msgstr "Cancelar o download"
 
 msgid "Cancel search"
 msgstr "Cancelar pesquisa"
@@ -2272,9 +2218,6 @@ msgstr "Alterado no disco"
 msgid "Changes apply to all apps on this computer."
 msgstr "Alterações se aplicam a todos os aplicativos neste computador."
 
-msgid "Changes apply to this corner. Your shared favorites stay intact."
-msgstr "As mudanças se aplicam a este canto. Seus favoritos compartilhados permanecem intactos."
-
 msgid "Changing another plugin’s colors requires the theme_overrides permission."
 msgstr "Alterar as cores de outro plugin requer a permissão theme_overrides."
 
@@ -2313,9 +2256,6 @@ msgstr "Personagens"
 
 msgid "Charge remaining"
 msgstr "Carga restante"
-
-msgid "Check downloads and see where each file landed."
-msgstr "Verifique os downloads e veja onde cada arquivo pousou."
 
 msgid "Check for updates"
 msgstr "Buscar atualizações"
@@ -2367,9 +2307,6 @@ msgstr "Verificando GitHub principais..."
 
 msgid "Checking sound output…"
 msgstr "Verificando a saída de som..."
-
-msgid "Checking the browser profile…"
-msgstr "Verificando o perfil do navegador..."
 
 msgid "Checking the printer"
 msgstr "Verificando a impressora"
@@ -2469,9 +2406,6 @@ msgstr "Escolha uma foto dos seus bolsos"
 
 msgid "Choose a photograph and make a new print."
 msgstr "Escolha uma fotografia e faça uma nova impressão."
-
-msgid "Choose a photograph you keep on the island. Only this corner shows it."
-msgstr "Escolha uma foto que você mantenha na ilha."
 
 msgid "Choose a pocket slot."
 msgstr "Escolha um espaço de bolso."
@@ -2599,9 +2533,6 @@ msgstr "Escolha quantos slots mostrar. Usar um item deixa seu slot vazio."
 msgid "Choose how the game opens on this PC."
 msgstr "Escolha como o jogo será aberto neste PC."
 
-msgid "Choose island photo"
-msgstr "Escolha a foto da ilha"
-
 msgid "Choose left_wrist, right_wrist, or head for a wearable socket."
 msgstr "Escolha left_wrist, right_wrist, ou vá para uma tomada wearable."
 
@@ -2714,17 +2645,8 @@ msgstr "Céu limpo"
 msgid "Clear area"
 msgstr "Limpar área"
 
-msgid "Clear browser data"
-msgstr "Limpar dados do navegador"
-
-msgid "Clear cookies and history"
-msgstr "Limpar cookies e histórico"
-
 msgid "Clear filters"
 msgstr "Limpar filtros"
-
-msgid "Clear history"
-msgstr "Limpar histórico"
 
 msgid "Clear list"
 msgstr "Limpar lista"
@@ -2738,9 +2660,6 @@ msgstr "Limpar fila"
 msgid "Clear selection"
 msgstr "Limpar seleção"
 
-msgid "Clear site data…"
-msgstr "Limpar os dados do site..."
-
 msgid "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
 msgstr "Distância de tempo claro em metros em que a névoa de profundidade é totalmente aplicada, maior que a neblina e no máximo 170."
 
@@ -2749,12 +2668,6 @@ msgstr "Distância de tempo limpo em metros em que a névoa de profundidade come
 
 msgid "Cleared %d pieces   ·   Ctrl + Z to undo"
 msgstr "Limpar %d peças  ⁇  Ctrl + Z para desfazer"
-
-msgid "Cleared screens in "
-msgstr "Telas limpas dentro "
-
-msgid "Clearing this browser’s site data"
-msgstr "Limpar os dados do site deste navegador"
 
 msgid "Click"
 msgstr "Clique em"
@@ -2822,9 +2735,6 @@ msgstr "Fechar"
 msgid "Close    Esc"
 msgstr "Fechar Esc"
 
-msgid "Close   Esc"
-msgstr "Fechar Esc"
-
 msgid "Close app"
 msgstr "Fechar app"
 
@@ -2858,9 +2768,6 @@ msgstr "Fechar mapa"
 msgid "Close menu"
 msgstr "Fechar menu"
 
-msgid "Close panel"
-msgstr "Fechar painel"
-
 msgid "Close preview windows list"
 msgstr "Fechar a lista de janelas de visualização"
 
@@ -2869,9 +2776,6 @@ msgstr "Fechar configurações"
 
 msgid "Close shortcuts    Esc"
 msgstr "Fechar atalhos Esc"
-
-msgid "Close tab   Ctrl + W"
-msgstr "Fechar separador Ctrl + W"
 
 msgid "Close watch"
 msgstr "Fechar o relógio"
@@ -2974,12 +2878,6 @@ msgstr "Cor usada por board.selection_border, board.card_link."
 
 msgid "Color used by board.selection_inner_border, board.hover_border."
 msgstr "Cor usada por board.selection_inner_border, board.hover_border."
-
-msgid "Color used by browser.chrome_bar, reader.top."
-msgstr "Cor usada pelo browser.chrome_bar, reader.top."
-
-msgid "Color used by browser.home_background, browser.home_shortcut."
-msgstr "Cor usada pelo browser.home_background, browser.home_shortcut."
 
 msgid "Color used by button_hover_accent, button_hover_accent_text."
 msgstr "Cor usada por button_hover_accent, button_hover_accent_text."
@@ -3260,12 +3158,6 @@ msgstr "Telhas de arte compactas (80 a 112)."
 msgid "Compact controls (0 to 16)."
 msgstr "Controles compactos (0 a 16)."
 
-msgid "Compare two open tabs side by side."
-msgstr "Compare duas abas abertas lado a lado."
-
-msgid "Compare two tabs"
-msgstr "Comparar duas abas"
-
 msgid "Complete changes in Terminal, then reopen Accounts to see the result."
 msgstr "Completar alterações no Terminal, em seguida, reabrir Contas para ver o resultado."
 
@@ -3425,12 +3317,6 @@ msgstr "Nome da conversa abaixo da ação na bolha de solicitação."
 msgid "Cookie plate"
 msgstr "Placa de biscoito"
 
-msgid "Cookies for this page   ·   %d"
-msgstr "Cookies para esta página  ⁇  %d"
-
-msgid "Cookies, site data and history cleared."
-msgstr "Cookies, dados do site e histórico liberados."
-
 msgid "Cool selection fills keep selection distinct from green connection status."
 msgstr "Os preenchimentos de seleção legal mantêm a seleção distinta do status de conexão verde."
 
@@ -3440,20 +3326,11 @@ msgstr "Tinta fresca misturada em botões opacos no hover."
 msgid "Copied "
 msgstr "Copiado "
 
-msgid "Copied web address"
-msgstr "Endereço da web copiado"
-
-msgid "Copied. Paste into File name in the Windows file picker."
-msgstr "Cole o nome do arquivo no seletor de arquivos Windows."
-
 msgid "Copier"
 msgstr "Copiadora"
 
 msgid "Copy"
 msgstr "Copiar"
-
-msgid "Copy a picture, text or a web address first. Drag files from Windows."
-msgstr "Copie uma imagem, texto ou um endereço web primeiro. Arraste os arquivos de Windows."
 
 msgid "Copy a project file to Pockets first."
 msgstr "Copie um arquivo de projeto para Pockets primeiro."
@@ -3467,9 +3344,6 @@ msgstr "Cópia entre a mesa e o disco"
 msgid "Copy browser profiles, app settings, and saved windows to another computer."
 msgstr "Copie os perfis do navegador, as configurações do aplicativo e as janelas salvas para outro computador."
 
-msgid "Copy files"
-msgstr "Copiar arquivos"
-
 msgid "Copy files, an image, text or a web link first."
 msgstr "Copie arquivos, uma imagem, texto ou um link da Web primeiro."
 
@@ -3481,15 +3355,6 @@ msgstr "Copiada no aplicativo."
 
 msgid "Copy IP"
 msgstr "Copiar IP"
-
-msgid "Copy link"
-msgstr "Copiar link"
-
-msgid "Copy path"
-msgstr "Copiar caminho"
-
-msgid "Copy paths"
-msgstr "Copiar caminhos"
 
 msgid "Copy profile"
 msgstr "Copiar perfil"
@@ -3536,9 +3401,6 @@ msgstr "Copiar para USB"
 msgid "Copy up to 64 files at a time."
 msgstr "Copie até 64 arquivos de cada vez."
 
-msgid "Copy URL"
-msgstr "Copiar URL"
-
 msgid "Copy your game preferences and Stock settings between devices."
 msgstr "Copie suas preferências de jogo e configurações de estoque entre dispositivos."
 
@@ -3584,9 +3446,6 @@ msgstr "Não consegui limpar a aprovação do pacote anterior."
 msgid "Could not create the shortcut folder."
 msgstr "Não foi possível criar a pasta de atalho."
 
-msgid "Could not finish clearing browser data."
-msgstr "Não foi possível terminar de limpar os dados do navegador."
-
 msgid "Could not install the plugin package."
 msgstr "Não foi possível instalar o pacote de plugins."
 
@@ -3614,9 +3473,6 @@ msgstr "Não foi possível remover o atalho."
 msgid "Could not save the plugin setting."
 msgstr "Não foi possível salvar a configuração do plugin."
 
-msgid "Could not save this PDF."
-msgstr "Não foi possível salvar este PDF."
-
 msgid "Could not start the sort. Try again in a moment."
 msgstr "Tente novamente em um momento."
 
@@ -3628,9 +3484,6 @@ msgstr "Não foi possível escrever o pacote de plugins."
 
 msgid "Couldn’t check %s. Try again or choose another agent."
 msgstr "Não pude verificar. %sTente novamente ou escolha outro agente."
-
-msgid "Couldn’t check this site’s permissions."
-msgstr "Não foi possível verificar as permissões deste site."
 
 msgid "Couldn’t contact the portable installer. You can still try the game for this session."
 msgstr "Não foi possível entrar em contato com o instalador portátil. Você ainda pode tentar o jogo para esta sessão."
@@ -3649,9 +3502,6 @@ msgstr "Não foi possível criar a pasta de backup de configurações."
 
 msgid "Couldn’t create the settings file. Check folder permissions."
 msgstr "Não foi possível criar o arquivo de configurações."
-
-msgid "Couldn’t finish this action. Refresh site access to try again."
-msgstr "Não foi possível concluir essa ação. Atualize o acesso ao site para tentar novamente."
 
 msgid "Couldn’t furnish the office. "
 msgstr "Não podia fornecer o escritório. "
@@ -3728,9 +3578,6 @@ msgstr "Não consegui ler as preferências do Tailscale."
 msgid "Couldn’t read the bundled settings."
 msgstr "Não foi possível ler as configurações do pacote."
 
-msgid "Couldn’t read this clipboard image."
-msgstr "Não consegui ler esta imagem da área de transferência."
-
 msgid "Couldn’t remove this device."
 msgstr "Não consegui remover este dispositivo."
 
@@ -3742,9 +3589,6 @@ msgstr "Não consegui salvar as regras do personagem."
 
 msgid "Couldn’t save restored preferences. Check the save folder permissions."
 msgstr "Não foi possível salvar as preferências restauradas. Verifique as permissões de salvar pasta."
-
-msgid "Couldn’t save start page changes."
-msgstr "Não foi possível salvar as alterações da página inicial."
 
 msgid "Couldn’t save the character choice."
 msgstr "Não consegui salvar a escolha do personagem."
@@ -3863,9 +3707,6 @@ msgstr "Ctrl + F"
 msgid "Ctrl + F8"
 msgstr "Ctrl + F8"
 
-msgid "Ctrl + J"
-msgstr "Ctrl + J"
-
 msgid "Ctrl + K"
 msgstr "Ctrl + K"
 
@@ -3881,32 +3722,8 @@ msgstr "Ctrl + S"
 msgid "Ctrl + S to save"
 msgstr "Ctrl + S para salvar"
 
-msgid "Ctrl + Shift + A"
-msgstr "Ctrl + Shift + A"
-
-msgid "Ctrl + Shift + O"
-msgstr "Ctrl + Shift + O"
-
-msgid "Ctrl + Shift + P"
-msgstr "Ctrl + Shift + P"
-
-msgid "Ctrl + Shift + Q"
-msgstr "Ctrl + Shift + Q"
-
-msgid "Ctrl + Shift + S"
-msgstr "Ctrl + Shift + S"
-
-msgid "Ctrl + Shift + T"
-msgstr "Ctrl + Shift + T"
-
-msgid "Ctrl + Shift + U"
-msgstr "Ctrl + Shift + U"
-
 msgid "Ctrl + T"
 msgstr "Ctrl + T"
-
-msgid "Ctrl + T / W"
-msgstr "Ctrl + T / W"
 
 msgid "Ctrl + V"
 msgstr "Ctrl + V"
@@ -3925,9 +3742,6 @@ msgstr "Algema no ponteiro da luva."
 
 msgid "Current exit node"
 msgstr "Nodo de saída atual"
-
-msgid "Current setting"
-msgstr "Configuração atual"
 
 msgid "Current shortcut"
 msgstr "Atalho atual"
@@ -3952,9 +3766,6 @@ msgstr "Personalizar"
 
 msgid "Customize dock"
 msgstr "Personalizar dock"
-
-msgid "Customize start page"
-msgstr "Personalizar a página inicial"
 
 msgid "Cut in app"
 msgstr "Cortar no aplicativo"
@@ -4253,9 +4064,6 @@ msgstr "Detalhe de tinta e ícone de arquivo ausente nos cartões do tabuleiro."
 msgid "Details"
 msgstr "Detalhes"
 
-msgid "Developer tools"
-msgstr "Ferramentas de desenvolvimento"
-
 msgid "Device and connection presence."
 msgstr "Presença de dispositivo e conexão."
 
@@ -4297,9 +4105,6 @@ msgstr "Direção"
 
 msgid "Disabled"
 msgstr "Desativado"
-
-msgid "Discard"
-msgstr "Descartar"
 
 msgid "Disconnect"
 msgstr "Desligar"
@@ -4403,29 +4208,14 @@ msgstr "Feito  ⁇  Pergunta"
 msgid "Double-click"
 msgstr "Clique duas vezes"
 
-msgid "Download didn’t finish."
-msgstr "O download não terminou."
-
 msgid "Download GitHub build"
 msgstr "Baixar a compilação GitHub"
-
-msgid "Downloaded "
-msgstr "Baixado "
-
-msgid "Downloading"
-msgstr "Baixando"
 
 msgid "Downloading %s…"
 msgstr "Baixando %s ..."
 
 msgid "Downloading and verifying the update ZIP…"
 msgstr "Baixando e verificando a atualização ZIP..."
-
-msgid "Downloads"
-msgstr "Arquivos baixados"
-
-msgid "Downloads    Ctrl + J"
-msgstr "Downloads Ctrl + J"
 
 msgid "Downward camera angle in degrees for the monitor overview, from 0 to 55."
 msgstr "⁇ ngulo da câmera para baixo em graus para a visão geral do monitor, de 0 a 55."
@@ -4450,12 +4240,6 @@ msgstr "Arraste através de azulejos para removê-los"
 
 msgid "Drag an edge or corner to resize a screen."
 msgstr "Arraste uma borda ou canto para redimensionar uma tela."
-
-msgid "Drag files onto the page"
-msgstr "Arraste os arquivos para a página"
-
-msgid "Drag from here onto the site’s upload area."
-msgstr "Arraste daqui para a área de upload do site."
 
 msgid "Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle"
 msgstr "Arraste o campo aberto para selecionar  ⁇  Arraste uma peça para mover  ⁇  Shift - arraste para adicionar  ⁇  Shift - clique para alternar"
@@ -4532,14 +4316,8 @@ msgstr "Largue um pedaço de mobília."
 msgid "Drop a practice file"
 msgstr "Solte um arquivo de prática"
 
-msgid "Drop accepted. Check the page to finish."
-msgstr "Solte aceito. Verifique a página para terminar."
-
 msgid "Drop cancelled. The destination changed."
 msgstr "O destino mudou."
-
-msgid "Drop files into the game to add them to your island."
-msgstr "Coloque os arquivos no jogo para adicioná-los à sua ilha."
 
 msgid "Drop items here"
 msgstr "Deixe cair os itens aqui"
@@ -4733,9 +4511,6 @@ msgstr "Ative este plugin para usar sua interface."
 msgid "Enabled"
 msgstr "Ativado"
 
-msgid "End comparison"
-msgstr "Fim da comparação"
-
 msgid "End session"
 msgstr "Encerrar sessão"
 
@@ -4771,9 +4546,6 @@ msgstr "Digite um novo nome de exibição."
 
 msgid "Enter a whole number."
 msgstr "Digite um número inteiro."
-
-msgid "Enter an HTTP or HTTPS address without spaces or login details."
-msgstr "Insira um endereço HTTP ou HTTPS sem espaços ou detalhes de login."
 
 msgid "Enter island"
 msgstr "Entre na ilha"
@@ -4943,24 +4715,6 @@ msgstr "Luzes de fadas"
 msgid "Farthest permitted orbit distance in metres, from 1 to 80. Raised to the minimum if lower. Applies live."
 msgstr "A distância orbital permitida mais distante em metros, de 1 a 80. Elevado ao mínimo, se menor. Aplica-se ao vivo."
 
-msgid "Favorite name"
-msgstr "Nome favorito"
-
-msgid "Favorite saved"
-msgstr "Favorito salvo"
-
-msgid "Favorites"
-msgstr "Favoritos"
-
-msgid "Favorites    Ctrl + Shift + O"
-msgstr "Favoritos Ctrl + Shift + O"
-
-msgid "Favorites bar"
-msgstr "Barra de favoritos"
-
-msgid "Favorites exported"
-msgstr "Favoritos exportados"
-
 msgid "Feature icons (32 to 48)."
 msgstr "⁇ cones de recurso (32 a 48)."
 
@@ -4997,12 +4751,6 @@ msgstr "Gerente de arquivos."
 msgid "File transfers may be interrupted."
 msgstr "Transferências de arquivos podem ser interrompidas."
 
-msgid "File tray"
-msgstr "Bandeja de arquivos"
-
-msgid "File tray    Ctrl + Shift + U"
-msgstr "Bandeja de arquivos Ctrl + Shift + U"
-
 msgid "File type"
 msgstr "Tipo de arquivo"
 
@@ -5024,9 +4772,6 @@ msgstr "ficheiros ficheiros ficheiros ficheiros ficheiros ficheiros ficheiros fi
 msgid "Files copied"
 msgstr "Arquivos copiados"
 
-msgid "Files copied. Use Ctrl + V to paste where supported."
-msgstr "Arquivos copiados. Use Ctrl + V para colar onde for suportado."
-
 msgid "Files returned to their previous locations."
 msgstr "Os arquivos voltaram para seus locais anteriores."
 
@@ -5041,12 +4786,6 @@ msgstr "Preencha atrás de um atalho de teclado mostrado no guia."
 
 msgid "Fill behind movie frames in cinema and picture-in-picture."
 msgstr "Encha atrás de quadros de filmes no cinema e foto na foto."
-
-msgid "Fill behind the browser bookmarks strip."
-msgstr "Preencha atrás da faixa de favoritos do navegador."
-
-msgid "Fill behind the browser home wallpaper and shortcut previews."
-msgstr "Preencha atrás do papel de parede home do navegador e visualizações de atalho."
 
 msgid "Fill behind the measurement label."
 msgstr "Preencha atrás da etiqueta de medição."
@@ -5063,9 +4802,6 @@ msgstr "Preencha o esboço do tutorial em torno do controle destacado."
 msgid "Fill inside the walking target on the ground."
 msgstr "Preencha o alvo no chão."
 
-msgid "Fill of a bookmark in the strip."
-msgstr "Preencher um marcador na tira."
-
 msgid "Fill of a pale island shortcut on hover."
 msgstr "Preenchimento de um atalho de ilha pálida em pairar."
 
@@ -5075,20 +4811,11 @@ msgstr "Preenchimento de um espaço de bolso no hover."
 msgid "Fill of a pocket slot while pressed."
 msgstr "Preenchendo um espaço de bolso enquanto pressionado."
 
-msgid "Fill of an inactive browser tab."
-msgstr "Preencha uma guia do navegador inativo."
-
-msgid "Fill of an overlay tool in the browser picture view."
-msgstr "Preenchimento de uma ferramenta de sobreposição na visualização da imagem do navegador."
-
 msgid "Fill of selected camera tools."
 msgstr "Preenchimento de ferramentas de câmera selecionadas."
 
 msgid "Fill of the active headset shortcut on hover."
 msgstr "Preencha o atalho do fone de ouvido ativo no hover."
-
-msgid "Fill of the Add shortcut tile on the browser home page."
-msgstr "Preencha o bloco Adicionar atalhos na página inicial do navegador."
 
 msgid "Fill of the Clear area option in diagnostics."
 msgstr "Preencha a opção Clear Area em diagnósticos."
@@ -5120,9 +4847,6 @@ msgstr "Preenchido parte de uma linha do tempo recorde ou faixa de volume."
 msgid "Filled portion of the loading bar."
 msgstr "Parte preenchida da barra de carregamento."
 
-msgid "Filter "
-msgstr "Filtrar "
-
 msgid "Filter by shortcut or action"
 msgstr "Filtrar por atalho ou ação"
 
@@ -5131,9 +4855,6 @@ msgstr "Filtrar arquivos"
 
 msgid "Filter launcher results"
 msgstr "Filtrar os resultados do lançador"
-
-msgid "Find"
-msgstr "Localizar"
 
 msgid "Find a browser by name, title or desk."
 msgstr "Encontre um navegador por nome, título ou mesa."
@@ -5146,9 +4867,6 @@ msgstr "Encontre um cartão Ctrl + F"
 
 msgid "Find a device"
 msgstr "Encontrar um dispositivo"
-
-msgid "Find a download"
-msgstr "Encontrar um download"
 
 msgid "Find a drive, case or shelf"
 msgstr "Encontre uma unidade, caixa ou prateleira"
@@ -5167,9 +4885,6 @@ msgstr "Buscar arquivo ou caminho"
 
 msgid "Find a file or place"
 msgstr "Encontre um arquivo ou lugar"
-
-msgid "Find a file, drive or place"
-msgstr "Encontre um arquivo, unidade ou lugar"
 
 msgid "Find a note, link or file on the board."
 msgstr "Encontre uma nota, link ou arquivo no quadro."
@@ -5222,17 +4937,8 @@ msgstr "Encontre a ilha (%d)"
 msgid "Find networks and manage connections."
 msgstr "Encontre redes e gerencie conexões."
 
-msgid "Find on page"
-msgstr "Localizar na página"
-
 msgid "Find on this computer"
 msgstr "Encontre neste computador"
-
-msgid "Find on this page"
-msgstr "Localizar nesta página"
-
-msgid "Find open browser tabs."
-msgstr "Encontre abas abertas do navegador."
 
 msgid "Find plot"
 msgstr "Encontrar enredo"
@@ -5242,9 +4948,6 @@ msgstr "Encontre algo em seus bolsos"
 
 msgid "Find something to build…"
 msgstr "Encontre algo para construir..."
-
-msgid "Find text on the page."
-msgstr "Encontre o texto na página."
 
 msgid "Find the separate test window"
 msgstr "Encontre a janela de teste separada"
@@ -5288,12 +4991,6 @@ msgstr "Terminar a caixa de diálogo no aplicativo primeiro"
 msgid "Finish the dialog in the app first."
 msgstr "Termine a caixa de diálogo no aplicativo primeiro."
 
-msgid "Finish this note first or paste into its text area."
-msgstr "Termine esta nota primeiro ou cole em sua área de texto."
-
-msgid "Finishing the previous still."
-msgstr "Terminando o anterior ainda."
-
 msgid "Fit entire window"
 msgstr "Ajuste a janela inteira"
 
@@ -5326,12 +5023,6 @@ msgstr "Flutuar um filme ou escolher legendas."
 
 msgid "Float a pane or return it to its tile."
 msgstr "Flutuar um painel ou devolvê-lo à sua telha."
-
-msgid "Float the current page above the island."
-msgstr "Flutue na página atual acima da ilha."
-
-msgid "Float this tab"
-msgstr "Flutuar nesta aba"
 
 msgid "Floor brush"
 msgstr "Escova de chão"
@@ -5395,9 +5086,6 @@ msgstr "Passo a passo em relação ao ganho de ação, de 0.0 a 1.0."
 
 msgid "Footsteps"
 msgstr "Passos"
-
-msgid "For long text, bring a file with Ctrl + O."
-msgstr "Para texto longo, traga um arquivo com Ctrl + O."
 
 msgid "For long text, copy the file itself."
 msgstr "Para texto longo, copie o arquivo em si."
@@ -5483,17 +5171,11 @@ msgstr "Esqueça. "
 msgid "Forget this layout"
 msgstr "Esqueça esse layout"
 
-msgid "Forward    Alt + Right"
-msgstr "Avançar Alt + Direita"
-
 msgid "Forward %s seconds   L"
 msgstr "Avançar %s segundos L"
 
 msgid "Forward offset of the normal walking camera target, in metres, 0–3."
 msgstr "Deslocamento para frente do alvo normal da câmera, em metros, 0 ⁇ 3."
-
-msgid "Forward on the right"
-msgstr "Avançar à direita"
 
 msgid "Fraction by which the meadow sound recedes at night, from 0 to 1."
 msgstr "Fração pela qual o som do prado recua à noite, de 0 a 1."
@@ -5744,9 +5426,6 @@ msgstr "dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar dar 
 msgid "Give the app keyboard focus"
 msgstr "Dê foco ao teclado do aplicativo"
 
-msgid "Give this favorite a name."
-msgstr "Dê um nome a esse favorito."
-
 msgid "Give this shortcut a name without slashes or special characters."
 msgstr "Dê a este atalho um nome sem cortes ou caracteres especiais."
 
@@ -5773,9 +5452,6 @@ msgstr "Luva"
 
 msgid "Glyph tint of the unavailable Return to island button."
 msgstr "Glyph matiz do indisponível Voltar para o botão ilha."
-
-msgid "Go"
-msgstr "Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go Go"
 
 msgid "Go back"
 msgstr "Voltem."
@@ -5852,12 +5528,6 @@ msgstr "Qualidade gráfica. Use -1 para medir a duração dos quadros na inicial
 msgid "Green"
 msgstr "Verde."
 
-msgid "Green handle"
-msgstr "Pega verde."
-
-msgid "Grey heron by the tide pools.\n"
-msgstr "Heron cinza nas piscinas da maré.\n"
-
 msgid "Grid"
 msgstr "Grade"
 
@@ -5878,9 +5548,6 @@ msgstr "Inserções de grupo (16 a 24)."
 
 msgid "Group panels (0 to 32)."
 msgstr "Painéis de grupo (0 a 32)."
-
-msgid "Guard unsaved note"
-msgstr "Guarda não salva."
 
 msgid "Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built."
 msgstr "Metade da largura em metros do guia desenhado, 0,025  ⁇  0,5. Aplica-se quando a malha da trilha é construída a seguir."
@@ -6017,12 +5684,6 @@ msgstr "Escondido"
 msgid "Hide "
 msgstr "Ocultar "
 
-msgid "Hide favorites"
-msgstr "Esconder favoritos"
-
-msgid "Hide favorites bar    Ctrl + Shift + B"
-msgstr "Ocultar barra favorito Ctrl + Shift + B"
-
 msgid "Hide island view"
 msgstr "Ocultar vista da ilha"
 
@@ -6062,12 +5723,6 @@ msgstr "Destaques ao longo dos fios de conexão."
 msgid "Hints, metadata and dense controls (12 to 16)."
 msgstr "Dicas, metadados e controles densos (12 a 16)."
 
-msgid "History"
-msgstr "História"
-
-msgid "History is paused, including recently closed pages. Open tabs are still saved."
-msgstr "O histórico está pausado, incluindo páginas recentemente fechadas. As guias abertas ainda são salvas."
-
 msgid "Hold"
 msgstr "Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold Hold"
 
@@ -6082,9 +5737,6 @@ msgstr "Segure um modificador e role para cima ou para baixo."
 
 msgid "Hold a tape and click a TV, or put a record in the stereo. A wall cinema can show either a photo or a video."
 msgstr "Segure uma fita e clique em uma TV, ou coloque um registro no estéreo. Um cinema de parede pode mostrar uma foto ou um vídeo."
-
-msgid "Hold and drag here, then release over an upload area."
-msgstr "Segure e arraste aqui, depois solte em uma área de upload."
 
 msgid "Hold the item in that slot. The 0 key selects slot 10."
 msgstr "Segure o item no slot. A tecla 0 seleciona o slot 10."
@@ -6200,9 +5852,6 @@ msgstr "O distintivo da conversa e seu ponteiro."
 msgid "Hoverflies"
 msgstr "Moscas-das-flores"
 
-msgid "HTTP · Unencrypted"
-msgstr "HTTP  ⁇  Não encriptado"
-
 msgid "HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background. Applies on save. The dashboard always opens inside the Linux or WSL desktop player."
 msgstr "HTTPS ou loopback endereço HTTP de um painel oficial existente Hermes. Vazio inicia o local Hermes Webapp em segundo plano. Aplica-se em salvar. O painel sempre abre dentro do Linux ou WSL desktop player."
 
@@ -6275,9 +5924,6 @@ msgstr "Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu Hu 
 msgid "Hydrangea"
 msgstr "Hortênsia"
 
-msgid "Icon"
-msgstr "ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone  ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone ícone"
-
 msgid "Icon circles"
 msgstr "Círculos de ícones"
 
@@ -6311,9 +5957,6 @@ msgstr "Importar"
 msgid "Import a file into pocket %d"
 msgstr "Importar um arquivo para o bolso %d"
 
-msgid "Import favorites"
-msgstr "Importar favoritos"
-
 msgid "Import files"
 msgstr "Importar ficheiros"
 
@@ -6341,14 +5984,8 @@ msgstr "Na mão"
 msgid "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots."
 msgstr "Em Homes, o Quick Room te dá paredes e um telhado. O projeto home adiciona uma mesa, móveis e uma escolha de parcelas abertas."
 
-msgid "In Pockets, inspect a file and choose Use on a website. The browser opens with that file selected in the tray."
-msgstr "No Pockets, inspecione um arquivo e escolha Usar em um site. O navegador abre com esse arquivo selecionado na bandeja."
-
 msgid "In Terminal, enter your current password for %s, then your new password twice."
 msgstr "No Terminal, insira sua senha atual para %s, depois sua nova senha duas vezes."
-
-msgid "In the Windows file picker, paste into File name and press Enter"
-msgstr "No seletor de arquivos Windows, cole em Nome do arquivo e pressione Enter"
 
 msgid "In use by another account"
 msgstr "Em uso por outra conta"
@@ -6494,9 +6131,6 @@ msgstr "Linguagem de interface: auto (padrão) usa a primeira linguagem de siste
 msgid "Internal 3D resolution at Ultra in Forward+, from 0.5 to 1. Lower values use FSR to upscale the island. The HUD and hosted apps retain the window resolution. Applies immediately."
 msgstr "Resolução 3D interna em Ultra in Forward+, de 0,5 a 1, valores mais baixos usam FSR para melhorar a ilha. O HUD e os aplicativos hospedados mantêm a resolução da janela. Aplica-se imediatamente."
 
-msgid "Interrupted   ·   "
-msgstr "Interrompido   "
-
 msgid "Interval between polls during an input burst, in microseconds from 500 to 16000."
 msgstr "Intervalo entre as pesquisas durante uma explosão de entrada, em microssegundos de 500 a 16000."
 
@@ -6523,9 +6157,6 @@ msgstr "Ilha e Construtor HUD"
 
 msgid "Island archive"
 msgstr "Arquivo da ilha"
-
-msgid "Island browser"
-msgstr "Navegador da ilha"
 
 msgid "Island calendar"
 msgstr "Calendário da ilha"
@@ -6644,17 +6275,11 @@ msgstr "junho"
 msgid "Keep a copy you can find"
 msgstr "Mantenha uma cópia que você possa encontrar"
 
-msgid "Keep a page beside you"
-msgstr "Mantenha uma página ao seu lado"
-
 msgid "Keep a readable copy in Pockets."
 msgstr "Mantenha uma cópia legível no Pockets."
 
 msgid "Keep a separate copy in Pockets    Ctrl + Shift + S"
 msgstr "Mantenha uma cópia separada no Pockets Ctrl + Shift + S"
-
-msgid "Keep a single web address without sign-in details."
-msgstr "Mantenha um único endereço da web sem detalhes de login."
 
 msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 msgstr "Mantenha os indicadores de lançamento do aplicativo parado e pule a rotação do display-rack. Os trabalhadores seguram um guarda-chuva na chuva ou levantam uma pata. Desativa o relâmpago, bate, a tocha do balão e a garrafa de fadas (incluindo sua voz). Aplica-se imediatamente. Atualize os medidores de relógio instantaneamente e pare a animação do carretel do widget da impressora. Mantenha os brinquedos de Natal, luzes e chamas parados e esconda as explosões de fogo. Use uma transição breve nas balsas do porto, nos foguetes lunares e nas passagens para interiores. Oculte a poeira lunar e pause os cometas e as antenas de rastreamento. As marcas das rodas continuam visíveis."
@@ -6673,12 +6298,6 @@ msgstr "Continue arrastando para o lado com o botão direito do mouse até a bar
 
 msgid "Keep holding the left mouse button and drag onto open ground."
 msgstr "Continue segurando o botão esquerdo do mouse e arraste para o chão aberto."
-
-msgid "Keep just the link in Pockets, without visiting the site."
-msgstr "Mantenha o link em Pockets, sem visitar o site."
-
-msgid "Keep my shortcuts"
-msgstr "Mantenha meus atalhos"
 
 msgid "Keep the app’s position"
 msgstr "Mantenha a posição do aplicativo"
@@ -6946,9 +6565,6 @@ msgstr "Deixe os agentes locais conectados usarem as ferramentas do jogo na caix
 
 msgid "Let in"
 msgstr "Deixe entrar."
-
-msgid "Let the page finish loading before managing site access."
-msgstr "Deixe a página terminar de carregar antes de gerenciar o acesso ao site."
 
 msgid "Letter drawn over each axis marker."
 msgstr "Carta desenhada sobre cada marcador de eixo."
@@ -7250,9 +6866,6 @@ msgstr "Horário local para o amanhecer começar e terminar. Use dois valores cr
 msgid "Local hours for dusk to begin and end. Use two increasing values after dawn, from 0 to 24."
 msgstr "Horário local para o anoitecer começar e terminar. Use dois valores crescentes após o amanhecer, de 0 a 24."
 
-msgid "Local suggestions"
-msgstr "Sugestões locais"
-
 msgid "Local time"
 msgstr "Hora local"
 
@@ -7361,9 +6974,6 @@ msgstr "Passo de ampliação para os botões de zoom, de 1.01 a 3. Zoom out apli
 msgid "Main brass color of the watch crown."
 msgstr "Cor de bronze principal da coroa do relógio."
 
-msgid "Main browser home card."
-msgstr "Cartão principal do navegador."
-
 msgid "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
 msgstr "O contraste de cor principal e a saturação são usados por Forward+ e Mobile."
 
@@ -7406,9 +7016,6 @@ msgstr "Fazer %d pinos de origem"
 msgid "Make %d source pins?"
 msgstr "Fazer %d alfinetes de origem?"
 
-msgid "Make a fresh copy in pockets"
-msgstr "Faça uma nova cópia nos bolsos"
-
 msgid "Make a little room by the door."
 msgstr "Dê um pequeno espaço na porta."
 
@@ -7420,12 +7027,6 @@ msgstr "Torne linhas adicionais detectáveis em páginas scrolláveis."
 
 msgid "Make an inbox that sorts"
 msgstr "Faça uma caixa de entrada que classifique"
-
-msgid "Make another copy"
-msgstr "Faça outra cópia"
-
-msgid "Make compass"
-msgstr "Faça a bússola"
 
 msgid "Make it yours"
 msgstr "Faça com que seja seu."
@@ -7495,9 +7096,6 @@ msgstr "O ganho mestre para o áudio do jogo, 0.0 (muda) a 1.0 (completo). Aplic
 
 msgid "Master volume"
 msgstr "Volume geral"
-
-msgid "Match case"
-msgstr "Caso de correspondência"
 
 msgid "Maximize"
 msgstr "Maximizar"
@@ -7588,9 +7186,6 @@ msgstr "Altura da folha de menu (480 a 960)."
 
 msgid "Message about an unavailable drop location."
 msgstr "Mensagem sobre um local não disponível."
-
-msgid "Message shown when a browser shortcut cannot be saved."
-msgstr "Mensagem mostrada quando um atalho do navegador não pode ser salvo."
 
 msgid "Metal on the side button of the watch."
 msgstr "Metal no botão lateral do relógio."
@@ -7733,14 +7328,8 @@ msgstr "Moonraker  ⁇  Leia apenas"
 msgid "More"
 msgstr "mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais mais"
 
-msgid "More photos"
-msgstr "Mais fotos"
-
 msgid "More results"
 msgstr "Mais resultados"
-
-msgid "More tabs"
-msgstr "Mais abas"
 
 msgid "More…"
 msgstr "Mais...... Mais... Mais... Mais...... Mais... Mais...... Mais... Mais...... Mais... Mais... Mais...... Mais...... Mais... Mais... Mais... Mais... Mais...... Mais... Mais...... Mais...... Mais...... Mais... Mais... Mais... Mais...... Mais... Mais... Mais...... Mais......... Mais... Mais... Mais...... Mais... Mais......... Mais Mais...... Mais... Mais...... Mais......... Mais...... Mais Mais............ Mais......... Mais......... Mais......... Mais Mais... Mais Mais........................ Mais... Mais...... Mais Mais Mais...... Mais......... Mais Mais.................. Mais... Mais...... Mais..................... Mais......... Mais...... Mais Mais... Mais...... Mais......... Mais Mais... Mais.................. Mais......... Mais................................. Mais Mais Mais..................... Mais Mais... Mais........................ Mais............... Mais Mais......... Mais...... Mais Mais..................... Mais...... Mais..."
@@ -7801,14 +7390,8 @@ msgstr "Mova uma seleção ou cancele uma mudança."
 msgid "Move cancelled. The island changed."
 msgstr "A ilha mudou."
 
-msgid "Move earlier"
-msgstr "Mova-se mais cedo"
-
 msgid "Move files"
 msgstr "Mover arquivos"
-
-msgid "Move later"
-msgstr "Mova-se mais tarde"
 
 msgid "Move restored"
 msgstr "Mover restaurado"
@@ -7854,9 +7437,6 @@ msgstr "Mover para o slot"
 
 msgid "Move to the dock’s screen edge to show it over your windows."
 msgstr "Mova-se para a borda da doca para mostrá-lo sobre suas janelas."
-
-msgid "Move to top"
-msgstr "Mover para o topo"
 
 msgid "Move to workspace %d"
 msgstr "Mover para o espaço de trabalho %d"
@@ -7927,9 +7507,6 @@ msgstr "Manípulo deslizante de transporte de filmes quando não estiver dispon�
 msgid "Movie transport slider handle."
 msgstr "Manípulo deslizante de transporte de filmes."
 
-msgid "Moving favorites…"
-msgstr "Mover favoritos..."
-
 msgid "Multisample anti-aliasing at Ultra, 2, 4 or 8 samples. Applies immediately."
 msgstr "Multisample anti-aliasing em Ultra, 2, 4 ou 8 amostras. Aplica-se imediatamente."
 
@@ -7938,9 +7515,6 @@ msgstr "Silenciar"
 
 msgid "Mute "
 msgstr "Mudo. "
-
-msgid "Mute tab"
-msgstr "Aba de silêncio"
 
 msgid "Mute this computer"
 msgstr "Mude este computador"
@@ -7959,9 +7533,6 @@ msgstr "Nome"
 
 msgid "Name "
 msgstr "nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome nome "
-
-msgid "Name and extension"
-msgstr "Nome e extensão"
 
 msgid "Name in All apps"
 msgstr "Nome em todos os aplicativos"
@@ -8014,14 +7585,8 @@ msgstr "Nova janela do aplicativo"
 msgid "New color"
 msgstr "Nova cor"
 
-msgid "New document"
-msgstr "Novo documento"
-
 msgid "New file"
 msgstr "Novo arquivo"
-
-msgid "New files go to "
-msgstr "Novos arquivos vão para "
 
 msgid "New island"
 msgstr "Nova ilha"
@@ -8034,15 +7599,6 @@ msgstr "Nova nota"
 
 msgid "New profile waits for explicit device pairing"
 msgstr "Novo perfil aguarda o emparelhamento explícito do dispositivo"
-
-msgid "New shortcut"
-msgstr "Novo atalho"
-
-msgid "New tab"
-msgstr "Nova aba"
-
-msgid "New tab    Ctrl + T"
-msgstr "Nova aba Ctrl + T"
 
 msgid "New window"
 msgstr "Nova janela"
@@ -8061,9 +7617,6 @@ msgstr "Mensagens mais recentes"
 
 msgid "Next"
 msgstr "Avançar"
-
-msgid "Next   Enter"
-msgstr "Próximo Enter"
 
 msgid "Next   ·   "
 msgstr "Próximo  ⁇   "
@@ -8164,12 +7717,6 @@ msgstr "Nenhum destino selecionado"
 msgid "No devices found"
 msgstr "Nenhum dispositivo encontrado"
 
-msgid "No downloads yet."
-msgstr "Sem downloads ainda."
-
-msgid "No drop. Try Copy files, then Ctrl + V."
-msgstr "Tente copiar arquivos, depois Ctrl + V."
-
 msgid "No filament"
 msgstr "Sem filamento"
 
@@ -8203,9 +7750,6 @@ msgstr "Não há fósforos nesta unidade"
 msgid "No matches yet."
 msgstr "Ainda não há fósforos."
 
-msgid "No matches."
-msgstr "Sem fósforos."
-
 msgid "No matches. Try a shorter name or another filter."
 msgstr "Tente um nome mais curto ou outro filtro."
 
@@ -8218,9 +7762,6 @@ msgstr "Sem fósforos, tente outro nome."
 msgid "No matching apps"
 msgstr "Nenhum aplicativo encontrado"
 
-msgid "No matching cookies"
-msgstr "Sem cookies correspondentes"
-
 msgid "No matching files here."
 msgstr "Não há arquivos correspondentes aqui."
 
@@ -8232,9 +7773,6 @@ msgstr "Sem itens correspondentes."
 
 msgid "No matching object yet."
 msgstr "Nenhum objeto correspondente ainda."
-
-msgid "No matching photos. Bring a photo to the island or take one with C."
-msgstr "Traga uma foto para a ilha ou tire uma com C."
 
 msgid "No matching pieces. Try a shorter name."
 msgstr "Nenhuma peça encontrada. Tente um nome mais curto."
@@ -8284,9 +7822,6 @@ msgstr "Sem leitura"
 msgid "No reading yet"
 msgstr "Sem leitura ainda."
 
-msgid "No tabs found."
-msgstr "Nenhuma aba encontrada."
-
 msgid "No transfers this session."
 msgstr "Sem transferências nesta sessão."
 
@@ -8328,9 +7863,6 @@ msgstr "As notas ficam com este relatório."
 
 msgid "Nothing filed away yet"
 msgstr "Nada arquivado ainda."
-
-msgid "Nothing here yet."
-msgstr "Nada aqui ainda."
 
 msgid "Nothing in pockets"
 msgstr "Nada nos bolsos."
@@ -8440,9 +7972,6 @@ msgstr "Na bateria"
 msgid "On display"
 msgstr "Em exibição"
 
-msgid "On sites with a file picker, paste the path into File name."
-msgstr "Em sites com um seletor de arquivos, cole o caminho no nome do arquivo."
-
 msgid "On the dock"
 msgstr "Na doca"
 
@@ -8472,9 +8001,6 @@ msgstr "Conectado"
 
 msgid "Online and offline dots against the navigation and detail surfaces."
 msgstr "Pontos on-line e off-line contra as superfícies de navegação e detalhes."
-
-msgid "Only a drop or paste shares files with a site."
-msgstr "Apenas uma gota ou pasta compartilha arquivos com um site."
 
 msgid "Only installed add-ons can be removed."
 msgstr "Somente os complementos instalados podem ser removidos."
@@ -8536,9 +8062,6 @@ msgstr "Abra um arquivo com o aplicativo padrão para seu tipo."
 msgid "Open a model to rotate it and check dimensions."
 msgstr "Abra um modelo para girá-lo e verificar as dimensões."
 
-msgid "Open a new tab or close the current tab."
-msgstr "Abra uma nova guia ou feche a guia atual."
-
 msgid "Open a new test save with the starter island. You can return to your main save from the console."
 msgstr "Abra um novo teste para salvar com a ilha de partida. Você pode voltar ao seu principal salvar do console."
 
@@ -8550,9 +8073,6 @@ msgstr "Abra uma aba no mesmo perfil."
 
 msgid "Open a text editor from your desktop."
 msgstr "Abra um editor de texto da área de trabalho."
-
-msgid "Open a web page first."
-msgstr "Abra uma página da web primeiro."
 
 msgid "Open a work window first."
 msgstr "Abra uma janela de trabalho primeiro."
@@ -8619,9 +8139,6 @@ msgstr "Unidade aberta"
 
 msgid "Open editors can still save changes to these files."
 msgstr "Editores abertos ainda podem salvar alterações nesses arquivos."
-
-msgid "Open externally"
-msgstr "Abrir externamente"
 
 msgid "Open file"
 msgstr "Abrir arquivo"
@@ -8752,9 +8269,6 @@ msgstr "Abra a correspondência realçada Enter"
 msgid "Open the highlighted match."
 msgstr "Abra a partida em destaque."
 
-msgid "Open the island browser"
-msgstr "Abra o navegador da ilha"
-
 msgid "Open the linked project file."
 msgstr "Abra o arquivo do projeto vinculado."
 
@@ -8778,9 +8292,6 @@ msgstr "Abra esses arquivos em %s. Salvar edita os originais."
 
 msgid "Open top"
 msgstr "Abra a parte superior"
-
-msgid "Open two tabs first. Right-click a tab to compare it."
-msgstr "Abra duas abas primeiro. Clique com o botão direito do mouse em uma guia para compará-la."
 
 msgid "Open USB"
 msgstr "Abra USB"
@@ -8842,17 +8353,11 @@ msgstr "Abrindo a gaveta..."
 msgid "Opening your island…"
 msgstr "Abrindo sua ilha…"
 
-msgid "Opens in your current work corner’s browser."
-msgstr "Abre no navegador do seu canto de trabalho atual."
-
 msgid "OpenSSH"
 msgstr "OpenSSH"
 
 msgid "Optional alias for plain Escape inside the focused app. Escape itself is already delivered to that app."
 msgstr "Alias opcionais para o Escape simples dentro do aplicativo focado. O próprio Escape já foi entregue nesse aplicativo."
-
-msgid "Optional collection"
-msgstr "Coleção opcional"
 
 msgid "Optional subfolder, such as Artwork/Prints"
 msgstr "Subpasta opcional, como Arte/Impressões"
@@ -9154,23 +8659,11 @@ msgstr "Colar no aplicativo"
 msgid "Paste in app."
 msgstr "Cole no aplicativo."
 
-msgid "Paste into a site or another app with Ctrl + V"
-msgstr "Cole em um site ou outro aplicativo com Ctrl + V"
-
-msgid "Paste into File name in the Windows file picker."
-msgstr "Cole o nome do arquivo no seletor de arquivos Windows."
-
-msgid "Paste into Pockets"
-msgstr "Cole em Bolsos"
-
 msgid "Paste onto island or into storage."
 msgstr "Cole na ilha ou no armazenamento."
 
 msgid "Paste up to 8 MiB at a time."
 msgstr "Cole até 8 MiB de cada vez."
-
-msgid "Paste with Ctrl + V on sites that accept files."
-msgstr "Cole com Ctrl + V em sites que aceitam arquivos."
 
 msgid "Patchwork rug"
 msgstr "Tapete Patchwork"
@@ -9181,23 +8674,11 @@ msgstr "Pausa."
 msgid "Pause "
 msgstr "Pausa. "
 
-msgid "Pause history"
-msgstr "Pausar a história"
-
 msgid "Pause the game and mute its audio"
 msgstr "Pausar o jogo e silenciar seu áudio"
 
 msgid "Pause the island and mute game audio."
 msgstr "Pausar a ilha e silenciar o áudio do jogo."
-
-msgid "Pause the radio and lower ambience while videos, browser audio or local media play."
-msgstr "Pausar o rádio e ambiente inferior enquanto vídeos, áudio do navegador ou reprodução de mídia local."
-
-msgid "Paused"
-msgstr "Parou."
-
-msgid "Paused   ·   "
-msgstr "Pausado  ⁇   "
 
 msgid "PC apps"
 msgstr "Aplicativos para PC"
@@ -9219,9 +8700,6 @@ msgstr "Desempenho"
 
 msgid "Permissions turn off when you quit."
 msgstr "Permissões desligam quando você desiste."
-
-msgid "Persistent Allow requires HTTPS."
-msgstr "Persistente Permitir requer HTTPS."
 
 msgid "Personal"
 msgstr "Pessoal."
@@ -9246,9 +8724,6 @@ msgstr "Fotografia"
 
 msgid "Photos"
 msgstr "Fotos"
-
-msgid "Photos    %d / %d"
-msgstr "Fotos %d / %d"
 
 msgid "Pick a color variable with ↑ or ↓ and Enter."
 msgstr "Escolha uma variável de cor com  ⁇  ou  ⁇  e Enter."
@@ -9289,9 +8764,6 @@ msgstr "Imagem na foto"
 msgid "Picture in picture    P"
 msgstr "Imagem na foto P"
 
-msgid "Picture in picture or float this tab    Ctrl + Shift + P"
-msgstr "Imagem na foto ou flutuar esta aba Ctrl + Shift + P"
-
 msgid "PIN"
 msgstr "PIN"
 
@@ -9310,23 +8782,14 @@ msgstr "Aperte um arquivo da ilha"
 msgid "Pin file"
 msgstr "Arquivo de Pin"
 
-msgid "Pin icon on a saved browser bookmark."
-msgstr "Pin ícone em um favorito do navegador salvo."
-
 msgid "Pin link"
 msgstr "Fixar link"
 
 msgid "Pin note"
 msgstr "Nota do pino"
 
-msgid "Pin tab"
-msgstr "Guia Pin"
-
 msgid "Pin the first row and keep it out of sorts"
 msgstr "Aperte a primeira fila e mantenha-a fora dos tipos"
-
-msgid "Pin to board"
-msgstr "Fixar no quadro"
 
 msgid "Pin to research board"
 msgstr "Pin para o conselho de pesquisa"
@@ -9559,9 +9022,6 @@ msgstr "Precipitação"
 msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
 msgstr "Use \"Clear\", \"Rain\" ou \"Snow\"."
 
-msgid "Preferences"
-msgstr "Preferências"
-
 msgid "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Settings › Desktop & HUD changes it. Applies immediately, including during a share."
 msgstr "A borda preferida para o banner de compartilhamento de tela. Use \"auto\" (padrão), \"top\" ou \"bottom\". O Auto usa a borda em frente ao dock. O banner muda para limpar os controles dock e HUD. Configurações  ⁇  Desktop & HUD o altera. Aplica-se imediatamente, inclusive durante um compartilhamento."
 
@@ -9573,12 +9033,6 @@ msgstr "Largura e altura preferidas de uma peça em pixels físicos. O layout po
 
 msgid "Preferred width of the column in canvas pixels (168–544). Limited by the available space on the island. Drag its right edge to resize. Managed changes apply on save."
 msgstr "Largura preferida da coluna em pixels de tela (168 ⁇ 544). Limitado pelo espaço disponível na ilha. Arraste a borda direita para redimensionar. Alterações gerenciadas se aplicam ao salvar."
-
-msgid "Preparing a still for "
-msgstr "Preparando uma parada para "
-
-msgid "Preparing PDF…"
-msgstr "Preparando PDF..."
 
 msgid "Preparing preview…"
 msgstr "Preparando visualização..."
@@ -9594,12 +9048,6 @@ msgstr "Preparando ferramentas e controles…"
 
 msgid "Press %s to choose another window."
 msgstr "Pressione %s para escolher outra janela."
-
-msgid "Press Ctrl + D to save a page here."
-msgstr "Pressione Ctrl + D para salvar uma página aqui."
-
-msgid "Press Ctrl + L to browse. Esc goes to the focused site. The browser menu can save a page as a PDF or a web compass."
-msgstr "Pressione Ctrl + L para navegar. Esc vai para o site focado. O menu do navegador pode salvar uma página como um PDF ou uma bússola da web."
 
 msgid "Press Esc on the island or click the gear to find your controls and preferences."
 msgstr "Pressione Esc na ilha ou clique no equipamento para encontrar seus controles e preferências."
@@ -9649,9 +9097,6 @@ msgstr "Janelas de visualização"
 msgid "Previous"
 msgstr "Anterior"
 
-msgid "Previous   Shift + Enter"
-msgstr "Anterior Shift + Enter"
-
 msgid "Previous   ·   "
 msgstr "Anterior  ⁇   "
 
@@ -9672,9 +9117,6 @@ msgstr "Página anterior"
 
 msgid "Previous page    Page Up"
 msgstr "Página anterior Page Up"
-
-msgid "Previous photos"
-msgstr "Fotos anteriores"
 
 msgid "Previous sheet"
 msgstr "Folha anterior"
@@ -9714,9 +9156,6 @@ msgstr "Trabalhos de impressão"
 
 msgid "Print name"
 msgstr "Imprimir nome"
-
-msgid "Print page"
-msgstr "Imprimir página"
 
 msgid "Print progress "
 msgstr "Imprima progresso "
@@ -9997,9 +9436,6 @@ msgstr "Pronto"
 msgid "Ready for the next boot"
 msgstr "Pronto para a próxima inicialização"
 
-msgid "Real HTTPS navigation"
-msgstr "Navegação HTTPS real"
-
 msgid "Reattach an app that has no screen."
 msgstr "Reattach um aplicativo que não tem tela."
 
@@ -10026,9 +9462,6 @@ msgstr "Gravar"
 
 msgid "Record collection"
 msgstr "Coleta de registros"
-
-msgid "Record history"
-msgstr "Histórico de registros"
 
 msgid "Record transport slider handle on hover."
 msgstr "Gravar o controle deslizante de transporte no hover."
@@ -10090,9 +9523,6 @@ msgstr "Atualizar arquivos F5"
 msgid "Refresh open windows"
 msgstr "Atualizar janelas abertas"
 
-msgid "Refresh settings"
-msgstr "Actualizar definições"
-
 msgid "Refresh Tailscale"
 msgstr "Atualizar Tailscale"
 
@@ -10123,20 +9553,11 @@ msgstr "Solte para levar para Pockets"
 msgid "Reload"
 msgstr "Recarregar"
 
-msgid "Reload    Ctrl + R"
-msgstr "Recarregar Ctrl + R"
-
-msgid "Reload page"
-msgstr "Recarregar página"
-
 msgid "Reload table"
 msgstr "Recarregar tabela"
 
 msgid "Reload this island’s settings and discard the pending edits"
 msgstr "Recarregue as configurações desta ilha e descarte as edições pendentes"
-
-msgid "Reload this page"
-msgstr "Recarregue esta página"
 
 msgid "Reload this table?"
 msgstr "Recarregar esta mesa?"
@@ -10180,17 +9601,8 @@ msgstr "Remova um modelo de add-on antes de colocar outro."
 msgid "Remove card"
 msgstr "Remover cartão"
 
-msgid "Remove cookies that match this address."
-msgstr "Remova cookies que correspondam a esse endereço."
-
-msgid "Remove cookies?"
-msgstr "Remover cookies?"
-
 msgid "Remove device"
 msgstr "Remover dispositivo"
-
-msgid "Remove favorite"
-msgstr "Remover favorito"
 
 msgid "Remove from queue"
 msgstr "Remover da fila"
@@ -10216,9 +9628,6 @@ msgstr "Remova o cenário e o mobiliário vazio"
 msgid "Remove screen"
 msgstr "Remover tela"
 
-msgid "Remove shortcut"
-msgstr "Remover atalho"
-
 msgid "Remove the pairing? You’ll need to pair again to reconnect."
 msgstr "Você precisará emparelhar novamente para se reconectar."
 
@@ -10243,9 +9652,6 @@ msgstr "Remover apenas este atalho"
 msgid "Removed "
 msgstr "Removido "
 
-msgid "Removed %d matching cookie%s. Reload to see the change."
-msgstr "Removido %d cookie correspondente %s. Recarregar para ver a alteração."
-
 msgid "Rename"
 msgstr "Renomear"
 
@@ -10255,20 +9661,11 @@ msgstr "Renomear item"
 msgid "Rename layout"
 msgstr "Renomear layout"
 
-msgid "Rename or move favorite"
-msgstr "Renomear ou mover favorito"
-
 msgid "Rename workspace"
 msgstr "Renomear o espaço de trabalho"
 
-msgid "Reopen a closed tab."
-msgstr "Reabra uma aba fechada."
-
 msgid "Reopen an app profile after it closed."
 msgstr "Reabra um perfil de aplicativo depois que ele for fechado."
-
-msgid "Reopen closed tab"
-msgstr "Reiniciar a aba fechada"
 
 msgid "Repaint"
 msgstr "Repintar"
@@ -10299,9 +9696,6 @@ msgstr "Substituir link"
 
 msgid "Replace shortcut"
 msgstr "Substituir atalho"
-
-msgid "Replace this corner’s shortcuts with the five original links? Your favorites and background will stay as they are."
-msgstr "Substitua os atalhos deste canto pelos cinco links originais? Seus favoritos e antecedentes permanecerão como estão."
 
 msgid "Replay tutorial"
 msgstr "Refazer o tutorial"
@@ -10347,9 +9741,6 @@ msgstr "Redefina sua visão."
 
 msgid "Reset your view. F11 switches full screen."
 msgstr "Reajuste sua visão. F11 interruptores em tela cheia."
-
-msgid "Reset zoom   Ctrl + 0"
-msgstr "Redefinição de zoom Ctrl + 0"
 
 msgid "Resize Save width."
 msgstr "Redimensionar Salvar largura."
@@ -10411,9 +9802,6 @@ msgstr "Restaurar todos os atalhos de teclado?"
 msgid "Restore and reload"
 msgstr "Restaurar e recarregar"
 
-msgid "Restore default shortcuts"
-msgstr "Restaurar atalhos padrão"
-
 msgid "Restore defaults"
 msgstr "Restaurar padrões"
 
@@ -10422,9 +9810,6 @@ msgstr "Restaurar layout"
 
 msgid "Restore opening color"
 msgstr "Restaurar a cor de abertura"
-
-msgid "Restore original links"
-msgstr "Restaurar links originais"
 
 msgid "Restore original place"
 msgstr "Restaurar o lugar original"
@@ -10474,9 +9859,6 @@ msgstr "Retomar"
 
 msgid "Resume "
 msgstr "Retomar "
-
-msgid "Resume note"
-msgstr "Retomar nota"
 
 msgid "Resume the game    "
 msgstr "Retomar o jogo    "
@@ -10532,12 +9914,6 @@ msgstr "Voltar para salvar principal"
 msgid "Return to main save?"
 msgstr "Voltar para o salvamento principal?"
 
-msgid "Return to one page   Ctrl + Shift + S"
-msgstr "Voltar para uma página Ctrl + Shift + S"
-
-msgid "Return to Puffin Bay · Ctrl + Shift + Q"
-msgstr "Voltar para Puffin Bay  ⁇  Ctrl + Shift + Q"
-
 msgid "Return to the app you were using."
 msgstr "Volte para o aplicativo que você estava usando."
 
@@ -10550,26 +9926,14 @@ msgstr "Voltar para a ilha Ctrl + Shift + Q"
 msgid "Return to the island to pick up where you left off."
 msgstr "Volte para a ilha para pegar de onde parou."
 
-msgid "Return to the island with your tabs intact."
-msgstr "Volte para a ilha com suas abas intactas."
-
 msgid "Return to the island. The browser stays open."
 msgstr "Volte para a ilha, o navegador fica aberto."
 
 msgid "Return to the tray"
 msgstr "Voltar para a bandeja"
 
-msgid "Return with Esc   ·   "
-msgstr "Voltar com Esc  ⁇   "
-
-msgid "Returned to "
-msgstr "Voltou para "
-
 msgid "Review %s in %s before editing."
 msgstr "Revise %s em %s antes de editar."
-
-msgid "Review a picture, address or text before saving. Ctrl + V pastes directly."
-msgstr "Revise uma imagem, endereço ou texto antes de salvar. Ctrl + V cola diretamente."
 
 msgid "Review export"
 msgstr "Revisão de exportação"
@@ -10739,9 +10103,6 @@ msgstr "Gravar a ligação de & teste"
 msgid "Save a copy"
 msgstr "Salvar uma cópia"
 
-msgid "Save a file and pin it to "
-msgstr "Salvar um arquivo e fixá-lo para "
-
 msgid "Save a layout   Ctrl + S"
 msgstr "Salvar um layout Ctrl + S"
 
@@ -10757,20 +10118,8 @@ msgstr "Salvar e recarregar"
 msgid "Save and restart"
 msgstr "Salvar e reiniciar"
 
-msgid "Save as web compass"
-msgstr "Salvar como bússola da Web"
-
 msgid "Save changes"
 msgstr "Salvar alterações"
-
-msgid "Save current page"
-msgstr "Salvar a página atual"
-
-msgid "Save excerpt to pockets"
-msgstr "Salvar trecho nos bolsos"
-
-msgid "Save favorite    Ctrl + D"
-msgstr "Salvar favorito Ctrl + D"
 
 msgid "Save in Mousepad before leaving the game."
 msgstr "Salve no Mousepad antes de sair do jogo."
@@ -10787,9 +10136,6 @@ msgstr "Salvar mensagens correspondentes em um arquivo"
 msgid "Save name"
 msgstr "Salvar nome"
 
-msgid "Save page as PDF"
-msgstr "Salvar página como PDF"
-
 msgid "Save photos to Pockets in the installed game."
 msgstr "Salve fotos no Pockets no jogo instalado."
 
@@ -10804,12 +10150,6 @@ msgstr "Salvar conjunto"
 
 msgid "Save this island copy    Ctrl + S"
 msgstr "Salve esta ilha cópia Ctrl + S"
-
-msgid "Save to pockets"
-msgstr "Poupe nos bolsos"
-
-msgid "Save to Pockets    Ctrl + S"
-msgstr "Salvar em Bolsos Ctrl + S"
 
 msgid "Save width"
 msgstr "Salvar largura"
@@ -10843,12 +10183,6 @@ msgstr "Salva"
 
 msgid "Saves go to the project file. Moving or removing this pin leaves that file in place."
 msgstr "Salve o arquivo do projeto. Mover ou remover esse pino deixa esse arquivo no lugar."
-
-msgid "Saving excerpt and source"
-msgstr "Salvando trecho e fonte"
-
-msgid "Saving the page title and URL"
-msgstr "Salvando o título da página e o URL"
 
 msgid "Saving…"
 msgstr "Salvando..."
@@ -10940,9 +10274,6 @@ msgstr "Pesquise todas as folhas, passagens e notas."
 msgid "Search apps"
 msgstr "Buscar aplicativos"
 
-msgid "Search apps, tabs and files"
-msgstr "Buscar aplicativos, abas e arquivos"
-
 msgid "Search apps, windows and files"
 msgstr "Buscar aplicativos, janelas e arquivos"
 
@@ -10963,9 +10294,6 @@ msgstr "Pesquisar por título ou aplicativo"
 
 msgid "Search by title or location"
 msgstr "Procurar por título ou localização"
-
-msgid "Search engine"
-msgstr "Motor de busca"
 
 msgid "Search everything    Ctrl + F"
 msgstr "Pesquisar tudo Ctrl + F"
@@ -10994,32 +10322,11 @@ msgstr "Procure nomes e caminhos na bandeja."
 msgid "Search names, kinds and places anywhere in your world."
 msgstr "Procure nomes, tipos e lugares em qualquer lugar do seu mundo."
 
-msgid "Search or enter address"
-msgstr "Pesquisar ou inserir endereço"
-
-msgid "Search photos"
-msgstr "Pesquisar fotos"
-
 msgid "Search shortcuts and apps"
 msgstr "Atalhos e aplicativos de pesquisa"
 
 msgid "Search shortcuts. In WSLg try Ctrl + Alt + /."
 msgstr "Em WSLg tente Ctrl + Alt + /."
-
-msgid "Search tabs"
-msgstr "Pesquisar guias"
-
-msgid "Search tabs   Ctrl + Shift + A"
-msgstr "Pesquisar abas Ctrl + Shift + A"
-
-msgid "Search the web"
-msgstr "Pesquise na web"
-
-msgid "Search the web or type an address"
-msgstr "Pesquise na Web ou digite um endereço"
-
-msgid "Search with "
-msgstr "Pesquisar com "
 
 msgid "Seashell cottage"
 msgstr "Chalé da concha"
@@ -11096,9 +10403,6 @@ msgstr "Segundos para apagar o áudio do jogo quando a sessão Linux trava ou de
 msgid "Seconds to retain the quieter mix after a local recording stops, from 0 to 20."
 msgstr "Segundos para manter a mistura mais silenciosa depois que uma gravação local parar, de 0 a 20."
 
-msgid "Seconds to retain the quieter mix after browser audio stops, from 0 to 20."
-msgstr "Segundos para manter a mistura mais silenciosa após as paradas de áudio do navegador, de 0 a 20."
-
 msgid "Section headings (20 to 26)."
 msgstr "Títulos de seção (20 a 26)."
 
@@ -11116,9 +10420,6 @@ msgstr "Veja e organize telas de aplicativos ao vivo na ilha."
 
 msgid "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths."
 msgstr "Veja o status de impressão ao vivo no HUD, inspecione arquivos de malha e visualize os caminhos de ferramentas do código G."
-
-msgid "See open tabs"
-msgstr "Veja os separadores abertos"
 
 msgid "See the other side   V"
 msgstr "Veja o outro lado V"
@@ -11152,9 +10453,6 @@ msgstr "Selecione um grupo. Shift -clique adiciona ou remove peças."
 
 msgid "Select a house or shop on the map to enter it."
 msgstr "Selecione uma casa ou loja no mapa para entrar nela."
-
-msgid "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote."
-msgstr "Selecione uma passagem no navegador e escolha Pin para pesquisar no menu. A fonte viaja com sua cotação."
 
 msgid "Select a result."
 msgstr "Selecione um resultado."
@@ -11314,9 +10612,6 @@ msgstr "Envie para o workspace 9 e fique."
 
 msgid "Send to…"
 msgstr "Enviar para..."
-
-msgid "Sending a fresh copy to pockets"
-msgstr "Enviando uma cópia nova para os bolsos"
 
 msgid "Sending files is available in the installed game."
 msgstr "O envio de arquivos está disponível no jogo instalado."
@@ -11795,12 +11090,6 @@ msgstr "Shift -clique em outro suporte para adicioná-lo à sua seleção."
 msgid "Shortcut  %s"
 msgstr "Atalho %s"
 
-msgid "Shortcut name"
-msgstr "Nome do atalho"
-
-msgid "Shortcut saved to "
-msgstr "Atalho salvo para "
-
 msgid "Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid."
 msgstr "Tamanho do atalho como uma porcentagem do botão de estoque e tamanhos de obras de arte (60 ⁇ 160). As alterações se aplicam imediatamente na grade HUD e Mais."
 
@@ -11830,9 +11119,6 @@ msgstr "Mostrar pixels reais"
 
 msgid "Show all %s HUD shortcuts"
 msgstr "Mostrar todos os atalhos %s HUD"
-
-msgid "Show all files"
-msgstr "Mostrar todos os arquivos"
 
 msgid "Show all shortcuts"
 msgstr "Mostrar todos os atalhos"
@@ -11864,12 +11150,6 @@ msgstr "Mostrar cada borda do triângulo"
 msgid "Show errors"
 msgstr "Mostrar erros"
 
-msgid "Show favorites"
-msgstr "Mostrar favoritos"
-
-msgid "Show favorites bar    Ctrl + Shift + B"
-msgstr "Mostrar favoritos bar Ctrl + Shift + B"
-
 msgid "Show foraging sanderlings when wildlife is enabled."
 msgstr "Mostre sanderlings de forrageamento quando a vida selvagem estiver ativada."
 
@@ -11881,9 +11161,6 @@ msgstr "Mostrar notificações do jogo"
 
 msgid "Show in archive"
 msgstr "Mostrar no arquivo"
-
-msgid "Show island file"
-msgstr "Mostrar arquivo da ilha"
 
 msgid "Show island files"
 msgstr "Mostrar arquivos da ilha"
@@ -11927,9 +11204,6 @@ msgstr "Mostrar telhados"
 msgid "Show SSH connection options"
 msgstr "Mostrar opções de conexão SSH"
 
-msgid "Show still on project screens"
-msgstr "Mostrar ainda nas telas do projeto"
-
 msgid "Show the bottom-left widget column. Updates on save when managed."
 msgstr "Mostrar a coluna do widget inferior esquerdo. Atualizações ao salvar quando gerenciado."
 
@@ -11950,9 +11224,6 @@ msgstr "Mostrar esta aplicação ao vivo no computador seleccionado até sair da
 
 msgid "Show this sheet"
 msgstr "Mostre esta folha"
-
-msgid "Show up to six shared favorites on this corner’s start page"
-msgstr "Mostrar até seis favoritos compartilhados na página inicial deste canto"
 
 msgid "Show widgets"
 msgstr "Mostrar widgets"
@@ -12019,18 +11290,6 @@ msgstr "Sente-se na mesa."
 
 msgid "Sit here"
 msgstr "Sente-se aqui."
-
-msgid "Site access"
-msgstr "Acesso ao site"
-
-msgid "Site access saved. Reload the page to use it."
-msgstr "Acesso ao site salvo. Recarregue a página para usá-la."
-
-msgid "Site access unavailable."
-msgstr "Acesso ao site indisponível."
-
-msgid "Site information"
-msgstr "Informações do site"
 
 msgid "Size"
 msgstr "Tamanho"
@@ -12329,9 +11588,6 @@ msgstr "Começar de novo?"
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "Inicie ou retome um tutorial inacabado no lançamento (verdadeiro ou falso). A prática da janela é reiniciada com o navegador. Replay tutorial em Configurações  ⁇  Controles começa de novo na ilha atual. O pino de caminhada permanece no mesmo local em reinicializações. A prática temporária cai reinicia com sua lição. Os jogadores iniciantes praticam em uma ilha separada antes de abrir sua aldeia mobiliada."
 
-msgid "Start page"
-msgstr "Página inicial"
-
 msgid "Start this PC at the Puffin Bay lock screen."
 msgstr "Inicie este PC na tela de bloqueio Puffin Bay."
 
@@ -12352,9 +11608,6 @@ msgstr "Comece com o headset equipado quando o plug-in VR Headset estiver ativo.
 
 msgid "Start with your favorite pieces"
 msgstr "Comece com suas peças favoritas"
-
-msgid "Start writing…"
-msgstr "Comece a escrever..."
 
 msgid "Starting fraction of the first split, from 0.2 to 0.8. Applies when a desk loads without a saved split."
 msgstr "A fração inicial da primeira divisão, de 0,2 a 0,8. Aplica-se quando uma mesa carrega sem uma divisão salva."
@@ -12383,12 +11636,6 @@ msgstr "Estéreo"
 msgid "Sticky note"
 msgstr "Nota pegajosa"
 
-msgid "Still on %d screen%s  ·  Clear from any linked computer"
-msgstr "Ainda na tela %d %s  ⁇  Limpar de qualquer computador vinculado"
-
-msgid "Still ready  ·  Assign a computer to this corner."
-msgstr "Atribua um computador a este canto."
-
 msgid "Stillwater record label ring."
 msgstr "Anel da gravadora Stillwater."
 
@@ -12412,9 +11659,6 @@ msgstr "Pare de capturar e mantenha o aplicativo aberto"
 
 msgid "Stop capture on screen %d before moving this window."
 msgstr "Pare de capturar na tela %d antes de mover esta janela."
-
-msgid "Stop loading"
-msgstr "Parar de carregar"
 
 msgid "Stop previews"
 msgstr "Parar visualizações"
@@ -12499,9 +11743,6 @@ msgstr "Subagente "
 
 msgid "Subtle background for warnings and destructive choices."
 msgstr "Fundo sutil para avisos e escolhas destrutivas."
-
-msgid "Suggestions come from your local favorites and history. Search text is sent to your search engine only when you submit it."
-msgstr "Sugestões vêm de seus favoritos locais e histórico. O texto de pesquisa é enviado para o seu motor de busca somente quando você enviá-lo."
 
 msgid "Sun"
 msgstr "dom."
@@ -12659,9 +11900,6 @@ msgstr "Troque ou se mova para a direita."
 msgid "Swap or move up."
 msgstr "Troque ou mova-se."
 
-msgid "Swap pages"
-msgstr "Trocar páginas"
-
 msgid "Swap Windows and %s across shortcuts"
 msgstr "Troque Windows e %s por atalhos"
 
@@ -12751,9 +11989,6 @@ msgstr "T3 Code."
 
 msgid "Tab"
 msgstr "Aba"
-
-msgid "Tab returned to "
-msgstr "A aba voltou para "
 
 msgid "Table Column header height (32 to 52)."
 msgstr "Altura do cabeçalho da coluna da tabela (32 a 52)."
@@ -12865,9 +12100,6 @@ msgstr "Terminal"
 
 msgid "Testing the new build with a temporary island…"
 msgstr "Testando a nova construção com uma ilha temporária..."
-
-msgid "Text and icon of the browser home Remove shortcut button."
-msgstr "Texto e ícone da página inicial do navegador Remover botão de atalho."
 
 msgid "Text and icons for destructive actions in Settings."
 msgstr "Texto e ícones para ações destrutivas em Configurações."
@@ -12989,9 +12221,6 @@ msgstr "Esse marcador não tem um endereço web válido."
 msgid "That destination has changed."
 msgstr "Esse destino mudou."
 
-msgid "That download is unavailable."
-msgstr "Esse download não está disponível."
-
 msgid "That file has already been restored."
 msgstr "Esse arquivo já foi restaurado."
 
@@ -13069,9 +12298,6 @@ msgstr "A área mudou, revise a nova contagem."
 
 msgid "The attached note and threads will leave this board. Undo restores them."
 msgstr "A nota em anexo e os tópicos sairão deste quadro."
-
-msgid "the browser"
-msgstr "o navegador"
 
 msgid "The chair fits here. Click Put away to clear the practice chair."
 msgstr "A cadeira se encaixa aqui. Clique em Colocar para limpar a cadeira de treino."
@@ -13241,9 +12467,6 @@ msgstr "A fila está vazia"
 msgid "The queue is full. Remove an item first."
 msgstr "A fila está cheia. Remova um item primeiro."
 
-msgid "The requested website profile could not be opened."
-msgstr "O perfil do site solicitado não pôde ser aberto."
-
 msgid "The Rust extension is missing. Run Setup to build the game."
 msgstr "A extensão Rust está faltando. Execute a configuração para construir o jogo."
 
@@ -13273,9 +12496,6 @@ msgstr "O sistema não pôde completar essa ação."
 
 msgid "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."
 msgstr "O sistema não pôde aplicar essa alteração. Tente novamente como administrador no Terminal e, em seguida, atualize o relógio."
-
-msgid "The tab has closed."
-msgstr "A aba está fechada."
 
 msgid "The table changed while sorting. Choose the column and sort again."
 msgstr "A tabela mudou durante a classificação. Escolha a coluna e classifique novamente."
@@ -13328,9 +12548,6 @@ msgstr "Esses arquivos já estão aqui."
 msgid "These items couldn’t be copied. Your original files are unchanged."
 msgstr "Esses itens não puderam ser copiados. Seus arquivos originais estão inalterados."
 
-msgid "These settings apply "
-msgstr "Essas configurações se aplicam "
-
 msgid "These settings exceed the backup size limit."
 msgstr "Essas configurações excedem o limite de tamanho de backup."
 
@@ -13339,9 +12556,6 @@ msgstr "Eles seguiram em frente."
 
 msgid "This address is already in your devices."
 msgstr "Este endereço já está nos seus dispositivos."
-
-msgid "This address is already on your start page."
-msgstr "Este endereço já está na sua página inicial."
 
 msgid "This agent is archived on the island."
 msgstr "Este agente está arquivado na ilha."
@@ -13493,12 +12707,6 @@ msgstr "Esta sessão usa suas conexões Windows."
 msgid "This settings file is too large."
 msgstr "Este arquivo de configurações é muito grande."
 
-msgid "This signs you out of sites "
-msgstr "Isso significa que você está fora dos locais. "
-
-msgid "This site can use this permission again without asking "
-msgstr "Este site pode usar essa permissão novamente sem perguntar "
-
 msgid "This source pin’s project is unavailable."
 msgstr "O projeto deste pino de origem não está disponível."
 
@@ -13507,15 +12715,6 @@ msgstr "Clique com o botão esquerdo para manter a planta aqui."
 
 msgid "This spot fits. Left-click to place the practice chair."
 msgstr "Clique com o botão esquerdo para colocar a cadeira de treino."
-
-msgid "This surface could not be shown."
-msgstr "Esta superfície não pôde ser mostrada."
-
-msgid "This tab closed."
-msgstr "Esta aba foi fechada."
-
-msgid "This view could not be mirrored."
-msgstr "Esta vista não pode ser espelhada."
 
 msgid "This wearable is too large or too far from its attachment origin."
 msgstr "Este wearable é muito grande ou muito longe de sua origem."
@@ -13649,9 +12848,6 @@ msgstr "Títulos e ênfase (600 a 950)."
 msgid "To %s   ·   %s / %s"
 msgstr "Para %s  ⁇  %s / %s"
 
-msgid "Toggle File tray. Pick up to 32 files across islands."
-msgstr "Alterne a bandeja de arquivos. Pegue até 32 arquivos entre ilhas."
-
 msgid "Toggle floating window"
 msgstr "Alternar janela flutuante"
 
@@ -13765,9 +12961,6 @@ msgstr "Sombra translúcida fora da área selecionada de uma foto."
 
 msgid "Translucent surface of the work corner selector."
 msgstr "Superfície translúcida do seletor de canto de trabalho."
-
-msgid "Translucent wash over the browser home wallpaper."
-msgstr "Lavagem translúcida sobre o papel de parede do navegador."
 
 msgid "Transparency of ordinary scenery blocking the player, 0–0.98."
 msgstr "Transparência do cenário comum bloqueando o jogador, 0 ⁇ 0,98."
@@ -13988,9 +13181,6 @@ msgstr "Cronograma do filme não preenchido e faixa de volume."
 msgid "Unfilled record timeline and volume track."
 msgstr "Cronograma de registros não preenchido e faixa de volume."
 
-msgid "Unfinished note"
-msgstr "Nota não terminada"
-
 msgid "Unfocused window title bar in Light."
 msgstr "Barra de título de janela desfocada na Light."
 
@@ -14017,9 +13207,6 @@ msgstr "Reativar o som"
 
 msgid "Unmute "
 msgstr "Desmarque. "
-
-msgid "Unmute tab"
-msgstr "Desmarque a aba"
 
 msgid "Unmute this computer"
 msgstr "Desmarque este computador"
@@ -14087,8 +13274,8 @@ msgstr "Use \"palette\" (padrão, preto) para a função desktop.window_border, 
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "Use + e  ⁇  ou rolagem de dois dedos para ajustar sua visão."
 
-msgid "Use a dashboard link without login details or tokens. Sign in through the island browser."
-msgstr "Use um link do painel sem detalhes de login ou tokens. Entre pelo navegador da ilha."
+msgid "Use a dashboard link without login details or tokens. Sign in through your web browser."
+msgstr "Use um link do painel sem dados de login ou tokens. Entre pelo seu navegador."
 
 msgid "Use a device, sit down or talk to a neighbour."
 msgstr "Use um dispositivo, sente-se ou fale com um vizinho."
@@ -14126,9 +13313,6 @@ msgstr "Use um GLB independente. Remova extensões, propriedades personalizadas 
 msgid "Use a short name with letters, digits, spaces, dots, apostrophes or dashes."
 msgstr "Use um nome curto com letras, dígitos, espaços, pontos, apóstrofos ou traços."
 
-msgid "Use a short, valid document name."
-msgstr "Use um nome de documento curto e válido."
-
 msgid "Use a symbol name and a bounded SVG path for icon %s."
 msgstr "Use um nome de símbolo e um caminho SVG delimitado para o ícone %s."
 
@@ -14150,11 +13334,11 @@ msgstr "Use um número inteiro de %d a %d para %s."
 msgid "Use Accessibility to send input to the selected Mac window."
 msgstr "Use Acessibilidade para enviar entrada para a janela selecionada Mac."
 
-msgid "Use an address with at most 4,096 characters."
-msgstr "Use um endereço com no máximo 4.096 caracteres."
-
 msgid "Use an HTTP or HTTPS address without sign-in details."
 msgstr "Use um endereço HTTP ou HTTPS sem detalhes de login."
+
+msgid "Use an HTTP or HTTPS address."
+msgstr "Use um endereço HTTP ou HTTPS."
 
 msgid "Use at desk"
 msgstr "Use na mesa."
@@ -14207,9 +13391,6 @@ msgstr "Use Importar arquivos para copiar arquivos em Pockets. Pressione Esc ou 
 msgid "Use in the world"
 msgstr "Uso no mundo"
 
-msgid "Use island tabs, bookmarks and web compasses."
-msgstr "Use guias de ilha, marcadores e bússolas da Web."
-
 msgid "Use larger captions. A saved selection follows the profile policy."
 msgstr "Use legendas maiores. Uma seleção salva segue a política de perfil."
 
@@ -14224,9 +13405,6 @@ msgstr "Use campos de layout de menu para IDs de página conhecidos ou opcionais
 
 msgid "Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z)."
 msgstr "Use metros e mantenha o modelo dentro de 6  ⁇  4  ⁇  6 m (X, Y, Z)."
-
-msgid "Use on a website"
-msgstr "Usar em um site"
 
 msgid "Use one scene with at most %d triangles and %d vertices."
 msgstr "Use uma cena com no máximo %d triângulos e %d vértices."
@@ -14248,9 +13426,6 @@ msgstr "Use tabelas de cores compartilhadas, claras ou escuras com cores hexagon
 
 msgid "Use shared, light, or dark tables for host colors."
 msgstr "Use mesas compartilhadas, claras ou escuras para cores de host."
-
-msgid "Use site name"
-msgstr "Usar o nome do site"
 
 msgid "Use the brightness controls on your display."
 msgstr "Use os controles de brilho em sua tela."
@@ -14309,8 +13484,8 @@ msgstr "Use WASD ou as setas para entrar no anel dourado."
 msgid "Use your computer here"
 msgstr "Use seu computador aqui"
 
-msgid "Use your desktop tabs, extensions and bookmarks, or open the island browser."
-msgstr "Use as guias da área de trabalho, extensões e favoritos ou abra o navegador da ilha."
+msgid "Use your desktop tabs, extensions and bookmarks."
+msgstr "Use as abas, extensões e favoritos do seu navegador."
 
 msgid "Use ↑ ↓ to choose a window, then press Enter."
 msgstr "Use  ⁇   ⁇  para escolher uma janela e pressione Enter."
@@ -14509,9 +13684,6 @@ msgstr "View View View View View View View View View View View View View View Vi
 
 msgid "View "
 msgstr "Ver "
-
-msgid "View all"
-msgstr "Ver tudo"
 
 msgid "View camera on "
 msgstr "Ver a câmera ligada "
@@ -14789,9 +13961,6 @@ msgstr "O nevoeiro do tempo começa em metros, 0-40."
 msgid "Weather sound multiplier relative to the ambience setting, 0–2."
 msgstr "Multiplicador de som meteorológico em relação ao ambiente, 0 ⁇ 2."
 
-msgid "Web address"
-msgstr "Endereço Web"
-
 msgid "Web browser"
 msgstr "Navegador da Web"
 
@@ -14807,20 +13976,17 @@ msgstr "Navegador da Web."
 msgid "Web compass"
 msgstr "Bússola Web"
 
-msgid "Web compass saved to pockets"
-msgstr "Bússola da Web salva em bolsos"
-
 msgid "Web dashboard"
 msgstr "Painel da Web"
 
 msgid "Web dashboards"
 msgstr "Painéis da Web"
 
-msgid "Web downloads are still in progress."
-msgstr "Os downloads da Web ainda estão em andamento."
-
 msgid "Web link"
 msgstr "Link da Web"
+
+msgid "Web links open in your default browser. Use the browser’s own controls for tabs and downloads."
+msgstr "Os links abrem no navegador padrão. Use os controles do navegador para abas e downloads."
 
 msgid "Web on PC"
 msgstr "Web no PC"
@@ -15032,9 +14198,6 @@ msgstr "Cesta de tecido"
 msgid "Woven rug"
 msgstr "Tapete de tecido"
 
-msgid "Write a note"
-msgstr "Escreva uma nota"
-
 msgid "Write a note first."
 msgstr "Escreva uma nota primeiro."
 
@@ -15082,12 +14245,6 @@ msgstr "Você já pode desconectar %s."
 
 msgid "You can restore your previous desktop from a Linux terminal."
 msgstr "Você pode restaurar sua área de trabalho anterior de um terminal Linux."
-
-msgid "You have unfinished notes in Pockets."
-msgstr "Você tem notas inacabadas em Pockets."
-
-msgid "You may be signed out "
-msgstr "Você pode ter assinado fora "
 
 msgid "You placed a plant. Open Builder any time to add trees, furniture and more."
 msgstr "Você colocou uma planta, abriu o Construtor a qualquer momento para adicionar árvores, móveis e muito mais."
@@ -15185,17 +14342,11 @@ msgstr "Z até Z até Z até Z até Z até Z até Z até Z até Z até Z até Z 
 msgid "Zoom in"
 msgstr "Zoom em"
 
-msgid "Zoom in   Ctrl + +"
-msgstr "Zoom em Ctrl + +"
-
 msgid "Zoom in and out"
 msgstr "Zoom dentro e fora"
 
 msgid "Zoom out"
 msgstr "Reduzir o zoom"
-
-msgid "Zoom out   Ctrl + −"
-msgstr "Zoom out Ctrl +  ⁇"
 
 msgid "Zoom the island camera. Two-finger scrolling also works."
 msgstr "Zoom da câmera da ilha, rolagem de dois dedos também funciona."
@@ -15214,9 +14365,6 @@ msgstr "⁇   ⁇   ⁇"
 
 msgid "A transfer is running for another folder. You can select files while you wait."
 msgstr "Há uma transferência em andamento para outra pasta. Você pode selecionar arquivos enquanto espera."
-
-msgid "Browser when there is no saved choice. The shared desktop and each physical computer can each choose a browser. Use \"firefox\" or \"chrome\". If the chosen browser is not installed, links open in the other one. Reloads on save for the next launch or link."
-msgstr "Navegador usado quando não há uma escolha salva. A área de trabalho compartilhada e cada computador podem ter seu próprio navegador. Use \"firefox\" ou \"chrome\". Se o navegador escolhido não estiver instalado, os links abrem no outro. Salvar aplica a configuração na próxima abertura de um aplicativo ou link."
 
 msgid "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app."
 msgstr "Escolha um aplicativo no computador e depois selecione uma janela. Suas abas, conversas e contas ficam no aplicativo do Windows."
@@ -15262,9 +14410,6 @@ msgstr "Abra seu editor de texto."
 
 msgid "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination."
 msgstr "Coloque um separador da categoria Estúdio e escolha Receber aqui. Vincule cada tipo de arquivo ao seu destino."
-
-msgid "Press Ctrl + V to paste the picture, or import its file."
-msgstr "Pressione Ctrl + V para colar a imagem ou importe seu arquivo."
 
 msgid "Radio dial"
 msgstr "Seletor de rádio"
@@ -16206,9 +15351,6 @@ msgstr "Número inicial de espaços numerados em um novo jogo, de 4 a 10. O prim
 
 msgid "Items from these slots stay in Pockets."
 msgstr "Os itens desses espaços ficam nos Bolsos."
-
-msgid "Keep a note in Pockets"
-msgstr "Guarde uma nota nos Bolsos"
 
 msgid "Move room contents to Pockets. Ctrl + Z to undo."
 msgstr "Mova o conteúdo do cômodo para os Bolsos. Pressione Ctrl + Z para desfazer."

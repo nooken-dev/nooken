@@ -5,7 +5,6 @@ extends RefCounted
 signal fullscreen_settled
 
 const MAIN = "island"
-const WEB = "web"
 const FILM = "film"
 const MIN_MAIN = Vector2i(1000, 654)
 const DEFAULT = Vector2i(1600, 960)

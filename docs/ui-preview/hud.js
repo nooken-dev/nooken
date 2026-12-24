@@ -1051,7 +1051,7 @@ function tourDesktop(id){
   if(!(id in tourWindowKeys)||id==='browser')return ''
   const pair=id!=='calculator'
   const sample=(i,title,art,draw)=>`<section class="tour-window" data-focused="${i===(pair?tourFocus:0)}"><header>${badge(art)}<b>${title}</b>${glyph('minus')}${glyph('window_maximize')}${glyph('close')}</header><section inert>${draw}</section></section>`
-  return `<div class="tour-desktop ${tourLayout}">${sample(0,'Web browser','browser',screens.get('browser')?.draw?.()||'')}
+  return `<div class="tour-desktop ${tourLayout}">${sample(0,'Web browser','browser','<div class="tour-calculator"><output>New tab</output></div>')}
     ${pair?sample(1,'Calculator','calculator',`<div class="tour-calculator"><output>0</output>${'789÷456×123−0.=+'.split('').map(k=>`<b>${k}</b>`).join('')}</div>`):''}</div>`
 }
 function tourAgentPanel(id){

@@ -159,7 +159,7 @@ function launcherEntries(){
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[
     {id:'reader',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
-    {id:'browser',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Saved sites',categories:['Web'],rank:10}
+    {id:'board',label:'Harbor tides',symbol:'link',terms:'web link reference',tag:'Web link',detail:'Research board',categories:['Web'],rank:10}
   ]
   const windows=deskOpenWindows().flatMap(window=>{
     const running=catalog.find(item=>item.id===sampleApp(window))

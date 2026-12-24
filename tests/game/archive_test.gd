@@ -147,9 +147,9 @@ func exercise():
     for id in ["gift_picture","gift_snap","gift_letter","gift_code","gift_record","gift_tape","gift_table"]:stamp[id]=db.parent(id)
     check(db.shelve(stamp).is_empty(),"Refile all test assets")
     game.close_all()
-    game.modules.browser.downloads._open({"id":"gift_snap"})
+    game.open("archive",{"ids":["gift_snap"]})
     await shot("archive_photo")
-    check(game.mode=="archive" and archive.selected.has("gift_snap"),"Download points to existing archived item")
+    check(game.mode=="archive" and archive.selected.has("gift_snap"),"Archive opens with the requested file selected")
     await keyboard(KEY_F,true)
     await process_frame
     check(archive.search.has_focus(),"Focus archive search")

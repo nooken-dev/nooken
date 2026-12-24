@@ -146,7 +146,7 @@ func _mix() -> void:
     var duck: bool = not source.is_empty() and player.get("state") != "error" and not player.get("ended", false)
     # A deliberate pause holds the soundscape quiet until playback ends
     # or is stopped. The radio never starts by surprise between words.
-    app.sound.set_playback("file", duck)
+    app.sound.set_playback(duck)
 
 
 func _change(_old: String, next: String):
@@ -669,8 +669,6 @@ func _floating():
     if is_instance_valid(pip_window):
         _close_pip()
         return
-    if app.modules.has("browser") and app.modules.browser.has_popout():
-        app.modules.browser.restore_popup()
     pip_window = Picture.new()
     pip_window.setup(self)
     pip_visible = true

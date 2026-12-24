@@ -251,7 +251,7 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
     # The Wayland host opens separate desktop applications for these routes.
     # Exercise the real button and its bound arguments without starting an
     # external browser, editor or coding session in the UI test profile.
-    if game.feeds.nested and route[1] in ["browser","editor","t3"]:
+    if route[1] == "browser" or (game.feeds.nested and route[1] in ["editor","t3"]):
         var invoked := []
         for connection in action.pressed.get_connections():
             var target: Callable = connection.callable
@@ -269,10 +269,6 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
     if expected and route.size() > 2:
         var args: Dictionary = route[2]
         match route[1]:
-            "browser":
-                var browser = game.modules.browser
-                if args.has("panel"):
-                    expected = browser.side == args.panel
             "build": expected = game.builder.kind == args.kind
             "search": expected = game.modules.pockets.category == args.category
     if not expected:

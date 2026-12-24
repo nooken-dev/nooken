@@ -1,6 +1,6 @@
 //! A dedicated PDF-only view. No web IPC, project access or browser profile
 //! is shared with a document. Navigation is locked to one validated asset.
-use crate::{files, web};
+use crate::{files, view_host, web_url};
 use serde_json::{Value, json};
 
 use std::{
@@ -58,7 +58,7 @@ pub struct Reader {
 impl Reader {
     fn create(&mut self, root: &Path, handle: i64, id: &str) -> Result<(), String> {
         let uri = validate(files::file_path(root, id)?)?;
-        let host = web::game_window(handle)?;
+        let host = view_host::game_window(handle)?;
         let profile = self.context.get_or_insert_with(|| WebContext::new(Some(root.join("Reading"))));
         let (tx, incoming) = mpsc::channel();
         let (navigate, link, ready) = (tx.clone(), tx.clone(), tx.clone());
@@ -67,7 +67,7 @@ impl Reader {
         let view = WebViewBuilder::new_with_web_context(profile)
             .with_visible(false)
             .with_focused(false)
-            .with_bounds(web::rect(self.bounds))
+            .with_bounds(view_host::rect(self.bounds))
             .with_devtools(false)
             .with_navigation_handler(move |address| {
 
@@ -81,7 +81,7 @@ impl Reader {
                     return true;
                 }
 
-                if web::is_http(&address) {
+                if web_url::is_http(&address) {
                     let _ = navigate.send(Event::Link(address));
                 }
 
@@ -90,7 +90,7 @@ impl Reader {
             })
             .with_new_window_req_handler(move |address, _| {
 
-                if web::is_http(&address) {
+                if web_url::is_http(&address) {
                     let _ = link.send(Event::Link(address));
                 }
 
@@ -181,7 +181,7 @@ impl Reader {
         };
 
         if resized || cmd == "open" {
-            page.view.set_bounds(web::rect(self.bounds)).map_err(msg)?;
+            page.view.set_bounds(view_host::rect(self.bounds)).map_err(msg)?;
         }
 
         match cmd {

@@ -113,7 +113,7 @@ function deviceForm(d,task,standalone=false){
   const editing=task==='edit', printer=!editing||d?.kind==='printer'
   const book=printerPairBook()
   const title=editing?(printer?'Edit printer':'Edit dashboard'):'Pair printer'
-  const note=printer?printerAddressNote:'Use a dashboard link without login details or tokens. Sign in through the island browser.'
+  const note=printer?printerAddressNote:'Use a dashboard link without login details or tokens. Sign in through your web browser.'
   const footer=confirmDeviceRemove?card('',hint('Remove this saved device and its island links?'),
     actions(act('Keep device','keepDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))):
     actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':'Pair','saveDevice','check','primary'))
@@ -524,7 +524,6 @@ register('report_notes','Reading notes','edit',workReaderNotes)
 register('document_link','Open a link from this PDF?','link',workDocumentLink)
 register('table','Tables','grid',workTable)
 register('board','Research board','board',workBoard)
-register('browser','Browser','browser',workBrowser)
 register('editor','Mousepad','mousepad',workEditor)
 group('Assistants','agent')
 register('t3','T3 Code','t3',()=>sub('T3 Code','Seaside Studio',status('Ready'))+actions(act('Open T3 Code','computerApp:t3','launch','primary')))

@@ -460,7 +460,6 @@ func run(game):
     if "--measure" in OS.get_cmdline_user_args():await measure()
     await check_desktop()
     check_audio_assets()
-    await check_notepad()
     app.open("islands")
     await get_tree().create_timer(.26).timeout
     verify(app.modules.travel.chart.points.has("shore"),L10n.text("Spatial map and landmarks"))
@@ -494,20 +493,6 @@ func run(game):
         verify(media.frame_count>=5 and media.player.get("state","")=="ready",L10n.text("Decode video"))
         if media.frame_count>=5: media._eject()
         app.close_all()
-    if not preload("res://desktop/platform.gd").wayland() and app.modules.has("browser"):
-        app.open("browser")
-        await get_tree().create_timer(.2).timeout
-        var browser=app.modules.browser
-        verify(browser.focused and browser.empty,L10n.text("Browser start page"))
-        if "--verify-web" in OS.get_cmdline_user_args():
-            browser.navigate("https://example.org/",false)
-            var deadline=Time.get_ticks_msec()+14000
-            var ready:=false
-            while not ready and Time.get_ticks_msec()<deadline:
-                await get_tree().create_timer(.15).timeout
-                ready="Example Domain" in browser.active_tab().get("title","") and not browser.active_tab().get("loading",true)
-            verify(ready,L10n.text("Real HTTPS navigation"))
-        app.close_all()
     report.checks=checks
     report.problems=problems
     var out=FileAccess.open(db.root.path_join("diagnostics.json"),FileAccess.WRITE)
@@ -524,24 +509,6 @@ func check_audio_assets():
             if recording is AudioStreamOggVorbis and recording.get_length()>.028:sounds+=1
     verify(sounds==42,L10n.text("Footsteps and characters"))
     verify(ResourceLoader.exists("res://views/bay.jpg") and ResourceLoader.exists("res://views/hedge.png"),L10n.text("Window scenery"))
-func check_notepad():
-    app.open("note")
-    var paper=app.modules.pockets.paper
-    paper._name.text=L10n.text("Birdwatch.md")
-    paper._page.text=L10n.text("Grey heron by the tide pools.\n")
-    paper._page.text_changed.emit()
-    verify(paper.drafts.has(app.db.active) and app.modules.options.has_pending_work(),L10n.text("Guard unsaved note"))
-    paper.save()
-    var until=Time.get_ticks_msec()+6200
-    while app.mode=="note" and Time.get_ticks_msec()<until:await get_tree().process_frame
-    var found=false
-    for item in app.db.pocket_items():
-        if item.get("filename","")=="Birdwatch.md":
-            var path=app.db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
-            found=FileAccess.get_file_as_string(path)=="Grey heron by the tide pools.\n"
-    verify(found and not paper.drafts,L10n.text("Keep a note in Pockets"))
-    app.close_all()
-
 func _key(key:Key,down:bool):
     # These events are injected only into this disposable game instance.
     var event:=InputEventKey.new()

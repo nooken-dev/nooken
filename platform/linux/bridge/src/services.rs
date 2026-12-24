@@ -2,21 +2,18 @@
 //! The actual Wayland app picker and frames are handled by desktop.rs. Never
 //! launch an application on the parent desktop as a fallback.
 use serde_json::{Value, json};
-use std::{convert::Infallible, path::Path};
+use std::path::Path;
+#[cfg(not(feature = "godot"))]
+use std::convert::Infallible;
 
 #[cfg(target_os = "linux")]
 const DESK: &str = "This view requires Windows. Press F8 to open a Linux app on an island screen.";
 #[cfg(target_os = "macos")]
 const DESK: &str = "This view requires Windows. Press F8 to open a Mac app on an island screen.";
 
+#[cfg(not(feature = "godot"))]
 pub mod web {
     use super::*;
-
-    pub fn is_http(s: &str) -> bool {
-        url::Url::parse(s).is_ok_and(|url| {
-            matches!(url.scheme(), "http" | "https") && url.has_host() && url.username().is_empty() && url.password().is_none()
-        })
-    }
 
     #[derive(Default)]
     pub struct Browser;
@@ -36,11 +33,6 @@ pub mod web {
         }
 
         pub fn presented_view(&self) -> Option<Infallible> {
-            None
-        }
-
-        #[cfg(feature = "godot")]
-        pub fn photo_view(&self, _: &str, _: i64, _: &str) -> Option<Infallible> {
             None
         }
     }
@@ -103,6 +95,7 @@ pub mod t3 {
     }
 }
 
+#[cfg(not(feature = "godot"))]
 pub mod display {
     use super::*;
 
@@ -110,11 +103,6 @@ pub mod display {
     pub struct Display;
 
     impl Display {
-        #[cfg(feature = "godot")]
-        pub fn submit(&mut self, _: Option<Infallible>) -> Result<Value, String> {
-            Err(DESK.into())
-        }
-
         pub fn photograph(&mut self, _: Option<Infallible>) -> Result<Value, String> {
             Err(DESK.into())
         }

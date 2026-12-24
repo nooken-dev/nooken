@@ -98,8 +98,8 @@ ROLES = {
     "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
     "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",
     "work-board-tint": "board.cork_tint", "work-board-inspector": "board.pale",
-    "work-chrome": "browser.chrome_bar",
-    "work-chrome-ink": "media.video_text", "work-chrome-hover": "browser.tab_idle", "work-web-card": "browser.home_panel",
+    "work-chrome": "reader.top",
+    "work-chrome-ink": "media.video_text",
     "work-table-top": "table.top", "work-table-ribbon": "table.ribbon",
     "work-table-header": "table.frozen_cell", "work-grid-rule": "table.grid_rule",
     "work-grid-axis": "table.axis_surface", "work-grid-stripe": "table.row_stripe",
@@ -620,7 +620,7 @@ def game_data(stock, asset, cursors):
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},
             "dialogOpacity": dialog_opacity,
             "books": sorted(set(gd_literal(hud, "MENU_PAGES")) | {
-                "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
+                "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "pocket_slots",
                 "rename", "search", "send_to", "storage", "player_characters",
             }),
             "canvas": canvas,
@@ -690,7 +690,6 @@ def game_data(stock, asset, cursors):
         # Offline browser playback of the bundled island tour, encoded as WebM.
         "workMovie": asset(SOURCE / "assets/tour.webm"),
         "conferenceIdle": asset(ISLAND / "features/cinema/cove.png"),
-        "workBrowserShortcuts": gd_literal(source(ISLAND / "ui/browser_home.gd"), "INITIAL"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
         "hermes": {

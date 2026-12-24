@@ -1,5 +1,6 @@
 //! Native services shared by Puffin Bay's Godot extension and Unreal bridge.
 
+#[cfg(not(feature = "godot"))]
 mod bookmarks;
 #[cfg(all(windows, debug_assertions))]
 mod capture;
@@ -10,9 +11,9 @@ mod clipboard_files;
 #[cfg_attr(target_os = "linux", path = "../../linux/bridge/src/desktop.rs")]
 #[cfg_attr(target_os = "macos", path = "../../macos/desktop.rs")]
 mod desktop;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod display;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod downloads;
 mod drawer;
 mod files;
@@ -35,7 +36,7 @@ mod presenter;
 #[cfg(windows)]
 mod reader;
 mod save;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod site;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/system.rs"]
@@ -50,9 +51,13 @@ mod tailscale;
 #[cfg(all(windows, not(feature = "godot")))]
 mod terminal;
 #[cfg(windows)]
+mod view_host;
+// The experimental Unreal workbench uses its own Windows browser.
+#[cfg(all(windows, not(feature = "godot")))]
 mod web;
-#[cfg(windows)]
+#[cfg(all(windows, not(feature = "godot")))]
 mod web_native;
+mod web_url;
 #[cfg(windows)]
 mod window_capture;
 #[cfg(all(target_os = "linux", feature = "godot"))]
@@ -66,8 +71,10 @@ mod workbench;
 mod linux;
 #[cfg(all(unix, not(feature = "godot")))]
 use linux::workbench;
+#[cfg(all(unix, not(feature = "godot")))]
+use linux::{display, web};
 #[cfg(unix)]
-use linux::{display, reader, t3, web};
+use linux::{reader, t3};
 
 #[cfg(windows)]
 #[doc(hidden)]

@@ -92,7 +92,7 @@ func _make_card():
     app.toast(L10n.text("Copying your notes to pockets."),"file")
 
 func link_sheet(p:Dictionary):
-    var box=ui.window("Open a link from this PDF?",711,327,"The page will open in a separate browser tab.")
+    var box=ui.window("Open a link from this PDF?",711,327,"The page will open in your web browser.")
     var area=U.scroll(box,50)
     U.wrap(U.txt(area,p.url,U.BODY,U.DARK,U.REGULAR))
     var bar=U.row(box)

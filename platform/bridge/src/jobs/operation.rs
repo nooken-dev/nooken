@@ -37,7 +37,8 @@ pub(super) enum Operation {
     /// Open a project's text file in the desktop editor.
     #[cfg(any(windows, target_os = "macos"))]
     OpenProjectText,
-    /// Read or update browser bookmarks.
+    #[cfg(not(feature = "godot"))]
+    /// Read or update workbench bookmarks.
     Bookmarks,
     /// Preview a toolpath for printing.
     PrintToolpath,
@@ -81,6 +82,7 @@ impl Operation {
             "drawer" => Self::Drawer,
             #[cfg(any(windows, target_os = "macos"))]
             "open_project_text" => Self::OpenProjectText,
+            #[cfg(not(feature = "godot"))]
             "bookmarks" => Self::Bookmarks,
             "print_toolpath" => Self::PrintToolpath,
             "printer_suggestions" => Self::PrinterSuggestions,
@@ -121,6 +123,7 @@ impl Operation {
             Self::Drawer => crate::drawer::execute(context, root, arguments),
             #[cfg(any(windows, target_os = "macos"))]
             Self::OpenProjectText => open_project_text(root, arguments),
+            #[cfg(not(feature = "godot"))]
             Self::Bookmarks => crate::bookmarks::execute(arguments),
             Self::PrintToolpath => toolpath::execute(context, root, arguments),
             Self::PrinterSuggestions => Ok(json!({"printers": printer::known()})),

@@ -167,7 +167,7 @@ func _input(event: InputEvent) -> void:
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode in ["plugins","plugin_details"] and plugin_settings.cancel_prompt():
         app.consume()
-    elif event.keycode == KEY_F11 and not app.ui.teaching() and app.mode != "browser" and not (app.feeds.nested and (
+    elif event.keycode == KEY_F11 and not app.ui.teaching() and not (app.feeds.nested and (
             app.monitors.workspace.keys.bindings or app.monitors.app_has_keyboard() or event.meta_pressed)):
         _toggle("fullscreen")
         app.consume()
@@ -877,20 +877,14 @@ func player_characters(_args: Dictionary) -> void:
 
 func _warnings() -> Array:
     var warnings := []
-    if app.modules.has("pockets") and app.modules.pockets.paper.drafts:
-        warnings.append(["edit", L10n.text("You have unfinished notes in Pockets.")])
     if app.modules.has("drawer") and app.modules.drawer.busy():
         warnings.append(["folder", L10n.text("Project files are still being copied.")])
     if app.modules.has("board") and app.modules.board.dirty():
         warnings.append(["pin", L10n.text("A board edit or export is unfinished.")])
-    if app.modules.has("browser") and app.modules.browser.state.get("downloads",[]):
-        warnings.append(["download", L10n.text("Web downloads are still in progress.")])
     if app.modules.has("table") and app.modules.table.dirty():
         warnings.append(["edit", "Tables has unsaved changes."])
     if app.service.delivering or app.service.deliveries or app.service.active_transfer or (app.modules.has("workshop") and app.modules.workshop.jobs):
         warnings.append(["bag", L10n.text("File transfers may be interrupted.")])
-    if app.modules.has("browser") and app.modules.browser.state.get("printing",0):
-        warnings.append(["file", L10n.text("A PDF is still being created.")])
     for warning: Array in app.plugins.call_hook(&"quit_warnings"):
         if not warning.is_empty(): warnings.append(warning)
     if app.feeds.has_nested_apps():

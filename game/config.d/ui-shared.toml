@@ -106,18 +106,6 @@ card_detail = "#48615c"
 # Website link ink and icon on pinned cards.
 card_link = "$board_selection_border"
 
-[ui.palette.shared.browser]
-# Background of the browser tab bar.
-chrome_bar = "$toolbar_surface"
-# Fill of an inactive browser tab.
-tab_idle = "#ffffff15"
-# Pin icon on a saved browser bookmark.
-bookmark_saved = "#dc9311"
-# Translucent wash over the browser home wallpaper.
-home_wallpaper_wash = "#12444b18"
-# Text and icon of the browser home Remove shortcut button.
-home_remove_text = "#ab4e32"
-
 [ui.palette.shared.camera_overlay]
 # Tinted glass surface under the camera controls.
 glass = "#143c3cec"

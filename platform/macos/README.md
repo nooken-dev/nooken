@@ -18,7 +18,7 @@ The first connection creates a temporary 1440 × 960 point Retina display. Puffi
 - **×** disconnects a window and returns it to the Mac. Closing the last connection removes the extra display. Quitting the game also releases its connections.
 - **F11** fills the entire display without creating a new Space. The Dock and menu bar hide while the game is in front. **F11** restores the original window. **⌘Tab** still switches apps. Click the **sun on the horizon** in the menu bar to bring the picker forward when another app has focus.
 
-**Browser** and **Chrome** open Google Chrome with the separate profile in `~/Library/Application Support/Puffin Bay Chrome`. Select an existing Chrome window for your usual profile. The Safari tile opens Safari. The optional **Puffin Browser** is available by searching in F8.
+**Ctrl + L** on the island opens your default web browser. **Chrome** in the app picker opens Google Chrome with the separate profile in `~/Library/Application Support/Puffin Bay Chrome`. Select an existing Chrome window for your usual profile. The Safari tile opens Safari.
 
 ### Access and limitations
 
@@ -41,7 +41,6 @@ The standard build targets Apple Silicon. For a universal app, add the Intel Rus
 ```sh
 mkdir -p "$HOME/Applications"
 bash platform/macos/build.sh "$HOME/Applications/Puffin Bay Preview.app"
-bash platform/macos/browser/build.sh
 open "$HOME/Applications/Puffin Bay Preview.app"
 ```
 
@@ -53,9 +52,9 @@ Quit the preview and run `bash tests/macos/check.sh --native`. The test temporar
 
 ## Virtual display tests
 
-Grant both permissions and quit the preview. Run `bash tests/macos/check.sh` from the repository root for a native Cocoa client. Run `bash tests/macos/check.sh --browser` for the WebKit client. Optionally append the full path to the preview. The browser test temporarily places its test copy in the user’s Applications folder, launches it from the in-game picker and verifies a real click and text edit in the address field. It stays on the local start page.
+Grant both permissions and quit the preview. Run `bash tests/macos/check.sh` from the repository root for a native Cocoa client. Optionally append the full path to the preview.
 
-Both tests check that the source window is entirely on the virtual display and the original main display stays unchanged. They also verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and removal of the virtual display after disconnect. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
+The test checks that the source window is entirely on the virtual display and the original main display stays unchanged. It also verifies focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and removal of the virtual display after disconnect. It uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
 
 The Cocoa test checks movement before a click, leaving the window, a wheel step and a diagonal trackpad gesture. It also connects two windows, switches back to the first and checks that disconnecting the second restores its original frame. The test window records the cursor position and scroll distances.
 

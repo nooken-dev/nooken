@@ -21,7 +21,7 @@ The launcher opens no source automatically. Assignments and poses last for this 
 | Existing component | Integration |
 | --- | --- |
 | Godot 4.8 Forward+ scene and island input | [island.gd](../game/runtime/island.gd) hosts one [feed service](../game/desktop/feeds.gd) and one [monitor controller](../game/desktop/monitors.gd). The camera, picker, panel mesh and statistics are separate scripts. Normal play creates no capture device. |
-| Rust GDExtension | The [desktop module](../platform/bridge/src/desktop/mod.rs) exposes explicit commands, frame polling and targeted input on IslandBridge. The earlier fixed desk, browser and editor remain separate. This mode uses no WebView or companion window to draw inside a monitor. |
+| Rust GDExtension | The [desktop module](../platform/bridge/src/desktop/mod.rs) exposes explicit commands, frame polling and targeted input on IslandBridge. The fixed desk and editor have separate controls. This mode uses no WebView or companion window to draw inside a monitor. |
 | Windows capture | The existing fixed desk and experimental renderer share [window_capture.rs](../platform/bridge/src/window_capture.rs). One D3D11 device serves active sources. Each binding owns its window identity, capture item, frame pool, session, size, texture state and counters. |
 | In-world workstations | The computer offers **PC apps**. [scripts/launch/windows/Desktop.cmd](../scripts/launch/windows/Desktop.cmd) reserves three slots on startup. Unused slots stay hidden until you request a new frame. To return to the regular launch, exit and use Play.cmd. No Explorer replacement, driver, virtual display or DWM modification is involved. |
 

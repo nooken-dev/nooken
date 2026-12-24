@@ -884,7 +884,6 @@ const gameData = {
       "islands",
       "item",
       "my_layouts",
-      "note",
       "player_characters",
       "pocket_slots",
       "region_form",
@@ -2022,12 +2021,6 @@ const gameData = {
         "walking footsteps sound"
       ],
       [
-        "Write a note",
-        "bag",
-        "note",
-        "create new text document pocket note compass"
-      ],
-      [
         "Map & islands",
         "find",
         "islands",
@@ -2129,33 +2122,6 @@ const gameData = {
   "workCork": "../game/features/board/cork.png",
   "workMovie": "ui-preview/assets/tour.webm",
   "conferenceIdle": "../game/features/cinema/cove.png",
-  "workBrowserShortcuts": [
-    {
-      "title": "DuckDuckGo",
-      "url": "https://duckduckgo.com/",
-      "icon": "find"
-    },
-    {
-      "title": "Wikipedia",
-      "url": "https://en.wikipedia.org/",
-      "icon": "file"
-    },
-    {
-      "title": "GitHub",
-      "url": "https://github.com/",
-      "icon": "terminal"
-    },
-    {
-      "title": "YouTube",
-      "url": "https://www.youtube.com/",
-      "icon": "play"
-    },
-    {
-      "title": "Godot Docs",
-      "url": "https://docs.godotengine.org/",
-      "icon": "help"
-    }
-  ],
   "printerCamera": "ui-preview/assets/printer-camera.webp",
   "printerPortrait": "ui-preview/assets/printer-portrait.webp",
   "hermes": {
@@ -5211,7 +5177,7 @@ const gameData = {
       "input.shortcuts",
       "address",
       "\"Ctrl+L\"",
-      "Browser address.",
+      "Open the web browser from the island.",
       "game.toml"
     ],
     [
@@ -5925,14 +5891,7 @@ const gameData = {
       "audio.ducking",
       "pause_for_media",
       "true",
-      "Pause the radio and lower ambience while videos, browser audio or local media play.",
-      "game.toml"
-    ],
-    [
-      "audio.ducking",
-      "browser_hold_seconds",
-      "3.25",
-      "Seconds to retain the quieter mix after browser audio stops, from 0 to 20.",
+      "Pause the radio and lower ambience during island media playback.",
       "game.toml"
     ],
     [
@@ -11740,13 +11699,6 @@ const gameData = {
     ],
     [
       "ui.colors",
-      "browser_surface_dark",
-      "\"#2a3838\"",
-      "Color used by browser.home_background, browser.home_shortcut.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
       "build_outline",
       "\"#859a99ed\"",
       "Color used by island_view.build_panel_text, island_view.build_panel_border.",
@@ -12057,7 +12009,7 @@ const gameData = {
       "ui.colors",
       "toolbar_surface",
       "\"#173f42\"",
-      "Color used by browser.chrome_bar, reader.top.",
+      "Color used by reader.top.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13570,83 +13522,6 @@ const gameData = {
       "pin_glint",
       "\"#ffc19d\"",
       "Highlight on the head of each pin.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.bookmarks",
-      "strip",
-      "\"#2c3935\"",
-      "Fill behind the browser bookmarks strip.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.bookmarks",
-      "button",
-      "\"#304039\"",
-      "Fill of a bookmark in the strip.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "chrome_background",
-      "\"#293738\"",
-      "Background of the browser controls and active tab.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "chrome_ledge",
-      "\"#2a383a\"",
-      "Background of the address toolbar ledge.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "photo_tool",
-      "\"#293638a4\"",
-      "Fill of an overlay tool in the browser picture view.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "home_background",
-      "\"$browser_surface_dark\"",
-      "Fill behind the browser home wallpaper and shortcut previews.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "home_panel",
-      "\"#293738f7\"",
-      "Main browser home card.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "home_search_border",
-      "\"$outline_dark\"",
-      "Border around the browser home search field.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "home_shortcut",
-      "\"$browser_surface_dark\"",
-      "Browser home shortcut tile fill.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "home_add_shortcut",
-      "\"#2c3738\"",
-      "Fill of the Add shortcut tile on the browser home page.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.browser",
-      "home_error_text",
-      "\"#cd9790\"",
-      "Message shown when a browser shortcut cannot be saved.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -16261,83 +16136,6 @@ const gameData = {
       "config.d/ui-light.toml"
     ],
     [
-      "ui.palette.light.bookmarks",
-      "strip",
-      "\"#e4eee7\"",
-      "Fill behind the browser bookmarks strip.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.bookmarks",
-      "button",
-      "\"#edf5ee\"",
-      "Fill of a bookmark in the strip.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "chrome_background",
-      "\"#f6f8f3\"",
-      "Background of the browser controls and active tab.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "chrome_ledge",
-      "\"#e4ece5\"",
-      "Background of the address toolbar ledge.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "photo_tool",
-      "\"#ffffffa4\"",
-      "Fill of an overlay tool in the browser picture view.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "home_background",
-      "\"#e4f2e9\"",
-      "Fill behind the browser home wallpaper and shortcut previews.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "home_panel",
-      "\"#fffdf5f7\"",
-      "Main browser home card.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "home_search_border",
-      "\"#acd6c8\"",
-      "Border around the browser home search field.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "home_shortcut",
-      "\"#e1f0e9\"",
-      "Browser home shortcut tile fill.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "home_add_shortcut",
-      "\"#f0ebdf\"",
-      "Fill of the Add shortcut tile on the browser home page.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.browser",
-      "home_error_text",
-      "\"#a03627\"",
-      "Message shown when a browser shortcut cannot be saved.",
-      "config.d/ui-light.toml"
-    ],
-    [
       "ui.palette.light.camera_overlay",
       "shutter_normal",
       "\"$selection_accent\"",
@@ -18743,41 +18541,6 @@ const gameData = {
       "card_link",
       "\"$board_selection_border\"",
       "Website link ink and icon on pinned cards.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.browser",
-      "chrome_bar",
-      "\"$toolbar_surface\"",
-      "Background of the browser tab bar.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.browser",
-      "tab_idle",
-      "\"#ffffff15\"",
-      "Fill of an inactive browser tab.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.browser",
-      "bookmark_saved",
-      "\"#dc9311\"",
-      "Pin icon on a saved browser bookmark.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.browser",
-      "home_wallpaper_wash",
-      "\"#12444b18\"",
-      "Translucent wash over the browser home wallpaper.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.browser",
-      "home_remove_text",
-      "\"#ab4e32\"",
-      "Text and icon of the browser home Remove shortcut button.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -22921,17 +22684,14 @@ const gameData = {
       "badge": "board",
       "icon": "board",
       "title": "Gather your references",
-      "tip": "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote.",
+      "tip": "Add a web link or pin an island file to keep a reference on this sheet.",
       "action": [
         "Research board",
         "board"
       ],
       "also": [
         "Open browser",
-        "browser",
-        {
-          "address": true
-        }
+        "browser"
       ],
       "keys": [
         [
@@ -23063,10 +22823,6 @@ const gameData = {
         [
           "Web on PC",
           "Choose a Chrome or Edge window."
-        ],
-        [
-          "Browser",
-          "Use island tabs, bookmarks and web compasses."
         ],
         [
           "WeChat",
@@ -26375,7 +26131,6 @@ const gameData = {
     "archive": "archive",
     "shelve": "archive",
     "board": "board",
-    "browser": "browser",
     "build": "catalog",
     "computer": "computer",
     "computer_transfer": "computer",
@@ -26405,7 +26160,6 @@ const gameData = {
     "my_layouts": "plans",
     "name_layout": "plans",
     "remove_layout": "plans",
-    "note": "pocket paper",
     "bag": "pockets",
     "customize": "pockets",
     "import_issues": "pockets",

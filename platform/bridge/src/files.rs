@@ -690,7 +690,7 @@ fn export_archive(context: &Context, root: &Path, file: &mut File, items: &[Valu
     let mut names = HashSet::new();
 
     for item in items {
-        if let Some(url) = item["url"].as_str().filter(|url| crate::web::is_http(url)) {
+        if let Some(url) = item["url"].as_str().filter(|url| crate::web_url::is_http(url)) {
 
             let name = unique_name(&mut names, "Bookmark.txt");
 

@@ -1,7 +1,8 @@
 extends Node
 ## GameOS / Puffin Bay. One application owns all native handles. A scene swap
-## replaces only the visible props, never browser, editor or playback sessions.
+## replaces only the visible props, never desktop app or playback sessions.
 const U=preload("res://ui/paint.gd")
+const Links=preload("res://features/board/cards.gd")
 const Props=preload("res://world/props.gd")
 const AppSessions=preload("res://desktop/app_sessions.gd")
 const Files=preload("res://desktop/file_picker.gd")
@@ -15,6 +16,7 @@ const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window
     "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3",
     "reader"]
 var game_config: Config
+var shell_open_browser: Callable = OS.shell_open
 var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
@@ -183,7 +185,6 @@ func _boot():
     install("island_view","res://ui/island_view.gd")
     install("t3","res://ui/t3_desk.gd")
     install("media","res://runtime/playback.gd")
-    install("browser","res://ui/browser.gd")
     install("options","res://ui/options.gd")
     install("quick_find","res://ui/quick_find.gd")
     install("crew","res://world/crew.gd")
@@ -353,7 +354,7 @@ func sync_world_render() -> void:
     stage.light.set_desktop(showing)
     var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
-        "browser","t3","reader","cinema","table"]
+        "t3","reader","cinema","table"]
     battery_saver.set_world_visible(not get_viewport().disable_3d)
 
 
@@ -408,8 +409,6 @@ func _view_is_idle(free: bool, move: Vector2, outdoors: bool) -> bool:
     var media = modules.media
     if media.pip_visible or (media.is_movie and stage.nodes.has(media.device) and media.ready() and not media.waiting()):
         return false
-    var browser_picture: Window = modules.browser.pip
-    if is_instance_valid(browser_picture) and browser_picture.visible: return false
     for screen in monitors.screens.values():
         if screen.is_visible_in_tree() and screen.panel.visible: return false
     return true
@@ -710,7 +709,7 @@ func _input(event:InputEvent):
             consume()
             return
         # Windows maps AltGr text input to Ctrl+Alt, including @ and braces.
-        if event.ctrl_pressed and event.alt_pressed and (event.unicode>=32 or mode=="browser"):return
+        if event.ctrl_pressed and event.alt_pressed and event.unicode>=32:return
         if mode=="t3" and event.ctrl_pressed and event.shift_pressed and key==KEY_Q:
             close_all()
             consume()
@@ -719,9 +718,6 @@ func _input(event:InputEvent):
             consume()
             return
         if mode=="organize" and modules.organize.shortcut(event):
-            consume()
-            return
-        if mode=="browser" and modules.browser.shortcut(event):
             consume()
             return
         if mode in ["cinema","media","photo"] and modules.has("media") and modules.media.shortcut(event):
@@ -751,14 +747,10 @@ func _input(event:InputEvent):
                 and not carry.source and not moving_view and not _app_drop and not work_focus.active \
                 and (mode!="build" or not builder.has_gesture()):
             var point:=_pointer if _pointer.is_finite() else get_viewport().get_mouse_position()
-            modules.pockets.paper.paste_here(_file_destination(point,true,true))
+            modules.pockets.clipboard.paste_here(_file_destination(point,true,true))
             consume()
             return
         if event.ctrl_pressed:
-            if key==KEY_S and mode=="note" and not event.alt_pressed:
-                modules.pockets.paper.save()
-                consume()
-                return
             if not mode and key==KEY_T and not event.alt_pressed and not event.shift_pressed:
                 open("t3")
                 consume()
@@ -777,9 +769,9 @@ func _input(event:InputEvent):
                     builder.history(key==KEY_Z and not event.shift_pressed)
                     consume()
                     return
-            if not typing or key==KEY_L:
+            if not typing:
                 match key:
-                    KEY_L:open("browser",{"address":true})
+                    KEY_L:open("browser")
                     KEY_K:open("editor")
                     KEY_O:import_here()
                     KEY_F:open("search")
@@ -887,11 +879,20 @@ func open(page:String,params:Dictionary={},remember:=true):
         elif page=="settings" and ui.tutorial.step==ui.Tutorial.Step.SETTINGS:
             params={"category":"controls"}
     if page=="launcher":page="quick_find"
+    if page=="browser":
+        var url: String = params.get("url", "")
+        if not url.is_empty() and not Links.bookmark_url_ok(url):
+            toast(L10n.text("Use an HTTP or HTTPS address."), "help")
+            return
+        if not feeds.nested:
+            if shell_open_browser.call(url if url else "https://duckduckgo.com/") != OK:
+                toast(L10n.text("Could not open your default web browser."), "help")
+            return
     if OS.get_name()=="macOS":
         if page=="app_library":
             open_desktop()
             return
-        var kind: String = {"browser":"chrome","mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
+        var kind: String = {"mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
         if page=="t3":kind=params.get("native","t3")
         if kind=="browser":kind="chrome"
         if page=="editor" and not params.has("relative"):kind="code"
@@ -964,7 +965,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     elif mode and page!=mode:
         # The work apps link to one another. Keep one entry per surface so
         # a long editing session is still only a few Back presses from home.
-        if page in ["browser","t3","computer"]:
+        if page in ["t3","computer"]:
             for i in range(trail.size()-1,-1,-1):
                 if trail[i][0]==page:trail.remove_at(i)
         var previous := [mode,builder.suspended() if mode=="build" else args]
@@ -1001,7 +1002,7 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
             "storage":
                 if db.objects.get(params.get("id",""),{}).get("kind","") in ["case","basket","shelf","tea_table"]:sound.cue("latch")
             "reader":sound.cue("paper")
-            "browser","t3","cinema","media","help":pass
+            "t3","cinema","media","help":pass
             _:sound.cue("open" if was=="" else "page")
     match mode:
         "":
@@ -1477,7 +1478,6 @@ func receive_files(paths:PackedStringArray):
 
 func _drop_at(paths:PackedStringArray,point:Vector2):
     if not initialized or busy or _choosing_file():return
-    if mode=="browser" and modules.browser.tray.moving:return
     var destination:=_file_destination(point,false)
     var dirs:=[]
     var files:=PackedStringArray()
@@ -1504,7 +1504,7 @@ func _app_drop_received(data:Dictionary):
     feeds.native.desktop_finish_island_drop()
     var destination:=_app_drop
     _app_drop={}
-    modules.pockets.paper.receive_offer(data,destination,"Dropped text.txt")
+    modules.pockets.clipboard.receive_offer(data,destination,"Dropped text.txt")
 
 func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
     var landing:String="bag" if from_app else service.inbox()
@@ -1583,7 +1583,6 @@ func save(automatic := false):
     if not initialized:return
     if windows.enabled:
         windows.remember(windows.MAIN, get_window())
-        windows.remember(windows.WEB, modules.browser.pip)
         windows.remember(windows.FILM, modules.media.pip_window)
     plugins.call_hook(&"save_preferences")
     if not stage.editing and not stage.free_cam:
@@ -1598,7 +1597,7 @@ func _notification(what):
         moving_view=false
         _pointer=Vector2.INF
         if initialized:
-            modules.pockets.paper.host_focus()
+            modules.pockets.clipboard.host_focus()
             carry.cancel()
             if mode=="display":modules.display.cancel()
             stage.footpath.cancel()
@@ -1666,7 +1665,6 @@ func shutdown():
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()
     if modules.has("reader"):modules.reader.shutdown()
-    if modules.has("browser"):modules.browser.shutdown()
     if modules.has("media"):modules.media.shutdown()
     service.set_process(false)
     sound.set_process(false)
@@ -1686,6 +1684,5 @@ func _exit_tree():
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()
     db.native.media("shutdown","")
-    db.native.web(0,"shutdown","",Rect2i())
     U.audio=null
 

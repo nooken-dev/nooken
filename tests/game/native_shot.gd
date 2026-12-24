@@ -23,22 +23,6 @@ static func save(target:Node, module, file:String, output:String)->bool:
             return false
         child.convert(vp.get_format())
         vp.blit_rect(child,Rect2i(Vector2i.ZERO,b.size),b.position)
-        if file=="browser.png" and module.compare.active() and module.state.get("reference")!=null:
-            var side=module.compare
-            if side.command("capture").has("error"):return false
-            var second=target.db.root.path_join("reference.png")
-            for j in 45:
-                await target.get_tree().create_timer(.04).timeout
-                if not FileAccess.file_exists(second):continue
-                var bytes=FileAccess.get_file_as_bytes(second)
-                if bytes.size()<128 or bytes.decode_u32(bytes.size()-8)!=0x444e4549:continue
-                if child.load_png_from_buffer(bytes)!=OK:return false
-                var area:Rect2i=side.last_bounds
-                if area.size!=child.get_size() or b.intersects(area):return false
-                child.convert(vp.get_format())
-                vp.blit_rect(child,Rect2i(Vector2i.ZERO,area.size),area.position)
-                return vp.save_png(output)==OK
-            return false
         return vp.save_png(output)==OK
     return false
 

@@ -240,7 +240,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
         if id == "keys":
             if not repeat: game.modules.options._edit_keys()
             return true
-        if id in ["fullscreen","desktop_fullscreen"] and game.mode != "browser":
+        if id in ["fullscreen","desktop_fullscreen"]:
             if not repeat: game.modules.options._toggle("fullscreen")
             return true
         if game.mode=="quick_find" and id in ["app_library","all_apps"]:

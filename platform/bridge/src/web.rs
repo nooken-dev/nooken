@@ -1,28 +1,15 @@
 //! Chromium surfaces are child windows. No webpage receives a native IPC handle.
-use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle};
 use serde_json::{Value, json};
 
 use std::{
-    num::NonZeroIsize,
     path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, Sender},
 };
 
 use webview2_com::{AcceleratorKeyPressedEventHandler, Microsoft::Web::WebView2::Win32::COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN};
 
-use windows::Win32::{
-    Foundation::HWND,
-    System::Threading::GetCurrentThreadId,
-    UI::{
-        Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_ESCAPE, VK_MENU, VK_SHIFT},
-        WindowsAndMessaging::GetWindowThreadProcessId,
-    },
-};
-
-use wry::{
-    WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows,
-    dpi::{PhysicalPosition, PhysicalSize},
-};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_ESCAPE, VK_MENU, VK_SHIFT};
+use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
 mod address;
 mod command;
@@ -30,40 +17,14 @@ mod page;
 mod presentation;
 
 use crate::web_native as native;
-pub use address::is_http;
+pub use crate::web_url::is_http;
 use address::{SearchProvider, destination, origin};
 use page::ClippingDestination;
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
-pub(crate) struct Parent(NonZeroIsize);
-
-impl HasWindowHandle for Parent {
-    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
-        // SAFETY: verified to belong to the calling thread; Godot owns the HWND
-        // until the scene has closed its tabs. Wry uses it to create a child.
-        unsafe { Ok(WindowHandle::borrow_raw(RawWindowHandle::Win32(Win32WindowHandle::new(self.0)))) }
-    }
-}
-
-pub(crate) fn rect(a: [i32; 4]) -> wry::Rect {
-    wry::Rect {
-        position: PhysicalPosition::new(a[0], a[1]).into(),
-        size: PhysicalSize::new(a[2].max(1) as u32, a[3].max(1) as u32).into(),
-    }
-}
+use crate::view_host::{game_window, rect};
 
 fn errmsg<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
-}
-
-pub(crate) fn game_window(parent: i64) -> Result<Parent, String> {
-    let parent = Parent(NonZeroIsize::new(parent as isize).ok_or("The game window is missing.")?);
-
-    // SAFETY: only compare the thread ID. Don't pass arbitrary windows to Wry.
-    if unsafe { GetWindowThreadProcessId(HWND(parent.0.get() as *mut _), None) != GetCurrentThreadId() } {
-        return Err("The browser must be created on the game window's thread.".into());
-    }
-
-    Ok(parent)
 }
 
 #[derive(Default)]
@@ -505,28 +466,6 @@ impl Browser {
         // SAFETY: WebView2 holds the callback until this controller is released.
         unsafe { view.controller().add_AcceleratorKeyPressed(&handler, &mut 0) }.map_err(errmsg)?;
         Ok(view)
-    }
-
-    /// A page photo belongs to a visible web controller at the time of
-    /// the gesture. Never resolve a moved or closed tab by its old index.
-    pub(crate) fn photo_view(&self, workspace: &str, id: i64, url: &str) -> Option<&WebView> {
-        let id = u32::try_from(id).ok()?;
-
-        if !self.visible || self.workspace != workspace || !is_http(url) {
-            return None;
-        }
-
-        let tab = if self.reference == Some(id) {
-            self.tabs.iter().find(|t| t.id == id)?
-        } else {
-            self.tabs.get(self.current)?
-        };
-
-        if tab.id != id || tab.loading || tab.url != url {
-            return None;
-        }
-
-        tab.view.as_ref()
     }
 
     pub(crate) fn presented_view(&self) -> Option<&WebView> {

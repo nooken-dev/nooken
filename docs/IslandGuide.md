@@ -60,7 +60,7 @@ Open the agent again from **Settings → Integrations → Agent access**. **Set 
 
 - Select a computer on the island to open its apps and Project files.
 - **Ctrl + K** opens the project’s installed text editor.
-- **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser.
+- **Ctrl + L** opens your [web browser](Browser.md).
 - Use the palm tree button to show the island beside a website. Take a seat or mirror the page on a nearby desk.
 - Open your agent from the **Launcher** or a computer and send prompts inside your configured app.
 - Use a full-size keyboard in the world to change its cabinet, letter keys, modifiers and accent colors.
@@ -115,7 +115,7 @@ Linux and WSL launches also include the running game's terminal output. Lines ma
 
 Drag a file from a hosted Wayland app or drag an image, selected text, or a web link from the hosted browser. Use **Floating** to expose the ground beside the app. When **Copy here** appears, release on open ground, a tabletop, a display shelf or a storage container.
 
-Images become photo items when the browser supplies the image itself. Selected text becomes a note, and an HTTP or HTTPS address becomes a web compass. If the browser supplies only an image address, the compass keeps that address.
+Images become photo items when the browser supplies the image itself. Selected text becomes a text file, and an HTTP or HTTPS address becomes a web compass. If the browser supplies only an image address, the compass keeps that address.
 
 The game remembers the drop point and orientation while it copies. Up to 64 files can arrive together, with the first at the pointer and the rest beside it. If the group won’t fit, the surface moves or you leave the area, look in **Pockets**. Press **Super + Shift + Esc** to return to the island from the app. **Ctrl + Z** brings a placed group back into Pockets and **Ctrl + Y** restores its placement.
 
@@ -133,19 +133,16 @@ Hold an item and click a compatible container. **X** places it in the world. **C
 | A movie or song | Hold the tape or record and use a TV or stereo. A wall cinema accepts either a tape or a photograph. Press **Q** in the [player](Playback.md) for the queue. |
 | A CSV or TSV file | Open [Tables](Tables.md) to sort, edit and save the island copy. |
 | A 3D model | Open it to inspect the shape and dimensions. |
-| A page or quotation | In the browser menu, choose **Pin to research board**. Use **Thread** between cards, then export the board to Pockets as Markdown. |
-
-In the **browser**, **Ctrl + D** bookmarks a page and **Ctrl + J** shows downloads. **Ctrl + Shift + U** opens File tray for up to 32 files across your islands. Drag the green handle onto an upload area or choose **Copy files** and paste into a supported site. For a Windows file picker, use **Copy path** and paste into **File name**. Choosing **Use on a website** from a pocket item selects that file in advance.
+| A page or quotation | Add a **Web link** or note on your Research board. Use **Thread** between cards, then export the board to Pockets as Markdown. |
 
 ## Paste into Pockets
 
-Press **Ctrl + V** to place a copy on the island or in the open storage panel. This works with Windows screenshots when the game runs in PuffinBay WSL. Use **Paste** in **Pockets** to preview the clipboard before saving. **Cancel** or **Esc** discards an untouched preview. If you’re typing in a search field, **Ctrl + V** pastes text into that field.
+Choose **Paste** in **Pockets** to keep what you copied. Press **Ctrl + V** to place a copy under the pointer or in open storage. On macOS you can also use **⌘V**. A focused text field receives its own paste.
 
-- **A picture** opens the [crop controls](Browser.md#take-a-page-photo). Transparent areas appear on white paper. **Ctrl + S** saves just the selected rectangle as a PNG.
-- **Text** opens an editable note. Change the name and extension for a Markdown or source file. **Pin to board** keeps one island file and puts a reference to it in the active project. Once you edit a note, **Esc** keeps it in memory in this work corner. Open **Pockets → Resume note** to continue, **Discard** to forget it, or press **Ctrl + S** to save a file. Quitting clears unsaved notes after a warning. For large text, bring the file with **Ctrl + O**.
-- **A web address** can become a compass. Select **Make compass** to keep an HTTP or HTTPS link without opening it. Check the full address first. You can also save the address as plain text.
-
-![Review a copied web address and keep it as a compass](evidence/native/paste_compass.png)
+- An image becomes a PNG photograph. On PuffinBay WSL you can paste a Windows screenshot.
+- Text becomes a `Clipboard.txt` file. Press **Ctrl + O** to import a longer document or bring in a file saved in an editor.
+- An HTTP or HTTPS address becomes a web compass. Use it to open the saved address in your web browser.
+- Copied files become managed island copies when the clipboard supplies their paths.
 
 ## Drag a file
 

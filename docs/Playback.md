@@ -15,7 +15,7 @@ Choose **Settings → Audio → Footsteps**. The **Footsteps** level follows the
 ### Bring a song into the world
 
 - **Take record** puts a real Ogg Vorbis file in Pockets. Hold it and use a stereo, place it on a shelf or store it on a USB drive. The welcome record already contains *Tidepool*.
-- **Print cover** makes a 512 × 512 PNG. Try the photo stand near the TV or make a gallery with wall frames. You can also use a print as a browser start-page background.
+- **Print cover** makes a 512 × 512 PNG. Try the photo stand near the TV or make a gallery with wall frames.
 - **Find record** and **Find cover** open the existing item wherever you put it. If you archived it, the button opens its archive card.
 
 The soundtrack ships with the game and plays offline. Listen to the [77-second sampler](evidence/native/Cove-Radio.mp3) or inspect the [audio workshop](../scripts/audio/README.md).
@@ -28,7 +28,7 @@ Hold a photograph or tape and click the frame. A photo displays on the wall. A t
 
 ## Take a still from a movie
 
-In the focused movie player, click the camera or press **Ctrl + Shift + X**. The tape pauses and you can [crop the picture](Browser.md#take-a-page-photo). Choose **Save to Pockets** to keep the print in a frame or a case, or choose **Pin to board** to add the same print to your research. **Esc** cancels the preview. Press **Space** to play again.
+In the focused movie player, click the camera or press **Ctrl + Shift + X**. The tape pauses and you can crop the picture. Choose **Save to Pockets** to keep the print in a frame or a case, or choose **Pin to board** to add the same print to your research. **Esc** cancels the preview. Press **Space** to play again.
 
 ![Cropping a film still from the welcome tape](evidence/native/movie_still.png)
 

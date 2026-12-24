@@ -4,7 +4,7 @@ extends RefCounted
 ## browser kind, never a window title, profile, URL or Windows handle.
 const APPS={
     "t3":{"title":"T3 Code","badge":"t3","key":"T3","tip":"Choose your T3 Code window    Ctrl + T"},
-    "browser":{"title":"Web on PC","badge":"desktop_browser","key":"Browser","tip":"Choose Chrome, Edge or the island browser"},
+    "browser":{"title":"Web on PC","badge":"desktop_browser","key":"Browser","tip":"Choose a Chrome or Edge window"},
     "wechat":{"title":"WeChat","badge":"wechat","key":"WeChat","tip":"Choose your WeChat window on this PC"},
 }
 

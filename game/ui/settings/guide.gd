@@ -106,34 +106,22 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Browser", "badge": "browser", "icon": "link", "title": "Keep a page beside you",
-        "tip": "Press Ctrl + L to browse. Esc goes to the focused site. The browser menu can save a page as a PDF or a web compass.",
-        "action": ["Open browser", "browser", {"address": true}],
-        "also": ["See open tabs", "browser", {"panel": "tabs"}],
+        "name": "Browser", "badge": "browser", "icon": "link", "title": "Open your web browser",
+        "tip": "Web links open in your default browser. Use the browser’s own controls for tabs and downloads.",
+        "action": ["Open browser", "browser"],
         "keys": [
-            ["Ctrl + T / W", "Open a new tab or close the current tab."],
-            ["Ctrl + Shift + T", "Reopen a closed tab."],
-            ["Ctrl + Shift + A", "Find open browser tabs."],
-            ["Ctrl + F", "Find text on the page."],
-            ["Ctrl + Shift + P", "Float the current page above the island."],
-            ["Ctrl + Shift + S", "Compare two open tabs side by side."],
-            ["Ctrl + Shift + Q", "Return to the island with your tabs intact."]
+            ["Ctrl + L", "Open your web browser."],
+            ["Open in browser", "Follow a saved web link from the island."]
         ]
     },
     {
-        "name": "Web tools", "badge": "find", "icon": "shelf", "title": "Bookmarks and file sharing",
-        "tip": "In Pockets, inspect a file and choose Use on a website. The browser opens with that file selected in the tray.",
-        "action": ["File tray", "browser", {"panel": "tray"}],
-        "also": ["Downloads", "browser", {"panel": "downloads"}],
-        "extra": ["Favorites", "browser", {"panel": "favorites"}],
+        "name": "Web tools", "badge": "find", "icon": "shelf", "title": "Keep website references",
+        "tip": "Paste a web address into Pockets or add a web link to the Research board.",
+        "action": ["Pockets", "bag"],
+        "also": ["Research board", "board"],
         "keys": [
-            ["Ctrl + D", "Bookmark the page. Ctrl + Shift + B toggles the bar."],
-            ["Ctrl + Shift + O", "Browse and organize your favorites."],
-            ["Ctrl + J", "Check downloads and see where each file landed."],
-            ["Ctrl + Shift + U", "Toggle File tray. Pick up to 32 files across islands."],
-            ["Green handle", "Drag from here onto the site’s upload area."],
-            ["Copy files", "Paste with Ctrl + V on sites that accept files."],
-            ["Copy path", "Paste into File name in the Windows file picker."]
+            ["Paste", "Copy a link and select Paste in Pockets to save it."],
+            ["Web link", "Add a link to the current sheet on the Research board."]
         ]
     },
     {
@@ -163,9 +151,9 @@ const CHAPTERS := [
     },
     {
         "name": "Pinboard", "badge": "board", "icon": "board", "title": "Gather your references",
-        "tip": "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote.",
+        "tip": "Add a web link or pin an island file to keep a reference on this sheet.",
         "action": ["Research board", "board"],
-        "also": ["Open browser", "browser", {"address": true}],
+        "also": ["Open browser", "browser"],
         "keys": [
             ["N", "Start a note on the current sheet."],
             ["Pin file", "Reference a file and leave it in place."],
@@ -204,7 +192,6 @@ const CHAPTERS := [
             ["F9", "Check live capture and rendering performance."],
             ["Ctrl + T", "Open T3 Code from the island."],
             ["Web on PC", "Choose a Chrome or Edge window."],
-            ["Browser", "Use island tabs, bookmarks and web compasses."],
             ["WeChat", "Pick your WeChat window to continue a chat."],
             ["Island", "Return the window to Windows and keep playing."]
         ]

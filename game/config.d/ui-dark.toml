@@ -213,32 +213,6 @@ pin_rim = "#b14838"
 # Highlight on the head of each pin.
 pin_glint = "#ffc19d"
 
-[ui.palette.dark.bookmarks]
-# Fill behind the browser bookmarks strip.
-strip = "#2c3935"
-# Fill of a bookmark in the strip.
-button = "#304039"
-
-[ui.palette.dark.browser]
-# Background of the browser controls and active tab.
-chrome_background = "#293738"
-# Background of the address toolbar ledge.
-chrome_ledge = "#2a383a"
-# Fill of an overlay tool in the browser picture view.
-photo_tool = "#293638a4"
-# Fill behind the browser home wallpaper and shortcut previews.
-home_background = "$browser_surface_dark"
-# Main browser home card.
-home_panel = "#293738f7"
-# Border around the browser home search field.
-home_search_border = "$outline_dark"
-# Browser home shortcut tile fill.
-home_shortcut = "$browser_surface_dark"
-# Fill of the Add shortcut tile on the browser home page.
-home_add_shortcut = "#2c3738"
-# Message shown when a browser shortcut cannot be saved.
-home_error_text = "#cd9790"
-
 [ui.palette.dark.camera_overlay]
 # Shutter button at rest.
 shutter_normal = "$selection_accent_dark"

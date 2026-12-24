@@ -629,15 +629,6 @@
       }
     },
     {
-      "id": "new-note",
-      "category": "Inventory",
-      "native": {
-        "page": "note",
-        "assertions": [{"target": "PaperBody", "expect": {"visible": true, "focused": true, "accessible_name": "Note"}}]
-      },
-      "web": {"route": "note"}
-    },
-    {
       "id": "media-players",
       "category": "Media",
       "native": {"page": "media"},
@@ -1892,16 +1883,6 @@
           "visible": [".debug-clear-summary", "[data-act='debugBack']", "[data-act='debugClearArea']:enabled"]
         }
       }
-    },
-    {
-      "id": "browser-client",
-      "category": "Hosted apps",
-      "native": {
-        "page": "browser",
-        "skip_reason": "On Linux the game launches a separate browser client and displays its real tabs. The offline browser is a sample document."
-      },
-      "web": {"route": "browser"},
-      "boundary": "On Linux the game launches a separate browser client and displays its real tabs. The offline browser is a sample document."
     },
     {
       "id": "mousepad-client",

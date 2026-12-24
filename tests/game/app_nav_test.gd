@@ -37,7 +37,6 @@ func exercise():
     await game.started
     db=game.db
     desk=game.modules.t3
-    game.pages.browser = func(_params): pass
     for _i in 100:
         if not game.service.first_install:break
         await create_timer(.06).timeout
@@ -47,7 +46,7 @@ func exercise():
     await pockets()
     await computer()
     await other_routes()
-    check(not game.pages.has("editor") and not game.modules.browser.current_workspace,
+    check(not game.pages.has("editor") and not game.pages.has("browser"),
         "Navigation launched no real work session")
     await done()
 

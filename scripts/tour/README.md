@@ -11,7 +11,7 @@ node scripts/tour/record.mjs --stills
 node scripts/tour/record.mjs
 ```
 
-The first command tests the interactions and writes small review stills under `target/godot/tour`. The second uses Godot Movie Maker to capture the viewport and game audio at a fixed 60 frames per second. It never captures the Windows desktop or microphone. Movie Maker cannot show native WebView2 child windows. For real browsing and editor captures see the [browser guide](../../docs/Browser.md).
+The first command tests the interactions and writes small review stills under `target/godot/tour`. The second uses Godot Movie Maker to capture the viewport and game audio at a fixed 60 frames per second. It never captures the Windows desktop or microphone. Movie Maker captures the Godot viewport. For desktop app captures see the [Windows desktop guide](../../docs/WindowsDesktop.md).
 
 The script trims setup and shutdown, applies short fades at either end, adjusts loudness for video and encodes H.264 and AAC. A failing interaction stops publication of a new recording. To repeat just the encode from the same verified AVI and log, run `node scripts/tour/record.mjs --encode-only`. The recording speed is independent of real-time rendering performance.
 

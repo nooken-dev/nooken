@@ -64,7 +64,6 @@ var media_ducked := false
 var placement:=preload("res://audio/position.gd").new()
 var near_water:=0.
 var near_motor:=0.
-var web_audio:=false
 var file_audio:=false
 var working:=false
 var _hang:=0.
@@ -87,7 +86,6 @@ var _effects := .78
 var _ambience := .65
 var _max_pan := .65
 var _pause_for_media := true
-var _browser_hold := 3.25
 var _recording_hold := 1.25
 var _media_scale := .055
 var _work_scale := .085
@@ -140,7 +138,6 @@ func _apply_config() -> void:
 	_max_pan = Config.number("audio.spatial", "max_pan", .65, 0., 1.)
 	placement.response_rate = Config.number("audio.spatial", "pan_response", 10., .1, 40.)
 	_pause_for_media = Config.flag("audio.ducking", "pause_for_media", true)
-	_browser_hold = Config.number("audio.ducking", "browser_hold_seconds", 3.25, 0., 20.)
 	_recording_hold = Config.number("audio.ducking", "recording_hold_seconds", 1.25, 0., 20.)
 	_media_scale = Config.number("audio.ducking", "media_ambience_fraction", .055, 0., 1.)
 	_work_scale = Config.number("audio.ducking", "workspace_ambience_fraction", .085, 0., 1.)
@@ -165,9 +162,9 @@ func _apply_config() -> void:
 	if not _pause_for_media:
 		media_ducked = false
 		_hang = 0.
-	elif web_audio or file_audio:
+	elif file_audio:
 		media_ducked = true
-		_hang = _browser_hold if web_audio else _recording_hold
+		_hang = _recording_hold
 	_rebalance()
 
 
@@ -218,13 +215,10 @@ func set_focus(at_work: bool) -> void:
 	working = at_work
 	_rebalance()
 
-func set_playback(source:String,on:bool):
-	if source=="browser":web_audio=on
-	elif source=="file":file_audio=on
-	if _pause_for_media and (file_audio or web_audio):
-		# Browser output detection can drop during a pause in speech. Keep
-		# both the island and the most recent playhead quiet across that gap.
-		_hang=_browser_hold if web_audio else _recording_hold
+func set_playback(on:bool):
+	file_audio=on
+	if _pause_for_media and file_audio:
+		_hang=_recording_hold
 		if not media_ducked:
 			media_ducked=true
 			_rebalance()
@@ -258,7 +252,7 @@ func _rebalance() -> void:
 func _process(delta: float) -> void:
 	if _loops.is_empty():
 		return
-	if not web_audio and not file_audio and media_ducked:
+	if not file_audio and media_ducked:
 		_hang-=delta
 		if _hang<=0.:
 			media_ducked=false

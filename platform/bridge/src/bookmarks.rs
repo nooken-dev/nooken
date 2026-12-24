@@ -1,6 +1,6 @@
 //! Read a user-chosen Netscape bookmarks export as data, never as a web page.
 //! No scripts, favicons, local files or non-web URLs are loaded.
-use crate::{save, web::is_http};
+use crate::{save, web_url::is_http};
 use quick_xml::escape::{escape, unescape};
 use regex::Regex;
 use serde_json::{Value, json};

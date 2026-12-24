@@ -41,13 +41,11 @@ func bind_work(surface_name:String,button:Button):
     surface=surface_name
     toggle_button=button
     room=app.modules[surface]
-    enabled=db.project().get("t3_island",true) if surface=="t3" else db.project().get("island_view",false)
-    if surface=="t3":width=clampf(float(db.project().get("t3_width",464.)),MINIMUM,8192.)
-    else:width=clampf(float(db.project().get("island_width",464.)),MINIMUM,MAXIMUM)
+    enabled=db.project().get("t3_island",true)
+    width=clampf(float(db.project().get("t3_width",464.)),MINIMUM,8192.)
     var parent:Control=room.dock.get_parent()
     parent.resized.connect(_resized)
     layout()
-    refresh_native()
 
 func _change(_before:String,_after:String):
     if not surface:return
@@ -83,18 +81,11 @@ func _resized():
 
 func toggle():
     if not surface:return
-    if enabled and not showing:
-        # Make room if another temporary tool is in front of the island.
-        if surface=="browser":
-            if room.side:room.panel("")
-            if room.compare.active():room.compare.stop()
-    else:
+    if not enabled or showing:
         enabled=not enabled
-        if surface=="t3":db.project().t3_island=enabled
-        else:db.project().island_view=enabled
+        db.project().t3_island=enabled
         db.persist("projects",db.projects)
     layout()
-    refresh_native()
 
 func layout():
     if not surface or not is_instance_valid(room.dock) or not is_instance_valid(toggle_button):return
@@ -103,10 +94,8 @@ func layout():
     var position:float=clampf(width,MINIMUM,_width_limit())
     # Preserve a usable area for the active app after resizing.
     var ratio:float=float(app.get_window().size.x)/maxf(slot.get_parent().size.x,1.)
-    var min_pixels:=900. if surface=="t3" else 635.
-    var spare:float=free_width-maxf(785.,min_pixels/maxf(.3,ratio))-GAP
+    var spare:float=free_width-maxf(785.,900./maxf(.3,ratio))-GAP
     var enough:bool=enabled and spare>=MINIMUM
-    if surface=="browser" and (room.browser_full or room.split_pane.visible):enough=false
     if enough:
         position=minf(position,floorf(spare))
         if not showing:_build(slot.get_parent())
@@ -117,15 +106,9 @@ func layout():
     else:
         slot.offset_left=0.
         if showing:_clear()
-    if surface=="t3":
-        toggle_button.visible=spare>=MINIMUM
+    toggle_button.visible=spare>=MINIMUM
     toggle_button.add_theme_stylebox_override("normal",U.plate(U.TEAL if showing else U.GHOST,U.R_CARD))
     toggle_button.tooltip_text=L10n.text("Hide island view") if showing else ("Return to island view" if enabled else "Show the island while working")
-
-func refresh_native():
-    if surface=="browser":
-        if room.state.visible:room.command("resize")
-        if room.empty:room._fit_home()
 
 func _build(parent:Control):
     showing=true
@@ -248,7 +231,7 @@ func _mirror():
     if app.modules.screens.mirroring():
         app.modules.screens.stop_mirror()
     elif active_desk:
-        app.modules.screens.start_mirror(surface,active_desk)
+        app.modules.screens.start_mirror(active_desk)
 
 func _pixels():
     if not showing or not is_instance_valid(picture) or not is_instance_valid(view):return
@@ -316,7 +299,7 @@ func from_native_edge(app_pixels:int):
     layout()
 
 func store_width():
-    var key:="t3_width" if surface=="t3" else "island_width"
+    var key:="t3_width"
     if db.project().get(key)!=width:
         db.project()[key]=width
         db.persist("projects",db.projects)
@@ -329,5 +312,4 @@ func _handle(event:InputEvent):
     if resizing and event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
         width=clampf(picture.size.x+event.relative.x,MINIMUM,_width_limit())
         layout()
-        refresh_native()
 

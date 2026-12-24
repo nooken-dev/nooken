@@ -80,7 +80,7 @@ pub(crate) fn web_link(link: &str) -> bool {
                 && !authority.contains('@')
 
         })
-        && crate::web::is_http(link)
+        && crate::web_url::is_http(link)
 }
 
 /// A link in an app's own scheme, such as a sign-in returning to that app. Web

@@ -3,7 +3,7 @@ extends Node
 ## a tool. It cannot send a message, export a file or operate an appliance.
 const U=preload("res://ui/paint.gd")
 const Index=preload("res://runtime/find_index.gd")
-const FROM=["","browser","editor","t3","search","computer","board","drawer","bag","islands"]
+const FROM=["","editor","t3","search","computer","board","drawer","bag","islands"]
 const CHUNK:=18
 const ROWS:=7
 var app
@@ -51,10 +51,6 @@ func toggle():
         app.open("quick_find")
 
 func _changing(before:String,after:String):
-    if before=="browser" and after=="quick_find":
-        # Distinguish the new tab page from the last live page under it.
-        if app.modules.browser.empty and app.trail and app.trail.back()[0]=="browser":
-            app.trail.back()[1].start_page=true
     if before=="quick_find":
         set_process(false)
         _activity.clear()
@@ -101,7 +97,7 @@ func present(params:Dictionary):
         U.round_btn(top,"keyboard",L10n.text("Keyboard shortcuts    ")+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
     U.round_btn(top,"close",L10n.text("Dismiss    Esc"),app.back,U.COMPACT).name="DismissPalette"
     var search := U.row(box,U.SM)
-    var placeholder := L10n.text("Search apps, windows and files") if app.feeds.nested else L10n.text("Search apps, tabs and files")
+    var placeholder := L10n.text("Search apps, windows and files") if app.feeds.nested else L10n.text("Search apps and files")
     query=U.input(search,placeholder,params.get("query",""),U.LARGE)
     query.name="LauncherQuery"
     query.accessibility_name=L10n.text("Search")
@@ -269,7 +265,7 @@ func _append(more:Button=null):
         labels.size_flags_vertical=U.MID
         U.trim(U.txt(labels,r.title,U.SMALL,U.INK,U.HEAVY))
         U.trim(U.txt(labels,r.detail,U.CAPTION,U.SOFT,U.REGULAR))
-        var badge:Variant=U.SEA if r.type in ["tab","star"] else &"desktop.launcher_tag"
+        var badge := &"desktop.launcher_tag"
         if r.tag in ["Open","Working","Starting"]:badge=U.MINT
         if r.tag in ["Detached","Minimized","Needs input"]:badge=U.SUN
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
@@ -445,19 +441,6 @@ func follow(go:bool,fresh:=false):
                 app.modules.board._reveal(r.card)
         "folder":app.open_project(key,"drawer")
         "code":app.open_project(key,"editor",{"relative":r.relative})
-        "tab":
-            var browser=app.modules.browser
-            if r.target.has("id"):
-                var workspace: String = app.desktop_workspace()
-                var active=browser.state if browser.current_workspace==workspace else browser._other_sessions().get(workspace,{})
-                var found:=false
-                for t in active.get("tabs",[]):
-                    if int(t.id)==r.target.id:found=true;break
-                if not found:_no_more();return
-            app.open_project(key,"browser",{"find_tab":r.target})
-        "star":
-            if app.modules.browser.saved_index(r.url)<0:_no_more();return
-            app.open_project(key,"browser",{"url":r.url})
         "archive":
             if not db.archive.has(r.id):_no_more();return
             app.open("archive",{"ids":[r.id]},false)
@@ -469,7 +452,7 @@ func follow(go:bool,fresh:=false):
             else:
                 _open_file(db.objects[r.id],key)
         "app":
-            var options:={"address":true} if r.page=="browser" else {}
+            var options := {}
             if r.has("native"):options.native=r.native
             app.open(r.page,options,false)
             if app.mode==r.page: usage.use(r.usage_key)

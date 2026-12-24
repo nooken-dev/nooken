@@ -12,7 +12,6 @@ const LEGACY := {
     "bright_mint": "focus_accent_text_on_dark",
     "bright_teal": "focus_accent",
     "bronze": "catalog_icon_accent",
-    "browser_slate": "browser_surface_dark",
     "camera_teal": "primary_dark",
     "capture_ivory": "crop_handle",
     "case_brown": "watch_case_surface",
