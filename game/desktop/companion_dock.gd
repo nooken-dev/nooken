@@ -5,7 +5,8 @@ const U := preload("res://ui/paint.gd")
 const WindowDock := preload("res://desktop/window_dock.gd")
 
 var _viewport := SubViewport.new()
-var _base := VBoxContainer.new()
+var _dock := WindowDock.new()
+var _popup: PanelContainer
 var _path := ""
 var _model := {}
 var _apps: Array = []
@@ -17,15 +18,16 @@ var _dirty := false
 var _drawing := false
 
 
-func setup(folder: String, output: String) -> void:
+func setup(folder: String, output: String, workspace) -> void:
     _path = folder.path_join("dock-" + output + ".frame")
     _viewport.disable_3d = true
     _viewport.transparent_bg = true
     _viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
     add_child(_viewport)
-    _base.theme = U.theme()
-    _viewport.add_child(_base)
-    U.separation(_base, U.XS)
+    _dock.theme = U.theme()
+    _viewport.add_child(_dock)
+    _dock.setup_companion(workspace)
+    workspace.desk.app.locations.changed.connect(_redraw)
     U.watch_palette(self, _redraw)
 
 
@@ -61,15 +63,16 @@ func _redraw() -> void:
 func _draw() -> void:
     while _dirty and not is_queued_for_deletion():
         _dirty = false
-        U.clear(_base)
+        if _popup:
+            _dock.remove_child(_popup)
+            _popup.queue_free()
+            _popup = null
         _buttons.clear()
-        var row := WindowDock.add_group(_base,
-            U.config_color("desktop.dock", "background_color", &"desktop.dock_background"), U.XS, U.XS)
-        var bar := row.get_parent() as PanelContainer
-        _button(row, L10n.text("Apps"), "plus", "dock", "apps", _menu == "apps")
+        var row := _dock.companion_group()
         if _model.workspaces.size() <= 3 and _model.rect.width >= 800:
             for workspace: Dictionary in _model.workspaces:
-                _button(row, str(workspace.name), "", "workspace", workspace.name, workspace.active)
+                var label := str(workspace.name)
+                _record(_dock.workspace_button(row, label, workspace.active), label, "workspace", label)
         else:
             _button(row, L10n.text("Workspaces"), "grid", "dock", "workspaces", _menu == "workspaces")
         if not _model.windows.is_empty():
@@ -79,28 +82,29 @@ func _draw() -> void:
             if _model.rect.width >= 850:
                 _button(row, active.name, "window", "focus", int(active.id), active.active)
             _button(row, L10n.text("Windows"), "list", "dock", "windows", _menu == "windows")
+        _record(_dock.launcher_button(row, L10n.text("Apps"), Callable()), L10n.text("Apps"), "dock", "apps")
         _button(row, L10n.text("Move here"), "right", "move-here", "")
         var play := L10n.text("Resume game") if _model.game_here else L10n.text("Play here")
-        _button(row, play, "desktop", "play", "")
+        var island := _dock.companion_location(row, play)
+        _record(island, play, "play", "")
         if not _menu.is_empty(): _build_menu()
 
         var scale := clampi(ceili(_model.scale), 1, 4)
-        _base.scale = Vector2.ONE * scale
-        _base.reset_size()
+        _dock.scale = Vector2.ONE * scale
         await get_tree().process_frame
         if is_queued_for_deletion(): break
-        _viewport.size = Vector2i((_base.size * scale).ceil())
+        var extent := _dock.companion_layout(_popup, not _model.windows.is_empty())
+        _viewport.size = extent * scale
         _viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
         await RenderingServer.frame_post_draw
         if is_queued_for_deletion(): break
-        if not _dirty: _publish(scale, ceili(bar.size.y))
+        if not _dirty: _publish(scale, ceili(_dock.bar.size.y + _dock.shelf_inset(_dock.bar.size.y, true)))
     _drawing = false
 
 
 func _build_menu() -> void:
-    var panel := U.sheet(_base, U.PAPER, U.R_GROUP, U.SM, U.SM)
-    if _edge == "bottom": _base.move_child(panel, 0)
-    var menu := U.col(panel, U.XS)
+    _popup = U.sheet(_dock, U.PAPER, U.R_GROUP, U.LG, U.LG)
+    var menu := U.col(_popup, U.XS)
     var items: Array = _apps if _menu == "apps" else _model.get(_menu, [])
     var page_size := clampi(floori(_model.rect.height * .55 / (U.px(U.TOOL) + U.px(U.XS))), 3, 10)
     var count := maxi(1, ceili(float(items.size()) / page_size))
@@ -121,8 +125,12 @@ func _button(parent: Control, label: String, icon: String, action: String, argum
     var limit := 42 if parent is VBoxContainer else (8 if action == "workspace" else 20)
     var caption := label.left(limit - 1) + "…" if label.length() > limit else label
     if parent is HBoxContainer and _model.rect.width < 800 and not icon.is_empty(): caption = ""
-    var button := U.button(parent, caption, Callable(), U.RIBBON if selected else U.CLEAR,
-        U.KEYCAP if selected else U.INK, icon, U.TOOL, U.SM, U.R_CONTROL, U.CAPTION)
+    var button := _dock.companion_option(parent, icon, caption, selected) if parent is VBoxContainer else \
+        _dock.companion_tool(parent, icon, label, caption, selected)
+    _record(button, label, action, argument)
+
+
+func _record(button: Button, label: String, action: String, argument: Variant) -> void:
     button.accessibility_name = label
     _buttons.append({"button": button, "name": label, "command": action, "argument": argument})
 

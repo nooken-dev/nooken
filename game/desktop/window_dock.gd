@@ -63,14 +63,22 @@ func setup(manager) -> void:
     name = "WindowDock"
     hide()
     U.fill(self)
+    _setup_shelf()
+    bar.minimum_size_changed.connect(_arrange.call_deferred)
+    resized.connect(_resized)
+    get_window().mouse_exited.connect(_pointer_left)
+
+func setup_companion(manager) -> void:
+    space = manager
+    _setup_shelf()
+    set_process(false)
+
+func _setup_shelf() -> void:
     mouse_filter = MOUSE_FILTER_IGNORE
     bar.name = "Shelf"
     bar.mouse_filter = MOUSE_FILTER_IGNORE
     bar.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
     add_child(bar)
-    bar.minimum_size_changed.connect(_arrange.call_deferred)
-    resized.connect(_resized)
-    get_window().mouse_exited.connect(_pointer_left)
 
 func apply_config() -> void:
     var settings: Dictionary = space.desk.app.db.settings
@@ -146,10 +154,7 @@ func _arrange() -> void:
     var extent := bar.get_combined_minimum_size()
     var top := edge == "top"
     var app_edge: bool = space.showing
-    var inset := _app_margin if app_edge else _edge_margin
-    if inset < 0.:
-        var hud = space.desk.app.ui
-        inset = maxf(0.,hud.shortcut_margin(top).y+(U.control_size(hud.shortcut_side(top))-extent.y)*.5)
+    var inset := shelf_inset(extent.y, app_edge)
     var y := inset if top else size.y - extent.y - inset
     var previous_y := bar.resting.y
     bar.size = extent
@@ -164,6 +169,13 @@ func _arrange() -> void:
     if not is_equal_approx(_reserved,height):
         _reserved = height
         if space.showing: space.reflow.call_deferred()
+
+func shelf_inset(height: float, app_edge: bool) -> float:
+    var inset := _app_margin if app_edge else _edge_margin
+    if inset >= 0.: return inset
+    var top := edge == "top"
+    var hud = space.desk.app.ui
+    return maxf(0., hud.shortcut_margin(top).y + (U.control_size(hud.shortcut_side(top)) - height) * .5)
 
 func _slide_to_edge(previous_y: float) -> void:
     if _edge_tween: _edge_tween.kill()
@@ -366,6 +378,52 @@ static func add_group(parent: Control, ink: Variant, padding: Variant, gap: Vari
     parent.add_child(panel)
     return U.row(panel,gap,BoxContainer.ALIGNMENT_CENTER)
 
+func companion_group() -> HBoxContainer:
+    apply_config()
+    U.clear(bar)
+    _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
+    return _dock_group()
+
+func companion_layout(open_menu: Control, app_edge: bool) -> Vector2i:
+    var extent := bar.get_combined_minimum_size()
+    var shadow := U.px(U.MD)
+    var inset := maxf(shelf_inset(extent.y, app_edge), shadow)
+    var popup := open_menu.get_combined_minimum_size() if open_menu else Vector2.ZERO
+    var width := maxf(extent.x, popup.x) + shadow * 2.
+    var height := inset + extent.y + shadow
+    if open_menu: height += popup.y + shadow
+    bar.size = extent
+    bar.position = Vector2((width - extent.x) * .5, inset if edge == "top" else height - inset - extent.y).round()
+    if open_menu:
+        open_menu.size = popup
+        open_menu.position = Vector2((width - popup.x) * .5,
+            bar.position.y + extent.y + shadow if edge == "top" else shadow).round()
+    return Vector2i(ceili(width), ceili(height))
+
+func launcher_button(row: Control, hint: String, action: Callable) -> Button:
+    var button := U.round_btn(row,"plus",hint,action,minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
+    button.name = "NewWindow"
+    return button
+
+func companion_tool(row: Control, icon: String, label: String, caption: String, active := false) -> Button:
+    var button := _tool(row, icon, icon, caption, label, Callable())
+    if active: _highlight(button, true)
+    return button
+
+func companion_option(list: Control, icon: String, title: String, active: bool) -> Button:
+    return _option(list, icon, icon, title, "", Callable(), active)
+
+func companion_location(row: Control, caption: String) -> Button:
+    return _location_button(row, caption)
+
+func workspace_button(row: Control, label: String, active: bool, jump := Callable()) -> Button:
+    var button := U.button(row,label,jump,U.CLEAR,U.INK if active else U.SOFT,"",U.MINI,U.XS)
+    U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.HEAVY if active else U.REGULAR))
+    if button.get_minimum_size().x > U.px(U.SHORT):
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        U.min_width(button,U.SHORT)
+    return button
+
 func _add_item(row: Control, key: String, count: int) -> Button:
     var desk = space.desk
     match key:
@@ -378,9 +436,8 @@ func _add_item(row: Control, key: String, count: int) -> Button:
             U.min_height(line, U.ICON)
             line.size_flags_vertical = U.MID
         "new":
-            var add := U.round_btn(row,"plus",L10n.text("Launcher    ")+space.keys.prefix_hint("launcher",L10n.text("Space")),
-                desk.app.open.bind("launcher"),minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
-            add.name = "NewWindow"
+            launcher_button(row,L10n.text("Launcher    ")+space.keys.prefix_hint("launcher",L10n.text("Space")),
+                desk.app.open.bind("launcher"))
         "audio":
             if audio.sources: audio.button(row)
         "system":
@@ -427,17 +484,18 @@ func _location_bevel(button: Button, place: Dictionary) -> void:
     var face := button.get_theme_stylebox("disabled" if button.disabled else "normal")
     U.bevel(button,face,place.get("edge",U.RIBBON_EDGE),U.RULE)
 
-func _location_button(row: Control) -> Button:
+func _location_button(row: Control, companion_caption := "") -> Button:
     var current: Dictionary = space.desk.app.locations.current_entry()
-    var can_choose: bool = space.desk.app.locations.options().size() > 1
+    var companion := not companion_caption.is_empty()
+    var can_choose: bool = not companion and space.desk.app.locations.options().size() > 1
     var hint: String = L10n.text("Choose location · ") + current.name
     # Follow the dock's context menu gesture to offer travel in app views
     # while keeping the badge's one-click return.
-    var action: Callable = space.desk.leave if space.showing else _location_menu
+    var action: Callable = Callable() if companion else (space.desk.leave if space.showing else _location_menu)
     var ribbon: StringName = current.get("ribbon",U.RIBBON)
     var button := U.button(row,"",action,ribbon,U.KEYCAP,"",item_size,0,U.R_CONTROL)
     button.name = "ReturnIsland"
-    button.disabled = not space.showing and not can_choose
+    button.disabled = not companion and not space.showing and not can_choose
     if button.disabled: button.add_theme_stylebox_override("disabled",U.plate(ribbon,U.R_CONTROL))
     _location_bevel(button,current)
     var group := U.row(button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
@@ -446,7 +504,7 @@ func _location_button(row: Control) -> Button:
     U.bind_icon(art,_location_badge.bind(current))
     art.name = current.id.capitalize() + "Art"
     var ink := &"desktop.dock_disabled_text" if button.disabled else U.KEYCAP
-    button.set_meta("location_label",U.txt(group,current.name,U.LEAD,ink,U.HEAVY))
+    button.set_meta("location_label",U.txt(group,companion_caption if companion else current.name,U.LEAD,ink,U.HEAVY))
     if can_choose:
         button.gui_input.connect(_location_context.bind(button))
     button.custom_minimum_size.x = group.get_combined_minimum_size().x + U.px(U.XL)
@@ -552,12 +610,7 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
     var current: int = pages.current()
     for number in numbers:
         var active: bool = space.showing and number == current
-        var button := U.button(group,pages.display_name(number),_jump.bind(number),U.CLEAR,
-            U.INK if active else U.SOFT,"",U.MINI,U.XS)
-        U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.HEAVY if active else U.REGULAR))
-        if button.get_minimum_size().x > U.px(U.SHORT):
-            button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-            U.min_width(button,U.SHORT)
+        var button := workspace_button(group,pages.display_name(number),active,_jump.bind(number))
         button.name = "Workspace%d" % number
         var title: String = pages.title(number)
         button.accessibility_name = title + (L10n.text(", active") if active else "")

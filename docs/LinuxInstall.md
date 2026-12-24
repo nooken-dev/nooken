@@ -58,7 +58,7 @@ Open **Settings → Display & graphics → Displays**. Select a connected monito
 
 The dedicated session also detects displays that Sway reports as powered off. Puffin Bay moves to the visible workspace of an available display and stays there when the other display wakes. Use **Move game here** or **Play here** to switch back.
 
-Every extra display starts with its own workspace and Puffin Bay dock. The dock uses the same theme and screen edge as the island dock. It stays available with every background mode, including over fullscreen apps. **Apps** opens the launcher, workspace buttons switch workspaces on that display, and **Windows** brings an open app forward. Use **Move here** to send the focused app to that display. Choose **Settings → Display & graphics → Displays → Workspace background** for each monitor.
+Every extra display starts with its own workspace and Puffin Bay dock. It uses the island dock’s controls, theme and screen edge. The dock stays available with every background mode, including over fullscreen apps. Use **+** to open the Launcher, the workspace buttons to switch workspaces on that display and **Windows** to bring an open app forward. Use **Move here** to send the focused app to that display. Choose **Settings → Display & graphics → Displays → Workspace background** for each monitor.
 
 - **Island wallpaper** shows a static image of the island.
 - **Live island camera** shows the current island. Right-drag to look, middle-drag to pan, and scroll to fly forwards or backwards. Select **Play here** or click the view to glide to the character and move gameplay to that display. The extra camera has its own frame and resolution limits and pauses behind fullscreen apps.

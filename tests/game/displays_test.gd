@@ -90,6 +90,15 @@ func exercise() -> void:
         check(dock is Dictionary and dock.buttons.any(func(button: Dictionary) -> bool: return button.argument == "apps") and
             dock.buttons.any(func(button: Dictionary) -> bool: return button.command == "move-here"),
             "Puffin Bay paints a companion dock with launcher and window movement controls")
+        if frame and dock is Dictionary:
+            var width := int(dock.width)
+            var height := int(dock.height)
+            var pixels := frame.get_buffer(width * height * 4)
+            var rim := pixels.size() == width * height * 4
+            for x in width:
+                if not rim: break
+                rim = pixels[x * 4 + 3] == 0 and pixels[((height - 1) * width + x) * 4 + 3] == 0
+            check(rim, "The dock frame leaves transparent space above and below its shadow")
         var camera = game.companions._cameras.get(right.name)
         var connected: Dictionary = restored.outputs.filter(func(output: Dictionary) -> bool: return output.name == right.name).front()
         check(is_instance_valid(camera) and not camera.is_embedded() and camera.world_3d == root.find_world_3d() and

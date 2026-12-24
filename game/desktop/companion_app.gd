@@ -11,7 +11,7 @@ var _view: TextureRect
 var _resize := Timer.new()
 
 
-func setup(app, slot: int, info: Dictionary) -> void:
+func setup(app, slot: int, info: Dictionary, output: String) -> void:
     _slot = slot
     _feeds = app.feeds
     token = info.get("token", "")
@@ -19,7 +19,7 @@ func setup(app, slot: int, info: Dictionary) -> void:
     force_native = true
     disable_3d = true
     theme = U.theme()
-    title = "Puffin Bay app · %s (%d)" % [info.get("title", L10n.text("App")), slot + 1]
+    title = "Puffin Bay app · %s · %s (%d)" % [output, info.get("title", L10n.text("App")), slot + 1]
     min_size = Vector2i(320, 200)
     size = Vector2i(int(info.get("width", 800)), int(info.get("height", 500))).clamp(min_size, Vector2i(1440, 900))
     app.add_child(self)
