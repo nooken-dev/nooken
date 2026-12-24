@@ -29,7 +29,7 @@ function downloadWorkText(name,text){
 }
 
 const workFiles=[
-  {name:'Deliveries.csv',path:'',art:'sheet',size:'93 B',route:'table',category:'Documents'},
+  {name:'Deliveries.csv',path:'',art:'sheet',size:'93 B',category:'Documents'},
   {name:'Ferry stops.txt',path:'Reports',art:'paper',size:'24 B',route:'editor',category:'Documents'},
   {name:'Read me.md',path:'',art:'paper',size:'38 B',route:'editor',category:'Documents'},
   {name:'Tide report.pdf',path:'Reports',art:'pdf',size:'6.4 KB',category:'Documents'},
@@ -68,6 +68,9 @@ const drawerTiles=()=>drawerFiles().map(file=>fileCard(file,'drawerPick',drawerC
 function drawerDetail(){
   const selection=[...drawerChecks[drawerMode]],name=drawerDrive?pocketTitle(drawerSource):'Pockets'
   const change=!drawerMode&&drawerSource?appIcon('down','Change destination','drawerTarget'):''
+  const file=!drawerMode&&selection.length===1?selection[0]:null
+  const open=file&&usesDefaultFileApp(file.name)?act('Open in default app','openDefaultFile:'+file.name,'launch'):
+    file?.route==='editor'?to('editor','Open in Mousepad','editor'):''
   return `<strong>${drawerMode?'Export to':'Copy to'}</strong>${card('',sub(drawerMode?appCorner:name,drawerMode?'Project folder':'6 free slots',change))}
     ${drawerMode?appText('Project subfolder','drawerFolder',drawerFolder,'Project root')+hint('Optional subfolder. New folders are created when you export.'):
       hint('Keep the originals in your project. Each copy becomes a separate island item.')}
@@ -75,7 +78,7 @@ function drawerDetail(){
     ${appScroll(selection.length?selection.map(file=>sub(file.name,file.path,appIcon('close','Remove '+file.name,`drawerPick:${workFiles.indexOf(file)}`))).join(''):
       `<div class="work-empty">${badge('drawer')}<strong>Select a file to start</strong><small>You can pick several at once.</small></div>`)}
     ${hint(drawerMode?'Only saved versions are copied. Existing files keep their names.':selection.length?'A source pin opens the live project file. A copy is independent.':'Private names, hidden files and build output stay out of the drawer.')}
-    ${!drawerMode&&selection.length===1&&selection[0].route==='editor'?to('editor','Open in Mousepad','editor'):''}
+    ${open}
     ${!drawerMode&&selection.length?appAction(selection.length===1?'Make source pin':`Make ${selection.length} source pins`,'drawerTransfer:pin','pin'):''}
     ${appDisabled(appAction(drawerMode?'Review export':drawerDrive?'Copy to USB':'Copy to Pockets','drawerTransfer:copy',drawerMode?'upload':'download','primary'),!selection.length)}`
 }
@@ -223,9 +226,9 @@ commands.boardOpen=i=>{
   if(!card)return
   if(card.kind==='note')commands.editResearchCard('note',i)
   else if(card.kind==='web')go('browser')
-  else if(card.islandFile&&isPocketPdf(card.islandFile))commands.openDefaultFile(card.islandFile)
+  else if(card.islandFile&&pocketUsesDefaultApp(card.islandFile))commands.openDefaultFile(card.islandFile)
   else if(card.islandFile)commands.item(card.islandFile)
-  else if(card.file.art==='pdf')commands.openDefaultFile('pdf')
+  else if(usesDefaultFileApp(card.file.name))commands.openDefaultFile(card.file.name)
   else go(card.file.route)
 }
 commands.editResearchCard=(kind,i)=>{
@@ -257,97 +260,6 @@ commands.pinWorkFile=i=>{
   modal.close();commands.selectResearchCard(existing<0?boardPicked:existing)
 }
 commands.findBoardCard=i=>{modal.close();commands.selectResearchCard(i)}
-
-const initialWorkTable=[['Item','Recipient','Delivery'],['Parcel','Milo','10:30'],['Postcard','Skipper','11:45'],['Flowers','Kitt','14:00'],['Letter','Pip','18:20']]
-let workTableSaved=structuredClone(initialWorkTable),workTableData=structuredClone(initialWorkTable),workTableCell=[0,0]
-const workTableUndo=[],workTableRedo=[]
-let workTableQuery='',workTableHeader=true,workTableColumns=3,workTableClipboard=''
-const workTableAddress=()=>String.fromCharCode(65+workTableCell[1])+(workTableCell[0]+1)
-const workTableValue=()=>workTableData[workTableCell[0]]?.[workTableCell[1]]||''
-const workTableDirty=()=>JSON.stringify(workTableData)!==JSON.stringify(workTableSaved)
-const workTableMatches=()=>workTableQuery.trim()?workTableData.flatMap((row,y)=>row.flatMap((text,x)=>
-  text.toLowerCase().includes(workTableQuery.trim().toLowerCase())?[[y,x]]:[])):[]
-function workTableGrid(){
-  const cols=Math.max(15,workTableColumns+1),rows=Math.max(23,workTableData.length+1)
-  return `<div class="work-sheet-grid" role="region" aria-label="Table cells"><table tabindex="0" role="grid" aria-label="Deliveries.csv"
-    aria-activedescendant="work-cell-${workTableCell.join('-')}"><thead><tr><th aria-label="Row"></th>${Array.from({length:cols},(_,i)=>`<th scope="col">${String.fromCharCode(65+i)}</th>`).join('')}</tr></thead>
-    <tbody>${Array.from({length:rows},(_,y)=>`<tr ${!y&&workTableHeader?'data-table-header':''}><th scope="row">${y+1}</th>${Array.from({length:cols},(_,x)=>{
-      const text=workTableData[y]?.[x]||'',selected=y===workTableCell[0]&&x===workTableCell[1]
-      return `<td id="work-cell-${y}-${x}" data-work-cell="${y}:${x}" aria-selected="${selected}" ${text?`data-tooltip="${esc(text)}"`:''}>${esc(text)}</td>`
-    }).join('')}</tr>`).join('')}</tbody></table></div>`
-}
-function workTable(){
-  const dirty=workTableDirty()
-  const toolbar=appBar(appIcon('undo','Undo','workTableHistory:undo','Ctrl + Z',!workTableUndo.length),appIcon('redo','Redo','workTableHistory:redo','Ctrl + Y',!workTableRedo.length),
-    appAction('Copy','workTableCopy','copy','','Copy selected cells    Ctrl + C'),appAction('Paste','workTablePaste','download','','Paste at the first selected cell    Ctrl + V'),
-    appAction('Row','workTableAdd:row','plus','','Append a row'),appAction('Column','workTableAdd:col','plus','','Append a column'),
-    appAction('Header','workTableHeader','pin',workTableHeader?'primary':'','Pin the first row and keep it out of sorts'),
-    appAction('Sort','workTableSort:asc','up','','Sort rows by selected column · ascending','Sort ascending'),
-    appAction('Sort','workTableSort:desc','down','','Sort rows by selected column · descending','Sort descending'),appSpacer,
-    appSearch('Find in table','workTableFind',workTableQuery),`<small id="work-table-matches">${workTableMatches().length||''}</small>`,
-    appIcon('up','Previous match','workTableMatch:-1','Shift + F3'),appIcon('down','Next match','workTableMatch:1','F3'))
-  return appWindow('app-full app-table',appBar(appAction('Island','closeWorkApp','home'),artTile('sheet'),appAction('Tables','workTableChooser','down','','Choose another table'),
-    '<strong>/ Deliveries.csv</strong>',`<small id="work-table-state">${dirty?'Unsaved draft':'Island copy'}</small>`,appSpacer,
-    appAction('Reload','workTableReload','reload'),appAction('Save a copy','workTableSave:copy','copy','','Keep a separate copy in Pockets    Ctrl + Shift + S'),
-    appDisabled(appAction('Save','workTableSave:original','check','primary','Save this island copy    Ctrl + S'),!dirty)),
-    `<div class="work-table-body">${toolbar}${appBar(appText('Cell address','workTableAddress',workTableAddress()),appText('Cell value','workTableValue',workTableValue(),'Enter a value'),
-      appAction('Apply','workTableApply','check'))}${workTableGrid()}${appBar(`<small>${workTableData.length} rows · ${workTableColumns} columns</small>`,appSpacer,
-      '<small>Island copy · Double-click a cell to edit</small>',appSpacer,'<small>Ctrl + S&nbsp; Save &nbsp;·&nbsp; F3&nbsp; Find next</small>')}</div>`)
-}
-function selectWorkTable(y,x){
-  const previous=content.querySelector('[data-work-cell][aria-selected=true]')
-  workTableCell=[Math.max(0,Math.min(Math.max(22,workTableData.length),y)),Math.max(0,Math.min(Math.max(14,workTableColumns),x))]
-  const cell=$(`#work-cell-${workTableCell.join('-')}`),grid=content.querySelector('[role=grid]')
-  previous?.setAttribute('aria-selected','false');cell?.setAttribute('aria-selected','true');grid.setAttribute('aria-activedescendant',cell.id)
-  content.querySelector(appField('workTableAddress')).value=workTableAddress()
-  content.querySelector(appField('workTableValue')).value=workTableValue()
-  cell.scrollIntoView({block:'nearest',inline:'nearest'});grid.focus({preventScroll:true})
-}
-function editWorkTable(){const field=content.querySelector(appField('workTableValue'));field.focus();field.select()}
-function updateWorkTable(change){
-  workTableUndo.push([structuredClone(workTableData),workTableColumns]);workTableRedo.length=0;change();appRefresh('[role=grid]')
-}
-commands.workTableApply=()=>{
-  const text=content.querySelector(appField('workTableValue')).value,[y,x]=workTableCell
-  if(workTableValue()===text)return
-  updateWorkTable(()=>{while(workTableData.length<=y)workTableData.push([]);workTableData[y][x]=text;workTableColumns=Math.max(workTableColumns,x+1)})
-}
-commands.workTableHistory=direction=>{
-  const [from,to]=direction==='undo'?[workTableUndo,workTableRedo]:[workTableRedo,workTableUndo]
-  if(!from.length)return
-  to.push([structuredClone(workTableData),workTableColumns]);[workTableData,workTableColumns]=from.pop();appRefresh('[role=grid]')
-}
-commands.workTableHeader=()=>{workTableHeader=!workTableHeader;appRefresh('[role=grid]')}
-commands.workTableAdd=dimension=>updateWorkTable(()=>{if(dimension==='col')workTableColumns++;else workTableData.push(Array(workTableColumns).fill(''))})
-commands.workTableSort=direction=>updateWorkTable(()=>{
-  const first=workTableHeader?[workTableData.shift()]:[],col=workTableCell[1]
-  workTableData.sort((a,b)=>(a[col]||'').localeCompare(b[col]||'',undefined,{numeric:true})*(direction==='asc'?1:-1));workTableData.unshift(...first)
-})
-commands.workTableCopy=()=>{workTableClipboard=workTableValue();toast('Copied selected cell.')}
-commands.workTablePaste=()=>{if(workTableClipboard){content.querySelector(appField('workTableValue')).value=workTableClipboard;commands.workTableApply()}}
-commands.workTableSave=mode=>{
-  if(mode==='original'&&!workTableDirty())return
-  if(mode==='copy')downloadWorkText('Deliveries copy.csv',workTableData.map(row=>Array.from(row,cell=>'"'+(cell||'').replaceAll('"','""')+'"').join(',')).join('\r\n'))
-  else{workTableSaved=structuredClone(workTableData);appRefresh('[role=grid]')}
-  toast(mode==='copy'?'Saved a copy.':'Saved the island copy.')
-}
-commands.workTableReload=()=>{
-  if(workTableDirty())openDialog('Reload the island copy?',hint('Reloading discards the unsaved draft.')+
-    appBar(appSpacer,appAction('Cancel','dismissWorkDialog','','cancel'),appAction('Reload','reloadWorkTable','reload','danger')), '[data-act=dismissWorkDialog]','work-app-dialog')
-  else commands.reloadWorkTable()
-}
-commands.reloadWorkTable=()=>{
-  if(modal.open)modal.close()
-  workTableData=structuredClone(workTableSaved);workTableUndo.length=0;workTableRedo.length=0;appRefresh('[role=grid]')
-}
-commands.workTableMatch=step=>{
-  const matches=workTableMatches()
-  if(!matches.length)return
-  const at=matches.findIndex(([y,x])=>y===workTableCell[0]&&x===workTableCell[1])
-  selectWorkTable(...matches[at<0?0:(at+Number(step)+matches.length)%matches.length])
-}
-commands.workTableChooser=()=>openDialog('Choose another table',appSearch('Find a table','workTableChooser')+
-  appAction('Deliveries.csv','dismissWorkDialog','file'),appField('workTableChooser'),'work-app-dialog')
 
 let editorText='# Harbor notes\n\nTake photos at sunset.\n',editorSaved=editorText
 function workEditor(){
@@ -568,14 +480,6 @@ document.addEventListener('input',event=>{
     case 'organizeSearch':organizeQuery=value;$('#organize-files').innerHTML=organizeTiles();break
     case 'organizeDestinations':organizeTargetQuery=value;$('#organize-destinations').innerHTML=organizeTargets();break
     case 'boardFiles':case 'boardCards':for(const row of modal.querySelectorAll('[data-work-board-result]'))row.hidden=!row.dataset.workBoardResult.includes(value.toLowerCase());break
-    case 'workTableFind':{
-      workTableQuery=value
-      const matches=workTableMatches()
-      $('#work-table-matches').textContent=matches.length
-      for(const cell of content.querySelectorAll('[data-work-match]'))cell.removeAttribute('data-work-match')
-      for(const [row,col] of matches)$(`#work-cell-${row}-${col}`)?.setAttribute('data-work-match','')
-      break
-    }
     case 'editorText':editorText=value;$('#work-editor-state').textContent=editorText===editorSaved?'Saved':'Unsaved changes';break
     case 'workPhotoName':values.workPhotoName=value;break
     case 'filmPosition':movie().currentTime=Number(value);break
@@ -631,8 +535,6 @@ new MutationObserver(()=>{
     for(const selection of drawerChecks)selection.clear()
   }
   enteredWorkRoute=view
-  const initial=view==='table'?'[role=grid]':''
-  if(initial&&!content.contains(document.activeElement))appFocus(initial)
   if(view==='cinema'){
     const video=movie()
     if(!video)return
@@ -674,21 +576,6 @@ document.addEventListener('keydown',event=>{
       const card=boardCards[boardPicked],distance=event.shiftKey?2:12
       boardRecord();card.x=(card.x||0)+(key==='arrowright'?distance:key==='arrowleft'?-distance:0)
       card.y=(card.y||0)+(key==='arrowdown'?distance:key==='arrowup'?-distance:0);commands.selectResearchCard(boardPicked)
-    }
-  }else if(view==='table'){
-    const [y,x]=workTableCell
-    if(ctrl&&key==='s')action=()=>commands.workTableSave(event.shiftKey?'copy':'original')
-    else if(ctrl&&key==='f')action=()=>appFocus(appField('workTableFind'))
-    else if(key==='f3'||key==='enter'&&inputName==='workTableFind')action=()=>commands.workTableMatch(event.shiftKey?-1:1)
-    else if(key==='enter'&&inputName==='workTableValue')action=()=>{commands.workTableApply();selectWorkTable(y+1,x)}
-    else if(key==='enter'&&inputName==='workTableAddress')action=()=>{const match=field.value.toUpperCase().match(/^([A-Z])(\d+)$/);if(match)selectWorkTable(+match[2]-1,match[1].charCodeAt(0)-65)}
-    else if(!typing&&ctrl&&['z','y'].includes(key))action=()=>commands.workTableHistory(key==='y'||event.shiftKey?'redo':'undo')
-    else if(!typing&&ctrl&&key==='c')action=commands.workTableCopy
-    else if(!typing&&ctrl&&key==='v')action=commands.workTablePaste
-    else if(field.matches('[role=grid]')&&key==='f2')action=editWorkTable
-    else if(field.matches('[role=grid]')&&['arrowup','arrowdown','arrowleft','arrowright','enter','tab'].includes(key))action=()=>{
-      const step=({arrowup:[-1,0],arrowdown:[1,0],arrowleft:[0,-1],arrowright:[0,1],enter:[event.shiftKey?-1:1,0],tab:[0,event.shiftKey?-1:1]})[key]
-      selectWorkTable(y+step[0],x+step[1])
     }
   }else if(view==='editor'&&ctrl&&key==='s')action=commands.saveWorkEditor
   else if(view==='cinema'&&!typing&&!(key===' '&&field.matches?.('button'))){

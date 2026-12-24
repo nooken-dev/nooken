@@ -337,9 +337,16 @@ func scenarios() -> void:
     game.back()
     await settle()
     await hit(center(sheet))
+    var system_file: Callable = game.shell_open_file
+    var opened: Array[String] = []
+    game.shell_open_file = func(path: String) -> int:
+        opened.append(path.replace("\\", "/").get_file())
+        return OK
     await click("Open file")
-    check(game.mode == "table" and game.args.id == "gift_table", "Open the actual CSV ledger from the board")
-    game.back()
+    var until := Time.get_ticks_msec() + 3500
+    while opened.is_empty() and Time.get_ticks_msec() < until:await process_frame
+    check(game.mode == "board" and opened == [game.db.objects.gift_table.filename], "Open the actual CSV ledger in the system app from the board")
+    game.shell_open_file = system_file
     await settle()
     board._open_card(card_id("gift_code"))
     check(game.mode == "item" and game.args.id == "gift_code","Code card opens its managed file details")

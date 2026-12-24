@@ -86,10 +86,6 @@ const FOCUS := &"line_focus"
 const SELECT := &"line_select"
 const RIM := &"line_rim"
 
-const TABLE_HEAD := &"table_head"
-const TABLE_ROW := &"table_row"
-const TABLE_AXIS := &"table_axis"
-const TABLE_BAR := &"table_bar"
 const SCROLL_THUMB := &"scroll_thumb"
 
 const EDIT_SHORT := &"field_edit_short"
@@ -182,10 +178,6 @@ const RULES := {
     FOCUS: [2, 1, 4, ""],
     SELECT: [3, 2, 5, ""],
     RIM: [4, 3, 6, ""],
-    TABLE_HEAD: [40, 32, 52, "control"],
-    TABLE_ROW: [42, 34, 56, "control"],
-    TABLE_AXIS: [72, 60, 96, "control"],
-    TABLE_BAR: [16, 12, 24, "control"],
     SCROLL_THUMB: [6, 4, 12, "control"],
     EDIT_SHORT: [112, 88, 136, "control"],
     EDIT_MEDIUM: [144, 112, 184, "control"],

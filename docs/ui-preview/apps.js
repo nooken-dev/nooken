@@ -519,7 +519,6 @@ register('computer','Computer','desktop',workComputer)
 screens.get('computer').title=()=>desks[values.selectedDesk]
 register('computer_transfer','Copy computer profile','copy',workComputerTransfer)
 register('drawer','Project drawer','drawer',workDrawer)
-register('table','Tables','grid',workTable)
 register('board','Research board','board',workBoard)
 register('editor','Mousepad','mousepad',workEditor)
 group('Assistants','agent')

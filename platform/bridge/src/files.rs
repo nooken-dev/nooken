@@ -22,7 +22,6 @@ use std::{
 
 use uuid::Uuid;
 
-pub(crate) use document::{read_managed_document, replace_managed_document};
 pub use kind::text_file;
 pub(crate) use kind::{FileKind, classify};
 
@@ -833,6 +832,8 @@ enum FileOperation {
     Index,
     /// Open a file with the platform's registered application.
     OpenFile,
+    /// Resolve an existing project file for the system file association.
+    ProjectFilePath,
     /// Read a supported text file.
     Read,
     /// Create or replace a supported text file.
@@ -856,6 +857,7 @@ impl FileOperation {
             "recover" => Ok(Self::Recover),
             "index" => Ok(Self::Index),
             "open_file" => Ok(Self::OpenFile),
+            "project_file_path" => Ok(Self::ProjectFilePath),
             "read" => Ok(Self::Read),
             "write" => Ok(Self::Write),
             "info" => Ok(Self::Info),
@@ -892,6 +894,7 @@ pub fn execute(context: &Context, root: &Path, name: &str, arguments: &Value) ->
         FileOperation::Recover => recover(root, arguments),
         FileOperation::Index => index(context, root, arguments),
         FileOperation::OpenFile => open_file(root, arguments),
+        FileOperation::ProjectFilePath => project_path(root, arguments, false).map(|path| json!({"path":path})),
         FileOperation::Read => document::read_from_wire(root, arguments),
         FileOperation::Write => document::write_from_wire(root, arguments),
         FileOperation::Info => info(root, arguments["asset"].as_str().ok_or("Choose an item.")?),

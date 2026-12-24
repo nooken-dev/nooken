@@ -24,7 +24,7 @@ The owner currently wants completed project changes committed and pushed directl
 
 Every pull request must include a video recording attached directly to its GitHub description showing the change in action. Upload the video and any supporting screenshots with `gh pr edit <number> --attach <file>`. Keep local PR evidence files in ignored QA output or outside the checkout. Verify the attachments appear in the pull request before merging.
 
-After each completed game change, update Puffin Bay on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. Ask the owner before closing or restarting a running local game. If the local game is closed, launch the updated version. Restart the dedicated Razer game after updating it. Preserve the island saves and verify the running revisions.
+After each completed game change, update and restart Puffin Bay on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. The owner has authorized automatic PuffinBay WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
 
 ## Feature map
 

@@ -14,9 +14,10 @@ const MenuBook := preload("res://ui/menu_book.gd")
 const IslandInput := preload("res://runtime/island_input.gd")
 const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
     "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3"]
+const SYSTEM_FILE_EXTENSIONS := ["pdf", "csv", "tsv", "xls", "xlsx", "xlsm", "ods", "numbers"]
 var game_config: Config
 var shell_open_browser: Callable = OS.shell_open
-var shell_open_file: Callable = OS.shell_open
+var shell_open_file: Callable = _launch_system_file
 var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
@@ -175,7 +176,6 @@ func _boot():
     install("archive","res://ui/archive.gd")
     install("workshop","res://ui/workshop.gd")
     install("plans","res://ui/plans.gd")
-    install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
     install("travel","res://ui/travel.gd")
@@ -353,7 +353,7 @@ func sync_world_render() -> void:
     stage.light.set_desktop(showing)
     var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
-        "t3","cinema","table"]
+        "t3","cinema"]
     battery_saver.set_world_visible(not get_viewport().disable_3d)
 
 
@@ -878,6 +878,9 @@ func open(page:String,params:Dictionary={},remember:=true):
         elif page=="settings" and ui.tutorial.step==ui.Tutorial.Step.SETTINGS:
             params={"category":"controls"}
     if page=="launcher":page="quick_find"
+    if page=="editor" and opens_in_default_app(params.get("relative", "")):
+        service.request("project_file_path", {"project": db.project().path, "relative": params.relative}, _open_system_file_reply)
+        return
     if page=="browser":
         var url: String = params.get("url", "")
         if not url.is_empty() and not Links.bookmark_url_ok(url):
@@ -1139,15 +1142,32 @@ func open_source(o:Dictionary):
         return
     open_project(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
 
-static func is_pdf(item: Dictionary) -> bool:
-    return item.get("filename", "").get_extension().to_lower() == "pdf"
+static func opens_in_default_app(filename: String) -> bool:
+    return filename.get_extension().to_lower() in SYSTEM_FILE_EXTENSIONS
+
+
+static func _launch_system_file(path: String) -> int:
+    # GIO recognizes the desktop MIME association for TSV even on generic Linux sessions.
+    if OS.get_name() == "Linux" and opens_in_default_app(path) and FileAccess.file_exists("/usr/bin/gio"):
+        return OK if OS.create_process("/usr/bin/gio", ["open", path]) > 0 else ERR_CANT_OPEN
+    return OS.shell_open(path)
 
 
 func open_system_file(path: String) -> bool:
-    if shell_open_file.call(Platform.host_path(path)) == OK:
+    var target := Platform.host_path(path)
+    if OS.get_name() == "Windows":
+        target = "\\\\" + target.substr(8) if target.begins_with("\\\\?\\UNC\\") else target.trim_prefix("\\\\?\\")
+    if shell_open_file.call(target) == OK:
         return true
     toast(L10n.text("Couldn’t open %s. Check the default app for this file type.") % path.get_file(), "help")
     return false
+
+
+func _open_system_file_reply(reply: Dictionary) -> void:
+    if reply.has("error"):
+        toast(reply.error, "help")
+    elif open_system_file(reply.path):
+        sound.cue("paper")
 
 
 func open_file(id: String) -> void:
@@ -1156,13 +1176,13 @@ func open_file(id: String) -> void:
     if not db.spec(id).get("file",false) or not item.get("asset",""):
         toast(L10n.text("The island copy is unavailable."),"help")
         return
-    var pdf := is_pdf(item)
     if mode=="item" and args.get("id")==id:back()
+    if opens_in_default_app(item.get("filename", "")):
+        service.request("open_file", {"asset": item.asset}, _open_system_file_reply)
+        return
     service.request("open_file",{"asset":item.asset},func(reply: Dictionary):
         if reply.has("error"):
             toast(reply.error,"help")
-        elif pdf:
-            if open_system_file(reply.path):sound.cue("paper")
         elif feeds.nested:
             monitors.workspace.open_path(reply.path)
         elif OS.get_name()=="Windows":
@@ -1282,8 +1302,6 @@ func _world_action(id:String)->WorldAction:
             return WorldAction.APPROACH if db.inside(id).is_empty() else WorldAction.VIEW
         "computer","display_rack","code_pin","link","photo","meeting_tv":
             return WorldAction.VIEW
-        "pdf","model","code","paper","sheet","mail":
-            return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
         "door","gate","lamp_desk","wall_light","fan",\
         "keyboard","debug_console",\
         "cabinet","sorter","plotter",\
@@ -1291,11 +1309,6 @@ func _world_action(id:String)->WorldAction:
         "book_divider","tv","wall_cinema","radio":
             return WorldAction.APPROACH
     return WorldAction.DETAILS
-
-func _document_view(o:Dictionary)->String:
-    var ext:String=o.get("filename","").get_extension().to_lower()
-    if pages.has("table") and ext in ["csv","tsv"]:return "table"
-    return ""
 
 func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
     use_world(id,false,stage.seat_slot_at(id,mouse,view))
@@ -1351,7 +1364,7 @@ func use(id:String,seat_slot:=0):
         inserted(current,id)
         return
     var o:Dictionary=db.objects[id]
-    if is_pdf(o):
+    if opens_in_default_app(o.get("filename", "")):
         open_file(id)
         return
     if db.spec(id).get("file",false) and plugins.file_viewers.open_file(id):return
@@ -1423,9 +1436,6 @@ func use(id:String,seat_slot:=0):
             var contents:Array=db.inside(id)
             if contents:open("photo",{"id":contents[0].id,"frame":id})
             else:open("storage",{"id":id})
-        "pdf","model","code","paper","sheet","mail":
-            var page:=_document_view(o)
-            open(page if page else "item",{"id":id})
         _:open("item",{"id":id})
 
 func enter_room(where:String,landing:Dictionary={}):

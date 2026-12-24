@@ -94,9 +94,9 @@ func _slot_badge(tile:Button,number:String):
 
 func _tile(target:Control,o:Dictionary,special:="",height:=U.NORMAL,art_size:=U.EMBLEM):
     var belongs:bool=db.hand==o.id
-    var pdf: bool = app.is_pdf(o)
+    var external: bool = app.opens_in_default_app(o.get("filename", ""))
     var details: Callable = app.open.bind("item", {"id": o.id})
-    var action: Callable = app.open_file.bind(o.id) if pdf else details
+    var action: Callable = app.open_file.bind(o.id) if external else details
     var tile=U.button(target,"",action,U.FACE,U.INK,"",height,0,U.R_CONTROL)
     U.style_shortcut(tile,belongs,U.R_CONTROL)
     U.stretch(tile)
@@ -108,7 +108,7 @@ func _tile(target:Control,o:Dictionary,special:="",height:=U.NORMAL,art_size:=U.
     U.fill(contents,U.SNUG)
     var filename:String=db.title(o.id)
     tile.accessibility_name=filename
-    if pdf:
+    if external:
         tile.tooltip_text+="\n"+L10n.text("Open in default app")
         tile.gui_input.connect(func(event: InputEvent):
             if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
@@ -287,7 +287,7 @@ func _first(_text:String,travel:bool):
     if not _filtered:return
     var id:String=_filtered[0].id
     if travel and not db.stored(id):visit(id)
-    elif app.is_pdf(_filtered[0]):app.open_file(id)
+    elif app.opens_in_default_app(_filtered[0].get("filename", "")):app.open_file(id)
     else:app.open("item",{"id":id})
 
 func search(params:Dictionary):
@@ -645,7 +645,7 @@ func item(params:Dictionary):
     var travel_label:String=app.modules.travel.label(id)
     if file and o.get("asset",""):
         U.button(buttons,L10n.text("Open in default app"),app.open_file.bind(id),U.ACTIVE,U.ACTIVE_INK,"launch",U.LARGE).name="OpenFile"
-    var viewer: Dictionary = app.plugins.file_viewers.match_file(o) if file and not app.is_pdf(o) else {}
+    var viewer: Dictionary = app.plugins.file_viewers.match_file(o) if file and not app.opens_in_default_app(o.get("filename", "")) else {}
     if viewer:
         U.button(buttons,viewer.label,app.plugins.file_viewers.open_file.bind(id),
             U.FOG,U.INK,viewer.icon)
@@ -658,8 +658,6 @@ func item(params:Dictionary):
     elif o.kind=="code_pin":
         U.button(buttons,L10n.text("Open live file"),app.open_source.bind(o),U.PINE,U.WHITE,"terminal",U.LARGE).name="OpenSource"
         U.wrap(U.txt(buttons,L10n.text("Saves go to the project file. Moving or removing this pin leaves that file in place."),U.SMALL,U.SOFT,U.REGULAR))
-    elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
-        U.button(buttons,L10n.text("Edit table"),app.open.bind("table",{"id":id}),U.FOG,U.INK,"edit")
     elif spec.get("room",false):
         var here:bool=id==db.area
         if here:

@@ -403,10 +403,6 @@ func _audit_stock(app, folder: String) -> void:
             for state in ["normal","hover","pressed"]:
                 _assert_contrast(U.foreground(U.KEYCAP), U._button_color(state,ribbon), 4.5,
                     "%s %s location label on %s" % [mode,state,ribbon])
-        var table_surface := U.background(&"table.ribbon")
-        _assert_contrast(U.foreground(U.PINE), table_surface, 4.5, mode + " table formula hint")
-        _assert_contrast(U.foreground(U.SOFT), table_surface, 4.5, mode + " table keyboard hints")
-        _assert_contrast(U.foreground(U.PINE), U.background(&"table.soft"), 4.5, mode + " table format badge")
         var previous := _contrast_checks
         for page: String in [""] + PAGES:
             if page and not _open_page(app,page): continue

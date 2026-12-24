@@ -881,8 +881,6 @@ func _warnings() -> Array:
         warnings.append(["folder", L10n.text("Project files are still being copied.")])
     if app.modules.has("board") and app.modules.board.dirty():
         warnings.append(["pin", L10n.text("A board edit or export is unfinished.")])
-    if app.modules.has("table") and app.modules.table.dirty():
-        warnings.append(["edit", "Tables has unsaved changes."])
     if app.service.delivering or app.service.deliveries or app.service.active_transfer or (app.modules.has("workshop") and app.modules.workshop.jobs):
         warnings.append(["bag", L10n.text("File transfers may be interrupted.")])
     for warning: Array in app.plugins.call_hook(&"quit_warnings"):

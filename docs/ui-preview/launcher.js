@@ -159,6 +159,7 @@ function launcherEntries(){
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[
     {id:'item',document:'pdf',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
+    {id:'item',document:'sheet',label:'Garden plan.csv',symbol:'grid',terms:'island file spreadsheet',tag:'File',detail:'Shelf',categories:['Files','Island'],rank:20},
     {id:'board',label:'Harbor tides',symbol:'link',terms:'web link reference',tag:'Web link',detail:'Research board',categories:['Web'],rank:10}
   ]
   const windows=deskOpenWindows().flatMap(window=>{

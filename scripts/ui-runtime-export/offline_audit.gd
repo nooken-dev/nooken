@@ -19,7 +19,6 @@ const MATTE := Color("#35424a")
 var _game: Node
 var _addons: AddonSample
 var _printer := PrinterSample.new()
-var _table_clipboard := ""
 var _trial_notice := ""
 var _options: Dictionary
 var _preferences: Dictionary
@@ -74,8 +73,6 @@ func _entered(child: Node) -> void:
 
 func _started(game: Node) -> void:
     _game = game
-    game.modules.table.read_clipboard = _read_table_clipboard
-    game.modules.table.write_clipboard = _write_table_clipboard
     if Platform.trial():
         game.screen_change.connect(_route_changed)
         game.ui.notice_posted.connect(_publish_trial_notice)
@@ -101,14 +98,6 @@ func _started(game: Node) -> void:
     print("OFFLINE LIVE GAME ", JSON.stringify({"route":game.mode, "revision":game.db.revision,
         "platform":_options.get("platform", "portable"),
         "registered_routes":game.pages.size(), "renderer":RenderingServer.get_current_rendering_method()}))
-
-
-func _read_table_clipboard() -> String:
-    return _table_clipboard
-
-
-func _write_table_clipboard(text: String) -> void:
-    _table_clipboard = text
 
 
 func _publish_trial_notice(words: String, _icon: String) -> void:
@@ -201,11 +190,6 @@ func _reset() -> void:
         _game.monitors.leave()
     _game.close_all()
     _game.service.skipped_files.clear()
-    var copies: Array = _game.db.native.reset_table()
-    for id: String in copies: _game.db.objects.erase(id)
-    if not copies.is_empty(): _game.db.changed.emit(copies, [])
-    _table_clipboard = ""
-    _game.modules.table.sessions.clear()
     _connections.reset()
     _tailnet.reset()
     _game.db.native.reset_system_fixture()

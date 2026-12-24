@@ -110,13 +110,13 @@ func _item_row(item:Dictionary):
     var id:String=item.id
     var title:String=db.title(id)
     var row:=U.row(rows,U.SNUG)
-    var pdf: bool = app.is_pdf(item)
+    var external: bool = app.opens_in_default_app(item.get("filename", ""))
     var inspect: Callable = app.open.bind("item", {"id": id})
-    var open: Callable = app.open_file.bind(id) if pdf else inspect
+    var open: Callable = app.open_file.bind(id) if external else inspect
     var details:=U.button(row,"",open,U.FACE,U.INK,"",U.ACTION)
     U.stretch(details)
     details.accessibility_name=title
-    details.tooltip_text=title+(" · "+L10n.text("Open in default app") if pdf else L10n.text(" · View details"))
+    details.tooltip_text=title+(" · "+L10n.text("Open in default app") if external else L10n.text(" · View details"))
     if app.carry.portable(id):
         details.set_meta("carry_id",id)
         details.tooltip_text+=L10n.text("\nDrag to place")

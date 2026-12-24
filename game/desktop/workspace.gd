@@ -360,7 +360,7 @@ func open_request(request: Dictionary) -> void:
         else: launch(request.kind,owner,false,-1,{"link":request.link,"background":background})
     elif request.has("chrome_file"):
         var path: String = request.chrome_file
-        if path.get_extension().to_lower() == "pdf":
+        if desk.app.opens_in_default_app(path):
             open_path(path, owner, background)
         else:
             launch("chrome",owner,false,-1,{"target":path,"background":background,
@@ -372,7 +372,7 @@ func open_path(path: String, owner = null, background := false) -> bool:
     var destination: String = launch_owner() if owner == null else owner
     if DirAccess.dir_exists_absolute(Platform.host_path(path)):
         return _launch_default_path(path,destination,background,Apps.file_manager() == "nautilus")
-    if path.get_extension().to_lower()=="pdf": return desk.app.open_system_file(path)
+    if desk.app.opens_in_default_app(path): return desk.app.open_system_file(path)
     # Clicking the island can hide the desktop before the file opens. Keep
     # that desk’s Chrome profile when opening a local file.
     var chrome_owner := destination

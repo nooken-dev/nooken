@@ -561,50 +561,6 @@ show_desk_panel_text = "$desk_status_surface"
 # Border color for t3 desk show desk.
 show_desk_panel_border = "$outline_dark"
 
-[ui.palette.dark.table]
-# Sheet backdrop behind the toolbar, row counts and keyboard hints.
-ribbon = "$dialog_surface_dark"
-# Fill for the format badge and focused table fields.
-soft = "$raised_surface_dark"
-# Text color for table header.
-header_text = "#2a4840"
-# Text color for table header.
-header_text_text = "$table_header_text"
-# Border color for table header.
-header_text_border = "$outline_dark"
-# Surface fill for table separator.
-separator_panel = "#2e3a36"
-# Text color for table separator.
-separator_panel_text = "$table_separator_surface"
-# Border color for table separator.
-separator_panel_border = "$outline_dark"
-# Text color for table popup.
-popup_panel_text = "$table_popup_outline"
-# Border color for table popup.
-popup_panel_border = "$table_popup_outline"
-# Lines separating table cells.
-grid_rule = "#344744"
-# Background of the row and column headings.
-axis_surface = "#2a3b38"
-# Background of every other table row.
-row_stripe = "#273433"
-# Background of header cells in a frozen row.
-frozen_cell = "#2b4840"
-# Background of cells in the current selection.
-selected_cell = "#32594e"
-# Background of a cell matching the search query.
-matched_cell = "#5b4d2d"
-# Background of blank cells and scroll bar gutters.
-blank_rail = "#222f30"
-# Divider under the frozen row.
-frozen_rule = "#54a48f"
-# Lines separating row and column headings.
-axis_rule = "#4e6660"
-# Background of the table's select-all corner.
-corner_surface = "#374e49"
-# Triangle indicating the table's select-all corner.
-corner_mark = "#76bba9"
-
 [ui.palette.dark.tutorial]
 # Completed and remaining segments in the tutorial progress bar.
 complete_dot = "$heading_on_dark"
