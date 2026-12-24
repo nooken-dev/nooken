@@ -84,7 +84,7 @@ func _directory(title: String, entries: Array, type_picker: bool, query: String)
         # Keep the window steady while the filter hides rows.
         var height := float(U.px(U.SM) * maxi(0, results.size() - 1))
         for row in results: height += row.control.get_combined_minimum_size().y
-        return maxf(height, empty.get_combined_minimum_size().y) + 2 * U.px(U.XS))
+        return maxf(height, U.px(U.ROW_SM)) + 2 * U.px(U.XS))
     search.grab_focus()
 
 
