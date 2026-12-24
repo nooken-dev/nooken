@@ -245,13 +245,64 @@ class Playback:
                              Gio.DBusCallFlags.NO_AUTO_START, 1000, None, None)
 
 
-class Browser:
+def link_command():
+    return ["/usr/bin/python3", "-I", "-B",
+            os.path.join(os.environ["PUFFIN_APP_LAUNCH_DIR"], "puffin-open.py")]
+
+
+class Opener:
+    """Pass a link to the app's open copy by starting its program once more."""
+
+    def __init__(self, argv, installed):
+        self.argv = argv
+        self.installed = installed
+        self.commands = []
+        self.pending = deque()
+
+    def open_link(self, _pid, link):
+        if self.installed:
+            # The entry that handles links can have different options.
+            self.start([*link_command(), "--deliver", link])
+        else:
+            self.start([*self.argv, link])
+
+    def start(self, args):
+        self.pending.append(args)
+        self.check()
+
+    def check(self):
+        self.commands = [command for command in self.commands if command.poll() is None]
+        if not self.pending:
+            return
+        env = os.environ.copy()
+        env.pop("MOZ_NEW_INSTANCE", None)
+        env.pop("MOZ_NO_REMOTE", None)
+        while self.pending and len(self.commands) < 10:
+            args = self.pending.popleft()
+            try:
+                self.commands.append(subprocess.Popen(args, stdin=subprocess.DEVNULL,
+                                                      stdout=subprocess.DEVNULL,
+                                                      stderr=subprocess.DEVNULL, env=env,
+                                                      start_new_session=True))
+            except OSError:
+                continue
+
+    def close(self):
+        # An app without an open copy to hand the link to is a window of ours.
+        for command in self.commands:
+            if command.poll() is None:
+                command.terminate()
+
+
+class Browser(Opener):
     def __init__(self, kind, argv):
+        super().__init__(argv, False)
         self.kind = kind
         self.options = [arg for arg in argv[1:] if arg.startswith(
             ("--user-data-dir=", "--ozone-platform="))]
-        self.commands = []
-        self.pending = deque()
+
+    def open_link(self, pid, link):
+        self._open(pid, [link], False)
 
     def open(self, pid, urls, new_window):
         if not isinstance(urls, list) or len(urls) > 4:
@@ -291,28 +342,11 @@ class Browser:
             args.extend(urls)
         else:
             return
-        self.pending.append(args)
-        self.check()
-
-    def check(self):
-        self.commands = [command for command in self.commands if command.poll() is None]
-        if not self.pending:
-            return
-        env = os.environ.copy()
-        env.pop("MOZ_NEW_INSTANCE", None)
-        env.pop("MOZ_NO_REMOTE", None)
-        while self.pending and len(self.commands) < 10:
-            args = self.pending.popleft()
-            try:
-                self.commands.append(subprocess.Popen(args, stdin=subprocess.DEVNULL,
-                                                      stdout=subprocess.DEVNULL,
-                                                      stderr=subprocess.DEVNULL, env=env))
-            except OSError:
-                continue
+        self.start(args)
 
 
 class Portal:
-    def __init__(self, address, loop, enabled, browser, terminal):
+    def __init__(self, address, loop, enabled, opener, terminal):
         self.loop = loop
         self.request = None
         self.sequence = 0
@@ -320,7 +354,8 @@ class Portal:
         self.discard = False
         self.outgoing = bytearray()
         self.writer = None
-        self.browser = browser
+        self.opener = opener
+        self.browser = opener if isinstance(opener, Browser) else None
         self.terminal = terminal
         self.appearance = self.playback = self.cast = None
         flags = Gio.DBusConnectionFlags
@@ -357,7 +392,7 @@ class Portal:
         # The shell in a hosted terminal can have its own process session.
         # Check its ancestry as well as the original application's session.
         pid = self.dbus("GetConnectionUnixProcessID", "(s)", (sender,))
-        if os.getsid(pid) == self.app_pid:
+        if os.getsid(pid) in (self.app_pid, *(command.pid for command in self.opener.commands)):
             return True
         if not self.terminal:
             return False
@@ -432,14 +467,17 @@ class Portal:
                 target = Gio.File.new_for_uri(target).get_path()
                 if target is None:
                     raise ValueError
-            elif not target.lower().startswith(("http://", "https://")):
+            elif not re.match("[A-Za-z][A-Za-z0-9+.-]*:", target):
                 raise ValueError
-            data = target.encode("utf-8")
-            if len(data) > 8192:
-                raise ValueError
-            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
-                channel.setblocking(False)
-                channel.sendto(data, os.environ["PUFFIN_WEB_LINK_SOCKET"])
+            if target.startswith("/") or target.lower().startswith(("http://", "https://")):
+                data = target.encode("utf-8")
+                if len(data) > 8192:
+                    raise ValueError
+                with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
+                    channel.setblocking(False)
+                    channel.sendto(data, os.environ["PUFFIN_WEB_LINK_SOCKET"])
+            else:
+                self.opener.start([*link_command(), "--open", target])
         except (GLib.Error, OSError, UnicodeError, TypeError, ValueError):
             invocation.return_dbus_error("org.freedesktop.portal.Error.InvalidArgument",
                                          "Cannot open this item in Puffin Bay")
@@ -489,6 +527,9 @@ class Portal:
             if self.browser and isinstance(result, dict) and set(result) in ({"chrome_file"}, {"firefox_file"}):
                 key, path = next(iter(result.items()))
                 self.browser.open_file(self.app_pid, path, key.removesuffix("_file"))
+                return
+            if isinstance(result, dict) and set(result) == {"app_link"}:
+                self.opener.open_link(self.app_pid, result["app_link"])
                 return
             if self.appearance and isinstance(result, dict) and set(result) == {"theme"}:
                 self.appearance.set_theme(result["theme"])
@@ -606,14 +647,14 @@ def launch(argv):
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
     portal = loop = None
     control = os.environ.pop("PUFFIN_BROWSER_CONTROL", "")
-    browser = Browser(control, argv) if control in ("chrome", "firefox") else None
+    opener = Browser(control, argv) if control in ("chrome", "firefox") else Opener(argv, installed)
     enabled = os.environ.pop("PUFFIN_APP_PORTAL", "1") == "1"
     global Gio, GLib
     try:
         from gi.repository import Gio, GLib
         loop = GLib.MainLoop()
         if address.startswith("unix:"):
-            portal = Portal(address, loop, enabled, browser, terminal)
+            portal = Portal(address, loop, enabled, opener, terminal)
     except Exception:
         pass  # An unavailable portal must not prevent the app opening.
     if portal is None:
@@ -680,8 +721,7 @@ def launch(argv):
                     return stop()
                 if portal.cast:
                     portal.cast.check()
-                if browser:
-                    browser.check()
+                opener.check()
                 return True
 
             GLib.timeout_add(200, check)
@@ -695,6 +735,7 @@ def launch(argv):
                     break
         return child.returncode or 0
     finally:
+        opener.close()
         if portal and portal.cast:
             portal.cast.stop()
         if child.poll() is None:

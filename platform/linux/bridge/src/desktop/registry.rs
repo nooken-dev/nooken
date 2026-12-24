@@ -5,6 +5,7 @@ use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
 
 use std::{
+    path::Path,
     process::Command,
     thread::{self, JoinHandle},
 };
@@ -105,6 +106,11 @@ impl Registry {
         response
     }
 
+    #[cfg(feature = "godot")]
+    pub(super) fn handlers(&self, id: &str, runs: &[String]) -> [Vec<String>; 2] {
+        self.catalog.handlers(id, runs)
+    }
+
     pub(super) fn lookup(&self, kind: &str) -> Result<&Entry, String> {
         // A launcher or its package can be removed while the picker is open.
         self.catalog
@@ -123,21 +129,29 @@ impl Registry {
     }
 }
 
-pub(super) fn command(entry: &Entry, portal: bool) -> Result<Command, String> {
+pub(super) fn command(entry: &Entry, portal: bool, link: Option<&str>) -> Result<Command, String> {
+    // The entry that handles links can differ from the one in the app picker.
+    let deliver = link.map(|link| ["-I", "-B", "-c", catalog::SCRIPT, "--deliver", link].map(String::from));
+
+    let (binary, args) = match &deliver {
+        Some(args) => (Path::new("/usr/bin/python3"), &args[..]),
+        None => (entry.binary.as_path(), &entry.args[..]),
+    };
+
     if portal {
 
-        let mut cmd = super::files::app_command(&entry.binary)?;
+        let mut cmd = super::files::app_command(binary)?;
 
-        cmd.env("PUFFIN_APP_INSTALLED", "1").args(&entry.args);
+        cmd.env("PUFFIN_APP_INSTALLED", "1").args(args);
         return Ok(cmd);
 
     }
 
     // GApplication and other single-instance clients must register against a
     // private bus. Executable and argv come only from local desktop metadata.
-    let mut command = super::files::private_bus(&entry.binary)?;
+    let mut command = super::files::private_bus(binary)?;
 
-    command.args(&entry.args);
+    command.args(args);
     Ok(command)
 }
 
@@ -148,7 +162,6 @@ mod tests {
     use std::{
         fs,
         os::unix::fs::PermissionsExt,
-        path::Path,
         sync::mpsc,
         time::{Duration, Instant},
     };
@@ -165,6 +178,7 @@ mod tests {
             binary: root.join("app"),
             args: vec!["$HOME; a single literal argument".into()],
             cwd: Some(root.to_owned()),
+            runs: Vec::new(),
         }
     }
 

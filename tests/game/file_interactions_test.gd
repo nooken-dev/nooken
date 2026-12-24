@@ -1,9 +1,11 @@
 extends "res://qa/ui_test.gd"
 
 const U := preload("res://ui/paint.gd")
+const Apps := preload("res://desktop/linux_apps.gd")
 const FILENAME := "Island notes.md"
 var _opened := ""
 var _association := ""
+var _links := ""
 
 
 func _install_handler(directory: String) -> void:
@@ -32,7 +34,14 @@ Gtk.main()
         "[Desktop Entry]\nType=Application\nName=QA Markdown reader\nMimeType=text/markdown;\n" +
         "DBusActivatable=true\nExec=/usr/bin/python3 \"%s\" \"%s\" %%f\n" % [record,_opened])
     _write(directory.path_join("mimeapps.list"),
-        "[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\ntext/csv=puffin-test-host.desktop;\n")
+        "[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\ntext/csv=puffin-test-host.desktop;\n" +
+        "x-scheme-handler/puffin-link=puffin-test-links.desktop;\n")
+    _links = directory.path_join("links.jsonl")
+    var linked := "/usr/bin/python3 \"%s\" \"%s\"" % [ProjectSettings.globalize_path("res://qa/fixtures/link_app.py"),_links]
+    _write(data.path_join("puffin-test-links.desktop"),
+        "[Desktop Entry]\nType=Application\nName=QA links\nMimeType=x-scheme-handler/puffin-link;\nExec=%s \"--name=QA links\" %%u\n" % linked)
+    _write(data.path_join("puffin-test-sender.desktop"),
+        "[Desktop Entry]\nType=Application\nName=QA sender\nExec=%s \"--name=QA sender\"\n" % linked)
     var host_opener := directory.path_join("wslview")
     _write(host_opener,"#!/bin/sh\ntouch '%s'\n" % directory.path_join("host-launched"))
     OS.execute("/bin/chmod",["700",host_opener])
@@ -151,6 +160,62 @@ wait
         "Terminal inherits a private display, Xwayland cookie and working D-Bus session")
 
 
+func _link_events(event: String, app: String, count: int) -> Array[Dictionary]:
+    var found: Array[Dictionary] = []
+    var until := Time.get_ticks_msec()+8000
+    while found.size() < count and Time.get_ticks_msec() < until:
+        found.clear()
+        for line in FileAccess.get_file_as_string(_links).split("\n",false) if FileAccess.file_exists(_links) else []:
+            var entry: Dictionary = JSON.parse_string(line)
+            if entry.event == event and entry.name == app: found.append(entry)
+        if found.size() < count: await process_frame
+    return found
+
+
+func _live_window(title: String) -> int:
+    var until := Time.get_ticks_msec()+6000
+    while Time.get_ticks_msec() < until:
+        for slot: int in game.feeds.clients:
+            var info: Dictionary = game.feeds.info(slot)
+            if info.get("state") == "live" and info.get("title") == title: return slot
+        await process_frame
+    return -1
+
+
+func _app_links() -> void:
+    var workspace = game.monitors.workspace
+    var kinds := {}
+    for entry: Array in Apps.entries(): kinds[entry[1]] = entry[0]
+    check(kinds.has("QA sender") and workspace.launch(kinds["QA sender"],workspace.launch_owner(),true),"Open an app that sends links")
+    var senders := await _link_events("start","QA sender",1)
+    var sender := await _live_window("QA sender")
+    check(senders.size() == 1 and sender >= 0,"The sender maps its own window")
+    if senders.is_empty() or sender < 0: return
+    await _send_link(senders[0].folder,sender,1,"A link starts its app with the profile from the app picker")
+    var target := await _live_window("QA links")
+    if target < 0: return
+    game.feeds.close_app(target)
+    var until := Time.get_ticks_msec()+6000
+    while game.feeds.info(target).get("title") == "QA links" and Time.get_ticks_msec() < until: await process_frame
+    check(workspace.launch(kinds["QA links"],workspace.launch_owner(),true),"Open the same app from the picker")
+    check((await _link_events("start","QA links",2)).size() == 2 and await _live_window("QA links") >= 0,"The app maps its own window")
+    await _send_link(senders[0].folder,sender,2,"A link reaches the copy opened from the picker")
+    check((await _link_events("start","QA links",2)).size() == 2,"The link starts no other copy")
+
+
+func _send_link(folder: String, sender: int, count: int, message: String) -> void:
+    var link := "puffin-link://sign-in/%d" % count
+    game.monitors.workspace.attach(game.feeds.info(sender).token)
+    await process_frame
+    _write(folder.path_join("open"),link)
+    var received := await _link_events("link","QA links",count)
+    check(received.size() == count and received[-1].link == link and "/sessions/" in received[-1].folder,message)
+    var target := await _live_window("QA links")
+    var until := Time.get_ticks_msec()+3000
+    while game.monitors.selected != target and Time.get_ticks_msec() < until: await process_frame
+    check(target >= 0 and game.monitors.selected == target,"Link %d brings its app forward" % count)
+
+
 func _point(id: String) -> Vector2:
     return game.stage.camera.unproject_position(game.stage.boxes[id].center)
 
@@ -242,5 +307,6 @@ func exercise() -> void:
     if native_open:
         var document: String = db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(FILENAME)
         await _terminal_launches(document)
+        await _app_links()
         await _reject_host_opener()
     await done()

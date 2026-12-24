@@ -16,8 +16,13 @@ import gi
 # A broken filesystem or icon loader must not leave a refresh pending forever.
 signal.alarm(8)
 
-opening = len(sys.argv) == 3 and sys.argv[1] == "--open"
-checking = len(sys.argv) == 3 and sys.argv[1] == "--chrome-handler"
+mode = sys.argv[1] if len(sys.argv) == 3 else ""
+# Hosted apps ask with --open. The game answers a link by starting its handler
+# with the app's own profile (--deliver) or a disposable one (--isolate).
+opening = mode in ("--open", "--deliver", "--isolate")
+checking = mode == "--chrome-handler"
+regular = os.environ.copy()
+LINK_LIMIT = 32 * 1024
 if opening:
     # Resolve choices from the user's regular desktop configuration even
     # when the requesting application has a separate profile.
@@ -208,6 +213,16 @@ def command(app, target=None):
     return binary, args, program
 
 
+def runs(app):
+    """The program an entry starts and its fixed arguments, without a document."""
+    binary, args, program = command(app)
+    if program != binary:
+        args = args[args.index(program)+1:]
+    real = os.path.realpath(program)
+    # Every snap command is a link to one program. Its name tells them apart.
+    return [program if os.path.basename(real) == "snap" else real, *args]
+
+
 def stamp(path):
     info = os.stat(path)
     return info.st_dev, info.st_ino, *divmod(info.st_ctime_ns, 1_000_000_000)
@@ -235,7 +250,7 @@ def entry(app):
                 file_manager="FileManager" in categories,
                 terms=" ".join(filter(None, terms))[:512],
                 source=app.get_filename(), source_stamp=stamp(app.get_filename()),
-                binary=binary, args=args, cwd=cwd)
+                binary=binary, args=args, cwd=cwd, runs=runs(app))
 
 
 def files_entry(binary):
@@ -265,6 +280,7 @@ def open_default(value):
         if not scheme or scheme == "file":
             raise ValueError
         app = Gio.AppInfo.get_default_for_uri_scheme(scheme)
+        uri = value  # GIO can add a slash that the app does not expect.
 
     if not isinstance(app, Gio.DesktopAppInfo) or app.get_boolean("Terminal") or not app.get_commandline():
         raise ValueError
@@ -286,6 +302,17 @@ def open_default(value):
             channel.setblocking(False)
             channel.sendto(b"chrome\0" + path.encode("utf-8"), inbox)
         return
+    if not path and mode == "--open" and (inbox := os.environ.get("PUFFIN_WEB_LINK_SOCKET")):
+        # Only the game knows which copies of the app are open. The link can
+        # hold a sign-in code, so it never goes into a log or an error.
+        name = app.get_id() or os.path.basename(app.get_filename())
+        request = json.dumps(dict(link=uri, id=name, runs=runs(app))).encode("utf-8")
+        if len(request) > LINK_LIMIT:
+            raise ValueError
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
+            channel.setblocking(False)
+            channel.sendto(b"link\0" + request, inbox)
+        return
 
     runtime = os.environ.get("PUFFIN_APP_LAUNCH_DIR")
     if not runtime:
@@ -295,6 +322,12 @@ def open_default(value):
         if not os.path.isabs(folder):
             raise ValueError
         os.chdir(folder)
+
+    if mode == "--deliver":
+        # Same profile, display and bus as the app's open copy, which can then
+        # take the link from this process. No copy outside the game shares them.
+        signal.alarm(0)
+        os.execve(binary, [binary, *args], regular)
 
     # Execute the handler directly. D-Bus activation and shared browser or
     # Electron profiles can forward a document to an existing host window.
