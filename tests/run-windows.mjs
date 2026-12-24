@@ -85,7 +85,7 @@ const pluginSuites = {
     tailscale: ['desktop_preferences_test','hud_widgets_test','tailscale_test']
 }
 for (const name of nightly) {
-    if(!picked(name)||name==='t3_test')continue
+    if(!picked(name)||['t3_test','linux_pdf_test'].includes(name))continue
     const missing = Object.keys(pluginSuites).find(plugin => pluginSuites[plugin].includes(name) && !plugins.includes(plugin))
     if (missing) {
         console.log('skip',name,'requires the external',missing,'plugin')

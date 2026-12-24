@@ -500,11 +500,16 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
 let pocketCount=null,slotItem=''
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',pdf:'reader',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
+const isPocketPdf=id=>id==='pdf'||/\.pdf$/i.test(importedFiles.get(id)||inventoryRecords.get(id)?.name||'')
 commands.openDefaultFile=id=>{
-  if(view==='item')back()
+  if(view==='item'&&selectedItem===id)back()
+  if(isPocketPdf(id)){
+    toast('Opens in your default PDF app.','launch')
+    return
+  }
   openSampleWindow('editor',pocketTitle(id))
 }
 commands.pinIslandFile=id=>{
@@ -556,9 +561,16 @@ const bagTile=(id,i)=>{
   if(id&&!compatiblePiece(id))return reservedPocket()
   const number=i>=0?`<kbd class="pocket-number">${i+1}</kbd>`:''
   const label=id?pocketTitle(id):`Import into slot ${i+1}`
-  const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag to place`:label
-  return `<button type="button" class="choice gameplay-tile" data-act="${id?'item:'+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
+  const pdf=id&&isPocketPdf(id)
+  const tip=id?`${label}   ·   ${pocketLocation(id)}\n${pdf?'Open in default app\n':''}Drag to place`:label
+  return `<button type="button" class="choice gameplay-tile" data-act="${id?(pdf?'openDefaultFile:':'item:')+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${pdf?`data-pocket-pdf="${esc(id)}"`:''} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
 }
+content.addEventListener('contextmenu',e=>{
+  const file=e.target.closest('[data-pocket-pdf]')
+  if(!file)return
+  e.preventDefault()
+  commands.item(file.dataset.pocketPdf)
+})
 commands.pasteIntoPockets=async()=>{
   const target=view==='storage'?storageImportTarget()||'bag':'bag'
   try{
@@ -601,7 +613,7 @@ register('bag','Pockets','bag',()=>{
 register('item','Item details','cube',()=>{
   const id=selectedItem,inPockets=allPocketItems().includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
   if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`
-  const opens={link:['Open in browser','browser','browser'],pdf:['Read report','reader','file'],computer:['Computer menu','computer','laptop']}
+  const opens={link:['Open in browser','browser','browser'],computer:['Computer menu','computer','laptop']}
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
   const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
     id==='model'||['stl','obj','3mf'].includes(extension)?['Inspect model','model','cube']:

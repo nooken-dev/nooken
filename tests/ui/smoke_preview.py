@@ -1251,6 +1251,12 @@ frame.onload = async () => {
     get('#launcher-query').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}))
     check(get('#launcher-filter').value==='Windows' && !doc.querySelector('#launcher-results [role=option]'),
           'Tab filters the same query to Windows')
+    bay.go('hud',true)
+    bay.go('launcher')
+    input('#launcher-query','tide report')
+    get('#launcher-open').click()
+    check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('default PDF app'),
+          'Opening a PDF in the Launcher hands it off and closes the Launcher')
     const openedChrome = []
     for (let i=0; i<3; i++) {
       bay.go('launcher',true)

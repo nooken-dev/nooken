@@ -92,9 +92,12 @@ func _slot_badge(tile:Button,number:String):
     var dot=U.badge(tile,number,U.FRAME_RIM,U.KEYCAP,U.MICRO)
     U.anchor(dot,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-U.px(U.XS),U.px(U.XS)))
 
-func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.NORMAL,art_size:=U.EMBLEM):
+func _tile(target:Control,o:Dictionary,special:="",height:=U.NORMAL,art_size:=U.EMBLEM):
     var belongs:bool=db.hand==o.id
-    var tile=U.button(target,"",callback,U.FACE,U.INK,"",height,0,U.R_CONTROL)
+    var pdf: bool = app.is_pdf(o)
+    var details: Callable = app.open.bind("item", {"id": o.id})
+    var action: Callable = app.open_file.bind(o.id) if pdf else details
+    var tile=U.button(target,"",action,U.FACE,U.INK,"",height,0,U.R_CONTROL)
     U.style_shortcut(tile,belongs,U.R_CONTROL)
     U.stretch(tile)
     tile.tooltip_text=db.title(o.id)+"   ·   "+db.location(o.id)
@@ -105,6 +108,13 @@ func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.N
     U.fill(contents,U.SNUG)
     var filename:String=db.title(o.id)
     tile.accessibility_name=filename
+    if pdf:
+        tile.tooltip_text+="\n"+L10n.text("Open in default app")
+        tile.gui_input.connect(func(event: InputEvent):
+            if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+                tile.accept_event()
+                details.call()
+        )
     U.texture(contents,U.Art.item(db,o),art_size)
     Layout.caption(tile,contents,filename,belongs).name="FileTitle"
     if special:_slot_badge(tile,special)
@@ -277,6 +287,7 @@ func _first(_text:String,travel:bool):
     if not _filtered:return
     var id:String=_filtered[0].id
     if travel and not db.stored(id):visit(id)
+    elif app.is_pdf(_filtered[0]):app.open_file(id)
     else:app.open("item",{"id":id})
 
 func search(params:Dictionary):
@@ -353,7 +364,7 @@ func _filter(text:String):
         if searching:_result(o)
         else:
             var badge:=str(int(o.slot)+1) if o.holder=="bag" else ""
-            _tile(grid,o,app.open.bind("item",{"id":o.id}),badge)
+            _tile(grid,o,badge)
     if _filtered.size()>_limit:
         U.button(grid,L10n.text("More…"),_more,U.MINT,U.PINE,"down",U.LARGE)
 
@@ -362,7 +373,7 @@ func _render_slots():
         var id:String=ui.quick[i]
         if id and db.item_available(id):
             _filtered.append(db.objects[id])
-            _tile(grid,db.objects[id],app.open.bind("item",{"id":id}),str(i+1))
+            _tile(grid,db.objects[id],str(i+1))
             continue
         var reserved:=not id.is_empty()
         var button:=U.button(grid,"",Callable() if reserved else app.import_files.bind("bag",false,i),
@@ -634,7 +645,7 @@ func item(params:Dictionary):
     var travel_label:String=app.modules.travel.label(id)
     if file and o.get("asset",""):
         U.button(buttons,L10n.text("Open in default app"),app.open_file.bind(id),U.ACTIVE,U.ACTIVE_INK,"launch",U.LARGE).name="OpenFile"
-    var viewer: Dictionary = app.plugins.file_viewers.match_file(o) if file else {}
+    var viewer: Dictionary = app.plugins.file_viewers.match_file(o) if file and not app.is_pdf(o) else {}
     if viewer:
         U.button(buttons,viewer.label,app.plugins.file_viewers.open_file.bind(id),
             U.FOG,U.INK,viewer.icon)
@@ -647,10 +658,6 @@ func item(params:Dictionary):
     elif o.kind=="code_pin":
         U.button(buttons,L10n.text("Open live file"),app.open_source.bind(o),U.PINE,U.WHITE,"terminal",U.LARGE).name="OpenSource"
         U.wrap(U.txt(buttons,L10n.text("Saves go to the project file. Moving or removing this pin leaves that file in place."),U.SMALL,U.SOFT,U.REGULAR))
-    elif file and o.get("filename","").get_extension().to_lower()=="pdf":
-        U.button(buttons,L10n.text("Read report"),app.open.bind("reader",{"id":id}),U.FOG,U.INK,"file").name="ReadReport"
-        if app.feeds.nested:
-            U.button(buttons,L10n.text("Reading notes"),app.open.bind("report_notes",{"id":id}),U.FOG,U.INK,"edit").name="ReportNotes"
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
         U.button(buttons,L10n.text("Edit table"),app.open.bind("table",{"id":id}),U.FOG,U.INK,"edit")
     elif spec.get("room",false):

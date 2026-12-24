@@ -13,10 +13,10 @@ const Config := preload("res://config/game_config.gd")
 const MenuBook := preload("res://ui/menu_book.gd")
 const IslandInput := preload("res://runtime/island_input.gd")
 const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
-    "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3",
-    "reader"]
+    "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3"]
 var game_config: Config
 var shell_open_browser: Callable = OS.shell_open
+var shell_open_file: Callable = OS.shell_open
 var db=preload("res://runtime/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
@@ -175,7 +175,6 @@ func _boot():
     install("archive","res://ui/archive.gd")
     install("workshop","res://ui/workshop.gd")
     install("plans","res://ui/plans.gd")
-    install("reader","res://ui/reader.gd")
     install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
@@ -354,7 +353,7 @@ func sync_world_render() -> void:
     stage.light.set_desktop(showing)
     var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
-        "t3","reader","cinema","table"]
+        "t3","cinema","table"]
     battery_saver.set_world_visible(not get_viewport().disable_3d)
 
 
@@ -929,14 +928,6 @@ func open(page:String,params:Dictionary={},remember:=true):
         if page in ["linux_app","linux_window"]:
             space.launch(params.kind,owner,false,-1,params)
             return
-        if page=="reader":
-            var report: Dictionary = db.objects.get(params.get("id",""),{})
-            if not report.get("asset",""):
-                toast(L10n.text("This island copy is unavailable."),"help")
-                return
-            if space.launch("pdf",owner,true,-1,{"pdf_asset":report.asset}):
-                sound.cue("paper")
-            return
         if page=="linux_agent" or (page=="t3" and params.get("native","t3")=="t3"):
             space.launch("opencode" if page=="linux_agent" else "t3",owner)
             return
@@ -1001,7 +992,6 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
             "bag":sound.cue("satchel")
             "storage":
                 if db.objects.get(params.get("id",""),{}).get("kind","") in ["case","basket","shelf","tea_table"]:sound.cue("latch")
-            "reader":sound.cue("paper")
             "t3","cinema","media","help":pass
             _:sound.cue("open" if was=="" else "page")
     match mode:
@@ -1149,21 +1139,34 @@ func open_source(o:Dictionary):
         return
     open_project(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
 
+static func is_pdf(item: Dictionary) -> bool:
+    return item.get("filename", "").get_extension().to_lower() == "pdf"
+
+
+func open_system_file(path: String) -> bool:
+    if shell_open_file.call(Platform.host_path(path)) == OK:
+        return true
+    toast(L10n.text("Couldn’t open %s. Check the default app for this file type.") % path.get_file(), "help")
+    return false
+
+
 func open_file(id: String) -> void:
     if not allow_host_apps(): return
     var item: Dictionary = db.objects.get(id,{})
     if not db.spec(id).get("file",false) or not item.get("asset",""):
         toast(L10n.text("The island copy is unavailable."),"help")
         return
+    var pdf := is_pdf(item)
     if mode=="item" and args.get("id")==id:back()
     service.request("open_file",{"asset":item.asset},func(reply: Dictionary):
         if reply.has("error"):
             toast(reply.error,"help")
+        elif pdf:
+            if open_system_file(reply.path):sound.cue("paper")
         elif feeds.nested:
             monitors.workspace.open_path(reply.path)
         elif OS.get_name()=="Windows":
-            if OS.shell_open(reply.path)!=OK:
-                toast(L10n.text("Couldn’t open %s. Check the default app for this file type.") % item.filename,"help")
+            open_system_file(reply.path)
     )
 
 func interaction_target()->String:
@@ -1291,7 +1294,6 @@ func _world_action(id:String)->WorldAction:
 
 func _document_view(o:Dictionary)->String:
     var ext:String=o.get("filename","").get_extension().to_lower()
-    if o.kind=="pdf":return "reader" if ext=="pdf" else ""
     if pages.has("table") and ext in ["csv","tsv"]:return "table"
     return ""
 
@@ -1349,6 +1351,9 @@ func use(id:String,seat_slot:=0):
         inserted(current,id)
         return
     var o:Dictionary=db.objects[id]
+    if is_pdf(o):
+        open_file(id)
+        return
     if db.spec(id).get("file",false) and plugins.file_viewers.open_file(id):return
     if modules.devices.handles(id):
         open("device_detail",{"id":id})
@@ -1664,7 +1669,6 @@ func shutdown():
     monitors.shutdown()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()
-    if modules.has("reader"):modules.reader.shutdown()
     if modules.has("media"):modules.media.shutdown()
     service.set_process(false)
     sound.set_process(false)

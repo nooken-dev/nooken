@@ -11,9 +11,8 @@ pub(super) enum Theme {
     Light,
 }
 
-pub(super) fn use_portal(kind: &str) -> bool {
-    // The PDF viewer uses stdin for the document rather than portal IPC.
-    kind != "pdf" && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1") && files::app_portal_available()
+pub(super) fn use_portal() -> bool {
+    std::env::var("PUFFIN_SERVE").as_deref() != Ok("1") && files::app_portal_available()
 }
 
 impl Theme {

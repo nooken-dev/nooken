@@ -110,17 +110,20 @@ func _item_row(item:Dictionary):
     var id:String=item.id
     var title:String=db.title(id)
     var row:=U.row(rows,U.SNUG)
-    var details:=U.button(row,"",app.open.bind("item",{"id":id}),U.FACE,U.INK,"",U.ACTION)
+    var pdf: bool = app.is_pdf(item)
+    var inspect: Callable = app.open.bind("item", {"id": id})
+    var open: Callable = app.open_file.bind(id) if pdf else inspect
+    var details:=U.button(row,"",open,U.FACE,U.INK,"",U.ACTION)
     U.stretch(details)
     details.accessibility_name=title
-    details.tooltip_text=title+L10n.text(" · View details")
+    details.tooltip_text=title+(" · "+L10n.text("Open in default app") if pdf else L10n.text(" · View details"))
     if app.carry.portable(id):
         details.set_meta("carry_id",id)
         details.tooltip_text+=L10n.text("\nDrag to place")
     details.gui_input.connect(func(event:InputEvent):
         if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
             details.accept_event()
-            app.open("item",{"id":id}))
+            inspect.call())
     var preview:=U.row(details,U.SNUG)
     U.fill(preview,U.SNUG)
     U.texture(preview,U.Art.item(db,item),U.ICON_LG)

@@ -823,9 +823,6 @@ msgstr "Fundo do cartão de aviso da impressora no tema escuro."
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "Navegador usado quando não há escolha salva. Use \"system\", \"firefox\" ou \"chrome\". Se a opção não estiver disponível, use o navegador padrão do sistema ou outro que esteja instalado. Ao salvar, a alteração vale para a próxima abertura do navegador ou de um link."
 
-msgid "Color used by reader.top."
-msgstr "Cor usada em reader.top."
-
 msgid "Copy a link and select Paste in Pockets to save it."
 msgstr "Copie um link e selecione Colar nos Bolsos para salvá-lo."
 
@@ -1422,9 +1419,6 @@ msgstr "Voltar ao layout Esc"
 
 msgid "Back to player   Esc"
 msgstr "De volta ao jogador Esc"
-
-msgid "Back to report"
-msgstr "Voltar ao relatório"
 
 msgid "Back to sound"
 msgstr "De volta ao som"
@@ -2286,9 +2280,6 @@ msgstr "Verifique esses arquivos"
 
 msgid "Check your levels"
 msgstr "Verifique seus níveis."
-
-msgid "Check your save"
-msgstr "Verifique a sua poupança"
 
 msgid "Checked "
 msgstr "Verificado "
@@ -3335,9 +3326,6 @@ msgstr "Copiar"
 msgid "Copy a project file to Pockets first."
 msgstr "Copie um arquivo de projeto para Pockets primeiro."
 
-msgid "Copy as Markdown to pockets"
-msgstr "Copiar como Markdown para os bolsos"
-
 msgid "Copy between desk and disk"
 msgstr "Cópia entre a mesa e o disco"
 
@@ -3403,9 +3391,6 @@ msgstr "Copie até 64 arquivos de cada vez."
 
 msgid "Copy your game preferences and Stock settings between devices."
 msgstr "Copie suas preferências de jogo e configurações de estoque entre dispositivos."
-
-msgid "Copying your notes to pockets."
-msgstr "Copiando suas anotações nos bolsos."
 
 msgid "Copying…"
 msgstr "Copiando..."
@@ -5687,9 +5672,6 @@ msgstr "Ocultar "
 msgid "Hide island view"
 msgstr "Ocultar vista da ilha"
 
-msgid "Hide notes"
-msgstr "Ocultar notas"
-
 msgid "Hide roofs"
 msgstr "Ocultar telhados"
 
@@ -7855,12 +7837,6 @@ msgstr "Agora não."
 msgid "Note"
 msgstr "Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação Observação"
 
-msgid "Notes"
-msgstr "notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas notas"
-
-msgid "Notes stay with this report."
-msgstr "As notas ficam com este relatório."
-
 msgid "Nothing filed away yet"
 msgstr "Nada arquivado ainda."
 
@@ -8338,9 +8314,6 @@ msgstr "Abrindo o seletor de arquivos..."
 msgid "Opening on your Mac. Allow viewing and control to use it inside the island."
 msgstr "Abrindo em seu Mac, permita que veja e controle para usá-lo dentro da ilha."
 
-msgid "Opening report…"
-msgstr "Relatório de abertura..."
-
 msgid "Opening SSH terminal…"
 msgstr "Abrindo o terminal SSH..."
 
@@ -8538,9 +8511,6 @@ msgstr "Cor de sobreposição para o estilo de gaveta do projeto."
 
 msgid "Overlay color for quick find append."
 msgstr "Sobreposição de cor para encontrar rapidamente."
-
-msgid "Overlay color for reader style."
-msgstr "Sobreposição de cor para o estilo de leitor."
 
 msgid "Overlay color for t3 desk style."
 msgstr "Cor de sobreposição para o estilo de mesa t3."
@@ -9382,9 +9352,6 @@ msgstr "Leia o agregado CPU, memória e espaço livre em disco"
 msgid "Read only this tray’s photos for small previews"
 msgstr "Leia apenas as fotos desta bandeja para pequenas visualizações"
 
-msgid "Read report"
-msgstr "Ler relatório"
-
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "Leia o primeiro 8 KiB de um arquivo da ilha quando você abrir a visualização"
 
@@ -9411,9 +9378,6 @@ msgstr "Lendo contas locais..."
 
 msgid "Reading names…   %s"
 msgstr "Nomes de leitura... %s"
-
-msgid "Reading notes"
-msgstr "Notas de leitura"
 
 msgid "Reading system settings…"
 msgstr "Configurações do sistema de leitura..."
@@ -9878,9 +9842,6 @@ msgstr "Repetir a instalação"
 msgid "Return"
 msgstr "Retornar"
 
-msgid "Return    Ctrl + W"
-msgstr "Retorno Ctrl + W"
-
 msgid "Return a window to the Mac to free a screen."
 msgstr "Retorne uma janela para o Mac para liberar uma tela."
 
@@ -10157,9 +10118,6 @@ msgstr "Salvar largura"
 msgid "Save your Linux work. Closing this session disconnects Wayland apps."
 msgstr "Salve seu trabalho Linux. Fechando esta sessão desconecte Wayland aplicativos."
 
-msgid "Saved"
-msgstr "salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo salvo"
-
 msgid "Saved "
 msgstr "Gravado "
 
@@ -10183,9 +10141,6 @@ msgstr "Salva"
 
 msgid "Saves go to the project file. Moving or removing this pin leaves that file in place."
 msgstr "Salve o arquivo do projeto. Mover ou remover esse pino deixa esse arquivo no lugar."
-
-msgid "Saving…"
-msgstr "Salvando..."
 
 msgid "Scale model"
 msgstr "Modelo de escala"
@@ -10570,9 +10525,6 @@ msgstr "Envie Escape para o aplicativo focado."
 
 msgid "Send plain Escape to the app"
 msgstr "Envie o Escape simples para o aplicativo"
-
-msgid "Send to"
-msgstr "Enviar para"
 
 msgid "Send to a container or device"
 msgstr "Enviar para um contêiner ou dispositivo"
@@ -12632,9 +12584,6 @@ msgstr "Este jogo suporta a versão %d da receita de interface."
 msgid "This interface is in use."
 msgstr "Esta interface está em uso."
 
-msgid "This island copy is unavailable."
-msgstr "Esta cópia da ilha não está disponível."
-
 msgid "This island has no saved dashboards."
 msgstr "Esta ilha não tem dashboards salvos."
 
@@ -14197,9 +14146,6 @@ msgstr "Cesta de tecido"
 
 msgid "Woven rug"
 msgstr "Tapete de tecido"
-
-msgid "Write a note first."
-msgstr "Escreva uma nota primeiro."
 
 msgid "Write a title or a note before pinning it."
 msgstr "Escreva um título ou uma nota antes de fixá-lo."

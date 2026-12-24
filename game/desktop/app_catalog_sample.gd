@@ -24,7 +24,7 @@ static func respond(action: String, _slot: int, known: String, shortcuts: Array 
             if known != str(revision):
                 reply.apps = _apps() + shortcuts
                 reply.icons = {}
-                reply.stock = ["firefox","t3","codex","opencode","claude","calculator","editor","terminal","animation","pdf"]
+                reply.stock = ["firefox","t3","codex","opencode","claude","calculator","editor","terminal","animation"]
                 reply.default_browser = "firefox"
             return reply
         "launch":

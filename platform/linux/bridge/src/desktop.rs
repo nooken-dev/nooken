@@ -34,8 +34,6 @@ mod links;
 #[cfg(feature = "godot")]
 #[path = "desktop/paste.rs"]
 pub(crate) mod paste;
-#[path = "desktop/pdf.rs"]
-mod pdf;
 #[path = "desktop/pixels.rs"]
 mod pixels;
 #[path = "desktop/registry.rs"]
@@ -291,7 +289,6 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     // ask an unrelated desktop session to open a new window over the island.
     Ok(match kind {
         "nautilus" => ("Files", &["--new-window"], 1060, 710),
-        "pdf" => ("Document Viewer", &[], 960, 760),
         "default_app" => ("Default app", &["-I", "-B", "-c", catalog::SCRIPT], 960, 660),
         // Electron picks no keyring for an unknown desktop such as PuffinBay.
         // T3 saves its sign-in only in the system keyring.
@@ -482,7 +479,7 @@ impl Client {
         let run_terminal_command = launch.terminal_command();
         // The Unreal client has no Godot file picker. Let apps open their
         // own dialogs on the private display, still isolated by a local bus.
-        let portal = !cfg!(feature = "unreal") && theme::use_portal(&launch.kind);
+        let portal = !cfg!(feature = "unreal") && theme::use_portal();
         let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
         if launch.uses_terminal() && (!terminal_program_available(&launch.kind, &home) || chosen_terminal.is_none()) {
             return Err("No installed app can run this terminal command.".into());
@@ -517,15 +514,7 @@ impl Client {
 
                 let (exe, args, w, h) = application(&launch.kind)?;
 
-                let (exe, binary) = if launch.kind == "pdf" {
-
-                    let reader = pdf::viewer()?;
-
-                    (reader, Path::new("/usr/bin").join(reader))
-
-                } else {
-                    (exe, native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?)
-                };
+                let binary = native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?;
 
                 if !files::runnable(&binary) {
                     return Err("This app is unavailable. Refresh All apps to see what is installed.".into());
@@ -692,17 +681,6 @@ impl Client {
         }
         if client.launch.desktop_browser {
             command.env_remove("CHROME_USER_DATA_DIR");
-        }
-
-        if let Some(asset) = &client.launch.pdf_asset {
-
-            // dbus-run-session inherits stdin. Keep PDF launches off the
-            // interactive file portal, which uses that pipe for its own IPC.
-            let (file, name) = pdf::document(root, asset)?;
-
-            command.stdin(file).arg("/proc/self/fd/0");
-            client.launch.pdf_name = Some(name);
-
         }
 
         #[cfg(feature = "godot")]

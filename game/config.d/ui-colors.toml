@@ -409,8 +409,6 @@ table_separator_surface = "#d6d9c9"
 toast_outline = "#879b9afb"
 # Color used by toast_background, hud.toast_background.
 toast_surface = "#193f3dfb"
-# Color used by reader.top.
-toolbar_surface = "#173f42"
 # Color used by quickbar_border, settings.tray_item_background.
 tray_item_surface_dark = "#2c3837"
 # Color used by settings.tray_power_background, settings.tray_attention_background.

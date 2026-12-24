@@ -359,8 +359,12 @@ func open_request(request: Dictionary) -> void:
         if request.kind == "default_app": _launch_default(request.kind,{"link":request.link},owner,background)
         else: launch(request.kind,owner,false,-1,{"link":request.link,"background":background})
     elif request.has("chrome_file"):
-        launch("chrome",owner,false,-1,{"target":request.chrome_file,"background":background,
-            "instance":int(request.get("chrome_instance",-1))})
+        var path: String = request.chrome_file
+        if path.get_extension().to_lower() == "pdf":
+            open_path(path, owner, background)
+        else:
+            launch("chrome",owner,false,-1,{"target":path,"background":background,
+                "instance":int(request.get("chrome_instance",-1))})
     elif request.has("path"): open_path(request.path,owner,background)
     else: launch(browser(owner),owner,false,-1,{"url":request.url,"background":background})
 
@@ -368,6 +372,7 @@ func open_path(path: String, owner = null, background := false) -> bool:
     var destination: String = launch_owner() if owner == null else owner
     if DirAccess.dir_exists_absolute(Platform.host_path(path)):
         return _launch_default_path(path,destination,background,Apps.file_manager() == "nautilus")
+    if path.get_extension().to_lower()=="pdf": return desk.app.open_system_file(path)
     # Clicking the island can hide the desktop before the file opens. Keep
     # that desk’s Chrome profile when opening a local file.
     var chrome_owner := destination
@@ -427,7 +432,6 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if target.has("relative"): args.relative = target.relative
     if kind == "terminal" and target.has("agent_lesson"):
         args.agent_lesson = target.agent_lesson
-    if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
     if browser_app and target.has("target"): args.target = target.target
     if target.has("url"): args.url = target.url
     if target.has("link"): args.link = target.link

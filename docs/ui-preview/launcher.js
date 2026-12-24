@@ -158,7 +158,7 @@ function launcherEntries(){
   const commands=actions.filter(([,id])=>id!=='files').map(([label,id,symbol,terms])=>
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[
-    {id:'reader',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
+    {id:'item',document:'pdf',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
     {id:'board',label:'Harbor tides',symbol:'link',terms:'web link reference',tag:'Web link',detail:'Research board',categories:['Web'],rank:10}
   ]
   const windows=deskOpenWindows().flatMap(window=>{
@@ -350,6 +350,7 @@ function setupLauncher(text='',category='All',selection=0){
     if(item.newWindow){openSampleWindow(item.app,item.appName||item.label);return}
     const layout=layouts.findIndex(label=>label.toLowerCase()===item.id)
     if(layout>=0){values[deskLayoutKey()]=layout+1;back();return}
+    if(item.document){back();commands.openDefaultFile(item.document);return}
     const id=launcherRoutes[item.id]||item.id
     if(screens.has(id))go(id)
     else back()
@@ -462,7 +463,7 @@ function setupAppLibrary(text='',selection=0){
   const clear=$('#library-clear'),refresh=$('#library-refresh'),newWindow=$('#library-new')
   const prev=$('#library-prev'),next=$('#library-next'),views=[...$('.library-views').children]
   const installed=[...apps.map(([id,label])=>[id,id==='chrome'?'Google Chrome':label,badges[id],terms[id]]),
-    ['pdf','Document Viewer','file','pdf reader'],['disk','Disk Usage Analyzer','stats','storage'],
+    ['papertrail.desktop','Papertrail PDF','file','pdf reader'],['disk','Disk Usage Analyzer','stats','storage'],
     ['image','Image Viewer','photos','picture'],['kicad','KiCad','build','electronics'],
     ['gerber','KiCad Gerber Viewer','grid','electronics'],['converter','KiCad Image Converter','camera','electronics'],
     ['pcb_calc','KiCad PCB Calculator','calculator','electronics'],['pcb','KiCad PCB Editor (Standalone)','build','electronics'],
