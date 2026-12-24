@@ -94,9 +94,8 @@ func start():
     await capture("binder")
     stage.home()
     ok(stage.nodes.has("shore_keys") and not stage.nodes.has("writing"),"Physical area unloaded and main corner restored")
-    var item:Dictionary=db.objects.shore_stick
-    ok(not db.transfer("shore_stick","shore") and not stage.nodes.has("shore_stick"),"Insert USB into the computer")
-    ok(db.transfer("shore_stick","bag")=="" and db.inside("bag").has(db.objects.shore_stick),"Eject USB into pocket")
+    ok(not db.transfer("shore_stick","shore").is_empty() and stage.nodes.has("shore_stick"),"A computer leaves a tabletop drive in place")
+    ok(db.transfer("shore_stick","bag")=="" and db.inside("bag").has(db.objects.shore_stick),"Pocket the tabletop drive")
     builder.enter("shore_stick")
     var spot:Vector2=stage.camera.unproject_position(stage.nodes.shore_desk.transform*Vector3(.694,.86,.25))
     var original=builder.placement(Vector2.ZERO,spot)

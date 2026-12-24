@@ -324,20 +324,24 @@ func scenarios() -> void:
 
 func usb_scenarios() -> void:
     game.close_all()
-    var issue: String = game.db.transfer("pocket_usb", "shore")
-    check(issue.is_empty(), "Insert the actual USB into the desk")
     game.open("computer", {"id": "shore"})
     await settle()
     await click("Project files")
     await idle()
-    check(drawer.holder == "pocket_usb", "Desk finds an inserted drive")
+    check(drawer.holder == "bag" and drawer._drives().is_empty(), "Project files at a desk copies to Pockets")
+    game.close_all()
+    game.open("storage", {"id": "pocket_usb"})
+    await settle()
+    await click("Project files")
+    await idle()
+    check(drawer.holder == "pocket_usb", "Project files opened from the drive targets that drive")
     await click("Change destination")
     await capture("drives")
     await click("Choose")
     check(drawer.holder == "bag", "Can switch back to Pockets")
     await click("Change destination")
     await click("Choose")
-    check(drawer.holder == "pocket_usb", "Can switch to the inserted USB")
+    check(drawer.holder == "pocket_usb", "Can switch back to the opened drive")
     await click("3D")
     await choose("Print studio/Cabin.obj")
     await click("Video & audio")
@@ -373,12 +377,14 @@ func usb_scenarios() -> void:
     game.close_all()
 
 func cancellation() -> void:
-    game.open("drawer")
+    game.open("drawer", {"id":"pocket_usb","from_island":false})
     await idle()
+    await click("Change destination")
+    await click("Choose")
     await click("Select page")
     check(drawer._picked().size() == 12, "Select a full tray")
-    # Twelve files exceed even the largest pocket bar. Switch to the drive
-    # inserted above so the cancellation still exercises a full queue.
+    # Twelve files exceed even the largest pocket bar. Use the open drive
+    # for a queue large enough to exercise cancellation.
     check(drawer.controls.go.disabled, "A full tray cannot overflow Pockets")
     await click("Change destination")
     await click("Choose")

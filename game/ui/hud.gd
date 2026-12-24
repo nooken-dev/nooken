@@ -848,8 +848,7 @@ func hover(id:String,near:String,mouse:Vector2):
         info.visible=false
         caller.visible=false
         return
-    # The same object can change action under a still pointer, e.g. when
-    # the player equips or puts away a drive above a computer.
+    # Equipping media can change a player's action even under a still pointer.
     var short:String=app.label_for(focus)
     if short.length()>38:short=short.left(35)+"…"
     if focus!=current or info_text.text!=short:

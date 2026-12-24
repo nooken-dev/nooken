@@ -247,11 +247,7 @@
       0.52,
       0.83
     ],
-    "small": true,
-    "capacity": 1,
-    "accept": [
-      "usb"
-    ]
+    "small": true
   },
   "keyboard": {
     "name": "Custom keys",

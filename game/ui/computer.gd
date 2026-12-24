@@ -100,19 +100,9 @@ func computer(params:Dictionary):
         "Search installed Linux apps on this computer" if nested else "Open Windows apps    F8")
     if app.pages.has("board"):U.round_btn(row,"pin",L10n.text("Research board"),app.open.bind("board"),U.LARGE,U.WHITE)
     _work_apps(root,key,id)
-    var tray=U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD)
-    var usb=U.row(tray)
-    var inside:Array=db.inside(id)
-    U.texture(usb,Art.icon("usb",int(inside[0].style) if inside else 2),78)
-    var sub=U.col(usb,0,BoxContainer.ALIGNMENT_CENTER)
-    U.stretch(sub)
-    U.trim(U.txt(sub,db.title(inside[0].id) if inside else L10n.text("USB port"),U.LEAD,U.INK,U.HEAVY))
-    U.trim(U.txt(sub,L10n.text("%d items on drive")%db.inside(inside[0].id).size() if inside else L10n.text("Insert a drive from your pockets"),U.SMALL,U.SOFT,U.REGULAR))
-    U.button(usb,L10n.text("Open") if inside else L10n.text("Insert"),app.open.bind("storage",{"id":inside[0].id if inside else id}),U.FOG,U.INK,"right")
     var nav := Layout.flow(root)
     if app.pages.has("drawer"):
-        var drawer_args := {"id":inside[0].id} if inside else {}
-        var open_drawer: Callable = app.open.bind("drawer",drawer_args) if key==db.active else app.open_project.bind(key,"drawer",drawer_args)
+        var open_drawer: Callable = app.open.bind("drawer") if key==db.active else app.open_project.bind(key,"drawer")
         U.stretch(U.button(nav,L10n.text("Project files"),open_drawer,U.FOG,U.INK,"folder",U.LARGE))
     var keyboard=""
     var chair: String = app.stage.sit

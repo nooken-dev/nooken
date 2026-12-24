@@ -108,14 +108,13 @@ func drop_on_computer():
     var f := FileAccess.open(path, FileAccess.WRITE)
     f.store_string("Kept at the shore.")
     f.close()
-    check(not db.transfer("pocket_usb","shore"),"Insert a drive in the computer")
-    game.open("storage", {"id":"shore"})
+    game.open("computer", {"id":"shore"})
     await pause()
     var original: int = db.objects.size()
     game.get_window().files_dropped.emit(PackedStringArray([path]))
     var limit := Time.get_ticks_msec()+6200
     while db.objects.size()==original and Time.get_ticks_msec()<limit:await process_frame
-    check(db.inside("pocket_usb").any(func(o):return o.get("filename","")=="Rocks.md"), "Files dropped on an open USB port follow the inserted drive")
-    check(not db.inside("bag").any(func(o):return o.get("filename","")=="Rocks.md"),"No duplicate in Pockets")
+    check(db.pocket_items().filter(func(o):return o.get("filename","")=="Rocks.md").size()==1,"A drop on the desk goes to Pockets once")
+    check(db.inside("pocket_usb").is_empty(),"The portable drive receives no copy from the desk")
     check(FileAccess.get_file_as_string(path)=="Kept at the shore.", "Windows original unchanged")
 

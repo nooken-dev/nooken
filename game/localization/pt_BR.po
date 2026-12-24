@@ -329,9 +329,6 @@ msgstr "%d em %s  ⁇  %d em Bolsos"
 msgid "%d in tray"
 msgstr "%d na bandeja"
 
-msgid "%d items on drive"
-msgstr "%d itens na unidade"
-
 msgid "%d items stay behind"
 msgstr "%d itens ficam para trás"
 
@@ -6434,9 +6431,6 @@ msgstr "Os controles de entrada usam as mesmas cores na barra lateral e em uma f
 msgid "Insert"
 msgstr "Inserir"
 
-msgid "Insert a drive from your pockets"
-msgstr "Insira uma unidade de seus bolsos"
-
 msgid "Inset behind the animated mouse and its instructions."
 msgstr "Inserido atrás do rato animado e suas instruções."
 
@@ -8712,9 +8706,6 @@ msgstr "Bolsos abertos"
 
 msgid "Open Pockets to import files."
 msgstr "Abra Bolsos para importar arquivos."
-
-msgid "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact."
-msgstr "Abra arquivos de projeto em um computador. Copie para Pockets ou uma unidade USB. Os arquivos de projeto existentes permanecem intactos."
 
 msgid "Open real windows above the island."
 msgstr "Abra janelas reais acima da ilha."
@@ -14084,9 +14075,6 @@ msgstr "USB unidades"
 msgid "USB drives (%d)"
 msgstr "USB unidades (%d)"
 
-msgid "USB port"
-msgstr "USB porto"
-
 msgid "Use"
 msgstr "uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso uso"
 
@@ -16280,3 +16268,9 @@ msgstr "Teclado numérico"
 
 msgid "Research boards"
 msgstr "Quadros de pesquisa"
+
+msgid "Keep island files together or export them as a ZIP."
+msgstr "Guarde os arquivos da ilha juntos ou exporte-os como ZIP."
+
+msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
+msgstr "Abra Arquivos do projeto em um computador para copiar arquivos para os Bolsos. Abra Arquivos do projeto a partir de um pendrive para copiar arquivos para ele."
