@@ -1044,8 +1044,9 @@ const pluginBadge=p=>badge(p.art||p.ico)
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
-register('plugins','Plugins','group',()=>`<div class="bay-sticky">${search('Find an installed plugin')}</div>`+
-  rows(installed())+empty+actions(act('Install from ZIP','chooseSampleZip','plus','primary')),'plugin configuration preferences')
+register('plugins','Plugins','group',()=>search('Find an installed plugin')+
+  `<div class="directory-list">${installed()}</div>`+empty+
+  actions(act('Install from ZIP','chooseSampleZip','plus','primary')),'plugin configuration preferences')
 group('Plugin settings','group')
 for(const p of plugins){
   const release=p.startup?gameData.buildPluginReleases[p.startup]:p

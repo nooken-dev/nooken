@@ -102,7 +102,7 @@ function navigation(){
       actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
     text('Game windows','Open Pockets with I and use B to open Builder. Its catalog opens in a separate window. The field guide opens under Settings → Controls from F1 or Skipper.',
       actions(to('bag','Open Pockets','bag'),to('build','Build catalog','build'),to('help','Island controls','help')))+
-    text('Scrolling surfaces','Use U.scroll for lists and pages. Put content padding inside the scroll area so the thin thumb sits at the outer edge with space beside the controls.',
+    text('Scrolling surfaces','Use U.scroll for lists and pages. Give searchable directories a reserved scrollbar gutter so the search field and rows align even after filtering. Draw row focus inside the border when rows reach the scroll viewport edge.',
       actions(find('Scrollbar thickness','Metrics','scroll_thumb')))+
     text('Travel','Click the dock’s location badge to switch destinations from a small menu. Choose All locations or press T for the searchable Travel window. Visit a saved place directly from its row. The map, rename, and local controls appear next to the locations they apply to. Choose New location to open the scrollable type list.',
       actions(to('islands','Open Travel','location')))+

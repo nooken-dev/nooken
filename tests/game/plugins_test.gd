@@ -847,12 +847,29 @@ func _plugin_navigation() -> void:
         await process_frame
         await process_frame
         var search := _app.ui.find_child("DirectorySearch", true, false) as LineEdit
-        _check(search != null, "Search the plugin directory at " + str(viewport))
-        if not search: break
+        var row := _app.ui.find_child("Plugin_" + "puffin.watch".validate_node_name(), true, false) as Button
+        _check(search != null and row != null, "Find the search field and watch row at " + str(viewport))
+        if not (search and row): break
+        var field := search.get_global_rect()
+        var unfiltered := row.get_global_rect()
+        var field_width := search.size.x
+        _check(is_equal_approx(unfiltered.position.x, field.position.x) and is_equal_approx(unfiltered.size.x, field.size.x),
+            "The plugin rows align with both edges of the search field at " + str(viewport))
         search.text = "watch"
         search.text_changed.emit(search.text)
+        await process_frame
+        await process_frame
         _check(not _app.ui.find_child("Plugin_" + VISOR.validate_node_name(), true, false).visible,
             "Filter unrelated plugins")
+        var filtered := row.get_global_rect()
+        var filtered_field := search.get_global_rect()
+        _check(is_equal_approx(filtered.position.x, filtered_field.position.x)
+            and is_equal_approx(filtered.size.x, filtered_field.size.x) and is_equal_approx(search.size.x, field_width),
+            "Filtering keeps the search and row widths stable at " + str(viewport))
+        row.grab_focus()
+        var outline := row.get_theme_stylebox("focus") as StyleBoxFlat
+        _check(row.has_focus() and outline and outline.border_width_left > 0 and is_zero_approx(outline.expand_margin_left),
+            "The focused row draws its outline inside the scroll viewport")
         var frame: Control = _app.ui.find_child("OptionsPage", true, false)
         var rail: Control = _app.ui.find_child("MenuRail", true, false)
         _check(rail.visible == (viewport.x > U.px(U.BOOK_WIDTH)), "The directory uses the expected navigation at " + str(viewport))

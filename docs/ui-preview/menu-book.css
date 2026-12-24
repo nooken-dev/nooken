@@ -1,4 +1,5 @@
 /* The native book uses the game's logical canvas on supported window sizes. */
+#book{--scroll-size:calc(var(--scroll-thumb-size) + var(--scroll-start-inset) + var(--scroll-end-inset))}
 #book[data-native-book]{
   position:absolute;
   zoom:var(--native-book-scale);
@@ -7,7 +8,6 @@
   width:var(--book-width);
   height:var(--book-height);
   --pad:calc(var(--book-inset-x) + var(--book-bevel) - var(--selected-outline));
-  --scroll-size:calc(var(--scroll-thumb-size) + var(--scroll-start-inset) + var(--scroll-end-inset));
 }
 #book[data-native-book] > .sheet{
   padding-block:calc(var(--book-inset-y) - var(--selected-outline));
@@ -24,15 +24,18 @@
 #book[data-native-book] #heading{font-size:var(--title-size);min-height:calc(var(--action) + var(--rule));padding-right:var(--book-edge)}
 #book[data-native-book] #close{margin-right:0}
 #book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:stable}
+#book #content:has(.directory-list){scrollbar-gutter:auto}
 @supports selector(::-webkit-scrollbar){
-  #book[data-native-book] #content{
+  #book[data-native-book] #content:not(:has(.directory-list)){
     padding-inline-end:max(0px,calc(var(--pad) - var(--scroll-size)));
+  }
+  :is(#book[data-native-book] #content,#content .directory-list,#content .bay-search:has(+.directory-list)){
     scrollbar-width:auto;
     scrollbar-color:auto;
   }
-  #book[data-native-book] #content::-webkit-scrollbar{width:var(--scroll-size)}
-  #book[data-native-book] #content::-webkit-scrollbar-track{background:var(--scroll-track)}
-  #book[data-native-book] #content::-webkit-scrollbar-thumb{
+  :is(#book[data-native-book] #content,#content .directory-list,#content .bay-search:has(+.directory-list))::-webkit-scrollbar{width:var(--scroll-size)}
+  :is(#book[data-native-book] #content,#content .directory-list)::-webkit-scrollbar-track{background:var(--scroll-track)}
+  :is(#book[data-native-book] #content,#content .directory-list)::-webkit-scrollbar-thumb{
     background:var(--scroll-thumb) padding-box;
     border-inline:var(--scroll-start-inset) solid transparent;
     border-inline-end-width:var(--scroll-end-inset);

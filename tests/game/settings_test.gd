@@ -288,9 +288,22 @@ func exercise() -> void:
         if id == "integrations":
             await _press("OpenDevices")
             var integrations := _control("SettingsIntegrations")
-            check(game.mode == "devices" and _control("DeviceDirectory") and integrations
+            var directory := _control("DeviceDirectory")
+            check(game.mode == "devices" and directory and integrations
                 and integrations.accessibility_name.contains("selected"),
                 "Open the Devices directory with Integrations selected")
+            var search := _control("DirectorySearch")
+            var rows := directory.find_children("*", "Button", true, false) if directory else []
+            check(search and not rows.is_empty(), "Devices has a search field and rows")
+            if search and not rows.is_empty():
+                var field := search.get_global_rect()
+                for row: Button in rows:
+                    var bounds := row.get_global_rect()
+                    check(is_equal_approx(bounds.position.x, field.position.x) and is_equal_approx(bounds.size.x, field.size.x),
+                        "Device rows align with the search field")
+                    var outline := row.get_theme_stylebox("focus") as StyleBoxFlat
+                    check(outline and outline.border_width_left > 0 and is_zero_approx(outline.expand_margin_left),
+                        "Device selection keeps the focus outline inside the row")
             await _press("MenuBack")
             check(game.mode == "settings" and game.args.category == "integrations",
                 "Back from Devices restores Settings Integrations")

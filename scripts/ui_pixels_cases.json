@@ -411,6 +411,26 @@
       "web": {"route": "plugins"}
     },
     {
+      "id": "settings-plugins-filtered",
+      "category": "Settings",
+      "native": {
+        "page": "plugins",
+        "steps": [
+          {"action": "type", "target": "DirectorySearch", "value": "puffin watch"},
+          {"action": "focus", "target": "Plugin_puffin_watch"}
+        ],
+        "assertions": [{"target": "Plugin_puffin_watch", "expect": {"visible": true, "focused": true}}]
+      },
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "type", "target": "#content .bay-search input", "value": "puffin watch"},
+          {"action": "focus", "target": ".plugin-row[data-go='watch_settings']"}
+        ],
+        "expect": {"visible": [".plugin-row[data-go='watch_settings']:focus"]}
+      }
+    },
+    {
       "id": "settings-audio-back",
       "category": "Interaction",
       "native": {

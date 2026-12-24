@@ -1749,6 +1749,17 @@ frame.onload = async () => {
               'Travel centers the art, destination name, status and actions at '+width)
 
         bay.go('plugins',true)
+        const alignedWithSearch=(selector, row)=>{
+          const field=get(selector).getBoundingClientRect(), bounds=row.getBoundingClientRect()
+          return Math.abs(field.left-bounds.left)<1 && Math.abs(field.right-bounds.right)<1
+        }
+        const pluginSearch='#content .bay-search input'
+        const watchRow=get('[data-go="watch_settings"].plugin-row')
+        const fullWidth=watchRow.getBoundingClientRect().width
+        check(alignedWithSearch(pluginSearch,watchRow), 'Plugin rows align with the search field at '+width)
+        input(pluginSearch,'puffin watch')
+        check(alignedWithSearch(pluginSearch,watchRow) && Math.abs(fullWidth-watchRow.getBoundingClientRect().width)<1,
+              'Filtering plugins preserves row alignment at '+width)
         for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
           check(!bay.ids.includes(id), 'Removed plugin route '+id+' is absent')
         }
@@ -1758,6 +1769,8 @@ frame.onload = async () => {
               get('.rail [aria-current="page"]').getAttribute('aria-label')==='Integrations',
               'The Devices directory opens from Settings Integrations')
         const directory=get('.device-list'), details=get('.device-panel'), book=get('#book')
+        check(alignedWithSearch('[data-filter=devices]', get('.device-row')),
+              'Device rows align with the search field at '+width)
         if(width===1920){
           check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
                 details.offsetWidth===book.offsetWidth && details.offsetHeight===book.offsetHeight,
