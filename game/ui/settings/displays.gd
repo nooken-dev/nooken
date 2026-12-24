@@ -15,6 +15,7 @@ var _background: OptionButton
 var _solid: HBoxContainer
 var _color: LineEdit
 var _apply_color: Button
+var _camera_help: Label
 var _backgrounds := {}
 var _default_background := {}
 var _companion_workspaces := false
@@ -141,6 +142,7 @@ func _add_workspace_controls() -> void:
     for label in [L10n.text("Island wallpaper"), L10n.text("Live island camera"), L10n.text("Solid color")]:
         _background.add_item(label)
     _background.item_selected.connect(_change_background)
+    _camera_help = U.wrap(U.txt(_companion, L10n.text("Right-drag to look. Middle-drag to pan. Scroll to fly."), U.SMALL, U.SOFT, U.REGULAR))
     _solid = U.row(_companion, U.SM)
     _color = U.input(_solid, L10n.text("Hex color"), "", U.TOOL)
     _color.name = "CompanionColor"
@@ -239,6 +241,7 @@ func _select(index: int) -> void:
         _companion.visible = _companion_workspaces and not _selected().is_empty()
         var saved: Dictionary = _backgrounds.get(_selected(), _default_background)
         _background.select(maxi(0, Displays.BACKGROUNDS.find(saved.get("mode", "wallpaper"))))
+        _camera_help.visible = _background.selected == Displays.BACKGROUNDS.find("camera")
         _color.text = saved.get("color", "#000000")
         _solid.visible = _background.selected == Displays.BACKGROUNDS.find("solid")
     _update_buttons()

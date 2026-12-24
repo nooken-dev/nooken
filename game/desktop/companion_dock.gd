@@ -80,7 +80,7 @@ func _draw() -> void:
             for window: Dictionary in _model.windows:
                 if window.active: active = window
             if _model.rect.width >= 850:
-                _button(row, active.name, "window", "focus", int(active.id), active.active)
+                _button(row, active.name, "window_maximize", "focus", int(active.id), active.active)
             _button(row, L10n.text("Windows"), "list", "dock", "windows", _menu == "windows")
         _record(_dock.launcher_button(row, L10n.text("Apps"), Callable()), L10n.text("Apps"), "dock", "apps")
         _button(row, L10n.text("Move here"), "right", "move-here", "")
@@ -112,7 +112,7 @@ func _build_menu() -> void:
     for item: Dictionary in items.slice(_page * page_size, (_page + 1) * page_size):
         match _menu:
             "apps": _button(menu, item.name, "grid", "launch", item.id)
-            "windows": _button(menu, item.name, "window", "focus", int(item.id), item.active)
+            "windows": _button(menu, item.name, "window_maximize", "focus", int(item.id), item.active)
             "workspaces": _button(menu, item.name, "desktop", "workspace", item.name, item.active)
     if items.is_empty(): U.txt(menu, L10n.text("No apps found."), U.SMALL, U.SOFT)
     var actions := U.row(menu, U.XS)
