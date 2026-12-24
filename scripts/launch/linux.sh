@@ -587,7 +587,13 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
   exit $?
 else
   (
-    if [[ -n ${SWAYSOCK:-} && ( ${PUFFIN_DEDICATED_DESKTOP:-} == 1 || ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ) ]] &&
+    if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${PUFFIN_DEDICATED_DESKTOP:-} == 1 ]]; then
+      socket=${SWAYSOCK##*/}
+      export PUFFIN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
+      /usr/bin/python3 -I "$repo/platform/linux/desktop/outputs.py" watch "$game/assets/art/samples/Pier.bin" 9>&- &
+      background=$!
+      trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
+    elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ]] &&
        command -v swaybg >/dev/null; then
       # One static layer per output. The compositor keeps the buffers without
       # adding a game viewport or driving a second presentation loop.

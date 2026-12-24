@@ -2936,6 +2936,34 @@ const gameData = {
       "game.toml"
     ],
     [
+      "display.companion",
+      "background",
+      "\"wallpaper\"",
+      "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch.",
+      "game.toml"
+    ],
+    [
+      "display.companion",
+      "color",
+      "\"#000000\"",
+      "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch.",
+      "game.toml"
+    ],
+    [
+      "display.companion",
+      "camera_fps",
+      "24",
+      "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch.",
+      "game.toml"
+    ],
+    [
+      "display.companion",
+      "camera_scale",
+      "1.0",
+      "3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch.",
+      "game.toml"
+    ],
+    [
       "ui.sizing",
       "font_scale",
       "1.0",

@@ -52,6 +52,18 @@ func exercise() -> void:
     var restored: Dictionary = await game.displays.read()
     check(restored.get("game") == right.name and _positions(restored) == arranged, "Restore the saved game display and positions")
 
+    if game.displays.has_companions():
+        _sway(["output " + str(right.name) + " power off"])
+        await create_timer(1.).timeout
+        var powered: Dictionary = await game.displays.read()
+        check(powered.get("game") == left.name and powered.get("outputs", []).size() == 1 and
+            root.size == Vector2i(left.rect.width, left.rect.height), "Powering off the game display moves it to a visible workspace")
+        _sway(["output " + str(right.name) + " power on"])
+        await create_timer(.75).timeout
+        powered = await game.displays.read()
+        check(powered.get("game") == left.name and _positions(powered) == arranged, "Waking a display restores its position")
+        await game.displays.move_to(right.name)
+
     _sway(["output " + str(right.name) + " disable"])
     await create_timer(.5).timeout
     var unplugged: Dictionary = await game.displays.read()
@@ -69,6 +81,25 @@ func exercise() -> void:
     restored = await game.displays.read()
     check(_positions(restored) == arranged and restored.get("game") == left.name,
         "Reconnected display recovers its position without moving the active game")
+    if game.displays.has_companions():
+        await game.displays.set_background(right.name, "camera", "#123031")
+        await create_timer(1.5).timeout
+        var camera = game.companions._cameras.get(right.name)
+        check(is_instance_valid(camera) and not camera.is_embedded() and camera.world_3d == root.find_world_3d() and
+            camera.output_rect == right.rect, "Place the live camera on its own native output using the existing island")
+        var windows: Variant = _sway(["-t", "get_tree"])
+        check(str(windows).contains("Puffin Bay camera · " + str(right.name)), "Sway sees the companion camera window")
+        var started := Time.get_ticks_msec()
+        var handed_off: Dictionary = await game.displays.move_to(right.name)
+        check(handed_off.get("game") == right.name and Time.get_ticks_msec() - started >= 500,
+            "Play on the companion output waits for the live camera glide")
+        await game.displays.move_to(left.name)
+        await create_timer(.75).timeout
+        camera = game.companions._cameras.get(right.name)
+        var solid: Dictionary = await game.displays.set_background(right.name, "solid", "#123031")
+        await create_timer(.75).timeout
+        check(solid.get("backgrounds", {}).get(right.name) == {"mode": "solid", "color": "#123031"} and
+            not is_instance_valid(camera), "Solid mode persists the color and releases the live viewport")
     if "--measure-displays" in OS.get_cmdline_user_args(): await _measure("two outputs")
     await done()
 

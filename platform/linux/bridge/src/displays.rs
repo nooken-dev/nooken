@@ -46,27 +46,55 @@ struct Mode {
 struct Output {
     name: String,
     active: bool,
+    power: Option<bool>,
+    dpms: Option<bool>,
     rect: Rect,
     current_mode: Option<Mode>,
 }
 
 type Positions = BTreeMap<String, [i32; 2]>;
 
+#[derive(Deserialize, Serialize)]
+struct Background {
+    mode: String,
+    color: String,
+}
+
+impl Default for Background {
+    fn default() -> Self {
+        Self { mode: "wallpaper".into(), color: "#000000".into() }
+    }
+}
+
+impl Background {
+    fn valid(&self) -> bool {
+        matches!(self.mode.as_str(), "wallpaper" | "camera" | "solid")
+            && self.color.len() == 7
+            && self.color.starts_with('#')
+            && self.color.bytes().skip(1).all(|c| c.is_ascii_hexdigit())
+    }
+}
+
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default)]
 struct Layout {
     positions: Positions,
     game: String,
+    default_background: Background,
+    backgrounds: BTreeMap<String, Background>,
 }
 
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 enum Action {
     Read,
-    Restore,
+    Restore { background: Option<Background> },
     Move { output: String },
     Apps { output: String },
     Arrange { before: Positions, positions: Positions },
+    SetBackground { output: String, background: Background },
+    PlaceWindow { output: String, window: String },
+    FocusWindow { window: String },
 }
 
 struct Sway {
@@ -102,17 +130,19 @@ impl Sway {
 
     fn outputs(&self) -> Result<Vec<Output>, String> {
         let mut outputs: Vec<Output> = serde_json::from_value(self.call(GET_OUTPUTS, "")?).map_err(|_| UNAVAILABLE.to_string())?;
-        outputs.retain(|o| o.active && o.rect.width > 0 && o.rect.height > 0 && connector(&o.name));
+        outputs.retain(|o| {
+            o.active && o.power.or(o.dpms).unwrap_or(true) && o.rect.width > 0 && o.rect.height > 0 && connector(&o.name)
+        });
         outputs.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(outputs)
     }
 
-    fn game(&self) -> Result<Option<(u64, String)>, String> {
+    fn window(&self, title: &str) -> Result<Option<(u64, String)>, String> {
         fn find(node: &Value, title: &str, games: &mut Vec<u64>) {
-            let main_window = node["name"]
+            let matches_title = node["name"]
                 .as_str()
                 .is_some_and(|name| name == title || name.strip_suffix(" (DEBUG)") == Some(title));
-            if node["app_id"] == "GameOS" && main_window {
+            if node["app_id"] == "GameOS" && matches_title {
                 games.extend(node["id"].as_u64());
             }
             for key in ["nodes", "floating_nodes"] {
@@ -129,11 +159,41 @@ impl Sway {
         for output in tree["nodes"].as_array().into_iter().flatten() {
             if let Some(name) = output["name"].as_str().filter(|name| connector(name)) {
                 let mut windows = Vec::new();
-                find(output, &self.title, &mut windows);
+                find(output, title, &mut windows);
                 candidates.extend(windows.into_iter().map(|id| (id, name.to_owned())));
             }
         }
         Ok(candidates.pop().filter(|_| candidates.is_empty()))
+    }
+
+    fn game(&self) -> Result<Option<(u64, String)>, String> {
+        self.window(&self.title)
+    }
+
+    fn companion(&self, title: &str) -> Result<Option<(u64, String)>, String> {
+        if !title.starts_with("Puffin Bay camera · ") && !title.starts_with("Puffin Bay app · ") {
+            return Err("Invalid display window.".into());
+        }
+        self.window(title)
+    }
+
+    fn place_window(&self, title: &str, target: &str, outputs: &[Output]) -> Result<Value, String> {
+        let output = outputs.iter().find(|o| o.name == target).ok_or(DISCONNECTED)?;
+        let Some((id, current)) = self.companion(title)? else {
+            return Ok(json!({"placed":false}));
+        };
+        let mut command = format!("[con_id={id}]");
+        if current != target {
+            command.push_str(&format!(" move container to output {target},"));
+        }
+        if title.starts_with("Puffin Bay camera · ") {
+            let Rect { width, height, x, y } = output.rect;
+            command.push_str(&format!(" floating enable, border none, sticky enable, resize set {width} px {height} px, move absolute position {x} px {y} px"));
+        } else {
+            command.push_str(" focus");
+        }
+        self.command(&command)?;
+        Ok(json!({"placed":true}))
     }
 
     fn command(&self, command: &str) -> Result<(), String> {
@@ -158,6 +218,8 @@ impl Sway {
             if self.game()?.as_ref().map(|(_, output)| output.as_str()) != Some(target) {
                 return Err(DISCONNECTED.into());
             }
+        } else {
+            self.command(&format!("[con_id={id}] focus"))?;
         }
         Ok(())
     }
@@ -172,7 +234,7 @@ impl Sway {
         if !Path::new(APP_LAUNCHER).is_file() {
             return Err("The native app launcher is unavailable.".into());
         }
-        self.command(&format!("focus output {target}; exec {APP_LAUNCHER}"))
+        self.command(&format!("focus output {target}; exec {APP_LAUNCHER} --output={target}"))
     }
 
     fn position(&self, positions: &Positions, before: &Positions) -> Result<(), String> {
@@ -273,7 +335,13 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
     let outputs = sway.outputs()?;
     match serde_json::from_value(arguments.clone()).map_err(|_| "Invalid display change.")? {
         Action::Read => {}
-        Action::Restore => {
+        Action::Restore { background } => {
+            if let Some(background) = background.filter(Background::valid) {
+                if layout.default_background.mode != background.mode || layout.default_background.color != background.color {
+                    layout.default_background = background;
+                    remember(&path, &layout).map_err(|_| "The default display background could not be saved.")?;
+                }
+            }
             let before = positions(&outputs);
             let mut restored = before.clone();
             for (name, position) in &mut restored {
@@ -300,6 +368,23 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
             remember(&path, &layout).map_err(|_| "The game moved, but the display preference could not be saved.")?;
         }
         Action::Apps { output } => sway.open_apps(&output, &outputs)?,
+        Action::SetBackground { output, background } => {
+            if !outputs.iter().any(|o| o.name == output) {
+                return Err(DISCONNECTED.into());
+            }
+            if !background.valid() {
+                return Err("Choose a display background and enter a six-digit hex color.".into());
+            }
+            layout.backgrounds.insert(output, background);
+            remember(&path, &layout).map_err(|_| "The display background could not be saved.")?;
+        }
+        Action::PlaceWindow { output, window } => return sway.place_window(&window, &output, &outputs),
+        Action::FocusWindow { window } => {
+            if let Some((id, _)) = sway.companion(&window)? {
+                sway.command(&format!("[con_id={id}] focus"))?;
+            }
+            return Ok(json!({}));
+        }
         Action::Arrange { before, positions: next } => {
             if before != positions(&outputs) {
                 return Err(DISCONNECTED.into());
@@ -319,5 +404,7 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
         }
     }
     Ok(json!({"outputs":sway.outputs()?,"game":sway.game()?.map(|(_, output)| output),
+        "default_background":layout.default_background,"backgrounds":layout.backgrounds,
+        "companion_workspaces":std::env::var_os("PUFFIN_OUTPUTS_STATE").is_some(),
         "native_apps":Path::new(APP_LAUNCHER).is_file()}))
 }

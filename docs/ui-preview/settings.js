@@ -102,6 +102,9 @@ const displaySample=[
 let gameDisplay=1, displayMessage='', displayCount=2
 let displayDrag=null
 values.displayOutput=1
+const displayBackgrounds=['Island wallpaper','Live island camera','Solid color']
+const backgroundKey=i=>`displayBackground${i}`
+const colorKey=i=>`displayColor${i}`
 const displaySides={
   left:['Place display on the left',0,-1],up:['Place display above',1,-1],
   down:['Place display below',1,1],right:['Place display on the right',0,1]
@@ -138,6 +141,10 @@ register('displays','Displays','desktop',()=>{
     (previewWsl?'':displayButton('Move game here','moveGameDisplay','desktop',index===gameDisplay||displayCount<2))+
     (previewWsl||displayCount<2?'':displayButton('Open apps here','openDisplayApps','grid',index===gameDisplay))
   const status=previewWsl?'':`<div role="status">${hint(displayStatus())}</div>`
+  const background=block(title('Workspace background')+pickField(backgroundKey(index),'Workspace background',displayBackgrounds)+
+    (values[backgroundKey(index)]===2?`<div class="displays-coordinates">${input('Hex color',colorKey(index),'#000000','',false,7)}
+      ${displayButton('Apply color','applyDisplayColor','check',false,true)}</div>`:'')+
+    hint('Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display.'))
   const arrangement=displayCount<2?'':block(title('Display position')+
     hint('Drag displays to arrange them, or use the arrows to place the selected display.')+displayDiagram()+
     actions(...Object.entries(displaySides).map(([side,[label]])=>
@@ -148,8 +155,8 @@ register('displays','Displays','desktop',()=>{
       input(['Horizontal (X)','Vertical (Y)'][axis],key,output.position[axis],'',false,6)).join('')}</div>`)
   return `<div class="displays-page">${block(title(label)+chooser+
     hint(`${output.size.join(' × ')} px · ${output.refresh} Hz`)+actions(controls)+status)}
-    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):arrangement}</div>`
-},'monitor screen arrangement position resolution refresh rate')
+    ${previewWsl?hint('Arrange monitors in Windows Settings. Use your desktop’s window controls to move the game.'):arrangement+background}</div>`
+},'monitor screen arrangement position resolution refresh rate workspace wallpaper camera color')
 function hasDisplayDraft(){
   return displaySample.some((output,i)=>displayPosition(i).some((value,axis)=>String(value)!==String(output.position[axis])))
 }
@@ -201,6 +208,14 @@ commands.moveGameDisplay=()=>{
 }
 commands.openDisplayApps=()=>{
   displayMessage=`App launcher opened on ${displaySample[values.displayOutput].name}.`
+  redraw()
+}
+commands.applyDisplayColor=()=>{
+  const key=colorKey(values.displayOutput),value=String(values[key]??'#000000').trim()
+  if(/^#?[0-9a-f]{6}$/i.test(value)){
+    values[key]='#'+value.replace(/^#/,'')
+    displayMessage='Workspace background saved.'
+  }else displayMessage='Enter a six-digit hex color such as #123031.'
   redraw()
 }
 commands.applyDisplayPositions=()=>{

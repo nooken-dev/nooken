@@ -284,9 +284,11 @@ func hidden(id: int) -> bool:
 func ids(owner: String, include_minimized := true) -> Array[int]:
     var result: Array[int] = []
     for id: int in desk.screens:
+        if desk.app.companions.has_app(id): continue
         if belongs(feeds.info(id),owner) and (include_minimized or not hidden(id)):
             if id not in _order: _order.append(id)
     for id in _order:
+        if desk.app.companions.has_app(id): continue
         if desk.screens.has(id) and belongs(feeds.info(id),owner) and (include_minimized or not hidden(id)):
             result.append(id)
     return result
@@ -552,6 +554,7 @@ func _view(id: int):
 func open_view(id: int, mode := OpenMode.DESK) -> void:
     desk.panel_transition.finish()
     id = native_windows.focus_target(id)
+    if desk.app.companions.focus_app(id): return
     var old_view = desk.flat
     var from_palette: bool = palette.visible or desk.app.mode=="quick_find"
     if palette.visible: palette.dismiss(false)
@@ -1127,7 +1130,7 @@ func covered_slots() -> Array[int]:
     var covered: Array[int] = []
     if not showing and not desk.app.work_focus.active: return covered
     for id: int in feeds.clients:
-        if native_windows.pictures.has(id): continue
+        if native_windows.pictures.has(id) or desk.app.companions.has_app(id): continue
         if not feeds.texture(id) and not desk.app.work_focus.active: continue
         if not showing or not views.has(id) or not views[id].visible:
             covered.append(id)

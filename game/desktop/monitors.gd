@@ -193,7 +193,7 @@ func assigned(id: int) -> bool:
     return _assigned(id, feeds.info(id))
 
 func _assigned(id: int, info: Dictionary) -> bool:
-    if info.get("suspended",false): return false
+    if info.get("suspended",false) or app.companions.has_app(id): return false
     if workspace:
         return workspace.pages.number(id) == workspace.pages.current() and workspace.belongs(info,workspace.computer)
     return info.get("state","") in ["live","starting","paused","minimized"]

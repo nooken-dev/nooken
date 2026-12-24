@@ -130,6 +130,21 @@ func _display_arrangement() -> void:
     current = await game.displays.read()
     check(current.outputs[1].rect.x == 1920 and current.outputs[1].rect.y == -1080 and
         _control("ApplyDisplayPositions").disabled, "Apply saves the snapped coordinates")
+    var background := _control("CompanionBackground") as OptionButton
+    background.select(2)
+    background.item_selected.emit(2)
+    await process_frame
+    await process_frame
+    var hex := _control("CompanionColor") as LineEdit
+    hex.text = "#123031"
+    await _press("ApplyCompanionColor")
+    current = await game.displays.read()
+    check(current.get("backgrounds", {}).get("eDP-1") == {"mode": "solid", "color": "#123031"},
+        "Apply the solid background to the selected display")
+    var picker := _control("ConnectedDisplay") as OptionButton
+    picker.select(0)
+    picker.item_selected.emit(0)
+    check(background.selected == 0 and not hex.is_visible_in_tree(), "The other display keeps its wallpaper")
 
 
 func exercise() -> void:

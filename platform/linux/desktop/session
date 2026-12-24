@@ -8,6 +8,10 @@ case "${1:-}" in
   lock)
     exec "$lock" --ready
     ;;
+  move)
+    player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+    exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" move "$2"
+    ;;
   play)
     idle=
     cleanup() {

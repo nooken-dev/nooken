@@ -17007,3 +17007,48 @@ msgstr "Select another display to open native apps."
 
 msgid "The native app launcher is unavailable."
 msgstr "The native app launcher is unavailable."
+
+msgid "Apply color"
+msgstr "Apply color"
+
+msgid "Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."
+msgstr "Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."
+
+msgid "Enter a six-digit hex color such as #123031."
+msgstr "Enter a six-digit hex color such as #123031."
+
+msgid "Focus an app before moving it to another display."
+msgstr "Focus an app before moving it to another display."
+
+msgid "Island wallpaper"
+msgstr "Island wallpaper"
+
+msgid "Live island camera"
+msgstr "Live island camera"
+
+msgid "Play here"
+msgstr "Play here"
+
+msgid "Right-drag to look. Middle-drag to pan. Scroll to fly."
+msgstr "Right-drag to look. Middle-drag to pan. Scroll to fly."
+
+msgid "Solid color"
+msgstr "Solid color"
+
+msgid "Workspace background"
+msgstr "Workspace background"
+
+msgid "Workspace background saved."
+msgstr "Workspace background saved."
+
+msgid "3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch."
+msgstr "3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch."
+
+msgid "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch."
+msgstr "Background for new displays in the dedicated Linux session. Use \"wallpaper\", \"camera\" or \"solid\". Applies at launch."
+
+msgid "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch."
+msgstr "Frame-rate ceiling per live island camera, from 10 to 30 frames per second. Applies at launch."
+
+msgid "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
+msgstr "RGB hex fallback for solid backgrounds. Individual displays can override it in Settings. Applies at launch."
