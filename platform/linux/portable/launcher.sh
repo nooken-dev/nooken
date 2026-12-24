@@ -230,6 +230,10 @@ run_player() {
         export PUFFIN_PLAYER_READY="$ready_file"
         export PUFFIN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
         export PUFFIN_SOURCE_PROJECT="$session/project"
+        if [[ $distro == cachyos && ${PUFFIN_RENDERER:-auto} == gl ]]; then
+            # Keep the nested compositor on shared memory while Godot uses OpenGL.
+            export PUFFIN_RENDER_NODE="${PUFFIN_RENDER_NODE:-none}"
+        fi
 
         writable=(--bind "$session" "$session")
         if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
