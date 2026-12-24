@@ -2547,7 +2547,7 @@ const gameData = {
       "preferences.display",
       "quality",
       "-1",
-      "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA above 2560 × 1440 rendered pixels.",
+      "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels.",
       "game.toml"
     ],
     [

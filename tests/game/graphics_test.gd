@@ -95,7 +95,7 @@ func exercise():
             not light.env.glow_enabled and not light.env.ssao_enabled and not light.lens.dof_blur_far_enabled,
             "The integrated High budget keeps soft shadows and skips the expensive post-processing passes")
     else:
-        var large_discrete := light._discrete_high() and area > 2560. * 1440.
+        var large_discrete := light._discrete_high() and area >= 1920. * 1080.
         var aa_ok := (root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA
             if large_discrete else root.msaa_3d == Viewport.MSAA_4X)
         check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and

@@ -6256,8 +6256,8 @@ msgstr "谷歌铬"
 msgid "Graphics quality"
 msgstr "画质"
 
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA above 2560 × 1440 rendered pixels."
-msgstr "图形质量。设为 -1 可在启动时检查帧耗时，在低画质和高画质之间选择。0 为低，1 为均衡，2 为高，3 为超高。固定预设立即生效。 在 Linux Forward+ 集成显卡上，高画质使用较少的渲染像素、屏幕空间抗锯齿和两级柔和阴影。 在 Linux Forward+ 独立显卡上，渲染像素超过 2560 × 1440 时，高画质使用屏幕空间抗锯齿。"
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels."
+msgstr "图形质量。设为 -1 可在启动时检查帧耗时，在低画质和高画质之间选择。0 为低，1 为均衡，2 为高，3 为超高。固定预设立即生效。 在 Linux Forward+ 集成显卡上，高画质使用较少的渲染像素、屏幕空间抗锯齿和两级柔和阴影。 在 Linux Forward+ 独立显卡上，窗口尺寸达到 1920 × 1080 像素时，高画质使用屏幕空间抗锯齿。"
 
 msgid "Green"
 msgstr "绿色"
