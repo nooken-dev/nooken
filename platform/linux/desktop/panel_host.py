@@ -66,7 +66,7 @@ class Surface:
         self.window.show_all()
 
 
-def run(sway, folder, panel_action, send, write):
+def run(sway, folder, panel_action, send, read, write):
     display = Gdk.Display.get_default()
     if not display or not GtkLayerShell.is_supported():
         raise SystemExit("The Puffin Bay dock requires a Wayland layer-shell compositor.")
@@ -88,6 +88,9 @@ def run(sway, folder, panel_action, send, write):
     monitor.connect("changed", inventory)
     inventory()
     surfaces = {}
+    snapshot = folder / "outputs.json"
+    modified_snapshot = 0
+    visible_outputs = set()
 
     def clicked(name, item):
         command, argument = item["command"], item["argument"]
@@ -114,7 +117,15 @@ def run(sway, folder, panel_action, send, write):
         return None
 
     def sync():
-        frames = {path.stem.removeprefix("dock-"): path for path in folder.glob("dock-*.frame")}
+        nonlocal modified_snapshot, visible_outputs
+        try:
+            modified = snapshot.stat().st_mtime_ns
+        except OSError:
+            return GLib.SOURCE_CONTINUE
+        if modified != modified_snapshot:
+            modified_snapshot = modified
+            visible_outputs = {name for name, panel in read(snapshot).get("panels", {}).items() if panel["visible"]}
+        frames = {name: folder / f"dock-{name}.frame" for name in visible_outputs}
         for name in surfaces.keys() - frames.keys():
             surfaces.pop(name).window.destroy()
         for name, path in frames.items():

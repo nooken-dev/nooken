@@ -20,7 +20,7 @@ var _table_clipboard := ""
 var _display_request: Callable
 
 
-func sample_displays(app: Node, count: int) -> void:
+func sample_displays(app: Node, count: int, background := "") -> void:
     if not count:
         app.displays.request = _display_request
         return
@@ -31,6 +31,7 @@ func sample_displays(app: Node, count: int) -> void:
     if count == 2:
         sample.outputs.push_front({"name": "DP-1", "rect": {"x": 1920, "y": 0, "width": 2560, "height": 1440},
             "current_mode": {"width": 2560, "height": 1440, "refresh": 60000}})
+    if background: sample.backgrounds["eDP-1"] = {"mode": background, "color": "#000000"}
     app.displays.request = func(_job: String, args: Dictionary, reply: Callable) -> void:
         if args.action == "move": sample.game = args.output
         if args.action == "set_background": sample.backgrounds[args.output] = args.background

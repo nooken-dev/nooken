@@ -17,6 +17,9 @@ var _catalog_changed := 0
 var _placing := {}
 var _destination := {}
 var _play_pending := false
+var _game_visible := true
+var _view_paused := false
+var _pause_until := 0
 
 
 func setup(app) -> void:
@@ -54,7 +57,7 @@ func app_display(slot: int) -> String:
 
 func open_launcher(output: String) -> bool:
     var dock: DisplayDock = _docks.get(output)
-    if not dock: return false
+    if not dock or not _state.get("panels", {}).get(output, {}).get("visible", false): return false
     dock.command("open-apps")
     return true
 
@@ -87,6 +90,7 @@ func _poll() -> void:
     if data.is_empty(): return
     var changed: bool = data.get("outputs") != _state.get("outputs") or data.get("game") != _state.get("game")
     _state = data
+    _sync_game_view(data.get("game_visible", true))
     var names: Array = data.outputs.map(func(output): return output.name)
     _sync_docks(data.get("panels", {}))
     for name: String in _cameras.keys():
@@ -151,6 +155,21 @@ func _place(window: Window, output: String, rect := {}) -> void:
     else: _destination.erase(window.title)
 
 
+func _sync_game_view(visible: bool) -> void:
+    if not visible and not _view_paused:
+        _pause_view()
+    elif visible and _view_paused and (not _game_visible or Time.get_ticks_msec() >= _pause_until):
+        RenderingServer.viewport_set_update_mode(_app.get_window().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_WHEN_VISIBLE)
+        _view_paused = false
+    _game_visible = visible
+
+
+func _pause_view() -> void:
+    _view_paused = true
+    _pause_until = Time.get_ticks_msec() + 1000
+    RenderingServer.viewport_set_update_mode(_app.get_window().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
+
+
 func _take_commands() -> void:
     # Each shortcut leaves its own file so rapid presses remain ordered.
     for file: String in DirAccess.get_files_at(_folder):
@@ -158,6 +177,10 @@ func _take_commands() -> void:
         var command := _read(file)
         DirAccess.remove_absolute(_folder.path_join(file))
         match command.get("action"):
+            "pause-view":
+                _pause_view()
+                var ack := FileAccess.open(_folder.path_join("paint-paused-" + str(command.ticket)), FileAccess.WRITE)
+                if ack: ack.close()
             "dock":
                 if _docks.has(command.output): _docks[command.output].command(command.key)
             "play": _play(command.output)
