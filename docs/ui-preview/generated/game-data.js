@@ -2525,7 +2525,7 @@ const gameData = {
       "preferences.display",
       "focus",
       "true",
-      "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On the Moon, distance blur uses the High effect when available. Applies immediately.",
+      "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, disconnecting a display pauses distance blur until the game restarts. On the Moon, distance blur uses the High effect when available. Applies immediately.",
       "game.toml"
     ],
     [
@@ -2854,7 +2854,7 @@ const gameData = {
       "display.window",
       "fullscreen_at_start",
       "\"auto\"",
-      "Full screen at launch. Use \"auto\" for the platform's usual behavior, \"on\" or \"off\".",
+      "Full screen at launch. Use \"auto\" for the platform's usual behavior, \"on\" or \"off\". In the dedicated Wayland session, \"auto\" fills the workspace and lets app windows appear above the island.",
       "game.toml"
     ],
     [

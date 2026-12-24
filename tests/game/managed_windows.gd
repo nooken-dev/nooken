@@ -76,6 +76,10 @@ func check_dock(web: int) -> bool:
     check(bar.size.y <= DockPaint.px(DockPaint.ROW_MD) and bar.size.x <= root.get_visible_rect().size.x * space.dock.MAX_WIDTH_FRACTION
         and layout and layout.text.is_empty() and layout.accessibility_name.begins_with("Window layout") and not bar.find_child("TileWindows", true, false),
         "One app leaves room for more tasks and the Layout icon opens a menu")
+    var task := bar.find_child("Window%d" % web, true, false) as Button
+    check(task and task.get_theme_stylebox("hover") == task.get_theme_stylebox("normal") and
+        task.get_theme_stylebox("focus") != task.get_theme_stylebox("normal"),
+        "App tasks keep their surface on hover and their keyboard focus outline")
     if not await tap_named(space,"WindowOptions"): return false
     await shot("window-layout")
     if not await tap_named(space,"FloatWindows"): return false

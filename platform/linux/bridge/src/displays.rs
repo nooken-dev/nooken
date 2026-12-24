@@ -93,7 +93,7 @@ enum Action {
     Apps { output: String },
     Arrange { before: Positions, positions: Positions },
     SetBackground { output: String, background: Background },
-    PlaceWindow { output: String, window: String },
+    PlaceWindow { output: String, window: String, at: Option<[i32; 2]> },
     FocusWindow { window: String },
     DesktopWindow { output: String, id: u64, command: WindowCommand },
     DesktopWorkspace { output: String, workspace: String },
@@ -189,7 +189,7 @@ impl Sway {
         self.window(title)
     }
 
-    fn place_window(&self, title: &str, target: &str, outputs: &[Output]) -> Result<Value, String> {
+    fn place_window(&self, title: &str, target: &str, outputs: &[Output], at: Option<[i32; 2]>) -> Result<Value, String> {
         let output = outputs.iter().find(|o| o.name == target).ok_or(DISCONNECTED)?;
         let Some((id, current)) = self.companion(title)? else {
             return Ok(json!({"placed":false}));
@@ -202,6 +202,12 @@ impl Sway {
             let Rect { width, height, x, y } = output.rect;
             command.push_str(&format!(" floating enable, border none, sticky enable, resize set {width} px {height} px, move absolute position {x} px {y} px"));
         } else {
+            if let Some([x, y]) = at {
+                let rect = output.rect;
+                let x = x.clamp(rect.x, rect.x + rect.width - 1);
+                let y = y.clamp(rect.y, rect.y + rect.height - 1);
+                command.push_str(&format!(" move absolute position {x} px {y} px,"));
+            }
             command.push_str(" focus");
         }
         self.command(&command)?;
@@ -438,7 +444,7 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
             layout.backgrounds.insert(output, background);
             remember(&path, &layout).map_err(|_| "The display background could not be saved.")?;
         }
-        Action::PlaceWindow { output, window } => return sway.place_window(&window, &output, &outputs),
+        Action::PlaceWindow { output, window, at } => return sway.place_window(&window, &output, &outputs, at),
         Action::FocusWindow { window } => {
             if let Some((id, _)) = sway.companion(&window)? {
                 sway.command(&format!("[con_id={id}] focus"))?;

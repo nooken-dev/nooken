@@ -146,7 +146,7 @@ register('displays','Displays','desktop',()=>{
     (values[backgroundKey(index)]===1?hint('Right-drag to look, middle-drag to pan, and scroll to fly. Each display remembers its angle. Choose Play here on its dock to take control.'):'')+
     (values[backgroundKey(index)]===2?`<div class="displays-coordinates">${input('Hex color',colorKey(index),'#000000','',false,7)}
       ${displayButton('Apply color','applyDisplayColor','check',false,true)}</div>`:'')+
-    hint('Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display.'))
+    hint('Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display.'))
   const arrangement=displayCount<2?'':block(title('Display position')+
     hint('Drag displays to arrange them, or use the arrows to place the selected display.')+displayDiagram()+
     actions(...Object.entries(displaySides).map(([side,[label]])=>

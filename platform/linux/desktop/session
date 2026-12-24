@@ -46,7 +46,7 @@ case "${1:-}" in
     failures=0
     while true; do
       started=$SECONDS
-      if "$HOME/.local/bin/puffin-bay" --fullscreen; then exit 0; else status=$?; fi
+      if "$HOME/.local/bin/puffin-bay"; then exit 0; else status=$?; fi
       ran=$((SECONDS - started))
       if (( ran >= window )); then
         failures=0

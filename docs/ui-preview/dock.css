@@ -18,7 +18,7 @@
   flex:none;gap:var(--icon-gap);min-width:var(--cell);height:var(--cell);min-height:0;
   border-radius:var(--small-corner);font:var(--weight-heavy,900) var(--library-name)/1.25 var(--body);white-space:nowrap;
 }
-.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true],.dock-island){
+.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true],.dock-island,.dock-task){
   transform:none;background:var(--hover-fill)
 }
 .app-dock .dock-control:enabled:active{transform:translateY(var(--outline))}
@@ -49,9 +49,6 @@
 .app-dock .dock-island{--art:var(--cell);gap:var(--menu-gap);border-radius:var(--control-corner)}
 .app-dock .dock-task[aria-current]{
   color:var(--key);background:var(--ribbon);box-shadow:inset 0 var(--button-bevel) var(--ribbon-edge)
-}
-.app-dock .dock-task[aria-current]:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true]){
-  background:color-mix(in srgb,var(--ribbon),var(--key) 14%);
 }
 .app-dock .dock-island:hover:not([aria-disabled=true]),
 #option-list[aria-label="Choose location"] .entry:hover{

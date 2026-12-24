@@ -190,7 +190,7 @@ def action(sway, folder, command, argument):
         if game and game["output"] == name and title.startswith(APP_TITLE):
             resume_workspace(sway, game, outputs)
             send(folder, action="return", window=title)
-        elif game and game["output"] == name and game["workspace"] == target.get("current_workspace"):
+        elif game and game["output"] == name and game.get("fullscreen_mode") and game["workspace"] == target.get("current_workspace"):
             workspace = f"Apps-{name}"
             pause_for_workspace(folder)
             sway.command(f"workspace {workspace}; move workspace to output {name}; "
@@ -199,7 +199,7 @@ def action(sway, folder, command, argument):
             move_window(sway, focused, target)
 
 
-def panels(outputs, tree, views, game):
+def panels(outputs, tree, views, game, game_visible):
     nodes = {node["name"]: node for node in tree["nodes"]}
     result = {}
     for output in outputs:
@@ -208,7 +208,7 @@ def panels(outputs, tree, views, game):
         workspace_nodes = nodes.get(name, {}).get("nodes", [])
         result[name] = {
             "game_here": game_here,
-            "visible": not game_here or game["workspace"] != current,
+            "visible": not game_here or not game_visible,
             "rect": output["rect"],
             "scale": output.get("scale", 1),
             "workspaces": [{"name": node["name"], "active": node["name"] == current}
@@ -323,15 +323,16 @@ def manage(sway, folder, wallpaper):
 
             visible = {output["name"]: output.get("current_workspace") for output in outputs}
             # Skip the camera's draw while a fullscreen app covers its output.
-            covered = sorted({view["output"] for view in views if not view["hidden"] and view.get("fullscreen_mode")
+            covered = sorted({view["output"] for view in views if view is not game and not view["hidden"] and view.get("fullscreen_mode")
                               and not (view.get("name") or "").startswith(DOCK_TITLE)
                               and view["workspace"] == visible.get(view["output"])})
+            game_visible = bool(game and current not in covered and game["workspace"] == visible.get(current))
             snapshot = {
-                "game": current, "outputs": [{"name": name, "rect": output["rect"],
+                "game": current, "game_rect": game["rect"] if game else {}, "outputs": [{"name": name, "rect": output["rect"],
                     "refresh": (output.get("current_mode") or {}).get("refresh", 0)} for name, output in sorted(live.items())],
                 "backgrounds": modes, "covered": covered,
-                "panels": panels(outputs, tree, views, game),
-                "game_visible": bool(game and game["workspace"] == visible.get(game["output"])),
+                "panels": panels(outputs, tree, views, game, game_visible),
+                "game_visible": game_visible,
                 "apps": {(view["name"] or "").removesuffix(" (DEBUG)"): view["output"] for view in views
                          if (view.get("name") or "").startswith(APP_TITLE)},
             }

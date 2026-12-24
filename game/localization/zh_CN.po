@@ -1740,8 +1740,8 @@ msgstr "Bluetooth号"
 msgid "Bluetooth."
 msgstr "Bluetooth号"
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在月球上，远景模糊会在可用时采用高画质效果。立即生效。"
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, disconnecting a display pauses distance blur until the game restarts. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在使用 NVK 的 Wayland 会话中，断开显示器会暂停远景模糊，直到重新启动游戏。在月球上，远景模糊会在可用时采用高画质效果。立即生效。"
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
@@ -5809,8 +5809,8 @@ msgstr "完整型号 ID"
 msgid "Full screen"
 msgstr "完整屏幕"
 
-msgid "Full screen at launch. Use \"auto\" for the platform's usual behavior, \"on\" or \"off\"."
-msgstr "发射时全屏,使用“自动”来表达平台的通常行为,“开”或“关闭”。"
+msgid "Full screen at launch. Use \"auto\" for the platform's usual behavior, \"on\" or \"off\". In the dedicated Wayland session, \"auto\" fills the workspace and lets app windows appear above the island."
+msgstr "启动时全屏。使用「auto」采用平台的默认行为，「on」开启或「off」关闭。在专用 Wayland 会话中，「auto」会铺满工作区，并允许应用窗口显示在岛屿画面上方。"
 
 msgid "Full screen inside app"
 msgstr "应用程序中的完整屏幕"
@@ -16680,8 +16680,11 @@ msgstr "本机应用启动器不可用。"
 msgid "Apply color"
 msgstr "应用颜色"
 
-msgid "Each extra display has a workspace and app menu. Move the focused app with Super+Ctrl+Shift+an arrow key, or use Move here on the destination display."
-msgstr "每台附加显示器都有独立的工作区和应用菜单。按 Super+Ctrl+Shift+方向键移动当前应用，或在目标显示器上选择「移到这里」。"
+msgid "Drag an app by its title bar or top border to another display. You can also use Super+Ctrl+Shift+an arrow key, or choose Move here on the destination display."
+msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。也可以按 Super+Ctrl+Shift+方向键，或在目标显示器上选择「移到这里」。"
+
+msgid "On NVK Wayland, Distance blur pauses after a display disconnect until Puffin Bay restarts."
+msgstr "在使用 NVK 的 Wayland 会话中，断开显示器后会暂停远景模糊，直到重新启动 Puffin Bay。"
 
 msgid "Enter a six-digit hex color such as #123031."
 msgstr "请输入六位十六进制颜色，例如 #123031。"
