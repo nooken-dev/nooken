@@ -191,8 +191,9 @@ function storageResults(side){
       const label=inside?'Move to Pockets':swap?'Swap':'Store here'
       const problem=!inside&&full&&!swap?pocketTitle(inventoryBox)+' is full.':''
       const tip=problem||(swap?'Move this item here and return the current item to Pockets.':label)
-      const fileAction=isPocketPdf(id)?'openDefaultFile':'item'
-      const fileTip=isPocketPdf(id)?'Open in default app':'View details'
+      const external=pocketUsesDefaultApp(id)
+      const fileAction=external?'openDefaultFile':'item'
+      const fileTip=external?'Open in default app':'View details'
       return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="${fileAction}:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · '+fileTip+'\nDrag to place')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
         ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
     }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}

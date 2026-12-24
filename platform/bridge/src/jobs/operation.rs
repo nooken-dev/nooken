@@ -30,8 +30,6 @@ pub(super) enum Operation {
     PluginFilePreview,
     /// Process a 3D model.
     Model,
-    /// Read or write tabular data.
-    Table,
     /// Operate on a linked folder in a drawer.
     Drawer,
     /// Open a project's text file in the desktop editor.
@@ -78,7 +76,6 @@ impl Operation {
             "tailscale_cli" => Self::Tailscale,
             "plugin_file_preview" => Self::PluginFilePreview,
             "model" => Self::Model,
-            "table" => Self::Table,
             "drawer" => Self::Drawer,
             #[cfg(any(windows, target_os = "macos"))]
             "open_project_text" => Self::OpenProjectText,
@@ -119,7 +116,6 @@ impl Operation {
             Self::Tailscale => crate::tailscale::run(context, arguments),
             Self::PluginFilePreview => crate::files::plugin_preview(root, arguments),
             Self::Model => model::execute(root, arguments),
-            Self::Table => crate::table::execute(context, root, arguments),
             Self::Drawer => crate::drawer::execute(context, root, arguments),
             #[cfg(any(windows, target_os = "macos"))]
             Self::OpenProjectText => open_project_text(root, arguments),

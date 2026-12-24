@@ -82,27 +82,10 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
   translate:var(--pin-x) var(--pin-y);background:var(--active);color:var(--active-ink);overflow:hidden}
 .work-pin p{margin:0;overflow-wrap:anywhere}
 .work-pin[aria-pressed=true]{outline:var(--outline) solid var(--ring)}
-.app-table{--work-chrome:var(--work-table-top)}
-.app-table>.work-app-bar,.app-editor>.work-app-bar:first-child{
-  background:var(--work-chrome,var(--work-table-top));color:var(--work-chrome-ink);padding:var(--icon-gap) var(--device-gap)
+.app-editor>.work-app-bar:first-child{
+  background:var(--work-editor-top);color:var(--work-chrome-ink);padding:var(--icon-gap) var(--device-gap)
 }
-.app-table>.work-app-bar small{color:var(--work-chrome-ink)}
-.app-table>.work-app-bar :is(.chunk,.round):not(.primary),
 
-.app-table>.work-app-bar :is(.chunk,.round):hover{background:var(--hover)}
-
-.work-app.app-table{background:var(--work-table-ribbon)}
-.work-table-body{display:flex;flex-direction:column;min-height:0;flex:1;padding:var(--device-gap) var(--device-pad);gap:var(--menu-gap)}
-.work-table-body .work-app-bar>[data-app-input=workTableAddress]{flex:0 1 var(--picker-width)}
-.work-sheet-grid{flex:1;min-height:0;overflow:auto;border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner);background:var(--face)}
-.work-sheet-grid table{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:100%;font-size:var(--device-small);text-align:left}
-.work-sheet-grid th,.work-sheet-grid td{border-bottom:1px solid var(--work-grid-rule);border-right:1px solid var(--work-grid-rule);min-width:var(--device-thumbnail-size);height:var(--work-table-row);padding-inline:var(--menu-gap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.work-sheet-grid th{background:var(--work-grid-axis);text-align:center;position:sticky;left:0;z-index:1}
-.work-sheet-grid thead th{top:0;z-index:2}
-.work-sheet-grid tbody tr:nth-child(even) td{background:var(--work-grid-stripe)}
-.work-sheet-grid tr[data-table-header] td{background:var(--work-table-header);font-weight:var(--button-weight)}
-.work-sheet-grid tbody td[data-work-match]{background:var(--work-grid-match)}
-.work-sheet-grid td[aria-selected=true]{background:var(--work-grid-selection)!important;box-shadow:inset 0 0 0 var(--outline) var(--ring)}
 .work-editor-sheet{flex:1;min-height:0;display:flex}
 .work-editor-sheet textarea{flex:1;border-radius:0;resize:none;border-inline:0;font-family:monospace}
 .work-editor-sheet .work-no-wrap{white-space:pre}
@@ -199,8 +182,6 @@ body:has(.app-debug-window):has(dialog.game-quit[open]) main::before{background:
   .work-file-deck{grid-template-columns:repeat(auto-fill,minmax(min(var(--device-tall-tile),100%),1fr))}
   .work-app-head h2{font-size:var(--device-heading)}
   .work-app-head>.badge{--art:var(--device-thumbnail-size)}
-  .work-table-body{padding:var(--menu-gap)}
 
-  .work-table-body .work-app-bar>.work-app-search{flex:1 0 64%}
   .app-crop .work-app-bar>.sink-text{min-width:var(--action)}
 }

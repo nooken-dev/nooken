@@ -391,7 +391,6 @@ func _reset_case() -> String:
     game.ui.wifi_signin.observe("none", "")
     game.service.skipped_files.clear()
     if db.hand: game.equip("")
-    game.modules.table.sessions.clear()
     var owner := root.gui_get_focus_owner()
     if owner: owner.release_focus()
     _motion(Vector2(-1, -1))

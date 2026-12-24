@@ -98,11 +98,7 @@ ROLES = {
     "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
     "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",
     "work-board-tint": "board.cork_tint", "work-board-inspector": "board.pale",
-    "work-chrome-ink": "media.video_text",
-    "work-table-top": "table.top", "work-table-ribbon": "table.ribbon",
-    "work-table-header": "table.frozen_cell", "work-grid-rule": "table.grid_rule",
-    "work-grid-axis": "table.axis_surface", "work-grid-stripe": "table.row_stripe",
-    "work-grid-selection": "table.selected_cell", "work-grid-match": "table.matched_cell",
+    "work-chrome-ink": "media.video_text", "work-editor-top": "t3_desk.top",
     "work-video": "media.video_backdrop", "work-video-panel": "media.video_panel",
     "disabled-ink": "button_disabled_text", "tooltip-ink": "keycap", "pine-ink": "pine",
     "slider-handle": "slider_handle", "slider-rim": "slider_rim",
@@ -129,7 +125,6 @@ ROLES = {
     )},
 }
 METRICS = {
-    "work-table-row": "TABLE_ROW",
     "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "book-wide-width": "BOOK_WIDE_WIDTH",
     "menu-nav-width": "BOOK_NAV_WIDTH", "menu-corner": "R_GROUP",
     "tool-height": "TOOL", "tool-icon": "ICON_MD",

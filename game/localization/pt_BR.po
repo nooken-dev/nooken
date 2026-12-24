@@ -56,9 +56,6 @@ msgstr "    Liberar Shift para virar"
 msgid "    ·    Shift to tilt"
 msgstr "    ⁇  Shift para inclinar"
 
-msgid "    ·    Sum  "
-msgstr "    ⁇  Sum  "
-
 msgid "   ·   %s unavailable"
 msgstr "   ⁇  %s indisponível"
 
@@ -116,9 +113,6 @@ msgstr "  ⁇  Escolha um destino"
 msgid "  ·  Stored on the island"
 msgstr "  Armazenado na ilha"
 
-msgid "  ·  UTF-8"
-msgstr "  ⁇  UTF-8"
-
 msgid " added to "
 msgstr " adicionado a "
 
@@ -170,9 +164,6 @@ msgstr " Mova a pré-visualização para outro local."
 msgid " on "
 msgstr " on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on "
 
-msgid " on the island."
-msgstr " Na ilha."
-
 msgid " on this computer when you reopen it. Clear the name to use the app title again."
 msgstr " neste computador quando você reabri-lo. Limpe o nome para usar o título do aplicativo novamente."
 
@@ -206,9 +197,6 @@ msgstr " configurações"
 msgid " Some settings are managed by your configuration file."
 msgstr " Algumas configurações são gerenciadas pelo seu arquivo de configuração."
 
-msgid " still needs attention."
-msgstr " Ainda precisa de atenção."
-
 msgid " stopped following"
 msgstr " parou de seguir"
 
@@ -230,14 +218,8 @@ msgstr " janela nesta área de trabalho, e tente novamente."
 msgid " · alternate"
 msgstr " ⁇  alternado"
 
-msgid " · ascending"
-msgstr " ⁇  ascendente"
-
 msgid " · Click to connect"
 msgstr " ⁇  Clique para se conectar"
-
-msgid " · descending"
-msgstr " ⁇  descendo"
 
 msgid " · In use"
 msgstr " ⁇  Em uso"
@@ -427,9 +409,6 @@ msgstr "%s %d m"
 msgid "%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private."
 msgstr "%s só pode ver o que você escolher em Puffin Bay. A área de trabalho do seu computador permanece privada."
 
-msgid "%s cells selected"
-msgstr "%s células selecionadas"
-
 msgid "%s changed during import. Try again."
 msgstr "%s mudou durante a importação."
 
@@ -489,9 +468,6 @@ msgstr "%s precisa de uma única face TrueType ou OpenType até 1 MiB."
 
 msgid "%s needs a transform track."
 msgstr "%s precisa de uma trilha de transformação."
-
-msgid "%s rows  ×  %s columns"
-msgstr "%s linhas  ⁇  %s colunas"
 
 msgid "%s to hide"
 msgstr "%s para esconder"
@@ -1102,12 +1078,6 @@ msgstr "Aparece quando este computador não tem aplicativos abertos."
 msgid "Appears while wearing the Puffin Watch."
 msgstr "Aparece enquanto usa o relógio Puffin."
 
-msgid "Append a column"
-msgstr "Acrescentar uma coluna"
-
-msgid "Append a row"
-msgstr "Anexar uma linha"
-
 msgid "Application"
 msgstr "Aplicação"
 
@@ -1116,9 +1086,6 @@ msgstr "Aplicado a esta ilha, algumas configurações entram em vigor na reabert
 
 msgid "Apply"
 msgstr "Aplicar"
-
-msgid "Apply cell and move down    Enter"
-msgstr "Aplique a célula e desça Enter"
 
 msgid "Apply edited defaults to this island"
 msgstr "Aplique padrões editados a esta ilha"
@@ -1474,23 +1441,8 @@ msgstr "Antecedentes por trás dos arquivos do projeto e seu estado vazio."
 msgid "Background for saved dashboard links and the location action."
 msgstr "Fundo para links do painel salvos e a ação de localização."
 
-msgid "Background of a cell matching the search query."
-msgstr "Fundo de uma célula correspondente à consulta de pesquisa."
-
 msgid "Background of a tray item that requests attention."
 msgstr "Fundo de um item da bandeja que pede atenção."
-
-msgid "Background of blank cells and scroll bar gutters."
-msgstr "Fundo de células em branco e calhas de barra de rolagem."
-
-msgid "Background of cells in the current selection."
-msgstr "Fundo de células na seleção atual."
-
-msgid "Background of every other table row."
-msgstr "Antecedentes de todas as outras mesas."
-
-msgid "Background of header cells in a frozen row."
-msgstr "Fundo de células de cabeçalho em uma fileira congelada."
 
 msgid "Background of inactive accounts and disconnected devices."
 msgstr "Fundo de contas inativas e dispositivos desconectados."
@@ -1525,14 +1477,8 @@ msgstr "Fundo do índice de capítulos do guia."
 msgid "Background of the Power shortcut on the system tray."
 msgstr "Fundo do atalho de energia na bandeja do sistema."
 
-msgid "Background of the row and column headings."
-msgstr "Fundo dos cabeçalhos das linhas e colunas."
-
 msgid "Background of the selected reading chart."
 msgstr "Antecedentes do gráfico de leitura selecionado."
-
-msgid "Background of the table's select-all corner."
-msgstr "Fundo do canto seleto da mesa."
 
 msgid "Background of the title hint that appears on hover when the title bar is hidden."
 msgstr "Fundo da dica de título que aparece no hover quando a barra de título está escondida."
@@ -1728,15 +1674,6 @@ msgstr "Cor da borda para atalhos de estúdio."
 
 msgid "Border color for t3 desk show desk."
 msgstr "Cor da fronteira para a mesa t3."
-
-msgid "Border color for table header."
-msgstr "Cor da borda para o cabeçalho da mesa."
-
-msgid "Border color for table popup."
-msgstr "Cor da borda para o pop-up da mesa."
-
-msgid "Border color for table separator."
-msgstr "Cor da borda para separador de mesa."
 
 msgid "Border color for workshop plotter."
 msgstr "Cor da fronteira para o plotter da oficina."
@@ -2125,12 +2062,6 @@ msgstr "Esculpido atrás da alça da gaveta."
 msgid "Catchlight"
 msgstr "Luz de captura"
 
-msgid "Cell address"
-msgstr "Endereço do celular"
-
-msgid "Cell value"
-msgstr "Valor da célula"
-
 msgid "Center crop"
 msgstr "Crop central"
 
@@ -2205,9 +2136,6 @@ msgstr "Alterar sua senha?"
 
 msgid "Change zone"
 msgstr "Alterar zona"
-
-msgid "Changed on disk"
-msgstr "Alterado no disco"
 
 msgid "Changes apply to all apps on this computer."
 msgstr "Alterações se aplicam a todos os aplicativos neste computador."
@@ -2337,9 +2265,6 @@ msgstr "Escolha uma mesa transparente, prateleira ou local no chão."
 
 msgid "Choose a container that fits "
 msgstr "Escolha um recipiente que se encaixe "
-
-msgid "Choose a CSV or TSV file from Pockets."
-msgstr "Escolha um arquivo CSV ou TSV do Pockets."
 
 msgid "Choose a destination."
 msgstr "Escolha um destino."
@@ -2484,9 +2409,6 @@ msgstr "Escolha uma janela aberta ou inicie um aplicativo."
 
 msgid "Choose and arrange the controls shown on the HUD."
 msgstr "Escolha e organize os controles mostrados no HUD."
-
-msgid "Choose another table"
-msgstr "Escolha outra mesa"
 
 msgid "Choose another window or launch a new one."
 msgstr "Escolha outra janela ou lance uma nova."
@@ -3065,15 +2987,6 @@ msgstr "Cor usada pelo sol, câmera_overlay.shutter_pressed, câmera_overlay.too
 msgid "Color used by t3_desk.show_desk_panel, t3_desk.show_desk_panel_text."
 msgstr "Cor usada por t3_desk.show_desk_panel, t3_desk.show_desk_panel_text."
 
-msgid "Color used by table.header_text, table.header_text_text."
-msgstr "Cor usada por table.header_text, table.header_text."
-
-msgid "Color used by table.popup_panel_text, table.popup_panel_border."
-msgstr "Cor usada por table.popup_panel_text, table.popup_panel_border."
-
-msgid "Color used by table.separator_panel, table.separator_panel_text."
-msgstr "Cor usada por table.separator_panel, table.separator_panel_text."
-
 msgid "Color used by tangerine, tangerine_text, tangerine_border, and related roles."
 msgstr "Cor usada pela tangerina, tangerina_texto, tangerina_border, e papéis relacionados."
 
@@ -3130,9 +3043,6 @@ msgstr "Cores para sobreposições e controles individuais. Cor usada por bolks.
 
 msgid "Colors from Tailscale's black squircle mark."
 msgstr "Cores do esguicho preto de Tailscale."
-
-msgid "Column"
-msgstr "Coluna"
 
 msgid "Commands, events, and permissions require a Wasm file."
 msgstr "Comandos, eventos e permissões requerem um arquivo Wasm."
@@ -3353,14 +3263,8 @@ msgstr "Copiar perfil..."
 msgid "Copy prompt"
 msgstr "Copiar prompt"
 
-msgid "Copy selected cells    Ctrl + C"
-msgstr "Copiar células selecionadas Ctrl + C"
-
 msgid "Copy setup command"
 msgstr "Copiar o comando de configuração"
-
-msgid "Copy some cells first."
-msgstr "Copie algumas células primeiro."
 
 msgid "Copy some text or a web link first."
 msgstr "Copie um texto ou um link primeiro."
@@ -3457,9 +3361,6 @@ msgstr "Não foi possível remover o atalho."
 
 msgid "Could not save the plugin setting."
 msgstr "Não foi possível salvar a configuração do plugin."
-
-msgid "Could not start the sort. Try again in a moment."
-msgstr "Tente novamente em um momento."
 
 msgid "Could not update saved plugin settings."
 msgstr "Não foi possível atualizar as configurações de plug-in salvas."
@@ -3833,9 +3734,6 @@ msgstr "Linha de medição."
 msgid "Data rate"
 msgstr "Taxa de dados"
 
-msgid "Data row height (34 to 56)."
-msgstr "Altura da linha de dados (34 a 56)."
-
 msgid "Date & time"
 msgstr "Data e hora"
 
@@ -4106,9 +4004,6 @@ msgstr "Desconectar este computador da rede?"
 msgid "Disconnected"
 msgstr "Desconectado"
 
-msgid "Dismiss"
-msgstr "Descarte."
-
 msgid "Dismiss    Esc"
 msgstr "Descarte Esc"
 
@@ -4150,9 +4045,6 @@ msgstr "Multiplicador de distância por etapa de rolagem no Construtor, 1.01 ⁇
 
 msgid "Distance multiplier per scroll step outside Builder, 1.01–2."
 msgstr "Multiplicador de distância por passo de rolagem fora do Construtor, 1.01 ⁇ 2."
-
-msgid "Divider under the frozen row."
-msgstr "Divisor sob a fileira congelada."
 
 msgid "Dock app icon size (default 32), from 12 to 44 and limited by the cell height."
 msgstr "Tamanho do ícone do aplicativo dock (padrão 32), de 12 a 44 e limitado pela altura da célula."
@@ -4210,9 +4102,6 @@ msgstr "Passo para baixo em graus ao abrir o Construtor com um item específico 
 
 msgid "Downward pitch in degrees when opening or resetting the Builder view, from 18 to 83."
 msgstr "Passo para baixo em graus ao abrir ou redefinir a visão do Construtor, de 18 para 83."
-
-msgid "Draft"
-msgstr "projeto de projeto projeto de projeto de projeto de projeto de projeto de projeto de projeto projeto de projeto de projeto de projeto de projeto projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto projeto de projeto de projeto de projeto de projeto de projeto projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto de projeto projeto de projeto de projeto de projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto projeto"
 
 msgid "Drag"
 msgstr "Arrastar"
@@ -4448,9 +4337,6 @@ msgstr "Editar regra"
 msgid "Edit rules"
 msgstr "Editar regras"
 
-msgid "Edit table"
-msgstr "Editar tabela"
-
 msgid "Edit this address before opening it."
 msgstr "Edite este endereço antes de abri-lo."
 
@@ -4516,9 +4402,6 @@ msgstr "Enter"
 
 msgid "Enter #RRGGBB or #RRGGBBAA."
 msgstr "Digite #RRGGBB ou #RRGGBBAA."
-
-msgid "Enter a cell address in this table, such as B2."
-msgstr "Digite um endereço de celular nesta tabela, como B2."
 
 msgid "Enter a model ID as reported by the app."
 msgstr "Digite um ID de modelo conforme relatado pelo aplicativo."
@@ -4667,9 +4550,6 @@ msgstr "F11 restaura a janela e mantém o aplicativo Mac"
 msgid "F11 restores the window and system controls"
 msgstr "F11 restaura a janela e os controles do sistema"
 
-msgid "F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find"
-msgstr "F2 Editar  ⁇  Tab Próxima célula  ⁇  Ctrl + F Encontrar"
-
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 Abra aplicativos. Pressione V para colocar ou tirar o VR fone de ouvido."
 
@@ -4774,9 +4654,6 @@ msgstr "Encha atrás de quadros de filmes no cinema e foto na foto."
 
 msgid "Fill behind the measurement label."
 msgstr "Preencha atrás da etiqueta de medição."
-
-msgid "Fill for the format badge and focused table fields."
-msgstr "Preencha o crachá de formato e os campos de tabela focados."
 
 msgid "Fill inside the Builder selection rectangle."
 msgstr "Preencha dentro do retângulo de seleção do Construtor."
@@ -4909,9 +4786,6 @@ msgstr "Localizar dispositivos"
 
 msgid "Find in %s"
 msgstr "Buscar em %s"
-
-msgid "Find in table"
-msgstr "Encontre na mesa"
 
 msgid "Find island"
 msgstr "Encontre a ilha"
@@ -5552,9 +5426,6 @@ msgstr "Aplicativo do agente"
 msgid "Harness straps, torch casing and hardware."
 msgstr "Tiras de arnês, invólucro de tocha e ferragens."
 
-msgid "Header"
-msgstr "Cabeçalho"
-
 msgid "Headset off"
 msgstr "Headset desligado"
 
@@ -6146,9 +6017,6 @@ msgstr "Calendário da ilha"
 msgid "Island controls"
 msgstr "Controles da ilha"
 
-msgid "Island copy"
-msgstr "Cópia da ilha"
-
 msgid "Island defaults · Saved preferences and manual overrides take priority."
 msgstr "⁇  Preferências salvas e substituições manuais têm prioridade."
 
@@ -6193,9 +6061,6 @@ msgstr "Ilha salva"
 
 msgid "Island storage"
 msgstr "Armazenamento na ilha"
-
-msgid "Island tables"
-msgstr "Mesas da ilha"
 
 msgid "Islands"
 msgstr "Ilhas"
@@ -6245,9 +6110,6 @@ msgstr "julho"
 msgid "Jump back or forward ten seconds."
 msgstr "Ir para trás ou para a frente 10 segundos."
 
-msgid "Jump to a cell    Ctrl + G"
-msgstr "Ir para uma célula Ctrl + G"
-
 msgid "Jun"
 msgstr "jun."
 
@@ -6259,9 +6121,6 @@ msgstr "Mantenha uma cópia que você possa encontrar"
 
 msgid "Keep a readable copy in Pockets."
 msgstr "Mantenha uma cópia legível no Pockets."
-
-msgid "Keep a separate copy in Pockets    Ctrl + Shift + S"
-msgstr "Mantenha uma cópia separada no Pockets Ctrl + Shift + S"
 
 msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 msgstr "Mantenha os indicadores de lançamento do aplicativo parado e pule a rotação do display-rack. Os trabalhadores seguram um guarda-chuva na chuva ou levantam uma pata. Desativa o relâmpago, bate, a tocha do balão e a garrafa de fadas (incluindo sua voz). Aplica-se imediatamente. Atualize os medidores de relógio instantaneamente e pare a animação do carretel do widget da impressora. Mantenha os brinquedos de Natal, luzes e chamas parados e esconda as explosões de fogo. Use uma transição breve nas balsas do porto, nos foguetes lunares e nas passagens para interiores. Oculte a poeira lunar e pause os cometas e as antenas de rastreamento. As marcas das rodas continuam visíveis."
@@ -6698,12 +6557,6 @@ msgstr "RGB linear, com componentes 0 ⁇ , para o contorno normal da bússola."
 msgid "Linear RGB, with components 0–2, for the compass inlay."
 msgstr "RGB linear, com componentes 0 ⁇ 2, para o inlay da bússola."
 
-msgid "Lines separating row and column headings."
-msgstr "Linhas separando cabeçalhos de linha e coluna."
-
-msgid "Lines separating table cells."
-msgstr "Linhas separando células de mesa."
-
 msgid "Link"
 msgstr "Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link Link"
 
@@ -6772,9 +6625,6 @@ msgstr "Ouça enquanto trabalha"
 
 msgid "Listening…"
 msgstr "Ouvindo..."
-
-msgid "Literal text   ·   Formulas stay as typed"
-msgstr "Texto literal  ⁇  Fórmulas permanecem como digitadas"
 
 msgid "Live"
 msgstr "Viva."
@@ -7612,9 +7462,6 @@ msgstr "Próximo layout"
 msgid "Next layout."
 msgstr "Próximo layout."
 
-msgid "Next match    F3"
-msgstr "Próximo jogo F3"
-
 msgid "Next page"
 msgstr "Próxima página"
 
@@ -7713,9 +7560,6 @@ msgstr "Sem ligação à ilha."
 
 msgid "No Linux app on this screen."
 msgstr "Nenhum aplicativo Linux nesta tela."
-
-msgid "No match"
-msgstr "Sem correspondência."
 
 msgid "No matches"
 msgstr "Sem fósforos"
@@ -8263,9 +8107,6 @@ msgstr "Abra a janela do WeChat da bandeja do sistema ou inicie aqui. A visualiz
 msgid "Open the Wi-Fi sign-in page in your browser"
 msgstr "Abra a página de login Wi-Fi no seu navegador"
 
-msgid "Open these files in %s. Saving edits the originals."
-msgstr "Abra esses arquivos em %s. Salvar edita os originais."
-
 msgid "Open top"
 msgstr "Abra a parte superior"
 
@@ -8515,9 +8356,6 @@ msgstr "Sobreposição de cor para encontrar rapidamente."
 msgid "Overlay color for t3 desk style."
 msgstr "Cor de sobreposição para o estilo de mesa t3."
 
-msgid "Overlay color for table style."
-msgstr "Sobreposição de cor para o estilo de mesa."
-
 msgid "Overlay color for worker tag style."
 msgstr "Cor de sobreposição para o estilo de tag do trabalhador."
 
@@ -8617,9 +8455,6 @@ msgstr "Conversa dos pais indisponível."
 msgid "Paste"
 msgstr "pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa pa"
 
-msgid "Paste at the first selected cell    Ctrl + V"
-msgstr "Cole na primeira célula selecionada Ctrl + V"
-
 msgid "Paste files, images, notes or links under the pointer or into open storage."
 msgstr "Cole arquivos, imagens, notas ou links sob o ponteiro ou em armazenamento aberto."
 
@@ -8631,9 +8466,6 @@ msgstr "Cole no aplicativo."
 
 msgid "Paste onto island or into storage."
 msgstr "Cole na ilha ou no armazenamento."
-
-msgid "Paste up to 8 MiB at a time."
-msgstr "Cole até 8 MiB de cada vez."
 
 msgid "Patchwork rug"
 msgstr "Tapete Patchwork"
@@ -8757,9 +8589,6 @@ msgstr "Fixar link"
 
 msgid "Pin note"
 msgstr "Nota do pino"
-
-msgid "Pin the first row and keep it out of sorts"
-msgstr "Aperte a primeira fila e mantenha-a fora dos tipos"
 
 msgid "Pin to research board"
 msgstr "Pin para o conselho de pesquisa"
@@ -9079,9 +8908,6 @@ msgstr "Layout anterior"
 msgid "Previous layout."
 msgstr "Layout anterior."
 
-msgid "Previous match    Shift + F3"
-msgstr "Jogo anterior Shift + F3"
-
 msgid "Previous page"
 msgstr "Página anterior"
 
@@ -9388,9 +9214,6 @@ msgstr "Ler as preferências Tailscale..."
 msgid "Reading text, inputs and actions (16 to 20)."
 msgstr "Leitura de texto, entradas e ações (16 a 20)."
 
-msgid "Reading your table…"
-msgstr "Lendo sua mesa..."
-
 msgid "Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus. An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —. Applies on save when managed by TOML, or immediately in the Watch plugin settings."
 msgstr "As leituras mostradas no Watch HUD nesta ordem. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperatura (°C), vram, disk_used, ram_available, logic_cpus. Uma lista vazia esconde o monitor. IDs e duplicatas desconhecidas são ignoradas."
 
@@ -9514,26 +9337,11 @@ msgstr "Solte para cancelar"
 msgid "Release to take to Pockets"
 msgstr "Solte para levar para Pockets"
 
-msgid "Reload"
-msgstr "Recarregar"
-
-msgid "Reload table"
-msgstr "Recarregar tabela"
-
 msgid "Reload this island’s settings and discard the pending edits"
 msgstr "Recarregue as configurações desta ilha e descarte as edições pendentes"
 
-msgid "Reload this table?"
-msgstr "Recarregar esta mesa?"
-
 msgid "Reload your current island from its saved state."
 msgstr "Recarregue sua ilha atual de seu estado salvo."
-
-msgid "Reloaded the island copy."
-msgstr "Recarreguei a cópia da ilha."
-
-msgid "Reloading replaces your unsaved edits with the current island copy. Save a copy first to keep both."
-msgstr "Recarregar substitui suas edições não salvas pela cópia atual da ilha. Salve uma cópia primeiro para manter ambas."
 
 msgid "Remember my place"
 msgstr "Lembre-se do meu lugar"
@@ -10007,14 +9815,8 @@ msgstr "Gire."
 msgid "Route new files as they come in."
 msgstr "Roteie novos arquivos quando eles chegarem."
 
-msgid "Row"
-msgstr "Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row Row"
-
 msgid "Row gutters and compact padding (8 to 16)."
 msgstr "Calhas de linha e estofamento compacto (8 a 16)."
-
-msgid "Row number gutter (60 to 96)."
-msgstr "Calha do número da fila (60 a 96)."
 
 msgid "Row Two-line list items (56 to 72)."
 msgstr "Lista de itens de duas linhas (56 a 72)."
@@ -10061,9 +9863,6 @@ msgstr "Salvar"
 msgid "Save & test connection"
 msgstr "Gravar a ligação de & teste"
 
-msgid "Save a copy"
-msgstr "Salvar uma cópia"
-
 msgid "Save a layout   Ctrl + S"
 msgstr "Salvar um layout Ctrl + S"
 
@@ -10109,9 +9908,6 @@ msgstr "Salve a seleção."
 msgid "Save set"
 msgstr "Salvar conjunto"
 
-msgid "Save this island copy    Ctrl + S"
-msgstr "Salve esta ilha cópia Ctrl + S"
-
 msgid "Save width"
 msgstr "Salvar largura"
 
@@ -10132,9 +9928,6 @@ msgstr "Salvo no arquivo da ilha."
 
 msgid "Saved printer"
 msgstr "Impressora salva"
-
-msgid "Saved. The displayed file size may be out of date."
-msgstr "O tamanho do arquivo exibido pode estar desatualizado."
 
 msgid "Saves"
 msgstr "Salva"
@@ -11027,9 +10820,6 @@ msgstr "Compartilhar a posição do banner é gerenciado pela configuração do 
 msgid "Sheet %d / %d"
 msgstr "Folha %d/%d"
 
-msgid "Sheet backdrop behind the toolbar, row counts and keyboard hints."
-msgstr "Fundo da folha atrás da barra de ferramentas, contagem de linhas e dicas de teclado."
-
 msgid "Shift + drag"
 msgstr "Shift + arrastar"
 
@@ -11363,23 +11153,11 @@ msgstr "Algumas peças neste layout não estão disponíveis aqui."
 msgid "Some settings are managed in the game configuration."
 msgstr "Algumas configurações são gerenciadas no arquivo de configuração do jogo."
 
-msgid "Sort"
-msgstr "Ordenar"
-
-msgid "Sort ascending"
-msgstr "Ordenar ascendente"
-
 msgid "Sort by hand"
 msgstr "Ordenar por mão"
 
-msgid "Sort descending"
-msgstr "Ordenar descendente"
-
 msgid "Sort on arrival"
 msgstr "Ordenar na chegada"
-
-msgid "Sort rows by column "
-msgstr "Classificar linhas por coluna "
 
 msgid "Sort tray"
 msgstr "Classificar bandeja"
@@ -11825,12 +11603,6 @@ msgstr "Preenchimento de superfície para atalhos de estúdio."
 msgid "Surface fill for t3 desk show desk."
 msgstr "Preenchimento de superfície para mesa de trabalho t3."
 
-msgid "Surface fill for table popup."
-msgstr "Preenchimento da superfície para o pop-up da mesa."
-
-msgid "Surface fill for table separator."
-msgstr "Preenchimento de superfície para separador de mesa."
-
 msgid "Surface fill for workshop plotter."
 msgstr "Preenchimento de superfície para o plotter da oficina."
 
@@ -11942,15 +11714,6 @@ msgstr "T3 Code."
 msgid "Tab"
 msgstr "Aba"
 
-msgid "Table Column header height (32 to 52)."
-msgstr "Altura do cabeçalho da coluna da tabela (32 a 52)."
-
-msgid "Table unavailable"
-msgstr "Tabela indisponível"
-
-msgid "Tables"
-msgstr "Mesas"
-
 msgid "Taildrop inbox"
 msgstr "Caixa de entrada Taildrop"
 
@@ -12041,9 +11804,6 @@ msgstr "Mesa de chá"
 msgid "Temperature %.1f °C"
 msgstr "Temperatura %.1f °C"
 
-msgid "Temperature tile and table ribbon surface."
-msgstr "Telha de temperatura e superfície de fita de mesa."
-
 msgid "Temperatures"
 msgstr "Temperaturas"
 
@@ -12133,15 +11893,6 @@ msgstr "Cor de texto para atalhos de estúdio."
 
 msgid "Text color for t3 desk show desk."
 msgstr "Cor do texto para a mesa de trabalho t3."
-
-msgid "Text color for table header."
-msgstr "Cor do texto para o cabeçalho da tabela."
-
-msgid "Text color for table popup."
-msgstr "Cor do texto para o pop-up da mesa."
-
-msgid "Text color for table separator."
-msgstr "Cor de texto para separador de mesa."
 
 msgid "Text color for workshop plotter."
 msgstr "Cor do texto para o plotter da oficina."
@@ -12449,12 +12200,6 @@ msgstr "O sistema não pôde completar essa ação."
 msgid "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."
 msgstr "O sistema não pôde aplicar essa alteração. Tente novamente como administrador no Terminal e, em seguida, atualize o relógio."
 
-msgid "The table changed while sorting. Choose the column and sort again."
-msgstr "A tabela mudou durante a classificação. Escolha a coluna e classifique novamente."
-
-msgid "The table gutter grows to fit the shared scrollbar when needed. Table scrollbar gutter (12 to 24)."
-msgstr "A calha da mesa cresce para caber na barra de rolagem compartilhada quando necessário."
-
 msgid "The Tailscale CLI did not return device status."
 msgstr "O CLI Tailscale não retornou o status do dispositivo."
 
@@ -12568,9 +12313,6 @@ msgstr "Esta entrada não está disponível."
 
 msgid "This file has no units. Read each unit as 1 "
 msgstr "Este arquivo não tem unidades. Leia cada unidade como 1 "
-
-msgid "This file is no longer on the island. Copy the cells to keep your edits."
-msgstr "Este arquivo não está mais na ilha, copie as células para manter suas edições."
 
 msgid "This file isn’t a supported Puffin Bay settings backup."
 msgstr "Este arquivo não é um backup de configurações Puffin Bay suportado."
@@ -12929,9 +12671,6 @@ msgstr "Viaje para um escritório de dois andares com estações de trabalho, sa
 msgid "Tray"
 msgstr "tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra tra"
 
-msgid "Triangle indicating the table's select-all corner."
-msgstr "Triângulo indicando o canto seleto da mesa."
-
 msgid "Try a different name or earlier location."
 msgstr "Tente um nome diferente ou um local anterior."
 
@@ -13061,9 +12800,6 @@ msgstr "Digite $ para uma variável de cor, ou digite #RRGGBB ou #RRGGBBAA"
 msgid "Type a letter or a combination such as Ctrl + Z, or record it below."
 msgstr "Digite uma letra ou uma combinação como Ctrl + Z, ou grave abaixo."
 
-msgid "Type a value or double-click a cell"
-msgstr "Digite um valor ou clique duas vezes em uma célula"
-
 msgid "Type this code on the accessory, then press Enter on it."
 msgstr "Digite este código no acessório e pressione Enter nele."
 
@@ -13166,9 +12902,6 @@ msgstr "Descompacte a cadeira"
 msgid "Unpin"
 msgstr "despin de despin de despin de despin de despin de despin de despin de de despin de de despin de de despin de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de depinpin de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de de"
 
-msgid "Unsaved draft"
-msgstr "Projeto não salvo"
-
 msgid "Unsupported host theme metric: %s."
 msgstr "Métrica de tema de host não suportada: %s."
 
@@ -13246,9 +12979,6 @@ msgstr "Use um NAS para salvar um novo ZIP em uma pasta escolhida."
 
 msgid "Use a Paint component ID and a recipe object."
 msgstr "Use uma identificação de componente Paint e um objeto de receita."
-
-msgid "Use a pin to open the original in %s. Saving there changes the project file. You can move, rename or remove the pin without changing that file."
-msgstr "Use um pino para abrir o original em %s. Salvar lá altera o arquivo do projeto. Você pode mover, renomear ou remover o pino sem alterar esse arquivo."
 
 msgid "Use a plugin ID such as author.plugin-name. The puffin namespace is reserved."
 msgstr "Use um ID de plugin como autor.plugin-name. O namespace do puffin é reservado."
@@ -13642,9 +13372,6 @@ msgstr "Ver coleção"
 
 msgid "View connected devices on your network."
 msgstr "Visualize dispositivos conectados em sua rede."
-
-msgid "View file"
-msgstr "Ver arquivo"
 
 msgid "View in "
 msgstr "Ver em "
@@ -14200,9 +13927,6 @@ msgstr "Você chegou ao alfinete."
 
 msgid "You turned the camera with a right drag. Next, try the keys."
 msgstr "Você virou a câmera com o arrasto direito."
-
-msgid "Your draft of "
-msgstr "Seu rascunho de "
 
 msgid "Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place."
 msgstr "Arraste um arquivo de um aplicativo e solte em \"Copiar aqui\" para deixar o original no lugar."
@@ -15362,3 +15086,6 @@ msgstr "Guarde os arquivos da ilha juntos ou exporte-os como ZIP."
 
 msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
 msgstr "Abra Arquivos do projeto em um computador para copiar arquivos para os Bolsos. Abra Arquivos do projeto a partir de um pendrive para copiar arquivos para ele."
+
+msgid "Temperature tile and Snapmaker preview surface."
+msgstr "Superfície do indicador de temperatura e da visualização do Snapmaker."

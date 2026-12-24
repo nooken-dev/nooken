@@ -16,7 +16,6 @@ var _answers := {}
 var _system: SystemSample
 var _connections := ConnectionsSample.new()
 var _tailnet: TailnetPreview
-var _table_clipboard := ""
 var _display_request: Callable
 
 
@@ -52,8 +51,6 @@ func setup(app: Node) -> void:
     _display_request = app.displays.request
     app.modules.options.connections.request = _connections.request
     # Injected UI input cannot claim a selection from a physical Wayland seat.
-    app.modules.table.read_clipboard = func() -> String: return _table_clipboard
-    app.modules.table.write_clipboard = func(text: String) -> void: _table_clipboard = text
     if OS.get_environment("PUFFIN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
         _system = SystemSample.new()
         app.plugins.set_qa_metrics_source(_system)
@@ -71,7 +68,6 @@ func reset() -> void:
     _generation += 1
     _answers.clear()
     _connections.reset()
-    _table_clipboard = ""
     if _system: _system.reset()
     if _tailnet: _tailnet.reset()
 

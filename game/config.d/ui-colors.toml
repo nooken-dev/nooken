@@ -397,14 +397,8 @@ studio_detail_surface = "#f7f4e9"
 studio_detail_surface_dark = "#2e3836"
 # Color used by organize.sync_hover, organize.sync_hover_text.
 sync_hover = "#ffedba"
-# Color used by table.header_text, table.header_text_text.
-table_header_text = "#8accb5"
-# Color used by table.popup_panel_text, table.popup_panel_border.
-table_popup_outline = "#8392987b"
-# Temperature tile and table ribbon surface.
+# Temperature tile and Snapmaker preview surface.
 table_ribbon_surface = "#f6f3e6"
-# Color used by table.separator_panel, table.separator_panel_text.
-table_separator_surface = "#d6d9c9"
 # Color used by toast_background_text, toast_background_border.
 toast_outline = "#879b9afb"
 # Color used by toast_background, hud.toast_background.

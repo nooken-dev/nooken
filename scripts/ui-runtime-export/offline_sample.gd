@@ -7,8 +7,6 @@ const Platform := preload("res://desktop/platform.gd")
 const Navigation := preload("res://world/trial_navigation.gd")
 const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
-const TableSheet := preload("res://features/table/sheet.gd")
-const TablePaste := preload("res://offline_table_paste.gd")
 const _MAX_TABLE_BYTES := 8 * 1024 * 1024
 const SystemSample := preload("res://offline_system_fixture.gd")
 const _VIEWER_ROUTES := {"model":"model", "print_toolpath":"toolpath"}
@@ -18,8 +16,6 @@ static var _snapshot: Dictionary
 static var _options: Dictionary
 
 var _root: String
-var _sample_table := {}
-var _table_copies := {}
 var _preferences: Dictionary
 var _objects: Dictionary
 var _events: Array[Dictionary]
@@ -78,13 +74,12 @@ func configure(folder: String) -> String:
     var seed := sample()
     if seed.is_empty(): return _unavailable("without the bundled native sample")
     _root = folder
-    reset_table()
     _preferences = seed.preferences.duplicate(true)
     _objects = seed.island.duplicate(true)
     if Platform.trial():
         _navigation = Navigation.new()
         _navigation.setup(_objects,seed.catalog)
-    # The starter spreadsheet needs a named shelf for the consent workflow.
+    # Meeting sources use a named shelf for the starter spreadsheet.
     if omarchy_enabled():
         var shelf := AssetSample.named_table_shelf(_objects.objects)
         if not shelf.is_empty():
@@ -142,7 +137,6 @@ func start(job: String, arguments: String) -> String:
         "recover": reply = {"items":[]}
         "read", "info":
             reply = _file_job(job, params)
-        "table": reply = _table_job(params)
         "model", "print_toolpath": reply = _viewer_job(job, params)
         "open_file": reply = {"error":"The offline guide uses sample files. Open a file on your island to use its default app."}
         "controls", "clock", "accounts", "tray":
@@ -200,11 +194,6 @@ func _write_viewer_data(path: String, data: PackedByteArray) -> bool:
 
 func _file_job(job: String, params: Dictionary) -> Dictionary:
     var asset: String = params.get("asset", "")
-    var copy: Dictionary = _table_copies.get(asset, {})
-    if copy.has("item_id"):
-        if job == "info":
-            return {"name":copy.name, "bytes":copy.bytes, "asset":asset, "path":""}
-        return {"text":copy.text, "bytes":copy.bytes, "name":copy.name, "asset":asset, "path":""}
     if not asset.is_valid_filename():
         return {"error":"Choose a valid sample file."}
     var base := _root.path_join("Objects").path_join(asset)
@@ -215,132 +204,11 @@ func _file_job(job: String, params: Dictionary) -> Dictionary:
         meta.path = path
         meta.asset = asset
         return meta
-    if asset == _sample_table.get("asset"):
-        return {"text":_sample_table.text, "bytes":_sample_table.bytes, "name":_sample_table.name, "path":path, "asset":asset}
     var file := FileAccess.open(path, FileAccess.READ)
     if not file or file.get_length() > 1024 * 1024:
         return {"error":"That sample cannot be opened as offline text."}
     var name := path.get_file()
     return {"text":file.get_as_text(), "bytes":file.get_length(), "name":name, "path":path, "asset":asset}
-
-
-func _table_job(params: Dictionary) -> Dictionary:
-    var action: String = params.get("action", "read")
-    if action == "paste": return TablePaste.decode(params.get("text"))
-    if action not in ["read", "save", "duplicate"]:
-        return {"error":"Unknown table action."}
-    var item: Dictionary = _objects.get("objects", {}).get("gift_table", {})
-    var seed: String = item.get("asset", "")
-    var asset: String = params.get("asset", "")
-    var copy: Dictionary = _table_copies.get(asset, {})
-    if asset.is_empty() or (asset != seed and not copy.has("item_id")):
-        return {"error":"Choose the bundled Garden plan.csv sample or a copy from this session."}
-    if asset == seed and _sample_table.is_empty():
-        var source := _file_job("info", {"asset":asset})
-        if source.has("error"): return source
-        var file := FileAccess.open(source.path, FileAccess.READ)
-        if not file or file.get_length() == 0 or file.get_length() > _MAX_TABLE_BYTES:
-            return {"error":"The bundled garden table could not be read."}
-        var text := file.get_as_text()
-        file.seek(0)
-        var rows: Array = []
-        while file.get_position() < file.get_length():
-            rows.append(Array(file.get_csv_line()))
-        _sample_table = {"asset":asset, "rows":rows, "text":text, "hash":text.sha256_text(),
-            "name":source.name, "bytes":file.get_length(), "style":{
-                "delimiter":",", "bom":false, "newline":"\r\n", "trailing":text.ends_with("\n")}}
-    var target := _sample_table if asset == seed else copy
-    if action == "read":
-        return {"rows":target.rows, "hash":target.hash, "style":target.style,
-            "name":target.name, "bytes":target.bytes}
-    if action == "save" and params.get("hash") != target.hash:
-        return {"conflict":true}
-    var rows: Variant = params.get("rows")
-    if not rows is Array or rows.is_empty() or rows.size() > TableSheet.MAX_ROWS:
-        return {"error":TableSheet.LIMIT}
-    var text := _table_csv(rows)
-    if text.has("error"): return text
-    var digest: String = text.text.sha256_text()
-    if action == "duplicate": return _duplicate_table(target, rows, text, digest)
-    target.merge({"rows":rows, "text":text.text, "bytes":text.bytes, "hash":digest}, true)
-    return {"hash":digest, "bytes":text.bytes}
-
-
-func _duplicate_table(source: Dictionary, rows: Array, payload: Dictionary, digest: String) -> Dictionary:
-    var asset := "table-" + uid()
-    var kind: String = _objects.objects.gift_table.kind
-    var title: String = source.name.get_basename() + " (copy)"
-    var filename := title + ".csv"
-    _table_copies[asset] = {"asset":asset, "name":filename, "kind":kind, "rows":rows,
-        "text":payload.text, "bytes":payload.bytes, "hash":digest, "style":source.style.duplicate()}
-    return {"asset":asset, "kind":kind, "filename":filename, "name":title, "bytes":payload.bytes}
-
-
-func _store_table_copy(plan: Dictionary, commit: bool) -> String:
-    var item: Variant = plan.put[0]
-    if not item is Dictionary: return _unavailable("for island construction and object transfers")
-    var copy: Dictionary = _table_copies.get(item.get("asset", ""), {})
-    if copy.is_empty() or copy.has("item_id") or _objects.objects.has(item.get("id", "")):
-        return _unavailable("for island construction and object transfers")
-    if plan.revision != _objects.revision:
-        return JSON.stringify({"error":"The island changed. Please retry."})
-    if item.get("kind") != copy.kind or item.get("filename") != copy.name or item.get("bytes") != copy.bytes:
-        return JSON.stringify({"error":"The sample table copy does not match its file."})
-    var bag := {}
-    var unnumbered := {}
-    for existing: Dictionary in _objects.objects.values():
-        match existing.holder:
-            "bag": bag[int(existing.slot)] = true
-            "@locker": unnumbered[int(existing.slot)] = true
-    var slot := 0
-    while bag.has(slot): slot += 1
-    var holder := "bag"
-    if slot >= _objects.pocket_slots:
-        holder = "@locker"
-        slot = 0
-        while unnumbered.has(slot): slot += 1
-    if item.get("holder") != holder or item.get("slot") != slot:
-        return JSON.stringify({"error":"The table copy needs its next available Pockets slot."})
-    var id: String = item.get("id", "")
-    if id.is_empty(): return JSON.stringify({"error":"The table copy has no item identifier."})
-    if commit:
-        copy.item_id = id
-        _objects.objects[id] = item.duplicate(true)
-        _objects.revision = int(_objects.revision) + 1
-    return JSON.stringify({"revision":_objects.revision})
-
-
-func _table_csv(rows: Array) -> Dictionary:
-    var lines := PackedStringArray()
-    var byte_count := 0
-    var newline: String = _sample_table.style.newline
-    for row in rows:
-        if not row is Array or row.is_empty() or row.size() > TableSheet.MAX_COLS or row.size() * rows.size() > TableSheet.MAX_CELLS:
-            return {"error":TableSheet.LIMIT}
-        var cells := PackedStringArray()
-        for value in row:
-            if not value is String: return {"error":"Table cells contain literal text."}
-            if value.to_utf8_buffer().size() > TableSheet.MAX_FIELD:
-                return {"error":TableSheet.FIELD_LIMIT}
-            if value.contains(",") or value.contains("\"") or value.contains("\n") or value.contains("\r"):
-                value = '"' + value.replace('"', '""') + '"'
-            cells.append(value)
-        var line := ",".join(cells)
-        byte_count += line.to_utf8_buffer().size()
-        if byte_count + (lines.size() + 1) * newline.length() > _MAX_TABLE_BYTES:
-            return {"error":"This table is larger than 8 MiB."}
-        lines.append(line)
-    var text := newline.join(lines) + (newline if _sample_table.style.trailing else "")
-    return {"text":text, "bytes":text.to_utf8_buffer().size()}
-
-
-func reset_table() -> Array:
-    var removed: Array = []
-    for copy: Dictionary in _table_copies.values():
-        if copy.has("item_id") and _objects.objects.erase(copy.item_id): removed.append(copy.item_id)
-    _table_copies.clear()
-    _sample_table.clear()
-    return removed
 
 
 func poll() -> String:
@@ -372,9 +240,6 @@ func system_datetime() -> Dictionary:
 
 func change(patch: String, commit: bool) -> String:
     var resize: Variant = JSON.parse_string(patch)
-    if resize is Dictionary and resize.size() == 3 and resize.has_all(["put", "player", "revision"]) \
-            and resize.put is Array and resize.put.size() == 1:
-        return _store_table_copy(resize, commit)
     # GameState supplies the resize plan and the revision of its source snapshot.
     if not resize is Dictionary or resize.size() != 3 or not resize.has_all(["pocket_slots", "put", "revision"]):
         return _unavailable("for island construction and object transfers")

@@ -34,7 +34,7 @@ Gtk.main()
         "[Desktop Entry]\nType=Application\nName=QA Markdown reader\nMimeType=text/markdown;\n" +
         "DBusActivatable=true\nExec=/usr/bin/python3 \"%s\" \"%s\" %%f\n" % [record,_opened])
     _write(directory.path_join("mimeapps.list"),
-        "[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\ntext/csv=puffin-test-host.desktop;\n" +
+        "[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\napplication/json=puffin-test-host.desktop;\n" +
         "x-scheme-handler/puffin-link=puffin-test-links.desktop;\n")
     _links = directory.path_join("links.jsonl")
     var linked := "/usr/bin/python3 \"%s\" \"%s\"" % [ProjectSettings.globalize_path("res://qa/fixtures/link_app.py"),_links]
@@ -46,7 +46,7 @@ Gtk.main()
     _write(host_opener,"#!/bin/sh\ntouch '%s'\n" % directory.path_join("host-launched"))
     OS.execute("/bin/chmod",["700",host_opener])
     _write(data.path_join("puffin-test-host.desktop"),
-        "[Desktop Entry]\nType=Application\nName=QA host opener\nMimeType=text/csv;\nExec=\"%s\" %%f\n" % host_opener)
+        "[Desktop Entry]\nType=Application\nName=QA host opener\nMimeType=application/json;\nExec=\"%s\" %%f\n" % host_opener)
 
 
 func _write(path: String, content: String) -> void:
@@ -83,9 +83,9 @@ func _reader_ready() -> int:
 
 
 func _reject_host_opener() -> void:
-    var document := _association.path_join("Host only.csv")
-    _write(document,"A,B\n1,2\n")
-    check(game.monitors.workspace.open_path(document),"Check the registered CSV handler")
+    var document := _association.path_join("Host only.json")
+    _write(document,"{\"enabled\":true}\n")
+    check(game.monitors.workspace.open_path(document),"Check the registered JSON handler")
     var refused := false
     var until := Time.get_ticks_msec()+5000
     while Time.get_ticks_msec() < until:

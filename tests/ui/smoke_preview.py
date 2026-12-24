@@ -1255,8 +1255,13 @@ frame.onload = async () => {
     bay.go('launcher')
     input('#launcher-query','tide report')
     get('#launcher-open').click()
-    check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('default PDF app'),
+    check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('default app'),
           'Opening a PDF in the Launcher hands it off and closes the Launcher')
+    bay.go('launcher')
+    input('#launcher-query','garden plan.csv')
+    get('#launcher-open').click()
+    check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('default app') && !bay.ids.includes('table'),
+          'Opening a CSV in the Launcher hands it off and closes the Launcher')
     const openedChrome = []
     for (let i=0; i<3; i++) {
       bay.go('launcher',true)

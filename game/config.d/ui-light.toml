@@ -374,34 +374,6 @@ details_panel = "$studio_detail_surface"
 # Surface fill for t3 desk show desk.
 show_desk_panel = "$desk_status_surface"
 
-[ui.palette.light.table]
-# Text color for table header.
-header_text = "$table_header_text"
-# Surface fill for table separator.
-separator_panel = "$table_separator_surface"
-# Lines separating table cells.
-grid_rule = "#dbe5dc"
-# Background of the row and column headings.
-axis_surface = "#e3efe6"
-# Background of every other table row.
-row_stripe = "#f7fbf6"
-# Background of header cells in a frozen row.
-frozen_cell = "#d7f1e5"
-# Background of cells in the current selection.
-selected_cell = "#c9edde"
-# Background of a cell matching the search query.
-matched_cell = "#ffedaf"
-# Background of blank cells and scroll bar gutters.
-blank_rail = "#fafbf4"
-# Divider under the frozen row.
-frozen_rule = "#79bba7"
-# Lines separating row and column headings.
-axis_rule = "#c5dbcf"
-# Background of the table's select-all corner.
-corner_surface = "#d2e7d8"
-# Triangle indicating the table's select-all corner.
-corner_mark = "#68a894"
-
 [ui.palette.light.tutorial]
 # Completed and remaining segments in the tutorial progress bar.
 complete_dot = "$heading"

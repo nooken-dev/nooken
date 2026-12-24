@@ -160,9 +160,7 @@ function symbolsAndLists(){
     text('App badges','Resolve illustrated badges with U.badge_texture. Use U.bind_icon to sample badges and line symbols in a shortcut, and keep their proportions.',
       art(['bag','board','browser','settings','watch']))+
     text('Rows and collections','Use one symbol, a flexible label and one trailing action. Choose U.ROW_SM through U.ROW_LG for rows and tile presets for galleries. Keep the selected row in place as content loads. Offer a next step for empty lists.',
-      actions(jump('Lists & tiles','collections','list'),find('Row sizes','Metrics','row_')))+
-    text('Tables','Keep headers and row numbers in sight. Align text left and numbers right. Outline the active cell and fill search matches. Reveal long values for editing.',
-      actions(jump('Try a table','pockets-title','grid'),find('Table sizes','Metrics','table_')))
+      actions(jump('Lists & tiles','collections','list'),find('Row sizes','Metrics','row_')))
 }
 const attentionGaps={side:'Side gap',sky:'Sky gap',covered:'Covered'}
 const groundActs={knock:'Foreground knocks',fairy:'Fairy bottle'}

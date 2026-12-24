@@ -500,14 +500,15 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
 let pocketCount=null,slotItem=''
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',sheet:'table',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',model:'model',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
-const isPocketPdf=id=>id==='pdf'||/\.pdf$/i.test(importedFiles.get(id)||inventoryRecords.get(id)?.name||'')
+const usesDefaultFileApp=name=>/\.(pdf|csv|tsv|xls|xlsx|xlsm|ods|numbers)$/i.test(name)
+const pocketUsesDefaultApp=id=>id==='pdf'||id==='sheet'||usesDefaultFileApp(pocketTitle(id))
 commands.openDefaultFile=id=>{
   if(view==='item'&&selectedItem===id)back()
-  if(isPocketPdf(id)){
-    toast('Opens in your default PDF app.','launch')
+  if(usesDefaultFileApp(id)||pocketUsesDefaultApp(id)){
+    toast('Opens in your default app.','launch')
     return
   }
   openSampleWindow('editor',pocketTitle(id))
@@ -561,15 +562,15 @@ const bagTile=(id,i)=>{
   if(id&&!compatiblePiece(id))return reservedPocket()
   const number=i>=0?`<kbd class="pocket-number">${i+1}</kbd>`:''
   const label=id?pocketTitle(id):`Import into slot ${i+1}`
-  const pdf=id&&isPocketPdf(id)
-  const tip=id?`${label}   ·   ${pocketLocation(id)}\n${pdf?'Open in default app\n':''}Drag to place`:label
-  return `<button type="button" class="choice gameplay-tile" data-act="${id?(pdf?'openDefaultFile:':'item:')+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${pdf?`data-pocket-pdf="${esc(id)}"`:''} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
+  const external=id&&pocketUsesDefaultApp(id)
+  const tip=id?`${label}   ·   ${pocketLocation(id)}\n${external?'Open in default app\n':''}Drag to place`:label
+  return `<button type="button" class="choice gameplay-tile" data-act="${id?(external?'openDefaultFile:':'item:')+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${external?`data-pocket-external-file="${esc(id)}"`:''} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
 }
 content.addEventListener('contextmenu',e=>{
-  const file=e.target.closest('[data-pocket-pdf]')
+  const file=e.target.closest('[data-pocket-external-file]')
   if(!file)return
   e.preventDefault()
-  commands.item(file.dataset.pocketPdf)
+  commands.item(file.dataset.pocketExternalFile)
 })
 commands.pasteIntoPockets=async()=>{
   const target=view==='storage'?storageImportTarget()||'bag':'bag'

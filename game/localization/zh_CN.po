@@ -56,9 +56,6 @@ msgstr "    · 释放Shift"
 msgid "    ·    Shift to tilt"
 msgstr "    Shift至倾斜"
 
-msgid "    ·    Sum  "
-msgstr "    总计  "
-
 msgid "   ·   %s unavailable"
 msgstr "   %s人没有"
 
@@ -116,9 +113,6 @@ msgstr "  选择目的地"
 msgid "  ·  Stored on the island"
 msgstr "  · 储存在岛上"
 
-msgid "  ·  UTF-8"
-msgstr "  · UTF-8"
-
 msgid " added to "
 msgstr " 添加到 "
 
@@ -170,9 +164,6 @@ msgstr " 将预览移到另一个位置。"
 msgid " on "
 msgstr " 日期 : "
 
-msgid " on the island."
-msgstr " 在岛上。"
-
 msgid " on this computer when you reopen it. Clear the name to use the app title again."
 msgstr " 在重开它时, 清除名称, 以便再次使用应用程序标题。"
 
@@ -206,9 +197,6 @@ msgstr " 设置"
 msgid " Some settings are managed by your configuration file."
 msgstr " 有些设置由您的配置文件管理。"
 
-msgid " still needs attention."
-msgstr " 仍然需要关注。"
-
 msgid " stopped following"
 msgstr " 停止跟踪"
 
@@ -230,14 +218,8 @@ msgstr " 窗口,然后再试一次。"
 msgid " · alternate"
 msgstr " 候补"
 
-msgid " · ascending"
-msgstr " 上升"
-
 msgid " · Click to connect"
 msgstr " · 单击连接"
-
-msgid " · descending"
-msgstr " 降级"
 
 msgid " · In use"
 msgstr " 使用中"
@@ -423,9 +405,6 @@ msgstr "%s %d 缩略语"
 msgid "%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private."
 msgstr "%s 只能看到您选择的内容 Puffin Bay。您的计算机桌面是私有的。"
 
-msgid "%s cells selected"
-msgstr "选定 %s 个单元格"
-
 msgid "%s changed during import. Try again."
 msgstr "%s 在导入时更改。 再试一次。"
 
@@ -485,9 +464,6 @@ msgstr "%s需要一张真实类型或 OpenType 脸,最多1 MiB。"
 
 msgid "%s needs a transform track."
 msgstr "%s需要一个变形轨道。"
-
-msgid "%s rows  ×  %s columns"
-msgstr "%s行x%s列"
 
 msgid "%s to hide"
 msgstr "要隐藏的 %s"
@@ -1098,12 +1074,6 @@ msgstr "当该计算机没有打开的应用程序时, 就会出现。"
 msgid "Appears while wearing the Puffin Watch."
 msgstr "穿着\"松饼守夜\"的样子"
 
-msgid "Append a column"
-msgstr "附加一列"
-
-msgid "Append a row"
-msgstr "添加一行"
-
 msgid "Application"
 msgstr "适用范围"
 
@@ -1112,9 +1082,6 @@ msgstr "适用于这个岛有些环境在重新开放后生效"
 
 msgid "Apply"
 msgstr "应用"
-
-msgid "Apply cell and move down    Enter"
-msgstr "应用单元格并往下移动"
 
 msgid "Apply edited defaults to this island"
 msgstr "将编辑后的默认值应用到这个岛"
@@ -1470,23 +1437,8 @@ msgstr "工程文件背景及其空状态。"
 msgid "Background for saved dashboard links and the location action."
 msgstr "保存仪表板链接的背景和定位动作。"
 
-msgid "Background of a cell matching the search query."
-msgstr "匹配搜索查询的单元格背景。"
-
 msgid "Background of a tray item that requests attention."
 msgstr "需要注意的托盘项目的背景。"
-
-msgid "Background of blank cells and scroll bar gutters."
-msgstr "空白单元格和滚动条槽的背景。"
-
-msgid "Background of cells in the current selection."
-msgstr "当前选择的单元格背景。"
-
-msgid "Background of every other table row."
-msgstr "其它表格行的背景。"
-
-msgid "Background of header cells in a frozen row."
-msgstr "冻结行中信头单元格的背景。"
 
 msgid "Background of inactive accounts and disconnected devices."
 msgstr "非活动账户和断开设备的背景。"
@@ -1521,14 +1473,8 @@ msgstr "指南章节索引的背景。"
 msgid "Background of the Power shortcut on the system tray."
 msgstr "系统托盘上的 Power 快捷键的背景。"
 
-msgid "Background of the row and column headings."
-msgstr "行的背景和列标题。"
-
 msgid "Background of the selected reading chart."
 msgstr "选定阅读图表的背景。"
-
-msgid "Background of the table's select-all corner."
-msgstr "桌子上所有角落的背景"
 
 msgid "Background of the title hint that appears on hover when the title bar is hidden."
 msgstr "当标题栏被隐藏时悬停时显示的标题提示的背景。"
@@ -1724,15 +1670,6 @@ msgstr "工作室快捷键的边框颜色。"
 
 msgid "Border color for t3 desk show desk."
 msgstr "t3 桌面显示台的边框颜色。"
-
-msgid "Border color for table header."
-msgstr "表格页眉的边框颜色。"
-
-msgid "Border color for table popup."
-msgstr "表格弹出时的边框颜色。"
-
-msgid "Border color for table separator."
-msgstr "表格分隔符的边框颜色。"
 
 msgid "Border color for workshop plotter."
 msgstr "车间绘图器的边框颜色。"
@@ -2121,12 +2058,6 @@ msgstr "抽屉把手后面的雕刻"
 msgid "Catchlight"
 msgstr "闪光灯"
 
-msgid "Cell address"
-msgstr "单元格地址"
-
-msgid "Cell value"
-msgstr "单元格值"
-
 msgid "Center crop"
 msgstr "中间作物"
 
@@ -2201,9 +2132,6 @@ msgstr "更改密码?"
 
 msgid "Change zone"
 msgstr "更改区"
-
-msgid "Changed on disk"
-msgstr "在磁盘上更改"
 
 msgid "Changes apply to all apps on this computer."
 msgstr "更改适用于此计算机上的所有应用程序。"
@@ -2333,9 +2261,6 @@ msgstr "在地面上选择一个清晰的桌面、架子或位置。"
 
 msgid "Choose a container that fits "
 msgstr "选择合适的容器 "
-
-msgid "Choose a CSV or TSV file from Pockets."
-msgstr "从口袋中选择 CSV 或 TSV 文件。"
 
 msgid "Choose a destination."
 msgstr "选择目的地。"
@@ -2480,9 +2405,6 @@ msgstr "选择打开的窗口或启动应用程序。"
 
 msgid "Choose and arrange the controls shown on the HUD."
 msgstr "选择并安排 HUD 上显示的控制。"
-
-msgid "Choose another table"
-msgstr "选择另一个表格"
 
 msgid "Choose another window or launch a new one."
 msgstr "选择另一个窗口或启动一个新的窗口。"
@@ -3061,15 +2983,6 @@ msgstr "太阳使用的颜色, 相机_ overlay. shutter_ pressed, 相机_ overla
 msgid "Color used by t3_desk.show_desk_panel, t3_desk.show_desk_panel_text."
 msgstr "t3_ desk. show_ desk_ panel, t3_ desk. show_ desk_ panel_ text 使用的颜色。"
 
-msgid "Color used by table.header_text, table.header_text_text."
-msgstr "表格.heater_text、表格.heater_text_text使用的颜色。"
-
-msgid "Color used by table.popup_panel_text, table.popup_panel_border."
-msgstr "表格使用的颜色。 popup_ panel_ text, 表格. panel_ 边框。"
-
-msgid "Color used by table.separator_panel, table.separator_panel_text."
-msgstr "表格.separator_panel、表格.separator_panel_text使用的颜色。"
-
 msgid "Color used by tangerine, tangerine_text, tangerine_border, and related roles."
 msgstr "橘子、橘子、橘子、橘子的边框和相关角色使用的颜色。"
 
@@ -3126,9 +3039,6 @@ msgstr "单个覆盖和控制的颜色。 口袋使用的颜色。 在 Dark 中�
 
 msgid "Colors from Tailscale's black squircle mark."
 msgstr "来自Tailscale号黑螺旋标记的颜色。"
-
-msgid "Column"
-msgstr "列数"
 
 msgid "Commands, events, and permissions require a Wasm file."
 msgstr "命令、事件和权限需要 Wam 文件。"
@@ -3349,14 +3259,8 @@ msgstr "复制配置文件..."
 msgid "Copy prompt"
 msgstr "复制提示"
 
-msgid "Copy selected cells    Ctrl + C"
-msgstr "复制所选单元格 Ctrl + C"
-
 msgid "Copy setup command"
 msgstr "复制设置命令"
-
-msgid "Copy some cells first."
-msgstr "先复制一些细胞。"
 
 msgid "Copy some text or a web link first."
 msgstr "先复制一些文字或网络链接。"
@@ -3453,9 +3357,6 @@ msgstr "无法删除快捷键。"
 
 msgid "Could not save the plugin setting."
 msgstr "无法保存插件设置。"
-
-msgid "Could not start the sort. Try again in a moment."
-msgstr "无法开始排序。 稍后再试。"
 
 msgid "Could not update saved plugin settings."
 msgstr "无法更新已保存的插件设置。"
@@ -3829,9 +3730,6 @@ msgstr "差劲的测量线"
 msgid "Data rate"
 msgstr "数据率"
 
-msgid "Data row height (34 to 56)."
-msgstr "数据行高度(34至56)。"
-
 msgid "Date & time"
 msgstr "日期和时间"
 
@@ -4102,9 +4000,6 @@ msgstr "把电脑和网络断开吗?"
 msgid "Disconnected"
 msgstr "已断开"
 
-msgid "Dismiss"
-msgstr "解职"
-
 msgid "Dismiss    Esc"
 msgstr "开除Esc人"
 
@@ -4146,9 +4041,6 @@ msgstr "构建器中每个滚动步数的距离乘数, 1.01-2。"
 
 msgid "Distance multiplier per scroll step outside Builder, 1.01–2."
 msgstr "构建器外的每个滚动步骤的距离乘数, 1.01-2。"
-
-msgid "Divider under the frozen row."
-msgstr "冰冻的一排的分裂者"
 
 msgid "Dock app icon size (default 32), from 12 to 44 and limited by the cell height."
 msgstr "嵌入应用程序图标大小( 默认为 32) , 从 12 到 44 , 并受单元格高度的限制。"
@@ -4206,9 +4098,6 @@ msgstr "打开“构建器”时以度向下投出,并选择了从18到83的具�
 
 msgid "Downward pitch in degrees when opening or resetting the Builder view, from 18 to 83."
 msgstr "打开或重置构建器视图时,从18度到83度向下投球。"
-
-msgid "Draft"
-msgstr "草案"
 
 msgid "Drag"
 msgstr "拖动"
@@ -4444,9 +4333,6 @@ msgstr "编辑规则"
 msgid "Edit rules"
 msgstr "编辑规则"
 
-msgid "Edit table"
-msgstr "编辑表格"
-
 msgid "Edit this address before opening it."
 msgstr "打开前编辑此地址。"
 
@@ -4512,9 +4398,6 @@ msgstr "输入"
 
 msgid "Enter #RRGGBB or #RRGGBBAA."
 msgstr "进入#RRGBB或#RRGBBAA。"
-
-msgid "Enter a cell address in this table, such as B2."
-msgstr "在此表格中输入单元格地址, 如 B2。"
 
 msgid "Enter a model ID as reported by the app."
 msgstr "输入应用程序报告的模型 ID。"
@@ -4663,9 +4546,6 @@ msgstr "F11 恢复窗口并保留 Mac 应用程序"
 msgid "F11 restores the window and system controls"
 msgstr "F11 恢复窗口和系统控制"
 
-msgid "F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find"
-msgstr "F2 编辑 □ 标签 □ Ctrl + F 查找"
-
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 打开应用程序。 按 V 将 VR 耳机挂上或摘下。"
 
@@ -4770,9 +4650,6 @@ msgstr "在电影框和图片里装满电影框"
 
 msgid "Fill behind the measurement label."
 msgstr "填充测量标签后面。"
-
-msgid "Fill for the format badge and focused table fields."
-msgstr "填充格式徽章和焦点表格字段。"
 
 msgid "Fill inside the Builder selection rectangle."
 msgstr "填入构建器选择矩形。"
@@ -4905,9 +4782,6 @@ msgstr "查找设备"
 
 msgid "Find in %s"
 msgstr "在 %s 中查找"
-
-msgid "Find in table"
-msgstr "在表格中查找"
 
 msgid "Find island"
 msgstr "寻找岛"
@@ -5548,9 +5422,6 @@ msgstr "智能体应用"
 msgid "Harness straps, torch casing and hardware."
 msgstr "枪枝带火炬弹壳和硬件"
 
-msgid "Header"
-msgstr "页眉"
-
 msgid "Headset off"
 msgstr "关掉耳机"
 
@@ -6142,9 +6013,6 @@ msgstr "岛历"
 msgid "Island controls"
 msgstr "岛屿操作"
 
-msgid "Island copy"
-msgstr "岛副本"
-
 msgid "Island defaults · Saved preferences and manual overrides take priority."
 msgstr "· 保留优惠和手动控制优先。"
 
@@ -6189,9 +6057,6 @@ msgstr "岛被保存"
 
 msgid "Island storage"
 msgstr "岛屿储存"
-
-msgid "Island tables"
-msgstr "岛屿表格"
 
 msgid "Islands"
 msgstr "岛屿"
@@ -6241,9 +6106,6 @@ msgstr "7月"
 msgid "Jump back or forward ten seconds."
 msgstr "向后跳或向前跳10秒钟。"
 
-msgid "Jump to a cell    Ctrl + G"
-msgstr "跳转到一个单元格 Ctrl + G"
-
 msgid "Jun"
 msgstr "6月"
 
@@ -6255,9 +6117,6 @@ msgstr "保存一份可以找到的副本"
 
 msgid "Keep a readable copy in Pockets."
 msgstr "在口袋里存一份可读副本。"
-
-msgid "Keep a separate copy in Pockets    Ctrl + Shift + S"
-msgstr "在Ctrl+Shift+S口袋中另存一份副本"
 
 msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 msgstr "继续使用发射指示器并跳过显示架旋转。 工人在雨中握着伞或举起爪子。 禁用闪电、 敲门、 气球火炬和仙子瓶( 包括其声音 )。 立即应用。 立即更新观察仪表并停止打印机部件的电源动画。 保持圣诞玩具、 灯光和火焰, 并隐藏烟火暴。 港湾渡轮、月球火箭和室内切换使用短暂淡入淡出。隐藏月尘并暂停彗星和跟踪天线。月球车轮印仍然可见。"
@@ -6694,12 +6553,6 @@ msgstr "常规罗盘大纲的线性 RGB , 包含组件 0-1。"
 msgid "Linear RGB, with components 0–2, for the compass inlay."
 msgstr "线性 RGB, 配有罗盘内嵌的 0 - 2 组件。"
 
-msgid "Lines separating row and column headings."
-msgstr "将行和列标题分开的行。"
-
-msgid "Lines separating table cells."
-msgstr "分隔表格单元格的线条。"
-
 msgid "Link"
 msgstr "链接"
 
@@ -6768,9 +6621,6 @@ msgstr "工作的时候听"
 
 msgid "Listening…"
 msgstr "听着..."
-
-msgid "Literal text   ·   Formulas stay as typed"
-msgstr "字面文字 / 公式保持键入"
 
 msgid "Live"
 msgstr "活着"
@@ -7607,9 +7457,6 @@ msgstr "下一个版式"
 msgid "Next layout."
 msgstr "下一个布局。"
 
-msgid "Next match    F3"
-msgstr "下一场比赛 F3"
-
 msgid "Next page"
 msgstr "下一页"
 
@@ -7708,9 +7555,6 @@ msgstr "无岛屿链接"
 
 msgid "No Linux app on this screen."
 msgstr "此屏幕上没有 Linux 应用程序。"
-
-msgid "No match"
-msgstr "没有匹配"
 
 msgid "No matches"
 msgstr "没有匹配"
@@ -8258,9 +8102,6 @@ msgstr "从系统托盘中打开 WeChat 窗口, 或在此启动。 当您离开�
 msgid "Open the Wi-Fi sign-in page in your browser"
 msgstr "打开浏览器中的 Wi-Fi 号页面"
 
-msgid "Open these files in %s. Saving edits the originals."
-msgstr "在 %s 中打开这些文件。 保存原版编辑。"
-
 msgid "Open top"
 msgstr "打开顶部"
 
@@ -8510,9 +8351,6 @@ msgstr "快速查找附件的覆盖颜色。"
 msgid "Overlay color for t3 desk style."
 msgstr "t3 办公桌样式的覆盖颜色。"
 
-msgid "Overlay color for table style."
-msgstr "表格样式的覆盖颜色。"
-
 msgid "Overlay color for worker tag style."
 msgstr "工人标签样式的覆盖颜色。"
 
@@ -8612,9 +8450,6 @@ msgstr "家长谈话没有。"
 msgid "Paste"
 msgstr "粘贴"
 
-msgid "Paste at the first selected cell    Ctrl + V"
-msgstr "粘贴在第一个选定单元格 Ctrl+V"
-
 msgid "Paste files, images, notes or links under the pointer or into open storage."
 msgstr "在指针下粘贴文件、图像、笔记或链接,或将其粘贴到公开存储处。"
 
@@ -8626,9 +8461,6 @@ msgstr "在应用程序中粘贴。"
 
 msgid "Paste onto island or into storage."
 msgstr "粘贴在岛上或储存。"
-
-msgid "Paste up to 8 MiB at a time."
-msgstr "一次粘贴到8MB"
 
 msgid "Patchwork rug"
 msgstr "补丁地毯"
@@ -8752,9 +8584,6 @@ msgstr "Pin 链接"
 
 msgid "Pin note"
 msgstr "笔记"
-
-msgid "Pin the first row and keep it out of sorts"
-msgstr "第一排别插进去"
 
 msgid "Pin to research board"
 msgstr "派到研究委员会"
@@ -9074,9 +8903,6 @@ msgstr "上一个版式"
 msgid "Previous layout."
 msgstr "上一个布局。"
 
-msgid "Previous match    Shift + F3"
-msgstr "前一次比赛 Shift + F3"
-
 msgid "Previous page"
 msgstr "上一页"
 
@@ -9383,9 +9209,6 @@ msgstr "正在读取 Tailscale 首选项..."
 msgid "Reading text, inputs and actions (16 to 20)."
 msgstr "阅读文本、投入和行动(16-20)。"
 
-msgid "Reading your table…"
-msgstr "读你的桌子..."
-
 msgid "Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory. IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus. An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —. Applies on save when managed by TOML, or immediately in the Watch plugin settings."
 msgstr "在此顺序中显示监视 HUD 中的读取。 默认值为 CPU, GPU 和内存。 ID : cpu, lam, gpu, gpu, freedom, gpu_ teperatural (°C), vram, disk_ used, ram_ 可用, 逻辑_ cpus。 空白列表隐藏着监视器。 未知的 ID 和重复被跳过。 使用不支持的读取 -。 当由 TOML 管理时, 或者在监视插件设置中, 应用保存。"
 
@@ -9509,26 +9332,11 @@ msgstr "释放以取消"
 msgid "Release to take to Pockets"
 msgstr "向口袋放行"
 
-msgid "Reload"
-msgstr "重新装入"
-
-msgid "Reload table"
-msgstr "重新装入表格"
-
 msgid "Reload this island’s settings and discard the pending edits"
 msgstr "重新装入这个岛屿的设置并丢弃待定的编辑"
 
-msgid "Reload this table?"
-msgstr "重新加载这张桌子?"
-
 msgid "Reload your current island from its saved state."
 msgstr "重新装上你现在的岛屿从它保存状态。"
-
-msgid "Reloaded the island copy."
-msgstr "重新装上岛上的复制品"
-
-msgid "Reloading replaces your unsaved edits with the current island copy. Save a copy first to keep both."
-msgstr "以当前岛副本替换未保存的编辑。 先保存副本以保存两者。"
 
 msgid "Remember my place"
 msgstr "记住我的地方"
@@ -10000,14 +9808,8 @@ msgstr "旋转。"
 msgid "Route new files as they come in."
 msgstr "找到新文件后就会有新线索"
 
-msgid "Row"
-msgstr "行"
-
 msgid "Row gutters and compact padding (8 to 16)."
 msgstr "排水槽和紧凑板(8至16)"
-
-msgid "Row number gutter (60 to 96)."
-msgstr "排数( 60至 96)。"
 
 msgid "Row Two-line list items (56 to 72)."
 msgstr "行双行列表项目(56至72)。"
@@ -10054,9 +9856,6 @@ msgstr "保存"
 msgid "Save & test connection"
 msgstr "保存测试连接( T)"
 
-msgid "Save a copy"
-msgstr "保存副本"
-
 msgid "Save a layout   Ctrl + S"
 msgstr "保存布局 Ctrl + S"
 
@@ -10102,9 +9901,6 @@ msgstr "保存选中区。"
 msgid "Save set"
 msgstr "保存集"
 
-msgid "Save this island copy    Ctrl + S"
-msgstr "保存此岛副本 Ctrl + S"
-
 msgid "Save width"
 msgstr "保存宽度"
 
@@ -10125,9 +9921,6 @@ msgstr "保存在岛上档案。"
 
 msgid "Saved printer"
 msgstr "保存的打印机"
-
-msgid "Saved. The displayed file size may be out of date."
-msgstr "已保存。 显示的文件大小可能已经过时。"
 
 msgid "Saves"
 msgstr "保存"
@@ -11020,9 +10813,6 @@ msgstr "共享横幅位置由游戏配置管理。"
 msgid "Sheet %d / %d"
 msgstr "%d/%d页"
 
-msgid "Sheet backdrop behind the toolbar, row counts and keyboard hints."
-msgstr "工具栏后面的工作表背景、行数和键盘提示。"
-
 msgid "Shift + drag"
 msgstr "Shift + 拖动"
 
@@ -11356,23 +11146,11 @@ msgstr "本文中有些片段在此无法使用。"
 msgid "Some settings are managed in the game configuration."
 msgstr "部分设置由游戏配置管理。"
 
-msgid "Sort"
-msgstr "排序"
-
-msgid "Sort ascending"
-msgstr "向上排序"
-
 msgid "Sort by hand"
 msgstr "手工排序"
 
-msgid "Sort descending"
-msgstr "排序递减"
-
 msgid "Sort on arrival"
 msgstr "到达后先整理一下"
-
-msgid "Sort rows by column "
-msgstr "按列排序行 "
 
 msgid "Sort tray"
 msgstr "排序托盘"
@@ -11818,12 +11596,6 @@ msgstr "工作室捷径的表面填充。"
 msgid "Surface fill for t3 desk show desk."
 msgstr "T3台桌面显示台的表面填充。"
 
-msgid "Surface fill for table popup."
-msgstr "桌面弹出填充。"
-
-msgid "Surface fill for table separator."
-msgstr "用于表格分隔器的表面填充。"
-
 msgid "Surface fill for workshop plotter."
 msgstr "车间绘图器的表面填充。"
 
@@ -11935,15 +11707,6 @@ msgstr "T3 Code号"
 msgid "Tab"
 msgstr "标签"
 
-msgid "Table Column header height (32 to 52)."
-msgstr "表格页眉高度(32至52)。"
-
-msgid "Table unavailable"
-msgstr "表格不详"
-
-msgid "Tables"
-msgstr "图表"
-
 msgid "Taildrop inbox"
 msgstr "尾巴投放框"
 
@@ -12034,9 +11797,6 @@ msgstr "茶桌( E)"
 msgid "Temperature %.1f °C"
 msgstr "温度 %.1f °C"
 
-msgid "Temperature tile and table ribbon surface."
-msgstr "温度瓷砖和桌带表面。"
-
 msgid "Temperatures"
 msgstr "温度"
 
@@ -12126,15 +11886,6 @@ msgstr "工作室快捷键的文本颜色。"
 
 msgid "Text color for t3 desk show desk."
 msgstr "t3 桌面显示台的文本颜色。"
-
-msgid "Text color for table header."
-msgstr "表格页眉的文字颜色。"
-
-msgid "Text color for table popup."
-msgstr "表格弹出时的文字颜色。"
-
-msgid "Text color for table separator."
-msgstr "表格分隔符的文本颜色。"
 
 msgid "Text color for workshop plotter."
 msgstr "车间绘图器的文本颜色。"
@@ -12442,12 +12193,6 @@ msgstr "该系统无法完成这一行动。"
 msgid "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock."
 msgstr "系统无法应用此更改。 再次尝试在终端中作为管理员, 然后刷新时钟。"
 
-msgid "The table changed while sorting. Choose the column and sort again."
-msgstr "排序时更改了表格。 选择列并再次排序。"
-
-msgid "The table gutter grows to fit the shared scrollbar when needed. Table scrollbar gutter (12 to 24)."
-msgstr "桌水沟在需要时会与共享滚动条匹配。 桌水沟( 12 至 24 )。"
-
 msgid "The Tailscale CLI did not return device status."
 msgstr "Tailscale CLI 没有返回设备状态。"
 
@@ -12561,9 +12306,6 @@ msgstr "此入口无法进入。"
 
 msgid "This file has no units. Read each unit as 1 "
 msgstr "此文件没有单位。 读取每个单位为 1 "
-
-msgid "This file is no longer on the island. Copy the cells to keep your edits."
-msgstr "此文件已不在岛上。 复制单元格以保存您的编辑。"
 
 msgid "This file isn’t a supported Puffin Bay settings backup."
 msgstr "此文件不是一个支持的 Puffin Bay 设置备份。"
@@ -12922,9 +12664,6 @@ msgstr "前往一个有工作站、会议室、电梯和自己建筑器收藏的
 msgid "Tray"
 msgstr "托盘"
 
-msgid "Triangle indicating the table's select-all corner."
-msgstr "三角形显示表格的选定方位。"
-
 msgid "Try a different name or earlier location."
 msgstr "尝试不同的名称或更早的位置。"
 
@@ -13054,9 +12793,6 @@ msgstr "用于颜色变量的 $ 类型, 或者输入 # RRGGBB 或 # RRGBBA"
 msgid "Type a letter or a combination such as Ctrl + Z, or record it below."
 msgstr "键入字母或Ctrl+Z等组合,或将其记录在下面。"
 
-msgid "Type a value or double-click a cell"
-msgstr "键入值或双击单元格"
-
 msgid "Type this code on the accessory, then press Enter on it."
 msgstr "在附件上输入此代码, 然后按 Enter 键。"
 
@@ -13159,9 +12895,6 @@ msgstr "解开椅子"
 msgid "Unpin"
 msgstr "解开"
 
-msgid "Unsaved draft"
-msgstr "未保存草稿"
-
 msgid "Unsupported host theme metric: %s."
 msgstr "不支持的主机主题衡量标准: %s。"
 
@@ -13239,9 +12972,6 @@ msgstr "使用 NAS 将新的 ZIP 保存到所选文件夹中。"
 
 msgid "Use a Paint component ID and a recipe object."
 msgstr "使用油漆组件 ID 和配方对象。"
-
-msgid "Use a pin to open the original in %s. Saving there changes the project file. You can move, rename or remove the pin without changing that file."
-msgstr "使用 pin 来打开 %s 中的原始文件。 保存此文件会更改工程文件。 您可以移动、 重命名或删除 pin 而不更改该文件。"
 
 msgid "Use a plugin ID such as author.plugin-name. The puffin namespace is reserved."
 msgstr "使用像作者. plugin name 这样的插件 ID。 浮雕命名空间被保留。"
@@ -13635,9 +13365,6 @@ msgstr "查看收藏"
 
 msgid "View connected devices on your network."
 msgstr "查看网络上的连接设备。"
-
-msgid "View file"
-msgstr "查看文件"
 
 msgid "View in "
 msgstr "视图 "
@@ -14193,9 +13920,6 @@ msgstr "你到了针。"
 
 msgid "You turned the camera with a right drag. Next, try the keys."
 msgstr "你用右拖把相机转了过来下一位试试钥匙"
-
-msgid "Your draft of "
-msgstr "你的草稿 "
 
 msgid "Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place."
 msgstr "您的文件已降落。 从一个应用程序拖动一个文件, 然后在“ Copy here” 上发布, 以离开原始文件。"
@@ -15354,3 +15078,6 @@ msgstr "将岛屿文件集中存放，或导出为 ZIP 文件。"
 
 msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
 msgstr "在电脑上打开“项目文件”，可以将文件复制到口袋。在 USB 闪存盘中打开“项目文件”，可以将文件复制到该闪存盘。"
+
+msgid "Temperature tile and Snapmaker preview surface."
+msgstr "温度卡片和 Snapmaker 预览的底色。"

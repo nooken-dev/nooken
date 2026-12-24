@@ -574,20 +574,6 @@ corner_finish_6 = "#ffedaa"
 # Overlay color for t3 desk style.
 top = "#173c3c"
 
-[ui.palette.shared.table]
-# Overlay color for table style.
-top = "#164d48"
-# Overlay color for table style.
-ribbon = "$table_ribbon_surface"
-# Overlay color for table style.
-soft = "#e5eee2"
-# Overlay color for table style.
-caution = "#ffe8ca"
-# Overlay color for table style.
-brown = "#88442b"
-# Surface fill for table popup.
-popup_panel = "#102e387b"
-
 [ui.palette.shared.tutorial]
 # Fill inside the tutorial's outline around the highlighted control.
 target_fill = "$clear_fill"

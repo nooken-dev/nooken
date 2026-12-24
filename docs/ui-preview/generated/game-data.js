@@ -570,38 +570,6 @@ const gameData = {
         "",
         "High-visibility canvas selections and shutter rim"
       ],
-      "TABLE_HEAD": [
-        "table_head",
-        40,
-        32,
-        52,
-        "control",
-        "Column header height"
-      ],
-      "TABLE_ROW": [
-        "table_row",
-        42,
-        34,
-        56,
-        "control",
-        "Data row height"
-      ],
-      "TABLE_AXIS": [
-        "table_axis",
-        72,
-        60,
-        96,
-        "control",
-        "Row number gutter"
-      ],
-      "TABLE_BAR": [
-        "table_bar",
-        16,
-        12,
-        24,
-        "control",
-        "Table scrollbar gutter"
-      ],
       "SCROLL_THUMB": [
         "scroll_thumb",
         6,
@@ -11964,30 +11932,9 @@ const gameData = {
     ],
     [
       "ui.colors",
-      "table_header_text",
-      "\"#8accb5\"",
-      "Color used by table.header_text, table.header_text_text.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "table_popup_outline",
-      "\"#8392987b\"",
-      "Color used by table.popup_panel_text, table.popup_panel_border.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
       "table_ribbon_surface",
       "\"#f6f3e6\"",
-      "Temperature tile and table ribbon surface.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "table_separator_surface",
-      "\"#d6d9c9\"",
-      "Color used by table.separator_panel, table.separator_panel_text.",
+      "Temperature tile and Snapmaker preview surface.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -14693,153 +14640,6 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
-      "ui.palette.dark.table",
-      "ribbon",
-      "\"$dialog_surface_dark\"",
-      "Sheet backdrop behind the toolbar, row counts and keyboard hints.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "soft",
-      "\"$raised_surface_dark\"",
-      "Fill for the format badge and focused table fields.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "header_text",
-      "\"#2a4840\"",
-      "Text color for table header.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "header_text_text",
-      "\"$table_header_text\"",
-      "Text color for table header.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "header_text_border",
-      "\"$outline_dark\"",
-      "Border color for table header.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "separator_panel",
-      "\"#2e3a36\"",
-      "Surface fill for table separator.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "separator_panel_text",
-      "\"$table_separator_surface\"",
-      "Text color for table separator.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "separator_panel_border",
-      "\"$outline_dark\"",
-      "Border color for table separator.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "popup_panel_text",
-      "\"$table_popup_outline\"",
-      "Text color for table popup.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "popup_panel_border",
-      "\"$table_popup_outline\"",
-      "Border color for table popup.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "grid_rule",
-      "\"#344744\"",
-      "Lines separating table cells.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "axis_surface",
-      "\"#2a3b38\"",
-      "Background of the row and column headings.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "row_stripe",
-      "\"#273433\"",
-      "Background of every other table row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "frozen_cell",
-      "\"#2b4840\"",
-      "Background of header cells in a frozen row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "selected_cell",
-      "\"#32594e\"",
-      "Background of cells in the current selection.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "matched_cell",
-      "\"#5b4d2d\"",
-      "Background of a cell matching the search query.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "blank_rail",
-      "\"#222f30\"",
-      "Background of blank cells and scroll bar gutters.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "frozen_rule",
-      "\"#54a48f\"",
-      "Divider under the frozen row.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "axis_rule",
-      "\"#4e6660\"",
-      "Lines separating row and column headings.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "corner_surface",
-      "\"#374e49\"",
-      "Background of the table's select-all corner.",
-      "config.d/ui-dark.toml"
-    ],
-    [
-      "ui.palette.dark.table",
-      "corner_mark",
-      "\"#76bba9\"",
-      "Triangle indicating the table's select-all corner.",
-      "config.d/ui-dark.toml"
-    ],
-    [
       "ui.palette.dark.tutorial",
       "complete_dot",
       "\"$heading_on_dark\"",
@@ -17003,97 +16803,6 @@ const gameData = {
       "config.d/ui-light.toml"
     ],
     [
-      "ui.palette.light.table",
-      "header_text",
-      "\"$table_header_text\"",
-      "Text color for table header.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "separator_panel",
-      "\"$table_separator_surface\"",
-      "Surface fill for table separator.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "grid_rule",
-      "\"#dbe5dc\"",
-      "Lines separating table cells.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "axis_surface",
-      "\"#e3efe6\"",
-      "Background of the row and column headings.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "row_stripe",
-      "\"#f7fbf6\"",
-      "Background of every other table row.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "frozen_cell",
-      "\"#d7f1e5\"",
-      "Background of header cells in a frozen row.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "selected_cell",
-      "\"#c9edde\"",
-      "Background of cells in the current selection.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "matched_cell",
-      "\"#ffedaf\"",
-      "Background of a cell matching the search query.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "blank_rail",
-      "\"#fafbf4\"",
-      "Background of blank cells and scroll bar gutters.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "frozen_rule",
-      "\"#79bba7\"",
-      "Divider under the frozen row.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "axis_rule",
-      "\"#c5dbcf\"",
-      "Lines separating row and column headings.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "corner_surface",
-      "\"#d2e7d8\"",
-      "Background of the table's select-all corner.",
-      "config.d/ui-light.toml"
-    ],
-    [
-      "ui.palette.light.table",
-      "corner_mark",
-      "\"#68a894\"",
-      "Triangle indicating the table's select-all corner.",
-      "config.d/ui-light.toml"
-    ],
-    [
       "ui.palette.light.tutorial",
       "complete_dot",
       "\"$heading\"",
@@ -17994,34 +17703,6 @@ const gameData = {
       "line_rim",
       "4",
       "High-visibility canvas selections and shutter rim (3 to 6).",
-      "config.d/ui-metrics.toml"
-    ],
-    [
-      "ui.metrics",
-      "table_head",
-      "40",
-      "Table Column header height (32 to 52).",
-      "config.d/ui-metrics.toml"
-    ],
-    [
-      "ui.metrics",
-      "table_row",
-      "42",
-      "Data row height (34 to 56).",
-      "config.d/ui-metrics.toml"
-    ],
-    [
-      "ui.metrics",
-      "table_axis",
-      "72",
-      "Row number gutter (60 to 96).",
-      "config.d/ui-metrics.toml"
-    ],
-    [
-      "ui.metrics",
-      "table_bar",
-      "16",
-      "The table gutter grows to fit the shared scrollbar when needed. Table scrollbar gutter (12 to 24).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -20017,48 +19698,6 @@ const gameData = {
       "top",
       "\"#173c3c\"",
       "Overlay color for t3 desk style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.table",
-      "top",
-      "\"#164d48\"",
-      "Overlay color for table style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.table",
-      "ribbon",
-      "\"$table_ribbon_surface\"",
-      "Overlay color for table style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.table",
-      "soft",
-      "\"#e5eee2\"",
-      "Overlay color for table style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.table",
-      "caution",
-      "\"#ffe8ca\"",
-      "Overlay color for table style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.table",
-      "brown",
-      "\"#88442b\"",
-      "Overlay color for table style.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.table",
-      "popup_panel",
-      "\"#102e387b\"",
-      "Surface fill for table popup.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -26159,7 +25798,6 @@ const gameData = {
     "window_name": "quick find",
     "watch_settings": "plugin settings",
     "t3": "t3 desk",
-    "table": "table",
     "islands": "travel",
     "region_form": "travel",
     "machine": "workshop",

@@ -167,17 +167,6 @@ line_select = 3
 # High-visibility canvas selections and shutter rim (3 to 6).
 line_rim = 4
 
-# Table
-# Column header height (32 to 52).
-table_head = 40
-# Data row height (34 to 56).
-table_row = 42
-# Row number gutter (60 to 96).
-table_axis = 72
-# The table gutter grows to fit the shared scrollbar when needed.
-# Table scrollbar gutter (12 to 24).
-table_bar = 16
-
 # Scrollbars
 # Scales with control_scale and updates open scrollbars on save.
 # Visible thumb thickness (4 to 12).

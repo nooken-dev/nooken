@@ -196,24 +196,3 @@ pub(super) fn write_from_wire(root: &Path, arguments: &Value) -> Result<Value, S
 
     Document::from_wire(root, arguments, create)?.write(mode, arguments["text"].as_str())
 }
-
-/// Reads a managed asset directly without accepting a project path or creation flag.
-///
-/// # Errors
-/// Propagates invalid assets, unsupported contents, and read failures.
-pub(crate) fn read_managed_document(root: &Path, asset: &str) -> Result<Snapshot, String> {
-    Document::from_path(file_path(root, asset)?)?.read()
-}
-
-/// Replaces the text of an existing managed asset if its version still matches.
-///
-/// # Errors
-/// Propagates invalid assets, editing conflicts, invalid contents, and publication failures.
-pub(crate) fn replace_managed_document(root: &Path, asset: &str, expected_hash: &str, text: &str) -> Result<Value, String> {
-    Document::from_path(file_path(root, asset)?)?.write(
-        WriteMode::Replace {
-            expected_hash: Some(expected_hash),
-        },
-        Some(text),
-    )
-}

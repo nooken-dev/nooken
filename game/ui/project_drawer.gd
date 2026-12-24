@@ -156,9 +156,6 @@ func open_drawer(params: Dictionary) -> void:
 func _display_path() -> String:
     return db.native._linux(project) if preload("res://desktop/platform.gd").hosted() else project
 
-func _editor_name() -> String:
-    return "Mousepad" if app.feeds.nested else "the text editor"
-
 func _header(column: Control) -> void:
     var bar := U.row(column)
     if app.trail:
@@ -264,13 +261,12 @@ func _detail() -> void:
     U.stretch(center, true)
     controls.preview = center
     controls.note = U.wrap(U.txt(column, "", U.SMALL, U.SOFT, U.REGULAR))
-    if app.feeds.nested:
-        controls.edit = U.button(column, L10n.text("Open in Mousepad"), _edit_original, U.SEA, U.PINE, "editor", U.TOOL)
-        controls.edit.name = "EditOriginal"
-        controls.edit.tooltip_text = L10n.text("Edit this file in its project folder. Saving changes the original.")
+    controls.edit = U.button(column, L10n.text("Open in Mousepad"), _edit_original, U.SEA, U.PINE, "editor", U.TOOL)
+    controls.edit.name = "EditOriginal"
+    controls.edit.tooltip_text = L10n.text("Edit this file in its project folder. Saving changes the original.")
     controls.pin = U.button(column, L10n.text("Make source pin"), _review_pins, U.MINT, U.PINE, "pin", U.TOOL)
     controls.pin.name = "ReviewSourcePins"
-    controls.pin.tooltip_text = L10n.text("Open these files in %s. Saving edits the originals.") % _editor_name()
+    controls.pin.tooltip_text = L10n.text("A source pin opens the live project file. A copy is independent.")
     controls.go = U.button(column, "", _review, U.PINE, U.WHITE, "", U.HERO, U.MD, U.R_CARD, U.BODY)
     controls.go.expand_icon = false
     controls.go.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -319,9 +315,12 @@ func _summary() -> void:
     controls.go.disabled = picked.is_empty() or not fits or busy() or loading or not fetch_error.is_empty()
     controls.pin.visible = importing and not picked.is_empty() and picked.values().all(func(entry): return entry.get("pinnable", false))
     controls.pin.disabled = controls.go.disabled
-    if app.feeds.nested:
-        controls.edit.visible = controls.pin.visible and picked.size() == 1
-        controls.edit.disabled = loading or _our_transfer() or not fetch_error.is_empty()
+    var single := importing and picked.size() == 1
+    var external: bool = single and app.opens_in_default_app(picked.values()[0].relative)
+    controls.edit.visible = single and (external or (app.feeds.nested and controls.pin.visible))
+    controls.edit.disabled = loading or _our_transfer() or not fetch_error.is_empty()
+    controls.edit.text = L10n.text("Open in default app") if external else L10n.text("Open in Mousepad")
+    U.glyph_icon(controls.edit, "launch" if external else "editor", U.PINE)
     controls.pin.text = L10n.text("Make source pin") if picked.size() == 1 else L10n.text("Make %d source pins") % picked.size()
     if controls.pin.visible and fits:
         controls.note.text = L10n.text("A source pin opens the live project file. A copy is independent.")
@@ -734,10 +733,11 @@ func _set_drive(id: String) -> void:
 func _edit_original() -> void:
     var entries := _picked().values()
     if not importing or loading or _our_transfer() or entries.size()!=1: return
-    if not entries[0].get("pinnable",false) or not _current_project():
+    var entry: Dictionary = entries[0]
+    if not _current_project() or (not entry.get("pinnable", false) and not app.opens_in_default_app(entry.relative)):
         app.toast(L10n.text("Select a text file in the current project."), "help")
         return
-    app.open("editor",{"relative":entries[0].relative})
+    app.open("editor",{"relative":entry.relative})
 
 func _review_pins() -> void:
     if not importing or busy() or loading or controls.pin.disabled or not controls.pin.visible: return
@@ -758,7 +758,7 @@ func _review_pins() -> void:
         var row := U.row(files, U.SM)
         U.texture(row, U.Art.icon(entry.kind), U.ICON_FEATURE)
         U.trim(U.txt(row, entry.relative, U.SMALL)).tooltip_text = Tray.tooltip(entry.relative)
-    U.wrap(U.txt(column, L10n.text("Use a pin to open the original in %s. Saving there changes the project file. You can move, rename or remove the pin without changing that file.") % _editor_name(), U.BODY, U.INK, U.REGULAR))
+    U.wrap(U.txt(column, L10n.text("Saves go to the project file. Moving or removing this pin leaves that file in place."), U.BODY, U.INK, U.REGULAR))
     var buttons := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
     U.button(buttons, L10n.text("Cancel"), _hide_popup)
     U.button(buttons, L10n.text("Make pin") if entries.size() == 1 else L10n.text("Make pins"), _make_pins.bind(db.active, holder, entries), U.PINE, U.WHITE, "pin", U.LARGE).name = "MakeSourcePins"
