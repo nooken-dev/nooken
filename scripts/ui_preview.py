@@ -151,7 +151,7 @@ METRICS = {
     "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
     "launch-mark-size": "TILE_LG",
-    "finish-art": "TILE_LG", "finish-label": "NORMAL",
+    "finish-art": "TILE_XL", "finish-label": "NORMAL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
     "launch-close-width": "NORMAL",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",

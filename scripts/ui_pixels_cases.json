@@ -952,8 +952,10 @@
       "id": "customize-item",
       "category": "Inventory",
       "native": {"page": "customize", "args": {"id": "pocket_usb"},
-        "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
-      "web": {"route": "customize", "expect": {"hidden": [".rail", ".perch"]}}
+        "assertions": [{"target": "MenuBook", "expect": {"visible": false}},
+          {"target": "FinishPortrait", "expect": {"fully_visible": true}},
+          {"target": "FinishDone", "expect": {"fully_visible": true}}]},
+      "web": {"route": "customize", "expect": {"visible": [".finish-preview", ".finish-editor > .actions .primary"], "hidden": [".rail", ".perch"]}}
     },
     {
       "id": "customize-finish",
@@ -963,7 +965,9 @@
         "page": "customize", "args": {"id": "pocket_usb"}, "isolate_profile": true,
         "steps": [{"action": "focus", "target": "Finish_style_5"}, {"action": "key", "value": "Enter"}],
         "assertions": [{"target": "Finish_style_5", "expect": {"focused": true, "fully_visible": true}},
-          {"target": "FinishCheck", "expect": {"fully_visible": true}}]
+          {"target": "FinishCheck", "expect": {"fully_visible": true}},
+          {"target": "FinishName_style", "expect": {"fully_visible": true}},
+          {"target": "FinishDone", "expect": {"fully_visible": true}}]
       },
       "web": {
         "route": "customize",

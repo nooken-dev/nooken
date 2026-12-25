@@ -76,6 +76,10 @@
 .detail-actions{display:flex;flex-direction:column;gap:var(--icon-gap);align-items:stretch}
 .detail-actions>.chunk{width:100%;justify-content:flex-start}
 body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}
+/* Below the game window minimum, leave space for the guide's floating tools. */
+body.cinematic[data-small-preview]:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) main{
+  padding:var(--device-gap) var(--device-gap) calc(var(--large) + var(--device-pad))
+}
 :is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) #book{
   width:min(calc(var(--panel-width) * var(--native-canvas-scale)),100%);
   height:min(calc(var(--panel-height) * var(--native-canvas-scale)),100%)
@@ -252,16 +256,30 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .build-pin{position:absolute;right:var(--outline);top:var(--outline);color:var(--ink)}
 .build-pin .sym{width:var(--library-small-icon);height:var(--library-small-icon)}
 .build-piece-art{display:block;flex:none;width:var(--art);aspect-ratio:176/128;background:var(--build-home-atlas) no-repeat;background-size:500% 600%}
-.finish-preview{--art:var(--finish-art);display:grid;place-items:center}
+.finish-editor{gap:var(--device-gap)}
+.finish-editor>p{font-size:var(--tooltip-type);font-weight:var(--reading-weight)}
+.finish-editor>.gameplay-scroll{display:flex;flex-direction:column;gap:var(--dialog-gap);padding:var(--device-small-gap)}
+.finish-editor>.gameplay-scroll>*{flex:none}
+.finish-editor .finish-preview{
+  flex:1 0 var(--finish-art);container-type:size;display:grid;place-items:center;
+  padding:var(--icon-gap) var(--device-gap);background:var(--face);
+  border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner)
+}
+[data-small-preview] .finish-editor .finish-preview{flex-shrink:1;min-height:var(--device-thumbnail-size)}
+.finish-preview>.miniature{--art:min(100cqi,100cqb)}
 .miniature[data-finish="0"]{background-image:url("../../game/assets/art/miniatures0.png")}
 .miniature[data-finish="1"]{background-image:url("../../game/assets/art/miniatures1.png")}
 .miniature[data-finish="2"]{background-image:url("../../game/assets/art/miniatures2.png")}
 .miniature[data-finish="3"]{background-image:url("../../game/assets/art/miniatures3.png")}
 .miniature[data-finish="4"]{background-image:url("../../game/assets/art/miniatures4.png")}
 .miniature[data-finish="5"]{background-image:url("../../game/assets/art/miniatures5.png")}
-.finish-row,.finish-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:var(--menu-gap)}
-.finish-row>strong{min-width:var(--finish-label)}
-[data-view=customize] .bay-page>.actions:last-child>.primary{flex:1}
+.finish-row,.finish-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:var(--icon-gap)}
+.finish-row>div:first-child{width:var(--finish-label);overflow-wrap:anywhere}
+.finish-row output{display:block;text-align:left;font-weight:var(--reading-weight);font-size:var(--tooltip-type);color:var(--soft)}
+.finish-swatches>span{display:flex;gap:inherit}
+.finish-size .actions{margin-top:var(--icon-gap)}
+.finish-size .chunk{flex:1}
+.finish-editor>.actions{margin:0;justify-content:flex-end}
 .finish-swatches .round{border-radius:var(--control-corner);padding:0}
 .finish-swatches .round::before{content:"";position:absolute;inset:var(--outline);background:var(--finish);border-radius:var(--small-corner);pointer-events:none}
 .finish-swatches .round[aria-pressed=true]{--paint-fill:var(--active);border-color:var(--active-outline)}

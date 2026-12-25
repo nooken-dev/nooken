@@ -890,49 +890,87 @@ func customize(params:Dictionary):
     var o:Dictionary=db.objects[id]
     var room:bool=db.spec(id).get("room",false)
     var keys:bool=o.kind=="keyboard"
-    var window: VBoxContainer = ui.window(L10n.text("Mix keycaps") if keys else L10n.text("Customize"),
-        U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT), db.title(id)+L10n.text(" · Select a finish to apply it immediately."))
-    var frame := U.col(U.stretch(U.pad(U.scroll(window), U.XS, U.XS)), U.MD)
-    if keys:
-        var preview=U.sheet(frame,U.WHITE,U.R_GROUP,U.SM,U.XS)
-        _keyboard_preview(preview,o)
-    else:
-        var portrait := U.texture(frame,U.Art.icon(o.kind,int(o.style)),U.TILE_LG)
-        if o.kind=="link":Props.Compass.portrait(portrait,db.link_icons,o)
-    _swatches(frame,L10n.text("Cabinet") if keys else (L10n.text("Exterior") if room else L10n.text("Finish")),o,"style")
+    var window := _inventory_window(L10n.text("Mix keycaps") if keys else L10n.text("Customize"),"FinishWindow")
+    Layout.hint(window,db.title(id)+L10n.text(" · Select a finish to apply it immediately."))
+    var scroll := U.scroll(window)
+    scroll.name = "FinishScroll"
+    var frame := U.col(U.stretch(U.pad(scroll,U.XS,U.XS),true),U.LG)
+    var preview := U.sheet(frame,U.WHITE,U.R_GROUP,U.MD,U.SM)
+    preview.name = "FinishPreview"
+    U.stretch(preview,true)
+    var refresh := _keyboard_preview(preview) if keys else _item_preview(preview)
+    var groups := {}
+    # The cabinet finish also affects any key banks that still inherit it.
+    # Keep the same controls mounted while the preview and selection change.
+    var apply := func(field: String, index: int):
+        if not db.item_available(id):
+            app.back()
+            return
+        if _style(db.objects[id],field,index) and window.is_inside_tree():
+            _update_finishes(db.objects[id],groups,refresh)
+    var title := L10n.text("Cabinet") if keys else (L10n.text("Exterior") if room else L10n.text("Finish"))
+    groups.style = _swatches(frame,title,o,"style",apply)
     if keys:
         var labels := [L10n.text("Letter keys"),L10n.text("Modifiers"),L10n.text("Accent keys")]
-        for i in 3:_swatches(frame,labels[i],o,["letters","modifiers","accent"][i],i)
-    if room:
-        _swatches(frame,L10n.text("Wall panels"),o,"wall_style")
-        _swatches(frame,L10n.text("Flooring"),o,"floor_style")
-        U.txt(frame,L10n.text("Room size"),U.BODY,U.SOFT)
-        var row=U.row(frame,U.SNUG)
         for i in 3:
-            var active:bool=int(o.get("size",1))==i
-            var size_btn=U.button(row,["8 × 8 m","12 × 10 m","16 × 12 m"][i],_style.bind(o,"size",i),U.FACE,U.INK,"",U.TOOL,U.SM)
+            var field: String = ["letters","modifiers","accent"][i]
+            groups[field] = _swatches(frame,labels[i],o,field,apply,i)
+    if room:
+        groups.wall_style = _swatches(frame,L10n.text("Wall panels"),o,"wall_style",apply)
+        groups.floor_style = _swatches(frame,L10n.text("Flooring"),o,"floor_style",apply)
+        var sizes := Layout.section(frame,L10n.text("Room size"),U.SM)
+        var row := Layout.flow(sizes)
+        groups["size"] = {"buttons":[]}
+        for i in 3:
+            var size_btn := U.secondary(row,["8 × 8 m","12 × 10 m","16 × 12 m"][i],apply.bind("size",i),"",U.TOOL)
             size_btn.name = _finish_id("size",i)
             U.stretch(size_btn)
-            U.set_choice(size_btn,active,false)
-    U.gap(frame)
-    U.primary(frame,L10n.text("Done"),app.back,"check")
+            groups["size"].buttons.append(size_btn)
+    _update_finishes(o,groups,refresh)
+    U.primary(Layout.decisions(window),L10n.text("Done"),app.back,"check").name = "FinishDone"
+    _focus_popup(window)
 
-func _swatches(frame:Control,title:String,o:Dictionary,field:String,group:=-1):
-    var line=Layout.flow(frame,U.SNUG)
-    var label=U.txt(line,title)
-    U.min_width(label, U.NORMAL)
-    var index:int=int(o.get(field,o.style))
+func _item_preview(parent:Control) -> Callable:
+    var portrait := U.texture(parent,null,U.TILE_XL)
+    portrait.name = "FinishPortrait"
+    U.stretch(portrait,true)
+    return func(o: Dictionary):
+        portrait.texture = U.Art.icon(o.kind,int(o.style))
+        if o.kind=="link":Props.Compass.portrait(portrait,db.link_icons,o)
+
+func _swatches(frame:Control,title:String,o:Dictionary,field:String,apply:Callable,group:=-1) -> Dictionary:
+    var line := Layout.flow(frame,U.SM)
+    var label := U.col(line,U.XXS)
+    U.min_width(label,U.NORMAL)
+    U.wrap(U.txt(label,title))
+    var current := U.trim(U.txt(label,"",U.SMALL,U.SOFT,U.REGULAR))
+    current.name = "FinishName_"+field
+    var buttons: Array[Button] = []
     for i in 6:
         var paint: Variant = app.build_ui.COLOURS[i] if o.kind in Props.OUTDOOR else app.build_ui.SWATCHES[i]
         if group>=0:paint=Props.Kit.keycap_color(group,i)
-        var button := U.finish_swatch(line,L10n.text(Props.Kit.STYLES[i]),paint,index==i,_style.bind(o,field,i))
+        var button := U.finish_swatch(line,L10n.text(Props.Kit.STYLES[i]),paint,false,apply.bind(field,i))
         button.name = _finish_id(field,i)
         button.accessibility_description = title
+        buttons.append(button)
+    return {"buttons":buttons,"label":current}
+
+func _update_finishes(o:Dictionary,groups:Dictionary,refresh:Callable) -> void:
+    refresh.call(o)
+    for field: String in groups:
+        var row: Dictionary = groups[field]
+        var selected := int(o.get(field,1 if field=="size" else o.style))
+        if field != "size":
+            selected = posmod(selected,Props.Kit.STYLES.size())
+            row.label.text = L10n.text(Props.Kit.STYLES[selected])
+        for i in row.buttons.size():
+            if field == "size": U.set_choice(row.buttons[i],selected==i,false)
+            else: U.set_finish_swatch(row.buttons[i],selected==i)
 
 func _finish_id(field:String,index:int)->String:
     return "Finish_%s_%d" % [field,index]
 
-func _style(o:Dictionary,field:String,index:int):
+func _style(o:Dictionary,field:String,index:int) -> bool:
     var edit=o.duplicate(true)
     edit[field]=index
     var updates=[edit]
@@ -946,27 +984,27 @@ func _style(o:Dictionary,field:String,index:int):
             else:moved.z=-forward.y*(limit.y-.051)
             updates.append(moved)
     var problem:String=db.change({"put":updates},true)
-    if problem:app.toast(problem,"help")
-    else:
-        app.sound.cue("build")
-        app.redraw()
-        if app.mode=="customize":
-            _focus_if_open.call_deferred(ui.overlay.find_child(_finish_id(field,index),true,false))
+    if problem:
+        app.toast(problem,"help")
+        return false
+    app.sound.cue("build")
+    return true
 
-func _keyboard_preview(parent:Control,o:Dictionary):
+func _keyboard_preview(parent:Control) -> Callable:
+    # Preserve the shape of the model when labels or screen width change.
+    var aspect := AspectRatioContainer.new()
+    aspect.ratio = 408. / 196.
+    U.min_height(aspect,U.TILE_XL)
+    U.attach(parent,aspect)
     var viewport=SubViewportContainer.new()
-    viewport.custom_minimum_size=Vector2(408,196)
     viewport.stretch=true
     viewport.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    parent.add_child(viewport)
+    aspect.add_child(viewport)
     var sub=SubViewport.new()
     sub.own_world_3d=true
     sub.msaa_3d=Viewport.MSAA_4X
     sub.transparent_bg=true
     viewport.add_child(sub)
-    var obj:=Props.make_item(db,o)
-    sub.add_child(obj)
-    Props.update_model(db,obj,o)
     var light=DirectionalLight3D.new()
     light.rotation_degrees=Vector3(-52.,-27.,0.)
     light.light_energy=1.16
@@ -985,6 +1023,13 @@ func _keyboard_preview(parent:Control,o:Dictionary):
     lens.size=.437
     lens.look_at(Vector3(0,.045,0))
     lens.current=true
-    sub.render_target_update_mode=SubViewport.UPDATE_ONCE
-
-
+    var model := Node3D.new()
+    sub.add_child(model)
+    var render := func(): sub.render_target_update_mode = SubViewport.UPDATE_ONCE
+    viewport.resized.connect(render)
+    return func(o: Dictionary):
+        U.clear(model)
+        var obj := Props.make_item(db,o)
+        model.add_child(obj)
+        Props.update_model(db,obj,o)
+        render.call()

@@ -533,6 +533,7 @@ function paintMetric(token){
 function fitNativeBook(){
   const scale=nativeCanvasScale()
   const plain=body.dataset.menuChrome==='plain'
+  body.toggleAttribute('data-small-preview',!scale)
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','screens'].includes(view)

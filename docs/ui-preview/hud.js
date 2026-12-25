@@ -807,8 +807,12 @@ function builderInstruction(snapped=false){
 }
 function finishSwatches(key,selected,command,outdoor=false,builder=false){
   const palette=outdoor?'outdoor_finish_':'furniture_finish_'
-  return `<div class="finish-swatches" role="group" aria-label="${esc(key)}">${gameData.finishes.map((name,i)=>
-    `<button class="round" data-act="${command}:${i}" ${tooltipAttr(builder?'Finish '+(i+1):name)} aria-label="${esc(builder?'Finish '+(i+1):name)}" aria-pressed="${selected===i}" style="--finish:${gameplayColor('catalog.'+palette+(i+1))}">${selected===i?icon('check'):''}</button>`).join('')}</div>`
+  const swatches=gameData.finishes.map((name,i)=>
+    `<button class="round" data-act="${command}:${i}" ${tooltipAttr(builder?'Finish '+(i+1):name)} aria-label="${esc(builder?'Finish '+(i+1):name)}" aria-pressed="${selected===i}" style="--finish:${gameplayColor('catalog.'+palette+(i+1))}">${selected===i?icon('check'):''}</button>`)
+  // Keep two equal groups when the editor wraps. Builder has its own compact grid.
+  const middle=Math.ceil(swatches.length/2)
+  const colors=builder?swatches.join(''):`<span>${swatches.slice(0,middle).join('')}</span><span>${swatches.slice(middle).join('')}</span>`
+  return `<div class="finish-swatches" role="group" aria-label="${esc(key)}">${colors}</div>`
 }
 function buildAdjust(label,value,down,up,small='Smaller',large='Larger',icons=['minus','plus']){
   return `<div class="build-adjust" role="group" aria-label="${label}">${gameIcon(small,down,icons[0])}<output>${esc(value)}</output>${gameIcon(large,up,icons[1])}</div>`

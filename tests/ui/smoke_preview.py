@@ -837,13 +837,24 @@ frame.onload = async () => {
             'Pockets fits the entire focused tile and name at '+width)
     }
     bay.go('customize',true)
+    const finishes=get('.finish-editor .gameplay-scroll'), done=get('.finish-editor>.actions .primary')
+    check(done.getBoundingClientRect().top>=finishes.getBoundingClientRect().bottom-1,
+          'Done stays below the scrolling finish choices')
+    check(done.getBoundingClientRect().bottom<=get('#dock').getBoundingClientRect().top,
+          'The guide toolbar clears the finish editor footer on short screens')
     for(const index of [5,2,0]){
       const selector='[data-act="pieceFinish:0:'+index+'"]'
-      get(selector).click()
       const swatch=get(selector)
+      swatch.focus()
+      const position=swatch.getBoundingClientRect(),offset=finishes.scrollTop
+      swatch.click()
       const image=get('.finish-preview [data-finish="'+index+'"]')
       check(swatch===doc.activeElement && swatch.getAttribute('aria-pressed')==='true' &&
             win.getComputedStyle(image).backgroundImage!=='none','Each finish updates the item art and keeps keyboard focus')
+      check(get('.finish-row output').textContent===swatch.getAttribute('aria-label') &&
+            swatch.getBoundingClientRect().top===position.top && swatch.getBoundingClientRect().left===position.left &&
+            finishes.scrollTop===offset && get('.finish-editor>.actions .primary')===done,
+            'The selected finish is named and the preview, swatch and footer stay in place')
     }
     const appearances = [true,false]
     for (const [width,height] of sizes) {

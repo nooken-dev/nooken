@@ -15,9 +15,23 @@ func exercise():
     check(swatch and not swatch.find_child("FinishCheck",true,false),"A different finish is available")
     if swatch:
         swatch.grab_focus()
+        await process_frame
+        var scroll := control("FinishScroll") as ScrollContainer
+        var preview := control("FinishPortrait") as TextureRect
+        var done_button := control("FinishDone")
+        var at := swatch.get_global_rect()
+        var before := preview.texture
+        var offset := scroll.scroll_vertical
+        check(not scroll.is_ancestor_of(done_button) and done_button.global_position.y >= scroll.get_global_rect().end.y,
+            "Done stays below the scrolling finish choices")
         await keyboard(KEY_ENTER)
         await create_timer(.38).timeout
-        swatch = control(target) as Button
+        check(is_instance_valid(swatch) and swatch==control(target) and swatch.get_global_rect().is_equal_approx(at) and
+            scroll.scroll_vertical==offset and done_button==control("FinishDone"),
+            "Changing a finish preserves the hit target, controls and scroll position")
+        check(is_instance_valid(preview) and preview.texture!=before and
+            (control("FinishName_style") as Label).text==swatch.tooltip_text,
+            "The item art and visible finish name follow the chosen color")
         check(db.objects.pocket_usb.style==next and swatch and swatch.has_focus() and
             swatch.accessibility_name.ends_with(", selected") and swatch.find_child("FinishCheck",true,false),
             "Applying a finish keeps the selected swatch focused and marked")
@@ -71,7 +85,14 @@ func exercise():
     game.use("shore_keys")
     await capture("keys")
     var original=db.objects.shore_keys.style
-    pockets._style(db.objects.shore_keys,"letters",4)
+    var cabinet := control("Finish_style_%d" % int(original))
+    var letters := control("Finish_letters_4")
+    check(letters and cabinet,"The keyboard editor offers separate finishes for the case and keys")
+    if letters:
+        letters.grab_focus()
+        await keyboard(KEY_ENTER)
+        check(letters==control("Finish_letters_4") and letters.has_focus() and cabinet==control(cabinet.name),
+            "Changing keycaps preserves the keyboard editor and focus")
     check(db.objects.shore_keys.letters==4 and db.objects.shore_keys.style==original,"Recolour a key bank separately")
     await capture("keys_blue")
     game.close_all()

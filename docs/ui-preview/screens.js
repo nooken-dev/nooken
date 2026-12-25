@@ -813,21 +813,46 @@ content.addEventListener('keydown',e=>{
   }
 })
 commands.back=back
+const finishArt=choice=>inventoryKind(selectedItem)==='link'?compassArt(selectedItem):pocketArt(selectedItem,choice[0]??0)
+const finishIndex=(choice,field)=>choice[field]??choice[0]??0
 commands.pieceFinish=(field,index)=>{
-  pieceFinishes[selectedItem]??={}
-  pieceFinishes[selectedItem][field]=+index
-  redraw()
+  const choice=pieceFinishes[selectedItem]??={}
+  choice[field]=+index
+  if(field==='0')content.querySelector('.finish-preview').innerHTML=finishArt(choice)
+  for(const row of content.querySelectorAll('[data-finish-group]')){
+    const selected=finishIndex(choice,row.dataset.finishGroup)
+    row.querySelector('output').textContent=gameData.finishes[selected]
+    row.querySelectorAll('.finish-swatches button').forEach((button,i)=>{
+      if((button.getAttribute('aria-pressed')==='true')===(i===selected))return
+      button.setAttribute('aria-pressed',String(i===selected))
+      button.innerHTML=i===selected?icon('check'):''
+    })
+  }
+  if(field==='size')content.querySelectorAll('.finish-size button').forEach((button,i)=>{
+    button.setAttribute('aria-pressed',String(i===choice.size))
+    button.classList.toggle('primary',i===choice.size)
+  })
   content.querySelector(`[data-act="pieceFinish:${field}:${index}"]`)?.focus()
 }
 register('customize','Customize','paint',()=>{
   const room=['house','shop','winter_chalet','gingerbread_house'].includes(selectedItem),keys=selectedItem==='keyboard'
   const choice=pieceFinishes[selectedItem]||{}
   const options=keys?['Cabinet','Letter keys','Modifiers','Accent keys']:room?['Exterior','Wall panels','Flooring']:['Finish']
-  return hint(pocketTitle(selectedItem)+' · Select a finish to apply it immediately.')+
-    `<div class="finish-preview">${inventoryKind(selectedItem)==='link'?compassArt(selectedItem):pocketArt(selectedItem,choice[0]??0)}</div>`+
-    options.map((label,i)=>`<div class="finish-row"><strong>${label}</strong>${finishSwatches(label,choice[i]??0,'pieceFinish:'+i,room&&i===0)}</div>`).join('')+
-    (room?`<div class="finish-row"><strong>Room size</strong>${actions(...['8 × 8 m','12 × 10 m','16 × 12 m'].map((label,i)=>gameAction(label,'pieceFinish:size:'+i,'',(choice.size??1)===i?'primary':'','',`aria-pressed="${(choice.size??1)===i}"`)))}</div>`:'')+
-    actions(act('Done','back','check','primary'))
+  return `<div class="gameplay-panel finish-editor">
+    ${hint(pocketTitle(selectedItem)+' · Select a finish to apply it immediately.')}
+    <div class="gameplay-scroll">
+      <div class="finish-preview">${finishArt(choice)}</div>
+      ${options.map((label,i)=>{
+        const selected=finishIndex(choice,i)
+        return `<div class="finish-row" data-finish-group="${i}">
+          <div><strong>${label}</strong><output>${esc(gameData.finishes[selected])}</output></div>
+          ${finishSwatches(label,selected,'pieceFinish:'+i,room&&i===0)}
+        </div>`
+      }).join('')}
+      ${room?`<div class="finish-size"><strong>Room size</strong>${actions(...['8 × 8 m','12 × 10 m','16 × 12 m'].map((label,i)=>gameAction(label,'pieceFinish:size:'+i,'',(choice.size??1)===i?'primary':'','',`aria-pressed="${(choice.size??1)===i}"`)))}</div>`:''}
+    </div>
+    ${actions(act('Done','back','check','primary'))}
+  </div>`
 })
 screens.get('customize').title=()=>selectedItem==='keyboard'?'Mix keycaps':'Customize'
 let skippedFiles=[['Boardwalk.mov','The file is too large.'],['Kitt.png','The file couldn’t be opened.']]
