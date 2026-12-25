@@ -4,6 +4,7 @@ const Tour := preload("res://ui/tutorial.gd")
 const Launch := preload("res://runtime/launch.gd")
 const Platform := preload("res://desktop/platform.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
+const ISLAND_LOAD_TIMEOUT_MS := 45000
 var tour: Tour
 
 
@@ -87,7 +88,7 @@ func _onboarding(test_root: String) -> void:
         if is_instance_valid(lesson) and lesson.visible and (loading or not current_scene.initialized):
             observed.early_tutorial = true
         return current_scene.initialized,
-        "The trial opens the practice island",45000)
+        "The trial opens the practice island",ISLAND_LOAD_TIMEOUT_MS)
     if slow_start: process_frame.disconnect(slow_frame)
     if not is_instance_valid(current_scene) or not current_scene.initialized:
         quit(1)
@@ -151,9 +152,17 @@ func _onboarding(test_root: String) -> void:
     await process_frame
     check(picker.visible and not game.mode and root.gui_get_focus_owner() == focus,
         "Stay here restores the same plugin chooser and focus")
+    # A missed click should fail immediately. Building the full village can
+    # take longer than a UI action, just like the initial practice island.
+    var applied := {"finished":false}
+    picker.finished.connect(func(): applied.finished = true, CONNECT_ONE_SHOT)
     await click(picker.find_child("ApplyPluginChoices",true,false))
+    check(applied.finished, "Enter island confirms the plugin choices")
+    if not applied.finished:
+        await done()
+        return
     await _agent_check(func(): return is_instance_valid(current_scene) and current_scene != game and current_scene.initialized,
-        "Applying the choices loads the permanent village")
+        "Applying the choices loads the permanent village",ISLAND_LOAD_TIMEOUT_MS)
     if not is_instance_valid(current_scene) or current_scene == game or not current_scene.initialized:
         quit(1)
         return

@@ -146,7 +146,9 @@ The live comparison converts the manifestâ€™s native wheel units to the browserâ
 
 Edit HUD width samples replay the real Camera shortcut right-click. The audit holds the Paint width tween at its requested elapsed time while the panel entrance finishes. Its evidence records the tween phase, wall time, and physical bounds. The settled case lets both animations finish normally.
 
-Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each enabled, fully visible button with a unique name. It records excluded controls and cases in `coverage.json`. Run the generated `cases.json` through the live Web audit for that configuration. Use `--hover-ms` when the interaction needs time to show a tooltip.
+Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each eligible button. Inspect `coverage.json` for unavailable cases, clipped or disabled buttons, repeated names and unstable control IDs. Fresh indexes also record when a focused modal shields controls on a lower layer or a preview disables input for its descendants. Ordinary overlaps still get a pointer test.
+
+Run the generated `cases.json` through the live Web audit for that configuration. The native and Web capture profiles both enable the bundled printer and Tailscale widgets when available, so the same controls appear in Edit HUD. Use `--hover-ms` when the interaction needs time to show a tooltip.
 
 ```sh
 python3 scripts/ui_hover_cases.py --manifest target/ui-pixels/run/cases.json \
