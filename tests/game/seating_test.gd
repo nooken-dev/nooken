@@ -18,6 +18,11 @@ func exercise():
     var issue: String = db.change({"islands":{area:{"name":"Seat test", "style":"coral"}}, "put":items})
     check(issue.is_empty(), "Place all seat types " + issue)
     if issue.is_empty():
+        stage.arrive(area, Vector2(0., 5.), 0.)
+        # Roaming residents can intercept cushion clicks and open Help.
+        # The shared-seat cases add their own visible visitors below.
+        for resident: Dictionary in stage.visitors.values():
+            resident.actor.hide()
         for id in KINDS:
             await sit_and_stand(area, id)
         for id in ["sofa", "garden_bench", "bed", "sleigh_sofa"]:
@@ -32,8 +37,6 @@ func exercise():
 
 
 func sit_and_stand(area: String, id: String) -> void:
-    if db.area != area:
-        stage.arrive(area, Vector2(0., 5.), 0.)
     var seat: Node3D = stage.nodes[id]
     var entry: Vector2 = stage.seat_entry(id)
     # Start behind the furniture so the click has to walk around it.
