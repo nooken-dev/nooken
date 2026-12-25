@@ -1276,7 +1276,11 @@
       },
       "web": {
         "route": "computer",
-        "steps": [{"action": "click", "target": "[data-desk-app=opencode]"}, {"action": "click", "target": "[data-act=computerPark]"}],
+        "steps": [
+          {"action": "click", "target": "[data-desk-app=opencode]"},
+          {"action": "key", "value": "Escape"},
+          {"action": "click", "target": "[data-act=computerPark]"}
+        ],
         "expect": {"visible": ["#computer-windows strong", "#computer-windows [data-act=computerResume]:focus"]}
       }
     },
@@ -1448,9 +1452,9 @@
       "native": {
         "page": "stock_settings",
         "args": {"sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"},
-        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}, {"target": "MenuParent", "expect": {"text": "System"}}]
+        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}, {"target": "MenuParent", "expect": {"text": "Desktop"}}]
       },
-      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path='desktop.windows.show_title_bar']", ".window-example", "#trail .parent-label"], "text": {"#trail .parent-label": "System"}}}
+      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path='desktop.windows.show_title_bar']", ".window-example", "#trail .parent-label"], "text": {"#trail .parent-label": "Desktop"}}}
     },
     {
       "id": "settings-dock",
@@ -1745,6 +1749,7 @@
       },
       "web": {
         "route": "device_detail",
+        "enable_plugin": "printer_settings",
         "steps": [
           {"action": "click", "target": "[data-act='connection:edit']"},
           {"action": "click", "target": "[data-act='askForgetDevice']"},
@@ -1798,7 +1803,7 @@
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "printer_settings"}
+      "web": {"route": "printer_settings", "enable_plugin": "printer_settings"}
     },
     {
       "id": "plugin-tailscale-settings",
@@ -1810,7 +1815,7 @@
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "tailscale_settings"}
+      "web": {"route": "tailscale_settings", "enable_plugin": "tailscale_settings"}
     },
     {
       "id": "plugin-christmas-settings",
@@ -1892,7 +1897,7 @@
       "id": "tailscale",
       "category": "Plugins",
       "native": {"page": "tailscale"},
-      "web": {"route": "tailscale"}
+      "web": {"route": "tailscale", "enable_plugin": "tailscale_settings", "expect": {"visible": ["[data-tailnet-search]"]}}
     },
     {
       "id": "tailscale-preview-disconnected",
@@ -1907,6 +1912,7 @@
       },
       "web": {
         "route": "tailscale",
+        "enable_plugin": "tailscale_settings",
         "steps": [{"action": "click", "target": ".tailnet-header [data-key='tailscale']"}],
         "expect": {"visible": [".tailnet-header [data-key='tailscale'][aria-checked='false']"]}
       }
@@ -1927,6 +1933,7 @@
       },
       "web": {
         "route": "tailscale",
+        "enable_plugin": "tailscale_settings",
         "steps": [
           {"action": "type", "target": "[data-tailnet-search]", "value": "Boathouse"},
           {"action": "click", "target": "[data-act='tailscalePeer:1']"},
@@ -1946,6 +1953,7 @@
       },
       "web": {
         "route": "tailscale",
+        "enable_plugin": "tailscale_settings",
         "steps": [{"action": "click", "target": "[data-act='tailscaleTab:settings']"}],
         "expect": {"visible": ["[data-key='dns'][aria-checked='true']"]}
       }
@@ -1990,7 +1998,7 @@
       },
       "web": {
         "route": "desktop",
-        "steps": [{"action": "click", "target": "[data-desktop-window='closed']"}],
+        "steps": [{"action": "key", "value": "Super+W"}],
         "expect": {"view": "hud", "visible": [".inventory-row"], "hidden": [".desktop-sample-window", ".dock-workspaces"]}
       }
     },
@@ -2009,7 +2017,7 @@
       "web": {
         "route": "desktop",
         "steps": [
-          {"action": "click", "target": "[data-desktop-window='closed']"},
+          {"action": "key", "value": "Super+W"},
           {"action": "key", "value": "Super+P"}
         ],
         "expect": {"view": "launcher", "visible": ["#launcher-query:focus", ".desk-world.work-focus"]}
@@ -2031,15 +2039,20 @@
       "category": "Settings",
       "native": {
         "page": "stock_settings",
-        "args": {"sections": ["desktop.layout", "desktop.windows"], "title": "Window layout"}
+        "args": {"sections": ["desktop.layout", "desktop.windows"], "title": "Window layout"},
+        "assertions": [{"target": "MenuParent", "expect": {"text": "Desktop"}}]
       },
-      "web": {"route": "window_settings_stock"}
+      "web": {"route": "window_settings_stock", "expect": {"text": {"#trail .parent-label": "Desktop"}}}
     },
     {
       "id": "hosted-dock-defaults",
       "category": "Settings",
-      "native": {"page": "stock_settings", "args": {"sections": ["desktop.dock"], "title": "Customize dock"}},
-      "web": {"route": "dock_settings_stock"}
+      "native": {
+        "page": "stock_settings",
+        "args": {"sections": ["desktop.dock"], "title": "Customize dock"},
+        "assertions": [{"target": "MenuParent", "expect": {"text": "Desktop"}}]
+      },
+      "web": {"route": "dock_settings_stock", "expect": {"text": {"#trail .parent-label": "Desktop"}}}
     },
     {
       "id": "file-details",
@@ -2129,7 +2142,8 @@
         "steps": [
           {"action": "type", "target": "[data-store='layoutNameDraft']", "value": "Oak workbench set"},
           {"action": "click", "target": "[data-act='storeLayout']"},
-          {"action": "click", "target": "#content [data-go='my_layouts']"},
+          {"action": "key", "value": "b"},
+          {"action": "click", "target": "#world-hud [data-go='my_layouts']"},
           {"action": "click", "target": "[data-act^='askForgetLayout:']"}
         ],
         "expect": {"view": "remove_layout", "visible": ["[data-act='forgetLayout']:enabled"]}
@@ -2909,7 +2923,7 @@
         "page": "printer_camera",
         "skip_reason": "The native panel streams from a paired Snapmaker printer with a working camera endpoint. The offline example bundles a model render."
       },
-      "web": {"route": "printer_camera"},
+      "web": {"route": "printer_camera", "enable_plugin": "printer_settings", "expect": {"visible": [".printer-camera-frame img"]}},
       "boundary": "The native panel streams from a paired Snapmaker printer with a working camera endpoint. The offline example bundles a model render."
     },
     {
@@ -2919,7 +2933,7 @@
         "page": "device_preview",
         "skip_reason": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
       },
-      "web": {"route": "device_preview"},
+      "web": {"route": "device_preview", "enable_plugin": "printer_settings", "expect": {"view": "device_preview"}},
       "boundary": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
     },
     {
@@ -3214,7 +3228,7 @@
         "steps": [
           {"action": "click", "target": "#content [data-go=hud_shortcuts]"},
           {"action": "type", "target": "[data-filter=hud]", "value": "browser"},
-          {"action": "click", "target": "#content [data-go=hud_animation]"},
+          {"action": "click", "target": ".hud-editor-footer [data-go=hud_animation]"},
           {"action": "click", "target": "#content [data-go=hud_shortcuts]"},
           {"action": "focus", "target": "[data-filter=hud]"},
           {"action": "key", "value": "Escape"}

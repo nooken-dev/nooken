@@ -130,7 +130,7 @@ const isSettings=()=>view==='settings'
 // Settings subpages keep the selected category from their parent.
 const settingOwners={
   screens:'graphics',keys:'controls',bluetooth:'connectivity',
-  window_appearance_stock:'system',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
+  window_appearance_stock:'desktop_hud',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){

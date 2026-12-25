@@ -472,8 +472,7 @@ frame.onload = async () => {
       inactive.dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,button:0}))
       check(inactive.classList.contains('focused') && win.getComputedStyle(inactive).borderTopColor === border &&
             win.getComputedStyle(active).borderTopColor !== border, 'Window borders follow focus')
-      check(get('#trail .parent-label').textContent === 'System' &&
-            get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
+      check(get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
       if (width === 390) {
         check(example.classList.contains('inline'), 'Phone-width Window appearance keeps the preview inside the book')
         check(active.getBoundingClientRect().height>=40 && get('#desktop-stock-scroll').clientHeight>=60,
@@ -505,6 +504,8 @@ frame.onload = async () => {
         const panel = get(confirmation ? 'dialog[open]' : doc.body.classList.contains('closed') ? '#world-hud' : '#content')
         check(confirmation || doc.body.dataset.view === mode, 'Wrong destination '+note)
         if (id === 'window_appearance_stock') windowAppearance(width)
+        if (['window_appearance_stock','window_settings_stock','dock_settings_stock'].includes(id))
+          check(get('#trail .parent-label').textContent.trim() === 'Desktop', 'Wrong Desktop parent for '+note)
         if (tabs.has(id)) check(get('#heading').textContent.trim() === tabs.get(id)[0], 'Wrong settings category '+note)
         check([...panel.querySelectorAll('button,input,h1,h2,h3,p:not(:empty),img[alt],.device-print-preview')]
               .some(el => el.getClientRects().length), 'Empty screen '+note)

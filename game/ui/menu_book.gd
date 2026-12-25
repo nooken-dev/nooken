@@ -281,10 +281,21 @@ func restore_location(state: Dictionary, keyboard: bool) -> void:
         if list: list.scroll_vertical = offsets[list_name]
 
 
+# A hosted desktop reuses the stock editor for several distinct tasks.
+# Keep direct links in the same category as the equivalent Settings link.
+static func category_for(page: String, params: Dictionary) -> String:
+    if page == "stock_settings":
+        var sections: Array = params.get("sections",[])
+        if sections == ["input.shortcuts"]: return "controls"
+        if sections and sections.all(func(key): return key in ["desktop.dock","desktop.layout","desktop.windows"]):
+            return "desktop"
+    return OWNERS.get(page,"environment")
+
+
 func _origin() -> String:
     var i := _settings_index()
     if i >= 0 and _app.mode != "settings": return _app.trail[i][1].get("category","environment")
-    return _app.args.get("category",OWNERS.get(_app.mode,"environment"))
+    return _app.args.get("category",category_for(_app.mode,_app.args))
 
 
 func _switch_page(key: String) -> void:
@@ -372,7 +383,7 @@ func _build_trail(parent: Control) -> void:
         else:
             _base_parent = last[1].get("title", L10n.text(TITLES.get(id,id.capitalize())))
     elif OWNERS.has(_app.mode) and not _has_desktop_return():
-        _base_parent = L10n.text(SETTINGS[OWNERS[_app.mode]][0])
+        _base_parent = L10n.text(SETTINGS[category_for(_app.mode,_app.args)][0])
     local_parent()
 
 

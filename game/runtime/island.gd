@@ -966,7 +966,7 @@ func open(page:String,params:Dictionary={},remember:=true):
         # Related Settings editors can link to each other. Returning to the
         # previous one restores its view instead of extending the trail.
         if trail and trail.back()[0]==page and params.is_empty() and MenuBook.OWNERS.has(mode) \
-                and MenuBook.OWNERS[mode]==MenuBook.OWNERS.get(page):
+                and MenuBook.OWNERS.has(page) and MenuBook.category_for(mode,args)==MenuBook.category_for(page,trail.back()[1]):
             var origin:=get_viewport().gui_get_focus_owner()
             back(origin!=null and origin.has_focus(true))
             return
@@ -1047,7 +1047,7 @@ func back(restore_settings_focus := false):
         if book and mode==prev[0]:
             book.restore_location.call_deferred(prev[2] if prev.size()>2 else {},restore_settings_focus)
     elif MenuBook.OWNERS.has(mode):
-        _navigate("settings",{"category":MenuBook.OWNERS[mode]})
+        _navigate("settings",{"category":MenuBook.category_for(mode,args)})
         if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus()
     else:close_all()
 

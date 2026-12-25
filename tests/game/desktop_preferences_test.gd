@@ -47,6 +47,29 @@ func _press(id: String) -> bool:
     return true
 
 
+func _direct_links() -> void:
+    for sample in [
+        [["desktop.dock"], "desktop"],
+        [["desktop.layout", "desktop.windows"], "desktop"],
+        [["desktop.windows", "desktop.layout"], "desktop"],
+        [["input.shortcuts"], "controls"],
+        [[], "system"],
+    ]:
+        var category: String = sample[1]
+        var target := {"sections":sample[0]} if sample[0] else {}
+        game.open("stock_settings",target,false)
+        await process_frame
+        await process_frame
+        var picker := _control("SettingsCategory") as OptionButton
+        check(picker.selected == Book.SETTINGS.keys().find(category)
+            and _control("MenuParent").text == Book.SETTINGS[category][0],
+            "The picker and Back label agree on the owner of " + str(sample[0]))
+        if not await _press("MenuBack"): return
+        check(game.mode == "settings" and game.args.category == category,
+            "Back from a direct link returns to " + category)
+    game.close_all()
+
+
 func _desktop() -> void:
     game.open("settings", {"category":"desktop"})
     await create_timer(.28).timeout
@@ -209,6 +232,7 @@ func exercise() -> void:
         U.apply_theme("dark" if canvas.x == 1366 else "light")
         game.ui.overlay.size = canvas
         print("Desktop preferences at ", canvas)
+        await _direct_links()
         await _desktop()
         game.close_all()
         await _plugins()

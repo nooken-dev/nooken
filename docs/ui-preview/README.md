@@ -140,6 +140,8 @@ The [case inventory](../../scripts/ui_pixels_cases.json) declares the entry rout
 
 Set `native.isolate_profile` when a case saves a lasting change to the sample island. That case gets its own disposable game process and keeps its original capture index. For example, the Table copy case exercises Save a copy without adding a file to the attachment picker or archive in later cases.
 
+For a preview that needs an optional plugin, set `web.enable_plugin` to its settings route, such as `printer_settings`. The runner opens that page, turns on the plugin if necessary and checks the switch before opening the requested route. The choice lasts only for that case. Leave the field out when checking the initial installation state.
+
 Godot comparisons also measure the text and hints in visible fields. Repeated labels can be compared when their control type and physical bounds identify one counterpart on each side. Password values are redacted.
 
 The live comparison converts the manifest’s native wheel units to the browser’s pixel units. Both drivers send real wheel input with the same scroll factor.

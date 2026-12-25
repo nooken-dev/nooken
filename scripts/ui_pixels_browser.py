@@ -667,6 +667,20 @@ def navigate(page, route, inventory):
     page.ready()
 
 
+def enable_plugin(page, route, inventory):
+    """Use the preview's real switch in this case's disposable browser context."""
+    if not isinstance(route, str) or route not in inventory["routes"]:
+        raise ValueError(f"Unknown web.enable_plugin settings route {route!r}")
+    navigate(page, route, inventory)
+    selector = '#content .plugin-title [role="switch"]'
+    state = "selector => document.querySelector(selector)?.getAttribute('aria-checked')"
+    if page.run(state, selector) == "false":
+        Input(page).step({"action": "click", "target": selector})
+        page.ready()
+    if page.run(state, selector) != "true":
+        raise RuntimeError(f"Could not enable the preview plugin at {route!r}")
+
+
 def capture_case(case, cdp, preview_options, inventory, viewport, appearance, output):
     result = {"id": case["id"]}
     spec = case.get("web")
@@ -684,7 +698,10 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
                                     any(not isinstance(selector, str) or not selector.strip() for selector in settled)):
             raise ValueError("web.settled requires a nonempty list of CSS selectors")
         with open_preview(cdp, *preview_options) as page:
-            navigate(page, spec["route"], inventory)
+            if "enable_plugin" in spec:
+                enable_plugin(page, spec["enable_plugin"], inventory)
+            if spec.get("enable_plugin") != spec["route"]:
+                navigate(page, spec["route"], inventory)
             actions = Input(page)
             steps = spec.get("steps", [])
             if steps:
