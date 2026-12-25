@@ -66,7 +66,7 @@ content.addEventListener('wheel',e=>{
   const islands=['bay','alpine','mist'].map((style,i)=>({style,name:regionStyles[style][0],starter:2-i}))
   let current=0,selectedIsland=0,editing=-1,terrain='coral',pin={x:50,y:66}
   const savedLocations=[]
-  let locationDraft={kind:'office'},locationError=''
+  let locationDraft={kind:'office'}
   const typeInfo=()=>dockPlaces().map(({id,name})=>({id,kind:id,name:id==='moon'?'Moon base':name}))
   const names=()=>[
     ...islands.map(({name},index)=>({id:'island-'+index,kind:'island',name,index})),
@@ -177,7 +177,8 @@ content.addEventListener('wheel',e=>{
     paintMetric('SMALL')+paintMetric('XS')+count*(paintMetric('ROW_SM')+paintMetric('SM')))
   screens.get('islands').height=()=>directoryHeight(names().length)
   screens.get('location_types').height=()=>directoryHeight(typeInfo().length)
-  commands.setupTravel=()=>{
+  commands.setupTravel=entering=>{
+    if(entering)content.querySelector('[data-store="islandName"],[data-store="locationName"]')?.select()
     if(view==='island_map')content.querySelector('.region-ground')?.focus({preventScroll:true})
     const search=content.querySelector('[data-travel-search]')
     if(!search)return
@@ -206,18 +207,14 @@ content.addEventListener('wheel',e=>{
     while(names().some(place=>place.kind===kind&&place.name.toLowerCase()===label.toLowerCase()))label=stem+' '+(++n)
     locationDraft={kind}
     values.locationName=label
-    locationError=''
     go('location_form')
-    content.querySelector('[data-store="locationName"]')?.select()
   }
   commands.renameLocation=id=>{
     const place=savedLocations.find(place=>place.id===id)
     if(!place)return
     locationDraft={kind:place.kind,id:place.id}
     values.locationName=place.name
-    locationError=''
     go('location_form')
-    content.querySelector('[data-store="locationName"]')?.select()
   }
   commands.visitDestination=id=>{
     const place=names().find(place=>place.id===id)
@@ -228,14 +225,10 @@ content.addEventListener('wheel',e=>{
   commands.saveLocation=()=>{
     const {kind,id}=locationDraft
     const name=values.locationName?.trim()||''
-    locationError=!name?'Enter a location name of 1 to 52 characters.':names().some(place=>
+    const message=!name?'Enter a location name of 1 to 52 characters.':names().some(place=>
       place.kind===kind&&place.id!==id&&place.name.toLowerCase()===name.toLowerCase())?
       'That name is already used for this location type.':''
-    if(locationError){
-      redraw()
-      content.querySelector('[data-store="locationName"]')?.focus()
-      return
-    }
+    if(message)return nameError(message)
     if(id){savedLocations.find(place=>place.id===id).name=name;back();return}
     const place={id:'location-'+savedLocations.length,kind,name}
     savedLocations.push(place)
@@ -247,11 +240,32 @@ content.addEventListener('wheel',e=>{
   register('location_controls','Local controls','travel',()=>localDestination()?.kind==='moon'?moonDirectory():officeDirectory())
   screens.get('location_controls').title=()=>localDestination()?.name||'Local controls'
   screens.get('location_controls').subtitle=()=>localDestination()?kindName(localDestination().kind):''
+  const nameInput=(key,label,placeholder,clear)=>`<div class="sink-field region-name">
+    <label class="sink-label" for="travel-name">${label}</label>
+    <div class="travel-input">
+      <input id="travel-name" class="sink-text" data-store="${key}" maxlength="52" autocomplete="off"
+        value="${esc(values[key]||'')}" placeholder="${placeholder}" aria-describedby="travel-error">
+      <button type="button" class="clear-field" data-act="clearTravelName" aria-label="${clear}" ${tooltipAttr(clear)}>${icon('close')}</button>
+    </div>
+    <span id="travel-error" hidden role="alert"></span>
+  </div>`
+  commands.clearTravelName=()=>{
+    const field=content.querySelector('#travel-name')
+    field.value=''
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    field.focus()
+  }
+  function nameError(message){
+    const field=content.querySelector('#travel-name'),error=content.querySelector('#travel-error')
+    error.hidden=!message
+    error.textContent=message
+    if(!message){field.removeAttribute('aria-invalid');return}
+    field.setAttribute('aria-invalid','true')
+    field.focus()
+  }
   register('location_form','New location','travel',()=>`
-    <label class="sink-field"><span class="sink-label">Location name</span>
-      <input class="sink-text" data-store="locationName" maxlength="52" autocomplete="off" value="${esc(values.locationName||'')}"></label>
-    ${locationError?'<p role="alert">'+esc(locationError)+'</p>':''}
-    ${actions(act('Cancel','back','','cancel'),act(locationDraft.id?'Save name':'Create and visit','saveLocation',locationDraft.id?'check':'right','primary'))}`)
+    ${nameInput('locationName','Location name','Location name','Clear location name')}
+    ${decisions(act('Cancel','back','','cancel'),act(locationDraft.id?'Save name':'Create and visit','saveLocation',locationDraft.id?'check':'right','primary'))}`)
   screens.get('location_form').title=()=>locationDraft.id?'Rename location':'New location'
   screens.get('location_form').subtitle=()=>kindName(locationDraft.kind)
   register('island_map','Island map','travel',()=>{
@@ -314,14 +328,30 @@ content.addEventListener('wheel',e=>{
   function openRegion(index){
     setupRegion(index)
     go('region_form')
-    content.querySelector('[data-store="islandName"]')?.select()
   }
   commands.newRegion=()=>openRegion(-1)
   commands.editRegion=()=>openRegion(selectedIsland)
+  function chooseRegionOption(action){
+    const next=content.querySelector(`[data-act="${action}"]`)
+    const previous=next.parentElement.querySelector('[aria-pressed=true]')
+    if(previous===next)return
+    previous.setAttribute('aria-pressed','false')
+    next.setAttribute('aria-pressed','true')
+    next.append(previous.querySelector('.mark'))
+  }
   commands.landscape=style=>{
-    if(editing<0&&(!values.islandName.trim()||values.islandName===defaultName(terrain)))values.islandName=defaultName(style)
+    if(editing<0&&(!values.islandName.trim()||values.islandName===defaultName(terrain))){
+      const field=content.querySelector('[data-store="islandName"]')
+      field.value=defaultName(style)
+      field.dispatchEvent(new Event('input',{bubbles:true}))
+    }
     terrain=style
-    redraw()
+    chooseRegionOption('landscape:'+style)
+    content.querySelector('.region-options [aria-live]').textContent=regionStyles[terrain][1]+'.'
+  }
+  commands.islandStarter=index=>{
+    values.islandStarter=Number(index)
+    chooseRegionOption('islandStarter:'+index)
   }
   commands.cancelRegion=()=>{
     if(history.length)back()
@@ -331,15 +361,7 @@ content.addEventListener('wheel',e=>{
   commands.saveRegion=()=>{
     const name=values.islandName.trim()
     const message=!name?'Give your island a name.':ownName(name,editing)?'That island name is already on your map.':''
-    if(message){
-      const field=content.querySelector('[data-store="islandName"]')
-      field.setAttribute('aria-invalid','true')
-      const error=content.querySelector('#island-error')
-      error.hidden=false
-      error.textContent=message
-      field.focus()
-      return
-    }
+    if(message)return nameError(message)
     if(editing>=0){
       Object.assign(islands[editing],{name,style:terrain})
       commands.cancelRegion()
@@ -358,11 +380,11 @@ content.addEventListener('wheel',e=>{
     if(!edit&&editing>=0)setupRegion()
     const styles=Object.entries(regionStyles).map(([key,[label,description]])=>
       `<button type="button" class="choice" data-act="landscape:${key}" ${tooltipAttr(label+' · '+description)} aria-pressed="${terrain===key}">${landscape(key)}<span>${esc(label)}</span>${terrain===key?mark:''}</button>`).join('')
-    const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-set="islandStarter:${i}" ${tooltipAttr(label+' · '+info)} aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
-    return `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island" aria-describedby="island-error"><span id="island-error" hidden role="alert"></span></label>`+
+    const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-act="islandStarter:${i}" ${tooltipAttr(label+' · '+info)} aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
+    return '<div class="region-editor">'+nameInput('islandName','Island name','Name your island','Clear island name')+
       `<section class="region-options"><h3>Landscape</h3><div class="region-landscapes" role="group" aria-label="Landscape">${styles}</div><p aria-live="polite">${esc(regionStyles[terrain][1])}.</p></section>`+
       (edit?'':`<section class="region-options"><div class="row"><h3>Start with</h3><span class="region-project">${esc(desks[values.selectedDesk])}${icon('work')}</span></div><div class="region-starts" role="group" aria-label="Start with">${starts}</div></section>`)+
-      actions(act('Cancel','cancelRegion','','cancel'),act(edit?'Save island':'Create and visit','saveRegion',edit?'check':'forward','primary'))
+      '</div>'+decisions(act('Cancel','cancelRegion','','cancel'),act(edit?'Save island':'Create and visit','saveRegion',edit?'check':'forward','primary'))
   },'create new island edit name landscape')
   Object.defineProperty(screens.get('region_form'),'name',{get:()=>view==='region_form'&&editing>=0?'Edit island':'A new island'})
   content.addEventListener('keydown',e=>{
@@ -374,10 +396,7 @@ content.addEventListener('wheel',e=>{
     }
   })
   content.addEventListener('input',e=>{
-    if(e.target.matches('[data-store="islandName"]')){
-      e.target.removeAttribute('aria-invalid')
-      content.querySelector('#island-error').hidden=true
-    }
+    if(e.target.matches('#travel-name'))nameError('')
   })
 }
 const workerRoutes=['worker_menu','worker_helper','worker_failed']
@@ -741,7 +760,8 @@ commands.pasteIntoPockets=async()=>{
   toast('Copy files, an image, text or a web link first.')
 }
 register('bag','Pockets','bag',()=>{
-  const actionsBar=`<div class="actions pocket-tools">${act('Import files','pocketImport','download','primary')}${gameAction('Paste','pasteIntoPockets','copy','','Paste files, a picture, text or a web link into Pockets.')}</div>`
+  const skipped=skippedFiles.length?to('import_issues',skippedFiles.length+' skipped','help'):''
+  const actionsBar=`<div class="actions pocket-tools">${act('Import files','pocketImport','download','primary')}${gameAction('Paste','pasteIntoPockets','copy','','Paste files, a picture, text or a web link into Pockets.')}${skipped}</div>`
   const tools=`<div class="pocket-search">${search('Find something in your pockets','pockets')}${to('organize','Organize','group')}</div>`
   const tiles=pockets.slice(0,values.pocket_slots).map(bagTile).concat(unnumberedItems.map(id=>bagTile(id,-1))).join('')
   const footer=`<div class="actions pocket-tools">${act('Pocket slots','openPocketPlan','sliders')}${act('Archive','openIslandArchive','folder')}${to('search','Locate','find')}${to('build','Build','build')}${held<0?'':act('Free hands','freeHands','bag')}</div>`
@@ -855,11 +875,19 @@ register('customize','Customize','paint',()=>{
   </div>`
 })
 screens.get('customize').title=()=>selectedItem==='keyboard'?'Mix keycaps':'Customize'
-let skippedFiles=[['Boardwalk.mov','The file is too large.'],['Kitt.png','The file couldn’t be opened.']]
+let skippedFiles=[]
 commands.clearSkipped=()=>{skippedFiles=[];back()}
-register('import_issues','Skipped files','error',()=>hint('These items couldn’t be copied. Your original files are unchanged.')+
-  rows(...skippedFiles.map(([name,error])=>card('',sub(name,error))))+
-  actions(gameIcon('Previous files','skippedFiles','left','disabled'),`<output>1 – ${skippedFiles.length} of ${skippedFiles.length}</output>`,gameIcon('Next files','skippedFiles','right','disabled'),act('Clear list','clearSkipped'),act('Done','back','check','primary')))
+register('import_issues','Skipped files','error',()=>{
+  // A direct link opens the example after a partial import into Pockets.
+  if(!history.length)history.push({...snapshot(),view:'bag',origin:'import_issues',query:'',scroll:0})
+  if(!skippedFiles.length)skippedFiles=[['Boardwalk.mov','The file is too large.'],['Kitt.png','The file couldn’t be opened.']]
+  const files=skippedFiles.map(([name,error])=>card('',`<strong>${esc(name)}</strong>`,hint(error))).join('')
+  return `<div class="gameplay-panel skipped-files">${hint('These items couldn’t be copied. Your original files are unchanged.')}
+    <div class="gameplay-scroll">${files}</div>
+    <footer class="actions gameplay-commit"><div class="skipped-pager">${gameIcon('Previous files','skippedFiles','left','disabled')}
+      <output>1 – ${skippedFiles.length} of ${skippedFiles.length}</output>${gameIcon('Next files','skippedFiles','right','disabled')}</div>
+      ${act('Clear list','clearSkipped')}${act('Done','back','check','primary')}</footer></div>`
+})
 commands.openPocketPlan=()=>{slotItem='';pocketCount=null;go('pocket_slots')}
 commands.movePocket=id=>{slotItem=id;pocketCount=null;go('pocket_slots')}
 const pocketCountLabel=n=>`${n} pocket slot${n===1?'':'s'}`

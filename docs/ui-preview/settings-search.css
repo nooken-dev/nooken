@@ -11,12 +11,12 @@
 }
 #settings-search:not(:placeholder-shown){padding-inline-end:var(--compact)}
 #settings-search:enabled:focus{outline-width:var(--outline);outline-offset:0}
-#settings-clear{
+#settings-clear,.clear-field{
   position:absolute;inset:var(--icon-gap) var(--icon-gap) var(--icon-gap) auto;
   width:var(--icon-size);min-height:0;color:var(--soft);border-radius:var(--small-corner)
 }
-#settings-clear .sym{width:var(--library-tool-icon)}
-#settings-clear:hover{color:var(--ink);background:var(--hover-fill)}
+#settings-clear .sym,.clear-field .sym{width:var(--library-tool-icon)}
+#settings-clear:hover,.clear-field:hover{color:var(--ink);background:var(--hover-fill)}
 .head:has(#settings-search){gap:var(--icon-gap)}
 .head:has(#settings-search) #heading{min-width:var(--action)}
 .head:has(#settings-search) #heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

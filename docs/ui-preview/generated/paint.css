@@ -23,6 +23,7 @@
   --launcher-selection:#12a58d;
   --launcher-focus:#126456;
   --input-border:#293f42;
+  --text-selection:#18836e55;
   --launcher-hover:#2c45451d;
   --launcher-press:#2c45452d;
   --work-focus-start:#194147;
@@ -470,6 +471,7 @@ body.dark{
   --launcher-selection:#77dfc7;
   --launcher-focus:#a7d5f1;
   --input-border:#879cac;
+  --text-selection:#18836e55;
   --launcher-hover:#a7d5f126;
   --launcher-press:#a7d5f13b;
   --work-focus-start:#194147;

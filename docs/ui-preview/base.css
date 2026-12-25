@@ -370,6 +370,7 @@ main{padding-top:42px;padding-bottom:68px}
 .sink textarea { resize: none; }
 .sink input[type=number] { appearance: textfield; text-align: center; }
 input::-webkit-inner-spin-button, input::-webkit-search-cancel-button { appearance: none; }
+:is(input,textarea)::selection { background:var(--text-selection); color:var(--ink) }
 .sink-picker { justify-content: space-between; text-align: left; }
 .sink-error { color: var(--red); font-weight: 950; }
 .sink-stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 5px; }

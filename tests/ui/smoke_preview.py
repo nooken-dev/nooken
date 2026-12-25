@@ -872,6 +872,18 @@ frame.onload = async () => {
       frame.height = height
       frame.getBoundingClientRect()
       check(win.innerWidth === width && win.innerHeight === height, 'Viewport did not update')
+      for (const [route,selector] of [['watch','.watch-swatches .round'],['tailscale','.tailnet-header .round']]) {
+        bay.go(route,true)
+        if (route === 'tailscale') {
+          get('[data-act="tailscaleTab:settings"]').click()
+          const footer=get('.tailnet-perk').getBoundingClientRect()
+          check(footer.bottom<=get('#content').getBoundingClientRect().bottom+1 &&
+                footer.top>=get('.tailnet-body').getBoundingClientRect().bottom-1,
+                'Tailscale keeps the pendant action below its scrolling settings at '+width)
+        }
+        const icon=get(selector).getBoundingClientRect()
+        check(icon.width>0 && Math.abs(icon.width-icon.height)<1, route+' preserves round controls at '+width)
+      }
       bay.go('hud', true)
       const monitor = get('.w-watch .widget-face'), clock = get('.w-environment .widget-face')
       check(!monitor.querySelector('[data-clock],[data-dayline]'), 'Watch displays system readings only')
@@ -2135,13 +2147,28 @@ frame.onload = async () => {
     press('selectLocationType:island')
     const views = [...doc.querySelectorAll('.region-landscapes img')]
     check(views.length === 5 && views.every(image=>offlineAsset(image.src)), 'Landscape previews')
+    const regionName = get(field), createIsland = get('[data-act="saveRegion"]')
+    check(doc.activeElement === regionName && regionName.selectionEnd === regionName.value.length &&
+          regionName.selectionStart === 0, 'The suggested island name is selected on entry')
+    const commitArea = createIsland.getBoundingClientRect()
+    const formArea = get('.region-editor').getBoundingClientRect()
+    check(commitArea.top >= formArea.bottom && Math.abs(commitArea.right - formArea.right) < 2,
+          'The island action stays at the trailing edge outside the form scroll area')
+    press('clearTravelName')
+    check(doc.activeElement === regionName && !regionName.value, 'Clear island name returns focus to the empty input')
     input(field,'  Landside  ')
     press('saveRegion')
-    check(get(field).getAttribute('aria-invalid') === 'true' && !get('#island-error').hidden, 'Reject duplicate island names inline')
+    check(get(field).getAttribute('aria-invalid') === 'true' && !get('#travel-error').hidden, 'Reject duplicate island names inline')
     input(field,'Driftwood & Moss')
-    check(get('#island-error').hidden, 'Editing the island name clears the error')
-    press('landscape:autumn')
-    get('[data-set="islandStarter:0"]').click()
+    check(get('#travel-error').hidden && !get('#travel-error').textContent, 'Editing the island name clears the error')
+    for (const choice of ['landscape:autumn','islandStarter:0']) {
+      const item = get('[data-act="'+choice+'"]')
+      item.focus()
+      press(choice)
+      check(item === doc.activeElement && item.getAttribute('aria-pressed') === 'true' && item.querySelector('.mark') &&
+            regionName === get(field) && regionName.value === 'Driftwood & Moss' &&
+            createIsland.getBoundingClientRect().y === commitArea.y, 'Island options update in place and keep the typed name')
+    }
     press('saveRegion')
     check(doc.body.dataset.view === 'hud', 'Create and visit an island')
     bay.go('islands')

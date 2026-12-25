@@ -524,10 +524,11 @@ group('Build','build')
 register('my_layouts','Your layouts','grid',()=>{
   const list=[...savedLayouts].filter(([id])=>compatiblePiece(id)).map(([id,layout])=>`<div class="layout-entry">${pocketArt(layout.icon)}<div><strong>${esc(layout.name)}</strong>${hint(layout.pieces.length+' pieces'+(layout.yard?'   ·   Outdoors':''))}</div>
     ${gameIcon('Rename layout','renameLayout:'+id,'edit')}${gameIcon('Forget this layout','askForgetLayout:'+id,'trash')}${act('Place','placeLayout:'+id,'build')}</div>`).join('')
-  const empty=`<div class="layout-empty">${artTile('toolbox')}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
-  return `<div class="gameplay-panel layout-library">${hint('Choose a set to place. Each copy can be edited independently.')}
-    <div class="gameplay-scroll">${list||empty}</div><footer class="actions">${act('Builder','layoutsBuilder','build')}${act('Done','back','check','primary')}</footer></div>`
+  const empty=`<div class="layout-empty">${pocketArt('toolbox',2)}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
+  return `<div class="gameplay-panel layout-library"><div class="gameplay-scroll">${list||empty}</div>
+    <footer class="actions gameplay-commit">${act('Builder','layoutsBuilder','build')}${act('Done','back','check','primary')}</footer></div>`
 },'saved sets furniture arrangements templates')
+screens.get('my_layouts').subtitle=()=> 'Choose a set to place. Each copy can be edited independently.'
 register('name_layout','Save layout','edit',()=>{
   const plan=layoutDraft||fallbackLayout()
   const name=plan.id?'Save name':'Save in Sets'
@@ -539,12 +540,10 @@ register('name_layout','Save layout','edit',()=>{
     <footer class="actions">${act('Cancel','back','','cancel')}${act(name,'storeLayout','check','primary')}</footer></div>`
 })
 screens.get('name_layout').title=()=>layoutDraft?.id?'Rename layout':'Save layout'
-register('remove_layout','Remove this layout?','trash',()=>{
-  const layout=savedLayouts.get(layoutRemoval)
-  return `<div class="gameplay-panel layout-form">${hint(layout?.name||'Oak workbench set')}
+register('remove_layout','Remove this layout?','trash',()=>`<div class="gameplay-panel layout-removal">
     ${hint('Every placed copy will stay on your island. Only this saved layout will be removed.')}
-    <footer class="actions">${act('Cancel','back','','cancel')}${gameAction('Remove layout','forgetLayout','trash','danger','',layout?'':'disabled')}</footer></div>`
-})
+    <footer class="actions gameplay-commit">${act('Cancel','back','','cancel')}${gameAction('Remove layout','forgetLayout','trash','danger','',savedLayouts.has(layoutRemoval)?'':'disabled')}</footer></div>`)
+screens.get('remove_layout').subtitle=()=>savedLayouts.get(layoutRemoval)?.name||fallbackLayout().name
 content.addEventListener('keydown',event=>{
   if(view==='name_layout'&&event.key==='Enter'&&event.target.matches('[data-store=layoutNameDraft]')){
     event.preventDefault();event.stopPropagation();commands.storeLayout()

@@ -6,7 +6,7 @@
 .bay-page:has(> :is(.gameplay-pockets,.gameplay-catalog,.storage-screen,.layout-library)){padding-block-end:0}
 #book[data-native-book] #content:has(.bay-page > :is(.gameplay-pockets,.gameplay-catalog,.storage-screen,.layout-library)){padding-block-end:var(--book-row-gap)}
 :is([data-inventory-window],[data-view=my_layouts]) #trail:has(.crumb[data-act=back]):not(:has(.crumb[data-act^="ancestor:"])){display:none}
-:is(.gameplay-pockets,.storage-screen,.layout-library)>p:first-child{font-size:var(--tooltip-type);font-weight:var(--reading-weight)}
+:is(.gameplay-pockets,.storage-screen,.skipped-files)>p:first-child{font-size:var(--tooltip-type);font-weight:var(--reading-weight)}
 .gameplay-scroll{flex:1;min-height:var(--action);overflow:auto;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-width:thin}
 .conference-tv-panel{gap:var(--dialog-gap)}
 .conference-tv-panel p{font-size:var(--tooltip-type)}
@@ -63,6 +63,13 @@
 .gameplay-pockets .pocket-tools{gap:var(--menu-gap)}
 .gameplay-pockets .pocket-tools .chunk{min-height:var(--picker-height);padding-inline:calc(var(--icon-gap) - var(--outline));font-size:var(--tooltip-type)}
 .pocket-tools .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
+.skipped-files{gap:var(--device-gap)}
+.skipped-files .bay-card{padding:var(--icon-gap) var(--device-gap);gap:var(--watch-line-gap);border-radius:var(--control-corner)}
+.skipped-files .bay-card strong{font-size:var(--library-body);font-weight:var(--button-weight);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skipped-files .bay-card p{margin:0;font-size:var(--tooltip-type)}
+.skipped-pager{display:flex;align-items:center;gap:var(--icon-gap);margin-inline-end:auto;font-size:var(--tooltip-type)}
+.skipped-pager .round,.layout-entry .round{width:var(--tool-height);min-height:var(--tool-height)}
+:is(.skipped-pager,.layout-entry) .sym{width:var(--tool-icon);height:var(--tool-icon)}
 .pocket-settings{gap:var(--device-gap)}
 .pocket-settings .gameplay-scroll{padding:var(--outline)}
 .pocket-counts,.pocket-samples{display:flex;flex-wrap:wrap;gap:var(--icon-gap);justify-content:center}
@@ -100,8 +107,8 @@ body.cinematic[data-small-preview]:is([data-item-details],[data-inventory-window
 }
 :is([data-item-details],[data-inventory-window]) #content{overflow:hidden}
 :is([data-item-details],[data-inventory-window],[data-travel-window],[data-game-window]) #heading{font-size:var(--title-size)}
-[data-game-window][data-view=rename] #book{height:auto;max-height:100%}
-[data-game-window][data-view=rename] #content{flex:0 1 auto}
+[data-game-window]:is([data-view=rename],[data-view=remove_layout]) #book{height:auto;max-height:100%}
+[data-game-window]:is([data-view=rename],[data-view=remove_layout]) #content{flex:0 1 auto}
 #computer-windows{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--device-gap);
   background:var(--tint);padding:var(--device-gap)}
 #computer-windows .chunk{min-height:var(--large)}
@@ -190,8 +197,8 @@ body[data-view=shelve] :is(#book .head,#book .rail,#book .perch,#book #trail,#hi
   --paint-fill:var(--tint);--paint-hover-tint:var(--hover-tint);--paint-hover-blend:var(--hover-blend);
   color:var(--pine-ink);border:0;box-shadow:none;
 }
-.gameplay-panel:is(.storage-screen,.gameplay-catalog,.layout-library)>.actions{gap:var(--icon-gap)}
-.gameplay-panel:is(.storage-screen,.gameplay-catalog,.layout-library)>.actions>.chunk:has(.sym){padding-inline:var(--dialog-gap)}
+.gameplay-panel:is(.storage-screen,.gameplay-catalog,.layout-library,.layout-removal,.skipped-files)>.actions{gap:var(--icon-gap)}
+.gameplay-panel:is(.storage-screen,.gameplay-catalog,.layout-library,.layout-removal,.skipped-files)>.actions>.chunk:has(.sym){padding-inline:var(--dialog-gap)}
 .storage-screen>.actions .miniature{--art:var(--badge-size)}
 .storage-screen>.actions:last-child .primary{margin-inline-start:auto}
 .storage-intro{display:grid;gap:var(--menu-gap)}
@@ -231,30 +238,33 @@ body[data-view=shelve] :is(#book .head,#book .rail,#book .perch,#book #trail,#hi
 .transfer-target,.layout-entry{display:flex;align-items:center;gap:var(--device-gap);min-width:0}
 .transfer-target{--art:var(--badge-size)}
 .transfer-target .chunk{min-width:var(--library-width);white-space:nowrap}
-.transfer-target strong,.transfer-target p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.transfer-target strong{font-size:var(--settings-lead)}
+:is(.transfer-target,.layout-entry) :is(strong,p){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transfer-target strong,.layout-entry strong{font-size:var(--settings-lead);overflow-wrap:anywhere}
 .transfer-target>div,.layout-entry>div{flex:1;min-width:0}
-.transfer-target strong,.layout-entry strong{overflow-wrap:anywhere}
-.transfer-target p,.layout-entry p{margin:0;font-size:var(--library-caption);color:var(--soft)}
-.transfer-target p{margin-block-start:var(--launcher-copy-gap);font-size:var(--tooltip-type)}
-#island-error{font-size:var(--tooltip-type);color:var(--red)}
+.transfer-target p,.layout-entry p{margin:0;font-size:var(--tooltip-type);color:var(--soft)}
+.transfer-target p{margin-block-start:var(--launcher-copy-gap)}
 .transfer-target .miniature,.layout-entry .miniature{--art:var(--action)}
-.layout-library .gameplay-scroll{display:flex;flex-direction:column;gap:var(--icon-gap)}
+:is(.layout-library,.skipped-files) .gameplay-scroll{display:flex;flex-direction:column;gap:var(--icon-gap)}
+:is(.layout-library,.skipped-files) .gameplay-scroll>*{flex:none}
+:is([data-view=my_layouts],[data-view=remove_layout]) #heading{line-height:1.45}
+:is([data-view=my_layouts],[data-view=remove_layout]) #heading small{font-weight:var(--reading-weight);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .layout-empty{display:grid;align-content:start;justify-items:center;text-align:center;gap:var(--icon-gap);height:100%;min-height:var(--device-tall-tile)}
 .layout-empty h3,.layout-empty p{margin:0;max-width:70ch}
-.layout-empty h3{font:var(--library-heading) var(--title);color:var(--sea)}
+.layout-empty h3{font:var(--library-heading)/1.4 var(--title);color:var(--sea)}
 .layout-empty p{font-size:var(--library-body);font-weight:var(--watch-reading-weight);line-height:1.5}
-.layout-empty .miniature{--art:156px}
-.layout-entry{background:var(--face);border:var(--outline) solid var(--card-outline);border-radius:var(--control-corner);padding:var(--icon-gap)}
-.layout-library footer{justify-content:space-between;flex:none}
+.layout-empty .miniature{--art:var(--library-min-tile)}
+.layout-entry{background:var(--face);border:var(--outline) solid var(--card-outline);border-radius:var(--control-corner);padding:var(--menu-gap) var(--device-gap);gap:var(--icon-gap)}
+.layout-entry .chunk{min-height:var(--tool-height);font-size:var(--tooltip-type)}
+.layout-removal{gap:calc(2 * var(--device-gap))}
+.layout-removal>p:first-child{color:var(--ink);font-size:var(--library-body);font-weight:var(--reading-weight);line-height:1.5}
+.layout-removal .cancel:focus{outline:var(--outline) solid var(--ring);outline-offset:var(--outline)}
 .layout-form footer{justify-content:space-between;margin-top:auto}
 .layout-summary{display:grid;justify-items:center;gap:var(--icon-gap);border-radius:var(--card-corner);background:var(--tint);padding:var(--menu-gap)}
 .layout-summary>div{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--icon-gap)}
 .layout-summary .miniature{--art:var(--device-art-size)}
-body:is([data-view=name_layout],[data-view=remove_layout]) main{align-items:center;justify-content:center;padding:var(--gap)}
-body:is([data-view=name_layout],[data-view=remove_layout]) main::before{content:"";position:fixed;inset:0;background:var(--scene-shade);pointer-events:none}
-body:is([data-view=name_layout],[data-view=remove_layout]) #book{--layout-scale:max(.6,var(--gameplay-scale));--layout-width:700px;--layout-height:499px;zoom:var(--layout-scale);width:min(var(--layout-width),calc((100vw - 2 * var(--gap)) / var(--layout-scale)));height:min(var(--layout-height),calc((100dvh - 2 * var(--gap)) / var(--layout-scale)))}
-body[data-view=remove_layout] #book{--layout-width:600px;--layout-height:275px}
+body[data-view=name_layout] main{align-items:center;justify-content:center;padding:var(--gap)}
+body[data-view=name_layout] main::before{content:"";position:fixed;inset:0;background:var(--scene-shade);pointer-events:none}
+body[data-view=name_layout] #book{--layout-scale:max(.6,var(--gameplay-scale));--layout-width:700px;--layout-height:499px;zoom:var(--layout-scale);width:min(var(--layout-width),calc((100vw - 2 * var(--gap)) / var(--layout-scale)));height:min(var(--layout-height),calc((100dvh - 2 * var(--gap)) / var(--layout-scale)))}
 body:is([data-view=name_layout],[data-view=remove_layout]) #heading>.sym{display:none}
 body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#trail,#hints,#dock,#brand){display:none}
 .gameplay-album .gameplay-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -650,6 +660,9 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
 }
 @media(max-width:520px){
   .gameplay-grid,.gameplay-album .gameplay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .skipped-pager{flex-basis:100%}
+  :is([data-view=my_layouts],[data-view=remove_layout]) #heading{line-height:1.15}
+  :is([data-view=my_layouts],[data-view=remove_layout]) #heading :is(span,small){white-space:normal;overflow-wrap:anywhere}
   .pocket-search{flex-wrap:wrap}
   .pocket-search .bay-search{flex-basis:100%}
   .item-details :is(.detail-actions .chunk,[data-act^="place:"]){padding-inline:var(--icon-gap);gap:var(--icon-gap)}

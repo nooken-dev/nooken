@@ -785,8 +785,17 @@
     {
       "id": "new-island",
       "category": "Island",
-      "native": {"page": "region_form"},
-      "web": {"route": "region_form"}
+      "native": {
+        "page": "region_form",
+        "assertions": [
+          {"target": "IslandNameField", "expect": {"fully_visible": true, "focused": true}},
+          {"target": "SaveIsland", "expect": {"fully_visible": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "region_form",
+        "expect": {"view": "region_form", "visible": ["[data-store='islandName']:focus", ".gameplay-commit [data-act='saveRegion']"]}
+      }
     },
     {
       "id": "builder",
@@ -870,7 +879,14 @@
       "id": "saved-layouts",
       "category": "Build",
       "native": {"page": "my_layouts", "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
-      "web": {"route": "my_layouts", "expect": {"hidden": [".rail", ".perch"]}},
+      "web": {
+        "route": "my_layouts",
+        "expect": {
+          "view": "my_layouts",
+          "visible": [".layout-empty", ".layout-library footer [data-act='layoutsBuilder']", ".layout-library footer .primary[data-act='back']"],
+          "hidden": [".rail", ".perch", "#device-back"]
+        }
+      },
       "title": "Your layouts on a new profile"
     },
     {
@@ -2261,9 +2277,15 @@
           {"action": "click", "target": "[data-act='storeLayout']"},
           {"action": "key", "value": "b"},
           {"action": "click", "target": "#world-hud [data-go='my_layouts']"},
+          {"action": "assert_visible", "target": "#device-back"},
+          {"action": "click", "target": "[data-act^='askForgetLayout:']"},
+          {"action": "click", "target": ".layout-removal .cancel:focus"},
           {"action": "click", "target": "[data-act^='askForgetLayout:']"}
         ],
-        "expect": {"view": "remove_layout", "visible": ["[data-act='forgetLayout']:enabled"]}
+        "expect": {
+          "view": "remove_layout",
+          "visible": ["#device-back", "#heading small", ".layout-removal .cancel:focus", ".danger[data-act='forgetLayout']:enabled"]
+        }
       }
     },
     {
@@ -3043,7 +3065,24 @@
           {"target": "text:Save", "expect": {"visible": true, "disabled": false}}
         ]
       },
-      "web": {"route": "device_edit"}
+      "web": {
+        "route": "devices",
+        "enable_plugin": "printer_settings",
+        "sample_printer": true,
+        "steps": [
+          {"action": "key", "target": ".device-row[aria-label='Harbor printer']", "value": "Enter"},
+          {"action": "key", "target": ".device-panel [data-act='connection:edit']", "value": "Enter"}
+        ],
+        "expect": {
+          "view": "devices",
+          "text": {".device-row[aria-pressed=true] b": "Harbor printer", ".device-title h2": "Edit printer"},
+          "visible": [
+            ".device-panel [data-store='deviceName'][value='Harbor printer']:focus",
+            ".device-panel [data-store='deviceHost'][value='127.0.0.1']",
+            ".device-panel [data-act='saveDevice']:enabled"
+          ]
+        }
+      }
     },
     {
       "id": "printer-link-saved",
@@ -3060,7 +3099,30 @@
           {"target": "text:Done", "expect": {"visible": true, "disabled": false}}
         ]
       },
-      "web": {"route": "device_link"}
+      "web": {
+        "route": "devices",
+        "enable_plugin": "printer_settings",
+        "sample_printer": true,
+        "steps": [
+          {"action": "key", "target": ".device-row[aria-label='Harbor printer']", "value": "Enter"},
+          {"action": "click", "target": ".device-panel [data-act='connection:link']"}
+        ],
+        "expect": {
+          "view": "devices",
+          "text": {
+            ".device-row[aria-pressed=true] b": "Harbor printer",
+            ".device-title h2": "Link a printer",
+            ".device-title p": "Harbor printer",
+            ".device-target h3": "3D printer",
+            ".device-target [data-act='toggleDeviceLink']": "Link"
+          },
+          "visible": [
+            ".device-target [data-act='toggleDeviceLink']:enabled",
+            ".device-link-actions [data-act='buildDevice:printer']:enabled",
+            ".device-link-actions [data-act='returnDevice']:enabled"
+          ]
+        }
+      }
     },
     {
       "id": "printer-camera",
@@ -3109,7 +3171,17 @@
           {"target": "text:The file is too large.", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "import_issues"}
+      "web": {
+        "route": "import_issues",
+        "steps": [
+          {"action": "click", "target": "#device-back"},
+          {"action": "click", "target": ".pocket-tools [data-go='import_issues']"}
+        ],
+        "expect": {
+          "view": "import_issues",
+          "visible": ["#device-back", ".skipped-files .bay-card:nth-child(2)", ".skipped-pager output", "[data-act='clearSkipped']:enabled", ".skipped-files .primary[data-act='back']"]
+        }
+      }
     },
     {
       "id": "skipped-file-list-cleared",
@@ -3127,7 +3199,19 @@
           {"target": "PocketSettings", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "import_issues"}
+      "web": {
+        "route": "import_issues",
+        "steps": [
+          {"action": "click", "target": ".skipped-files .primary[data-act='back']"},
+          {"action": "click", "target": ".pocket-tools [data-go='import_issues']"},
+          {"action": "click", "target": "[data-act='clearSkipped']"}
+        ],
+        "expect": {
+          "view": "bag",
+          "visible": ["[data-act='openPocketPlan']"],
+          "hidden": [".pocket-tools [data-go='import_issues']", "[data-act='clearSkipped']"]
+        }
+      }
     },
     {
       "id": "build-tools-directory",
@@ -4379,7 +4463,7 @@
       "web": {
         "route": "location_types",
         "steps": [{"action": "click", "target": "[data-act='selectLocationType:office']"}],
-        "expect": {"view": "location_form", "visible": ["[data-store='locationName']:focus", "[data-act='saveLocation']"]}
+        "expect": {"view": "location_form", "visible": ["[data-store='locationName']:focus", ".gameplay-commit [data-act='saveLocation']"]}
       }
     },
     {

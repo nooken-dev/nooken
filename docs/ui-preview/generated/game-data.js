@@ -881,6 +881,16 @@ const gameData = {
       628,
       668
     ],
+    "fileWindows": {
+      "organize": [
+        1196,
+        819
+      ],
+      "archive": [
+        1048,
+        754
+      ]
+    },
     "minimumWindow": [
       1000,
       654
@@ -22958,7 +22968,49 @@ const gameData = {
       "fan",
       "hub",
       "otter",
-      "puffin"
+      "puffin",
+      "koi_pond",
+      "cherry_tree",
+      "rose_arch",
+      "garden_bench",
+      "parasol",
+      "hedge",
+      "tulips",
+      "sunflowers",
+      "stepping_stones",
+      "picnic",
+      "stone_lantern",
+      "windmill",
+      "pdf",
+      "sheet",
+      "model",
+      "mail",
+      "sorter",
+      "plotter",
+      "nas",
+      "toolbox",
+      "wall_shelf",
+      "hanging_vines",
+      "wall_clock",
+      "wall_light",
+      "calendar",
+      "book_divider",
+      "desk_chair",
+      "workbench",
+      "floor_plant",
+      "tea_table",
+      "board",
+      "water",
+      "meadow",
+      "crest_rug",
+      "garden_flag",
+      "studio_sign",
+      "keypad",
+      "cabinet",
+      "wall_cinema",
+      "code_pin",
+      "tuner",
+      "display_rack"
     ],
     "columns": 8,
     "rows": 12

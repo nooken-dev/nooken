@@ -38,6 +38,14 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(titles["bag"], "Pockets")
         self.assertEqual(titles["build_reverse_rotate"], "Fine rotation")
 
+    def test_finish_atlas_keeps_offsets_across_feature_lists(self):
+        atlas = ui_preview.finish_tiles()
+        self.assertEqual(atlas["columns"], 8)
+        self.assertEqual(len(atlas["kinds"]), len(set(atlas["kinds"])))
+        # The layout preview uses the blue toolbox from the workshop row.
+        self.assertEqual(atlas["kinds"][8 * atlas["columns"] + 3], "toolbox")
+        self.assertIn("display_rack", atlas["kinds"])
+
     def test_supported_registration_styles(self):
         code = """
 const PAGE := "printer"

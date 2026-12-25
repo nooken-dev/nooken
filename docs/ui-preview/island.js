@@ -72,6 +72,7 @@ const to=(id,label=name(id),ico='',type='')=>routeAvailable(id)?button(label,`da
 const act=(label,key,ico='',type='')=>button(label,`data-act="${key}"`,ico,type)
 const demo=(label,ico='',type='')=>button(label,`data-demo="${esc(label)}"`,ico,type)
 const actions=(...items)=>`<div class="actions">${items.join('')}</div>`
+const decisions=(...items)=>`<div class="actions gameplay-commit">${items.join('')}</div>`
 const round=(attrs,label,ico)=>`<button class="round${ico==='close'?' round-close':''}" ${attrs} aria-label="${esc(label)}">${glyph(ico)}</button>`
 const hint=s=>s?`<p>${esc(s)}</p>`:''
 const card=(label,...items)=>`<section class="bay-card">${label?'<h3>'+esc(label)+'</h3>':''}${items.join('')}</section>`
@@ -221,7 +222,7 @@ function go(id,replace=false,keyboardActivation=false,destination=''){
   if(id==='motion-states')jumpTo('sink-motion')
   if(id==='remove_layout')content.querySelector('.cancel')?.focus({preventScroll:true})
   else if(id==='name_layout')content.querySelector('[data-store=layoutNameDraft]')?.select()
-  else if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)){
+  else if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name','islands','location_types','location_form','island_map','region_form'].includes(id)){
     const initial=editHudFromSettings?content.querySelector('.hud-edit-page [data-set^="corner:"][aria-pressed="true"]'):
       id==='index'?content.querySelector('[data-filter]'):heading
     initial?.focus({preventScroll:true})
@@ -425,7 +426,7 @@ function layout(){
   const conferencePanel=['conference_tv','conference_tv_sources'].includes(id)
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
-  const gameWindow=['build','my_layouts','archive','organize','search','customize','rename'].includes(id)
+  const gameWindow=['build','my_layouts','remove_layout','archive','organize','search','customize','rename'].includes(id)
   const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
@@ -444,14 +445,16 @@ function layout(){
   if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
       selected()?.height?.()??paintMetric('BOOK_HEIGHT')
-    const wide=['storage','island_map','archive','organize'].includes(id)
-    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(wide?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
+    const wide=['storage','island_map'].includes(id)
+    const fixedSize=itemDetails?gameData.menu.windowSize:gameData.menu.fileWindows[id]
+    const [width,height]=fixedSize||[paintMetric(wide?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
   }
   book.toggleAttribute('data-printer-pair-book',pairBook)
   book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
-  $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
+  const backToBuilder=id==='my_layouts'&&history.at(-1)?.view==='builder'
+  $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&!backToBuilder&&fieldModes.includes(history.at(-1).view))
   rail.hidden=!settingsNavigation||deviceWindow||layoutDialog
   if(rail.hidden)rail.replaceChildren()
   else drawRail(rail)
@@ -480,11 +483,15 @@ function layout(){
       organize:'Select prints, tapes, documents and bookmarks. Hold Shift to include a range.',
       archive:'Find files you’ve put away. Every cabinet opens the same archive.',
       computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]||
-      (travelWindow?selected()?.subtitle?.():'')
+      (travelWindow||gameWindow?selected()?.subtitle?.():'')
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
-    if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel)$('#close').focus({preventScroll:true})
+    if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel){
+      $('#close').focus({preventScroll:true})
+      // The initial tab stop should not cover the page with a Close hint.
+      hideControlTip()
+    }
   }
   $('#rack-heading-tools')?.remove()
   if(id==='display')$('#close').insertAdjacentHTML('beforebegin',rackToolbar())
@@ -494,7 +501,7 @@ function layout(){
   if(id==='keys')setupKeyboardShortcuts()
   if(id==='window_name')setupWindowName()
   if(id==='app_key_shortcut')setupAppKeyEditor()
-  if(travelWindow)commands.setupTravel()
+  if(travelWindow)commands.setupTravel(previous!==id)
   libraryResize?.disconnect()
   if(id==='app_library')setupAppLibrary()
   if(['hud','hud_shortcuts'].includes(id)||shortcutIsland)refreshClock()

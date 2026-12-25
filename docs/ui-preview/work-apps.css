@@ -111,7 +111,6 @@ dialog.work-sheet[open]{display:grid;gap:var(--launcher-inset);grid-template-col
 .work-list-row>.sym{width:var(--library-badge);height:var(--library-badge)}
 .work-list-row>.chunk{min-height:var(--tool-height);font-size:var(--device-small);padding-inline:var(--device-gap)}
 [data-view=organize] #content>.bay-page{height:100%}
-[data-view=organize] #book{width:min(1196px,100%)}
 .app-organize .work-app-split{--work-aside-max:32%}
 .app-organize .work-app-search>.sym{display:none}
 .app-organize .work-app-aside>.work-app-search{flex:none}

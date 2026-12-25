@@ -40,7 +40,7 @@ ROLES = {
     "ring": "button_focus", "red": "coral", "rim": "frame_rim", "key": "keycap",
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
     "launcher-shade": "desktop.launcher_shade", "launcher-tag": "desktop.launcher_tag",
-    "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border",
+    "launcher-selection": "teal", "launcher-focus": "pine", "input-border": "input_border", "text-selection": "text_selection",
     "launcher-hover": "button_hover_transparent", "launcher-press": "button_pressed_transparent",
     "work-focus-start": "desktop.focus_backdrop_start", "work-focus-end": "desktop.focus_backdrop_end",
     "desktop-performance-surface": "desktop.performance_panel",
@@ -265,7 +265,7 @@ def glove_cursor(stock):
 
 def gd_literal(text, key, references=()):
     """The game declares these static dictionaries and lists as JSON-compatible literals."""
-    start = re.search(r"^const " + key + r"\s*:?=\s*", text, re.M)
+    start = re.search(r"^const " + key + r"\s*(?::\s*(?:Array\s*)?)?=\s*", text, re.M)
     if not start:
         raise ValueError(f"Missing game constant {key}")
     lines = text[start.end():].splitlines()
@@ -281,10 +281,22 @@ def gd_literal(text, key, references=()):
 
 
 def finish_tiles():
-    """Use the game's miniature bank for all six finishes of the starter items."""
+    """Read the six sheets in Art.BASE order, including the appended feature lists."""
     art = source(ISLAND / "ui/art.gd")
     side = gd_literal(art, "CELL")
-    kinds = gd_literal(art, "BASE")
+    # A tile's offset depends on every preceding feature. Only read literal
+    # arrays and references to named arrays in the game source.
+    expression = re.search(r"^const BASE\s*:?=\s*(.*?)(?=^const )", art, re.M | re.S)[1]
+    kinds = []
+    for part in expression.split("+"):
+        term = part.strip()
+        reference = re.fullmatch(r'preload\("res://([^"]+\.gd)"\)\.(\w+)', term)
+        if reference:
+            kinds.extend(gd_literal(source(ISLAND / reference[1]), reference[2]))
+        elif term.startswith("[") and term.endswith("]"):
+            kinds.extend(gd_literal("const ITEMS=" + term, "ITEMS"))
+        else:
+            raise ValueError(f"Unsupported miniature list in Art.BASE: {term}")
     dimensions = set()
     for index in range(6):
         with (ISLAND / f"assets/art/miniatures{index}.png").open("rb") as atlas:
@@ -294,7 +306,7 @@ def finish_tiles():
         raise ValueError("The six finish sheets must use the same grid")
     width, height = dimensions.pop()
     if width % side or height % side or width * height < len(kinds) * side * side:
-        raise ValueError("The game miniature sheets do not fit the starter items")
+        raise ValueError("The game miniature sheets do not fit the item list")
     return {"kinds": kinds, "columns": width // side, "rows": height // side}
 
 
@@ -593,6 +605,11 @@ def game_data(stock, asset, cursors):
     board = source(ISLAND / "features/board/cards.gd")
     paper_hues = gd_literal(re.sub(r'Color\("([a-f0-9]{6})"\)', r'"\1"', board), "HUES")
     window_size = [int(value) for value in re.search(r'func window\(title:String,w:=(\d+),h:=(\d+)', hud).groups()]
+    file_windows = {}
+    for screen, title in (("organize", "Organize files"), ("archive", "Island archive")):
+        panel = source(ISLAND / f"ui/{screen}.gd")
+        dimensions = re.search(rf'ui\.window\("{title}",\s*(\d+),\s*(\d+),', panel)
+        file_windows[screen] = [int(value) for value in dimensions.groups()]
     library = source(ISLAND / "desktop/app_library.gd")
     desktop_keys = source(ISLAND / "desktop/keybindings.gd")
     desktop_dock = source(ISLAND / "desktop/window_dock.gd")
@@ -655,6 +672,7 @@ def game_data(stock, asset, cursors):
             "dialogOpacity": dialog_opacity,
             "canvas": canvas,
             "windowSize": window_size,
+            "fileWindows": file_windows,
             "minimumWindow": [window["minimum_width"], window["minimum_height"]],
         },
         "setupPluginDefaults": {key.removesuffix("_enabled"): value for key, value in game_settings["plugins"].items()
