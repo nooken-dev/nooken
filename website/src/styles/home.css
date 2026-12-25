@@ -1,4 +1,5 @@
-/* The film supplies the ambient colour around it. */
+/* One continuous field behind the navigation and the film. */
+.landing .bar { position: absolute; inset: 0 0 auto; }
 .landing .hero {
   position: relative;
   isolation: isolate;
@@ -12,7 +13,9 @@
 .hero {
   display: grid; align-items: center; gap: clamp(34px, 4.5vw, 84px); overflow: clip;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr);
-  min-height: clamp(490px, 72svh, 950px); padding-block: clamp(48px, 8svh, 122px);
+  --hero-gap: clamp(48px, 8svh, 122px);
+  min-height: calc(var(--bar) + clamp(490px, 72svh, 950px));
+  padding-block: calc(var(--bar) + var(--hero-gap)) var(--hero-gap);
 }
 .statement { position: relative; z-index: 1; }
 .statement h1 {
@@ -74,7 +77,8 @@
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start;
-    gap: clamp(18px, 4vw, 34px); padding-block: clamp(30px, 6svh, 62px) 44px;
+    --hero-gap: clamp(30px, 6svh, 62px);
+    gap: clamp(18px, 4vw, 34px); padding-bottom: 44px;
   }
   .statement h1 { font-size: clamp(35px, 8.45vw, 70px); }
   .statement .tour-link { margin-top: 12px; }
