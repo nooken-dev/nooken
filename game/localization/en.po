@@ -811,6 +811,9 @@ msgstr "backward"
 msgid "bottom"
 msgstr "bottom"
 
+msgid "Browse files"
+msgstr "Browse files"
+
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 
@@ -924,6 +927,9 @@ msgstr "Fine rotation. Uses builder.grid.fine_rotation_degrees for items that al
 
 msgid "Finish · %d pieces"
 msgstr "Finish · %d pieces"
+
+msgid "Focus"
+msgstr "Focus"
 
 msgid "Focus a screen in 3D"
 msgstr "Focus a screen in 3D"
@@ -1127,6 +1133,9 @@ msgctxt "shortcut"
 msgid "Record"
 msgstr "Record"
 
+msgid "Reattach"
+msgstr "Reattach"
+
 msgid "Redo"
 msgstr "Redo"
 
@@ -1150,6 +1159,9 @@ msgstr "Remove this layout?"
 
 msgid "Rename location"
 msgstr "Rename location"
+
+msgid "Reopen"
+msgstr "Reopen"
 
 msgid "Replace shortcuts in both corners and reset icon size, icon circles and direction."
 msgstr "Replace shortcuts in both corners and reset icon size, icon circles and direction."
@@ -13427,6 +13439,9 @@ msgstr "View "
 
 msgid "View camera on "
 msgstr "View camera on "
+
+msgid "View card"
+msgstr "View card"
 
 msgid "View collection"
 msgstr "View collection"

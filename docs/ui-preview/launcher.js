@@ -194,7 +194,7 @@ function launcherPage(){
       <button class="round" id="launcher-name" data-go="window_name" aria-label="Name this window">${icon('edit')}</button>
       <button class="round" id="launcher-new" aria-label="Open another window" data-tooltip="Open another window · Shift + Enter">${icon('plus')}</button>
       <button class="chunk" id="launcher-visit" aria-label="Visit selected place" title="Walk over to this object · Ctrl + Enter">${icon('location')}<span>Visit</span></button>
-      <button class="chunk primary" id="launcher-open" aria-label="Open selected result" data-tooltip="Open the highlighted match · Enter">${icon('right')}<span>Open ↵</span></button>
+      <button class="chunk primary" id="launcher-open" aria-label="Open selected result" aria-keyshortcuts="Enter" data-tooltip="Open the highlighted match · Enter">${icon('enter')}<span>Open</span></button>
     </div>`
 }
 
@@ -264,9 +264,16 @@ function rankLauncherItems(entries,text,category='All'){
   const words=text.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const needle=words.join(' ')
   const fuzzy=(word,label)=>{
-    let i=0
-    for(const letter of label)if(word[i]===letter)i++
-    return i===word.length
+    let offset=0
+    for(const part of label.split(/[-_( ]+/)){
+      let single=0
+      for(const letter of part)if(word[single]===letter)single++
+      if(single===word.length)return true
+      if(!part.startsWith(word[offset]))continue
+      for(const letter of part)if(word[offset]===letter)offset++
+      if(offset===word.length)return true
+    }
+    return false
   }
   function rate(item){
     if(item.category&&!needle)return []
@@ -322,7 +329,7 @@ function setupLauncher(text='',category='All',selection=0){
     const action=item?.action||'Open'
     openButton.disabled=!item
     openButton.setAttribute('aria-label',action==='New window'?'Open a new window for '+item.label:action+' selected result')
-    openButton.lastElementChild.textContent=item?action+' ↵':'Open'
+    openButton.lastElementChild.textContent=action
     newWindow.hidden=!item?.open||!item.newWindow
     nameButton.hidden=!item?.open
     visitButton.hidden=!item?.visit

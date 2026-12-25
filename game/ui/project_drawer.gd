@@ -336,7 +336,7 @@ func _fetch(query := "") -> void:
     loading = true
     controls.go.disabled = true
     controls.pin.disabled = true
-    if app.feeds.nested: controls.edit.disabled = true
+    controls.edit.disabled = true
     fetch_error = ""
     skipped = 0
     records = []
@@ -489,6 +489,8 @@ func _paint() -> void:
     controls.total.text = L10n.plural("%d file", "%d files", matches.size()) % matches.size()
     if loading:
         controls.total.text = L10n.text("Reading file names…")
+    elif fetch_error:
+        controls.total.text = ""
     elif truncated:
         controls.total.text = L10n.text("%d+ files   ·   Refine search") % records.size()
     elif skipped:
@@ -530,8 +532,8 @@ func _paint() -> void:
         controls.pick.text = L10n.text("Deselect page")
 
 func _empty(area: Control) -> void:
-    var body := U.col(U.center(area), U.SM, BoxContainer.ALIGNMENT_CENTER)
-    U.texture(body, app.ui.badge("drawer"), 118).size_flags_horizontal = U.MID
+    var body := U.col(area, U.SM, BoxContainer.ALIGNMENT_CENTER)
+    U.texture(body, app.ui.badge("drawer"), U.EMBLEM).size_flags_horizontal = U.MID
     var title := L10n.text("Nothing matches")
     var note := L10n.text("Try a shorter name or a different filter.")
     if loading:
@@ -546,15 +548,29 @@ func _empty(area: Control) -> void:
     elif not importing and usb_only:
         title = L10n.text("No matches on this drive")
         note = L10n.text("Show the whole island to choose a different file.")
-    U.txt(body, title, U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(body, note, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(body, title, U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    var description := U.wrap(U.txt(body, note, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+    if fetch_error: Tray.file_hint(description, fetch_error)
     var line := U.row(body, U.MD, BoxContainer.ALIGNMENT_CENTER)
     if loading:
         U.cancel(line, L10n.text("Cancel search"), _abort_search, "close")
-    elif not fetch_error and records.is_empty() and not controls.search.text:
-        U.primary(line, L10n.text("Show island files") if importing else L10n.text("Show project files"), _switch.bind(not importing), "right")
+    elif fetch_error:
+        U.primary(line, L10n.text("Retry"), _retry, "reload").name = "DrawerRetry"
+    elif records.is_empty() and not controls.search.text:
+        U.primary(line, L10n.text("Show island files") if importing else L10n.text("Show project files"), _show_other_files, "right").name = "DrawerShowOtherFiles"
     else:
-        U.secondary(line, L10n.text("Clear filters"), _reset_filters, "reload")
+        U.secondary(line, L10n.text("Clear filters"), _reset_filters, "reload").name = "DrawerResetFilters"
+
+func _retry() -> void:
+    # The current action disappears when the tray redraws. Keep keyboard
+    # navigation in the same drawer even if the scan fails a second time.
+    controls.search.grab_focus()
+    _refresh()
+
+func _show_other_files() -> void:
+    _switch(not importing)
+    if importing: controls.inward.grab_focus()
+    else: controls.outward.grab_focus()
 
 func _abort_search() -> void:
     _cancel_scan()
@@ -564,6 +580,7 @@ func _reset_filters() -> void:
     category = "All"
     usb_only = false
     controls.search.text = ""
+    controls.search.grab_focus()
     _search()
 
 func _turn(delta: int) -> void:

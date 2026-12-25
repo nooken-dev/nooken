@@ -1128,18 +1128,68 @@
       "web": {"route": "drawer", "expect": {"visible": ["[data-app-input=drawerSearch]"], "hidden": ["[data-act=drawerTarget]"]}}
     },
     {
+      "id": "project-drawer-empty",
+      "category": "Work",
+      "title": "Find the next action in an empty project",
+      "native": {
+        "page": "drawer",
+        "assertions": [{"target": "DrawerShowOtherFiles", "expect": {"fully_visible": true, "text": "Show island files"}}]
+      },
+      "web": {
+        "route": "guide-composition",
+        "steps": [{"action": "click", "target": "[data-act='drawerExample:empty']"}],
+        "expect": {"view": "drawer", "visible": ["#drawer-files [data-act='drawerMode:1']"]}
+      }
+    },
+    {
+      "id": "project-drawer-empty-action",
+      "category": "Work",
+      "title": "Move from an empty project to Island files",
+      "native": {
+        "page": "drawer",
+        "steps": [{"action": "focus", "target": "DrawerShowOtherFiles"}, {"action": "key", "value": "Space"}],
+        "assertions": [
+          {"target": "DrawerIslandFiles", "expect": {"focused": true, "accessible_name": "Island files, selected"}},
+          {"target": "DrawerSearch", "expect": {"placeholder": "Find a file or place"}}
+        ]
+      },
+      "web": {
+        "route": "guide-composition",
+        "steps": [
+          {"action": "click", "target": "[data-act='drawerExample:empty']"},
+          {"action": "focus", "target": "#drawer-files [data-act='drawerMode:1']"},
+          {"action": "key", "value": "Space"}
+        ],
+        "expect": {"view": "drawer", "visible": [".drawer-toolbar [data-act='drawerMode:1'][aria-pressed=true]:focus"]}
+      }
+    },
+    {
+      "id": "project-drawer-retry",
+      "category": "Work",
+      "title": "Retry a disconnected project",
+      "web": {
+        "route": "guide-composition",
+        "steps": [{"action": "click", "target": "[data-act='drawerExample:unavailable']"}],
+        "expect": {"view": "drawer", "visible": ["#drawer-files [data-act=drawerRefresh]"], "hidden": ["[data-act=drawerReset]"]}
+      },
+      "boundary": "The guide simulates a disconnected folder. The native drawer suite disconnects and restores a disposable project while a file is selected."
+    },
+    {
       "id": "project-drawer-search",
       "title": "Focus and filter Project drawer files",
       "category": "Work",
       "native": {
         "page": "drawer",
         "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "value": "unlisted-file.txt"}],
-        "assertions": [{"target": "DrawerSearch", "expect": {"focused": true, "fully_visible": true, "text": "unlisted-file.txt"}}]
+        "assertions": [
+          {"target": "DrawerSearch", "expect": {"focused": true, "fully_visible": true, "text": "unlisted-file.txt"}},
+          {"target": "DrawerResetFilters", "expect": {"fully_visible": true, "text": "Clear filters"}}
+        ]
       },
       "web": {
         "route": "drawer",
         "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "value": "unlisted-file.txt"}],
-        "expect": {"visible": ["[data-app-input=drawerSearch]:focus", "#drawer-files p"]}
+        "expect": {"visible": ["[data-app-input=drawerSearch]:focus", "#drawer-files [data-act=drawerReset]"]}
       }
     },
     {

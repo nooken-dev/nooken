@@ -71,6 +71,7 @@ body[data-view=launcher] .bay-page{gap:var(--library-gap);padding:0}
 .launcher-hints{color:var(--soft);font-size:13px}
 .launcher-hints output{margin-right:auto}
 .launcher-hints .chunk{min-height:var(--compact)}
+#launcher-open{min-width:min(var(--launcher-action-width),40%)}
 #launcher-visit:enabled{background:var(--tint);color:var(--ink)}
 @media(max-width:550px){
   .launcher-head{gap:var(--library-pad);--art:var(--library-art)}

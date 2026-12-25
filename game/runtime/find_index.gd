@@ -60,7 +60,7 @@ func rebuild(app):
         for item in ACTIONS:
             if item[1] == "files" and Apps.available("nautilus"): continue
             add({"type":"command","command":item[1],"tag":"Action","symbol":item[2],"title":L10n.text(item[0]),
-                "detail":app.monitors.workspace.title(launch_owner),"action":"Open"},item[3]+" "+item[0],23)
+                "detail":app.monitors.workspace.title(launch_owner),"action":L10n.text("Open")},item[3]+" "+item[0],23)
     for key in db.projects:
         var project:Dictionary=db.projects[key]
         var name:String=project.name
@@ -68,18 +68,18 @@ func rebuild(app):
         var offset := 8 if here else 0
         if linux:
             add({"type":"folder","key":key,"tag":"Project folder","symbol":"folder","title":name,
-                "detail":"Project files    ·    "+project.path.get_file(),"action":"Browse files"},"drawer browse folder project files",12+offset)
+                "detail":"Project files    ·    "+project.path.get_file(),"action":L10n.text("Browse files")},"drawer browse folder project files",12+offset)
         for entry in project.get("files",[]):
             # Older saves stored filenames directly, before line/column data.
             var rel:String=entry if entry is String else (entry.get("relative","") if entry is Dictionary else "")
             if not rel:continue
             add({"type":"code","tag":"Project file","key":key,"relative":rel,"symbol":"editor","title":rel.get_file(),
-                "detail":name+"    ·    "+rel,"action":"Open file"},"code project editor file",20+offset)
+                "detail":name+"    ·    "+rel,"action":L10n.text("Open file")},"code project editor file",20+offset)
         if project.has("board"):
             for card in Boards.read(db,key).cards:
                 var web:bool=card.get("kind","")=="web"
                 add({"type":"card","key":key,"tag":"Web link" if web else "Research","title":Boards.title(db,card),
-                    "detail":name+"    ·    Research board","card":card.uid,"action":"View card","symbol":"board","web":web},
+                    "detail":name+"    ·    Research board","card":card.uid,"action":L10n.text("View card"),"symbol":"board","web":web},
                     "web links site board reference" if web else "note board reference",12+offset)
     for o in db.objects.values():
         if not db.item_available(o.id):continue
@@ -90,7 +90,7 @@ func rebuild(app):
         var place:String=db.location(o.id)
         if source:place=db.source_name(o)+"    ·    "+place
         var go:String=o.id if not db.stored(o.id) else ""
-        var action:="Open live file" if source else ("Open" if file else "Details")
+        var action:=L10n.text("Open live file") if source else (L10n.text("Open") if file else L10n.text("Details"))
         var extra:String=o.kind.replace("_"," ")+" "+o.get("filename","")
         if o.kind=="computer":
             extra+=" workstation desk"
@@ -99,18 +99,18 @@ func rebuild(app):
     for id in db.archive:
         var o:Dictionary=db.archive[id].item
         add({"type":"archive","id":id,"tag":"Archived","symbol":"cabinet","title":db.title(id),
-            "detail":db.catalog[o.kind].name+"    ·    "+db.archive[id].place,"action":"Show in archive"},db.source_name(o)+" "+o.get("filename",""),-4)
+            "detail":db.catalog[o.kind].name+"    ·    "+db.archive[id].place,"action":L10n.text("Show in archive")},db.source_name(o)+" "+o.get("filename",""),-4)
     for native in ([] if linux else Desktop.APPS.keys()):
         var entry:Dictionary=Desktop.APPS[native]
         add({"type":"app","tag":"Windows","symbol":entry.badge,"title":entry.title,"page":"t3",
-            "native":native,"action":"Open","detail":"Desktop"},NATIVE_TERMS[native],24)
+            "native":native,"action":L10n.text("Open"),"detail":"Desktop"},NATIVE_TERMS[native],24)
     var tools := TOOLS.duplicate()
     for entry in app.plugins.call_hook(&"find_tools"):
         if entry is Array and entry.size() == 4: tools.append(entry)
     for tool in tools:
         if linux and tool[2]=="browser":continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":L10n.text(tool[0]),
-            "page":tool[2],"action":"Open","detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Landside"},
+            "page":tool[2],"action":L10n.text("Open"),"detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Landside"},
             tool[3]+" "+tool[0],24)
     Destinations.add_to(self,app,true)
 
@@ -123,6 +123,21 @@ func _matches_filter(record:Dictionary,filter:String)->bool:
         "Island":return record.type in ["thing","file"]
         "Tools":return record.type in ["app","launcher","personal","command","setting"]
     return true
+
+# Match dropped letters inside one word. For abbreviations spanning words,
+# start at each word's first letter, as in "vsc" for Visual Studio Code.
+static func _abbreviation(word: String, label: String) -> bool:
+    if not word.is_subsequence_of(label): return false
+    var offset := 0
+    for part in label.replace("-", " ").replace("_", " ").replace("(", " ").split(" ",false):
+        if word.is_subsequence_of(part): return true
+        if not part.begins_with(word[offset]): continue
+        for letter in part:
+            if word[offset] == letter:
+                offset += 1
+                if offset == word.length(): return true
+    return false
+
 
 func find(value:String,filter:String,usage:={})->Array:
     var hits:=[]
@@ -140,7 +155,7 @@ func find(value:String,filter:String,usage:={})->Array:
         var match_all:=true
         for word in words:
             if not word in record.terms:
-                if not fuzzy or word.length() < 2 or not (word.is_subsequence_of(name_key) or word.is_subsequence_of(app_name)):
+                if not fuzzy or word.length() < 2 or not (_abbreviation(word,name_key) or _abbreviation(word,app_name)):
                     match_all=false
                     break
                 score -= 24

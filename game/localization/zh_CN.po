@@ -807,6 +807,9 @@ msgstr "后"
 msgid "bottom"
 msgstr "底部"
 
+msgid "Browse files"
+msgstr "浏览文件"
+
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "没有保存选择时使用的浏览器。可选“system”“firefox”或“chrome”。如果所选浏览器不可用，则使用系统默认浏览器，再尝试其他已安装的浏览器。保存后在下次启动浏览器或打开链接时生效。"
 
@@ -920,6 +923,9 @@ msgstr "微调旋转角度。支持微调的物品使用 builder.grid.fine_rotat
 
 msgid "Finish · %d pieces"
 msgstr "饰面 · %d 件"
+
+msgid "Focus"
+msgstr "切换到窗口"
 
 msgid "Focus a screen in 3D"
 msgstr "聚焦 3D 屏幕"
@@ -1123,6 +1129,9 @@ msgctxt "shortcut"
 msgid "Record"
 msgstr "录制"
 
+msgid "Reattach"
+msgstr "重新连接"
+
 msgid "Redo"
 msgstr "重做"
 
@@ -1146,6 +1155,9 @@ msgstr "要删除这个布局吗？"
 
 msgid "Rename location"
 msgstr "重命名地点"
+
+msgid "Reopen"
+msgstr "重新打开"
 
 msgid "Replace shortcuts in both corners and reset icon size, icon circles and direction."
 msgstr "替换两个角落的快捷方式，并重置图标大小、图标圆形背景和排列方向。"
@@ -13420,6 +13432,9 @@ msgstr "查看 "
 
 msgid "View camera on "
 msgstr "查看相机 "
+
+msgid "View card"
+msgstr "查看卡片"
 
 msgid "View collection"
 msgstr "查看收藏"

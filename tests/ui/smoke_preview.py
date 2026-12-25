@@ -1618,10 +1618,17 @@ frame.onload = async () => {
     check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('default app') && !bay.ids.includes('table'),
           'Opening a CSV in the Launcher hands it off and closes the Launcher')
     const openedChrome = []
+    const appsForSearch=['KiCad Schematic Editor (Standalone)','Visual Studio Code','Firefox']
+      .map(label=>({app:label,label,tag:'App',rank:1}))
+    const ranked=text=>win.rankLauncherItems(appsForSearch,text).map(item=>item.label)
+    check(!ranked('tidal').length && ranked('ff').includes('Firefox') && ranked('vsc').includes('Visual Studio Code') &&
+          ranked('schmtc').includes(appsForSearch[0].label),'Launcher matches abbreviations without joining arbitrary fragments')
     for (let i=0; i<3; i++) {
       bay.go('launcher',true)
       input('#launcher-query','google chrome')
-      check(get('#launcher-open').textContent.includes('New window'),'Matching the app name offers a new window')
+      check(get('#launcher-open').textContent.trim()==='New window' && get('#launcher-open .sym') &&
+            get('#launcher-open').getAttribute('aria-keyshortcuts')==='Enter',
+            'Matching an app name offers a new window with a separate Enter symbol')
       get('#launcher-open').click()
       openedChrome.push(get('.desktop-sample-window').getAttribute('aria-label'))
     }
@@ -2282,6 +2289,22 @@ frame.onload = async () => {
             keydown(doc.activeElement,'Escape')
             check(get('[data-pattern-status]').textContent==='Hidden' && page.offsetHeight===height &&
                   doc.activeElement.matches('[data-act="patternPage:detail"]'),'Back restores the launching row')
+            press('drawerExample:empty')
+            get('#drawer-files [data-act="drawerMode:1"]').click()
+            check(doc.activeElement.matches('[data-act="drawerMode:1"]') && get('#drawer-files button'),
+                  'An empty project leads to Island files and focuses the selected tab')
+            bay.go(chapter,true)
+            press('drawerExample:unavailable')
+            const query='unlisted-file.txt'
+            input('[data-app-input=drawerSearch]',query)
+            check(!get('#drawer-count').textContent && !doc.querySelector('[data-act=drawerReset]'),
+                  'A disconnected folder does not report zero matches')
+            get('#drawer-files [data-act=drawerRefresh]').click()
+            check(doc.activeElement.matches('[data-app-input=drawerSearch]') && doc.activeElement.value===query &&
+                  get('#drawer-files [data-act=drawerReset]'),'Retry retains the query and returns focus to Search')
+            press('drawerReset')
+            check(get('#drawer-files [data-act^="drawerPick:"]'),'Clear filters restores the sample files')
+            bay.go(chapter,true)
           }
         }
         const values=win.eval('values'), previousMotion=values.motion

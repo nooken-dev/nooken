@@ -134,7 +134,6 @@ dialog.work-sheet[open]{display:grid;gap:var(--launcher-inset);grid-template-col
 .work-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:var(--icon-gap);height:100%;min-height:var(--large)}
 .work-empty .badge{--art:var(--device-art-size)}
 .app-drawer .work-file-deck:has(>.work-empty){display:flex;justify-content:center}
-.app-drawer .work-file-deck>.work-empty .badge{--art:var(--device-short-height)}
 .app-drawer .work-file-deck>.work-empty p{margin:0}
 .app-drawer .work-app-split{--work-aside-max:var(--settings-lane-height);gap:var(--launcher-inset)}
 .app-drawer .work-app-column,.app-drawer .work-app-aside,.app-board .work-app-aside{gap:var(--device-gap)}

@@ -79,9 +79,21 @@ const drawerPinAllowed=file=>file.route==='editor'||file.art==='sheet'
 let drawerSerial=0
 let drawerMode=0,drawerFilter='All',drawerQuery='',drawerPreview=false,drawerLargest=false,drawerDrive=0,drawerFolder=''
 let drawerSource='',nextDrawerSource=''
+let drawerExample='',nextDrawerExample=''
 function enterDrawer(){
   drawerSource=nextDrawerSource
   drawerDrive=drawerSource?1:0
+  drawerExample=nextDrawerExample
+  drawerMode=0
+  drawerFilter='All'
+  drawerQuery=drawerFolder=''
+  drawerPreview=drawerLargest=false
+  drawerChecks.forEach(selection=>selection.clear())
+}
+commands.drawerExample=state=>{
+  nextDrawerExample=state
+  go('drawer')
+  nextDrawerExample=''
 }
 commands.openDriveDrawer=id=>{
   nextDrawerSource=id
@@ -94,13 +106,22 @@ const drawerTotal=files=>{
   return total>=1048576?(total/1048576).toFixed(1)+' MiB':total>=1024?(total/1024).toFixed(1)+' KiB':total+' B'
 }
 const drawerFiles=()=>{
+  if(!drawerMode&&drawerExample)return []
   const files=drawerMode?workIslandFiles:workFiles
   const filtered=files.filter(file=>(drawerFilter==='All'||drawerFilter===file.category)&&fileSearch(file,drawerQuery))
   return filtered.sort((a,b)=>drawerLargest?drawerBytes(b)-drawerBytes(a):a.name.localeCompare(b.name))
 }
-const drawerTiles=()=>drawerFiles().map(file=>fileCard(file,'drawerPick',drawerChecks[drawerMode].has(file),drawerPreview)).join('')||
-  `<div class="work-empty">${badge('drawer')}<h2>Nothing matches</h2>${hint('Try a shorter name or a different filter.')}
-    ${appAction('Clear filters','drawerReset','reload')}</div>`
+const drawerUnavailable=()=>!drawerMode&&drawerExample==='unavailable'
+function drawerTiles(){
+  const files=drawerFiles()
+  if(files.length)return files.map(file=>fileCard(file,'drawerPick',drawerChecks[drawerMode].has(file),drawerPreview)).join('')
+  const empty=(heading,message,action)=>`<div class="work-empty">${badge('drawer')}<h2>${heading}</h2>${hint(message)}${action}</div>`
+  if(drawerUnavailable())return empty('Couldn’t open this project','The project folder is unavailable.',
+    appAction('Retry','drawerRefresh','reload','primary'))
+  if(!drawerMode&&drawerExample==='empty'&&!drawerQuery)return empty('This project is empty','Export an island file here.',
+    appAction('Show island files','drawerMode:1','right','primary'))
+  return empty('Nothing matches','Try a shorter name or a different filter.',appAction('Clear filters','drawerReset','reload'))
+}
 function drawerDetail(){
   const selection=[...drawerChecks[drawerMode]],name=drawerHolderName(),room=drawerRoom(drawerHolder())
   const change=!drawerMode&&drawerSource?appIcon('down','Change destination','drawerTarget'):''
@@ -137,7 +158,7 @@ function workDrawer(){
       appDisabled(appAction(drawerPickLabel(),'drawerSelect','check'),!drawerFiles().length),appIcon('left','Previous page','drawerPrevious','',true),'<small>1 / 1</small>',appIcon('right','Next page','drawerNext','',true))}</div>
     <aside class="bay-card work-app-aside" id="drawer-detail">${drawerDetail()}</aside></div>`)
 }
-const drawerCount=()=>drawerFiles().length===1?'1 file':drawerFiles().length+' files'
+const drawerCount=()=>drawerUnavailable()?'':drawerFiles().length===1?'1 file':drawerFiles().length+' files'
 const drawerPickLabel=()=>drawerFiles().length&&drawerFiles().every(file=>drawerChecks[drawerMode].has(file))?'Deselect page':'Select page'
 function redrawDrawer(){
   drawerPreview=false
@@ -156,7 +177,15 @@ commands.drawerMode=mode=>{drawerMode=Number(mode);drawerQuery='';drawerPreview=
 commands.drawerFilter=i=>{drawerFilter=drawerFilters[Number(i)];drawerPreview=false;appRefresh(`[data-act="drawerFilter:${i}"]`)}
 commands.drawerReset=()=>{drawerQuery='';drawerFilter='All';appRefresh(appField('drawerSearch'))}
 commands.drawerPhoto=()=>{drawerPreview=!drawerPreview;appRefresh('[data-act=drawerPhoto]')}
-commands.drawerRefresh=()=>{redrawDrawer();toast('Files refreshed.')}
+commands.drawerRefresh=()=>{
+  if(drawerUnavailable()){
+    drawerExample=''
+    appRefresh(appField('drawerSearch'))
+    return
+  }
+  redrawDrawer()
+  toast('Files refreshed.')
+}
 commands.drawerSort=()=>{drawerLargest=!drawerLargest;drawerPreview=false;appRefresh('[data-act=drawerSort]')}
 commands.drawerPick=i=>{
   const file=workFiles[Number(i)],selection=drawerChecks[drawerMode]

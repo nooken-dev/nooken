@@ -210,8 +210,8 @@ func scenarios() -> void:
         "Project tray excludes hidden files, secrets, generated output and ignored paths")
     check(is_instance_valid(game.ui._window_panel) and game.ui._window_panel.is_ancestor_of(drawer.controls.well),
         "Drawer artwork and controls animate as one game window")
-    if game.feeds.nested:
-        check(drawer.controls.pin.tooltip_text.contains("Mousepad"), "Source pins identify the Linux editor")
+    check(drawer.controls.pin.tooltip_text.contains("live project file") and drawer.controls.pin.tooltip_text.contains("copy"),
+        "Source pins explain the difference between a live file and a copy")
     await capture("project")
     check(drawer.holder == "bag" and drawer.importing, "Default destination is Pockets")
     await click("Next page")
@@ -241,11 +241,27 @@ func scenarios() -> void:
     await key(KEY_DOWN)
     await key(KEY_SPACE)
     check(drawer._picked().size() == 1 and drawer._picked().has("Weather/Work log.txt"), "Keyboard selection")
+    # A disconnected folder must be read again. Resetting filters only
+    # reuses the failed result and discards the player's query.
+    drawer.project = folder.path_join("disconnected")
+    await key(KEY_F5)
+    await idle()
+    check(not drawer.fetch_error.is_empty() and button("Retry") != null and button("Clear filters") == null,
+        "An unavailable project offers Retry instead of clearing filters")
+    check(drawer.controls.go.disabled and drawer.controls.pin.disabled, "Block transfers until the folder is available")
+    drawer.project = folder
+    await click("Retry")
+    await idle()
+    check(drawer.fetch_error.is_empty() and drawer.matches.size() == 1 and drawer.records.size() == 16
+        and drawer.controls.search.text == "WEATHER\\   WORK" and drawer._picked().has("Weather/Work log.txt")
+        and not drawer.controls.go.disabled, "Retry reads the project again and keeps the query and unchanged selection")
+    check(drawer.controls.search.has_focus(), "Retry leaves keyboard focus inside the drawer")
     await click("Clear")
     await find_text("unmatched")
     check(drawer.matches.is_empty(), "Search with no matches")
     await click("Clear filters")
     await settle()
+    check(drawer.controls.search.has_focus() and drawer.matches.size() == 16, "Clear filters restores the tray and search focus")
     var before: int = game.db.objects.size()
     await click("Preview photos")
     await idle()

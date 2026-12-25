@@ -811,6 +811,9 @@ msgstr "trás"
 msgid "bottom"
 msgstr "inferiores"
 
+msgid "Browse files"
+msgstr "Ver arquivos"
+
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "Navegador usado quando não há escolha salva. Use \"system\", \"firefox\" ou \"chrome\". Se a opção não estiver disponível, use o navegador padrão do sistema ou outro que esteja instalado. Ao salvar, a alteração vale para a próxima abertura do navegador ou de um link."
 
@@ -924,6 +927,9 @@ msgstr "Rotação fina. Usa builder.grid.fine_rotation_degrees nos itens compat�
 
 msgid "Finish · %d pieces"
 msgstr "Acabamento · %d peças"
+
+msgid "Focus"
+msgstr "Trazer à frente"
 
 msgid "Focus a screen in 3D"
 msgstr "Focar uma tela em 3D"
@@ -1127,6 +1133,9 @@ msgctxt "shortcut"
 msgid "Record"
 msgstr "Gravar"
 
+msgid "Reattach"
+msgstr "Reconectar"
+
 msgid "Redo"
 msgstr "Refazer"
 
@@ -1150,6 +1159,9 @@ msgstr "Remover este layout?"
 
 msgid "Rename location"
 msgstr "Renomear local"
+
+msgid "Reopen"
+msgstr "Reabrir"
 
 msgid "Replace shortcuts in both corners and reset icon size, icon circles and direction."
 msgstr "Substitua os atalhos nos dois cantos e restaure o tamanho, os círculos dos ícones e a direção."
@@ -13427,6 +13439,9 @@ msgstr "Ver "
 
 msgid "View camera on "
 msgstr "Ver a câmera ligada "
+
+msgid "View card"
+msgstr "Ver cartão"
 
 msgid "View collection"
 msgstr "Ver coleção"

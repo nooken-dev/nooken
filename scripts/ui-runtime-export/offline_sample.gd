@@ -135,6 +135,25 @@ func start(job: String, arguments: String) -> String:
         "recover": reply = {"items":[]}
         "read", "info":
             reply = _file_job(job, params)
+        "drawer":
+            # Only the bundled, empty project and the island's own sample
+            # objects participate. Never read a host path or accept transfers.
+            var project: String = params.get("project", "")
+            if not _preferences.projects.values().any(func(entry): return entry.path == project):
+                return _unavailable("outside the bundled projects")
+            match params.get("action", ""):
+                "scan": reply = {"entries":[]}
+                "filter":
+                    var names := {}
+                    for item: Dictionary in _objects.objects.values():
+                        if item.get("asset", "") and item.get("filename", ""):
+                            names[item.filename] = true
+                    var eligible := []
+                    var files: Array = params.get("files", [])
+                    for i in files.size():
+                        if names.has(files[i]): eligible.append(i)
+                    reply = {"eligible":eligible}
+                _: return _unavailable("for project transfers")
         "open_file": reply = {"error":"The offline guide uses sample files. Open a file on your island to use its default app."}
         "controls", "clock", "accounts", "tray":
             if not omarchy_enabled(): return _unavailable(job)

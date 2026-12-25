@@ -144,7 +144,7 @@ METRICS = {
     "builder-selection-dot": "ICON_MD", "builder-selection-title": "LEAD", "builder-selection-tool": "TOOL",
     "builder-selection-group": "R_GROUP", "builder-selection-gap": "GAP", "builder-selection-done": "HERO",
     "control-corner": "R_CONTROL", "chip-corner": "R_CHIP", "launcher-inset": "XL", "launcher-header-gap": "GAP",
-    "launcher-result-art": "ICON_LG", "launcher-copy-gap": "XXS",
+    "launcher-result-art": "ICON_LG", "launcher-copy-gap": "XXS", "launcher-action-width": "WIDE",
     "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
     "toggle-width": "TOGGLE", "toggle-inset": "SNUG", "toggle-thumb": "ICON_LG", "toggle-type": "SMALL",
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",

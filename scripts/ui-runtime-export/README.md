@@ -2,6 +2,8 @@
 
 This exporter builds `game/world.tscn` and the game UI from a committed Git revision, defaulting to `HEAD`. It stages the selected revision's first-party plugins and test fixtures in a scratch project. The release uses Godot 4.8 WebGL Compatibility and the threadless Web template. Pointer and keyboard input go through the game's normal Controls and route lifecycle.
 
+The Project drawer in the bundled game uses an empty project and the bundled island files. Its file list is read-only. **Show island files** switches to the other list without reading a host folder. The offline guide also has **Empty project** and **Unavailable project** examples in **Screen patterns**. Choose **Retry** in the second example to simulate reconnecting with the search intact.
+
 ## Build
 
 Use Python 3.11 or later with Git, the Godot `4.8.stable.official.6b1d9928d` console executable, the official 4.8-stable export templates, and a built Landside Rust bridge for the native executable. A Windows executable and library can also run from WSL using Windows interop. Use a new output directory.
