@@ -46,7 +46,7 @@ def button(control):
     return all(field in control for field in ("disabled", "hovered", "draw_mode"))
 
 
-def eligibility(control, name_counts):
+def eligibility(control, name_counts, modal_input_layer=None):
     name = control.get("name", "")
     if control.get("disabled") is not False:
         return "disabled"
@@ -60,6 +60,13 @@ def eligibility(control, name_counts):
             or not rect(clip) or not all(math.isclose(x, y, rel_tol=1e-6, abs_tol=1e-3)
                                          for x, y in zip(full, clip))):
         return "clipped_or_unmeasured"
+    # Only explicit native input barriers justify skipping an otherwise
+    # visible target. Ordinary overlaps and older indexes still get probed.
+    if control.get("mouse_disabled_by_tree") is True:
+        return "mouse_disabled_by_tree"
+    layer = control.get("canvas_layer")
+    if type(layer) is int and type(modal_input_layer) is int and layer < modal_input_layer:
+        return "behind_modal"
     return None
 
 
@@ -136,7 +143,7 @@ def build(manifest, index, args):
             candidates = sorted((control for control in controls if button(control)),
                                 key=lambda control: str(control.get("name", "")))
             for control in candidates:
-                if reason := eligibility(control, counts):
+                if reason := eligibility(control, counts, details.get("modal_input_layer")):
                     excluded_buttons[reason] += 1
                 elif not matches(args.target, control["name"]):
                     excluded_buttons["filtered_target"] += 1

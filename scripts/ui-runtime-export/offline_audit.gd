@@ -80,6 +80,9 @@ func _started(game: Node) -> void:
         return
     game.modules.options.connections.request = _connections.request
     _tailnet.setup(game.plugins)
+    if _options.get("capture", false):
+        var widget_issue := AddonSample.enable_capture_widgets(game.plugins)
+        if widget_issue: push_error(widget_issue)
     if Sample.omarchy_enabled() and game.modules.has("app_library"):
         game.install("agent_access", "res://desktop/agent_access.gd")
     var demo := AddonSample.new()

@@ -113,9 +113,10 @@ func exercise() -> void:
     _report.graphics_device = RenderingServer.get_video_adapter_name()
 
     await boot(profile, _host.prepare_apps)
-    for id in ["puffin.snapmaker", "puffin.tailscale"]:
-        if game.plugins.list_plugins().any(func(entry): return entry.id == id):
-            game.plugins.set_enabled(id,true)
+    var widget_issue := AddonSample.enable_capture_widgets(game.plugins)
+    if widget_issue:
+        await _fail(widget_issue)
+        return
     game.world_rendering.sample_fps = int(sample_fps)
     _report.sample_fps = game.world_rendering.sample_fps
     game.force_input = true
@@ -736,6 +737,11 @@ func _control_state(node: Control) -> Dictionary:
         state.uniform_font = not node.bbcode_enabled
     if node is BaseButton:
         var marker := node.get_node_or_null("ChoiceMark") as Control
+        var layer := node.get_canvas_layer_node()
+        state.canvas_layer = layer.layer if layer else 0
+        # A preview can disable its whole subtree without disabling individual
+        # buttons. A button's own IGNORE filter still needs a real pointer test.
+        state.mouse_disabled_by_tree = node.mouse_filter != Control.MOUSE_FILTER_IGNORE and node.get_mouse_filter_with_override() == Control.MOUSE_FILTER_IGNORE
         state.disabled = node.disabled
         state.hovered = node.is_hovered()
         state.draw_mode = node.get_draw_mode()
@@ -779,6 +785,23 @@ func _error(id: String, reason: String) -> Dictionary:
     return {"id": id, "status": "error", "reason": reason, "details": _evidence([])}
 
 
+func _modal_input_layer(focused: Control) -> CanvasLayer:
+    # Require a full-viewport input shield behind the focused branch. A
+    # floating panel or an overlapping sibling alone need not be modal.
+    if not focused or not _visible(focused): return null
+    var layer := focused.get_canvas_layer_node()
+    var branch: Node = focused
+    while layer and branch != layer:
+        for sibling in branch.get_parent().get_children():
+            if sibling == branch: break
+            if not (sibling is Panel or sibling is ColorRect): continue
+            if sibling.get_mouse_filter_with_override() != Control.MOUSE_FILTER_STOP: continue
+            if sibling.gui_input.get_connections().is_empty() or not _visible(sibling): continue
+            if _clipped_rect(sibling).is_equal_approx(root.get_visible_rect()): return layer
+        branch = branch.get_parent()
+    return null
+
+
 func _evidence(measure: Array) -> Dictionary:
     var bounds := root.get_visible_rect().size
     var scale := root.get_final_transform().get_scale()
@@ -788,6 +811,8 @@ func _evidence(measure: Array) -> Dictionary:
         "canvas_scale": [scale.x, scale.y], "font_oversampling": root.oversampling_override,
         "focus": String(focused.name) if focused else null, "hover": String(hovered.name) if hovered else null,
         "game_disabled_3d": root.disable_3d, "work_focus": game.work_focus.active, "controls": {}}
+    var modal := _modal_input_layer(focused)
+    if modal: report.modal_input_layer = modal.layer
     for target: Variant in ANCHORS + _acted + measure:
         if not target is String or report.controls.has(target): continue
         var node := _control(target)

@@ -46,6 +46,16 @@ class SampleArchive extends RefCounted:
         return {"error": "Choose one of the guide’s bundled sample ZIPs."}
 
 
+# Use the same optional widget rows and ordering for both pixel capture hosts.
+# Normal launches, including interactive Web previews, keep the user's choices.
+static func enable_capture_widgets(manager: Node) -> String:
+    for id in ["puffin.snapmaker", "puffin.tailscale"]:
+        if manager.list_plugins().any(func(entry): return entry.id == id and not entry.enabled):
+            var problem: String = manager.set_enabled(id,true)
+            if problem: return problem
+    return ""
+
+
 func attach(game: Node) -> String:
     if game.qa_path.is_empty(): return "The bundled add-on chooser requires a sample profile."
     _game = game

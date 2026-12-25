@@ -1,0 +1,57 @@
+"""Run with python -m unittest tests.ui.test_ui_hover_cases."""
+
+from copy import deepcopy
+from types import SimpleNamespace
+import unittest
+
+from scripts import ui_hover_cases as hover
+
+
+def button(name, **fields):
+    return {"name": name, "disabled": False, "hovered": False, "draw_mode": 0,
+            "visible": True, "fully_visible": True, "pixel_rect": [8, 12, 80, 32],
+            "clipped_pixel_rect": [8, 12, 80, 32], **fields}
+
+
+class HoverCasesTests(unittest.TestCase):
+    def generate(self, controls, **details):
+        source = {"id": "editor", "native": {"page": "editor"}}
+        index = {"cases": [{"id": "editor", "status": "captured",
+                            "details": {"mode": "editor", "visible_controls": controls, **details}}]}
+        original = deepcopy(index)
+        args = SimpleNamespace(case=None, target=None, hover_ms=0, limit=None)
+        manifest, coverage = hover.build({"cases": [source]}, index, args)
+        self.assertEqual(index, original)
+        return {row["native"]["steps"][-1]["target"]: row["native"] for row in manifest["cases"]}, coverage
+
+    def test_only_buttons_strictly_below_a_modal_are_excluded(self):
+        cases, coverage = self.generate([
+            button("Below", canvas_layer=8),
+            button("Dialog", canvas_layer=9),
+            button("Overlapping", canvas_layer=9),
+            button("Above", canvas_layer=10),
+            button("Unknown"),
+        ], modal_input_layer=9)
+        self.assertEqual(set(cases), {"Dialog", "Overlapping", "Above", "Unknown"})
+        self.assertEqual(coverage["excluded_buttons"], {"behind_modal": 1})
+        # Even a coincident rectangle must still pass the actual mouse test.
+        self.assertEqual(cases["Overlapping"]["steps"][-1]["action"], "hover")
+        self.assertIs(cases["Overlapping"]["assertions"][0]["expect"]["hovered"], True)
+
+    def test_disabled_preview_tree_is_distinct_from_a_disabled_button(self):
+        cases, coverage = self.generate([
+            button("Preview", mouse_disabled_by_tree=True),
+            button("Inactive", disabled=True),
+            button("Enabled", mouse_disabled_by_tree=False),
+        ])
+        self.assertEqual(set(cases), {"Enabled"})
+        self.assertEqual(coverage["excluded_buttons"], {"disabled": 1, "mouse_disabled_by_tree": 1})
+
+    def test_unknown_input_metadata_does_not_suppress_probes(self):
+        for metadata in ({}, {"modal_input_layer": True}, {"modal_input_layer": "9"}):
+            with self.subTest(metadata=metadata):
+                cases, coverage = self.generate([
+                    button("Legacy"), button("Lower", canvas_layer=0, mouse_disabled_by_tree="false")
+                ], **metadata)
+                self.assertEqual(set(cases), {"Legacy", "Lower"})
+                self.assertEqual(coverage["excluded_buttons"], {})
