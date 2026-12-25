@@ -607,6 +607,15 @@ frame.onload = async () => {
         rail.style.removeProperty('max-height')
         get('.rail [data-nav="'+labels.indexOf(audio)+'"]').click()
         check(heading.textContent.trim() === audio, 'The Settings sidebar switches categories')
+        bay.go('hud_shortcuts',true)
+        const target=get('.rail [data-nav="'+labels.indexOf(audio)+'"]')
+        target.focus()
+        target.click()
+        check(doc.activeElement===get('.rail [data-nav="'+labels.indexOf(audio)+'"]'),
+              'Changing category from Edit HUD keeps keyboard focus on Audio')
+        keydown(doc.activeElement,'ArrowDown')
+        check(doc.activeElement===get('.rail [data-nav="'+labels.indexOf(tabs.get('desktop_hud')[0])+'"]'),
+              'Down immediately reaches Desktop after leaving the editor')
         get('.rail [data-nav="0"]').click()
       }
       heading.click()
@@ -1679,6 +1688,17 @@ frame.onload = async () => {
       check(get('#key-recording[open]').getAttribute('aria-label')===name,'Enter edits the shortcut for '+name)
     }
     const bagKey = () => get('#world-hud .hud-key[data-go=bag]').querySelector('kbd')?.textContent
+    recordShortcut('Terminal')
+    chord(' ',{metaKey:true})
+    const cancelConflict=get('#key-recording[open] [data-cancel-conflict]')
+    check(doc.activeElement===cancelConflict && get('#key-recording[open] [data-replace-binding]').classList.contains('danger') &&
+          get('#key-recording[open] .shortcut-record-prompt').textContent.includes('Open launcher'),
+          'A shortcut conflict names the action at risk and focuses Cancel')
+    chord('u',{})
+    check(doc.activeElement===cancelConflict && get('#key-recording[open] [data-binding-actions]').hidden,
+          'A shortcut decision cannot record another binding')
+    cancelConflict.click()
+    check(get('[data-key-binding=terminal]').textContent.includes('Enter'),'Cancel leaves the previous binding intact')
     recordShortcut('Pockets')
     chord('u',{})
     bay.go('hud',true)
@@ -2533,6 +2553,14 @@ frame.onload = async () => {
       }
     }
     values.dockposition=0
+    bay.go('desktop_hud',true)
+    get('#content [data-go=dock_settings]').click()
+    get('.settings-footer [data-act=back]').click()
+    check(doc.body.dataset.view==='settings' && get('#heading').textContent.trim()==='Desktop',
+          'Done in Customize dock returns to Desktop')
+    get('#content [data-go=dock_settings]').click()
+    get('#close').click()
+    check(doc.body.dataset.view==='hud','Close settings in Customize dock returns to the island')
     bay.go('desktop_hud',true)
     get('[data-key=sharing][data-val="1"]').click()
     check(values.sharing===1,'Desktop updates the banner position during a share')

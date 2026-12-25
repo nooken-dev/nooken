@@ -299,6 +299,7 @@ func _origin() -> String:
 
 
 func _switch_page(key: String) -> void:
+    var from_keyboard: bool = navigation.has(key) and navigation[key].has_focus(true)
     var index := _settings_index()
     if index >= 0:
         # Return to the original Settings entry and preserve its own caller.
@@ -312,6 +313,11 @@ func _switch_page(key: String) -> void:
         _app.open("settings",{"category":key},false)
     else:
         _app.open("settings",{"category":key})
+    # Nested pages replace the book. Keep keyboard navigation on the new
+    # category button, falling back to the picker if the sidebar no longer fits.
+    if from_keyboard and _app.mode == "settings":
+        var book = _app.ui.menu_book()
+        if book: book._restore_navigation_focus(key,true)
 
 
 func _build_rail() -> void:
@@ -423,8 +429,12 @@ func _build_header(parent: Control) -> void:
     # popup finishes dispatching the input before navigation replaces it.
     picker.item_selected.connect(func(index: int): _pick_page.call_deferred(_tab_keys[index]))
     header_space = U.gap(header)
-    var returning: bool = (_app.mode == "dock_settings" and (not _app.trail.is_empty() or _has_desktop_return())) or (
-        _app.mode == "window_settings" and _app.args.has("return_window"))
+    var returning := false
+    if _app.mode == "dock_settings":
+        # Done and Back return to Desktop. Close exits the whole Settings stack.
+        returning = _has_desktop_return() or (not _app.trail.is_empty() and _settings_index() < 0)
+    elif _app.mode == "window_settings":
+        returning = _app.args.has("return_window")
     close_button = U.round_btn(header,"close",L10n.text("Close settings"),
         _app.back if returning else _app.close_all,U.ACTION,U.FACE,U.INK)
     close_button.name = "CloseOptions"

@@ -287,6 +287,11 @@ func exercise() -> void:
         await _press("MenuBack")
         await create_timer(.3).timeout
         check(game.mode == "settings" and game.args.category == "desktop","Return to Desktop from " + id)
+    await _press("OpenDockSettings")
+    await _press("CloseOptions")
+    check(not game.mode and game.trail.is_empty(),"Close settings exits the dock editor and its Settings parent")
+    game.open("settings",{"category":"desktop"},false)
+    await create_timer(.3).timeout
     await _page("hud")
     await _shot("hud")
     _layout("Island HUD")
@@ -304,6 +309,14 @@ func exercise() -> void:
     await create_timer(.35).timeout
     check(game.mode == "settings" and game.args.category == "hud" and _control("EditHud").has_focus(true),
         "Escape restores Edit HUD focus and retains Island HUD")
+    await keyboard(KEY_ENTER)
+    check(game.mode == "hud_shortcuts","Keyboard activation reopens Edit HUD")
+    _control("SettingsAudio").grab_focus()
+    await keyboard(KEY_ENTER)
+    check(game.mode == "settings" and game.args.category == "audio" and _control("SettingsAudio").has_focus(true),
+        "Opening Audio from Edit HUD keeps keyboard focus on the replacement sidebar")
+    await keyboard(KEY_DOWN)
+    check(_control("SettingsDesktop").has_focus(true),"Down immediately continues to the next category")
     for id in ["controls","connectivity","integrations","system"]:
         await _page(id)
         _layout(id)

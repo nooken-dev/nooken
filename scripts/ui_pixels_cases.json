@@ -4451,6 +4451,40 @@
       }
     },
     {
+      "id": "keyboard-shortcuts-conflict",
+      "title": "Shortcut replacement explains the conflict and focuses Cancel",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "controls"},
+        "steps": [
+          {"action": "click", "target": "EditKeybindings"},
+          {"action": "type", "target": "ShortcutSearch", "value": "terminal"},
+          {"action": "click", "target": "Bind_terminal"},
+          {"action": "key", "value": "Super+Space"}
+        ],
+        "expected_page": "",
+        "assertions": [
+          {"target": "CancelKeyConflict", "expect": {"focused": true}},
+          {"target": "ReplaceBinding", "expect": {"visible": true}},
+          {"target": "ClearBinding", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "keys",
+        "steps": [
+          {"action": "type", "target": "#keys-query", "value": "terminal"},
+          {"action": "click", "target": "[data-key-binding='terminal']"},
+          {"action": "key", "value": "Super+Space"}
+        ],
+        "expect": {
+          "view": "keys",
+          "visible": ["#key-recording[open] [data-cancel-conflict]:focus", "[data-replace-binding]"],
+          "hidden": ["[data-unassign-binding]"]
+        }
+      }
+    },
+    {
       "id": "dock-task-hover",
       "title": "App task hovered on the island dock",
       "category": "Interaction",

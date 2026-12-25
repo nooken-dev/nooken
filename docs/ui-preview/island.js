@@ -413,7 +413,9 @@ function layout(){
   $('#flip').innerHTML=icon(guide?'settings':'bookmark')+'<span>'+(guide?'Settings':'UI guide')+'</span>'
   $('#flip').setAttribute('aria-label',guide?'Settings':'UI guide')
   showTrail()
-  $('#close').toggleAttribute('data-return',id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud')
+  const returnToDockCaller=id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud'&&
+    !history.some(entry=>entry.view==='settings'&&!entry.guide)
+  $('#close').toggleAttribute('data-return',returnToDockCaller)
   const rail=$('.rail')
   rail.setAttribute('aria-label',guide?'Guide chapters':'Settings categories')
   const layoutDialog=['name_layout','remove_layout'].includes(id)

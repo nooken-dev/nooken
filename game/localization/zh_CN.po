@@ -420,8 +420,8 @@ msgstr "%s 外观与%s 的对比太小。 在背景中至少使用 %d: 1。"
 msgid "%s HUD shortcuts"
 msgstr "%s HUD快捷键"
 
-msgid "%s is already assigned. Replace will clear %s."
-msgstr "%s 已被占用。选择“替换”将清除以下操作的快捷键：%s。"
+msgid "%s is already assigned. Replace will remove this shortcut from %s."
+msgstr "%s 已被占用。选择“替换”将移除 %s 的这个快捷键。"
 
 msgid "%s is assigned to %s. Replace shortcut will give it to this app."
 msgstr "%s 已分配给 %s。选择“替换快捷键”将改为启动此应用。"

@@ -329,7 +329,8 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 #key-recording .actions{margin:0;gap:var(--icon-gap)}
 #key-recording:not(.shortcut-reset) .actions .chunk{min-height:var(--compact);padding-inline:var(--launcher-header-gap);font-size:var(--compact-button-size);border-radius:var(--small-corner)}
 #key-recording:not(.shortcut-reset) .actions .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
-#key-recording.shortcut-reset .actions{justify-content:flex-end}
+#key-recording.shortcut-reset .actions,#key-recording [data-binding-conflict]{justify-content:flex-end}
+#key-recording [data-binding-conflict]:not([hidden]){animation:reveal var(--change-time) var(--quint)}
 body[data-view=window_name] .sheet{height:100%;border-radius:var(--frame-corner)}
 body[data-view=window_name] #content{padding:var(--launcher-inset) var(--device-pad)}
 body[data-view=window_name] .bay-page,.window-name-editor{height:100%;min-height:0}

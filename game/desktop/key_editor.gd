@@ -3,6 +3,7 @@ extends RefCounted
 ## while searching, capturing a shortcut or resolving a conflict.
 const U = preload("res://ui/paint.gd")
 const Layout = preload("res://ui/menu_layout.gd")
+const Motion = preload("res://ui/hud_motion.gd")
 const Bindings = preload("res://desktop/keybindings.gd")
 const PAGE := 8
 const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quick_find":"find",
@@ -40,6 +41,8 @@ var _pending := -1
 var _message: Label
 var _current_value: Label
 var _default_button: Button
+var _binding_actions: HFlowContainer
+var _conflict_actions: HFlowContainer
 
 
 func draw(host, panel: Control) -> void:
@@ -297,6 +300,7 @@ func _dialog(title: String) -> VBoxContainer:
     U.glyph(heading,"keyboard",U.ICON,U.PINE)
     U.wrap(U.txt(heading,title,U.LEAD,U.INK,U.HEAVY))
     U.round_btn(heading,"close",L10n.text("Cancel    Esc"),_cancel,U.DENSE,U.FOG,U.PINE).name = "CancelBinding"
+    palette.game.ui.open_popup(_modal,center)
     return col
 
 
@@ -316,14 +320,15 @@ func _edit(id: String) -> void:
     _message = U.wrap(U.txt(U.sheet(col,U.WHITE,U.R_CONTROL,U.LG,U.MD),prompt,U.SMALL,U.PINE))
     _message.name = "RecordingPrompt"
     U.min_height(_message,U.HERO)
-    var actions := Layout.flow(col)
-    U.secondary(actions,L10n.text("Unassign"),_save.bind(0),"minus",U.COMPACT).name = "ClearBinding"
-    _default_button = U.secondary(actions,L10n.text("Default"),_use_default,"reload",U.COMPACT)
+    _binding_actions = Layout.flow(col)
+    U.secondary(_binding_actions,L10n.text("Unassign"),_save.bind(0),"minus",U.COMPACT).name = "ClearBinding"
+    _default_button = U.secondary(_binding_actions,L10n.text("Default"),_use_default,"reload",U.COMPACT)
     _default_button.name = "DefaultBinding"
     _default_button.tooltip_text = model.label(model.default_code(id))
-    var replace := U.primary(actions,L10n.text("Replace"),_replace,"check",U.COMPACT)
-    replace.name = "ReplaceBinding"
-    replace.hide()
+    _conflict_actions = Layout.decisions(col)
+    U.cancel(_conflict_actions,L10n.text("Cancel"),_cancel,"",U.COMPACT).name = "CancelKeyConflict"
+    U.danger(_conflict_actions,L10n.text("Replace"),_replace,"check",U.COMPACT).name = "ReplaceBinding"
+    _conflict_actions.hide()
 
 
 func _use_default() -> void:
@@ -338,20 +343,22 @@ func config_changed() -> void:
     _default_button.tooltip_text = model.label(model.default_code(_capture))
     if _pending >= 0:
         _pending = -1
-        _modal.find_child("ReplaceBinding",true,false).hide()
+        _conflict_actions.hide()
+        _binding_actions.show()
         _message.text = L10n.text("Shortcuts changed. Press the combination again to check it.")
 
 
 func record(event: InputEventKey) -> bool:
-    # Reset is a confirmation. Let its buttons handle focus and activation.
-    # The shortcut recorder still accepts Tab, Space and Enter as bindings.
-    if not _capture and (event.is_action(&"ui_focus_next") or event.is_action(&"ui_focus_prev") or event.is_action(&"ui_accept")):
-        return false
     if event.echo: return true
     if event.keycode == KEY_ESCAPE and not event.get_modifiers_mask():
         _cancel()
         return true
-    if not _capture or event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return true
+    # Tab, Space and Enter are recordable until a decision is on screen.
+    # A pending replacement must never record the key used to reach a button.
+    if not _capture or _pending >= 0:
+        return not (event.is_action(&"ui_focus_next",true) or event.is_action(&"ui_focus_prev",true) or
+            event.is_action(&"ui_accept",true))
+    if event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return true
     if palette.space.keys.altgr(event):
         _message.text = L10n.text("Right Alt is reserved for typing. Use left Alt.")
         return true
@@ -360,9 +367,6 @@ func record(event: InputEventKey) -> bool:
 
 
 func _propose(code: int) -> void:
-    _pending = -1
-    var button: Button = _modal.find_child("ReplaceBinding",true,false)
-    button.hide()
     if not model.valid(_capture,code):
         _message.text = L10n.text("Choose a modified mouse gesture.") if model.rows[_capture].scope in ["drag","wheel"] else L10n.text("Choose a different key for this action.")
         return
@@ -373,8 +377,11 @@ func _propose(code: int) -> void:
         var titles := PackedStringArray()
         for action in other: titles.append("“%s”" % model.rows[action].title)
         if app: titles.append("“%s”" % palette.space.app_keys.Apps.display_name(app))
-        _message.text = L10n.text("%s is already assigned. Replace will clear %s.") % [model.label(code)," and ".join(titles)]
-        button.show()
+        _message.text = L10n.text("%s is already assigned. Replace will remove this shortcut from %s.") % [model.label(code),", ".join(titles)]
+        _binding_actions.hide()
+        _conflict_actions.show()
+        _focus_confirmation(_conflict_actions.get_node("CancelKeyConflict"),_conflict_actions.get_node("ReplaceBinding"))
+        Motion.reveal(_conflict_actions,palette.game.db.settings.get("hud_animation"))
         return
     _save(code)
 
@@ -402,6 +409,10 @@ func _reset_all() -> void:
     cancel.name = "CancelKeyReset"
     var confirm := U.danger(actions,L10n.text("Restore defaults"),_restore,"reload")
     confirm.name = "ConfirmKeyReset"
+    _focus_confirmation(cancel,confirm)
+
+
+func _focus_confirmation(cancel: Button, confirm: Button) -> void:
     var close := _modal.find_child("CancelBinding",true,false) as Button
     close.focus_previous = close.get_path_to(confirm)
     confirm.focus_next = confirm.get_path_to(close)

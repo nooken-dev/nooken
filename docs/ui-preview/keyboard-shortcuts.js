@@ -289,9 +289,10 @@ function recordDesktopShortcut(row,refresh){
     row.group==='Movement'?'Press one key without modifiers. Esc cancels.':'Press the new shortcut. Esc cancels.'
   const dialog=desktopShortcutDialog(row.title,`<div class="shortcut-current"><span>Current shortcut</span><b>${esc(desktopKeyLabel(row.key))}</b></div>
     <p class="shortcut-record-prompt" aria-live="polite" tabindex="-1">${prompt}</p>
-    <div class="actions">${button('Unassign','data-unassign-binding','minus')}${button('Default',`data-default-binding title="${esc(row.initial)}"`,'reload')}
-    ${button('Replace','data-replace-binding hidden','check','primary')}</div>`)
-  const message=dialog.querySelector('.shortcut-record-prompt'),replace=dialog.querySelector('[data-replace-binding]')
+    <div class="actions" data-binding-actions>${button('Unassign','data-unassign-binding','minus')}${button('Default',`data-default-binding title="${esc(row.initial)}"`,'reload')}</div>
+    <div class="actions" data-binding-conflict hidden>${button('Cancel','data-cancel-conflict','','cancel')}${button('Replace','data-replace-binding','check','danger')}</div>`)
+  const message=dialog.querySelector('.shortcut-record-prompt'),decision=dialog.querySelector('[data-binding-conflict]')
+  const cancel=dialog.querySelector('[data-cancel-conflict]'),replace=dialog.querySelector('[data-replace-binding]')
   message.focus({preventScroll:true})
   let pending='off',conflicts=[]
   const record=(chord,others=[])=>{
@@ -319,23 +320,26 @@ function recordDesktopShortcut(row,refresh){
     const app=row.group!=='Build'&&[...appLaunchShortcuts].find(([,key])=>key===normalizeAppKey(translateDesktopChord(chord)))?.[0]
     if(app)names.push(launcherEntries().find(item=>item.app===app)?.label||app)
     if(!names.length){record(chord);return}
-    message.textContent=`${translateDesktopChord(chord).split('+').join(' + ')} is assigned to ${names.join(', ')}. Replace it?`
-    replace.hidden=false
-    replace.focus()
+    message.textContent=`${translateDesktopChord(chord).split('+').join(' + ')} is already assigned. Replace will remove this shortcut from ${names.map(name=>'“'+name+'”').join(', ')}.`
+    dialog.querySelector('[data-binding-actions]').hidden=true
+    decision.hidden=false
+    cancel.focus({preventScroll:true,focusVisible:true})
   }
   dialog.querySelector('[data-unassign-binding]').onclick=()=>record('off')
   dialog.querySelector('[data-default-binding]').onclick=()=>propose(appliedStock(row.path))
+  cancel.onclick=()=>dialog.close()
   replace.onclick=()=>record(pending,conflicts)
   dialog.onkeydown=e=>{
     const buttonPress=['Enter',' '].includes(e.key)&&e.target.matches('button')&&!(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)
     if(e.key==='Escape'||e.key==='Tab'||buttonPress||e.isComposing||e.getModifierState('AltGraph'))return
+    if(!decision.hidden){e.preventDefault();return}
     if(mouse||['Shift','Control','Alt','Meta','Unidentified'].includes(e.key))return
     e.preventDefault()
     if(row.group==='Movement'&&(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey))return
     propose(translateDesktopChord(eventDesktopChord(e,eventShortcutKey(e))))
   }
   const mouseChord=(e,key)=>{
-    if(!(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)||e.target.closest('button'))return
+    if(!decision.hidden||!(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)||e.target.closest('button'))return
     e.preventDefault()
     propose(translateDesktopChord(eventDesktopChord(e,key)))
   }

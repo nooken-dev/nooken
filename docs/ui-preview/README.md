@@ -16,6 +16,8 @@ In [Settings](../ui-preview.html#settings), press **Ctrl + F**, type **Widgets**
 
 Open [Devices](../ui-preview.html#devices) from **Settings → Integrations**. Search the installed devices on the left and choose one to see its controls on the right. Enter opens the first search result. On narrow screens use the Devices arrow or Esc to return to the filtered list. Pairing and editing in the preview use local sample data.
 
+In [Keyboard shortcuts](../ui-preview.html#keys), search for **Terminal** and choose its binding. A shortcut that’s already in use shows the action that would lose it. **Cancel** starts focused. Press **Tab** to reach **Replace**, or **Esc** to leave both shortcuts unchanged. While this choice is open, the recorder ignores other shortcuts.
+
 Open [Island controls](../ui-preview.html#help) from **Settings → Controls**. **F1** and Skipper lead to the same guide in the game. Open [Pockets](../ui-preview.html#bag) with **I** and the [Build catalog](../ui-preview.html#build) from Builder’s catalog action.
 
 Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.

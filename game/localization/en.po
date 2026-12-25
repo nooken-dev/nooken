@@ -424,8 +424,8 @@ msgstr "%s has too little contrast in %s appearance. Use at least %d:1 against i
 msgid "%s HUD shortcuts"
 msgstr "%s HUD shortcuts"
 
-msgid "%s is already assigned. Replace will clear %s."
-msgstr "%s is already assigned. Replace will clear %s."
+msgid "%s is already assigned. Replace will remove this shortcut from %s."
+msgstr "%s is already assigned. Replace will remove this shortcut from %s."
 
 msgid "%s is assigned to %s. Replace shortcut will give it to this app."
 msgstr "%s is assigned to %s. Replace shortcut will give it to this app."

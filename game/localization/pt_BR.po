@@ -424,8 +424,8 @@ msgstr "%s tem muito pouco contraste na aparência %s. Use pelo menos %d:1 contr
 msgid "%s HUD shortcuts"
 msgstr "Atalhos %s HUD"
 
-msgid "%s is already assigned. Replace will clear %s."
-msgstr "%s já está atribuído. Substituir limpará %s."
+msgid "%s is already assigned. Replace will remove this shortcut from %s."
+msgstr "%s já está em uso. Substituir removerá esse atalho de %s."
 
 msgid "%s is assigned to %s. Replace shortcut will give it to this app."
 msgstr "%s está atribuído a %s. Substitua o atalho dará a este aplicativo."

@@ -88,7 +88,24 @@ func _configure() -> void:
     if not await tap_named(palette,"Bind_terminal"): return
     await chord(KEY_SPACE)
     check(palette.editor.recording() and model.hint("launcher")=="Win + Space","Capture blocks launching and asks before replacing")
+    var cancel: Button = palette._root.find_child("CancelKeyConflict",true,false)
+    var replace: Button = palette._root.find_child("ReplaceBinding",true,false)
+    check(cancel and cancel.has_focus(),"A shortcut conflict starts on Cancel")
     await shot("conflict")
+    await keyboard(KEY_TAB)
+    check(is_instance_valid(replace) and replace.has_focus() and model.hint("terminal")=="Win + Enter",
+        "Tab reaches Replace without recording a new binding")
+    await keyboard(KEY_TAB)
+    var close: Button = palette._root.find_child("CancelBinding",true,false)
+    check(close and close.has_focus(),"Tab wraps within the conflict instead of reaching the shortcut list")
+    await keyboard(KEY_TAB,false,true)
+    await keyboard(KEY_TAB,false,true)
+    check(is_instance_valid(cancel) and cancel.has_focus(),"Shift + Tab returns to Cancel")
+    await keyboard(KEY_ENTER)
+    check(not palette.editor.recording() and palette.editor._query.has_focus() and model.hint("terminal")=="Win + Enter"
+        and model.hint("launcher")=="Win + Space","Cancel restores the search and both original shortcuts")
+    if not await tap_named(palette,"Bind_terminal"): return
+    await chord(KEY_SPACE)
     await keyboard(KEY_ESCAPE)
     check(not palette.editor.recording() and model.hint("terminal")=="Win + Enter","Escape cancels without assigning")
     if not await tap_named(palette,"Bind_terminal"): return
@@ -97,7 +114,8 @@ func _configure() -> void:
     if not await tap_named(palette,"GroupDesktop"): return
     if not await tap_named(palette,"Bind_launcher"): return
     await chord(KEY_K)
-    if not await tap_named(palette,"ReplaceBinding"): return
+    await keyboard(KEY_TAB)
+    await keyboard(KEY_ENTER)
     check(not model.hint("keys") and model.hint("launcher")=="Win + K","Replace clears only the conflicting action")
     await keyboard(KEY_ESCAPE)
     await chord(KEY_SPACE)
@@ -169,7 +187,11 @@ func _restored() -> void:
     var fullscreen: bool = game.windows.is_fullscreen()
     await keyboard(KEY_F11)
     check(palette.editor.recording() and fullscreen == game.windows.is_fullscreen(),"Recording F11 never toggles the outer window")
-    await keyboard(KEY_ESCAPE)
+    if not await tap_named(palette,"ReplaceBinding"): return
+    check(model.hint("stats")=="F11" and not model.hint("fullscreen") and fullscreen == game.windows.is_fullscreen(),
+        "Pointer confirmation reassigns F11 without invoking it")
+    if not await tap_named(palette,"ResetKeybindings"): return
+    if not await tap_named(palette,"ConfirmKeyReset"): return
     if not await tap_named(palette,"Super"+str(ALIAS)): return
     await keyboard(KEY_ESCAPE)
     await chord(KEY_K,ALIAS)
