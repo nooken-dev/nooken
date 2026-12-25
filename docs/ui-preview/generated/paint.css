@@ -277,6 +277,15 @@
   --large:48px;
   --small-corner:12px;
   --dialog-corner:28px;
+  --builder-selection-width:320px;
+  --builder-selection-edge:24px;
+  --builder-selection-inset:12px;
+  --builder-selection-dot:20px;
+  --builder-selection-title:20px;
+  --builder-selection-tool:40px;
+  --builder-selection-group:24px;
+  --builder-selection-gap:10px;
+  --builder-selection-done:56px;
   --control-corner:16px;
   --chip-corner:8px;
   --launcher-inset:20px;

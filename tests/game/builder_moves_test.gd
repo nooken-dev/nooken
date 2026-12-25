@@ -31,12 +31,65 @@ func exercise():
     stage.plan_pitch=56.
     stage.snap_view()
     await create_timer(.35).timeout
+    await selection_finishes()
     await display_moves()
     remove_cottage(tiles)
     await cancel_brush(ground)
     await visible_mounts()
     game.close_all()
     await done()
+
+func selection_finishes() -> void:
+    var note: Dictionary = db.create("paper","finish_note",Vector2(4.,2.))
+    check(not db.change({"put":[note]}),"Place a file beside the furniture")
+    var furniture := ["rack","dest","left","right","studio","studio_two"]
+    var before := {}
+    for id: String in furniture: before[id] = db.objects[id].duplicate(true)
+    var other: Dictionary = db.objects.shore.duplicate(true)
+    db.settings.debug_log = {"minimized":true,"dock":[.96,.17]}
+    var diagnostics = game.modules.debug_console
+    diagnostics._activate(true)
+    b.choose("paint")
+    await process_frame
+    await keyboard(KEY_A,true)
+    check(b.mode == "select" and b.selected.size() == 5
+        and b.selected.has("finish_note") and not b.selected.has("shore"),
+        "Ctrl + A selects placed pieces only on the current island, including outside the camera view")
+    var selection := game.ui.action.find_child("BuilderSelection",true,false) as Control
+    var badge := game.ui.screen.find_child("DebugBadge",true,false) as Control
+    check(selection and badge and badge.is_visible_in_tree()
+        and not selection.get_global_rect().intersects(badge.get_global_rect()),
+        "A docked log badge beside Builder leaves the selection panel clear")
+    var swatch := game.ui.action.find_child("BuilderFinish4",true,false) as Button
+    check(swatch != null and swatch.is_visible_in_tree(),"Builder selection offers a shared finish")
+    if not swatch: return
+    var revision: int = db.revision
+    await click(swatch)
+    for id: String in furniture:
+        var expected: Dictionary = before[id].merged({"style":3},true)
+        check(db.objects[id] == expected,"Repaint %s in place" % id)
+    check(db.revision == revision + 1 and db.objects.finish_note == note and db.objects.shore == other,
+        "One saved edit skips files and other areas")
+    var selected_finish := game.ui.action.find_child("BuilderFinish4",true,false) as Button
+    check(selected_finish.has_node("ChoiceMark") and selected_finish.get_node("ChoiceMark").visible,
+        "The shared finish is marked on the selection")
+    await click(selected_finish)
+    check(db.revision == revision + 1,"Choosing the current finish leaves history alone")
+    await keyboard(KEY_Z,true)
+    check(furniture.all(func(id): return db.objects[id] == before[id]),"One undo restores the individual finishes")
+    await keyboard(KEY_Y,true)
+    check(furniture.all(func(id): return db.objects[id].style == 3),"Redo reapplies the shared finish")
+    await keyboard(KEY_Z,true)
+    await keyboard(KEY_F,true)
+    await process_frame
+    var search: LineEdit = game.build_ui.find_box
+    search.text = "desk"
+    search.deselect()
+    await keyboard(KEY_A,true)
+    check(search.get_selected_text() == "desk" and b.selected.is_empty(),
+        "Ctrl + A selects text while the catalog search has focus")
+    await keyboard(KEY_ESCAPE)
+    diagnostics._activate(false)
 
 func display_moves():
     b.selected=["left","right"]

@@ -43,6 +43,7 @@ const CHAPTERS := [
         "keys": [
             ["Click / drag", "Click to place. In Select, drag a piece to move it."],
             ["Drag the ground", "Select a group. Shift-click adds or removes pieces."],
+            ["Ctrl + A", "Select all placed pieces in this area. Choose a finish to recolor the selection."],
             ["M / Esc", "Move a selection or cancel a move."],
             ["R / Shift + R", "Turn by 90° or fine-tune in 15° steps."],
             ["G / H", "Change grid spacing or toggle roofs."],
@@ -297,6 +298,7 @@ static func _topic(app, chapter: int) -> Dictionary:
         topic.keys[3][1] = L10n.text("Reset your view.")
         topic.keys[4][0] = L10n.text("Click / ") + model.hint("interact")
         topic.keys[5][0] = L10n.text("Right click / ") + model.hint("inspect")
+    if item.name == "Build": ids["Ctrl + A"] = "build_select_all"
     if item.name != "PC apps":
         for entry in topic.keys:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])

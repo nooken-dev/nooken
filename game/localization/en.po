@@ -796,8 +796,14 @@ msgstr "Copy a link and select Paste in Pockets to save it."
 msgid "Could not open your default web browser."
 msgstr "Could not open your default web browser."
 
+msgid "Drag open ground to select   ·   Hold Shift to extend the selection"
+msgstr "Drag open ground to select   ·   Hold Shift to extend the selection"
+
 msgid "Enter a location name of 1 to 52 characters."
 msgstr "Enter a location name of 1 to 52 characters."
+
+msgid "Finish · %d pieces"
+msgstr "Finish · %d pieces"
 
 msgid "Follow a saved web link from the island."
 msgstr "Follow a saved web link from the island."
@@ -873,6 +879,15 @@ msgstr "Search locations"
 
 msgid "Search, create, or visit your saved locations."
 msgstr "Search, create, or visit your saved locations."
+
+msgid "Select all placed pieces in this area. Choose a finish to recolor the selection."
+msgstr "Select all placed pieces in this area. Choose a finish to recolor the selection."
+
+msgid "Select all · %s"
+msgstr "Select all · %s"
+
+msgid "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save."
+msgstr "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save."
 
 msgid "That name is already used for this location type."
 msgstr "That name is already used for this location type."
@@ -4094,9 +4109,6 @@ msgstr "Drag across tiles to remove them"
 msgid "Drag an edge or corner to resize a screen."
 msgstr "Drag an edge or corner to resize a screen."
 
-msgid "Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle"
-msgstr "Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle"
-
 msgid "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
 msgstr "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
 
@@ -7090,9 +7102,6 @@ msgstr "Move"
 
 msgid "Move "
 msgstr "Move "
-
-msgid "Move   M"
-msgstr "Move   M"
 
 msgid "Move %d file"
 msgid_plural "Move %d files"
@@ -10132,9 +10141,6 @@ msgstr "Select this conversation in "
 
 msgid "Select this page when the search box is closed."
 msgstr "Select this page when the search box is closed."
-
-msgid "Select · Shift-drag to add"
-msgstr "Select · Shift-drag to add"
 
 msgid "Selected outlines (2 to 5)."
 msgstr "Selected outlines (2 to 5)."

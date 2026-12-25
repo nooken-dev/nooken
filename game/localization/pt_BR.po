@@ -796,8 +796,14 @@ msgstr "Copie um link e selecione Colar nos Bolsos para salvá-lo."
 msgid "Could not open your default web browser."
 msgstr "Não foi possível abrir seu navegador padrão."
 
+msgid "Drag open ground to select   ·   Hold Shift to extend the selection"
+msgstr "Arraste no chão livre para selecionar   ·   Segure Shift para ampliar a seleção"
+
 msgid "Enter a location name of 1 to 52 characters."
 msgstr "Digite um nome de 1 a 52 caracteres para o local."
+
+msgid "Finish · %d pieces"
+msgstr "Acabamento · %d peças"
 
 msgid "Follow a saved web link from the island."
 msgstr "Abra um link salvo na ilha."
@@ -873,6 +879,15 @@ msgstr "Pesquisar locais"
 
 msgid "Search, create, or visit your saved locations."
 msgstr "Pesquise, crie ou visite seus locais salvos."
+
+msgid "Select all placed pieces in this area. Choose a finish to recolor the selection."
+msgstr "Selecione todas as peças colocadas nesta área. Escolha um acabamento para mudar a cor da seleção."
+
+msgid "Select all · %s"
+msgstr "Selecionar tudo · %s"
+
+msgid "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save."
+msgstr "Seleciona todas as peças colocadas na área de construção atual. Use um atalho ou \"off\". Recarrega ao salvar."
 
 msgid "That name is already used for this location type."
 msgstr "Já existe um local desse tipo com esse nome."
@@ -4094,9 +4109,6 @@ msgstr "Arraste através de azulejos para removê-los"
 msgid "Drag an edge or corner to resize a screen."
 msgstr "Arraste uma borda ou canto para redimensionar uma tela."
 
-msgid "Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle"
-msgstr "Arraste o campo aberto para selecionar  ⁇  Arraste uma peça para mover  ⁇  Shift - arraste para adicionar  ⁇  Shift - clique para alternar"
-
 msgid "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
 msgstr "Arraste ou pressione Alt + Para cima ou para baixo para reordenar."
 
@@ -7090,9 +7102,6 @@ msgstr "Mover"
 
 msgid "Move "
 msgstr "mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover mover "
-
-msgid "Move   M"
-msgstr "Mover M"
 
 msgid "Move %d file"
 msgid_plural "Move %d files"
@@ -10132,9 +10141,6 @@ msgstr "Selecione esta conversa em "
 
 msgid "Select this page when the search box is closed."
 msgstr "Selecione esta página quando a caixa de pesquisa estiver fechada."
-
-msgid "Select · Shift-drag to add"
-msgstr "Selecione  ⁇  Shift -arrastar para adicionar"
 
 msgid "Selected outlines (2 to 5)."
 msgstr "contornos selecionados (2 a 5)."

@@ -5420,6 +5420,13 @@ const gameData = {
     ],
     [
       "input.shortcuts",
+      "build_select_all",
+      "\"Ctrl+A\"",
+      "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save.",
+      "game.toml"
+    ],
+    [
+      "input.shortcuts",
       "build_copy",
       "\"Ctrl+D\"",
       "Duplicate selection.",
@@ -21548,6 +21555,10 @@ const gameData = {
         [
           "Drag the ground",
           "Select a group. Shift-click adds or removes pieces."
+        ],
+        [
+          "Ctrl + A",
+          "Select all placed pieces in this area. Choose a finish to recolor the selection."
         ],
         [
           "M / Esc",

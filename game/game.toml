@@ -1137,6 +1137,8 @@ build_raise = "BracketRight"
 build_tint = "C"
 # Find an item.
 build_find = "Ctrl+F"
+# Select every placed piece in the current build area. Use a key chord or "off". Reloads on save.
+build_select_all = "Ctrl+A"
 # Duplicate selection.
 build_copy = "Ctrl+D"
 # Save selection.

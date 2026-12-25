@@ -762,6 +762,10 @@ func _input(event:InputEvent):
                     consume()
                     return
                 if typing:return
+                if key==KEY_A and not event.alt_pressed and not event.shift_pressed and not event.meta_pressed:
+                    builder.select_all()
+                    consume()
+                    return
                 if key in [KEY_D,KEY_S]:
                     builder.copy_selection(key==KEY_S)
                     consume()

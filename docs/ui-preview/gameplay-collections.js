@@ -427,6 +427,13 @@ commands.saveSelectedLayout=()=>{
   if(layout)beginLayoutEdit(layout)
   else toast('Select furniture or scenery to copy. Files and links keep their own identity.')
 }
+commands.copyBuildSelection=()=>{
+  const plan=selectionLayout()
+  if(!plan)return
+  clearBuild()
+  Object.assign(builderState,{plan,mode:'place',piece:plan.icon})
+  redraw()
+}
 commands.renameLayout=id=>{const layout=savedLayouts.get(id);if(layout)beginLayoutEdit(layout)}
 commands.storeLayout=()=>{
   const label=(values.layoutNameDraft||'').trim().slice(0,48)

@@ -1317,12 +1317,16 @@ document.addEventListener('keydown',e=>{
     const panel=field.closest('.gameplay-panel,.builder-tray')
     panel.querySelector('[data-search]:not([hidden])')?.click()
   }
+  if(view==='builder'&&!field.matches('input,textarea')&&
+    eventDesktopChord(e,eventShortcutKey(e))===translateDesktopChord(desktopBinding('build_select_all'))){
+    e.preventDefault();commands.builderSelectAll();return
+  }
   if(view==='builder'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,textarea')){
     const key=e.key.toLowerCase()
     if(key==='f'){e.preventDefault();commands.builderGroup('Find')}
     if(key==='z'||key==='y'){e.preventDefault();commands.buildHistory(key==='z'&&!e.shiftKey?'undo':'redo')}
     if(key==='s'&&builderState.selection){e.preventDefault();commands.saveSelectedLayout()}
-    if(key==='d'&&builderState.selection){e.preventDefault();commands.place(builderState.selection.id)}
+    if(key==='d'&&builderState.selection){e.preventDefault();commands.copyBuildSelection()}
   }
   if(view==='builder'&&e.shiftKey&&!e.ctrlKey&&e.key.toLowerCase()==='r'&&!e.target.matches('input,textarea')){
     e.preventDefault();e.stopPropagation();commands.buildAngle(gameplayStock('builder.grid.fine_rotation_degrees'))
@@ -1493,6 +1497,42 @@ const builderSnapshot=()=>({pieces:structuredClone(builderState.paint),pockets:[
 function rememberBuild(){builderState.undo.push(builderSnapshot());builderState.redo.length=0}
 commands.buildDone=()=>{clearBuild();go('hud')}
 commands.buildCancel=()=>{if(builderState.only)commands.buildDone();else{clearBuild();redraw()}}
+function setBuildSelection(pieces){
+  const ids=new Set(pieces.map(piece=>piece.id))
+  builderState.groupSelection=pieces.filter(piece=>!ids.has(piece.on))
+  builderState.selection=builderState.groupSelection[0]||null
+}
+commands.builderSelectAll=()=>{
+  if(builderState.only)return
+  clearBuild()
+  setBuildSelection(builderState.paint.filter(piece=>!piece.terrain))
+  redraw()
+}
+function buildFinishTargets(){
+  const selected=new Set(builderState.groupSelection)
+  const supports=new Set(builderState.groupSelection.map(piece=>piece.id))
+  return builderState.paint.filter(piece=>(selected.has(piece)||supports.has(piece.on))&&
+    !inventorySpec(piece.id).file&&!['link','code_pin'].includes(inventoryKind(piece.id))&&!piece.id.startsWith('shared.'))
+}
+commands.repaintBuildSelection=value=>{
+  const finish=Number(value),pieces=buildFinishTargets().filter(piece=>piece.finish!==finish)
+  if(!pieces.length)return
+  rememberBuild()
+  for(const piece of pieces)piece.finish=finish
+  redraw()
+  world.querySelector(`[data-act="repaintBuildSelection:${finish}"]`)?.focus({preventScroll:true})
+}
+let buildGroupSerial=0
+commands.groupBuildSelection=()=>{
+  const pieces=builderState.groupSelection
+  if(pieces.length<2)return
+  if(!pieces.every(piece=>piece.on===pieces[0].on)){toast('Keep the group together, or ungroup it first.');return}
+  rememberBuild()
+  const same=pieces[0].group&&pieces.every(piece=>piece.group===pieces[0].group)
+  const group=same?'':++buildGroupSerial
+  for(const piece of pieces)piece.group=group
+  redraw()
+}
 function builderBack(){
   if(builderState.only){commands.buildDone();return true}
   if(builderState.mode!=='select'||builderState.selection){commands.buildCancel();return true}
@@ -1522,12 +1562,11 @@ commands.buildFindPlot=()=>{
 commands.buildAtCenter=()=>placeBuildPiece(...(builderState.target||[50,53]))
 function selectBuildPiece(i,extend=false){
   const piece=builderState.paint[+i]
+  const members=piece.group&&builderState.mode==='select'?builderState.paint.filter(item=>item.group===piece.group):[piece]
   if(extend){
-    const found=builderState.groupSelection.indexOf(piece)
-    if(found>=0)builderState.groupSelection.splice(found,1)
-    else builderState.groupSelection.push(piece)
-  }else builderState.groupSelection=[piece]
-  builderState.selection=builderState.groupSelection[0]||null
+    const selected=builderState.groupSelection
+    setBuildSelection(selected.includes(piece)?selected.filter(item=>!members.includes(item)):[...new Set([...selected,...members])])
+  }else setBuildSelection(members)
   if(builderState.mode==='erase'){commands.builderRemove();return}
   if(builderState.mode==='lift'){commands.buildPocket();return}
   if(builderState.mode==='paint'){
@@ -1554,8 +1593,15 @@ function placeBuildPiece(x,y,on=''){
   const issue=builderIssue(x,y,on)
   if(issue){toast(issue);return}
   rememberBuild()
-  if(mode==='move'&&selection)builderState.paint.splice(builderState.paint.indexOf(selection),1)
-  if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
+  if(mode==='move'&&selection){
+    const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians)
+    const moving=builderState.groupSelection.map(item=>{
+      const dx=item.x-selection.x,dy=item.y-selection.y
+      return {...item,x:x+dx*cos-dy*sin,y:y+dx*sin+dy*cos,angle:(item.angle+angle)%360,on}
+    })
+    builderState.paint=builderState.paint.filter(item=>!builderState.groupSelection.includes(item)).concat(moving)
+    clearBuild()
+  }else if(plan)builderState.paint.push(...layoutPieces(plan,x,y,angle,planFinish))
   else if(mode==='brush'){
     const stamp=terrainStamp(piece,x,y)
     builderState.paint=builderState.paint.filter(old=>!old.terrain||Math.abs(x-old.x)>=stamp.width/2||Math.abs(y-old.y)>=stamp.depth/2)
@@ -1575,18 +1621,22 @@ function placeOnIsland(event){
     const stamp=sampleTerrain().findLast(tile=>Math.abs(x-tile.x)<tile.width/2&&Math.abs(y-tile.y)<tile.depth/2)
     if(stamp){rememberBuild();builderState.paint.splice(builderState.paint.indexOf(stamp),1);redraw()}
   }
-  else if(builderState.mode==='select'&&builderState.selection){builderState.selection=null;redraw()}
+  else if(builderState.mode==='select'&&builderState.selection){setBuildSelection([]);redraw()}
 }
 let packedTabletopSerial=0
 commands.builderRemove=(record=true)=>{
-  const selected=builderState.selection
-  if(!builderState.paint.includes(selected))return
-  if(record&&inventoryBoxes.get(selected.id)?.length){toast('Empty the container before removing it.');return}
-  const spec=inventorySpec(selected.id)
-  const tabletop=record&&spec.surface&&!spec.capacity&&!spec.shelves
-    ?builderState.paint.filter(piece=>piece.on===selected.id):[]
+  const pieces=builderState.groupSelection
+  if(!pieces.length)return
+  if(record&&pieces.some(piece=>inventorySpec(piece.id).file||inventoryBoxes.get(piece.id)?.length)){
+    toast('Put files in your pockets or empty the container before removing it.');return
+  }
+  const surfaces=pieces.filter(({id})=>{
+    const spec=inventorySpec(id)
+    return spec.surface&&!spec.capacity&&!spec.shelves
+  }).map(piece=>piece.id)
+  const tabletop=record?builderState.paint.filter(piece=>surfaces.includes(piece.on)):[]
   if(record)rememberBuild()
-  builderState.paint=builderState.paint.filter(piece=>piece!==selected&&!tabletop.includes(piece))
+  builderState.paint=builderState.paint.filter(piece=>!pieces.includes(piece)&&!tabletop.includes(piece))
   for(const piece of tabletop){
     let id=piece.id
     if(storedIn(id)){

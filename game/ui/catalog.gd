@@ -10,7 +10,7 @@ const HOME_HELP={
     "house":"An empty cottage you can enter and furnish."
 }
 const INSTRUCTIONS={
-    "select":"Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle",
+    "select":"Drag open ground to select   ·   Hold Shift to extend the selection",
     "place":"Click to place   ·   R to rotate   ·   Shift for fine placement",
     "move":"Click to set it down   ·   R to rotate   ·   Esc to cancel",
     "room":"Point at clear ground to preview your room   ·   R to rotate",
@@ -234,6 +234,8 @@ func render():
     else:scroll_position=0
     category=b.section
     root=app.ui.action
+    var focused: Control = app.get_viewport().gui_get_focus_owner()
+    var finish_focus := focused.name if focused and focused.name.begins_with("BuilderFinish") else &""
     U.clear(root)
     buttons.clear()
     var head=U.sheet(root,U.PAPER,U.R_GROUP,U.MD,U.GAP)
@@ -265,14 +267,16 @@ func render():
     tools.visible=not b.only_place
     U.anchor(tools,Control.PRESET_CENTER_LEFT,Vector2.ZERO,Vector2(U.px(U.XXL),-U.px(U.HERO)))
     var toolset=U.col(tools,U.SNUG)
-    for t in [["pointer",L10n.text("Select · Shift-drag to add"),"select"],["move",L10n.text("Move a selected piece · M"),"move"],["paint",L10n.text("Paint furniture and buildings"),"paint"],["bag",L10n.text("Put objects in your pockets"),"lift"],["grid",L10n.text("Lift a path or floor"),"scrub"],["trash",L10n.text("Remove scenery and empty furniture"),"erase"]]:
+    var select_hint := L10n.text("Select")
+    var select_all_key: String = app.monitors.workspace.keys.hint("build_select_all","Ctrl + A") if app.feeds.nested else "Ctrl + A"
+    if not select_all_key.is_empty():
+        select_hint += "\n" + L10n.text("Select all · %s") % select_all_key
+    for t in [["pointer",select_hint,"select"],["move",L10n.text("Move a selected piece · M"),"move"],["paint",L10n.text("Paint furniture and buildings"),"paint"],["bag",L10n.text("Put objects in your pockets"),"lift"],["grid",L10n.text("Lift a path or floor"),"scrub"],["trash",L10n.text("Remove scenery and empty furniture"),"erase"]]:
         var active:bool=b.mode==t[2]
         var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),U.LARGE,U.ACTIVE if active else U.FACE,U.ACTIVE_INK if active else U.INK)
         U.style_shortcut(tool,active,U.R_FRAME)
         tool.disabled=t[2]=="move" and not b.selected
-    if b.selected and b.mode=="select":
-        _selection()
-    elif b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
+    if b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
     var deep:int=84 if minimized or b.only_place else 206
     var tray=U.sheet(root,U.PAPER,U.R_FRAME,U.LG,U.GAP)
     var target_w=1110. if b.only_place else 1224.
@@ -329,6 +333,10 @@ func render():
     hint=U.txt(hint_shell,"",U.SMALL,U.KEYCAP)
     U.anchor(hint_shell,Control.PRESET_CENTER_BOTTOM,Vector2(0,42),Vector2(0,-deep-36))
     _feedback("",true)
+    if b.selected and b.mode=="select":
+        _selection(done,hint_shell)
+        var finish_button: Button = buttons.get(finish_focus)
+        if finish_button: finish_button.grab_focus.call_deferred()
     b.fingerprint=""
 
 func _feedback(words:String,valid:bool):
@@ -496,26 +504,86 @@ func _collapse():
     minimized=not minimized
     queue()
 
-func _selection():
-    var id:String=b.selected[0]
-    var wrap=U.sheet(root,U.PAPER,U.R_DIALOG,U.LG,U.LG)
-    U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(274,416),Vector2(-27,-56))
-    var stack=U.col(wrap,U.SNUG)
-    U.texture(stack,U.Art.item(db,db.objects[id]),74)
-    U.trim(U.txt(stack,db.title(id) if b.selected.size()==1 else L10n.text("%d selected")%b.selected.size(),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
-    U.button(stack,L10n.text("Move   M"),b.moving,U.ACTIVE,U.ACTIVE_INK,"move")
-    if not db.file_or_link(db.objects[id]):
-        var pair=U.row(stack,U.XS)
-        U.stretch(U.button(pair,L10n.text("Copy"),b.copy_selection.bind(false),U.FOG,U.INK,"copy",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)).tooltip_text=L10n.text("Duplicate   Ctrl + D")
-        U.stretch(U.button(pair,L10n.text("Save set"),b.copy_selection.bind(true),U.FOG,U.INK,"folder",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)).tooltip_text=L10n.text("Save a layout   Ctrl + S")
-    if b.selected.size()>1:
-        var grouped=not db.objects[id].group.is_empty()
-        U.button(stack,L10n.text("Ungroup") if grouped else L10n.text("Group"),b.make_group.bind(not grouped),U.MINT,U.PINE,"group")
-    else:U.button(stack,L10n.text("Details"),app.open.bind("item",{"id":id}),U.MINT,U.PINE,"more")
+func _selection(done: Control, instruction: Control) -> void:
+    var id: String = b.selected[0]
+    var single: bool = b.selected.size() == 1
+    var title: String = db.title(id) if single else L10n.text("%d selected") % b.selected.size()
+    var wrap := U.sheet(root,U.PAPER,U.R_GROUP,U.MD,U.MD)
+    wrap.name = "BuilderSelection"
+    var column := U.col(wrap,U.GAP)
+    var header := U.row(column,U.SM)
+    if single: U.texture(header,U.Art.item(db,db.objects[id]),U.BADGE)
+    var label := U.trim(U.txt(header,title,U.LEAD,U.INK,U.HEAVY))
+    label.name = "BuilderSelectionTitle"
+    label.tooltip_text = title
+    U.round_btn(header,"close",L10n.text("Clear selection"),b.reset,U.COMPACT).name = "BuilderClearSelection"
+
+    var scroll := U.scroll(column)
+    U.min_height(scroll,U.ACTION)
+    var content := U.stretch(U.pad(scroll,U.XS,U.XS))
+    var actions := U.col(content,U.GAP)
+    _selection_swatches(actions,b.selection_finishes())
+    U.button(actions,L10n.text("Move"),b.moving,U.ACTIVE,U.ACTIVE_INK,"move",U.TOOL).tooltip_text = L10n.text("Move a selected piece · M")
+    if b.selected.any(func(key): return not db.file_or_link(db.objects[key])):
+        var copies := Layout.flow(actions)
+        U.stretch(U.button(copies,L10n.text("Copy"),b.copy_selection.bind(false),U.FACE,U.INK,"copy",U.TOOL)).tooltip_text = L10n.text("Duplicate   Ctrl + D")
+        U.stretch(U.button(copies,L10n.text("Save set"),b.copy_selection.bind(true),U.FACE,U.INK,"folder",U.TOOL)).tooltip_text = L10n.text("Save a layout   Ctrl + S")
+    var organize := Layout.flow(actions)
+    if single:
+        U.stretch(U.button(organize,L10n.text("Details"),app.open.bind("item",{"id":id}),U.FACE,U.INK,"more",U.TOOL))
+    else:
+        var group: String = db.objects[id].group
+        var grouped: bool = not group.is_empty() and b.selected.all(func(key): return db.objects[key].group == group)
+        U.stretch(U.button(organize,L10n.text("Ungroup") if grouped else L10n.text("Group"),b.make_group.bind(not grouped),U.FACE,U.INK,"group",U.TOOL))
     if b.can_pack():
-        U.button(stack,L10n.text("Pocket"),b.store_selected,U.FOG,U.INK,"bag")
-    if not db.spec(id).get("file",false):U.button(stack,L10n.text("Remove"),b.erase_selected,U.DANGER_FILL,U.ACTIVE_INK,"trash")
-    U.button(stack,L10n.text("Clear selection"),b.reset,U.CLEAR,U.PINE)
+        U.stretch(U.button(organize,L10n.text("Pocket"),b.store_selected,U.FACE,U.INK,"bag",U.TOOL))
+    if not b.selected.any(func(key): return db.spec(key).get("file",false)):
+        U.button(actions,L10n.text("Remove"),b.erase_selected,U.DANGER_FILL,U.ACTIVE_INK,"trash",U.TOOL)
+
+    var badge: Control = root.get_parent().get_node_or_null("DebugMonitor/DebugBadge")
+    var fit := func():
+        if not is_instance_valid(wrap) or not wrap.is_inside_tree(): return
+        var top := done.get_rect().end.y + U.px(U.MD)
+        var frame := wrap.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y
+        var height := minf(frame + content.get_combined_minimum_size().y,instruction.position.y - top - U.px(U.MD))
+        var width := U.px(U.LIMIT)
+        var right := U.px(U.XXL)
+        # Keep the panel usable when the minimized log is docked along this edge.
+        if is_instance_valid(badge) and badge.is_visible_in_tree():
+            var obstacle := badge.get_global_rect().grow(U.px(U.SM))
+            if Rect2(root.size.x - right - width,top,width,height).intersects(obstacle):
+                right = root.size.x - obstacle.position.x
+        U.anchor(wrap,Control.PRESET_TOP_RIGHT,Vector2(width,height),Vector2(-right,top))
+    root.resized.connect(fit)
+    content.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
+    if badge:
+        badge.get_parent().item_rect_changed.connect(fit,CONNECT_DEFERRED)
+        badge.visibility_changed.connect(fit,CONNECT_DEFERRED)
+    wrap.tree_exiting.connect(func():
+        root.resized.disconnect(fit)
+        if is_instance_valid(badge):
+            badge.get_parent().item_rect_changed.disconnect(fit)
+            badge.visibility_changed.disconnect(fit),CONNECT_ONE_SHOT)
+    fit.call()
+
+func _selection_swatches(parent: Control, pieces: Array[Dictionary]) -> void:
+    if pieces.is_empty(): return
+    var body := U.col(U.sheet(parent,U.WHITE,U.R_CARD,U.SM,U.SM),U.SNUG)
+    var title := L10n.text("Finish") if pieces.size() == b.selected.size() else L10n.text("Finish · %d pieces") % pieces.size()
+    U.txt(body,title,U.SMALL,U.INK,U.STRONG)
+    var palette := Layout.flow(body,U.XS)
+    var colors := COLOURS if pieces.all(func(piece): return piece.kind in b.Props.OUTDOOR) else SWATCHES
+    var style := int(pieces[0].style)
+    if not pieces.all(func(piece): return int(piece.style) == style): style = -1
+    for i in colors.size():
+        var tooltip := L10n.text("Finish %d") % (i + 1)
+        var button := U.round_btn(palette,"",tooltip,b.repaint_selection.bind(i),U.COMPACT)
+        button.name = "BuilderFinish%d" % (i + 1)
+        U.set_choice(button,style == i)
+        button.accessibility_name = tooltip + (L10n.text(", selected") if style == i else "")
+        var color := U.panel(button,colors[i],U.R_FRAME)
+        U.anchor(color,Control.PRESET_CENTER,Vector2.ONE * U.px(U.ICON_MD))
+        buttons[button.name] = button
 func _placement():
     var wrap=U.sheet(root,U.PAPER,U.R_GROUP,U.LG,U.LG)
     var group_move:bool=b.mode=="move" and b.base.size()>1
