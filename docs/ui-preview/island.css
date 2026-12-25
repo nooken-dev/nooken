@@ -233,7 +233,9 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .hud-overflow footer{display:flex;align-items:center;justify-content:center;gap:var(--icon-gap)}
 .inventory-row,.held-slot,.camera-controls,.camera-head{left:50%;transform:translateX(-50%)}
 .inventory-row{bottom:var(--quickbar-bottom);gap:var(--quickbar-gap);justify-content:center}
-.inventory-row .hud-key{--size:var(--pocket-size);--art:calc(.77 * var(--size));border-radius:50%}
+.inventory-row .hud-key{--size:var(--pocket-size);--art:var(--pocket-art-size);border-radius:var(--pocket-curve)}
+.pocket-art{position:absolute;inset:0;margin:auto;width:var(--art);height:var(--art);display:flex;overflow:hidden;border-radius:var(--pocket-curve);pointer-events:none}
+.pocket-art>img{width:100%;height:100%;object-fit:cover}
 .inventory-row .hud-key:not([aria-pressed=true]){border-color:var(--hud-pocket-outline)}
 .inventory-row .hud-key:not([aria-pressed=true]):hover{background:var(--hud-pocket-hover);border-color:var(--hud-pocket-hover-outline)}
 .pocket-dragging :is(#book,#brand,#dock,#hints,.world-action,#control-tooltip){display:none}

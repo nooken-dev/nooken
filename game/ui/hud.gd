@@ -544,8 +544,8 @@ func _restyle_pocket_shapes() -> void:
         _style_pocket(button,_pocket_radius(int(button.custom_minimum_size.x)),quick[index] != "" and quick[index] == db.hand)
 
 
-func _pocket_radius(side: int) -> Variant:
-    return U.R_SMALL if _control_pockets else side / 2
+func _pocket_radius(side: float) -> Variant:
+    return U.R_SMALL if _control_pockets else side * .5
 
 
 func _hud():
@@ -801,11 +801,16 @@ func refresh_bar():
         else:
             dot.tooltip_text=(db.title(id)+"    ·    "+hint+(L10n.text("\nDrag to place or store") if app.carry.portable(id) else "")) if id else L10n.text("Import a file into pocket %d")%(i+1)
             dot.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+(db.title(id) if id else L10n.text("Empty"))
+        if id and not reserved:
+            var drawing := U.thumbnail(dot,Art.item(db,db.objects[id]),0)
+            U.stretch(drawing,true)
+            var artwork := drawing.get_parent() as PanelContainer
+            artwork.name = "PocketArtwork"
+            var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.))
+            U.fill(artwork,inset)
+        else:
+            U.fill(U.glyph(dot,"lock" if reserved else "plus",0,&"hud.quickbar_icon"),dim*.33)
         _style_pocket(dot,radius,picked)
-        var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id and not reserved else null,0)
-        if not id or reserved: U.glyph_icon(drawing,"lock" if reserved else "plus",&"hud.quickbar_icon")
-        var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.)) if id and not reserved else dim*.33
-        U.fill(drawing,inset)
         if hint.length() in [1,2,3]: _hotkey(dot,hint)
     _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible
     if _held.visible:
@@ -837,6 +842,11 @@ func _style_pocket(button: Button, radius: Variant, selected: bool) -> void:
         U.bind_color(style,^"bg_color",face)
         U.bind_color(style,^"border_color",edge if resting or selected else &"hud.quickbar_hover_border","border")
     button.add_theme_stylebox_override("focus",U.focus_ring(radius,&"button_focus",U.SELECT))
+    var artwork := button.get_node_or_null("PocketArtwork") as PanelContainer
+    if artwork:
+        var mask := artwork.get_theme_stylebox("panel") as U.Surface
+        mask.radius = _pocket_radius(button.custom_minimum_size.x - 2. * artwork.offset_left)
+        mask.measure()
 
 func hover(id:String,near:String,mouse:Vector2):
     if not play.visible:return

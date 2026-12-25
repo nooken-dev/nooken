@@ -330,8 +330,11 @@ function fitHudSpacing(){
   const fit=Math.max(0,Math.floor((width-count*28)/(count-1)))
   const separation=Math.min(requested,fit)
   setPx('quickbar-gap',separation)
-  setPx('pocket-size',Math.min(hud('quickbar_slot_size'),Math.max(56,Math.round(innerWidth*.0415)),
-    Math.floor((width+separation)/count)-separation))
+  const pocketSize=Math.min(hud('quickbar_slot_size'),Math.max(56,Math.round(innerWidth*.0415)),
+    Math.floor((width+separation)/count)-separation)
+  setPx('pocket-size',pocketSize)
+  setPx('pocket-art-size',pocketSize-2*Math.min(pocketSize*.2,hud('quickbar_icon_padding')*canvas))
+  body.style.setProperty('--pocket-curve',50*appliedStock('ui.sizing.corner_scale')+'%')
 }
 function fitShortcutTiles(sizes, corner, direction, alignment, bounds, edge, gap){
   const top=corner==='top', placed=[]
@@ -507,7 +510,9 @@ function pocketsRow(){
     const label=id?pocketTitle(id):`Import a file into pocket ${i+1}`
     const shortcut=(i+1)%10
     const tip=id?`${label}   ·   ${shortcut}\nDrag to place or store`:label
-    return `<button class="hud-key pocket" aria-label="${esc(label)}" data-act="${id?'equip':'pocketImport'}:${i}" aria-pressed="${held===i}" ${tooltipAttr(tip)}>${id?pocketArt(id):icon('plus')}<kbd>${shortcut}</kbd></button>`
+    const photo=id&&albumFile(id)?.[1]
+    const art=id?`<span class="pocket-art" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:pocketArt(id)}</span>`:icon('plus')
+    return `<button class="hud-key pocket" aria-label="${esc(label)}" data-act="${id?'equip':'pocketImport'}:${i}" aria-pressed="${held===i}" ${tooltipAttr(tip)}>${art}<kbd>${shortcut}</kbd></button>`
   }).join('')}</div>`
 }
 function equip(i){
