@@ -23,9 +23,8 @@ jobs:
           stage=$(mktemp -d)
           git archive HEAD game platform/bridge platform/linux plugins/hermes plugins/office plugins/moon plugins/snapmaker \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
-          bash scripts/launch/legacy-player.sh "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
-          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/puffin-bay-source.zip" .revision game platform plugins scripts tests linux)
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/puffin-bay-source.zip" .revision game platform plugins scripts tests)
       - name: Publish the source ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,7 +99,6 @@ jobs:
             exit 0
           fi
           printf '%s\n' "$GITHUB_SHA" > .revision
-          bash scripts/launch/legacy-player.sh "$PWD"
-          zip -qr "$asset" .revision linux scripts/launch platform/linux tests/game/update_smoke.gd build \
+          zip -qr "$asset" .revision scripts/launch platform/linux tests/game/update_smoke.gd build \
             -x 'build/island/.godot/editor/*' 'build/import.log' 'build/compositor/*.c' 'build/compositor/*.h'
           gh release upload "$tag" "$asset"

@@ -296,7 +296,6 @@ def seed():
                         "game", "platform/bridge", "platform/linux", "plugins",
                         "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd"], check=True)
         subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
-        subprocess.run(["/bin/bash", candidate / "scripts/launch/legacy-player.sh", candidate], check=True)
         (candidate / ".revision").write_text(commit + "\n")
         log.write_text(f"Preparing initial installation of {commit}\n")
         build(candidate, log)
@@ -307,7 +306,11 @@ def seed():
 def install_agent_links(release):
     # All these links follow one installation pointer, including during a rollback.
     # Existing personal skills and command files remain in place.
-    skill = Path("linux/mcp/skills/puffin-bay")
+    previous_mcp = Path("linux/mcp")
+    mcp = Path("platform/linux/mcp")
+    if not (release / mcp).is_dir():
+        mcp = previous_mcp
+    skill = Path("skills/puffin-bay")
     config = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
     roots = {HOME / ".agents/skills", HOME / ".codex/skills", HOME / ".claude/skills",
              HOME / ".config/opencode/skills", config / "opencode/skills"}
@@ -315,15 +318,25 @@ def install_agent_links(release):
         if os.environ.get(name):
             roots.add(Path(os.environ[name]) / "skills")
     links = [(folder / "puffin-bay", skill) for folder in sorted(roots)]
-    links.append((HOME / ".local/bin/puffin-bay-mcp", Path("linux/mcp/launch.sh")))
+    links.append((HOME / ".local/bin/puffin-bay-mcp", Path("launch.sh")))
     for dest, relative in links:
-        if not (release / relative).exists():
-            raise UpdateError(f"The release is missing {relative}.")
+        if not (release / mcp / relative).exists():
+            raise UpdateError(f"The release is missing {mcp / relative}.")
+    for dest, relative in links:
         dest.parent.mkdir(parents=True, exist_ok=True)
+        target = ROOT / "current" / mcp / relative
         try:
-            dest.symlink_to(ROOT / "current" / relative)
+            dest.symlink_to(target)
         except FileExistsError:
-            if not dest.is_symlink() or Path(os.readlink(dest)) != ROOT / "current" / relative:
+            existing = Path(os.readlink(dest)) if dest.is_symlink() else None
+            if existing == target:
+                continue
+            if mcp != previous_mcp and existing == ROOT / "current" / previous_mcp / relative:
+                with tempfile.TemporaryDirectory(dir=dest.parent) as work:
+                    replacement = Path(work) / dest.name
+                    replacement.symlink_to(target)
+                    replacement.replace(dest)
+            else:
                 print(f"Kept existing agent files at {dest}", file=sys.stderr)
 
 
@@ -331,7 +344,10 @@ def launch_one(release, arguments, activate, recovered=False):
     commit = release.name
     print(f"Puffin Bay {commit[:7]}/dev", flush=True)
     env = runtime_env(release)
-    env.update(PUFFIN_PLAYER_PREPARED="1", PUFFIN_UPDATE_SCRIPT=str(release / "linux/player.py"),
+    update_script = release / "scripts/launch/player.py"
+    if not update_script.is_file():
+        update_script = Path(__file__).resolve()
+    env.update(PUFFIN_PLAYER_PREPARED="1", PUFFIN_UPDATE_SCRIPT=str(update_script),
                PUFFIN_SOURCE_PROJECT=os.environ.get("PUFFIN_SOURCE_PROJECT", str(LAUNCH_SOURCE)))
     if not env.get("PUFFIN_GAME_CONFIG"):
         for path in ("game/game.local.toml", "island/game.local.toml"):
@@ -398,6 +414,7 @@ def launch(arguments):
                     recovered = True
                     continue
             else:
+                install_agent_links(current)
                 status, _ = launch_one(current, arguments, False, recovered)
                 recovered = False
             if status != RESTART or not selected("pending"):
