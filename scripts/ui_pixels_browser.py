@@ -8,6 +8,7 @@ for a key chord, insertion text or a wheel delta (number or {x, y}), and ms for
 an optional delay after the step. An empty case list inventories the live routes.
 Verify final state with web.expect (view, heading, visible and hidden selectors).
 Use web.settled for selectors that identify the final frame of an animated state.
+Edit HUD samples use native.hud_width_phase on both sides of a comparison.
 """
 
 import argparse
@@ -227,6 +228,22 @@ ENTRY = r"""async () => {
             el.checkVisibility({visibilityProperty:true,opacityProperty:true})).map(el => ({
             element:el.id || el.className, rect:el.getBoundingClientRect().toJSON(),
             opacity:Number(getComputedStyle(el).opacity)}))};
+}"""
+
+SAMPLE_HUD_WIDTH = r"""async phase => {
+    // Seek the real guide animation, leaving the independent page entrance alone.
+    const motion = hudWidthMotion;
+    if (!motion || motion.effect.target !== document.querySelector('#book') || motion.playState === 'idle')
+        throw new Error("Edit HUD did not start its width animation");
+    const duration = motion.effect.getComputedTiming().duration;
+    if (!Number.isInteger(phase) || phase < 0 || phase >= duration)
+        throw new Error("Invalid Edit HUD width sample time");
+    motion.pause();
+    motion.currentTime = phase;
+    await motion.ready;
+    if (motion.playState !== 'paused' || motion.currentTime !== phase)
+        throw new Error("Edit HUD did not hold the requested width phase");
+    return {animation:'menu_book_width', elapsed_ms:motion.currentTime, duration_ms:duration};
 }"""
 
 SETTLED_FRAME = r"""async (selectors, timeoutMs) => {
@@ -715,10 +732,16 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
                     raise type(error)(f"Step {index} ({step.get('action')}): {error}") from error
             time.sleep(settle)
             page.ready()
+            phase = (case.get("native") or {}).get("hud_width_phase")
+            sample = {}
+            if phase is not None:
+                settled = settled or ["#book"]
+                if phase != "settled":
+                    sample = page.run(SAMPLE_HUD_WIDTH, phase)
             frame = None
             if settled:
                 frame = page.run(SETTLED_FRAME, settled, 4000)
-                details["frame"] = dict(frame, mode="settled")
+                details["frame"] = dict(frame, mode="sampled" if sample else "settled", **sample)
                 if not frame["stable"]:
                     raise RuntimeError("Final guide frame did not settle while the requested markers were visible")
             selectors = [*MEASURE, *spec.get("measure", [])]

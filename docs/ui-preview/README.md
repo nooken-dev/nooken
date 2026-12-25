@@ -148,7 +148,7 @@ Godot comparisons also measure the text and hints in visible fields. Repeated la
 
 The live comparison converts the manifest’s native wheel units to the browser’s pixel units. Both drivers send real wheel input with the same scroll factor.
 
-Edit HUD width samples replay the real Camera shortcut right-click. The audit holds the Paint width tween at its requested elapsed time while the panel entrance finishes. Its evidence records the tween phase, wall time, and physical bounds. The settled case lets both animations finish normally.
+Edit HUD width samples right-click the Browser shortcut. Both Godot and the offline guide hold their own width animation at the time specified by `native.hud_width_phase`. The independent panel entrance finishes before capture. Compare the recorded elapsed time and physical bounds at 0 ms and 65 ms with the settled case, which lets both animations finish normally. A fixed delay after the click would include browser and screenshot overhead.
 
 Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each eligible button. Inspect `coverage.json` for unavailable cases, clipped or disabled buttons, repeated names and unstable control IDs. Fresh indexes also record when a focused modal shields controls on a lower layer or a preview disables input for its descendants. Ordinary overlaps still get a pointer test.
 

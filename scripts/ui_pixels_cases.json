@@ -3390,7 +3390,7 @@
         "route": "hud",
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": ".hud-corner [data-go='browser']", "ms": 24}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']"}
         ],
         "settle_ms": 0,
         "measure": ["#book"],
@@ -3399,7 +3399,7 @@
     },
     {
       "id": "hud-shortcut-context-width-65",
-      "title": "Edit HUD width after a 65 ms expansion wait",
+      "title": "Edit HUD width 65 ms into its expansion",
       "category": "Interaction",
       "native": {
         "page": "",
@@ -3419,7 +3419,7 @@
         "route": "hud",
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": ".hud-corner [data-go='browser']", "ms": 65}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']"}
         ],
         "settle_ms": 0,
         "measure": ["#book"],
