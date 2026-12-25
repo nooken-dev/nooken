@@ -11,7 +11,7 @@
 font_micro = 12
 # Hints, metadata and miniature controls (12 to 16).
 font_caption = 14
-# Secondary labels, dense and compact actions and toolbars (14 to 18).
+# Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18).
 font_small = 16
 # Reading text, inputs and actions (16 to 20).
 font_body = 18

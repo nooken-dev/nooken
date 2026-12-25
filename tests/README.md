@@ -42,6 +42,8 @@ Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../do
 
 For the Settings and inventory journeys on Windows, run `node tests/run-windows.mjs settings settings_search hud_shortcuts hud_widgets storage ui_reference ui_palette plugins`. Repeat with `--compact`. The runner creates the disposable workspace for HUD edits and relaunches the game to verify that an intentionally empty shortcut layout survives a restart. The `gust` character test gets its own fresh workspace.
 
+Run `bash scripts/launch/linux.sh --test-launch` to check the loading screen and first use of Pockets, Settings, Builder, weather and a room in a fresh village. Run `--test-tutorial` for the practice island and handoff to that village.
+
 Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.
 
 Run `bash scripts/launch/linux.sh --test-t3-crew --startup-only` to check that you can return to the island as soon as T3 displays its startup window, then restore the same window. For a slow Linux launch, run `python3 tests/linux/t3_keyring_probe.py`. It times standard Secret Service pings on two private buses in a temporary home and runtime directory. A timeout returns status 1, and a machine without a provider reports a skip.

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Measure first use in an isolated real player. Compare runs with disposable
 ## driver caches as well as a second run with the same cache.
+const Metrics := preload("res://ui/metrics.gd")
 var _app
 var _issues := 0
 var _checks := 0
@@ -26,6 +27,10 @@ func _exercise() -> void:
     while Time.get_ticks_msec() < deadline:
         if not saw_screen and current_scene and current_scene.has_node("LaunchScreen"):
             saw_screen = true
+            if "--baseline" not in OS.get_cmdline_user_args():
+                var status := current_scene.find_child("LoadingStage",true,false) as Label
+                _check(status and status.get_theme_font_size("font_size") == Metrics.px(Metrics.SMALL),
+                    "The stock loading message matches compact action text")
             if "--capture-launch" in OS.get_cmdline_user_args():
                 await RenderingServer.frame_post_draw
                 root.get_texture().get_image().save_png(profile.path_join("launch.png"))
@@ -48,10 +53,14 @@ func _exercise() -> void:
         var weather = _app.stage.weather
         _check(weather._drops and weather._ripples and not weather._drops.visible and not weather._ripples.visible,
             "Weather resources are ready without showing precipitation")
-    if _app.ui.teaching(): _app.ui.tutorial._skip.pressed.emit()
+    _check(not _app.ui.teaching() and _app.stage.nodes.has("cottage"),
+        "First-use checks start in the permanent village")
     await _sample("walk",_app.stage.footpath.go.bind(Vector2(2.,5.)))
-    await _sample("phone",_app.open.bind("phone"))
-    _check(_app.mode=="phone","The phone is usable on its first open")
+    await _sample("pockets",_app.open.bind("bag"))
+    _check(_app.mode=="bag","Pockets is usable on its first open")
+    _app.close_all()
+    await _sample("settings",_app.open.bind("settings"))
+    _check(_app.mode=="settings" and _app.ui.menu_book()!=null,"Settings is usable on its first open")
     _app.close_all()
     await _sample("build",_app.open.bind("build"))
     _check(_app.mode=="build","The build tools are usable on their first open")

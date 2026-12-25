@@ -542,7 +542,10 @@ func _restyle_pocket_shapes() -> void:
     _control_pockets = control
     for index in quick.size():
         var button := quick_slot(index)
-        _style_pocket(button,_pocket_radius(int(button.custom_minimum_size.x)),quick[index] != "" and quick[index] == db.hand)
+        var radius: Variant = _pocket_radius(button.custom_minimum_size.x)
+        var selected: bool = quick[index] != "" and quick[index] == db.hand
+        U.style_shortcut(button,selected,radius)
+        _paint_pocket(button,radius,selected)
 
 
 func _pocket_radius(side: float) -> Variant:
@@ -790,7 +793,7 @@ func refresh_bar():
         var slot := play_motion.slot(quickbar)
         # A held pocket rises toward the island from either edge.
         slot.lift = (U.px(U.MD) if picked else 0) * (-1 if _pockets_top else 1)
-        var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,radius)
+        var dot=U.shortcut_tile(slot,app.hotkey.bind(i),0,picked,radius)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size = Vector2.ONE * dim
         if id and not reserved:dot.set_meta("carry_id",id)
@@ -811,7 +814,7 @@ func refresh_bar():
             U.fill(artwork,inset)
         else:
             U.fill(U.glyph(dot,"lock" if reserved else "plus",0,&"hud.quickbar_icon"),dim*.33)
-        _style_pocket(dot,radius,picked)
+        _paint_pocket(dot,radius,picked)
         if hint.length() in [1,2,3]: _hotkey(dot,hint)
     _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible
     if _held.visible:
@@ -832,10 +835,9 @@ func refresh_bar():
     _bar_moved.call_deferred()
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
-func _style_pocket(button: Button, radius: Variant, selected: bool) -> void:
+func _paint_pocket(button: Button, radius: Variant, selected: bool) -> void:
     var fill := &"hud.quickbar_selected_background" if selected else &"hud.quickbar_empty_background"
     var edge := &"hud.quickbar_selected_border" if selected else &"hud.quickbar_empty_border"
-    U.style_shortcut(button,selected,radius)
     for state in ["normal","hover","pressed","hover_pressed","disabled"]:
         var style: StyleBoxFlat = button.get_theme_stylebox(state)
         var resting: bool = state in ["normal","disabled"]

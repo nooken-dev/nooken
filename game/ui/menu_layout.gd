@@ -54,10 +54,9 @@ static func action(parent: Control, title: String, key: String, invoke: Callable
 
 
 static func app_tile(parent: Control, title: String, art: Texture2D, invoke: Callable, compact := false) -> Button:
-    var button := U.button(parent,"",invoke,U.FACE,U.INK,"",U.TILE_SM if compact else U.TILE_MD,0,U.R_CONTROL)
+    var button := U.shortcut_tile(parent,invoke,U.TILE_SM if compact else U.TILE_MD)
     button.accessibility_name = title
     button.tooltip_text = title
-    U.style_shortcut(button,false,U.R_CONTROL)
     U.stretch(button)
     var box := U.col(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     box.name = "TileContent"

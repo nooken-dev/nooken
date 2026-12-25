@@ -159,7 +159,7 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}
 .app-key-art{position:relative;display:inline-flex;flex:none}
 :is(.library-app,.launcher-result) .app-shortcut-badge{
-  flex:none;min-width:max-content;white-space:nowrap;padding-inline:var(--icon-gap);pointer-events:none
+  flex:none;min-width:max-content;white-space:nowrap;padding-inline:var(--library-tight);pointer-events:none
 }
 .app-key-art kbd.app-shortcut-badge{position:absolute;inset:auto 0 0 auto;pointer-events:none}
 body[data-view=app_key_shortcut] main{padding:var(--launcher-inset);background:var(--scene-shade)}
@@ -289,9 +289,9 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-editable .shortcut-results .chunk:is([aria-selected=true],:has(.shortcut-edited))>.sym{color:var(--pine-ink)}
 .shortcut-editable .shortcut-chord{gap:var(--icon-gap)}
 .shortcut-editable .shortcut-chord kbd{
-  background:var(--rim);color:var(--key);font:var(--weight-heavy,900) var(--library-caption)/1.4 var(--body),sans-serif;
+  background:var(--rim);color:var(--key);font:var(--weight-heavy,900) var(--library-name)/1.4 var(--body),sans-serif;
   min-width:var(--shortcut-keycap-size);min-height:var(--shortcut-keycap-size);border:var(--outline) solid var(--key);border-radius:var(--chip-corner);
-  padding:0 calc(var(--icon-gap) - var(--outline));box-shadow:0 var(--button-depth) var(--shade)
+  padding:0 var(--library-tight);box-shadow:0 var(--button-depth) var(--shade)
 }
 .shortcut-reference .shortcut-head .chunk{min-height:var(--compact)}
 .shortcut-reference .shortcut-head .chunk[aria-pressed=true]{background:var(--tint)}

@@ -6900,8 +6900,8 @@ msgstr "Carregando falha Fechar texto do botão em seu estado pressionado."
 msgid "Loading game resources…"
 msgstr "Carregando os recursos do jogo…"
 
-msgid "Loading screen status text size in UI pixels (12–28)."
-msgstr "Tamanho do texto de status na tela de carregamento, em pixels da interface (12–28)."
+msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
+msgstr "Tamanho do texto de status durante o carregamento, em pixels da interface (12 a 28, padrão 16). Entra em vigor ao abrir o jogo novamente."
 
 msgid "Loading screen title size in UI pixels (22–64)."
 msgstr "Tamanho do título da tela de carregamento, em pixels da interface (22–64)."
@@ -10209,8 +10209,8 @@ msgstr "Texto secundário e de erro."
 msgid "Secondary information text in the cinema header."
 msgstr "Texto de informação secundária no cabeçalho do cinema."
 
-msgid "Secondary labels, dense and compact actions and toolbars (14 to 18)."
-msgstr "Rótulos secundários, ações densas e compactas e barras de ferramentas (14 a 18)."
+msgid "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18)."
+msgstr "Rótulos secundários, teclas de atalho, ações em layouts densos ou compactos e barras de ferramentas (14 a 18)."
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "Secundário Tailscale controles e bordas de campo."

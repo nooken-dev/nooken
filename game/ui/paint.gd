@@ -1014,6 +1014,29 @@ static func danger(parent: Node, words: String, act: Callable, icon := "", heigh
     return button(parent,words,act,DANGER_FILL,ACTIVE_INK,icon,height)
 
 
+# A tile owns its artwork and caption. Install its final state styles once,
+# without constructing six ordinary button faces only to replace them.
+static func shortcut_tile(parent: Node, act: Callable, height: Variant, selected := false,
+        radius: Variant = R_CONTROL, symbol := "", ink: Variant = INK) -> Button:
+    var spec: Array = BUTTONS.get(height, BUTTONS[ACTION])
+    var tile := _button_control(height,spec[2],spec[3])
+    style_shortcut(tile,selected,radius)
+    if symbol and BUTTONS.has(height): min_width(tile,height)
+    _attach_button(parent,tile,act,symbol,ink,true)
+    return tile
+
+
+static func _button_control(height: Variant, px: Variant, symbol_size: Variant) -> Button:
+    var c := Button.new()
+    min_height(c,height)
+    c.size_flags_vertical = MID
+    _typeface(c,HEAVY)
+    type_size(c,px)
+    separation(c,SM,&"h_separation")
+    icon_width(c,symbol_size)
+    return c
+
+
 static func button(p: Node, words: String, act: Callable = Callable(), bg: Variant = FOG,
         fg: Variant = INK, icon: Variant = "", height: Variant = ACTION, padx: Variant = null,
         r: Variant = null, px: Variant = null, themed := true, part := "", inset_focus := false) -> Button:
@@ -1029,15 +1052,9 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
         elif bg in [CORAL]: bg = DANGER_FILL
     if bg in [SUN] and fg in [DARK,INK]: bg = ACTIVE
     if bg in ACTION_FILLS and fg in [WHITE,INK,DARK]: fg = ACTIVE_INK
-    var c := Button.new()
+    var c := _button_control(height,px,spec[3])
     if inset_focus: c.set_meta(&"inset_focus", true)
     c.text = words
-    min_height(c,height)
-    c.size_flags_vertical = MID
-    _typeface(c,HEAVY)
-    type_size(c,px)
-    separation(c,SM,&"h_separation")
-    icon_width(c,spec[3])
     if not words and icon and BUTTONS.has(height):
         min_width(c,height)
     elif words and p is HBoxContainer and BUTTONS.has(height):
@@ -1047,19 +1064,23 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
         bind_appearance(c, ^"custom_maximum_size:x", control_size.bind(LIMIT))
 
     style_button(c,bg,fg,r,padx,CLEAR,themed,null,0,part)
-    if icon is Texture2D:c.icon=icon
-    elif icon is String and not icon.is_empty():
-        c.set_meta(&"button_symbol",icon)
-        glyph_icon(c,icon,fg,false,themed)
-    c.expand_icon=words.is_empty()
-    if words.is_empty():c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-    connect_click(c,act)
-    attach(p,c)
+    _attach_button(p,c,act,icon,fg,themed)
     if c.custom_maximum_size.x > 0 and c.get_minimum_size().x > c.custom_maximum_size.x:
         c.tooltip_text = words
         c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         min_width(c,LIMIT)
     return c
+
+
+static func _attach_button(p: Node, c: Button, act: Callable, icon: Variant, fg: Variant, themed: bool) -> void:
+    if icon is Texture2D:c.icon=icon
+    elif icon is String and not icon.is_empty():
+        c.set_meta(&"button_symbol",icon)
+        glyph_icon(c,icon,fg,false,themed)
+    c.expand_icon=c.text.is_empty()
+    if c.text.is_empty():c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    connect_click(c,act)
+    attach(p,c)
 
 
 static func _button_part(bg: Variant) -> String:
@@ -1531,14 +1552,16 @@ static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK,edge:Variant
     if bg in [DARK] and fg in [WHITE]:
         bg = FRAME_RIM
         fg = KEYCAP
-    var c=sheet(p,bg,R_CHIP,SM,XXS)
+    # Keep the square minimum for a single key and leave room for a full
+    # modifier chord beside the app icon on a narrow grid tile.
+    var c=sheet(p,bg,R_CHIP,XS,XXS)
     if edge != null:
         bind_color(c.get_theme_stylebox("panel"),^"border_color",edge,"border")
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     c.size_flags_vertical=MID
     min_width(c,MINI)
     min_height(c,MINI)
-    txt(c,words,CAPTION,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    txt(c,words,SMALL,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     return c
 
 static func badge(p:Node,text:String,bg:Variant=MINT,fg:Variant=PINE,px:Variant=SMALL)->PanelContainer:

@@ -400,9 +400,8 @@ func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),
     var active:bool=not sheet and (id==b.kind or b.plan.get("uid","")==id) and b.mode!="move"
     if not action.is_valid():
         action=app.open.bind("build",{"kind":id,"style":b.tint,"home_plan":b.home_plan}) if sheet else b.choose.bind(id)
-    var tile=U.button(p,"",action,U.FACE,U.INK,"",U.NORMAL if sheet else U.TILE_MD,0,U.R_CONTROL)
+    var tile=U.shortcut_tile(p,action,U.NORMAL if sheet else U.TILE_MD,active)
     tile.accessibility_name=label
-    U.style_shortcut(tile,active,U.R_CONTROL)
     if sheet:U.stretch(tile)
     else:U.min_width(tile,U.NORMAL)
     tile.gui_input.connect(_pin_event.bind(id))

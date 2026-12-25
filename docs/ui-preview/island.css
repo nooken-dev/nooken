@@ -145,7 +145,7 @@ body:not(.guide) #heading .sym{flex:none}
 .bay-page .desk-apps{grid-template-columns:repeat(4,minmax(0,1fr))}
 @container(max-width:500px){.bay-page .desk-apps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container(max-width:360px){.bay-page .desk-apps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.bay-page :is(.item-grid,.bay-tiles,.bay-looks,.photo-grid) .choice{flex-direction:column;font-size:15px;line-height:1.15;padding:10px 6px 13px;--art:68px;gap:7px;overflow-wrap:anywhere}
+.bay-page :is(.item-grid,.bay-tiles,.bay-looks,.photo-grid) .choice{flex-direction:column;font-size:var(--library-name);line-height:1.15;padding:10px 6px 13px;--art:68px;gap:7px;overflow-wrap:anywhere}
 .bay-page .bay-tiles .choice{--art:49px;min-height:103px}
 .bay-tiles .choice .sym{width:38px;height:38px}
 .bay-tiles .choice span{width:100%}
@@ -186,7 +186,7 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .hud-left{left:var(--widget-left);bottom:var(--widget-bottom)}
 .hud-key,.hud-pill,body:is(.closed,[data-shortcut-island]) #resume{--paint-fill:var(--button-face);border:var(--button-tile-outline) solid var(--hud-shortcut-outline);background:var(--paint-fill);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
 body:is(.closed,[data-shortcut-island]) #resume{left:auto;top:var(--top-shortcut-top);right:var(--top-shortcut-right);transform:none;min-height:var(--settings-shortcut-size,var(--key-size));gap:10px;white-space:nowrap;font:1000 18px var(--body);padding:0 17px 3px}
-body:is(.closed,[data-shortcut-island]) #resume kbd,.hud-pill kbd,.hud-key kbd,.app-shortcut-badge{color:var(--key);background:var(--rim);border:var(--outline) solid var(--hud-keycap-outline);box-shadow:var(--button-shadow);border-radius:9px;padding:1px 6px;font:1000 14px/1.35 var(--body)}
+body:is(.closed,[data-shortcut-island]) #resume kbd,.hud-pill kbd,.hud-key kbd,.app-shortcut-badge{color:var(--key);background:var(--rim);border:var(--outline) solid var(--hud-keycap-outline);box-shadow:var(--button-shadow);border-radius:var(--chip-corner);padding:1px var(--library-tight);font:var(--weight-heavy,900) var(--library-name)/1.35 var(--body)}
 body:is(.closed,[data-shortcut-island]) #resume kbd{border:0;padding:3px 7px}
 body:is(.closed,[data-shortcut-island]) #resume:hover{background:var(--hud-shortcut-hover);border-color:var(--hud-shortcut-hover-outline)}
 body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}

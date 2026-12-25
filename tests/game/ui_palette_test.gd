@@ -644,6 +644,7 @@ func _reported_controls(app, mode: String, folder: String) -> void:
         var keycap: PanelContainer = button.get_node("Hotkey")
         var key: Label = keycap.get_child(0)
         var key_style: StyleBoxFlat = keycap.get_theme_stylebox("panel")
+        _check(key.get_theme_font_size("font_size") == U.px(U.SMALL), "%s pocket shortcut label size" % mode)
         _assert_contrast(key.get_theme_color("font_color"),key_style.bg_color,4.5,"%s pocket shortcut" % mode)
         if pockets[index].is_empty():
             var mark: TextureRect = button.get_child(0)

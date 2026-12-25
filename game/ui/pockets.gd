@@ -127,9 +127,8 @@ func _tile(target:Control,o:Dictionary,special:="",height:=U.NORMAL,art_size:=U.
     if external or container:
         cell=U.stretch(U.attach(target,Control.new()))
         U.min_height(cell,height)
-    var tile=U.button(cell,"",_pocket_action(o),U.FACE,U.INK,"",height,0,U.R_CONTROL)
+    var tile=U.shortcut_tile(cell,_pocket_action(o),height,belongs)
     tile.name="PocketItem_"+String(o.id).validate_node_name()
-    U.style_shortcut(tile,belongs,U.R_CONTROL)
     U.stretch(tile)
     tile.tooltip_text=db.title(o.id)+"   ·   "+db.location(o.id)
     if app.mode in ["bag","storage"] and app.carry.portable(o.id):
@@ -230,9 +229,8 @@ func _slot_controls(panel:Control,count:int,id:String):
         var current:String=bar[i] if i<bar.size() else ""
         var reserved:bool=current!="" and not db.item_available(current)
         var on:bool=choosing and id==current
-        var circle=U.button(row,"",_move_slot.bind(id,i) if choosing else Callable(),U.FACE,U.PINE,"",U.ACTION,0,U.R_FRAME)
+        var circle=U.shortcut_tile(row,_move_slot.bind(id,i) if choosing else Callable(),U.ACTION,on,U.R_FRAME)
         U.min_width(circle,U.ACTION)
-        U.style_shortcut(circle,on,U.R_FRAME)
         circle.name="ChoosePocket%d"%(i+1)
         circle.disabled=reserved or (choosing and not current.is_empty() and db.parent(id)!="bag")
         circle.tooltip_text=L10n.text("Reserved in another location") if reserved else (db.title(current) if current else L10n.text("Empty slot"))
@@ -413,9 +411,8 @@ func _render_slots():
             _tile(grid,db.objects[id],str(i+1))
             continue
         var reserved:=not id.is_empty()
-        var button:=U.button(grid,"",Callable() if reserved else app.import_files.bind("bag",false,i),
-            U.FACE,U.SOFT if reserved else U.PINE,"lock" if reserved else "plus",U.NORMAL,0,U.R_CONTROL)
-        U.style_shortcut(button,false,U.R_CONTROL)
+        var button:=U.shortcut_tile(grid,Callable() if reserved else app.import_files.bind("bag",false,i),
+            U.NORMAL,false,U.R_CONTROL,"lock" if reserved else "plus",U.SOFT if reserved else U.PINE)
         U.stretch(button)
         button.disabled=reserved
         button.tooltip_text=L10n.text("Reserved in another location") if reserved else L10n.text("Import into slot %d")%(i+1)

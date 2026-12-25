@@ -43,6 +43,8 @@ func check_hud_faces() -> void:
         check(plate.bg_color == U.background(U.FRAME_RIM) and plate.border_width_top > 0
             and plate.border_color == U.background(&"hud.keycap_border")
             and cap.get_child(0).text == "I", "Pockets carries an outlined, readable keycap")
+        check(cap.get_child(0).get_theme_font_size("font_size") == U.px(U.SMALL),
+            "HUD keycaps use the compact action label size")
     for button: Button in [bag, game.ui.settings_btn]:
         if not button: continue
         var normal: StyleBoxFlat = button.get_theme_stylebox("normal")

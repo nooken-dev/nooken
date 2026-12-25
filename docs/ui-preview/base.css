@@ -213,7 +213,7 @@ output{font-weight:1000;text-align:right;min-width:52px}
 .sample{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .bookmark{font-weight:900;color:var(--sea)}
 #content .pagefoot{margin-top:24px;border-top:2px dashed var(--seam);padding-top:16px}
-.pagefoot button{font-size:15px}
+.pagefoot button{font-size:var(--library-name)}
 .scroll{overflow-y:auto}
 .reduce *,.reduce *::before,.reduce *::after,.reduce dialog::backdrop{transition:none!important;animation:none!important}
 .reduce button:where(:hover,:active):not(.rail button,#resume){transform:none}

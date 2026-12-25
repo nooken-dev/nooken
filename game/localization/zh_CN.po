@@ -6896,8 +6896,8 @@ msgstr "装入失败关闭按键文本。"
 msgid "Loading game resources…"
 msgstr "正在加载游戏资源…"
 
-msgid "Loading screen status text size in UI pixels (12–28)."
-msgstr "正在以 UI 像素装入屏幕状态文本大小( 12- 28)。"
+msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
+msgstr "加载状态文字的大小，单位为界面像素（12 至 28，默认 16）。下次启动时生效。"
 
 msgid "Loading screen title size in UI pixels (22–64)."
 msgstr "以 UI 像素装入屏幕标题大小( 22- 64)。"
@@ -10202,8 +10202,8 @@ msgstr "次要文字和错误文字。"
 msgid "Secondary information text in the cinema header."
 msgstr "电影标题中的次要信息文本。"
 
-msgid "Secondary labels, dense and compact actions and toolbars (14 to 18)."
-msgstr "次要标签、密集和紧凑布局中的操作及工具栏（14 至 18）。"
+msgid "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18)."
+msgstr "次要标签、快捷键键帽、密集和紧凑布局中的操作及工具栏（14 至 18）。"
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "二级 Tailscale 控制和字段边缘。"

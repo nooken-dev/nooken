@@ -384,8 +384,8 @@ signin_url = "http://neverssl.com"
 message_width_px = 280
 # Loading screen title size in UI pixels (22–64).
 title_size_px = 36
-# Loading screen status text size in UI pixels (12–28).
-message_size_px = 15
+# Loading status text in UI pixels (12–28, default 16). Applies on the next launch.
+message_size_px = 16
 # Fade-out duration in seconds (0–2), before the UI duration multiplier.
 fade_seconds = 0.24
 

@@ -6900,8 +6900,8 @@ msgstr "Loading failure Close button text in its pressed state."
 msgid "Loading game resources…"
 msgstr "Loading game resources…"
 
-msgid "Loading screen status text size in UI pixels (12–28)."
-msgstr "Loading screen status text size in UI pixels (12–28)."
+msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
+msgstr "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 
 msgid "Loading screen title size in UI pixels (22–64)."
 msgstr "Loading screen title size in UI pixels (22–64)."
@@ -10209,8 +10209,8 @@ msgstr "Secondary and error text."
 msgid "Secondary information text in the cinema header."
 msgstr "Secondary information text in the cinema header."
 
-msgid "Secondary labels, dense and compact actions and toolbars (14 to 18)."
-msgstr "Secondary labels, dense and compact actions and toolbars (14 to 18)."
+msgid "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18)."
+msgstr "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18)."
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "Secondary Tailscale controls and field edges."

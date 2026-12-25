@@ -24,7 +24,7 @@ const gameData = {
         14,
         18,
         "font",
-        "Secondary labels, dense and compact actions and toolbars"
+        "Secondary labels, shortcut keycaps, dense and compact actions and toolbars"
       ],
       "BODY": [
         "font_body",
@@ -3554,8 +3554,8 @@ const gameData = {
     [
       "ui.loading",
       "message_size_px",
-      "15",
-      "Loading screen status text size in UI pixels (12–28).",
+      "16",
+      "Loading status text in UI pixels (12–28, default 16). Applies on the next launch.",
       "game.toml"
     ],
     [
@@ -17667,7 +17667,7 @@ const gameData = {
       "ui.metrics",
       "font_small",
       "16",
-      "Secondary labels, dense and compact actions and toolbars (14 to 18).",
+      "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18).",
       "config.d/ui-metrics.toml"
     ],
     [
