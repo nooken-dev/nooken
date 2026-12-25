@@ -210,12 +210,13 @@ func _drag(from: Vector2, to: Vector2, reorder := false) -> void:
     await settle()
 
 
-func _key(key: Key, alt := false) -> void:
+func _key(key: Key, alt := false, shift := false) -> void:
     for down in [true,false]:
         var event := InputEventKey.new()
         event.keycode = key
         event.physical_keycode = key
         event.alt_pressed = alt
+        event.shift_pressed = shift
         event.pressed = down
         root.push_input(event,true)
         await process_frame
@@ -345,6 +346,12 @@ func _transition_states() -> void:
 
 
 func _edit_hud() -> void:
+    widgets._cards.watch.grab_focus()
+    await _key(KEY_F10,false,true)
+    check(game.mode == "hud_shortcuts" and game.args.get("corner") == "widgets",
+        "Shift + F10 opens Edit HUD on the focused widget's tab")
+    game.close_all()
+    await settle()
     var cursor: Vector2 = widgets._cards.watch.get_global_rect().get_center()
     for down in [true,false]:
         var event := InputEventMouseButton.new()

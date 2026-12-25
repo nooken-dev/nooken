@@ -1,5 +1,7 @@
 """Contract checks for the UI preview, run with python3 -m unittest tests.ui.test_ui_preview."""
+import hashlib
 import json
+import re
 import tempfile
 import tomllib
 import unittest
@@ -13,6 +15,22 @@ class PreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.stock = ui_guide.stock()
+
+    def test_sample_addons_match_the_archives_used_for_installs(self):
+        fixture = ui_preview.ROOT / "tests/game/fixtures/sample_addons.gd"
+        entries = re.findall(r'"path": "res://([^"]+\.zip)"[^}]*?"digest": "(\w+)"', fixture.read_text(encoding="utf-8"))
+        self.assertTrue(entries)
+        for relative, digest in entries:
+            with self.subTest(archive=relative):
+                path = ui_preview.ISLAND / relative
+                self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
+
+    def test_shortcut_titles_come_from_the_editor_in_every_scope(self):
+        path = ui_preview.ISLAND / "desktop/keybindings.gd"
+        titles = ui_preview.shortcut_titles(path.read_text(encoding="utf-8"))
+        self.assertEqual(titles["keys"], "Keyboard shortcuts")
+        self.assertEqual(titles["bag"], "Pockets")
+        self.assertEqual(titles["build_reverse_rotate"], "Fine rotation")
 
     def test_supported_registration_styles(self):
         code = """

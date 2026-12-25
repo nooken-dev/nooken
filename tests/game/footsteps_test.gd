@@ -22,34 +22,36 @@ func hear(pos:Vector2,want:String):
     check(got==want,"At %s expect %s and hear %s"%[pos,want,got])
 
 func terrain():
+    # Paint inside the east lawn. A starter hydrangea reaches into row 10.
     var patch={}
     for i in 6:
-        patch["bay:%d:9"%[i+9]]={"kind":"path","style":i}
+        patch["bay:%d:7"%[i+9]]={"kind":"path","style":i}
     patch["bay:14:6"]={"kind":"path","style":0}
-    patch["bay:10:10"]={"kind":"water","style":1}
-    patch["bay:11:10"]={"kind":"water","style":4}
-    patch["bay:12:10"]={"kind":"water","style":3}
-    patch["bay:14:11"]={"kind":"floor","style":3}
-    patch["bay:11:11"]={"kind":"floor","style":1}
-    check(not db.change({"tiles":patch},true),"Paint surface test strip")
-    hear(Vector2(9.5,9.5),"dirt")
-    hear(Vector2(9.04,9.03),"grass")
-    hear(Vector2(10.5,9.5),"stone")
-    hear(Vector2(13.5,9.5),"wood")
-    hear(Vector2(10.5,10.5),"water")
-    hear(Vector2(11.5,10.5),"wood")
-    hear(Vector2(12.5,10.5),"stone")
-    hear(Vector2(14.5,11.5),"stone")
-    hear(Vector2(11.5,11.5),"wood")
+    patch["bay:10:8"]={"kind":"water","style":1}
+    patch["bay:11:8"]={"kind":"water","style":4}
+    patch["bay:12:8"]={"kind":"water","style":3}
+    patch["bay:14:9"]={"kind":"floor","style":3}
+    patch["bay:11:9"]={"kind":"floor","style":1}
+    var error: String = db.change({"tiles":patch},true)
+    check(error.is_empty(),"Paint surface test strip " + error)
+    hear(Vector2(9.5,7.5),"dirt")
+    hear(Vector2(9.04,7.03),"grass")
+    hear(Vector2(10.5,7.5),"stone")
+    hear(Vector2(13.5,7.5),"wood")
+    hear(Vector2(10.5,8.5),"water")
+    hear(Vector2(11.5,8.5),"wood")
+    hear(Vector2(12.5,8.5),"stone")
+    hear(Vector2(14.5,9.5),"stone")
+    hear(Vector2(11.5,9.5),"wood")
     hear(Vector2(.2,24.),"wood")
     hear(Vector2(db.objects.shore_rug.x,db.objects.shore_rug.z),"rug")
     stage.weather.set_weather("Rain")
-    hear(Vector2(9.5,9.5),"wet")
-    hear(Vector2(13.5,9.5),"wet")
-    hear(Vector2(10.5,10.5),"water")
+    hear(Vector2(9.5,7.5),"wet")
+    hear(Vector2(13.5,7.5),"wet")
+    hear(Vector2(10.5,8.5),"water")
     stage.weather.set_weather("Snow")
-    hear(Vector2(9.5,9.5),"snow")
-    hear(Vector2(10.5,10.5),"water")
+    hear(Vector2(9.5,7.5),"snow")
+    hear(Vector2(10.5,8.5),"water")
     var roof=db.create("roof","quiet_roof",Vector2(14.,6.))
     var problem:String=db.change({"put":[roof]},true)
     check(not problem,"Roof over the path "+problem)
@@ -74,8 +76,8 @@ func exercise():
     await keyboard(KEY_ESCAPE)
     await create_timer(.35).timeout
     await press("SettingsAudio")
-    await press("OpenSoundDetail")
-    check(game.mode=="sound_detail","Find Footsteps in Audio settings")
+    check(game.mode=="settings" and game.args.category=="audio" and ctrl("footsteps") and ctrl("Mute_footsteps"),
+        "Find Footsteps in the main Audio mixer")
     await create_timer(.35).timeout
     await bounds("footsteps")
     var steps := ctrl("footsteps") as HSlider
@@ -93,7 +95,7 @@ func exercise():
     effects.value=prior_effects
     await press("StepGrass")
     check(previous!=sound._cursor,"Play the grass sample")
-    await press("DoneSound")
+    await press("CloseOptions")
     await create_timer(.3).timeout
     check(is_equal_approx(db.prefs("settings").get("footsteps",-1.),.39),"Save the mix after leaving")
     game.close_all()

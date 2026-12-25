@@ -161,7 +161,9 @@ func present(index: int, count: int, title: String, words: String, button: Strin
     _age = 0.
     _gesture.queue_redraw()
     set_process(_gesture.visible)
-    _layout()
+    # Progress and actions can restore the previous lesson's height in the
+    # same frame, so minimum_size_changed may never fire.
+    _layout.call_deferred()
     U.motion(self,func(value: float): modulate.a = value,.55,1.,.18)
 
 

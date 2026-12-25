@@ -10,7 +10,7 @@
   --button-bevel:calc(-1 * var(--button-bevel-height));
   --fold-press:#e3d2b4;
   --press-time:70ms; --hover-time:120ms; --change-time:160ms; --progress-time:180ms;
-  --enter-time:170ms; --exit-time:110ms; --page-time:180ms; --scene-time:240ms;
+  --enter-time:170ms; --exit-time:110ms; --page-time:160ms; --scene-time:240ms;
   --bay-day:url("assets/bay-day.webp"); --bay-dusk:url("assets/bay-sunset.webp"); --bay-night:url("assets/bay-night.webp");
   --bay-tutorial:url("assets/bay-tutorial.webp");
   --table-header:#e6ede3; --table-stripe:#f5f3e9; --table-selected:#dcebdd;
@@ -87,6 +87,8 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 #close,.round{border-radius:50%;width:var(--action);flex:none}
 :where(.chunk,.round,.field,.choice,.switch,.picked,.calendar-grid button){
   --paint-fill:var(--button-face);
+  --paint-ink:var(--ink);
+  --paint-border:var(--control-outline);
   --paint-hover:color-mix(in srgb,var(--paint-fill),var(--paint-hover-tint,var(--hover-fill)) var(--paint-hover-blend,var(--bright-hover-blend)));
   --paint-press:color-mix(in srgb,var(--paint-fill),var(--pressed-tint) var(--pressed-blend));
 }
@@ -95,7 +97,8 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 :is(#close,.round-close):where(:enabled:not([aria-disabled=true],:active)){box-shadow:inset 0 var(--button-bevel) var(--button-lip),var(--button-shadow)}
 .field[data-pick]{min-width:min(var(--picker-width),100%);min-height:var(--picker-height);padding-inline:var(--picker-inset);border-radius:var(--small-corner);font-size:var(--tooltip-type);font-weight:var(--picker-weight)}
 .entry:where(:enabled:not([aria-disabled=true],.picked)):hover{background:var(--hover-fill)}
-:is(.chunk,.round,.field,.choice,.switch):is(:disabled,[aria-disabled=true]){background:color-mix(in srgb,var(--disabled-face) var(--disabled-opacity),transparent);box-shadow:none;color:var(--disabled-ink)}
+:is(.chunk,.round,.field,.choice,.switch):is(:disabled,[aria-disabled=true]){background:color-mix(in srgb,var(--disabled-face) var(--disabled-opacity),transparent);box-shadow:inset 0 var(--button-bevel) var(--button-lip);color:var(--disabled-ink);transition-duration:0ms}
+.switch:is(:disabled,[aria-disabled=true]){box-shadow:none}
 :is(.chunk.primary,.chunk.cancel,.chunk.danger,.chunk[aria-selected=true],.choice[aria-pressed=true]):is(:disabled,[aria-disabled=true]){border-color:var(--quiet-outline)}
 .chunk[aria-disabled=true]{cursor:not-allowed}
 #content{overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--scroll-thumb) transparent;scrollbar-width:thin;scrollbar-gutter:stable;padding:8px var(--pad) 12px;flex:1;scroll-padding-block:12px}
@@ -112,8 +115,10 @@ h3+p,.row p{margin-top:4px}
 .chunk.cancel{--action-fill:var(--cancel-fill)}
 .chunk.danger{--action-fill:var(--danger-fill)}
 .chunk:is(.cancel,.danger){--action-lip:color-mix(in srgb,var(--action-fill),var(--active-ink) var(--action-bevel-blend))}
-:is(.choice[aria-pressed=true],.picked,.chunk.primary,.chunk.cancel,.chunk.danger,.chunk[aria-selected=true]):where(:not(:disabled,[aria-disabled=true])){
+:is(.choice[aria-pressed=true],.picked,.chunk.primary,.chunk.cancel,.chunk.danger,.chunk[aria-selected=true],:where(.calendar-grid) button[aria-pressed=true]):where(:not(:disabled,[aria-disabled=true])){
   --paint-fill:var(--action-fill,var(--active));
+  --paint-ink:var(--active-ink);
+  --paint-border:var(--active-outline);
   --paint-hover-tint:var(--key);
   --paint-hover-blend:var(--action-hover-blend);
   background:var(--paint-fill);color:var(--active-ink);border-color:var(--active-outline);
@@ -133,13 +138,20 @@ h3+p,.row p{margin-top:4px}
 .weather .art{width:42px}
 .switch{--width:var(--toggle-width);--paint-fill:var(--switch-idle);border:var(--button-outline) solid var(--control-outline);border-radius:var(--frame-corner);width:var(--width);min-height:var(--action);flex:none;background:var(--paint-fill);font-size:var(--toggle-type);justify-content:flex-end;padding-inline:var(--icon-gap)}
 .switch:before{content:"";position:absolute;left:calc(var(--toggle-inset) - var(--button-outline));width:min(var(--toggle-thumb),calc(var(--action) - 2 * var(--toggle-inset)));aspect-ratio:1;border-radius:50%;background:var(--soft);box-shadow:inset 0 var(--button-bevel) var(--shade);transition:transform var(--change-time) var(--quint),background-color var(--hover-time) var(--quint)}
-.switch[aria-checked=true]{--paint-fill:var(--sea);justify-content:flex-start}
+.switch[aria-checked=true]{--paint-fill:var(--sea);--paint-ink:var(--paper);justify-content:flex-start}
 .switch[aria-checked=true]:where(:enabled:not([aria-disabled=true])){color:var(--paper)}
 .switch[aria-checked=true]:before{background:var(--paper);transform:translateX(calc(var(--width) - 2 * var(--toggle-inset) - min(var(--toggle-thumb),var(--action) - 2 * var(--toggle-inset))))}
-.switch:enabled:hover{background:var(--switch-off-hover)}
-.switch[aria-checked=true]:enabled:hover{background:var(--switch-on-hover)}
+.switch:where(:enabled:not([aria-disabled=true])):hover{background:var(--switch-off-hover)}
+.switch[aria-checked=true]:where(:enabled:not([aria-disabled=true])):hover{background:var(--switch-on-hover)}
 .switch:disabled:before{border:var(--button-outline) solid var(--quiet-outline)}
-:is(.chunk,.round,.field,.choice,.switch,:where(.calendar-grid) button):enabled:not([aria-disabled=true]):active,.chunk.show-press{background:var(--paint-press);box-shadow:none;transition-duration:0ms}
+:is(.chunk,.round,.field,.choice,.switch,:where(.calendar-grid) button):enabled:not([aria-disabled=true]):active,
+.field[aria-expanded=true]:enabled:not([aria-disabled=true]),.chunk.show-press{
+  background:rgb(from var(--paint-press) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+  border-color:rgb(from var(--paint-border) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+  color:rgb(from var(--paint-ink) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+  box-shadow:none;
+  transition-duration:var(--press-time);
+}
 #dock,#hints{position:fixed;bottom:24px;display:flex;gap:12px;align-items:center;color:var(--key)}
 #dock{right:3vw}
 #hints{left:3vw;gap:20px}
@@ -337,7 +349,8 @@ main{padding-top:42px;padding-bottom:68px}
 }
 .sink .switch { margin-left: auto; }
 .sink-quiet { color: var(--sea); padding-inline: 10px; }
-.sink-quiet:hover { background: var(--hover-fill); }
+.sink-quiet:enabled:hover { background: var(--launcher-hover); }
+.sink-quiet:enabled:active { background: var(--launcher-press); transition-duration:var(--press-time); }
 .sink-label, .sink legend { font-size: 16px; font-weight: 950; }
 .sink-label small { font-size: 13px; color: var(--soft); font-weight: 750; }
 .sink-text, .sink-picker { width: 100%; min-width: 0; min-height: 47px; }
@@ -446,10 +459,9 @@ dialog.calendar { width:min(426px,95vw); }
 .calendar .month-head h3 { font-size:18px;color:var(--sea);text-align:center; }
 .calendar-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px; }
 .calendar-grid span { text-align:center;font-size:14px;font-weight:900;color:var(--soft);padding-bottom:4px; }
-.calendar-grid button { background:var(--button-face);border-radius:12px;box-shadow:inset 0 var(--button-bevel) var(--button-lip);font-size:16px;border:var(--button-outline) solid var(--card-outline); }
-.calendar-grid button:hover { background:var(--hover-fill); }
-.calendar-grid button[aria-current=date] { border-color:var(--control-outline); }
-.calendar-grid button[aria-pressed=true] { --paint-fill:var(--active);background:var(--paint-fill);border-color:var(--active-outline);box-shadow:var(--active-shadow);color:var(--active-ink); }
+.calendar-grid button { --paint-border:var(--card-outline);background:var(--paint-fill);border-radius:12px;box-shadow:inset 0 var(--button-bevel) var(--button-lip);font-size:16px;border:var(--button-outline) solid var(--paint-border); }
+.calendar-grid button:hover { background:var(--paint-hover); }
+.calendar-grid button:where([aria-current=date]) { --paint-border:var(--control-outline); }
 .calendar-grid button:focus-visible { outline-offset:0; }
 @media(max-width:399px){.calendar-grid{gap:4px 2px}.calendar-grid button{font-size:15px;min-height:42px}}
 .album-nav { display:flex;align-items:center;gap:6px; }

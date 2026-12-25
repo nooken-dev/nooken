@@ -1,10 +1,16 @@
 extends RefCounted
 const U = preload("res://ui/paint.gd")
 
-static func shell(parent: Control) -> VBoxContainer:
-    var base := U.panel(parent, &"project_drawer.shell_base", U.R_FRAME)
+static func shell(base: Panel) -> VBoxContainer:
     base.mouse_filter = Control.MOUSE_FILTER_STOP
-    U.anchor(base, Control.PRESET_CENTER, Vector2(1328, 838))
+    var surface := base.get_parent_control()
+    var fit := func():
+        var size := Vector2(1328, 838) * maxf(1., U.scale_for("control"))
+        U.anchor(base, Control.PRESET_CENTER, size.min(surface.size - Vector2.ONE * U.px(U.LG) * 2))
+    surface.resized.connect(fit)
+    base.tree_exiting.connect(surface.resized.disconnect.bind(fit), CONNECT_ONE_SHOT)
+    U.watch_palette(base, fit)
+    fit.call()
     var wood := U.panel(base, &"project_drawer.shell_wood", U.R_FRAME)
     U.fill(wood)
     wood.offset_bottom = -8
@@ -25,8 +31,7 @@ static func shell(parent: Control) -> VBoxContainer:
         U.anchor(screw, Control.PRESET_CENTER, Vector2(6, 6), Vector2(x, 0))
     var margin := U.pad(paper, U.XXL, U.XL)
     U.fill(margin)
-    U.pop(base)
-    return U.col(margin, U.MD)
+    return U.col(margin, U.XL)
 
 static func clipped(text: String, limit := 62) -> String:
     if text.length() <= limit:
@@ -45,6 +50,10 @@ static func tooltip(text: String) -> String:
         result.append(line)
     return "\n".join(result)
 
+static func file_hint(label: Label, full_text := "") -> void:
+    label.tooltip_text = tooltip(full_text if full_text else label.text)
+    label.mouse_filter = Control.MOUSE_FILTER_PASS
+
 static func card_state(button: Button, filename: String, selected: bool) -> void:
     U.set_choice(button, selected)
     button.accessibility_name = filename + (L10n.text(", selected") if selected else "")
@@ -52,10 +61,10 @@ static func card_state(button: Button, filename: String, selected: bool) -> void
     U.font_color(button.get_node("TileContent/FilePlace"), U.ACTIVE_INK if selected else U.SOFT)
 
 static func card(target: GridContainer, db, item: Dictionary, selected: bool, action_fn: Callable, preview: Texture2D = null) -> Button:
-    var tile := U.button(target, "", action_fn, U.FACE, U.INK, "", U.TILE_LG, 0, U.R_CONTROL)
+    var tile := U.button(target, "", action_fn, U.FACE, U.INK, "", U.TILE_MD, 0, U.R_CONTROL)
     U.stretch(tile, true)
     tile.tooltip_text = tooltip(item.filename + "\n" + item.place + "   ·   " + String.humanize_size(item.bytes))
-    var content := U.col(tile, 0)
+    var content := U.col(tile, U.XXS)
     content.name = "TileContent"
     U.fill(content, U.GAP)
     var visual := Control.new()
@@ -70,9 +79,13 @@ static func card(target: GridContainer, db, item: Dictionary, selected: bool, ac
     var real_photo: bool = item.kind == "photo" and (item.has("id") or preview != null)
     if real_photo:
         var frame := U.panel(visual, U.WHITE, U.R_TRACK)
-        U.anchor(frame, Control.PRESET_CENTER, Vector2(96, 78))
+        var fit_photo := func():
+            var ratio := minf(1., minf(visual.size.x / 96., visual.size.y / 78.))
+            U.anchor(frame, Control.PRESET_CENTER, Vector2(96, 78) * ratio)
+        visual.resized.connect(fit_photo)
+        fit_photo.call()
         frame.rotation = -0.045
-        frame.pivot_offset = frame.size * 0.5
+        frame.pivot_offset_ratio = Vector2(.5, .5)
         var photo := U.texture(frame, tex, 0)
         photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
         U.fill(photo, U.SNUG)

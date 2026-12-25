@@ -32,15 +32,15 @@ func header(_parent: Control, _id: String) -> void:
 func draw(parent: Control, record: Dictionary) -> void:
     var panel := U.sheet(parent, &"devices.pale", U.R_GROUP, U.XXL, U.XL)
     var box := U.col(panel, U.GAP, BoxContainer.ALIGNMENT_CENTER)
-    U.texture(box, U.Art.icon("hub"), 177).size_flags_horizontal = U.MID
+    U.texture(box, U.Art.icon("hub"), U.TILE_MD).size_flags_horizontal = U.MID
     var address := Links.dashboard(record.url)
     var label := U.trim(U.txt(box, address if address else L10n.text("Edit this address before opening it."), U.BODY, U.DARK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
     label.mouse_filter = Control.MOUSE_FILTER_PASS
     label.tooltip_text = address
-    var button := U.button(box, L10n.text("Open dashboard"), app.open.bind("browser", {"url": address}), U.PINE, U.WHITE, "browser", U.LARGE)
+    var button := U.primary(box, L10n.text("Open dashboard"), app.open.bind("browser", {"url": address}), "browser", U.LARGE)
     button.disabled = address.is_empty()
     button.size_flags_horizontal = U.MID
-    U.txt(parent, L10n.text("Opens in your web browser."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(parent, L10n.text("Opens in your web browser."), U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func update_prop(node: Node3D, id: String, _animate: bool) -> void:

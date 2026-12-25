@@ -30,18 +30,18 @@ body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:c
   pointer-events:none;font-size:var(--device-caption)}
 body[data-view=agent_access] #content{overflow:hidden;scrollbar-gutter:auto;min-height:0}
 body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
-.agent-access{display:flex;flex-direction:column;gap:var(--book-edge);height:100%;min-height:0}
+.agent-access{display:flex;flex-direction:column;gap:var(--icon-gap);height:100%;min-height:0}
+.agent-access .window-settings-scroll{gap:var(--book-edge)}
 .agent-access p{margin:0;font-size:var(--device-small);font-weight:var(--reading-weight);overflow-wrap:anywhere}
 .agent-access h3{margin:0;font-size:var(--settings-lead);font-weight:var(--button-weight);color:var(--sea)}
 .agent-access :is(p,h3,.sink-tag){line-height:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px))}
-.agent-access-subtitle,.agent-access-footer p{color:var(--soft)}
+.agent-permission p,.agent-access-footer p{color:var(--soft)}
 .agent-tools-status{display:flex;align-items:center;gap:var(--device-gap);padding:var(--device-gap) var(--book-edge);
   border-radius:var(--card-corner);background:var(--fog);color:var(--sea)}
 .agent-tools-status .badge{--art:var(--badge-size);flex:none}
 .agent-tools-status div{display:grid;gap:var(--button-depth);min-width:0}
-.agent-permissions{display:grid;align-content:start;flex:1;min-height:0;gap:calc(2 * var(--launcher-header-gap) + var(--menu-gap));
-  overflow:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
-.agent-permission{display:grid;gap:var(--launcher-header-gap)}
+.agent-permissions{display:grid;align-content:start;gap:var(--launcher-inset)}
+.agent-permission{display:grid;gap:var(--icon-gap)}
 .agent-permission .row{justify-content:flex-start;flex-wrap:wrap;gap:var(--launcher-header-gap)}
 .agent-permission .chunk{margin-inline-start:auto}
 .agent-permission .sink-tag{padding:var(--device-small-gap) var(--device-gap);border-radius:var(--card-corner);

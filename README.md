@@ -24,15 +24,19 @@ Build the site and its Mac, Windows and Web trials with the [website guide](docs
 
 Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Landside with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
 
-Press **Ctrl + Alt + A** for **All apps** or **F8** for the window picker. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
+Press **Ctrl + Alt + A** for **All apps** or **F8** on the island for the window picker. Launch installed Linux applications such as **T3 Code**, **Firefox** and **Google Chrome**. Click a window to work at full resolution and press **Ctrl + F8** to switch apps. **F9** on the island or **Super + F9** in an app shows live performance.
+
+**Return to the island** with **Super + Shift + Esc** or click the location badge in the dock. If an app fills the screen, the first press leaves full screen. **Esc** goes to the focused app. In WSLg you can also use **Ctrl + left Alt + Shift + Esc**.
+
+The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Manage the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
 
-**Desk profiles** · On Linux, open a computer on the island to use its saved apps and workspaces. **Ctrl + Alt + K** finds apps, windows, and island objects. [Desk profiles and Quick Find](docs/Corners.md)
+**Desk profiles** · On Linux, open a computer on the island to use its saved apps and workspaces. **Ctrl + Alt + K** opens the Launcher to find apps, windows and island objects. [Desk profiles and the Launcher](docs/Corners.md)
 
-**Working with several windows** · Select a computer on the island, open Firefox, then choose **New** in the dock to open another app. **Layout** offers **Dwindle** for splits, **Tiled** for a grid, **Niri** for a horizontal strip and **Floating** for free placement. Set the default layout and dock position in **Settings → Desktop & HUD → Window layout**. With the dock at the bottom, the numbered pockets move to the top. Change this with **Pockets position** in **Settings → Desktop & HUD**. Click the active app in the dock to minimize it, then click it again to restore it. See [window controls and session storage](docs/Linux.md#working-with-windows).
+**Working with several windows** · Select a computer on the island, open Firefox, then press **Super + Space** to open another app in the Launcher. **Layout** offers **Dwindle** for splits, **Tiled** for a grid, **Niri** for a horizontal strip and **Floating** for free placement. Set the default layout and dock position in **Settings → Desktop → Window layout**. With the dock at the bottom, the numbered pockets move to the top. Change this in **Settings → Island HUD → Pockets position**. Click the active app in the dock to minimize it, then click it again to restore it. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
-**Keyboard desktop** · **Super + Space** opens [Launcher](docs/DesktopKeys.md). Use **Super + arrows** to focus a neighbor, add **Shift** to move the window and press **Super + J** to flip its split. **Super + P** pauses the island and game audio while your apps run. In WSLg try **Ctrl + left Alt** in place of Super. **Ctrl + Alt + /** shows the shortcut guide.
+**Keyboard desktop** · **Super + Space** opens the [Launcher](docs/DesktopKeys.md). Use **Super + arrows** to switch windows, add **Shift** to move a window and press **Super + J** to flip its split. **Super + P** pauses the island and game audio while your apps run. **Super + K** opens Keyboard shortcuts. In WSLg try **Ctrl + left Alt** in place of Super and **Ctrl + left Alt + /** for the shortcut guide.
 
 On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-game). For [fullscreen app work](docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600), use **F11** on the island, then **Super + F** on a window and **Super + P** for Focus.
 
@@ -50,9 +54,11 @@ Install a character ZIP, then open its entry in **Settings → Integrations → 
 
 Open the [interactive game preview](docs/ui-preview.html) from the checkout to explore the menus, HUD, widgets and settings with sample data. It loads local scripts, styles, artwork and fonts directly in the browser. Choose [UI guide](docs/ui-preview.html#guide) in the same preview to explore the [kitchen sink](docs/ui-preview.html#kitchen-sink) and [look up Paint variables](docs/ui-preview.html#guide-variables). Override individual [metrics](game/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.
 
+Use [Screen patterns](docs/ui-preview.html#guide-composition) to try the spacing, button and navigation rules in a working example. The [interface audit](docs/UiAudit.md) explains the decisions and how to check a new screen.
+
 For each UI change, update the [preview sources](docs/ui-preview/) with the game. Run `python3 scripts/ui_guide.py` to rebuild the preview and `python3 scripts/ui_guide.py --check` to verify it with Python 3.11 or newer. Run `python3 -m tests.ui.smoke_preview` with Chrome, Chromium or Edge installed to exercise the offline preview. Compare changed interactions in light and dark appearances at desktop and compact sizes. The [end-to-end test](tests/game/ui_reference_test.gd) exercises those paths in Godot.
 
-In **Settings → Desktop & HUD → Edit HUD → Widgets**, change the column width, visibility, order and theme. You can also drag a widget by its face, use Alt + Up or Down when focused, or drag the column’s right edge. The printer appears when paired and the watch appears when worn.
+In **Settings → Island HUD → Edit HUD → Widgets**, change the column width, visibility, order and theme. You can also drag a widget by its face, use Alt + Up or Down when focused, or drag the column’s right edge. The printer appears when paired and the watch appears when worn.
 
 Use **Settings → System → Stock settings** to search the defaults, edit values and apply or reset changes for the current profile. Type `$` in a supported color field to select a named color. Apply saves the profile’s changes in `stock-settings.toml`. The game loads that file after the stock configuration and before manual overrides. Saved preferences still take priority for settings that follow the profile.
 
@@ -93,12 +99,12 @@ Landside remembers the island window and the two picture-in-picture players sepa
 | F1 · Esc | Open the guide or go back. Esc on the island opens Settings with empty hands. |
 | H | Check [Landside Watch](docs/IslandGuide.md#landside-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–0 · X | Open Pockets, hold a quick item or place it |
-| Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside hosted Linux apps. |
+| Ctrl + Alt + K | The [Launcher](docs/Corners.md#quick-find) searches across projects. It also works inside hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
 | Ctrl + V | [Paste clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a file, picture, text copy or web link |
 | B · T | Build or visit another island |
 
-Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
+Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z** to undo and **Ctrl + Y** to redo.
 
 ## Listen
 

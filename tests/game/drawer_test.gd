@@ -208,6 +208,8 @@ func scenarios() -> void:
         return
     check(drawer.records.size() == 16 and drawer.matches.size() == 16,
         "Project tray excludes hidden files, secrets, generated output and ignored paths")
+    check(is_instance_valid(game.ui._window_panel) and game.ui._window_panel.is_ancestor_of(drawer.controls.well),
+        "Drawer artwork and controls animate as one game window")
     if game.feeds.nested:
         check(drawer.controls.pin.tooltip_text.contains("Mousepad"), "Source pins identify the Linux editor")
     await capture("project")
@@ -257,10 +259,13 @@ func scenarios() -> void:
     check(drawer.previews.is_empty(), "Hiding previews drops project image data")
     await click("Copy to Pockets")
     check(drawer.busy() and drawer.modal_kind == "sending", "Background queue starts on explicit copy")
+    var transfer_layer: Control = drawer.modal
     check(str(game.modules.options._warnings()).contains("Project files"), "Active transfer triggers quit warning")
     if not await idle():
         return
     check(drawer.modal_kind == "result" and label_words().contains("3 of 3 copied to Pockets"), "Completed three copies")
+    check(is_instance_valid(transfer_layer) and drawer.modal == transfer_layer and button("Done") != null and
+        button("Done").has_focus(), "One transfer dialog updates in place and focuses Done")
     await capture("receipt")
     var photo := in_holder("bag", "Bay view.jpg")
     var report := in_holder("bag", "Boat schedule.pdf")
@@ -274,6 +279,7 @@ func scenarios() -> void:
     check(FileAccess.file_exists(game.db.image_path(game.db.objects[photo])), "The photo has a real preview")
     check(identical(folder.path_join("src/App.rs"), content(source)), "Source file intact")
     await click("Done")
+    check(drawer.controls.search.has_focus(), "Finishing returns to search when the transfer control was rebuilt")
     await click("Island files")
     await idle()
     await capture("island")
@@ -287,8 +293,23 @@ func scenarios() -> void:
     await click("Review export")
     check(drawer.modal_kind == "review" and not DirAccess.dir_exists_absolute(folder.path_join("Deliveries")),
         "Review never writes until confirmed")
+    check(button("Cancel").has_focus(), "Export starts on Cancel")
+    var hints: Array = drawer.modal.find_children("*", "Label", true, false).filter(func(label): return label.tooltip_text != "")
+    check(hints.size() >= 3 and hints.all(func(label): return label.get_mouse_filter_with_override() == Control.MOUSE_FILTER_PASS),
+        "The destination and each export file expose their full path or name on hover")
+    await key(KEY_TAB, false, true)
+    check(button("Copy to project").has_focus(), "Review keeps reverse tab navigation inside its actions")
+    await key(KEY_TAB)
+    check(button("Cancel").has_focus(), "Tab wraps back to Cancel")
+    await key(KEY_F, true)
+    check(game.mode == "drawer" and drawer.modal_kind == "review" and button("Cancel").has_focus(),
+        "Search shortcuts cannot open another page over a confirmation")
+    if game.mode != "drawer": return
+    await hit(drawer.controls.inward.get_global_rect().get_center())
+    check(not drawer.importing and drawer.modal_kind == "review", "Review blocks clicks on the tray behind it")
     await capture("review")
     await click("Cancel")
+    check(drawer.controls.go.has_focus(), "Cancel returns to Review export")
     check(drawer._picked().size() == 2 and not DirAccess.dir_exists_absolute(folder.path_join("Deliveries")),
         "Cancel preserves selections without project writes")
     await click("Review export")
@@ -336,9 +357,11 @@ func usb_scenarios() -> void:
     await idle()
     check(drawer.holder == "pocket_usb", "Project files opened from the drive targets that drive")
     await click("Change destination")
+    check(button("Here").has_focus(), "The destination list starts on the current destination")
     await capture("drives")
     await click("Choose")
     check(drawer.holder == "bag", "Can switch back to Pockets")
+    check(button("Change destination").has_focus(), "Changing the destination restores its rebuilt button")
     await click("Change destination")
     await click("Choose")
     check(drawer.holder == "pocket_usb", "Can switch back to the opened drive")

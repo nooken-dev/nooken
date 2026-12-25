@@ -40,7 +40,17 @@ func _exercise() -> void:
     stock.load_profile()
     print("Stock entries ",stock.fields.size()," variables ",stock.names.size())
     _check(not stock.problem,stock.problem)
-    _check(stock.fields.size()>=2947,"All stock fields are indexed")
+    # Compare the editor's line-based index to the parsed TOML keys. The
+    # bundled field count changes when palette entries move into shared roles.
+    var expected := {}
+    for layer: Array in Config.stock_sources():
+        var sections: Dictionary = config.patch_sections(layer[1])
+        for section: String in sections:
+            for key: String in sections[section]:
+                expected[section+"."+key] = sections[section][key]
+    var indexed := {}
+    for key: String in stock.fields: indexed[key] = stock.fields[key].initial
+    _check(not expected.is_empty() and indexed==expected,"Every stock field and its initial value are indexed")
     _check(stock.names.size()>=250,"Color variables are indexed")
     var ocean: Dictionary = stock.fields["world.ocean.wave_speed"]
     var palette: Dictionary = stock.fields["ui.palette.shared.desktop.window_border"]
@@ -276,6 +286,7 @@ func _exercise_view(config: Config) -> void:
     page.find_child("ColorApply",true,false).pressed.emit()
     _type(search,"desktop.windows.border_color")
     var color := page.find_child("StockValue",true,false) as LineEdit
+    var before_variable := color.text
     color.grab_focus()
     color.edit()
     await process_frame
@@ -292,7 +303,7 @@ func _exercise_view(config: Config) -> void:
     _press(KEY_DOWN)
     _check(page._highlight==1,"Keyboard can move through suggestions")
     _press(KEY_ESCAPE)
-    _check(page._suggestions==null and color.text=="accent","Escape backs out of a partial variable")
+    _check(page._suggestions==null and color.text==before_variable,"Escape backs out of a partial variable")
     _type(color,"$navigation_")
     _check(page._suggestions and page._suggestions.get_child_count()>0,"Variable autocomplete")
     await _capture(page,"autocomplete")

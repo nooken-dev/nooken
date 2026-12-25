@@ -10,6 +10,7 @@ import unittest
 from PIL import Image
 
 from scripts import ui_pixels_report as report
+from scripts.ui_pixels import DEFAULT_CASES, read_cases
 
 
 class PixelReportTests(unittest.TestCase):
@@ -23,6 +24,17 @@ class PixelReportTests(unittest.TestCase):
         self.manifest = {"matte": self.matte, "viewports": [list(self.viewport)], "cases": [self.case]}
         self.image = Image.new("RGBA", self.viewport, self.matte)
         self.image.putpixel((1, 2), (255, 0, 0, 255))
+
+    def test_capture_manifest_is_reportable_before_launch(self):
+        self.assertTrue(read_cases(DEFAULT_CASES, [])["cases"])
+        self.case["native"] = {"skip_reason": "Requires a preview-only component."}
+        path = self.root / "cases.json"
+        path.write_text(json.dumps(self.manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "boundary reason"):
+            read_cases(path, [])
+        self.case["boundary"] = self.case["native"]["skip_reason"]
+        path.write_text(json.dumps(self.manifest), encoding="utf-8")
+        self.assertEqual(read_cases(path, ["settings"])["cases"], [self.case])
 
     def capture(self, appearance, source, image=None, *, root=None, **data):
         directory = (root or self.root) / "9x6" / appearance / source

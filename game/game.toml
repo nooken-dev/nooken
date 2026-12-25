@@ -109,7 +109,8 @@ battery_saver = true
 fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
-# Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw.
+# Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators
+# still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw.
 # Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately.
 # Update Watch meters instantly and stop the printer widget’s spool animation.
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
@@ -173,17 +174,17 @@ agent_characters = []
 [preferences.hud]
 # Edge for the numbered pockets and the held item. Use "auto", "top" or "bottom".
 # "auto" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom.
-# An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately.
+# An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately.
 pockets_position = "auto"
 # Preferred edge for the screen sharing banner. Use "auto" (default), "top" or "bottom".
 # Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls.
-# Settings › Desktop & HUD changes it. Applies immediately, including during a share.
+# Change this in Settings › Desktop. Applies immediately, including during a share.
 sharing_position = "auto"
 
 [preferences.hud_animation]
 # Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
 # Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change.
-# Instant also skips the VR window transition.
+# Instant also skips Settings page and width transitions and the VR window transition.
 # Applies to the next transition or window opening.
 style = "slide"
 # Milliseconds for the HUD and dock to leave, from 60 to 600 in 10 ms increments.
@@ -292,7 +293,7 @@ allow_theme_packages = true
 # See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
 
 [ui.motion]
-# Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
+# Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4).
 # Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.
 duration_scale = 1.0
 # Time a short toast stays visible before fading, in seconds (0.2–30).
@@ -1128,7 +1129,7 @@ build_roofs = "H"
 build_move = "M"
 # Rotate.
 build_rotate = "R"
-# Rotate back.
+# Fine rotation. Uses builder.grid.fine_rotation_degrees for items that allow it.
 build_reverse_rotate = "Shift+R"
 # Erase selection.
 build_delete = "Delete"
@@ -1177,6 +1178,7 @@ snap_distance_px = 24.0
 # Window decorations take their values from TOML and update open desktop app windows on save.
 # Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls.
 # Wayland apps can still start a drag from their own window controls.
+# Linux file pickers always show a title and Close button.
 show_title_bar = false
 # Draw a border on all four sides of the window.
 show_border = true

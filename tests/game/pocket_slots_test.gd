@@ -52,7 +52,7 @@ func exercise():
         "Batch moves leave files already in Pockets in their original spots")
     check(db.pin_sources("studio",[{"relative":"sample.txt"}]).has("error"),"Pins respect capacity")
     await keyboard(KEY_1)
-    game.use("shore")
+    game.use("trunk")
     game.close_all()
     await create_timer(.3).timeout
     check(ui.quick==["","frame","travel"] and not db.hand,"Using slot one leaves slots two and three exactly where they were")

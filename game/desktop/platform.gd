@@ -7,6 +7,11 @@ static func trial() -> bool:
     return bool(ProjectSettings.get_setting("application/config/puffin_trial", false))
 
 
+## Only the portable launcher discards its temporary profile on exit.
+static func portable_trial() -> bool:
+    return OS.get_environment("PUFFIN_PORTABLE_TRIAL") == "1"
+
+
 static func hosted() -> bool:
     return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
 

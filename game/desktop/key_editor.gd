@@ -2,6 +2,7 @@ extends RefCounted
 ## A page of the desktop palette, so the same Wayland focus token is kept
 ## while searching, capturing a shortcut or resolving a conflict.
 const U = preload("res://ui/paint.gd")
+const Layout = preload("res://ui/menu_layout.gd")
 const Bindings = preload("res://desktop/keybindings.gd")
 const PAGE := 8
 const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quick_find":"find",
@@ -14,11 +15,21 @@ const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quic
     "watch":"clock", "help":"help", "settings":"settings", "home":"home"}
 var palette
 var model: Bindings
+var _panel: Control
+var _wide_prefix: HBoxContainer
+var _filters: GridContainer
+var _group_picker: OptionButton
+var _prefix_picker: OptionButton
+var _groups := {"All shortcuts":"list"}
+var _compact := false
+var _stacked := false
+var _page_size := PAGE
 var _query: LineEdit
 var _nav: VBoxContainer
 var _options: HBoxContainer
 var _list: VBoxContainer
 var _footer: HBoxContainer
+var _bottom: HBoxContainer
 var _hint: Label
 var _modal: Control
 var _group := "All shortcuts"
@@ -34,37 +45,94 @@ var _default_button: Button
 func draw(host, panel: Control) -> void:
     palette = host
     model = host.space.keys.bindings
-    panel.custom_minimum_size.x = 920
+    _panel = panel
+    _groups.merge(Bindings.GROUPS)
     var body := U.col(panel,U.MD)
     var header := U.row(body,U.GAP)
     U.glyph(header,"keyboard",U.ICON_LG,U.PINE)
-    U.txt(header,L10n.text("Keyboard shortcuts"),U.HEADING,U.INK,U.HEAVY)
-    U.gap(header)
-    U.txt(header,L10n.text("Super key"),U.SMALL,U.SOFT)
-    _options = U.row(U.sheet(header,U.FOG,U.R_CONTROL,U.XS,U.XS),U.XXS)
-    _prefixes()
+    U.wrap(U.txt(header,L10n.text("Keyboard shortcuts"),U.HEADING,U.INK,U.HEAVY))
+    _wide_prefix = U.row(header,U.GAP)
+    U.txt(_wide_prefix,L10n.text("Super key"),U.SMALL,U.SOFT)
+    _options = U.row(U.sheet(_wide_prefix,U.FOG,U.R_CONTROL,U.XS,U.XS),U.XXS)
     U.round_btn(header,"close",L10n.text("Close shortcuts    Esc"),palette.dismiss,U.TOOL,U.FOG,U.PINE).name = "DismissPalette"
+    _filters = U.grid(body,2,U.MD)
+    _group_picker = _picker("ShortcutGroup",L10n.text("Shortcut group"))
+    for group: String in _groups: _group_picker.add_item(L10n.text(group))
+    _group_picker.item_selected.connect(func(index: int): _select_group(_groups.keys()[index]))
+    _prefix_picker = _picker("ShortcutPrefix",L10n.text("Super key"))
+    for prefix: String in Bindings.PREFIXES.values(): _prefix_picker.add_item(prefix)
+    _prefix_picker.item_selected.connect(func(index: int): _set_prefix(Bindings.PREFIXES.keys()[index]))
     var columns := U.row(body)
     _nav = U.col(columns,U.XS)
-    _nav.custom_minimum_size.x = 188
+    U.min_width(_nav,U.BOOK_NAV_WIDTH)
     var right := U.col(columns,U.SM)
     U.stretch(right)
-    _query = U.input(right,L10n.text("Search actions or keys, like browser or Win + Shift"),"",U.ACTION)
+    _query = U.input(right,L10n.text("Search actions or keys"),"",U.ACTION)
     _query.name = "ShortcutSearch"
+    _query.accessibility_name = L10n.text("Search actions or keys")
     _query.text_changed.connect(_search)
     _list = U.col(right,U.XS)
-    _list.custom_minimum_size.y = PAGE * 50 - 5
     _footer = U.row(right,U.SM)
-    var bottom := U.row(body)
-    U.glyph(bottom,"edit",U.ICON_MD,U.PINE)
-    _hint = U.trim(U.txt(bottom,"",U.SMALL,U.SOFT,U.REGULAR))
-    U.button(bottom,L10n.text("Restore defaults"),_reset_all,U.FOG,U.INK,"reload",U.COMPACT).name = "ResetKeybindings"
+    _bottom = U.row(body)
+    U.glyph(_bottom,"edit",U.ICON_MD,U.PINE)
+    _hint = U.trim(U.txt(_bottom,"",U.SMALL,U.SOFT,U.REGULAR))
+    U.secondary(_bottom,L10n.text("Restore defaults"),_reset_all,"reload",U.COMPACT).name = "ResetKeybindings"
+    palette._root.resized.connect(_fit)
+    panel.tree_exiting.connect(func(): palette._root.resized.disconnect(_fit),CONNECT_ONE_SHOT)
+    U.watch_palette(panel,_fit)
+    _fit()
+    _prefixes()
     _filter()
     _query.grab_focus()
 
 
+func _picker(id: String, title: String) -> OptionButton:
+    var field := U.col(_filters,U.XS)
+    U.stretch(field)
+    U.txt(field,title,U.SMALL,U.SOFT)
+    var button := U.dropdown(field,title)
+    button.name = id
+    U.min_width(button,U.SHORT)
+    U.stretch(button)
+    return button
+
+
+func _fit() -> void:
+    var old_compact := _compact
+    var old_stacked := _stacked
+    var old_size := _page_size
+    var room: Vector2 = palette._root.size
+    var gap := U.px(U.XS)
+    var tool := U.px(U.TOOL)
+    var wide := U.px(U.BOOK_WIDE_WIDTH)
+    var margin := 2 * U.px(U.MD)
+    # Reserve the outer gutter, sheet padding and the two body gaps. The
+    # result count should never move the search field or pagination.
+    var frame := margin + 2 * U.px(U.XL) + 2 * U.px(U.MD)
+    var controls := U.px(U.ACTION) + U.px(U.DENSE) + 2 * U.px(U.SM)
+    var columns := maxi(_groups.size() * (tool + gap),PAGE * (U.px(U.ACTION) + gap) + controls) - gap
+    _compact = room.x < wide or room.y < frame + tool + columns + U.px(U.COMPACT)
+    _panel.custom_minimum_size.x = minf(wide,room.x - margin) if _compact else wide
+    _stacked = _panel.custom_minimum_size.x - 2 * U.px(U.XL) < 2 * U.px(U.WIDE)
+    _filters.columns = 1 if _stacked else 2
+    _wide_prefix.visible = not _compact
+    _filters.visible = _compact
+    _nav.visible = not _compact
+    _bottom.visible = not _compact
+    _query.placeholder_text = L10n.text("Search actions or keys") if _compact else L10n.text("Search actions or keys, like browser or Win + Shift")
+    var row := U.px(U.ROW_MD if _stacked else U.ACTION) + gap
+    var title := 2 * tool if _stacked else tool
+    var available := room.y - frame - title - _filters.get_combined_minimum_size().y - controls
+    _page_size = clampi(floori((available + gap) / row),1,PAGE) if _compact else PAGE
+    _list.custom_minimum_size.y = _page_size * row - gap
+    if _footer.get_child_count() and (old_size != _page_size or old_compact != _compact or old_stacked != _stacked):
+        _render()
+        if not recording() and not _panel.get_viewport().gui_get_focus_owner(): _query.grab_focus()
+
+
 func _prefixes() -> void:
     U.clear(_options)
+    _prefix_picker.select(Bindings.PREFIXES.keys().find(model.prefix))
     for flag: int in Bindings.PREFIXES:
         var selected := model.prefix == flag
         var button := U.button(_options,Bindings.PREFIXES[flag],_set_prefix.bind(flag),
@@ -84,14 +152,14 @@ func _set_prefix(flag: int) -> void:
 
 func _sidebar() -> void:
     U.clear(_nav)
-    var choices := {"All shortcuts":"list"}
-    choices.merge(Bindings.GROUPS)
-    for group: String in choices:
+    _group_picker.select(_groups.keys().find(_group))
+    for group: String in _groups:
         var selected := _group == group
-        var b := U.button(_nav,group,_select_group.bind(group),U.MINT if selected else U.CLEAR,
-            U.PINE if selected else U.INK,choices[group],U.COMPACT,null,null,U.SMALL)
+        var label := L10n.text("All shortcuts") if group == "All shortcuts" else L10n.text(group)
+        var b := U.category(_nav,label,_groups[group],_select_group.bind(group))
+        U.min_height(b,U.TOOL)
+        U.set_category(b,selected)
         b.name = "Group" + group.replace(" ","")
-        b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _select_group(group: String) -> void:
@@ -116,7 +184,7 @@ func _filter(keep := false) -> void:
         if _group == "Customized":
             if not model.customized(id): continue
         elif _group != "All shortcuts" and row.group != _group: continue
-        var words := ("%s %s %s" % [row.group,row.title,model.label(model.active_code(id))]).to_lower()
+        var words := ("%s %s %s %s" % [row.group,L10n.text(row.group),row.title,model.label(model.active_code(id))]).to_lower()
         var found := true
         for term in terms:
             if not words.contains(term):
@@ -131,40 +199,50 @@ func _filter(keep := false) -> void:
 func _render() -> void:
     U.clear(_list)
     U.clear(_footer)
-    var first := _selected - _selected % PAGE
-    var end := mini(first + PAGE,_matches.size())
+    var first := _selected - _selected % _page_size
+    var end := mini(first + _page_size,_matches.size())
     if _matches.is_empty():
         var empty := U.col(U.center(_list),U.GAP,BoxContainer.ALIGNMENT_CENTER)
         U.txt(empty,L10n.text("No custom shortcuts yet") if _group == "Customized" else L10n.text("No matching shortcuts"),U.BODY,U.SOFT)
-        U.button(empty,L10n.text("Show all shortcuts"),_select_group.bind(L10n.text("All shortcuts")),U.MINT,U.PINE,"list",U.TOOL)
+        U.secondary(empty,L10n.text("Show all shortcuts"),_select_group.bind("All shortcuts"),"list",U.TOOL)
     for index in range(first,end):
         var id := _matches[index]
         var row: Dictionary = model.rows[id]
         var code := model.active_code(id)
         var custom := model.customized(id)
-        var button := U.button(_list,"",_edit.bind(id),U.SEA if index == _selected else U.WHITE,U.INK,"",U.ACTION,0)
+        var height := U.ROW_MD if _stacked else U.ACTION
+        var button := U.button(_list,"",_edit.bind(id),U.SEA if index == _selected else U.WHITE,U.INK,"",height,0)
         button.name = "Bind_" + id
         button.accessibility_name = row.title + "    " + model.label(code)
-        button.tooltip_text = row.group + L10n.text("    ·    Change shortcut")
-        var line := U.row(button,U.SM)
-        U.fill(line)
-        line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        button.tooltip_text = row.title + "\n" + L10n.text(row.group) + L10n.text("    ·    Change shortcut")
+        var stack := U.col(button,U.XS,BoxContainer.ALIGNMENT_CENTER) if _stacked else null
+        var line := U.row(stack if stack else button,U.SM)
+        U.fill(stack if stack else line)
         U.gap(line,U.SNUG)
         var symbol: String = ICONS.get(id,Bindings.GROUPS[row.group])
         U.glyph(line,symbol,U.ICON_MD,U.PINE if index == _selected or custom else U.SOFT)
         U.trim(U.txt(line,row.title,U.SMALL))
         if custom: U.badge(line,L10n.text("Edited"),U.MINT,U.PINE,U.MICRO)
+        if stack:
+            U.gap(line,U.SNUG)
+            line = U.row(stack,U.XS)
+            U.gap(line,U.SNUG)
         if code:
             for part in model.label(code).split(" + "):
                 U.key(line,part,U.DARK,U.WHITE)
         else: U.txt(line,L10n.text("Unassigned"),U.CAPTION,U.SOFT)
         U.gap(line,U.SNUG)
-    U.txt(_footer,(L10n.text("%d – %d  of  %d") % [first+1,end,_matches.size()]) if _matches else L10n.text("0 results"),U.CAPTION,U.SOFT)
+    var items := [first + 1,end,_matches.size()]
+    var count := L10n.text("%d – %d  of  %d") % items if _matches else L10n.text("0 results")
+    var summary := U.txt(_footer,"%d–%d / %d" % items if _stacked and _matches else count,U.CAPTION,U.SOFT)
+    summary.accessibility_name = count
     U.gap(_footer)
-    var previous := U.round_btn(_footer,"left",L10n.text("Previous page    Page Up"),_move.bind(-PAGE),U.DENSE,U.FOG,U.PINE)
+    var previous := U.round_btn(_footer,"left",L10n.text("Previous page    Page Up"),_move.bind(-_page_size),U.DENSE,U.FOG,U.PINE)
     previous.disabled = first == 0
-    var next := U.round_btn(_footer,"right",L10n.text("Next page    Page Down"),_move.bind(PAGE),U.DENSE,U.FOG,U.PINE)
+    var next := U.round_btn(_footer,"right",L10n.text("Next page    Page Down"),_move.bind(_page_size),U.DENSE,U.FOG,U.PINE)
     next.disabled = end >= _matches.size()
+    if _compact:
+        U.round_btn(_footer,"reload",L10n.text("Restore defaults"),_reset_all,U.DENSE,U.FOG,U.PINE).name = "ResetShortcuts"
 
 
 func _move(step: int) -> void:
@@ -176,12 +254,13 @@ func _move(step: int) -> void:
 
 func key(event: InputEventKey) -> bool:
     if event.get_modifiers_mask(): return false
+    if event.keycode != KEY_ESCAPE and not _query.has_focus(): return false
     match event.keycode:
         KEY_ESCAPE: palette.dismiss()
         KEY_UP: _move(-1)
         KEY_DOWN: _move(1)
-        KEY_PAGEUP: _move(-PAGE)
-        KEY_PAGEDOWN: _move(PAGE)
+        KEY_PAGEUP: _move(-_page_size)
+        KEY_PAGEDOWN: _move(_page_size)
         KEY_ENTER,KEY_KP_ENTER:
             if not event.echo and _matches: _edit(_matches[_selected])
         _: return false
@@ -195,7 +274,7 @@ func pointer(event: InputEventMouseButton) -> bool:
             return true
         return false
     if event.button_index not in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]: return false
-    if event.pressed: _move(-PAGE if event.button_index == MOUSE_BUTTON_WHEEL_UP else PAGE)
+    if event.pressed: _move(-_page_size if event.button_index == MOUSE_BUTTON_WHEEL_UP else _page_size)
     return true
 
 
@@ -212,12 +291,11 @@ func _dialog(title: String) -> VBoxContainer:
     U.fill(center)
     var sheet := U.sheet(center,U.PAPER,U.R_GROUP,U.XXL,U.XL)
     sheet.name = "ShortcutDialog"
-    sheet.custom_minimum_size.x = 518
+    sheet.custom_minimum_size.x = minf(U.px(U.LIMIT) + U.px(U.PICKER),palette._root.size.x - 2 * U.px(U.MD))
     var col := U.col(sheet,U.LG)
     var heading := U.row(col,U.GAP)
     U.glyph(heading,"keyboard",U.ICON,U.PINE)
-    U.txt(heading,title,U.LEAD,U.INK,U.HEAVY)
-    U.gap(heading)
+    U.wrap(U.txt(heading,title,U.LEAD,U.INK,U.HEAVY))
     U.round_btn(heading,"close",L10n.text("Cancel    Esc"),_cancel,U.DENSE,U.FOG,U.PINE).name = "CancelBinding"
     return col
 
@@ -228,8 +306,7 @@ func _edit(id: String) -> void:
     var row: Dictionary = model.rows[id]
     var col := _dialog(row.title)
     var current := U.row(col,U.GAP)
-    U.txt(current,L10n.text("Current shortcut"),U.SMALL,U.SOFT)
-    U.gap(current)
+    U.wrap(U.txt(current,L10n.text("Current shortcut"),U.SMALL,U.SOFT))
     _current_value = U.badge(current,model.label(model.active_code(id)),U.MINT,U.PINE).get_child(0)
     var prompt := L10n.text("Press the new shortcut. Esc cancels.")
     match row.scope:
@@ -238,14 +315,13 @@ func _edit(id: String) -> void:
         "motion": prompt = L10n.text("Press one key without modifiers. Esc cancels.")
     _message = U.wrap(U.txt(U.sheet(col,U.WHITE,U.R_CONTROL,U.LG,U.MD),prompt,U.SMALL,U.PINE))
     _message.name = "RecordingPrompt"
-    _message.custom_minimum_size.y = 54
-    var actions := U.row(col,U.SM)
-    U.button(actions,L10n.text("Unassign"),_save.bind(0),U.FOG,U.INK,"minus", U.COMPACT).name = "ClearBinding"
-    _default_button = U.button(actions,L10n.text("Default"),_use_default,U.FOG,U.INK,"reload", U.COMPACT)
+    U.min_height(_message,U.HERO)
+    var actions := Layout.flow(col)
+    U.secondary(actions,L10n.text("Unassign"),_save.bind(0),"minus",U.COMPACT).name = "ClearBinding"
+    _default_button = U.secondary(actions,L10n.text("Default"),_use_default,"reload",U.COMPACT)
     _default_button.name = "DefaultBinding"
     _default_button.tooltip_text = model.label(model.default_code(id))
-    U.gap(actions)
-    var replace := U.button(actions,L10n.text("Replace"),_replace,U.PINE,U.WHITE,"check", U.COMPACT)
+    var replace := U.primary(actions,L10n.text("Replace"),_replace,"check",U.COMPACT)
     replace.name = "ReplaceBinding"
     replace.hide()
 
@@ -266,16 +342,21 @@ func config_changed() -> void:
         _message.text = L10n.text("Shortcuts changed. Press the combination again to check it.")
 
 
-func record(event: InputEventKey) -> void:
-    if event.echo: return
+func record(event: InputEventKey) -> bool:
+    # Reset is a confirmation. Let its buttons handle focus and activation.
+    # The shortcut recorder still accepts Tab, Space and Enter as bindings.
+    if not _capture and (event.is_action(&"ui_focus_next") or event.is_action(&"ui_focus_prev") or event.is_action(&"ui_accept")):
+        return false
+    if event.echo: return true
     if event.keycode == KEY_ESCAPE and not event.get_modifiers_mask():
         _cancel()
-        return
-    if not _capture or event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return
+        return true
+    if not _capture or event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return true
     if palette.space.keys.altgr(event):
         _message.text = L10n.text("Right Alt is reserved for typing. Use left Alt.")
-        return
+        return true
     _propose(model.chord(event))
+    return true
 
 
 func _propose(code: int) -> void:
@@ -316,9 +397,15 @@ func _uses_app_keys() -> bool:
 func _reset_all() -> void:
     var box := _dialog(L10n.text("Restore all keyboard shortcuts?"))
     U.wrap(U.txt(box,L10n.text("This clears your custom shortcuts and restores the configured defaults, including the Super key."),U.SMALL))
-    var actions := U.row(box,U.GAP,BoxContainer.ALIGNMENT_END)
-    U.button(actions,L10n.text("Cancel"),_cancel,U.FOG,U.INK)
-    U.button(actions,L10n.text("Restore defaults"),_restore,U.PINE,U.WHITE,"reload").name = "ConfirmKeyReset"
+    var actions := Layout.decisions(box)
+    var cancel := U.cancel(actions,L10n.text("Cancel"),_cancel)
+    cancel.name = "CancelKeyReset"
+    var confirm := U.primary(actions,L10n.text("Restore defaults"),_restore,"reload")
+    confirm.name = "ConfirmKeyReset"
+    var close := _modal.find_child("CancelBinding",true,false) as Button
+    close.focus_previous = close.get_path_to(confirm)
+    confirm.focus_next = confirm.get_path_to(close)
+    cancel.grab_focus()
 
 
 func _restore() -> void:
@@ -340,6 +427,7 @@ func _cancel() -> void:
 func _changed(message: String) -> void:
     _filter(true)
     _hint.text = message
+    if _compact: palette.game.toast(message,"keyboard")
     palette.space.dock._last = ""
     palette.space.refresh_dock()
     for view in palette.space.views.values(): view.refresh_keys()

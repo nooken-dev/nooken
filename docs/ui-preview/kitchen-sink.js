@@ -512,7 +512,7 @@ updatePackingProgress(parcelProgress.value)
 
 // Read the timing reference from the same tokens used by the controls.
 const timings = [
-  ['Press',null,'Instant'],
+  ['Press','press-time','Ease Out Quint'],
   ['Hover & release','hover-time','Ease Out Quint'],
   ['Tabs, switches & accordion','change-time','Ease Out Quint'],
   ['Progress bar','progress-time','Ease Out Quint'],
@@ -523,7 +523,7 @@ const timings = [
   ['Toast hold','toast-hold','Still']
 ]
 sample('.timing-list').innerHTML = timings.map(([label, duration, easing]) =>
-  '<div><dt>' + label + '</dt><dd>' + (duration ? token(duration).replace('ms',' ms') : '0 ms') + '</dd><dd>' + easing + '</dd></div>'
+  '<div><dt>' + label + '</dt><dd>' + token(duration).replace('ms',' ms') + '</dd><dd>' + easing + '</dd></div>'
 ).join('')
 const timeline = sample('#curve-time')
 const playbackButton = sample('#play-curves')

@@ -61,6 +61,9 @@ func _single() -> bool:
     check(view is View and view.get_window() == root
         and root.get_visible_rect().encloses(view.get_global_rect()) and feeds.windows().is_empty(),
         "The Linux chooser uses the shared window frame inside the game without taking an app slot")
+    check(view._caption.is_visible_in_tree() and view._caption.text == request.title
+        and view._close.is_visible_in_tree() and view.get_global_rect().encloses(view._close.get_global_rect()),
+        "The modal chooser keeps its title and Close button visible with desktop titles hidden")
     check(not search.has_focus() and game.mode == "bag","The modal chooser holds the game input")
     if not await Picker.respond(self,[folder.path_join(SINGLE)]): return false
     check(_calls == [folder.path_join(SINGLE)],"The portal preserves spaces, # and Unicode in a local path")
@@ -95,17 +98,13 @@ func _directory() -> bool:
 
 
 func _pockets() -> bool:
-    var bring: Button
-    for button: Button in game.ui.overlay.find_children("*","Button",true,false):
-        if button.is_visible_in_tree() and button.text == "Bring files":
-            bring = button
-            break
-    if not bring:
-        check(false,"Pockets has a Bring files button")
+    var bring := game.ui.overlay.find_child("ImportFiles",true,false) as Button
+    if not bring or not bring.is_visible_in_tree():
+        check(false,"Pockets has an Import files button")
         return false
     await click(bring)
     if not await Picker.ready(self): return false
-    check(Picker.request(self).options.current_folder == output.path_join("home"),"Bring files starts in the private QA home")
+    check(Picker.request(self).options.current_folder == output.path_join("home"),"Import files starts in the private QA home")
     if not await Picker.respond(self,[_folder.path_join("picker-letter.txt")]): return false
     var until := Time.get_ticks_msec()+6000
     while not _imported and Time.get_ticks_msec()<until:
@@ -115,7 +114,7 @@ func _pockets() -> bool:
                 break
         await pause(.06)
     check(game.mode == "bag" and _imported != "" and game.modules.pockets.item_buttons.has(_imported),
-        "Bring files imports a real copy and refreshes the open Pockets page")
+        "Import files imports a real copy and refreshes the open Pockets page")
     return not _imported.is_empty()
 
 

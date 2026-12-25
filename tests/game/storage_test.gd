@@ -14,9 +14,16 @@ func exercise():
     game.use_world("trunk")
     await wait_for_walk()
     await capture("storage")
+    var store:Button=control("StoreHere_gift_letter")
+    var take:Button=control("MoveToPockets_gift_code")
+    check(store.size.x==take.size.x and store.get_meta("button_symbol")=="back" and take.get_meta("button_symbol")=="forward",
+        "Transfer actions align and point at the receiving pane")
+    store.grab_focus()
     await click(control("StoreHere_gift_letter"))
     check(db.objects.gift_letter.holder=="trunk","Stored a letter in the physical case")
     await create_timer(.38).timeout
+    check(pockets.panes[1].moves.any(func(button):return button.has_focus()),
+        "The next compatible transfer stays in reach after a move")
     await click(control("MoveToPockets_gift_code"))
     check(db.objects.gift_code.holder=="bag","Took a cartridge from the chest")
     await create_timer(.38).timeout
@@ -25,6 +32,22 @@ func exercise():
     await keyboard(KEY_ESCAPE)
     await create_timer(.38).timeout
     await _import_through_chooser()
+    game.close_all()
+    game.open("item",{"id":"gift_letter"})
+    await create_timer(.38).timeout
+    await click(control("SendItem"))
+    await create_timer(.38).timeout
+    var filter:LineEdit=control("DestinationSearch")
+    var usb:Button=control("SendTo_pocket_usb")
+    check(game.mode=="send_to" and filter and filter.has_focus() and usb and usb.global_position.y<control("SendTo_shore_stick").global_position.y,
+        "Send to focuses search and puts a carried USB before drives elsewhere")
+    if filter:
+        filter.text="pockets USB"
+        filter.text_changed.emit(filter.text)
+        check(usb.is_visible_in_tree() and not control("SendTo_shore_stick").is_visible_in_tree(),
+            "Search destinations by both name and location")
+        await keyboard(KEY_ESCAPE)
+        check(game.mode=="item" and db.parent("gift_letter")=="trunk","Backing out of Send to keeps the original file in place")
     game.close_all()
     game.use("shore_keys")
     await capture("keys")

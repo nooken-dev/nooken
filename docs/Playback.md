@@ -10,7 +10,7 @@ In the Linux or WSL player, open the app you want to show. Click a **Conference 
 
 ### Footsteps
 
-Choose **Settings → Audio → Footsteps**. The **Footsteps** level follows the overall **Sound effects** level. Use the grass, boards and snow buttons to hear the difference. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
+Open **Settings → Audio**. The **Footsteps** slider sits below **Sound effects** and follows its volume. Click the speaker to mute just the footsteps. Use **Grass**, **Boards** and **Snow** to hear each surface. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
 
 ### Bring a song into the world
 

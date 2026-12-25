@@ -5,6 +5,7 @@ const Work=preload("res://runtime/work_find.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
 const Boards=preload("res://features/board/cards.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
+const Destinations=preload("res://ui/settings/destinations.gd")
 const NATIVE_TERMS={
     "t3":"t3code nightly desktop app native window desk",
     "browser":"desktop browser windows native chrome edge internet browser picker",
@@ -16,12 +17,10 @@ const TOOLS=[
     ["Research board","board","board","notes references pins cards"],
     ["Pockets","bag","bag","inventory held items"],
     ["Builder","build","build","design house construction furniture walls"],
-    ["Devices","devices","devices","3D printer paired devices"],
     ["Island archive","cabinet","archive","recover restore files"],
-    ["Footsteps","settings","sound_detail","walking footsteps sound"],
     ["Travel","location","islands","map islands office moon visit landscape"],
     ["Guide","puffin","help","controls Skipper help keyboard"],
-    ["Settings","settings","settings","appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"]
+    ["Settings","settings","settings","preferences options"]
 ]
 const FILTERS=["All","Files","Web","Island","Tools"]
 const WORK_FILTERS=["All","Windows","Agents","Files","Web","Island","Tools"]
@@ -60,8 +59,8 @@ func rebuild(app):
         Work.rebuild(self,app,windows,launch_owner)
         for item in ACTIONS:
             if item[1] == "files" and Apps.available("nautilus"): continue
-            add({"type":"command","command":item[1],"tag":"Action","symbol":item[2],"title":item[0],
-                "detail":app.monitors.workspace.title(launch_owner),"action":"Open"},item[3],23)
+            add({"type":"command","command":item[1],"tag":"Action","symbol":item[2],"title":L10n.text(item[0]),
+                "detail":app.monitors.workspace.title(launch_owner),"action":"Open"},item[3]+" "+item[0],23)
     for key in db.projects:
         var project:Dictionary=db.projects[key]
         var name:String=project.name
@@ -110,8 +109,10 @@ func rebuild(app):
         if entry is Array and entry.size() == 4: tools.append(entry)
     for tool in tools:
         if linux and tool[2]=="browser":continue
-        add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Landside"},tool[3],24)
+        add({"type":"app","tag":"Tool","symbol":tool[1],"title":L10n.text(tool[0]),
+            "page":tool[2],"action":"Open","detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Landside"},
+            tool[3]+" "+tool[0],24)
+    Destinations.add_to(self,app,true)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:
@@ -120,7 +121,7 @@ func _matches_filter(record:Dictionary,filter:String)->bool:
         "Files":return record.type in ["file","code","archive","folder"]
         "Web":return Apps.browser(record.get("kind","")) or record.get("web",false) or record.get("page","")=="browser"
         "Island":return record.type in ["thing","file"]
-        "Tools":return record.type in ["app","launcher","personal","command"]
+        "Tools":return record.type in ["app","launcher","personal","command","setting"]
     return true
 
 func find(value:String,filter:String,usage:={})->Array:
@@ -129,6 +130,7 @@ func find(value:String,filter:String,usage:={})->Array:
     var needle := " ".join(words)
     var suggestions := needle.is_empty() and filter in ["All","Tools"]
     for record in rows:
+        if record.type=="setting" and not needle:continue
         if filter!="All" and not _matches_filter(record,filter):continue
         if record.type=="window" and not Apps.numbers_match(record,words):continue
         var score:int=record.rank
@@ -150,7 +152,8 @@ func find(value:String,filter:String,usage:={})->Array:
         if needle:
             var app_alias: bool = needle == record.get("kind") or (needle == "finder" and
                 (record.get("kind") == "nautilus" or record.get("command") == "files"))
-            exact = needle in [name_key, app_name] or app_alias
+            var category_match: bool = record.type=="setting" and not record.destination and needle==record.category
+            exact = needle in [name_key, app_name] or app_alias or category_match
             if exact:score+=150
             elif name_key.begins_with(needle):score+=60
             elif needle in name_key:score+=22

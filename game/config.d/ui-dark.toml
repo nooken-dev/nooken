@@ -504,7 +504,7 @@ inactive_card = "$file_contents_dark"
 # Make additional rows discoverable on scrollable pages.
 scroll_thumb = "$scroll_thumb_tint_dark"
 # Hover fill of a Settings toggle that is on.
-switch_on_hover = "$heading_on_dark"
+switch_on_hover = "$switch_on_hover_dark"
 # Hover fill of a Settings toggle that is off.
 switch_off_hover = "$action_hover_accent_dark"
 # Panel behind the quit dialog's unsaved-work warning.
@@ -589,7 +589,7 @@ widget_disk = "$watch_disk_label_on_dark"
 # Wearable HUD clock panel on hover.
 clock_hover_background = "#174d55f5"
 # Main brass color of the watch crown.
-crown = "$action_hover_accent_dark"
+crown = "$selected_surface_dark"
 # Shadow behind the side button on the watch.
 side_button_shadow = "$watch_side_button_shadow"
 # Metal on the side button of the watch.

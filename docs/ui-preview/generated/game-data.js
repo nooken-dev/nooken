@@ -16,7 +16,7 @@ const gameData = {
         12,
         16,
         "font",
-        "Hints, metadata and dense controls"
+        "Hints, metadata and miniature controls"
       ],
       "SMALL": [
         "font_small",
@@ -24,7 +24,7 @@ const gameData = {
         14,
         18,
         "font",
-        "Secondary labels and toolbars"
+        "Secondary labels, dense and compact actions and toolbars"
       ],
       "BODY": [
         "font_body",
@@ -400,7 +400,7 @@ const gameData = {
         80,
         120,
         "control",
-        "On and Off switches"
+        "Minimum switch width. Both translated labels and the thumb must fit"
       ],
       "NORMAL": [
         "width_normal",
@@ -664,7 +664,7 @@ const gameData = {
         560,
         960,
         "control",
-        "Menu sheet width"
+        "Settings page width without the optional sidebar"
       ],
       "BOOK_HEIGHT": [
         "book_height",
@@ -684,11 +684,11 @@ const gameData = {
       ],
       "BOOK_NAV_WIDTH": [
         "menu_navigation_width",
-        176,
+        240,
         128,
         256,
         "control",
-        "Integrated leading or trailing menu navigation width"
+        "Width of the labeled Settings sidebar and integrated menu navigation"
       ]
     },
     "buttons": {
@@ -701,13 +701,13 @@ const gameData = {
       "DENSE": [
         "SM",
         "R_SMALL",
-        "CAPTION",
+        "SMALL",
         "ICON_SM"
       ],
       "COMPACT": [
         "GAP",
         "R_SMALL",
-        "CAPTION",
+        "SMALL",
         "ICON_MD"
       ],
       "TOOL": [
@@ -782,7 +782,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.1.0",
+  "gameVersion": "1.2.0",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.0",
@@ -824,9 +824,9 @@ const gameData = {
   "menu": {
     "owners": {
       "window_settings": "desktop_hud",
-      "hud_animation": "desktop_hud",
+      "hud_animation": "island_hud",
       "dock_settings": "desktop_hud",
-      "hud_shortcuts": "desktop_hud",
+      "hud_shortcuts": "island_hud",
       "app_shortcuts": "desktop_hud",
       "displays": "graphics",
       "help": "controls",
@@ -835,7 +835,7 @@ const gameData = {
       "devices": "integrations",
       "plugins": "integrations",
       "watch_settings": "integrations",
-      "agent_access": "integrations",
+      "agent_access": "agents",
       "connections": "connectivity",
       "config": "system",
       "system_panel": "system",
@@ -853,7 +853,10 @@ const gameData = {
       "config": "Stock settings",
       "connections": "Connections",
       "backup": "Settings backups",
-      "displays": "Displays"
+      "displays": "Displays",
+      "agent_access": "Agent access",
+      "player_characters": "Player characters",
+      "help": "Island controls"
     },
     "dialogOpacity": {
       "board": 0.45,
@@ -1507,9 +1510,109 @@ const gameData = {
       "System": "settings",
       "Island": "location",
       "Movement": "move",
-      "Build": "build"
+      "Build": "build",
+      "Customized": "edit"
     },
-    "titles": {},
+    "titles": {
+      "launcher": "Open launcher",
+      "keys": "Keyboard shortcuts",
+      "app_library": "Browse all apps",
+      "all_apps": "All apps · alternate",
+      "quick_find": "Launcher (alternate shortcut)",
+      "focus": "Toggle Focus mode",
+      "screens": "Apps and screen layout · island",
+      "stats": "Show desktop statistics · island",
+      "fullscreen": "Full screen · island",
+      "desktop_screens": "Apps and screen layout · desktop",
+      "desktop_stats": "Show desktop statistics · desktop",
+      "desktop_fullscreen": "Full screen · Landside",
+      "back": "Leave the focused window",
+      "escape": "Send plain Escape to the app",
+      "terminal": "Terminal",
+      "browser": "Web browser",
+      "browser_enter": "Web browser · alternate",
+      "files": "File manager",
+      "editor": "Text editor",
+      "calculator": "Calculator",
+      "agent": "T3 Code",
+      "agent_enter": "T3 Code · alternate",
+      "default_agent": "Default agent · T3 Code",
+      "select_all": "Select all in app",
+      "copy": "Copy in app",
+      "cut": "Cut in app",
+      "paste": "Paste in app",
+      "close": "Close window",
+      "close_q": "Close window · alternate",
+      "minimize": "Minimize to dock",
+      "fill": "Full screen · window",
+      "maximize": "Maximize with dock",
+      "app_fullscreen": "Full screen inside app",
+      "float": "Toggle floating window",
+      "split": "Flip split direction or stack in Niri",
+      "layout": "Next layout",
+      "layout_prev": "Previous layout",
+      "next": "Next window in dock order",
+      "prev": "Previous window in dock order",
+      "cycle": "Next window in dock order · alternate",
+      "reverse": "Previous window in dock order · alternate",
+      "drag": "Move window",
+      "size": "Resize window",
+      "save_width": "Save width",
+      "restore_width": "Restore width",
+      "page_next": "Next workspace",
+      "page_prev": "Previous workspace",
+      "page_last": "Last used workspace",
+      "wheel_next": "Scroll to next workspace",
+      "wheel_prev": "Scroll to previous workspace",
+      "system_panel": "System and power menu",
+      "lock": "Lock this computer",
+      "sound": "Audio controls",
+      "bluetooth": "Bluetooth",
+      "wifi": "Wi-Fi",
+      "power": "Power controls",
+      "settings": "Display and settings",
+      "clock": "Date and time",
+      "orbit_left": "Rotate view left",
+      "orbit_right": "Rotate view right",
+      "watch": "Watch",
+      "visor": "VR headset",
+      "bag": "Pockets",
+      "build": "Build",
+      "help": "Controls",
+      "interact": "Interact",
+      "inspect": "Inspect item",
+      "spatial_focus": "Focus a screen in 3D",
+      "place": "Place item",
+      "use": "Use held item or interact",
+      "home": "Return home",
+      "islands": "Islands",
+      "t3": "T3 Code on the island",
+      "address": "Open web browser",
+      "code": "Code editor",
+      "import": "Import files",
+      "search": "Locate",
+      "paste_note": "Paste onto island or into storage",
+      "undo": "Undo item move",
+      "redo": "Redo item move",
+      "redo_alt": "Redo item move · alternate",
+      "build_exit": "Leave build mode",
+      "build_grid": "Cycle grid",
+      "build_roofs": "Cycle roofs",
+      "build_move": "Move selection",
+      "build_rotate": "Rotate",
+      "build_reverse_rotate": "Fine rotation",
+      "build_delete": "Erase selection",
+      "build_lower": "Lower selection",
+      "build_raise": "Raise selection",
+      "build_tint": "Change tint",
+      "build_find": "Find an item",
+      "build_select_all": "Select all in Builder",
+      "build_copy": "Duplicate selection",
+      "build_save": "Save selection",
+      "build_undo": "Undo",
+      "build_redo": "Redo",
+      "build_redo_alt": "Redo · alternate"
+    },
     "icons": {
       "launcher": "find",
       "keys": "keyboard",
@@ -1799,7 +1902,7 @@ const gameData = {
         "Keep the pockets at the top.",
         "Keep the pockets at the bottom."
       ],
-      "hint": "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
+      "hint": "Auto puts the numbered pockets opposite the dock."
     },
     "sharing": {
       "label": "Sharing banner position",
@@ -1835,6 +1938,346 @@ const gameData = {
       "Clear",
       "Rain",
       "Snow"
+    ]
+  },
+  "settingsDestinations": {
+    "environment": [
+      [
+        "lighting0",
+        "Time of day",
+        "lighting clock sky",
+        "",
+        [
+          "Day",
+          "Sunset",
+          "Night",
+          "Local time"
+        ]
+      ],
+      [
+        "weather0",
+        "Weather",
+        "sky",
+        "",
+        [
+          "Clear",
+          "Rain",
+          "Snow"
+        ]
+      ],
+      [
+        "wildlife",
+        "Wildlife",
+        "birds fish insects animals"
+      ]
+    ],
+    "appearance": [
+      [
+        "app_theme0",
+        "Color theme",
+        "colours",
+        "",
+        [
+          "Light",
+          "Dark",
+          "System"
+        ]
+      ],
+      [
+        "reduced_motion",
+        "Reduce motion",
+        "reduced animation flashes accessibility"
+      ]
+    ],
+    "graphics": [
+      [
+        "DisplaySettings",
+        "Displays",
+        "screen monitor outputs arrangement wallpaper",
+        "displays"
+      ],
+      [
+        "fullscreen",
+        "Full screen",
+        "fullscreen windowed"
+      ],
+      [
+        "quality0",
+        "Graphics quality",
+        "preset",
+        "",
+        [
+          "Low",
+          "Balanced",
+          "High",
+          "Ultra"
+        ]
+      ],
+      [
+        "render_percent",
+        "3D render scale",
+        "resolution graphics performance"
+      ],
+      [
+        "fps",
+        "Show frame rate",
+        "fps counter"
+      ],
+      [
+        "FrameLimit",
+        "Frame rate limit",
+        "fps cap framerate performance"
+      ],
+      [
+        "vsync",
+        "VSync",
+        "vertical sync tearing"
+      ],
+      [
+        "battery_saver",
+        "Battery saver",
+        "power"
+      ],
+      [
+        "focus",
+        "Distance blur",
+        "focus depth effects"
+      ],
+      [
+        "cinematic",
+        "Cinematic effects",
+        "lighting lens bokeh"
+      ]
+    ],
+    "audio": [
+      [
+        "master",
+        "Master volume",
+        "sound speaker mixer mute"
+      ],
+      [
+        "ambience",
+        "Ambience",
+        "ambient volume nature mute"
+      ],
+      [
+        "effects",
+        "Sound effects",
+        "sfx volume mute"
+      ],
+      [
+        "footsteps",
+        "Footsteps",
+        "walking steps sound volume mute"
+      ],
+      [
+        "directional",
+        "Directional sound",
+        "spatial stereo"
+      ],
+      [
+        "ResetVolumes",
+        "Reset volume levels",
+        "restore mixer defaults"
+      ]
+    ],
+    "desktop": [
+      [
+        "OpenWindowSettings",
+        "Window layout",
+        "tiling floating desktop windows arrangement",
+        "window_settings"
+      ],
+      [
+        "OpenDockSettings",
+        "Customize dock",
+        "icons shortcuts",
+        "dock_settings",
+        [
+          "Dock position",
+          "Visibility",
+          "App titles",
+          "Reserve space",
+          "Auto-hide",
+          "Overlay"
+        ]
+      ],
+      [
+        "OpenAppShortcuts",
+        "App shortcuts",
+        "linux programs launcher",
+        "app_shortcuts"
+      ],
+      [
+        "sharing_position0",
+        "Sharing banner position",
+        "screen share stop sharing"
+      ]
+    ],
+    "hud": [
+      [
+        "EditHud",
+        "Edit HUD",
+        "arrange shortcuts corners",
+        "hud_shortcuts"
+      ],
+      [
+        "HudTab_widgets",
+        "Widgets",
+        "column size visibility reorder 小组件",
+        "hud_shortcuts",
+        [
+          "Show widgets",
+          "Use game theme",
+          "Width"
+        ]
+      ],
+      [
+        "OpenHudAnimation",
+        "HUD animation",
+        "motion speed dock windows",
+        "hud_animation",
+        [
+          "Transition",
+          "Exit time",
+          "Return time",
+          "Stagger spread",
+          "Slide",
+          "Fade",
+          "Instant"
+        ]
+      ],
+      [
+        "pockets_position0",
+        "Pockets position",
+        "inventory quickbar slots top bottom"
+      ]
+    ],
+    "controls": [
+      [
+        "EditKeybindings",
+        "Keyboard shortcuts",
+        "hotkeys key bindings super windows key ctrl atalhos 键盘 快捷键",
+        "keys"
+      ],
+      [
+        "ControlsGuide",
+        "Island controls",
+        "F1 field guide movement camera help",
+        "help"
+      ],
+      [
+        "ReplayTutorial",
+        "Replay tutorial",
+        "learn practice introduction"
+      ],
+      [
+        "cursor0",
+        "Mouse pointer",
+        "cursor",
+        "",
+        [
+          "Glove"
+        ]
+      ]
+    ],
+    "connectivity": [
+      [
+        "OpenConnections",
+        "Wi-Fi",
+        "wifi wireless networks internet connections",
+        "connections"
+      ],
+      [
+        "OpenBluetooth",
+        "Bluetooth",
+        "pair nearby devices connections",
+        "connections"
+      ],
+      [
+        "OpenTailscale",
+        "Tailscale",
+        "vpn network tailnet",
+        "tailscale"
+      ]
+    ],
+    "integrations": [
+      [
+        "OpenPlugins",
+        "Plugins",
+        "extensions add-ons addons install",
+        "plugins"
+      ],
+      [
+        "OpenDevices",
+        "Devices",
+        "3D printer paired devices",
+        "devices"
+      ]
+    ],
+    "agents": [
+      [
+        "AgentAccess",
+        "Agent access",
+        "permissions tools mcp",
+        "agent_access",
+        [
+          "Panel controls",
+          "Engine logs"
+        ]
+      ],
+      [
+        "AddCharacterRule",
+        "Character rules",
+        "agent models runtimes crew workers appearance"
+      ]
+    ],
+    "system": [
+      [
+        "InterfaceLanguage",
+        "Language",
+        "interface translation english portuguese chinese português inglês chinês tradução 简体中文 英语 葡萄牙语 翻译"
+      ],
+      [
+        "OpenSystem",
+        "Computer settings",
+        "clock taskbar",
+        "system_panel",
+        [
+          "Power",
+          "Accounts",
+          "Date & time",
+          "Sound",
+          "Tray"
+        ]
+      ],
+      [
+        "Backups",
+        "Settings backups",
+        "restore preferences import export",
+        "backup"
+      ],
+      [
+        "OpenStockSettings",
+        "Stock settings",
+        "configuration values colors toml",
+        "stock_settings"
+      ],
+      [
+        "GameVersion",
+        "Game updates",
+        "version build"
+      ],
+      [
+        "SystemResources",
+        "Resources",
+        "memory storage disk drive space"
+      ],
+      [
+        "QuitGame",
+        "Quit game…",
+        "exit close session"
+      ]
     ]
   },
   "gloveCursor": {
@@ -1971,22 +2414,10 @@ const gameData = {
         "design house construction furniture walls"
       ],
       [
-        "Devices",
-        "devices",
-        "devices",
-        "3D printer paired devices"
-      ],
-      [
         "Island archive",
         "cabinet",
         "archive",
         "recover restore files"
-      ],
-      [
-        "Footsteps",
-        "settings",
-        "sound_detail",
-        "walking footsteps sound"
       ],
       [
         "Travel",
@@ -2004,7 +2435,7 @@ const gameData = {
         "Settings",
         "settings",
         "settings",
-        "appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"
+        "preferences options"
       ]
     ],
     "halfLife": 14.0,
@@ -2087,6 +2518,32 @@ const gameData = {
     "defaultView": "grid"
   },
   "workCork": "../game/features/board/cork.png",
+  "boardPaper": [
+    [
+      "Butter",
+      "ffeda2"
+    ],
+    [
+      "Apricot",
+      "ffd1b1"
+    ],
+    [
+      "Mint",
+      "c5efd0"
+    ],
+    [
+      "Sky",
+      "bde7f5"
+    ],
+    [
+      "Lilac",
+      "e8d9ff"
+    ],
+    [
+      "Cream",
+      "fffdf2"
+    ]
+  ],
   "linkArt": {
     "compass": "ui-preview/assets/lightstation-compass.webp",
     "lightstation": "ui-preview/assets/lightstation-favicon.png",
@@ -2489,7 +2946,7 @@ const gameData = {
       "preferences.display",
       "reduced_motion",
       "false",
-      "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
+      "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
       "game.toml"
     ],
     [
@@ -2601,21 +3058,21 @@ const gameData = {
       "preferences.hud",
       "pockets_position",
       "\"auto\"",
-      "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately.",
+      "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately.",
       "game.toml"
     ],
     [
       "preferences.hud",
       "sharing_position",
       "\"auto\"",
-      "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Settings › Desktop & HUD changes it. Applies immediately, including during a share.",
+      "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Change this in Settings › Desktop. Applies immediately, including during a share.",
       "game.toml"
     ],
     [
       "preferences.hud_animation",
       "style",
       "\"slide\"",
-      "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips the VR window transition. Applies to the next transition or window opening.",
+      "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening.",
       "game.toml"
     ],
     [
@@ -2853,7 +3310,7 @@ const gameData = {
       "ui.motion",
       "duration_scale",
       "1.0",
-      "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
+      "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
       "game.toml"
     ],
     [
@@ -5387,7 +5844,7 @@ const gameData = {
       "input.shortcuts",
       "build_reverse_rotate",
       "\"Shift+R\"",
-      "Rotate back.",
+      "Fine rotation. Uses builder.grid.fine_rotation_degrees for items that allow it.",
       "game.toml"
     ],
     [
@@ -5534,7 +5991,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "false",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
       "game.toml"
     ],
     [
@@ -10551,6 +11008,20 @@ const gameData = {
     ],
     [
       "ui.colors",
+      "switch_on_hover",
+      "\"#187566\"",
+      "Hovered On tracks keep the paper label legible in both appearances. Repaint on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
+      "switch_on_hover_dark",
+      "\"#bfebff\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
       "primary",
       "\"#126456\"",
       "Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.",
@@ -10574,14 +11045,14 @@ const gameData = {
       "ui.colors",
       "secondary",
       "\"#cdece9\"",
-      "Color used by sea, settings.switch_on_hover, and related roles.",
+      "Color used by sea and secondary surfaces.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "secondary_dark",
       "\"#274760\"",
-      "Color used by sea, settings.switch_on_hover, and related roles.",
+      "Color used by sea and secondary surfaces.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -11028,8 +11499,8 @@ const gameData = {
     [
       "ui.colors",
       "action_hover_accent_dark",
-      "\"#2c455b\"",
-      "Color used by button_hover_accent, watch.crown.",
+      "\"#35536c\"",
+      "Hovered dark buttons, switches, camera tools and HUD shortcuts.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -14416,7 +14887,7 @@ const gameData = {
     [
       "ui.palette.dark.settings",
       "switch_on_hover",
-      "\"$heading_on_dark\"",
+      "\"$switch_on_hover_dark\"",
       "Hover fill of a Settings toggle that is on.",
       "config.d/ui-dark.toml"
     ],
@@ -14745,7 +15216,7 @@ const gameData = {
     [
       "ui.palette.dark.watch",
       "crown",
-      "\"$action_hover_accent_dark\"",
+      "\"$selected_surface_dark\"",
       "Main brass color of the watch crown.",
       "config.d/ui-dark.toml"
     ],
@@ -16663,7 +17134,7 @@ const gameData = {
     [
       "ui.palette.light.settings",
       "switch_on_hover",
-      "\"$heading\"",
+      "\"$switch_on_hover\"",
       "Hover fill of a Settings toggle that is on.",
       "config.d/ui-light.toml"
     ],
@@ -17189,14 +17660,14 @@ const gameData = {
       "ui.metrics",
       "font_caption",
       "14",
-      "Hints, metadata and dense controls (12 to 16).",
+      "Hints, metadata and miniature controls (12 to 16).",
       "config.d/ui-metrics.toml"
     ],
     [
       "ui.metrics",
       "font_small",
       "16",
-      "Secondary labels and toolbars (14 to 18).",
+      "Secondary labels, dense and compact actions and toolbars (14 to 18).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -17525,7 +17996,7 @@ const gameData = {
       "ui.metrics",
       "width_toggle",
       "92",
-      "On and Off switches (80 to 120).",
+      "Minimum switch width. Both translated labels and the thumb must fit (80 to 120).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -17756,7 +18227,7 @@ const gameData = {
       "ui.metrics",
       "book_width",
       "710",
-      "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Menu sheet width (560 to 960).",
+      "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -17776,8 +18247,8 @@ const gameData = {
     [
       "ui.metrics",
       "menu_navigation_width",
-      "176",
-      "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256).",
+      "240",
+      "Defaults to 240 canvas pixels. Updates visible menus on save. Width of the labeled Settings sidebar and integrated menu navigation (128 to 256).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -21457,6 +21928,10 @@ const gameData = {
         "Find a prop",
         "search"
       ],
+      "bindings": {
+        "E": "interact",
+        "F": "inspect"
+      },
       "keys": [
         [
           "WASD / arrows",
@@ -21493,9 +21968,9 @@ const gameData = {
       "badge": "bag",
       "icon": "usb",
       "title": "Pack a USB drive",
-      "tip": "Drop one Windows file onto a table or shelf. Drag it to a USB drive, then plug it into a computer. Ctrl + Z undoes a move.",
+      "tip": "Open a USB drive in Pockets and choose Import files to copy files from your computer. You can also drag an island file onto the drive.",
       "action": [
-        "Open pockets",
+        "Open Pockets",
         "bag"
       ],
       "also": [
@@ -21505,10 +21980,18 @@ const gameData = {
           "from": "bag"
         }
       ],
+      "bindings": {
+        "Ctrl + O": "import",
+        "Ctrl + V": "paste_note",
+        "I": "bag",
+        "Space": "use",
+        "X": "place",
+        "Ctrl + F": "search"
+      },
       "keys": [
         [
-          "Drop / Ctrl + O",
-          "Bring copies onto the island. Originals stay put."
+          "Ctrl + O",
+          "Choose files or drop them onto the island. Originals stay put."
         ],
         [
           "Ctrl + V",
@@ -21519,8 +22002,8 @@ const gameData = {
           "Open Pockets. Choose the number of shortcuts in Pocket slots."
         ],
         [
-          "1 – 9, 0",
-          "Hold the item in that slot. The 0 key selects slot 10."
+          "Pocket slots",
+          "Press the key shown on a slot to hold its item."
         ],
         [
           "Space",
@@ -21554,6 +22037,18 @@ const gameData = {
         "Open map",
         "island_map"
       ],
+      "bindings": {
+        "Ctrl + A": "build_select_all",
+        "M": "build_move",
+        "R": "build_rotate",
+        "Shift + R": "build_reverse_rotate",
+        "G": "build_grid",
+        "H": "build_roofs",
+        "[": "build_lower",
+        "]": "build_raise",
+        "Ctrl + Z": "build_undo",
+        "Ctrl + Y": "build_redo"
+      },
       "keys": [
         [
           "Click / drag",
@@ -21584,11 +22079,11 @@ const gameData = {
           "Hold to place small items on the ground."
         ],
         [
-          "[  /  ]",
+          "[ / ]",
           "Lower or raise small objects and wall art."
         ],
         [
-          "Ctrl + Z / Y",
+          "Ctrl + Z / Ctrl + Y",
           "Undo or redo a build action."
         ]
       ]
@@ -21607,6 +22102,11 @@ const gameData = {
         "Launcher",
         "quick_find"
       ],
+      "bindings": {
+        "F8": "screens",
+        "Ctrl + Alt + K": "quick_find",
+        "Ctrl + K": "code"
+      },
       "keys": [
         [
           "F8",
@@ -21673,6 +22173,10 @@ const gameData = {
         "New island",
         "region_form"
       ],
+      "bindings": {
+        "T": "islands",
+        "B": "build"
+      },
       "keys": [
         [
           "T",
@@ -21699,8 +22203,8 @@ const gameData = {
           "Start with clear land for your own design."
         ],
         [
-          "B → Garden",
-          "Choose Stream or Meadow outdoors. Drag to paint."
+          "B",
+          "In Builder, open Garden and drag to paint a stream or meadow outdoors."
         ],
         [
           "Shift + drag",
@@ -21722,20 +22226,26 @@ const gameData = {
         }
       ],
       "also": [
-        "Open pockets",
+        "Open Pockets",
         "bag"
       ],
+      "bindings": {
+        "Ctrl + Z": "build_undo",
+        "Ctrl + Y": "build_redo",
+        "E": "interact",
+        "F": "inspect"
+      },
       "keys": [
         [
-          "Ctrl + Z / Y",
+          "Ctrl + Z / Ctrl + Y",
           "Undo or redo a move in Builder."
         ],
         [
-          "Click or E",
+          "Click / E",
           "Open a file with the default app for its type."
         ],
         [
-          "Right-click or F",
+          "Right click / F",
           "Open file details and actions."
         ],
         [
@@ -21757,7 +22267,7 @@ const gameData = {
       "badge": "browser",
       "icon": "link",
       "title": "Browse from your desk",
-      "tip": "Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles.",
+      "tip": "Open a browser from All apps. Click the island button in the dock to return to the island and leave the browser running.",
       "action": [
         "Browser",
         "browser"
@@ -21766,14 +22276,29 @@ const gameData = {
         "All apps",
         "app_library"
       ],
+      "bindings": {
+        "Super + Shift + Esc": "back",
+        "Ctrl + L": "address",
+        "Ctrl + Alt + K": "quick_find",
+        "Ctrl + Alt + A": "all_apps",
+        "F8": "screens"
+      },
       "keys": [
+        [
+          "Super + Shift + Esc",
+          "Leave fullscreen or return to the island."
+        ],
+        [
+          "Esc",
+          "Send Escape to the focused app."
+        ],
         [
           "Ctrl + L",
           "On the island, resume your chosen browser."
         ],
         [
-          "Ctrl + L",
-          "In either browser, select the address bar."
+          "Address bar",
+          "In a browser, press Ctrl + L to select the address bar."
         ],
         [
           "Ctrl + T",
@@ -21794,14 +22319,6 @@ const gameData = {
         [
           "F8",
           "Choose Personal apps for your original login."
-        ],
-        [
-          "−",
-          "Keep the browser in the dock."
-        ],
-        [
-          "Esc",
-          "Return to the island. The browser stays open."
         ]
       ]
     },
@@ -21822,6 +22339,10 @@ const gameData = {
           "filter": "Agents"
         }
       ],
+      "bindings": {
+        "Super + Space": "launcher",
+        "Ctrl + Alt + K": "quick_find"
+      },
       "keys": [
         [
           "Super + Space / Ctrl + Alt + K",
@@ -21883,6 +22404,11 @@ const gameData = {
         "Mousepad",
         "editor"
       ],
+      "bindings": {
+        "Ctrl + K": "code",
+        "Ctrl + T": "t3",
+        "F8": "screens"
+      },
       "keys": [
         [
           "Computer",
@@ -22052,61 +22578,90 @@ const gameData = {
       ]
     },
     {
-      "name": "PC apps",
+      "name": "App windows",
       "badge": "desktop_browser",
       "icon": "computer",
-      "title": "Bring a window to your desk",
-      "tip": "Choose an app on your computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app.",
+      "title": "Work across several windows",
+      "tip": "Super is the Windows key. WSLg also accepts Ctrl + left Alt. Use the layout icon beside the island button for layouts and Focus.",
       "action": [
+        "All apps",
+        "app_library"
+      ],
+      "also": [
+        "Browser",
+        "browser"
+      ],
+      "extra": [
         "T3 Code",
         "t3"
       ],
-      "also": [
-        "Web on PC",
-        "t3",
-        {
-          "native": "browser"
-        }
-      ],
-      "extra": [
-        "WeChat",
-        "t3",
-        {
-          "native": "wechat"
-        }
+      "desktop_actions": [
+        "back",
+        "launcher",
+        "app_library",
+        "keys",
+        "layout",
+        "split",
+        "float",
+        "minimize",
+        "focus",
+        "next",
+        "desktop_screens",
+        "desktop_stats",
+        "desktop_fullscreen"
       ],
       "keys": [
         [
-          "F8",
-          "Choose an app or window."
+          "Super + Space",
+          "Find an app or window on this desk."
         ],
         [
-          "Click",
-          "Open flat. Drag its title bar or outer edges."
+          "Drag title bar",
+          "Move a floating app or swap tiles."
+        ],
+        [
+          "Right-click dock icon",
+          "Manage the app from its menu."
+        ],
+        [
+          "Super + arrows",
+          "Focus next pane. Add Shift to move it."
+        ],
+        [
+          "Super + L",
+          "Cycle layouts. Super + J flips a Dwindle split."
+        ],
+        [
+          "Super + T",
+          "Float a pane or return it to its tile."
+        ],
+        [
+          "Super + 1–0",
+          "Switch workspace. Add Shift to send a window."
+        ],
+        [
+          "Super + M",
+          "Minimize. Click its dock icon to restore."
+        ],
+        [
+          "Super + P",
+          "Pause the island and mute game audio."
+        ],
+        [
+          "Super + K",
+          "Search shortcuts. In WSLg try Ctrl + Alt + /."
+        ],
+        [
+          "Ctrl + F8",
+          "Cycle apps on this workspace."
         ],
         [
           "Esc",
-          "Walk away and leave your app running."
+          "Send Escape to the focused app."
         ],
         [
-          "F9",
-          "Check live capture and rendering performance."
-        ],
-        [
-          "Ctrl + T",
-          "Open T3 Code from the island."
-        ],
-        [
-          "Web on PC",
-          "Choose a Chrome or Edge window."
-        ],
-        [
-          "WeChat",
-          "Pick your WeChat window to continue a chat."
-        ],
-        [
-          "Island",
-          "Return the window to Windows and keep playing."
+          "Super + Shift + Esc",
+          "Leave fullscreen or return to the island."
         ]
       ]
     }

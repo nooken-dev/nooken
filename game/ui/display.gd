@@ -129,10 +129,11 @@ func _fill():
         U.min_width(button, U.NORMAL)
         button.mouse_default_cursor_shape=Control.CURSOR_DRAG
         button.tooltip_text=title
+        button.accessibility_name=title
         var col=U.col(button,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         U.fill(col,U.SNUG)
         U.texture(col,U.Art.item(db,item),86,73).size_flags_horizontal=U.H
-        U.trim(U.txt(col,title,U.CAPTION,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
+        U.trim(U.txt(col,title,U.SMALL,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
         controls[item.id]=button
         U.stretch(button)
     if not controls:

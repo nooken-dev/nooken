@@ -2,6 +2,7 @@ extends Control
 ## Host for the bottom-left HUD. Cards keep their own artwork and live plugin data.
 ## A single width and order survive resizing and unloading plugins.
 const U := preload("res://ui/paint.gd")
+const AppKeys := preload("res://desktop/app_key_shortcuts.gd")
 const Config := U.Config
 const PREFERENCES := "preferences.hud_widgets"
 const DEFAULT_ORDER := ["tailscale", "printer", "watch", "clock"]
@@ -83,7 +84,7 @@ func _build_clock() -> void:
     _ui.clock = clock
     clock.name = "IslandClock"
     clock.accessibility_name = L10n.text("Clock and weather. Open Environment settings.")
-    clock.tooltip_text = L10n.text("Clock and weather\nOpen Environment settings\nRight-click to edit widgets")
+    clock.tooltip_text = L10n.text("Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets")
     _time = U.row(clock, U.SM, BoxContainer.ALIGNMENT_BEGIN)
     U.fill(_time)
     var readout := U.col(_time, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
@@ -104,7 +105,7 @@ func create_card(id: String, title: String, open: Callable, measure_height := Ca
     var card := U.button(_stack, "", open, U.CLEAR, &"hud_widgets.ink", "", 0, 0, U.R_FRAME)
     card.hide()
     card.accessibility_name = title
-    card.accessibility_description = L10n.text("Drag or press Alt + Up or Down to reorder. Right-click to edit widgets.")
+    card.accessibility_description = L10n.text("Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets.")
     card.gui_input.connect(_card_input.bind(id, card))
     _watch_controls(card)
     _accept_drops(card, _drag.bind(id))
@@ -427,9 +428,10 @@ func _move(id: String, destination: int, include_inactive := false) -> void:
 
 
 func _card_input(event: InputEvent, id: String, card: Button) -> void:
-    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+    if AppKeys.context_event(event):
         _ui.app.open("hud_shortcuts", {"corner":"widgets"})
         card.accept_event()
+        return
     if not (event is InputEventKey and event.pressed and event.alt_pressed): return
     if event.keycode not in [KEY_UP, KEY_DOWN]: return
     var from := _visible_ids().find(id)

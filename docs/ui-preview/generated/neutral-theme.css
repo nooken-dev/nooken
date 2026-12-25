@@ -50,6 +50,7 @@ body[data-interface-theme="neutral-theme"]{
   --button-corner:8px;
   --button-size:16px;
   --compact-button-corner:6px;
+  --compact-button-size:14px;
   --reading-weight:400;
   --button-weight:600;
   --tooltip-weight:600;
@@ -161,6 +162,9 @@ body[data-interface-theme="neutral-theme"]{
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
   --settings-quit-warning:#fef3c7;
+  --settings-navigation:#f5f5f5;
+  --settings-selection-mark:#0a0a0a;
+  --settings-navigation-hover:#f5f5f5;
   --native-tint:#f5f5f5;
   --native-audio-input:#f5f5f5;
   --native-inactive-card:#f5f5f5;
@@ -189,11 +193,13 @@ body[data-interface-theme="neutral-theme"]{
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
+  --work-drawer-extension:#edf2e6;
   --work-drawer-deck:#e3ebdd;
   --work-board-wood:#ecac63;
   --work-board-trim:#94513a;
   --work-board-tint:#ffffff;
   --work-board-inspector:#f4edd9;
+  --work-board-ink:#2a4848;
   --work-chrome-ink:#f3f8eb;
   --work-editor-top:#173c3c;
   --work-video:#081012;
@@ -521,6 +527,9 @@ body[data-interface-theme="neutral-theme"].dark{
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
   --settings-quit-warning:#362b14;
+  --settings-navigation:#262626;
+  --settings-selection-mark:#fafafa;
+  --settings-navigation-hover:#262626;
   --native-tint:#262626;
   --native-audio-input:#262626;
   --native-inactive-card:#262626;
@@ -549,11 +558,13 @@ body[data-interface-theme="neutral-theme"].dark{
   --work-wood:#6f4934;
   --work-drawer-edge:#493129;
   --work-drawer-pull:#493229;
+  --work-drawer-extension:#384841;
   --work-drawer-deck:#293937;
   --work-board-wood:#ecac63;
   --work-board-trim:#94513a;
   --work-board-tint:#b2a392;
   --work-board-inspector:#2e3836;
+  --work-board-ink:#2a4848;
   --work-chrome-ink:#f3f8eb;
   --work-editor-top:#173c3c;
   --work-video:#081012;

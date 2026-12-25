@@ -963,14 +963,21 @@ func open(page:String,params:Dictionary={},remember:=true):
         return
     if page=="build" or not remember:trail.clear()
     elif mode and page!=mode:
+        # Related Settings editors can link to each other. Returning to the
+        # previous one restores its view instead of extending the trail.
+        if trail and trail.back()[0]==page and params.is_empty() and MenuBook.OWNERS.has(mode) \
+                and MenuBook.OWNERS[mode]==MenuBook.OWNERS.get(page):
+            var origin:=get_viewport().gui_get_focus_owner()
+            back(origin!=null and origin.has_focus(true))
+            return
         # The work apps link to one another. Keep one entry per surface so
         # a long editing session is still only a few Back presses from home.
         if page in ["t3","computer"]:
             for i in range(trail.size()-1,-1,-1):
                 if trail[i][0]==page:trail.remove_at(i)
         var previous := [mode,builder.suspended() if mode=="build" else args]
-        # Back rebuilds Settings, so keep the originating action's name with its category.
-        if mode=="settings":previous.append(modules.options.settings_focus_origin())
+        var book = ui.menu_book()
+        if book: previous.append(book.location())
         trail.append(previous)
         if trail.size()>24:trail.pop_front()
     _navigate(page,params)
@@ -1015,6 +1022,7 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     if was != page and mode == page: ui.animate_page(was.is_empty())
 
 func back(restore_settings_focus := false):
+    if mode=="device_edit" and modules.devices.cancel_removal():return
     if mode=="devices" and modules.devices.close_details():return
     if mode in work_focus.RETURN_PANELS and feeds.nested and (args.has("return_window") or args.has("return_picker") or args.has("return_launcher")):
         var from=args
@@ -1035,8 +1043,9 @@ func back(restore_settings_focus := false):
     if trail:
         var prev=trail.pop_back()
         _navigate(prev[0],prev[1])
-        if restore_settings_focus and mode=="settings" and prev[0]=="settings":
-            modules.options.restore_settings_focus(prev[2] if prev.size()>2 else &"")
+        var book = ui.menu_book()
+        if book and mode==prev[0]:
+            book.restore_location.call_deferred(prev[2] if prev.size()>2 else {},restore_settings_focus)
     elif MenuBook.OWNERS.has(mode):
         _navigate("settings",{"category":MenuBook.OWNERS[mode]})
         if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus()
@@ -1628,7 +1637,7 @@ func request_quit(exit_code := 0):
     _stop_file_picker()
     if initialized and not quittable and modules.has("options"):
         if mode=="confirm_quit":return
-        if modules.options.has_pending_work():
+        if Platform.portable_trial() or modules.options.has_pending_work():
             open("confirm_quit")
             return
     checking_quit=true

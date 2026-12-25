@@ -444,16 +444,16 @@ func _live_plugin_metrics(config: String) -> void:
         "An explicit hover-pressed ink takes precedence in the same palette layer")
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
-    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nspace_gap = 12\nradius_small = 8\n" +
+    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nfont_small = 18\nspace_gap = 12\nradius_small = 8\n" +
         "\n[ui.palette.shared.plugins.example.qa]\nmint_hover_pressed = \"#80b6bd\"\npine_pressed_text = \"#142424\"\n")
     patch.close()
     var deadline := Time.get_ticks_msec() + 6000
     while action.custom_minimum_size.y != 40 and Time.get_ticks_msec() < deadline:
         await create_timer(.05).timeout
-    _check(action.custom_minimum_size.y == 40 and action.get_theme_font_size("font_size") == 16
+    _check(action.custom_minimum_size.y == 40 and action.get_theme_font_size("font_size") == 18
         and style.content_margin_left == 12 and style.corner_radius_top_left == 8,
         "Update the installed ZIP's existing button without reloading the guest")
-    _check(status.get_theme_font_size("font_size") == 16, "Apply the same caption change to its HUD status")
+    _check(status.get_theme_font_size("font_size") == 16, "Apply the independent caption change to its HUD status")
     _check(held.bg_color == Color("80b6bd") and pressed.bg_color == Color("62a7a9") and
         action.get_theme_color("font_pressed_color") == Color("142424") and
         action.get_theme_color("font_hover_pressed_color") == Color("142424"),
@@ -492,7 +492,7 @@ func _host_theme(folder: String, config: String) -> void:
         var stock_addon := addon_state.bg_color
         var stock_focus := focus_ring.border_color
         var stock_navigation := navigation.bg_color
-        _check(action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10,
+        _check(action.get_theme_font_size("font_size") == 16 and addon_state.content_margin_left == 10,
             "Installed but disabled host theme leaves stock Paint metrics in " + mode)
         action.grab_focus()
         _check(plugins.set_enabled(id, true).is_empty(), "Approve the host theme in " + mode)
@@ -506,8 +506,8 @@ func _host_theme(folder: String, config: String) -> void:
             and addon_state.bg_color == Color("3b3653" if dark else "eee7fd"),
             "Apply shared theme colors to both existing action styles in " + mode)
         _check(back.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
-            and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 15
-            and addon_state.content_margin_left == 11,
+            and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 17
+            and U.px(U.CAPTION) == 15 and addon_state.content_margin_left == 11,
             "Apply type, insets and outlines through normal Paint presets in " + mode)
         _check(focus_ring.border_color == Color("dec6ff" if dark else "834cde")
             and focus_ring.border_width_top == 3 and native_state.corner_radius_top_left == 8
@@ -516,7 +516,7 @@ func _host_theme(folder: String, config: String) -> void:
         _check(action.get_theme_stylebox("pressed").bg_color == Color("62a7a9"),
             "Retain the add-on author’s explicit color in " + mode)
         _check(plugins.set_enabled(id, false).is_empty() and native_state.bg_color == stock_native
-            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 14
+            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 16
             and focus_ring.border_color == stock_focus and focus_ring.border_width_top == 2
             and native_state.corner_radius_top_left == 12 and navigation.bg_color == stock_navigation,
             "Disabling the host theme restores both controls in " + mode)
@@ -524,7 +524,7 @@ func _host_theme(folder: String, config: String) -> void:
     _check(plugins.set_enabled(id, true).is_empty(), "Re-enable the data-only ZIP")
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
-    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nspace_gap = 10\nline_focus = 2\n" +
+    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nfont_small = 16\nspace_gap = 10\nline_focus = 2\n" +
         "\n[ui.palette.shared]\nbutton_face = \"#c7ace8\"\n" +
         "\n[ui.palette.shared.settings]\nnavigation = \"#d4c1ef\"\n" +
         "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
@@ -533,20 +533,20 @@ func _host_theme(folder: String, config: String) -> void:
     while addon_state.bg_color != Color("47546d") and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
     _check(native_state.bg_color == Color("c7ace8") and addon_state.bg_color == Color("47546d")
-        and action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10
-        and focus_ring.border_width_top == 2 and navigation.bg_color == Color("d4c1ef"),
+        and action.get_theme_font_size("font_size") == 16 and addon_state.content_margin_left == 10
+        and U.px(U.CAPTION) == 14 and focus_ring.border_width_top == 2 and navigation.bg_color == Color("d4c1ef"),
         "Explicit local roles, referenced variables and stock-valued metrics override the theme")
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
     patch.close()
     deadline = Time.get_ticks_msec() + 6000
-    while action.get_theme_font_size("font_size") != 15 and Time.get_ticks_msec() < deadline:
+    while action.get_theme_font_size("font_size") != 17 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
     _check(native_state.bg_color == Color("353149") and addon_state.bg_color == Color("3b3653")
         and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
-        and action.get_theme_font_size("font_size") == 14 and native_state.border_width_left == U.px(U.BUTTON_OUTLINE),
+        and action.get_theme_font_size("font_size") == 16 and native_state.border_width_left == U.px(U.BUTTON_OUTLINE),
         "Removing an active host theme restores stock styling and forgets approval")
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled and plugins.remove_plugin(id).is_empty(),
         "Reinstalling the same archive requires fresh approval")
@@ -871,8 +871,10 @@ func _plugin_navigation() -> void:
         _check(row.has_focus() and outline and outline.border_width_left > 0 and is_zero_approx(outline.expand_margin_left),
             "The focused row draws its outline inside the scroll viewport")
         var frame: Control = _app.ui.find_child("OptionsPage", true, false)
-        var rail: Control = _app.ui.find_child("MenuRail", true, false)
-        _check(rail.visible == (viewport.x > U.px(U.BOOK_WIDTH)), "The directory uses the expected navigation at " + str(viewport))
+        var sidebar: Control = _app.ui.find_child("MenuSidebar", true, false)
+        var picker: OptionButton = _app.ui.find_child("SettingsCategory", true, false)
+        _check(sidebar and sidebar.is_visible_in_tree() == (viewport.x > U.px(U.BOOK_WIDTH)) and picker and
+            picker.is_visible_in_tree(), "The directory adapts its labeled navigation at " + str(viewport))
         _check(Rect2(Vector2.ZERO, viewport).encloses(frame.get_rect()), "Plugin directory fits its viewport")
         var width := frame.size.x
         search.text_submitted.emit(search.text)

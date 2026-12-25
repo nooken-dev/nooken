@@ -5,6 +5,37 @@ const U := preload("res://ui/paint.gd")
 const FileLabel := preload("res://ui/file_label.gd")
 
 
+# Keep spacing with the relationship it describes. The screen owns the gap
+# between sections, a section owns its rows, and a label owns only its hint.
+static func section(parent: Control, title: String, gap := U.MD) -> VBoxContainer:
+    var group := U.col(parent,gap)
+    U.wrap(U.txt(group,title,U.LEAD,U.INK,U.HEAVY))
+    return group
+
+
+static func hint(parent: Control, words: String) -> Label:
+    return U.wrap(U.txt(parent,words,U.SMALL,U.SOFT,U.REGULAR))
+
+
+# One destination, one hit target. A link announces its destination and
+# keeps the directional cue aligned even when the description wraps.
+static func link(parent: Control, id: String, title: String, description: String,
+        icon: String, invoke: Callable, external := false) -> Button:
+    var surface := U.sheet(parent,U.WHITE,U.R_CONTROL,0,0)
+    var button := U.button(surface,"",invoke,U.CLEAR,U.INK,"",U.ROW_SM)
+    button.name = id
+    button.size_flags_vertical = Control.SIZE_FILL
+    button.accessibility_name = title
+    button.accessibility_description = description
+    var line := U.row(U.pad(surface,U.LG,U.MD),U.MD)
+    U.glyph(line,icon,U.ICON,U.HEADING_INK)
+    var copy := U.stretch(U.col(line,U.XXS,BoxContainer.ALIGNMENT_CENTER))
+    U.wrap(U.txt(copy,title,U.BODY,U.INK,U.HEAVY))
+    if description: hint(copy,description)
+    U.glyph(line,"launch" if external else "right",U.ICON_MD,U.SOFT)
+    return button
+
+
 # An expanding button needs the icon and title centered as a single unit.
 # Native left-aligned icons otherwise sit against the edge of the button.
 static func action(parent: Control, title: String, key: String, invoke: Callable, height: StringName) -> Button:
@@ -44,6 +75,15 @@ static func flow(parent: Control, gap := U.SM) -> HFlowContainer:
     U.separation(actions, gap, &"h_separation")
     U.separation(actions, gap, &"v_separation")
     U.attach(parent, actions)
+    return actions
+
+
+# Build the exit before the commit action. Keep actions at the trailing
+# edge and let them wrap in order when a larger typeface needs the room.
+static func decisions(parent: Control) -> HFlowContainer:
+    var actions := flow(parent,U.SM)
+    actions.alignment = FlowContainer.ALIGNMENT_END
+    U.stretch(actions)
     return actions
 
 

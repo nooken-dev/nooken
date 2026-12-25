@@ -28,6 +28,7 @@ const HEADING_INK := &"heading"
 const CANCEL_FILL := &"cancel_fill"
 const DANGER_FILL := &"danger_fill"
 const ACTION_FILLS := [ACTIVE, CANCEL_FILL, DANGER_FILL]
+const BUTTON_STATES := [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]
 const QUINT := Vector4(.22, 1., .36, 1.)
 const EXPO := Vector4(.16, 1., .3, 1.)
 const QUART := Vector4(.76, 0., .24, 1.)
@@ -448,7 +449,7 @@ static func _vector(svg: String, size: int, canvas: float = 24.) -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
-static func _symbol_icon(symbol: String, role: StringName) -> Texture2D:
+static func _symbol_icon(symbol: String, role: Variant) -> Texture2D:
     return _vector(Ink.svg(symbol,foreground(role),false),px(ICON_MD),72.)
 
 
@@ -932,6 +933,15 @@ static func glyph_icon(c: Control, key: String, color: Variant, filled := false,
     _sample_icon(c,true)
     if themed:
         var part: String = c.get_meta(&"paint_component","")
+        if c is Button:
+            # Keep one Ink mask per symbol. Godot can then use the same state
+            # colors for the symbol and the label, including disabled actions.
+            bind_appearance(c,property,Ink.line.bind(key,Color.WHITE,filled))
+            for state in BUTTON_STATES:
+                bind_appearance(c,NodePath("theme_override_colors/icon_"+state+"_color"),
+                    _button_ink.bind(part,state,color))
+            bind_appearance(c,^"theme_override_colors/icon_disabled_color",c.get_theme_color.bind(&"font_disabled_color"))
+            return
         bind_appearance(c,property,func() -> Texture2D:
             return glyph_texture(key,_component_ink(part,"normal",color),filled))
     else: c.set_indexed(property,Ink.line(key,color,filled))
@@ -972,20 +982,36 @@ static func connect_click(c:BaseButton,act:Callable):
     c.focus_mode=Control.FOCUS_ALL
     c.pressed.connect(_cue)
     if act.is_valid():c.pressed.connect(act)
-    c.button_down.connect(func():c.self_modulate=color(&"button_down_modulate"))
-    c.button_up.connect(func():c.self_modulate=color(&"button_up_modulate"))
 
 # Height selects a coherent inset, radius, label and glyph. Use zeros only
 # for controls whose child layout or host window provides that dimension.
 const BUTTONS := {
     MINI: [SM, R_CHIP, CAPTION, ICON_SM],
-    DENSE: [SM, R_SMALL, CAPTION, ICON_SM],
-    COMPACT: [GAP, R_SMALL, CAPTION, ICON_MD],
+    DENSE: [SM, R_SMALL, SMALL, ICON_SM],
+    COMPACT: [GAP, R_SMALL, SMALL, ICON_MD],
     TOOL: [MD, R_SMALL, SMALL, ICON_MD],
     ACTION: [LG, R_CONTROL, BODY, ICON],
     LARGE: [LG, R_CONTROL, BODY, ICON],
     HERO: [XL, R_CARD, LEAD, ICON_LG],
 }
+
+
+# Action intent picks the face and matching label. The size preset owns the
+# inset, corner, type and symbol so adjacent actions share the same geometry.
+static func primary(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION) -> Button:
+    return button(parent,words,act,ACTIVE,ACTIVE_INK,icon,height)
+
+
+static func secondary(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION) -> Button:
+    return button(parent,words,act,FACE,INK,icon,height)
+
+
+static func cancel(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION) -> Button:
+    return button(parent,words,act,CANCEL_FILL,ACTIVE_INK,icon,height)
+
+
+static func danger(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION) -> Button:
+    return button(parent,words,act,DANGER_FILL,ACTIVE_INK,icon,height)
 
 
 static func button(p: Node, words: String, act: Callable = Callable(), bg: Variant = FOG,
@@ -1012,7 +1038,9 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
     type_size(c,px)
     separation(c,SM,&"h_separation")
     icon_width(c,spec[3])
-    if words and p is HBoxContainer and BUTTONS.has(height):
+    if not words and icon and BUTTONS.has(height):
+        min_width(c,height)
+    elif words and p is HBoxContainer and BUTTONS.has(height):
         # Let Godot measure translated text before limiting the row allocation.
         # Enabling ellipsis unconditionally would collapse its intrinsic width.
         min_width(c,height)
@@ -1043,6 +1071,11 @@ static func _button_part(bg: Variant) -> String:
     return "button"
 
 
+static func _button_ink(part: String, state: String, fg: Variant) -> Color:
+    var custom: Variant = Palette.plugin_state(fg,state,"text")
+    return _component_color(part,state,"ink",custom if custom is Color else fg,"text",fg)
+
+
 static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, padding: Variant = 0,
         edge: Variant = CLEAR, themed := true, line: Variant = null, depth: Variant = 0,
         component := "") -> void:
@@ -1071,7 +1104,12 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
             return Palette.resolve(bg, usage).lerp(Palette.resolve(ACTIVE_INK, usage), amount)
     if raised and not c.draw.is_connected(_draw_lip.bind(c)):
         c.draw.connect(_draw_lip.bind(c))
-        _watch_hover(c)
+    if not c.mouse_entered.is_connected(_hover_button.bind(c,true)):
+        c.mouse_entered.connect(_hover_button.bind(c,true))
+        c.mouse_exited.connect(_hover_button.bind(c,false))
+        if not c is OptionButton:
+            c.button_down.connect(_press_button.bind(c,true))
+            c.button_up.connect(_press_button.bind(c,false))
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
         var fill := func(_usage: String) -> Color: return _button_color(state,bg,part)
         var border: Variant = &"quiet_outline" if action and state == "disabled" else edge
@@ -1081,14 +1119,10 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         if shadowed and state in ["normal","hover"]:
             _shadow(style,depth if depth else XXS,FRAME_SHADOW,themed)
         c.add_theme_stylebox_override(state,style)
-    for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+    for state in BUTTON_STATES:
         var key := &"font_color" if state == "normal" else StringName("font_" + state + "_color")
-        var ink := func(_usage: String) -> Color:
-            var custom: Variant = Palette.plugin_state(fg, state, "text")
-            return custom if custom is Color else foreground(fg)
-        if themed: bind_appearance(c,NodePath("theme_override_colors/"+key),
-            _component_color.bind(part,state,"ink",ink,"text",fg))
-        else: c.add_theme_color_override(key,ink.call("text"))
+        if themed: bind_appearance(c,NodePath("theme_override_colors/"+key),_button_ink.bind(part,state,fg))
+        else: c.add_theme_color_override(key,_button_ink(part,state,fg))
     var disabled_ink := func():
         var custom: Variant = Palette.plugin_state(fg, "disabled", "text")
         if custom is Color: return custom
@@ -1098,25 +1132,42 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
     else: c.add_theme_color_override("font_disabled_color",disabled_ink.call())
 
 
-static func _watch_hover(c: Button) -> void:
-    c.mouse_entered.connect(_tint_button.bind(c,true))
-    c.mouse_exited.connect(_tint_button.bind(c,false))
+static func _hover_button(c: Button, entering: bool) -> void:
+    # A disabled button can still report a captured mouse button, but emits
+    # no button_up to release a tint when that drag ends.
+    if c.button_pressed and not c.disabled:
+        # Dragging out cancels a momentary press until the pointer returns.
+        if c.toggle_mode or c.keep_pressed_outside: return
+        _press_button(c,entering)
+        return
+    _tint_button(c,&"hover" if entering else &"normal")
+
+
+static func _press_button(c: Button, down: bool) -> void:
+    c.self_modulate = color(&"button_down_modulate" if down else &"button_up_modulate")
+    if c.toggle_mode and not c is OptionButton: return
+    var state := &"hover" if c.is_hovered() else &"normal"
+    if down: state = &"hover_pressed" if c is OptionButton and c.is_hovered() else &"pressed"
+    _tint_button(c,state,.07 if down else .12)
 
 
 # Animate the two private styleboxes in place, never position or minimum size.
 # As a result, the hit target and the surrounding container stay still.
-static func _tint_button(c: Button, entering: bool) -> void:
-    if reduced_motion or c.disabled or c.button_pressed or not c.is_visible_in_tree(): return
-    var before := c.get_theme_stylebox("normal" if entering else "hover") as Surface
-    var after := c.get_theme_stylebox("hover" if entering else "normal") as Surface
-    if not before or not after or before == after: return
+static func _tint_button(c: Button, state: StringName, duration := .12) -> void:
+    var previous: StringName = c.get_meta(&"paint_state",&"normal")
+    if previous == state: return
+    c.set_meta(&"paint_state",state)
+    var before := c.get_theme_stylebox(previous) as Surface
+    var after := c.get_theme_stylebox(state) as Surface
+    # Some controls install their own shared, static plates over Paint's.
+    if not before or not after or before.state != previous or after.state != state: return
     var start := before.bg_color
     before.finish_tint()
     after.finish_tint()
-    if start == after.bg_color: return
+    if reduced_motion or c.disabled or not c.is_visible_in_tree() or start == after.bg_color: return
     after.tint_target = after.bg_color
     after.bg_color = start
-    var tween := motion(c,after.set_bg_color,start,after.tint_target,.12)
+    var tween := motion(c,after.set_bg_color,start,after.tint_target,duration)
     if tween: after.transition = weakref(tween)
 
 static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
@@ -1152,7 +1203,7 @@ static func round_btn(p: Node, key: String, hint: String, action: Callable = Cal
     var c := button(p,"",action,bg,fg,key,size,0,R_FRAME,BODY,themed,part)
     # Empty icon slots can receive illustrated artwork after construction.
     if key.is_empty(): c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-    bind_appearance(c, ^"custom_minimum_size:x", control_size.bind(size))
+    if not c.custom_minimum_size.x: bind_appearance(c, ^"custom_minimum_size:x", control_size.bind(size))
     c.tooltip_text = hint
     c.accessibility_name = hint
     return c
@@ -1212,9 +1263,10 @@ static func set_category(c: Button, active: bool) -> void:
         c.accessibility_name = str(c.get_meta(&"tab_title")) + (L10n.text(", selected") if active else "")
         return
     if c.get_node("Selection").visible == active: return
-    style_button(c,&"settings.navigation" if active else CLEAR,INK,R_SMALL,LG,CLEAR,true,null,0,
+    var label := ACTIVE_INK if active else INK
+    style_button(c,&"settings.navigation" if active else CLEAR,label,R_SMALL,LG,CLEAR,true,null,0,
         "navigation.selected" if active else "navigation")
-    if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),INK)
+    if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),label)
     c.accessibility_name = c.text + (L10n.text(", selected") if active else "")
     c.get_node("Selection").visible = active
 
@@ -1228,7 +1280,10 @@ static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"
     else:
         style_button(c,ACTIVE if active else FACE,ink,R_CONTROL,SM,ACTIVE_OUTLINE if active else CONTROL_OUTLINE,
             true,BUTTON_TILE_OUTLINE,XXS,"choice.selected" if active else "choice")
-    c.accessibility_name = c.text + (L10n.text(", selected") if active else "")
+    var suffix := L10n.text(", selected")
+    var name := c.text if c.text else c.accessibility_name.trim_suffix(suffix)
+    if not name: name = c.tooltip_text
+    if name: c.accessibility_name = name + (suffix if active else "")
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),ink)
     var mark := c.get_node_or_null("ChoiceMark") as Control
     if active and show_check and not mark and ribbon:
@@ -1254,11 +1309,10 @@ static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"
 static func toggle(parent: Node, title: String, on: bool, action: Callable) -> Button:
     var c := button(parent,"",action,CLEAR,INK,"",ACTION,GAP,R_FRAME,SMALL)
     c.set_meta(&"setting_title",title)
-    min_width(c,TOGGLE)
+    bind_appearance(c,^"custom_minimum_size:x",_toggle_width)
     var thumb := panel(c,CLEAR,R_FRAME)
     thumb.name = "Thumb"
     thumb.draw.connect(_draw_lip.bind(thumb))
-    _watch_hover(c)
     c.draw.connect(func():
         var style: Surface = thumb.get_theme_stylebox("panel") as Surface
         if style:
@@ -1269,6 +1323,22 @@ static func toggle(parent: Node, title: String, on: bool, action: Callable) -> B
     watch_palette(c,position_thumb)
     set_toggle(c,on)
     return c
+
+
+# Measure both localized labels before the first press. A change of value
+# must leave room for the thumb without resizing the row or covering text.
+static func _toggle_width() -> float:
+    var face := font(HEAVY)
+    var size := _font_size(SMALL)
+    var width := float(px(TOGGLE))
+    var thumb := px(SNUG) + px(ICON_LG) + px(SM)
+    for on in [false,true]:
+        var part := "toggle.on" if on else "toggle"
+        var padding := _separation(part_metric(part,"","padding_x",GAP))
+        var words := L10n.text("On") if on else L10n.text("Off")
+        var label := face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+        width = maxf(width,ceilf(label) + padding + maxi(padding,thumb))
+    return width
 
 
 static func _position_thumb(c: Button, thumb: Panel) -> void:
@@ -1323,7 +1393,7 @@ static func dropdown(parent: Node, title: String, hide_scrollbar := false) -> Op
     separation(c,SM,&"arrow_margin")
     separation(c,SM,&"h_separation")
     style_button(c,FACE,INK,R_SMALL,MD,CLEAR,true,null,0,"dropdown")
-    c.add_theme_constant_override("modulate_arrow",0)
+    c.add_theme_constant_override("modulate_arrow",1)
     var popup := c.get_popup()
     popup.theme = theme()
     if hide_scrollbar:
@@ -1331,11 +1401,11 @@ static func dropdown(parent: Node, title: String, hide_scrollbar := false) -> Op
             list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
     popup.visibility_changed.connect(_open_dropdown.bind(c,popup))
     popup.window_input.connect(_restore_dropdown_focus.bind(c))
-    bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",INK))
+    bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",Color.WHITE))
     popup.about_to_popup.connect(func():
-        bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("up",INK)))
+        bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("up",Color.WHITE)))
     popup.popup_hide.connect(func():
-        bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",INK)))
+        bind_appearance(c,^"theme_override_icons/arrow",_symbol_icon.bind("down",Color.WHITE)))
     attach(parent,c)
     return c
 
@@ -1350,6 +1420,7 @@ static func _restore_dropdown_focus(event: InputEvent, anchor: OptionButton) -> 
 
 
 static func _open_dropdown(anchor: OptionButton, popup: PopupMenu) -> void:
+    _press_button(anchor,popup.visible)
     if not popup.visible: return
     # Opening with a pointer starts keyboard navigation from the current choice.
     if anchor.selected >= 0 and not popup.is_item_disabled(anchor.selected):

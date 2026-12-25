@@ -927,7 +927,7 @@ const nativeTabs = {
   ],
   "appearance": [
     "Appearance",
-    "moon"
+    "paint"
   ],
   "graphics": [
     "Display & graphics",
@@ -938,7 +938,11 @@ const nativeTabs = {
     "volume"
   ],
   "desktop_hud": [
-    "Desktop & HUD",
+    "Desktop",
+    "tiled"
+  ],
+  "island_hud": [
+    "Island HUD",
     "grid"
   ],
   "controls": [
@@ -954,7 +958,7 @@ const nativeTabs = {
     "group"
   ],
   "agents": [
-    "Agent characters",
+    "Agents",
     "agent"
   ],
   "system": [

@@ -521,6 +521,7 @@ func _menu(params: Dictionary) -> void:
     ui.dim(.13)
     var card := U.sheet(ui.overlay,U.PAPER,U.R_CARD,U.MD,U.MD)
     card.name = "AgentMenu"
+    ui.set_window_panel(card)
     U.min_width(card,U.LIMIT)
     var box := U.col(card,U.SNUG)
     var row := U.row(box,U.GAP)

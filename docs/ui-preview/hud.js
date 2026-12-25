@@ -37,13 +37,12 @@ commands.leaveRover=()=>{
   dismissToast()
   redraw()
 }
-function roverKey(key){
-  const binding=key.toLowerCase().replace(/^arrow/,'')
-  if(key==='Escape'||binding===desktopBinding('interact').toLowerCase()||key===' '&&held<0){
+function roverShortcut(assigned){
+  if(assigned('interact')||assigned('use')&&held<0){
     commands.leaveRover()
     return true
   }
-  if(!roverBindings.some(id=>desktopBinding(id).toLowerCase()===binding))return false
+  if(!roverBindings.some(assigned))return false
   const scene=$('#scene')
   if(values.motion||systemMotion.matches||scene.querySelector('.lunar-drive'))return true
   const clip=document.createElement('video')
@@ -56,10 +55,11 @@ function roverKey(key){
   clip.play().catch(()=>clip.remove())
   return true
 }
+const worldKeycap=()=>hudKeycap(desktopKeyHint('interact'),Infinity)
 const floorFile=()=>awayFromIsland()||storedIn('floor_notes')||archiveEntries.has('floor_notes')?'':
   `<button class="bay-hit bay-floor-file" data-act="openDefaultFile:floor_notes" data-inspect-item="floor_notes"
     aria-label="${esc('Open '+pocketTitle('floor_notes'))}" style="left:68%;top:70%">
-    ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
+    ${pocketArt('floor_notes')}<span class="world-action" aria-hidden="true">${worldKeycap()}${esc('Open '+pocketTitle('floor_notes'))}</span></button>`
 const officePoints=()=>values.officeFloor===1?[
   [26,13,15,20,'computer','Use desk'],[74,13,15,20,'computer','Use desk'],
   [50,35,24,18,'islands','Office directory'],
@@ -82,7 +82,7 @@ const hermesBadge=(activity,helper=false)=>{
 const hermesHelpers=()=>hermesHasHelpers(hermesActivity)&&values.hermesPlugin?[[72,54],[50,69]].map(([x,y])=>
   `<button class="bay-hit hermes-visitor hermes-helper${hermesMotion()}" data-act="openHermesDashboard"
     aria-label="Open Hermes dashboard · Subagent" style="left:${x}%;top:${y}%;width:7.5%;height:18%">
-    <img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity,true)}<span class="world-action" aria-hidden="true"><kbd>E</kbd>Open Hermes dashboard · Subagent</span></button>`).join(''):''
+    <img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity,true)}<span class="world-action" aria-hidden="true">${worldKeycap()}Open Hermes dashboard · Subagent</span></button>`).join(''):''
 function showHermesActivity(activity){
   hermesActivity=activity
   const visitor=world.querySelector('.hermes-visitor:not(.hermes-helper)')
@@ -143,8 +143,7 @@ const hitTargets=()=>`<div class="hit-map">${islandPoints().filter(p=>routeAvail
   const hermes=id==='hermes', setup=hermes&&hermesActivity==='setup'
   const attention=hermes&&hermesActivity==='attention'
   if(hermes)label=hermesLabel(hermesActivity)
-  const interact=desktopBinding('interact')==='off'?'':`<kbd>${esc(desktopKeyLabel('interact'))}</kbd>`
-  const key=floor==='boardRover'||floor==='leaveRover'?interact:'<kbd>E</kbd>'
+  const key=worldKeycap()
   return `<button class="bay-hit${hermes?' hermes-visitor'+hermesMotion():''}${setup?' hermes-setup':''}${attention?' hermes-attention':''}" ${floor?`data-act="${onMoon()?floor:'officeFloor:'+floor}"`:item==='basket'?'data-act="openStorage:basket"':hermes?'data-act="openHermesDashboard"':`data-go="${id}"`} ${id==='worker_menu'?'data-world-worker':''} ${item?`data-inspect-item="${item}"`:''} aria-label="${esc(label)}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${hermes?`<img src="${hermesPortrait(hermesActivity)}" alt="">${hermesBadge(hermesActivity)}`:''}<span aria-hidden="true" class="world-action">${key} ${esc(label)}</span></button>`
 }).join('')}<div class="hermes-helpers">${hermesHelpers()}</div>${floorFile()}</div>`
 function placeWorldHint(event){
@@ -179,7 +178,7 @@ document.addEventListener('contextmenu',event=>{
   world.querySelector('.worker-menu button')?.focus({preventScroll:true})
 })
 const tooltipAttr=label=>`data-tooltip="${esc(label)}"`
-const editShortcutTip='Right-click to edit HUD shortcuts'
+const editShortcutTip='Right-click or Shift + F10 to edit HUD shortcuts'
 function openHudShortcutEditor(corner,id){
   values.corner=corner
   hudEditorFocus=id
@@ -187,8 +186,8 @@ function openHudShortcutEditor(corner,id){
 }
 function openHudContext(event){
   if(event.defaultPrevented||view!=='hud'||guide||!closed||modal.open||flyout)return
-  const shortcut=event.target.closest('.hud-corner [data-go],.hud-corner [data-more-hud],.hud-overflow [data-go]')
-  const card=event.target.closest('.hud-left [data-widget]')
+  const shortcut=event.target.closest?.('.hud-corner [data-go],.hud-corner [data-more-hud],.hud-overflow [data-go]')
+  const card=event.target.closest?.('.hud-left [data-widget]')
   if(!shortcut&&!card)return
   event.preventDefault()
   const corner=card?2:shortcut.closest('[data-hud-corner]').dataset.hudCorner==='top'?0:1
@@ -201,7 +200,7 @@ function openHudContext(event){
 }
 document.addEventListener('contextmenu',openHudContext)
 document.addEventListener('keydown',event=>{
-  if(appContextKey(event)&&event.target.closest?.('[data-app-shortcut]'))openHudContext(event)
+  if(appContextKey(event)&&!event.repeat)openHudContext(event)
 })
 
 const notice=$('#notice')
@@ -243,6 +242,13 @@ function clearOverlayPosition(x,y,{width,height},rects,gap){
 }
 function placeToast(){
   const gap=parseFloat(token('toast-clearance'))
+  const frame=book.getBoundingClientRect()
+  const beside=Math.max(frame.left,innerWidth-frame.right)-2*gap
+  const chrome=2*parseFloat(token('toast-inset'))+parseFloat(token('toast-gap'))+parseFloat(token('toast-icon'))
+  const limit=2*parseFloat(token('toast-width'))+chrome
+  const sideWidth=book.hasAttribute('data-native-book')&&beside>=paintMetric('PICKER')+chrome&&beside<limit?
+    Math.floor(beside)+'px':''
+  if(notice.style.maxWidth!==sideWidth)notice.style.maxWidth=sideWidth
   const size=notice.getBoundingClientRect()
   const pockets=world.querySelector('.held-slot button,.inventory-row')
   const shelf=pockets?.getBoundingClientRect()
@@ -275,20 +281,20 @@ function showToast(message,symbol='check'){
   },1000*appliedStock('ui.motion.'+hold))
 }
 
-function tileButton(id,keyHint='',css='',labelled=false){
+const hudKeycap=(key,limit=3)=>key&&key.length<=limit?'<kbd>'+esc(key)+'</kbd>':''
+function tileButton(id,showKey=false,labelled=false){
   const label=shortcutName(id)
   const titles={help:'Controls and shortcuts',
     system_panel:'System tray and controls',build:'Arrange and build',t3:'T3 Code'}
   const app=['calculator','t3'].includes(id)
-  if(desktopShortcuts.has(id)&&desktopBinding(id)==='off')keyHint=''
-  const hotkey=app?appKey(id):keyHint||({launcher:'Super + Space'})[id]
-  const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+(css?'':'\n'+(app?appShortcutHelp:editShortcutTip))
+  const hotkey=app?appKey(id):desktopKeyHint(id)
+  const tip=[titles[id]||label,hotkey].filter(Boolean).join(' · ')+'\n'+(app?appShortcutHelp:editShortcutTip)
   const key=hudShortcutIcon(id)
   const control=key!=='selected_agent'&&(gameData.hudControlSymbols[key]||!badges[key])?' data-control-symbol':''
   const art=hudShortcutArt(key)
-  return `<button class="hud-key ${css}" data-go="${id}"${control}${app?' data-app-shortcut':''}
+  return `<button class="hud-key" data-go="${id}"${control}${app?' data-app-shortcut':''}
     aria-label="${esc((titles[id]||label)+(app?appKeyTip(id):''))}" ${tooltipAttr(tip)}>${art}
-    ${labelled?`<span>${esc(label)}</span>`:''}${app?appKeycap(id):!labelled&&keyHint?'<kbd>'+keyHint+'</kbd>':''}</button>`
+    ${labelled?`<span>${esc(label)}</span>`:''}${app?appKeycap(id):!labelled&&showKey?hudKeycap(hotkey):''}</button>`
 }
 // Read the applied profile only. Draft changes stay in the Stock settings editor.
 function shortcutTileSize(kind){
@@ -393,8 +399,10 @@ function fitPockets(){
   body.dataset.pockets=top?'top':'bottom'
   const status=world.querySelector('.addon-status')
   for(const el of [row,chip,status])if(el)el.style.top=''
-  if(!top)return
   const snug=paintMetric('SNUG'),dock=world.querySelector('.app-dock.above.island')
+  // The game clears a centred status line below the dock even with bottom pockets.
+  if(status&&dock?.offsetHeight)status.style.top=Math.max(status.offsetTop,dock.offsetTop+dock.offsetHeight+snug)+'px'
+  if(!top)return
   let y=parseFloat(token('quickbar-top'))||0
   // A top dock that would touch the row keeps its edge and the pockets sit below it.
   if(dock?.offsetHeight){
@@ -508,11 +516,11 @@ function pocketsRow(){
   return `<div class="inventory-row" role="group" aria-label="Pockets" style="--count:${values.pocket_slots}">${pockets.slice(0,values.pocket_slots).map((id,i)=>{
     if(id&&!compatiblePiece(id))return reservedPocket()
     const label=id?pocketTitle(id):`Import a file into pocket ${i+1}`
-    const shortcut=(i+1)%10
-    const tip=id?`${label}   ·   ${shortcut}\nDrag to place or store`:label
+    const shortcut=desktopKeyHint('slot'+(i+1))
+    const tip=id?[label,shortcut].filter(Boolean).join('   ·   ')+'\nDrag to place or store':label
     const photo=id&&albumFile(id)?.[1]
     const art=id?`<span class="pocket-art" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:pocketArt(id)}</span>`:icon('plus')
-    return `<button class="hud-key pocket" aria-label="${esc(label)}" data-act="${id?'equip':'pocketImport'}:${i}" aria-pressed="${held===i}" ${tooltipAttr(tip)}>${art}<kbd>${shortcut}</kbd></button>`
+    return `<button class="hud-key pocket" aria-label="${esc(label)}" data-act="${id?'equip':'pocketImport'}:${i}" aria-pressed="${held===i}" ${tooltipAttr(tip)}>${art}${hudKeycap(shortcut)}</button>`
   }).join('')}</div>`
 }
 function equip(i){
@@ -527,7 +535,12 @@ function equip(i){
   fitHudShortcuts()
 }
 commands.equip=i=>equip(+i)
-const inHand=()=>held<0||!pockets[held]?'':`<button class="hud-pill" data-go="item" ${tooltipAttr(`Open ${pocketTitle(pockets[held])}    ${(held+1)%10}\nPlace item    X`)}>${icon('pointer')}${esc(pocketTitle(pockets[held]))}<kbd>${(held+1)%10}</kbd></button>`
+function inHand(){
+  if(held<0||!pockets[held])return ''
+  const title=pocketTitle(pockets[held]),slot=desktopKeyHint('slot'+(held+1)),place=desktopKeyHint('place')
+  const tip='Open '+title+(slot?'    '+slot:'')+(place?'\nPlace item    '+place:'')
+  return `<button class="hud-pill" data-go="item" ${tooltipAttr(tip)}>${icon('pointer')}${esc(title)}${hudKeycap(slot,4)}</button>`
+}
 const packsOnGround=id=>!inventorySpec(id).file&&!['case','basket','usb','link','code_pin'].includes(inventoryKind(id))
 const parcelArt='<span class="pocket-parcel" aria-hidden="true"></span>'
 function groundButtons(){
@@ -539,7 +552,7 @@ function groundButtons(){
     const label=(packed?'Build ':file?'Open ':'')+pocketTitle(id)
     return `<button class="bay-hit ground-item" data-act="${action}:${esc(id)}" data-inspect-item="${esc(id)}" ${fromParcel?'data-built':''}
       aria-label="${esc(label)}" style="left:${x}%;top:${y}%;--drop-turn:${angle}deg">
-      ${packed?parcelArt:pocketArt(id)}<span class="world-action" aria-hidden="true"><kbd>E</kbd>${esc(label)}</span></button>`
+      ${packed?parcelArt:pocketArt(id)}<span class="world-action" aria-hidden="true">${worldKeycap()}${esc(label)}</span></button>`
   }).join('')
 }
 let pocketDrag=null
@@ -634,13 +647,12 @@ document.addEventListener('keydown',e=>{
     pocketDrag.preview.style.setProperty('--drop-turn',pocketDrag.turn+'deg')
   }
 },true)
-const hotKeys={bag:'I',build:'B',watch:'H',visor:'V',islands:'T',help:'F1'}
 function corner(k){
   const buttons=lists[k].filter(available)
   const labelled=activeInterface()?.layout.hud?.labels
   const title=`Show all ${k} HUD shortcuts`
   return `<div class="hud-corner ${k}" data-hud-corner="${k}" style="--shortcut-size:${shortcutTileSize(k==='top'?'large':'bottom')}px;--shortcut-compact-size:${shortcutTileSize('compact')}px">
-    ${buttons.map(id=>tileButton(id,hotKeys[id],'',labelled)).join('')}
+    ${buttons.map(id=>tileButton(id,true,labelled)).join('')}
     <button class="hud-key" data-more-hud data-control-symbol data-act="openHudOverflow:${k}" aria-label="${title}"
       aria-haspopup="dialog" aria-expanded="false" ${tooltipAttr(title+'\n'+editShortcutTip)} hidden>${glyph('more')}</button></div>`
 }
@@ -688,24 +700,43 @@ commands.openHudOverflow=corner=>{
   const grid=panel.querySelector('.hud-overflow-grid'), footer=panel.querySelector('footer')
   const buttons=[...grid.querySelectorAll('button')]
   const previous=footer.firstElementChild, next=footer.lastElementChild
-  const side=Math.max(...buttons.map(button=>parseFloat(getComputedStyle(button).width)))
-  grid.style.setProperty('--hud-overflow-cell',side+'px')
+  const side=Math.max(...buttons.map(button=>button.offsetWidth))
+  const widthFor=metric=>Math.round(paintMetric(metric)*appliedStock('ui.sizing.control_scale'))*canvas
+  footer.querySelector('span').style.minWidth=widthFor('SHORT')+'px'
+  grid.style.setProperty('--hud-overflow-side',side+'px')
+  grid.style.setProperty('--hud-overflow-font',Math.round(paintMetric('SMALL')*appliedStock('ui.sizing.font_scale'))*canvas+'px')
+  for(const button of buttons){
+    const caption=document.createElement('span')
+    caption.className='hud-shortcut-label'
+    caption.setAttribute('aria-hidden','true')
+    caption.textContent=shortcutName(button.dataset.go)
+    button.append(caption)
+  }
+  const titleWidth=Math.max(...buttons.map(button=>button.querySelector('.hud-shortcut-label').scrollWidth))+spacing('XXS')
+  const cellWidth=Math.max(side,widthFor('NORMAL'),Math.min(titleWidth,widthFor('WIDE')))
+  grid.style.setProperty('--hud-overflow-width',cellWidth+'px')
   const style=getComputedStyle(panel)
-  const inset=spacing('MD'), gap=parseFloat(getComputedStyle(grid).gap)
+  const inset=spacing('MD'),gap=spacing('SM')
+  const captionHeight=buttons[0].querySelector('.hud-shortcut-label').offsetHeight+gap
+  grid.style.setProperty('--hud-overflow-caption',captionHeight+'px')
   const padX=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)+parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth)
   const padY=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth)
   const width=innerWidth-2*inset-padX
   let height=innerHeight-2*inset-padY
-  let rows=Math.max(1,Math.floor((height+gap)/(side+gap)))
+  const rowHeight=side+captionHeight+gap
+  let rows=Math.max(1,Math.floor((height+gap)/rowHeight))
   const columns=bound(Math.max(Math.ceil(Math.sqrt(buttons.length)),Math.ceil(buttons.length/rows)),1,
-    Math.max(1,Math.floor((width+gap)/(side+gap))))
+    Math.max(1,Math.floor((width+gap)/(cellWidth+gap))))
   if(buttons.length>rows*columns){
     height-=footer.offsetHeight+parseFloat(style.gap)
-    rows=Math.max(1,Math.floor((height+gap)/(side+gap)))
+    rows=Math.max(1,Math.floor((height+gap)/rowHeight))
   }
   grid.style.setProperty('--hud-overflow-columns',columns)
+  grid.style.setProperty('--hud-overflow-rows',Math.min(rows,Math.ceil(buttons.length/columns)))
   hudOverflow={panel,trigger,buttons,footer,previous,next,inset,columns,perPage:rows*columns,page:0}
   commands.hudOverflowPage(0)
+  // A dialog initially auto-focuses its first control before it is positioned.
+  hideControlTip()
 }
 commands.hudOverflowPage=step=>{
   const {panel,trigger,buttons,footer,previous,next,inset,perPage}=hudOverflow
@@ -718,7 +749,7 @@ commands.hudOverflowPage=step=>{
   next.disabled=page+1===pages
   footer.querySelector('span').textContent=`${page+1} / ${pages}`
   const anchor=trigger.getBoundingClientRect(), corner=panel.dataset.hudCorner
-  const left=activeInterface()?.layout.hud?.[corner+'_anchor']==='top_left'
+  const left=activeInterface()?.layout.hud?.[corner+'_anchor']===corner+'_left'
   const gap=parseFloat(getComputedStyle(panel).getPropertyValue('--hud-overflow-gap'))
   panel.style.left=bound(left?anchor.right+gap:anchor.left-gap-panel.offsetWidth,inset,Math.max(inset,innerWidth-inset-panel.offsetWidth))+'px'
   panel.style.top=bound(corner==='top'?anchor.top:anchor.bottom-panel.offsetHeight,inset,Math.max(inset,innerHeight-inset-panel.offsetHeight))+'px'
@@ -727,12 +758,25 @@ commands.hudOverflowPage=step=>{
 function hudOverflowKey(key,pad){
   if(key==='Escape'){closeHudOverflow();return true}
   if(key==='Enter'&&pad){document.activeElement.click();return true}
+  const {panel,columns,footer}=hudOverflow
+  if(!footer.hidden&&['PageUp','PageDown'].includes(key)){
+    commands.hudOverflowPage(key==='PageUp'?-1:1)
+    return true
+  }
   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(key))return false
-  const {panel,columns}=hudOverflow
-  const buttons=[...panel.querySelectorAll('button:not([hidden],:disabled)')]
+  const buttons=[...panel.querySelectorAll('.hud-key:not([hidden])')]
+  const count=buttons.length
+  if(!footer.hidden)buttons.push(...footer.querySelectorAll('button:enabled'))
   const current=buttons.indexOf(document.activeElement)
-  const step={ArrowUp:-columns,ArrowDown:columns,ArrowLeft:-1,ArrowRight:1}[key]
-  const index=key==='Home'?0:key==='End'?buttons.length-1:(current+step+buttons.length)%buttons.length
+  const column=current%columns
+  const bottom=count-1-(count-1-column)%columns
+  const index={
+    Home:0,End:count-1,
+    ArrowUp:current>=count?count-1:current>=columns?current-columns:bottom,
+    ArrowDown:current>=count?0:current+columns<count?current+columns:column,
+    ArrowLeft:(current+buttons.length-1)%buttons.length,
+    ArrowRight:(current+1)%buttons.length
+  }[key]
   buttons[index].focus({preventScroll:true})
   return true
 }
@@ -746,15 +790,20 @@ function islandHUD(showReference=true){
     <div class="held-slot">${inHand()}</div>${pocketsRow()}
     ${values.show_fps?'<button data-go="stats" class="fps-chip hud-pill">60 FPS</button>':''}`
 }
-const builderModes=[['select','pointer','Select'],['move','move','Move a selected piece · M'],['paint','paint','Paint furniture and buildings'],['lift','bag','Put objects in your pockets'],['scrub','grid','Lift a path or floor'],['erase','trash','Remove scenery and empty furniture']]
+const buildHint=(label,id,separator='   ')=>[label,desktopKeyHint('build_'+id)].filter(Boolean).join(separator)
+const builderModes=()=>[['select','pointer','Select'],['move','move',buildHint('Move a selected piece','move',' · ')],['paint','paint','Paint furniture and buildings'],['lift','bag','Put objects in your pockets'],['scrub','grid','Lift a path or floor'],['erase','trash','Remove scenery and empty furniture']]
 const buildInstructions={select:'Drag open ground to select   ·   Hold Shift to extend the selection',
-  place:'Click to place   ·   R to rotate   ·   Shift for fine placement',move:'Click to set it down   ·   R to rotate   ·   Esc to cancel',
-  room:'Point at clear ground to preview your room   ·   R to rotate',erase:'Click to remove empty furniture or scenery',
+  erase:'Click to remove empty furniture or scenery',
   paint:'Choose a swatch, then click an object to repaint it',lift:'Click a prop to put it in your pockets',
   brush:'Drag to paint   ·   Hold Shift for a rectangle',scrub:'Drag across tiles to remove them'}
 function builderInstruction(snapped=false){
   if(snapped)return 'Snapped to wall   ·   Hold Alt for free placement'
-  return builderState.parcel?'Click to place   ·   R to rotate   ·   Esc to cancel':buildInstructions[builderState.mode]
+  const {mode,parcel}=builderState
+  if(!parcel&&buildInstructions[mode])return buildInstructions[mode]
+  const rotate=desktopKeyHint('build_rotate')
+  const place=mode==='room'?'Point at clear ground to preview your room':mode==='move'?'Click to set it down':'Click to place'
+  const extra=parcel||mode==='move'?'Esc to cancel':mode==='place'?'Shift for fine placement':''
+  return [place,rotate&&rotate+' to rotate',extra].filter(Boolean).join('   ·   ')
 }
 function finishSwatches(key,selected,command,outdoor=false,builder=false){
   const palette=outdoor?'outdoor_finish_':'furniture_finish_'
@@ -785,62 +834,64 @@ function builderSelection(){
   return `<aside class="builder-panel builder-selection" aria-label="Builder selection">
     <header>${single?buildArt(selection.id):''}<h3 title="${esc(title)}">${esc(title)}</h3>${gameIcon('Clear selection','buildCancel','close')}</header>
     <div class="builder-selection-actions">${swatches}
-      ${gameAction('Move','builderTool:move','move','primary','Move a selected piece · M')}
-      ${copyable?actions(gameAction('Copy','copyBuildSelection','copy','','Duplicate   Ctrl + D'),gameAction('Save set','saveSelectedLayout','folder','','Save a layout   Ctrl + S')):''}
+      ${gameAction('Move','builderTool:move','move','primary',buildHint('Move a selected piece','move',' · '))}
+      ${copyable?actions(gameAction('Copy','copyBuildSelection','copy','',buildHint('Duplicate','copy')),gameAction('Save set','saveSelectedLayout','folder','',buildHint('Save a layout','save'))):''}
       ${actions(single?act('Details','item:'+selection.id,'more'):act(grouped?'Ungroup':'Group','groupBuildSelection','group'),
         packable?act('Pocket','buildPocket','bag'):'')}
       ${pieces.some(piece=>inventorySpec(piece.id).file)?'':act('Remove','builderRemove','trash','danger')}
     </div></aside>`
 }
 function buildPlacement(angle){
-  const {mode,piece,width,depth,roof,lift,brush,finish,selection,homePlan,homePlot,plan,planFinish,groupSelection}=builderState
+  const {mode,piece,width,depth,roof,lift,brush,finish,selection,homePlan,homePlot,plan,planFinish,groupSelection,only}=builderState
   if(mode==='select'&&selection)return builderSelection()
   if(!['place','move','room','brush','scrub','paint'].includes(mode))return ''
   const home=piece==='project_home',room=mode==='room',brushMode=mode==='brush'||mode==='scrub',name=piece?buildTitle(piece):mode==='paint'?'Repaint':'Lift tiles'
   const [homeName,info,art]=gameData.homePlans[homePlan]
+  const fineTurn=desktopKeyHint('build_reverse_rotate')
+  const rotationTip=buildHint('Rotate','rotate')+(fineTurn?' · '+fineTurn+' for '+gameplayStock('builder.grid.fine_rotation_degrees')+'°':'')
   const planOptions=home?buildAdjust('Project home layout',homeName,'buildHomePlan:-1','buildHomePlan:1','Previous layout','Next layout',['left','right'])+
     `<div class="home-plan-image" role="img" aria-label="${esc(homeName)}" style="background-image:url(${art});background-position:${finish%3*50}% ${finish<3?0:100}%" ${tooltipAttr(info)}></div><strong>${esc(desks[values.selectedDesk])}</strong>${hint(info)}`:''
   const findPlot=home?actions(gameAction(homePlot?'Next plot':'Find plot','buildFindPlot','location','','Find clear ground and leave room for the front door'),gameAction('Build here','buildAtCenter','check','primary','Build at the center of the view. Click on the ground to place elsewhere.')):''
-  return `<aside class="builder-panel placement-panel" ${home?'data-home-plan':''}><h3>${esc(name)}</h3>
-    ${['place','move','room'].includes(mode)?buildAdjust('Rotation',angle+'°','buildAngle:-90','buildAngle:90','Rotate left','Rotate   R · Shift + R for 15°',['left','rotate']):''}
+  return `<aside class="builder-panel placement-panel" ${home?'data-home-plan':''}>${only?buildArt(piece):''}<h3 title="${esc(name)}">${esc(name)}</h3>
+    ${['place','move','room'].includes(mode)?buildAdjust('Rotation',angle+'°','buildAngle:-90','buildAngle:90','Rotate left',rotationTip,['left','rotate']):''}
     ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+(awayFromIsland()?'':act(roof?'Roof included':'Open top','buildRoomRoof','home')):''}
-    ${!room&&['usb','link','photo','paper','lamp_desk','printer','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5','Lower   [','Raise   ]',['down','up']):''}
+    ${!room&&['usb','link','photo','paper','lamp_desk','printer','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5',buildHint('Lower','lower'),buildHint('Raise','raise'),['down','up']):''}
     ${brushMode?act([1,3,5][brush]+' × '+[1,3,5][brush]+' brush','buildBrush','paint'):''}
     ${planOptions}${plan?hint(plan.pieces.length+' pieces')+act('Original finishes','originalFinishes','paint'):''}${mode==='scrub'||piece.startsWith('shared.')?'':finishSwatches('Finish',plan?planFinish:finish,'buildFinish',home||room,true)}
-    ${findPlot}${act('Cancel','buildCancel','close','cancel')}</aside>`
+    ${findPlot}${only?'':act('Cancel','buildCancel','close','cancel')}</aside>`
 }
 function buildTray(){
-  const {group,open,query,only,piece}=builderState
-  if(only)return `<div class="builder-tray" data-collapsed>${buildArt(piece)}<h3>${esc(buildTitle(piece))}</h3>${hint('Aim at a surface to set it down')}${act('Cancel','buildDone','','cancel')}</div>`
-  const tabs=group==='Find'?gameIcon('Back to categories','builderGroup:'+builderState.formerGroup,'back')+search('Find something to build…','buildTray',query)+hint('Enter to place    ·    Right-click to pin'):
+  const {group,open,query,only}=builderState
+  if(only)return ''
+  const tabs=group==='Find'?gameIcon('Back to categories','builderGroup:'+builderState.formerGroup,'back')+search('Find something to build…','buildTray',query)+hint('Enter to place   ·   Shift + F10 to pin'):
     '<div class="builder-categories" role="group" aria-label="Build categories">'+
     buildGroups().map(id=>gameAction(groupTitle(id),'builderGroup:'+id,'',id===group?'primary':'','',`aria-pressed="${id===group}"`)).join('')+'</div>'+
-    gameIcon('Open build catalog','openBuildCatalog','build')+gameIcon('Search everything    Ctrl + F','builderGroup:Find','find')
+    gameIcon('Open build catalog','openBuildCatalog','build')+gameIcon(buildHint('Search everything','find'),'builderGroup:Find','find')
   return `<div class="builder-tray" ${open?'':'data-collapsed'}><div class="builder-tabs">${tabs}
-    ${gameIcon('Pinned pieces    ·    Right-click a piece to pin it','builderGroup:Pins','pin',`aria-pressed="${group==='Pins'}"`)}
+    ${gameIcon('Pins\nRight-click a piece or press Shift + F10 to pin it.','builderGroup:Pins','pin',`aria-pressed="${group==='Pins'}"`)}
     ${round(`data-go="my_layouts" ${tooltipAttr('My layouts')}`,'My layouts','folder')}
     ${gameIcon(open?'Collapse':'Expand','buildFold',open?'down':'up',`aria-expanded="${open}"`)}</div>
-    ${open?`<div class="builder-pieces">${buildEntries(group).map(buildTile).join('')}<p class="bay-empty" ${buildEntries(group).length?'hidden':''}>${group==='Pins'?'Right-click a piece in the catalog to keep it here.':'No matches here. Try a shorter name.'}</p></div>`:''}</div>`
+    ${open?`<div class="builder-pieces">${buildEntries(group).map(buildTile).join('')}<p class="bay-empty" ${buildEntries(group).length?'hidden':''}>${group==='Pins'?'Right-click a piece or press Shift + F10 to pin it.':'No matches here. Try a shorter name.'}</p></div>`:''}</div>`
 }
 function buildSample(){
   const {mode,only,piece,hideRoofs,paint,open,target,targetSurface,groupSelection,undo,redo}=builderState
   const step=['coarse_spacing','normal_spacing','fine_spacing'][values.snap]
   const spacing=gameplayStock('builder.grid.'+step)
   const fine=values.snap===2,base=gameplayStock('builder.grid.minimum_guide_spacing')
-  const tip=(fine?`Furniture snaps to ${spacing*100} cm. Grid lines stay ${base*100} cm apart.\n`:'')+`Change snap size   G\nHold Shift for ${gameplayStock('builder.grid.shift_spacing')*100} cm furniture placement.`
+  const tip=(fine?`Furniture snaps to ${spacing*100} cm. Grid lines stay ${base*100} cm apart.\n`:'')+buildHint('Change snap size','grid')+`\nHold Shift for ${gameplayStock('builder.grid.shift_spacing')*100} cm furniture placement.`
   const {x,y,angle,snapped}=builderTarget()
   const issue=target?builderIssue(x,y,targetSurface,angle):''
-  return `<div class="build-stage with-grid" ${open&&!only?'':'data-collapsed'}>
+  return `<div class="build-stage with-grid" ${only?'data-placement':open?'':'data-collapsed'}>
     <button class="builder-ground" aria-label="${piece?'Place '+esc(buildTitle(piece)):'Island building area'}"></button>
     ${terrainArt()}
     ${paint.map(({id,x,y,angle,finish,backdrop,terrain},i)=>terrain?'':`<button class="builder-object" data-act="builderSelect:${i}" aria-label="${esc(buildTitle(id))}" aria-pressed="${groupSelection.includes(paint[i])}" style="--object-x:${x}%;--object-y:${y}%;--turn:${angle}deg;--object-tone:${finish*25}deg" ${backdrop?'data-backdrop':''} ${inventorySpec(id).surface?'data-surface="tabletop"':''} ${builderWallFace(id)?'data-wall-face':''}>${backdrop?'':buildArt(id)}</button>`).join('')}
     ${piece?`<div class="build-preview" ${issue?'data-blocked':''} style="--turn:${angle}deg;--target-x:${x}%;--target-y:${y}%">${buildArt(piece)}</div>`:''}
     <header class="builder-head">${badge('build')}<h2>Builder</h2>
-    ${only?'':gameIcon('Undo   Ctrl + Z','buildHistory:undo','undo',undo.length?'':'disabled')+gameIcon('Redo   Ctrl + Y','buildHistory:redo','redo',redo.length?'':'disabled')}
-    ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${awayFromIsland()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
+    ${only?'':gameIcon(buildHint('Undo','undo'),'buildHistory:undo','undo',undo.length?'':'disabled')+gameIcon(buildHint('Redo','redo'),'buildHistory:redo','redo',redo.length?'':'disabled')}
+    ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${awayFromIsland()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','',buildHint('Toggle roof cutaway','roofs'))}
     ${only?'':round(`data-go="islands" ${tooltipAttr('Open Travel')}`,'Open Travel','location')}</header>
-    <div class="builder-done">${act('Done','buildDone','check','primary')}</div>
-    ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(id==='select'&&desktopBinding('build_select_all')!=='off'?`${label}\nSelect all · ${desktopKeyLabel('build_select_all')}`:label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}
+    <div class="builder-done">${only?act('Cancel','buildDone','close','cancel'):act('Done','buildDone','check','primary')}</div>
+    ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes().map(([id,symbol,label])=>gameIcon(id==='select'&&desktopBinding('build_select_all')!=='off'?`${label}\nSelect all · ${desktopKeyLabel('build_select_all')}`:label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}
     ${buildPlacement(angle)}<p class="builder-instruction" role="status" ${issue?'data-blocked':''}>${esc(issue||builderInstruction(snapped))}</p>${buildTray()}</div>`
 }
 commands.buildPocket=()=>{

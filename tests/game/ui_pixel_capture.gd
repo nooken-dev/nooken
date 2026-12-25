@@ -564,8 +564,11 @@ func _clipped_rect(node: Control) -> Rect2:
 
 func _reveal(node: Control) -> void:
     var parent := node.get_parent()
+    var target := node
     while parent != root:
-        if parent is ScrollContainer: parent.ensure_control_visible(node)
+        if parent is ScrollContainer:
+            parent.ensure_control_visible(target)
+            target = parent
         parent = parent.get_parent()
     await process_frame
     await process_frame

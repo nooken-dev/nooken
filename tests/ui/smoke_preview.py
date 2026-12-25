@@ -265,6 +265,8 @@ frame.onload = async () => {
           bay.go('hud',true)
           appearance(dark)
           const top = get('.hud-corner.top'), settings = get('#resume')
+          const dock=doc.querySelector('.app-dock.above.island'), status=doc.querySelector('.addon-status')
+          if(dock&&status)check(status.offsetTop>=dock.offsetTop+dock.offsetHeight,'The dock clears add-on status lines')
           check(top.offsetLeft+top.offsetWidth===settings.offsetLeft+settings.offsetWidth &&
                 top.offsetTop>=settings.offsetTop+settings.offsetHeight, 'Top HUD follows the outer edge below Settings')
           const rail = get('.hud-corner.bottom'), more = get('.hud-corner.bottom [data-more-hud]')
@@ -275,15 +277,25 @@ frame.onload = async () => {
           const tiles = [...panel.querySelectorAll('[data-go]')]
           check(panel.offsetLeft>=0 && panel.offsetLeft+panel.offsetWidth<=width && panel.offsetTop>=0 &&
                 panel.offsetTop+panel.offsetHeight<=height && tiles.length===rail.querySelectorAll('[data-go]').length &&
-                tiles.every(tile=>!tile.textContent.trim()&&tile.getAttribute('aria-label'))&&tiles[0].offsetTop===tiles[1].offsetTop,
-                'More opens the entire corner in a bounded icon grid with named controls')
+                tiles.every(tile=>tile.querySelector('.hud-shortcut-label')?.textContent.trim()&&tile.getAttribute('aria-label'))&&
+                tiles[0].offsetTop===tiles[1].offsetTop,
+                'More opens the entire corner with visible names and accessible controls')
           const railTile = rail.querySelector(`[data-go="${tiles[0].dataset.go}"]`)
           const tileStyle = win.getComputedStyle(tiles[0]), railStyle = win.getComputedStyle(railTile)
           check(tileStyle.width===railStyle.width && tileStyle.borderTopLeftRadius===railStyle.borderTopLeftRadius &&
                 tileStyle.borderTopWidth===railStyle.borderTopWidth && ['islands','media'].every(id=>panel.querySelector(`[data-go="${id}"][data-control-symbol]`)) &&
-                parseFloat(win.getComputedStyle(panel).paddingLeft)>parseFloat(win.getComputedStyle(panel.querySelector('.hud-overflow-grid')).gap),
+                parseFloat(win.getComputedStyle(panel).paddingLeft)>parseFloat(win.getComputedStyle(panel.querySelector('.hud-overflow-grid')).columnGap),
                 'The grid shares rail tiles, uses compact symbols and has room around the icons')
           check(tiles[0]===doc.activeElement,'More focuses the first shortcut')
+          keydown(doc.activeElement,'ArrowUp')
+          check(doc.activeElement!==tiles[0] && doc.activeElement.offsetLeft===tiles[0].offsetLeft,
+                'Up wraps within the same shortcut column')
+          keydown(doc.activeElement,'ArrowDown')
+          check(doc.activeElement===tiles[0],'Down wraps back to the same column')
+          keydown(doc.activeElement,'End')
+          check(doc.activeElement===tiles.at(-1),'End focuses the final visible shortcut')
+          keydown(doc.activeElement,'Home')
+          check(doc.activeElement===tiles[0],'Home focuses the first shortcut')
           const opening = panel.getAnimations()
           check(opening.some(animation=>animation.transitionProperty==='opacity'),'More fades in')
           for(const animation of opening)animation.finish()
@@ -292,8 +304,8 @@ frame.onload = async () => {
           check(!panel.open && panel.isConnected && panel.getAnimations().some(animation=>animation.transitionProperty==='opacity') &&
                 more===doc.activeElement,'Escape restores focus while the grid fades out')
           more.click()
-          get('.hud-overflow[open] [data-go=islands]').click()
-          check(bay.currentView()==='islands' && !doc.querySelector('.hud-overflow[open]'),'More uses the game shortcut routes')
+          get('.hud-overflow[open] [data-go=islands] .hud-shortcut-label').click()
+          check(bay.currentView()==='islands' && !doc.querySelector('.hud-overflow[open]'),'Shortcut names open their game routes')
         }
       }
       values.motion = true
@@ -303,10 +315,95 @@ frame.onload = async () => {
       check(!panel.getAnimations().length,'Reduce motion opens the icon grid instantly')
       keydown(doc.activeElement,'Escape')
       check(!panel.isConnected,'Reduce motion closes the icon grid instantly')
+      frame.width=420
+      frame.height=380
+      frame.getBoundingClientRect()
+      bay.go('hud',true)
+      get('.hud-corner.bottom [data-more-hud]').click()
+      const small=get('.hud-overflow[open]'), footer=small.querySelector('footer')
+      const bounds=()=>[small.offsetLeft,small.offsetTop,small.offsetWidth,small.offsetHeight,
+                        footer.offsetTop,footer.firstElementChild.offsetLeft,footer.lastElementChild.offsetLeft].join()
+      const first=bounds()
+      check(!footer.hidden,'Paging keeps the shortcut grid inside a compact window')
+      for(let remaining=small.querySelectorAll('.hud-key').length;remaining>0&&!footer.lastElementChild.disabled;remaining--){
+        const previous=footer.textContent
+        keydown(doc.activeElement,'PageDown')
+        check(previous!==footer.textContent,'Page Down advances the shortcut grid')
+      }
+      check(footer.lastElementChild.disabled && bounds()===first && doc.activeElement===small.querySelector('.hud-key:not([hidden])'),
+            'The last page keeps the same geometry and focuses its first shortcut')
+      keydown(doc.activeElement,'PageUp')
+      check(!footer.lastElementChild.disabled,'Page Up returns to the prior shortcuts')
+      keydown(doc.activeElement,'Escape')
+      keydown(doc.activeElement,'F10',true)
+      check(bay.currentView()==='hud_shortcuts'&&values.corner===1,'Shift + F10 edits the corner from More')
+      frame.width=1000
+      frame.height=654
+      frame.getBoundingClientRect()
       Object.assign(values,motion)
       appearance(false)
+      // The confirmation replaces this page in place. Closing it leaves the
+      // actual catalog field, scroll offsets and initiating button intact.
+      const lists=win.eval('lists')
+      values.show_fps=true
       bay.go('hud_shortcuts',true)
+      input('[data-filter=hud]','browser')
+      const pins=()=>JSON.stringify([lists.top,lists.bottom])
+      const before=pins(),book=get('#book')
+      const boundsOfBook=()=>[book.offsetLeft,book.offsetTop,book.offsetWidth,book.offsetHeight].join()
+      const original=boundsOfBook()
+      const clear=get('[data-act="clearHud:bottom"]')
+      clear.focus()
+      clear.click()
+      check(get('[data-act=cancelHudChange]')===doc.activeElement&&pins()===before&&
+            !get('#hud-change-detail').textContent.includes('FPS')&&boundsOfBook()===original,
+            'Clearing the bottom corner waits for a decision without moving the book or affecting FPS')
+      keydown(doc.activeElement,'Escape')
+      check(doc.activeElement===clear&&get('[data-filter=hud]').value==='browser'&&pins()===before,
+            'Escape preserves the shortcut query and restores the original button')
+      clear.click()
+      get('#trail [data-act=back]').click()
+      check(doc.activeElement===clear&&pins()===before,'Back cancels without leaving Edit HUD')
+      clear.click()
+      const topPins=lists.top.join()
+      get('[data-act=confirmHudChange]').click()
+      check(!lists.bottom.length&&lists.top.join()===topPins&&values.show_fps,
+            'Confirming the selected corner preserves the other pins and FPS')
+      frame.width=580
+      frame.height=570
+      frame.getBoundingClientRect()
+      bay.go('hud_shortcuts',true)
+      const both=get('[data-act="clearHud:all"]')
+      both.focus()
+      const scroll=get('#content').scrollTop
+      both.click()
+      check(get('#hud-change-detail').textContent.includes('FPS')&&values.show_fps,
+            'Clearing both corners warns that the frame counter will be hidden')
+      get('[data-act=cancelHudChange]').click()
+      check(doc.activeElement===both&&get('#content').scrollTop===scroll&&lists.top.join()===topPins&&values.show_fps,
+            'Cancel restores the scrolled editor and keeps the shortcuts')
+      both.click()
+      get('[data-act=confirmHudChange]').click()
+      const focus=doc.activeElement.getBoundingClientRect(),visible=get('#content').getBoundingClientRect()
+      check(!lists.top.length&&!lists.bottom.length&&!values.show_fps&&get('[data-act="clearHud:all"]').disabled&&
+            doc.activeElement.matches('[data-set="corner:1"]')&&focus.top>=visible.top&&focus.bottom<=visible.bottom,
+            'Clearing both corners disables the empty action and focuses a visible tab in a compact editor')
+      get('[data-set="corner:0"]').click()
+      get('.hud-editor-actions [data-key=show_fps]').click()
+      get('[data-act="clearHud:top"]').click()
+      check(values.show_fps&&get('[data-act=confirmHudChange]').textContent.trim()==='Hide FPS',
+            'Enabling FPS alone makes the empty corner clearable and names the remaining change')
+      get('[data-act=confirmHudChange]').click()
+      check(!values.show_fps,'Confirming the FPS-only action hides the counter')
       get('[data-act=restoreHud]').click()
+      check(get('#hud-change-detail').textContent.includes('icon size')&&values.iconSize===160&&
+            get('[data-act=cancelHudChange]')===doc.activeElement,'Reset explains and defers the appearance change')
+      get('[data-act=confirmHudChange]').click()
+      check(lists.top.length&&lists.bottom.length&&values.iconSize===100&&doc.activeElement.matches('[data-set="corner:0"]'),
+            'Restore resets both pin lists and the appearance and focuses the first tab')
+      frame.width=1000
+      frame.height=654
+      frame.getBoundingClientRect()
       bay.go('hud',true)
       check(get('.hud-corner.bottom [data-more-hud]').hidden,'A fitting rail omits More')
     }
@@ -319,7 +416,7 @@ frame.onload = async () => {
       get('#content [data-go=neutral_ui_settings]').click()
       check(!doc.body.dataset.interfaceTheme && get(enable).getAttribute('aria-checked') === 'false', 'Neutral UI installs disabled')
       get(enable).click()
-      const variants = [ 'environment','appearance','graphics','audio','desktop_hud','controls','connectivity','integrations','agents','system' ]
+      const variants = [ 'environment','appearance','graphics','audio','desktop_hud','island_hud','controls','connectivity','integrations','agents','system' ]
       for (const [width,height] of [[1920,1080],[1000,654],[390,844]]) {
         frame.width = width
         frame.height = height
@@ -379,14 +476,22 @@ frame.onload = async () => {
             get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
       if (width === 390) {
         check(example.classList.contains('inline'), 'Phone-width Window appearance keeps the preview inside the book')
+        check(active.getBoundingClientRect().height>=40 && get('#desktop-stock-scroll').clientHeight>=60,
+              'The sample windows and editable fields have usable room at phone width')
         return
       }
-      check(Math.abs(book.top-preview.top)<1 && Math.abs(book.width-preview.width)<1 && preview.left>book.right &&
-            preview.right<=width+1, 'Window appearance fits the live preview beside its settings')
+      check(Math.abs(book.top-preview.top)<1 && Math.abs(book.height-preview.height)<1 &&
+            preview.width>book.width*.45 && preview.left>book.right && preview.right<=width+1,
+            'Window appearance fits a readable live preview beside its settings')
       const map = get('.live-window[data-pane=map]').getBoundingClientRect()
       const camera = get('.live-window[data-pane=camera]').getBoundingClientRect()
-      const arranged = width === 1000 ? Math.abs(map.left-camera.left)<1 && camera.top>=map.bottom-1 :
-                                       Math.abs(map.top-camera.top)<1 && camera.left>=map.right-1
+      const desk = get('.sample-desktop').getBoundingClientRect()
+      const [minWidth,minHeight] = win.eval("windowValue('preferred_tile_size_px')")
+      const gap = win.eval("windowValue('tile_gap_px')")
+      const stacked = desk.width<desk.height && (desk.height>=minHeight*2+gap ||
+        (desk.height+gap)/(minHeight+gap)>(desk.width+gap)/(minWidth+gap))
+      const arranged = stacked ? Math.abs(map.left-camera.left)<1 && camera.top>=map.bottom-1 :
+                                 Math.abs(map.top-camera.top)<1 && camera.left>=map.right-1
       check(arranged, 'Dwindle fits the island map and camera at '+width+' physical pixels')
     }
     function visitRoutes(width, height, dark) {
@@ -414,18 +519,92 @@ frame.onload = async () => {
         }
       }
     }
+    function keyboardLayout(width) {
+      bay.go('keys',true)
+      const search=get('#keys-query'), list=get('#keys-results'), content=get('#content')
+      const group=get('#shortcut-group'), prefix=get('#shortcut-prefix'), pager=get('.shortcut-paging')
+      const rows=list.querySelectorAll('[data-key-binding]').length
+      const fits=element=>element.scrollWidth<=element.clientWidth+1 && element.scrollHeight<=element.clientHeight+1
+      const visible=element=>element.getClientRects().length>0
+      check(rows && fits(content) && fits(list) && visible(get('[data-keys-reset]')) &&
+            pager.getBoundingClientRect().bottom<=content.getBoundingClientRect().bottom,
+            'All shortcut rows, reset and pagination fit at '+width)
+      keydown(search,'PageDown')
+      check(pager.querySelector('output').getAttribute('aria-label').startsWith((rows+1)+' – ') && doc.activeElement===search,
+            'Page Down advances by the visible number of shortcuts')
+      get('[data-keys-page="-1"]').click()
+      check(get('[data-key-binding=launcher]').getAttribute('aria-selected')==='true','Previous page returns to the first shortcut')
+      if(width>=1000){
+        check(!visible(group) && !visible(prefix) && visible(get('.shortcut-groups')) &&
+              visible(get('.shortcut-prefixes')) && fits(get('.shortcut-groups')),'Wide shortcut groups and Super choices fit')
+        return
+      }
+      check(visible(group) && visible(prefix) && group.parentElement.textContent.includes('Shortcut group') &&
+            prefix.parentElement.textContent.includes('Super key'),'Compact shortcuts label both pickers')
+      group.click()
+      const choices=get('#option-list:popover-open').querySelectorAll('[role=option]')
+      check(choices.length===get('.shortcut-groups').children.length,'Every shortcut group is reachable from the picker')
+      choices[1].click()
+      check(group.textContent.trim()==='Desktop' && doc.activeElement===search,'Choosing a group returns to search')
+      input('#keys-query','launcher')
+      check(group.textContent.trim()==='All shortcuts' && fits(content),'Typing resets the group without shifting the pager')
+      prefix.click()
+      const keys=get('#option-list:popover-open').querySelectorAll('[role=option]')
+      check(keys.length===4,'Compact Super offers all four prefixes')
+      keys[1].click()
+      check(prefix.textContent.trim()==='Alt' && get('[data-key-binding=launcher]').textContent.includes('Alt'),
+            'Choosing Alt updates the visible bindings')
+      prefix.click()
+      get('#option-list:popover-open [role=option]').click()
+      get('[data-keys-reset]').click()
+      const cancel=get('#key-recording[open] [data-cancel-reset]')
+      check(doc.activeElement===cancel,'Restore defaults opens with Cancel focused')
+      cancel.click()
+    }
     function settingsNavigation(width) {
       bay.go('environment', true)
       const heading = get('#heading'), audio = tabs.get('audio')[0]
       const buttons = [...doc.querySelectorAll('.rail [data-nav]')]
       const labels = [...tabs.values()].map(([label]) => label)
       check(buttons.map(button => button.getAttribute('aria-label')).join() === labels.join(),
-            'Settings rail lists the game categories in order')
-      if (width === 390) check(!buttons[0].getClientRects().length, 'Compact Settings hides the side rail')
+            'Settings sidebar lists the game categories in order')
+      get('#find-settings').click()
+      const field=get('#settings-search')
+      input('#settings-search','hud')
+      if(width===390)check(!heading.getClientRects().length && !get('#search-back').hidden,
+        'Narrow search replaces the category name with Back')
+      const results=doc.querySelectorAll('#settings-results button')
+      check(!doc.querySelector('.rail [data-nav][aria-current]'),'Search results span all categories')
+      if(width===1920)check(!heading.getClientRects().length && !get('#search-back').hidden &&
+        !get('#search-summary').hidden && get('#search-summary').textContent==='Search results · '+results.length,
+        'Wide results replace the previous category title and show the number of matches')
+      keydown(field,'ArrowDown')
+      keydown(doc.activeElement,'End')
+      keydown(doc.activeElement,'ArrowDown')
+      check(results.length>1 && doc.activeElement===results[results.length-1], 'Down stays on the last result')
+      keydown(doc.activeElement,'Home')
+      keydown(doc.activeElement,'ArrowUp')
+      check(doc.activeElement===field,'Up goes from the first result back to the query')
+      keydown(field,'Escape')
+      check(doc.activeElement===heading && get('#settings-results').hidden,'Escape returns to the category')
+      check(doc.querySelector('.rail [data-nav][aria-current]'),'Escape restores the category selection')
+      if (width === 390) check(!buttons[0].getClientRects().length, 'Compact Settings hides the sidebar')
       if (width === 1920) {
-        check(buttons[0].getClientRects().length, 'Wide Settings shows the side rail')
-        buttons[labels.indexOf(audio)].click()
-        check(heading.textContent.trim() === audio, 'The Settings rail switches categories')
+        check(buttons[0].getClientRects().length, 'Wide Settings shows the sidebar')
+        const rail = get('.rail')
+        rail.style.maxHeight = buttons[0].offsetHeight * 4 + 'px'
+        buttons[0].focus()
+        keydown(doc.activeElement, 'End')
+        check(doc.activeElement === buttons.at(-1), 'End focuses the last category in a scrolling sidebar')
+        doc.activeElement.click()
+        const active = get('.rail [aria-current]'), bounds = active.getBoundingClientRect()
+        check(doc.activeElement === active && bounds.bottom < rail.getBoundingClientRect().bottom &&
+              bounds.top > rail.getBoundingClientRect().top, 'Activating a category keeps the focused row in view')
+        keydown(doc.activeElement, 'Home')
+        check(doc.activeElement === get('.rail [data-nav="0"]'), 'Home returns to the first category')
+        rail.style.removeProperty('max-height')
+        get('.rail [data-nav="'+labels.indexOf(audio)+'"]').click()
+        check(heading.textContent.trim() === audio, 'The Settings sidebar switches categories')
         get('.rail [data-nav="0"]').click()
       }
       heading.click()
@@ -442,30 +621,53 @@ frame.onload = async () => {
       keydown(doc.activeElement, 'Enter')
       check(heading.textContent.trim() === audio && !picker.matches(':popover-open'),
             'Arrow keys and Enter select Audio')
-      const sound = '#content [data-go=sound_detail]'
-      get(sound).focus()
-      get(sound).click()
-      const trail = get('#trail')
-      check(doc.body.dataset.view === 'sound_detail' && get('#trail .parent-label').textContent === audio &&
-            trail.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top,
-            'The audio detail shows Back and its parent category above the title')
-      const soundLevels = [...doc.querySelectorAll('#content input[type=range]')]
-      check(heading.textContent.trim() === 'Footsteps' && soundLevels.map(level=>level.id).join(',') === 'effects,footsteps',
-            'Footsteps includes the sound effects and footstep volume sliders')
-      get('#trail [data-act=back]').click()
-      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
-            doc.activeElement !== get(sound), 'Pointer Back returns to Audio without focusing the opening row')
-      get(sound).focus()
-      get(sound).click()
-      keydown(doc.activeElement, 'Escape')
-      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
-            doc.activeElement === get(sound), 'Escape returns to Audio and focuses the opening row')
+      const soundLevels = () => [...doc.querySelectorAll('#content input[type=range]')].map(level=>level.id).join(',')
+      check(soundLevels() === 'volume,ambience,effects,footsteps' &&
+            doc.querySelectorAll('#content [data-act^="auditionStep:"]').length === 3,
+            'Audio includes the four levels and all footstep samples together')
+      input('#footsteps', '63')
+      const mute = '#content [data-act="mute:footsteps"]'
+      get(mute).focus()
+      get(mute).click()
+      check(get('#footsteps').value === '0' && get(mute).getAttribute('aria-label') === 'Unmute Footsteps' &&
+            doc.activeElement === get(mute), 'Muting footsteps updates the label and retains keyboard focus')
+      get(mute).click()
+      check(get('#footsteps').value === '63', 'Unmuting footsteps restores the previous level')
+      get('#content [data-act=resetAudio]').click()
+      check(get('#footsteps').value === '100', 'Reset volume levels includes footsteps')
       bay.go('hud', true)
       bay.go('sound_detail', true)
-      check(get('#trail .parent-label').textContent === audio, 'A direct audio detail uses its owning category')
+      check(get('#trail .parent-label').textContent === audio && heading.textContent.trim() === 'Footsteps' &&
+            soundLevels() === 'effects,footsteps', 'A direct Footsteps link still opens the two related levels')
       get('#trail [data-act=back]').click()
       check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio,
             'Back returns a direct audio detail to Audio')
+      bay.go('agents', true)
+      const agents = tabs.get('agents')[0], access = '#content [data-go=agent_access]'
+      get(access).focus()
+      get(access).click()
+      check(doc.body.dataset.view === 'agent_access' && get('#trail .parent-label').textContent === agents &&
+            get('#trail').getBoundingClientRect().bottom <= heading.getBoundingClientRect().top,
+            'Agent access shows Back and its parent category above the title')
+      for (const permission of ['panelAccess','engineLogs']) {
+        const button = get('[data-act="toggleAgentPermission:'+permission+'"]')
+        const label = button.textContent, status = button.closest('.agent-permission').querySelector('.sink-tag')
+        const before = status.textContent
+        button.focus()
+        button.click()
+        check(doc.activeElement === button && status.textContent !== before && button.textContent !== label,
+              'Changing '+permission+' keeps focus and updates its status in place')
+        button.click()
+        check(status.textContent === before && button.textContent === label, 'Restore '+permission)
+      }
+      get('#trail [data-act=back]').click()
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === agents &&
+            doc.activeElement !== get(access), 'Pointer Back returns to Agents without focusing the opening row')
+      get(access).focus()
+      get(access).click()
+      keydown(doc.activeElement, 'Escape')
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === agents &&
+            doc.activeElement === get(access), 'Escape returns to Agents and focuses the opening row')
       bay.go('connectivity', true)
       get('#content [data-go=tailscale]').click()
       check(doc.body.dataset.view === 'tailscale', 'Connectivity opens Tailscale')
@@ -488,7 +690,11 @@ frame.onload = async () => {
             'Applying the language returns focus to the System picker')
       selectLanguage('Auto')
       get('[data-act^="applyLanguage:"]').click()
-      const quit = get('#content [data-do=quit]')
+      const quit = get('.settings-system .settings-footer [data-do=quit]')
+      const body = get('.settings-system .window-settings-scroll'), initial = quit.getBoundingClientRect()
+      body.scrollTop = body.scrollHeight
+      check(initial.bottom <= win.innerHeight && initial.top >= body.getBoundingClientRect().bottom &&
+            initial.top === quit.getBoundingClientRect().top, 'Quit stays visible below scrolling System settings')
       quit.focus()
       quit.click()
       const stay = get('dialog[open] .actions .cancel')
@@ -498,6 +704,8 @@ frame.onload = async () => {
       stay.click()
       check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0] &&
             doc.activeElement === quit, 'Cancelling quit restores the System button')
+      body.scrollTop = body.firstElementChild.offsetHeight
+      const previousOffset = body.scrollTop
       get('#content [data-go=backup]').click()
       check(heading.textContent.trim() === 'Settings backups', 'System opens the settings backup screen')
       get('[data-act=createBackup]').click()
@@ -512,7 +720,9 @@ frame.onload = async () => {
             get('dialog[open]').textContent.includes('Island settings.baysettings'), 'Import confirms the chosen settings copy')
       get('dialog[open] .actions .cancel').click()
       get('#trail [data-act=back]').click()
-      check(heading.textContent.trim() === tabs.get('system')[0], 'Backing out of settings backups returns to System')
+      check(heading.textContent.trim() === tabs.get('system')[0] &&
+            get('.settings-system .window-settings-scroll').scrollTop === previousOffset,
+            'Backing out of settings backups restores the System scroll position')
       bay.go('system_panel',true)
       get('[data-act="systemTab:2"]').click()
       get('[data-pick=lockProvider]').click()
@@ -530,8 +740,11 @@ frame.onload = async () => {
       bay.go('guide-navigation',true)
       get('[data-act=previewUpdateError]').click()
       check(get('.game-update [role=status]').textContent.includes('failed its SHA-256'), 'A checksum failure is visible in System')
+      const systemPage = get('.settings-system .window-settings-scroll')
+      systemPage.scrollTop = systemPage.scrollHeight
       get('[data-act=checkGameUpdate]').click()
-      check(get('.game-update [role=status]').textContent.includes('Checking GitHub'), 'System starts a commit check')
+      check(get('.game-update [role=status]').textContent.includes('Checking GitHub') &&
+            get('.settings-system .window-settings-scroll') === systemPage, 'Checking for updates preserves the System page')
       win.tickGameUpdateSample()
       const local = get('[data-act="stageGameUpdate:client"]'), hosted = get('[data-act="stageGameUpdate:github"]')
       if (width < 1100) local.click()
@@ -563,9 +776,18 @@ frame.onload = async () => {
       input(search, 'Quick room')
       const results = [...doc.querySelectorAll('#content [data-build-piece]')].filter(tile => tile.getClientRects().length)
       check(results.length === 1 && results[0] === get(room), 'Catalog search finds Quick room in Homes')
+      const sheet = win.getComputedStyle(get(room+' .build-piece-art')).backgroundImage.slice(5,-2)
+      check(sheet===new URL(win.eval('gameData.buildHomeArt'),doc.baseURI).href, 'Builder artwork resolves from the offline entry point')
       contextmenu(get(room))
       check(doc.body.dataset.view === 'build' && get(room).hasAttribute('data-pinned'),
             'Right-click pins the room without starting placement')
+      const piece = get(room)
+      piece.focus()
+      keydown(piece, 'F10', true)
+      check(doc.activeElement === piece && !piece.hasAttribute('data-pinned') && get(search).value === 'Quick room',
+            'Shift + F10 unpins in place and preserves catalog search')
+      keydown(piece, 'F10', true)
+      check(piece.hasAttribute('data-pinned'), 'Shift + F10 pins the focused piece')
       get(search).focus()
       keydown(get(search), 'Enter')
       check(doc.body.dataset.view === 'builder', 'Enter starts placement of the first matching piece')
@@ -577,11 +799,22 @@ frame.onload = async () => {
       keydown(doc.activeElement, 'Escape')
       check(doc.body.dataset.view === 'builder' && get(pins).getAttribute('aria-pressed') === 'true' &&
             get('#world-hud '+room).hasAttribute('data-pinned'), 'Escape restores the previous tray group and pins')
+      get('#world-hud '+room).focus()
+      keydown(doc.activeElement,'F10',true)
+      check(!doc.querySelector('#world-hud '+room) && doc.activeElement===get(pins),
+            'Unpinning the last piece returns focus to Pins')
       bay.go('hud', true)
     }
     check(doc.body.dataset.view === 'hud', 'Expected the island on launch')
     const widgets = [...doc.querySelectorAll('.widget-face')]
     check(widgets.length && widgets.every(el => el.offsetWidth === widgets[0].offsetWidth), 'Widget widths disagree')
+    for(const [width,height] of [[1920,1080],[1000,654],[580,570],[390,844]]){
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      bay.go('hud',true)
+      keyboardLayout(width)
+    }
     const sizes = [[1920,1080], [1000,654], [390,844]]
     const appearances = [true,false]
     for (const [width,height] of sizes) {
@@ -721,6 +954,16 @@ frame.onload = async () => {
         const setupList=get('.install-plugin-list')
         check(get('.install-panel h1').textContent==='Choose plugins' &&
               setupList.scrollHeight>setupList.clientHeight, 'Setup lists the available plugins in a scrollable panel')
+        const setupCount=get('#setup-plugin-count'), setupHint=get('.install-scroll-hint')
+        const setupSwitches=setupList.querySelectorAll('[role=switch]')
+        const setupEnabled=setupList.querySelectorAll('[aria-checked=true]').length
+        const setupCountTop=setupCount.getBoundingClientRect().top
+        check(setupCount.textContent===setupEnabled+' of '+setupSwitches.length+' enabled' &&
+              setupHint.checkVisibility({visibilityProperty:true}), 'Show all enabled plugins and a scroll cue')
+        setupSwitches[setupSwitches.length-1].focus()
+        await new Promise(resolve=>win.requestAnimationFrame(resolve))
+        check(setupList.scrollTop>0 && !setupHint.checkVisibility({visibilityProperty:true}) &&
+              setupCount.getBoundingClientRect().top===setupCountTop, 'The count stays put and the cue clears at the last plugin')
         const setupBadges=[...setupList.querySelectorAll('.install-plugin-row > img[data-badge]')]
         check(setupBadges.length===setupList.querySelectorAll('.install-plugin-row').length,
               'Each setup plugin has an illustrated badge')
@@ -731,10 +974,21 @@ frame.onload = async () => {
         get(switchSelector).focus()
         get(switchSelector).click()
         check(get(switchSelector).getAttribute('aria-checked')==='false' &&
-              doc.activeElement===get(switchSelector), 'The plugin switch updates without moving focus')
+              setupCount.textContent===(setupEnabled-1)+' of '+setupSwitches.length+' enabled' &&
+              doc.activeElement===get(switchSelector), 'The plugin switch updates the count without moving focus')
         get('[data-act=installPluginContinue]').click()
         check(doc.body.dataset.view === 'hud' && win.eval("pockets.filter(Boolean).join() === 'usb' && unnumberedItems.includes('paper')"),
               'Confirmed plugin choices open the village with the USB shortcut and welcome items in Pockets')
+        const trialWarning='Quitting this trial deletes your island and its saves.'
+        keydown(doc.body,'F1')
+        get('[data-pick=guidePage]').click()
+        Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Saves').click()
+        check(get('#content').textContent.includes(trialWarning), 'F1 explains that the portable trial clears its saves')
+        bay.go('system',true)
+        get('#content [data-do=quit]').click()
+        check(get('.quit-copy').textContent===trialWarning && get('dialog[open] .actions .danger').textContent==='Quit trial' &&
+              doc.activeElement===get('dialog[open] .actions .cancel'), 'Trial exit warns before discarding the island')
+        get('dialog[open] .actions .cancel').click()
         bay.go('desktop_setup', true)
         get('[data-install-mode=dedicated]').click()
         get('[data-act=installContinue]').click()
@@ -751,6 +1005,9 @@ frame.onload = async () => {
         check(get('.install-panel h1').textContent === 'Ready for the next boot', 'Dedicated setup shows next-boot confirmation')
         get('[data-act=beginSampleTour]').click()
         await waitForSetupTour()
+        bay.go('confirm_quit',true)
+        check(get('.quit-copy').textContent==='Your island saves automatically.', 'Desktop setup retains island saves')
+        get('dialog[open] .actions .cancel').click()
         bay.go('watch_settings', true)
         check(get('.plugin-title img[data-badge=watch]').src===watchArt,
               'Plugin details use the same badge as setup')
@@ -774,12 +1031,13 @@ frame.onload = async () => {
         const fullName=get(reportTile).getAttribute('aria-label')
         for (const side of ['inside','pockets']) {
           const tile=get(`[data-storage-pane="${side}"] ${reportTile}`)
-          const title=tile.querySelector('.storage-title'), move=tile.nextElementSibling
+          const title=tile.querySelector('.storage-title'), move=tile.parentElement.querySelector('.chunk')
           const [start,end]=title.textContent.split('…')
+          const itemRect=tile.getBoundingClientRect(), moveRect=move.getBoundingClientRect()
           check(start && end && fullName.startsWith(start) && fullName.endsWith(end) && (width===390 || end.endsWith('013.md')) &&
                 title.scrollWidth<=title.clientWidth && tile.dataset.tooltip.startsWith(fullName) &&
-                tile.getBoundingClientRect().right<=move.getBoundingClientRect().left,
-                'Long storage filenames fit beside their action at '+width+' in '+side)
+                (width===390 ? itemRect.bottom<=moveRect.top : itemRect.right<=moveRect.left),
+                'Long storage filenames fit clear of their action at '+width+' in '+side)
           move.click()
         }
         check(get('[data-storage-item="tides"] .storage-title').textContent==='tides.ts', 'Short storage titles fit in full')
@@ -794,7 +1052,7 @@ frame.onload = async () => {
         check(doc.body.dataset.view==='item' && get('.rail').hidden && get('#heading').textContent==='Item details' &&
               itemDetails.textContent.includes('Travel chest') && itemBounds.x>=0 && itemBounds.y>=0 &&
               itemBounds.right<=width && itemBounds.bottom<=height,
-              'Options opens chest details in a standalone window at '+width)
+              'Details opens a standalone chest window at '+width)
         const close=get('#close')
         check(doc.activeElement===close, 'The item window opens with Close focused')
         keydown(close,'Tab',true)
@@ -806,18 +1064,51 @@ frame.onload = async () => {
         keydown(doc.activeElement,'Tab')
         check(doc.activeElement===close, 'Tab wraps to Close in item details')
         get('#device-back').click()
-        check(doc.body.dataset.view==='storage','Back returns from Options to the chest')
+        check(doc.body.dataset.view==='storage','Back returns from Details to the chest')
         keydown(doc.activeElement,'Escape')
         check(doc.body.dataset.view==='hud','Escape closes the item window')
         bay.go('bag',true)
         check(get('[data-inventory-window] .sheet') && get('.rail').hidden &&
               get('[data-act=pocketImport]').textContent.includes('Import files'),'Pockets has its own window and import action')
-        check(get('[data-act="item:usb"] kbd').textContent==='1' && get('[data-act="item:paper"]') &&
+        const drive='[data-pocket-item=usb]'
+        check(get(drive+' kbd').textContent==='1' && get('[data-act="item:paper"]') &&
               !doc.querySelector('[data-act^="bagTab:"]'),'Pockets shows numbered and unnumbered items together')
+        get(drive).click()
+        check(doc.body.dataset.view==='storage' && get('#heading').textContent==='USB drive',
+              'Clicking the carried drive goes straight to its contents')
+        check(doc.querySelectorAll('.storage-screen .primary').length===1,
+              'Storage has one primary action')
+        get('[data-act="item:usb"]').click()
+        check(doc.querySelectorAll('#content .primary').length===1 &&
+          get('[data-act="openStorage:usb"]').classList.contains('primary'),'Open drive leads the available item actions')
+        get('[data-act="openStorage:usb"]').click()
+        get('#device-back').click()
+        check(doc.body.dataset.view==='bag','Details and contents do not create a Back loop')
+        get(drive).focus()
+        keydown(doc.activeElement,'F10',true)
+        check(doc.body.dataset.view==='item' && get('[data-act="openStorage:usb"]'),
+              'Shift + F10 opens drive details from Pockets')
+        get('[data-act="openStorage:usb"]').click()
+        get('[data-storage-item=paper]').click()
+        check(get('.item-summary h2').textContent==='Letter from Pip.txt',
+              'A different item opens its own details even when the drive was inspected first')
+        get('#device-back').click()
+        check(doc.body.dataset.view==='storage','Back from a file restores its drive')
+        get('[data-act="item:usb"]').click()
+        get('#device-back').click()
         input('[data-filter=pockets]', 'Letter from Pip')
-        check(!get('[data-act="item:paper"]').hidden && get('[data-act="item:usb"]').hidden,
+        check(!get('[data-act="item:paper"]').hidden && !get(drive).getClientRects().length,
               'Pockets search finds unnumbered items')
         get('[data-act="item:paper"]').click()
+        get('[data-act="openSend:paper"]').click()
+        check(doc.activeElement===get('[data-destination-search]') &&
+              get('.transfer-target .chunk').dataset.act==='storageInsert:paper:usb',
+              'Send to focuses search and lists the pocket drive first')
+        input('[data-destination-search]', 'USB Pockets')
+        check(doc.querySelectorAll('.transfer-targets .bay-card:not([hidden])').length===1 &&
+              get('.transfer-target strong').clientWidth>0, 'Destination search includes names and locations at '+width)
+        get('.transfer-screen [data-act=back]').click()
+        check(doc.body.dataset.view==='item','Cancel returns to the same item without transferring it')
         get('[data-act="movePocket:paper"]').click()
         check(get('[data-act="moveToSlot:0"]').disabled, 'Assigning an unnumbered item uses an empty slot')
         bay.go('hud',true)
@@ -876,11 +1167,19 @@ frame.onload = async () => {
           const box = get('.window-example').getBoundingClientRect()
           const sheet = get('.sheet').getBoundingClientRect()
           check(box.left >= 0 && box.right <= width+1 && box.bottom <= height+1, 'Preview fits '+note)
-          check(width >= 1000 ? box.left >= sheet.right : box.bottom <= panel.getBoundingClientRect().top+1,
-                'Preview placement '+note)
+          if (width < 1000 && id === 'window_style') {
+            const fields=get('#desktop-stock-scroll')
+            check(fields.firstElementChild===get('.window-example') &&
+              box.bottom<=get('#stock-results').getBoundingClientRect().top+1 && fields.clientHeight>=60,
+              'The compact stock preview scrolls with the fields '+note)
+          } else check(width>=1000 ? box.left>=sheet.right : box.bottom<=panel.getBoundingClientRect().top+1,
+            'Preview placement '+note)
           if (width >= 1000) {
+            const scale = win.eval('nativeCanvasScale()')
+            const expected = Math.min(win.eval("paintMetric('BOOK_WIDTH')")*scale,
+              width-sheet.right-2*win.eval("paintMetric('SECTION')")*scale)
             check(Math.abs(box.top-sheet.top)<1 && Math.abs(box.bottom-sheet.bottom)<1 &&
-                  Math.abs(box.width-sheet.width)<1, 'Matching preview and settings frames '+note)
+                  Math.abs(box.width-expected)<2, 'Matching top, bottom and available preview width '+note)
           }
           if (id === 'window_settings') {
             for (const [index,mode] of ['dwindle','tiled','floating','niri'].entries()) {
@@ -932,8 +1231,10 @@ frame.onload = async () => {
           const hide=get('[data-act="hideDock:0"]')
           check(hud.inert && hud.querySelector('.app-dock.editor-preview') && !doc.querySelector('#content .app-dock'),
                 'The dock preview stays at the screen edge '+note)
-          const laneBox=lane.getBoundingClientRect(), card=lane.closest('.dock-editor-lane').getBoundingClientRect()
-          check(hide.getBoundingClientRect().right <= laneBox.right+1 && laneBox.bottom <= card.bottom+1,
+          const currentLane=get('[data-dock-lane=shown]')
+          const laneBox=currentLane.getBoundingClientRect(), card=currentLane.closest('.dock-editor-lane').getBoundingClientRect()
+          check(laneBox.height>=hide.getBoundingClientRect().height && get('[data-dock-lane=hidden]').clientHeight>0 &&
+                hide.getBoundingClientRect().right <= laneBox.right+1 && laneBox.bottom <= card.bottom+1,
                 'Dock row actions and scrolling fit inside their lane '+note)
           hide.click()
           check(get('[data-dock-lane=hidden] [data-act="showDock:projects"]'), 'Hide moves a control to Hidden '+note)
@@ -1080,10 +1381,10 @@ frame.onload = async () => {
         const appearanceStyle=win.getComputedStyle(active)
         check(chips().join()==='1' && strip.height<=bar.height && strip.left>=bar.left && strip.right<=bar.right,
               'The workspace strip fits inline at '+width+' in '+(dark?'dark':'light')+' appearance')
-        check(appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && appearanceStyle.boxShadow==='none' &&
+        check(active.querySelector('.sym') && appearanceStyle.backgroundColor==='rgba(0, 0, 0, 0)' && appearanceStyle.boxShadow==='none' &&
               Number(appearanceStyle.fontWeight)>=800 &&
               strip.width===active.getBoundingClientRect().width,
-              'Bold text marks the active workspace without a contour')
+              'A chevron and bold text mark the active workspace without a contour')
       }
     }
     bay.go('hud',true)
@@ -1330,6 +1631,57 @@ frame.onload = async () => {
     keydown(keySearch, 'Enter')
     get('#key-recording[open] [data-default-binding]').click()
     check(get(launcherBinding).getAttribute('aria-label') === originalBinding, 'Default restores the stock shortcut')
+    const recordShortcut = name => {
+      bay.go('keys',true)
+      input('#keys-query',name)
+      keydown(get('#keys-query'),'Enter')
+      check(get('#key-recording[open]').getAttribute('aria-label')===name,'Enter edits the shortcut for '+name)
+    }
+    const bagKey = () => get('#world-hud .hud-key[data-go=bag]').querySelector('kbd')?.textContent
+    recordShortcut('Pockets')
+    chord('u',{})
+    bay.go('hud',true)
+    check(bagKey()==='U','The island badge follows a changed shortcut')
+    chord('i',{})
+    check(bay.currentView()==='hud','The previous shortcut no longer opens Pockets')
+    chord('u',{})
+    check(bay.currentView()==='bag','A remapped shortcut opens Pockets')
+    const pocketSearch=get('[data-filter=pockets]')
+    pocketSearch.focus()
+    chord('u',{})
+    check(doc.activeElement===pocketSearch && bay.currentView()==='bag','Typing in Pockets leaves its search open')
+    get('#close').focus()
+    chord('u',{})
+    check(bay.currentView()==='hud','The remapped shortcut closes Pockets')
+    recordShortcut('Cycle roofs')
+    chord('u',{})
+    bay.go('builder',true)
+    const roofs = () => get('[data-act=builderRoofs]').textContent
+    const initialRoofs = roofs()
+    chord('h',{})
+    check(roofs()===initialRoofs,'Builder ignores the previous roof shortcut')
+    chord('u',{})
+    check(bay.currentView()==='builder'&&roofs()!==initialRoofs,'Builder uses its own U action without opening Pockets')
+    chord('u',{})
+    recordShortcut('Cycle roofs')
+    get('#key-recording[open] [data-default-binding]').click()
+    recordShortcut('Pockets')
+    get('#key-recording[open] [data-unassign-binding]').click()
+    bay.go('hud',true)
+    chord('u',{})
+    chord('i',{})
+    check(bay.currentView()==='hud'&&!bagKey(),'Unassign removes both the active shortcut and its badge')
+    recordShortcut('Pockets')
+    chord('u',{shiftKey:true,ctrlKey:true})
+    bay.go('hud',true)
+    chord('u',{})
+    check(bay.currentView()==='hud'&&!bagKey(),'A long chord leaves no single-key badge or action')
+    chord('u',{shiftKey:true,ctrlKey:true})
+    check(bay.currentView()==='bag','A modifier chord opens Pockets')
+    recordShortcut('Pockets')
+    get('#key-recording[open] [data-default-binding]').click()
+    bay.go('hud',true)
+    check(bagKey()==='I','Default restores the original Pockets badge')
     bay.go('desktop',true)
     const strip = get('.app-dock.overflow .dock-strip')
     check(strip.scrollWidth > strip.clientWidth, 'The compact dock scrolls to keep its window actions')
@@ -1640,8 +1992,10 @@ frame.onload = async () => {
     check(get('#heading').textContent.includes('Alpine'), 'Open island map from search')
     bay.go('islands',true)
     press('selectRegion:0')
+    check(doc.activeElement===get('.region-ground'), 'The map opens ready for keyboard movement')
     press('landmark:0')
-    check(get('.region-footer strong').textContent === 'Seaside Studio', 'Select a landmark')
+    check(get('.region-footer strong').textContent === 'Seaside Studio' &&
+          get('[data-act="travel:build"]').textContent.includes('Build outside'), 'Building at a landmark stays outside')
     bay.go('islands',true)
     press('newLocation')
     press('selectLocationType:island')
@@ -1649,8 +2003,9 @@ frame.onload = async () => {
     check(views.length === 5 && views.every(image=>offlineAsset(image.src)), 'Landscape previews')
     input(field,'  Landside  ')
     press('saveRegion')
-    check(get(field).getAttribute('aria-invalid') === 'true', 'Reject duplicate island names')
+    check(get(field).getAttribute('aria-invalid') === 'true' && !get('#island-error').hidden, 'Reject duplicate island names inline')
     input(field,'Driftwood & Moss')
+    check(get('#island-error').hidden, 'Editing the island name clears the error')
     press('landscape:autumn')
     get('[data-set="islandStarter:0"]').click()
     press('saveRegion')
@@ -1773,8 +2128,8 @@ frame.onload = async () => {
               'Device rows align with the search field at '+width)
         if(width===1920){
           check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
-                details.offsetWidth===book.offsetWidth && details.offsetHeight===book.offsetHeight,
-                'Device settings have their own equal-sized sheet')
+                details.getBoundingClientRect().right<=width && details.offsetWidth>book.offsetWidth/2 &&
+                details.offsetHeight===book.offsetHeight, 'Device settings have an aligned, readable details sheet')
           check(!details.querySelector('.device-actions') && doc.querySelector('#content [data-act="connection:printer"]'),
                 'Pair printer belongs to the directory')
         }else{
@@ -1802,6 +2157,11 @@ frame.onload = async () => {
         get('[data-act="selectDevice:printer_camera"]').click()
         get('.device-panel [data-act="connection:edit"]').click()
         check(details.querySelector('[data-store=deviceName]') && directory.isConnected, 'Edit in the details pane')
+        get('.device-panel [data-act=askForgetDevice]').click()
+        check(doc.activeElement.matches('[data-act=keepDevice]'),'Removal focuses Keep device')
+        keydown(doc.activeElement,'Escape')
+        check(doc.activeElement.matches('[data-act=askForgetDevice]') && details.querySelector('[data-store=deviceName]'),
+              'Escape keeps this device and preserves the form')
         bay.back()
         check(details.querySelector('.device-tools'), 'Cancel returns to the printer')
         check(!book.textContent.includes('Add dashboard') && !details.textContent.includes('Manage plugins'),
@@ -1837,6 +2197,27 @@ frame.onload = async () => {
           const panel=get('#content')
           check(doc.body.dataset.view==='guide' && panel.querySelector('button,h2') &&
                 panel.scrollWidth<=panel.clientWidth+1, 'Guide chapter '+chapter+' at '+width)
+          if (chapter==='guide-composition') {
+            const page=get('.pattern-pages'),height=page.offsetHeight
+            press('patternMeasure')
+            check(get('[data-act=patternMeasure]').getAttribute('aria-pressed')==='true' &&
+                  page.offsetHeight===height,'Spacing overlay preserves the example layout')
+            press('patternPage:detail')
+            check(page.offsetHeight===height && doc.activeElement.matches('[data-act="patternPage:back"]') &&
+                  get('[data-pattern-list]').inert,'The example moves focus and keeps its height')
+            const remove=get('[data-act=patternRemove]')
+            remove.focus()
+            remove.click()
+            check(doc.activeElement.matches('dialog .cancel'),'Destructive example focuses the safe exit')
+            keydown(doc.activeElement,'Escape')
+            check(!doc.querySelector('dialog[open]') && doc.activeElement===remove,'Cancel restores the caller')
+            remove.click()
+            press('patternSet:off')
+            check(doc.activeElement.matches('[data-act="patternSet:on"]'),'After removal the action can be undone')
+            keydown(doc.activeElement,'Escape')
+            check(get('[data-pattern-status]').textContent==='Hidden' && page.offsetHeight===height &&
+                  doc.activeElement.matches('[data-act="patternPage:detail"]'),'Back restores the launching row')
+          }
         }
         const values=win.eval('values'), previousMotion=values.motion
         values.motion=false
@@ -1917,8 +2298,14 @@ frame.onload = async () => {
       const paint = win.getComputedStyle(doc.body)
       const edge = paint.getPropertyValue('--button-outline').trim()
       const tileEdge = paint.getPropertyValue('--button-tile-outline').trim()
-      const outlined = button => win.getComputedStyle(button).borderTopWidth === edge
-      const tileOutlined = button => win.getComputedStyle(button).borderTopWidth === tileEdge
+      // Chromium snaps to physical pixels and returns the scaled CSS width.
+      const hasOutline = (button, token) => {
+        const scale = (button.currentCSSZoom || 1)*win.devicePixelRatio
+        return Math.round(parseFloat(win.getComputedStyle(button).borderTopWidth)*scale) ===
+          Math.max(1,Math.floor(parseFloat(token)*scale))
+      }
+      const outlined = button => hasOutline(button,edge)
+      const tileOutlined = button => hasOutline(button,tileEdge)
       check(edge==='2px' && recipes.every(outlined) &&
             [...doc.querySelectorAll('.guide-page .chunk:disabled,.guide-page .round')].every(outlined),
             'Label, round and disabled buttons use the same outline')
@@ -2107,7 +2494,7 @@ frame.onload = async () => {
     values.dockposition=0
     bay.go('desktop_hud',true)
     get('[data-key=sharing][data-val="1"]').click()
-    check(values.sharing===1,'Desktop & HUD updates the banner position during a share')
+    check(values.sharing===1,'Desktop updates the banner position during a share')
     bay.go('hud',true)
     await sharingLayout(true,390,844)
     get('[data-act=previewShareStop]').click()
@@ -2115,6 +2502,13 @@ frame.onload = async () => {
     frame.width=sharingWidth
     frame.height=sharingHeight
     Object.assign(values,{theme:sharingTheme,dockposition:sharingDock,motion:sharingMotion,sharing:0})
+    bay.go('file_picker',true)
+    get('[data-act="previewFileMode:import"]').click()
+    const fileClose=get('.native-file-picker [aria-label="Close file picker"]')
+    check(get('#modalTitle').textContent==='Import files into Pockets' && fileClose.getClientRects().length,
+          'The Linux import chooser keeps its title and Close button visible')
+    fileClose.click()
+    check(!doc.querySelector('dialog[open]') && doc.body.dataset.view==='bag','Close dismisses only the file chooser')
     bay.go('file_picker',true)
     get('[data-act="previewFileMode:folder"]').click()
     check(get('[data-act=previewFileAccept]').disabled, 'The Linux file chooser requires selection')

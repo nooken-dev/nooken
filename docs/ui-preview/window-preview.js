@@ -344,16 +344,20 @@ function fitExample(){
   if(!example.isConnected)return
   const box=book.getBoundingClientRect(),scale=box.width/book.offsetWidth
   example.style.setProperty('--preview-density',scale)
-  const gap=parseFloat(token('book-inset-x'))*scale
-  const inline=innerWidth-box.right-2*gap<box.width
+  const available=companionWidth()
+  const inline=available<paintMetric('LIMIT')+paintMetric('NORMAL')
   example.classList.toggle('inline',inline)
   if(inline){
-    if(example.nextElementSibling!==content)content.before(example)
+    // In a small browser the fixed header, preview and pager can consume
+    // the whole book. Let the sample scroll with the fields in that case.
+    const fields=isWindowStock()&&!book.hasAttribute('data-native-book')?$('#desktop-stock-scroll #stock-results'):null
+    const anchor=fields||content
+    if(example.nextElementSibling!==anchor)anchor.before(example)
     example.style.width=''
     example.style.height=''
   }else{
     if(example.parentNode!==book)book.append(example)
-    example.style.width=book.offsetWidth+'px'
+    example.style.width=available+'px'
     example.style.height=book.offsetHeight+'px'
   }
 }

@@ -31,7 +31,10 @@ func _choose(id: String, label: String) -> void:
     await hit(at, MOUSE_BUTTON_RIGHT)
     await create_timer(.26).timeout
     if game.mode=="storage":
-        await click(_button("Options"))
+        var details := game.ui.overlay.find_child("StorageDetails",true,false) as Button
+        check(details != null, "Storage offers item details")
+        if not details: return
+        await click(details)
         await create_timer(.26).timeout
     var option := _button(label)
     check(game.mode == "item" and game.args.get("id") == id and option != null, "Inspect and choose " + label)

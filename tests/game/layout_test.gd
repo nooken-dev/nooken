@@ -119,6 +119,11 @@ func exercise():
     plans.library()
     await capture("layouts")
     game.open("remove_layout",{"plan":db.journal.layouts.front()})
+    check(root.gui_get_focus_owner() and root.gui_get_focus_owner().name=="KeepLayout",
+        "Removing a layout focuses Cancel")
+    await keyboard(KEY_ENTER)
+    check(game.mode=="my_layouts" and db.journal.layouts.size()==1,"An immediate Enter keeps the saved layout")
+    game.open("remove_layout",{"plan":db.journal.layouts.front()})
     plans._delete(db.journal.layouts.front())
     check(db.prefs("journal").layouts.is_empty(),"Remove only the saved recipe")
     await done()

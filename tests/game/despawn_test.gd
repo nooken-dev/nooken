@@ -14,10 +14,10 @@ func _menu(id: String) -> Button:
     await hit(cursor, MOUSE_BUTTON_RIGHT)
     await create_timer(.26).timeout
     if game.mode == "storage" and game.args.get("id") == id:
-        var options := _button("Options")
-        check(options != null, "Storage offers item options")
-        if not options: return null
-        await click(options)
+        var details := game.ui.overlay.find_child("StorageDetails",true,false) as Button
+        check(details != null, "Storage offers item details")
+        if not details: return null
+        await click(details)
         await create_timer(.26).timeout
     var button := _button("Despawn")
     check(game.mode == "item" and game.args.get("id") == id and button != null, "The item's actions offer Despawn")

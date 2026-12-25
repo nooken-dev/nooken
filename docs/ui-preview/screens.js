@@ -99,7 +99,7 @@ content.addEventListener('wheel',e=>{
     const shore=['outer_surf','inner_surf','sand','land_edge'].map((k,i)=>`<path d="${coast}" stroke="${k==='sand'?palette.draw_paint:fill(k)}" stroke-width="${[40,28,20,4][i]}"/>`).join('')
     const player=island===islands[current]?(island.landing||{x:50,y:66}):null
     return `<div class="region-chart" style="--water:${fill('water')};--pin:${palette.draw_mark_7}">
-      <button type="button" class="region-ground" aria-label="Island map" ${tooltipAttr('Click the chart or use the arrow keys to move the pin.')}>
+      <button type="button" class="region-ground" aria-label="Island map" aria-description="Click the chart or use the arrow keys to move the pin.">
         <svg aria-hidden="true" viewBox="0 0 560 250" preserveAspectRatio="none">
           <defs><pattern id="bay-ripples" width="83" height="46" patternUnits="userSpaceOnUse"><path stroke="${palette.draw_mark}" stroke-width="2.5" stroke-linecap="round" d="M18 9h14m-6 5h4m24 16h10"/></pattern></defs>
           <rect width="560" height="250" fill="url(#bay-ripples)"/>
@@ -178,6 +178,7 @@ content.addEventListener('wheel',e=>{
   screens.get('islands').height=()=>directoryHeight(names().length)
   screens.get('location_types').height=()=>directoryHeight(typeInfo().length)
   commands.setupTravel=()=>{
+    if(view==='island_map')content.querySelector('.region-ground')?.focus({preventScroll:true})
     const search=content.querySelector('[data-travel-search]')
     if(!search)return
     const results=content.querySelector('.travel-results')
@@ -265,7 +266,7 @@ content.addEventListener('wheel',e=>{
     const coords=[(pin.x-50)*.7+.2,(pin.y-66)*.5+4.9].map(n=>n.toFixed(1)).join(', ')
     const edit=selectedIsland?gameIcon('Edit name and landscape','editRegion','edit'):''
     return '<div class="gameplay-panel gameplay-map"><div class="region-map">'+chart(island)+
-      `<div class="region-footer">${edit}${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords}   ·   ${esc(island.name)}</p></div>${actions(gameAction('Build here','travel:build','build','',inside?'Build outside':'Build at this pin'),gameAction(destination,'travel','right','primary',here?'Close map':destination+' · '+caption))}</div></div></div>`
+      `<div class="region-footer">${edit}${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords}   ·   ${esc(island.name)}</p></div>${actions(gameAction(inside?'Build outside':'Build here','travel:build','build','',(inside?'Build outside':'Build here')+' · '+caption),gameAction(destination,'travel',here?'check':inside?'home':'forward','primary',here?'Close map':destination+' · '+caption))}</div></div></div>`
   })
   screens.get('island_map').title=()=>islands[selectedIsland].name
   screens.get('island_map').subtitle=()=> 'Pick a building to go inside, choose a landmark or drop a pin.'
@@ -333,8 +334,10 @@ content.addEventListener('wheel',e=>{
     if(message){
       const field=content.querySelector('[data-store="islandName"]')
       field.setAttribute('aria-invalid','true')
+      const error=content.querySelector('#island-error')
+      error.hidden=false
+      error.textContent=message
       field.focus()
-      toast(message)
       return
     }
     if(editing>=0){
@@ -356,10 +359,10 @@ content.addEventListener('wheel',e=>{
     const styles=Object.entries(regionStyles).map(([key,[label,description]])=>
       `<button type="button" class="choice" data-act="landscape:${key}" ${tooltipAttr(label+' · '+description)} aria-pressed="${terrain===key}">${landscape(key)}<span>${esc(label)}</span>${terrain===key?mark:''}</button>`).join('')
     const starts=regionStarts.map(([ico,label,info],i)=>`<button type="button" class="choice" data-set="islandStarter:${i}" ${tooltipAttr(label+' · '+info)} aria-pressed="${values.islandStarter===i}">${artTile(ico)}<span>${esc(label)}</span><small>${esc(info)}</small>${values.islandStarter===i?mark:''}</button>`).join('')
-    return `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island"></label>`+
+    return `<label class="sink-field region-name"><span class="sink-label">Island name</span><input class="sink-text" data-store="islandName" maxlength="52" autocomplete="off" value="${esc(values.islandName)}" placeholder="Name your island" aria-describedby="island-error"><span id="island-error" hidden role="alert"></span></label>`+
       `<section class="region-options"><h3>Landscape</h3><div class="region-landscapes" role="group" aria-label="Landscape">${styles}</div><p aria-live="polite">${esc(regionStyles[terrain][1])}.</p></section>`+
       (edit?'':`<section class="region-options"><div class="row"><h3>Start with</h3><span class="region-project">${esc(desks[values.selectedDesk])}${icon('work')}</span></div><div class="region-starts" role="group" aria-label="Start with">${starts}</div></section>`)+
-      actions(act('Cancel','cancelRegion','','cancel'),act(edit?'Save island':'Create and visit','saveRegion',edit?'check':'right','primary'))
+      actions(act('Cancel','cancelRegion','','cancel'),act(edit?'Save island':'Create and visit','saveRegion',edit?'check':'forward','primary'))
   },'create new island edit name landscape')
   Object.defineProperty(screens.get('region_form'),'name',{get:()=>view==='region_form'&&editing>=0?'Edit island':'A new island'})
   content.addEventListener('keydown',e=>{
@@ -371,7 +374,10 @@ content.addEventListener('wheel',e=>{
     }
   })
   content.addEventListener('input',e=>{
-    if(e.target.matches('[data-store="islandName"]'))e.target.removeAttribute('aria-invalid')
+    if(e.target.matches('[data-store="islandName"]')){
+      e.target.removeAttribute('aria-invalid')
+      content.querySelector('#island-error').hidden=true
+    }
   })
 }
 const workerRoutes=['worker_menu','worker_helper','worker_failed']
@@ -454,8 +460,12 @@ function installOption(mode,label,summary,symbol){
     <span id="install-${mode}-summary" class="install-summary">${esc(summary)}</span>
     ${selected?`<span class="mark" aria-hidden="true">${icon('check')}</span>`:''}</button>`
 }
+function installPluginCount(){
+  const choices=Object.values(installPlugins)
+  return `${choices.filter(Boolean).length} of ${choices.length} enabled`
+}
 function installPluginList(){
-  return `<div class="install-plugin-list" role="group" aria-label="Available plugins">${installPluginEntries().map((p,i)=>{
+  return `<div class="install-plugin-list" role="group" aria-label="Available plugins" aria-describedby="setup-plugin-count">${installPluginEntries().map((p,i)=>{
     const enabled=installPlugins[p.startup]
     return `<div class="install-plugin-row">${pluginBadge(p)}<div><strong>${esc(p.label)}</strong>
       <p class="install-plugin-description" id="setup-${p.startup}">${esc(p.summary)}</p></div>
@@ -463,6 +473,24 @@ function installPluginList(){
         aria-describedby="setup-${p.startup}" data-act="installPluginToggle:${p.startup}"
         ${i===0?'data-install-focus':''}>${enabled?'On':'Off'}</button></div>`
   }).join('')}</div>`
+}
+const installPluginSizes=new ResizeObserver(updateInstallScrollHint)
+function updateInstallScrollHint(){
+  const hint=world.querySelector('.install-scroll-hint')
+  if(!hint)return
+  const list=world.querySelector('.install-plugin-list')
+  const atEnd=!list.lastElementChild||list.lastElementChild.getBoundingClientRect().bottom<=list.getBoundingClientRect().bottom
+  hint.setAttribute('aria-hidden',String(atEnd))
+}
+function setupInstallPlugins(){
+  installPluginSizes.disconnect()
+  const list=world.querySelector('.install-plugin-list')
+  if(!list)return
+  list.addEventListener('focusin',event=>event.target.closest('.install-plugin-row')?.scrollIntoView({block:'nearest'}))
+  list.addEventListener('scroll',updateInstallScrollHint)
+  installPluginSizes.observe(list)
+  for(const row of list.children)installPluginSizes.observe(row)
+  updateInstallScrollHint()
 }
 function installFooter(...buttons){return `<footer class="install-actions">${buttons.join('')}</footer>`}
 function installPreview(){
@@ -478,9 +506,12 @@ function installPreview(){
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):
     installStep==='plugins'?
-      installHeader('Choose plugins','You can change these later in Settings → Integrations → Plugins.')+
+      `<header><div class="install-plugin-heading"><h1>Choose plugins</h1>
+        <output id="setup-plugin-count">${installPluginCount()}</output></div>
+        <p>Plugins are optional. Change them in Settings → Integrations → Plugins.</p></header>`+
       installPluginList()+
-      installFooter(act('Enter island','installPluginContinue','right','primary')):
+      installFooter(`<span class="install-scroll-hint">${icon('down')}Scroll for more</span>`,
+        act('Enter island','installPluginContinue','right','primary')):
     installStep==='ready'?
       installHeader('Ready for the next boot','Landside will open when this PC restarts.')+
       installFooter(button('Continue to the island',`data-act="beginSampleTour" ${focus}`,'play','primary')):
@@ -501,6 +532,7 @@ function installPreview(){
 }
 commands.installMode=mode=>{installMode=mode;showInstallStep(installStep)}
 commands.beginSampleTour=()=>{
+  values.portableTrial=installStep==='portable'&&installMode==='alongside'
   for(const id of pockets.filter(Boolean)){
     if(id==='usb')continue
     detachInventory(id)
@@ -518,6 +550,7 @@ commands.installPluginToggle=id=>{
   const control=world.querySelector('[data-act="installPluginToggle:'+id+'"]')
   control.setAttribute('aria-checked',installPlugins[id])
   control.textContent=installPlugins[id]?'On':'Off'
+  world.querySelector('#setup-plugin-count').textContent=installPluginCount()
 }
 commands.installPluginContinue=()=>{
   for(const p of installPluginEntries())values[p.key]=installPlugins[p.startup]
@@ -600,7 +633,12 @@ function sampleCompass(){
 commands.previewCompass=()=>commands.item(sampleCompass())
 const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
-commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
+commands.item=id=>{
+  const old=selectedItem,depth=history.length
+  selectedItem=id
+  go('item')
+  if(history.length>depth)history.at(-1).selectedItem=old
+}
 const usesDefaultFileApp=name=>/\.(pdf|csv|tsv|xls|xlsx|xlsm|ods|numbers)$/i.test(name)
 const pocketUsesDefaultApp=id=>id==='pdf'||id==='sheet'||usesDefaultFileApp(pocketTitle(id))
 commands.openDefaultFile=id=>{
@@ -661,15 +699,21 @@ const bagTile=(id,i)=>{
   const number=i>=0?`<kbd class="pocket-number">${i+1}</kbd>`:''
   const label=id?pocketTitle(id):`Import into slot ${i+1}`
   const external=id&&pocketUsesDefaultApp(id)
-  const tip=id?`${label}   ·   ${pocketLocation(id)}\n${external?'Open in default app\n':''}Drag to place`:label
-  return `<button type="button" class="choice gameplay-tile" data-act="${id?(external?'openDefaultFile:':'item:')+id:'pocketImport:'+i}" ${id?`data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${external?`data-pocket-external-file="${esc(id)}"`:''} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
+  const storage=id&&inventoryBoxes.has(id)&&['usb','case','basket','shelf'].includes(inventoryKind(id))
+  const open=external?'Open in default app':storage?(inventoryKind(id)==='usb'?'Open drive':'Manage contents'):''
+  const action=id?(external?'openDefaultFile:':storage?'openStorage:':'item:')+id:'pocketImport:'+i
+  const tip=id?`${label}   ·   ${pocketLocation(id)}\nDrag to place`+(open?'\n'+open+'\nRight-click or Shift + F10 for details':''):label
+  const tile=`<button type="button" class="choice gameplay-tile" data-act="${action}" ${id?`data-pocket-item="${esc(id)}" data-search="${esc(label+' '+pocketLocation(id))}"`:'data-pocket-empty'} ${tooltipAttr(tip)} aria-label="${esc(label)}"${held>=0&&pockets[held]===id?' aria-pressed="true"':''}>${id?pocketArt(id)+`<span>${esc(label)}</span>`:icon('plus')}${number}</button>`
+  return open?`<div class="pocket-cell">${tile}${gameIcon('Details · '+label,'item:'+id,'more')}</div>`:tile
 }
-content.addEventListener('contextmenu',e=>{
-  const file=e.target.closest('[data-pocket-external-file]')
-  if(!file)return
+function inventoryDetails(e){
+  const tile=e.target.closest('[data-pocket-item],[data-storage-item]')
+  if(!tile||e.defaultPrevented)return
   e.preventDefault()
-  commands.item(file.dataset.pocketExternalFile)
-})
+  commands.item(tile.dataset.pocketItem||tile.dataset.storageItem)
+}
+content.addEventListener('contextmenu',inventoryDetails)
+content.addEventListener('keydown',e=>{if(!e.repeat&&appContextKey(e))inventoryDetails(e)})
 commands.pasteIntoPockets=async()=>{
   const target=view==='storage'?storageImportTarget()||'bag':'bag'
   try{
@@ -688,18 +732,6 @@ commands.pasteIntoPockets=async()=>{
   }catch{}
   toast('Copy files, an image, text or a web link first.')
 }
-document.addEventListener('keydown',e=>{
-  if(!['hud','bag','storage'].includes(view)||!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
-  if(e.key.toLowerCase()==='o'){
-    e.preventDefault()
-    if(view==='storage'){
-      const target=storageImportTarget()
-      if(target)commands.storageImport('',target)
-      else toast('Open Pockets to import files.')
-    }else commands.pocketImport()
-  }
-  if(e.key.toLowerCase()==='v'){e.preventDefault();commands.pasteIntoPockets()}
-},true)
 register('bag','Pockets','bag',()=>{
   const actionsBar=`<div class="actions pocket-tools">${act('Import files','pocketImport','download','primary')}${gameAction('Paste','pasteIntoPockets','copy','','Paste files, a picture, text or a web link into Pockets.')}</div>`
   const tools=`<div class="pocket-search">${search('Find something in your pockets','pockets')}${to('organize','Organize','group')}</div>`
@@ -725,17 +757,21 @@ register('item','Item details','cube',()=>{
     inventoryBoxes.has(id)?act(kind==='usb'?'Open drive':'Manage contents','openStorage:'+id,'folder','primary'):''
   const record=inventoryRecords.get(id),filename=importedFiles.get(id)||record?.name||pocketTitle(id)
   const size=record?.size||''
+  const slots=inventoryBoxes.get(id)
+  const kindLabel=!file&&itemTitle(kind)===pocketTitle(id)?'':itemTitle(kind)
+  const exportButton=kind==='usb'?button('Export as ZIP',slots?.length?'data-act="storageExport:'+id+'"':'disabled '+tooltipAttr('A ZIP needs files or bookmarks. Source pins stay on the island.'),'upload'):file?demo('Export a copy','upload'):''
   const summary=`<div class="item-summary">${kind==='link'?compassArt(id):pocketArt(id)}<div>
     <h2 title="${esc(pocketTitle(id))}">${esc(pocketTitle(id))}</h2>
     ${file&&filename!==pocketTitle(id)?`<small title="${esc(filename)}">${esc(filename)}</small>`:''}
-    <small>${esc(itemTitle(kind)+(size?' · '+size:''))}</small><small>${esc(pocketLocation(id))}</small>
+    ${kindLabel?`<small>${esc(kindLabel+(size?' · '+size:''))}</small>`:''}
+    ${slots&&spec.capacity?`<small>${slots.length} of ${spec.capacity} slots</small>`:''}<small>${esc(pocketLocation(id))}</small>
     ${kind==='link'&&pocketUrl(id)?`<small class="item-address">${esc(pocketUrl(id))}</small>`:''}
     ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`
   const integrations=(file||kind==='link')?act('Pin to research board',`pinIslandFile:${id}`,'pin'):''
   return `<div class="gameplay-panel item-details">${summary}
-    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${kind==='link'?integrations+open:open+integrations}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'))}
-    ${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
-    ${actions(act(kind==='link'?'Edit link':'Rename','editItemName','edit'),file||kind==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inPockets?'Place':'Move','place:'+id,'move','primary'))}</div>`
+    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${kind==='link'?integrations+open:open+integrations}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'grid'):act('Pocket','pocketTake:'+id,'download'))}
+    ${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${exportButton}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
+    ${actions(act(kind==='link'?'Edit link':'Rename','editItemName','edit'),file||kind==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inPockets?'Place':'Move','place:'+id,'move',file||open?'':'primary'))}</div>`
 })
 screens.get('item').title=()=>inventorySpec(selectedItem).file?'File details':'Item details'
 register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(([id])=>compatiblePiece(id)).map(o=>o[0]))+empty)
@@ -1241,7 +1277,8 @@ const buildGroups=()=>[...(awayFromIsland()?[locationName()]:[]),...gameData.bui
   .filter(group=>group==='Sets'||buildPieces.some(([id,,section])=>group===section&&compatiblePiece(id)))
 const groupTitle=group=>group===sharedGroup?'Harbor Workshop':awayFromIsland()&&group==='Homes'?'Rooms':group
 const buildPins=new Set()
-body.style.setProperty('--build-home-atlas',`url(${gameData.buildHomeArt})`)
+// The CSS file lives one directory below the offline HTML entry point.
+body.style.setProperty('--build-home-atlas',`url("${new URL(gameData.buildHomeArt,document.baseURI).href}")`)
 let catalogGroup='Homes',catalogQuery=''
 const buildTitle=id=>savedLayouts.get(id)?.name||extraPieces[id]?.[0]||sharedPieces.find(([kind])=>kind===id)?.[1]||pocketTitle(id)
 function buildArt(id){
@@ -1259,13 +1296,16 @@ function buildEntries(group){
   const regular=buildPieces.filter(([id,,section])=>(group==='Find'?buildGroups().includes(section):group===section)&&!extraPieces[id]).map(([id])=>id)
   return [...(group==='Sets'||group==='Find'?[...savedLayouts.keys()]:[]),...extra,...regular].filter(compatiblePiece)
 }
+function buildPinTip(id){
+  const help=gameData.buildHomeHelp[id]
+  return buildTitle(id)+'\nRight-click or Shift + F10 to '+(buildPins.has(id)?'unpin':'pin')+(help?'\n'+help:'')
+}
 function buildTile(id){
   const label=buildTitle(id),pinned=buildPins.has(id)
   const tags=id==='room'&&awayFromIsland()?'walls floor windows door':gameData.buildSearch[id]||inventorySpec(id).search||''
   const active=view==='builder'&&builderState.piece===id&&builderState.mode!=='move'
   const terms=[label,id.replaceAll('_',' '),id.startsWith('shared.')?groupTitle(sharedGroup):'',tags].join(' ')
-  const help=gameData.buildHomeHelp[id]
-  const tip=label+'   ·   Right-click to '+(pinned?'unpin':'pin')+(help?'\n'+help:'')
+  const tip=buildPinTip(id)
   return `<button class="choice gameplay-tile" data-act="place:${id}" data-build-piece="${id}" data-search="${esc(terms)}" ${pinned?'data-pinned':''} ${tooltipAttr(tip)} aria-label="${esc(label)}" aria-pressed="${active}">${buildArt(id)}<span>${esc(label)}</span>${pinned?'<i class="build-pin">'+icon('pin')+'</i>':''}</button>`
 }
 register('build','Build catalog','build',()=>{
@@ -1280,7 +1320,22 @@ register('build','Build catalog','build',()=>{
     ${actions(to('my_layouts','Layouts','grid'),act('Build tools','startBuilder','sliders','primary'))}</div>`
 })
 screens.get('build').title='Build catalog'
-commands.buildSection=group=>{catalogGroup=group;catalogQuery='';redraw()}
+commands.buildSection=group=>{
+  if(group===catalogGroup)return
+  catalogGroup=group
+  const sheet=content.querySelector('.gameplay-catalog')
+  for(const tab of sheet.querySelectorAll('.catalog-tabs button')){
+    const selected=tab.dataset.act==='buildSection:'+group
+    tab.classList.toggle('primary',selected)
+    tab.setAttribute('aria-pressed',selected)
+  }
+  const field=sheet.querySelector('[data-filter=buildCatalog]')
+  field.value=''
+  field.placeholder='Find in '+groupTitle(group)
+  field.setAttribute('aria-label',field.placeholder)
+  sheet.querySelector('.gameplay-grid').innerHTML=buildEntries(group).map(buildTile).join('')
+  filterBuild(field)
+}
 function filterBuild(field){
   const str=field.value.trim().toLowerCase().replaceAll('_',' ')
   const words=str.split(/\s+/)
@@ -1306,37 +1361,36 @@ function filterBuild(field){
   if(field.dataset.filter==='buildCatalog')catalogQuery=field.value
   else builderState.query=field.value
 }
-document.addEventListener('contextmenu',e=>{
+function toggleBuildPin(e){
   const button=e.target.closest('[data-build-piece]')
   if(!button||e.defaultPrevented)return
   e.preventDefault()
   const id=button.dataset.buildPiece
   if(buildPins.has(id))buildPins.delete(id)
   else buildPins.add(id)
-  redraw()
-  document.querySelector(`[data-build-piece="${id}"]`)?.focus({preventScroll:true})
-})
+  if(view==='builder'&&builderState.group==='Pins'){
+    const list=button.parentElement
+    const focus=button.nextElementSibling?.matches('button')?button.nextElementSibling:button.previousElementSibling
+    const focused=button===document.activeElement
+    button.remove()
+    list.querySelector('.bay-empty').hidden=!!list.querySelector('[data-build-piece]')
+    if(focused)(focus||world.querySelector('[data-act="builderGroup:Pins"]'))?.focus()
+    return
+  }
+  button.toggleAttribute('data-pinned',buildPins.has(id))
+  button.dataset.tooltip=buildPinTip(id)
+  button.querySelector('.build-pin')?.remove()
+  if(buildPins.has(id))button.insertAdjacentHTML('beforeend','<i class="build-pin">'+icon('pin')+'</i>')
+}
+document.addEventListener('contextmenu',toggleBuildPin)
 document.addEventListener('keydown',e=>{
   const field=e.target
+  if(!e.repeat&&appContextKey(e)&&field.matches('[data-build-piece]')){toggleBuildPin(e);return}
   if(e.key==='Enter'&&['buildCatalog','buildTray','pockets'].includes(field.dataset.filter)){
     e.preventDefault()
     e.stopPropagation()
     const panel=field.closest('.gameplay-panel,.builder-tray')
     panel.querySelector('[data-search]:not([hidden])')?.click()
-  }
-  if(view==='builder'&&!field.matches('input,textarea')&&
-    eventDesktopChord(e,eventShortcutKey(e))===translateDesktopChord(desktopBinding('build_select_all'))){
-    e.preventDefault();commands.builderSelectAll();return
-  }
-  if(view==='builder'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.matches('input,textarea')){
-    const key=e.key.toLowerCase()
-    if(key==='f'){e.preventDefault();commands.builderGroup('Find')}
-    if(key==='z'||key==='y'){e.preventDefault();commands.buildHistory(key==='z'&&!e.shiftKey?'undo':'redo')}
-    if(key==='s'&&builderState.selection){e.preventDefault();commands.saveSelectedLayout()}
-    if(key==='d'&&builderState.selection){e.preventDefault();commands.copyBuildSelection()}
-  }
-  if(view==='builder'&&e.shiftKey&&!e.ctrlKey&&e.key.toLowerCase()==='r'&&!e.target.matches('input,textarea')){
-    e.preventDefault();e.stopPropagation();commands.buildAngle(gameplayStock('builder.grid.fine_rotation_degrees'))
   }
 },true)
 const builderState={mode:'select',group:'Homes',formerGroup:'Homes',piece:'',selection:null,groupSelection:[],angle:0,finish:0,lift:0,only:false,

@@ -32,7 +32,7 @@ func draw(params: Dictionary) -> void:
     _list = _directory.rows
     _add_feedback(box)
     var actions := Layout.flow(box, U.GAP)
-    var install := U.button(actions, L10n.text("Install from ZIP"), _pick_package, U.ACTIVE, U.ACTIVE_INK, "plus")
+    var install := U.primary(actions, L10n.text("Install from ZIP"), _pick_package, "plus")
     install.name = "InstallPlugin"
     _refresh()
 
@@ -170,7 +170,7 @@ func _draw_details(entry: Dictionary) -> void:
         if _removing:
             _remove_prompt(entry.name)
         else:
-            U.button(_list, L10n.text("Remove plugin"), _ask_remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "RemovePlugin"
+            U.danger(_list, L10n.text("Remove plugin"), _ask_remove, "trash").name = "RemovePlugin"
 
 
 static func _interface_status(id: String, enabled: bool) -> String:
@@ -201,7 +201,7 @@ func preference(parent: Control, title: String, note: String, on: bool, apply: C
 
 
 func link(parent: Control, label: String, icon: String, route: String, params := {}) -> Button:
-    return U.button(parent, label, _options.app.open.bind(route, params), U.FACE, U.INK, icon)
+    return U.secondary(parent, label, _options.app.open.bind(route, params), icon)
 
 
 func _pick_package() -> void:
@@ -228,9 +228,9 @@ func _ask_remove() -> void:
 
 func _remove_prompt(title: String) -> void:
     var content := section(_list, L10n.text("Remove %s?") % title)
-    var row := Layout.flow(content)
-    U.button(row, L10n.text("Cancel"), cancel_prompt, U.CANCEL_FILL, U.ACTIVE_INK).name = "CancelPluginRemoval"
-    U.button(row, L10n.text("Remove plugin"), _remove, U.DANGER_FILL, U.ACTIVE_INK, "trash").name = "ConfirmPluginRemoval"
+    var row := Layout.decisions(content)
+    U.cancel(row, L10n.text("Cancel"), cancel_prompt).name = "CancelPluginRemoval"
+    U.danger(row, L10n.text("Remove plugin"), _remove, "trash").name = "ConfirmPluginRemoval"
 
 
 func _remove() -> void:

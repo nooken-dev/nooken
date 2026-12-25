@@ -53,7 +53,7 @@ function deviceBody(d,standalone=false){
     `<section class="bay-card printer-job">${job}</section>
     <div class="printer-readings-label"><b>Temperatures</b><span title="X 5.0 · Y 5.0 · Z 200.1 mm">X 5.0 · Y 5.0 · Z 200.1 mm</span></div>
     ${temperatureTiles()}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>Checked 10:24:00</span></span><span>100% speed</span></div>`:
-    `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>`
+    `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>${hint('Opens in your web browser.')}`
   return header+'<div class="device-toolbar">'+toolbar+'</div><div class="device-readings">'+reading+
     `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',d.prop?'Landside  (3.5, -1.1)':'Available in Devices',
       (d.prop&&!standalone?round('data-act="visitDevice:'+d.id+'" data-tooltip="Walk over"','Walk over','location'):'')+act(d.prop?'Manage links':'Link object','connection:link','link'))}</div></div>`
@@ -133,7 +133,9 @@ function unlinkedPrinter(){
 }
 function fitDevices(){
   if(!devicesPanel.isConnected)return
-  const compact=innerWidth-book.offsetLeft-book.offsetWidth-64<book.offsetWidth
+  const available=companionWidth()
+  const compact=available<paintMetric('LIMIT')+paintMetric('PICKER')
+  devicesPanel.style.width=compact?'':available+'px'
   const onlyList=compact&&!deviceOpen&&!deviceTask
   devicesPanel.classList.toggle('compact',compact)
   devicesPanel.hidden=onlyList
@@ -168,6 +170,7 @@ function layoutDevices(){
 commands.selectDevice=id=>{
   deviceId=id;deviceOpen=true;deviceTask=''
   paintDevice()
+  revealPage(devicesPanel.querySelector('.device-body'))
   if(book.classList.contains('device-only'))devicesPanel.querySelector('button')?.focus({preventScroll:true})
 }
 commands.closeDevices=()=>go('hud')
@@ -184,6 +187,7 @@ commands.returnDevice=()=>{
   }
   deviceOpen=false
   fitDevices()
+  revealPage()
   content.querySelector('.device-list').scrollTop=deviceOffset
   ;(content.querySelector('.device-row[aria-pressed=true]:not([hidden])')||content.querySelector('[data-filter]')).focus({preventScroll:true})
 }
@@ -220,7 +224,11 @@ commands.samplePrinter=()=>{
 commands.askForgetDevice=()=>{
   confirmDeviceRemove=true
   refreshDevicePanel()
-  deviceFormScope().querySelector('[data-act=keepDevice]')?.focus()
+  const keep=deviceFormScope().querySelector('[data-act=keepDevice]')
+  if(keep){
+    revealPage(keep.closest('.bay-card'))
+    keep.focus()
+  }
 }
 commands.keepDevice=()=>{
   confirmDeviceRemove=false
@@ -231,6 +239,7 @@ commands.forgetDevice=()=>{
   const index=connections.indexOf(editedDevice())
   if(index>=0)connections.splice(index,1)
   deviceOpen=false
+  confirmDeviceRemove=false
   if(view==='devices'){deviceTask='';confirmDeviceRemove=false;redraw()}
   else commands.returnDevice()
 }
@@ -675,7 +684,8 @@ commands.debugSession=mode=>{
   const [title,message,label]=debugSessionPrompts[mode]
   dialog('quit')
   modal.querySelector('#modalTitle').textContent=title
-  modal.querySelector('.quit-copy').textContent=message
+  modal.querySelector('.quit-copy').textContent=mode==='main'&&values.portableTrial?
+    'Your test save lasts until you quit this trial.':message
   const accept=modal.querySelector('.actions .danger')
   accept.textContent=label
   delete accept.dataset.do

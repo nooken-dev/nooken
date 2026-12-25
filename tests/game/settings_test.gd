@@ -152,6 +152,10 @@ func exercise() -> void:
     _patch = profile.path_join("settings-qa.toml")
     OS.set_environment("PUFFIN_GAME_CONFIG",_patch)
     await boot(profile)
+    # The private inbox can belong to another running game. Exercise the same
+    # local settings panel without opening an inbox for the QA profile.
+    if not game.modules.has("agent_access"):
+        game.install("agent_access", "res://desktop/agent_access.gd")
     game.open("settings")
     await create_timer(.45).timeout
     _layout("Environment")
@@ -178,6 +182,20 @@ func exercise() -> void:
     await _shot("audio")
     _layout("Audio")
     var master := _control("master") as HSlider
+    var footsteps := _control("footsteps") as HSlider
+    check(footsteps and _control("Mute_footsteps") and not _control("OpenSoundDetail"),
+        "Footsteps shares the Audio mixer and has an independent mute button")
+    if not footsteps:
+        await done()
+        return
+    for id in ["effects", "ambience", "footsteps"]:
+        var slider := _control(id)
+        check(slider.get_global_rect().position.x == master.get_global_rect().position.x and slider.size.x == master.size.x,
+            "Align " + id + " with Master volume")
+    for id in ["StepGrass", "StepBoards", "StepSnow"]:
+        var sample := _control(id)
+        check(sample and sample.is_visible_in_tree() and sample.accessibility_name.contains("footsteps"),
+            "Preview a surface from the Audio mixer with a named action " + id)
     master.grab_focus()
     await keyboard(KEY_LEFT)
     check(master.value == 99,"Arrow keys change the focused volume slider")
@@ -195,9 +213,18 @@ func exercise() -> void:
         "Master mute preserves the effects level")
     await _press("Mute_master")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),"Unmute restores the previous level")
+    footsteps.value = 45
+    before = game.sound._cursor
+    footsteps.drag_ended.emit(true)
+    check(game.sound._cursor != before, "Releasing the Footsteps slider plays a step")
+    await _press("Mute_footsteps")
+    check(is_zero_approx(game.sound.footsteps) and is_equal_approx(game.sound._effects,.73),
+        "Muting footsteps leaves the sound effects level intact")
+    await _press("Mute_footsteps")
+    check(footsteps.value == 45, "Unmuting footsteps restores its previous level")
     await _press("ResetVolumes")
-    check(master.value == 100 and is_equal_approx(game.sound._effects,.73) and is_equal_approx(game.sound._ambience,.57),
-        "Reset restores the configured mix")
+    check(master.value == 100 and is_equal_approx(game.sound._effects,.73) and is_equal_approx(game.sound._ambience,.57)
+        and footsteps.value == 100, "Reset restores all four configured levels")
     master.value = 81
     await _page("graphics")
     check(is_equal_approx(db.prefs("settings").master,.81),"Changing categories flushes the pending mix")
@@ -242,35 +269,41 @@ func exercise() -> void:
     cap.item_selected.emit(limit)
     await _page("desktop")
     await _shot("desktop")
-    _layout("Desktop & HUD")
+    _layout("Desktop")
+    check(not _control("EditHud") and not _control("pockets_position1"), "Desktop keeps island controls in Island HUD")
+    if OS.get_name() == "Linux":
+        check(_control("sharing_position0").accessibility_name == "Auto, selected","Sharing starts with Auto selected")
+        await _press("sharing_position2")
+        check(game.ui.sharing_position() == "bottom" and _control("sharing_position2").accessibility_name == "Bottom, selected",
+            "Desktop saves the selected sharing banner edge")
+    for id in ["OpenWindowSettings","OpenDockSettings"]:
+        await _press(id)
+        await create_timer(.3).timeout
+        check(game.mode in ["window_settings","dock_settings","stock_settings"] and _control("SettingsDesktop").accessibility_name.contains("selected"),
+            "Keep Desktop selected in " + id)
+        if not game.feeds.nested:
+            check(_control("StockSearch") != null and game.args.sections[0] in ["desktop.layout","desktop.dock"],
+                "Edit the scoped desktop defaults on this host")
+        await _press("MenuBack")
+        await create_timer(.3).timeout
+        check(game.mode == "settings" and game.args.category == "desktop","Return to Desktop from " + id)
+    await _page("hud")
+    await _shot("hud")
+    _layout("Island HUD")
+    check(_control("OpenHudAnimation") and not _control("OpenWindowSettings") and not _control("sharing_position0"),
+        "Island HUD keeps the HUD editors together")
     await _press("pockets_position1")
     check(db.settings.get("pockets_position") == "top" and game.ui.quickbar.get_parent() == game.ui.play_top
         and _control("pockets_position1").accessibility_name == "Top, selected","Pockets position moves the numbered pockets live")
     await _press("pockets_position0")
     check(db.settings.get("pockets_position") == "auto" and game.ui.pockets_on_top() == (game.ui.quickbar.get_parent() == game.ui.play_top),
         "Auto returns the pockets to the edge opposite the dock")
-    if OS.get_name() == "Linux":
-        check(_control("sharing_position0").accessibility_name == "Auto, selected","Sharing starts with Auto selected")
-        await _press("sharing_position2")
-        check(game.ui.sharing_position() == "bottom" and _control("sharing_position2").accessibility_name == "Bottom, selected",
-            "Desktop & HUD saves the selected sharing banner edge")
-    for id in ["OpenWindowSettings","OpenDockSettings"]:
-        await _press(id)
-        await create_timer(.3).timeout
-        check(game.mode in ["window_settings","dock_settings","stock_settings"] and _control("SettingsDesktop").accessibility_name.contains("selected"),
-            "Keep Desktop & HUD selected in " + id)
-        if not game.feeds.nested:
-            check(_control("StockSearch") != null and game.args.sections[0] in ["desktop.layout","desktop.dock"],
-                "Edit the scoped desktop defaults on this host")
-        await _press("MenuBack")
-        await create_timer(.3).timeout
-        check(game.mode == "settings" and game.args.category == "desktop","Return to Desktop & HUD from " + id)
     await _press("EditHud")
     check(game.mode == "hud_shortcuts","Open the HUD editor")
     await keyboard(KEY_ESCAPE)
     await create_timer(.35).timeout
-    check(game.mode == "settings" and game.args.category == "desktop" and _control("EditHud").has_focus(true),
-        "Escape restores Edit HUD focus and retains Desktop & HUD")
+    check(game.mode == "settings" and game.args.category == "hud" and _control("EditHud").has_focus(true),
+        "Escape restores Edit HUD focus and retains Island HUD")
     for id in ["controls","connectivity","integrations","system"]:
         await _page(id)
         _layout(id)
@@ -286,6 +319,7 @@ func exercise() -> void:
             check(game.mode == "settings" and game.args.category == "controls",
                 "Back from the field guide restores Settings Controls")
         if id == "integrations":
+            check(not _control("AgentAccess"), "Agent permissions are grouped with character rules")
             await _press("OpenDevices")
             var integrations := _control("SettingsIntegrations")
             var directory := _control("DeviceDirectory")
@@ -314,13 +348,14 @@ func exercise() -> void:
     await create_timer(.35).timeout
     check(game.mode == "settings" and game.args.category == "system" and not game.quittable,"Cancel stays in System")
     await _page("appearance")
+    check(not _control("QuitGame"), "Leaving System removes the session action")
     await _press("app_theme1")
     await _page("environment")
     await _shot("light")
     await _character_rules()
-    await _page("audio")
-    await _sound_detail_navigation()
+    await _direct_links()
     await _managed_preferences()
+    await _scrolling_sidebar()
     await _compact()
     var file := FileAccess.open(_patch, FileAccess.WRITE)
     file.store_string("[ui.sizing]\nfont_scale = 1.3\ncontrol_scale = 1.25\nicon_scale = 1.3\nspacing_scale = 1.25\n")
@@ -353,7 +388,15 @@ func exercise() -> void:
 
 func _character_rules() -> void:
     await _page("agents")
+    await _agent_access()
+    await _shot("agents")
+    _control("AddCharacterRule").pressed.emit()
+    _control("CancelCharacterRule").pressed.emit()
+    await process_frame
+    check(_control("AddCharacterRule").has_focus(),"Cancelling in the same frame focuses the restored rule list")
     await _press("AddCharacterRule")
+    check(not _control("AgentAccess").is_visible_in_tree() and _control("MenuParent").text == "Agents",
+        "The character editor has its own Back destination with no unrelated navigation rows")
     var model := _control("CharacterModel") as OptionButton
     model.select(model.item_count-1)
     model.item_selected.emit(model.selected)
@@ -398,16 +441,23 @@ func _character_rules() -> void:
 
 func _managed_preferences() -> void:
     var file := FileAccess.open(_patch, FileAccess.WRITE)
-    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
     file.close()
     for i in 120:
         if not _control("master").editable: break
         await create_timer(.05).timeout
     check(not _control("master").editable and _control("Mute_master").disabled and _control("master").value == 30,
         "A live profile override locks both volume actions")
+    check(not _control("footsteps").editable and _control("Mute_footsteps").disabled
+        and _control("footsteps").tooltip_text.contains("configuration"), "A managed footstep level explains its lock")
+    await _press("ResetVolumes")
+    check(_control("footsteps").value == 40 and _control("master").value == 30, "Reset leaves managed levels intact")
     await _page("graphics")
     check(_control("FrameLimit").disabled and Engine.max_fps == 45 and _control("render_percent").value == 80,
         "Managed graphics values update live")
+    check(_control("FrameLimit").tooltip_text.contains("configuration") and
+        _control("render_percent").accessibility_description.contains("configuration"),
+        "Explain managed graphics values on their controls")
     if OS.get_name() == "Linux":
         await _page("desktop")
         var sharing := _control("sharing_position1") as Button
@@ -427,37 +477,38 @@ func _managed_preferences() -> void:
         "Removing the patch restores saved graphics and master volume")
 
 
-func _sound_detail_navigation() -> void:
-    await _press("OpenSoundDetail")
+func _agent_access() -> void:
+    var access := _control("AgentAccess")
+    check(access and access.is_visible_in_tree() and _control("AddCharacterRule"),
+        "Agent permissions and character rules share one Settings category")
+    if not access: return
+    await _press("AgentAccess")
+    await create_timer(.3).timeout
     var back := _control("MenuBack")
     var parent := _control("MenuParent") as Label
     var title := _control("SettingsCategory")
-    check(game.mode == "sound_detail" and back and parent and title and back.is_visible_in_tree() and parent.text == "Audio" and
-        back.get_global_rect().end.y <= title.get_global_rect().position.y,"Audio Back and its label sit above the nested title")
-    var scroll := _control("SettingsScroll")
-    var sheet := _control("OptionsPage")
-    for name in ["StepGrass","StepBoards","StepSnow","DoneSound"]:
-        var action := _control(name)
-        check(action and not scroll.is_ancestor_of(action) and sheet.get_global_rect().encloses(action.get_global_rect()),
-            name + " can be used without scrolling")
-    await _shot("sound-detail")
+    check(game.mode == "agent_access" and back and parent and title and back.is_visible_in_tree() and parent.text == "Agents"
+        and back.get_global_rect().end.y <= title.get_global_rect().position.y,
+        "Agents Back and its label sit above the nested title")
+    _layout("Agent access")
+    await _shot("agent-access")
     await _press("MenuBack")
     await create_timer(.3).timeout
-    check(game.mode == "settings" and game.args.category == "audio","Back returns to Audio")
-    check(not _control("OpenSoundDetail").has_focus(),"Pointer Back leaves the rebuilt link unfocused")
+    check(game.mode == "settings" and game.args.category == "agents","Back returns to Agents")
+    check(not _control("AgentAccess").has_focus(),"Pointer Back leaves the rebuilt link unfocused")
 
-    await _press("OpenSoundDetail")
+    await _press("AgentAccess")
     _control("SettingsCategory").grab_focus()
     await keyboard(KEY_TAB,false,true)
     check(_control("MenuBack").has_focus(true),"Shift+Tab visibly focuses the submenu Back button")
     await keyboard(KEY_ENTER)
-    check(game.mode == "settings" and _control("OpenSoundDetail").has_focus(true),
+    check(game.mode == "settings" and _control("AgentAccess").has_focus(true),
         "Keyboard Back restores visible focus to the originating Settings link")
 
     await keyboard(KEY_ENTER)
-    check(game.mode == "sound_detail","Enter reopens the focused Settings link")
+    check(game.mode == "agent_access","Enter reopens the focused Settings link")
     await keyboard(KEY_ESCAPE)
-    check(game.mode == "settings" and _control("OpenSoundDetail").has_focus(true),
+    check(game.mode == "settings" and _control("AgentAccess").has_focus(true),
         "Escape restores focus to the originating Settings link")
 
     await keyboard(KEY_ENTER)
@@ -465,19 +516,57 @@ func _sound_detail_navigation() -> void:
     await keyboard(KEY_UP)
     await keyboard(KEY_ENTER)
     await process_frame
-    check(game.mode == "settings" and game.args.category == "graphics" and _control("SettingsCategory").has_focus(true),
-        "Keyboard category choice from Audio detail focuses the replacement Settings picker")
+    check(game.mode == "settings" and game.args.category == "integrations" and _control("SettingsCategory").has_focus(true),
+        "Keyboard category choice from Agent access focuses the replacement Settings picker")
+    await _page("agents")
 
-    game.open("sound_detail",{},false)
+
+func _direct_links() -> void:
+    for pair in [["agent_access","agents"], ["hud_animation","hud"], ["sound_detail","audio"]]:
+        var page: String = pair[0]
+        var category: String = pair[1]
+        game.open(page,{},false)
+        await create_timer(.3).timeout
+        var back := _control("MenuBack")
+        var parent := _control("MenuParent") as Label
+        check(game.mode == page and game.trail.is_empty() and back and parent and back.is_visible_in_tree()
+            and parent.text == View.CATEGORIES[category][0], "A direct link to " + page + " shows its owning category")
+        if page == "sound_detail":
+            var scroll := _control("SettingsScroll")
+            var sheet := _control("OptionsPage")
+            for id in ["StepGrass","StepBoards","StepSnow","DoneSound"]:
+                var action := _control(id)
+                check(action and not scroll.is_ancestor_of(action) and sheet.get_global_rect().encloses(action.get_global_rect()),
+                    id + " remains available from the direct Footsteps link")
+            await _shot("sound-detail")
+        await keyboard(KEY_ESCAPE)
+        await create_timer(.3).timeout
+        check(game.mode == "settings" and game.args.category == category and _control("SettingsCategory").has_focus(true),
+            "Escape from " + page + " focuses the parent category picker")
+
+
+func _scrolling_sidebar() -> void:
+    # Keep the sidebar wide enough to show and short enough to scroll.
+    game.ui.overlay.size = Vector2(1000,654)
+    game.open("settings",{"category":"environment"},false)
     await create_timer(.3).timeout
-    back = _control("MenuBack")
-    parent = _control("MenuParent") as Label
-    check(game.mode == "sound_detail" and game.trail.is_empty() and back and parent and back.is_visible_in_tree() and parent.text == "Audio",
-        "A directly opened Settings detail shows its owning category")
-    await keyboard(KEY_ESCAPE)
-    await create_timer(.3).timeout
-    check(game.mode == "settings" and game.args.category == "audio" and _control("SettingsCategory").has_focus(true),
-        "Escape from a directly opened detail focuses the parent category picker")
+    var first := _control("SettingsEnvironment")
+    var last := _control("SettingsSystem")
+    var sidebar := _control("MenuSidebar").find_children("*","ScrollContainer",true,false)[0] as ScrollContainer
+    check(first.is_visible_in_tree() and sidebar.get_v_scroll_bar().max_value > sidebar.size.y,
+        "A short menu scrolls its category list independently")
+    first.grab_focus()
+    await keyboard(KEY_END)
+    await keyboard(KEY_ENTER)
+    await process_frame
+    var margin := U.px(U.XS)
+    check(game.args.category == "system" and last.has_focus(true) and
+        sidebar.get_global_rect().encloses(last.get_global_rect().grow(margin)),
+        "Opening System keeps the focused category and its outline visible when the footer first wraps")
+    await keyboard(KEY_HOME)
+    await process_frame
+    check(first.has_focus(true) and sidebar.get_global_rect().encloses(first.get_global_rect().grow(margin)),
+        "Home reveals the first category and its focus outline")
 
 
 func _compact(large := false) -> void:
@@ -499,8 +588,37 @@ func _compact(large := false) -> void:
         _layout(("scaled " if large else "compact ") + key)
         if key == "environment": await _shot("scaled" if large else "compact")
         if large and key == "audio": await _shot("scaled-audio")
+        if key == "system":
+            var quit_button := _control("QuitGame")
+            check(quit_button and not _control("SettingsScroll").is_ancestor_of(quit_button) and
+                _control("OptionsPage").get_global_rect().encloses(quit_button.get_global_rect()),
+                "System keeps Quit in the footer at compact width")
+            if large: await _shot("scaled-system")
         if key == "agents":
             await _press("EditCharacterRule0")
             _layout("scaled character editor" if large else "compact character editor")
             if large: await _shot("scaled-character-editor")
             await _press("CancelCharacterRule")
+    picker.item_selected.emit(View.CATEGORIES.keys().find("agents"))
+    await process_frame
+    await _press("AgentAccess")
+    await create_timer(.3).timeout
+    _layout("scaled agent permissions" if large else "compact agent permissions")
+    var panel := _control("TogglePanelAccess") as Button
+    var before: bool = game.modules.agent_access.enabled
+    panel.grab_focus()
+    await keyboard(KEY_ENTER)
+    check(panel.has_focus(true) and game.modules.agent_access.enabled != before,
+        "Updating the session permission preserves keyboard focus")
+    await keyboard(KEY_ENTER)
+    check(game.modules.agent_access.enabled == before, "The same keyboard action restores the permission")
+    var logs := _control("ToggleEngineLogs")
+    logs.grab_focus()
+    await process_frame
+    await process_frame
+    var scroll := _control("SettingsScroll")
+    check(scroll.get_global_rect().grow(1.).encloses(logs.get_global_rect()),
+        "A compact Agent access page can scroll to the last permission")
+    if large: await _shot("scaled-agent-access")
+    await keyboard(KEY_ESCAPE)
+    await create_timer(.3).timeout

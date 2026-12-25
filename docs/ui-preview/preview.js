@@ -18,6 +18,7 @@ const weather=i=>settingArt[['clear','rain','snow'][i]]
 const categories=Object.values(nativeTabs).map(([label])=>label)
 const guidePages={
   guide:['Color & materials','paint'],
+  'guide-composition':['Screen patterns','tiled'],
   'guide-type':['Type & spacing','edit'],
   'guide-buttons':['Buttons & states','pointer'],
   'guide-fields':['Fields & choices','sliders'],
@@ -140,7 +141,15 @@ if(rain){ctx.moveTo(x,y);ctx.lineTo(x-4,y+17);ctx.stroke()}else{ctx.arc(x+Math.s
 }}
 if(!values.motion&&values.weather)anim=requestAnimationFrame(paint)
 }
-let pageTurn
+const pageTurns=new WeakMap()
+function revealPage(surface=content){
+  const previous=pageTurns.get(surface)
+  const opacity=previous?.playState==='running'?getComputedStyle(surface).opacity:.35
+  previous?.cancel()
+  const scale=values.motion||values.hudStyle===4||systemMotion.matches?0:appliedStock('ui.motion.duration_scale')
+  const duration=Math.min(parseFloat(token('page-time')),values.returnMs)*scale
+  if(duration>0)pageTurns.set(surface,surface.animate([{opacity},{opacity:1}],{duration,easing:token('quart')}))
+}
 function render(reset=true,focus=''){
 const scroll=content.scrollTop
 const wasOpen=!$('#book').hidden && !!$('#heading').textContent
@@ -169,16 +178,18 @@ if (guide && page === kitchenChapter) {
   content.innerHTML = guide ? bay.manual() : settings()
 }
 content.scrollTop=reset?0:scroll
-if(reset || values.motion)pageTurn?.cancel()
-if(reset && wasOpen && !closed && !values.motion){
-  pageTurn=content.animate([{opacity:.65},{opacity:1}],{duration:parseFloat(token('page-time')),easing:token('quart')})
-}
+if(reset && wasOpen && !closed)revealPage()
+else if(reset || values.motion)pageTurns.get(content)?.cancel()
 bay.layout()
 if(focus)$(focus)?.focus({preventScroll:true})
 }
 const token = name => getComputedStyle(body).getPropertyValue('--' + name).trim()
 function toast(t){bay.toast(t)}
-function navigate(i){if(guide)page=i;else{bay.category(i);detail='';cat=i}render(true,'#heading')}
+function navigate(i,keepSidebarFocus=false){
+  if(guide)page=i
+  else{bay.category(i);detail='';cat=i}
+  render(true,keepSidebarFocus?'.rail [data-nav="'+i+'"]':'#heading')
+}
 function turnChapter(dir){navigate(bay.stepCategory(index(),dir))}
 function previewBack(keyboard=false){
 if(flyout){closeFlyout();return}
@@ -202,6 +213,7 @@ function confirmAction(heading, description, button) {
   const markup = '<p>' + description + '</p><div class="actions">' + cancelAction + button + '</div>'
   openDialog(heading, markup, '.actions .cancel', 'confirmation')
 }
+const portableTrialWarning='Quitting this trial deletes your island and its saves.'
 function dialog(type, release){
   const busy=type==='quit_busy'
   const update=type==='update'
@@ -209,12 +221,13 @@ function dialog(type, release){
   if(type!=='quit'&&!busy&&!update&&!language)return
   const warning=busy?'<div class="quit-warnings">'+icon('computer')+
     '<p>Save your Linux work. Closing this session disconnects Wayland apps.</p></div>':''
-  const accept=language?act('Save and reload','applyLanguage:'+release,'','danger'):
-    action(update?'Save and restart':busy?'Quit anyway':'Save and quit',update?'restart_game':'island','','danger')
+  const quitLabel=busy?'Quit anyway':values.portableTrial?'Quit trial':'Save and quit'
+  const accept=language?act('Save and reload','applyLanguage:'+release,'','primary'):
+    update?action('Save and restart','restart_game','','primary'):action(quitLabel,'island','','danger')
   const choices=action('Stay here','cancel','','cancel')+accept
   const message=update?'Landside will save your island and open '+release.version+'. Save any work in your open apps first.':
     language?'Landside will save and reload your island to apply the language. Save any work in your open apps first.':
-    'Your island saves automatically.'
+    values.portableTrial?portableTrialWarning:'Your island saves automatically.'
   const title=language?'Change language?':update?'Restart Landside?':'Leave Landside?'
   openDialog(title,'<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
@@ -245,7 +258,7 @@ n.parentElement.style.setProperty('--fraction',(n.value-n.min)/(n.max-n.min))
 document.addEventListener('click',e=>{
 const b=e.target.closest('button');if(!b||b.disabled)return
 const {nav,key,val,link,do:task}=b.dataset
-if(nav!=null)navigate(+nav)
+if(nav!=null)navigate(+nav,e.detail===0&&b===document.activeElement&&!!b.closest('#book:is([data-sidebar],[data-leading-rail]) .rail'))
 if(link&&!b.dataset.go)bay.go(link)
 if(key){
   values[key]=val==null?!values[key]:+val
@@ -275,13 +288,17 @@ if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,foots
 })
 function move(dir){
 const scope=body.matches('[data-item-details],[data-inventory-window]')?'#book .sheet':'main'
-const controls=all(modal.open?'dialog button,dialog input':`${scope} :is(button,input,textarea,[tabindex="0"])`).filter(b=>b.offsetWidth&&!b.disabled&&b.tabIndex>=0&&!b.closest('[hidden],.flyout:not(:popover-open)'))
+const controls=all(modal.open?'dialog button,dialog input':`${scope} :is(button,input,textarea,[tabindex="0"])`).filter(b=>b.offsetWidth&&!b.disabled&&b.tabIndex>=0&&!b.closest('[hidden],[inert],.flyout:not(:popover-open)'))
 controls[(controls.indexOf(document.activeElement)+dir+controls.length)%controls.length]?.focus()
 }
 function handle(k,pad=false){
 if(bay.hudOverflowOpen())return bay.hudOverflowKey(k,pad)
 const a=document.activeElement
 if(k==='Escape'){
+  if(!modal.open&&!flyout&&guide&&a.closest('[data-pattern-detail]:not([inert])')){
+    $('[data-act="patternPage:back"]').click()
+    return true
+  }
   if(!modal.open&&!flyout&&!guide&&bay.key(k))return true
   previewBack(true);return true
 }
@@ -305,7 +322,7 @@ if(flyout){
   return false
 }
 if(a.matches('[aria-haspopup=listbox],[data-dock=projects]')&&['ArrowDown','ArrowUp'].includes(k)){a.click();return true}
-if(a.closest('#book[data-leading-rail] .rail')&&['ArrowUp','ArrowDown','Home','End'].includes(k)){
+if(a.closest('#book:is([data-leading-rail],[data-sidebar]) .rail')&&['ArrowUp','ArrowDown','Home','End'].includes(k)){
   cycleFocus(a.closest('.rail').querySelectorAll('button'),k);return true
 }
 if(a.closest('.timetable') && k.startsWith('Arrow')){
@@ -342,6 +359,11 @@ return true
 }
 document.addEventListener('keydown',e=>{
   if(bay.tutorialKey(e))return
+  if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-filter]')&&bay.currentView()==='plugins'){
+    const first=content.querySelector('.directory-list .plugin-row:not([hidden]):not(:disabled)')
+    if(first){e.preventDefault();first.focus();first.click()}
+    return
+  }
   if(bay.hudOverflowOpen()){
     if(handle(e.key))e.preventDefault()
     return

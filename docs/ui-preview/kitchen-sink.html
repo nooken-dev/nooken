@@ -319,7 +319,7 @@
         <div class="state-grid">
           <div><span class="chunk" aria-hidden="true"><span data-i="pin"></span>Pin</span><div><strong>Enabled</strong><p>Ready for input.</p></div></div>
           <div><span class="chunk show-hover" aria-hidden="true"><span data-i="pin"></span>Pin</span><div><strong>Hover</strong><p>Tint the surface in place.</p></div></div>
-          <div><span class="chunk show-press" aria-hidden="true"><span data-i="pin"></span>Pin</span><div><strong>Pressed</strong><p>Show the pressed surface immediately.</p></div></div>
+          <div><span class="chunk show-press" aria-hidden="true"><span data-i="pin"></span>Pin</span><div><strong>Pressed</strong><p>Flatten the bevel and tint the face.</p></div></div>
           <div><span class="chunk show-focus" aria-hidden="true"><span data-i="pin"></span>Pin</span><div><strong>Focus</strong><p>Show the focus ring immediately.</p></div></div>
           <div><span class="chunk primary" aria-hidden="true"><span data-i="check"></span>Pin</span><div><strong>Selected</strong><p>Keep the check visible.</p></div></div>
           <div><button type="button" class="chunk" disabled><span data-i="pin"></span>Pin</button><div><strong>Disabled</strong><p>Skip hover and focus.</p></div></div>
@@ -341,7 +341,7 @@
         <h3 id="sink-timing">Transition timing</h3>
         <p>These are the preview’s base durations. Focus and validation appear immediately. A slider follows the pointer directly.</p>
         <dl class="timing-list"></dl>
-        <p>Raised buttons lift 2 px on hover. Accordion rows stay flat. Pressing tints the row and shrinks the chevron slightly. Its circle stays filled while the panel is open. A second click reverses the motion.</p>
+        <p>Hover tints the button in place. Pressing flattens the bevel immediately. Drag outside to cancel or back inside to resume the press. Accordion rows stay flat and their chevrons turn as they open.</p>
         <div class="row"><div><h3>Reduce motion</h3><p id="motion-hint"></p></div>
           <button class="switch" role="switch" aria-checked="false" aria-label="Reduce motion" aria-describedby="motion-hint" data-example="motion">Off</button>
         </div>

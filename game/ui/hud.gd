@@ -45,6 +45,7 @@ var _launcher_overlay: Control
 var _launcher_canvas: CanvasLayer
 var _menu_host: CanvasLayer
 var _window_panel: Control
+var _previous_book_width := 0.
 var _window_entry: Tween
 var _leaving: Control
 var floating:Control
@@ -908,6 +909,12 @@ func toast(words:String,icon:="check"):
     var text=U.txt(content,words,U.BODY,U.WHITE)
     var chrome := glyph.get_combined_minimum_size().x + U.px(U.GAP) + 2. * U.px(U.LG)
     var line_width := minf(2. * U.px(U.LIMIT),notices.size.x - chrome - 2. * U.px(U.XL))
+    var book := menu_book()
+    if book:
+        var frame := book.get_global_rect()
+        var bounds := notices.get_global_rect()
+        var beside := maxf(frame.position.x-bounds.position.x,bounds.end.x-frame.end.x) - chrome - 2. * U.px(U.XL)
+        if beside >= U.px(U.PICKER): line_width = minf(line_width,beside)
     if text.get_minimum_size().x > line_width:
         text.custom_minimum_size.x = maxf(0.,floorf(line_width))
         U.wrap(text)
@@ -1032,6 +1039,7 @@ func move_menu_to(host: CanvasLayer) -> void:
 
 
 func wipe():
+    _previous_book_width = _window_panel.size.x if is_instance_valid(_window_panel) and _window_panel is Book else 0.
     if _window_entry: _window_entry.kill()
     _window_entry = null
     if is_instance_valid(_leaving):
@@ -1055,7 +1063,13 @@ func wipe():
 func set_window_panel(panel: Control) -> void:
     _window_panel = panel
 
+func menu_book() -> Book:
+    return _window_panel as Book if is_instance_valid(_window_panel) else null
+
 func animate_page(from_island: bool) -> void:
+    if _previous_book_width and _window_panel is Book and not from_island:
+        _window_entry = _window_panel.turn_page(_previous_book_width)
+        return
     if overlay.get_child_count() > 0:
         var surface := _window_panel if _window_panel and not from_island else overlay
         _window_entry = open_popup(surface,_window_panel)

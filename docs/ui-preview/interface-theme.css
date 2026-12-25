@@ -31,20 +31,20 @@ body[data-interface-theme]{
 [data-control-shadows="false"] :is(.floating,#hints,.hud-key,.hud-pill,.flyout){box-shadow:none}
 
 /* The component values come from the same interface manifest as Paint. */
-[data-interface-theme] :is(.chunk,.round):hover:enabled{
+[data-interface-theme] :is(.chunk,.round):hover:enabled:where(:not([aria-disabled=true])){
   border-color:var(--part-button-hover-border,var(--control-outline));
   border-width:var(--part-button-hover-border-width,var(--button-outline));
 }
 [data-interface-theme] .choice{
   border-radius:var(--part-choice-radius,var(--control-corner));
 }
-[data-interface-theme] .choice:hover:enabled{
+[data-interface-theme] .choice:hover:enabled:where(:not([aria-disabled=true])){
   border-color:var(--part-choice-hover-border,var(--control-outline));
 }
 [data-interface-theme] .field{
   border-radius:var(--part-dropdown-radius,var(--control-corner));
 }
-[data-interface-theme] .field:hover:enabled{
+[data-interface-theme] .field:hover:enabled:where(:not([aria-disabled=true])){
   border-color:var(--part-dropdown-hover-border,var(--control-outline));
 }
 [data-interface-theme] :is(input:not([type]),input[type=search],input[type=text],textarea,.sink-text){
@@ -179,35 +179,85 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   outline-color:var(--part-button-focus-border);
   outline-width:var(--part-button-focus-border-width);
 }
-[data-interface-theme="neutral-theme"] .chunk.primary:enabled{
+[data-interface-theme="neutral-theme"] .chunk.primary:enabled:where(:not([aria-disabled=true])){
   --action-fill:var(--part-button-primary-normal-fill);
   --paint-hover:var(--part-button-primary-hover-fill);
   --paint-press:var(--part-button-primary-pressed-fill);
+  --paint-hover-border:var(--part-button-primary-hover-border);
+  --paint-press-border:var(--part-button-primary-pressed-border);
 }
-[data-interface-theme="neutral-theme"] .chunk.cancel:enabled{
+[data-interface-theme="neutral-theme"] .chunk.cancel:enabled:where(:not([aria-disabled=true])){
   --action-fill:var(--part-button-cancel-normal-fill);
+  --paint-ink:var(--part-button-cancel-normal-ink);
   --paint-hover:var(--part-button-cancel-hover-fill);
   --paint-press:var(--part-button-cancel-pressed-fill);
-  color:var(--part-button-cancel-normal-ink);
+  --paint-hover-border:var(--part-button-cancel-hover-border);
+  --paint-press-border:var(--part-button-cancel-pressed-border);
+  color:var(--paint-ink);
   border-color:var(--part-button-cancel-normal-border);
 }
-[data-interface-theme="neutral-theme"] .chunk.danger:enabled{
+[data-interface-theme="neutral-theme"] .chunk.danger:enabled:where(:not([aria-disabled=true])){
   --action-fill:var(--part-button-danger-normal-fill);
+  --paint-ink:var(--part-button-danger-normal-ink);
   --paint-hover:var(--part-button-danger-hover-fill);
   --paint-press:var(--part-button-danger-pressed-fill);
-  color:var(--part-button-danger-normal-ink);
+  --paint-hover-border:var(--part-button-danger-hover-border);
+  --paint-press-border:var(--part-button-danger-pressed-border);
+  color:var(--paint-ink);
   border-color:var(--part-button-danger-normal-border);
 }
-[data-interface-theme="neutral-theme"] :is(.field,.sink-picker):not(#heading){
-  background:var(--part-dropdown-normal-fill);
-  border:var(--part-dropdown-border-width) solid var(--part-dropdown-normal-border);
+[data-interface-theme="neutral-theme"] .choice:enabled{
+  --paint-fill:var(--part-choice-normal-fill);
+  --paint-hover:var(--part-choice-hover-fill);
+  --paint-press:var(--part-choice-pressed-fill);
+}
+[data-interface-theme="neutral-theme"] .choice[aria-pressed=true]:enabled{
+  --paint-fill:var(--part-choice-selected-normal-fill);
+  --paint-hover:var(--part-choice-selected-hover-fill);
+  --paint-press:var(--part-choice-selected-pressed-fill);
+  --paint-hover-border:var(--part-choice-selected-hover-border);
+  --paint-press-border:var(--part-choice-selected-pressed-border);
+}
+[data-interface-theme="neutral-theme"] :is(.field,.sink-picker):where(:not(#heading)){
+  --paint-fill:var(--part-dropdown-normal-fill);
+  --paint-hover:var(--part-dropdown-hover-fill);
+  --paint-press:var(--part-dropdown-pressed-fill);
+  border-width:var(--part-dropdown-border-width);
+  border-color:var(--part-dropdown-normal-border);
 }
 [data-interface-theme="neutral-theme"] .sink-text{border-color:var(--part-field-normal-border)}
-[data-interface-theme="neutral-theme"] .switch{border-radius:var(--part-toggle-radius)}
-[data-interface-theme="neutral-theme"] .switch[aria-checked=true]:enabled{
+[data-interface-theme="neutral-theme"] .switch{
+  --paint-fill:var(--part-toggle-normal-fill);
+  --paint-press:var(--part-toggle-pressed-fill);
+  border-radius:var(--part-toggle-radius);
+}
+[data-interface-theme="neutral-theme"] .switch[aria-checked=true]:enabled:where(:not([aria-disabled=true])){
   --paint-fill:var(--part-toggle-on-normal-fill);
+  --paint-ink:var(--part-toggle-on-normal-ink);
+  --paint-press:var(--part-toggle-on-pressed-fill);
+  --paint-hover-border:var(--part-toggle-on-hover-border);
+  --paint-press-border:var(--part-toggle-on-pressed-border);
   border-color:var(--part-toggle-on-normal-border);
-  color:var(--part-toggle-on-normal-ink);
+  color:var(--paint-ink);
+}
+[data-interface-theme="neutral-theme"] :is(.chunk.primary,.chunk.cancel,.chunk.danger,.choice[aria-pressed=true],.switch[aria-checked=true]):enabled:not([aria-disabled=true]){
+  &:hover{border-color:var(--paint-hover-border)}
+  &:active{border-color:var(--paint-press-border)}
+}
+[data-interface-theme="neutral-theme"] .choice:is(:disabled,[aria-disabled=true]){
+  background-color:var(--part-choice-disabled-fill);
+  border-color:var(--part-choice-disabled-border);
+  color:var(--part-choice-disabled-ink);
+}
+[data-interface-theme="neutral-theme"] .field:is(:disabled,[aria-disabled=true]){
+  background-color:var(--part-dropdown-disabled-fill);
+  border-color:var(--part-dropdown-disabled-border);
+  color:var(--part-dropdown-disabled-ink);
+}
+[data-interface-theme="neutral-theme"] .switch:is(:disabled,[aria-disabled=true]){
+  background-color:var(--part-toggle-disabled-fill);
+  border-color:var(--part-toggle-disabled-border);
+  color:var(--part-toggle-disabled-ink);
 }
 [data-interface-theme="neutral-theme"] .switch[aria-checked=true]::before{background:var(--part-toggle-thumb-on-normal-fill)}
 [data-interface-theme="neutral-theme"] #book :is(#heading,#close){background:transparent;border-color:transparent}

@@ -20,6 +20,7 @@ var details: VBoxContainer
 var live: VBoxContainer
 var _directory: Directory
 var _book: DeviceBook
+var _keep_device: Button
 
 func setup(controller) -> void:
     app = controller
@@ -91,7 +92,7 @@ func device_detail(params: Dictionary) -> void:
         return
     selected = links.linked(context)
     var record := links.entry(selected) if links.kind_for(selected) == kind else {}
-    var height := U.px(U.BOOK_HEIGHT) - U.px(U.TILE_XL) if record else U.px(U.BOOK_HEIGHT) / 2
+    var height := _detail_height() if record else U.px(U.BOOK_HEIGHT) / 2
     details = ui.window(record.get("name", db.title(context)), U.px(U.BOOK_WIDTH), height,
         links.sources[kind].subtitle)
     details.name = "StandaloneDevice"
@@ -100,6 +101,11 @@ func device_detail(params: Dictionary) -> void:
         _readout(details, record, kind)
     else:
         _unlinked(_scrolled_body(details), kind)
+
+
+func _detail_height() -> int:
+    # Keep the title and navigation fixed while opening a device's forms.
+    return U.px(U.BOOK_HEIGHT) - U.px(U.TILE_MD)
 
 
 func _scrolled_body(parent: Control) -> VBoxContainer:
@@ -279,7 +285,7 @@ func _welcome() -> void:
 # plugin management) retain their own parent and normal Back behavior.
 func _form(title: String, subtitle := "") -> VBoxContainer:
     if app.trail and app.trail.back()[0] == "device_detail":
-        var window: VBoxContainer = ui.window(title, U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT) - U.px(U.TILE_MD), subtitle)
+        var window: VBoxContainer = ui.window(title, U.px(U.BOOK_WIDTH), _detail_height(), subtitle)
         details = _scrolled_body(window)
         return details
     if not app.trail or app.trail.back()[0] != "devices":
@@ -351,16 +357,15 @@ func connection_form(frame: Control, kind: String, previous: Dictionary, prop :=
     issue.hide()
     if not embedded and previous and providers[kind].has_method("draw_device_settings"):
         providers[kind].draw_device_settings(app.modules.options.plugin_settings, frame)
-    var foot := Layout.flow(frame)
-    foot.alignment = FlowContainer.ALIGNMENT_END
+    var foot := Layout.decisions(frame)
     var submit:=_save.bind(kind,uid,label,address,prop,issue,embedded)
     address.text_submitted.connect(func(_value):submit.call())
     if embedded:
-        U.button(foot, L10n.text("Save & test connection"), submit, U.ACTIVE, U.ACTIVE_INK, "wifi").name = "SaveDeviceConnection"
+        U.primary(foot, L10n.text("Save & test connection"), submit, "wifi").name = "SaveDeviceConnection"
         return
     if previous: _remove_confirmation(frame, foot, uid)
-    U.button(foot, L10n.text("Cancel"), app.back, U.CANCEL_FILL, U.ACTIVE_INK)
-    U.button(foot, L10n.text("Save") if previous else source.submit, submit, U.ACTIVE, U.ACTIVE_INK, "check")
+    U.cancel(foot, L10n.text("Cancel"), app.back)
+    U.primary(foot, L10n.text("Save") if previous else source.submit, submit, "check")
     label.grab_focus.call_deferred()
     if previous:label.select_all()
 
@@ -397,23 +402,30 @@ func _remove_confirmation(frame: Control, actions: Control, uid: String) -> void
     prompt.hide()
     var body := U.col(prompt, U.MD)
     U.wrap(U.txt(body, L10n.text("Remove this saved device and its island links?"), U.BODY, U.INK))
-    var choices := Layout.flow(body)
-    choices.alignment = FlowContainer.ALIGNMENT_END
-    var keep := U.button(choices, L10n.text("Keep device"), Callable(), U.CANCEL_FILL, U.ACTIVE_INK)
-    U.button(choices, L10n.text("Remove device"), _remove.bind(uid), U.DANGER_FILL, U.ACTIVE_INK, "trash")
-    var remove := U.button(actions, L10n.text("Remove"), func():
+    var choices := Layout.decisions(body)
+    _keep_device = U.cancel(choices, L10n.text("Keep device"), Callable())
+    _keep_device.name = "KeepDevice"
+    U.danger(choices, L10n.text("Remove device"), _remove.bind(uid), "trash")
+    var remove := U.danger(actions, L10n.text("Remove"), func():
         actions.hide()
         prompt.show()
-        keep.grab_focus(), U.DANGER_FILL, U.ACTIVE_INK, "trash")
-    keep.pressed.connect(func():
+        Book.Motion.reveal(prompt,db.settings.get("hud_animation"))
+        _keep_device.grab_focus(), "trash")
+    _keep_device.pressed.connect(func():
         prompt.hide()
         actions.show()
         remove.grab_focus())
+
+func cancel_removal() -> bool:
+    if not is_instance_valid(_keep_device) or not _keep_device.is_visible_in_tree(): return false
+    _keep_device.pressed.emit()
+    return true
 
 func _remove(uid:String):
     if not links.remove(uid):
         app.toast(L10n.text("Couldn’t remove this device."),"help")
         return
+    _keep_device = null
     _world()
     _return_to("")
 
