@@ -74,10 +74,11 @@ def shelf():
         small((.168*(j-3.5),1.119,-.192),(.009,1.318,.012),paint('oak','grain_up'),.004,.003)
     for s in [-1,1]:
         box((s*.716,1.01,0),(.091,1.613,.479),paint('oak','grain_up'),.036,.016,n=4)
-        box((s*.717,.984,.223),(.087,1.628,.058),paint('honey','grain_up'),.021,.009)
+        box((s*.722,.984,.223),(.088,1.628,.058),paint('honey','grain_up'),.021,.009)
         for y in [.316,.719,1.569]:
             coin((s*.717,y,.251),.015,.008,BRASS,n=12)
-        with at((s*.75,1.081,-.007),ry(s*pi/2)):
+        # Lap the trim into the side board, with the visible face outside it.
+        with at((s*.7625,1.081,-.007),ry(s*pi/2)):
             box((0,0,0),(.399,1.346,.023),paint('honey','grain_up'),.041,.009,n=4)
             box((0,.001,.013),(.284,1.212,.019),paint('oak','grain_up'),.038,.006,n=4)
     for y in [.48,1.145]:

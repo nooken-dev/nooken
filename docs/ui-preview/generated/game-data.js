@@ -4215,6 +4215,13 @@ const gameData = {
       "game.toml"
     ],
     [
+      "builder.grid",
+      "wall_snap_distance",
+      "0.45",
+      "Extra reach beyond a piece's back edge for snapping floor furniture to walls, in meters from 0 to 2. Zero turns off wall snapping. Applies on save.",
+      "game.toml"
+    ],
+    [
       "builder.camera",
       "min_zoom_distance",
       "3.4",
@@ -23062,6 +23069,7 @@ const gameData = {
   "inventoryKinds": {
     "house": {
       "yard": true,
+      "room": true,
       "placement": {
         "allow": [
           "dry"
@@ -23078,6 +23086,7 @@ const gameData = {
     },
     "shop": {
       "yard": true,
+      "room": true,
       "placement": {
         "allow": [
           "dry"
@@ -23093,6 +23102,7 @@ const gameData = {
       ]
     },
     "wall": {
+      "segment": true,
       "placement": {
         "allow": [
           "dry"
@@ -23105,6 +23115,7 @@ const gameData = {
       ]
     },
     "window": {
+      "segment": true,
       "placement": {
         "allow": [
           "dry"
@@ -23117,6 +23128,7 @@ const gameData = {
       ]
     },
     "door": {
+      "segment": true,
       "placement": {
         "allow": [
           "dry"
@@ -23129,6 +23141,7 @@ const gameData = {
       ]
     },
     "arch": {
+      "segment": true,
       "placement": {
         "allow": [
           "dry"
@@ -23142,6 +23155,7 @@ const gameData = {
     },
     "roof": {
       "yard": true,
+      "roof": true,
       "placement": {
         "allow": [
           "dry"
@@ -23176,6 +23190,7 @@ const gameData = {
       ]
     },
     "fence": {
+      "segment": true,
       "placement": {
         "allow": [
           "dry"
@@ -23191,6 +23206,7 @@ const gameData = {
       ]
     },
     "gate": {
+      "segment": true,
       "placement": {
         "allow": [
           "dry"
@@ -23253,6 +23269,7 @@ const gameData = {
       ]
     },
     "flowers": {
+      "walk": true,
       "placement": {
         "allow": [
           "soil"
@@ -23655,6 +23672,7 @@ const gameData = {
     },
     "rug": {
       "under": true,
+      "walk": true,
       "placement": {
         "allow": [
           "dry"
@@ -23832,6 +23850,7 @@ const gameData = {
     },
     "rose_arch": {
       "yard": true,
+      "segment": true,
       "placement": {
         "allow": [
           "soil"
@@ -23879,6 +23898,7 @@ const gameData = {
     },
     "hedge": {
       "yard": true,
+      "segment": true,
       "placement": {
         "allow": [
           "soil"
@@ -23894,6 +23914,7 @@ const gameData = {
       ]
     },
     "tulips": {
+      "walk": true,
       "placement": {
         "allow": [
           "soil"
@@ -23909,6 +23930,7 @@ const gameData = {
       ]
     },
     "sunflowers": {
+      "walk": true,
       "placement": {
         "allow": [
           "soil"
@@ -23925,6 +23947,7 @@ const gameData = {
     },
     "stepping_stones": {
       "under": true,
+      "walk": true,
       "placement": {
         "allow": [
           "dry",
@@ -24296,6 +24319,7 @@ const gameData = {
     },
     "crest_rug": {
       "under": true,
+      "walk": true,
       "placement": {
         "allow": [
           "dry"
@@ -24476,6 +24500,7 @@ const gameData = {
     },
     "gingerbread_house": {
       "yard": true,
+      "room": true,
       "placement": {
         "allow": [
           "dry"
@@ -24492,6 +24517,7 @@ const gameData = {
     },
     "winter_chalet": {
       "yard": true,
+      "room": true,
       "placement": {
         "allow": [
           "dry"
@@ -24560,6 +24586,7 @@ const gameData = {
     },
     "snowflake_rug": {
       "under": true,
+      "walk": true,
       "placement": {
         "allow": [
           "dry"
@@ -25002,6 +25029,8 @@ const gameData = {
       "search": "photocopier printer scanner"
     },
     "office_divider": {
+      "segment": true,
+      "stroke": "wall",
       "placement": {
         "allow": [
           "dry"
@@ -25052,6 +25081,7 @@ const gameData = {
       "search": "supplies stationery pens"
     },
     "moon_habitat": {
+      "room": true,
       "placement": {
         "allow": [
           "dry"

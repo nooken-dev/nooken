@@ -756,6 +756,9 @@ minimum_guide_spacing = 0.25
 shift_spacing = 0.01
 # Fine furniture rotation with Shift in degrees per key press, from 1 to 90.
 fine_rotation_degrees = 15.0
+# Extra reach beyond a piece's back edge for snapping floor furniture to walls,
+# in meters from 0 to 2. Zero turns off wall snapping. Applies on save.
+wall_snap_distance = 0.45
 
 [builder.camera]
 # Closest permitted orbit distance in metres, from 1 to 80. Applies live.

@@ -723,7 +723,8 @@ def game_data(stock, asset, cursors):
         "furnitureKinds": gd_literal(source(ISLAND / "features/objects/furniture/kit.gd"), "IDS") + ["files_drawer"],
         "furniturePortraits": asset(ISLAND / "features/objects/furniture/miniatures.png"),
         "inventoryKinds": {key: {field: spec[field] for field in (
-            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "shelves", "under", "placement", "size", "locations", "search"
+            "capacity", "accept", "small", "file", "yard", "wall", "paint", "surface", "shelves", "under",
+            "segment", "roof", "room", "walk", "stroke", "placement", "size", "locations", "search"
         ) if field in spec}
                            for key, spec in catalog.items()},
         "widgetDefaults": preferences["hud_widgets"],
