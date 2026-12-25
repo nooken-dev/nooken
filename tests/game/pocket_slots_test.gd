@@ -115,6 +115,12 @@ func exercise():
     check(ui.quick==[""] and not db.inside("bag"),"The last empty circle stays empty")
     check(not db.transfer("gift_snap","bag") and not db.transfer("gift_snap","daylight",true),"A full pocket can still swap a photo")
     check(ui.quick==["gift_picture"],"The old print returns to the vacated slot")
+    await process_frame
+    var artwork: PanelContainer = ui.quick_slot(0).get_node_or_null("PocketArtwork")
+    check(artwork != null and artwork.clip_children == CanvasItem.CLIP_CHILDREN_ONLY
+        and artwork.get_theme_stylebox("panel").corner_radius_top_left == roundi(artwork.size.x * .5)
+        and artwork.get_child(0).size.is_equal_approx(artwork.size),"The print fills a round artwork mask inside the slot")
+    await capture("pocket-photo")
     var stored:int=db.inside(db.UNNUMBERED_POCKETS).size()
     var second:String=db.root.path_join("additional.txt")
     FileAccess.open(second,FileAccess.WRITE).store_string("Second arrival")

@@ -142,7 +142,7 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
 }
 [data-hud-labels="true"] #world-hud .hud-corner .hud-key kbd:not(.app-shortcut-badge){display:none}
 [data-hud-labels="true"] #world-hud .hud-corner .hud-key:focus-visible{outline-offset:calc(-1 * var(--outline))}
-[data-pocket-shape="control"] #world-hud .inventory-row .hud-key{border-radius:var(--small-corner)}
+[data-pocket-shape="control"] #world-hud .inventory-row :is(.hud-key,.pocket-art){border-radius:var(--small-corner)}
 
 [data-interface-theme] .desktop-sample-window{border-width:var(--interface-frame-width,var(--desktop-frame-width))}
 [data-interface-theme] .desktop-sample-window header{min-height:var(--interface-title-height,var(--library-page-button))}

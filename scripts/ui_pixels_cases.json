@@ -4054,7 +4054,7 @@
         "steps": [
           {"action": "key", "value": "1"}
         ],
-        "expect": {"view": "hud", "visible": [".held-slot button", ".pocket[aria-pressed='true']"]}
+        "expect": {"view": "hud", "visible": [".held-slot button", ".pocket[aria-pressed='true'] > .pocket-art", ".pocket[aria-pressed='true'] > kbd"]}
       }
     },
     {
