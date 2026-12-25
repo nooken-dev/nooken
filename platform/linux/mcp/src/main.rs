@@ -1,4 +1,4 @@
-//! Linux executable for the managed Puffin Bay MCP command.
+//! Linux executable for the managed Landside MCP command.
 
 use std::env;
 use std::io;

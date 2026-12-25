@@ -23,8 +23,8 @@ TRIAL_TEMPLATES = {
     "Mac Trial": "templates/macos.zip",
 }
 TRIAL_DOWNLOADS = {
-    "Windows Trial": Path("windows/PuffinBay-Trial.exe"),
-    "Mac Trial": Path("mac/PuffinBay-Trial.zip"),
+    "Windows Trial": Path("windows/Landside-Trial.exe"),
+    "Mac Trial": Path("mac/Landside-Trial.zip"),
 }
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
@@ -232,7 +232,7 @@ custom_template/release={json.dumps(path, ensure_ascii=False)}
 def prepare_trial(project: Path) -> None:
     path = project / "project.godot"
     text = path.read_text(encoding="utf-8")
-    text = text.replace('config/name="GameOS"', 'config/name="Puffin Bay Trial"\nconfig/puffin_trial=true')
+    text = text.replace('config/name="Landside"', 'config/name="Landside Trial"\nconfig/puffin_trial=true')
     text = text.replace('config/custom_user_dir_name="GameOS/Puffin Bay"',
                         'config/custom_user_dir_name="GameOS/Puffin Bay Trial"')
     path.write_text(text, encoding="utf-8")
@@ -261,7 +261,7 @@ codesign/enable=false
         presets += export_preset(godot, 2, "Mac Trial", "macOS", templates["Mac Trial"], '''
 export/distribution_type=0
 binary_format/architecture="universal"
-application/icon="res://assets/badges/game.svg"
+application/icon="res://assets/art/landside-mark.png"
 application/bundle_identifier="local.puffinbay.trial"
 application/app_category="public.app-category.games"
 application/min_macos_version_arm64="13.0"
@@ -356,7 +356,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, type=Path, help=f"Console executable for Godot {ENGINE}")
     parser.add_argument("--templates", required=True, type=Path, help="Official Godot 4.8-stable export_templates.tpz")
-    parser.add_argument("--native-bridge", required=True, type=Path, help="Built Puffin Bay Rust library for the host Godot")
+    parser.add_argument("--native-bridge", required=True, type=Path, help="Built Landside Rust library for the host Godot")
     parser.add_argument("--source", default="HEAD", help="Git commit or ref to export (default HEAD)")
     parser.add_argument("--out", required=True, type=Path, help="New isolated output directory")
     parser.add_argument("--trial-site", type=Path, help="New website/public/trial directory for all three trial builds")

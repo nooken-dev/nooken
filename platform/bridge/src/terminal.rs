@@ -84,7 +84,7 @@ impl Terminal {
         let ending = stop.clone();
 
         let join = thread::Builder::new()
-            .name("Puffin Bay terminal".into())
+            .name("Landside terminal".into())
             .spawn(move || {
                 if let Err(reason) = run(folder, size, keys, sizes, &send, ending) {
                     let _ = send.send(Event::Failed(reason));

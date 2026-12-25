@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Puffin Bay (Portable)
-Comment=Start Puffin Bay in its own Wayland session
+Name=Landside (Portable)
+Comment=Start Landside in its own Wayland session
 Exec=/usr/local/libexec/puffin-bay-portable/session
 TryExec=/usr/local/libexec/puffin-bay-portable/session
 Type=Application

@@ -50,7 +50,7 @@ bash scripts/launch/linux.sh --test-opencode-pacing
 
 ## On the PuffinBay development machine
 
-Open **Puffin Bay** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.
+Open **Landside** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.
 
 ```powershell
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/play.sh
@@ -73,7 +73,7 @@ For a long session, press **F11** while on the island to make the game fullscree
 
 ### Repeat the fullscreen checks
 
-These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Puffin Bay Firefox launcher. Set `PUFFIN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
+These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Landside Firefox launcher. Set `PUFFIN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
 
 ```sh
 bash scripts/launch/linux.sh --test-typing
@@ -123,7 +123,7 @@ cc -std=c11 -Wall -Wextra -Werror -O2 tests/linux/dzn_uploads.c -o "$dzn/test-up
 VK_DRIVER_FILES="$dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json" "$dzn/test-uploads"
 ```
 
-For a separate Windows-side check, compile the observer with an x64 Visual Studio developer prompt and Windows SDK 10.0.26100. Run it during each 30-second stage, once after Ultra starts and once after the editor opens. It only accepts the visible Puffin Bay debug window from the WSLg client. It takes timestamps for 12 seconds and discards the frames without reading or saving their pixels. Windows may outline the test window while it runs.
+For a separate Windows-side check, compile the observer with an x64 Visual Studio developer prompt and Windows SDK 10.0.26100. Run it during each 30-second stage, once after Ultra starts and once after the editor opens. It only accepts the visible Landside debug window from the WSLg client. It takes timestamps for 12 seconds and discards the frames without reading or saving their pixels. Windows may outline the test window while it runs.
 
 ```bat
 cl /std:c++20 /EHsc /O2 /DUNICODE /D_UNICODE WSLgCadence.cpp windowsapp.lib d3d11.lib user32.lib

@@ -372,7 +372,7 @@ func _explain() -> void:
     else:
         match step:
             Step.WALK:
-                title = L10n.text("Welcome to Puffin Bay")
+                title = L10n.text("Welcome to Landside")
                 instruction = L10n.text("Use WASD or the arrow keys to walk into the golden ring.")
                 if _mouse_route: instruction += " You can also click the pin."
                 art = "walk" if _mouse_route else ""

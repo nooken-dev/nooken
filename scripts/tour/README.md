@@ -1,4 +1,4 @@
-# A morning in Puffin Bay
+# A morning in Landside
 
 This continuous 57-second tour begins on the path by the TV. It follows a walk, a photograph swap, the new Field Notes house and its shelves, then Pockets. The computer, work folder, picture and video are part of a disposable island. The cursor is drawn into the render using the same positions as the input events.
 

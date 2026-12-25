@@ -146,6 +146,7 @@ METRICS = {
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
     "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
+    "launch-mark-size": "TILE_LG",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
     "launch-close-width": "NORMAL",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",
@@ -621,6 +622,7 @@ def game_data(stock, asset, cursors):
         "setupPluginDefaults": {key.removesuffix("_enabled"): value for key, value in game_settings["plugins"].items()
                                 if key.endswith("_enabled") and isinstance(value, bool)},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
+        "landsideMark": asset(ISLAND / "assets/art/landside-mark.png"),
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),
             "runtimes": gd_literal(rules, "RUNTIMES"),
@@ -832,6 +834,7 @@ def render(stock, standalone=False):
 
     template = source(SOURCE / "menu-preview.source.html")
     replacements = {
+        "@@LANDSIDE_MARK@@": data["landsideMark"],
         "<!-- BAY_STYLES -->": css_tags,
         "<!-- BAY_SCRIPTS -->": script_tags,
         "<!-- BAY_KITCHEN -->": source(SOURCE / "kitchen-sink.html").rstrip(),

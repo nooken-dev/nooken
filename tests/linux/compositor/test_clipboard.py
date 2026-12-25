@@ -12,7 +12,7 @@ import time
 
 from test_wayland import DEFAULT_LIBRARY, bind
 
-TEXT = "Puffin Bay 🐧\n复制 & paste.\nStraße"
+TEXT = "Landside 🐧\n复制 & paste.\nStraße"
 SECOND = "A second selection — 42"
 WEB = "Browser → Linux\nこんにちは"
 LARGE = "Ω" * 150_000

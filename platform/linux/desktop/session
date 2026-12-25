@@ -57,7 +57,7 @@ case "${1:-}" in
       else
         failures=$((failures + 1))
       fi
-      printf 'Puffin Bay exited with status %s after %s s (quick failure %s of 3).\n' \
+      printf 'Landside exited with status %s after %s s (quick failure %s of 3).\n' \
         "$status" "$ran" "$failures" >&2
       if (( failures >= 3 )); then exit "$status"; fi
       sleep 2

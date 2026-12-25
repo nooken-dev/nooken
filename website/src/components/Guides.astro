@@ -42,7 +42,7 @@ const platform = id === 'windows' || id === 'mac' || id === 'web' ? id : undefin
         <section>
           <h2>{heading}</h2>
           <p>{text}</p>
-          {code?.startsWith('~/.local/bin/puffin-bay-mcp --install-plugin') &&
+          {code?.startsWith('~/.local/bin/landside-mcp --install-plugin') &&
             <a class="back mt-4" href={url('samples/harbor-notes.zip')} download><Icon name="download" />harbor-notes.zip</a>}
           {code && <Command {code} {locale} />}
         </section>

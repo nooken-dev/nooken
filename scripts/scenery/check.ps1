@@ -23,7 +23,7 @@ if (-not (Test-Path -LiteralPath $config)) {
 config_version=5
 
 [application]
-config/name="Puffin Bay Scenery Check"
+config/name="Landside Scenery Check"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="GameOS/Scenery Test"

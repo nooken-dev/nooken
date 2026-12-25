@@ -145,7 +145,7 @@ def check(browser, root, app):
     # Changing the tab title for discovery is the only page write. All player
     # and scroll actions must arrive from the game.
     token = "".join(secrets.choice("il1tjf") for _ in range(36))
-    label = "Puffin Bay Window Check " + token
+    label = "Landside Window Check " + token
     title = browser.evaluate("document.title")
     browser.evaluate("document.title = " + json.dumps(label))
     log = root / "check.log"
@@ -210,9 +210,9 @@ def check(browser, root, app):
 
 
 if __name__ == "__main__":
-    app = Path.home() / "Applications/Puffin Bay Preview.app"
+    app = Path.home() / "Applications/Landside Preview.app"
     subprocess.run(["codesign", "--verify", "--strict", "--deep", str(app)], check=True)
-    if subprocess.run(["pgrep", "-x", "Puffin Bay Preview"], stdout=subprocess.DEVNULL).returncode != 1:
+    if subprocess.run(["pgrep", "-x", "Landside Preview"], stdout=subprocess.DEVNULL).returncode != 1:
         raise SystemExit("Quit the preview before testing.")
     with tempfile.TemporaryDirectory(prefix="puffin-youtube-") as directory:
         stage = Path(directory).resolve()

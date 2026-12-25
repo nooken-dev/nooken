@@ -27,7 +27,7 @@ function settingsLevel(key,label,min=0,max=100,unit='%',step=1,tip='',disabled=f
 }
 const soundChannels=[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience']]
 const soundSamples={volume:'click',effects:'click',ambience:'bird0',radio:'success'}
-const themeTip='Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance.'
+const themeTip='Sets the theme for Landside and supported apps. System follows the operating system’s appearance.'
 const {quality:graphicsQuality,time:timeChoices,weather:weatherChoices}=gameData.settingChoices
 const graphicsReadout=()=>{
   const [width,height]=[innerWidth,innerHeight].map(size=>Math.round(size*values.render/100))
@@ -92,7 +92,7 @@ const settingsPages={
   system:()=>languageSettings()+rows(previewWsl?'':settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
     gameUpdates()+
     settingsResources()+
-    settingsRule+block(title('End session')+hint('Quitting closes Puffin Bay and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
+    settingsRule+block(title('End session')+hint('Quitting closes Landside and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
 }
 
 const displaySample=[
@@ -146,7 +146,7 @@ register('displays','Displays','desktop',()=>{
     (values[backgroundKey(index)]===1?hint('Right-drag to look, middle-drag to pan, and scroll to fly. Each display remembers its angle. Choose Play here on its dock to take control.'):'')+
     (values[backgroundKey(index)]===2?`<div class="displays-coordinates">${input('Hex color',colorKey(index),'#000000','',false,7)}
       ${displayButton('Apply color','applyDisplayColor','check',false,true)}</div>`:'')+
-    hint('Drag an app by its title bar or top border to another display. Its window stays in Puffin Bay. You can also use Super+Ctrl+Shift+an arrow key or choose Move here.'))
+    hint('Drag an app by its title bar or top border to another display. Its window stays in Landside. You can also use Super+Ctrl+Shift+an arrow key or choose Move here.'))
   const arrangement=displayCount<2?'':block(title('Display position')+
     hint('Drag displays to arrange them, or use the arrows to place the selected display.')+displayDiagram()+
     actions(...Object.entries(displaySides).map(([side,[label]])=>
@@ -312,7 +312,7 @@ function gameUpdates(){
     checking:'Checking GitHub main…',
     available:nextBuild+' is available from GitHub main.',
     downloading:'Downloading and verifying the update ZIP…',
-    building:'Building Puffin Bay on this device…',
+    building:'Building Landside on this device…',
     validating:'Testing the new build with a temporary island…',
     ready:nextBuild+' is ready. Restart to update the game and its agent tools.',
     current:'You’re running the latest commit on GitHub main.',
@@ -446,7 +446,7 @@ const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
-const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Puffin Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
+const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Landside Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
 const shortcutName=id=>id==='selected_agent'?(gameData.tourProviders[chosenIslandAgent]?.[0]||'Harness'):
   widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'})[id]||name(id)
 const dockName=id=>dockNames[id]||shortcutName(id)
@@ -829,7 +829,7 @@ const nativeExamples={wifi:'online',bluetooth:'devices',tray:'apps',power:'batte
 let connectionPrompt=null,computerPrompt=null
 const connectionTitles={wifi:'Wi-Fi',bluetooth:'Bluetooth'}
 const sampleNetworks={
-  wifi:[{name:'Puffin Bay',saved:true,connected:true,secure:true,signal:91},{name:'Harbor landing',secure:true,signal:82},{name:'Lighthouse',signal:58},{name:'Studio guest',saved:true,secure:true}],
+  wifi:[{name:'Landside',saved:true,connected:true,secure:true,signal:91},{name:'Harbor landing',secure:true,signal:82},{name:'Lighthouse',signal:58},{name:'Studio guest',saved:true,secure:true}],
   bluetooth:[{name:'Cove headphones',paired:true,connected:true,id:'41:10:20:30:40:01'},{name:'Kitt’s keyboard',paired:true,id:'41:10:20:30:40:02'},{name:'Pebble speaker',id:'41:10:20:30:40:03'},{name:'Bay controller',id:'41:10:20:30:40:04'}],
 }
 const nativeCard=(classes,...items)=>`<section class="bay-card native-card ${classes}">${items.join('')}</section>`
@@ -996,11 +996,11 @@ const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
 values.helloPlugin=true
 const plugins=[
-  {id:'watch_settings',key:'watchPlugin',label:'Puffin Watch',startup:'watch',ico:'watch',device:'watch',
+  {id:'watch_settings',key:'watchPlugin',label:'Landside Watch',startup:'watch',ico:'watch',device:'watch',
     summary:'Wear a watch that shows your CPU, memory, and free disk space.',reading:'CPU, memory and free space',
     access:'Read aggregate CPU, memory, and free disk space, Show a status line on the island HUD',
     options:()=>card('Watch',set('watch','Wear watch','Show your computer’s activity on your wrist and HUD.'),pick('watch_band','Strap',watchStraps))+
-      watchMetricSettings()+actions(to('watch','Open Puffin Watch','eye'))},
+      watchMetricSettings()+actions(to('watch','Open Landside Watch','eye'))},
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',startup:'visor',ico:'visor',device:'visor',
     summary:'Wear the headset to see, use, and arrange live app screens on the island.',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
@@ -1016,7 +1016,7 @@ const plugins=[
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
     options:()=>card('Private network',set('pendant','Wear pendant','See your Tailscale connection while you play.'))+
       card('This device',tailnetPreferences(true))+actions(to('tailscale','Open Tailscale','eye'))},
-  {id:'christmas_settings',key:'christmas',label:'Christmas in Puffin Bay',startup:'christmas',ico:'spark',art:'christmas',
+  {id:'christmas_settings',key:'christmas',label:'Christmas in Landside',startup:'christmas',ico:'spark',art:'christmas',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',
     options:()=>card('Build catalog',itemGrid(['snowman','snow_globe','holiday_gifts','toy_train']),actions(act('View collection','seasonal','build','primary')))},
   {id:'office_settings',key:'officePlugin',label:gameData.office.name,startup:'office',ico:gameData.office.badge,
@@ -1054,7 +1054,7 @@ for(const p of plugins){
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+release.version)+
-      '<p class="plugin-minimum-version">Requires Puffin Bay '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
+      '<p class="plugin-minimum-version">Requires Landside '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
       values[p.key]?p.actions?.()||'':'')+
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
@@ -1063,7 +1063,7 @@ for(const p of plugins){
       actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
     'plugin configuration '+p.summary)
 }
-commands.chooseSampleZip=()=>openDialog('Choose a Puffin Bay plugin package',
+commands.chooseSampleZip=()=>openDialog('Choose a Landside plugin package',
   card('',sub(samplePlugin.archive,'Sample package',act('Install','installSamplePlugin','plus','primary')),
     ...interfacePlugins.map(plugin=>sub(plugin.archive,'Interface theme',
       button('Install',`data-act="installSamplePlugin:${plugin.id}" aria-label="Install ${esc(plugin.label)}"`,'plus','primary'))),
@@ -1105,7 +1105,7 @@ group('Connections','wifi')
 const permissionTag=(text,on)=>`<span class="sink-tag${on?' ready':''}">${esc(text)}</span>`
 const permissionRow=(label,on,value,action,description,sharedWith='')=>`<section class="agent-permission"><div class="row"><h3>${esc(label)}</h3>${permissionTag(on?value:'Off',on)}${action}</div>${hint(sharedWith)}${hint(description)}</section>`
 commands.openSampleIslandAgent=()=>{
-  if(chosenIslandAgent)toast('The live game opens the selected provider with Puffin Bay tools.')
+  if(chosenIslandAgent)toast('The live game opens the selected provider with Landside tools.')
   else{
     go('launcher')
     setupLauncher('','Agents')
@@ -1120,7 +1120,7 @@ register('agent_access','Agent access','agent',()=>`<div class="agent-access">
   <section class="agent-permissions" aria-label="Session permissions">
     ${chosenIslandAgent?permissionRow(gameData.tourProviders[chosenIslandAgent][0],true,'Connected',
       act('Open '+gameData.tourProviders[chosenIslandAgent][0],'openSampleIslandAgent','terminal'),
-      'Open a conversation with access to Puffin Bay’s tools.'):''}
+      'Open a conversation with access to Landside’s tools.'):''}
     ${permissionRow('Panel controls',values.panelAccess,'Allowed',act(values.panelAccess?'Turn off panel controls':'Allow for this session','toggleAgentPermission:panelAccess','check','primary'),
       'Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.')}
     ${permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal','primary'),
@@ -1166,7 +1166,7 @@ commands.chooseSettingsBackup=()=>{
 }
 commands.restoreBackup=index=>confirmSettingsRestore(settingsBackups[Number(index)][2])
 function confirmSettingsRestore(file){
-  const copy='This replaces your preferences and Stock settings. Puffin Bay keeps a copy of your current settings and reloads the island. Save any work in your open apps first.'
+  const copy='This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first.'
   openDialog('Restore settings?',hint(copy)+hint(file)+actions(action('Stay here','cancel','','cancel'),
     act('Restore and reload','continueSettingsRestore','','danger')),'.actions .cancel','confirmation')
 }
@@ -1189,14 +1189,14 @@ const sampleAccounts=[{login:'kitt',name:'Kitt',current:true},{login:'puffin',na
 const accountInputs=(name,login='')=>`<label class="sink-field"><span>Full name</span><input class="sink-text" id="preview-account-name" value="${esc(name)}"></label>`+
   (login?`<label class="sink-field"><span>User name</span><input class="sink-text" id="preview-account-login" value="${esc(login)}"></label>`:'')
 const profileNotes=['Reduce energy use to extend battery life.','Balance performance and energy use.','Prioritise speed and use more power.']
-const lockProviders=['System default','Puffin Bay','Omarchy','Swaylock','Custom locker']
+const lockProviders=['System default','Landside','Omarchy','Swaylock','Custom locker']
 values.lockProvider=0
 function lockScreenChoice(){
   return nativeCard('native-lock-choice',
     nativeLabel('Lock screen','',glyph('lock'),pickField('lockProvider','Lock screen',lockProviders)),
-    hint('Used by the game and by Linux shortcuts and lid actions connected to Puffin Bay.'))
+    hint('Used by the game and by Linux shortcuts and lid actions connected to Landside.'))
 }
-commands.previewPuffinLock=()=>openDialog('Puffin Bay lock screen',
+commands.previewPuffinLock=()=>openDialog('Landside lock screen',
   `<div class="native-lock-preview">
     <div class="native-lock-prompt">
       <img src="${gameData.lockIllustration}" alt="">

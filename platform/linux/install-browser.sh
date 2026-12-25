@@ -22,7 +22,7 @@ work=$(mktemp -d "$base/.download.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 launcher="$bin/puffin-firefox"
 if [[ -L "$launcher" || ( -e "$launcher" && ! -f "$launcher" ) ]] ||
-    { [[ -f "$launcher" ]] && ! grep -q '^# Puffin Bay private Wayland Firefox$' "$launcher"; }; then
+    { [[ -f "$launcher" ]] && ! grep -q '^# Landside private Wayland Firefox$' "$launcher"; }; then
   echo "An unrelated file already exists at $launcher." >&2
   exit 1
 fi
@@ -68,7 +68,7 @@ fi
 
 cat > "$work/launcher" <<'LAUNCH'
 #!/usr/bin/env bash
-# Puffin Bay private Wayland Firefox
+# Landside private Wayland Firefox
 set -euo pipefail
 umask 077
 [[ ${WAYLAND_DISPLAY:-} == /*/puffin-??????/wayland && -S $WAYLAND_DISPLAY && -O $WAYLAND_DISPLAY ]] || {
@@ -101,4 +101,4 @@ if [[ -f "$target/$icon" && ( ! -e "$base/icon.png" || -L "$base/icon.png" ) ]];
   mv -T "$work/icon.png" "$base/icon.png"
 fi
 mv -T "$work/launcher" "$launcher"
-printf 'Puffin Bay Firefox %s installed at %s\n' "$version" "$launcher"
+printf 'Landside Firefox %s installed at %s\n' "$version" "$launcher"

@@ -1,15 +1,15 @@
 // The offline inventory shares the same Pockets and album as the island sample.
 const inventoryRecords=new Map([
-  ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Puffin Bay  (16.1, -5.6)',size:'6 B'}],
+  ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Landside  (16.1, -5.6)',size:'6 B'}],
   ['lightstation_compass',{kind:'link',name:'Lightstation',url:'https://lightstation.example/log',location:'Pockets'}],
-  ['trunk',{kind:'case',name:'Travel chest',location:'Puffin Bay  (-2.2, 5.2)'}],
+  ['trunk',{kind:'case',name:'Travel chest',location:'Landside  (-2.2, 5.2)'}],
   ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
   ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],
   ['rack-frame',{kind:'frame',name:'Photo frame',location:'Display rack · The Bindery'}],
   ['rack-radio',{kind:'tuner',name:'Radio dial',location:'Display rack · The Bindery'}],
   ['rack-drive',{kind:'usb',name:'USB drive',location:'Display rack · The Bindery'}],
-  ['shore',{kind:'computer',name:'Garden desk',location:'Puffin Bay'}],
-  ['shore-stick',{kind:'usb',name:'Studio drive',location:'Puffin Bay'}],
+  ['shore',{kind:'computer',name:'Garden desk',location:'Landside'}],
+  ['shore-stick',{kind:'usb',name:'Studio drive',location:'Landside'}],
   ['tides',{kind:'code',name:'tides.ts'}],
   ['harbor-report',{kind:'paper',name:'Quarterly harbor maintenance and ferry scheduling review for the western landing 013.md'}],
   ['studio-record',{kind:'disc',name:'Pier sessions.ogg'}],
@@ -279,7 +279,7 @@ function destinationsFor(id,device){
 function createPlacedContainer(kind){
   if(!inventorySpec(kind).capacity)return kind
   const id='placed-container-'+ ++builtContainerSerial
-  inventoryRecords.set(id,{kind:inventoryKind(kind),name:pocketTitle(kind),built:true,location:'Puffin Bay'})
+  inventoryRecords.set(id,{kind:inventoryKind(kind),name:pocketTitle(kind),built:true,location:'Landside'})
   inventoryBoxes.set(id,[])
   return id
 }
@@ -298,7 +298,7 @@ function rememberImportedFile(file){
   importedFiles.set(id,file.name)
   importedBytes.set(id,file)
   if(file.type.startsWith('image/')||/\.(png|jpeg|jpg|webp|gif)$/i.test(file.name))
-    appendAlbumPhoto(id,file.name,URL.createObjectURL(file),'Puffin Bay')
+    appendAlbumPhoto(id,file.name,URL.createObjectURL(file),'Landside')
   return id
 }
 commands.storageImport=(type,box=inventoryBox)=>{
@@ -392,7 +392,7 @@ commands.storageExport=async()=>{
     const asset=albumFile(id)?.[1]
     const local=importedBytes.get(id),name=pocketTitle(id)
     const source=local?await local.arrayBuffer():asset?await (await fetch(asset)).arrayBuffer():null
-    const bytes=source?new Uint8Array(source):new TextEncoder().encode(id==='link'?(values.itemUrl||'https://godotengine.org/'):name+'\nPuffin Bay sample file\n')
+    const bytes=source?new Uint8Array(source):new TextEncoder().encode(id==='link'?(values.itemUrl||'https://godotengine.org/'):name+'\nLandside sample file\n')
     files.push([name,bytes])
   }
   if(!files.length){toast('A ZIP needs files or bookmarks. Source pins stay on the island.');return}

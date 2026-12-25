@@ -10,7 +10,7 @@ else
   adapter="${PUFFIN_MCP_BINARY:-${PUFFIN_PLAYER_BUILD:-$cache}/island/bin/puffin-bay-mcp}"
 fi
 if [[ ! -x "$adapter" ]]; then
-  echo "The Puffin Bay MCP executable is missing. Run bash scripts/launch/linux.sh --prepare in the checkout or update the Linux player." >&2
+  echo "The Landside MCP executable is missing. Run bash scripts/launch/linux.sh --prepare in the checkout or update the Linux player." >&2
   exit 1
 fi
 export PUFFIN_MCP_RESOURCES="$here"

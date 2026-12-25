@@ -130,7 +130,7 @@ impl Api {
         let path = std::env::var_os("PUFFIN_COMPOSITOR_LIBRARY")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
-            .ok_or("Use the Puffin Bay Linux launcher to enable Wayland apps.")?;
+            .ok_or("Use the Landside Linux launcher to enable Wayland apps.")?;
 
         // SAFETY: local library built with this application. Symbols match
         // platform/linux/compositor. The library outlives all displays via Rc<Api>.
@@ -853,7 +853,7 @@ impl Client {
 
             if !self.mapped && !gone {
                 self.error = Some(if self.launch.kind == "default_app" {
-                    "Couldn’t open this item. Choose a Linux default app that can run inside Puffin Bay.".into()
+                    "Couldn’t open this item. Choose a Linux default app that can run inside Landside.".into()
                 } else {
                     format!("{} did not open a managed window.", self.exe)
                 });

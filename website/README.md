@@ -1,6 +1,6 @@
-# Puffin Bay website
+# Landside website
 
-Run these commands in `website/` from a full Puffin Bay checkout. Use a current Node.js 24 release and npm.
+Run these commands in `website/` from a full Landside checkout. Use a current Node.js 24 release and npm.
 
 ```sh
 npm ci
@@ -29,8 +29,8 @@ The website workflow reads the footer URLs from repository variables. Serve the 
 Keep these generated files outside Git, along with the Web export's support files.
 
 ```text
-public/trial/mac/PuffinBay-Trial.zip
-public/trial/windows/PuffinBay-Trial.exe
+public/trial/mac/Landside-Trial.zip
+public/trial/windows/Landside-Trial.exe
 public/trial/web/island.html
 ```
 
@@ -40,6 +40,6 @@ The static build reads source manifests in [plugins](../plugins/) and serves unm
 
 All images and footage come from this repository.
 
-- [Puffin menu artwork](../game/assets/art/menu_puffin.svg) and the [Lilita One and Nunito fonts](../game/assets/art/fonts/) are bundled locally with their font licenses.
+- The website uses the [Landside mark](../game/assets/art/landside-mark.png) from the game and bundles the [Lilita One and Nunito fonts](../game/assets/art/fonts/) with their licenses.
 - The day, sunset, night, arrival, app picker, Builder, display rack, and Office stills were captured on the Razer at 2560 × 1440. The isolated game session used Ultra, Cinematic effects, and Forward+ on the RTX 2080 Max-Q. The site serves those frames as WebP.
 - The Hermes poses come from the [UI guide assets](../docs/ui-preview/assets/), and the catalog serves the printer images directly from that directory at build time. The Christmas image contains the first three rows of the [Builder miniature atlas](../plugins/christmas/godot/miniatures.png).

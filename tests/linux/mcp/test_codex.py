@@ -1,4 +1,4 @@
-"""Exercise the real Codex app-server and Puffin MCP in an offline Linux session."""
+"""Exercise the real Codex app-server and Landside MCP in an offline Linux session."""
 
 import json
 import os

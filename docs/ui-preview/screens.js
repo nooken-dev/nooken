@@ -469,12 +469,12 @@ function installPreview(){
   const focus='data-install-focus'
   const portable=installStep==='portable'
   const form=portable||installStep==='choose'?
-    installHeader('Welcome to Puffin Bay','Choose how the game opens on this PC.')+
-    `<div class="install-options" role="group" aria-label="How Puffin Bay opens">
+    installHeader('Welcome to Landside','Choose how the game opens on this PC.')+
+    `<div class="install-options" role="group" aria-label="How Landside opens">
     ${portable?installOption('alongside','Try without installing','Play for this session. The trial clears its saves when you quit.','play'):
       installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
-    ${portable?installOption('dedicated','Install for this account','Keep your saves. Register Puffin Bay as a sign-in session with administrator approval.','download'):
-      installOption('dedicated','Boot into Puffin Bay','Start this PC at the Puffin Bay lock screen.','power')}
+    ${portable?installOption('dedicated','Install for this account','Keep your saves. Register Landside as a sign-in session with administrator approval.','download'):
+      installOption('dedicated','Boot into Landside','Start this PC at the Landside lock screen.','power')}
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):
     installStep==='plugins'?
@@ -482,11 +482,11 @@ function installPreview(){
       installPluginList()+
       installFooter(act('Enter island','installPluginContinue','right','primary')):
     installStep==='ready'?
-      installHeader('Ready for the next boot','Puffin Bay will open when this PC restarts.')+
+      installHeader('Ready for the next boot','Landside will open when this PC restarts.')+
       installFooter(button('Continue to the island',`data-act="beginSampleTour" ${focus}`,'play','primary')):
-    installHeader('Boot into Puffin Bay','Setup opens a Linux terminal for administrator approval.')+
+    installHeader('Boot into Landside','Setup opens a Linux terminal for administrator approval.')+
     `<div class="install-note">${icon('lock')}<div><strong>At the next boot</strong>
-      <p>Puffin Bay opens at its lock screen. Unlock with your Linux account password.</p></div></div>
+      <p>Landside opens at its lock screen. Unlock with your Linux account password.</p></div></div>
     <p class="install-details">You can restore your previous desktop from a Linux terminal.</p>`+
     installFooter(
       button('Back',`data-act="installBack" ${focus} ${installStep==='terminal'?'disabled':''}`,'back'),
@@ -494,7 +494,7 @@ function installPreview(){
       button('Open setup terminal',`data-act="installTerminal" ${installStep==='terminal'?'disabled':''}`,'terminal','primary'))+
     (installMessage===installCopyMessage?`<input type="text" class="sink-text" aria-label="Setup command" value="${esc(installCommand)}" readonly>`:'')+
     (installStep==='terminal'?installFooter(act('Finish sample setup','installReady','check')):'')
-  return `<section class="install-choice" aria-label="Puffin Bay Linux setup">
+  return `<section class="install-choice" aria-label="Landside Linux setup">
     <div class="install-panel sheet paint-dialog" style="zoom:${nativeCanvasScale()||1}">
     <svg class="setup-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>${form}
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
@@ -545,9 +545,10 @@ function launchPreview(failed){
   const stockSize=key=>appliedStock('ui.loading.'+key)+'px'
   const size=`--launch-width:${stockSize('message_width_px')};--launch-title-size:${stockSize('title_size_px')};--launch-message-size:${stockSize('message_size_px')};zoom:${nativeCanvasScale()||1}`
   const first=gameData.launchStages[0][0]
-  return `<section class="launch-sample" aria-label="Puffin Bay startup"><div style="${size}">
-    <h1>Puffin Bay</h1>${failed?'':'<progress aria-label="Loading progress" value="0" max="1"></progress>'}
-    <p role="status">${failed?'Puffin Bay couldn’t load its game resources.':esc(first)}</p>
+  return `<section class="launch-sample" aria-label="Landside startup"><div style="${size}">
+    <img class="launch-mark" src="${gameData.landsideMark}" alt="">
+    <h1>Landside</h1>${failed?'':'<progress aria-label="Loading progress" value="0" max="1"></progress>'}
+    <p role="status">${failed?'Landside couldn’t load its game resources.':esc(first)}</p>
     ${failed?act('Close','back'):''}</div></section>`
 }
 async function playLaunchPreview(){
@@ -573,7 +574,7 @@ const importedFiles=new Map()
 const albumId=index=>index===1?'photo':'album-photo-'+index
 const albumFile=id=>id==='photo'?gameData.album[1]:id?.startsWith('album-photo-')?gameData.album[Number(id.slice(12))]:id?gameData.album.find(row=>row[3]===id):null
 function appendAlbumPhoto(id,name,source,location){gameData.album.push([name,source,location,id]);photoNames.push(name)}
-const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Puffin Bay.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
+const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Landside.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
 const pocketArt=id=>artTile(inventoryKind(id))
 const pocketUrl=id=>values['url_'+id]||inventoryRecords.get(id)?.url||(id==='link'?'https://godotengine.org/':'')
 function compassArt(id){
@@ -587,7 +588,7 @@ function pocketLocation(id){
   const parent=storedIn(id)
   if(parent==='bag'||parent==='unnumbered')return 'Pockets'
   if(parent)return pocketTitle(parent)+' · '+pocketLocation(parent)
-  return inventoryRecords.get(id)?.location||albumFile(id)?.[2]||'Puffin Bay'
+  return inventoryRecords.get(id)?.location||albumFile(id)?.[2]||'Landside'
 }
 const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
 let pocketCount=null,slotItem=''
@@ -1006,7 +1007,7 @@ document.addEventListener('keydown',event=>{
 },true)
 register('organize','Organize files','folder',()=>workOrganize())
 const archiveEntries=new Map([
-  ['archive-log','Harbor maintenance log.txt','paper','trunk','Travel chest · Puffin Bay','2026-12-18',3298],
+  ['archive-log','Harbor maintenance log.txt','paper','trunk','Travel chest · Landside','2026-12-18',3298],
   ['archive-audio','Pier ambience.ogg','disc','shelf','Studio shelf · Seaside Studio','2026-12-17',2519824],
   ['archive-code','ferry-times.ts','code','shore-stick','Studio drive · Garden desk','2026-12-16',872],
 ].map(([id,title,art,holder,place,date,bytes])=>[id,{id,title,art,holder,place,date,bytes}]))
@@ -1805,7 +1806,7 @@ commands.connectDelivery=(id='')=>{
   toast(id?'Connected · '+pocketTitle(id):'Disconnected','link')
 }
 register('route','Choose a delivery destination','send',()=>`<div class="sorter-list delivery-list">${sorterPlacesFor(sorterKind).sort(([a],[b])=>pocketTitle(a).localeCompare(pocketTitle(b))).map(([id])=>
-  `<div class="bay-card sorter-row">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(id==='trunk'?'Puffin Bay':'The Bindery')}</div>${sorterCount(id)}${gameIcon('Connect to '+pocketTitle(id),`connectDelivery:${id}`,'send')}</div>`).join('')}</div>
+  `<div class="bay-card sorter-row">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(id==='trunk'?'Landside':'The Bindery')}</div>${sorterCount(id)}${gameIcon('Connect to '+pocketTitle(id),`connectDelivery:${id}`,'send')}</div>`).join('')}</div>
   <div class="actions sorter-footer">${act('Disconnect','connectDelivery','close')}${act('Pick on island','swapDelivery:wire','pointer')}</div>`,'sorter compatible containers all places')
 register('wire','Pick a destination','link',null,'sorter connect delivery island')
 function wireWorld(){

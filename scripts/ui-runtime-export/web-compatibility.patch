@@ -1,11 +1,12 @@
 --- a/project.godot
 +++ b/project.godot
-@@ -9,11 +9,14 @@
+@@ -11,12 +11,15 @@
  config/description="A living island for files, tools and devices"
  run/main_scene="res://world.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
 +config/features=PackedStringArray("4.8", "GL Compatibility")
  config/use_custom_user_dir=true
+ ; Use the existing data directory so upgrades and older backups share a profile.
  config/custom_user_dir_name="GameOS/Puffin Bay"
  boot_splash/show_image=false
  ; Match the blank desktop while the engine is preparing the loading screen.
@@ -213,14 +214,14 @@
      return ""
 --- a/runtime/state.gd
 +++ b/runtime/state.gd
-@@ -16,6 +16,7 @@
+@@ -17,6 +17,7 @@
  const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
  const Config := preload("res://config/game_config.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
  const StartupChoices := preload("res://plugins/host/startup_choices.gd")
  const SharedObjects := preload("res://features/objects/shared_objects.gd")
  var shared_objects := SharedObjects.new()
- var pocket_slots := 6
+ var link_icons := preload("res://features/objects/link_icons.gd").new()
 @@ -53,7 +54,9 @@
  var redo_stack: Array = []
 
@@ -245,7 +246,7 @@
      var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
 --- a/world/light.gd
 +++ b/world/light.gd
-@@ -47,14 +47,15 @@
+@@ -59,14 +59,15 @@
  # GPU the desktop compositor and the island compete for memory bandwidth.
  static func compact_gpu() -> bool:
      return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
@@ -262,16 +263,15 @@
 +        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU")
 
 
- func _setup_contact(camera: Camera3D) -> void:
-@@ -275,7 +276,7 @@
-     # with the nearest quarter of the atlas covering the first six metres.
-     var high_pcf := value==2 and OS.get_name()=="Linux" and \
-         RenderingServer.get_current_rendering_method()=="forward_plus" and \
--        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
-+        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_DISCRETE_GPU")
-     var filtered_sun := ultra or high_pcf
-     daylight.directional_shadow_blend_splits=not filtered_sun
-     daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
+ func integrated_high(preset: int) -> bool:
+@@ -76,6 +77,6 @@
+ func _discrete_high() -> bool:
+     return quality == 2 and OS.get_name() == "Linux" and cinematic_supported and (
+-        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU)
++        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_DISCRETE_GPU"))
+
+
+ func distance_blur_available(preset: int) -> bool:
 --- a/desktop/feeds.gd
 +++ b/desktop/feeds.gd
 @@ -1,7 +1,7 @@
@@ -294,15 +294,17 @@
      if nested: cursor.setup(native)
 --- a/desktop/platform.gd
 +++ b/desktop/platform.gd
-@@ -11,7 +11,7 @@
+@@ -11,8 +11,9 @@
      return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
 
  static func wayland() -> bool:
 -    return OS.get_name() == "Linux" or hosted()
 +    return not trial() and (OS.get_name() == "Linux" or hosted() or load("res://offline_sample.gd").omarchy_enabled())
 
- static func profile() -> String:
-     if hosted():
+ static func computer_settings() -> bool:
++    if load("res://offline_sample.gd").omarchy_enabled(): return true
+     return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
+         and OS.get_environment("PUFFIN_WSLG") != "1"
 --- a/desktop/desktop_keys.gd
 +++ b/desktop/desktop_keys.gd
 @@ -20,7 +20,8 @@
@@ -315,42 +317,25 @@
          bindings = Bindings.new()
          bindings.setup(game.db)
      Config.watch(space,["input","input.shortcuts"],_reload_config)
---- a/desktop/window_dock.gd
-+++ b/desktop/window_dock.gd
-@@ -317,7 +317,7 @@
-         "audio":
-             if audio.sources: audio.button(row)
-         "system":
--            if OS.get_name() in ["Linux", "Windows"]:
-+            if OS.get_name() in ["Linux", "Windows"] or preload("res://offline_sample.gd").omarchy_enabled():
-                 return _tool(row, "DockSystemTray", "sliders", "", L10n.text("Open the system tray and controls"), desk.app.open.bind("system_panel"))
-         "focus":
-             if desk.app.work_focus.active:
 --- a/ui/settings/system_panel.gd
 +++ b/ui/settings/system_panel.gd
-@@ -2,4 +2,5 @@
+@@ -2,5 +2,6 @@
  ## All machine controls go through native jobs. QA must supply its own transport.
  const U := preload("res://ui/paint.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
+ const Platform := preload("res://desktop/platform.gd")
  const TABS := {
      "tray":["Tray", "grid", "taskbar"], "sound":["Sound", "volume", "sound"],
-@@ -27,5 +28,5 @@
-
- func supported() -> bool:
--    return OS.get_name() in ["Linux", "Windows"]
-+    return OfflineSample.omarchy_enabled() or OS.get_name() in ["Linux", "Windows"]
-
-
-@@ -37,5 +38,9 @@
+@@ -33,5 +34,9 @@
      tray.setup(app, self)
-     if not supported(): return
+     if not Platform.computer_settings(): return
 -    if not app.service.qa:
 +    if OfflineSample.omarchy_enabled():
 +        transport = app.service.request
 +        app.ui.clock_source = app.db.native.system_datetime
 +        app.ui._clock()
 +    elif not app.service.qa:
-         _windows = OS.get_name() == "Windows" or OS.get_environment("PUFFIN_WSLG") == "1"
+         _windows = OS.get_name() == "Windows"
          if not _windows:
 @@ -189,4 +194,7 @@
 
@@ -590,7 +575,7 @@
 +    else:
 +        _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
      state = phase if working() else "error"
-     if not working(): problem = L10n.text("Couldn’t start the Puffin Bay updater.")
+     if not working(): problem = L10n.text("Couldn’t start the Landside updater.")
      changed.emit()
 @@ -53,9 +88,15 @@
 

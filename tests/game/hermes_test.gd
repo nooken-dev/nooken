@@ -123,7 +123,7 @@ func exercise() -> void:
     _publish("reply", "The morning ferry is on time. 🌿")
     _publish("ended")
     check(await _wait(func(): return observer.activity == "speaking"), "A Hermes reply updates the visitor")
-    check(_notices.size() == 2 and _notices.back() == "Hermes · The morning ferry is on time. 🌿", "The reply preview goes to Puffin Bay's existing notices")
+    check(_notices.size() == 2 and _notices.back() == "Hermes · The morning ferry is on time. 🌿", "The reply preview goes to Landside's existing notices")
     check(await _wait(func(): return observer.activity == "idle"), "The visitor returns to idle after delivering the update")
     _publish("reply", "Shall I paint the sail blue?", 0., {"question": true})
     _publish("ended")

@@ -1,4 +1,4 @@
-"""Mouldings for Puffin Bay's panorama wall cinema. Y up; front is +Z."""
+"""Mouldings for Landside's panorama wall cinema. Y up; front is +Z."""
 
 from pathlib import Path
 from math import cos, sin, pi

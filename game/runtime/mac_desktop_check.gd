@@ -2,7 +2,7 @@ extends RefCounted
 ## Exercise the actual menu, F8, search and launcher without selecting a
 ## personal app. The fixture is installed temporarily by tests/macos/check.sh.
 const FIXTURE := "local.puffinbay.windowfixture"
-const NAME := "Puffin Bay Window Check"
+const NAME := "Landside Window Check"
 var test
 var desk
 var controls

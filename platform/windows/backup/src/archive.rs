@@ -191,7 +191,7 @@ pub fn verify(file: &mut File) -> Result<Verified> {
     let mut src = Track::new(BufReader::new(file));
     ensure!(
         read::<{ MAGIC.len() }>(&mut src)? == MAGIC,
-        "Choose a supported Puffin Bay backup."
+        "Choose a supported Landside backup."
     );
     let stamp = String::from_utf8(read::<19>(&mut src)?.to_vec())?;
     ensure!(

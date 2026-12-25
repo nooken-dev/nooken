@@ -1,4 +1,4 @@
-"""Kitt, Puffin Bay's courier."""
+"""Kitt, Landside's courier."""
 
 import math
 from itertools import pairwise

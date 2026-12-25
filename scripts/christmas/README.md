@@ -1,4 +1,4 @@
-# Christmas in Puffin Bay
+# Christmas in Landside
 
 The Blender source for the 24 pieces lives here. The optional extension uses the baked meshes and portraits in `plugins/christmas/godot`. Playing the game needs no Blender installation.
 

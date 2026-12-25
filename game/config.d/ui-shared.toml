@@ -167,11 +167,11 @@ outdoor_finish_5 = "#9b72b2"
 outdoor_finish_6 = "#f2b73d"
 
 [ui.palette.shared.chart]
-# Outer surf line on the Puffin Bay map.
+# Outer surf line on the Landside map.
 bay_outer_surf = "#80ced3"
-# Shallow surf line beside the beach on the Puffin Bay map.
+# Shallow surf line beside the beach on the Landside map.
 bay_inner_surf = "#b9e4e7"
-# Edge of the grass above the beach on the Puffin Bay map.
+# Edge of the grass above the beach on the Landside map.
 bay_land_edge = "#88b16a"
 # Outer surf line on the Coral Cove map.
 coral_outer_surf = "#7ad1cd"
@@ -221,9 +221,9 @@ draw_mark_6 = "#dd5541"
 draw_mark_7 = "#ed674e"
 # Drawn mark for chart draw.
 draw_mark_8 = "#ffffff48"
-# Water hue on the Puffin Bay map card.
+# Water hue on the Landside map card.
 bay_water = "#66c4ca"
-# Land hue on the Puffin Bay map card.
+# Land hue on the Landside map card.
 bay_land = "#9ac978"
 # Water hue on the Coral Cove map card.
 coral_water = "#5fc8c3"

@@ -149,7 +149,7 @@ func _draw_details(entry: Dictionary) -> void:
     var origin := L10n.text("Built in") if entry.bundled else L10n.text("Installed")
     U.wrap(U.txt(intro, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT))
     if not entry.min_game_version.is_empty():
-        var requirement := L10n.text("Requires Puffin Bay %s or later") % entry.min_game_version
+        var requirement := L10n.text("Requires Landside %s or later") % entry.min_game_version
         U.wrap(U.txt(intro, requirement, U.SMALL, U.SOFT)).name = "PluginMinimumVersion"
     if not entry.permissions.is_empty():
         U.wrap(U.txt(intro, L10n.text("Access · ") + ", ".join(entry.permissions), U.SMALL, U.SOFT))
@@ -208,8 +208,8 @@ func _pick_package() -> void:
     if sample_package_picker.is_valid():
         sample_package_picker.call(_install)
         return
-    _options.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Choose a Puffin Bay plugin package", _install,
-        "", PackedStringArray(["*.zip ; Puffin Bay plugin package"]))
+    _options.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Choose a Landside plugin package", _install,
+        "", PackedStringArray(["*.zip ; Landside plugin package"]))
 
 
 func _install(path: String) -> void:
