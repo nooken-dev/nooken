@@ -11,7 +11,7 @@ const c = labels(locale)
 const t = translate(locale)
 const captionOf = (slide: (typeof item.slides)[number]) => slide.type === 'description' ? slide.title : slide.caption
 ---
-<header class="page-head peach field frame" data-rise>
+<header class="page-head frame" data-rise>
   <a class="link back" href={href(locale, 'marketplace')}><Icon name="left" />{c.marketplace}</a>
   <h1>{item.name}</h1>
   <p class="lead">{item.intro}</p>

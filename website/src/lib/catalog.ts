@@ -6,7 +6,7 @@ import { pluginCommand, zipInstructions } from './commands'
 import { strFromU8, unzipSync } from 'fflate'
 import { archive, sampleIds, type Sample } from './samples'
 
-export const pluginIds = ['office', ...sampleIds, 'hermes', 'christmas', 'snapmaker', 'tailscale'] as const
+export const pluginIds = ['office', ...sampleIds, 'hermes', 'christmas', 'tailscale'] as const
 export type PluginId = typeof pluginIds[number]
 export const kinds = ['source', 'zip'] as const
 export type Kind = typeof kinds[number]
@@ -124,13 +124,6 @@ export function plugin(id: PluginId, locale: Locale) {
         '打开建造菜单中的圣诞节分类。从村庄广场开始，布置高山木屋，或在户外摆放烟花。',
         'Abra Natal no construtor. Comece pela praça da vila, decore o chalé ou coloque fogos de artifício ao ar livre.'),
       [photo('christmas', t('Builder miniatures for winter homes, decorations and layouts.', '建造菜单中的冬季住宅、装饰与布局缩略图。', 'Miniaturas de casas, enfeites e conjuntos de inverno.'))],
-    ],
-    snapmaker: [
-      t('Check printer status and preview meshes and toolpaths.', '查看打印机状态，预览网格和刀具路径。', 'Veja o estado da impressora e visualize malhas e trajetórias.'),
-      t('Pair a Moonraker printer to show its status on the island. Open STL, OBJ or 3MF files and inspect deposited filament in G-code.',
-        '配对 Moonraker 打印机可在岛上查看状态。打开 STL、OBJ 或 3MF，并检查 G-code 中的挤出轨迹。',
-        'Conecte uma impressora Moonraker para ver o estado na ilha. Abra arquivos STL, OBJ ou 3MF e examine o filamento depositado no G-code.'),
-      [photo('printer-portrait', t('The in-game printer model.', '游戏中的打印机模型。', 'Modelo da impressora no jogo.')), photo('printer-camera', t('Preview of the print bed in the island guide.', '小岛指南中的打印平台预览。', 'Prévia da mesa de impressão no guia da ilha.'))],
     ],
     tailscale: [
       t('Wear a pendant with controls for your local tailnet.', '戴上挂件，管理本机的 tailnet。', 'Use um pingente para controlar sua tailnet local.'),

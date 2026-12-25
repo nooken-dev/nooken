@@ -2,8 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { githubUrl, setupDrafts } from '../src/lib/drafts'
 import { setupCopy } from '../src/lib/clipboard'
-import { setupGallery } from '../src/lib/gallery'
+import { setupSlides } from '../src/scripts/slides'
 import { setupFilter } from '../src/lib/filter'
+import { builder } from '../src/scripts/builder'
+import { launcher } from '../src/scripts/launcher'
+import { tideBrowser } from '../src/scripts/tide-browser'
+import { buildings } from '../src/lib/tour'
 
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const enter = (name: string, value: string) => { get<HTMLInputElement>('[name=' + name + ']').value = value }
@@ -106,24 +110,31 @@ it('combines type filters with case-insensitive text search and empty state', ()
   expect(get('[data-kind=zip]').hidden).toBe(true)
 })
 
-it('changes slides with buttons and arrows, keeping selection and end states in sync', () => {
-  document.body.innerHTML = `<div class="controls"><button></button><button></button></div>
-    <div class="thumbs"><button data-pick></button><button data-pick></button></div>
-    <div data-track><figure></figure><figure></figure></div>`
-  const track = get('[data-track]')
-  Object.defineProperties(track, { clientWidth: { value: 300 }, scrollWidth: { value: 600 } })
-  track.scrollTo = vi.fn((opts: ScrollToOptions) => {
-    track.scrollLeft = opts.left!
-    track.dispatchEvent(new Event('scroll'))
-  }) as typeof track.scrollTo
-  setupGallery(document.body)
-  get('.controls button:last-child').click()
-  expect(track.scrollLeft).toBe(300)
-  expect(get<HTMLButtonElement>('.controls button:last-child').disabled).toBe(true)
-  track.dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowLeft' }))
-  expect(get('[data-pick]').getAttribute('aria-pressed')).toBe('true')
-  get('.thumbs button:last-child').click()
-  expect(track.scrollLeft).toBe(300)
+it('keeps plugin slides, keyboard navigation and captions in sync through wraparound', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  try {
+    document.body.innerHTML = `<div data-stage>
+      <figure data-slide data-caption="Desk"></figure>
+      <figure data-slide data-caption="Layout" hidden></figure>
+    </div>
+    <div data-dots hidden><button data-dot></button><button data-dot></button></div>
+    <button data-step="-1" hidden></button><button data-step="1" hidden></button>
+    <p data-slide-caption>Desk</p>`
+    setupSlides(document.body)
+    expect(get('[data-dots]').hidden).toBe(false)
+    get('[data-step="1"]').click()
+    expect(get('[data-slide-caption]').textContent).toBe('Layout')
+    expect(get('[data-dot]:last-child').getAttribute('aria-current')).toBe('true')
+    get('[data-stage]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    expect(get('[data-caption="Layout"]').hidden).toBe(true)
+    expect(get('[data-slide-caption]').textContent).toBe('Desk')
+    get('[data-step="-1"]').click()
+    expect(get('[data-caption="Desk"]').hidden).toBe(true)
+    get('[data-dot]').click()
+    expect(get('[data-dot]').getAttribute('aria-current')).toBe('true')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 it('copies code verbatim and selects it when clipboard permission is unavailable', async () => {
@@ -139,4 +150,94 @@ it('copies code verbatim and selects it when clipboard permission is unavailable
   await Promise.resolve()
   expect(window.getSelection()?.toString()).toBe('test 1\ntest 2')
   expect(get('button').textContent).toBe('select')
+})
+
+describe('guided Moon desktop', () => {
+  const key = (element: HTMLElement, key: string, options?: KeyboardEventInit) =>
+    element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...options }))
+  const search = (value: string) => {
+    const input = get<HTMLInputElement>('input')
+    input.value = value
+    input.dispatchEvent(new Event('input'))
+    return input
+  }
+
+  it('hands the scripted launcher over to pointer and keyboard input', () => {
+    document.body.innerHTML = `<section><div class="palette"><input><button data-open></button>
+      <button data-clear></button><button data-dismiss></button><span role="status"></span>
+      <button data-app="chrome" id="chrome">Browser</button>
+      <button data-app="terminal" id="terminal">Terminal</button></div></section>`
+    const pause = vi.fn(), open = vi.fn(), dismiss = vi.fn()
+    const app = launcher(get('section'), pause, open, dismiss)
+    app.update(true, 'chr')
+    expect(get('#terminal').hidden).toBe(true)
+    const input = search('no matches')
+    expect(get<HTMLButtonElement>('[data-open]').disabled).toBe(true)
+    expect(get('[role=status]').hidden).toBe(false)
+    app.update(true, 'chrome')
+    expect(input.value).toBe('no matches')
+    get('[data-clear]').click()
+    expect(pause).toHaveBeenCalled()
+    get('#terminal').dispatchEvent(new Event('pointerenter'))
+    expect(input.getAttribute('aria-activedescendant')).toBe('terminal')
+    key(input, 'Enter')
+    expect(open).toHaveBeenLastCalledWith('terminal')
+    key(input, 'ArrowDown')
+    get('[data-open]').click()
+    expect(open).toHaveBeenLastCalledWith('chrome')
+    get('[data-dismiss]').click()
+    expect(dismiss).toHaveBeenCalledOnce()
+  })
+
+  it('filters the builder, places a piece and discards redo history after a new choice', () => {
+    document.body.innerHTML = `<section><button data-undo disabled></button><button data-redo disabled></button>
+      <button data-fold></button><button data-find></button><input hidden>
+      <div id="moon-pieces"><span role="status" hidden></span>
+        ${buildings.map(id => '<button data-item="' + id + '">' + id + '</button>').join('')}
+      </div></section>`
+    const place = vi.fn()
+    builder(get('section'), vi.fn(), place)
+    get('[data-fold]').click()
+    expect(get('#moon-pieces').hidden).toBe(true)
+    get('[data-find]').click()
+    expect(get('#moon-pieces').hidden).toBe(false)
+    search('none')
+    expect(get('[role=status]').hidden).toBe(false)
+    key(search('ROVER'), 'Enter')
+    const tile = get('[data-item=rover]')
+    expect(document.activeElement).toBe(tile)
+    expect(get('input').hidden).toBe(true)
+    expect(place).toHaveBeenLastCalledWith(buildings.indexOf('rover'))
+    key(tile, 'z', { ctrlKey: true })
+    expect(place).toHaveBeenLastCalledWith(0)
+    get('[data-redo]').click()
+    expect(tile.getAttribute('aria-pressed')).toBe('true')
+    get('[data-undo]').click()
+    get('[data-item=dish]').click()
+    expect(get<HTMLButtonElement>('[data-redo]').disabled).toBe(true)
+  })
+
+  it('switches the browser tab, preserves bookmarks and restores the window', () => {
+    document.body.innerHTML = `<section><button data-picker></button><div class="tab-list" hidden></div>
+      <button data-tab="forecast" data-page="forecast"></button><button data-tab="tests" hidden></button>
+      <button data-close-tab></button><button data-new-tab></button><button data-maximize></button>
+      <button data-refresh></button><button data-bookmark></button><span class="path"></span></section>`
+    const win = get('section')
+    const restore = tideBrowser(win, vi.fn())
+    get('[data-bookmark]').click()
+    get('[data-new-tab]').click()
+    expect(get('.path').textContent).toBe('/tests')
+    expect(get('[data-bookmark]').getAttribute('aria-pressed')).toBe('false')
+    get('[data-close-tab]').click()
+    expect(get('.path').textContent).toBe('/forecast')
+    expect(get('[data-bookmark]').getAttribute('aria-pressed')).toBe('true')
+    get('[data-picker]').click()
+    expect(get('.tab-list').hidden).toBe(false)
+    key(win, 'Escape')
+    expect(get('.tab-list').hidden).toBe(true)
+    get('[data-maximize]').click()
+    expect(win.hasAttribute('data-expanded')).toBe(true)
+    restore()
+    expect(win.hasAttribute('data-expanded')).toBe(false)
+  })
 })

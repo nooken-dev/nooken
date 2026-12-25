@@ -14,6 +14,15 @@ export function href(locale: Locale, route = '', base = import.meta.env.BASE_URL
   return url(path ? path + '/' : '', base)
 }
 export const repository = 'https://github.com/milewski/puffin-bay'
+export function githubStars(count?: string) {
+  if (!count || !/^\d+$/.test(count)) return
+  const number = Number(count)
+  if (!Number.isSafeInteger(number)) return
+  return {
+    number,
+    label: new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(number).toLowerCase(),
+  }
+}
 export const docsUrl = (path: string) => repository + '/blob/main/' + path
 
 export const artifacts = {
@@ -45,6 +54,15 @@ export function externalLink(value?: string) {
   }
 }
 
+export function siteOrigin(value = import.meta.env.PUBLIC_SITE_URL) {
+  const link = externalLink(value)
+  if (!link) return undefined
+  const parsed = new URL(link)
+  return parsed.pathname === '/' && !parsed.search && !parsed.hash ? parsed.origin : undefined
+}
+
+export const langCode = (lang: Locale) => ({ en: 'en', zh: 'zh-Hans', pt: 'pt-BR' })[lang]
+
 export const social = {
   GitHub: externalLink(import.meta.env.PUBLIC_GITHUB_URL) ?? repository,
   X: externalLink(import.meta.env.PUBLIC_X_URL),
@@ -57,22 +75,22 @@ export function labels(locale: Locale) {
     skip: t('Skip to content', '跳到正文', 'Pular para o conteúdo'),
     menu: t('Menu', '菜单', 'Menu'),
     home: t('Home', '首页', 'Início'),
-    tour: t('Island tour', '小岛导览', 'Pela ilha'),
+    tour: t('How it works', '使用方式', 'Como funciona'),
+    layouts: t('Layouts', '窗口布局', 'Layouts'),
+    backTop: t('Back to top', '返回顶部', 'Voltar ao topo'),
     guides: t('Guides', '指南', 'Guias'),
     docs: t('Docs', '文档', 'Docs'),
     legal: t('Legal', '法律信息', 'Jurídico'),
-    credits: t('All pictures and clips are captured in Puffin Bay.', '所有图片和视频均截取自 Puffin Bay 游戏。', 'Todas as imagens e vídeos foram capturados no Puffin Bay.'),
     players: t('For players', '玩家指南', 'Para jogar'),
     creators: t('For creators', '开发指南', 'Para criar'),
     marketplace: t('Marketplace', '插件市场', 'Mercado'),
     linux: t('Install on Linux', '在 Linux 上安装', 'Instalar no Linux'),
-    try: t('Try it first', '先来试试', 'Experimente'),
+    try: t('Try the island', '体验小岛', 'Explorar a ilha'),
     platform: {
       mac: t('Try on Mac', '在 Mac 上试用', 'Testar no Mac'),
       windows: t('Try on Windows', '在 Windows 上试用', 'Testar no Windows'),
       web: t('Try on Web', '在网页中试用', 'Testar na web'),
     },
-    taste: t('Get a taste of the game without leaving your computer.', '无需离开你的电脑，先尝尝游戏的味道。', 'Prove o jogo sem sair do seu computador.'),
     trialSummary: t(
       'Explore a sample island for one session. Progress lasts until you leave. For real apps, the Wayland compositor and local MCP tools, use Linux.',
       '体验版使用独立的示例小岛，进度仅保留到本次体验结束。要运行真实应用、使用 Wayland 合成器和本地 MCP 工具，请安装 Linux 版。',

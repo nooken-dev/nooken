@@ -41,12 +41,12 @@ export function llmsIndex(site: string, base = '/') {
   const intro = guides('en')
   const line = (id: GuideId) => `- [${names[id]}](${root(guidePath(id, 'en', base))}): ${intro[id].intro}`
   return [
-    '# Puffin Bay',
-    '> A third-person 3D island desktop built with Godot 4.8 and Rust. On Linux it is a full Wayland desktop: real apps run as windows at desks you build by the sea, extended by ZIP plugins and driven by agents over a local MCP server. Mac, Windows and Web trials open a sample island only.',
+    '# Landside',
+    '> Landside is a Linux window manager and Wayland compositor inside a playable 3D island. Each desk has its own apps, window layouts and workspaces. The Mac, Windows and Web trials let you explore the island without native apps.',
     'Source access is private. Commands assume a checkout of the repository root unless a guide says otherwise. Agents must follow AGENTS.md in the repository before changing the game.',
     '## Install and run',
     playerIds.map(line).join('\n'),
-    '## Build for Puffin Bay',
+    '## Build for Landside',
     guideIds.filter(id => !(playerIds as readonly string[]).includes(id)).map(line).join('\n'),
     '## Marketplace',
     `- [Plugin catalog](${root(href('en', 'marketplace', base).replace(/\/$/, '') + '.md')}): every listed plugin with its manifest ID, version, permissions and copy-paste install command.`,

@@ -1,5 +1,5 @@
 ---
-import { labels, href, translate, type Locale } from '../lib/site'
+import { labels, href, url, translate, type Locale } from '../lib/site'
 import Icon from './Icon.astro'
 interface Props { locale: Locale; page: 'terms' | 'privacy' }
 const { locale, page } = Astro.props
@@ -27,11 +27,21 @@ const paragraphs = page === 'privacy' ? [
     'O envio ao mercado é uma demonstração local. Salvar um rascunho mantém os dados no navegador, sem envio para revisão ou publicação.'),
 ]
 ---
-<header class="page-head paper field frame" data-rise>
+<header class="page-head frame" data-rise>
   <h1>{c[page]}</h1>
   <p class="lead">{t('Last updated 22 December 2026.', '最后更新：2026 年 12 月 22 日。', 'Atualizado em 22 de dezembro de 2026.')}</p>
 </header>
 <article class="prose frame" data-rise>
   {paragraphs.map(text => <p>{text}</p>)}
+  {page === 'terms' && <>
+    <h2>{t('Design credits', '设计资源', 'Créditos de design')}</h2>
+    <ul>
+      <li><a href={url('credits/libre-franklin.txt')}>Libre Franklin</a></li>
+      <li><a href={url('credits/source-serif-4.txt')}>Source Serif 4</a></li>
+      <li><a href={url('credits/nunito.txt')}>Nunito</a></li>
+      <li><a href={url('credits/lilita.txt')}>Lilita One</a></li>
+      <li><a href={url('credits/octicons.txt')}>GitHub Octicons</a></li>
+    </ul>
+  </>}
   <a href={href(locale)} class="btn quiet"><Icon name="left" />{c.home}</a>
 </article>

@@ -7,8 +7,10 @@ const { locale } = Astro.props
 const c = labels(locale)
 const t = translate(locale)
 const w = landing(locale)
+const poster = url('media/shore.webp')
+const compact = url('media/shore-compact.webp')
 ---
-<header class="page-head sun field frame split" data-rise>
+<header class="page-head frame split" data-rise>
   <h1>{c.play}</h1>
   <div>
     <p class="lead">{w.try.sentence}</p>
@@ -21,12 +23,26 @@ const w = landing(locale)
 <div class="play-frame frame">
   {trials ? (
     <>
-      <iframe id="trial-game" src={trialFile(artifacts.web)} title={c.play} allow="autoplay; fullscreen" allowfullscreen></iframe>
+      <div class="still trial-cover">
+        <picture>
+          <source media="(max-width: 680px)" srcset={compact} />
+          <img src={poster} width="1600" height="900" alt={w.try.island} fetchpriority="high" />
+        </picture>
+        <a class="btn accent" data-start-trial href={trialFile(artifacts.web)}>
+          <Icon name="play" />{t('Start the Web trial', '开始网页试玩', 'Inicie a demo web')}
+        </a>
+      </div>
+      <iframe id="trial-game" hidden title={c.play} allow="autoplay; fullscreen" allowfullscreen></iframe>
       <p class="mt-4"><a class="link" href={trialFile(artifacts.web)} target="_blank" rel="noopener">{t('Open in a new tab', '在新标签页打开', 'Abrir em nova aba')}<Icon name="out" /></a></p>
     </>
   ) : (
     <>
-      <div class="still" data-rise><img src={url('media/arrival.webp')} width="2560" height="1440" alt={w.hero.photo} /></div>
+      <div class="still">
+        <picture>
+          <source media="(max-width: 680px)" srcset={compact} />
+          <img src={poster} width="1600" height="900" alt={w.try.island} fetchpriority="high" />
+        </picture>
+      </div>
       <p class="mt-8" data-rise>
         <span>{t('The Web trial is not hosted on this site yet.', '本站暂未提供网页体验版。', 'A demo web ainda não está hospedada neste site.')}</span>
         <a class="link" href={href(locale, 'guides/web')}> Web · {c.guide}<Icon name="right" /></a>
@@ -34,3 +50,19 @@ const w = landing(locale)
     </>
   )}
 </div>
+
+<script>
+  const start = document.querySelector<HTMLAnchorElement>('[data-start-trial]')
+  const trial = document.querySelector<HTMLIFrameElement>('#trial-game')
+  if (start && trial) {
+    start.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      trial.src = start.href
+      trial.hidden = false
+      start.closest<HTMLElement>('.trial-cover')!.hidden = true
+      trial.focus()
+    })
+    start.setAttribute('data-ready', '')
+  }
+</script>

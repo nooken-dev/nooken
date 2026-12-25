@@ -24,7 +24,7 @@ describe('agent documentation', () => {
 
   it('follows the llms.txt layout and links every guide', () => {
     const text = llmsIndex('https://example.com', '/site/')
-    expect(text.startsWith('# Puffin Bay\n\n> ')).toBe(true)
+    expect(text.startsWith('# Landside\n\n> ')).toBe(true)
     for (const id of guideIds) expect(text).toContain(`(https://example.com/site/guides/${id}.md)`)
     expect(text).toContain('(https://example.com/site/marketplace.md)')
     expect(text).toContain('(https://example.com/site/llms-full.txt)')
@@ -42,8 +42,8 @@ describe('agent documentation', () => {
 
 describe('trial downloads', () => {
   it('serves files from a separate download host when configured', () => {
-    expect(trialFile('trial/mac/PuffinBay-Trial.zip', 'https://dl.example.com/builds')).toBe('https://dl.example.com/builds/trial/mac/PuffinBay-Trial.zip')
-    expect(trialUrl('en', 'windows', true, 'https://dl.example.com/')).toBe('https://dl.example.com/trial/windows/PuffinBay-Trial.exe')
+    expect(trialFile('trial/mac/Landside-Trial.zip', 'https://dl.example.com/builds')).toBe('https://dl.example.com/builds/trial/mac/Landside-Trial.zip')
+    expect(trialUrl('en', 'windows', true, 'https://dl.example.com/')).toBe('https://dl.example.com/trial/windows/Landside-Trial.exe')
     expect(trialUrl('en', 'web', true, 'https://dl.example.com/')).toBe('/play/')
   })
 })

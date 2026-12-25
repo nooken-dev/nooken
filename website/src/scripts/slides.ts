@@ -1,8 +1,7 @@
 // A plugin's slides: images, videos and descriptions, one at a time, with arrows,
 // dots, the keyboard, swipes and an enlarged view for pictures.
-import { gsap } from 'gsap'
-
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+import { animate } from 'motion'
+import { reduced, ease } from './motion'
 
 export function setupSlides(root: HTMLElement) {
   const slides = Array.from(root.querySelectorAll<HTMLElement>('[data-slide]'))
@@ -23,12 +22,13 @@ export function setupSlides(root: HTMLElement) {
     caption.textContent = to.dataset.caption ?? ''
     dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === next)))
     to.hidden = false
-    if (still()) { from.hidden = true; return }
+    if (reduced()) { from.hidden = true; return }
     busy = true
-    gsap.timeline({ onComplete: () => { from.hidden = true; gsap.set([from, to], { clearProps: 'all' }); busy = false } })
-      .fromTo(to, { xPercent: 100 * direction, clipPath: direction > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { xPercent: 0, clipPath: 'inset(0 0% 0 0%)', duration: 0.75, ease: 'expo.inOut' }, 0)
-      .to(from, { xPercent: -30 * direction, scale: 0.94, duration: 0.75, ease: 'expo.inOut' }, 0)
-      .from(to.children, { scale: 1.08, duration: 1, ease: 'power3.out' }, 0.1)
+    const shift = (amount: number) => 'translateX(' + direction * amount + '%)'
+    animate(from, { transform: [shift(0), shift(-22)], opacity: [1, 0] }, { duration: .46, ease })
+    animate(to, { transform: [shift(100), shift(0)], opacity: [1, 1] }, {
+      duration: .48, ease, onComplete() { from.hidden = true; busy = false },
+    })
   }
 
   if (slides.length > 1) {
@@ -60,7 +60,7 @@ export function setupSlides(root: HTMLElement) {
       copy.style.cursor = ''
       box.querySelector('div')!.replaceChildren(copy)
       box.showModal()
-      if (!still()) gsap.from(copy, { scale: 0.9, autoAlpha: 0, duration: 0.5, ease: 'back.out(1.6)' })
+      if (!reduced()) animate(copy, { scale: [.94, 1], opacity: [0, 1] }, { duration: .4, ease })
     })
   }
   box?.addEventListener('click', event => { if (event.target === box) box.close() })

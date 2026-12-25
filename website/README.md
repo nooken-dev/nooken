@@ -1,13 +1,13 @@
 # Landside website
 
-Run these commands in `website/` from a full Landside checkout. Use a current Node.js 24 release and npm.
+Run these commands in `website/` from a full checkout with Node.js 24 and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Check the static build before deploying `dist/`.
+Open the URL printed by Astro. Check the production build before serving `dist/`.
 
 ```sh
 npm run check
@@ -16,40 +16,35 @@ npm run build
 npm run preview
 ```
 
-Astro renders English at the root, Simplified Chinese under `zh/` and Portuguese under `pt/`. The language links retain the current route. The site has no application server. Demo GitHub usernames, drafts and the light or dark choice stay in local storage, separated by base path and username. The demo sign-in never contacts GitHub.
+The site is static. English lives at the root, Simplified Chinese at `zh/` and Brazilian Portuguese at `pt/`. Switching languages retains the route. The appearance follows the operating system until a visitor chooses a theme. Theme choices and demo marketplace drafts stay in local storage. The demo sign-in never contacts GitHub.
 
-The site follows the system light or dark appearance until a visitor picks one with the header button. Dark mode shows the island at night. Colors live as `light-dark()` tokens at the top of [site.css](src/styles/site.css); each section owns one flat field color.
+## Home page
 
-Motion uses [GSAP](https://gsap.com) with ScrollTrigger and SplitText: shared entrances and button feedback in [chrome.ts](src/scripts/chrome.ts), the home page camera flight and key wall in [home.ts](src/scripts/home.ts), and plugin slides in [slides.ts](src/scripts/slides.ts). Every move sits inside `gsap.matchMedia()` so reduced-motion visitors get the content without travel, and nothing is hidden in markup, so the pages read fully without JavaScript.
+- The silent preview and poster show a real Linux session in the light theme. Starting the film opens a centered player with English audio, localized WebVTT captions, seeking and volume controls. When replacing the film, update both MP4 sizes, the duration label and all three caption tracks together. Keep masters and capture sessions outside the site.
+- [Motion](https://motion.dev/) drives the introductory type, player entrance, scroll timeline and gallery transitions. On desktop, scrolling advances the walkthrough. Chapter buttons select a scene immediately, and Play demo runs the whole sequence at a steady pace. Reduced motion keeps the player still, exposes chapter controls and shows the gallery in reading order.
+- The Moon walkthrough uses a real Godot scene, player and fox. The launcher, browser, build shelf and agent conversation are local simulations. They never execute commands or access the visitor's apps. The adjacent layout demo supports dragging, resizing and keyboard controls. See [the walkthrough](src/scripts/walkthrough.ts) and [the layout geometry](src/lib/window-moves.ts).
+- A clean checkout uses the matching stills. To add live rendering, run this from the repository root before starting Astro or building. Use Python 3.11+ and matching Godot 4.8 templates.
 
-The home page opens on the game's starter island, drawn live with [three.js](https://threejs.org) in [island/scene.ts](src/scripts/island/scene.ts). It uses the game's own models, which [models/[id].glb.ts](src/pages/models/[id].glb.ts) reads from `game/` at build time and compresses with meshopt, and the layout from `game/runtime/seed.gd`. Scrolling flies the camera from day to night; dragging looks around; hovering names things. Without WebGL the page keeps `public/media/island-wide.webp` and `island-tall.webp`, stills of the first shot. Re-render them if the scene changes.
-
-Agents can read [`/llms.txt`](https://llmstxt.org), `/llms-full.txt`, `/marketplace.md` and every guide as Markdown at `/guides/<id>.md` (also under `zh/` and `pt/`). They are generated from the same data as the HTML pages in [markdown.ts](src/lib/markdown.ts). Set `PUBLIC_SITE_URL` to an absolute origin such as `https://example.com` to make the llms.txt links absolute.
-
-## Build configuration
-
-Every outside address the site uses is listed in [.env.example](.env.example), with placeholders marked `PLACEHOLDER`. Copy it to `.env` to set them.
-
-- Set `PUBLIC_SITE_BASE` to a path such as `/puffin-bay/` when serving from a subdirectory. The default is `/`.
-- `PUBLIC_GITHUB_URL`, `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` accept HTTPS destinations for the footer. GitHub defaults to the repository. Empty X and Discord entries show an unavailable message.
-- Set `PUBLIC_PUFFIN_TRIALS=1` only after staging the actual trial outputs, or set `PUBLIC_TRIAL_DOWNLOAD_BASE` to the HTTPS host that serves the same `trial/` paths. The default build links to the guides and the Web trial information page. The website pipeline and trial export are documented in [the website guide](../docs/Website.md).
-
-The website workflow reads the footer URLs from repository variables. Serve the static build in `dist/` using the same base path configured for production.
-
-Keep these generated files outside Git, along with the Web export's support files.
-
-```text
-public/trial/mac/Landside-Trial.zip
-public/trial/windows/Landside-Trial.exe
-public/trial/web/island.html
+```sh
+python3 website/scripts/export_moon.py \
+  --godot /path/to/godot \
+  --templates /path/to/Godot_v4.8-stable_export_templates.tpz
 ```
 
-## Catalog and artwork
+The exporter also accepts `web_nothreads_release.zip`. It stages the scene in a temporary directory and writes ignored output to `website/public/moon/`. If a matching Web trial is already staged in `website/public/trial/web/`, the walkthrough shares its JavaScript and WebAssembly runtime. Keep both folders together. Re-export after changing the scene or runtime.
 
-The static build reads source manifests in [plugins](../plugins/) and serves unmodified ZIPs from [the game samples](../game/assets/art/samples/addons/). The website uses the version and permissions inside each sample. The samples require the desktop game for installation. The CLI command runs from the directory containing the downloaded file.
+The scene starts loading on the way to the walkthrough. A worker owns the OffscreenCanvas, and drawing stops offscreen or when the tab is hidden. Desktop uses the display's pixel density. Touch screens use a smaller backing store and a walkthrough that stays in the page flow. Visitors with reduced motion, data saving, a very slow connection or unsupported graphics can still use the illustrated walkthrough and choose building pieces. Serve the runtime over HTTP(S) with `application/wasm` for the binary. The optional headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` let the worker sleep between shader checks. The site also works on ordinary static hosts.
 
-All images and footage come from this repository.
+## Deployment
 
-- The website uses the [Landside mark](../game/assets/art/landside-mark.png) from the game and bundles the [Lilita One and Nunito fonts](../game/assets/art/fonts/) with their licenses.
-- The day, sunset, night, app picker, Builder, display rack, and Office stills were captured on the Razer at 2560 × 1440. The isolated game session used Ultra, Cinematic effects, and Forward+ on the RTX 2080 Max-Q. The arrival still comes from a separate 4K Forward+ capture on PuffinBay WSL, scaled to 2560 × 1440. The site serves those frames as WebP.
-- The Hermes poses come from the [UI guide assets](../docs/ui-preview/assets/), and the catalog serves the printer images directly from that directory at build time. The Christmas image contains the first three rows of the [Builder miniature atlas](../plugins/christmas/godot/miniatures.png).
+Copy [.env.example](.env.example) to `.env` to configure deployment.
+
+- `PUBLIC_SITE_BASE` is the mount path, such as `/puffin-bay/`. Set `PUBLIC_SITE_URL` to the public HTTPS origin to generate canonical URLs, language alternates, a sitemap, social preview images and absolute links in `llms.txt`. The workflow reads it from the repository variable of the same name.
+- `PUBLIC_GITHUB_URL`, `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` take HTTPS links. GitHub defaults to the repository, and missing social links stay hidden. The website workflow supplies `PUBLIC_GITHUB_STARS` at build time. If the lookup fails, the link still works without a count.
+- Set `PUBLIC_PUFFIN_TRIALS=1` after staging real downloads, or point `PUBLIC_TRIAL_DOWNLOAD_BASE` at their HTTPS host. Otherwise visitors get the platform guides and Web trial information. See [the trial build and verification guide](../docs/Website.md). Keep generated trials, local settings and build output outside Git.
+
+## Sources and licenses
+
+The site reads [plugin manifests](../plugins/) and serves unchanged [sample ZIPs](../game/assets/art/samples/addons/) with their actual versions and permissions. The Linux application reviews permissions at installation.
+
+The site uses the [Landside mark](../game/assets/art/landside-mark.png), Libre Franklin and Source Serif 4. Nunito and Lilita One are scoped to the game controls in the Moon demo. See [the font and icon notices](public/credits/). Use the light theme and an isolated profile for new game captures.

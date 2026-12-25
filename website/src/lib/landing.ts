@@ -1,109 +1,114 @@
-// Words for the landing page, in English, Simplified Chinese and Portuguese.
-// Every claim maps to a control documented in README.md or the guides.
 import { translate, type Locale } from './site'
-
-export const lights = ['day', 'sunset', 'night'] as const
-export type Light = typeof lights[number]
-
-export interface Tile { key?: string; label: string; image?: string; video?: string; alt?: string }
 
 export function landing(locale: Locale) {
   const t = translate(locale)
   return {
     hero: {
-      lines: [t('build', '搭建', 'construa'), t('your world.', '你的世界。', 'seu mundo.')],
+      first: t('Your desktop,', '把 Linux 桌面', 'Seu desktop'),
+      after: t('with a view.', '搬到海岛。', 'com vista.'),
       sentence: t(
-        'Trade the flat terminal and the AI chat window for a 3D world you build yourself. Every app you already use still runs inside it.',
-        '告别扁平的终端和 AI 聊天窗口，换成一个由你亲手搭建的 3D 世界。你现在用的每一个应用，照样在里面运行。',
-        'Troque o terminal sem graça e a janela de chat de IA por um mundo 3D construído por você. Todos os apps que você já usa continuam rodando lá dentro.'),
-      photo: t('Your character beside a desk and computer outside the turquoise cottage.', '你的角色站在蓝绿色小屋外的书桌和电脑旁。', 'Seu personagem ao lado de uma mesa com computador diante da casa turquesa.'),
-      night: t('The same desk at night, with the cottage windows lit.', '夜晚的同一张书桌，小屋的窗户亮着灯。', 'A mesma mesa à noite, com as janelas da casa acesas.'),
+        'Landside is a Linux window manager set on a 3D island. Open your usual apps, arrange your windows, and explore while your agents work.',
+        'Landside 是一款在 3D 小岛上运行的 Linux 窗口管理器。打开常用应用、整理窗口，也可以在智能体工作时去探索。',
+        'Landside é um gerenciador de janelas para Linux em uma ilha 3D. Abra seus apps, organize suas janelas e explore enquanto seus agentes trabalham.',
+      ),
+      photo: t('Zed and Chrome open above the shore in Landside, with the GIMP website in Chrome.',
+        'Landside 的海岸上方打开了 Zed 和 Chrome 窗口，Chrome 正显示 GIMP 官网。',
+        'Zed e Chrome abertos acima da orla no Landside, com o site do GIMP no navegador.'),
+      film: t('Landside launch film', 'Landside 发布短片', 'Vídeo de lançamento de Landside'),
+      seek: t('Film position', '视频进度', 'Posição do vídeo'),
+      audio: t('Watch the film', '观看短片', 'Assista ao vídeo'),
+      runtime: '0:46',
+      pausePreview: t('Pause preview', '暂停预览', 'Pausar prévia'),
+      playPreview: t('Play preview', '播放预览', 'Reproduzir prévia'),
+      unmute: t('Turn on sound', '打开声音', 'Ativar som'),
+      mute: t('Mute', '静音', 'Silenciar'),
+      captions: t('Captions', '字幕', 'Legendas'),
+      replay: t('Replay', '重新播放', 'Rever'),
+      expand: t('Watch full screen', '全屏播放', 'Ver em tela cheia'),
+      motion: t('Pause', '暂停', 'Pausar'),
+      resume: t('Play', '播放', 'Reproduzir'),
     },
-    light: {
-      lead: t('work by', '工作时段：', 'trabalhe de'),
-      words: { day: t('day.', '白天。', 'dia.'), sunset: t('sunset.', '黄昏。', 'tardinha.'), night: t('night.', '夜晚。', 'noite.') } as Record<Light, string>,
-      names: { day: t('Day', '白天', 'Dia'), sunset: t('Sunset', '黄昏', 'Pôr do sol'), night: t('Night', '夜晚', 'Noite') } as Record<Light, string>,
-      sentence: t(
-        'Set the island’s light in Settings or in game.toml. Your apps keep running while the sun goes down.',
-        '在设置或 game.toml 中切换小岛的光照。太阳落山时，你的应用照常运行。',
-        'Escolha a luz da ilha nas Configurações ou no game.toml. Seus aplicativos continuam abertos enquanto o sol se põe.'),
-      label: t('Island light', '小岛光照', 'Luz da ilha'),
-      captions: {
-        day: t('Midday on the island, captured in the game.', '游戏中实拍：小岛的正午。', 'Meio-dia na ilha, capturado no jogo.'),
-        sunset: t('Sunset on the island, captured in the game.', '游戏中实拍：小岛的黄昏。', 'Pôr do sol na ilha, capturado no jogo.'),
-        night: t('Night on the island, captured in the game.', '游戏中实拍：小岛的夜晚。', 'Noite na ilha, capturada no jogo.'),
-      } as Record<Light, string>,
+    demo: {
+      title: t('Try the layouts.', '试试窗口布局。', 'Teste os layouts.'),
+      intro: t('Drag a title bar to move a window. Pull an edge to resize it.', '拖动标题栏移动窗口，拖动边缘调整大小。', 'Arraste a barra de título para mover a janela ou uma borda para redimensioná-la.'),
+      touch: t('Swipe across a title bar. Drag a handle to move or resize the window.',
+        '沿标题栏横向滑动窗口，也可以拖动把手来移动或缩放。',
+        'Deslize pela barra de título. Arraste uma alça para mover ou redimensionar a janela.'),
+      keys: t('Use arrows to focus a neighbour or move a floating window. Shift and an arrow swap tiles. Use Ctrl and the arrow keys to resize.', '用方向键切换焦点或移动浮动窗口。按 Shift 和方向键交换平铺窗口，按 Ctrl 和方向键调整大小。', 'Use as setas para mudar o foco ou mover uma janela flutuante. Shift e uma seta trocam janelas de posição. Use Ctrl e as setas para redimensionar.'),
+      replay: t('Replay', '重播', 'Repetir'),
+      reset: t('Reset layout', '还原布局', 'Redefinir layout'),
+      apps: [t('Editor', '编辑器', 'Editor'), t('Terminal', '终端', 'Terminal'), t('Agent', '智能体', 'Agente'), t('Files', '文件', 'Arquivos')],
+      modes: {
+        dwindle: t('Each window splits a pane. Drag one onto another to swap them.', '每个新窗口拆分一个区域。将一个窗口拖到另一个上方即可交换位置。', 'Uma nova janela divide um painel. Arraste sobre outra para trocar de lugar.'),
+        tiled: t('Drag a window onto another to swap places in the grid.', '将一个窗口拖到另一个上方，即可在网格中交换位置。', 'Arraste uma janela sobre outra para trocá-las de lugar na grade.'),
+        floating: t('Drag windows freely. Select one to bring it to the front.', '自由拖动窗口，点击即可将它移到最前面。', 'Arraste as janelas livremente. Selecione uma para trazê-la à frente.'),
+        niri: t('Swipe sideways to change columns. Drag the active window’s edge to set its width.', '左右滑动切换窗口，拖动当前窗口的边缘调整列宽。', 'Deslize para trocar de coluna. Arraste a borda da janela ativa para ajustar a largura.'),
+      },
+      fallback: t('The dock offers four layouts.', '程序坞提供四种布局。', 'O dock oferece quatro layouts.'),
     },
-    story: {
-      chapters: [
-        [t('build the place you work.', '搭建你工作的地方。', 'construa onde você trabalha.'),
-         t('Lay paths, raise a cottage, put your desk by the water. Press B and the whole island is yours to shape.', '铺小路、盖小屋，把书桌放在水边。按 B，整座小岛任你塑造。', 'Abra caminhos, levante uma casa, ponha sua mesa perto da água. Pressione B e a ilha inteira é sua para moldar.')],
-        [t('every app comes with you.', '所有应用随你而来。', 'todos os apps vêm junto.'),
-         t('Your browser, editor and terminal open on screens inside the world on Linux. Nothing to switch, nothing to relearn.', '在 Linux 上，浏览器、编辑器和终端都在世界里的屏幕上打开。无需切换，无需重学。', 'No Linux, navegador, editor e terminal abrem em telas dentro do mundo. Nada para trocar, nada para reaprender.')],
-        [t('real apps, real work.', '真实的应用，真实的工作。', 'apps de verdade, trabalho de verdade.'),
-         t('Firefox, T3 Code, Codex and a terminal run side by side as windows on the island. F8 lines them up; Ctrl + Alt + K finds any of them.', 'Firefox、T3 Code、Codex 和终端作为窗口在小岛上并排运行。F8 把它们排好，Ctrl + Alt + K 随时找到任意一个。', 'Firefox, T3 Code, Codex e um terminal rodam lado a lado como janelas na ilha. F8 organiza tudo; Ctrl + Alt + K encontra qualquer uma.')],
-        [t('your AI walks beside you.', 'AI 就在你身边。', 'sua IA anda ao seu lado.'),
-         t('Not a chat box. Press Ctrl + J and Pip the otter takes the task, carries the work to a desk and comes to find you when a decision is due.', '不再是聊天框。按 Ctrl + J，水獭 Pip 接下任务，把工作搬到桌上，需要你做决定时会来找你。', 'Nada de caixa de chat. Pressione Ctrl + J e a lontra Pip pega a tarefa, leva o trabalho até uma mesa e vem te chamar quando precisa de uma decisão.')],
-        [t('it keeps your hours.', '它与你同作息。', 'ela segue seu horário.'),
-         t('The sun sets, the lamps come on and your work keeps running. This is how using a computer should feel.', '太阳落山，灯火亮起，你的工作照常进行。使用电脑本该是这种感觉。', 'O sol se põe, as luzes acendem e seu trabalho continua. É assim que usar um computador deveria ser.')],
-      ] as [string, string][],
-      desktop: [
-        t('Calculator, Firefox and a terminal open as windows outside Shell Cottage, captured in the game.', '游戏实拍：计算器、Firefox 和终端作为窗口在贝壳小屋外打开。', 'Calculadora, Firefox e um terminal abertos como janelas diante da Shell Cottage, capturados no jogo.'),
-        t('The launcher listing Firefox, Chrome, T3 Code, Codex CLI and OpenCode, captured in the game.', '游戏实拍：启动器列出 Firefox、Chrome、T3 Code、Codex CLI 和 OpenCode。', 'O lançador com Firefox, Chrome, T3 Code, Codex CLI e OpenCode, capturado no jogo.'),
-        t('Quick find listing every running window by desk and corner, captured in the game.', '游戏实拍：快速查找按书桌和工作区列出所有运行中的窗口。', 'A busca rápida lista cada janela aberta por mesa e canto, capturada no jogo.'),
+    features: {
+      title: t('Make it yours.', '打造你的桌面。', 'Do seu jeito.'),
+      enlarge: t('Enlarge screenshot', '放大截图', 'Ampliar captura'),
+      rows: [
+        {
+          title: t('Your agents, in person', '让智能体来到你身边', 'Seus agentes, em pessoa'),
+          text: t('Use Codex CLI, Claude Code, OpenCode or T3 Code. Each conversation gets a character. When an agent needs an answer, it runs over to find you. Click to pick up the conversation.',
+            '使用 Codex CLI、Claude Code、OpenCode 或 T3 Code，每段对话都有自己的角色。智能体需要你回复时，会跑过来找你。点一下就能回到对话。',
+            'Use Codex CLI, Claude Code, OpenCode ou T3 Code. Cada conversa ganha um personagem. Quando precisa de uma resposta, o agente corre até você. Clique nele para retomar a conversa.'),
+          views: [
+            { name: t('Request', '等待回复', 'Pedido'), image: 'agent-request', alt: t('The OpenCode red panda runs up with a request for review.', '代表 OpenCode 的小熊猫跑来，请你确认一项请求。', 'O panda-vermelho do OpenCode vem pedir uma revisão.') },
+            { name: t('Working', '工作中', 'Em ação'), image: 'agent-coding', alt: t('The red panda runs a command near the desk.', '小熊猫正在桌旁运行命令。', 'O panda-vermelho executa um comando perto da mesa.') },
+            { name: t('Characters', '角色', 'Personagens'), image: 'agent-rules', alt: t('Choose characters for each agent app and model in Settings.', '在设置里为智能体应用和模型选择角色。', 'Escolha um personagem por app e modelo nas configurações.') },
+          ],
+          route: 'guides/agents', link: t('Connect an agent', '连接智能体', 'Conecte um agente'),
+        },
+        {
+          title: t('Build a world with plugins', '用插件搭建新世界', 'Crie um mundo com plugins'),
+          text: t('Start with a new icon or a theme. Add a piece of furniture, a working elevator or an entire place to explore. The office and the Moon are both plugins you can build on and share.',
+            '从一枚图标或一套主题开始，也可以添加家具、能运行的电梯，甚至一整片可探索的新天地。办公室和月球都是插件，你可以在此基础上继续创作，与社区分享。',
+            'Comece por um ícone ou tema. Adicione um móvel, um elevador que funciona ou um lugar inteiro para explorar. O escritório e a Lua são plugins que você pode ampliar e compartilhar.'),
+          views: [
+            { name: t('Office', '办公室', 'Escritório'), image: 'office', alt: t('Workstations and elevators on the first floor of the Office plugin.', '办公室插件一楼的工作台和电梯。', 'Mesas e elevadores no primeiro andar do plugin de escritório.') },
+            { name: t('Moon', '月球', 'Lua'), image: 'moon-outpost', alt: t('A lunar outpost with a greenhouse and rover overlooking Earth.', '月球基地上的温室和月球车，远处是地球。', 'Estufa e veículo lunar em uma base com vista para a Terra.') },
+          ],
+          route: 'guides/plugins', link: t('Build a plugin', '开发插件', 'Crie um plugin'),
+        },
+        {
+          title: t('Your home, in sync', '和家中的设备同步', 'Sua casa em sincronia'),
+          text: t('Imagine switching on your desk lamp and seeing the same warm light on the island. Ask your agent to build a plugin that connects your lights, 3D printer, smart fridge or air purifier.',
+            '打开桌上的台灯，岛上也亮起同样温暖的灯光。让智能体帮你开发插件，把家里的灯、3D 打印机、智能冰箱或空气净化器连接到岛上。',
+            'Imagine acender a luminária da sua mesa e ver a mesma luz na ilha. Peça ao seu agente um plugin para conectar as luzes, a impressora 3D, a geladeira inteligente ou o purificador de ar.'),
+          views: [
+            { name: t('Desk lamp', '台灯', 'Luminária'), image: 'lamp', alt: t('A desk lamp lights the island workspace after sunset.', '日落后，台灯照亮岛上的工作区。', 'Uma luminária ilumina a mesa na ilha ao anoitecer.') },
+            { name: t('3D printer', '3D 打印机', 'Impressora 3D'), image: 'printer', alt: t('A 3D printer outside the harbour shop.', '港口商店外的 3D 打印机。', 'Uma impressora 3D do lado de fora da loja do porto.') },
+          ],
+          route: 'guides/plugins', link: t('Create an integration', '开发设备集成', 'Crie uma integração'),
+        },
+        {
+          title: t('Down to the last button', '每个按钮，都由你决定', 'Até o último botão'),
+          text: t('Change the shape of a button, replace the icons or rearrange the menus. Pick a theme from the marketplace or make your own with the fonts and colours you like.',
+            '改变按钮形状，替换图标，重新布局菜单。可以从插件市场挑选主题，也可以用喜欢的字体和配色自己设计。',
+            'Mude o formato dos botões, troque os ícones e reorganize os menus. Escolha um tema no mercado ou crie o seu com as fontes e cores que preferir.'),
+          views: [
+            { name: t('Classic', '经典', 'Clássico'), image: 'appearance-light', alt: t('Appearance settings with the stock Landside controls.', 'Landside 默认控件下的外观设置。', 'Configurações de aparência com os controles originais do Landside.') },
+            { name: t('Neutral', '中性', 'Neutro'), image: 'neutral-light', alt: t('The same Appearance settings in the light Neutral UI theme.', '用 Neutral UI 浅色主题查看相同的外观设置。', 'As mesmas configurações com o tema claro do Neutral UI.') },
+          ],
+          route: 'marketplace', link: t('Browse the marketplace', '浏览插件市场', 'Explore o mercado'),
+        },
       ],
-      hint: t('Drag to look around. Scroll to fly.', '拖动环顾四周，滚动即可飞行。', 'Arraste para olhar em volta. Role para voar.'),
-      loading: t('Loading the island', '正在载入小岛', 'Carregando a ilha'),
-      caption: t('The starter island, rendered live from the game’s own 3D models.', '初始小岛，由游戏自己的 3D 模型实时渲染。', 'A ilha inicial, renderizada ao vivo com os modelos 3D do próprio jogo.'),
-    },
-    steps: [
-      [t('first, build a desk.', '先搭一张书桌。', 'primeiro, monte a mesa.'),
-       t('Press B for Builder. Put a desk by the water, or drop in a furnished room and walk inside.', '按 B 打开建造。把书桌放在水边，或直接放一间带家具的房间走进去。', 'Pressione B para construir. Ponha a mesa perto da água ou uma sala mobiliada e entre nela.')],
-      [t('then sit at the computer.', '然后坐到电脑前。', 'depois, sente ao computador.'),
-       t('Press M to give a project its own work corner and link a folder on this computer.', '按 M 为项目设一个工作区，并关联本机上的文件夹。', 'Pressione M para dar ao projeto um espaço de trabalho e vincular uma pasta deste computador.')],
-      [t('your apps open here.', '应用就在这里打开。', 'os apps abrem aqui.'),
-       t('On Linux, Ctrl + Alt + A launches installed apps such as Firefox as windows on the island. F8 shows them all.', '在 Linux 上，按 Ctrl + Alt + A 把 Firefox 等已安装的应用作为窗口在小岛上打开，按 F8 查看全部窗口。', 'No Linux, Ctrl + Alt + A abre aplicativos instalados, como o Firefox, em janelas na ilha. F8 mostra todas.')],
-      [t('pip works while you walk.', '你散步，Pip 干活。', 'o pip trabalha enquanto você passeia.'),
-       t('Ctrl + J sends Pip a task through the Codex CLI. The otter carries folders to a desk and comes to find you when a decision is due.', '按 Ctrl + J 通过 Codex CLI 给 Pip 派任务。水獭会把文件夹搬到桌上，需要你做决定时会来找你。', 'Ctrl + J envia uma tarefa ao Pip pela CLI do Codex. A lontra leva pastas até a mesa e vem te chamar quando precisa de uma decisão.')],
-    ] as [string, string][],
-    keys: {
-      title: t('keys', '按键', 'teclas'),
-      hint: t('Press one on your keyboard', '在键盘上按一下试试', 'Aperte uma no teclado'),
-      tiles: [
-        { key: 'B', label: t('Build', '建造', 'Construir') },
-        { key: 'Tab', label: t('Phone', '手机', 'Telefone') },
-        { image: 'build', video: 'build', label: t('Builder', '建造模式', 'Construtor'), alt: t('A furnished room placed in Builder.', '在建造模式中放置带家具的房间。', 'Uma sala mobiliada posta no construtor.') },
-        { key: 'M', label: t('Work corners', '工作区', 'Espaços') },
-        { key: 'F8', label: t('Windows', '窗口', 'Janelas') },
-        { image: 'app-library', label: t('All apps', '全部应用', 'Todos os apps'), alt: t('The All apps picker listing installed Linux apps.', '列出已安装 Linux 应用的“全部应用”面板。', 'O seletor Todos os apps com aplicativos Linux instalados.') },
-        { key: 'H', label: t('Watch', '手表', 'Relógio') },
-        { key: 'V', label: t('Headset', '头显', 'Visor') },
-        { key: 'I', label: t('Pockets', '口袋', 'Bolsos') },
-        { image: 'radio_jazz', label: t('Cove Radio', 'Cove 电台', 'Rádio Cove'), alt: t('Cove Radio playing on the island with a puffin record sleeve.', '小岛上播放的 Cove 电台，唱片封套上是一只海鹦。', 'A Rádio Cove tocando na ilha, com uma capa de disco de papagaio-do-mar.') },
-        { key: 'C', label: t('Camera', '拍照', 'Câmera') },
-        { key: 'T', label: t('Travel', '旅行', 'Viajar') },
-        { key: 'Ctrl J', label: t('Pip', 'Pip', 'Pip') },
-        { image: 'office-studio', label: t('Office', '办公室', 'Escritório'), alt: t('The Office plugin’s studio floor with a screening room.', 'Office 插件的工作室楼层与放映室。', 'O andar de estúdios do plugin Office, com sala de projeção.') },
-        { key: 'E', label: t('Use', '使用', 'Usar') },
-        { key: 'Esc', label: t('Back', '返回', 'Voltar') },
-      ] as Tile[],
     },
     try: {
-      lines: [t('try the island', '先上岛', 'prove a ilha'), t('first.', '看看。', 'antes.')],
-      sentence: t('Get a taste of the game without leaving your computer.', '无需离开你的电脑，先尝尝游戏的味道。', 'Prove o jogo sem sair do seu computador.'),
-      note: t(
-        'The trials open a sample island for one session. Apps, windows and the Linux desktop show “For the full version, run on Linux.”',
-        '体验版会打开一座示例小岛，进度只保留在本次会话。应用、窗口和 Linux 桌面功能会提示“完整版请在 Linux 上运行”。',
-        'As demos abrem uma ilha de exemplo por uma sessão. Apps, janelas e o desktop Linux mostram “For the full version, run on Linux.”'),
-      offline: t('Downloads are not hosted yet, so these lead to the build guides.', '下载文件尚未上线，按钮会带你到构建指南。', 'Os downloads ainda não estão hospedados; os botões levam aos guias de compilação.'),
-    },
-    lineup: {
-      plugins: t('Plugins', '插件', 'Plugins'),
-      guides: t('Guides', '指南', 'Guias'),
-      all: t('Open the marketplace', '打开插件市场', 'Abrir o mercado'),
-    },
-    footer: {
-      lines: [t('come to', '来岛上', 'venha para'), t('the island.', '坐坐。', 'a ilha.')],
+      island: t('The first desk outside the cottage on Landside.', 'Landside 小屋前的第一张电脑桌。', 'A primeira mesa ao lado da casa no Landside.'),
+      title: t('Get Landside.', '开始使用 Landside。', 'Comece a usar.'),
+      full: t('Linux desktop', 'Linux 桌面', 'Desktop Linux'),
+      install: t('Run the full Wayland window manager on Ubuntu, Arch Linux or Omarchy. Keep your current desktop or boot straight into Landside.',
+        '在 Ubuntu、Arch Linux 或 Omarchy 上运行完整的 Wayland 窗口管理器。可以保留原来的桌面，也可以开机直接进入 Landside。',
+        'Use o gerenciador de janelas Wayland completo no Ubuntu, Arch Linux ou Omarchy. Mantenha seu desktop atual ou inicie direto no Landside.'),
+      sentence: t('Explore a sample island for one session.', '在一次会话中探索示例小岛。', 'Explore uma ilha de exemplo por uma sessão.'),
+      note: t('Progress ends when you leave. Launching Linux apps and managing windows require the full Linux version.',
+        '退出后进度不会保留。启动 Linux 应用和管理窗口需要完整的 Linux 版本。',
+        'O progresso termina ao sair. Para abrir apps Linux e gerenciar janelas, use a versão completa para Linux.'),
+      builds: t('Build a trial', '构建体验版', 'Compile uma demo'),
     },
   }
 }

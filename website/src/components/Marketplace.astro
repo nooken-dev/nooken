@@ -11,23 +11,23 @@ const t = translate(locale)
 const items = pluginIds.map(id => plugin(id, locale))
 ---
 <div data-marketplace>
-  <header class="page-head peach field frame" data-rise>
+  <header class="page-head frame" data-rise>
     <h1>{c.marketplace}</h1>
-    <p class="lead">{t('Plugins for the island: places, characters, looks and devices. Each one shows how it installs, and every listing links to its open-source GitHub repository.',
-      '为小岛准备的插件：地点、角色、外观和设备。每个插件都写明安装方式，并链接到它的开源 GitHub 仓库。',
-      'Plugins para a ilha: lugares, personagens, visuais e dispositivos. Cada um mostra como instalar e leva ao seu repositório aberto no GitHub.')}</p>
-    <noscript><p>{m.noJs}</p></noscript>
-    <div class="market-tools" data-filters hidden>
+    <p class="lead">{t('Add places, characters, themes and devices to your island. Each listing includes setup instructions and a link to its source.',
+      '为小岛添加地点、角色、主题和设备。每个插件都附有安装步骤和源码链接。',
+      'Adicione lugares, personagens, temas e dispositivos à ilha. Cada plugin inclui instruções de instalação e um link para o código.')}</p>
+    <noscript><p>{m.noJs}</p><style>.market-tools[data-filters] { display: none }</style></noscript>
+    <div class="market-tools" data-filters>
       <label class="sr" for="plugin-search">{m.search}</label>
-      <input id="plugin-search" type="search" placeholder={m.search} autocomplete="off" />
+      <input id="plugin-search" type="search" placeholder={m.search} autocomplete="off" disabled />
       <div class="chips" role="group" aria-label={m.type}>
         {(['all', ...kinds] as const).map(kind => (
-          <button type="button" data-filter={kind} aria-pressed={kind === 'all' ? 'true' : 'false'}>
+          <button type="button" disabled data-filter={kind} aria-pressed={kind === 'all' ? 'true' : 'false'}>
             {m[kind]}<b>{items.filter(item => kind === 'all' || item.kind === kind).length}</b>
           </button>
         ))}
       </div>
-      <a class="btn quiet" href="#submit" hidden data-submit>{m.submit}<Icon name="down" /></a>
+      <a class="btn quiet" href="#submit" data-submit>{m.submit}<Icon name="down" /></a>
     </div>
   </header>
   <div class="catalog frame">
@@ -59,10 +59,9 @@ const items = pluginIds.map(id => plugin(id, locale))
   <Publish {locale} />
 </div>
 <script>
-  import { gsap } from 'gsap'
+  import { rise } from '../scripts/motion'
   import { setupDrafts } from '../lib/drafts'
   import { setupFilter } from '../lib/filter'
-  import { reduced } from '../scripts/chrome'
 
   for (const market of document.querySelectorAll<HTMLElement>('[data-marketplace]')) {
     const refresh = setupFilter(market)
@@ -70,7 +69,7 @@ const items = pluginIds.map(id => plugin(id, locale))
     const listings = market.querySelector<HTMLElement>('[data-local-listings]')!
     const template = market.querySelector<HTMLTemplateElement>('[data-local-listing]')!
     // Re-run the cascade whenever the filter or the search changes the visible rows.
-    const cascade = () => { if (!reduced()) gsap.fromTo(market.querySelectorAll('.listing:not([hidden])'), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.45, ease: 'power3.out', overwrite: true }) }
+    const cascade = () => rise([...market.querySelectorAll('.listing:not([hidden])')])
     market.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', cascade))
     market.querySelector('input[type=search]')!.addEventListener('input', cascade)
     cascade()

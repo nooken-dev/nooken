@@ -1,111 +1,133 @@
 ---
 import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
 import { landing } from '../lib/landing'
-import { marketText, plugin, pluginIds } from '../lib/catalog'
-import { creatorIds, guideNames, playerIds } from '../lib/guides'
+import MoonTour from './MoonTour.astro'
+import LayoutDemo from './LayoutDemo.astro'
 import Icon from './Icon.astro'
+import '../styles/home.css'
+
 interface Props { locale: Locale }
 const { locale } = Astro.props
 const c = labels(locale)
+const language = { en: 'en', zh: 'zh-CN', pt: 'pt-BR' }[locale]
 const w = landing(locale)
-const m = marketText(locale)
-const names = guideNames(locale)
-const items = pluginIds.map(id => plugin(id, locale))
-const platforms = [['mac', 'apple'], ['windows', 'windows'], ['web', 'globe']] as const
-// Each chapter is one camera shot over the live island; see src/scripts/home.ts.
-const chapters = ['desk', 'screen', 'apps', 'pip', 'dusk'].map((id, i) => ({ id, title: w.story.chapters[i][0], text: w.story.chapters[i][1] }))
+const platforms = [['mac', 'apple', 'Mac'], ['windows', 'windows', 'Windows'], ['web', 'globe', 'Web']] as const
+const media = (file: string) => url('media/' + file + '.webp')
 ---
-<section class="story" data-story aria-label="Puffin Bay">
-  <div class="stage" data-stage>
-    <picture>
-      <source media="(max-width: 760px)" srcset={url('media/island-tall.webp')} width="780" height="1688" />
-      <img class="poster" src={url('media/island-wide.webp')} width="2400" height="1500" alt={w.story.caption} fetchpriority="high" />
-    </picture>
-    <canvas data-island aria-label={w.story.caption} role="img" data-models={url('')} data-screen={url('media/desk-apps.webp')}></canvas>
-    <div class="desktop" data-desktop aria-hidden="true">
-      {['desk-apps', 'desk-launcher', 'desk-find'].map((file, i) => (
-        <img src={url('media/' + file + '.webp')} width="1600" height="960" alt={w.story.desktop[i]} loading="lazy" />
-      ))}
-    </div>
-    <p class="loading" data-loading>{w.story.loading}<span></span></p>
-    <p class="hint" data-hint hidden>{w.story.hint}</p>
-    <p class="tip" data-tip hidden aria-hidden="true"></p>
+<header class="hero frame">
+  <div class="statement">
+    <h1><span><span>{w.hero.first}</span></span> <span><span>{w.hero.after}</span></span></h1>
+    <p class="lead">{w.hero.sentence}</p>
+    <a class="tour-link link" href="#tour">{c.tour}<Icon name="down" /></a>
   </div>
-  <div class="chapter hero-card" data-chapter="hero">
-    <div class="card">
-      <h1>{w.hero.lines.map(line => <span>{line}</span>)}</h1>
-      <p>{w.hero.sentence}</p>
-      <div class="actions">
-        <a class="btn" href="#try">{c.try}<Icon name="down" /></a>
-        <a class="btn quiet" href={href(locale, 'guides/linux')}>{c.linux}</a>
-      </div>
-    </div>
-  </div>
-  {chapters.map((chapter, i) => (
-    <div class:list={['chapter', i % 2 && 'right']} data-chapter={chapter.id}>
-      <div class="card">
-        <h2>{chapter.title}</h2>
-        <p>{chapter.text}</p>
-      </div>
-    </div>
-  ))}
-  <div class="chapter try-card" data-chapter="night" id="try">
-    <div class="card night">
-      <h2>{w.try.lines.map(line => <span>{line}</span>)}</h2>
-      <p class="taste">{w.try.sentence}</p>
-      <div class="buttons pass">
-        {platforms.map(([platform, icon]) => (
-          <a class="btn" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
-            {c.platform[platform]}<Icon name={icon} />
+  <div class="showreel">
+    <figure class="cinema" data-cinema>
+      <div class="film-frame">
+        <canvas aria-hidden="true" width="96" height="54"></canvas>
+        <picture class="film-poster">
+          <source media="(max-width: 680px)" srcset={media('intro-compact')} />
+          <source media="(max-width: 1510px)" srcset={media('hero')} />
+          <img src={media('intro')} alt={w.hero.photo} width="1920" height="1080" fetchpriority="high" />
+        </picture>
+        <video playsinline hidden preload="none" aria-label={w.hero.film} data-film>
+          <source media="(max-width: 680px)" src={url('media/intro-small.mp4')} type="video/mp4" />
+          <source src={url('media/intro.mp4')} type="video/mp4" />
+          <track kind="captions" src={url('media/intro-' + locale + '.vtt')} srclang={language} label={w.hero.captions} default={locale !== 'en'} />
+        </video>
+        <video muted loop playsinline hidden preload="none" aria-hidden="true" data-preview={url('media/preview.mp4')}></video>
+        <button type="button" class="watch" data-watch hidden data-label={w.hero.audio + ', ' + w.hero.runtime} aria-haspopup="dialog" aria-label={w.hero.audio + ', ' + w.hero.runtime}>
+          <span class="play-mark"><Icon name="play" /><span class="watch-label">{w.hero.audio} <small>{w.hero.runtime}</small></span></span>
+        </button>
+        <noscript>
+          <a class="watch" href={url('media/intro.mp4')}>
+            <span class="play-mark"><Icon name="play" />{w.hero.audio}</span>
           </a>
-        ))}
+        </noscript>
+        <button type="button" class="preview-play" hidden data-preview-play data-pause={w.hero.pausePreview}
+          data-resume={w.hero.playPreview} aria-label={w.hero.pausePreview}>
+          <Icon name="pause" /><Icon name="play" />
+        </button>
       </div>
-      <p class="note">{w.try.note}{!trials && <> {w.try.offline}</>}</p>
-    </div>
+      <figcaption class="film-controls" hidden>
+        <button type="button" class="motion" data-motion data-pause={w.hero.motion} data-resume={w.hero.resume}
+          data-replay={w.hero.replay} aria-label={w.hero.motion}>
+          <Icon name="pause" /><Icon name="play" /><Icon name="replay" />
+        </button>
+        <button type="button" class="listen" data-sound data-mute={w.hero.mute} data-unmute={w.hero.unmute} aria-label={w.hero.mute}>
+          <Icon name="muted" /><Icon name="audio" />
+        </button>
+        <label class="seek" hidden>
+          <span class="sr">{w.hero.seek}</span>
+          <input type="range" min="0" max="1" step="0.1" value="0" />
+          <span aria-hidden="true"><i></i></span>
+        </label>
+        <div>
+          <span data-time hidden></span>
+          <button type="button" hidden data-captions aria-label={w.hero.captions} aria-pressed="false" title={w.hero.captions}><Icon name="captions" /></button>
+          <button type="button" hidden data-expand aria-label={w.hero.expand} title={w.hero.expand}><Icon name="expand" /></button>
+        </div>
+      </figcaption>
+    </figure>
   </div>
-</section>
+</header>
 
-<section class="keys field" aria-labelledby="keys-title">
-  <div class="wall" data-wall>
-    <div class="tile title">
-      <h2 id="keys-title">{w.keys.title}</h2>
-      <p>{w.keys.hint}</p>
-    </div>
-    {w.keys.tiles.slice(0, 15).map(tile => tile.image ? (
-      <figure class="tile photo">
-        {tile.video
-          ? <video muted loop playsinline preload="none" poster={url('media/' + tile.image + '.webp')} aria-label={tile.alt} data-autoplay><source src={url('media/' + tile.video + '.mp4')} type="video/mp4" /></video>
-          : <img src={url('media/' + tile.image + '.webp')} loading="lazy" width="640" height="640" alt={tile.alt} />}
-        <figcaption class="cap">{tile.label}</figcaption>
-      </figure>
-    ) : (
-      <div class="tile" data-key={tile.key!.toLowerCase()}>
-        <span class:list={['k', tile.key!.length > 2 && 'long']}>{tile.key}</span>
-        <span class="cap">{tile.label}</span>
-      </div>
+<div class="lunar">
+  <MoonTour {locale} />
+  <LayoutDemo {locale} />
+</div>
+
+<section class="features frame" aria-labelledby="work-title">
+  <h2 id="work-title" data-enter>{w.features.title}</h2>
+  <div class="stories" data-stories>
+    {w.features.rows.map((row, i) => (
+      <article>
+        <figure class="story-view">
+          <div class="views">
+            {row.views.map((view, j) => <img loading="lazy" width="1920" height="1080" hidden={j > 0} alt={view.alt} src={media(view.image)} />)}
+            <button class="enlarge" type="button" hidden aria-haspopup="dialog" aria-label={w.features.enlarge + ' · ' + row.title} title={w.features.enlarge}>
+              <Icon name="expand" />
+            </button>
+            <div class="view-switch" role="group" aria-label={row.title} hidden>
+              {row.views.map((view, j) => <button type="button" aria-pressed={j === 0}>{view.name}</button>)}
+            </div>
+          </div>
+        </figure>
+        <div class="story-copy" data-story={i} data-rise>
+          <h3>{row.title}</h3>
+          <p>{row.text}</p>
+          {row.route && <a class="link" href={href(locale, row.route)}>{row.link}<Icon name="right" /></a>}
+        </div>
+      </article>
     ))}
   </div>
 </section>
 
-<section class="lineup field frame" aria-label={c.marketplace + ' · ' + c.docs}>
-  <section aria-labelledby="lineup-plugins">
-    <h2 id="lineup-plugins">{w.lineup.plugins}</h2>
-    <ul data-stagger>
-      {items.map(item => (
-        <li><a href={href(locale, 'marketplace/' + item.id)}><b>{item.name}</b><span>{m[item.kind]}</span><i></i><em>v{item.version}</em></a></li>
-      ))}
-    </ul>
-    <a class="btn quiet more" href={href(locale, 'marketplace')}>{w.lineup.all}<Icon name="right" /></a>
-  </section>
-  <section aria-labelledby="lineup-guides">
-    <h2 id="lineup-guides">{w.lineup.guides}</h2>
-    <ul data-stagger>
-      {[...playerIds, ...creatorIds].map(id => (
-        <li><a href={href(locale, 'guides/' + id)}><b>{names[id]}</b><span>{(playerIds as readonly string[]).includes(id) ? c.players : c.creators}</span><i></i><em>→</em></a></li>
-      ))}
-    </ul>
-  </section>
+<section class="get inverse frame" id="try" aria-labelledby="get-title">
+  <h2 id="get-title" data-enter>{w.try.title}</h2>
+  <div class="choices">
+    <div data-rise>
+      <h3>{w.try.full}</h3>
+      <p>{w.try.install}</p>
+      <a class="btn accent" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
+    </div>
+    <div class="pass" data-rise>
+      <h3>{trials ? c.try : w.try.builds}</h3>
+      <p>{w.try.sentence} {w.try.note}</p>
+      <div class="platforms">
+        {platforms.map(([platform, icon, name]) => (
+          <a class="link" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
+            <Icon name={icon} />{name}<Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
 </section>
+
+<dialog data-viewer data-ui class="viewer">
+  <form method="dialog"><button type="submit" aria-label={c.close} title={c.close}><Icon name="close" /></button></form>
+  <div data-media></div>
+</dialog>
 
 <script>
   import '../scripts/home'

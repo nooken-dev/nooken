@@ -1,0 +1,118 @@
+---
+import { translate, url, type Locale } from '../lib/site'
+import { buildings, tourCopy } from '../lib/tour'
+import tools from '../../../game/assets/badges/build.svg?url'
+import Icon from './Icon.astro'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const w = tourCopy(locale)
+const t = translate(locale)
+const search = t('Find a piece', '搜索物件', 'Procurar peça')
+const undo = t('Undo', '撤销', 'Desfazer')
+const redo = t('Redo', '重做', 'Refazer')
+const fold = t('Show or hide pieces', '显示或隐藏物件', 'Mostrar ou ocultar peças')
+// Same order as the Moon tab in the native build catalog.
+const order = ['habitat', 'greenhouse', 'rover', 'dish', 'solar', 'flag', 'crate', 'beacon']
+---
+<div class="build-tray" role="group" aria-label={w.place} data-ui hidden>
+  <div class="builder-tools">
+    <div class="builder-head">
+      <img src={tools} alt="" width="44" height="44" />
+      <strong>{t('Builder', '建造工具', 'Construtor')}</strong>
+      <button type="button" data-undo disabled aria-label={undo} title={undo}><Icon name="undo" /></button>
+      <button type="button" data-redo disabled aria-label={redo} title={redo}><Icon name="undo" /></button>
+    </div>
+    <button type="button" data-done><Icon name="check" />{w.done}</button>
+  </div>
+  <div class="builder-shelf">
+    <div class="builder-tabs">
+      <span class="category">{t('Moon', '月球', 'Lua')}</span>
+      <input type="search" hidden aria-label={search} placeholder={search} autocomplete="off" spellcheck="false" />
+      <button type="button" data-find aria-label={search} aria-pressed="false" title={search}>
+        <Icon name="search" /><Icon name="close" />
+      </button>
+      <button type="button" data-fold aria-label={fold} aria-controls="moon-pieces" aria-expanded="true" title={fold}>
+        <Icon name="chevron" />
+      </button>
+    </div>
+    <div class="builder-pieces" id="moon-pieces">
+      {order.map(item => {
+        const index = buildings.findIndex(id => id === item)
+        return (
+          <button type="button" data-item={item} aria-pressed={index === 0} title={w.objects[index]}>
+            <img loading="lazy" src={url('media/moon_' + item + '.webp')} alt="" width="224" height="224" />
+            <span>{w.objects[index]}</span>
+          </button>
+        )
+      })}
+      <p role="status" hidden>{t('No matching pieces', '找不到此物件', 'Nenhuma peça encontrada')}</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .build-tray[data-ui] {
+    position: absolute; inset: 0 4% 0 36%; z-index: 2; pointer-events: none;
+    font-size: clamp(15px, min(1.1cqw, 1.95cqh), 21px); color: var(--hud-ink); font-weight: 900; line-height: 1.2;
+  }
+  .builder-tools, .builder-shelf { position: absolute; inset-inline: 0; }
+  .builder-tools, .builder-head, .builder-tabs, [data-done] { display: flex; align-items: center; gap: .42em; }
+  .builder-tools { top: 4%; align-items: start; justify-content: space-between; }
+  .builder-head, .builder-shelf {
+    pointer-events: auto; background: var(--hud-paper); border-radius: 1.5em; border: .15em solid;
+    box-shadow: inset 0 -.3em var(--hud-cast), 0 .3em #10283366;
+  }
+  .builder-head { padding: .44em .63em .72em; }
+  .builder-head img { width: 2.25em; }
+  .builder-head strong { margin-right: .4em; }
+  .build-tray button, .category {
+    border: max(2px, .14em) solid; background: var(--hud-face); border-radius: 50%;
+    box-shadow: inset 0 -.14em #dec489, 0 .13em #203a4245;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 2.4em; min-width: 2.4em; flex: none; pointer-events: auto;
+  }
+  .build-tray button:disabled { opacity: .42; box-shadow: none; }
+  .build-tray :global(svg) { width: 1.32em; height: 1.32em; stroke-width: 2.2; }
+  [data-redo] :global(svg) { transform: scaleX(-1); }
+  [data-fold][aria-expanded=false] :global(svg) { transform: rotate(180deg); }
+  [data-find][aria-pressed=false] :global(svg:last-child), [data-find][aria-pressed=true] :global(svg:first-child) { display: none; }
+  .build-tray [data-done] { border-radius: 1em; min-width: 6.9em; height: 2.9em; padding: 0 .9em .14em; font-size: 1.12em; }
+  .builder-shelf { bottom: max(10%, 74px); width: fit-content; margin-inline: auto; max-width: 100%; padding: .48em .6em .9em; }
+  .category { border-radius: .84em; padding: 0 .64em .1em; margin-right: auto; }
+  .builder-tabs { padding-inline: .14em; }
+  .builder-tabs input {
+    border: 2px solid; background: white; padding: .32em .68em; border-radius: .74em;
+    font-size: max(16px, .92em); font-weight: 750; min-width: 0; width: min(48%, 20em);
+  }
+  .builder-pieces {
+    display: flex; align-items: stretch; gap: .42em; padding: .5em .18em .46em; overflow-x: auto;
+    overscroll-behavior-inline: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #bca578 transparent;
+  }
+  .builder-pieces p { padding: 1.5em; }
+  .builder-pieces [data-item] {
+    flex-direction: column; width: 8.15em; gap: .32em; height: 7.54em; padding: .35em .12em;
+    border-radius: 1.02em; scroll-snap-align: start; font-size: .82em;
+  }
+  .builder-pieces img { width: 4.55em; height: 4.55em; object-fit: contain; }
+  .build-tray :is([data-done], .category, [aria-pressed=true]) {
+    background: var(--hud-active); box-shadow: inset 0 -.22em #d59940, 0 .16em #203a4245;
+  }
+  .build-tray button:enabled:hover { background: #fff1ba; }
+  .build-tray :is([aria-pressed=true], [data-done]):hover { background: #ffe999; }
+  .build-tray button:active { transform: translateY(.1em); box-shadow: inset 0 -.08em #b79767; }
+  .build-tray button:focus-visible { outline-offset: -4px; }
+  .build-tray:has([data-fold][aria-expanded=false]) .builder-shelf { width: min(100%, 21em); }
+  @media (min-width: 1160px) and (min-aspect-ratio: 6/5) {
+    .builder-shelf { width: min(100%, 59em); }
+    .builder-pieces [data-item] { flex: 1; min-width: 0; max-width: 8.6em; font-size: min(.82em, .81cqw); }
+  }
+  @media (width < 980px), (aspect-ratio < 6/5) {
+    .build-tray[data-ui] { inset-inline: 2.8%; font-size: clamp(12px, 3.3cqw, 16px); }
+    .builder-head { gap: .26em; }
+    .builder-shelf { bottom: max(12%, 54px); }
+    .builder-pieces [data-item] { font-size: max(11px, .84em); height: min(7.45em, 17cqh); }
+    .builder-pieces img { height: min(4.45em, 9cqh); }
+    .build-tray [data-done] { min-width: 0; padding-inline: .7em; }
+  }
+</style>
