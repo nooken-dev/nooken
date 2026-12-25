@@ -118,7 +118,7 @@ function navigation(){
     text('Item actions','Right-click an island object or point at it and press F to open its actions in a centered window. Tab moves between actions and Esc closes the window. On the Linux desktop, click a file or press E to open its default app inside Puffin Bay.',
       actions(act('Try item details','item:trunk','cube'),act('Try file details','item:floor_notes','file')))+
     text('Web compasses','Paste a web address to save a compass. The site icon is printed around the globe and appears in Item details. The stock globe appears while artwork is unavailable. Research board cards show the site icon for a web reference or a pinned compass.',
-      actions(act('Try a web compass','item:lightstation_compass','browser'),act('Try pinned links','previewLinkBoard','pin')))+
+      actions(act('Try a web compass','previewCompass','browser'),act('Try pinned links','previewLinkBoard','pin')))+
     text('Computer desktops','Click a computer or sit in front of it to open its menu. Resume windows is at the top when the computer has open or saved windows. Apps keep running when you return to the island. After restarting Puffin Bay, Resume windows reopens the saved windows on that computer. Use All apps to find another app.',
       actions(to('computer','Open a computer','desktop'),act('Sit at a computer','computerSeat','laptop'),act('Choose a copy destination','computerTransfer','copy')))+
     text('Conference TV','Click the TV, choose Share screen, then select an open app window. Esc returns to the island. Open the TV again to stop sharing.',

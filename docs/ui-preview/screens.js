@@ -591,6 +591,12 @@ function pocketLocation(id){
 }
 const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
 let pocketCount=null,slotItem=''
+function sampleCompass(){
+  const id='lightstation_compass'
+  if(!storedIn(id)&&!groundItems.has(id)&&!rackItems.has(id))unnumberedItems.push(id)
+  return id
+}
+commands.previewCompass=()=>commands.item(sampleCompass())
 const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{const old=selectedItem;selectedItem=id;go('item');if(history.length)history[history.length-1].selectedItem=old}
@@ -703,7 +709,7 @@ register('bag','Pockets','bag',()=>{
     <div class="gameplay-scroll"><div class="gameplay-grid" style="--pocket-columns:${columns}">${tiles}</div><p class="bay-empty" hidden>No matches here.</p></div>${footer}</div>`
 },'inventory bag')
 register('item','Item details','cube',()=>{
-  const id=selectedItem,inPockets=allPocketItems().includes(id)||inventoryRecords.get(id)?.location==='Pockets',picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
+  const id=selectedItem,inPockets=allPocketItems().includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
   if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`
   const opens={link:['Open in browser','browser','browser'],computer:['Computer menu','computer','laptop']}
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
