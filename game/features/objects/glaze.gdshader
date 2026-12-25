@@ -5,6 +5,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // UV is a pair of discrete material selectors. COLOR contains the linear
 // underpaint and per-vertex contact shading baked on each moving assembly.
 uniform vec4 dyes[21];
+instance uniform float underpaint_floor = 0.;
 instance uniform vec3 printer_tether_shift = vec3(0.);
 instance uniform int printer_filament_bands = 0;
 instance uniform vec3 printer_filament_band_1;
@@ -13,11 +14,12 @@ instance uniform vec3 printer_filament_band_3;
 instance uniform vec3 printer_filament_band_4;
 varying vec3 local;
 varying vec3 pigment;
+varying flat int tint;
 varying flat int finish;
 
 void vertex() {
 	local = VERTEX;
-	int tint = clamp(int(UV.x), 0, 20);
+	tint = clamp(int(UV.x), 0, 20);
 	finish = int(UV.y);
 	pigment = dyes[tint].rgb * COLOR.rgb;
 	if (dot(printer_tether_shift, printer_tether_shift) > 0.) {
@@ -49,6 +51,10 @@ float timber(vec3 p, int direction) {
 
 void fragment() {
 	vec3 ink = pigment;
+	if (underpaint_floor > 0.) {
+		vec3 dye = dyes[tint].rgb;
+		ink = clamp(ink, dye * underpaint_floor, dye);
+	}
 	float shine = .57;
 	float polish = .28;
 	float metal = .0;

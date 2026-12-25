@@ -15,6 +15,7 @@ const LETTERS := preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
 const NORTH := [-16, -14, -8, -6, 6, 8, 14, 16]
 const SIDES := [-12, -10, -6, -4, 2, 12]
 const LOBBY := [-16, -1, 1, 16]
+const SHARED_FURNISHINGS := ["wall", "arch", "window", "door", "desk", "table", "chair", "sofa"]
 static var _meshes := {}
 
 
@@ -214,14 +215,12 @@ static func _letters(parent: Node3D, caption: String, at: Vector3, width: float,
 
 
 static func decorate(obj: Node3D, o: Dictionary) -> void:
-    if o.kind != "door" and o.kind != "office_elevator": return
-    if o.kind == "door":
-        # Keep the sliding leaves and their jamb in the same light as the
-        # dividers. Never edit the shared Island door material.
+    if o.kind in SHARED_FURNISHINGS:
+        # Give stock partitions and furniture the Office trim without changing their island materials.
         for part in obj.get_children():
             if part is MeshInstance3D and part.material_override is ShaderMaterial and part.material_override.shader == Kit.Host.GLAZE:
                 part.material_override = Kit.material(int(o.style))
-    if o.kind == "door" and not o.name: return
+    if o.kind != "office_elevator" and (o.kind != "door" or not o.name): return
     if not _meshes.has("sign"):
         var s := Solids.new()
         s.box(0., 0., 0., 1.54, .34, .052, s.GOLD)

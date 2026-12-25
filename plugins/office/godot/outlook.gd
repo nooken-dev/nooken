@@ -14,7 +14,6 @@ var _fall := ShaderMaterial.new()
 var _field := MultiMeshInstance3D.new()
 var _district := MeshInstance3D.new()
 var _skybox := Sky.new()
-var _tone := GradientTexture1D.new()
 var _cloth := ShaderMaterial.new()
 var _shafts := ShaderMaterial.new()
 var _panes: Array[MeshInstance3D] = []
@@ -66,16 +65,6 @@ func prepare_view(shafts: bool, upstairs: bool) -> void:
     _skybox.sky_material = _sky
     _skybox.radiance_size = Sky.RADIANCE_SIZE_128
     _skybox.process_mode = Sky.PROCESS_MODE_INCREMENTAL
-    # A gentle toe keeps the deepest shadows distinct. Roll the brightest
-    # reflections off before they clip. This is part of the existing tone
-    # mapping pass and stays on the Office camera only.
-    var gradient := Gradient.new()
-    gradient.offsets = PackedFloat32Array([0.,.04,.08,.14,.25,.4,.6,.8,1.])
-    var curve := PackedColorArray()
-    for v: float in [.034,.101,.157,.209,.298,.438,.614,.796,.979]:
-        curve.append(Color(v,v,v))
-    gradient.colors = curve
-    _tone.gradient = gradient
     _district.name = "Waterfront"
     _district.mesh = Waterfront.new().district()
     _district.material_override = _city
@@ -278,12 +267,9 @@ func _sun_direction(darkness: float) -> Vector3:
 
 
 func _environment(light) -> Environment:
+    # Keep the island's exposure, tone mapping and colour adjustment through the transition.
     var environment := light.env.duplicate() as Environment
     environment.sky = _skybox
-    environment.adjustment_color_correction = _tone
-    if not light.compatibility:
-        environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-        environment.tonemap_exposure *= 1.28
     return environment
 
 
@@ -300,7 +286,8 @@ func _relight() -> void:
     sun.basis = Basis.looking_at(-direction)
     var environment := _environment(light)
     environment.ambient_light_color = environment.ambient_light_color.lerp(Color("fff1d8"),.49-.21*night)
-    environment.ambient_light_energy *= 1.39
+    # Let window light define the daytime shadows. Keep some extra fill after dark.
+    environment.ambient_light_energy *= lerpf(1.14, 1.36, night)
     # The district and sky share their own aerial perspective. Applying
     # the island fog a second time flattens the landmark silhouettes.
     environment.fog_enabled = false

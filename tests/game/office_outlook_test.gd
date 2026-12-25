@@ -21,6 +21,12 @@ func _climate(time: String, weather: String, quality: int) -> void:
     await process_frame
 
 
+func _office_controls() -> void:
+    await keyboard(KEY_T)
+    await create_timer(.4).timeout
+    await _press(game.ui.overlay, "TravelDestination_" + game.locations.current_instance())
+
+
 func _check_cutaway(city: MeshInstance3D) -> void:
     if DisplayServer.get_name() == "headless": return
     var stage = game.stage
@@ -86,14 +92,21 @@ func exercise() -> void:
     var sky: Sky = stage.camera.environment.sky
     check(sky.sky_material != host_sky and view._direct == stage.light.cinematic_supported and
         not stage.camera.environment.volumetric_fog_enabled, "Only sunlit windows scatter light on Ultra Forward+")
+    var office_environment: Environment = stage.camera.environment
+    var island_environment: Environment = stage.light.env
+    check(office_environment.tonemap_mode == island_environment.tonemap_mode and
+        is_equal_approx(office_environment.tonemap_exposure, island_environment.tonemap_exposure) and
+        office_environment.adjustment_color_correction == island_environment.adjustment_color_correction,
+        "Office inherits the island's tone mapping, exposure and colour correction")
+    check(office_environment.ambient_light_energy <= island_environment.ambient_light_energy * 1.2,
+        "Office daylight keeps contrast in shadowed areas")
     var sun := stage.light.daylight as DirectionalLight3D
     var day_strength := sun.light_energy
     check(sun.basis.z.z < -.45 and sun.basis.z.y > .2, "Morning sun comes through the windows")
     var window := Vector3(-1., 1.45, -10.)
     var desks := Vector3(-2., .95, -7.4)
     var angle := deg_to_rad(-26.)
-    await keyboard(KEY_T)
-    await create_timer(.4).timeout
+    await _office_controls()
     await _press(game.ui.overlay,"OfficeCurtains2")
     check(is_equal_approx(sun.light_energy,day_strength), "Drawing the Studio curtains leaves Reception bright")
     await _press(game.ui.overlay,"OfficeCurtains1")
@@ -110,8 +123,7 @@ func exercise() -> void:
     await _photo("curtains",desks,angle,24.,8.3)
     await _photo("curtain-detail",window,0.,7.,4.1)
     for node in layers: node.show()
-    await keyboard(KEY_T)
-    await create_timer(.4).timeout
+    await _office_controls()
     await _press(game.ui.overlay,"OfficeCurtains1")
     await create_timer(.45).timeout
     check(view._opened == 1. and is_equal_approx(sun.light_energy,day_strength), "Opening the curtains restores direct sunlight")

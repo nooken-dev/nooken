@@ -805,7 +805,7 @@ const gameData = {
       "min_game_version": "1.1.0"
     },
     "office": {
-      "version": "1.0.1",
+      "version": "1.0.2",
       "min_game_version": "1.1.0"
     },
     "snapmaker": {
@@ -25377,7 +25377,7 @@ const gameData = {
   "office": {
     "id": "puffin.office",
     "name": "Office",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "build_api": 2,
     "min_game_version": "1.1.0",
     "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",

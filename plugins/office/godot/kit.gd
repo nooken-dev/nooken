@@ -9,6 +9,8 @@ const IDS := [
     "office_toilet", "office_sink", "office_cabinet", "office_plant",
     "office_copier", "office_divider", "office_whiteboard", "office_supplies",
 ]
+# Green, terracotta, slate, plum, steel blue and walnut trim for the six finishes.
+const TRIM_DYES := ["537b71", "986354", "687a92", "846d90", "5e8193", "9a724e"]
 const COLUMNS := 8
 const ROWS := 2
 static var _meshes := {}
@@ -23,12 +25,18 @@ static func material(style: int) -> ShaderMaterial:
         var colors := PackedColorArray()
         var swatches: PackedStringArray = Host.DYES[style].split(" ").slice(0, 15)
         swatches.append_array(PackedStringArray(Craft.EXTRA_DYES))
-        for value: String in swatches:
-            # The darkest Ink dyes were authored for outdoor light. Keep
-            # their hue and panel contrast under the Office's solid roof.
-            var dye := Color(value).srgb_to_linear()
-            var gain := lerpf(2.94,1.,smoothstep(.019,.233,dye.get_luminance()))
-            colors.append(dye * Color(gain,gain,gain))
+        var trim := Color(TRIM_DYES[style]).srgb_to_linear()
+        for slot in swatches.size():
+            var dye := Color(swatches[slot]).srgb_to_linear()
+            var luminance := dye.get_luminance()
+            var gain := lerpf(2.94, 1., smoothstep(.019, .233, luminance))
+            var finish_color := dye * Color(gain, gain, gain)
+            var is_ink := slot == int(Craft.INK.x)
+            if is_ink or slot == int(Craft.SHADE.x):
+                # Lift near-black frames and hardware while keeping the finish's bright accents.
+                var amount := .82 * (1. - smoothstep(.035, .15, luminance))
+                finish_color = finish_color.lerp(trim * (.72 if is_ink else 1.), amount)
+            colors.append(finish_color)
         var paint := ShaderMaterial.new()
         paint.shader = Host.GLAZE
         paint.set_shader_parameter("dyes", colors)
