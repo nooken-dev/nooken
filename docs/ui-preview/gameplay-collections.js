@@ -1,6 +1,7 @@
 // The offline inventory shares the same Pockets and album as the island sample.
 const inventoryRecords=new Map([
   ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Puffin Bay  (16.1, -5.6)',size:'6 B'}],
+  ['lightstation_compass',{kind:'link',name:'Lightstation',url:'https://lightstation.example/log',location:'Pockets'}],
   ['trunk',{kind:'case',name:'Travel chest',location:'Puffin Bay  (-2.2, 5.2)'}],
   ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
   ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],

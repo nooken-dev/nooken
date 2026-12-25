@@ -11,6 +11,9 @@ pub(super) enum Operation {
     /// Import the Windows clipboard's file list.
     #[cfg(feature = "godot")]
     ClipboardFiles,
+    /// Read the artwork for a saved web compass.
+    #[cfg(feature = "godot")]
+    Favicon,
     /// Resolve a local file association on a worker without launching the handler.
     #[cfg(all(target_os = "linux", feature = "godot"))]
     DesktopFileHandler,
@@ -52,6 +55,8 @@ impl Operation {
         match name {
             #[cfg(feature = "godot")]
             "clipboard_files" => Self::ClipboardFiles,
+            #[cfg(feature = "godot")]
+            "favicon" => Self::Favicon,
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "desktop_file_handler" => Self::DesktopFileHandler,
             #[cfg(all(target_os = "linux", feature = "godot"))]
@@ -93,6 +98,8 @@ impl Operation {
         match self {
             #[cfg(feature = "godot")]
             Self::ClipboardFiles => crate::clipboard_files::read(),
+            #[cfg(feature = "godot")]
+            Self::Favicon => Ok(crate::favicon::lookup(context, arguments["origin"].as_str().unwrap_or(""))),
 
             #[cfg(all(target_os = "linux", feature = "godot"))]
             Self::DesktopFileHandler => {

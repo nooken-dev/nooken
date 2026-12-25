@@ -3,6 +3,7 @@ extends Control
 ## texture on the oak frame. Only the editor handles mouse and key events.
 const U = preload("res://ui/paint.gd")
 const Data = preload("res://features/board/cards.gd")
+const Icons = preload("res://features/objects/link_icons.gd")
 const CORK = preload("res://features/board/cork.png")
 const PAPER := Data.PAPER
 const HALF := PAPER * 0.5
@@ -84,6 +85,9 @@ func setup(db, data: Dictionary, compact := false) -> void:
     items = Data.visible(data, int(data.page))
     prepared = {}
     mouse_filter = Control.MOUSE_FILTER_IGNORE if world else Control.MOUSE_FILTER_STOP
+    focus_mode = Control.FOCUS_NONE if world else Control.FOCUS_ALL
+    if not db.link_icons.loaded.is_connected(_favicon_loaded):
+        db.link_icons.loaded.connect(_favicon_loaded)
     for card in items:
         _prepare(db, card)
     queue_redraw()
@@ -138,7 +142,22 @@ func _prepare(db, card: Dictionary) -> void:
     else:
         state.title = _lines(display, U.px(U.BODY), U.metric(U.HEAVY), 2)
         state.body = _lines(card.note, U.px(U.SMALL), U.metric(U.REGULAR), 3 if state.title.size() == 2 else 4, 148)
+    var site := Icons.origin(Data.address(db, card))
+    state.site = site
+    state.favicon = db.link_icons.texture(site)
     prepared[card.uid] = state
+
+
+func _favicon_loaded(site: String, favicon: Texture2D) -> void:
+    var updated := false
+    for card: Dictionary in prepared.values():
+        if card.site == site:
+            card.favicon = favicon
+            updated = true
+    if updated:
+        queue_redraw()
+        if world:
+            (get_viewport() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func position_of(card: Dictionary) -> Vector2:
     var pos := Data.point(card)
@@ -191,6 +210,7 @@ func _gui_input(event: InputEvent) -> void:
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         cursor = event.position
         if event.pressed:
+            grab_focus()
             var uid := hit(cursor)
             if joining:
                 picked.emit(uid)
@@ -289,7 +309,8 @@ func _card(card: Dictionary) -> void:
             if info.caption:
                 _line(Vector2(92,106), info.caption[0], U.px(U.SMALL), U.metric(U.HEAVY), ink, true)
         "web":
-            draw_texture_rect(U.Ink.line("browser", pine), Rect2(12,18,19,19), false)
+            var icon: Texture2D = info.favicon if info.favicon else U.Ink.line("browser", pine)
+            draw_texture_rect(icon, Rect2(12, 16, 22, 22), false)
             _block(Vector2(36,18), info.label, U.px(U.CAPTION), U.metric(U.HEAVY), U.px(U.BODY), pine)
             var y := _block(Vector2(12,43), info.title, U.px(U.SMALL), U.metric(U.HEAVY), U.px(U.BODY), ink)
             _block(Vector2(12,y + 5), info.body, U.px(U.CAPTION), U.metric(U.REGULAR), U.px(U.SMALL), aside)
@@ -297,8 +318,10 @@ func _card(card: Dictionary) -> void:
             if info.ext:
                 _line(Vector2(10, 10), info.ext, U.px(U.MICRO), U.metric(U.HEAVY), aside)
             var art: Texture2D = U.Ink.line("file", aside) if info.missing else info.art
-            if art:
-                draw_texture_rect(art, Rect2(53,11,78,78), false)
+            if info.favicon:
+                draw_texture_rect(info.favicon, Rect2(60, 19, 64, 64), false)
+            elif art:
+                draw_texture_rect(art, Rect2(53, 11, 78, 78), false)
             if info.caption:
                 _line(Vector2(92,88), info.caption[0], U.px(U.SMALL), U.metric(U.HEAVY), ink, true)
             if info.label:

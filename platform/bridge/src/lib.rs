@@ -16,6 +16,8 @@ mod display;
 #[cfg(all(windows, not(feature = "godot")))]
 mod downloads;
 mod drawer;
+#[cfg(feature = "godot")]
+mod favicon;
 mod files;
 #[cfg(feature = "godot")]
 mod game_config;

@@ -141,7 +141,7 @@ Hold an item and click a compatible container. **X** places it in the world. **C
 | A movie or song | Hold the tape or record and use a TV or stereo. A wall cinema accepts either a tape or a photograph. Press **Q** in the [player](Playback.md) for the queue. |
 | A CSV or TSV file | Open the island copy in your [default spreadsheet app](Tables.md). |
 | A 3D model | Place the file on the island or open it in its default app from File details. |
-| A page or quotation | Add a **Web link** or note on your Research board. Use **Thread** between cards, then export the board to Pockets as Markdown. |
+| A page or quotation | Add a **Web link** or note on your Research board. Site icons identify web references and pinned compasses. Use **Thread** between cards, then export the board to Pockets as Markdown. |
 
 ## Paste into Pockets
 
@@ -149,7 +149,7 @@ Choose **Paste** in **Pockets** to keep what you copied. Press **Ctrl + V** to p
 
 - An image becomes a PNG photograph. On PuffinBay WSL you can paste a Windows screenshot.
 - Text becomes a `Clipboard.txt` file. Press **Ctrl + O** to import a longer document or bring in a file saved in an editor.
-- An HTTP or HTTPS address becomes a web compass. Use it to open the saved address in your web browser.
+- An HTTP or HTTPS address becomes a web compass. The site’s favicon is printed around the globe when its artwork is available. Use the compass to open the saved address in your web browser.
 - Copied files become managed island copies when the clipboard supplies their paths.
 
 ## Drag a file

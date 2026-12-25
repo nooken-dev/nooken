@@ -7,6 +7,7 @@ const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const AddonSample := preload("res://qa/fixtures/sample_addons.gd")
 const PrinterSample := preload("res://qa/fixtures/printer_capture_sample.gd")
 const ConferenceTvSample := preload("res://qa/fixtures/conference_tv_sample.gd")
+const LinkArt := preload("res://qa/fixtures/link_art.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const InstallChoice := preload("res://ui/install_choice.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
@@ -268,6 +269,10 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         var gap: float = db.spec(native.near).size[0]*.5 + game.stage.RADIUS + .14
         var edge := Vector2(item.x,item.z) + Vector2(gap,0.).rotated(-item.yaw)
         game.stage.arrive(db.area,edge,item.yaw)
+    if args.get("sample_link_art", false):
+        var pinned := LinkArt.seed(game)
+        if not pinned: return _error(id, "Could not set up the sample links.")
+        args = {"card": pinned} if page == "board" else {"id": LinkArt.ITEM}
     if args.get("sample_conference_tv", false):
         var tv_issue := ConferenceTvSample.place(game)
         if tv_issue: return _error(id, tv_issue)

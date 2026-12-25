@@ -596,7 +596,8 @@ func item(params:Dictionary):
     shell.get_parent().name = "FileDetails" if file else "ItemDetails"
     var header=U.sheet(shell,U.WHITE,U.R_GROUP,U.LG,U.GAP)
     var body=U.row(header,U.LG)
-    U.texture(body,U.Art.item(db,o),U.TILE_SM)
+    var portrait := U.texture(body,U.Art.item(db,o),U.TILE_SM)
+    if o.kind=="link":Props.Compass.portrait(portrait,db.link_icons,o)
     var details=U.col(body,U.HAIR)
     U.stretch(details)
     var title := U.trim(U.txt(details,db.title(id),U.HEADING,U.PINE,U.HEAVY))
@@ -768,7 +769,9 @@ func customize(params:Dictionary):
     if keys:
         var preview=U.sheet(frame,U.WHITE,U.R_GROUP,U.SM,U.XS)
         _keyboard_preview(preview,o)
-    else:U.texture(frame,U.Art.icon(o.kind,int(o.style)),U.TILE_LG)
+    else:
+        var portrait := U.texture(frame,U.Art.icon(o.kind,int(o.style)),U.TILE_LG)
+        if o.kind=="link":Props.Compass.portrait(portrait,db.link_icons,o)
     _swatches(frame,L10n.text("Cabinet") if keys else ("Exterior" if room else "Finish"),o,"style")
     if keys:
         for i in 3:_swatches(frame,["Letter keys","Modifiers","Accent keys"][i],o,["letters","modifiers","accent"][i],i)

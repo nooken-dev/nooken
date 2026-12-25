@@ -176,8 +176,16 @@ static func title(db, card: Dictionary) -> String:
         return db.title(card.item)
     return card.title
 
+static func address(db, card: Dictionary) -> String:
+    if card.kind == "item":
+        var item: Dictionary = db.lookup_item(card.item)
+        if item:
+            return item.get("url", "")
+    return card.get("url", "")
+
+
 static func search_text(db, card: Dictionary) -> String:
-    var result := PackedStringArray([title(db, card), card.get("note", ""), card.get("quote", ""), card.get("url", "")])
+    var result := PackedStringArray([title(db, card), card.get("note", ""), card.get("quote", ""), address(db, card)])
     if card.kind == "item" and db.lookup_item(card.item):
         result.append(db.lookup_item(card.item).get("filename", ""))
         result.append(db.location(card.item))
@@ -258,8 +266,9 @@ static func markdown(db, project: String, data: Dictionary) -> String:
             for line in _plain(card.quote).split("\n"):
                 lines.append("> " + line)
             lines.append("")
-        if card.get("url", "") and url_ok(card.url):
-            lines.append("Source · [%s](<%s>) · %s" % [_plain(host(card.url)), card.url, card.added])
+        var url := address(db, card)
+        if url_ok(url):
+            lines.append("Source · [%s](<%s>) · %s" % [_plain(host(url)), url, card.added])
             lines.append("")
         if card.note:
             lines.append(_plain(card.note))

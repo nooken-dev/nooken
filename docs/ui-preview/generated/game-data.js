@@ -2086,6 +2086,11 @@ const gameData = {
     "defaultView": "grid"
   },
   "workCork": "../game/features/board/cork.png",
+  "linkArt": {
+    "compass": "ui-preview/assets/lightstation-compass.webp",
+    "lightstation": "ui-preview/assets/lightstation-favicon.png",
+    "ferry": "ui-preview/assets/ferry-favicon.png"
+  },
   "workMovie": "ui-preview/assets/tour.webm",
   "conferenceIdle": "../game/features/cinema/cove.png",
   "printerCamera": "ui-preview/assets/printer-camera.webp",

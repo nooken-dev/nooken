@@ -792,6 +792,53 @@
       "web": {"route": "board"}
     },
     {
+      "id": "link-art-details",
+      "title": "Wrapped favicon in Item details",
+      "category": "Island",
+      "native": {"page": "item", "args": {"sample_link_art": true}, "isolate_profile": true,
+        "assertions": [{"target": "CompassPortrait", "expect": {"visible": true}}]},
+      "web": {"route": "guide-navigation",
+        "steps": [{"action": "click", "target": "[data-act='item:lightstation_compass']"}],
+        "expect": {"view": "item", "visible": [".item-summary .compass-art", ".item-address"]}}
+    },
+    {
+      "id": "research-board-link-art",
+      "title": "Favicons on the Research board and Web link hover",
+      "category": "Work",
+      "native": {"page": "board", "args": {"sample_link_art": true}, "isolate_profile": true,
+        "steps": [{"action": "hover", "target": "text:Web link"}],
+        "assertions": [{"target": "CompassPortrait", "expect": {"visible": true}},
+          {"target": "text:Thread", "expect": {"disabled": false}}]},
+      "web": {"route": "guide-navigation",
+        "steps": [{"action": "click", "target": "[data-act=previewLinkBoard]"},
+          {"action": "hover", "target": "[data-act='editResearchCard:web:-1']"}],
+        "expect": {"view": "board", "visible": [".work-pin[data-kind=item] .board-favicon",
+          ".work-pin[data-kind=web] .board-favicon", ".work-app-aside .compass-art"]}}
+    },
+    {
+      "id": "research-board-thread-focus",
+      "title": "Start a thread with the keyboard",
+      "category": "Work",
+      "native": {"page": "board", "args": {"sample_link_art": true}, "isolate_profile": true,
+        "steps": [{"action": "focus", "target": "text:Thread"}, {"action": "key", "value": "Enter"}],
+        "assertions": [{"target": "text:Cancel", "expect": {"focused": true}}]},
+      "web": {"route": "guide-navigation",
+        "steps": [{"action": "click", "target": "[data-act=previewLinkBoard]"},
+          {"action": "focus", "target": "[data-act=boardThread]"}, {"action": "key", "value": "Enter"}],
+        "expect": {"view": "board", "visible": ["[data-act=boardThread].cancel:focus"]}}
+    },
+    {
+      "id": "research-board-web-form",
+      "title": "Web reference form controls",
+      "category": "Work",
+      "native": {"page": "board",
+        "steps": [{"action": "click", "target": "text:Web link"}],
+        "assertions": [{"target": "text:Pin link", "expect": {"visible": true}}]},
+      "web": {"route": "board",
+        "steps": [{"action": "click", "target": "[data-act='editResearchCard:web:-1']"}],
+        "expect": {"view": "board", "visible": ["dialog[open] [data-act=saveBoardCard]"]}}
+    },
+    {
       "id": "computer-main",
       "title": "Computer at Seaside Studio",
       "category": "Desktop",

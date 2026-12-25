@@ -676,6 +676,11 @@ def game_data(stock, asset, cursors):
         },
         "workCork": asset(ISLAND / "features/board/cork.png"),
         # Offline browser playback of the bundled island tour, encoded as WebM.
+        "linkArt": {
+            "compass": asset(SOURCE / "assets/lightstation-compass.webp"),
+            "lightstation": asset(SOURCE / "assets/lightstation-favicon.png"),
+            "ferry": asset(SOURCE / "assets/ferry-favicon.png"),
+        },
         "workMovie": asset(SOURCE / "assets/tour.webm"),
         "conferenceIdle": asset(ISLAND / "features/cinema/cove.png"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),

@@ -90,6 +90,8 @@ body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-win
   --art:var(--device-thumbnail-size)
 }
 .item-summary>div{min-width:0;flex:1}
+.compass-art{display:block;width:var(--art,var(--device-thumbnail-size));aspect-ratio:1;object-fit:contain;flex:none}
+.item-summary small.item-address{color:var(--sea)}
 .item-summary h2,.item-summary small{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item-summary h2{font:var(--library-heading)/1.2 var(--title);color:var(--sea)}
 .item-summary small{font-size:var(--library-name);font-weight:var(--reading-weight);color:var(--soft)}

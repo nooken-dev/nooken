@@ -19,6 +19,7 @@ const Config := preload("res://config/game_config.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
 var shared_objects := SharedObjects.new()
+var link_icons := preload("res://features/objects/link_icons.gd").new()
 var pocket_slots := 6
 var auto_graphics_quality := -1
 
@@ -72,6 +73,7 @@ func setup(folder: String, practice := false) -> String:
     else:
         return L10n.text("The Rust extension is missing. Run Setup to build the game.")
     root = folder
+    link_icons.directory = root.path_join("Favicons")
     var ready: Dictionary = JSON.parse_string(native.configure(folder))
     if ready.has("error"): return ready.error
     catalog = JSON.parse_string(native.catalog())

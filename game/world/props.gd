@@ -3,6 +3,7 @@ const Holiday=preload("res://world/holiday_content.gd")
 const Optional=preload("res://plugins/host/optional.gd")
 const Pieces=preload("res://world/scenery/pieces.gd")
 const Kit=preload("res://features/objects/kit.gd")
+const Compass=preload("res://features/objects/compass.gd")
 const Garden=preload("res://features/garden/garden.gd")
 const Interiors=preload("res://features/interiors/interiors.gd")
 const Cinema=preload("res://features/cinema/kit.gd")
@@ -48,7 +49,10 @@ static func make_item(db, item: Dictionary) -> Node3D:
     if item.kind.begins_with(db.SharedObjects.PREFIX):
         var shared: Node3D = db.shared_objects.model(item.kind, item.shared_size)
         return shared if shared else parcel(item.shared_size)
-    return make(item.kind, int(item.style))
+    var model := make(item.kind, int(item.style))
+    if item.kind == "link":
+        Compass.mount_glaze(model, db.link_icons, item.get("url", ""))
+    return model
 
 static func parcel(dimensions:Array) -> Node3D:
     var size:=Vector3(dimensions[0],dimensions[2],dimensions[1])
@@ -155,7 +159,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
             var slots:Array=db.inside(o.id)
             for i in mini(slots.size(),6 if o.kind=="shelf" else 3):
                 var stored:Dictionary=slots[i]
-                var prop:=make(stored.kind,int(stored.style))
+                var prop:=make_item(db,stored)
                 prop.set_meta(&"stored_id",stored.id)
                 if stored.kind in ["photo","keyboard","model","pdf"]:update_model(db,prop,stored)
                 var dims:Array=db.catalog[stored.kind].size
