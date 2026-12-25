@@ -4517,6 +4517,9 @@ msgstr "Exposição adicionada à medida que a ilha escurece, 0 ⁇ 2."
 msgid "External apps"
 msgstr "Aplicativos externos"
 
+msgid "Extra reach beyond a piece's back edge for snapping floor furniture to walls, in meters from 0 to 2. Zero turns off wall snapping. Applies on save."
+msgstr "Distância adicional a partir da parte traseira do móvel para encaixá-lo na parede, de 0 a 2 metros. Use 0 para desativar o encaixe na parede. A alteração vale ao salvar."
+
 msgid "Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor."
 msgstr "Depuração de tela horizontal e vertical extra em pixels de tela ao enquadrar um monitor."
 
@@ -10942,6 +10945,9 @@ msgstr "Encaixa janelas flutuantes ao soltá-las na borda da área de trabalho. 
 
 msgid "Snapmaker U1"
 msgstr "Snapmaker U1"
+
+msgid "Snapped to wall   ·   Hold Alt for free placement"
+msgstr "Alinhado à parede   ·   Segure Alt para posicionar livremente"
 
 msgid "Snapping is off. Move windows freely up to the edge."
 msgstr "Desligando, mova as janelas livremente até a borda."

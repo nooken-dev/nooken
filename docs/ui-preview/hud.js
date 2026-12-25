@@ -752,7 +752,8 @@ const buildInstructions={select:'Drag open ground to select   ·   Hold Shift to
   room:'Point at clear ground to preview your room   ·   R to rotate',erase:'Click to remove empty furniture or scenery',
   paint:'Choose a swatch, then click an object to repaint it',lift:'Click a prop to put it in your pockets',
   brush:'Drag to paint   ·   Hold Shift for a rectangle',scrub:'Drag across tiles to remove them'}
-function builderInstruction(){
+function builderInstruction(snapped=false){
+  if(snapped)return 'Snapped to wall   ·   Hold Alt for free placement'
   return builderState.parcel?'Click to place   ·   R to rotate   ·   Esc to cancel':buildInstructions[builderState.mode]
 }
 function finishSwatches(key,selected,command,outdoor=false,builder=false){
@@ -791,8 +792,8 @@ function builderSelection(){
       ${pieces.some(piece=>inventorySpec(piece.id).file)?'':act('Remove','builderRemove','trash','danger')}
     </div></aside>`
 }
-function buildPlacement(){
-  const {mode,piece,angle,width,depth,roof,lift,brush,finish,selection,homePlan,homePlot,plan,planFinish,groupSelection}=builderState
+function buildPlacement(angle){
+  const {mode,piece,width,depth,roof,lift,brush,finish,selection,homePlan,homePlot,plan,planFinish,groupSelection}=builderState
   if(mode==='select'&&selection)return builderSelection()
   if(!['place','move','room','brush','scrub','paint'].includes(mode))return ''
   const home=piece==='project_home',room=mode==='room',brushMode=mode==='brush'||mode==='scrub',name=piece?buildTitle(piece):mode==='paint'?'Repaint':'Lift tiles'
@@ -822,17 +823,17 @@ function buildTray(){
     ${open?`<div class="builder-pieces">${buildEntries(group).map(buildTile).join('')}<p class="bay-empty" ${buildEntries(group).length?'hidden':''}>${group==='Pins'?'Right-click a piece in the catalog to keep it here.':'No matches here. Try a shorter name.'}</p></div>`:''}</div>`
 }
 function buildSample(){
-  const {mode,only,piece,angle,hideRoofs,paint,open,target,targetSurface,groupSelection,undo,redo}=builderState
+  const {mode,only,piece,hideRoofs,paint,open,target,targetSurface,groupSelection,undo,redo}=builderState
   const step=['coarse_spacing','normal_spacing','fine_spacing'][values.snap]
   const spacing=gameplayStock('builder.grid.'+step)
   const fine=values.snap===2,base=gameplayStock('builder.grid.minimum_guide_spacing')
   const tip=(fine?`Furniture snaps to ${spacing*100} cm. Grid lines stay ${base*100} cm apart.\n`:'')+`Change snap size   G\nHold Shift for ${gameplayStock('builder.grid.shift_spacing')*100} cm furniture placement.`
-  const [x,y]=target||[50,53]
-  const issue=target?builderIssue(x,y,targetSurface):''
+  const {x,y,angle,snapped}=builderTarget()
+  const issue=target?builderIssue(x,y,targetSurface,angle):''
   return `<div class="build-stage with-grid" ${open&&!only?'':'data-collapsed'}>
     <button class="builder-ground" aria-label="${piece?'Place '+esc(buildTitle(piece)):'Island building area'}"></button>
     ${terrainArt()}
-    ${paint.map(({id,x,y,angle,finish,backdrop,terrain},i)=>terrain?'':`<button class="builder-object" data-act="builderSelect:${i}" aria-label="${esc(buildTitle(id))}" aria-pressed="${groupSelection.includes(paint[i])}" style="--object-x:${x}%;--object-y:${y}%;--turn:${angle}deg;--object-tone:${finish*25}deg" ${backdrop?'data-backdrop':''} ${inventorySpec(id).surface?'data-surface="tabletop"':''}>${backdrop?'':buildArt(id)}</button>`).join('')}
+    ${paint.map(({id,x,y,angle,finish,backdrop,terrain},i)=>terrain?'':`<button class="builder-object" data-act="builderSelect:${i}" aria-label="${esc(buildTitle(id))}" aria-pressed="${groupSelection.includes(paint[i])}" style="--object-x:${x}%;--object-y:${y}%;--turn:${angle}deg;--object-tone:${finish*25}deg" ${backdrop?'data-backdrop':''} ${inventorySpec(id).surface?'data-surface="tabletop"':''} ${builderWallFace(id)?'data-wall-face':''}>${backdrop?'':buildArt(id)}</button>`).join('')}
     ${piece?`<div class="build-preview" ${issue?'data-blocked':''} style="--turn:${angle}deg;--target-x:${x}%;--target-y:${y}%">${buildArt(piece)}</div>`:''}
     <header class="builder-head">${badge('build')}<h2>Builder</h2>
     ${only?'':gameIcon('Undo   Ctrl + Z','buildHistory:undo','undo',undo.length?'':'disabled')+gameIcon('Redo   Ctrl + Y','buildHistory:redo','redo',redo.length?'':'disabled')}
@@ -840,7 +841,7 @@ function buildSample(){
     ${only?'':round(`data-go="islands" ${tooltipAttr('Open Travel')}`,'Open Travel','location')}</header>
     <div class="builder-done">${act('Done','buildDone','check','primary')}</div>
     ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(id==='select'&&desktopBinding('build_select_all')!=='off'?`${label}\nSelect all · ${desktopKeyLabel('build_select_all')}`:label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}
-    ${buildPlacement()}<p class="builder-instruction" role="status" ${issue?'data-blocked':''}>${esc(issue||builderInstruction())}</p>${buildTray()}</div>`
+    ${buildPlacement(angle)}<p class="builder-instruction" role="status" ${issue?'data-blocked':''}>${esc(issue||builderInstruction(snapped))}</p>${buildTray()}</div>`
 }
 commands.buildPocket=()=>{
   const selected=builderState.groupSelection

@@ -5,6 +5,7 @@ const Props=preload("res://world/props.gd")
 const GRID=preload("res://assets/shaders/plan.gdshader")
 const Homes=preload("res://runtime/project_home.gd")
 const Config=preload("res://config/game_config.gd")
+const WallSnap=preload("res://runtime/wall_snap.gd")
 const SETS={"project_home":"Project home","station":"Workstation","atelier":"Print shop","screening":"Movie night"}
 const STEPS=[.5,.25,.05]
 const STYLES=["Harbour","Apricot","Ink","Wisteria","Tide","Sunflower"]
@@ -24,6 +25,10 @@ var _grid_steps:=STEPS.duplicate()
 var _guide_spacing:=.25
 var _fine_spacing:=.01
 var _snap_changed:=false
+var _walls:=WallSnap.new()
+var _wall_reach:=.45
+var _wall_pose:Dictionary={}
+var _manual_angle:=false
 var selected:Array=[]
 var base:Array=[]
 var patch:Dictionary={}
@@ -75,8 +80,11 @@ func setup(controller):
     layouts.setup(db)
     strokes.setup(controller)
     marquee.setup(controller)
-    db.changed.connect(func(_items,_tiles):fingerprint="")
     stage=app.stage
+    db.changed.connect(func(_items,_tiles):
+        fingerprint=""
+        _walls.invalidate())
+    stage.regenerated.connect(_walls.invalidate)
     lines.mesh=PlaneMesh.new()
     lines.material_override=ShaderMaterial.new()
     lines.material_override.shader=GRID
@@ -95,6 +103,7 @@ func _configure_grid() -> void:
         Config.number("builder.grid","normal_spacing",.25,.01,2.),Config.number("builder.grid","fine_spacing",.05,.01,2.)]
     _guide_spacing = Config.number("builder.grid","minimum_guide_spacing",.25,.05,2.)
     _fine_spacing = Config.number("builder.grid","shift_spacing",.01,.005,2.)
+    _wall_reach = Config.number("builder.grid","wall_snap_distance",.45,0.,2.)
     fingerprint = ""
     if stage.editing: set_grid()
     elif lines.visible: set_carry_grid(true)
@@ -156,6 +165,7 @@ func _unghost():
     overlays.clear()
     supports.clear()
     patch.clear()
+    _wall_pose.clear()
     fingerprint=""
     if dragging or mode in ["room","brush","scrub"]:stage.ground.rebuild(db)
     dragging=false
@@ -183,6 +193,7 @@ func reset(redraw:=true):
     selected.clear()
     base.clear()
     angle=0.
+    _manual_angle=false
     lift=0.
     kind=""
     pointer=""
@@ -231,6 +242,7 @@ func suspended()->Dictionary:
     data.tool=mode
     data.kind=kind
     data.angle=angle
+    data.manual_angle=_manual_angle
     data.lift=lift
     data.tint=tint
     if kind=="project_home":data.home_plan=home_plan
@@ -265,6 +277,7 @@ func restore(data:Dictionary):
     if selected_tool=="move" and selected:moving()
     if data.has("angle"):
         angle=data.angle
+        _manual_angle=data.get("manual_angle",false)
         lift=data.lift
         tint=data.tint
     refresh.emit()
@@ -399,14 +412,20 @@ func moving():
     tint=int(base[0].style)
     placing_from_bag=not base[0].holder.is_empty()
     angle=float(base[0].yaw)
+    _manual_angle=false
     if not base[0].on and not db.catalog[kind].get("roof",false) and not db.catalog[kind].get("wall",false):lift=base[0].y
     refresh.emit()
+
+func placement_angle() -> float:
+    return _wall_pose.get("yaw",angle)
 
 func rotate(fine:=false,sign_dir:=1.):
     if not kind:return
     var regular:bool=kind=="room" or (kind=="layout" and plan.get("structure",false)) or db.catalog.get(kind,{}).get("segment",false) or db.catalog.get(kind,{}).get("roof",false)
     var step := Config.number("builder.grid","fine_rotation_degrees",15.,1.,90.) if fine and not regular else 90.
-    angle=wrapf(angle+deg_to_rad(step)*sign_dir,-PI,PI)
+    angle=wrapf(placement_angle()+deg_to_rad(step)*sign_dir,-PI,PI)
+    _manual_angle=true
+    _wall_pose={}
     fingerprint=""
     refresh.emit()
 
@@ -560,6 +579,7 @@ func _set_on_surface(mouse:Vector2,items:Array):
             "y":anchor.y,"yaw":part.yaw+turn},true)
 
 func placement(p:Vector2,mouse:Variant=null,fine:=false) -> Dictionary:
+    _wall_pose={}
     var primary=snap(p,kind,angle,fine)
     if mode=="room":return room_plan(primary)
     if mode=="place" and (kind=="roof" or db.catalog.get(kind,{}).get("segment",false)):
@@ -569,6 +589,7 @@ func placement(p:Vector2,mouse:Variant=null,fine:=false) -> Dictionary:
     if kind=="layout":return layouts.create(plan,seed,primary,angle,plan_dye)
     var items:=[]
     if not base:return {}
+    var free:=Input.is_key_pressed(KEY_ALT)
     var original:Vector2=Vector2(base[0].x,base[0].z)
     var turn:float=angle-base[0].yaw
     for initial:Dictionary in base:
@@ -579,14 +600,17 @@ func placement(p:Vector2,mouse:Variant=null,fine:=false) -> Dictionary:
         o.merge({"area":db.area,"on":"","holder":"","slot":0,"yaw":o.yaw+turn,"x":world.x,"z":world.y},true)
         if base.size()==1:
             o.y=2.64 if desc.get("roof",false) else lift
-            if mouse!=null and not (Input.is_key_pressed(KEY_ALT) and not desc.get("wall",false)):
+            if mouse!=null and (not free or desc.get("wall",false)):
                 reason=_surface(mouse,desc,o)
+                if not _manual_angle and is_zero_approx(o.y) and WallSnap.eligible(desc):
+                    _wall_pose=_walls.pose(stage,p,db.item_spec(o).size,fine_spacing() if fine else snap_spacing(),_wall_reach)
+                    o.merge(_wall_pose,true)
             o.style=tint
         elif initial.on and desc.get("small",false):
             # A shelf's local elevation no longer applies off its support.
             o.y=0.
         items.append(o)
-    if mouse!=null and tabletop_set() and not Input.is_key_pressed(KEY_ALT):
+    if mouse!=null and tabletop_set() and not free:
         _set_on_surface(mouse,items)
     return {"put":items}
 
@@ -748,7 +772,7 @@ func motion(mouse:Vector2,over_ui:=false):
     var saved_reason:=reason
     reason=""
     var candidate=placement(cursor,mouse,Input.is_key_pressed(KEY_SHIFT))
-    var code:=str(db.revision)+reason+("center" if centered else "")+JSON.stringify(candidate)
+    var code:=str(db.revision)+reason+("center" if centered else "")+str(not _wall_pose.is_empty())+JSON.stringify(candidate)
     if fingerprint==code:
         reason=saved_reason
         return
@@ -768,6 +792,7 @@ func motion(mouse:Vector2,over_ui:=false):
                 note="Plot %d of %d"%[plot_index+1,plot_count]
     if kind=="layout":note=plan.name+"   ·   "+str(plan.pieces.size())+" pieces"
     if strokes.instruction:note=strokes.instruction
+    elif _wall_pose:note=L10n.text("Snapped to wall   ·   Hold Alt for free placement")
     elif patch.get("put",[]) and (patch.put.size()==1 or (mode=="move" and patch.put[0].on)):
         var first=patch.put[0]
         if first.on:

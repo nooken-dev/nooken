@@ -4513,6 +4513,9 @@ msgstr "暴露是岛屿的暗处, 0 - 2。"
 msgid "External apps"
 msgstr "外部应用程序"
 
+msgid "Extra reach beyond a piece's back edge for snapping floor furniture to walls, in meters from 0 to 2. Zero turns off wall snapping. Applies on save."
+msgstr "落地家具背面可吸附到墙面的额外距离，范围为 0–2 米。设为 0 可关闭贴墙吸附。保存后生效。"
+
 msgid "Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor."
 msgstr "在设置一个监视器时,以画布像素形式额外进行水平和垂直屏幕检查。"
 
@@ -10935,6 +10938,9 @@ msgstr "将浮动窗口拖到工作区边缘并松开时自动贴靠。拖离边
 
 msgid "Snapmaker U1"
 msgstr "Snapmaker U1号"
+
+msgid "Snapped to wall   ·   Hold Alt for free placement"
+msgstr "已贴墙对齐   ·   按住 Alt 自由摆放"
 
 msgid "Snapping is off. Move windows freely up to the edge."
 msgstr "切开。 将窗口自由移动到边缘。"

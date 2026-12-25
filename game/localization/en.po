@@ -4517,6 +4517,9 @@ msgstr "Exposure added as the island darkens, 0–2."
 msgid "External apps"
 msgstr "External apps"
 
+msgid "Extra reach beyond a piece's back edge for snapping floor furniture to walls, in meters from 0 to 2. Zero turns off wall snapping. Applies on save."
+msgstr "Extra reach beyond a piece's back edge for snapping floor furniture to walls, in meters from 0 to 2. Zero turns off wall snapping. Applies on save."
+
 msgid "Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor."
 msgstr "Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor."
 
@@ -10942,6 +10945,9 @@ msgstr "Snap floating windows on drop at the edge of the workspace. Drag one awa
 
 msgid "Snapmaker U1"
 msgstr "Snapmaker U1"
+
+msgid "Snapped to wall   ·   Hold Alt for free placement"
+msgstr "Snapped to wall   ·   Hold Alt for free placement"
 
 msgid "Snapping is off. Move windows freely up to the edge."
 msgstr "Snapping is off. Move windows freely up to the edge."

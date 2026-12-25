@@ -30,6 +30,7 @@ var db
 var root
 var hint:Label
 var hint_shell:PanelContainer
+var rotation_readout:Label
 var dock:Control
 var buttons:={}
 var scroll_position:=0
@@ -342,10 +343,14 @@ func render():
 func _feedback(words:String,valid:bool):
     if not is_instance_valid(hint):return
     if buttons.has("PlaceHome") and is_instance_valid(buttons.PlaceHome):buttons.PlaceHome.disabled=not valid
+    if is_instance_valid(rotation_readout):rotation_readout.text=_rotation_text()
     hint.text=words if words else L10n.text(INSTRUCTIONS.get(b.mode,""))
     U.font_color(hint,U.KEYCAP if valid else &"catalog.feedback_text")
     hint_shell.reset_size()
     hint_shell.position.x=roundf((app.ui.screen.size.x-hint_shell.size.x)*.5)
+
+func _rotation_text() -> String:
+    return "%d°"%roundi(rad_to_deg(b.placement_angle()))
 
 func _icon(p:Control,key:String,tooltip:String,click:Callable)->Button:
     return U.round_btn(p,key,tooltip,click,U.ACTION,U.FACE,U.INK)
@@ -597,8 +602,8 @@ func _placement():
     if b.mode in ["move","place","room"]:
         var line=U.row(stack,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         _icon(line,"left",L10n.text("Rotate left"),b.rotate.bind(false,-1.))
-        var value=U.txt(line,"%d°"%roundi(rad_to_deg(b.angle)),U.BODY,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
-        U.min_width(value, U.SHORT)
+        rotation_readout=U.txt(line,_rotation_text(),U.BODY,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+        U.min_width(rotation_readout, U.SHORT)
         _icon(line,"rotate",L10n.text("Rotate   R · Shift + R for 15°"),b.rotate)
         if b.mode=="room":
             for axis in ["width","depth"]:

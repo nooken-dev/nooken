@@ -1364,7 +1364,7 @@ function switchLocation(next,floor,lunar,instance=next===values.location?values.
   if(held>=0&&!compatiblePiece(pockets[held]))held=-1
 }
 function clearBuild(){
-  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,targetSurface:'',plan:null,planFinish:null,parcel:''})
+  Object.assign(builderState,{mode:'select',piece:'',selection:null,groupSelection:[],angle:0,lift:0,only:false,target:null,targetSurface:'',targetAlt:false,targetFine:false,manualAngle:false,plan:null,planFinish:null,parcel:''})
 }
 const sampleTerrain=()=>builderState.paint.filter(piece=>piece.terrain)
 function terrainStamp(id,x,y){
@@ -1426,8 +1426,50 @@ function sampleBrushIssue(stamp){
   }
   return ''
 }
-function builderIssue(x,y,on=''){
-  const {piece,mode,angle}=builderState
+function builderWallFace(id){
+  return ['wall','window'].includes(inventoryKind(id))||inventorySpec(id).stroke==='wall'
+}
+function wallFurniture(){
+  const {piece,mode,groupSelection,plan,lift}=builderState
+  const spec=inventorySpec(piece)
+  return ['place','move'].includes(mode)&&groupSelection.length<=1&&!plan&&!lift&&spec.size&&
+    !['small','wall','segment','roof','room','yard','walk','under','file'].some(flag=>spec[flag])
+}
+function builderFloorPose(x,y,on='',alt=false,fine=false){
+  const {piece,angle,selection,manualAngle}=builderState
+  const pose={x,y,angle}
+  const reach=gameplayStock('builder.grid.wall_snap_distance')
+  if(!reach||on||alt||manualAngle||!wallFurniture())return pose
+  const spec=inventorySpec(piece)
+  const step=fine?'shift_spacing':['coarse_spacing','normal_spacing','fine_spacing'][values.snap]
+  const spacing=gameplayStock('builder.grid.'+step)
+  let nearest=Infinity
+  for(const wall of builderState.paint){
+    if(wall===selection||!builderWallFace(wall.id))continue
+    const panel=inventorySpec(wall.id)
+    const yaw=wall.angle*Math.PI/180
+    const tangent=[Math.cos(yaw),Math.sin(yaw)],normal=[-tangent[1],tangent[0]]
+    const dx=(x-wall.x)/4,dy=(y-wall.y)/6
+    const along=dx*tangent[0]+dy*tangent[1],across=dx*normal[0]+dy*normal[1]
+    if(Math.abs(along)>panel.size[0]/2)continue
+    const gap=Math.abs(across)-panel.size[1]/2
+    const depth=spec.size[1]/2+.025
+    if(gap < -reach||gap > depth+reach||Math.abs(gap)>=nearest)continue
+    nearest=Math.abs(gap)
+    const side=across<0?-1:1
+    const flush=(panel.size[1]/2+depth)*side
+    const snapped=Math.round(along/spacing)*spacing
+    Object.assign(pose,{x:wall.x+(tangent[0]*snapped+normal[0]*flush)*4,y:wall.y+(tangent[1]*snapped+normal[1]*flush)*6,
+      angle:(wall.angle+(side<0?180:0)+540)%360-180,snapped:true})
+  }
+  return pose
+}
+function builderTarget(){
+  const {target,targetSurface,targetAlt,targetFine}=builderState
+  return builderFloorPose(...(target||[50,53]),targetSurface,targetAlt,targetFine)
+}
+function builderIssue(x,y,on='',angle=builderState.angle){
+  const {piece,mode}=builderState
   if(!piece||inventorySpec(piece).wall&&!on)return ''
   if(mode==='brush')return sampleBrushIssue(terrainStamp(piece,x,y))
   return samplePlacementIssue({id:piece,x,y,angle,on})
@@ -1477,7 +1519,9 @@ commands.builderTool=mode=>{
   if(mode==='move'&&!builderState.selection)return
   if(mode==='select'){clearBuild();redraw();return}
   builderState.piece=mode==='move'?builderState.selection.id:''
+  if(mode==='move')builderState.angle=builderState.selection.angle
   builderState.mode=mode
+  builderState.manualAngle=false
   redraw()
 }
 commands.buildHistory=action=>{
@@ -1539,7 +1583,11 @@ function builderBack(){
   if(builderState.group==='Find'){commands.builderGroup(builderState.formerGroup);return true}
   return false
 }
-commands.buildAngle=n=>{builderState.angle=(builderState.angle+Number(n)+360)%360;redraw()}
+commands.buildAngle=n=>{
+  builderState.angle=(builderTarget().angle+Number(n)+360)%360
+  builderState.manualAngle=true
+  redraw()
+}
 commands.buildLift=n=>{builderState.lift=Math.max(0,builderState.lift+Number(n)/100);redraw()}
 commands.buildFinish=n=>{
   if(builderState.plan)builderState.planFinish=Number(n)
@@ -1577,8 +1625,8 @@ function selectBuildPiece(i,extend=false){
   redraw()
 }
 commands.builderSelect=i=>selectBuildPiece(i)
-function placeBuildPiece(x,y,on=''){
-  const {mode,piece,selection,angle,finish,only,plan,planFinish,parcel}=builderState
+function placeBuildPiece(x,y,on='',alt=false,fine=false){
+  const {mode,piece,selection,finish,only,plan,planFinish,parcel}=builderState
   if(view==='tutorial'&&tutorialBuilding){
     clearBuild()
     tutorialBuilding=false
@@ -1590,7 +1638,11 @@ function placeBuildPiece(x,y,on=''){
     }
     return
   }
-  const issue=builderIssue(x,y,on)
+  const pose=builderFloorPose(x,y,on,alt,fine)
+  x=pose.x
+  y=pose.y
+  const angle=pose.angle
+  const issue=builderIssue(x,y,on,angle)
   if(issue){toast(issue);return}
   rememberBuild()
   if(mode==='move'&&selection){
@@ -1611,12 +1663,13 @@ function placeBuildPiece(x,y,on=''){
   const slot=pockets.indexOf(piece)
   if(only&&slot>=0){pockets[slot]=null;if(held===slot)held=-1}
   if(only&&unnumberedItems.includes(piece))unnumberedItems.splice(unnumberedItems.indexOf(piece),1)
+  if(mode==='place')builderState.manualAngle=false
   if(only)commands.buildDone()
   else redraw()
 }
-function placeOnIsland(event){
-  const box=event.currentTarget.getBoundingClientRect(),x=(event.clientX-box.left)/box.width*100,y=(event.clientY-box.top)/box.height*100
-  if(builderState.piece&&(!event.detail||x>18&&x<82&&y>20&&y<80))placeBuildPiece(event.detail?x:50,event.detail?y:52)
+function placeOnIsland(event,ground){
+  const box=ground.getBoundingClientRect(),x=(event.clientX-box.left)/box.width*100,y=(event.clientY-box.top)/box.height*100
+  if(builderState.piece&&(!event.detail||x>18&&x<82&&y>20&&y<80))placeBuildPiece(event.detail?x:50,event.detail?y:52,'',event.altKey,event.shiftKey)
   else if(builderState.mode==='scrub'){
     const stamp=sampleTerrain().findLast(tile=>Math.abs(x-tile.x)<tile.width/2&&Math.abs(y-tile.y)<tile.depth/2)
     if(stamp){rememberBuild();builderState.paint.splice(builderState.paint.indexOf(stamp),1);redraw()}
@@ -1659,23 +1712,46 @@ world.addEventListener('click',e=>{
   if(item&&e.shiftKey&&builderState.mode==='select'){
     e.stopPropagation();selectBuildPiece(item.dataset.act.split(':')[1],true);return
   }
-  if(e.target.matches('.builder-ground'))placeOnIsland({currentTarget:e.target,clientX:e.clientX,clientY:e.clientY,detail:e.detail})
+  if(e.target.matches('.builder-ground'))placeOnIsland(e,e.target)
+  else if(item?.hasAttribute('data-wall-face')&&wallFurniture()){
+    e.stopPropagation()
+    placeOnIsland(e,world.querySelector('.builder-ground'))
+  }
 })
+function updateBuilderTarget(){
+  const {x,y,angle,snapped}=builderTarget()
+  const piece=world.querySelector('.build-preview'),instruction=world.querySelector('.builder-instruction')
+  if(!piece||!instruction)return
+  piece.style.setProperty('--target-x',x+'%')
+  piece.style.setProperty('--target-y',y+'%')
+  piece.style.setProperty('--turn',angle+'deg')
+  const rotation=world.querySelector('.build-adjust[aria-label="Rotation"] output')
+  if(rotation)rotation.value=angle+'°'
+  const issue=builderIssue(x,y,builderState.targetSurface,angle)
+  piece.toggleAttribute('data-blocked',!!issue)
+  instruction.toggleAttribute('data-blocked',!!issue)
+  const message=issue||builderInstruction(snapped)
+  if(instruction.textContent!==message)instruction.textContent=message
+}
 world.addEventListener('pointermove',e=>{
   if(view!=='builder'||!builderState.piece)return
   const table=e.altKey?null:e.target.closest('[data-surface=tabletop]')
-  if(!e.target.matches('.builder-ground')&&!table)return
-  const rect=world.querySelector('.builder-ground').getBoundingClientRect(),piece=world.querySelector('.build-preview')
+  const wall=wallFurniture()&&e.target.closest('[data-wall-face]')
+  if(!e.target.matches('.builder-ground')&&!table&&!wall)return
+  const rect=world.querySelector('.builder-ground').getBoundingClientRect()
   const target=table&&inventorySpec(builderState.piece).small?builderState.paint[+table.dataset.act.split(':')[1]]:null
   const x=target?.x??(e.clientX-rect.left)/rect.width*100,y=target?.y??(e.clientY-rect.top)/rect.height*100
   builderState.target=[x,y]
   builderState.targetSurface=target?.id||''
-  if(piece){piece.style.setProperty('--target-x',x+'%');piece.style.setProperty('--target-y',y+'%')}
-  const issue=builderIssue(x,y,builderState.targetSurface),instruction=world.querySelector('.builder-instruction')
-  piece?.toggleAttribute('data-blocked',!!issue)
-  instruction.toggleAttribute('data-blocked',!!issue)
-  const message=issue||builderInstruction()
-  if(instruction.textContent!==message)instruction.textContent=message
+  builderState.targetAlt=e.altKey
+  builderState.targetFine=e.shiftKey
+  updateBuilderTarget()
+})
+for(const type of ['keydown','keyup'])document.addEventListener(type,e=>{
+  if(view!=='builder'||!builderState.target||!['Alt','Shift'].includes(e.key))return
+  builderState.targetAlt=e.altKey
+  builderState.targetFine=e.shiftKey
+  updateBuilderTarget()
 })
 register('builder','Builder','build',null,'rotate move place snap tools')
 register('build_tools','Build tools','build',()=>actions(act('Builder','startBuilder','build','primary'),to('build','Build catalog','build')))
