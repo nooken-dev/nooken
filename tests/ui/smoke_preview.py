@@ -2345,7 +2345,8 @@ frame.onload = async () => {
         check(get('#content .printer-job') && !details.isConnected, 'Linking returns to the centered printer panel')
       }
     }
-    for (const [width,height] of sizes) {
+    // Include a short window where the component grid has to give up two columns.
+    for (const [width,height] of [...sizes, [876,602]]) {
       frame.width=width
       frame.height=height
       frame.getBoundingClientRect()
@@ -2358,6 +2359,13 @@ frame.onload = async () => {
           const panel=get('#content')
           check(doc.body.dataset.view==='guide' && panel.querySelector('button,h2') &&
                 panel.scrollWidth<=panel.clientWidth+1, 'Guide chapter '+chapter+' at '+width)
+          if (chapter==='kitchen-sink') {
+            const targets = [...panel.querySelectorAll('.sink-jumps .chunk, .sink-table button, .curve-copy')]
+            const size = win.getComputedStyle(panel).getPropertyValue('--compact-button-size').trim()
+            check(targets.length >= 18 && targets.every(target =>
+              win.getComputedStyle(target).fontSize === size && target.scrollWidth <= target.clientWidth + 1),
+              'Component navigation, sortable rows and copy actions fit with the compact label at '+width)
+          }
           if (chapter==='guide-composition') {
             const page=get('.pattern-pages'),height=page.offsetHeight
             press('patternMeasure')

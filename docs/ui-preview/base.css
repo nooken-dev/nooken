@@ -284,7 +284,7 @@ p{font-size:14px}
 }
 @media(max-width:460px){
 .choices{gap:7px}
-.choices .choice,.sink-jumps .chunk{font-size:14px;border-radius:13px}
+.choices .choice{font-size:14px;border-radius:13px}
 .choices-text:has(> :nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .choices .stamp{padding:5px 3px 7px}
 .choice .mark{width:21px;height:21px;top:-7px;right:-5px}
@@ -318,10 +318,20 @@ main{padding-top:42px;padding-bottom:68px}
 .dark .weather[aria-pressed=false] .art g[stroke="#357fab"]{stroke:#83cfe9}
 #resume:hover,#resume:active{transform:translateX(-50%)}
 .sink { --sink-gap: 14px; }
-.sink-intro { margin-bottom: 22px; }
-.sink-jumps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; margin-top: 12px; }
-.sink-jumps .chunk { font-size: 15px; line-height: 1.15; gap: 6px; min-height: 48px;white-space:nowrap; }
-.sink-jumps .sym { width: 21px; height: 21px; }
+.sink-intro { container-type: inline-size; margin-bottom: 22px; }
+.sink-jumps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--icon-gap); margin-top: 12px; }
+.sink-jumps .chunk {
+  min-height: var(--action); gap: var(--menu-gap); font-size: var(--compact-button-size);
+  line-height: 1.15; white-space: normal; text-wrap: balance;
+}
+.sink-jumps .sym { width: var(--tool-icon); height: var(--tool-icon); }
+/* Fit the available column after the guide sidebar takes its share. */
+@container (min-width:570px) {
+  .sink-jumps { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
+@container (min-width:570px) or (max-width:350px) {
+  .sink-jumps .chunk { flex-direction: column; }
+}
 .sink-section { padding: 20px 0; border-top: 2px dashed var(--divider); }
 .sink-section > h2 { color: var(--sea); font: 25px/1.15 var(--title); margin-bottom: 2px; }
 .sink :is(h2,h3)[tabindex]:focus:not(:focus-visible){outline:none}
@@ -398,7 +408,7 @@ input::-webkit-inner-spin-button, input::-webkit-search-cancel-button { appearan
 #content .sink .entry { min-height: 52px; padding: 8px 12px; }
 #content .sink .entry[aria-pressed=true] { background: var(--active); color: var(--active-ink); }
 .sink-table { border:var(--outline) solid var(--card-outline); overflow-x: auto; border-radius: 14px; scrollbar-color: var(--scroll-thumb) transparent; }
-.sink-table table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--face); text-align: left; font-size: 15px; }
+.sink-table table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--face); text-align: left; font-size: var(--compact-button-size); }
 .sink-table th, .sink-table td { padding: 5px 8px; overflow-wrap: anywhere; }
 .sink-table thead { background: var(--table-header); }
 .sink-table tbody tr:nth-child(even of :not([hidden])) { background: var(--table-stripe); }
@@ -406,7 +416,7 @@ input::-webkit-inner-spin-button, input::-webkit-search-cancel-button { appearan
 .sink-table th:first-child { width: 43%; }
 .sink-table th:last-child { width: 23%; }
 .sink-table :is(th,td):last-child { text-align: right; }
-.sink-table .table-sort { min-height: 44px; gap: 3px; justify-content: flex-start; text-align: inherit; color: var(--sea); }
+.sink-table .table-sort { min-height: var(--action); gap: 3px; justify-content: flex-start; text-align: inherit; font-size: inherit; color: var(--sea); }
 .sink-table .table-sort .sym { width: 13px; height: 13px; }
 .sink-table .table-item { justify-content: flex-start; text-align: left; font-size: inherit; }
 .sink-table tbody tr:has(button[aria-pressed=true]) { background: var(--table-selected); }
@@ -542,7 +552,7 @@ dialog.finder { width:min(486px,94vw); }
 .curve-plot circle { fill:var(--active);stroke:var(--rim);stroke-width:3; }
 .curve b { color:var(--sea); }
 .curve .formula { font-size:14px;font-weight:800;overflow-wrap:anywhere;user-select:text; }
-.curve .curve-copy { font-size:14px;gap:6px;padding-inline:12px; }
+.curve .curve-copy { font-size:var(--compact-button-size);gap:var(--menu-gap);padding-inline:var(--compact-button-inset); }
 .curve .curve-copy .sym { width:18px;height:18px; }
 .curve .formula-row { display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px 10px;margin:4px 0 9px; }
 .curve .formula-row .formula { margin:0; }
@@ -608,28 +618,16 @@ dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:non
   .ferry-tabs [data-i] { display:none; }
   .sink .choice .choice-label { font-size:13px; }
 }
-@media (min-width: 851px) and (min-height: 601px) {
-  .sink-jumps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sink-jumps .chunk { font-size:14px;gap:5px; }
-  .sink-jumps .sym { width:19px;height:19px; }
-}
 @media (max-width: 460px) {
   .sink-grid { grid-template-columns: minmax(0, 1fr); }
-  .sink-jumps { gap: 9px; }
-  .sink-jumps .chunk { font-size:14px; min-height:46px; }
-  .sink-jumps .sym { width:19px; height:19px; }
   .sink-section > h2 { font-size:22px; }
   .sink .actions .chunk { padding-inline:10px;font-size:15px;gap:6px; }
   .sink .actions .sym { width:21px;height:21px; }
   .sink .actions { gap:8px; }
   .guide .head { gap:8px; }
   .guide #heading { gap:3px;padding-right:0; }
-  .sink-table table { font-size: 14px; }
   .sink-table th, .sink-table td { padding-inline: 5px; }
 }
 @media(max-width:365px) {
   dialog.confirmation .actions { display:grid;grid-template-columns:minmax(0,1fr); }
-  .sink-jumps .chunk { gap:4px;font-size:13px; }
-  .sink-jumps .sym { width:17px;height:17px; }
-  .jump-extra { display:none; }
 }
