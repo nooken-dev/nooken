@@ -151,6 +151,7 @@ METRICS = {
     "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
     "launch-mark-size": "TILE_LG",
+    "finish-art": "TILE_LG", "finish-label": "NORMAL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
     "launch-close-width": "NORMAL",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",
@@ -277,6 +278,24 @@ def gd_literal(text, key, references=()):
         body = re.sub(r":\s*" + ref + r"\b", ":" + value, body)
         body = re.sub(r"^(\s*)" + ref + r"\s*:", lambda match: match[1] + value + ":", body, flags=re.M)
     return json.JSONDecoder().raw_decode(re.sub(r",\s*([\]}])", r"\1", body))[0]
+
+
+def finish_tiles():
+    """Use the game's miniature bank for all six finishes of the starter items."""
+    art = source(ISLAND / "ui/art.gd")
+    side = gd_literal(art, "CELL")
+    kinds = gd_literal(art, "BASE")
+    dimensions = set()
+    for index in range(6):
+        with (ISLAND / f"assets/art/miniatures{index}.png").open("rb") as atlas:
+            atlas.seek(16)
+            dimensions.add(struct.unpack(">II", atlas.read(8)))
+    if len(dimensions) != 1:
+        raise ValueError("The six finish sheets must use the same grid")
+    width, height = dimensions.pop()
+    if width % side or height % side or width * height < len(kinds) * side * side:
+        raise ValueError("The game miniature sheets do not fit the starter items")
+    return {"kinds": kinds, "columns": width // side, "rows": height // side}
 
 
 def stock_entries():
@@ -738,6 +757,7 @@ def game_data(stock, asset, cursors):
             "portrait": asset(SOURCE / "assets/harbor-robot.webp"),
         },
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
+        "finishTiles": finish_tiles(),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items() if value.get("section")],
         "furnitureKinds": gd_literal(source(ISLAND / "features/objects/furniture/kit.gd"), "IDS") + ["files_drawer"],
         "furniturePortraits": asset(ISLAND / "features/objects/furniture/miniatures.png"),

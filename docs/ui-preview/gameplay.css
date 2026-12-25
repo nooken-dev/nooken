@@ -252,11 +252,20 @@ body:is([data-view=name_layout],[data-view=remove_layout]) :is(.rail,.perch,#tra
 .build-pin{position:absolute;right:var(--outline);top:var(--outline);color:var(--ink)}
 .build-pin .sym{width:var(--library-small-icon);height:var(--library-small-icon)}
 .build-piece-art{display:block;flex:none;width:var(--art);aspect-ratio:176/128;background:var(--build-home-atlas) no-repeat;background-size:500% 600%}
-.finish-preview{--art:var(--device-tall-tile)}
-.finish-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--icon-gap)}
-.finish-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:var(--icon-gap)}
-.finish-swatches .round{background:var(--swatch-fill,var(--finish));color:var(--paper);border-radius:var(--frame-corner)}
-.finish-swatches .round:is(:hover,:active,[aria-pressed=true]){background:var(--finish);border-color:var(--sea)}
+.finish-preview{--art:var(--finish-art);display:grid;place-items:center}
+.miniature[data-finish="0"]{background-image:url("../../game/assets/art/miniatures0.png")}
+.miniature[data-finish="1"]{background-image:url("../../game/assets/art/miniatures1.png")}
+.miniature[data-finish="2"]{background-image:url("../../game/assets/art/miniatures2.png")}
+.miniature[data-finish="3"]{background-image:url("../../game/assets/art/miniatures3.png")}
+.miniature[data-finish="4"]{background-image:url("../../game/assets/art/miniatures4.png")}
+.miniature[data-finish="5"]{background-image:url("../../game/assets/art/miniatures5.png")}
+.finish-row,.finish-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:var(--menu-gap)}
+.finish-row>strong{min-width:var(--finish-label)}
+[data-view=customize] .bay-page>.actions:last-child>.primary{flex:1}
+.finish-swatches .round{border-radius:var(--control-corner);padding:0}
+.finish-swatches .round::before{content:"";position:absolute;inset:var(--outline);background:var(--finish);border-radius:var(--small-corner);pointer-events:none}
+.finish-swatches .round[aria-pressed=true]{--paint-fill:var(--active);border-color:var(--active-outline)}
+.finish-swatches .sym{z-index:1;box-sizing:content-box;background:var(--rim);color:var(--key);border-radius:var(--frame-corner);width:var(--library-small-icon);height:var(--library-small-icon);padding:var(--device-small-gap);pointer-events:none}
 .gameplay-map .region-map{min-height:0;flex:1;grid-template-rows:minmax(0,1fr) auto}
 .gameplay-map .region-chart{height:100%;min-height:var(--library-tile)}
 [data-travel-window] #content>.bay-page{display:flex;flex-direction:column}
@@ -603,6 +612,13 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
   .camera-overlay .camera-controls .lens-picker{width:100%}
   .camera-overlay .camera-controls .lens-picker:last-child{grid-row:2}
   .camera-overlay .camera-controls .shutter{grid-column:2;grid-row:1 / span 2}
+}
+@media(max-width:700px) and (max-height:650px){
+  /* The title stays fixed. Pockets has one scroll area when the toolbars
+     would otherwise leave less than a full tile for the item list. */
+  .gameplay-pockets{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+  .gameplay-pockets>*{flex:none}
+  .gameplay-pockets>.gameplay-scroll{flex:none;overflow:visible;min-height:var(--library-tile)}
 }
 @media(max-width:520px){
   .gameplay-grid,.gameplay-album .gameplay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

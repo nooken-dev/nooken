@@ -911,6 +911,7 @@ func customize(params:Dictionary):
         for i in 3:
             var active:bool=int(o.get("size",1))==i
             var size_btn=U.button(row,["8 × 8 m","12 × 10 m","16 × 12 m"][i],_style.bind(o,"size",i),U.FACE,U.INK,"",U.TOOL,U.SM)
+            size_btn.name = _finish_id("size",i)
             U.stretch(size_btn)
             U.set_choice(size_btn,active,false)
     U.gap(frame)
@@ -923,12 +924,13 @@ func _swatches(frame:Control,title:String,o:Dictionary,field:String,group:=-1):
     var index:int=int(o.get(field,o.style))
     for i in 6:
         var paint: Variant = app.build_ui.COLOURS[i] if o.kind in Props.OUTDOOR else app.build_ui.SWATCHES[i]
-        var col := U.color(paint)
-        if group>=0:col=Props.Kit.keycap_color(group,i)
-        var chosen:bool=index==i
-        var check=U.round_btn(line,"check" if chosen else "",Props.Kit.STYLES[i],_style.bind(o,field,i),U.ACTION,paint,U.WHITE if col.get_luminance()<.43 else U.INK)
-        check.add_theme_stylebox_override("normal",U.plate(paint,U.R_GROUP,0,0,1,U.PINE if chosen else &"pockets.swatches_panel",U.RULE))
-        if not chosen:check.icon=null
+        if group>=0:paint=Props.Kit.keycap_color(group,i)
+        var button := U.finish_swatch(line,L10n.text(Props.Kit.STYLES[i]),paint,index==i,_style.bind(o,field,i))
+        button.name = _finish_id(field,i)
+        button.accessibility_description = title
+
+func _finish_id(field:String,index:int)->String:
+    return "Finish_%s_%d" % [field,index]
 
 func _style(o:Dictionary,field:String,index:int):
     var edit=o.duplicate(true)
@@ -948,6 +950,8 @@ func _style(o:Dictionary,field:String,index:int):
     else:
         app.sound.cue("build")
         app.redraw()
+        if app.mode=="customize":
+            _focus_if_open.call_deferred(ui.overlay.find_child(_finish_id(field,index),true,false))
 
 func _keyboard_preview(parent:Control,o:Dictionary):
     var viewport=SubViewportContainer.new()

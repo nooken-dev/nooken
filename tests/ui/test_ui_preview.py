@@ -8,13 +8,19 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import ui_guide, ui_preview
+from scripts import ui_guide, ui_preview, ui_runtime_preview
 
 
 class PreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.stock = ui_guide.stock()
+
+    def test_live_guide_entries_are_initial_routes(self):
+        samples = ui_runtime_preview.entry_samples(ui_preview.ROOT / "scripts/ui_pixels_cases.json")
+        self.assertEqual(samples["island_hud"], {"route": "settings", "args": {"category": "hud"}})
+        self.assertEqual(samples["storage"]["route"], "storage")
+        self.assertNotIn("bag", samples, "Opening Pockets must not dispatch a sample item action")
 
     def test_sample_addons_match_the_archives_used_for_installs(self):
         fixture = ui_preview.ROOT / "tests/game/fixtures/sample_addons.gd"

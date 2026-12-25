@@ -956,6 +956,22 @@
       "web": {"route": "customize", "expect": {"hidden": [".rail", ".perch"]}}
     },
     {
+      "id": "customize-finish",
+      "title": "Keep keyboard focus on the selected Sunflower finish",
+      "category": "Inventory",
+      "native": {
+        "page": "customize", "args": {"id": "pocket_usb"}, "isolate_profile": true,
+        "steps": [{"action": "focus", "target": "Finish_style_5"}, {"action": "key", "value": "Enter"}],
+        "assertions": [{"target": "Finish_style_5", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "FinishCheck", "expect": {"fully_visible": true}}]
+      },
+      "web": {
+        "route": "customize",
+        "steps": [{"action": "click", "target": "[data-act='pieceFinish:0:5']"}],
+        "expect": {"view": "customize", "visible": [".finish-preview [data-finish='5']", "[data-act='pieceFinish:0:5'][aria-pressed=true]:focus"]}
+      }
+    },
+    {
       "id": "find-prop",
       "category": "Inventory",
       "native": {
@@ -1000,7 +1016,6 @@
       },
       "web": {
         "route": "bag",
-        "entry_args": ["id"],
         "steps": [
           {"action": "click", "target": "[data-act='item:paper']"},
           {"action": "click", "target": "[data-act='openSend:paper']"},

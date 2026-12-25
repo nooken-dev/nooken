@@ -792,6 +792,9 @@ msgstr "瞄准桌边"
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
 msgstr "控制 HUD、快捷方式网格、应用程序坞和游戏内窗口的动画。可选 \"slide\"、\"center\"、\"edges\"、\"fade\" 或 \"instant\"。\"center\" 和 \"edges\" 使 HUD 图标依次出现。前三种模式会让窗口以轻微缩放动画进入。\"instant\" 还会跳过设置页面切换、宽度变化和 VR 窗口过渡动画。从下次过渡或打开窗口时生效。"
 
+msgid "Apricot"
+msgstr "杏色"
+
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "自动模式会将带编号的口袋放在程序坞的对侧。"
 
@@ -906,6 +909,9 @@ msgstr "外墙"
 msgid "Find an item"
 msgstr "查找物品"
 
+msgid "Fine outline around item colors in Customize and Builder. Repaints on save."
+msgstr "自定义和建造模式下物品色块的细边框。保存后立即更新。"
+
 msgid "Fine rotation"
 msgstr "微调旋转角度"
 
@@ -923,6 +929,9 @@ msgstr "打开岛上保存的网页链接。"
 
 msgid "forward"
 msgstr "前"
+
+msgid "Harbour"
+msgstr "港湾"
 
 msgid "height"
 msgstr "高度"
@@ -947,6 +956,9 @@ msgstr "在浏览器中按 Ctrl + L 选中地址栏。"
 
 msgid "In Builder, open Garden and drag to paint a stream or meadow outdoors."
 msgstr "在建造工具中打开“花园”，在户外拖动即可绘制小溪或草地。"
+
+msgid "Ink"
+msgstr "墨色"
 
 msgid "Inspect item"
 msgstr "查看物品详情"
@@ -1218,6 +1230,9 @@ msgstr "快捷键分组"
 
 msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新，打印机小组件的线轴停止转动。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
+
+msgid "Sunflower"
+msgstr "向日葵"
 
 msgid "Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts."
 msgstr "Super 键使用 %s。在“设置”中，前往“桌面”调整布局，前往“操作”查看键盘快捷键。"
@@ -11636,9 +11651,6 @@ msgstr "用于目录转换的表面填充。"
 msgid "Surface fill for island view build."
 msgstr "建造岛屿视图的表面填充物。"
 
-msgid "Surface fill for pockets swatches."
-msgstr "表面填充口袋观察。"
-
 msgid "Surface fill for project drawer detail."
 msgstr "用于项目抽屉细节的表面填充量。"
 
@@ -13885,6 +13897,9 @@ msgstr "窗口 · 1"
 
 msgid "Wireless controls unavailable"
 msgstr "没有无线控制"
+
+msgid "Wisteria"
+msgstr "紫藤"
 
 msgid "Work"
 msgstr "工作"

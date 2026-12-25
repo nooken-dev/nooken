@@ -190,10 +190,12 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 body.glove-pointer{cursor:var(--glove-arrow),auto}
 body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .settings-widget-width .level,.system-audio-range .level{flex:1;min-width:0}
-.guide-topics{display:flex;align-items:center;flex-wrap:wrap;gap:var(--icon-gap)}
-.guide-topics>.row{flex:1;flex-wrap:nowrap;order:1}
-.guide-topics>.round:last-child{order:2}
-.guide-topics .field{flex:1}
+.guide-topics,.guide-topic-picker{display:flex;align-items:center;gap:var(--icon-gap)}
+.guide-topics{flex-wrap:wrap}
+.guide-topics>strong{flex:1 0 max-content}
+.guide-topic-picker{flex:1 1 calc(var(--picker-width) + 2 * (var(--action) + var(--icon-gap)));min-width:0}
+.guide-topic-picker .field{flex:1;min-width:0}
+.guide-topic-picker .round{flex:none}
 
 .settings-audio,.sound-detail{display:grid;gap:var(--library-gap)}
 .settings-audio>.bay-rows{gap:var(--icon-gap)}

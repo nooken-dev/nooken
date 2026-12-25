@@ -99,6 +99,7 @@ func exercise():
     check(stage.pick(aim)==item,"Click targets the mounted screen instead of the wall")
     game.equip("gift_snap")
     await hit(aim)
+    await wait_for_walk()
     await pause()
     check(game.mode=="photo" and db.objects.gift_snap.holder==item,"Framing a photograph opens the original")
     game.close_all()

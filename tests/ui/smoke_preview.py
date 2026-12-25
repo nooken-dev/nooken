@@ -559,6 +559,7 @@ frame.onload = async () => {
       get('[data-keys-reset]').click()
       const cancel=get('#key-recording[open] [data-cancel-reset]')
       check(doc.activeElement===cancel,'Restore defaults opens with Cancel focused')
+      check(get('[data-confirm-reset]').classList.contains('danger'),'Restoring shortcuts warns about removing custom bindings')
       cancel.click()
     }
     function settingsNavigation(width) {
@@ -816,6 +817,34 @@ frame.onload = async () => {
       keyboardLayout(width)
     }
     const sizes = [[1920,1080], [1000,654], [390,844]]
+    for(const [width,height] of [[320,568],[390,568],[440,640],[564,492],[580,570],[640,560]]){
+      frame.width=width
+      frame.height=height
+      frame.getBoundingClientRect()
+      bay.go('help',true)
+      const label=get('.guide-topics>strong')
+      check(label.clientWidth>=label.scrollWidth && label.offsetHeight<get('.guide-topic-picker').offsetHeight,
+        'The Field guide label stays readable above or beside its picker at '+width)
+      bay.go('board',true)
+      const title=get('.work-app-head .work-app-title h2').getBoundingClientRect()
+      const controls=get('.work-heading-tools').getBoundingClientRect()
+      check(title.width>100 && title.bottom<=controls.top,'Board actions leave the title its own line at '+width)
+      bay.go('bag',true)
+      const tile=get('.gameplay-pockets [data-pocket-item=usb]')
+      tile.focus()
+      const r=tile.getBoundingClientRect(), box=get('.gameplay-pockets').getBoundingClientRect()
+      check(r.top>=box.top-1 && r.bottom<=box.bottom+1 && get('.gameplay-pockets .gameplay-scroll').clientHeight>=tile.offsetHeight,
+            'Pockets fits the entire focused tile and name at '+width)
+    }
+    bay.go('customize',true)
+    for(const index of [5,2,0]){
+      const selector='[data-act="pieceFinish:0:'+index+'"]'
+      get(selector).click()
+      const swatch=get(selector)
+      const image=get('.finish-preview [data-finish="'+index+'"]')
+      check(swatch===doc.activeElement && swatch.getAttribute('aria-pressed')==='true' &&
+            win.getComputedStyle(image).backgroundImage!=='none','Each finish updates the item art and keeps keyboard focus')
+    }
     const appearances = [true,false]
     for (const [width,height] of sizes) {
       frame.width = width

@@ -608,7 +608,15 @@ const albumId=index=>index===1?'photo':'album-photo-'+index
 const albumFile=id=>id==='photo'?gameData.album[1]:id?.startsWith('album-photo-')?gameData.album[Number(id.slice(12))]:id?gameData.album.find(row=>row[3]===id):null
 function appendAlbumPhoto(id,name,source,location){gameData.album.push([name,source,location,id]);photoNames.push(name)}
 const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Landside.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
-const pocketArt=id=>artTile(inventoryKind(id))
+const pieceFinishes={}
+function pocketArt(id,finish=pieceFinishes[id]?.[0]){
+  const kind=inventoryKind(id)
+  if(finish==null)return artTile(kind)
+  const {kinds,columns,rows}=gameData.finishTiles
+  const slot=kinds.indexOf(kind)
+  if(slot<0||kind==='printer')return artTile(kind,finish)
+  return `<span class="miniature" aria-hidden="true" data-finish="${finish}" style="background-size:${columns*100}% ${rows*100}%;background-position:${slot%columns*100/(columns-1)}% ${Math.floor(slot/columns)*100/(rows-1)}%"></span>`
+}
 const pocketUrl=id=>values['url_'+id]||inventoryRecords.get(id)?.url||(id==='link'?'https://godotengine.org/':'')
 function compassArt(id){
   const hasSample=sampleFavicon(pocketUrl(id))===gameData.linkArt.lightstation
@@ -805,14 +813,18 @@ content.addEventListener('keydown',e=>{
   }
 })
 commands.back=back
-const pieceFinishes={}
-commands.pieceFinish=(field,index)=>{pieceFinishes[selectedItem]??={};pieceFinishes[selectedItem][field]=+index;redraw()}
+commands.pieceFinish=(field,index)=>{
+  pieceFinishes[selectedItem]??={}
+  pieceFinishes[selectedItem][field]=+index
+  redraw()
+  content.querySelector(`[data-act="pieceFinish:${field}:${index}"]`)?.focus()
+}
 register('customize','Customize','paint',()=>{
   const room=['house','shop','winter_chalet','gingerbread_house'].includes(selectedItem),keys=selectedItem==='keyboard'
   const choice=pieceFinishes[selectedItem]||{}
   const options=keys?['Cabinet','Letter keys','Modifiers','Accent keys']:room?['Exterior','Wall panels','Flooring']:['Finish']
   return hint(pocketTitle(selectedItem)+' · Select a finish to apply it immediately.')+
-    `<div class="finish-preview">${inventoryKind(selectedItem)==='link'?compassArt(selectedItem):buildArt(selectedItem)}</div>`+
+    `<div class="finish-preview">${inventoryKind(selectedItem)==='link'?compassArt(selectedItem):pocketArt(selectedItem,choice[0]??0)}</div>`+
     options.map((label,i)=>`<div class="finish-row"><strong>${label}</strong>${finishSwatches(label,choice[i]??0,'pieceFinish:'+i,room&&i===0)}</div>`).join('')+
     (room?`<div class="finish-row"><strong>Room size</strong>${actions(...['8 × 8 m','12 × 10 m','16 × 12 m'].map((label,i)=>gameAction(label,'pieceFinish:size:'+i,'',(choice.size??1)===i?'primary':'','',`aria-pressed="${(choice.size??1)===i}"`)))}</div>`:'')+
     actions(act('Done','back','check','primary'))

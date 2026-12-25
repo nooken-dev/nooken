@@ -562,6 +562,7 @@ body[data-view=camera] #scene{transform:scale(var(--camera-magnification));trans
 .region-starts{grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--library-width)),1fr))}
 .region-starts .choice{--art:var(--device-tool-height)}
 body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:sticky;bottom:0;background:var(--paper);padding-block:var(--device-small-gap);margin:0;justify-content:flex-end;z-index:1}
+body[data-view=help] .bay-page>.actions{bottom:calc(-1 * var(--book-row-gap));padding-block-end:var(--book-row-gap)}
 @media(max-width:540px){
   .region-landscapes,.region-starts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .region-footer .actions{flex:1 0 100%}

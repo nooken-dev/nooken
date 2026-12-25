@@ -622,12 +622,8 @@ func _selection_swatches(parent: Control, pieces: Array[Dictionary]) -> void:
     if not pieces.all(func(piece): return int(piece.style) == style): style = -1
     for i in colors.size():
         var tooltip := L10n.text("Finish %d") % (i + 1)
-        var button := U.round_btn(palette,"",tooltip,b.repaint_selection.bind(i),U.COMPACT)
+        var button := U.finish_swatch(palette,tooltip,colors[i],style == i,b.repaint_selection.bind(i),U.COMPACT)
         button.name = "BuilderFinish%d" % (i + 1)
-        U.set_choice(button,style == i)
-        button.accessibility_name = tooltip + (L10n.text(", selected") if style == i else "")
-        var color := U.panel(button,colors[i],U.R_FRAME)
-        U.anchor(color,Control.PRESET_CENTER,Vector2.ONE * U.px(U.ICON_MD))
         buttons[button.name] = button
 func _placement():
     var wrap=U.sheet(root,U.PAPER,U.R_GROUP,U.LG,U.LG)
@@ -710,9 +706,9 @@ func _placement():
         var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES
         for i in 6:
             var current:int=b.plan_dye if b.kind=="layout" else b.tint
-            var button=U.round_btn(grid,"check" if current==i else "",L10n.text("Finish %d")%(i+1),b.tint_to.bind(i),U.TOOL if b.kind=="project_home" else U.ACTION,colors[i],U.WHITE)
+            var button=U.finish_swatch(grid,L10n.text("Finish %d")%(i+1),colors[i],current==i,b.tint_to.bind(i),
+                U.TOOL if b.kind=="project_home" else U.ACTION)
             buttons["swatch_"+str(i)]=button
-            if current!=i:button.icon=null
     if b.kind=="project_home":
         var options=U.row(stack,U.SNUG)
         buttons.FindPlot=U.button(options,L10n.text("Next plot") if b.plot_count>1 else L10n.text("Find plot"),b.find_plot,U.MINT,U.PINE,"location",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)

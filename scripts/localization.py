@@ -47,6 +47,7 @@ GDSCRIPT_DATA = {
     "game/ui/menu_book.gd": {"SETTINGS": "first", "TITLES": "values"},
     "game/ui/project_drawer.gd": {"CATEGORIES": "keys"},
     "game/ui/settings/destinations.gd": {"DESTINATIONS": "destinations"},
+    "game/features/objects/kit.gd": {"STYLES": "values"},
     "game/ui/settings/settings_view.gd": {
         "COLOR_THEME": "values", "MAIN_CHANNELS": "values", "GRAPHICS_QUALITY": "values",
         "MOUSE_POINTER": "values", "POCKETS_POSITION": "values", "SHARING_POSITION": "values",

@@ -796,6 +796,9 @@ msgstr "Aponte para a mesa."
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
 msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das janelas do jogo. Use \"slide\", \"center\", \"edges\", \"fade\" ou \"instant\". Em \"center\" e \"edges\", os ícones do HUD aparecem em sequência. Nos três primeiros modos, as janelas entram com uma leve mudança de escala. \"instant\" também pula as transições entre páginas e mudanças de largura das Configurações e a transição das janelas de RV. Vale a partir da próxima transição ou abertura de janela."
 
+msgid "Apricot"
+msgstr "Damasco"
+
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "Automático posiciona os bolsos numerados no lado oposto ao dock."
 
@@ -910,6 +913,9 @@ msgstr "Parte externa"
 msgid "Find an item"
 msgstr "Buscar um item"
 
+msgid "Fine outline around item colors in Customize and Builder. Repaints on save."
+msgstr "Contorno fino das amostras de cor em Personalizar e no Construtor. Atualizado ao salvar."
+
 msgid "Fine rotation"
 msgstr "Rotação fina"
 
@@ -927,6 +933,9 @@ msgstr "Abra um link salvo na ilha."
 
 msgid "forward"
 msgstr "a frente"
+
+msgid "Harbour"
+msgstr "Porto"
 
 msgid "height"
 msgstr "altura"
@@ -951,6 +960,9 @@ msgstr "No navegador, pressione Ctrl + L para selecionar a barra de endereço."
 
 msgid "In Builder, open Garden and drag to paint a stream or meadow outdoors."
 msgstr "Em Construção, abra Jardim e arraste ao ar livre para pintar um riacho ou um prado."
+
+msgid "Ink"
+msgstr "Tinta"
 
 msgid "Inspect item"
 msgstr "Inspecionar item"
@@ -1222,6 +1234,9 @@ msgstr "Grupo de atalhos"
 
 msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação e para o carretel da impressora. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
+
+msgid "Sunflower"
+msgstr "Girassol"
 
 msgid "Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts."
 msgstr "A tecla Super usa %s. Em Configurações, acesse Área de trabalho para ajustar os layouts e Controles para ver os atalhos de teclado."
@@ -11643,9 +11658,6 @@ msgstr "Preenchimento de superfície para renderização de catálogo."
 msgid "Surface fill for island view build."
 msgstr "Preenchimento de superfície para construção da vista da ilha."
 
-msgid "Surface fill for pockets swatches."
-msgstr "Preenchimento de superfície para amostras de bolsos."
-
 msgid "Surface fill for project drawer detail."
 msgstr "Preenchimento da superfície para o detalhe da gaveta do projeto."
 
@@ -13892,6 +13904,9 @@ msgstr "Janelas · 1"
 
 msgid "Wireless controls unavailable"
 msgstr "Controles sem fio não disponíveis"
+
+msgid "Wisteria"
+msgstr "Glicínia"
 
 msgid "Work"
 msgstr "Trabalho"

@@ -348,7 +348,7 @@ function recordDesktopShortcut(row,refresh){
 
 function resetDesktopShortcuts(refresh){
   const dialog=desktopShortcutDialog('Restore all keyboard shortcuts?',hint('This clears your custom shortcuts and restores the configured defaults, including the Super key.')+
-    actions(button('Cancel','data-cancel-reset','','cancel'),button('Restore defaults','data-confirm-reset','reload','primary')))
+    actions(button('Cancel','data-cancel-reset','','cancel'),button('Restore defaults','data-confirm-reset','reload','danger')))
   dialog.classList.add('shortcut-reset')
   dialog.querySelector('[data-cancel-reset]').onclick=()=>dialog.close()
   dialog.querySelector('[data-confirm-reset]').onclick=()=>{

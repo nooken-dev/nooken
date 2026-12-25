@@ -796,6 +796,9 @@ msgstr "Aim at the table."
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
 msgstr "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
 
+msgid "Apricot"
+msgstr "Apricot"
+
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "Auto puts the numbered pockets opposite the dock."
 
@@ -910,6 +913,9 @@ msgstr "Exterior"
 msgid "Find an item"
 msgstr "Find an item"
 
+msgid "Fine outline around item colors in Customize and Builder. Repaints on save."
+msgstr "Fine outline around item colors in Customize and Builder. Repaints on save."
+
 msgid "Fine rotation"
 msgstr "Fine rotation"
 
@@ -927,6 +933,9 @@ msgstr "Follow a saved web link from the island."
 
 msgid "forward"
 msgstr "forward"
+
+msgid "Harbour"
+msgstr "Harbour"
 
 msgid "height"
 msgstr "height"
@@ -951,6 +960,9 @@ msgstr "In a browser, press Ctrl + L to select the address bar."
 
 msgid "In Builder, open Garden and drag to paint a stream or meadow outdoors."
 msgstr "In Builder, open Garden and drag to paint a stream or meadow outdoors."
+
+msgid "Ink"
+msgstr "Ink"
 
 msgid "Inspect item"
 msgstr "Inspect item"
@@ -1222,6 +1234,9 @@ msgstr "Shortcut group"
 
 msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
 msgstr "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+
+msgid "Sunflower"
+msgstr "Sunflower"
 
 msgid "Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts."
 msgstr "Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts."
@@ -11643,9 +11658,6 @@ msgstr "Surface fill for catalog render."
 msgid "Surface fill for island view build."
 msgstr "Surface fill for island view build."
 
-msgid "Surface fill for pockets swatches."
-msgstr "Surface fill for pockets swatches."
-
 msgid "Surface fill for project drawer detail."
 msgstr "Surface fill for project drawer detail."
 
@@ -13892,6 +13904,9 @@ msgstr "Windows · 1"
 
 msgid "Wireless controls unavailable"
 msgstr "Wireless controls unavailable"
+
+msgid "Wisteria"
+msgstr "Wisteria"
 
 msgid "Work"
 msgstr "Work"

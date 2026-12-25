@@ -428,7 +428,7 @@ register('help','Island controls','help',()=>{
   const tip=chapter.name==='Saves'&&values.portableTrial?portableTrialWarning:chapter.tip
   const next=round('data-act="guideTopic:1" title="Next topic"','Next topic','right')
   const previous=round('data-act="guideTopic:-1" title="Previous topic"','Previous topic','left')
-  return `<div class="guide-topics">${pick('guidePage','Field guide',gameData.chapters.map(x=>x.name))}${previous}${next}</div>`+
+  return `<div class="guide-topics"><strong>Field guide</strong><div class="guide-topic-picker">${previous}${pickField('guidePage','Field guide',gameData.chapters.map(x=>x.name))}${next}</div></div>`+
     card(chapter.title,hint(tip),keyList(chapter.keys||[]))+
     actions(...[chapter.action,chapter.also,chapter.extra].filter(Boolean).map(([title,id],i)=>to(id,title,'',i?'':'primary')))
 })

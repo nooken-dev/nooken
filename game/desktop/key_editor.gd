@@ -400,7 +400,7 @@ func _reset_all() -> void:
     var actions := Layout.decisions(box)
     var cancel := U.cancel(actions,L10n.text("Cancel"),_cancel)
     cancel.name = "CancelKeyReset"
-    var confirm := U.primary(actions,L10n.text("Restore defaults"),_restore,"reload")
+    var confirm := U.danger(actions,L10n.text("Restore defaults"),_restore,"reload")
     confirm.name = "ConfirmKeyReset"
     var close := _modal.find_child("CancelBinding",true,false) as Button
     close.focus_previous = close.get_path_to(confirm)

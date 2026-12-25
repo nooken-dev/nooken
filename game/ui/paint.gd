@@ -1304,6 +1304,27 @@ static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"
     if mark: mark.visible = active and show_check
 
 
+# The finish is item artwork. Keep the check on a known surface even when
+# the player chooses a color that matches the current theme's ink.
+static func finish_swatch(parent: Node, title: String, paint: Variant, active: bool, act: Callable,
+        size: StringName = ACTION) -> Button:
+    var button := round_btn(parent,"",title,act,size)
+    set_choice(button,active,false)
+    var sample := panel(button,paint,R_SMALL)
+    sample.name = "FinishColor"
+    sample.add_theme_stylebox_override("panel",plate(paint,R_SMALL,0,0,0,&"pockets.swatches_panel",RULE))
+    fill(sample,XS)
+    if active:
+        var mark := fill(center(button))
+        mark.name = "ChoiceMark"
+        var badge := panel(mark,FRAME_RIM,R_FRAME)
+        badge.name = "FinishCheck"
+        min_width(badge,ICON)
+        min_height(badge,ICON)
+        fill(glyph(badge,"check",ICON_XS,KEYCAP),XS)
+    return button
+
+
 # The owner commits a change first, then calls set_toggle with the saved
 # value. This also works for asynchronous device settings and managed options.
 static func toggle(parent: Node, title: String, on: bool, action: Callable) -> Button:

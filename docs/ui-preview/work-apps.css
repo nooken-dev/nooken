@@ -28,7 +28,8 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-app.app-full{border:0;border-radius:0;padding:0;gap:0;overflow:hidden}
 .work-app-head,.work-app-bar{display:flex;align-items:center;gap:var(--icon-gap);min-width:0}
 .work-app-bar{flex-wrap:wrap}
-.work-app-head{flex-wrap:wrap}
+.work-app-head{flex:none}
+.work-heading-tools{flex-shrink:0}
 .work-app-head .badge{--art:var(--device-art-size)}
 .work-app-title,.work-app-search{flex:1;min-width:0}
 .work-app-title{display:flex;flex-direction:column;gap:var(--watch-line-gap)}
@@ -283,7 +284,10 @@ body:has(.app-debug-window):has(dialog.game-quit[open]) main::before{background:
   .work-app:not(.app-full) .work-app-aside,.work-book .work-app-aside{flex:none}
   .work-file-deck{grid-template-columns:repeat(auto-fill,minmax(min(var(--device-tall-tile),100%),1fr))}
   .work-app-head h2{font-size:var(--device-heading)}
-  .work-app-head>.badge{--art:var(--device-thumbnail-size)}
+  .work-app-head:has(.work-heading-tools){flex-wrap:wrap}
+  .work-heading-tools{order:1;flex-basis:100%}
+  .app-cinema>.work-app-bar .work-app-title{flex:1 0 calc(100% - var(--action) - 2 * var(--icon-gap))}
+  .work-heading-tools .chunk{flex:1 1 auto}
 
   .app-crop .work-app-bar>.sink-text{min-width:var(--action)}
 }

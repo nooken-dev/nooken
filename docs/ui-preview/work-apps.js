@@ -12,7 +12,8 @@ const appSpacer='<span class="work-app-spacer"></span>'
 const appScroll=(contents,id='')=>`<div${id?` id="${id}"`:''} class="work-app-scroll">${contents}</div>`
 const appDisabled=(markup,disabled)=>disabled?markup.replace('<button ','<button disabled '):markup
 const appHeading=(title,subtitle='',art='',tail='')=>`<header class="work-app-head">${history.length?appIcon('back','Back','back'):''}${art?badge(art):''}
-  <div class="work-app-title"><h2>${esc(title)}</h2>${subtitle?`<small>${esc(subtitle)}</small>`:''}</div>${tail}
+  <div class="work-app-title"><h2>${esc(title)}</h2>${subtitle?`<small>${esc(subtitle)}</small>`:''}</div>
+  ${tail?`<div class="work-app-bar work-heading-tools">${tail}</div>`:''}
   ${appIcon('close','Close','closeWorkApp','Esc')}</header>`
 const appWindow=(kind,head,body)=>`<section class="work-app ${kind}" aria-label="${esc(name(view))}">${head}${body}</section>`
 const appSearch=(label,key,value='')=>`<label class="bay-search work-app-search">${icon('find')}<input class="sink-text" type="search" aria-label="${esc(label)}" placeholder="${esc(label)}" data-app-input="${key}" autocomplete="off" value="${esc(value)}"></label>`

@@ -7,6 +7,25 @@ func exercise():
     await keyboard(KEY_I)
     check(game.mode=="bag" and control("PocketsWindow") and not control("MenuRail"),"I opens Pockets in its own window")
     await capture("bag")
+    game.open("customize",{"id":"pocket_usb"})
+    await create_timer(.38).timeout
+    var next := (int(db.objects.pocket_usb.style)+1)%6
+    var target := "Finish_style_%d" % next
+    var swatch := control(target) as Button
+    check(swatch and not swatch.find_child("FinishCheck",true,false),"A different finish is available")
+    if swatch:
+        swatch.grab_focus()
+        await keyboard(KEY_ENTER)
+        await create_timer(.38).timeout
+        swatch = control(target) as Button
+        check(db.objects.pocket_usb.style==next and swatch and swatch.has_focus() and
+            swatch.accessibility_name.ends_with(", selected") and swatch.find_child("FinishCheck",true,false),
+            "Applying a finish keeps the selected swatch focused and marked")
+        check(game.ui.overlay.find_children("FinishCheck","Panel",true,false).size()==1,
+            "Exactly one finish is selected on an item")
+    await keyboard(KEY_ESCAPE)
+    await create_timer(.38).timeout
+    check(game.mode=="bag","Return to Pockets after customizing the drive")
     await click(pockets.item_buttons.gift_tape)
     check(game.mode=="item","Click a cassette to inspect it")
     await capture("inspect")
