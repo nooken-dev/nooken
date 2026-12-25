@@ -104,7 +104,10 @@ fn process_name(process: HANDLE) -> Option<String> {
 fn blocked_executable(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "gameos.exe"
+        "landside.exe"
+            | "landside-trial.exe"
+            | "landsidebackup.exe"
+            | "gameos.exe"
             | "puffinbay.exe"
             | "puffinbay-win64-shipping.exe"
             | "puffin_desk.exe"
@@ -645,7 +648,7 @@ impl CalculatorLaunch {
                     return Ok(None);
                 }
 
-                return Err("Windows kept Calculator in front. Return to Puffin Bay and select Calculator.".into());
+                return Err("Windows kept Calculator in front. Return to Landside and select Calculator.".into());
 
             }
 
@@ -698,7 +701,7 @@ mod tests {
 
     #[test]
     fn helper_binaries_are_not_choices() {
-        assert!(blocked_executable("GameOS.exe"));
+        assert!(blocked_executable("Landside.exe"));
         assert!(blocked_executable("PUFFIN_DESK.exe"));
         assert!(blocked_executable("ShellExperienceHost.exe"));
         assert!(!blocked_executable("explorer.exe"));

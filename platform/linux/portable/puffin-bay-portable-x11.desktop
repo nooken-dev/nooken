@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Puffin Bay (Portable, X11)
-Comment=Start Puffin Bay fullscreen with an X11 login manager
+Name=Landside (Portable, X11)
+Comment=Start Landside fullscreen with an X11 login manager
 Exec=/usr/local/libexec/puffin-bay-portable/x11-session
 TryExec=/usr/local/libexec/puffin-bay-portable/x11-session
 Type=Application

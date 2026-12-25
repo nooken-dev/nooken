@@ -1,10 +1,11 @@
-name: Puffin Bay website
+name: Landside website
 
 on:
   push:
     branches: [main]
     paths:
       - "website/**"
+      - "game/assets/art/landside-mark.png"
       - "docs/ui-preview/assets/printer-camera.webp"
       - "docs/ui-preview/assets/printer-portrait.webp"
       - ".github/workflows/website.yml"
@@ -103,7 +104,7 @@ jobs:
             ${{ runner.temp }}/trial.png
       - uses: actions/upload-artifact@v4
         with:
-          name: puffin-bay-site
+          name: landside-site
           path: website/dist
           retention-days: 5
 
@@ -114,7 +115,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: puffin-bay-site
+          name: landside-site
           path: site
       - name: Boot the self-contained Windows download
         shell: pwsh
@@ -122,19 +123,19 @@ jobs:
           $trialLog = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.log'
           $stdout = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stdout'
           $stderr = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stderr'
-          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/PuffinBay-Trial.exe' `
+          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/Landside-Trial.exe' `
             -ArgumentList @('--headless','--audio-driver','Dummy','--log-file',('"' + $trialLog + '"')) `
             -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             for ($check = 0; $check -lt 60; $check++) {
               if ((Test-Path -LiteralPath $trialLog) -and
-                  (Select-String -Quiet -LiteralPath $trialLog -Pattern 'Puffin Bay island ready')) { break }
+                  (Select-String -Quiet -LiteralPath $trialLog -Pattern 'Landside island ready')) { break }
               if ($process.HasExited) { break }
               Start-Sleep -Seconds 1
             }
             $log = Get-Content -LiteralPath $trialLog,$stdout,$stderr -Raw
             Write-Output $log
-            if (($log -join "`n") -notmatch 'Puffin Bay island ready' -or $log -match 'SCRIPT ERROR') {
+            if (($log -join "`n") -notmatch 'Landside island ready' -or $log -match 'SCRIPT ERROR') {
               throw 'The standalone trial did not boot cleanly.'
             }
           } finally {
@@ -148,12 +149,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: puffin-bay-site
+          name: landside-site
           path: site
       - name: Verify and boot the Mac download
         run: |
-          ditto -x -k site/trial/mac/PuffinBay-Trial.zip "$RUNNER_TEMP/puffin-app"
-          app="$RUNNER_TEMP/puffin-app/Puffin Bay Trial.app"
+          ditto -x -k site/trial/mac/Landside-Trial.zip "$RUNNER_TEMP/puffin-app"
+          app="$RUNNER_TEMP/puffin-app/Landside Trial.app"
           executable="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
           codesign --verify --deep --strict "$app"
           lipo "$executable" -verify_arch arm64 x86_64
@@ -165,5 +166,5 @@ jobs:
             --log-file "$log" >"$output" 2>&1 || status=$?
           cat "$output"
           test "$status" -eq 0
-          grep -q 'Puffin Bay island ready' "$log"
+          grep -q 'Landside island ready' "$log"
           ! grep -q 'SCRIPT ERROR' "$log" "$output"

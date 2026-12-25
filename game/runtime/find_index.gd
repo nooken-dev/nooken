@@ -111,7 +111,7 @@ func rebuild(app):
     for tool in tools:
         if linux and tool[2]=="browser":continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Puffin Bay"},tool[3],24)
+            "detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Landside"},tool[3],24)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:

@@ -70,4 +70,4 @@ if __name__ == "__main__":
     try:
         report()
     except (OSError, ValueError, TypeError, AttributeError, RecursionError):
-        pass  # Activity is optional, including after leaving Puffin Bay.
+        pass  # Activity is optional, including after leaving Landside.

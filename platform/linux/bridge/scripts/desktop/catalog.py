@@ -412,7 +412,7 @@ if opening or checking:
     try:
         open_default(sys.argv[2])
     except (OSError, GLib.Error, ValueError, KeyError):
-        sys.exit("No compatible Linux default app could open this item inside Puffin Bay.")
+        sys.exit("No compatible Linux default app could open this item inside Landside.")
     sys.exit(0)
 
 

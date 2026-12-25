@@ -96,7 +96,7 @@ fn visual_settings() -> [Tool; 4] {
                 Field::optional(
                     "app_theme",
                     setting_name(
-                        "Appearance of Puffin Bay and supported apps. Dark, Light or System \
+                        "Appearance of Landside and supported apps. Dark, Light or System \
                     (also called Default) to follow the desktop.",
                     ),
                 ),
@@ -140,7 +140,7 @@ fn sound_and_outfit() -> [Tool; 2] {
         ),
         Tool::new(
             "puffin_set_wearables",
-            "Equip the Puffin Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
+            "Equip the Landside Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
              active spatial interaction.",
             vec![
                 Field::optional(

@@ -1,4 +1,4 @@
-"""Smooth-profile, colour-batched mesh construction for the Puffin Bay collection.
+"""Smooth-profile, colour-batched mesh construction for the Landside collection.
 
 Everything is authored in metres, Y up and Z toward the camera. Vertices are stored
 relative to their moving part's pivot. The runtime needs one opaque draw per part.

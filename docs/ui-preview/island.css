@@ -359,6 +359,7 @@ body:is([data-view=install_choice],[data-view=desktop_setup],[data-view=tour_plu
   }
 }
 .launch-sample>div{width:min(var(--launch-width),100%);display:grid;justify-items:center;gap:var(--picker-inset);text-align:center}
+.launch-mark{width:var(--launch-mark-size);height:var(--launch-mark-size)}
 .launch-sample h1{margin:0;font:var(--picker-weight) var(--launch-title-size)/var(--launch-font-height) var(--body),sans-serif;color:var(--launch-title)}
 .launch-sample p{
   margin:calc(-0.5 * var(--launch-label-spacing)) 0;

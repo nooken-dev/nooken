@@ -1,4 +1,4 @@
-"""Read-only Hermes observer for the Puffin Bay island visitor."""
+"""Read-only Hermes observer for the Landside island visitor."""
 
 import hashlib
 import json
@@ -70,7 +70,7 @@ def _publish(kind, session, **detail):
         for old in events[:-MAX_EVENTS]:
             old.unlink(missing_ok=True)
     except OSError:
-        # A missing or unwritable Puffin Bay feed does not affect the Hermes turn.
+        # A missing or unwritable Landside feed does not affect the Hermes turn.
         pass
     finally:
         if pending:

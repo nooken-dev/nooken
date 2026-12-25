@@ -1,6 +1,7 @@
 ---
 import { labels, href, url, languages, locales, social, translate, type Locale } from '../lib/site'
 import Icon from './Icon.astro'
+import landsideMark from '../../../game/assets/art/landside-mark.png?url'
 import '../styles/global.css'
 
 interface Props { locale: Locale; route: string; title?: string }
@@ -8,7 +9,7 @@ const { locale, route, title } = Astro.props
 const c = labels(locale)
 const t = translate(locale)
 const home = href(locale)
-const description = t('Build a desk on an island and use your real Linux apps in Puffin Bay, a third-person workspace built in Godot.', '在 Godot 打造的第三人称工作空间 Puffin Bay 中，搭建海岛书桌，使用真实的 Linux 应用。', 'Monte sua mesa na ilha e use aplicativos Linux no Puffin Bay, um espaço de trabalho em terceira pessoa feito no Godot.')
+const description = t('Build a desk on an island and use your real Linux apps in Landside, a third-person workspace built in Godot.', '在 Godot 打造的第三人称工作空间 Landside 中，搭建海岛书桌，使用真实的 Linux 应用。', 'Monte sua mesa na ilha e use aplicativos Linux no Landside, um espaço de trabalho em terceira pessoa feito no Godot.')
 const nav = [
   [c.tour, home + '#tour'],
   [c.guides, href(locale, 'guides')],
@@ -22,8 +23,8 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <title>{title ? title + ' · Puffin Bay' : 'Puffin Bay · ' + t('Your island desktop', '你的海岛桌面', 'Sua mesa na ilha')}</title>
-    <link rel="icon" href={url('puffin.svg')} type="image/svg+xml" />
+    <title>{title ? title + ' · Landside' : 'Landside · ' + t('Your island desktop', '你的海岛桌面', 'Sua mesa na ilha')}</title>
+    <link rel="icon" href={landsideMark} type="image/png" />
     <link rel="preload" href={url('fonts/LilitaOne-Regular.ttf')} as="font" type="font/ttf" crossorigin />
     <link rel="preload" href={url('fonts/Nunito.ttf')} as="font" type="font/ttf" crossorigin />
     {locales.map(lang => <link rel="alternate" hreflang={lang === 'zh' ? 'zh-Hans' : lang} href={href(lang, route)} />)}
@@ -37,8 +38,8 @@ const nav = [
     <header class="mast">
       <div class="wrap flex items-center justify-between gap-4">
         <a class="brand flex items-center gap-2" href={home}>
-          <img src={url('puffin.svg')} width="56" height="43" alt="" />
-          Puffin Bay
+          <img src={landsideMark} width="56" height="56" alt="" />
+          Landside
         </a>
         <nav aria-label={c.menu} class="primary">
           {nav.map(([label, dest], i) => <a class:list={[i === 3 && 'button']} href={dest} aria-current={href(locale, route) === dest ? 'page' : undefined}>{label}{i === 3 && <Icon name="right" />}</a>)}
@@ -54,7 +55,7 @@ const nav = [
       <div class="wrap">
         <div class="footer-links grid grid-cols-2 gap-8 md:grid-cols-4">
           <div>
-            <b>Puffin Bay</b>
+            <b>Landside</b>
             <a href={home}>{c.home}</a>
             <a href={home + '#try'}>{c.try}</a>
             <a href={href(locale, 'guides/linux')}>{c.linux}</a>
@@ -76,9 +77,9 @@ const nav = [
             {locales.map(lang => <a data-language lang={lang} hreflang={lang} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}
           </nav>
         </div>
-        <a class="wordmark" href={home}>Puffin Bay</a>
+        <a class="wordmark" href={home}>Landside</a>
         <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
-          <span class="mr-auto">© Puffin Bay</span>
+          <span class="mr-auto">© Landside</span>
           <a href={href(locale, 'privacy')}>{c.privacy}</a>
           <a href={href(locale, 'terms')}>{c.terms}</a>
         </div>

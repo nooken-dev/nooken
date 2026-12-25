@@ -1,4 +1,4 @@
-"""Bake Puffin Bay's wedge-shaped desk keypad with Blender 5.2.
+"""Bake Landside's wedge-shaped desk keypad with Blender 5.2.
 
 Run in background with --factory-startup --disable-autoexec. A single
 detached switch is the source for nine live coloured MultiMesh instances.

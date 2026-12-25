@@ -1,4 +1,4 @@
-name: Puffin Bay development player
+name: Landside development player
 on:
   push:
     branches: [main]

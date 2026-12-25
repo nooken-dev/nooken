@@ -21,7 +21,7 @@ Select one character for a fixed appearance or several for a random pick when a 
 
 ## Claude Code
 
-Choose **Claude Code** in the Linux launcher or select it from **F8** on Linux or macOS. It opens an interactive terminal using the installed CLI and the selected project's folder. Use Claude Code's own session picker to resume work. Configure and sign in to Claude Code under the OS account that runs Puffin Bay. In WSL, use the Linux account.
+Choose **Claude Code** in the Linux launcher or select it from **F8** on Linux or macOS. It opens an interactive terminal using the installed CLI and the selected project's folder. Use Claude Code's own session picker to resume work. Configure and sign in to Claude Code under the OS account that runs Landside. In WSL, use the Linux account.
 
 Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/docs/en/hooks) for the current launch. They report activity names and short-lived worker identifiers. Prompts, tool arguments, file paths and replies stay out of the island’s activity feed. Set `PUFFIN_CLAUDE_EVENTS=0` before starting the game to disable these hooks. The CLI also runs if Python 3 is unavailable or a policy blocks hooks, with no visitor updates. On Mac, the native desktop option opens Terminal directly, without tracking its activity.
 
@@ -35,7 +35,7 @@ When you go inside, a visitor following you knocks and rings the bell. Choose **
 
 Click a visitor or their label to see just that agent’s window. It opens centered at up to 80% of the workspace width. The title-bar maximize button expands it when you need more room. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
 
-Subagents leave automatically when their turns end. A finished root agent waits with **Done** on its bubble. Puffin Bay counts a reply as seen after you view its conversation for about half a second. Root agents say goodbye when you leave the conversation after reading. A follow-up keeps the same visitor, even if the goodbye has started.
+Subagents leave automatically when their turns end. A finished root agent waits with **Done** on its bubble. Landside counts a reply as seen after you view its conversation for about half a second. Root agents say goodbye when you leave the conversation after reading. A follow-up keeps the same visitor, even if the goodbye has started.
 
 Right-click a visitor or their label for these controls.
 

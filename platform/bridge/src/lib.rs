@@ -1,4 +1,4 @@
-//! Native services shared by Puffin Bay.
+//! Native services shared by Landside.
 
 #[cfg(not(feature = "godot"))]
 mod bookmarks;

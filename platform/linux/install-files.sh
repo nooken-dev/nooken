@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a private GNOME Files runtime for Puffin Bay on Ubuntu 24.04.
+# Install a private GNOME Files runtime for Landside on Ubuntu 24.04.
 # Only the signed archive indexes and explicitly selected package data are used.
 set -euo pipefail
 umask 077
@@ -35,7 +35,7 @@ if [[ -e $launcher || -L $launcher ]]; then
   old=$(dirname "$previous")
   [[ $previous == "$old/nautilus" && $(dirname "$old") == "$base" &&
      ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.puffin-sha256 &&
-     -f $previous && ! -L $previous ]] && grep -q '^# Puffin Bay private Wayland Files$' "$previous" ||
+     -f $previous && ! -L $previous ]] && grep -q '^# Landside private Wayland Files$' "$previous" ||
     fail "Preserving unrelated launcher $launcher."
 fi
 
@@ -87,4 +87,4 @@ elif [[ $previous != "$target/nautilus" ]]; then
   ln -s -- "$target/nautilus" "$work/link"
   mv -T -- "$work/link" "$launcher"
 fi
-printf 'Puffin Bay Files (%s) installed at %s\n' "$version" "$launcher"
+printf 'Landside Files (%s) installed at %s\n' "$version" "$launcher"

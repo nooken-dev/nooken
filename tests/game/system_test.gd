@@ -207,7 +207,7 @@ func power() -> void:
         pending = {}
         status.controls.lock_screen.provider = "puffin-bay"
         reply.call({"lock_screen":status.controls.lock_screen.duplicate()})
-    check(locker.get_item_text(locker.selected) == "Puffin Bay", "Power displays the saved lock provider")
+    check(locker.get_item_text(locker.selected) == "Landside", "Power displays the saved lock provider")
     check(control("SystemPowerSource").text == "AC power" and control("SystemBattery").text.is_empty(),
         "A laptop without a battery shows AC power and no percentage")
     await capture("system-ac")

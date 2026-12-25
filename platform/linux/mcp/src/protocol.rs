@@ -125,7 +125,7 @@ impl Server {
 
     /// Build the server identity shared by both MCP handshakes.
     fn server_info(&self) -> Value {
-        json!({"name": "puffin-bay", "version": self.version})
+        json!({"name": "landside", "version": self.version})
     }
 
     /// Validate a tool call and attach its regular result plus any image content.

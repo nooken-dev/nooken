@@ -65,7 +65,7 @@ func _open_picker(window: bool) -> bool:
                 "Only the source type requested in Chrome is offered")
             return true
         await pause(.1)
-    check(false,"Chrome opened Puffin Bay's sharing picker")
+    check(false,"Chrome opened Landside's sharing picker")
     await shot("share-no-picker")
     return false
 

@@ -147,7 +147,7 @@ fn panels() -> [Tool; 3] {
     [
         Tool::new(
             "puffin_open_panel",
-            "Open a Puffin Bay game panel, go back, or return to the island. Use puffin_settings or \
+            "Open a Landside game panel, go back, or return to the island. Use puffin_settings or \
              puffin_set_weather for settings changes without moving focus.",
             vec![Field::required(
                 "panel",

@@ -1,4 +1,4 @@
-Neutral UI 1.0.0 for Puffin Bay
+Neutral UI 1.0.0 for Landside
 
 Open Settings > Integrations > Plugins > Install from ZIP and select
 neutral-theme.zip. Open Neutral UI in the installed list and enable it.

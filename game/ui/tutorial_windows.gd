@@ -5,7 +5,7 @@ const U := preload("res://ui/paint.gd")
 const LayoutPicker := preload("res://desktop/layout_picker.gd")
 const Apps := preload("res://desktop/linux_apps.gd")
 const LESSONS := {
-    "browser":["Open a web browser","Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay.","Open browser","browser"],
+    "browser":["Open a web browser","Use the shortcut or click Open browser. This opens your real browser inside Landside.","Open browser","browser"],
     "calculator":["Open a second window","Open Calculator alongside the browser. Both apps stay live while you work.","Open Calculator","app_calculator"],
     "tiled":["Line up your windows","Choose Tiled for an even grid. The layout shortcut cycles through the modes. Press it until you see Tiled.","Use Tiled","tiled"],
     "niri":["Try Niri columns","Choose Niri to put your windows in a horizontal strip. Hold Shift and scroll to move along it.","Use Niri","niri"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install and supervise the Puffin Bay Linux player."""
+"""Install and supervise the Landside Linux player."""
 
 from contextlib import contextmanager
 import fcntl
@@ -37,7 +37,7 @@ class UpdateError(Exception):
 
 def revision(value):
     if not re.fullmatch(r"[a-f0-9]{40}", value):
-        raise UpdateError("Invalid Puffin Bay commit.")
+        raise UpdateError("Invalid Landside commit.")
     return value
 
 
@@ -49,7 +49,7 @@ def github_token():
     token_file = HOME / ".config/puffin-bay/github-token"
     if token_file.exists():
         if token_file.stat().st_mode & 0o077:
-            raise UpdateError("Limit access to the Puffin Bay GitHub token file to your account.")
+            raise UpdateError("Limit access to the Landside GitHub token file to your account.")
         return token_file.read_text().strip()
     for name in ("gh", "gh.exe") if os.environ.get("WSL_DISTRO_NAME") else ("gh",):
         gh = shutil.which(name)
@@ -58,7 +58,7 @@ def github_token():
                                     capture_output=True, text=True, timeout=10)
             if result.returncode == 0:
                 return result.stdout.strip()
-    raise UpdateError("Connect GitHub with gh auth login or install a Puffin Bay read-only token.")
+    raise UpdateError("Connect GitHub with gh auth login or install a Landside read-only token.")
 
 
 class AssetRedirect(HTTPRedirectHandler):
@@ -68,13 +68,13 @@ class AssetRedirect(HTTPRedirectHandler):
                 "release-assets.githubusercontent.com", "objects.githubusercontent.com"):
             raise UpdateError("GitHub redirected the download to an unexpected address.")
         # The signed asset URL carries its own authorization.
-        return Request(newurl, headers={"User-Agent": "Puffin Bay player"})
+        return Request(newurl, headers={"User-Agent": "Landside player"})
 
 
 def github(path, token, accept="application/vnd.github+json"):
     request = Request(REPO + path, headers={
         "Accept": accept, "Authorization": "Bearer " + token,
-        "User-Agent": "Puffin Bay player", "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Landside player", "X-GitHub-Api-Version": "2022-11-28",
     })
     return build_opener(AssetRedirect()).open(request, timeout=25)
 
@@ -148,7 +148,7 @@ def lock(name):
         try:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise UpdateError("Another Puffin Bay player operation is in progress.") from None
+            raise UpdateError("Another Landside player operation is in progress.") from None
         yield
 
 
@@ -156,7 +156,7 @@ def installed(commit):
     path = ROOT / "releases" / revision(commit)
     stamp = path / ".revision"
     if not stamp.is_file() or stamp.read_text().strip() != commit:
-        raise UpdateError("The installed Puffin Bay revision could not be found.")
+        raise UpdateError("The installed Landside revision could not be found.")
     return path
 
 
@@ -202,7 +202,7 @@ def run_logged(release, mode, env, log, seconds):
             stop(process)
             raise
     if result:
-        raise UpdateError(f"Puffin Bay {mode.removeprefix('--')} failed. See {log}.")
+        raise UpdateError(f"Landside {mode.removeprefix('--')} failed. See {log}.")
 
 
 def stop(process):
@@ -283,7 +283,7 @@ def seed():
         commit = revision(subprocess.check_output(
             ["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip())
     except subprocess.CalledProcessError:
-        raise UpdateError("Start Puffin Bay from a committed checkout for its first installation.") from None
+        raise UpdateError("Start Landside from a committed checkout for its first installation.") from None
     log = ROOT / "update.log"
     with lock("install.lock"), tempfile.TemporaryDirectory(prefix=".setup-", dir=ROOT) as work:
         if (ROOT / "releases" / commit).exists():
@@ -318,7 +318,8 @@ def install_agent_links(release):
         if os.environ.get(name):
             roots.add(Path(os.environ[name]) / "skills")
     links = [(folder / "puffin-bay", skill) for folder in sorted(roots)]
-    links.append((HOME / ".local/bin/puffin-bay-mcp", Path("launch.sh")))
+    links.extend((HOME / ".local/bin" / command, Path("launch.sh"))
+                 for command in ("landside-mcp", "puffin-bay-mcp"))
     for dest, relative in links:
         if not (release / mcp / relative).exists():
             raise UpdateError(f"The release is missing {mcp / relative}.")
@@ -342,7 +343,7 @@ def install_agent_links(release):
 
 def launch_one(release, arguments, activate, recovered=False):
     commit = release.name
-    print(f"Puffin Bay {commit[:7]}/dev", flush=True)
+    print(f"Landside {commit[:7]}/dev", flush=True)
     env = runtime_env(release)
     update_script = release / "scripts/launch/player.py"
     if not update_script.is_file():
@@ -441,7 +442,7 @@ def main(args):
     if len(args) == 3 and args[0] == "bootstrap" and args[1] in ASSETS and not selected("current"):
         stage(args[1], "", revision(args[2]))
         return 0
-    raise UpdateError("Unknown Puffin Bay player action.")
+    raise UpdateError("Unknown Landside player action.")
 
 
 if __name__ == "__main__":

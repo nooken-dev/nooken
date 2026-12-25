@@ -241,7 +241,7 @@ def linear(channel):
 materials = [{"pbrMetallicRoughness": {"baseColorFactor": [linear(value[i:i+2]) for i in (0, 2, 4)] + [1],
                                      "metallicFactor": .0, "roughnessFactor": .55}} for value in palette]
 materials[4]["emissiveFactor"] = [.21, .58, .54]
-data = {"asset": {"version": "2.0", "generator": "Puffin Bay Harbor Robot"},
+data = {"asset": {"version": "2.0", "generator": "Landside Harbor Robot"},
         "scene": 0, "scenes": [{"nodes": [root]}],
         "nodes": nodes, "materials": materials, "meshes": meshes, "accessors": accessors,
         "animations": animations, "skins": [{"joints": [head], "inverseBindMatrices": bind}],

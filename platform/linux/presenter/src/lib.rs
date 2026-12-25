@@ -206,7 +206,7 @@ impl PuffinLink {
             match Connection::start() {
                 Ok(connection) => self.channel = Some(connection),
                 Err(err) => {
-                    godot_error!("Could not start the Puffin Linux backend: {err}");
+                    godot_error!("Could not start the Landside Linux backend: {err}");
                     self.lost = true;
                     return Variant::nil();
                 }
@@ -217,7 +217,7 @@ impl PuffinLink {
         }
         self.channel = None;
         self.lost = true;
-        godot_error!("The Puffin Linux backend stopped responding during {method}.");
+        godot_error!("The Landside Linux backend stopped responding during {method}.");
         Variant::nil()
     }
 

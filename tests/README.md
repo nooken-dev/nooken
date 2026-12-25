@@ -1,4 +1,4 @@
-# Puffin Bay tests
+# Landside tests
 
 - [Game](game/) contains Godot suites and fixtures. Launchers stage them at `res://qa` in a QA project.
 - [Linux](linux/) contains tests for Wayland, the compositor, the managed player and MCP.

@@ -31,7 +31,7 @@ typedef void (^Reply)(NSDictionary *);
     NSFileManager *fm = NSFileManager.defaultManager;
     NSURL *root = [fm URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
                    appropriateForURL:nil create:YES error:nil];
-    NSURL *directory = [root URLByAppendingPathComponent:@"Puffin Bay Chrome" isDirectory:YES];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Landside Chrome" isDirectory:YES];
     if (!directory || ![fm createDirectoryAtURL:directory withIntermediateDirectories:YES
             attributes:@{NSFilePosixPermissions:@0700} error:nil]) return nil;
     NSNumber *link = nil;

@@ -32,7 +32,7 @@ sed -e "s/^revision=BUILD_REVISION$/revision=$revision/" \
 bash -n launcher.embedded.sh
 cc -std=c17 -Os -Wall -Wextra -Werror -s -Wl,-z,relro,-z,now \
     -DPUFFIN_REVISION=\""${revision:0:8}"\" -DPUFFIN_CACHYOS="$cachyos" \
-    "$source/launcher.c" "$source/payload.S" -o Puffin-Bay.run
-install -m 755 -- Puffin-Bay.run "$output"
+    "$source/launcher.c" "$source/payload.S" -o Landside.run
+install -m 755 -- Landside.run "$output"
 file "$output"
 sha256sum "$output"

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Open links and documents in the current Puffin Bay session."""
+"""Open links and documents in the current Landside session."""
 import os
 import re
 import socket

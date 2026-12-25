@@ -397,7 +397,7 @@ func _system() -> void:
     _resources()
     _rule()
     var session := _group(L10n.text("End session"))
-    _hint(session,L10n.text("Quitting closes Puffin Bay and may disconnect open apps."))
+    _hint(session,L10n.text("Quitting closes Landside and may disconnect open apps."))
     var leave := U.button(session,L10n.text("Quit game…"),options._ask_quit,U.DANGER_FILL,U.ACTIVE_INK,"power")
     leave.name = "QuitGame"
     leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -490,7 +490,7 @@ func _refresh_update() -> void:
         "current": _update_status.text = L10n.text("You’re running the latest commit on GitHub main.")
         "available": _update_status.text = L10n.text("%s is available from GitHub main.") % update.version(update.target)
         "downloading": _update_status.text = L10n.text("Downloading and verifying the update ZIP…")
-        "building": _update_status.text = L10n.text("Building Puffin Bay on this device…")
+        "building": _update_status.text = L10n.text("Building Landside on this device…")
         "validating": _update_status.text = L10n.text("Testing the new build with a temporary island…")
         "ready": _update_status.text = L10n.text("%s is ready. Restart to update the game and its agent tools.") % update.version(update.target)
         "error": _update_status.text = update.problem

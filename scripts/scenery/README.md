@@ -1,4 +1,4 @@
-# Puffin Bay exterior
+# Landside exterior
 
 The island uses 24 original binary glTF meshes. The Godot project loads the baked assets directly. Blender is only needed to change or regenerate them.
 

@@ -11,12 +11,12 @@ case "$mode" in
     desktop)
         directory="$data_home/puffin-bay-portable"
         desktop_id=io.puffinbay.Portable
-        name='Puffin Bay (Portable)'
+        name='Landside (Portable)'
         ;;
     login)
         directory="$data_home/puffin-bay-portable-login"
         desktop_id=io.puffinbay.Portable.SignIn
-        name='Puffin Bay (Portable Sign-in)'
+        name='Landside (Portable Sign-in)'
         ;;
     *) exit 2 ;;
 esac
@@ -31,6 +31,14 @@ applications="$data_home/applications"
 desktop="$applications/$desktop_id.desktop"
 mkdir -p -- "$applications"
 staged_entry=$(mktemp "$applications/.Puffin-Bay.XXXXXXXX")
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+mark="$root/build/island/assets/art/landside-mark.png"
+if [[ ! -f "$mark" ]]; then mark="$root/game/assets/art/landside-mark.png"; fi
+icon=applications-games
+if [[ -f "$mark" ]]; then
+    install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/landside.png"
+    icon=landside
+fi
 
 # The desktop-entry string and its quoted Exec argument each process backslashes.
 path=${destination//%/%%}
@@ -42,9 +50,9 @@ cat >"$staged_entry" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$name
-Comment=Play your Puffin Bay island
+Comment=Play your Landside island
 Exec="$path"
-Icon=applications-games
+Icon=$icon
 Terminal=false
 Categories=Game;
 EOF

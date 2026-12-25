@@ -36,7 +36,7 @@ def verify(site, executable, screenshot):
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            for asset in ("windows/PuffinBay-Trial.exe", "mac/PuffinBay-Trial.zip", "web/island.pck", "web/island.wasm"):
+            for asset in ("windows/Landside-Trial.exe", "mac/Landside-Trial.zip", "web/island.pck", "web/island.wasm"):
                 with urlopen(Request(f"{base}/trial/{asset}", method="HEAD"), timeout=10) as reply:
                     if int(reply.headers["Content-Length"]) < 1_000_000:
                         raise RuntimeError(f"The packaged trial file is incomplete: {asset}")
@@ -69,8 +69,8 @@ def verify(site, executable, screenshot):
                   url:link.getAttribute('href'),download:link.hasAttribute('download')
                 }))""")
                 expected = [
-                    {"url":"/trial/mac/PuffinBay-Trial.zip","download":True},
-                    {"url":"/trial/windows/PuffinBay-Trial.exe","download":True},
+                    {"url":"/trial/mac/Landside-Trial.zip","download":True},
+                    {"url":"/trial/windows/Landside-Trial.exe","download":True},
                     {"url":"/play/","download":False},
                 ]
                 if links != expected:

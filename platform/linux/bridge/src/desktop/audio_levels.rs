@@ -157,7 +157,7 @@ impl<'a> Levels<'a> {
 
             let Some(context) = NonNull::new((api.context_new)(
                 (api.mainloop_get_api)(mainloop.as_ptr()),
-                c"Puffin Bay sound sources".as_ptr(),
+                c"Landside sound sources".as_ptr(),
             )) else {
 
                 (api.mainloop_free)(mainloop.as_ptr());
