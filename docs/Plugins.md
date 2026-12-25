@@ -64,7 +64,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
     {
       "id": "lighthouse",
       "name": "Lighthouse",
-      "asset": "experiments/web/models/lighthouse.glb",
+      "asset": "models/lighthouse.glb",
       "icon": "icons/lighthouse.png"
     }
   ]

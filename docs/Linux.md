@@ -2,11 +2,9 @@
 
 Puffin Bay runs as a nested compositor inside a Wayland or WSLg login session. It manages its own app windows, including programs started in its terminals. Apps keep running as you walk away. Their 3D screens appear only when the character wears the headset. The host desktop manages windows launched from the host session.
 
-![The Linux island with three live applications on movable screens](evidence/desktop/wayland.png)
-
 ## Play
 
-Use the Linux player on a Wayland desktop or inside WSLg. For Omarchy, Arch or Ubuntu, follow the [installer and first-run guide](LinuxInstall.md) to choose alongside or dedicated boot. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
+Use the Linux player on a Wayland desktop or inside WSLg. For Omarchy, Arch or Ubuntu, follow the [installer and first-run guide](LinuxInstall.md) to choose alongside or dedicated boot. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
 
 The Fedora 45 portable executable starts fullscreen. If Vulkan crashes during startup, it retries once with OpenGL and keeps the trial or installation choice you already made.
 
@@ -146,7 +144,7 @@ Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is 
 - App tiles, HUD shortcuts, window lists, the dock and the backs of VR windows use installed application icons. CLI shortcuts use the system terminal icon when the tool ships without one.
 - To use your own app icon, choose **Icon folder** or put a PNG, WebP or SVG up to 4 MiB in `$XDG_DATA_HOME/puffin-bay/icons` (normally `~/.local/share/puffin-bay/icons`). Name it after the app as shown in **All apps**, such as `Telegram.svg`, or use the app ID, such as `chrome.png`. Names are case-insensitive and an ID match takes priority. Press **F5** in **All apps** to apply additions, changes and removals. Removing the file restores the installed artwork.
 - For a trusted program with no menu entry, choose **Add app → Choose program**, select a Linux executable, name it and click **Add shortcut**. This creates a link under `$XDG_DATA_HOME/puffin-bay/shortcuts` (normally `~/.local/share/puffin-bay/shortcuts`). Remove it from **Add app** to delete the link. The executable stays in place. Custom arguments belong in an installed desktop entry.
-- Open the Launcher with **Super + Space**, **Ctrl + Alt + K** or the yellow plus in the dock. Search for an app by name and choose the **App** result to open a new window. Switch to **Windows** to focus or restore a particular window, or press **Shift + Enter** on it to open another. The Launcher also searches chats, files and saved profiles across desks. Recent and repeated app use raises suggestions. **M → Set up apps** saves a group, including installed applications. Reinstall or refresh a missing item, or remove its **Unavailable** tile from the set.
+- Open the Launcher with **Super + Space**, **Ctrl + Alt + K** or the yellow plus in the dock. Search for an app by name and choose the **App** result to open a new window. Switch to **Windows** to focus or restore a particular window, or press **Shift + Enter** on it to open another. The Launcher also searches chats, files and saved profiles across desks. Recent and repeated app use raises suggestions.
 
 ### Virtual screens
 
@@ -328,29 +326,6 @@ JOBS=4 bash platform/linux/build-godot.sh
 
 The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for the build. The Linux launcher automatically selects the finished private binary on its next launch. Use `GODOT=godot bash scripts/launch/linux.sh` to use your normal installation, or remove just the cached `wayland-engine/godot-4.8` executable to stop selecting it. The system Godot installation and any open game stay unchanged.
 
-## Measurements
-
-For the current 160 Hz tests see [Linux performance](LinuxPerformance.md). The following numbers are the earlier baseline at 60 Hz.
-
-See the [multitasking evaluation](CornerEvaluation.md#multitasking-performance) for the later one, three, five and ten-client comparison, including measured Firefox redraw rates on both display paths.
-
-[Recorded results](evidence/desktop/wayland.json) from 15 December 2026 used 1600 × 960 at High with Godot 4.8 and an RTX 5090. WSLg advertised a 60 Hz Wayland output. Each application sample covers about five seconds. FPS counts game frames. A static app can correctly provide zero new buffers. **F9** shows rendering and update rates. CPU is the game process's fraction of total Linux CPU time. NVIDIA utilization and VRAM cover the entire matching adapter, including other processes. Missing counters are shown as unavailable.
-
-| Scene | Presentation | FPS | Frame p95 | Mean GPU busy |
-| --- | --- | ---: | ---: | ---: |
-| Initial OpenGL, Calculator | VSync | 29.0 | 36.67 ms | — |
-| Initial OpenGL, three apps | VSync | 32.8 | 36.42 ms | — |
-| Forward+, Calculator | VSync | 60.1 | 17.15 ms | 13.6% |
-| Calculator, Mousepad, animated Fishbowl | VSync | 59.4 | 18.91 ms | 14.9% |
-| Same three apps | Mailbox | 82.3 | 14.16 ms | 14.1% |
-| T3 Code, Firefox, terminal | VSync | 60.9 | 16.88 ms | 10.6% |
-| Same workspace | Mailbox | 85.9 | 15.34 ms | 14.9% |
-| Same workspace, VSync restored | VSync | 61.0 | 16.66 ms | 11.1% |
-
-Other workspace runs measured 60.8 and 39.1 FPS. The slow sample had a p95 of 40.13 ms. The cause of that variation is unresolved. The isolated walking run measured 87.9 FPS, p95 13.11 ms. Eight scene regions covering 194,310 pixels had mean absolute RGB errors of 3.43, 3.31 and 3.17 levels out of 255 against the [Windows reference](evidence/desktop/three-apps.png). Apps were excluded and moving scenery can affect that comparison.
-
-Disable VSync in Settings to use mailbox presentation on Dozen. The game can produce frames faster than WSLg displays them. The earlier [Windows run](WindowsDesktop.md) used Direct3D 12, different apps and a 160 Hz output with VSync. The results cannot isolate driver cost. [Godot Forward+](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html) uses a graphics API. CUDA visibility does not determine presentation speed. The next comparison should run these same tests on a native Linux NVIDIA Vulkan driver with the display set to 160 Hz.
-
 ## Verification
 
 ```sh
@@ -363,7 +338,6 @@ bash scripts/launch/linux.sh --test-fullscreen
 bash scripts/launch/linux.sh --test-graphics
 bash scripts/launch/linux.sh --test-workspace
 bash scripts/launch/linux.sh --test-profiles
-bash scripts/launch/linux.sh --test-corners
 bash scripts/launch/linux.sh --test-windows
 bash scripts/launch/linux.sh --test-screen-layout
 bash scripts/launch/linux.sh --test-hud
@@ -402,23 +376,21 @@ The **link_tests** use a small [single-instance app](../tests/game/fixtures/link
 
 The **focus** test checks radio, rain, the record player, TV picture-in-picture, agent notices, pause and resume, and shutdown while the island is frozen.
 
-The **shortcuts** test drives the launcher, private Firefox page, Mousepad, Calculator, Terminal, visor, tiling, numbered workspaces and Focus with viewport input. It measures game CPU, process RSS, Godot render memory and frame updates. Add `--work-ultra` to match the [160 Hz run](LinuxPerformance.md#focus-with-live-apps).
+The **shortcuts** test drives the launcher, private Firefox page, Mousepad, Calculator, Terminal, visor, tiling, numbered workspaces and Focus with viewport input. It measures game CPU, process RSS, Godot render memory and frame updates. Add `--work-ultra` to exercise [Focus](LinuxPerformance.md#focus-with-live-apps) at Ultra quality.
 
 The **fullscreen** test starts in a normal or tiled window. It checks F11, Settings, the agent command, changing VSync without leaving fullscreen, repeated transitions, restored window dimensions and WSLg frame visibility on a disposable island.
 
-The **graphics** test walks a repeatable route, checks the 3D and desktop resolutions, enters and leaves Focus and switches graphics presets. [The benchmark guide](LinuxPerformance.md#4k-on-integrated-intel-graphics) covers fullscreen, tiled and live app measurements.
+The **graphics** test walks a repeatable route, checks the 3D and desktop resolutions, enters and leaves Focus and switches graphics presets. The [performance guide](LinuxPerformance.md#4k-on-integrated-intel-graphics) describes the presets and how to test them.
 
 The native **apps** suite needs Chrome stable, Firefox, Galculator, Xwayland and FFmpeg. It opens both browsers on local HTML, checks picture-in-picture against a generated video, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../platform/linux/mcp/README.md#verify).
 
 The cursor test uses Chrome and Firefox with disposable profiles and a local page. Use a Wayland session with a pointer. It checks both cursor protocols, hidden pointers, custom image hotspots, title controls, scrolling, focus across tiles and fullscreen transitions.
 
-The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux desktop tests use native Wayland windows.
+The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. To compare world colors with a matching Windows capture, set `PUFFIN_WINDOWS_REFERENCE` to its absolute path before running `--test-wayland` at 1600 × 960. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux desktop tests use native Wayland windows.
 
 The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset and verifies hidden screens cannot receive clicks. The screen layout check turns the camera, brings Firefox into view, gathers at a custom scale, tries each add button and places Calculator beside it. These checks use private test directories. The same suites run with `--high-refresh` before the test switch.
 
-The corner suite creates temporary projects, launches Firefox, Mousepad, Calculator and Terminal, and restarts the game on the same test profile. Local CLI probes check that external agents launch in the selected folder. Use `bash scripts/launch/linux.sh --high-refresh --test-corners` for the presenter.
-
-The optional live check `bash scripts/launch/linux.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
+The optional live check `bash scripts/launch/linux.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
 
 ## Boundaries and next steps
 

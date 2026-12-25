@@ -22,7 +22,7 @@ use windows_app::Window;
 #[cfg(feature = "godot")]
 type Output = VarArray;
 
-/// A captured frame and its pixels for the Unreal backend.
+/// A captured frame from the Windows capture backend.
 #[cfg(not(feature = "godot"))]
 type Output = Option<crate::window_capture::Frame>;
 
@@ -31,7 +31,7 @@ type Output = Option<crate::window_capture::Frame>;
 pub(crate) struct Desktop {
     /// Window tokens authorized for this game session.
     catalog: windows_app::Catalog,
-    /// Installed applications exposed to the Unreal frontend.
+    /// Installed applications in the standalone backend.
     #[cfg(not(feature = "godot"))]
     library: windows_app::Library,
     /// Calculator launch awaiting a captured window.

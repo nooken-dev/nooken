@@ -13,7 +13,7 @@ const inventoryRecords=new Map([
   ['tides',{kind:'code',name:'tides.ts'}],
   ['harbor-report',{kind:'paper',name:'Quarterly harbor maintenance and ferry scheduling review for the western landing 013.md'}],
   ['studio-record',{kind:'disc',name:'Pier sessions.ogg'}],
-  ['studio-tape',{kind:'tape',name:'The last ferry.mp4'}]
+  ['studio-tape',{kind:'tape',name:'Moon comets.webm'}]
 ])
 const inventoryBoxes=new Map([
   ['trunk',['tides','harbor-report']],['usb',[]],['case',[]],['basket',[]],['frame',[]],

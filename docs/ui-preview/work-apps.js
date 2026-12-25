@@ -34,7 +34,7 @@ const workFiles=[
   {name:'Read me.md',path:'',art:'paper',size:'38 B',route:'editor',category:'Documents'},
   {name:'Tide report.pdf',path:'Reports',art:'pdf',size:'6.4 KB',category:'Documents'},
   {name:'South pier.jpg',path:'Photos',art:'photo',size:'1.8 MB',route:'photo',category:'Photos'},
-  {name:'The last ferry.mp4',path:'Footage',art:'tape',size:'12.7 MB',route:'cinema',category:'Video & audio'},
+  {name:'Moon comets.webm',path:'Footage',art:'tape',size:'2.9 MB',route:'cinema',category:'Video & audio'},
   {name:'Buoy stand.stl',path:'Print studio',art:'model',size:'2.4 MB',category:'3D'},
   {name:'harbor.ts',path:'src',art:'code',size:'1.2 KB',route:'editor',category:'Code'},
   {name:'Postcards.zip',path:'Archives',art:'archive',size:'8.3 MB',route:'archive',category:'Other'}
@@ -456,17 +456,17 @@ commands.stopConferenceTv=()=>{conferenceWindow='';redraw()}
 let cinemaKeepControls=true,cinemaRepeat=false,cinemaRate=1,cinemaVolume=.65,cinemaCaptions=false,cinemaTimer
 const movie=()=>content.querySelector('.work-movie')
 function workCinema(){
-  const opts=appBar(appIcon('back','Back to the island','closeWorkApp','Esc'),'<div class="work-app-title"><strong>The last ferry</strong><small id="cinema-phase">Paused · Tape deck TV</small></div>',appSpacer,
+  const opts=appBar(appIcon('back','Back to the island','closeWorkApp','Esc'),'<div class="work-app-title"><strong>Moon comets</strong><small id="cinema-phase">Paused · Tape deck TV</small></div>',appSpacer,
     appAction('Float','workMovie:float','pip','','Picture in picture    P'),
     appIcon('full',cinemaKeepControls?'Auto-hide controls':'Keep controls visible','workMovie:focus','F'),appLink('eject','Eject to pockets','media'))
-  const transport=`<div class="work-film-transport">${appBar('<input type="range" min="0" max="16" value="0" step=".1" aria-label="Playback position" data-app-input="filmPosition"><small id="film-time">0:00 / 0:16</small>')}
+  const transport=`<div class="work-film-transport">${appBar('<input type="range" min="0" max="20" value="0" step=".1" aria-label="Playback position" data-app-input="filmPosition"><small id="film-time">0:00 / 0:20</small>')}
     ${appBar(appIcon('previous','Previous','workMovie:start','B'),appIcon('previous10','Back ten seconds','workMovie:back','J'),
     appIcon('play','Play or pause','workMovie:play','Space'),appIcon('next10','Forward ten seconds','workMovie:forward','L'),appIcon('next','Next','workMovie:end','N'),
     appIcon('volume','Mute','workMovie:mute','M'),`<input type="range" min="0" max="1" step=".01" value="${cinemaVolume}" data-app-input="filmVolume" aria-label="Volume">`,
     appSpacer,appAction(cinemaRate+'×','workMovie:speed','','','Playback speed    [   ]'),appIcon('repeat','Repeat this recording','workMovie:repeat','R'),
     appIcon('captions','Audio, captions and chapters','workMovie:captions','C'),to('media','Up next','queue'))}</div>`
-  return appWindow('app-full app-cinema',opts,`<video class="work-movie" src="${gameData.workMovie}" poster="${workPier()}" playsinline preload="metadata" aria-label="The last ferry"></video>
-    <div id="work-film-caption" hidden>Harbor Landing</div>`+transport)
+  return appWindow('app-full app-cinema',opts,`<video class="work-movie" src="${gameData.moon.comets}" playsinline preload="auto" aria-label="Moon comets"></video>
+    <div id="work-film-caption" hidden>Comets over the Moon</div>`+transport)
 }
 function touchWorkMovie(){
   const video=movie()
@@ -480,8 +480,11 @@ function syncWorkMovie(){
   const video=movie()
   if(!video)return
   const position=content.querySelector(appField('filmPosition'))
-  if(position&&document.activeElement!==position)position.value=video.currentTime
-  $('#film-time').textContent=`0:${String(Math.floor(video.currentTime)).padStart(2,'0')} / 0:${String(Math.floor(video.duration||16)).padStart(2,'0')}`
+  if(position){
+    if(Number.isFinite(video.duration))position.max=video.duration
+    if(document.activeElement!==position)position.value=video.currentTime
+  }
+  $('#film-time').textContent=`0:${String(Math.floor(video.currentTime)).padStart(2,'0')} / 0:${String(Math.floor(video.duration||20)).padStart(2,'0')}`
   $('#cinema-phase').textContent=`${video.paused?'Paused':'Playing'} · Tape deck TV`
   $('#work-film-caption').hidden=!cinemaCaptions
   const play=content.querySelector('[data-act="workMovie:play"]')
@@ -489,7 +492,7 @@ function syncWorkMovie(){
 }
 commands.workMovie=key=>{
   const video=movie();if(!video)return
-  const time=Math.floor(video.duration||16)
+  const time=video.duration||20
   switch(key){
     case 'start':video.currentTime=0;break
     case 'end':video.currentTime=Math.max(0,time-.1);break

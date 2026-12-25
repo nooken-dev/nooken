@@ -36,16 +36,16 @@ fn delegated_file_commands_keep_their_wire_names() {
 }
 
 #[test]
-fn delegated_plugin_commands_reach_the_plugin_before_the_file_dispatcher() {
+fn plugin_preview_commands_reach_the_preview_handler() {
     let mut queue = Jobs::default();
     let root = tempfile::tempdir().unwrap();
-    let started = queue.start(root.path(), "meeting_art".into(), Value::Null).unwrap();
+    let started = queue.start(root.path(), "plugin_file_preview".into(), Value::Null).unwrap();
 
     assert_eq!(
         finish_job(&mut queue),
         json!([{
-            "id":started["id"], "job":"meeting_art", "phase":"failed",
-            "data":{"error":"Choose a valid SVG, PNG, JPEG or WebP image."},
+            "id":started["id"], "job":"plugin_file_preview", "phase":"failed",
+            "data":{"error":"Choose an island file."},
         }]),
     );
 }

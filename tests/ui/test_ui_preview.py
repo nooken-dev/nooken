@@ -109,7 +109,7 @@ app.pages[dynamic_id] = _plugin
             self.assertEqual(ui_preview.source(asset), expected)
         data = outputs[ui_preview.GENERATED / "game-data.js"]
         self.assertIn('"game": "../game/assets/badges/game.svg"', data)
-        self.assertIn('"workMovie": "ui-preview/assets/tour.webm"', data)
+        self.assertIn('"comets": "ui-preview/assets/moon-comets.webm"', data)
         self.assertNotRegex(data, r"data:[^;]+;base64,")
         self.assertIn("data:image/jpeg;base64,", outputs[ui_preview.GENERATED / "sample-photos.js"])
         self.assertIn('<template id="sink-template">', html)

@@ -27,7 +27,7 @@ def main():
         assert sr==FS
         y[start:start+len(sample)]+=sample*.84
     y*=min(1.34,.77/peak(y))
-    destination=ROOT/"docs/evidence/native/Cove-Radio.mp3"
+    destination=ROOT/"target/godot/audio/Cove-Radio.mp3"
     destination.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(FS),"-ac","2","-i","pipe:0",
         "-i",str(GAME/"art/low_tide.png"),"-map","0:a","-map","1:v","-c:a","libmp3lame","-b:a","216k",

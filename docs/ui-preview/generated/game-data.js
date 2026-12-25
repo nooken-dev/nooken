@@ -2091,7 +2091,6 @@ const gameData = {
     "lightstation": "ui-preview/assets/lightstation-favicon.png",
     "ferry": "ui-preview/assets/ferry-favicon.png"
   },
-  "workMovie": "ui-preview/assets/tour.webm",
   "conferenceIdle": "../game/features/cinema/cove.png",
   "printerCamera": "ui-preview/assets/printer-camera.webp",
   "printerPortrait": "ui-preview/assets/printer-portrait.webp",

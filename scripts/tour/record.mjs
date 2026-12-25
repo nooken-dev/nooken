@@ -1,7 +1,7 @@
 // Capture one continuous run of the game. No external site, physical
 // device, real save, microphone, screen recorder or signed-in account.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, renameSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -53,9 +53,6 @@ if (!preview) {
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
     '-metadata', 'title=A morning in Puffin Bay', join(dir, film),
   ])
-  const output = join(root, 'docs/evidence/native', film)
-  mkdirSync(join(root, 'docs/evidence/native'), { recursive: true })
-  renameSync(join(dir, film), output)
-  console.log(output, total.toFixed(2), 'seconds')
+  console.log(join(dir, film), total.toFixed(2), 'seconds')
 }
 

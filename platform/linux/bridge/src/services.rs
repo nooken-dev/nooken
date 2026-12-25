@@ -2,73 +2,11 @@
 //! The actual Wayland app picker and frames are handled by desktop.rs. Never
 //! launch an application on the parent desktop as a fallback.
 use serde_json::{Value, json};
-use std::path::Path;
-#[cfg(not(feature = "godot"))]
-use std::convert::Infallible;
 
 #[cfg(target_os = "linux")]
 const DESK: &str = "This view requires Windows. Press F8 to open a Linux app on an island screen.";
 #[cfg(target_os = "macos")]
 const DESK: &str = "This view requires Windows. Press F8 to open a Mac app on an island screen.";
-
-#[cfg(not(feature = "godot"))]
-pub mod web {
-    use super::*;
-
-    #[derive(Default)]
-    pub struct Browser;
-
-    impl Browser {
-        pub fn command(&mut self, _: &Path, _: i64, action: &str, _: &str, _: [i32; 4]) -> Result<Value, String> {
-            match action {
-                // The island sends preferences on boot. Report the empty
-                // session so the UI can close without changing saved tabs.
-                "provider" | "zooms" | "status" | "hide" | "shutdown" => Ok(json!({
-                    "available":false,"events":[],"tabs":[],"visible":false,
-                    "current":0,"workspace":"","pip":null,"downloads":[]
-                })),
-
-                _ => Err(DESK.into()),
-            }
-        }
-
-        pub fn presented_view(&self) -> Option<Infallible> {
-            None
-        }
-    }
-}
-
-pub mod workbench {
-    use super::*;
-
-    #[derive(Default)]
-    pub struct Workbench;
-
-    impl Workbench {
-        pub fn command(&mut self, _: &Path, _: i64, action: &str, _: &str, _: [i32; 4]) -> Result<Value, String> {
-            match action {
-                "available-drafts" => Ok(json!({"available":[]})),
-
-                "hide" | "shutdown" | "status" => Ok(json!({
-                    "available":false,"visible":false,"terminal":false,"events":[]
-                })),
-
-                _ => Err(DESK.into()),
-            }
-        }
-
-        #[cfg(not(feature = "godot"))]
-        pub fn presented_view(&self) -> Option<Infallible> {
-            None
-        }
-    }
-}
-
-#[cfg(not(feature = "godot"))]
-pub mod reader {
-    // The Unreal bridge shares the unavailable workbench implementation on Unix.
-    pub type Reader = super::workbench::Workbench;
-}
 
 pub mod t3 {
     use super::*;
@@ -95,45 +33,8 @@ pub mod t3 {
     }
 }
 
-#[cfg(not(feature = "godot"))]
-pub mod display {
-    use super::*;
-
-    #[derive(Default)]
-    pub struct Display;
-
-    impl Display {
-        pub fn photograph(&mut self, _: Option<Infallible>) -> Result<Value, String> {
-            Err(DESK.into())
-        }
-
-        pub fn poll(&mut self) -> Vec<u8> {
-            Vec::new()
-        }
-
-        pub fn cancel(&mut self) {}
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    #[cfg(not(feature = "godot"))]
-    use super::*;
-
-    #[test]
-    #[cfg(not(feature = "godot"))]
-    fn native_views_do_not_claim_to_open() {
-        let mut browser = web::Browser;
-        let call = |browser: &mut web::Browser, action| browser.command(Path::new("/"), 0, action, "", [0; 4]);
-        let initial = call(&mut browser, "zooms").unwrap();
-
-        assert_eq!(initial["visible"], false);
-        assert_eq!(initial["tabs"], json!([]));
-
-        assert!(call(&mut browser, "workspace").is_err());
-        assert!(call(&mut browser, "new").is_err());
-    }
-
     #[test]
     fn project_documents_use_safe_native_leaf_names() {
         assert!(crate::files::relative_path("src/main.rs"));

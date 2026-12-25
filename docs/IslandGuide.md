@@ -180,15 +180,11 @@ Despawn a furnished house from outside to move its room contents to **Pockets**.
 
 Right-click a chest or drive to open its own storage window. Choose **Store here** beside a compatible item in your pockets or **Move to Pockets** beside a stored item. Click the item name to view its details or open it in its default app. When a side has more than nine items, its search and page controls appear. Each side remembers its search when you return from File details. To move several at once, use **Organize**.
 
-![Search files inside a full USB drive and Pockets independently](evidence/native/full_drive.png)
-
 **Export ZIP** writes a new archive containing files and bookmarks. **Open ZIP** checks the archive before making the copies available. If a file has an invalid name or the archive is corrupt, repair the archive and try again.
 
 ## Make an open display
 
 Press **B → Storage → Display rack**. New islands include one in the starter print shop. New **Media room** plans include one too. Drag prints, tapes, records, USB drives and small objects directly onto its shelves. A single click on an item uses it. Click the wooden frame or an empty shelf for a closer look.
-
-![Arrange a photo, radio, USB drive and tape on a three-tier display rack](evidence/native/display_case.png)
 
 - Drag an item from Pockets to a shelf, between shelves or back to Pockets. You can also click an item and then click a free spot. Give tall pieces space at the top.
 - Press **R** to turn a piece or **Shift + R** for 15°. Scroll over the rack to adjust depth as you place it. **V** turns the view around. You can arrange items from either side.

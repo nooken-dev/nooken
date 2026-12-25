@@ -14,9 +14,6 @@ patch_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # PUFFIN_DZN_FAST_PRESENT=1 opts into the large-frame SHM copy at run time.
 patches=("$patch_dir/dzn-wsl-nvidia.patch" "$patch_dir/dzn-wsl-uploads.patch"
          "$patch_dir/dzn-wsl-present.patch")
-if [[ ${PUFFIN_DZN_UNREAL:-} == 1 ]]; then
-    patches+=("$patch_dir/dzn-wsl-unreal.patch")
-fi
 revision=$(cat "${patches[@]}" | sha256sum | cut -d' ' -f1)
 root="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/dzn"
 mkdir -p "$root"

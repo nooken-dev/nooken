@@ -2,7 +2,7 @@
 
 ## Start work in your agent app
 
-Choose a project with **M**, then open your configured agent from a computer or the **Launcher**. On Linux, press **F8** or **Ctrl + Alt + A** to find T3 Code, Codex CLI, Claude Code and OpenCode. Send prompts, select models and resume conversations inside the app. Agents that report activity can appear as characters on your island. Click a character or press **E** nearby to return to its conversation.
+Open your configured agent from a computer or the **Launcher**. Use a computer linked to your project to start in that project’s folder. On Linux, press **F8** or **Ctrl + Alt + A** to find T3 Code, Codex CLI, Claude Code and OpenCode. Send prompts, select models and resume conversations inside the app. Agents that report activity can appear as characters on your island. Click a character or press **E** nearby to return to its conversation.
 
 ## Recognize a worker
 
@@ -111,14 +111,3 @@ GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -B tests/linux/mcp/test_server.p
 ```
 
 `res://qa/worker_jobs_test.gd` covers chest ownership, leaving the room, temporary props and late clicks. `res://qa/visitor_door_test.gd` covers door sounds, invitations, blocked entrances and multiple visitors. The Linux workspace suite uses real T3 and Firefox windows to check a scrolling hologram and both outcomes of an MCP request.
-
-### Frame timing
-
-These [five-second samples](evidence/desktop/worker-measurements.json) used Godot 4.8, Forward+, 1600 × 960, 2× MSAA and an RTX 5090. The active case includes player movement and one worker following with a pending question. Startup, screenshots and movie encoding are outside each sample.
-
-| Rendering path | Idle FPS | Following FPS | 95th percentile frame time while following |
-| --- | ---: | ---: | ---: |
-| Windows D3D12 with WSL Linux services | 160.04 | 160.04 | 6.91 ms |
-| Linux Godot under WSLg with Dozen | 62.43 | 62.13 | 16.60 ms |
-
-These are game frame rates on one development machine. They do not measure response time from a remote model, native Linux desktop performance or the cost of a busy island full of applications.

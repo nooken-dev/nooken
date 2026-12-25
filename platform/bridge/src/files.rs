@@ -866,7 +866,7 @@ impl FileOperation {
     }
 }
 
-/// Decodes and runs one file operation requested by a native job or the Unreal bridge.
+/// Decodes and runs one file operation requested by a native job.
 ///
 /// # Errors
 /// Rejects unknown names and propagates the selected operation's validation, cancellation, or I/O failure.

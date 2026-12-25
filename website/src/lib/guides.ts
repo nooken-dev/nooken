@@ -205,7 +205,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
            '用 puffin_shared_objects 查询 harbor，确认 loaded 为 true。在 puffin_build_catalog 中找到 shared.harbor.bench。先用 puffin_build 和 preview=true 在空地预览，再摆放，并用 puffin_objects 验证 ID。',
            'Consulte harbor com puffin_shared_objects e confirme loaded igual a true. Encontre shared.harbor.bench em puffin_build_catalog. Use puffin_build com preview=true em terreno livre, posicione a peça e confira o ID com puffin_objects.')],
       ],
-      sources: ['platform/linux/mcp/README.md#import-models-through-mcp', 'docs/Plugins.md#models-and-wearables', 'docs/art.md'],
+      sources: ['platform/linux/mcp/README.md#import-models-through-mcp', 'docs/Plugins.md#models-and-wearables'],
     },
     mcp: {
       intro: t('The local Model Context Protocol adapter lets a trusted agent read the island and operate game tools. Live requests require a full Linux or WSL player.',

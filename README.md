@@ -2,9 +2,7 @@
 
 Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
 
-![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](docs/evidence/native/arrival.png)
-
-[Watch a minute in the game with sound](docs/evidence/native/A-morning-in-Puffin-Bay.mp4)
+![Puffin Bay in daylight](docs/ui-preview/assets/bay-day.webp)
 
 ## Repository layout
 
@@ -16,8 +14,7 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 | [scripts/](scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |
 | [website/](website/) | Localized Astro site, documentation, marketplace preview, and trial links |
-| [experiments/](experiments/) | Meridian, Unreal, the earlier web and Bevy builds, and the Workbench experiment |
-| [docs/](docs/) and [assets/](assets/) | Guides, offline preview, reference captures, and editable source artwork |
+| [docs/](docs/) and [assets/](assets/) | Guides, offline preview, and editable source artwork |
 
 Build the site and its Mac, Windows and Web trials with the [website guide](docs/Website.md).
 
@@ -25,19 +22,19 @@ Build the site and its Mac, Windows and Web trials with the [website guide](docs
 
 Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Puffin Bay with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
 
-Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
+Press **Ctrl + Alt + A** for **All apps** or **F8** for the window picker. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. The game tools are on by default and follow `game.session.agent_tools_enabled` in [game.toml](game/game.toml).
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Manage the feature in **Settings → Integrations → Plugins**. Flat windows and the dock work either way.
 
 **Desk profiles** · On Linux, open a computer on the island to use its saved apps and workspaces. **Ctrl + Alt + K** finds apps, windows, and island objects. [Desk profiles and Quick Find](docs/Corners.md)
 
-**Working with several windows** · Select a computer on the island, open Firefox, then choose **New** in the dock to open another app. **Layout** offers **Dwindle** for splits, **Tiled** for a grid and **Floating** for free placement. Set the default layout and dock position in **Settings → Desktop & HUD → Window layout**. With the dock at the bottom, the numbered pockets move to the top. Change this with **Pockets position** in **Settings → Desktop & HUD**. Click the active app in the dock to minimize it, then click it again to restore it. See [window controls and session storage](docs/Linux.md#working-with-windows).
+**Working with several windows** · Select a computer on the island, open Firefox, then choose **New** in the dock to open another app. **Layout** offers **Dwindle** for splits, **Tiled** for a grid, **Niri** for a horizontal strip and **Floating** for free placement. Set the default layout and dock position in **Settings → Desktop & HUD → Window layout**. With the dock at the bottom, the numbered pockets move to the top. Change this with **Pockets position** in **Settings → Desktop & HUD**. Click the active app in the dock to minimize it, then click it again to restore it. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
 **Keyboard desktop** · **Super + Space** opens [Launcher](docs/DesktopKeys.md). Use **Super + arrows** to focus a neighbor, add **Shift** to move the window and press **Super + J** to flip its split. **Super + P** pauses the island and game audio while your apps run. In WSLg try **Ctrl + left Alt** in place of Super. **Ctrl + Alt + /** shows the shortcut guide.
 
 On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-game). For [fullscreen app work](docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600), use **F11** on the island, then **Super + F** on a window and **Super + P** for Focus.
 
-**Develop on Windows with Linux apps** · Launch **Puffin Bay** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
+**Develop on Windows with Linux apps** · Launch **Puffin Bay** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers WSLg graphics and high-refresh setup. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 
 ## Agents on the island
 
@@ -69,11 +66,9 @@ For a machine or agent session, use `game/game.local.toml` or point `PUFFIN_GAME
 
 ## Play on Windows
 
-**Unreal Engine 5.9** · [scripts/launch/windows/UnrealWayland.cmd](scripts/launch/windows/UnrealWayland.cmd) runs the Linux game, private Wayland compositor and apps together inside PuffinBay WSL2. [scripts/launch/windows/Unreal.cmd](scripts/launch/windows/Unreal.cmd) runs the Windows renderer. **F8** opens apps and manages windows, **Tab** opens the phone, **H** the watch and **V** the headset. See the [Unreal guide](docs/Unreal.md) for [Wayland setup](docs/Unreal.md#run-with-wayland), Windows capture, controls and performance measurements.
+Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It starts `dist/GameOS.exe` or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL.
 
-Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](experiments/native/Cargo.toml) have separate saves.
-
-**To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
+**To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls and capture limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
 The regular build uses Windows x64 and Vulkan. PDFs open in the system’s default PDF app. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
 
@@ -95,7 +90,7 @@ Puffin Bay remembers the island window and the two picture-in-picture players se
 | Drag an item · R · Esc | Move a [portable item](docs/IslandGuide.md#drag-a-file), rotate it or cancel the move. Ctrl + Z / Y undoes or redoes a move. |
 | F1 · Esc | Open the guide or go back. Esc on the island opens Settings with empty hands. |
 | H | Check [Puffin Watch](docs/IslandGuide.md#puffin-watch) and wear it to show CPU, memory and free disk space |
-| I · 1–6 · X | Open Pockets, hold a quick item or place it |
+| I · 1–0 · X | Open Pockets, hold a quick item or place it |
 | Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
 | Ctrl + V | [Paste clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a file, picture, text copy or web link |
