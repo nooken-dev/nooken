@@ -271,7 +271,7 @@ pub(crate) fn error_reply(message: &str) -> Reply {
 
 /// Explain the live-game prerequisite when there is no unique private inbox.
 pub(crate) fn no_session_reply() -> Reply {
-    error_reply("Open one Linux Puffin Bay session with agent tools enabled (game.session.agent_tools_enabled in game.toml).")
+    error_reply("Open one Linux Landside session with agent tools enabled (game.session.agent_tools_enabled in game.toml).")
 }
 
 #[cfg(test)]

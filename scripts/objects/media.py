@@ -1,4 +1,4 @@
-"""Physical file formats and the tabletop radio for Puffin Bay."""
+"""Physical file formats and the tabletop radio for Landside."""
 from clay import *
 
 

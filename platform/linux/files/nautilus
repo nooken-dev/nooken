@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puffin Bay private Wayland Files
+# Landside private Wayland Files
 set -euo pipefail
 umask 077
 

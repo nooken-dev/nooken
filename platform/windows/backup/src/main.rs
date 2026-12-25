@@ -1,4 +1,4 @@
-//! Puffin Bay's offline Windows backup utility. The live profile path is fixed,
+//! Landside's offline Windows backup utility. The live profile path is fixed,
 //! independent of the archive, environment overrides or the working directory.
 mod archive;
 mod names;
@@ -22,12 +22,12 @@ use std::{
 };
 use windows_sys::Win32::UI::Controls::Dialogs::*;
 
-const HELP: &str = r#"Puffin Bay backup for Windows
+const HELP: &str = r#"Landside backup for Windows
 
-  PuffinBayBackup.exe
-  PuffinBayBackup.exe backup  [C:\Private\Island.baybackup]
-  PuffinBayBackup.exe verify  [C:\Private\Island.baybackup]
-  PuffinBayBackup.exe restore [C:\Private\Island.baybackup]
+  LandsideBackup.exe
+  LandsideBackup.exe backup  [C:\Private\Island.baybackup]
+  LandsideBackup.exe verify  [C:\Private\Island.baybackup]
+  LandsideBackup.exe restore [C:\Private\Island.baybackup]
 
 With no arguments, create a backup. Omit the path for the Windows file picker.
 Choose a new .baybackup name on a private local drive. Close the game first.
@@ -56,19 +56,19 @@ impl Action {
 fn choose(action: Action, folder: Option<&Path>) -> Result<Option<PathBuf>> {
     let mut path = vec![0u16; 32_768];
     if action == Action::Backup {
-        let filename = format!("Puffin Bay {}.baybackup", win::local_stamp());
+        let filename = format!("Landside {}.baybackup", win::local_stamp());
         let default = folder.unwrap_or_else(|| Path::new("")).join(filename);
         for (dst, ch) in path.iter_mut().zip(default.as_os_str().encode_wide()) {
             *dst = ch;
         }
     }
     let encoded = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
-    let filter = encoded("Puffin Bay backup (*.baybackup)\0*.baybackup\0");
+    let filter = encoded("Landside backup (*.baybackup)\0*.baybackup\0");
     let extension = encoded("baybackup");
     let title = encoded(match action {
-        Action::Backup => "Unencrypted Puffin Bay backup - choose private storage",
-        Action::Verify => "Verify a Puffin Bay backup",
-        Action::Restore => "Choose a trusted Puffin Bay backup to inspect",
+        Action::Backup => "Unencrypted Landside backup - choose private storage",
+        Action::Verify => "Verify a Landside backup",
+        Action::Restore => "Choose a trusted Landside backup to inspect",
     });
     let initial_folder =
         folder.map(|dir| dir.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>());
@@ -158,12 +158,12 @@ fn run(args: &[OsString]) -> Result<()> {
         .transpose()?
         .unwrap_or(Action::Backup);
     match action {
-        Action::Backup => println!("Puffin Bay  /  Back up your island"),
-        Action::Verify => println!("Puffin Bay  /  Check a backup"),
-        Action::Restore => println!("Puffin Bay  /  Restore your island"),
+        Action::Backup => println!("Landside  /  Back up your island"),
+        Action::Verify => println!("Landside  /  Check a backup"),
+        Action::Restore => println!("Landside  /  Restore your island"),
     }
     if action != Action::Verify {
-        println!("\nClose Puffin Bay and any editors working on island files.");
+        println!("\nClose Landside and any editors working on island files.");
         println!("Includes your island, managed files and versions, designs, local work corners,");
         println!("settings, bookmarks, browser history, chats, tasks and device bindings.");
         println!("Linked folders, Windows credentials, website sign-ins and caches stay separate.");
@@ -226,7 +226,7 @@ fn run(args: &[OsString]) -> Result<()> {
         return Ok(());
     }
     let prior = backup.restore(&root, typed)?;
-    println!("\nRestore complete. You can open Puffin Bay.");
+    println!("\nRestore complete. You can open Landside.");
     if let Some(path) = prior {
         println!("Your previous island is safe at {}", path.display());
     }

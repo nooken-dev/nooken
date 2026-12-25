@@ -3,12 +3,12 @@
 # checks both the process ID and the title before it binds or sends input.
 set -euo pipefail
 cd "$(dirname "$0")"
-app=${1:-"$HOME/Applications/Puffin Bay Preview.app"}
+app=${1:-"$HOME/Applications/Landside Preview.app"}
 chrome="/Applications/Google Chrome.app"
 bin="$chrome/Contents/MacOS/Google Chrome"
 [[ -x $bin ]] || { echo "Google Chrome is not installed."; exit 1; }
 codesign --verify --strict --deep "$app"
-if pgrep -x 'Puffin Bay Preview' >/dev/null; then echo "Close the preview before testing."; exit 1; fi
+if pgrep -x 'Landside Preview' >/dev/null; then echo "Close the preview before testing."; exit 1; fi
 stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-chrome.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 identity=$(stat -f '%d:%i' "$stage")
@@ -21,7 +21,7 @@ mkdir "$profile"
 cp ../../game/assets/art/samples/Tour.bin "$stage/Tour.mp4"
 cat >"$page" <<HTML
 <!doctype html><meta charset="utf-8">
-<title>Puffin Bay Window Check $token</title>
+<title>Landside Window Check $token</title>
 <style>
   body { margin:0; background:#113d40; color:white; font:16px system-ui }
   video { width:100vw; height:100vh; object-fit:cover; position:fixed }

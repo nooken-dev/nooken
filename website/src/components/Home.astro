@@ -27,16 +27,16 @@ const platforms = ['mac', 'windows', 'web'] as const
   <div class="wrap hero-grid">
     <div class="welcome">
       <h1>{t('Your island', '你的海岛', 'Sua mesa')} <br />{t('desktop.', '工作桌', 'na ilha.')}</h1>
-      <p>{t('Puffin Bay is a third-person game where your Linux apps run at desks you build by the sea.',
-        'Puffin Bay 是一款第三人称游戏。亲手在海边搭张书桌，坐下来使用真正的 Linux 应用。',
-        'Puffin Bay é um jogo em terceira pessoa em que seus aplicativos Linux rodam nas mesas que você monta à beira-mar.')}</p>
+      <p>{t('Landside is a third-person game where your Linux apps run at desks you build by the sea.',
+        'Landside 是一款第三人称游戏。亲手在海边搭张书桌，坐下来使用真正的 Linux 应用。',
+        'Landside é um jogo em terceira pessoa em que seus aplicativos Linux rodam nas mesas que você monta à beira-mar.')}</p>
       <a class="button hero-button" href="#try">{c.try}<Icon name="down" /></a>
     </div>
     <div class="postcard">
       <div class="portal">
         {light.map(({key, name}, i) => (
           <img data-scene={key} hidden={i !== 0} src={url('media/' + key + '.webp')} width="2560" height="1440"
-            fetchpriority={i === 0 ? 'high' : 'low'} alt={name + ' · ' + t('A desk beside the turquoise cottage on Puffin Bay.', 'Puffin Bay 蓝绿色小屋旁的书桌。', 'Uma mesa ao lado da casa turquesa em Puffin Bay.')} />
+            fetchpriority={i === 0 ? 'high' : 'low'} alt={name + ' · ' + t('A desk beside the turquoise cottage on Landside.', 'Landside 蓝绿色小屋旁的书桌。', 'Uma mesa ao lado da casa turquesa em Landside.')} />
         ))}
       </div>
       <div class="sun-dial" role="group" aria-label={t('Island light', '小岛光照', 'Luz da ilha')} hidden>

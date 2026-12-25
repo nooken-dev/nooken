@@ -1,4 +1,4 @@
-"""Blender source for the Puffin Bay ticket cabinet.
+"""Blender source for the Landside ticket cabinet.
 
 Run Blender 5.2 with --background --factory-startup --disable-autoexec
 --python-exit-code 1 --python game/features/archive/art/bake.py. Y up, Z forward.

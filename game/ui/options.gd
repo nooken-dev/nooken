@@ -493,7 +493,7 @@ func _paint_choices(key: String, selected: int) -> void:
             c.disabled = _managed(binding[0],binding[1])
         if key == "app_theme":
             c.tooltip_text = L10n.text("Appearance is managed by the game configuration.") if c.disabled else \
-                L10n.text("Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance.")
+                L10n.text("Sets the theme for Landside and supported apps. System follows the operating system’s appearance.")
         if key == "dock_app_titles":
             c.tooltip_text = L10n.text("App titles are managed by the game configuration.") if c.disabled else ""
         if key == "pockets_position":
@@ -805,7 +805,7 @@ func _create_settings_backup() -> void:
 
 func _import_settings_backup() -> void:
     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Import settings backup", _confirm_settings_restore,
-        "", PackedStringArray(["*.baysettings ; Puffin Bay settings"]), SettingsBackup.folder(db.root))
+        "", PackedStringArray(["*.baysettings ; Landside settings"]), SettingsBackup.folder(db.root))
 
 
 func _confirm_settings_restore(path: String) -> void:
@@ -900,12 +900,12 @@ const SESSION_PROMPTS := {
 func confirm_quit(params: Dictionary) -> void:
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), []).map(func(words): return L10n.text(words))
     if params.has("settings_restore"):
-        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Puffin Bay keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
+        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
     elif params.get("update_restart", false):
-        session = [L10n.text("Restart Puffin Bay?"), L10n.text("Puffin Bay will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
+        session = [L10n.text("Restart Landside?"), L10n.text("Landside will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
     elif params.has("language_choice"):
         session = [L10n.text("Change language?"),
-            L10n.text("Puffin Bay will save and reload your island to apply the language. Save any work in your open apps first."),
+            L10n.text("Landside will save and reload your island to apply the language. Save any work in your open apps first."),
             L10n.text("Save and reload")]
     ui.dim(.42)
     var center := U.center(ui.overlay)
@@ -922,7 +922,7 @@ func confirm_quit(params: Dictionary) -> void:
     var title := U.row(box)
     U.texture(title, U.Art.icon("puffin"), U.EMBLEM)
     var text := U.stretch(U.col(title, U.TIGHT))
-    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Puffin Bay?"), U.TITLE, U.INK, U.HEAVY))
+    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Landside?"), U.TITLE, U.INK, U.HEAVY))
     U.wrap(U.txt(text, session[1] if session else L10n.text("Your island saves automatically."), U.BODY, U.SOFT, U.REGULAR))
     if params.has("settings_restore"):
         var file := U.trim(U.txt(text, params.backup_name, U.SMALL, U.INK, U.HEAVY))

@@ -492,7 +492,7 @@ frame.onload = async () => {
       quit.focus()
       quit.click()
       const stay = get('dialog[open] .actions .cancel')
-      check(get('#modalTitle').textContent === 'Leave Puffin Bay?' && stay.textContent.trim() === 'Stay here' &&
+      check(get('#modalTitle').textContent === 'Leave Landside?' && stay.textContent.trim() === 'Stay here' &&
             get('dialog[open] .actions').textContent.includes('Save and quit') && doc.activeElement === stay,
             'System opens the quit confirmation with Stay here focused')
       stay.click()
@@ -516,8 +516,8 @@ frame.onload = async () => {
       bay.go('system_panel',true)
       get('[data-act="systemTab:2"]').click()
       get('[data-pick=lockProvider]').click()
-      Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Puffin Bay').click()
-      check(get('[data-pick=lockProvider]').textContent.trim()==='Puffin Bay', 'Power selects the Puffin Bay locker')
+      Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Landside').click()
+      check(get('[data-pick=lockProvider]').textContent.trim()==='Landside', 'Power selects the Landside locker')
       get('[data-act="previewSession:lock"]').click()
       check(offlineAsset(get('dialog[open] .native-lock-preview img').src) &&
             get('dialog[open] .native-lock-field').getAttribute('aria-label')==='Password field' &&
@@ -545,7 +545,7 @@ frame.onload = async () => {
       check(get('.game-update [role=status]').textContent.includes('temporary island'), 'The candidate boots with a temporary island')
       win.tickGameUpdateSample()
       get('[data-act=restartGameUpdate]').click()
-      check(get('#modalTitle').textContent === 'Restart Puffin Bay?', 'An update asks before restarting')
+      check(get('#modalTitle').textContent === 'Restart Landside?', 'An update asks before restarting')
       keydown(doc.activeElement, 'Escape')
       check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0],
             'Esc returns to the ready update')
@@ -1647,7 +1647,7 @@ frame.onload = async () => {
     press('selectLocationType:island')
     const views = [...doc.querySelectorAll('.region-landscapes img')]
     check(views.length === 5 && views.every(image=>offlineAsset(image.src)), 'Landscape previews')
-    input(field,'  PuFfin BaY  ')
+    input(field,'  Landside  ')
     press('saveRegion')
     check(get(field).getAttribute('aria-invalid') === 'true', 'Reject duplicate island names')
     input(field,'Driftwood & Moss')
@@ -1757,7 +1757,7 @@ frame.onload = async () => {
         const watchRow=get('[data-go="watch_settings"].plugin-row')
         const fullWidth=watchRow.getBoundingClientRect().width
         check(alignedWithSearch(pluginSearch,watchRow), 'Plugin rows align with the search field at '+width)
-        input(pluginSearch,'puffin watch')
+        input(pluginSearch,'Landside Watch')
         check(alignedWithSearch(pluginSearch,watchRow) && Math.abs(fullWidth-watchRow.getBoundingClientRect().width)<1,
               'Filtering plugins preserves row alignment at '+width)
         for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
@@ -1959,7 +1959,7 @@ frame.onload = async () => {
         }
         if (!doc.querySelector('.held-slot button')) get('.inventory-row [data-act^="equip:"]').click()
         const notice = get('#notice')
-        win.toast('package.json   ·   Puffin Bay   ·   Ctrl + Z')
+        win.toast('package.json   ·   Landside   ·   Ctrl + Z')
         const placed = notice.getBoundingClientRect()
         const held = get('.held-slot button').getBoundingClientRect()
         const pockets = get('.inventory-row').getBoundingClientRect()

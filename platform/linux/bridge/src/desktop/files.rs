@@ -1,4 +1,4 @@
-//! Files launchers and file chooser requests for Puffin Bay and hosted apps.
+//! Files launchers and file chooser requests for Landside and hosted apps.
 //! Bounded, nonblocking pipes keep desktop dialogs off the rendering thread.
 use super::{Api, Client, Desktop, GONE, Launch, display_environment};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
@@ -65,7 +65,7 @@ pub(super) fn available(home: &Path) -> bool {
 }
 
 pub(super) fn app_portal_available() -> bool {
-    // Hosted apps use their private bus. Puffin Bay forwards their chooser
+    // Hosted apps use their private bus. Landside forwards their chooser
     // requests after checking which app owns the active window.
     runnable(Path::new(DBUS_DAEMON)) && runnable(Path::new(PYTHON))
 }

@@ -46,7 +46,7 @@ func _run() -> void:
     for id in ["puffin.moon", "puffin.office"]:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
-    _check(defaults == expected, "Fresh profiles enable only Puffin Watch, VR Headset and the included Moon and Office plugins")
+    _check(defaults == expected, "Fresh profiles enable only Landside Watch, VR Headset and the included Moon and Office plugins")
     if not _entry("puffin.snapmaker").is_empty():
         _check(plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker for the printer fixture")
     _stock_furniture()

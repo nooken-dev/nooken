@@ -216,7 +216,7 @@ function changePhoto(by) {
   imageIndex = wrapPhoto(imageIndex + by)
   $('#modalTitle').textContent = photos[imageIndex].textContent
   $('.photo-detail').dataset.photo = imageIndex
-  $('.photo-detail').setAttribute('aria-label', 'Puffin Bay lighthouse · ' + photos[imageIndex].textContent)
+  $('.photo-detail').setAttribute('aria-label', 'Landside lighthouse · ' + photos[imageIndex].textContent)
   $('.album-view output').textContent = (imageIndex + 1) + ' / ' + photos.length
 }
 

@@ -208,7 +208,7 @@ func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String
         var field: String = visible[value]
         if field == "InterfaceLanguage option" and value in ["English", "Português (Brasil)", "简体中文"]: continue
         if field == "FrameLimit option" and value.ends_with(" FPS") and value.trim_suffix(" FPS").is_valid_int(): continue
-        if value in ["Linux", "Windows", "Puffin Bay", "game.toml", "Seaside Studio"]: continue
+        if value in ["Linux", "Windows", "Landside", "game.toml", "Seaside Studio"]: continue
         findings.append("%s (%s)" % [value, field])
     return findings
 
@@ -256,7 +256,7 @@ func _choose(locale: String) -> bool:
 func _reloaded(previous) -> bool:
     var deadline := Time.get_ticks_msec() + 30000
     while Time.get_ticks_msec() < deadline:
-        var next := root.get_node_or_null("PuffinBay")
+        var next := root.get_node_or_null("Landside")
         if next != null and next != previous and next.initialized and next.mode == "settings":
             game = next
             db = game.db

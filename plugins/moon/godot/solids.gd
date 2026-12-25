@@ -1,6 +1,6 @@
 extends RefCounted
 ## Small machined parts share one indexed surface per moving assembly.
-## The two UV channels select a pigment and a finish in Puffin Bay's glaze.
+## The two UV channels select a pigment and a finish in Landside's glaze.
 
 enum { SHELL, TRIM, STRIPE, PETROL, STEEL, RUBBER, GLASS, SKY, GOLD, WARM,
        ICE, PEARL, CELL, GRID, BARK, LEAF, LIME, ORANGE, FABRIC, EMBER, INDIGO }

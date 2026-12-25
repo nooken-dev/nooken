@@ -32,7 +32,7 @@ def main():
     subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(FS),"-ac","2","-i","pipe:0",
         "-i",str(GAME/"art/low_tide.png"),"-map","0:a","-map","1:v","-c:a","libmp3lame","-b:a","216k",
         "-c:v","copy","-disposition:v","attached_pic","-id3v2_version","3","-metadata","title=Cove Radio • Island sampler",
-        "-metadata","album=Puffin Bay","-metadata","artist=GameOS","-metadata:s:v","title=Low Tide",
+        "-metadata","album=Landside","-metadata","artist=GameOS","-metadata:s:v","title=Low Tide",
         "-metadata:s:v","comment=Cover (front)",str(destination)],check=True,input=y.astype("<f4").tobytes())
     samples,sr=sf.read(destination)
     assert sr==FS and len(samples)==len(y) and peak(samples)<.95

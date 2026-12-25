@@ -13,7 +13,7 @@
 - (BOOL)acceptsFirstResponder { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 - (void)update {
-    self.window.title = [NSString stringWithFormat:@"Puffin Bay Window Check%@%@%@%@",
+    self.window.title = [NSString stringWithFormat:@"Landside Window Check%@%@%@%@",
         self.clicked ? @" · Clicked" : @"", self.typed ? @" · Typed" : @"",
         self.wheeled ? @" · Wheel" : @"", self.panned ? @" · Pan" : @""];
     self.needsDisplay = YES;
@@ -68,7 +68,7 @@ int main(void) {
         NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(60,140,460,270)
             styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable | NSWindowStyleMaskClosable
             backing:NSBackingStoreBuffered defer:NO];
-        w.title = @"Puffin Bay Window Check";
+        w.title = @"Landside Window Check";
         w.releasedWhenClosed = NO;
         Probe *view = [[Probe alloc] initWithFrame:w.contentView.bounds];
         w.contentView = view;
@@ -83,7 +83,7 @@ int main(void) {
         if ([NSProcessInfo.processInfo.arguments containsObject:@"--pair"]) {
             NSWindow *second = [[NSWindow alloc] initWithContentRect:NSMakeRect(570,140,340,238)
                 styleMask:w.styleMask backing:NSBackingStoreBuffered defer:NO];
-            second.title = @"Puffin Bay Companion Check";
+            second.title = @"Landside Companion Check";
             second.releasedWhenClosed = NO;
             [second orderFront:nil];
             NSRect original = second.frame;
@@ -95,7 +95,7 @@ int main(void) {
                         fprintf(stderr,"Companion returned to original frame\n");
                         moved = NO;
                     }
-                    if ([win.screen.localizedName containsString:@"Puffin Bay"]) moved = YES;
+                    if ([win.screen.localizedName containsString:@"Landside"]) moved = YES;
                 }];
         }
         [w makeFirstResponder:view];

@@ -176,7 +176,7 @@ static func _compatibility_error(api: Variant, minimum: Variant) -> String:
     if api == 1:
         return L10n.text("Install an updated ZIP that uses plugin API 2 and declares min_game_version.")
     if api != API:
-        return L10n.text("This plugin requires a different Puffin Bay plugin API.")
+        return L10n.text("This plugin requires a different Landside plugin API.")
     return Release.minimum_error(minimum)
 
 

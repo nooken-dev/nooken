@@ -4,7 +4,7 @@ extends RefCounted
 const Config := preload("res://config/game_config.gd")
 const Metrics := preload("res://ui/metrics.gd")
 const Paint := preload("res://ui/paint.gd")
-const HEADER := "# Puffin Bay · Stock settings. Managed by the in-game editor.\n"
+const HEADER := "# Landside · Stock settings. Managed by the in-game editor.\n"
 const ON_OFF := ["auto","on","off"]
 const DIRECTIONS := ["horizontal","vertical","both"]
 const CHOICES := {

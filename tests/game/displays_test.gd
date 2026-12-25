@@ -12,7 +12,7 @@ func exercise() -> void:
         return
 
     var profile := profile_root().path_join("displays-%d" % Time.get_ticks_usec())
-    root.title = "Puffin Bay Display QA"
+    root.title = "Landside Display QA"
     await boot(profile)
     root.mode = Window.MODE_FULLSCREEN
     await create_timer(.5).timeout
@@ -166,7 +166,7 @@ func _check_hosted_window(output: String, host: Window) -> void:
     await process_frame
     check(host.apps.views.get(slot) == view and view.get_viewport() == host and game.feeds.info(slot).token == token,
         "The same FlatWindow node and opened client move to the companion viewport")
-    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Puffin Bay app · "),
+    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Landside app · "),
         "The window is absent from the outer compositor's toplevels")
     host.apps.minimize(slot)
     check(host.windows[slot].hidden and not view.visible, "Minimize to the companion game dock")

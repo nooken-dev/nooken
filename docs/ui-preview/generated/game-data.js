@@ -893,6 +893,7 @@ const gameData = {
       1.0
     ]
   ],
+  "landsideMark": "../game/assets/art/landside-mark.png",
   "agentRules": {
     "characters": {
       "fox": "Fox",
@@ -1317,7 +1318,7 @@ const gameData = {
   "tourWindows": {
     "browser": [
       "Open a web browser",
-      "Use the shortcut or click Open browser. This opens your real browser inside Puffin Bay.",
+      "Use the shortcut or click Open browser. This opens your real browser inside Landside.",
       "Open browser",
       "browser"
     ],
@@ -1398,8 +1399,8 @@ const gameData = {
     "cursor": "../game/assets/badges/agent_apps/cursor.png",
     "t3": "../game/assets/badges/agent_apps/t3.png"
   },
-  "tourRequest": "Please build my starter village in Puffin Bay. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
-  "tourT3Request": "Please build my starter village in Puffin Bay. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
+  "tourRequest": "Please build my starter village in Landside. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
+  "tourT3Request": "Please build my starter village in Landside. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
   "tourT3Signin": "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat.",
   "windowNotes": {
     "frame": "Choose windows to preview together. Your apps keep their size and position.",
@@ -1635,7 +1636,7 @@ const gameData = {
         "Shift + arrows"
       ],
       [
-        "Full screen inside Puffin Bay",
+        "Full screen inside Landside",
         "F"
       ],
       [
@@ -1735,7 +1736,7 @@ const gameData = {
         "F9"
       ],
       [
-        "Full screen · Puffin Bay",
+        "Full screen · Landside",
         "F11"
       ],
       [
@@ -2128,7 +2129,7 @@ const gameData = {
   },
   "regionStyles": {
     "bay": [
-      "Puffin Bay",
+      "Landside",
       "A sunny harbour with sandy beaches",
       "cherry_tree"
     ],
@@ -2362,7 +2363,7 @@ const gameData = {
       "plugins",
       "watch_enabled",
       "true",
-      "Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
+      "Default for the bundled Landside Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
       "game.toml"
     ],
     [
@@ -2495,7 +2496,7 @@ const gameData = {
       "preferences.display",
       "app_theme",
       "\"light\"",
-      "Appearance of Puffin Bay and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
+      "Appearance of Landside and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
       "game.toml"
     ],
     [
@@ -2572,7 +2573,7 @@ const gameData = {
       "preferences.appearance",
       "watch",
       "false",
-      "Wear the Puffin Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
+      "Wear the Landside Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
       "game.toml"
     ],
     [
@@ -3881,21 +3882,21 @@ const gameData = {
       "world.ocean",
       "shallow_water",
       "[0.179,0.628,0.496]",
-      "Linear RGB in the 0–1 range for the water immediately beside the beach in Puffin Bay.",
+      "Linear RGB in the 0–1 range for the water immediately beside the beach in Landside.",
       "game.toml"
     ],
     [
       "world.ocean",
       "lagoon_water",
       "[0.033,0.464,0.449]",
-      "Linear RGB in the 0–1 range for near-shore water in Puffin Bay.",
+      "Linear RGB in the 0–1 range for near-shore water in Landside.",
       "game.toml"
     ],
     [
       "world.ocean",
       "open_water",
       "[0.013,0.264,0.401]",
-      "Linear RGB in the 0–1 range for water farther from the Puffin Bay shore.",
+      "Linear RGB in the 0–1 range for water farther from the Landside shore.",
       "game.toml"
     ],
     [
@@ -5533,7 +5534,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "false",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Puffin Bay's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls.",
       "game.toml"
     ],
     [
@@ -12218,7 +12219,7 @@ const gameData = {
       "ui.colors",
       "native_icon_paper",
       "\"#fff6d8\"",
-      "Ivory enamel, linework and reflections on Puffin Bay's illustrated tiles.",
+      "Ivory enamel, linework and reflections on Landside's illustrated tiles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -18371,21 +18372,21 @@ const gameData = {
       "ui.palette.shared.chart",
       "bay_outer_surf",
       "\"#80ced3\"",
-      "Outer surf line on the Puffin Bay map.",
+      "Outer surf line on the Landside map.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.chart",
       "bay_inner_surf",
       "\"#b9e4e7\"",
-      "Shallow surf line beside the beach on the Puffin Bay map.",
+      "Shallow surf line beside the beach on the Landside map.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.chart",
       "bay_land_edge",
       "\"#88b16a\"",
-      "Edge of the grass above the beach on the Puffin Bay map.",
+      "Edge of the grass above the beach on the Landside map.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -18560,14 +18561,14 @@ const gameData = {
       "ui.palette.shared.chart",
       "bay_water",
       "\"#66c4ca\"",
-      "Water hue on the Puffin Bay map card.",
+      "Water hue on the Landside map card.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.chart",
       "bay_land",
       "\"#9ac978\"",
-      "Land hue on the Puffin Bay map card.",
+      "Land hue on the Landside map card.",
       "config.d/ui-shared.toml"
     ],
     [

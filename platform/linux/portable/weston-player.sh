@@ -9,7 +9,7 @@ if [[ $backend == x11 ]]; then
     # Match the X screen so the game can honor its minimum window size.
     if ! read -r width height < <(LC_ALL=C /usr/bin/xrandr --current | awk '/^Screen / { print $8, $10 + 0; exit }') \
             || [[ ! $width =~ ^[1-9][0-9]*$ || ! $height =~ ^[1-9][0-9]*$ ]]; then
-        echo 'Puffin Bay could not determine the current X11 screen size.' >&2
+        echo 'Landside could not determine the current X11 screen size.' >&2
         exit 1
     fi
     options+=(--fullscreen --width="$width" --height="$height")
@@ -38,5 +38,5 @@ for ((attempt = 0; attempt < 100; attempt++)); do
     if ! kill -0 "$compositor" 2>/dev/null; then break; fi
     sleep .1
 done
-echo 'Puffin Bay could not start its local Wayland compositor.' >&2
+echo 'Landside could not start its local Wayland compositor.' >&2
 exit 1

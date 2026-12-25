@@ -1,4 +1,4 @@
-"""Bake the Puffin Bay display rack using Blender 5.2 and the Glaze library.
+"""Bake the Landside display rack using Blender 5.2 and the Glaze library.
 
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python scripts/display_rack/bake.py -- target/godot/display_rack/island/objects/meshes

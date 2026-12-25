@@ -1,4 +1,4 @@
-# Puffin Bay studio pieces
+# Landside studio pieces
 
 The game imports these baked GLBs directly. Regenerate the set from the repository root when changing a design.
 

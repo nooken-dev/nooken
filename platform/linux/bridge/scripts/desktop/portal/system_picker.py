@@ -1,4 +1,4 @@
-"""Request the Linux chooser on Puffin Bay’s private Wayland display."""
+"""Request the Linux chooser on Landside’s private Wayland display."""
 
 from contextlib import contextmanager
 import json

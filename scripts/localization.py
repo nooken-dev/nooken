@@ -1,4 +1,4 @@
-"""Check Puffin Bay's gettext catalogs against the shipping game sources."""
+"""Check Landside's gettext catalogs against the shipping game sources."""
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,4 @@
-"""Hand-shaped shorebirds and meadow insects for Puffin Bay.
+"""Hand-shaped shorebirds and meadow insects for Landside.
 
 Run under Blender --background --factory-startup --disable-autoexec. Motion
 groups in TEXCOORD_0.y let one indexed surface hold every moving part.

@@ -1,4 +1,4 @@
-# Puffin Bay object library
+# Landside object library
 
 The checked-in GLBs are ready for normal Godot import. Regenerate all models with Blender 5.2 from the repository root in PowerShell.
 

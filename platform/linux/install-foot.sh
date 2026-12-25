@@ -47,4 +47,4 @@ if [[ ! -e "$base/$revision" ]]; then mv -T release "$base/$revision"; fi
 "$base/$revision/launch" --version
 ln -s "$revision/launch" next
 mv -Tf -- next "$base/launch"
-echo "Puffin Bay will use Foot for newly launched OpenCode sessions."
+echo "Landside will use Foot for newly launched OpenCode sessions."
