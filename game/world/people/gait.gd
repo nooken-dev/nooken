@@ -27,6 +27,7 @@ class Foot:
 var feet: Array[Foot] = []
 var landed := false
 var speed := 0.0
+var stride := .0
 var move := 0.0
 var jog := 0.0
 var run := 0.0
@@ -40,15 +41,16 @@ var _initialized := false
 var _previous_origin := Vector3.ZERO
 var _previous_heading := .0
 var _bird := false
+var _player := false
 var seat_pelvis := Vector3(.0, .458, .009)
 var _hip := Vector3.ZERO
 
 
 func setup(parts: Dictionary, species: String) -> void:
 	_bird = species == "puffin"
-	# Keep the courier's hair and heels clear of the chair.
-	if species == "player":
-		seat_pelvis = Vector3(.0, .462, .065)
+	_player = species == "player"
+	if _player:
+		seat_pelvis = Vector3(.0, .462, .0)
 	for suffix in ["L", "R"]:
 		var foot := Foot.new()
 		foot.thigh = parts["Thigh" + suffix]
@@ -106,7 +108,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	jog = smoothstep(1.08, 2.48, speed) * move
 	run = smoothstep(2.53, 5.46, speed) * move
 	var cadence := (.80 + .515 * sqrt(speed) + .088 * speed) * Config.number("world.animation","footstep_cadence",1.,.8,1.6)
-	var stride := speed / cadence
+	stride = speed / cadence
 	# Two steps per cycle. The stance covers the same ground at walk and
 	# sprint. Faster travel shortens contact and adds an aerial interval.
 	var duty := minf(.572, (.356 + .027 * jog + .013 * run) / maxf(stride, .001))
@@ -172,10 +174,17 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		z = span * (smoothstep(0., 1., t) - .5)
 		# Match the ground's backward velocity at both ends of the swing.
 		z -= stride * (1. - duty) * (t * pow(1. - t, 7.) - (1. - t) * pow(t, 12.))
+		if _player:
+			# Kick the trailing heel back in flight. Keep position and velocity
+			# at toe-off and landing so the planted phase stays unchanged.
+			var flight := 4. * t * (1. - t)
+			z += run * flight * flight * (t - .58) * (1.16 - .8 * t * t)
 		lift = (.076 + .048 * jog + .046 * run) * move
 		lift *= pow(sin(PI * t), 1.45) * (1.36 - .72 * t)
 		pitch = behind + (.092 + .221 * run) * move * smoothstep(.0, .21, t)
 		pitch = lerpf(pitch, heel, smoothstep(.22, .813, t))
+		if _player:
+			pitch += .203 * run * smoothstep(.0, .217, t) * (1. - smoothstep(.26, .65, t))
 	pitch += tiptoe
 	foot.pitch = pitch
 	var foot_yaw := foot.side * (.106 - .063 * move)
@@ -278,8 +287,16 @@ func _bend(foot: Foot, seat: float, age: float) -> void:
 		if foot.in_air > .0:
 			# Keep the cuff clear of the opposite heel and the ankle below
 			# the hip, even on steep slopes.
-			var gap := sqrt(maxf(.005, .142 * .142 - aim.z * aim.z))
+			var radius := .142 + .077 * run if _player else .142
+			var gap := sqrt(maxf(.005, radius * radius - aim.z * aim.z))
 			aim.y = maxf(aim.y - foot.in_air, minf(aim.y, -gap))
+			# Ease into full extension. A hard limit makes the knee pop at
+			# speed as the broad toes sweep through the top of the arc.
+			var flexion := .055 * run * smoothstep(.0, .072, foot.in_air) if _player else 0.
+			var length := aim.length()
+			var excess := length - (STRAIGHT - flexion)
+			if flexion > 0. and excess > 0.:
+				aim *= (STRAIGHT - flexion * flexion / (flexion + excess)) / length
 		# Abduct along the hip-to-ankle axis to keep the knee from flipping.
 		var roll := atan2(aim.x, Vector2(aim.y, aim.z).length())
 		var bend := acos(clampf((aim.length_squared() - A * A - B * B) / (2. * A * B), -.999, 1.))
@@ -290,12 +307,14 @@ func _bend(foot: Foot, seat: float, age: float) -> void:
 	if seat > .0:
 		# Small independent ankle movements once the weight is on the seat.
 		var kick := .032 * sin(age * 2.7 + side * 1.4)
-		var seated_thigh := Basis(Vector3.RIGHT, -1.53)
+		# Let the heavy paws hang below the apron of a writing desk.
+		var seated_thigh := Basis(Vector3.RIGHT, -1.39 if _player else -1.53)
 		var seated_sole := Basis(Vector3.UP, side * .107) * Basis(Vector3.RIGHT, .03 + kick * .5)
 		thigh = thigh.slerp(seated_thigh, seat)
-		knee = lerpf(knee, 1.045 + kick, seat)
+		knee = lerpf(knee, (.9 if _player else 1.045) + kick, seat)
 		sole = sole.slerp(seated_sole, seat)
 	foot.thigh.transform = Transform3D(thigh, hip.lerp(seat_pelvis + offset, seat))
 	var calf := Basis(Vector3.RIGHT, knee)
-	foot.calf.basis = calf
-	foot.shoe.basis = (thigh * calf).transposed() * sole
+	# Restore the walking link lengths after the stretched gallop.
+	foot.calf.transform = Transform3D(calf, Vector3(.0, -.177, .006))
+	foot.shoe.transform = Transform3D((thigh * calf).transposed() * sole, Vector3(.0, -.156, -.006))

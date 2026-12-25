@@ -7,8 +7,7 @@ const Seating = preload("res://world/seating.gd")
 const State = preload("res://runtime/state.gd")
 const DT := 1. / 60.
 const PARTS := ["Body", "ArmL", "ArmR", "ForearmL", "ForearmR", "HandL", "HandR",
-	"FootL", "FootR", "ThighL", "ThighR", "Head", "HatPost", "HatStraw", "Phone",
-	"Locks", "LocksFree", "CalfL", "CalfR"]
+	"FootL", "FootR", "ThighL", "ThighR", "Head", "Phone", "CalfL", "CalfR"]
 
 var db := State.new()
 var passed := 0
@@ -126,16 +125,14 @@ func rest() -> void:
 	var room := create_room()
 	var seat := Props.make(station)
 	room.add_child(seat)
-	actor.position = {
-		"chair": Vector3(.0, .15, .305), "desk_chair": Vector3(.0, .15, .07),
-		"sofa": Vector3(-.43, .11, .375), "bed": Vector3(.0, .20, 1.035)
-	}[station]
+	var surface: Vector3 = Seating.SURFACES[station][0]
+	actor.position = actor.seat_offset(surface)
 	surfaces.clear()
 	solids(seat, "chair")
 	for i in 48:
-		actor.pose(.0, "sit", DT, true)
+		actor.pose(.0, "sit", DT, true, 1.)
 		if i in [0, 1, 2, 7, 25, 47]:
-			var hit := collision(actor.position.y + .36)
+			var hit := collision(surface.y)
 			check(not hit, "rest frame %d %s" % [i, hit])
 	room.free()
 
@@ -154,6 +151,10 @@ func exercise() -> void:
 	var seat := chair if chair is MeshInstance3D else chair.get_node("Craft")
 	var layers: int = seat.layers
 	var shadows: int = seat.cast_shadow
+	# Stage finishes settling on the seat before pulling the chair in.
+	actor.global_transform = chair.global_transform.translated_local(offset)
+	for i in 48:
+		actor.pose(.0, "sit", DT, true, 1.)
 	var aligned := actor.fit_desk(chair, keys, offset, pc)
 	check(aligned, "reaches keyboard")
 	if not aligned:
@@ -176,7 +177,7 @@ func exercise() -> void:
 	var low := [Vector3.INF, Vector3.INF]
 	var planted := true
 	for i in 240:
-		actor.pose(.0, "work", DT, true)
+		actor.pose(.0, "work", DT, true, 1.)
 		planted = planted and not actor.footfall
 		if i in [4, 9, 14, 24, 39, 68, 126, 218]:
 			var hit := collision()
@@ -204,7 +205,7 @@ func exercise() -> void:
 	print(station, " keycap contacts ", touches, " gaze ", snappedf(eyes, .001))
 	for mode in ["phone", "work"]:
 		for i in 50:
-			actor.pose(.0, mode, DT, true)
+			actor.pose(.0, mode, DT, true, 1.)
 			if i in [4, 12, 49]:
 				var hit := collision()
 				check(not hit, "%s frame %d %s" % [mode, i, hit])
@@ -224,11 +225,11 @@ func exercise() -> void:
 	var burst := .0
 	for i in 128:
 		var start := actor.global_position
-		actor.pose(.0, "work" if i < 32 else "phone", 1. / 240., true)
+		actor.pose(.0, "work" if i < 32 else "phone", 1. / 240., true, 1.)
 		burst = maxf(burst, actor.global_position.distance_to(start))
 	check(burst < .012, "smooth interruption while pulling in the chair")
 	for i in 2500:
-		actor.pose(.0, "work", .001, true)
+		actor.pose(.0, "work", .001, true, 1.)
 	for id in ["HandL", "ForearmL", "ArmL", "HandR", "ForearmR", "ArmR"]:
 		var arm := actor._part[id].global_basis
 		check(arm.is_finite() and absf(arm.determinant() - 1.) < .0001, id + " stable at 1 kHz")

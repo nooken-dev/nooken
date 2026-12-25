@@ -330,7 +330,7 @@ func exit_dialog() -> void:
 func restored() -> void:
     var actor = game.stage.player
     check(opts.glove.enabled, "Relaunch restores the glove before opening Settings")
-    check(actor.style == 0 and actor._part.HatPost.visible and not actor._part.HatSprout.visible,
+    check(actor.style == 0 and actor._courier.face.visible and actor._courier.suit.visible,
         "Relaunch uses Kitt’s standard look")
     check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")

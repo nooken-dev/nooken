@@ -1,40 +1,24 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-// These are the embedded paintings in Courier.blend. Keep them in sRGB.
-// The per-corner colors in the glTF are already linear.
-uniform sampler2D portrait : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D iris_left : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D iris_right : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec3 dyes[8];
-
-varying flat int finish;
-varying vec3 tint;
-
-void vertex() {
-	int slot = int(UV2.x * 16.0);
-	tint = dyes[clamp(slot, 0, 7)];
-	finish = int((1.0 - UV2.y) * 16.0);
-}
+// Kitt's UVs keep the painted strands and irises on the deforming surface.
+// The export packs the material class and roughness into the second UV.
+uniform sampler2D coat : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 
 void fragment() {
-	vec3 base = COLOR.rgb;
-	vec3 dye = tint;
-	// Broad matte colours keep the outfit readable at island scale.
-	float rough = .86;
-	float spec = .16;
-	if (finish == 1) {
-		base = texture(portrait, UV).rgb;
-		// Preserve the whites, highlights and the dark painted brows.
-		float skin = smoothstep(.03, .29, base.r - base.b) * smoothstep(.06, .25, base.r);
-		dye = mix(vec3(1.0), tint, skin);
-	} else if (finish == 2 || finish == 3) {
-		base = finish == 2 ? texture(iris_left, UV).rgb : texture(iris_right, UV).rgb;
-		spec = .29;
-		rough = .36;
+	bool fur = UV2.x < 0.25;
+	bool eye = !fur && UV2.x < 0.75;
+	vec3 base = UV2.x < 0.75 ? texture(coat, UV, -0.35).rgb : COLOR.rgb;
+	ALBEDO = base;
+	ROUGHNESS = 1.0 - UV2.y;
+	SPECULAR = eye ? 0.42 : 0.17;
+	// Soft grazing light on the tufts. Keep the pale muzzle and brow markings.
+	float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	EMISSION = base * (fur ? 0.11 + 0.23 * grazing * grazing : 0.07);
+	if (eye) {
+		// A small skylight reflection follows the curved eye as Kitt looks around.
+		vec3 reflected = reflect(-VIEW, NORMAL);
+		float gleam = max(0.0, dot(reflected, normalize(vec3(-0.39, 0.46, 0.8))));
+		EMISSION += vec3(0.90, 0.84, 0.76) * smoothstep(0.977, 0.996, gleam);
 	}
-	ALBEDO = base * dye;
-	SPECULAR = spec;
-	ROUGHNESS = rough;
-	EMISSION = ALBEDO * .06;
 }

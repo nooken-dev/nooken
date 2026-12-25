@@ -5,6 +5,12 @@ const FINISH = preload("res://plugins/bundled/visor/visor.gdshader")
 enum { GLASS, SEAL, SHELL, KNIT, BRASS, LIGHT }
 static var _shared: ArrayMesh
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PARENTED:
+		var fit := get_parent().get_node_or_null(^"VisorFit") as Node3D
+		transform = fit.transform if fit else Transform3D.IDENTITY
+
+
 func _init() -> void:
 	name = &"Visor"
 	hide()
@@ -13,8 +19,7 @@ func _init() -> void:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		# Rings run from the middle of the lens, over its rolled lip and
 		# back into the dark face cushion. Finish applies between rings.
-		# The courier's pupils sit at .211 m above the neck pivot. Seat
-		# the shield over both eyes and let the strap rise to the temples.
+		# VisorFit scales this standard frame to the eye line of the wearer.
 		_pad(tool, .0, .211, .39, .124, [
 			[.0, .465], [.28, .464, GLASS], [.55, .461, GLASS],
 			[.76, .456, GLASS], [.85, .452, GLASS], [.89, .446, GLASS],

@@ -4,24 +4,23 @@ The game uses metres, with +Y up and +Z forward. Part names, joint pivots and th
 
 ## Kitt
 
-Edit the playable courier in [Courier.blend](../../assets/people/Courier.blend) using Blender 5.2. It contains the harbour shirt, envelope patch, shorts, slip-ons, hair, cap, face paintings and animation rig. Keep its image textures packed. The collection numbers, bone names, material names, shape keys and action prefixes are used by [courier.py](courier.py).
+Edit the bearcat in [Kitt.blend](../../assets/people/Kitt.blend) with Blender 5.2. Keep the painted coat packed. The continuous cage has independent grip, expression and pose controls. The island sockets and contact surfaces preserve the existing hand, chair and equipment placement.
 
-Each arm in collection 05 continues into a rounded hand. Its `Grip` shape key compresses the palm and is driven by the matching IK hand's grip property. Keep the wrist loops intact when editing. After reshaping a palm, check the typing contact in [actor.gd](../../game/world/people/actor.gd) with the desk test below.
+Keep `GoThere` active on frames 1–73 at 30 FPS. The exporter checks manifold geometry, skin weights, shape keys and the travel action. It reads the four paw strike phases, stance duration and nominal stride from the `Run` action. Recheck palm contact with the desk test after editing the hands.
 
-[Kitt.blend](../../assets/people/Kitt.blend) supplies the island joint pivots, the phone and alternate headwear, and the portal action. Keep `GoThere` active on frames 1–73 at 30 FPS. Its timeline markers identify anticipation, reach, portal entry, exit and recovery. The exporter fits the studio character to these controls in memory. It leaves both source files untouched.
-
-Run the following from the repository root. Omit `-- export` to check the original island control rig and its portal action alone. A full export also checks the new meshes for open edges and degenerate faces, validates skin weights and verifies that each grip affects only its own hand.
+Run this from the repository root. Omit `-- export` to validate the Blender scene alone.
 
 ```sh
 blender --background --factory-startup --disable-autoexec assets/people/Kitt.blend --python-exit-code 1 --python scripts/people/export_kitt.py -- export
 ```
 
-Reimport the output under `game/people` in Godot.
+Reimport the output under `game/world/people` in Godot.
 
-* `player.glb` carries the head with twelve facial controls, hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
-* `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
-* `courier_run.tres` and `courier_wave.tres` hold the Blender arm rotations and facial tracks. Running follows the planted foot's phase. The greeting is mirrored to the island's waving hand. Phone, watch, typing and carrying targets can override the sampled arms.
-* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the original face and iris paintings. Vertex colors hold linear albedo. The second UV layer selects the dye and material finish in `courier.gdshader`.
+* `player.glb` carries the phone, visor fitting and hidden convex contact surfaces.
+* `kitt_portal.glb` provides the skinned coat and face for ordinary play and travel. The flattened skeleton preserves independent torso and head scales in the portal.
+* `courier_run.tres` supplies four-paw poses and pad profiles for the terrain solve. The stage sets `actor.running` before posing. Walking and actions that need the hands stay upright.
+* `courier_wave.tres` supplies the greeting's arm and expression tracks.
+* `kitt.png` contains the coat and eye painting. Vertex colours and the second UV layer supply the finish in `courier.gdshader`.
 
 Run `bash scripts/launch/linux.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 

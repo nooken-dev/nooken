@@ -148,7 +148,7 @@ func _run() -> void:
     _check(plugins.remove_plugin(SampleAddons.ROBOT).is_empty() and _app.stage.player.playable_scene == null
         and plugins.player_characters.available().is_empty(), "Removing the selected character returns the player to Kitt")
     var kitt = _app.stage.player
-    _check(kitt.style == 0 and kitt._part.HatPost.visible and not kitt._part.HatSprout.visible,
+    _check(kitt.style == 0 and kitt._courier.face.visible and kitt._courier.suit.visible,
         "Legacy outfit preferences do not change Kitt’s standard look")
     _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
     await _status()
@@ -204,7 +204,7 @@ func _playable_characters(folder: String) -> void:
     _check(roster.current == ROBOT and player.playable_scene != null and _app.stage.player == player,
         "Play as the model on the same player actor")
     if not player.playable_scene: return
-    _check(not player._courier.suit.visible and player._part.Head.layers == 0,
+    _check(not player._courier.suit.visible and not player._courier.face.visible and player._part.Head.layers == 0,
         "The model replaces Kitt’s visible artwork")
     var motion: AnimationPlayer = player._playable.animation.player if player._playable.animation else null
     _check(motion != null and Clips.REQUIRED.all(func(clip: StringName): return motion.has_animation(clip)),
@@ -278,7 +278,7 @@ func _playable_characters(folder: String) -> void:
     _app.back()
     _check(_app.mode == "plugin_details" and not _app.ui.find_child(action, true, false),
         "Back returns to the disabled character plugin")
-    _check(player._courier.suit.visible and player._part.Head.layers != 0
+    _check(player._courier.suit.visible and player._courier.face.visible and player._part.Head.layers == 0
         and player.get_accessory(&"qa_equipment") == attachment and attachment.get_parent().name == &"ForearmL",
         "Fallback restores Kitt and moves equipment back to the host socket")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT,

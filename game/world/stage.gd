@@ -757,7 +757,6 @@ func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
     return z if bay.can_walk(z) else at
 
 func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
-    if not move and footpath.approaching():running=true
     move=footpath.steer(dt,move,running)
     var input_vector:=move.rotated(-yaw).limit_length()
     var rate:=walking_speed(running)
@@ -797,6 +796,7 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     var dt:=minf(delta,.066)
     if move and sit:stand()
     var speed:=0.
+    if not move and footpath.approaching():running=true
     if _seating.moving:
         if move and footpath.active:footpath.cancel()
         speed=_seating.advance(player,dt)
@@ -827,6 +827,7 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     if hands:hands.visible=not action
     if not action and hands:action="carry"
     player.set_interest(gaze)
+    player.running=running and not _seating.moving
     player.pose(speed,action,dt,not sit.is_empty(),_seating.weight)
     if surface and player.footfall and not sit:surface.footfall(speed)
     if sound and player.footfall and not sit:

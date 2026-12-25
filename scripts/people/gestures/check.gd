@@ -14,6 +14,7 @@ class Room extends Node3D:
 	signal regenerated
 	var db := preload("res://runtime/state.gd").new()
 	var player: Node3D
+	var surface := false
 	var nodes := {}
 	var boxes := {}
 
@@ -79,7 +80,7 @@ func shape(which: String) -> void:
 		actor.pose(.0, "", DT)
 		reference.pose(.0, "", DT)
 		drift = maxf(drift, shoe.distance_to(actor._part.FootR.global_position))
-		smile = smile or actor._part.Head.get_blend_shape_value(Actor.Courier.LAUGH) > .35
+		smile = smile or actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH) > .35
 		path.append(actor._palms[1])
 	match which:
 		"place":
@@ -123,7 +124,7 @@ func priority() -> void:
 			for i in 45:
 				actor.pose(.0, action, DT, seated)
 				reference.pose(.0, action, DT, seated)
-				smile = smile or actor._part.Head.get_blend_shape_value(Actor.Courier.LAUGH) > .35
+				smile = smile or actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH) > .35
 				for hand in 2:
 					error = maxf(error, actor._palms[hand].distance_to(reference._palms[hand]))
 		check(error < .001, "Keep %s pose, palm deviation %.4f m" % [action, error])
@@ -175,7 +176,7 @@ func wall_contacts() -> void:
 	var drift := .0
 	var gap := INF
 	var vertices := {}
-	for id in ["HandL", "HandR", "Head", "HatPost"]:
+	for id in ["HandL", "HandR", "Head"]:
 		var part := actor._part[id] as MeshInstance3D
 		vertices[id] = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var face := (actor._part.Head as MeshInstance3D).mesh.generate_triangle_mesh()

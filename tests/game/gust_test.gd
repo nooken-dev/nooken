@@ -82,10 +82,10 @@ func exercise():
             var face := rig.get_bone_global_pose(head)
             check(body.basis.get_scale().z > 2.2 and foot.origin.x > 1.38 and face.origin.x < -.61
                 and rig.get_bone_global_pose(mouth).basis.get_scale().x > .96,
-                "The imported action leads with the boots, stretches the jacket and changes expression")
+                "The imported action leads with the paws, stretches the torso and changes expression")
             check(face.basis.get_scale().is_equal_approx(Vector3.ONE) or face.basis.get_scale().distance_to(Vector3.ONE)<.01,
                 "The head maintains its dimensions during the pull")
-            check(flight._face.mesh == world.player._part.Head.mesh and
+            check(flight._face.mesh == world.player._courier.face.mesh and
                 flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Worry")) > .9,
                 "The portal uses the equipped courier's face and animates its worried expression")
         if t>.49 and t<.511 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:
@@ -154,27 +154,24 @@ func exercise():
 
 
 func _short_trips(world):
-    var flowers := ""
-    for o in db.objects.values():
-        if o.kind=="sunflowers" and Vector2(o.x,o.z).distance_to(Vector2(-14.2,-1.23))<.1:
-            flowers = o.id
-    check(not flowers.is_empty(),"Find the west garden sunflowers")
-    if not flowers:return
-    world.arrive("bay",Vector2(-14.55,.024),-.15)
-    game.open("item",{"id":flowers})
+    # Walk to the wash basket on the far side of the picnic table.
+    var basket: Dictionary = db.objects.wash
+    var target := Vector2(basket.x, basket.z)
+    world.arrive("bay",target + Vector2(0., 1.2),-.15)
+    game.open("item",{"id":basket.id})
     await process_frame
-    check(not game.ui.screen.find_child("GoThere",true,false),"No travel option beside the sunflowers")
+    check(not game.ui.screen.find_child("GoThere",true,false),"No travel option beside the basket")
     game.close_all()
-    world.arrive("bay",Vector2(-14.1,-4.65),0.)
-    game.open("item",{"id":flowers})
+    world.arrive("bay",target + Vector2(3.8, 0.),0.)
+    game.open("item",{"id":basket.id})
     await create_timer(.3).timeout
     var button: Button = game.ui.screen.find_child("GoThere",true,false)
     check(button and button.text=="Walk over","Short trips offer a walk")
     if not button:return
     await click(button)
-    check(world.footpath.approaching() and not world.flight.active and not game.busy,"Walk around the windmill without opening a portal")
+    check(world.footpath.approaching() and not world.flight.active and not game.busy,"Walk around the picnic table without opening a portal")
     await wait_for_walk()
-    check(db.native.in_reach(db.area,db.player,flowers,Vector2.ZERO),"Finish the walk in reach of the flowers")
+    check(db.native.in_reach(db.area,db.player,basket.id,Vector2.ZERO),"Finish the walk in reach of the basket")
     game.open("item",{"id":"cottage"})
     await create_timer(.3).timeout
     button = game.ui.screen.find_child("UseEntrance",true,false)
@@ -186,7 +183,7 @@ func _short_trips(world):
     await keyboard(KEY_ESCAPE)
     check(db.area=="cottage" and not game.busy and db.native.can_stand(db.area,db.player,world.RADIUS),
         "Skip a flight and land safely inside the selected house")
-    game.open("islands",{})
+    game.open("island_map",{"view":"bay"})
     await create_timer(.4).timeout
     var travel = game.modules.travel
     check(travel.visit_button.text=="Return","Current room on the map has no travel action")

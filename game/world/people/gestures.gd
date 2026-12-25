@@ -195,7 +195,7 @@ func update(actor, action: String, dt: float) -> void:
 				wrist.y = .31 * _side * (press - .5)
 			"hang":
 				var level := .058 * _side * side * (beat - .65 * settle)
-				point = Vector3(.356 * side + .062 * turn, .466 + level - .061 * brace, .269 + .056 * beat)
+				point = Vector3(.356 * side + .062 * turn, .466 + level - .109 * brace, .269 + .056 * beat)
 				lift = .062
 				wrist = Vector3(-.32, .0, side * (.17 - .18 * settle))
 			"build":
@@ -230,7 +230,7 @@ func update(actor, action: String, dt: float) -> void:
 func arm(i: int, upper: Node3D, lower: Node3D, hand: Node3D) -> void:
 	upper.position.y += _lift[i]
 	var side := -1. if i == 0 else 1.
-	# Swing the cuff clear of the satchel and the leading knee on the
+	# Swing the paw clear of the flank and the leading knee on the
 	# way to the first reach and again as the running swing resumes.
 	if palms[i].w > .0001:
 		var clear := smoothstep(.0, .71, palms[i].w)

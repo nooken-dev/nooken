@@ -14,7 +14,6 @@ const _UNIFORMS := [
 ]
 const Courier = preload("res://world/people/courier.gd")
 const PlayableModel := preload("res://world/people/playable_model.gd")
-const _COURIER_ART := [&"Head", &"Locks", &"HatPost", &"FootL", &"FootR"]
 const _FABRIC := preload("res://world/people/fabric.gdshader")
 const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
@@ -85,6 +84,8 @@ var floor_height: Callable:
 ## Optional shared height for the three sole probes. Return NAN to sample each.
 var flat_floor_height: Callable
 var footfall := false
+## The stage supplies run intent separately from speed during acceleration.
+var running := false
 ## Width, height and depth in metres. Mount held props centered on hand_socket.
 var held_size := Vector3(.222, .224, .18)
 var _gait := _GAIT.new()
@@ -155,7 +156,6 @@ var _rabbit_sweater: ArrayMesh
 var _courier: Courier
 var playable_scene: PackedScene
 var _playable: PlayableModel
-var _courier_draw_settings: Dictionary[MeshInstance3D, Vector2i] = {}
 var _show_device := true
 var _rng := RandomNumberGenerator.new()
 var _age := 0.0
@@ -188,7 +188,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_model.queue_free()
 		playable_scene = null
 		_playable = null
-		_courier_draw_settings.clear()
 		_part.clear()
 		_accessories.clear()
 		_accessory_sockets.clear()
@@ -198,6 +197,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		phone_socket.name = "PhoneSocket"
 		add_child(hand_socket)
 		add_child(phone_socket)
+	running = false
 	kind = which if _MODELS.has(which) else "player"
 	agent_palette = -1
 	agent_accessory = 0
@@ -223,9 +223,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_rabbit_sweater = _part.Body.mesh
 	if kind == "player":
 		_courier = Courier.new(_rig, _part)
-		for key: StringName in [&"HatBow", &"HatSprout", &"HatStraw", &"Daisy", &"LocksFree"]:
-			if _part.has(key): _part[key].hide()
-		_part[&"HatPost"].show()
 	_rng.seed = hash(kind) + get_instance_id()
 	_age = _rng.randf_range(.0, 30.0)
 	_blink = _age + _rng.randf_range(1.4, 4.5)
@@ -303,26 +300,12 @@ func set_playable_model(scene: PackedScene) -> void:
 		_playable = null
 	playable_scene = scene
 	_courier.suit.visible = scene == null
+	_courier.face.visible = scene == null
 	if scene:
-		# The visible mesh parts also own pose targets and equipment sockets.
-		# Suppress their draw calls while keeping the node hierarchy visible.
-		if _courier_draw_settings.is_empty():
-			for key: StringName in _COURIER_ART:
-				var part := _part.get(key) as MeshInstance3D
-				if not part: continue
-				_courier_draw_settings[part] = Vector2i(part.layers, part.cast_shadow)
-				part.layers = 0
-				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_playable = PlayableModel.new()
 		_model.add_child(_playable)
 		_playable.setup(scene, _courier.skeleton)
 		_mount_character_equipment(true)
-	else:
-		for part: MeshInstance3D in _courier_draw_settings:
-			var settings: Vector2i = _courier_draw_settings[part]
-			part.layers = settings.x
-			part.cast_shadow = settings.y
-		_courier_draw_settings.clear()
 
 
 func _accessory_joint(socket: StringName) -> Node3D:
@@ -433,7 +416,6 @@ func _dress() -> void:
 		return
 	var row: Array = _SWATCHES[style].duplicate()
 	if kind == "player":
-		_courier.dress(row)
 		_paint.set_shader_parameter(&"swatches", _swatch_texture(row))
 		return
 	if kind == "otter" and style:
@@ -485,6 +467,7 @@ static func _swatch_texture(row: Array) -> ImageTexture:
 func seat_offset(surface: Vector3) -> Vector3:
 	var body: MeshInstance3D = _part.Body
 	var contact := _gait.seat_pelvis + Vector3.UP * body.mesh.get_aabb().position.y
+	if _courier: contact.z -= .050
 	return surface - _model.transform * contact - Vector3.UP * .004
 
 
@@ -728,7 +711,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var balance := sin(PI * _sit)
 	_rise = pelvis.y - .437
 	# Lean from the back of the cushion while reaching over the desk lip.
-	var reach_offset := -.038 if _desk.view and kind == "player" else .017
+	var reach_offset := .027 if _desk.view and kind == "player" else .017
 	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
 	var angles := Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
@@ -750,12 +733,15 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
 	if on_assignment: _field.prepare(self, torso, assignment)
 	if _courier:
-		_courier.advance(self, pose_dt)
+		var free := action in ["", "run"] and not seated and not knocked_out and not _gesture
+		_courier.advance(self, pose_dt, dt, free and running)
 	_head(breath, idle)
 	if on_assignment: _field.face(self, _part.Head, assignment)
 	_prepare_hands(breath, stoop, uphill)
 	for i in 2:
 		_arm(i, breath)
+	if _courier:
+		_courier.gallop.pose(self)
 	_attachments(action)
 	_attention_lift()
 	if on_assignment: _field.attach(self, torso.transform)
@@ -804,6 +790,8 @@ func _head(breath: float, idle: float) -> void:
 	var body := _part[&"Body"]
 	var glance := sin(_age * 1.26 + sin(.81 * _age) * 2.)
 	var neutral := -.198 - _gait.move * .062 + .015 * breath
+	if _courier and not _playable:
+		neutral = -.052 - .061 * _gait.move + .014 * breath
 	var curious := .119 * idle * glance * (1. - _phone) * (1. - _work)
 	var hello := _wave * (.044 * sin(_age * 7.2) - .039)
 	var nod := .048 * sin(_age * 1.83)
@@ -836,9 +824,6 @@ func _head(breath: float, idle: float) -> void:
 		angles.x = lerpf(angles.x, pitch - body.rotation.x + .013 * sin(_age * 3.8), _work)
 		angles.y = lerpf(angles.y, turn - body.rotation.y, _work)
 	head.rotation = angles
-	if _part.has(&"Locks"):
-		_part[&"Locks"].rotation = Vector3(.016 * _gait.bounce, -.025 * _gait.swing - .023 * _gait.turn,
-			-.021 * _gait.sway + .008 * breath + .024 * _joy * sin(6.2 * _age))
 	if _part.has(&"Beanie"):
 		_part[&"Beanie"].rotation.z = .021 * _gait.sway + .012 * breath + .026 * _remote * sin(3.2 * _age)
 	if _part.has(&"EarL"):
@@ -945,7 +930,7 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 		anchor.z = clampf(_look_point.z, .331, .392)
 	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
 	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
-	var y := (.010 if kind == "player" else .015) + .015 * tap
+	var y := (.037 if kind == "player" else .015) + .015 * tap
 	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
 
 
@@ -973,9 +958,14 @@ func _arm(i: int, breath: float) -> void:
 	if _work > .0 or _phone > .0001:
 		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
 	var spread := lerpf(.52, .32, _gait.move) if kind == "player" else .276 + .068 * _gait.move
+	var bearcat := _courier != null and _playable == null
+	if bearcat: spread = lerpf(.737, .54, _gait.move)
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
 		.0, s * (spread + .029 * breath))
 	var idle_elbow := Vector3(-.152 - .132 * _gait.move - .52 * _gait.run, .0, .055 * s)
+	if bearcat:
+		idle_arm.x -= .088 * (1. - _gait.move)
+		idle_elbow.x -= .11 * (1. - _gait.move)
 	# Stop the paw's backswing before bringing out the notebook.
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
@@ -1021,7 +1011,11 @@ func _arm(i: int, breath: float) -> void:
 	if assignment == "screen_knock" and i == _field.knock.hand:
 		hand.rotate_object_local(Vector3.RIGHT, -.55 * _field.amount[i])
 	if _courier:
-		hand.rotate_object_local(Vector3.BACK, -.18 * s * (1. - maxf(_gait.move, maxf(hello, _joy))))
+		var rest := 1. - maxf(_gait.move, maxf(hello, _joy))
+		hand.rotate_object_local(Vector3.BACK, (-.31 if bearcat else -.18) * s * rest)
+		if bearcat:
+			hand.rotate_object_local(Vector3.RIGHT, .15 * rest)
+			hand.rotate_object_local(Vector3.UP, s * 1.34 * _joy)
 		_courier.arms(i, upper, lower, hand)
 
 	if _daily.active:
@@ -1088,7 +1082,7 @@ func _arm(i: int, breath: float) -> void:
 		desired = _part[&"Body"].basis.transposed() * Basis(Vector3.UP, -.168 * s) \
 			* Basis(Vector3.RIGHT, -.83 + .043 * typing)
 		# Lowest point on the hand at the typing angle, in wrist space.
-		var pad := Vector3(.0017 * s, -.09015, -.04428) if _courier else Vector3(.014715 * s, -.126728, .014691)
+		var pad := _courier.typing_pad[i] if _courier else Vector3(.014715 * s, -.126728, .014691)
 		target -= desired * pad * grip * amount
 	if amount > .0:
 		_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)

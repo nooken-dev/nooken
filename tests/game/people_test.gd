@@ -90,13 +90,28 @@ func courier() -> void:
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the continuous skin without the contact hulls")
 	settle("")
+	actor.running = true
+	var touched := [false, false, false, false]
+	var flight := false
 	for frame in 100:
 		actor.position.z += 5.46 * DT
 		actor.pose(5.46, "", DT)
-	check(suit.get_blend_shape_value(0) > .95 and suit.get_blend_shape_value(1) > .95,
-		"compress both palms while running")
-	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.RUN.rotation_track_interpolate(0, skin._run_at)) < .005,
-		"running arms follow the Blender action at the current footfall phase")
+		if frame < 30: continue
+		var airborne := true
+		for i in 4:
+			var paw = skin.gallop.paws[i]
+			touched[i] = touched[i] or paw.contact
+			airborne = airborne and not paw.contact
+		flight = flight or airborne
+	actor.running = false
+	check(flight and not touched.has(false), "the run has four distinct paw contacts and a flight phase")
+	check(suit.get_blend_shape_value(0) < .05 and suit.get_blend_shape_value(1) < .05
+		and suit.get_blend_shape_value(Actor.Courier.Paw.BOUND) > .99, "land with both front paws open")
+	var clip := Actor.Courier.Gallop.CLIP
+	var index := clip.find_track(^"Head", Animation.TYPE_POSITION_3D)
+	var expected := clip.position_track_interpolate(index, skin.gallop.time)
+	check(actor.to_local(actor._part.Head.global_position).distance_to(expected) < .001 and expected.y < .45,
+		"the head follows the low Blender gallop at the current footfall phase")
 	for key in ["HandL", "HandR", "CalfL", "CalfR", "Head", "FootL", "FootR"]:
 		var joint := rig.get_bone_global_pose(rig.find_bone(key))
 		check(rig.to_global(joint.origin).distance_to(actor._part[key].global_position) < .0001,
@@ -120,12 +135,14 @@ func visor() -> void:
 	check(actor.attach_accessory(&"puffin.visor", &"Head", gear, true) and gear.mesh and gear.get_parent() == head,
 		"visor attached to the animated head")
 	gear.show()
+	var fit := head.get_node(^"VisorFit") as Node3D
 	var follows_head := true
 	for frame in 60:
 		actor.pose(3.6 if frame < 30 else 0., "" if frame < 30 else "phone", DT)
-		follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform)
+		follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform * fit.transform)
 	check(follows_head, "Headset follows walking and phone poses")
-	check(actor._part.HatPost.visible and not actor._part.HatStraw.visible, "The headset leaves Kitt’s original cap in place")
+	check(actor._courier.face.is_visible_in_tree() and actor._courier.suit.is_visible_in_tree(),
+		"The headset leaves Kitt’s face and coat visible")
 	actor.detach_accessory(&"puffin.visor")
 	check(not actor.get_accessory(&"puffin.visor"), "unregistered headset leaves the head socket")
 
@@ -229,7 +246,7 @@ func portraits() -> void:
 			"joy": check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
 			"thinking": check(actor._palms[1].y > .79 and actor._palms[0].y > .54, "chin and chest")
 			"sleepy":
-				var closed: bool = head.get_blend_shape_value(Actor.Courier.BLINK_R) > .95 if actor.kind == "player" else actor._part[&"LashR"].visible
+				var closed: bool = actor._courier.face.get_blend_shape_value(Actor.Courier.BLINK_R) > .95 if actor.kind == "player" else actor._part[&"LashR"].visible
 				check(closed and actor._palms[0].distance_to(actor._palms[1]) < .19, "eyes closed and palms together")
 	actor.set_interest()
 	settle("")
