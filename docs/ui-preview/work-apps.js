@@ -188,9 +188,8 @@ function sampleFavicon(address){
     return { 'lightstation.example':gameData.linkArt.lightstation, 'ferry.example':gameData.linkArt.ferry }[host]
   }catch{return undefined}
 }
-function boardArtwork(card,portrait=false){
+function boardArtwork(card){
   const favicon=sampleFavicon(boardAddress(card))
-  if(boardIsCompass(card)&&portrait)return compassArt(card.islandFile)
   if(favicon)return `<img class="board-favicon" src="${esc(favicon)}" alt="">`
   if(boardIsCompass(card))return pocketArt(card.islandFile)
   if(card.file)return artTile(card.file.art)
@@ -211,20 +210,20 @@ function workBoard(){
     appAction('New note','editResearchCard:note:-1','edit','primary')+appAction('Pin file','boardPicker:file','file','primary')+
     appAction('Web link','editResearchCard:web:-1','browser')+appIcon('find','Find a card','boardPicker:card','Ctrl + F')+
     appDisabled(appAction('Export Markdown','boardExport','download'),!boardCards.length))
-  return appWindow('app-board',head,`<div class="work-app-split"><div class="work-cork" style="--work-cork:url(${gameData.workCork})" tabindex="0" aria-label="Corkboard">
+  return appWindow('app-board',head,`<div class="work-app-split"><div class="work-cork" style="background-image:url('${esc(gameData.workCork)}')" tabindex="0" aria-label="Corkboard">
     ${boardCards.length?boardCards.map((card,i)=>`<button class="work-pin choice" data-kind="${card.kind}" draggable="true" aria-pressed="${i===boardPicked}" data-act="selectResearchCard:${i}" data-board-pin="${i}"
       style="--pin-x:${card.x||0}px;--pin-y:${card.y||0}px" data-tooltip="${esc(card.title)}">${boardArtwork(card)}<strong>${esc(card.title)}</strong>${card.note?hint(card.note):''}</button>`).join(''):
       `<div class="work-empty board-welcome">${artTile('photo')}${artTile('paper')}${artTile('link')}<strong>What are you working on?</strong><small>Start with a note or pin an island file here.</small></div>`}</div>
     <aside class="bay-card work-app-aside">${chosen?appBar(`<strong>${boardIsCompass(chosen)?'Web compass':({note:'Sticky note',item:'Island file',web:'Web reference'})[chosen.kind]}</strong>`,appSpacer,appIcon('close','Show this sheet','selectResearchCard:-1'))+
-      appScroll(card(chosen.title,boardArtwork(chosen,true),chosen.note?hint(chosen.note):'')+
+      appScroll(`<div class="bay-card board-card-summary">${boardArtwork(chosen)}<strong>${esc(chosen.title)}</strong>${chosen.note?hint(chosen.note):''}</div>`+
         (boardIsCompass(chosen)?hint(pocketLocation(chosen.islandFile)):'')+
         (boardAddress(chosen)?hint(boardAddress(chosen)):'')+
         (chosen.connected?hint('Connected to '+chosen.connected):''))+(chosen.kind==='note'?'':appAction(
         boardIsCompass(chosen)?'Open in browser':chosen.kind==='web'?'Open page':'Open file',
         `boardOpen:${boardPicked}`,boardIsCompass(chosen)?'browser':boardArt(chosen.kind),'primary'))+
       appAction(chosen.kind==='note'?'Edit note':'Annotate',`editResearchCard:${chosen.kind}:${boardPicked}`,'edit',chosen.kind==='note'?'primary':'')+
-      appBar(appDisabled(appAction(boardLink===boardPicked?'Cancel':'Thread','boardThread',boardLink===boardPicked?'close':'link',
-        boardLink===boardPicked?'cancel':''),boardCards.length<2),appAction('Unpin','boardUnpin','close')):
+      `<div class="work-app-bar board-actions">${appDisabled(appAction(boardLink===boardPicked?'Cancel':'Thread','boardThread',
+        boardLink===boardPicked?'close':'link',boardLink===boardPicked?'cancel':''),boardCards.length<2)}${appAction('Unpin','boardUnpin','close')}</div>`:
       `<strong>On this sheet · ${boardCards.length}</strong>`+appScroll(boardCards.map((card,i)=>appAction(card.title,`selectResearchCard:${i}`,boardArt(card.kind))).join('')||
       hint('Cards stay with this project.'))+
       card('Keep the original',hint('Pin a reference here and leave its file exactly where it is.'))}</aside></div>`+

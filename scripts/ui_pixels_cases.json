@@ -843,13 +843,13 @@
       "category": "Work",
       "native": {"page": "board", "args": {"sample_link_art": true}, "isolate_profile": true,
         "steps": [{"action": "hover", "target": "text:Web link"}],
-        "assertions": [{"target": "CompassPortrait", "expect": {"visible": true}},
+        "assertions": [{"target": "BoardSiteArt", "expect": {"visible": true}},
           {"target": "text:Thread", "expect": {"disabled": false}}]},
       "web": {"route": "guide-navigation",
         "steps": [{"action": "click", "target": "[data-act=previewLinkBoard]"},
           {"action": "hover", "target": "[data-act='editResearchCard:web:-1']"}],
         "expect": {"view": "board", "visible": [".work-pin[data-kind=item] .board-favicon",
-          ".work-pin[data-kind=web] .board-favicon", ".work-app-aside .compass-art"]}}
+          ".work-pin[data-kind=web] .board-favicon", ".work-app-aside .board-favicon"]}}
     },
     {
       "id": "research-board-thread-focus",

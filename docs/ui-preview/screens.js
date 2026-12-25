@@ -703,14 +703,14 @@ register('bag','Pockets','bag',()=>{
     <div class="gameplay-scroll"><div class="gameplay-grid" style="--pocket-columns:${columns}">${tiles}</div><p class="bay-empty" hidden>No matches here.</p></div>${footer}</div>`
 },'inventory bag')
 register('item','Item details','cube',()=>{
-  const id=selectedItem,inPockets=allPocketItems().includes(id),picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
+  const id=selectedItem,inPockets=allPocketItems().includes(id)||inventoryRecords.get(id)?.location==='Pockets',picture=albumFile(id),spec=inventorySpec(id),kind=inventoryKind(id),file=!!spec.file
   if(groundItems.get(id)?.packed)return `<div class="gameplay-panel">${object(id,'Packed item')}${actions(act('Build','buildParcel:'+id,'build','primary'),act('Pocket','pocketTake:'+id,'download'))}</div>`
   const opens={link:['Open in browser','browser','browser'],computer:['Computer menu','computer','laptop']}
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
   const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
     kind==='display_rack'?['Arrange display','display','eye']:
     kind==='printer'?['Device settings','device_detail','wifi']:opens[id]||opens[kind]
-  const open=kind==='link'?act(inPockets||inventoryRecords.get(id)?.location==='Pockets'?'Open in browser':'Open '+pocketTitle(id),'openSavedWebsite','browser'):
+  const open=kind==='link'?act(inPockets?'Open in browser':'Open '+pocketTitle(id),'openSavedWebsite','browser','primary'):
     picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
     kind==='tape'||kind==='disc'?act(kind==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${kind==='tape'?'tv':'radio'}`,'play'):
     use?to(use[1],use[0],use[2],file?'':'primary'):

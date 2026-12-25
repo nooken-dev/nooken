@@ -6,13 +6,13 @@ const U = preload("res://ui/paint.gd")
 const Data = preload("res://features/board/cards.gd")
 const Canvas = preload("res://features/board/canvas.gd")
 const Boards = preload("res://features/board/kit.gd")
-const Compass = preload("res://features/objects/compass.gd")
 const Icons = preload("res://features/objects/link_icons.gd")
 const PaperSwatch = preload("res://ui/settings/stock_color.gd")
 const TRIM := &"board.trim"
 const WOOD := &"board.wood"
 const BROWN := &"board.brown"
 const PALE := &"board.pale"
+const PAPER_INK := &"board.card_ink"
 
 var app
 var db
@@ -411,15 +411,16 @@ func _inspector() -> void:
     var scroll := U.scroll(column)
     var content := U.col(scroll)
     U.stretch(content)
-    var block := U.col(U.sheet(content, Data.HUES[int(card.hue)], U.R_SMALL, U.MD, U.MD), U.SNUG)
+    var block := U.col(U.sheet(content, U.WHITE, U.R_SMALL, U.MD, U.MD), U.SNUG)
+    var art: TextureRect
     if item:
-        var portrait := U.texture(block, U.Art.item(db, item), U.TILE_MD)
-        if compass:
-            Compass.portrait(portrait, db.link_icons, item)
+        art = U.texture(U.center(block), U.Art.item(db, item), U.TILE_MD)
     elif card.kind == "web":
-        var icon := U.glyph(block, "browser", U.ICON_FEATURE, U.INK)
-        db.link_icons.bind_art(icon, Icons.origin(url))
-    U.wrap(U.txt(block, Data.title(db, card), U.LEAD, U.DARK, U.HEAVY))
+        art = U.texture(U.center(block), U.glyph_texture("browser", U.INK), U.BADGE)
+    if art and url:
+        art.name = "BoardSiteArt"
+        db.link_icons.bind_art(art, Icons.origin(url))
+    U.wrap(U.txt(block, Data.title(db, card), U.LEAD, U.INK, U.HEAVY))
     if card.note:
         U.wrap(U.txt(block, card.note, U.BODY, U.INK, U.REGULAR))
     if card.kind == "item":
@@ -600,12 +601,12 @@ func _edit(card: Dictionary, fresh: bool) -> void:
     if web:
         form.address = U.input(fields, "https://", card.url)
         form.address.max_length = 4096
-        U.txt(fields, L10n.text("Quoted passage"), U.SMALL, U.INK, U.HEAVY)
+        U.txt(fields, L10n.text("Quoted passage"), U.SMALL, PAPER_INK, U.HEAVY)
         form.quote = U.text_box(fields, L10n.text("Add a passage from the source"), U.EDIT_SHORT)
         form.quote.text = card.quote
     elif item:
-        U.wrap(U.txt(fields, L10n.text("This label and note stay on the board. The file keeps its name."), U.SMALL, U.INK, U.REGULAR))
-    U.txt(fields, L10n.text("Your notes") if web or item else L10n.text("Note"), U.SMALL, U.INK, U.HEAVY)
+        U.wrap(U.txt(fields, L10n.text("This label and note stay on the board. The file keeps its name."), U.SMALL, PAPER_INK, U.REGULAR))
+    U.txt(fields, L10n.text("Your notes") if web or item else L10n.text("Note"), U.SMALL, PAPER_INK, U.HEAVY)
     form.body = U.text_box(fields, L10n.text("Write an idea, question or reminder"), U.EDIT_MEDIUM if web else U.EDIT_TALL)
     form.body.text = card.note
     var row := U.row(column, U.SM)
@@ -615,7 +616,7 @@ func _edit(card: Dictionary, fresh: bool) -> void:
         var color := PaperSwatch.swatch(row, L10n.text(Data.HUE_NAMES[i]), _hue.bind(i), U.color(Data.HUES[i]), U.COMPACT)
         var mark := U.center(color)
         U.fill(mark)
-        form.swatches.append({"button": color, "check": U.glyph(mark, "check", U.ICON_SM, U.INK)})
+        form.swatches.append({"button": color, "check": U.glyph(mark, "check", U.ICON_SM, PAPER_INK)})
     _hue(int(card.hue))
     form.problem = U.wrap(U.txt(column, "", U.SMALL, BROWN))
     form.problem.hide()
