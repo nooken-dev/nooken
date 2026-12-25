@@ -198,9 +198,11 @@ func _cup(x: float, y: float, z: float, color: Vector2) -> void:
 
 func office_kitchen() -> void:
     # Tiled backsplash, fitted cabinets, undermount sink and microwave.
-    box(0, 1.17, -.378, 3.6, 2.34, .094, HONEY)
+    var pale_wood := Vector2(SHELL.x, HONEY.y)
+    box(0, 1.17, -.378, 3.6, 2.34, .094, pale_wood)
     box(-.46, .429, -.03, 2.6, .846, .668, SHADE)
-    box(-.46, .886, 0, 2.68, .086, .85, CHINA, .037)
+    # Inset the countertop's rear face inside the backing to keep the back flush.
+    box(-.46, .886, .01, 2.68, .086, .83, CHINA, .037)
     for i in 4:
         var x := -1.436 + .65 * i
         box(x, .467, .324, .632, .716, .092, MAIN)

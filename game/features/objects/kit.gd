@@ -52,6 +52,12 @@ static func make(kind: String, style: int = 0) -> Node3D:
 	if kind == "keyboard":
 		instance.set_meta(&"_keyboard_style", 0)
 	set_style(instance, style)
+	if kind == "door":
+		# MSAA can extrapolate baked shading past the edge of a thin bevel.
+		# The door's wood and hardware retain at least 20% of their dye.
+		for part in instance.get_children():
+			if part is MeshInstance3D:
+				part.set_instance_shader_parameter(&"underpaint_floor", .20)
 	if SCREENS.has(kind):
 		var screen := MeshInstance3D.new()
 		if not _screens.has(kind):

@@ -169,6 +169,10 @@ func _door() -> void:
     var at: Vector2 = stage.camera.unproject_position(stage.boxes[DOOR].center)
     check(stage.nodes[DOOR].has_node("RoomSign") and stage.pick(at) == DOOR and game.label_for(DOOR) == "Open",
         "Pick the signed boardroom door")
+    for part: String in ["Craft", "Left0", "Left1", "Left2", "Right0", "Right1", "Right2"]:
+        var mesh := stage.nodes[DOOR].get_node(part) as MeshInstance3D
+        var minimum = mesh.get_instance_shader_parameter(&"underpaint_floor")
+        check(minimum != null and is_equal_approx(float(minimum), .20), "Bound MSAA door shading on " + part)
     await hit(at)
     await _settled()
     check(db.objects[DOOR].open and db.native.can_stand(db.area, threshold, stage.RADIUS), "Click, walk up and open the door")
@@ -182,6 +186,25 @@ func _door() -> void:
     game.use_world(DOOR)
     await _settled()
     check(game.label_for(DOOR) == "Close", "Open from the other side")
+
+
+func _kitchen_back() -> void:
+    var stage = game.stage
+    for id: String in stage.nodes:
+        if db.objects[id].kind != "office_kitchen": continue
+        var mesh: Mesh = stage.nodes[id].get_node("Craft").mesh
+        var rear := mesh.get_aabb().position.z
+        var arrays := mesh.surface_get_arrays(0)
+        var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+        var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+        var paint: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+        var rear_finishes := {}
+        for i in vertices.size():
+            if is_equal_approx(vertices[i].z, rear) and is_equal_approx(normals[i].z, -1.):
+                rear_finishes[paint[i]] = true
+        check(rear_finishes.size() == 1, "The kitchenette backing is the only surface on its rear plane")
+        return
+    check(false, "The reception kitchenette is present")
 
 
 func exercise() -> void:
@@ -226,6 +249,7 @@ func exercise() -> void:
         check(stage.nodes.keys().any(func(id): return db.objects[id].kind == kind), "Rendered " + kind)
     check(not stage.nodes.keys().any(func(id): return db.catalog[db.objects[id].kind].get("yard", false)),
         "No outdoor-only assets in the office")
+    _kitchen_back()
     await _scene("reception")
     await _screens()
     await _door()
