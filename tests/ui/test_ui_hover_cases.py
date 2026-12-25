@@ -14,8 +14,8 @@ def button(name, **fields):
 
 
 class HoverCasesTests(unittest.TestCase):
-    def generate(self, controls, **details):
-        source = {"id": "editor", "native": {"page": "editor"}}
+    def generate(self, controls, *, native=None, **details):
+        source = {"id": "editor", "native": {"page": "editor", **(native or {})}}
         index = {"cases": [{"id": "editor", "status": "captured",
                             "details": {"mode": "editor", "visible_controls": controls, **details}}]}
         original = deepcopy(index)
@@ -23,6 +23,14 @@ class HoverCasesTests(unittest.TestCase):
         manifest, coverage = hover.build({"cases": [source]}, index, args)
         self.assertEqual(index, original)
         return {row["native"]["steps"][-1]["target"]: row["native"] for row in manifest["cases"]}, coverage
+
+    def test_width_samples_allow_hover_only_after_the_editor_has_opened(self):
+        cases, _ = self.generate([button("Done")], native={"hud_width_phase": "settled"})
+        self.assertEqual(cases["Done"]["hud_width_phase"], "settled")
+        for elapsed in (0, 65):
+            cases, report = self.generate([button("Done")], native={"hud_width_phase": elapsed})
+            self.assertFalse(cases)
+            self.assertEqual(report["excluded_cases"], {"editor": "separate_layout_gate"})
 
     def test_only_buttons_strictly_below_a_modal_are_excluded(self):
         cases, coverage = self.generate([

@@ -295,6 +295,7 @@
       "title": "Open Widgets directly from Settings search",
       "category": "Interaction",
       "native": {"page": "settings", "args": {"category": "environment"},
+        "hud_width_phase": "settled",
         "steps": [{"action": "key", "value": "Ctrl+F"}, {"action": "type", "target": "SettingsSearch", "value": "widgets"},
           {"action": "key", "value": "Enter"}],
         "expected_page": "hud_shortcuts",

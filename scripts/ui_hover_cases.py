@@ -139,7 +139,7 @@ def build(manifest, index, args):
             excluded_cases[identifier] = "indexed_route_differs"
         elif mouse_held(native.get("steps", [])):
             excluded_cases[identifier] = "held_pointer"
-        elif native.get("settled_layout") or "hud_width_phase" in native:
+        elif native.get("settled_layout") or native.get("hud_width_phase", "settled") != "settled":
             excluded_cases[identifier] = "separate_layout_gate"
         elif any(control.get("popup_visible") is True for control in controls):
             excluded_cases[identifier] = "open_popup"
