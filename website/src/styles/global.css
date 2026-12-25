@@ -59,7 +59,7 @@ svg { flex-shrink: 0; }
 .mast { position: relative; z-index: 5; background: var(--foam); padding-block: 1.2rem; }
 [data-home] .mast { background: var(--cover); color: var(--cover-ink); }
 .brand { font-size: clamp(1.65rem, 2.1vw, 2.2rem); white-space: nowrap; }
-.brand img { width: 1.7em; }
+.brand img { width: 1.7em; height: auto; }
 .brand:hover,.wordmark:hover { text-decoration: none; }
 .brand img { transition: transform .3s var(--ease); }
 .brand:hover img { transform: rotate(-9deg); }

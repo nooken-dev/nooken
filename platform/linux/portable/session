@@ -3,7 +3,7 @@
 set -euo pipefail
 
 player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable-login/login-player") || {
-    echo 'Run Puffin Bay with --add-login-session from this account first.' >&2
+    echo 'Run Landside with --add-login-session from this account first.' >&2
     exit 1
 }
 [[ $EUID != 0 && $player == */puffin-bay-portable-login/Puffin-Bay.run && -x $player ]]

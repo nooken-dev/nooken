@@ -1,6 +1,6 @@
 # Wall cinema
 
-The display fits one wall panel in Puffin Bay. It faces local +Z. The bounds start at `(-0.870, 0, -0.048)` and end at `(0.870, 1.100, 0.048)` in metres. The centered depth follows `wall_frame`. With the origin 0.131 m from the middle of a wall, the brackets clear the wall face by 3 mm. The screen measures 1.568 × 0.882 m.
+The display fits one wall panel in Landside. It faces local +Z. The bounds start at `(-0.870, 0, -0.048)` and end at `(0.870, 1.100, 0.048)` in metres. The centered depth follows `wall_frame`. With the origin 0.131 m from the middle of a wall, the brackets clear the wall face by 3 mm. The screen measures 1.568 × 0.882 m.
 
 ```gdscript
 const Cinema := preload("res://features/cinema/kit.gd")

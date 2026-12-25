@@ -22,8 +22,8 @@ describe('static addresses', () => {
     expect(trialUrl('zh', 'windows', false)).toBe('/zh/guides/windows/')
     expect(trialUrl('zh', 'web', false)).toBe('/zh/play/')
     expect(trialUrl('en', 'web', true)).toBe('/play/')
-    expect(trialUrl('zh', 'windows', true)).toBe('/trial/windows/PuffinBay-Trial.exe')
-    expect(trialUrl('pt', 'mac', true)).toBe('/trial/mac/PuffinBay-Trial.zip')
+    expect(trialUrl('zh', 'windows', true)).toBe('/trial/windows/Landside-Trial.exe')
+    expect(trialUrl('pt', 'mac', true)).toBe('/trial/mac/Landside-Trial.zip')
     expect(url(artifacts.web, '/site/')).toBe('/site/trial/web/island.html')
   })
 
@@ -71,7 +71,7 @@ describe('content and the source repository', () => {
     const samples = pluginIds.filter(id => plugin(id, 'en').command.includes('--install-plugin'))
     expect(samples).toEqual(sampleIds)
     for (const id of sampleIds) {
-      expect(pluginCommand(id)).toBe(`~/.local/bin/puffin-bay-mcp --install-plugin './${id}.zip'`)
+      expect(pluginCommand(id)).toBe(`~/.local/bin/landside-mcp --install-plugin './${id}.zip'`)
       expect(pluginCommand(id, true)).toBe(`bash platform/linux/mcp/launch.sh --install-plugin './${id}.zip'`)
     }
     expect(plugin('office', 'en').command).toBe('PUFFIN_EXTERNAL_PLUGINS=office bash scripts/launch/linux.sh')

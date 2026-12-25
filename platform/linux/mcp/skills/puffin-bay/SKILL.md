@@ -1,11 +1,11 @@
 ---
 name: puffin-bay
-description: Use Puffin Bay MCP to build on the island, create live 3D assets and playable characters, and install or update game plugins.
+description: Use Landside MCP to build on the island, create live 3D assets and playable characters, and install or update game plugins.
 ---
 
-# Puffin Bay
+# Landside
 
-To install Puffin Bay on Omarchy, Arch or Ubuntu, see the [Linux setup guide](https://github.com/milewski/puffin-bay/blob/main/docs/LinuxInstall.md) in the source repository. Run `bash platform/linux/install.sh --mode alongside` for the normal desktop app, or use `--mode dedicated` when the owner wants the machine to boot into the locked Puffin Bay session. Dedicated setup takes effect at the next reboot.
+To install Landside on Omarchy, Arch or Ubuntu, see the [Linux setup guide](https://github.com/milewski/puffin-bay/blob/main/docs/LinuxInstall.md) in the source repository. Run `bash platform/linux/install.sh --mode alongside` for the normal desktop app, or use `--mode dedicated` when the owner wants the machine to boot into the locked Landside session. Dedicated setup takes effect at the next reboot.
 
 Use the configured `puffin-bay` MCP server. The installed Linux command is `~/.local/bin/puffin-bay-mcp`. Windows clients connected to PuffinBay WSL run this command inside the same distribution and Linux account as the game.
 

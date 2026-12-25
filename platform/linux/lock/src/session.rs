@@ -52,7 +52,7 @@ pub fn supported() -> bool {
 
 pub fn run() -> Result<(), Box<dyn Error>> {
     let user = auth::user().ok_or("The locker requires an unprivileged login account.")?;
-    let policy = auth::policy().ok_or("Install the Puffin Bay PAM policy before locking.")?;
+    let policy = auth::policy().ok_or("Install the Landside PAM policy before locking.")?;
     // This process handles the password. Keep it out of core dumps and ptrace.
     // SAFETY: PR_SET_DUMPABLE takes an integer value and no pointers.
     if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) } != 0 {

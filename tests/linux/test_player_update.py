@@ -96,12 +96,15 @@ class PlayerUpdateTest(unittest.TestCase):
         player.install_agent_links(old)
         player.set_selected("current", old)
         cmd = self.home / ".local/bin/puffin-bay-mcp"
+        branded = self.home / ".local/bin/landside-mcp"
         skill = self.home / ".agents/skills/puffin-bay/SKILL.md"
         self.assertEqual(cmd.read_text(), OLD)
+        self.assertEqual(branded.read_text(), OLD)
         self.assertEqual(skill.read_text(), OLD)
         player.install_agent_links(new)
         player.set_selected("current", new)
         self.assertEqual(cmd.read_text(), NEW)
+        self.assertEqual(branded.read_text(), NEW)
         self.assertEqual(skill.read_text(), NEW)
         self.assertEqual(personal.read_text(), "personal")
 

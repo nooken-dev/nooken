@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture and compare Puffin Bay's UI in an isolated Wayland session."""
+"""Capture and compare Landside's UI in an isolated Wayland session."""
 
 import argparse
 import contextlib

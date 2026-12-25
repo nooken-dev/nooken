@@ -22,7 +22,7 @@ static int write_payload(const unsigned char *start, const unsigned char *end)
         if (count <= 0) {
             if (count == 0)
                 errno = EIO;
-            perror("Writing Puffin Bay payload");
+            perror("Writing Landside payload");
             return 1;
         }
         start += count;
@@ -42,13 +42,13 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
 #if PUFFIN_CACHYOS
-        puts("Puffin Bay " PUFFIN_REVISION " for CachyOS x86-64\n"
+        puts("Landside " PUFFIN_REVISION " for CachyOS x86-64\n"
              "Run from a Wayland or X11 desktop, or the active Linux console.\n"
              "Choose a fullscreen trial or install and add a sign-in session.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
 #else
-        puts("Puffin Bay " PUFFIN_REVISION " for Fedora 45 x86-64\n"
+        puts("Landside " PUFFIN_REVISION " for Fedora 45 x86-64\n"
              "Run from a Wayland desktop. Choose Install for this account to add a Fedora sign-in option.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
@@ -59,14 +59,14 @@ int main(int argc, char **argv)
     char executable[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
     if (length < 0 || (size_t)length >= sizeof(executable) - 1) {
-        fputs("Could not locate the Puffin Bay executable.\n", stderr);
+        fputs("Could not locate the Landside executable.\n", stderr);
         return 1;
     }
     executable[length] = '\0';
 
     char **arguments = calloc((size_t)argc + 4, sizeof(*arguments));
     if (arguments == NULL) {
-        perror("Preparing Puffin Bay launcher");
+        perror("Preparing Landside launcher");
         return 1;
     }
     arguments[0] = "bash";
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
     unsetenv("BASH_ENV");
     execv("/bin/bash", arguments);
-    perror("Starting Puffin Bay launcher");
+    perror("Starting Landside launcher");
     free(arguments);
     return 1;
 }

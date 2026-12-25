@@ -17,8 +17,8 @@ export const repository = 'https://github.com/milewski/puffin-bay'
 export const docsUrl = (path: string) => repository + '/blob/main/' + path
 
 export const artifacts = {
-  windows: 'trial/windows/PuffinBay-Trial.exe',
-  mac: 'trial/mac/PuffinBay-Trial.zip',
+  windows: 'trial/windows/Landside-Trial.exe',
+  mac: 'trial/mac/Landside-Trial.zip',
   web: 'trial/web/island.html',
 } as const
 export type Platform = keyof typeof artifacts

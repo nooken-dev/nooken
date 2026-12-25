@@ -73,7 +73,7 @@ sealed class DesktopMotion : Form {
             g.FillPolygon(j==0?foam:j==1?water:Brushes.MidnightBlue,curve);
         }
         g.DrawString("Tide station  "+(index+1).ToString("00"),heading,Brushes.White,30,23);
-        g.DrawString("Puffin Bay    /    "+frames.ToString("000000")+"    /    "+clicks.ToString()+" taps",note,foam,33,h-61);
+        g.DrawString("Landside    /    "+frames.ToString("000000")+"    /    "+clicks.ToString()+" taps",note,foam,33,h-61);
         g.FillRectangle(sand,0,h-8,(int)((time%4)*w/4),8);
         frames++;
     }

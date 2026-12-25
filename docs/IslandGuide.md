@@ -95,13 +95,13 @@ Click the sliders on the island or app shelf, or press **Esc** and choose **Syst
 
 Use **Lock** when you step away. You’ll be asked to confirm **Sleep**, **Restart** and **Shut down**. Save open work before restarting or shutting down. **Date & time** and **Accounts** manage the computer’s clock and local users. See [Linux system controls](Linux.md#system-controls) for details. On Windows and WSLg, these tabs open Windows Settings.
 
-## Puffin Watch
+## Landside Watch
 
-Press **H** with empty hands, select the watch next to the clock or open **Settings → Integrations → Devices → Puffin Watch**. Choose a band, then **Wear watch**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
+Press **H** with empty hands, select the watch next to the clock or open **Settings → Integrations → Devices → Landside Watch**. Choose a band, then **Wear watch**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
 
 Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
 
-Take the watch off and close the preview to stop sampling and clear the graph. **Settings → Integrations → Plugins** turns off Puffin Watch and restores the regular clock. Turning it back on restores your saved band and whether you wear it.
+Take the watch off and close the preview to stop sampling and clear the graph. **Settings → Integrations → Plugins** turns off Landside Watch and restores the regular clock. Turning it back on restores your saved band and whether you wear it.
 
 ## Debug Console
 
@@ -117,7 +117,7 @@ Linux and WSL launches also include the running game's terminal output. Lines ma
 
 **Clear area** previews how many pieces will be removed here. Rooms, tiles, files, consoles, occupied and protected furniture and their supports stay in place. Confirm to clear, then press **Ctrl + Z** to undo the whole edit.
 
-**Reset game** reloads the current save. **Start fresh** opens a separate starter island, and **Return to main save** switches back. Test saves stay in the **Puffin Bay Debug Saves** folder beside the main save. A normal launch opens the main save.
+**Reset game** reloads the current save. **Start fresh** opens a separate starter island, and **Return to main save** switches back. Test saves stay in the **Landside Debug Saves** folder beside the main save. A normal launch opens the main save.
 
 ## Bring files into the world
 
@@ -197,7 +197,7 @@ Open **Project files**, select a text file, and choose **Make source pins**. Ope
 
 Use the marker to open the live file in the desktop editor. Create a new pin after a file moves or changes name.
 
-**Saving edits changes your live file.** Moving, recoloring, renaming, archiving or removing the pin only changes the world. To get separate editable bytes, choose **Copy to pockets**. USB ZIPs include copied files and web bookmarks. The pins themselves stay in Puffin Bay.
+**Saving edits changes your live file.** Moving, recoloring, renaming, archiving or removing the pin only changes the world. To get separate editable bytes, choose **Copy to pockets**. USB ZIPs include copied files and web bookmarks. The pins themselves stay in Landside.
 
 You can also select several text files under **Project files** and choose **Make source pins**. These start at line one and go to Pockets or the selected USB drive. Press **Ctrl + F** on the island, choose **Files** and search for a project, filename or path.
 
@@ -230,7 +230,7 @@ The [item catalog](../platform/bridge/catalog.json) define placement through `pl
 ## If something moved or changed
 
 - Use **Ctrl + Z** in Builder to undo a move and **Ctrl + Y** to redo it.
-- Click a file on the island or press **E** to open the app assigned to its file type. On Linux and in WSL, the default Linux app opens in a Puffin Bay window. Right-click or press **F** for File details and actions such as Pocket, Rename and Archive.
+- Click a file on the island or press **E** to open the app assigned to its file type. On Linux and in WSL, the default Linux app opens in a Landside window. Right-click or press **F** for File details and actions such as Pocket, Rename and Archive.
 - Use **Export ZIP** on a drive or container for a backup outside the game. **Open ZIP** brings copies back.
 - Your island saves automatically. Save unfinished documents, patterns and layouts before quitting.
 - **Settings → System → Island backups** shows where to find the [backup and restore tools](Backups.md). Close the game before using them.

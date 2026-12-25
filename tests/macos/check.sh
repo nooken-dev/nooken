@@ -12,9 +12,9 @@ if [[ ${1:-} == --native-calculator ]]; then
     shift
 fi
 if [[ ${1:-} == --native ]]; then native=true; shift; fi
-app=${1:-"$HOME/Applications/Puffin Bay Preview.app"}
+app=${1:-"$HOME/Applications/Landside Preview.app"}
 codesign --verify --deep --strict "$app"
-if pgrep -x 'Puffin Bay Preview' >/dev/null || pgrep -x WindowFixture >/dev/null; then
+if pgrep -x 'Landside Preview' >/dev/null || pgrep -x WindowFixture >/dev/null; then
     echo "Close the running preview or window fixture before this test."
     exit 1
 fi
@@ -26,7 +26,7 @@ args=(--verify-mac-window)
 if $native; then
     # Exercise the real launch path. The picker indexes the user's Applications
     # directory. Never replace a pre-existing application, even a broken link.
-    target="$HOME/Applications/Puffin Bay Window Check.app"
+    target="$HOME/Applications/Landside Window Check.app"
     [[ ! -e $target && ! -L $target ]] || { echo "Test name already in use."; exit 1; }
 fi
 mkdir -p "$fixture/Contents/MacOS"

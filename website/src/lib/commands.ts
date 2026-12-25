@@ -1,7 +1,7 @@
 import { repository, translate, type Locale } from './site'
 
-export const clone = `git clone ${repository}.git
-cd puffin-bay`
+export const clone = `git clone ${repository}.git landside
+cd landside`
 
 export const installLinux = clone + '\nbash platform/linux/install.sh'
 
@@ -30,7 +30,7 @@ godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://q
 
 export const mcpTest = `GODOT="$(command -v godot)" /usr/bin/python3 -I -B -m unittest discover -v -s tests/linux/mcp`
 
-export const wslAdapter = 'wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/puffin-bay-mcp'
+export const wslAdapter = 'wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/landside-mcp'
 
 export function zipInstructions(locale: Locale) {
   return translate(locale)(
@@ -42,7 +42,7 @@ export function zipInstructions(locale: Locale) {
 
 export function pluginCommand(id: string, checkout = false) {
   if (id.startsWith('harbor-')) {
-    const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/puffin-bay-mcp'
+    const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/landside-mcp'
     return `${adapter} --install-plugin './${id}.zip'`
   }
   return `PUFFIN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`

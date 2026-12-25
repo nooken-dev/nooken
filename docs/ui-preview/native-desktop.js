@@ -61,7 +61,7 @@ commands.openRemovableDrive=()=>{
 }
 
 const shareSources={
-  game:['Entire Puffin Bay screen','Includes notifications and every app you switch to.','laptop'],
+  game:['Entire Landside screen','Includes notifications and every app you switch to.','laptop'],
   window:['Chrome','Puffin share source','browser'],
   notes:['Mousepad','Meeting notes.txt','editor'],
   terminal:['Terminal','Project shell','terminal'],
@@ -76,8 +76,8 @@ const shareChoiceMarkup=kind=>{
   return `<button class="chunk share-choice" data-act="previewShareSelect:${kind}" aria-pressed="false" title="${esc(title)}. ${esc(detail)}">
     ${kind==='game'?glyph(symbol):badge(symbol)}<span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span>${glyph('check')}</button>`
 }
-register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’s sharing request for one app window or the entire Puffin Bay screen.')+
-  actions(act('App window','previewShareSource:window','desktop','primary'),act('Puffin Bay screen','previewShareSource:game','laptop','primary'),
+register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’s sharing request for one app window or the entire Landside screen.')+
+  actions(act('App window','previewShareSource:window','desktop','primary'),act('Landside screen','previewShareSource:game','laptop','primary'),
     act('No other windows','previewShareSource:empty','desktop')),'screen sharing permissions stop sharing Chrome PipeWire')
 commands.previewShareSource=kind=>{
   shareChoice=sharedSource=''
@@ -85,7 +85,7 @@ commands.previewShareSource=kind=>{
   const windows=kind==='window'?`<div class="share-list" role="group" aria-label="App windows">${shareWindows.map(shareChoiceMarkup).join('')}</div>`:
     hint('No other windows are open.')
   const options=kind==='game'?shareChoiceMarkup(kind):`<section class="share-windows"><h3>App windows</h3>${windows}</section>`
-  openDialog(glyph('laptop')+'Choose what to share',hint('Chrome 2 can only see what you choose in Puffin Bay. Your computer’s desktop stays private.')+
+  openDialog(glyph('laptop')+'Choose what to share',hint('Chrome 2 can only see what you choose in Landside. Your computer’s desktop stays private.')+
     options+nativeActions(act('Cancel','previewShareCancel'),button('Share','data-act="previewShareConfirm" disabled','check','primary')),
     '[data-act=previewShareCancel]','share-picker')
 }
@@ -105,7 +105,7 @@ function syncSharingIndicator(){
   if(!sharedSource){cancelAnimationFrame(sharingFrame);shareNotice.replaceChildren();return}
   if(shareNotice.firstElementChild?.dataset.source===sharedSource)return
   cancelAnimationFrame(sharingFrame)
-  const label=sharedSource==='game'?'Puffin Bay':shareSources[sharedSource][0]
+  const label=sharedSource==='game'?'Landside':shareSources[sharedSource][0]
   shareNotice.innerHTML=`<div class="sharing-indicator" data-source="${sharedSource}">${glyph('laptop')}<span role="status">Sharing ${esc(label)}</span>
     ${act('Stop sharing','previewShareStop','stop','danger')}</div>`
   placeSharingIndicator()

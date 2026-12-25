@@ -42,7 +42,7 @@ func present(_params: Dictionary) -> void:
         U.stretch(details)
         var label: String = TutorialAgents.PROVIDERS[provider][0]
         U.txt(details,label,U.LEAD,U.DARK,U.HEAVY)
-        U.wrap(U.txt(details,L10n.text("Open a conversation with access to Puffin Bay’s tools."),U.SMALL,U.INK,U.REGULAR))
+        U.wrap(U.txt(details,L10n.text("Open a conversation with access to Landside’s tools."),U.SMALL,U.INK,U.REGULAR))
         U.button(connected,L10n.text("Open ")+label,launcher.open_saved,U.FACE,U.INK,"terminal",U.TOOL).name = "OpenTutorialAgent"
         U.gap(body,0,U.SNUG)
     var row := U.row(body,U.GAP)

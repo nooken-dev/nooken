@@ -76,9 +76,9 @@ func _verify() -> void:
                     return
                 print("Hermes Agent and its visitor are available.")
             await app.shutdown()
-            print("Puffin Bay update boot verified.")
+            print("Landside update boot verified.")
             quit()
             return
         await process_frame
-    push_error("Puffin Bay did not finish starting.")
+    push_error("Landside did not finish starting.")
     quit(1)

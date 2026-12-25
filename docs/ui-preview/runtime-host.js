@@ -26,7 +26,7 @@
         if (dialog.open) return;
         bundle ||= JSON.parse(entry.textContent);
         frame = document.createElement('iframe');
-        frame.title = 'Puffin Bay game UI';
+        frame.title = 'Landside game UI';
         frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
         frame.allow = 'fullscreen';
         frame.srcdoc = bundle.document;

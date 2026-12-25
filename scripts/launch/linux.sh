@@ -76,7 +76,7 @@ mkdir -p "$cache"
 # Keep the lock in this shell. An app or tray process may outlive the game.
 if (( !private_build )); then
   exec 9>"$cache/session.lock"
-  flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
+  flock -n 9 || { echo "Landside is already building or running."; exit 1; }
 fi
 
 # A running supervisor from before the layout change validates its MCP path
@@ -119,10 +119,10 @@ if [[ $prepared != 1 ]]; then
 fi
 export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
 [[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
-  echo "Puffin Bay's Linux libraries are missing." >&2; exit 1;
+  echo "Landside's Linux libraries are missing." >&2; exit 1;
 }
 [[ -x "$game/bin/puffin-bay-mcp" ]] || {
-  echo "Puffin Bay's Linux agent tools are missing." >&2; exit 1;
+  echo "Landside's Linux agent tools are missing." >&2; exit 1;
 }
 export PUFFIN_MCP_BINARY="$(realpath -- "$game/bin/puffin-bay-mcp")"
 export PUFFIN_LOCK_PROGRAM="$game/bin/puffin-lock"
@@ -421,7 +421,7 @@ PYPORTAL
       elif [[ $suite == --test-typing ]]; then
         case "${PUFFIN_TYPING_BROWSER:-chrome}" in
           chrome) command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; };;
-          firefox) command -v puffin-firefox >/dev/null || { echo "Install Puffin Bay Firefox before running $suite." >&2; exit 2; };;
+          firefox) command -v puffin-firefox >/dev/null || { echo "Install Landside Firefox before running $suite." >&2; exit 2; };;
           *) echo "Set PUFFIN_TYPING_BROWSER to chrome or firefox." >&2; exit 2;;
         esac
         opts+=(--script res://qa/typing_test.gd --audio-driver Dummy)

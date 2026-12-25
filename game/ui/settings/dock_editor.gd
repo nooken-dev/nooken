@@ -165,7 +165,7 @@ func _hint(key: String) -> String:
         Items.APPLICATIONS: return L10n.text("Shows every app window in the active workspace.")
         "audio": return L10n.text("Appears when an app has a sound source.")
         "pip": return L10n.text("Appears during Pip activity or when replies are waiting.")
-        "watch": return L10n.text("Appears while wearing the Puffin Watch.")
+        "watch": return L10n.text("Appears while wearing the Landside Watch.")
         "focus": return L10n.text("Appears in Focus mode.")
     return _name(key)
 

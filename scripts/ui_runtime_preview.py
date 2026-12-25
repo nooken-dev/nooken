@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Embed a Puffin Bay Godot Web export in one offline copy of the UI guide."""
+"""Embed a Landside Godot Web export in one offline copy of the UI guide."""
 
 import argparse
 import base64
@@ -98,15 +98,15 @@ def runtime_document(engine):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none';
   script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:;
   media-src blob:; worker-src blob:">
-<title>Puffin Bay game UI</title>
+<title>Landside game UI</title>
 <style>
 html,body{{height:100%;margin:0;overflow:hidden;background:#35424a;color:#fff}}
 canvas{{display:block;width:100%;height:100%;outline:none}}
 #status{{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:1rem;font:1rem system-ui,sans-serif}}
 #status[hidden]{{display:none}}
 </style>
-<canvas id="canvas" aria-label="Puffin Bay game UI" tabindex="0"></canvas>
-<p id="status" role="status">Loading Puffin Bay</p>
+<canvas id="canvas" aria-label="Landside game UI" tabindex="0"></canvas>
+<p id="status" role="status">Loading Landside</p>
 <script>{script}</script><script>{frame}</script></html>"""
 
 
@@ -167,7 +167,7 @@ def write_preview(output, guide, shell, notices):
 #live-game[data-capture] #live-game-toolbar{display:none}
 </style>
 <button type="button" id="live-game-open" class="floating" accesskey="g" disabled>Game UI</button>
-<dialog id="live-game" aria-label="Puffin Bay game UI">
+<dialog id="live-game" aria-label="Landside game UI">
   <header id="live-game-toolbar" aria-label="Preview controls">
     <button type="button" id="live-game-back" class="chunk">UI guide</button>
     <details id="live-game-notices"><summary>License notices</summary><pre>""")

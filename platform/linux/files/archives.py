@@ -1,4 +1,4 @@
-"""Select and verify Puffin Bay's private Files runtime from Ubuntu main."""
+"""Select and verify Landside's private Files runtime from Ubuntu main."""
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib

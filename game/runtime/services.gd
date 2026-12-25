@@ -98,7 +98,7 @@ func _souvenirs():
     DirAccess.make_dir_recursive_absolute(staging)
     for gift in [
         ["gift_picture","Spring","North Point.jpg","daylight"],
-        ["gift_tape","Tour","Welcome to Puffin Bay.mp4",db.UNNUMBERED_POCKETS],
+        ["gift_tape","Tour","Welcome to Landside.mp4",db.UNNUMBERED_POCKETS],
         ["gift_record","Tidepool","Tidepool.ogg",db.UNNUMBERED_POCKETS],
         ["gift_snap","Pier","South pier.jpg",db.UNNUMBERED_POCKETS],
     ]:
@@ -112,7 +112,7 @@ func _souvenirs():
                 out.store_buffer(FileAccess.get_file_as_bytes(res_path))
                 out.close()
         deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":_welcome_holder(gift[3]),"quiet":true})
-    var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nDrop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
+    var note="Hello from Landside\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nDrop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
     if not db.objects.has("gift_letter") and not db.archive.has("gift_letter"):
         deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":db.UNNUMBERED_POCKETS,"quiet":true})
     if not db.objects.has("gift_table") and not db.archive.has("gift_table"):

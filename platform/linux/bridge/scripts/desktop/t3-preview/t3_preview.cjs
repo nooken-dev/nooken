@@ -348,7 +348,7 @@ function start() {
       try {
         source = patchCredentialStorage(source, join(__dirname, 't3_keyring.cjs'))
       } catch {
-        console.error('Puffin Bay could not adapt the pinned T3 credential store')
+        console.error('Landside could not adapt the pinned T3 credential store')
       }
       if (!socketPath) return { ...result, source }
       const anchor = 'return DesktopBrowserHost.of({'

@@ -416,7 +416,7 @@
       "native": {
         "page": "plugins",
         "steps": [
-          {"action": "type", "target": "DirectorySearch", "value": "puffin watch"},
+          {"action": "type", "target": "DirectorySearch", "value": "Landside Watch"},
           {"action": "focus", "target": "Plugin_puffin_watch"}
         ],
         "assertions": [{"target": "Plugin_puffin_watch", "expect": {"visible": true, "focused": true}}]
@@ -424,7 +424,7 @@
       "web": {
         "route": "plugins",
         "steps": [
-          {"action": "type", "target": "#content .bay-search input", "value": "puffin watch"},
+          {"action": "type", "target": "#content .bay-search input", "value": "Landside Watch"},
           {"action": "focus", "target": ".plugin-row[data-go='watch_settings']"}
         ],
         "expect": {"visible": [".plugin-row[data-go='watch_settings']:focus"]}
@@ -1385,10 +1385,10 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Puffin Watch settings"},
+        "args": {"plugin": "puffin.watch", "title": "Landside Watch settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}},
-          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Puffin Bay 1.1.0 or later"}}
+          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Landside 1.1.0 or later"}}
         ]
       },
       "web": {"route": "watch_settings", "expect": {"visible": [".plugin-minimum-version"]}}
@@ -1434,7 +1434,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.christmas", "title": "Christmas in Puffin Bay settings"},
+        "args": {"plugin": "puffin.christmas", "title": "Christmas in Landside settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -3787,7 +3787,7 @@
     },
     {
       "id": "watch-storage-chart",
-      "title": "Puffin Watch storage selected",
+      "title": "Landside Watch storage selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -3802,7 +3802,7 @@
     },
     {
       "id": "watch-memory-chart",
-      "title": "Puffin Watch memory activity selected",
+      "title": "Landside Watch memory activity selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -4193,7 +4193,7 @@
       "category": "Interaction",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Puffin Watch settings"},
+        "args": {"plugin": "puffin.watch", "title": "Landside Watch settings"},
         "steps": [
           {"action": "click", "target": "TogglePlugin"}
         ],

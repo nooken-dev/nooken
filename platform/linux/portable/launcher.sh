@@ -13,7 +13,7 @@ case "$target" in
     *) exit 2 ;;
 esac
 if [[ ${ID:-} != "$distro" || $(uname -m) != x86_64 || ( -n $version && ${VERSION_ID:-} != "$version" ) ]]; then
-    printf 'This Puffin Bay build requires %s on x86-64.\n' "$distribution" >&2
+    printf 'This Landside build requires %s on x86-64.\n' "$distribution" >&2
     exit 1
 fi
 login_action=
@@ -66,9 +66,9 @@ if [[ -z $login_action && ( ! -S $wayland || ( $distro == cachyos && -z ${WAYLAN
         display_socket=
     else
         if [[ $distro == cachyos ]]; then
-            echo 'Open Puffin Bay from your local desktop or an active Linux console.' >&2
+            echo 'Open Landside from your local desktop or an active Linux console.' >&2
         else
-            echo 'Open Puffin Bay from your Wayland desktop.' >&2
+            echo 'Open Landside from your Wayland desktop.' >&2
         fi
         exit 1
     fi
@@ -76,7 +76,7 @@ fi
 
 notify() {
     if command -v notify-send >/dev/null; then
-        timeout 4s notify-send 'Puffin Bay' "$1" || true
+        timeout 4s notify-send 'Landside' "$1" || true
     fi
     printf '%s\n' "$1"
 }
@@ -97,7 +97,7 @@ if (($# == 0)); then
     if [[ -n $display_socket ]]; then desktop_socket=$(stat -Lc '%d:%i' -- "$display_socket"); fi
     exec {launch_lock}>>"$game_lock"
     if ! flock -n "$launch_lock"; then
-        notify 'Puffin Bay (Portable) is already running in this account.' >&2
+        notify 'Landside (Portable) is already running in this account.' >&2
         exit 1
     fi
     normal_launch=true
@@ -134,7 +134,8 @@ extract_player() {
     rm -- "$archive"
 }
 
-login_files=(.revision 'platform/linux/portable/*' platform/linux/portable_install.sh)
+login_files=(.revision 'platform/linux/portable/*' platform/linux/portable_install.sh
+             build/island/assets/art/landside-mark.png)
 if [[ -n $login_action ]]; then
     extract_player "${login_files[@]}"
     if [[ $login_action == add ]]; then
@@ -146,7 +147,7 @@ if [[ -n $login_action ]]; then
     exit
 fi
 
-printf 'Preparing Puffin Bay %.8s for this session.\n' "$revision"
+printf 'Preparing Landside %.8s for this session.\n' "$revision"
 mkdir -- "$session"/{config,player,project,run,runtime,tmp}
 mkdir -p -- "$profile"/{cache,config,data,home,state}
 extract_player
@@ -162,7 +163,7 @@ if [[ -z $sandbox && -x $session/runtime/bin/bwrap ]]; then
     sandbox="$session/runtime/bin/bwrap"
 fi
 if [[ -z $sandbox ]]; then
-    echo 'Puffin Bay needs Bubblewrap to start a temporary session.' >&2
+    echo 'Landside needs Bubblewrap to start a temporary session.' >&2
     exit 1
 fi
 overlay=()
@@ -170,7 +171,7 @@ if [[ -d $session/runtime/usr ]]; then
     overlay=(--overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr)
 fi
 if [[ $backend != wayland && ! -x $session/runtime/usr/bin/weston ]]; then
-    echo 'This Puffin Bay build is missing its local Wayland compositor.' >&2
+    echo 'This Landside build is missing its local Wayland compositor.' >&2
     exit 1
 fi
 unset PUFFIN_PORTABLE_FIREFOX_MISSING
@@ -303,14 +304,14 @@ if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == 
     flock -n "$registration_lock" || registration_status=$?
     exec {launch_lock}>&-
     if ((registration_status == 0)); then
-        notify 'Setting up Puffin Bay sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
+        notify 'Setting up Landside sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
         setup=add-graphical
         if [[ $backend == drm ]]; then setup=add; fi
         if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" \
                 "$setup" "$login_installed" {registration_lock}>&-; then
-            message='Sign out and choose Puffin Bay (Portable) from the sign-in session menu.'
+            message='Sign out and choose Landside (Portable) from the sign-in session menu.'
         else
-            message='Puffin Bay is in your app menu. Open the downloaded file again to retry sign-in setup.'
+            message='Landside is in your app menu. Open the downloaded file again to retry sign-in setup.'
         fi
         notify "$message" {registration_lock}>&-
     fi

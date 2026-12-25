@@ -6,7 +6,7 @@ rust-version = "1.94"
 publish = false
 
 [[bin]]
-name = "PuffinBayBackup"
+name = "LandsideBackup"
 path = "src/main.rs"
 
 [dependencies]

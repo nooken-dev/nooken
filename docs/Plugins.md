@@ -1,4 +1,4 @@
-# Puffin Bay plugins
+# Landside plugins
 
 Use **Settings → Integrations → Plugins → Install from ZIP…** to install a plugin. Review its permissions and select **Enable**. Open its entry in Plugins to use its commands, place models and characters, or preview playable characters.
 
@@ -6,11 +6,11 @@ Trusted location extensions register a location type with Travel. Keep the type 
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
-**Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Puffin Bay opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose reflects Hermes activity.
+**Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Landside opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose reflects Hermes activity.
 
-Install a version of [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` on the machine running Puffin Bay. For Windows, install Hermes in the PuffinBay WSL distribution. Puffin Bay looks for `hermes` on `PATH` and in `~/.local/bin`. Set `PUFFIN_HERMES_EXECUTABLE` to its absolute path if Hermes is installed elsewhere. The plugin uses Hermes’s normal local profile and sign-in. It asks Hermes to start the gateway as needed and leaves active Hermes sessions running when you close the game. To connect to an existing official Webapp, set `[plugins.hermes].dashboard_url` to its HTTPS or loopback HTTP address. That configuration uses the selected server’s own sign-in and setup.
+Install a version of [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` on the machine running Landside. For Windows, install Hermes in the PuffinBay WSL distribution. Landside looks for `hermes` on `PATH` and in `~/.local/bin`. Set `PUFFIN_HERMES_EXECUTABLE` to its absolute path if Hermes is installed elsewhere. The plugin uses Hermes’s normal local profile and sign-in. It asks Hermes to start the gateway as needed and leaves active Hermes sessions running when you close the game. To connect to an existing official Webapp, set `[plugins.hermes].dashboard_url` to its HTTPS or loopback HTTP address. That configuration uses the selected server’s own sign-in and setup.
 
-Enable the [Puffin Bay event observer](../plugins/hermes/observer/puffin-bay/) in the Hermes profile to see its activity on the island. From the Puffin Bay source directory on Linux or WSL, install the two files and enable the plugin.
+Enable the [Landside event observer](../plugins/hermes/observer/puffin-bay/) in the Hermes profile to see its activity on the island. From the Landside source directory on Linux or WSL, install the two files and enable the plugin.
 
 ```sh
 hermes_profile="${HERMES_HOME:-$HOME/.hermes}"
@@ -20,19 +20,19 @@ install -m 600 plugins/hermes/observer/puffin-bay/plugin.yaml \
 hermes plugins enable puffin-bay
 ```
 
-Restart a running Hermes gateway to load the observer. Use the matching `HERMES_HOME` when launching Puffin Bay for a non-default Hermes profile. Hermes and each delegated subagent share the island crew’s walk, arrival and departure spell, and status bubble. The **Thinking** bubble follows model activity and the laptop comes out when a tool runs. Hermes approaches you when a question or approval needs a response and can signal beside an open app. Click her or use **E** when **Respond to Hermes** appears to answer in the Webapp. The observer uses [Hermes lifecycle hooks](https://hermesagent.com/docs/developer-guide/observer-hooks) to write a bounded local feed under `plugin-data/puffin-bay/events` for those cues and short redacted reply previews. The full conversation stays in Hermes.
+Restart a running Hermes gateway to load the observer. Use the matching `HERMES_HOME` when launching Landside for a non-default Hermes profile. Hermes and each delegated subagent share the island crew’s walk, arrival and departure spell, and status bubble. The **Thinking** bubble follows model activity and the laptop comes out when a tool runs. Hermes approaches you when a question or approval needs a response and can signal beside an open app. Click her or use **E** when **Respond to Hermes** appears to answer in the Webapp. The observer uses [Hermes lifecycle hooks](https://hermesagent.com/docs/developer-guide/observer-hooks) to write a bounded local feed under `plugin-data/puffin-bay/events` for those cues and short redacted reply previews. The full conversation stays in Hermes.
 
-Hermes starts enabled when the extension is included. Set `hermes_enabled = false` under `[plugins]` to default to disabled for profiles without a saved choice. Disabling the Puffin Bay plugin removes the visitor and stops its activity updates.
+Hermes starts enabled when the extension is included. Set `hermes_enabled = false` under `[plugins]` to default to disabled for profiles without a saved choice. Disabling the Landside plugin removes the visitor and stops its activity updates.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
 **Office** adds a [two-floor workplace](IslandGuide.md#visit-the-office) to the dock and Travel. It starts enabled when included in the build. To change the initial choice for profiles without a saved preference, set `office_enabled = false` under `[plugins]`. Turning Office off in Settings returns you to Island. Both floors and any items reserved in Pockets stay in your save for the next time you enable Office.
 
-**Christmas in Puffin Bay** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
+**Christmas in Landside** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
 
 The collection is enabled by default when included in the build. Set `christmas_enabled = false` under `[plugins]` to start with it disabled on profiles with no saved choice. Use **Settings → Integrations → Plugins** to change it during play. Turning it off hides the collection and pauses its decorations. Existing objects, rooms, and their contents remain usable. A build without the extension retains seasonal objects in the save and needs the extension to draw their artwork. Reduced motion steadies the decorations and hides firework bursts.
 
-The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
+The bundled **Landside Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
 **Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
@@ -43,7 +43,7 @@ The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can 
 With a single Linux or PuffinBay WSL island running and game agent tools enabled, run this from the directory containing your downloaded add-on ZIP.
 
 ```sh
-~/.local/bin/puffin-bay-mcp --install-plugin ./harbor-notes.zip
+~/.local/bin/landside-mcp --install-plugin ./harbor-notes.zip
 ```
 
 Open **Settings → Integrations → Plugins** to review and enable the add-on. In a prepared source checkout, run `bash platform/linux/mcp/launch.sh --install-plugin /path/to/plugin.zip` from the repository root. Use the game’s ZIP installer to replace an installed version.
@@ -71,11 +71,11 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 }
 ```
 
-- Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Puffin Bay reserves the `puffin.` namespace for first-party plugins.
+- Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Landside reserves the `puffin.` namespace for first-party plugins.
 - `name`, `version`, `api`, and `min_game_version` are required. Give each plugin release its own version and set `api` to `2`. `description` and a package-level `icon` are optional.
-- Set `min_game_version` to the earliest Puffin Bay release that includes every base feature the plugin uses. Use three numbers such as `1.1.0`. Puffin Bay compares them numerically and accepts that release and later releases that support the package API. Find the running version under **Settings → System → Game updates**.
+- Set `min_game_version` to the earliest Landside release that includes every base feature the plugin uses. Use three numbers such as `1.1.0`. Landside compares them numerically and accepts that release and later releases that support the package API. Find the running version under **Settings → System → Game updates**.
 - The game checks the requirement before installing or replacing a ZIP, including installs through the terminal. After a game rollback, an incompatible ZIP stays in the profile with its approval and cannot activate. Updating to a compatible game restores the approval for the same ZIP.
-- API 1 packages need a new release with API 2 and a minimum game version. Older Puffin Bay builds reject API 2 packages. The package manifest changed, and the Wasm events and ABI are the same.
+- API 1 packages need a new release with API 2 and a minimum game version. Older Landside builds reject API 2 packages. The package manifest changed, and the Wasm events and ABI are the same.
 - When the game adds a plugin-facing feature, advance the base version in project.godot. Keep existing features available to the supported plugin API. Advance the API when dropping compatibility with packages that depended on those features.
 - Windows executables and macOS bundles use the version from project.godot for their release metadata. [Godot Windows exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformwindows.html#class-editorexportplatformwindows-property-application-product-version) · [Godot macOS exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformmacos.html#class-editorexportplatformmacos-property-application-short-version)
 - Each contribution has a unique lowercase `id` starting with a letter, a display `name`, and an optional `icon` path. IDs are unique across all groups in one package. Icons are static PNGs up to 256 × 256 with compressed metadata such as embedded ICC profiles removed.
@@ -111,7 +111,7 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Puffin Bay uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
+Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Landside uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
 
 To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
@@ -158,7 +158,7 @@ printnote = "example.print-notes:notes"
 
 ### Shared UI
 
-The [Plugins chapter of the UI guide](ui-preview.html#guide-plugins) covers sizes, color roles, states and examples. Installed API 2 packages supply content. Puffin Bay builds the controls for commands, items, HUD statuses and file previews. Updating the host theme also updates existing packages. Use a short verb for a command, include a plain-text label with every icon and leave room for translated text.
+The [Plugins chapter of the UI guide](ui-preview.html#guide-plugins) covers sizes, color roles, states and examples. Installed API 2 packages supply content. Landside builds the controls for commands, items, HUD statuses and file previews. Updating the host theme also updates existing packages. Use a short verb for a command, include a plain-text label with every icon and leave room for translated text.
 
 The host uses the `COMPACT` recipe for a contribution button and `CAPTION` for its label and HUD status. To customize both, change `font_caption` under `[ui.metrics]` in the player's local patch. The [metric catalog](../game/config.d/ui-metrics.toml) lists the supported values. Bound controls update in place. Built-in plugins should call [Paint](../game/ui/paint.gd) with named tokens and use scoped roles with a shared fallback.
 
@@ -200,7 +200,7 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Puffin Bay. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Landside. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use the separate `theme_overrides` permission. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
@@ -306,7 +306,7 @@ Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match.
 
 The sample adds a **Say hello** command. It exercises both an on-screen notification and a HUD status line. Copy the sample’s files to start your own Rust guest. [Manifest](../tests/plugins/fixtures/hello/plugin.json) · [Rust source](../tests/plugins/fixtures/hello/src/lib.rs)
 
-From the Puffin Bay checkout, run these commands with Rust 1.94 or later and Python 3.
+From the Landside checkout, run these commands with Rust 1.94 or later and Python 3.
 
 ```sh
 rustup target add wasm32-unknown-unknown

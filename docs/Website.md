@@ -1,4 +1,4 @@
-# Puffin Bay website trials and deployment
+# Landside website trials and deployment
 
 For the local Astro build, environment variables and preview commands, follow the [website setup](../website/README.md).
 
@@ -24,14 +24,14 @@ Both output paths must be new. The exporter stages the selected committed game a
 
 | Trial | Output | Requirements |
 | --- | --- | --- |
-| Windows | `trial/windows/PuffinBay-Trial.exe` | Windows x64 and a compatible OpenGL driver. The game assets are embedded in the executable. |
-| Mac | `trial/mac/PuffinBay-Trial.zip` | macOS 13 or newer on Apple Silicon, or macOS 12 or newer on Intel. Extract the ZIP and open the app. The app has an ad hoc signature and has no notarization. |
+| Windows | `trial/windows/Landside-Trial.exe` | Windows x64 and a compatible OpenGL driver. The game assets are embedded in the executable. |
+| Mac | `trial/mac/Landside-Trial.zip` | macOS 13 or newer on Apple Silicon, or macOS 12 or newer on Intel. Extract the ZIP and open the app. The app has an ad hoc signature and has no notarization. |
 | Web | `trial/web/island.html` | A desktop browser with WebGL 2 and WebAssembly. Serve the directory over HTTP(S) and keep the Godot files together. |
 
 The trials open the same sample island. Walk with WASD or the arrow keys, click open ground, and use the phone and Pockets to explore the sample. Choose **Apps and windows** on a computer or press **F8** for “For the full version, run on Linux.” Trial changes are confined to the sample session. The full Linux player provides host apps, live tools, persistent island construction and your own files.
 
 ## Cloud build and verification
 
-The [Puffin Bay website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `puffin-bay-site` artifact from a passing run to preview or deploy it. Repository access is required.
+The [Landside website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `landside-site` artifact from a passing run to preview or deploy it. Repository access is required.
 
 Serve the extracted artifact as one directory. Keep the `trial/` paths intact. The threadless Web build uses ordinary static hosting with `application/wasm` for the engine binary. The workflow supplies Godot and font notices in `trial/notices/`. For local browser verification, run `python3 -m tests.website.trial_browser website/dist` from the repository root with Chromium, Chrome or Edge installed.

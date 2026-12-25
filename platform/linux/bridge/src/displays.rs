@@ -168,7 +168,7 @@ impl Sway {
     }
 
     fn companion(&self, title: &str) -> Result<Option<(u64, String)>, String> {
-        if !title.starts_with("Puffin Bay workspace · ") {
+        if !title.starts_with("Landside workspace · ") && !title.starts_with("Puffin Bay workspace · ") {
             return Err("Invalid display window.".into());
         }
         self.window(title)

@@ -1,4 +1,4 @@
-/** Regenerate the first-party Puffin Bay app artwork with plain Node.js. */
+/** Regenerate the first-party Landside app artwork with plain Node.js. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { svg } from './draw.mjs';
 import { apps } from './apps.mjs';

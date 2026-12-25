@@ -1,4 +1,4 @@
-# Puffin Bay Wayland host
+# Landside Wayland host
 
 Each launch owns a headless wlroots display. Its windows share one Wayland
 seat and private `WAYLAND_DISPLAY` or an optional per-launch Xwayland server.

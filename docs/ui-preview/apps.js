@@ -55,7 +55,7 @@ function deviceBody(d,standalone=false){
     ${temperatureTiles()}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>Checked 10:24:00</span></span><span>100% speed</span></div>`:
     `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>`
   return header+'<div class="device-toolbar">'+toolbar+'</div><div class="device-readings">'+reading+
-    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',d.prop?'Puffin Bay  (3.5, -1.1)':'Available in Devices',
+    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',d.prop?'Landside  (3.5, -1.1)':'Available in Devices',
       (d.prop&&!standalone?round('data-act="visitDevice:'+d.id+'" data-tooltip="Walk over"','Walk over','location'):'')+act(d.prop?'Manage links':'Link object','connection:link','link'))}</div></div>`
 }
 commands.visitDevice=id=>{go('hud');toast('Walk over · '+currentDevice(id).prop)}
@@ -64,7 +64,7 @@ function deviceLink(d,standalone=false){
   const printer=d.kind==='printer', prop=printer?'3D printer':'Network console'
   const linked=d.prop?d:printer?worldPrinter():null
   return (standalone?'':deviceTitle(printer?'Link a printer':'Link a network console',d.label))+
-    card('',sub(prop,linked?'Linked to '+linked.label:'Puffin Bay',act(d.prop?'Unlink':linked?'Replace link':'Link','toggleDeviceLink',d.prop?'minus':'link')))+
+    card('',sub(prop,linked?'Linked to '+linked.label:'Landside',act(d.prop?'Unlink':linked?'Replace link':'Link','toggleDeviceLink',d.prop?'minus':'link')))+
     actions(demo('Build another','build'),act('Done','returnDevice','check'))
 }
 const printerWidgetSettings=()=>card('Island HUD',set('printer','Show printer widget','Show your current print and filament on the HUD.'))
@@ -442,14 +442,14 @@ const watchFaceReadings=[
   ['disk_free','Disk free','542 GiB available','Show available space on the drive that stores your island']
 ]
 let watchChart=0,watchBandPreview=null
-register('watch','Puffin Watch','watch',()=>{
+register('watch','Landside Watch','watch',()=>{
   const band=watchBandPreview??values.watch_band
   const strap=watchStraps[band].toLowerCase()
   const [metric,label]=watchFaceReadings[watchChart]
   const storage=metric==='disk_free'
   const tip=values.watch?'Remove the watch and hide live readings':'Show live readings on the island and at your desk'
   return `<div class="wearable-watch" data-strap="${strap}"><div class="watch-hardware"><div class="watch-screen">
-    <header><h3>Puffin Watch</h3><span>WSL · GPU ${watchSamples.gpu[0]}</span>${round('data-act="back" data-tooltip="Close watch · Esc"','Close watch','close')}</header>
+    <header><h3>Landside Watch</h3><span>WSL · GPU ${watchSamples.gpu[0]}</span>${round('data-act="back" data-tooltip="Close watch · Esc"','Close watch','close')}</header>
     <div class="watch-face-readings">${rings()}<div>${watchFaceReadings.map(([id,name,detail,help],i)=>
       `<button type="button" class="watch-reading-button" data-act="watchChart:${i}" data-reading="${watchMetrics[id].accent}"
         aria-pressed="${i===watchChart}" data-tooltip="${esc(help)}"><span class="row"><b>${name}</b><strong>${watchSamples[id][0]}</strong></span><small>${detail}</small></button>`).join('')}</div></div>
@@ -624,7 +624,7 @@ commands.removePreviewShortcut=id=>{
 }
 register('launcher','Launcher','launcher',()=>launcherPage(),'quick find search installed apps windows and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
-const debugArea='Puffin Bay'
+const debugArea='Landside'
 const debugSampleSave=()=>({revision:8,removable:144,previousClear:0,diagnostics:false})
 const debugMainSave=debugSampleSave()
 let debugSave=debugMainSave

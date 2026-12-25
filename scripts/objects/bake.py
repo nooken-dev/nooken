@@ -1,4 +1,4 @@
-"""Run in Blender background mode to regenerate the original Puffin Bay models."""
+"""Run in Blender background mode to regenerate the original Landside models."""
 import sys
 from pathlib import Path
 

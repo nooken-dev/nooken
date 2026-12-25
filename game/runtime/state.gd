@@ -342,7 +342,7 @@ func lookup_item(id:String)->Dictionary:
 
 func title(id: String) -> String:
     if id in ["bag",UNNUMBERED_POCKETS]:return L10n.text("Pockets")
-    if id=="bay":return "Puffin Bay"
+    if id=="bay":return "Landside"
     if location_areas.has(id):return L10n.text(location_areas[id].name)
     if islands.has(id):return islands[id].name
     var item:Dictionary=lookup_item(id)

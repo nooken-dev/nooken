@@ -59,13 +59,13 @@ impl Offline {
             for handle in archive_parents {
                 ensure!(
                     win::stamp(handle, true)?.id != id,
-                    "Keep the backup outside Puffin Bay's data folder."
+                    "Keep the backup outside Landside's data folder."
                 );
             }
             if let Some(folder) = archive_parents.last() {
                 ensure!(
                     !win::contains(&existing, folder)?,
-                    "Keep the backup outside Puffin Bay's data folder."
+                    "Keep the backup outside Landside's data folder."
                 );
             }
             let lock = root.join(".gameos.lock");
@@ -175,8 +175,8 @@ impl OpenBackup {
         let home = parent(root)?;
         win::check_space(home, self.checked.bytes)?;
         let stamp = format!("{} {}", win::local_stamp(), Uuid::new_v4());
-        let stage = home.join(format!("Puffin Bay.stage {stamp}"));
-        let rollback = home.join(format!("Puffin Bay.rollback {stamp}"));
+        let stage = home.join(format!("Landside.stage {stamp}"));
+        let rollback = home.join(format!("Landside.rollback {stamp}"));
         fs::create_dir(&stage)?;
         let stage_handle = win::directory(&stage, true)?;
         tree::extract(&mut self.file, &self.checked, &stage).with_context(|| {
@@ -203,7 +203,7 @@ pub(crate) fn commit(
 ) -> Result<()> {
     if let Some(current) = old {
         win::publish(current, rollback).context(
-            "Could not set the current island aside. Close Puffin Bay and other editors.",
+            "Could not set the current island aside. Close Landside and other editors.",
         )?;
     }
     finish_commit(old, staged, root, rollback)
@@ -220,7 +220,7 @@ pub(crate) fn finish_commit(
             if let Err(undo) = win::publish(current, root) {
                 bail!(
                     "The prior island is safe at {}. A competing process may have recreated {}. \
-                    Close Puffin Bay and all editors before retrying. No existing folder was overwritten. \
+                    Close Landside and all editors before retrying. No existing folder was overwritten. \
                     Installation failed ({err:#}). Moving the prior island back also failed ({undo:#}).",
                     rollback.display(),
                     root.display()

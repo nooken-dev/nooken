@@ -77,7 +77,7 @@ const limits=['Automatic','30 FPS','60 FPS','90 FPS','120 FPS','144 FPS','165 FP
 const fps=()=>'<div class="row"><h3>Frame rate limit</h3><button class="field" aria-label="Frame rate limit, '+limits[values.fps]+'" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox" data-do="fps">'+limits[values.fps]+icon('down')+'</button></div>'
 const mock=t=>note(t||'These example settings only last until you reload the preview.')
 function connectionStatus(key) {
-  if (key === 'wifi') return values.wifi ? title('Puffin Bay') + '<p>Connected · Sample network</p>' : '<p>Wi-Fi is off.</p>'
+  if (key === 'wifi') return values.wifi ? title('Landside') + '<p>Connected · Sample network</p>' : '<p>Wi-Fi is off.</p>'
   return values.bluetooth ? title('Cove headphones') + '<p>Paired · Sample device</p>' : '<p>Bluetooth is off.</p>'
 }
 const connectionExample=(key,label,help)=>block(toggle(key,label,help))+
@@ -212,10 +212,10 @@ function dialog(type, release){
   const accept=language?act('Save and reload','applyLanguage:'+release,'','danger'):
     action(update?'Save and restart':busy?'Quit anyway':'Save and quit',update?'restart_game':'island','','danger')
   const choices=action('Stay here','cancel','','cancel')+accept
-  const message=update?'Puffin Bay will save your island and open '+release.version+'. Save any work in your open apps first.':
-    language?'Puffin Bay will save and reload your island to apply the language. Save any work in your open apps first.':
+  const message=update?'Landside will save your island and open '+release.version+'. Save any work in your open apps first.':
+    language?'Landside will save and reload your island to apply the language. Save any work in your open apps first.':
     'Your island saves automatically.'
-  const title=language?'Change language?':update?'Restart Puffin Bay?':'Leave Puffin Bay?'
+  const title=language?'Change language?':update?'Restart Landside?':'Leave Landside?'
   openDialog(title,'<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
   const header=modal.querySelector('.strip'),copy=document.createElement('div')
