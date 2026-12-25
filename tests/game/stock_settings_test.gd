@@ -272,7 +272,7 @@ func _exercise_view(config: Config) -> void:
     await process_frame
     _check(is_equal_approx(float(page.find_child("ChannelR",true,false).text),.21586),"Picker converts display color to linear RGB")
     _type(search,"preferences.display.quality")
-    var picker := page.find_child("StockChoice",true,false) as OptionButton
+    var picker := page.find_child("StockChoice_preferences_display_quality",true,false) as OptionButton
     picker.item_selected.emit(3)
     _check(page._data.draft.get("preferences.display.quality")==2,"Numeric enum keeps its stored index")
     _type(search,"ui.colors.navigation_selection")

@@ -339,8 +339,9 @@ msgstr "%d件"
 msgid "%d pieces packed, including tabletop items."
 msgstr "已打包 %d 件物品，含桌上物品。"
 
-msgid "%d pocket slots"
-msgstr "%d 个口袋格"
+msgid "%d pocket slot"
+msgid_plural "%d pocket slots"
+msgstr[0] "%d 个口袋格"
 
 msgid "%d px"
 msgstr "%d px"
@@ -6320,8 +6321,11 @@ msgstr "随身物品卡上的项目名称。"
 msgid "Item options"
 msgstr "项目选项"
 
-msgid "Items keep their slot numbers. Press 0 to use slot 10."
-msgstr "物品会保留原来的口袋格编号。按 0 可使用第 10 格。"
+msgid "Items keep their slot numbers."
+msgstr "物品会保留原来的口袋格编号。"
+
+msgid "Press 0 to use slot 10."
+msgstr "按 0 可使用第 10 格。"
 
 msgid "Ivory enamel, linework and reflections on Landside's illustrated tiles."
 msgstr "Ivory enamel, 线条和对Landside 张插图中的瓷砖的反省。"

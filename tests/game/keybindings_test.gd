@@ -86,6 +86,10 @@ func _configure() -> void:
     await _compact_editor(palette)
     await type_query("terminal")
     if not await tap_named(palette,"Bind_terminal"): return
+    var opener: Button = palette._root.find_child("Bind_terminal",true,false)
+    check(opener.get_focus_mode_with_override()==Control.FOCUS_NONE and
+        opener.get_mouse_filter_with_override()==Control.MOUSE_FILTER_IGNORE,
+        "The recording sheet takes the shortcut list out of pointer and keyboard navigation")
     await chord(KEY_SPACE)
     check(palette.editor.recording() and model.hint("launcher")=="Win + Space","Capture blocks launching and asks before replacing")
     var cancel: Button = palette._root.find_child("CancelKeyConflict",true,false)
@@ -104,6 +108,9 @@ func _configure() -> void:
     await keyboard(KEY_ENTER)
     check(not palette.editor.recording() and palette.editor._query.has_focus() and model.hint("terminal")=="Win + Enter"
         and model.hint("launcher")=="Win + Space","Cancel restores the search and both original shortcuts")
+    check(opener.get_focus_mode_with_override()!=Control.FOCUS_NONE and
+        opener.get_mouse_filter_with_override()!=Control.MOUSE_FILTER_IGNORE,
+        "Cancel makes the shortcut list interactive again")
     if not await tap_named(palette,"Bind_terminal"): return
     await chord(KEY_SPACE)
     await keyboard(KEY_ESCAPE)

@@ -343,8 +343,10 @@ msgstr "%d peças"
 msgid "%d pieces packed, including tabletop items."
 msgstr "%d peças embaladas, incluindo itens de mesa."
 
-msgid "%d pocket slots"
-msgstr "%d espaços nos bolsos"
+msgid "%d pocket slot"
+msgid_plural "%d pocket slots"
+msgstr[0] "%d espaço nos bolsos"
+msgstr[1] "%d espaços nos bolsos"
 
 msgid "%d px"
 msgstr "%d px"
@@ -6324,8 +6326,11 @@ msgstr "Nome do item no cartão de transporte."
 msgid "Item options"
 msgstr "Opções de item"
 
-msgid "Items keep their slot numbers. Press 0 to use slot 10."
-msgstr "Os itens mantêm a numeração dos espaços. Pressione 0 para usar o espaço 10."
+msgid "Items keep their slot numbers."
+msgstr "Os itens mantêm a numeração dos espaços."
+
+msgid "Press 0 to use slot 10."
+msgstr "Pressione 0 para usar o espaço 10."
 
 msgid "Ivory enamel, linework and reflections on Landside's illustrated tiles."
 msgstr "Esmalte de marfim, linhas e reflexões sobre os azulejos ilustrados de Landside."

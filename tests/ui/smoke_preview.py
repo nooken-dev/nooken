@@ -1124,6 +1124,26 @@ frame.onload = async () => {
         bay.go('bag',true)
         check(get('[data-inventory-window] .sheet') && get('.rail').hidden &&
               get('[data-act=pocketImport]').textContent.includes('Import files'),'Pockets has its own window and import action')
+        get('[data-act=openPocketPlan]').click()
+        const countChoice=get('[data-act="pocketCount:10"]'),applyCount=get('[data-act=applyPockets]')
+        const countTop=countChoice.getBoundingClientRect().top
+        const footerTop=applyCount.getBoundingClientRect().top
+        check(get('.pocket-settings .gameplay-scroll').getBoundingClientRect().bottom<=footerTop &&
+              get('.pocket-settings').getBoundingClientRect().bottom-applyCount.getBoundingClientRect().bottom<12,
+              'The preview scrolls separately above its fixed actions at '+width)
+        countChoice.focus({preventScroll:true})
+        countChoice.click()
+        check(doc.activeElement===countChoice && countChoice.getAttribute('aria-pressed')==='true' && !applyCount.disabled &&
+              doc.querySelectorAll('.pocket-preview [role=img][aria-hidden=false]').length===10 &&
+              !doc.querySelector('.pocket-preview button') && get('.pocket-notice').textContent.includes('Press 0'),
+              'Picking a count updates the passive preview in place at '+width)
+        get('[data-act="pocketCount:1"]').click()
+        check(countChoice.isConnected && applyCount.isConnected && Math.abs(countChoice.getBoundingClientRect().top-countTop)<1 &&
+              Math.abs(applyCount.getBoundingClientRect().top-footerTop)<1 &&
+              doc.querySelectorAll('.pocket-preview [role=img][aria-hidden=false]').length===1 &&
+              get('.pocket-preview strong').textContent==='Preview · 1 pocket slot',
+              'The count row and Apply stay put as the preview shrinks at '+width)
+        get('.gameplay-commit [data-act=back]').click()
         const drive='[data-pocket-item=usb]'
         check(get(drive+' kbd').textContent==='1' && get('[data-act="item:paper"]') &&
               !doc.querySelector('[data-act^="bagTab:"]'),'Pockets shows numbered and unnumbered items together')

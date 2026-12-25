@@ -63,16 +63,25 @@
 .gameplay-pockets .pocket-tools{gap:var(--menu-gap)}
 .gameplay-pockets .pocket-tools .chunk{min-height:var(--picker-height);padding-inline:calc(var(--icon-gap) - var(--outline));font-size:var(--tooltip-type)}
 .pocket-tools .chunk>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
+.pocket-settings{gap:var(--device-gap)}
+.pocket-settings .gameplay-scroll{padding:var(--outline)}
 .pocket-counts,.pocket-samples{display:flex;flex-wrap:wrap;gap:var(--icon-gap);justify-content:center}
-.pocket-counts .chunk{min-width:var(--action);padding-inline:var(--outline)}
-.pocket-sample.chunk{position:relative;width:var(--action);height:var(--action);min-height:var(--action);padding:0;border-radius:var(--frame-corner);--art:var(--library-small-icon)}
-.pocket-sample:not(button){cursor:default;pointer-events:none}
-.pocket-sample .pocket-number{bottom:var(--outline)}
-.pocket-notice{display:flex;align-items:center;gap:var(--icon-gap);margin:0}
+.pocket-counts .chunk,.pocket-preview .pocket-samples>div{flex:1 0 var(--action);min-width:var(--action)}
+.pocket-counts .chunk{padding-inline:var(--outline)}
+.pocket-samples{--art:var(--library-art)}
+.pocket-preview [role=img],.pocket-samples .pocket-sample{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--launcher-copy-gap);
+  min-height:var(--book-tab);font-size:var(--library-name);font-weight:var(--button-weight)
+}
+.pocket-samples .pocket-sample{width:var(--badge-size);padding:0;border-radius:var(--control-corner);--icon-size:var(--library-art)}
+.pocket-preview{display:grid;gap:var(--icon-gap);font-size:var(--library-name);color:var(--soft)}
+.pocket-preview [role=img]{transition:opacity var(--hover-time) var(--quint)}
+.pocket-disc{display:grid;place-items:center;width:var(--action);height:var(--action);border-radius:var(--frame-corner);background:var(--fog)}
+.pocket-preview [role=img][aria-hidden=true]{opacity:0}
+.pocket-notice{display:flex;align-items:center;gap:var(--icon-gap);margin:var(--device-gap) 0 0}
 .pocket-notice .sym{flex:none}
 .gameplay-commit{justify-content:flex-end}
-.bay-page:has(.pocket-plan){min-height:100%}
-.bay-page .gameplay-commit{margin-top:auto}
+.pocket-settings .gameplay-commit>.chunk{min-height:var(--large)}
 .detail-actions{display:flex;flex-direction:column;gap:var(--icon-gap);align-items:stretch}
 .detail-actions>.chunk{width:100%;justify-content:flex-start}
 body.cinematic:is([data-item-details],[data-inventory-window],[data-computer-window],[data-travel-window],[data-game-window]) main{padding:calc(var(--device-pad) * var(--native-canvas-scale))}

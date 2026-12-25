@@ -55,13 +55,16 @@ func _inventory_window(title:String,node_name:String,wide:=false)->VBoxContainer
 func _focus_if_open(control,hide_focus:=false):
     if is_instance_valid(control) and control.is_visible_in_tree():control.grab_focus(hide_focus)
 
-func _focus_popup(frame:Control,restore:Control=null):
+func _link_popup_focus(frame:Control):
     var controls:=frame.find_children("*","Control",true,false).filter(func(control):
         return control.focus_mode==Control.FOCUS_ALL and (not control is BaseButton or not control.disabled))
     var first:Control=controls.front()
     var last:Control=controls.back()
     first.focus_previous=first.get_path_to(last)
     last.focus_next=last.get_path_to(first)
+
+func _focus_popup(frame:Control,restore:Control=null):
+    _link_popup_focus(frame)
     var close := frame.find_child("WindowClose",true,false)
     _focus_if_open.call_deferred(restore if restore else close,not restore)
 
@@ -201,73 +204,134 @@ func pocket_slots(params:Dictionary):
         help=L10n.text("Choose where to put ")+db.title(id)+(L10n.text(". Occupied slots swap places.") if in_slot else L10n.text(". Choose an empty slot."))
     var frame=_inventory_window(L10n.text("Move to slot") if choosing else L10n.text("Pocket slots"),"PocketSlotsWindow")
     U.wrap(U.txt(frame,help,U.SMALL,U.SOFT,U.REGULAR))
-    var panel=U.col(U.scroll(frame),U.MD)
-    U.stretch(panel,true)
-    _slot_controls(panel,params.get("count",db.pocket_slots),id)
+    var column=U.col(U.scroll(frame),U.MD)
+    U.stretch(column,true)
+    var card=U.col(U.sheet(column,U.WHITE,U.R_CARD,U.LG,U.LG),U.LG)
+    if choosing:
+        _choose_slot(frame,card,id)
+    else:
+        _slot_controls(frame,column,card,params.get("count",db.pocket_slots))
     _focus_popup(frame)
 
-func _slot_controls(panel:Control,count:int,id:String):
-    var choosing:=not id.is_empty()
-    var card=U.col(U.sheet(panel,U.WHITE,U.R_CARD,U.LG,U.LG),U.LG,BoxContainer.ALIGNMENT_CENTER)
-    var bar:Array=db.pocket_bar()
-    var plan:Dictionary=db.pocket_resize(count)
-    for o:Dictionary in plan.put:bar[int(db.objects[o.id].slot)]=""
-    if not choosing:
-        var choices=Layout.flow(card)
-        choices.alignment=FlowContainer.ALIGNMENT_CENTER
-        for n in range(1,db.MAX_POCKETS+1):
-            var on:bool=n==count
-            var size_btn=U.button(choices,str(n),_preview.bind(panel,n),U.FACE,U.INK,"",U.ACTION,U.XS)
-            U.min_width(size_btn,U.ACTION)
-            U.set_choice(size_btn,on,false)
-            size_btn.name="PocketCount%d"%n
-            size_btn.accessibility_name=L10n.text("%d pocket slots")%n
-            U.stretch(size_btn)
+func _choose_slot(frame:Control,card:Control,id:String):
     var row=Layout.flow(card)
     row.alignment=FlowContainer.ALIGNMENT_CENTER
-    for i in count:
-        var current:String=bar[i] if i<bar.size() else ""
+    var bar:Array=db.pocket_bar()
+    for i in bar.size():
+        var current:String=bar[i]
         var reserved:bool=current!="" and not db.item_available(current)
-        var on:bool=choosing and id==current
-        var circle=U.shortcut_tile(row,_move_slot.bind(id,i) if choosing else Callable(),U.ACTION,on,U.R_FRAME)
-        U.min_width(circle,U.ACTION)
-        circle.name="ChoosePocket%d"%(i+1)
-        circle.disabled=reserved or (choosing and not current.is_empty() and db.parent(id)!="bag")
-        circle.tooltip_text=L10n.text("Reserved in another location") if reserved else (db.title(current) if current else L10n.text("Empty slot"))
-        circle.accessibility_name=L10n.text("Slot %d, %s")%[i+1,circle.tooltip_text]
-        if not choosing:
-            circle.mouse_filter=Control.MOUSE_FILTER_IGNORE
-            circle.focus_mode=Control.FOCUS_NONE
-        var picture := U.texture(circle,U.Art.item(db,db.objects[current]),0) if current and not reserved else U.glyph(circle,"lock" if reserved else "plus",0,U.PINE)
-        U.fill(picture,U.SNUG if current and not reserved else U.MD)
-        U.anchor(U.key(circle,str(i+1),U.FRAME_RIM,U.KEYCAP),Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(U.px(U.XS),U.px(U.XS)))
-    if choosing:
-        U.gap(panel)
-        var actions=Layout.flow(panel)
-        U.cancel(actions,L10n.text("Cancel"),app.back)
-        if db.parent(id)=="bag":
-            U.secondary(actions,L10n.text("Remove from slot"),_stash.bind(id,db.UNNUMBERED_POCKETS),"bag").name="ClearPocketSlot"
-        return
-    var moved:int=plan.put.size()
-    var status:=L10n.text("New slots start empty.") if count>db.pocket_slots else L10n.text("Items keep their slot numbers. Press 0 to use slot 10.")
-    if moved:status=L10n.text("Items from these slots stay in Pockets.")
-    var notice=U.row(panel,U.GAP)
-    U.glyph(notice,"bag",U.ICON,U.PINE)
-    U.wrap(U.txt(notice,status,U.SMALL,U.INK,U.REGULAR))
-    U.gap(panel)
-    var actions=U.row(panel,U.GAP,BoxContainer.ALIGNMENT_END)
-    U.cancel(actions,L10n.text("Cancel"),app.back,"",U.LARGE)
-    var apply=U.primary(actions,L10n.text("Apply"),_resize.bind(plan),"check",U.LARGE)
-    apply.name="ApplyPockets"
-    apply.disabled=count==db.pocket_slots
+        var tile=U.shortcut_tile(row,_move_slot.bind(id,i),U.ROW_MD,id==current)
+        U.min_width(tile,U.BADGE)
+        tile.name="ChoosePocket%d"%(i+1)
+        tile.disabled=reserved or (not current.is_empty() and db.parent(id)!="bag")
+        tile.tooltip_text=_slot_description(current,reserved)
+        tile.accessibility_name=L10n.text("Slot %d, %s")%[i+1,tile.tooltip_text] + (L10n.text(", selected") if id==current else "")
+        var stack:=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(stack)
+        if current and not reserved:U.texture(stack,U.Art.item(db,db.objects[current]),U.ICON_XL)
+        else:U.glyph(stack,"lock" if reserved else "plus",U.ICON_XL,U.SOFT if reserved else U.PINE)
+        U.txt(stack,str(i+1),U.SMALL,U.ACTIVE_INK if id==current else U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    var actions=Layout.flow(frame)
+    actions.alignment=FlowContainer.ALIGNMENT_END
+    U.cancel(actions,L10n.text("Cancel"),app.back)
+    if db.parent(id)=="bag":
+        U.secondary(actions,L10n.text("Remove from slot"),_stash.bind(id,db.UNNUMBERED_POCKETS),"bag").name="ClearPocketSlot"
 
-func _preview(panel:Control,count:int):
-    var focus:=panel.get_viewport().gui_get_focus_owner()
-    var focused:=focus!=null and panel.is_ancestor_of(focus)
-    app.args.count=count
-    U.clear(panel)
-    _slot_controls(panel,count,"")
-    if focused:panel.find_child("PocketCount%d"%count,true,false).grab_focus()
+func _slot_description(current:String,reserved:bool)->String:
+    if reserved:return L10n.text("Reserved in another location")
+    return db.title(current) if current else L10n.text("Empty slot")
+
+func _slot_count_label(count:int)->String:
+    return L10n.plural("%d pocket slot","%d pocket slots",count)%count
+
+# Reserve all ten positions. Only the number row above the preview is interactive.
+func _slot_controls(frame:Control,column:Control,card:Control,count:int):
+    var choices=Layout.flow(card)
+    var preview=U.col(card,U.SM)
+    var heading:=U.txt(preview,"",U.SMALL,U.SOFT,U.HEAVY)
+    heading.name="PocketPreviewTitle"
+    var slots=Layout.flow(preview)
+    var state:={"choices":[],"samples":[],"heading":heading,"plan":{},"frame":frame}
+    for i in db.MAX_POCKETS:
+        var n:int=i+1
+        var action=U.button(choices,str(n),_preview_count.bind(state,n),U.FACE,U.INK,"",U.ACTION,U.XS)
+        U.min_width(action,U.ACTION)
+        action.name="PocketCount%d"%n
+        state.choices.append(action)
+        U.stretch(action)
+        var cell:=U.stretch(U.center(slots))
+        U.min_width(cell,U.ACTION)
+        U.min_height(cell,U.ROW_MD)
+        var sample:=U.col(cell,U.XXS)
+        sample.name="PocketPreview%d"%n
+        state.samples.append(sample)
+    var notice=U.row(column,U.GAP)
+    U.glyph(notice,"bag",U.ICON,U.PINE)
+    state.note=U.wrap(U.txt(notice,"",U.SMALL,U.INK,U.REGULAR))
+    var actions=Layout.flow(frame)
+    actions.alignment=FlowContainer.ALIGNMENT_END
+    state.cancel=U.cancel(actions,L10n.text("Cancel"),app.back,"",U.LARGE)
+    state.cancel.name="CancelPocketCount"
+    state.apply=U.primary(actions,L10n.text("Apply"),func(): _resize(state.plan),"check",U.LARGE)
+    state.apply.name="ApplyPockets"
+    _preview_count(state,count)
+
+func _preview_count(state:Dictionary,count:int):
+    var before:int=state.plan.get("pocket_slots",0)
+    if before==count:return
+    if before:app.args.count=count
+    state.plan=db.pocket_resize(count)
+    state.heading.text=L10n.text("Preview")+"  ·  "+_slot_count_label(count)
+    var bar:Array=db.pocket_bar()
+    # A group crossing the boundary moves together, even members below the new limit.
+    for o:Dictionary in state.plan.put:bar[int(db.objects[o.id].slot)]=""
+    for i in db.MAX_POCKETS:
+        var n:int=i+1
+        if not before or n==before or n==count:
+            var choice:Button=state.choices[i]
+            U.set_choice(choice,n==count,false)
+            choice.accessibility_name=_slot_count_label(n) + (L10n.text(", selected") if n==count else "")
+        _preview_slot(state.samples[i],n,bar[i] if i<bar.size() else "",n<=count,before>0)
+    var status:=L10n.text("New slots start empty.") if count>db.pocket_slots else L10n.text("Items keep their slot numbers.")
+    if state.plan.put:status=L10n.text("Items from these slots stay in Pockets.")
+    if count==10:status+=" "+L10n.text("Press 0 to use slot 10.")
+    state.note.text=status
+    state.apply.disabled=count==db.pocket_slots
+    if before:
+        # Enabling Apply changes the last stop in the popup's Tab loop.
+        state.cancel.focus_next=NodePath()
+        _link_popup_focus(state.frame)
+
+func _preview_slot(sample:VBoxContainer,n:int,current:String,shown:bool,animate:bool):
+    var reserved:bool=current!="" and not db.item_available(current)
+    var label:=_slot_description(current,reserved)
+    if not animate or sample.get_meta(&"item")!=current or sample.tooltip_text!=label:
+        sample.set_meta(&"item",current)
+        sample.tooltip_text=label
+        sample.accessibility_name=L10n.text("Slot %d, %s")%[n,label]
+        U.clear(sample)
+        var disc:=U.panel(sample,U.FOG,U.R_FRAME)
+        U.min_width(disc,U.ACTION)
+        U.min_height(disc,U.ACTION)
+        if current:
+            var art:=U.glyph(disc,"lock",0,U.PINE) if reserved else U.texture(disc,U.Art.item(db,db.objects[current]),0)
+            U.fill(art,U.SM if reserved else U.XS)
+        U.txt(sample,str(n),U.SMALL,U.SOFT,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    if not animate:
+        sample.visible=shown
+        sample.set_meta(&"shown",shown)
+        sample.modulate.a=float(shown)
+        return
+    if sample.get_meta(&"shown")==shown:return
+    sample.set_meta(&"shown",shown)
+    var old:Tween=sample.get_meta(&"fade") if sample.has_meta(&"fade") else null
+    if old and old.is_valid():old.kill()
+    sample.show()
+    var opacity:=func(value:float):
+        sample.modulate.a=value
+        sample.visible=value>0.
+    var fade:=U.motion(sample,opacity,sample.modulate.a,float(shown),.12)
+    if fade:sample.set_meta(&"fade",fade)
 
 func _resize(plan:Dictionary):
     if db.pocket_resize(plan.pocket_slots)!=plan:

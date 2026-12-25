@@ -862,7 +862,26 @@ register('import_issues','Skipped files','error',()=>hint('These items couldn’
   actions(gameIcon('Previous files','skippedFiles','left','disabled'),`<output>1 – ${skippedFiles.length} of ${skippedFiles.length}</output>`,gameIcon('Next files','skippedFiles','right','disabled'),act('Clear list','clearSkipped'),act('Done','back','check','primary')))
 commands.openPocketPlan=()=>{slotItem='';pocketCount=null;go('pocket_slots')}
 commands.movePocket=id=>{slotItem=id;pocketCount=null;go('pocket_slots')}
-commands.pocketCount=n=>{pocketCount=+n;redraw()}
+const pocketCountLabel=n=>`${n} pocket slot${n===1?'':'s'}`
+function pocketNotice(amount){
+  const moved=pockets.slice(amount,values.pocket_slots).some(Boolean)
+  const status=moved?'Items from these slots stay in Pockets.':amount>values.pocket_slots?'New slots start empty.':'Items keep their slot numbers.'
+  return status+(amount===10?' Press 0 to use slot 10.':'')
+}
+commands.pocketCount=n=>{
+  pocketCount=+n
+  content.querySelector('.pocket-preview strong').textContent='Preview · '+pocketCountLabel(pocketCount)
+  content.querySelectorAll('.pocket-counts button').forEach((b,i)=>{
+    const selected=i+1===pocketCount
+    b.setAttribute('aria-pressed',String(selected))
+    b.classList.toggle('primary',selected)
+  })
+  content.querySelectorAll('.pocket-preview [role=img]').forEach((image,i)=>{
+    image.setAttribute('aria-hidden',String(i>=pocketCount))
+  })
+  content.querySelector('.pocket-notice > span:last-child').textContent=pocketNotice(pocketCount)
+  content.querySelector('[data-act=applyPockets]').disabled=pocketCount===values.pocket_slots
+}
 commands.moveToSlot=n=>{
   const before=pockets.indexOf(slotItem),after=+n
   const id=slotItem
@@ -892,18 +911,19 @@ commands.applyPockets=()=>{
 register('pocket_slots','Pocket slots','grid',()=>{
   const amount=slotItem?values.pocket_slots:pocketCount??values.pocket_slots
   const inSlot=pockets.includes(slotItem)
-  const counts=Array.from({length:pockets.length},(_,i)=>button(i+1,`data-act="pocketCount:${i+1}" aria-pressed="${i+1===amount}" aria-label="${i+1} pocket slots"`,'',i+1===amount?'primary':'')).join('')
-  const slots=pockets.slice(0,amount).map((id,i)=>{
+  const counts=pockets.map((_,i)=>button(i+1,`data-act="pocketCount:${i+1}" aria-pressed="${i+1===amount}" aria-label="${pocketCountLabel(i+1)}"`,'',i+1===amount?'primary':'')).join('')
+  const slots=pockets.slice(0,slotItem?amount:pockets.length).map((id,i)=>{
     const name=id?pocketTitle(id):'Empty slot',label=`Slot ${i+1}, ${name}`
-    const inner=`${id?pocketArt(id):icon('plus')}<kbd class="pocket-number">${i+1}</kbd>`
-    return slotItem?`<button class="chunk pocket-sample ${slotItem===id?'primary':''}" data-act="moveToSlot:${i}" title="${esc(name)}" aria-label="${esc(label)}" aria-pressed="${slotItem===id}" ${id&&!inSlot?'disabled':''}>${inner}</button>`:`<div class="chunk pocket-sample" title="${esc(name)}" role="img" aria-label="${esc(label)}">${inner}</div>`
+    if(!slotItem)return `<div><span role="img" aria-label="${esc(label)}" aria-hidden="${i>=amount}"><span class="pocket-disc">${id?pocketArt(id):''}</span>${i+1}</span></div>`
+    return `<button class="chunk pocket-sample ${slotItem===id?'primary':''}" data-act="moveToSlot:${i}" title="${esc(name)}" aria-label="${esc(label)}" aria-pressed="${slotItem===id}" ${id&&!inSlot?'disabled':''}>${id?pocketArt(id):icon('plus')}${i+1}</button>`
   }).join('')
-  const moved=pockets.slice(amount,values.pocket_slots).filter(Boolean).length
-  const info=moved?'Items from these slots stay in Pockets.':amount>values.pocket_slots?'New slots start empty.':'Items keep their slot numbers. Press 0 to use slot 10.'
-  return hint(slotItem?`Choose where to put ${pocketTitle(slotItem)}. ${inSlot?'Occupied slots swap places.':'Choose an empty slot.'}`:'Choose how many slots to show. Using an item leaves its slot empty.')+
-    `<section class="bay-card pocket-plan">${slotItem?'':`<div class="pocket-counts" role="group" aria-label="Number of pocket slots">${counts}</div>`}<div class="pocket-samples">${slots}</div></section>`+
-    (slotItem?'':`<p class="pocket-notice">${icon('bag')}${esc(info)}</p>`)+
-    `<div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?(inSlot?act('Remove from slot','clearPocketSlot','bag'):''):button('Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div>`
+  return '<section class="gameplay-panel pocket-settings">'+
+    hint(slotItem?`Choose where to put ${pocketTitle(slotItem)}. ${inSlot?'Occupied slots swap places.':'Choose an empty slot.'}`:'Choose how many slots to show. Using an item leaves its slot empty.')+
+    `<div class="gameplay-scroll"><section class="bay-card pocket-plan">${slotItem?`<div class="pocket-samples">${slots}</div>`:
+      `<div class="pocket-counts" role="group" aria-label="Number of pocket slots">${counts}</div>
+       <div class="pocket-preview"><strong>Preview · ${pocketCountLabel(amount)}</strong><div class="pocket-samples">${slots}</div></div>`}</section>`+
+    (slotItem?'':`<p class="pocket-notice" aria-live="polite">${icon('bag')}<span>${esc(pocketNotice(amount))}</span></p>`)+
+    `</div><div class="actions gameplay-commit">${act('Cancel','back','','cancel')}${slotItem?(inSlot?act('Remove from slot','clearPocketSlot','bag'):''):button('Apply',`data-act="applyPockets" ${amount===values.pocket_slots?'disabled':''}`,'check','primary')}</div></section>`
 })
 screens.get('pocket_slots').title=()=>slotItem?'Move to slot':'Pocket slots'
 register('frame_display','Photo frame','eye',()=>preview(photo,'Gallery frame')+actions(act('Choose photo','openStorage:frame','photos'),demo('Clear frame','trash','danger'))+groupRow('previewMode','Fit',['Contain','Cover','Original'])+set('slideshow','Slideshow'))

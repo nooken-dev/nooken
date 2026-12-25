@@ -19,7 +19,7 @@ class HoverCasesTests(unittest.TestCase):
         index = {"cases": [{"id": "editor", "status": "captured",
                             "details": {"mode": "editor", "visible_controls": controls, **details}}]}
         original = deepcopy(index)
-        args = SimpleNamespace(case=None, target=None, hover_ms=0, limit=None)
+        args = SimpleNamespace(case=None, target=None, hover_ms=0, limit=None, one_per_target=False)
         manifest, coverage = hover.build({"cases": [source]}, index, args)
         self.assertEqual(index, original)
         return {row["native"]["steps"][-1]["target"]: row["native"] for row in manifest["cases"]}, coverage
@@ -55,3 +55,25 @@ class HoverCasesTests(unittest.TestCase):
                 ], **metadata)
                 self.assertEqual(set(cases), {"Legacy", "Lower"})
                 self.assertEqual(coverage["excluded_buttons"], {})
+
+    def test_one_per_target_uses_shortest_eligible_journey_and_preserves_gates(self):
+        manifest = {"cases": [
+            {"id": "from-search", "native": {"page": "settings", "steps": [{"action": "wait", "ms": 300}]}},
+            {"id": "direct", "native": {"page": "settings", "assertions": [
+                {"target": "Header", "expect": {"text": "Audio"}}]}},
+        ]}
+        index = {"cases": [
+            {"id": "from-search", "status": "captured", "details": {"mode": "settings",
+             "visible_controls": [button("Back"), button("Open")]}},
+            {"id": "direct", "status": "captured", "details": {"mode": "settings",
+             "visible_controls": [button("Back"), button("Open", disabled=True)]}},
+        ]}
+        args = SimpleNamespace(case=None, target=None, hover_ms=0, limit=None, one_per_target=True)
+        variants, report = hover.build(manifest, index, args)
+        self.assertEqual([(row["source"], row["target"]) for row in report["cases"]],
+                         [("direct", "Back"), ("from-search", "Open")])
+        self.assertEqual(report["excluded_buttons"], {"already_sampled": 1, "disabled": 1})
+        self.assertEqual(variants["cases"][0]["native"]["steps"][0]["expect"], {"text": "Audio"})
+        args.one_per_target = False
+        self.assertEqual(hover.build(manifest, index, args)[1]["generated"], 3)
+        self.assertEqual(manifest["cases"][0]["id"], "from-search")

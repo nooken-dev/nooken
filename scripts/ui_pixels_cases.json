@@ -932,8 +932,34 @@
     {
       "id": "pocket-slots",
       "category": "Inventory",
-      "native": {"page": "pocket_slots"},
-      "web": {"route": "pocket_slots"}
+      "native": {"page": "pocket_slots", "assertions": [
+        {"target": "PocketPreview6", "expect": {"fully_visible": true}},
+        {"target": "PocketPreview7", "expect": {"visible": false}},
+        {"target": "ChoosePocket1", "expect": {"visible": false}}
+      ]},
+      "web": {"route": "pocket_slots", "expect": {
+        "visible": [".pocket-preview [role=img][aria-hidden=false]"],
+        "hidden": ["[data-act^='moveToSlot:']"]
+      }}
+    },
+    {
+      "id": "pocket-move-to-slot",
+      "title": "Move a drive to a different numbered slot",
+      "category": "Inventory",
+      "native": {
+        "page": "item", "args": {"id": "pocket_usb"},
+        "steps": [{"action": "click", "target": "MovePocket"}],
+        "expected_page": "pocket_slots",
+        "assertions": [
+          {"target": "ChoosePocket2", "expect": {"fully_visible": true, "disabled": false}},
+          {"target": "PocketCount2", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "item",
+        "steps": [{"action": "click", "target": "[data-act='movePocket:usb']"}],
+        "expect": {"view": "pocket_slots", "visible": ["[data-act='moveToSlot:1']:enabled"], "hidden": [".pocket-preview"]}
+      }
     },
     {
       "id": "pockets-item",
@@ -4325,7 +4351,10 @@
           {"action": "click", "target": "PocketCount8"}
         ],
         "assertions": [
-          {"target": "ChoosePocket8", "expect": {"visible": true, "args": {"count": 8}}},
+          {"target": "PocketPreviewTitle", "expect": {"text": "Preview  ·  8 pocket slots", "fully_visible": true}},
+          {"target": "PocketPreview8", "expect": {"visible": true, "args": {"count": 8}}},
+          {"target": "PocketCount8", "expect": {"selected": true}},
+          {"target": "ChoosePocket8", "expect": {"visible": false}},
           {"target": "ApplyPockets", "expect": {"disabled": false}}
         ]
       },

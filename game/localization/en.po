@@ -343,8 +343,10 @@ msgstr "%d pieces"
 msgid "%d pieces packed, including tabletop items."
 msgstr "%d pieces packed, including tabletop items."
 
-msgid "%d pocket slots"
-msgstr "%d pocket slots"
+msgid "%d pocket slot"
+msgid_plural "%d pocket slots"
+msgstr[0] "%d pocket slot"
+msgstr[1] "%d pocket slots"
 
 msgid "%d px"
 msgstr "%d px"
@@ -6324,8 +6326,11 @@ msgstr "Item name on the carried-object card."
 msgid "Item options"
 msgstr "Item options"
 
-msgid "Items keep their slot numbers. Press 0 to use slot 10."
-msgstr "Items keep their slot numbers. Press 0 to use slot 10."
+msgid "Items keep their slot numbers."
+msgstr "Items keep their slot numbers."
+
+msgid "Press 0 to use slot 10."
+msgstr "Press 0 to use slot 10."
 
 msgid "Ivory enamel, linework and reflections on Landside's illustrated tiles."
 msgstr "Ivory enamel, linework and reflections on Landside's illustrated tiles."

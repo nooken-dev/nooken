@@ -216,6 +216,10 @@ def capture_viewport(args, viewport, destination, manifest):
                 native_env["PUFFIN_UI_PIXELS_SYSTEM_SAMPLE"] = "1"
                 if args.live_web and args.web_platform == "omarchy":
                     native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "1"
+                elif not args.live_web:
+                    # An index used to generate Web hover cases needs stable
+                    # app IDs, even on machines with different .desktop files.
+                    native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "catalog"
             native_cmd = [
                 "dbus-run-session", "--", str(args.godot), "--path", str(args.project),
                 "--display-driver", "wayland", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
@@ -245,7 +249,7 @@ def main():
     parser.add_argument("--preview", type=Path, default=ROOT / "docs/ui-preview.html")
     parser.add_argument("--live-web", action="store_true", help="Capture the Godot Web export embedded in --preview")
     parser.add_argument("--sample-host", action="store_true",
-                        help="Use the preview's sample system devices on native Linux, keeping real app windows")
+                        help="Sample Linux devices and app listings, keeping real app windows")
     parser.add_argument("--web-platform", choices=("omarchy", "portable"), default="omarchy",
                         help="Offline desktop fixture for --live-web")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)

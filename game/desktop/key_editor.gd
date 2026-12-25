@@ -286,7 +286,10 @@ func recording() -> bool:
 
 
 func _dialog(title: String) -> VBoxContainer:
-    _query.release_focus()
+    # The editor remains visible through the shade, but the recording sheet
+    # owns both input paths, including while a replacement is pending.
+    _panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+    _panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     _modal = U.panel(palette._root,&"desktop.shortcut_editor_shade",0)
     _modal.mouse_filter = Control.MOUSE_FILTER_STOP
     U.fill(_modal)
@@ -432,6 +435,8 @@ func _cancel() -> void:
     _modal.hide()
     _modal.queue_free()
     _modal = null
+    _panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+    _panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
     _query.grab_focus()
 
 

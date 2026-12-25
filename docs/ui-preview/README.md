@@ -119,7 +119,7 @@ python3 scripts/ui_guide.py --standalone target/ui-preview-standalone.html
 
 ## Capture game and guide pixels together
 
-Use `--sample-host` with the HTML preview to give the native test session the same offline Linux devices, computer settings and Tailscale responses. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player still uses Windows for these controls. App launch cases use real local clients. Leave this flag off to exercise the host configuration. `--live-web` additionally supplies the sample app catalog for its Omarchy fixture.
+Use `--sample-host` with the HTML preview to give the native test session offline Linux devices, computer settings, Tailscale responses and the same app listing as the Omarchy Web fixture. This keeps the app IDs in a hover index reproducible. Native app launch cases still use real local clients. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player uses Windows for these controls. Leave this flag off to exercise the host configuration.
 
 The [pixel audit](../../scripts/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. Live Web comparisons feed the desktop settings and radios the same fictional data on both sides. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
 
@@ -151,6 +151,8 @@ The live comparison converts the manifestâ€™s native wheel units to the browserâ
 Edit HUD width samples replay the real Camera shortcut right-click. The audit holds the Paint width tween at its requested elapsed time while the panel entrance finishes. Its evidence records the tween phase, wall time, and physical bounds. The settled case lets both animations finish normally.
 
 Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each eligible button. Inspect `coverage.json` for unavailable cases, clipped or disabled buttons, repeated names and unstable control IDs. Fresh indexes also record when a focused modal shields controls on a lower layer or a preview disables input for its descendants. Ordinary overlaps still get a pointer test.
+
+For a broad first pass, use `--one-per-target` without a case filter or limit. Each size and appearance keeps the shortest eligible setup for each node name. The report counts other occurrences as `already_sampled`. A name can identify different actions on different pages. Repeat with a case filter and omit this flag to exercise every eligible occurrence on the pages you changed.
 
 Run the generated `cases.json` through the live Web audit for that configuration. The native and Web capture profiles both enable the bundled printer and Tailscale widgets when available, so the same controls appear in Edit HUD. Use `--hover-ms` when the interaction needs time to show a tooltip.
 

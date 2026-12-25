@@ -27,7 +27,45 @@ func size_to(n: int) -> bool:
     game.open("bag")
     if n==3:await capture("pocket-options")
     if not await tap("PocketSettings"):return false
+    await create_timer(.28).timeout
+    var count := game.ui.screen.find_child("PocketCount%d"%n,true,false) as Button
+    var apply := game.ui.screen.find_child("ApplyPockets",true,false) as Button
+    var cancel := game.ui.screen.find_child("CancelPocketCount",true,false) as Button
+    if not count or not apply or not cancel:
+        check(false,"The pocket count editor has stable controls")
+        return false
+    var bounds:=count.get_global_rect()
+    var footer:=apply.get_global_rect()
+    # Change direction before the previous fade finishes, then return to
+    # the saved value. Neither the old animation nor Tab may expose Apply.
+    var first:Button=game.ui.screen.find_child("PocketCount1",true,false)
+    first.pressed.emit()
+    var heading:Label=game.ui.screen.find_child("PocketPreviewTitle",true,false)
+    check(heading.text.ends_with("1 pocket slot"),"The preview spells out a single slot without relying on color")
+    count.pressed.emit()
+    game.ui.screen.find_child("PocketCount%d"%db.pocket_slots,true,false).pressed.emit()
+    cancel.grab_focus()
+    await keyboard(KEY_TAB)
+    check(apply.disabled and not apply.has_focus(),"Returning to the saved count skips disabled Apply")
     if not await tap("PocketCount%d"%n):return false
+    await create_timer(.2).timeout
+    var sample := game.ui.screen.find_child("PocketPreview%d"%n,true,false) as Control
+    check(sample and sample.is_visible_in_tree() and not sample is BaseButton and sample.focus_mode==Control.FOCUS_NONE
+        and not game.ui.screen.find_child("ChoosePocket1",true,false),"A count preview has no slot actions")
+    var visible:=0
+    for index in db.MAX_POCKETS:
+        var cell:Control=game.ui.screen.find_child("PocketPreview%d"%(index+1),true,false)
+        if cell.visible and is_equal_approx(cell.modulate.a,1.):visible+=1
+    var expected:="1 pocket slot" if n==1 else "%d pocket slots"%n
+    check(visible==n and heading.text.ends_with(expected),"The last count wins when a fade reverses")
+    check(is_instance_valid(count) and count.get_global_rect().is_equal_approx(bounds) and
+        count.accessibility_name.ends_with(", selected"),"Selecting a count keeps the same control and announces the choice")
+    check(is_instance_valid(apply) and apply.get_global_rect().is_equal_approx(footer) and not apply.disabled,
+        "Apply stays in the footer as the preview changes")
+    if not is_instance_valid(cancel):return false
+    cancel.grab_focus()
+    await keyboard(KEY_TAB)
+    check(apply.has_focus(),"Tab reaches Apply after a change")
     if n==3:await capture("pocket-settings")
     if not await tap("ApplyPockets"):return false
     game.close_all()
@@ -87,7 +125,15 @@ func exercise():
     if not await size_to(10):await done();return
     check(ui.quick.count("")==8 and ui.quick[1]=="frame","Expanding adds empty circles and keeps unnumbered items in place")
     game.open("item",{"id":"travel"})
-    if not await tap("MovePocket") or not await tap("ChoosePocket2"):await done();return
+    if not await tap("MovePocket"):await done();return
+    check(game.ui.screen.find_child("ChoosePocket2",true,false) is Button and
+        not game.ui.screen.find_child("PocketCount2",true,false),"Move to slot exposes only slot actions")
+    var target:Button=game.ui.screen.find_child("ChoosePocket2",true,false)
+    var art:=target.find_children("*","TextureRect",true,false).front() as TextureRect
+    var number:=target.find_children("*","Label",true,false).front() as Label
+    check(art and number and number.text=="2" and not art.get_global_rect().intersects(number.get_global_rect()),
+        "Slot numbers leave the item artwork unobstructed")
+    if not await tap("ChoosePocket2"):await done();return
     check(ui.quick.slice(0,3)==["","travel","frame"],"Move to slot swaps only the chosen pair")
     game.close_all()
     check(not db.undo() and ui.quick.slice(0,3)==["","frame","travel"],"Slot swap can be undone without closing gaps")
