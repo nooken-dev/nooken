@@ -8,6 +8,8 @@ Edit the playable courier in [Courier.blend](../../assets/people/Courier.blend) 
 
 Each arm in collection 05 continues into a rounded hand. Its `Grip` shape key compresses the palm and is driven by the matching IK hand's grip property. Keep the wrist loops intact when editing. After reshaping a palm, check the typing contact in [actor.gd](../../game/world/people/actor.gd) with the desk test below.
 
+The head, ears and neck in collection 01 form a single closed quad mesh. Keep the ear rims and inner folds in the `Apricot / ear folds` material and fully weighted to `Head`. Facial keys leave those vertices at rest. The exporter protects the ear, iris, eyelid and lip loops during reduction, then checks the reduced surface for intersections at rest and at each of the twelve expression endpoints.
+
 [Kitt.blend](../../assets/people/Kitt.blend) supplies the island joint pivots, the phone and alternate headwear, and the portal action. Keep `GoThere` active on frames 1–73 at 30 FPS. Its timeline markers identify anticipation, reach, portal entry, exit and recovery. The exporter fits the studio character to these controls in memory. It leaves both source files untouched.
 
 Run the following from the repository root. Omit `-- export` to check the original island control rig and its portal action alone. A full export also checks the new meshes for open edges and degenerate faces, validates skin weights and verifies that each grip affects only its own hand.
@@ -16,7 +18,7 @@ Run the following from the repository root. Omit `-- export` to check the origin
 blender --background --factory-startup --disable-autoexec assets/people/Kitt.blend --python-exit-code 1 --python scripts/people/export_kitt.py -- export
 ```
 
-Reimport the output under `game/people` in Godot.
+Reimport the output under `game/world/people` in Godot.
 
 * `player.glb` carries the head with twelve facial controls, hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
 * `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
@@ -43,7 +45,7 @@ if actor.footfall:
     sound.step(surface)
 ```
 
-The gait fits a plane to the terrain under each foot. It uses the toe and heel of the imported shoe to keep the sole in contact through the weight-bearing portion of each step. If there is no terrain sampler, the actor stands on a horizontal plane at its origin. Set `floor_height = Callable()` in a turntable preview.
+The gait fits a plane to the terrain under each foot. It uses the toe and heel of the imported shoe to keep the sole in contact through the weight-bearing portion of each step. The hip and swinging ankle share a reach limit that keeps the knee slightly bent at heel strike. Kitt's running arms sample the same stride phase even as the amount of shoulder sway changes. If there is no terrain sampler, the actor stands on a horizontal plane at its origin. Set `floor_height = Callable()` in a turntable preview.
 
 | Action | Behaviour |
 | --- | --- |
@@ -78,6 +80,6 @@ godot --headless --path game --script ../scripts/people/desk_test.gd
 godot --headless --path game --script ../scripts/people/gestures/check.gd
 ```
 
-The workshop check reports visible mesh bounds, blink and attachment behaviour, plus CPU time per pose. The regression test exercises the rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and pencil grip. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift. On Linux the crew test checks window assignments, duplicate instances and worker retirement alongside Pip.
+The workshop check reports visible mesh bounds, blink and attachment behaviour, plus CPU time per pose. The regression test exercises the rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and pencil grip. It verifies imported skin weights and samples both knees, head movement and shoe clearance at 144 Hz while walking and running. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift. On Linux the crew test checks window assignments, duplicate instances and worker retirement alongside Pip.
 
 The desk check needs the built IslandBridge extension for the prop catalogue. It reconstructs all three furnished workstations in memory without opening a save. It uses the imported triangles to check keyboard contact, lift, clearance from the desk, chair and equipment, and correct cushion height. It also verifies monitor gaze, interruptions, chair restoration and joint stability. The same script checks sitting down on both chair designs, the sofa and the bed.

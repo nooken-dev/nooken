@@ -480,14 +480,18 @@ static func _swatch_texture(row: Array) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-## Align to the keyboard frame, using the linked display for the gaze.
 ## Fit the rendered seat of the clothing to the furniture's support point.
 func seat_offset(surface: Vector3) -> Vector3:
 	var body: MeshInstance3D = _part.Body
 	var contact := _gait.seat_pelvis + Vector3.UP * body.mesh.get_aabb().position.y
+	# Seat Kitt 3 cm forward so the heels clear the lip while the
+	# shorts stay supported on the curved swivel cushion.
+	if _courier:
+		contact.z -= .030
 	return surface - _model.transform * contact - Vector3.UP * .004
 
 
+## Align to the keyboard frame, using the linked display for the gaze.
 func fit_desk(chair: Node3D, keyboard: Node3D, offset: Vector3, computer: Node3D = null) -> bool:
 	return _desk.enter(self, chair, keyboard, offset, computer)
 
@@ -728,7 +732,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var balance := sin(PI * _sit)
 	_rise = pelvis.y - .437
 	# Lean from the back of the cushion while reaching over the desk lip.
-	var reach_offset := -.038 if _desk.view and kind == "player" else .017
+	var reach_offset := -.023 if _desk.view and kind == "player" else .017
 	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
 	var angles := Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
@@ -972,10 +976,13 @@ func _arm(i: int, breath: float) -> void:
 	var typing := .0
 	if _work > .0 or _phone > .0001:
 		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
-	var spread := lerpf(.52, .32, _gait.move) if kind == "player" else .276 + .068 * _gait.move
+	var spread := lerpf(.52, .23, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
 		.0, s * (spread + .029 * breath))
 	var idle_elbow := Vector3(-.152 - .132 * _gait.move - .52 * _gait.run, .0, .055 * s)
+	if kind == "player":
+		# Let the forearm trail the shoulder through the change of direction.
+		idle_elbow.x += .12 * s * _gait.sway - .054 * _gait.move
 	# Stop the paw's backswing before bringing out the notebook.
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
