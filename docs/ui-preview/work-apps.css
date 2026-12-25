@@ -74,7 +74,7 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .app-drawer .work-file-deck:has(>.work-empty){display:flex;justify-content:center}
 .app-drawer .work-file-deck>.work-empty .badge{--art:var(--device-short-height)}
 .app-drawer .work-file-deck>.work-empty p{margin:0}
-.work-cork{background:var(--work-board-tint) var(--work-cork) center/cover;background-blend-mode:multiply;box-shadow:inset 0 0 0 var(--menu-gap) var(--work-board-trim);border:var(--device-gap) solid var(--work-board-wood);padding:var(--launcher-inset)}
+.work-cork{background:var(--work-board-tint) center/cover;background-blend-mode:multiply;box-shadow:inset 0 0 0 var(--menu-gap) var(--work-board-trim);border:var(--device-gap) solid var(--work-board-wood);padding:var(--launcher-inset)}
 .app-board .work-app-aside{background:var(--work-board-inspector)}
 .work-cork:has(.board-welcome){place-content:center;grid-template-columns:auto}
 .board-welcome{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;background:var(--paper);padding:var(--device-pad);border-radius:var(--small-corner)}
@@ -87,7 +87,8 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-pin[data-kind=web]{background:var(--work-board-inspector);color:var(--ink)}
 .board-favicon{width:var(--icon-size);height:var(--icon-size);object-fit:contain}
 .work-pin[data-kind=item] .board-favicon{width:var(--device-art-size);height:var(--device-art-size)}
-.app-board .work-app-aside .compass-art{margin-inline:auto}
+.board-card-summary>.board-favicon{width:var(--device-art-size);height:var(--device-art-size);margin-inline:auto}
+.board-actions>.chunk{flex:1}
 .work-pin p{margin:0;overflow-wrap:anywhere}
 .work-pin[aria-pressed=true]{outline:var(--outline) solid var(--ring)}
 .app-editor>.work-app-bar:first-child{

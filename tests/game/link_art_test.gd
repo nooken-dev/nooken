@@ -57,6 +57,8 @@ func exercise() -> void:
     _respond(Fixture.OTHER)
     check(board.canvas.prepared[item_pin].favicon == native_art and board.canvas.prepared[web_pin].favicon != native_art
         and board.canvas.prepared[web_pin].favicon != null, "Compass and standalone web pins show distinct icons and update live")
+    var board_art := board.controls.inspector.find_child("BoardSiteArt", true, false) as TextureRect
+    check(board_art and board_art.texture == native_art, "The board detail pane shows the full site icon")
     if DisplayServer.get_name() != "headless":
         await capture("link-art-board")
         var thread: Button = board.controls.thread
