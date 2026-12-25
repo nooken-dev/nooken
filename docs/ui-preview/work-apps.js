@@ -196,12 +196,13 @@ function boardArtwork(card){
   return card.kind==='note'?'':icon(boardArt(card.kind))
 }
 commands.previewLinkBoard=()=>{
-  if(!boardCards.some(card=>card.islandFile==='lightstation_compass')){
+  const compass=sampleCompass()
+  if(!boardCards.some(card=>card.islandFile===compass)){
     boardCards.push(
-      {kind:'item',title:'Lightstation',islandFile:'lightstation_compass'},
+      {kind:'item',title:pocketTitle(compass),islandFile:compass},
       {kind:'web',title:'Ferry crossings',url:'https://ferry.example/crossings'})
   }
-  boardPicked=boardCards.findIndex(card=>card.islandFile==='lightstation_compass')
+  boardPicked=boardCards.findIndex(card=>card.islandFile===compass)
   go('board')
 }
 function workBoard(){

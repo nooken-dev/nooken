@@ -834,7 +834,7 @@
       "native": {"page": "item", "args": {"sample_link_art": true}, "isolate_profile": true,
         "assertions": [{"target": "CompassPortrait", "expect": {"visible": true}}]},
       "web": {"route": "guide-navigation",
-        "steps": [{"action": "click", "target": "[data-act='item:lightstation_compass']"}],
+        "steps": [{"action": "click", "target": "[data-act=previewCompass]"}],
         "expect": {"view": "item", "visible": [".item-summary .compass-art", ".item-address"]}}
     },
     {
