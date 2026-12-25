@@ -79,6 +79,16 @@ if (( !private_build )); then
   flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
 fi
 
+# A running supervisor from before the layout change validates its MCP path
+# before it can activate this release. Link the current MCP directory for that boot.
+if [[ -n ${PUFFIN_UPDATE_SCRIPT:-} && -f "$repo/.revision" ]]; then
+  if [[ $PUFFIN_UPDATE_SCRIPT == "$repo/linux/player.py" && ! -e "$repo/linux/mcp" ]]; then
+    mkdir -p -- "$repo/linux"
+    ln -sT -- ../platform/linux/mcp "$repo/linux/mcp"
+  fi
+  export PUFFIN_UPDATE_SCRIPT="$repo/scripts/launch/player.py"
+fi
+
 # The Windows mount can be very slow for imports. Keep imported assets and
 # the Linux .so files in a dedicated, locally generated project.
 if [[ $prepared != 1 ]]; then

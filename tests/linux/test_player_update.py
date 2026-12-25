@@ -32,11 +32,12 @@ class PlayerUpdateTest(unittest.TestCase):
 
     def release(self, commit):
         folder = self.root / "releases" / commit
-        skill = folder / "linux/mcp/skills/puffin-bay"
+        mcp = folder / "platform/linux/mcp"
+        skill = mcp / "skills/puffin-bay"
         skill.mkdir(parents=True)
         (folder / ".revision").write_text(commit)
         (skill / "SKILL.md").write_text(commit)
-        (folder / "linux/mcp/launch.sh").write_text(commit)
+        (mcp / "launch.sh").write_text(commit)
         return folder
 
     def test_zip_requires_the_published_sha256(self):
@@ -103,6 +104,25 @@ class PlayerUpdateTest(unittest.TestCase):
         self.assertEqual(cmd.read_text(), NEW)
         self.assertEqual(skill.read_text(), NEW)
         self.assertEqual(personal.read_text(), "personal")
+
+
+    def test_migrates_only_the_managed_mcp_links(self):
+        new = self.release(NEW)
+        player.set_selected("current", new)
+        old_mcp = self.root / "current/linux/mcp"
+        command = self.home / ".local/bin/puffin-bay-mcp"
+        command.parent.mkdir(parents=True)
+        command.symlink_to(old_mcp / "launch.sh")
+        skill = self.home / ".agents/skills/puffin-bay"
+        skill.parent.mkdir(parents=True)
+        skill.symlink_to(old_mcp / "skills/puffin-bay")
+        custom = self.home / ".codex/skills/puffin-bay"
+        custom.parent.mkdir(parents=True)
+        custom.symlink_to(self.home / "personal-skill")
+        player.install_agent_links(new)
+        self.assertEqual(command.resolve(), new / "platform/linux/mcp/launch.sh")
+        self.assertEqual(skill.resolve(), new / "platform/linux/mcp/skills/puffin-bay")
+        self.assertEqual(custom.readlink(), self.home / "personal-skill")
 
 
 if __name__ == "__main__":

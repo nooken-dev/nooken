@@ -242,7 +242,7 @@ run_player() {
         writable=(--bind "$session" "$session")
         if [[ $profile != "$session" ]]; then writable+=(--bind "$profile" "$profile"); fi
         display_mounts=()
-        command=(bash "$session/player/linux/run.sh" "$@")
+        command=(bash "$session/player/scripts/launch/linux.sh" "$@")
         if [[ $backend != wayland ]]; then
             unset WAYLAND_DISPLAY
             command=(bash "$session/player/platform/linux/portable/weston-player.sh" "$backend" "${command[@]}")
