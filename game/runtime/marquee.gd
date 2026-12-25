@@ -24,11 +24,13 @@ func setup(controller):
     b.refresh.connect(refresh)
 
 func normalized(ids:Array)->Array:
+    var picked := {}
+    for id in ids: picked[id] = true
     var list:Array=[]
-    for id in ids:
-        if not db.objects.has(id) or id in list:continue
+    for id in picked:
+        if not db.objects.has(id):continue
         var o:Dictionary=db.objects[id]
-        if not o.on or not o.on in ids:list.append(id)
+        if not picked.has(o.on):list.append(id)
     return list
 
 func begin(at:Vector2,add:bool,target:=""):

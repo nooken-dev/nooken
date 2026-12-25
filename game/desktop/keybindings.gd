@@ -148,7 +148,8 @@ func _init() -> void:
         ["move","Move selection",KEY_M], ["rotate","Rotate",KEY_R], ["reverse_rotate","Rotate back",SHIFT | KEY_R],
         ["delete","Erase selection",KEY_DELETE], ["lower","Lower selection",KEY_BRACKETLEFT],
         ["raise","Raise selection",KEY_BRACKETRIGHT], ["tint","Change tint",KEY_C],
-        ["find","Find an item",CTRL | KEY_F], ["copy","Duplicate selection",CTRL | KEY_D],
+        ["find","Find an item",CTRL | KEY_F], ["select_all","Select all in Builder",CTRL | KEY_A],
+        ["copy","Duplicate selection",CTRL | KEY_D],
         ["save","Save selection",CTRL | KEY_S], ["undo","Undo",CTRL | KEY_Z],
         ["redo","Redo",CTRL | KEY_Y], ["redo_alt","Redo · alternate",CTRL | SHIFT | KEY_Z]]:
         _add("build_" + item[0],item[1],item[2],"build")

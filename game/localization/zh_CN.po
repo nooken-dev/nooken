@@ -792,8 +792,14 @@ msgstr "复制链接，然后在口袋中选择“粘贴”进行保存。"
 msgid "Could not open your default web browser."
 msgstr "无法打开默认浏览器。"
 
+msgid "Drag open ground to select   ·   Hold Shift to extend the selection"
+msgstr "在空地上拖动以选择   ·   按住 Shift 扩大选区"
+
 msgid "Enter a location name of 1 to 52 characters."
 msgstr "请输入 1 至 52 个字符的地点名称。"
+
+msgid "Finish · %d pieces"
+msgstr "饰面 · %d 件"
 
 msgid "Follow a saved web link from the island."
 msgstr "打开岛上保存的网页链接。"
@@ -869,6 +875,15 @@ msgstr "搜索地点"
 
 msgid "Search, create, or visit your saved locations."
 msgstr "搜索、创建或前往已保存的地点。"
+
+msgid "Select all placed pieces in this area. Choose a finish to recolor the selection."
+msgstr "选择此区域中所有已摆放的物件。选择一种饰面即可为选中的物件重新上色。"
+
+msgid "Select all · %s"
+msgstr "全选 · %s"
+
+msgid "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save."
+msgstr "选择当前建造区域中所有已摆放的物件。可设置组合键或使用“off”。保存后重新加载。"
 
 msgid "That name is already used for this location type."
 msgstr "此地点类型中已有同名地点。"
@@ -4090,9 +4105,6 @@ msgstr "拖过瓷砖删除它们"
 msgid "Drag an edge or corner to resize a screen."
 msgstr "拖动边缘或角以调整屏幕大小。"
 
-msgid "Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle"
-msgstr "拖动开地以选择 □ 拖动一块以移动 □ Shift - 拖动以添加 □ Shift - 单击以切换"
-
 msgid "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
 msgstr "拖动或按 Alt + 上下调整顺序。 右键单击以编辑部件。"
 
@@ -7086,9 +7098,6 @@ msgstr "移动"
 
 msgid "Move "
 msgstr "移动 "
-
-msgid "Move   M"
-msgstr "移动 M"
 
 msgid "Move %d file"
 msgid_plural "Move %d files"
@@ -10125,9 +10134,6 @@ msgstr "选择此对话框 "
 
 msgid "Select this page when the search box is closed."
 msgstr "当搜索框关闭时选择此页面。"
-
-msgid "Select · Shift-drag to add"
-msgstr "选择 □ Shift - 拖动以添加"
 
 msgid "Selected outlines (2 to 5)."
 msgstr "选定大纲(2至5)。"

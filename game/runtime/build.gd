@@ -339,6 +339,34 @@ func shared_objects_changed(kinds: Array[String]) -> void:
     ghosts.set_meta("signature", "")
     refresh.emit()
 
+func select_all() -> void:
+    if only_place or app.args.get("tutorial_piece",false):return
+    reset(false)
+    selected=marquee.normalized(stage.nodes.keys())
+    refresh.emit()
+
+func selection_finishes() -> Array[Dictionary]:
+    var roots := {}
+    for id: String in selected: roots[id] = true
+    var pieces: Array[Dictionary] = []
+    for id: String in stage.nodes:
+        var item: Dictionary = db.objects[id]
+        # Selecting a support includes the placed pieces mounted on it.
+        if not (roots.has(id) or roots.has(item.on)): continue
+        if item.get("packed",false) or db.file_or_link(item) or item.kind.begins_with(db.SharedObjects.PREFIX): continue
+        pieces.append(item)
+    return pieces
+
+func repaint_selection(finish: int) -> void:
+    if mode != "select" or only_place or finish < 0 or finish >= STYLES.size(): return
+    var edits: Array[Dictionary] = []
+    for piece in selection_finishes():
+        if int(piece.style) == finish: continue
+        var edit := piece.duplicate(true)
+        edit.style = finish
+        edits.append(edit)
+    if not edits.is_empty() and commit({"put":edits}): refresh.emit()
+
 func moving():
     if not selected:return
     selected=marquee.normalized(selected)

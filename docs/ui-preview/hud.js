@@ -746,8 +746,8 @@ function islandHUD(showReference=true){
     <div class="held-slot">${inHand()}</div>${pocketsRow()}
     ${values.show_fps?'<button data-go="stats" class="fps-chip hud-pill">60 FPS</button>':''}`
 }
-const builderModes=[['select','pointer','Select · Shift-drag to add'],['move','move','Move a selected piece · M'],['paint','paint','Paint furniture and buildings'],['lift','bag','Put objects in your pockets'],['scrub','grid','Lift a path or floor'],['erase','trash','Remove scenery and empty furniture']]
-const buildInstructions={select:'Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle',
+const builderModes=[['select','pointer','Select'],['move','move','Move a selected piece · M'],['paint','paint','Paint furniture and buildings'],['lift','bag','Put objects in your pockets'],['scrub','grid','Lift a path or floor'],['erase','trash','Remove scenery and empty furniture']]
+const buildInstructions={select:'Drag open ground to select   ·   Hold Shift to extend the selection',
   place:'Click to place   ·   R to rotate   ·   Shift for fine placement',move:'Click to set it down   ·   R to rotate   ·   Esc to cancel',
   room:'Point at clear ground to preview your room   ·   R to rotate',erase:'Click to remove empty furniture or scenery',
   paint:'Choose a swatch, then click an object to repaint it',lift:'Click a prop to put it in your pockets',
@@ -763,11 +763,37 @@ function finishSwatches(key,selected,command,outdoor=false,builder=false){
 function buildAdjust(label,value,down,up,small='Smaller',large='Larger',icons=['minus','plus']){
   return `<div class="build-adjust" role="group" aria-label="${label}">${gameIcon(small,down,icons[0])}<output>${esc(value)}</output>${gameIcon(large,up,icons[1])}</div>`
 }
+function builderSelection(){
+  const {groupSelection:pieces,selection}=builderState
+  const single=pieces.length===1
+  const title=single?buildTitle(selection.id):pieces.length+' selected'
+  const group=pieces[0].group
+  const grouped=group&&pieces.every(piece=>piece.group===group)
+  const finishes=buildFinishTargets()
+  const finishTitle=pieces.length===finishes.length?'Finish':`Finish · ${finishes.length} pieces`
+  const palette=finishes.every(piece=>inventorySpec(piece.id).yard)?'outdoor_finish_':'furniture_finish_'
+  const swatches=finishes.length?`<div class="builder-selection-finishes"><strong>${finishTitle}</strong>
+    <div class="builder-selection-palette" role="group" aria-label="${finishTitle}">${gameData.finishes.map((name,i)=>{
+      const label='Finish '+(i+1),active=finishes.every(piece=>piece.finish===i)
+      return `<button class="round" type="button" data-act="repaintBuildSelection:${i}" aria-pressed="${active}" aria-label="${label}" ${tooltipAttr(label)}>
+        <span style="--finish:${gameplayColor('catalog.'+palette+(i+1))}" aria-hidden="true"></span>${active?icon('check'):''}
+      </button>`
+    }).join('')}</div></div>`:''
+  const copyable=pieces.some(piece=>!inventorySpec(piece.id).file&&!['link','code_pin'].includes(inventoryKind(piece.id)))
+  const packable=pieces.every(piece=>{const spec=inventorySpec(piece.id);return !spec.room&&!spec.wall&&!spec.segment&&!spec.roof})
+  return `<aside class="builder-panel builder-selection" aria-label="Builder selection">
+    <header>${single?buildArt(selection.id):''}<h3 title="${esc(title)}">${esc(title)}</h3>${gameIcon('Clear selection','buildCancel','close')}</header>
+    <div class="builder-selection-actions">${swatches}
+      ${gameAction('Move','builderTool:move','move','primary','Move a selected piece · M')}
+      ${copyable?actions(gameAction('Copy','copyBuildSelection','copy','','Duplicate   Ctrl + D'),gameAction('Save set','saveSelectedLayout','folder','','Save a layout   Ctrl + S')):''}
+      ${actions(single?act('Details','item:'+selection.id,'more'):act(grouped?'Ungroup':'Group','groupBuildSelection','group'),
+        packable?act('Pocket','buildPocket','bag'):'')}
+      ${pieces.some(piece=>inventorySpec(piece.id).file)?'':act('Remove','builderRemove','trash','danger')}
+    </div></aside>`
+}
 function buildPlacement(){
   const {mode,piece,angle,width,depth,roof,lift,brush,finish,selection,homePlan,homePlot,plan,planFinish,groupSelection}=builderState
-  if(mode==='select'&&selection)return `<aside class="builder-panel"><div>${buildArt(selection.id)}<h3>${esc(groupSelection.length>1?`${groupSelection.length} selected`:buildTitle(selection.id))}</h3></div>
-    ${act('Move   M','builderTool:move','move','primary')}${!inventorySpec(selection.id).file?actions(gameAction('Copy','place:'+selection.id,'copy','','Duplicate   Ctrl + D'),gameAction('Save set','saveSelectedLayout','folder','','Save a layout   Ctrl + S')):''}
-    ${act('Details','item:'+selection.id,'more')}${act('Pocket','buildPocket','bag')}${act('Remove','builderRemove','trash','danger')}${act('Clear selection','buildCancel')}</aside>`
+  if(mode==='select'&&selection)return builderSelection()
   if(!['place','move','room','brush','scrub','paint'].includes(mode))return ''
   const home=piece==='project_home',room=mode==='room',brushMode=mode==='brush'||mode==='scrub',name=piece?buildTitle(piece):mode==='paint'?'Repaint':'Lift tiles'
   const [homeName,info,art]=gameData.homePlans[homePlan]
@@ -813,16 +839,27 @@ function buildSample(){
     ${gameAction(fine?'Fine · '+spacing*100+' cm':spacing.toFixed(2)+' m','buildSnap','grid','',tip)}${awayFromIsland()?'':gameAction(hideRoofs?'Show roofs':'Hide roofs','builderRoofs','eye','','Toggle roof cutaway   H')}
     ${only?'':round(`data-go="islands" ${tooltipAttr('Open Travel')}`,'Open Travel','location')}</header>
     <div class="builder-done">${act('Done','buildDone','check','primary')}</div>
-    ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}
+    ${only?'':`<nav class="builder-tools" aria-label="Builder tools">${builderModes.map(([id,symbol,label])=>gameIcon(id==='select'&&desktopBinding('build_select_all')!=='off'?`${label}\nSelect all · ${desktopKeyLabel('build_select_all')}`:label,'builderTool:'+id,symbol,`aria-pressed="${mode===id}" ${id==='move'&&!groupSelection.length?'disabled':''}`)).join('')}</nav>`}
     ${buildPlacement()}<p class="builder-instruction" role="status" ${issue?'data-blocked':''}>${esc(issue||builderInstruction())}</p>${buildTray()}</div>`
 }
 commands.buildPocket=()=>{
-  const id=builderState.selection?.id
-  if(!id)return
-  const previous=builderSnapshot()
-  if(!takeToPockets(id))return
-  builderState.undo.push(previous)
-  builderState.redo.length=0
+  const selected=builderState.groupSelection
+  const supports=new Set(selected.map(piece=>piece.id))
+  const pieces=builderState.paint.filter(piece=>selected.includes(piece)||supports.has(piece.on))
+  if(!pieces.length)return
+  if(pockets.slice(0,values.pocket_slots).filter(slot=>!slot).length<pieces.length){
+    toast('Numbered pocket slots are full. Free a slot or add one.');return
+  }
+  rememberBuild()
+  for(const piece of pieces){
+    let id=piece.id
+    if(storedIn(id)){
+      id='packed-tabletop-'+ ++packedTabletopSerial
+      inventoryRecords.set(id,{kind:inventoryKind(piece.id),name:pocketTitle(piece.id)})
+    }
+    moveInventory(id,'bag',true)
+  }
+  builderState.groupSelection=pieces
   commands.builderRemove(false)
 }
 commands.placeHeld=()=>{

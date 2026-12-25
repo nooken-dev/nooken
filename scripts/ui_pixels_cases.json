@@ -534,6 +534,42 @@
       "web": {"route": "builder"}
     },
     {
+      "id": "builder-selection-all",
+      "title": "Select every piece in the build area",
+      "category": "Build",
+      "native": {"page": "build", "steps": [{"action": "key", "key": "Ctrl+A"}], "assertions": [
+        {"target": "BuilderSelection", "expect": {"fully_visible": true}},
+        {"target": "BuilderClearSelection", "expect": {"fully_visible": true}},
+        {"target": "BuilderFinish6", "expect": {"fully_visible": true}}
+      ]},
+      "web": {"route": "builder", "steps": [{"action": "key", "value": "Control+a"}], "expect": {
+        "visible": [".builder-selection", "[data-act='buildCancel']", "[data-act='repaintBuildSelection:5']"]
+      }}
+    },
+    {
+      "id": "builder-selection-finish-hover",
+      "title": "Hover a finish for a selection",
+      "category": "Build",
+      "native": {"page": "build", "steps": [
+        {"action": "key", "key": "Ctrl+A"}, {"action": "hover", "target": "BuilderFinish3"}
+      ], "assertions": [{"target": "BuilderFinish3", "expect": {"fully_visible": true, "hovered": true}}]},
+      "web": {"route": "builder", "steps": [
+        {"action": "key", "value": "Control+a"}, {"action": "hover", "target": "[data-act='repaintBuildSelection:2']"}
+      ], "expect": {"visible": ["[data-act='repaintBuildSelection:2']:hover"]}}
+    },
+    {
+      "id": "builder-selection-finish",
+      "title": "Apply one finish to the selection",
+      "category": "Build",
+      "native": {"page": "build", "steps": [
+        {"action": "key", "key": "Ctrl+A"}, {"action": "click", "target": "BuilderFinish3"}
+      ], "assertions": [{"target": "BuilderFinish3", "expect": {"fully_visible": true, "focused": true,
+        "accessible_name": "Finish 3, selected"}}]},
+      "web": {"route": "builder", "steps": [
+        {"action": "key", "value": "Control+a"}, {"action": "click", "target": "[data-act='repaintBuildSelection:2']"}
+      ], "expect": {"visible": ["[data-act='repaintBuildSelection:2'][aria-pressed='true']:focus"]}}
+    },
+    {
       "id": "build-catalog",
       "category": "Build",
       "native": {

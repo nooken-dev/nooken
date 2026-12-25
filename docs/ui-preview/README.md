@@ -73,7 +73,7 @@ The current destination appears first in [Travel](../ui-preview.html#islands). P
 
 Right-click the chest on the island to open [Storage](../ui-preview.html#storage). **Store here** moves a compatible item from Pockets and **Move to Pockets** takes a stored item out. Select the item name for details. Use **Import files** in Storage or Pockets to choose local files. The photo viewer’s **Display in a frame** action lists compatible holders and shows **Swap** when the selected frame already holds a print.
 
-In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or Ctrl + S. **Your layouts** opens from Builder’s folder button or from the Build catalog. Rename, forget, or place a saved set. The layout library and inventory reset with the preview session.
+In [Builder](../ui-preview.html#builder), drag across open ground or Shift-click pieces to select them. Press Ctrl + A to select every placed piece in the current area, including pieces beyond the camera view. Choose a swatch under **Finish** to repaint the selection and its paintable attachments. Ctrl + Z restores their individual finishes. Use **Save set** or Ctrl + S to keep the arrangement, then open **Your layouts** from Builder or its catalog to use it again. The layout library and inventory reset with the preview session.
 
 
 ## Keep game and preview together

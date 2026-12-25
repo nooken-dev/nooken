@@ -19,6 +19,9 @@ body[data-interface-theme="neutral-theme"]{
   --large:44px;
   --small-corner:6px;
   --dialog-corner:14px;
+  --builder-selection-title:18px;
+  --builder-selection-tool:36px;
+  --builder-selection-group:18px;
   --control-corner:8px;
   --chip-corner:6px;
   --tooltip-corner:6px;

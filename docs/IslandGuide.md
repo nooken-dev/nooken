@@ -217,6 +217,8 @@ Archived files keep their contents and existing links. Editors can still save to
 
 Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + drag** adds pieces to the selection and can start on a piece. **Shift + click** toggles the piece or group under the pointer. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Find the Conference TV under **Media**. The whiteboard, conference table, display banner, and folded handout are under **Studio**. The File drawer is under **Storage**.
 
+Press **Ctrl + A** to select all placed pieces in the current build area, including those outside the camera view. Choose a swatch under **Finish** to recolor the selection and its paintable attachments. **Ctrl + Z** restores their individual finishes in one step.
+
 When moving several items from the same shelf, point at a new surface to place them together. Hold **Alt** to use the floor. Middle-click resets the Builder camera on the current plot. Finish a painting stroke over the landscape. Releasing over the catalog cancels the stroke.
 
 Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the ground. **Shift + drag** paints a rectangle. For a fresh landscape, press **T** and choose **New island**. Your pockets travel with you.
