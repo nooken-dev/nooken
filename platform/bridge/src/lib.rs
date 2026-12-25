@@ -1,4 +1,4 @@
-//! Native services shared by Puffin Bay's Godot extension and Unreal bridge.
+//! Native services shared by Puffin Bay.
 
 #[cfg(not(feature = "godot"))]
 mod bookmarks;
@@ -53,7 +53,6 @@ mod tailscale;
 mod terminal;
 #[cfg(all(windows, not(feature = "godot")))]
 mod view_host;
-// The experimental Unreal workbench uses its own Windows browser.
 #[cfg(all(windows, not(feature = "godot")))]
 mod web;
 #[cfg(all(windows, not(feature = "godot")))]
@@ -64,16 +63,10 @@ mod window_capture;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/wireless.rs"]
 mod wireless;
-#[cfg(all(windows, not(feature = "godot")))]
-mod workbench;
 
 #[cfg(unix)]
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
-#[cfg(all(unix, not(feature = "godot")))]
-use linux::workbench;
-#[cfg(all(unix, not(feature = "godot")))]
-use linux::{display, reader, web};
 #[cfg(unix)]
 use linux::t3;
 
@@ -90,11 +83,3 @@ pub fn run_window_host() -> Result<(), String> {
 
 #[cfg(feature = "godot")]
 include!("godot_api.rs");
-
-#[cfg(not(feature = "godot"))]
-mod unreal;
-
-#[cfg(target_os = "linux")]
-#[cfg(feature = "unreal")]
-#[doc(hidden)]
-pub use desktop::unreal::run as run_wayland_host;

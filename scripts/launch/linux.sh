@@ -486,7 +486,6 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --wal
   export PUFFIN_WAYLAND_QA
   PUFFIN_WAYLAND_QA=$(mktemp -d "$cache/wayland-check.XXXXXX")
   echo "Test directory $PUFFIN_WAYLAND_QA"
-  export PUFFIN_WINDOWS_REFERENCE="$repo/docs/evidence/desktop/three-apps.png"
   export XDG_CONFIG_HOME="$PUFFIN_WAYLAND_QA/config"
   export XDG_DATA_HOME="$PUFFIN_WAYLAND_QA/data"
   mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"

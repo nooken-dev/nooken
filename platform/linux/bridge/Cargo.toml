@@ -11,15 +11,9 @@ publish = false
 path = "../../bridge/src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
-[[bin]]
-name = "puffin-wayland"
-path = "src/bin/puffin-wayland.rs"
-required-features = ["unreal"]
-
 [features]
 default = ["godot"]
 godot = ["dep:godot", "dep:toml", "dep:wasmi"]
-unreal = []
 opencode-qa = []
 typing-qa = []
 

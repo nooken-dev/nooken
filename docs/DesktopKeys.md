@@ -2,8 +2,6 @@
 
 Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. For mouse access, click the four squares beside the camera on the island. The dock also shows a Launcher **+** while this computer has no open apps.
 
-![Launcher on a new island showing the search field, workspace number, installed apps and keyboard hints](evidence/desktop/launcher.png)
-
 ## Try a three-window desk
 
 1. Search for Firefox and press **Enter**. Open the launcher again, type `editor`, and press **Enter**. Click the layout icon next to the island button in the dock and choose **Dwindle**.
@@ -112,4 +110,4 @@ Use **Super + P** or **Focus mode** in the dock’s layout menu. While Focus is 
 
 Minimizing the last window in Focus opens the launcher without waking the island. Esc from an empty launcher, leaving the desktop or entering a 3D activity restores the island. The scene remains in memory to avoid a reload. **Save in your apps before quitting Puffin Bay.** Quitting ends the nested Linux sessions.
 
-This is a subset of Omarchy's desktop controls. The third layout is Puffin Bay's grid. Physical monitor routing, scrolling layouts, grouped tabs, scratchpads and OS power actions remain outside this nested desktop. See [measurements and reproduction](LinuxPerformance.md#focus-with-live-apps).
+See [how to test Focus](LinuxPerformance.md#focus-with-live-apps).

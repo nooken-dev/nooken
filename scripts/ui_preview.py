@@ -684,7 +684,6 @@ def game_data(stock, asset, cursors):
             "lightstation": asset(SOURCE / "assets/lightstation-favicon.png"),
             "ferry": asset(SOURCE / "assets/ferry-favicon.png"),
         },
-        "workMovie": asset(SOURCE / "assets/tour.webm"),
         "conferenceIdle": asset(ISLAND / "features/cinema/cove.png"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),

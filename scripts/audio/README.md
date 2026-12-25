@@ -26,7 +26,7 @@ The other twelve pieces were generated locally in Unsloth Studio with Stable Aud
 & target/audio/env/Scripts/python.exe -B scripts/audio/sampler.py
 ```
 
-The first command verifies the checked-in masters. The second regenerates the Ogg files and measurements when the original recordings are available. The third makes a short listening copy. Model updates and different inference backends can affect newly generated takes.
+The first command verifies the checked-in masters. The second regenerates the Ogg files and measurements when the original recordings are available. The third writes a short listening copy to `target/godot/audio/Cove-Radio.mp3`. Model updates and different inference backends can affect newly generated takes.
 
 ## Footsteps, switches and greetings
 

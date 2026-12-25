@@ -55,9 +55,6 @@ mod telemetry;
 mod terminal;
 #[path = "desktop/theme.rs"]
 mod theme;
-#[cfg(any(feature = "unreal", not(feature = "godot")))]
-#[path = "desktop/unreal.rs"]
-pub(super) mod unreal;
 #[path = "desktop/windows.rs"]
 mod windows;
 #[cfg(feature = "godot")]
@@ -477,9 +474,7 @@ impl Client {
         // display the Linux-only picker.
         let private_browser = launch.browser() && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
         let run_terminal_command = launch.terminal_command();
-        // The Unreal client has no Godot file picker. Let apps open their
-        // own dialogs on the private display, still isolated by a local bus.
-        let portal = !cfg!(feature = "unreal") && theme::use_portal();
+        let portal = theme::use_portal();
         let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
         if launch.uses_terminal() && (!terminal_program_available(&launch.kind, &home) || chosen_terminal.is_none()) {
             return Err("No installed app can run this terminal command.".into());

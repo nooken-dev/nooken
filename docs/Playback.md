@@ -18,7 +18,7 @@ Choose **Settings → Audio → Footsteps**. The **Footsteps** level follows the
 - **Print cover** makes a 512 × 512 PNG. Try the photo stand near the TV or make a gallery with wall frames.
 - **Find record** and **Find cover** open the existing item wherever you put it. If you archived it, the button opens its archive card.
 
-The soundtrack ships with the game and plays offline. Listen to the [77-second sampler](evidence/native/Cove-Radio.mp3) or inspect the [audio workshop](../scripts/audio/README.md).
+The soundtrack ships with the game and plays offline. See the [audio workshop](../scripts/audio/README.md) for the track list and a command to make a listening sampler.
 
 ## Frame a moving picture
 
@@ -29,8 +29,6 @@ Hold a photograph or tape and click the frame. A photo displays on the wall. A t
 ## Take a still from a movie
 
 In the focused movie player, click the camera or press **Ctrl + Shift + X**. The tape pauses and you can crop the picture. Choose **Save to Pockets** to keep the print in a frame or a case, or choose **Pin to board** to add the same print to your research. **Esc** cancels the preview. Press **Space** to play again.
-
-![Cropping a film still from the welcome tape](evidence/native/movie_still.png)
 
 This uses the frame currently playing on the TV, including any visible captions and letterboxing. The player controls stay out of the picture. It keeps the displayed resolution, up to 1920 × 1080. The original movie stays in the TV.
 

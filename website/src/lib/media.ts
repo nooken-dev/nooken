@@ -6,7 +6,6 @@ export type Slide =
   | { type: 'description'; title: string; caption: string; colors?: string[] }
 
 export const photo = (image: string, caption: string): Slide => ({ type: 'image', image, caption })
-export const clip = (video: string, image: string, caption: string): Slide => ({ type: 'video', video, image, caption })
 
 export function tour(locale: Locale) {
   const t = translate(locale)
@@ -20,7 +19,7 @@ export function tour(locale: Locale) {
     },
     {
       title: t('Build a studio', '搭建工作室', 'Construa um estúdio'),
-      media: clip('build', 'build', t('A player chooses a furnished room in Builder and walks inside.', '玩家在建造菜单选择带家具的房间，然后走进屋内。', 'Uma pessoa escolhe uma sala mobiliada no construtor e entra nela.')),
+      media: photo('build', t('A furnished room on the island.', '小岛上一间布置了家具的房间。', 'Uma sala mobiliada na ilha.')),
       text: t('Press B to build. Put your first desk by the water or start with a furnished room. Rotate with R and click a free patch of ground to place it.',
         '按 B 进入建造模式。在水边放张桌子，也可以直接选一间带家具的房间。按 R 旋转，在空地点击放置。',
         'Pressione B para construir. Ponha a primeira mesa à beira da água ou comece com uma sala mobiliada. Gire com R e clique em um espaço livre para posicionar.'),

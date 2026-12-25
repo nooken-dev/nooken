@@ -1,4 +1,4 @@
-//! Decode the commands shared by Godot and the Unreal bridge.
+//! Decode the bridge’s media commands.
 
 use super::{
     asset::{Captions, PlaybackOptions},

@@ -1,7 +1,6 @@
 /target
 /.cache
 *.log
-/experiments/native/target/
 **/node_modules/
 /platform/bridge/target/
 /platform/linux/bridge/target/
@@ -26,8 +25,6 @@
 /bridge/target/
 /backup/target/
 /native/target/
-/unreal/
-/workbench/
 /island/.mono/
 **/__pycache__/
 /island/export_credentials.cfg

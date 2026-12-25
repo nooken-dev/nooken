@@ -143,7 +143,7 @@ impl Media {
         Ok(self.shared.snapshot(false))
     }
 
-    /// Process a wire command from Godot or Unreal with managed assets rooted at the given island.
+    /// Process a wire command from the game with managed assets rooted at the given island.
     ///
     /// # Errors
     /// Returns an error for invalid input, missing managed assets, or a closed decoder channel.

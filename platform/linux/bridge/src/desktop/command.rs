@@ -241,7 +241,7 @@ impl<'argument> ScreenCommand<'argument> {
 
 /// Coverage representation that the frontend expects in the pump reply.
 enum CoverageReply {
-    /// A bitmask for the original launcher and Unreal integration.
+    /// A bitmask for the original launcher.
     Mask,
     /// A list of screen numbers for current callers.
     ScreenIds,
@@ -310,7 +310,7 @@ impl Api {
 }
 
 impl Desktop {
-    /// Executes a wire command from the game or Unreal and returns its JSON reply.
+    /// Executes a wire command from the game and returns its JSON reply.
     ///
     /// # Errors
     ///
