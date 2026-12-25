@@ -204,6 +204,7 @@ func _boot():
     world_rendering.setup(get_viewport())
     stage.regenerated.connect(_wake_rendering)
     db.changed.connect(func(_ids: Array, _tiles: Array): _wake_rendering())
+    db.link_icons.loaded.connect(func(_site: String, _icon: Texture2D): _wake_rendering())
     Config.watch(self,["world.rendering"],_reload_world_rendering)
     initialized=true
     var collection_poll := Timer.new()

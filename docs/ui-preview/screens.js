@@ -575,6 +575,12 @@ const albumFile=id=>id==='photo'?gameData.album[1]:id?.startsWith('album-photo-'
 function appendAlbumPhoto(id,name,source,location){gameData.album.push([name,source,location,id]);photoNames.push(name)}
 const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Puffin Bay.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
 const pocketArt=id=>artTile(inventoryKind(id))
+const pocketUrl=id=>values['url_'+id]||inventoryRecords.get(id)?.url||(id==='link'?'https://godotengine.org/':'')
+function compassArt(id){
+  const hasSample=sampleFavicon(pocketUrl(id))===gameData.linkArt.lightstation
+  return hasSample?'<img class="compass-art" src="'+esc(gameData.linkArt.compass)+'" alt="">':pocketArt(id)
+}
+commands.openSavedWebsite=()=>toast('Opens in your default browser.','browser')
 function pocketLocation(id){
   const mounted=rackItems.get(id)
   if(mounted)return rackShelves[mounted.shelf]+' · Display rack · The Bindery'
@@ -704,29 +710,31 @@ register('item','Item details','cube',()=>{
   const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
     kind==='display_rack'?['Arrange display','display','eye']:
     kind==='printer'?['Device settings','device_detail','wifi']:opens[id]||opens[kind]
-  const open=picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
+  const open=kind==='link'?act(inPockets||inventoryRecords.get(id)?.location==='Pockets'?'Open in browser':'Open '+pocketTitle(id),'openSavedWebsite','browser'):
+    picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
     kind==='tape'||kind==='disc'?act(kind==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${kind==='tape'?'tv':'radio'}`,'play'):
     use?to(use[1],use[0],use[2],file?'':'primary'):
     kind==='cabinet'?act('Island archive','openIslandArchive','folder','primary'):
     inventoryBoxes.has(id)?act(kind==='usb'?'Open drive':'Manage contents','openStorage:'+id,'folder','primary'):''
   const record=inventoryRecords.get(id),filename=importedFiles.get(id)||record?.name||pocketTitle(id)
   const size=record?.size||''
-  const summary=`<div class="item-summary">${pocketArt(id)}<div>
+  const summary=`<div class="item-summary">${kind==='link'?compassArt(id):pocketArt(id)}<div>
     <h2 title="${esc(pocketTitle(id))}">${esc(pocketTitle(id))}</h2>
     ${file&&filename!==pocketTitle(id)?`<small title="${esc(filename)}">${esc(filename)}</small>`:''}
     <small>${esc(itemTitle(kind)+(size?' · '+size:''))}</small><small>${esc(pocketLocation(id))}</small>
+    ${kind==='link'&&pocketUrl(id)?`<small class="item-address">${esc(pocketUrl(id))}</small>`:''}
     ${held>=0&&pockets[held]===id?'<small>In hand</small>':''}</div></div>`
-  const integrations=file?act('Pin to research board',`pinIslandFile:${id}`,'pin'):''
+  const integrations=(file||kind==='link')?act('Pin to research board',`pinIslandFile:${id}`,'pin'):''
   return `<div class="gameplay-panel item-details">${summary}
-    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${open}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${integrations}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'))}
+    <div class="gameplay-scroll detail-actions">${file?act('Open in default app',`openDefaultFile:${id}`,'launch','primary'):''}${kind==='link'?integrations+open:open+integrations}${kind==='frame'?to('frame_display','Preview frame','eye'):''}${actions(act(held>=0&&pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'),inPockets?act('Move to slot','movePocket:'+id,'move'):act('Pocket','pocketTake:'+id,'download'))}
     ${spec.small?act('Send to a container or device','openSend:'+id,'send'):''}${file||kind==='usb'?demo(file?'Export a copy':'Export as ZIP','upload'):''}${!file?to('customize',id==='keyboard'?'Mix keycaps':'Customize','paint'):''}</div>
-    ${actions(act(id==='link'?'Edit link':'Rename','editItemName','edit'),file||id==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inPockets?'Place':'Move','place:'+id,'move','primary'))}</div>`
+    ${actions(act(kind==='link'?'Edit link':'Rename','editItemName','edit'),file||kind==='link'?act('Archive',`reviewIslandArchive:${id}`,'folder'):'',act(inPockets?'Place':'Move','place:'+id,'move','primary'))}</div>`
 })
 screens.get('item').title=()=>inventorySpec(selectedItem).file?'File details':'Item details'
 register('search','Find a prop','find',()=>search('Find furniture, files or devices')+itemGrid(catalog.filter(([id])=>compatiblePiece(id)).map(o=>o[0]))+empty)
 commands.editItemName=()=>{
   values.itemNameDraft=pocketTitle(selectedItem)
-  values.itemUrlDraft=values.itemUrl||'https://godotengine.org/'
+  values.itemUrlDraft=pocketUrl(selectedItem)
   go('rename')
   const field=content.querySelector('[data-store=itemNameDraft]')
   field?.focus();field?.select()
@@ -734,20 +742,20 @@ commands.editItemName=()=>{
 commands.saveItemName=()=>{
   const name=(values.itemNameDraft||'').trim(),field=content.querySelector('[data-store=itemNameDraft]')
   if(!name){toast('Enter a name.');field?.focus();return}
-  if(selectedItem==='link'){
+  if(inventoryKind(selectedItem)==='link'){
     const address=values.itemUrlDraft.trim()
     const url=address.includes('://')?address:'https://'+address
     if(!/^https?:\/\/[^\s/]+/i.test(url)){toast('Use a web link starting with http or https.');content.querySelector('[data-store=itemUrlDraft]')?.focus();return}
-    values.itemUrl=url
+    values['url_'+selectedItem]=url
   }
   values['name_'+selectedItem]=name
   back()
 }
 register('rename','Rename item','edit',()=>hint('Use a label you’ll recognize in the world.')+
   input('Name','itemNameDraft',pocketTitle(selectedItem),'Name',false,96)+
-  (selectedItem==='link'?input('Address','itemUrlDraft',values.itemUrl||'https://godotengine.org/','https://…'):'')+
+  (inventoryKind(selectedItem)==='link'?input('Address','itemUrlDraft',pocketUrl(selectedItem),'https://…'):'')+
   actions(act('Cancel','back','','cancel'),act('Save','saveItemName','check','primary')))
-screens.get('rename').title=()=>selectedItem==='link'?'Edit link':'Rename item'
+screens.get('rename').title=()=>inventoryKind(selectedItem)==='link'?'Edit link':'Rename item'
 content.addEventListener('keydown',e=>{
   if(view==='rename'&&e.key==='Enter'&&e.target.matches('[data-store=itemNameDraft],[data-store=itemUrlDraft]')){
     e.preventDefault();e.stopPropagation();commands.saveItemName()
@@ -761,7 +769,7 @@ register('customize','Customize','paint',()=>{
   const choice=pieceFinishes[selectedItem]||{}
   const options=keys?['Cabinet','Letter keys','Modifiers','Accent keys']:room?['Exterior','Wall panels','Flooring']:['Finish']
   return hint(pocketTitle(selectedItem)+' · Select a finish to apply it immediately.')+
-    `<div class="finish-preview">${buildArt(selectedItem)}</div>`+
+    `<div class="finish-preview">${inventoryKind(selectedItem)==='link'?compassArt(selectedItem):buildArt(selectedItem)}</div>`+
     options.map((label,i)=>`<div class="finish-row"><strong>${label}</strong>${finishSwatches(label,choice[i]??0,'pieceFinish:'+i,room&&i===0)}</div>`).join('')+
     (room?`<div class="finish-row"><strong>Room size</strong>${actions(...['8 × 8 m','12 × 10 m','16 × 12 m'].map((label,i)=>gameAction(label,'pieceFinish:size:'+i,'',(choice.size??1)===i?'primary':'','',`aria-pressed="${(choice.size??1)===i}"`)))}</div>`:'')+
     actions(act('Done','back','check','primary'))

@@ -180,21 +180,51 @@ let boardPicked=-1,boardFormIndex=-1,boardFormKind='note',boardLink=-1
 const boardRecord=()=>{workBoardUndo.push(boardCards.map(card=>({...card})));workBoardRedo.length=0}
 function pushBoardCard(card){boardRecord();boardCards.push(card);boardPicked=boardCards.length-1}
 const boardArt=(kind)=>({note:'edit',item:'file',web:'browser'})[kind]
+const boardIsCompass=card=>card.islandFile&&inventoryKind(card.islandFile)==='link'
+const boardAddress=card=>boardIsCompass(card)?pocketUrl(card.islandFile):card.url||''
+function sampleFavicon(address){
+  try{
+    const host=new URL(address).hostname
+    return { 'lightstation.example':gameData.linkArt.lightstation, 'ferry.example':gameData.linkArt.ferry }[host]
+  }catch{return undefined}
+}
+function boardArtwork(card,portrait=false){
+  const favicon=sampleFavicon(boardAddress(card))
+  if(boardIsCompass(card)&&portrait)return compassArt(card.islandFile)
+  if(favicon)return `<img class="board-favicon" src="${esc(favicon)}" alt="">`
+  if(boardIsCompass(card))return pocketArt(card.islandFile)
+  if(card.file)return artTile(card.file.art)
+  return card.kind==='note'?'':icon(boardArt(card.kind))
+}
+commands.previewLinkBoard=()=>{
+  if(!boardCards.some(card=>card.islandFile==='lightstation_compass')){
+    boardCards.push(
+      {kind:'item',title:'Lightstation',islandFile:'lightstation_compass'},
+      {kind:'web',title:'Ferry crossings',url:'https://ferry.example/crossings'})
+  }
+  boardPicked=boardCards.findIndex(card=>card.islandFile==='lightstation_compass')
+  go('board')
+}
 function workBoard(){
   const chosen=boardCards[boardPicked]
   const head=appHeading('Research board',`${appCorner}   ·   ${boardCards.length} pinned`,'board',
-    appAction('New note','editResearchCard:note:-1','edit','primary')+appAction('Pin file','boardPicker:file','file')+
+    appAction('New note','editResearchCard:note:-1','edit','primary')+appAction('Pin file','boardPicker:file','file','primary')+
     appAction('Web link','editResearchCard:web:-1','browser')+appIcon('find','Find a card','boardPicker:card','Ctrl + F')+
     appDisabled(appAction('Export Markdown','boardExport','download'),!boardCards.length))
   return appWindow('app-board',head,`<div class="work-app-split"><div class="work-cork" style="--work-cork:url(${gameData.workCork})" tabindex="0" aria-label="Corkboard">
-    ${boardCards.length?boardCards.map((card,i)=>`<button class="work-pin choice" draggable="true" aria-pressed="${i===boardPicked}" data-act="selectResearchCard:${i}" data-board-pin="${i}"
-      style="--pin-x:${card.x||0}px;--pin-y:${card.y||0}px" data-tooltip="${esc(card.title)}">${card.file?artTile(card.file.art):icon(boardArt(card.kind))}<strong>${esc(card.title)}</strong>${hint(card.note)}</button>`).join(''):
+    ${boardCards.length?boardCards.map((card,i)=>`<button class="work-pin choice" data-kind="${card.kind}" draggable="true" aria-pressed="${i===boardPicked}" data-act="selectResearchCard:${i}" data-board-pin="${i}"
+      style="--pin-x:${card.x||0}px;--pin-y:${card.y||0}px" data-tooltip="${esc(card.title)}">${boardArtwork(card)}<strong>${esc(card.title)}</strong>${card.note?hint(card.note):''}</button>`).join(''):
       `<div class="work-empty board-welcome">${artTile('photo')}${artTile('paper')}${artTile('link')}<strong>What are you working on?</strong><small>Start with a note or pin an island file here.</small></div>`}</div>
-    <aside class="bay-card work-app-aside">${chosen?appBar(`<strong>${({note:'Sticky note',item:'Island file',web:'Web reference'})[chosen.kind]}</strong>`,appSpacer,appIcon('close','Show this sheet','selectResearchCard:-1'))+
-      appScroll(card(chosen.title,chosen.file?artTile(chosen.file.art):'',hint(chosen.note),hint(chosen.url),
-      chosen.connected?hint('Connected to '+chosen.connected):''))+(chosen.kind==='note'?'':appAction(chosen.kind==='web'?'Open page':'Open file',`boardOpen:${boardPicked}`,boardArt(chosen.kind),'primary'))+
-      appAction(chosen.kind==='note'?'Edit note':'Annotate',`editResearchCard:${chosen.kind}:${boardPicked}`,'edit')+
-      appBar(appDisabled(appAction(boardLink===boardPicked?'Cancel':'Thread','boardThread','link'),boardCards.length<2),appAction('Unpin','boardUnpin','close')):
+    <aside class="bay-card work-app-aside">${chosen?appBar(`<strong>${boardIsCompass(chosen)?'Web compass':({note:'Sticky note',item:'Island file',web:'Web reference'})[chosen.kind]}</strong>`,appSpacer,appIcon('close','Show this sheet','selectResearchCard:-1'))+
+      appScroll(card(chosen.title,boardArtwork(chosen,true),chosen.note?hint(chosen.note):'')+
+        (boardIsCompass(chosen)?hint(pocketLocation(chosen.islandFile)):'')+
+        (boardAddress(chosen)?hint(boardAddress(chosen)):'')+
+        (chosen.connected?hint('Connected to '+chosen.connected):''))+(chosen.kind==='note'?'':appAction(
+        boardIsCompass(chosen)?'Open in browser':chosen.kind==='web'?'Open page':'Open file',
+        `boardOpen:${boardPicked}`,boardIsCompass(chosen)?'browser':boardArt(chosen.kind),'primary'))+
+      appAction(chosen.kind==='note'?'Edit note':'Annotate',`editResearchCard:${chosen.kind}:${boardPicked}`,'edit',chosen.kind==='note'?'primary':'')+
+      appBar(appDisabled(appAction(boardLink===boardPicked?'Cancel':'Thread','boardThread',boardLink===boardPicked?'close':'link',
+        boardLink===boardPicked?'cancel':''),boardCards.length<2),appAction('Unpin','boardUnpin','close')):
       `<strong>On this sheet · ${boardCards.length}</strong>`+appScroll(boardCards.map((card,i)=>appAction(card.title,`selectResearchCard:${i}`,boardArt(card.kind))).join('')||
       hint('Cards stay with this project.'))+
       card('Keep the original',hint('Pin a reference here and leave its file exactly where it is.'))}</aside></div>`+
@@ -209,7 +239,7 @@ commands.selectResearchCard=i=>{
   boardPicked=index;boardLink=-1
   appRefresh(index<0?'.work-cork':`[data-board-pin="${i}"]`)
 }
-commands.boardThread=()=>{boardLink=boardLink===boardPicked?-1:boardPicked;redraw()}
+commands.boardThread=()=>{boardLink=boardLink===boardPicked?-1:boardPicked;appRefresh('[data-act=boardThread]')}
 commands.boardHistory=direction=>{
   const [from,to]=direction==='undo'?[workBoardUndo,workBoardRedo]:[workBoardRedo,workBoardUndo]
   if(!from.length)return
@@ -219,13 +249,19 @@ commands.boardTidy=()=>{boardRecord();for(const card of boardCards){delete card.
 commands.boardExport=()=>downloadWorkText('Research board.md',boardCards.map(card=>`## ${card.title}\n\n${card.note||card.url||''}`).join('\n\n'))
 commands.boardUnpin=()=>{
   if(boardPicked<0)return
-  boardRecord();boardCards.splice(boardPicked,1);commands.selectResearchCard(-1)
+  openDialog('Remove this card?',hint(boardCards[boardPicked].title)+
+    hint('Undo restores the card and its threads.')+
+    appBar(appAction('Cancel','dismissWorkDialog','','cancel'),appAction('Remove card','removeBoardCard','close','danger')),
+    '[data-act=dismissWorkDialog]','work-app-dialog')
+}
+commands.removeBoardCard=()=>{
+  boardRecord();boardCards.splice(boardPicked,1);modal.close();commands.selectResearchCard(-1)
 }
 commands.boardOpen=i=>{
   const card=boardCards[Number(i)]
   if(!card)return
   if(card.kind==='note')commands.editResearchCard('note',i)
-  else if(card.kind==='web')go('browser')
+  else if(card.kind==='web'||boardIsCompass(card))commands.openSavedWebsite()
   else if(card.islandFile&&pocketUsesDefaultApp(card.islandFile))commands.openDefaultFile(card.islandFile)
   else if(card.islandFile)commands.item(card.islandFile)
   else if(usesDefaultFileApp(card.file.name))commands.openDefaultFile(card.file.name)
@@ -235,9 +271,10 @@ commands.editResearchCard=(kind,i)=>{
   boardFormIndex=Number(i);boardFormKind=kind
   const chosen=boardCards[boardFormIndex]
   values.boardTitle=chosen?.title||'';values.boardBody=chosen?.note||'';values.boardUrl=chosen?.url||''
-  openDialog(chosen?'Edit card':kind==='web'?'Pin a web link':'New note',
+  openDialog(kind==='web'?'Web reference':kind==='item'?'Annotate file':chosen?'Edit note':'New note',
     input('Title','boardTitle','','',false,100)+(kind==='web'?input('Address','boardUrl','','https://example.org'):'')+
-    input('Note','boardBody','','',true)+appBar(appSpacer,appAction('Cancel','dismissWorkDialog','','cancel'),appAction('Save','saveBoardCard','check','primary')),
+    input(kind==='note'?'Note':'Your notes','boardBody','','',true)+appBar(appSpacer,appAction('Cancel','dismissWorkDialog','','cancel'),
+      appAction(chosen?'Save changes':kind==='web'?'Pin link':'Pin note','saveBoardCard','check','primary')),
     '[data-store=boardTitle]','work-app-dialog')
 }
 commands.saveBoardCard=()=>{

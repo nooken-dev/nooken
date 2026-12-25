@@ -83,6 +83,11 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .board-welcome strong{font:var(--device-heading) var(--title)}
 .work-pin{display:grid;align-content:start;justify-items:start;text-align:start;min-height:var(--phone-radio-height);padding:var(--device-gap);border-radius:var(--small-corner);
   translate:var(--pin-x) var(--pin-y);background:var(--active);color:var(--active-ink);overflow:hidden}
+.work-pin[data-kind=item]{justify-items:center;text-align:center;background:var(--face);color:var(--ink)}
+.work-pin[data-kind=web]{background:var(--work-board-inspector);color:var(--ink)}
+.board-favicon{width:var(--icon-size);height:var(--icon-size);object-fit:contain}
+.work-pin[data-kind=item] .board-favicon{width:var(--device-art-size);height:var(--device-art-size)}
+.app-board .work-app-aside .compass-art{margin-inline:auto}
 .work-pin p{margin:0;overflow-wrap:anywhere}
 .work-pin[aria-pressed=true]{outline:var(--outline) solid var(--ring)}
 .app-editor>.work-app-bar:first-child{

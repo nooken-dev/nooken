@@ -117,9 +117,11 @@ pub mod display {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(not(feature = "godot"))]
     use super::*;
 
     #[test]
+    #[cfg(not(feature = "godot"))]
     fn native_views_do_not_claim_to_open() {
         let mut browser = web::Browser;
         let call = |browser: &mut web::Browser, action| browser.command(Path::new("/"), 0, action, "", [0; 4]);

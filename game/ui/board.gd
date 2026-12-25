@@ -6,6 +6,9 @@ const U = preload("res://ui/paint.gd")
 const Data = preload("res://features/board/cards.gd")
 const Canvas = preload("res://features/board/canvas.gd")
 const Boards = preload("res://features/board/kit.gd")
+const Compass = preload("res://features/objects/compass.gd")
+const Icons = preload("res://features/objects/link_icons.gd")
+const PaperSwatch = preload("res://ui/settings/stock_color.gd")
 const TRIM := &"board.trim"
 const WOOD := &"board.wood"
 const BROWN := &"board.brown"
@@ -286,18 +289,18 @@ func _top(column: Control) -> void:
     U.stretch(labels)
     U.txt(labels, L10n.text("Research board"), U.DISPLAY, U.DARK, U.HEAVY)
     controls.title = U.trim(U.txt(labels, "", U.BODY, U.SOFT))
-    U.button(row, L10n.text("New note"), _new_note, U.SUN, U.DARK, "edit", U.LARGE)
-    U.button(row, L10n.text("Pin file"), _choose_file, U.PINE, U.WHITE, "file", U.LARGE)
-    U.button(row, L10n.text("Web link"), _new_web, U.MINT, U.PINE, "browser", U.LARGE)
+    U.button(row, L10n.text("New note"), _new_note, U.ACTIVE, U.ACTIVE_INK, "edit", U.LARGE)
+    U.button(row, L10n.text("Pin file"), _choose_file, U.ACTIVE, U.ACTIVE_INK, "file", U.LARGE)
+    U.button(row, L10n.text("Web link"), _new_web, U.FACE, U.INK, "browser", U.LARGE)
     U.round_btn(row, "find", L10n.text("Find a card    Ctrl + F"), _find_cards, U.ACTION)
-    controls.export = U.button(row, L10n.text("Export Markdown"), _export, U.FOG, U.INK, "download", U.LARGE)
+    controls.export = U.button(row, L10n.text("Export Markdown"), _export, U.FACE, U.INK, "download", U.LARGE)
     U.round_btn(row, "close", L10n.text("Close board"), app.close_all, U.ACTION)
 
 func _bottom(column: Control) -> void:
     var row := U.row(column, U.GAP)
     controls.undo = U.round_btn(row, "undo", L10n.text("Undo    Ctrl + Z"), _history.bind(false), U.TOOL)
     controls.redo = U.round_btn(row, "redo", L10n.text("Redo    Ctrl + Y"), _history.bind(true), U.TOOL)
-    controls.tidy = U.button(row, L10n.text("Tidy"), _tidy, U.FOG, U.INK, "grid", U.TOOL)
+    controls.tidy = U.button(row, L10n.text("Tidy"), _tidy, U.FACE, U.INK, "grid", U.TOOL)
     controls.tidy.tooltip_text = L10n.text("Arrange this sheet into rows")
     controls.hint = U.trim(U.txt(row, "", U.SMALL, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
     controls.previous = U.round_btn(row, "left", L10n.text("Previous sheet"), _turn.bind(-1), U.TOOL)
@@ -384,6 +387,7 @@ func _tidy() -> void:
 func _join() -> void:
     joining = selected if not joining else ""
     _inspector()
+    controls.thread.grab_focus()
 
 func _inspector() -> void:
     canvas.selected = selected
@@ -397,22 +401,28 @@ func _inspector() -> void:
         _contents(column)
         return
     var line := U.row(column, U.SNUG)
-    var kind: String = {"note": "Sticky note", "item": "Island file", "web": "Web reference"}[card.kind]
-    U.trim(U.txt(line, kind, U.LEAD, U.DARK, U.HEAVY))
-    U.round_btn(line, "close", L10n.text("Show this sheet"), _picked.bind(""), U.COMPACT, U.WHITE, U.DARK)
+    var item: Dictionary = db.lookup_item(card.get("item", ""))
+    var compass: bool = item.get("kind") == "link"
+    var url := Data.address(db, card)
+    var kind := L10n.text("Web compass") if compass else L10n.text(
+        {"note": "Sticky note", "item": "Island file", "web": "Web reference"}[card.kind])
+    U.trim(U.txt(line, kind, U.LEAD, U.INK, U.HEAVY))
+    U.round_btn(line, "close", L10n.text("Show this sheet"), _picked.bind(""), U.COMPACT)
     var scroll := U.scroll(column)
     var content := U.col(scroll)
     U.stretch(content)
     var block := U.col(U.sheet(content, Data.HUES[int(card.hue)], U.R_SMALL, U.MD, U.MD), U.SNUG)
-    if card.kind == "item":
-        var item: Dictionary = db.lookup_item(card.item)
-        if item:
-            U.texture(block, U.Art.item(db, item), 0, 128)
+    if item:
+        var portrait := U.texture(block, U.Art.item(db, item), U.TILE_MD)
+        if compass:
+            Compass.portrait(portrait, db.link_icons, item)
+    elif card.kind == "web":
+        var icon := U.glyph(block, "browser", U.ICON_FEATURE, U.INK)
+        db.link_icons.bind_art(icon, Icons.origin(url))
     U.wrap(U.txt(block, Data.title(db, card), U.LEAD, U.DARK, U.HEAVY))
     if card.note:
         U.wrap(U.txt(block, card.note, U.BODY, U.INK, U.REGULAR))
     if card.kind == "item":
-        var item: Dictionary = db.lookup_item(card.item)
         if item:
             if item.get("filename", "") and item.filename != Data.title(db, card):
                 U.wrap(U.txt(content, item.filename, U.SMALL, U.DARK))
@@ -421,8 +431,8 @@ func _inspector() -> void:
                 U.txt(content, String.humanize_size(int(item.bytes)), U.SMALL, U.SOFT, U.REGULAR)
         else:
             U.wrap(U.txt(content, L10n.text("The original file is no longer on the island."), U.SMALL, BROWN))
-    if card.get("url", ""):
-        U.wrap(U.txt(content, card.url, U.SMALL, U.PINE))
+    if url:
+        U.wrap(U.txt(content, url, U.SMALL, U.PINE))
     if card.get("quote", ""):
         var quote := U.col(U.sheet(content, U.WHITE, U.R_SMALL, U.MD, U.MD), U.XS)
         U.txt(quote, L10n.text("Selected passage"), U.SMALL, U.SOFT, U.HEAVY)
@@ -437,29 +447,35 @@ func _inspector() -> void:
     if links:
         U.txt(content, L10n.text("Connected to"), U.SMALL, U.SOFT)
         for other in links:
-            var visit := U.button(content, Data.title(db, other), _reveal.bind(other.uid), U.WHITE, U.PINE, "right", U.TOOL)
+            var visit := U.button(content, Data.title(db, other), _reveal.bind(other.uid), U.FACE, U.INK, "right", U.TOOL)
             visit.clip_text = true
             visit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     if card.kind == "web":
-        U.button(column, L10n.text("Open page"), _open_card.bind(selected), U.PINE, U.WHITE, "browser", U.LARGE)
+        U.button(column, L10n.text("Open page"), _open_card.bind(selected), U.ACTIVE, U.ACTIVE_INK, "browser", U.LARGE)
     if card.kind == "item" and db.archive.has(card.item):
-        U.button(column, L10n.text("Show in archive"), _open_card.bind(selected), U.PINE, U.WHITE, "folder", U.LARGE)
+        U.button(column, L10n.text("Show in archive"), _open_card.bind(selected), U.ACTIVE, U.ACTIVE_INK, "folder", U.LARGE)
     elif card.kind == "item" and db.objects.has(card.item):
         var actions := U.row(column, U.SNUG)
-        var media: bool = db.objects[card.item].kind in ["tape", "disc"]
-        U.stretch(U.button(actions, L10n.text("Open item") if media else L10n.text("Open file"), _open_card.bind(selected), U.PINE, U.WHITE, "eye", U.TOOL))
+        var label := L10n.text("Open in browser") if compass else L10n.text(
+            "Open item" if item.kind in ["tape", "disc"] else "Open file")
+        U.stretch(U.button(actions, label, _open_card.bind(selected), U.ACTIVE, U.ACTIVE_INK,
+            "browser" if compass else "eye", U.TOOL))
         var travel_label: String = app.modules.travel.label(card.item)
         if travel_label:
-            U.round_btn(actions, "location", travel_label, app.modules.travel.visit.bind(card.item), U.ACTION, U.WHITE, U.PINE)
-        U.round_btn(actions, "more", L10n.text("Item details"), app.open.bind("item", {"id":card.item}), U.ACTION, U.WHITE, U.PINE)
-    U.button(column, L10n.text("Edit note") if card.kind == "note" else L10n.text("Annotate"), _edit.bind(card, false),
-        U.PINE if card.kind == "note" else U.WHITE, U.WHITE if card.kind == "note" else U.PINE, "edit")
+            U.round_btn(actions, "location", travel_label, app.modules.travel.visit.bind(card.item), U.TOOL)
+        U.round_btn(actions, "more", L10n.text("Item details"), app.open.bind("item", {"id":card.item}), U.TOOL)
+    if card.kind == "note":
+        U.button(column, L10n.text("Edit note"), _edit.bind(card, false), U.ACTIVE, U.ACTIVE_INK, "edit")
+    else:
+        U.button(column, L10n.text("Annotate"), _edit.bind(card, false), U.FACE, U.INK, "edit")
     var actions := U.row(column, U.SNUG)
-    var join := U.button(actions, L10n.text("Cancel") if joining else L10n.text("Thread"), _join, U.MINT, U.PINE, "link", U.TOOL)
+    var join := U.button(actions, L10n.text("Cancel") if joining else L10n.text("Thread"), _join,
+        U.CANCEL_FILL if joining else U.FACE, U.INK, "close" if joining else "link", U.TOOL)
     U.stretch(join)
     join.disabled = canvas.items.size() < 2
-    join.tooltip_text = Data.CONNECT
-    U.stretch(U.button(actions, L10n.text("Unpin"), _unpin, U.WHITE, BROWN, "close", U.TOOL))
+    join.tooltip_text = L10n.text("Cancel") if joining else Data.CONNECT
+    controls.thread = join
+    U.stretch(U.button(actions, L10n.text("Unpin"), _unpin, U.FACE, U.INK, "close", U.TOOL))
 
 func _contents(column: Control) -> void:
     var head := U.row(column, U.SM)
@@ -476,10 +492,11 @@ func _contents(column: Control) -> void:
         if kind == "item":
             var item: Dictionary = db.lookup_item(card.item)
             if item: art = U.Art.item(db, item)
-        var button := U.button(list, Data.title(db, card), _reveal.bind(card.uid), Data.HUES[int(card.hue)], U.DARK, art, U.TOOL)
+        var button := U.button(list, Data.title(db, card), _reveal.bind(card.uid), U.FACE, U.INK, art, U.TOOL)
         if not art:
             var symbol: String = {"item":"file", "note":"edit", "web":"browser"}.get(kind,"file")
-            U.glyph_icon(button, symbol, U.SOFT if kind == "item" else U.PINE)
+            U.glyph_icon(button, symbol, U.INK)
+        db.link_icons.bind_art(button, Icons.origin(Data.address(db, card)), &"icon")
         button.clip_text = true
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -595,16 +612,18 @@ func _edit(card: Dictionary, fresh: bool) -> void:
     U.txt(row, L10n.text("Paper"), U.SMALL, U.SOFT)
     form.swatches = []
     for i in Data.HUES.size():
-        var color := U.round_btn(row, "check", Data.HUE_NAMES[i], _hue.bind(i), U.COMPACT, Data.HUES[i], U.DARK, false)
-        form.swatches.append(color)
+        var color := PaperSwatch.swatch(row, L10n.text(Data.HUE_NAMES[i]), _hue.bind(i), U.color(Data.HUES[i]), U.COMPACT)
+        var mark := U.center(color)
+        U.fill(mark)
+        form.swatches.append({"button": color, "check": U.glyph(mark, "check", U.ICON_SM, U.INK)})
     _hue(int(card.hue))
     form.problem = U.wrap(U.txt(column, "", U.SMALL, BROWN))
     form.problem.hide()
     var actions := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
     U.txt(actions, L10n.text("Ctrl + S to save"), U.SMALL, U.SOFT, U.REGULAR)
     U.gap(actions)
-    U.button(actions, L10n.text("Cancel"), _hide_popup)
-    U.button(actions, (L10n.text("Pin link") if web else L10n.text("Pin note")) if fresh else L10n.text("Save changes"), _apply_form, U.PINE, U.WHITE, "check", U.LARGE)
+    U.button(actions, L10n.text("Cancel"), _hide_popup, U.CANCEL_FILL, U.ACTIVE_INK)
+    U.button(actions, (L10n.text("Pin link") if web else L10n.text("Pin note")) if fresh else L10n.text("Save changes"), _apply_form, U.ACTIVE, U.ACTIVE_INK, "check", U.LARGE)
     if web and fresh:
         form.address.grab_focus()
     elif fresh:
@@ -618,8 +637,10 @@ func _hue(index: int) -> void:
     form.card.hue = index
     form.paper.add_theme_stylebox_override("panel", U.plate(Data.HUES[index], U.R_CONTROL, U.LG, U.LG))
     for i in form.swatches.size():
-        if i == index: U.glyph_icon(form.swatches[i], "check", U.DARK)
-        else: form.swatches[i].icon = null
+        var swatch: Dictionary = form.swatches[i]
+        U.set_choice(swatch.button, i == index, false)
+        swatch.button.accessibility_name = swatch.button.tooltip_text + (L10n.text(", selected") if i == index else "")
+        swatch.check.visible = i == index
 
 func _warn(text: String) -> void:
     form.problem.text = text
@@ -677,8 +698,8 @@ func _unpin() -> void:
         hint = L10n.text("The original file stays where it is. Undo restores the card and its threads.")
     U.wrap(U.txt(column, hint, U.BODY, U.SOFT))
     var row := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
-    U.button(row, L10n.text("Cancel"), _hide_popup)
-    U.button(row, L10n.text("Remove card"), _remove.bind(selected), U.CORAL, U.WHITE, "close")
+    U.button(row, L10n.text("Cancel"), _hide_popup, U.CANCEL_FILL, U.ACTIVE_INK).grab_focus()
+    U.button(row, L10n.text("Remove card"), _remove.bind(selected), U.DANGER_FILL, U.ACTIVE_INK, "close")
 
 func _remove(uid: String) -> void:
     var data := current.duplicate(true)
@@ -709,7 +730,8 @@ func _find_cards() -> void:
         elif card.kind == "item" and db.lookup_item(card.item):
             label = db.location(card.item)
         cards.append({"id": card.uid, "title": Data.title(db, card), "description": "Sheet %s   ·   %s" % [int(card.page) + 1, label],
-            "lookup": Data.search_text(db, card), "asset": db.lookup_item(card.get("item", "")), "kind": card.kind})
+            "lookup": Data.search_text(db, card), "asset": db.lookup_item(card.get("item", "")),
+            "kind": card.kind, "url": Data.address(db, card)})
     _picker(cards, false)
 
 func _picker(items: Array, file: bool) -> void:
@@ -720,7 +742,7 @@ func _picker(items: Array, file: bool) -> void:
     form.list = U.col(U.scroll(column, 479), U.SNUG)
     U.stretch(form.list)
     if file:
-        U.button(column, L10n.text("Open Pockets"), app.open.bind("bag"), U.FOG, U.DARK, "bag")
+        U.button(column, L10n.text("Open Pockets"), app.open.bind("bag"), U.FACE, U.INK, "bag")
     form.search.text_changed.connect(_list)
     form.search.text_submitted.connect(_pick_first)
     _list("")
@@ -740,22 +762,24 @@ func _list(query: String, limit := 32) -> void:
         if needle and needle not in item.lookup:
             continue
         if shown >= limit:
-            U.button(form.list, L10n.text("Show more"), _list.bind(query, limit + 32), U.MINT, U.PINE, "down")
+            U.button(form.list, L10n.text("Show more"), _list.bind(query, limit + 32), U.FACE, U.INK, "down")
             break
         if not form.first:
             form.first = item.id
         var row := U.row(U.sheet(form.list, U.WHITE, U.R_CONTROL, U.MD, U.SM), U.GAP)
+        var art: TextureRect
         if item.asset:
-            U.texture(row, U.Art.item(db, item.asset), U.BADGE)
+            art = U.texture(row, U.Art.item(db, item.asset), U.BADGE)
         else:
-            U.glyph(row, "browser" if item.kind == "web" else "edit", U.ICON_FEATURE, U.PINE)
+            art = U.glyph(row, "browser" if item.kind == "web" else "edit", U.ICON_FEATURE, U.INK)
+        db.link_icons.bind_art(art, Icons.origin(item.get("url", item.asset.get("url", ""))))
         var title := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
         U.stretch(title)
         U.trim(U.txt(title, item.title, U.BODY, U.DARK, U.HEAVY))
         U.trim(U.txt(title, item.description, U.SMALL, U.SOFT, U.REGULAR))
         var view: bool = not form.file or pinned.has(item.id)
-        U.button(row, L10n.text("Show") if view else L10n.text("Pin"), _pick.bind(item.id), U.MINT if view else U.PINE,
-            U.DARK if view else U.WHITE, "right" if view else "pin", U.TOOL)
+        U.button(row, L10n.text("Show") if view else L10n.text("Pin"), _pick.bind(item.id),
+            U.FACE if view else U.ACTIVE, U.INK if view else U.ACTIVE_INK, "right" if view else "pin", U.TOOL)
         shown += 1
     if not shown:
         U.txt(form.list, L10n.text("No matches yet."), U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
@@ -808,7 +832,7 @@ func _export_finished(data: Dictionary, key: String) -> void:
     U.wrap(U.txt(column, L10n.text("Your notes, citations and connections are in a separate Markdown file.")))
     var options := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
     U.button(options, L10n.text("Done"), _hide_popup)
-    U.button(options, L10n.text("Open Markdown"), app.use.bind(item.id), U.PINE, U.WHITE, "file")
+    U.button(options, L10n.text("Open Markdown"), app.use.bind(item.id), U.ACTIVE, U.ACTIVE_INK, "file")
 
 func _input(event: InputEvent) -> void:
     if app.mode != "board" or app.busy or not event is InputEventKey or not event.pressed or event.echo:
@@ -837,6 +861,8 @@ func _input(event: InputEvent) -> void:
     elif not ctrl and key == KEY_PAGEDOWN:
         _turn(1)
     elif selected and key in [KEY_ENTER, KEY_KP_ENTER]:
+        if get_viewport().gui_get_focus_owner() is BaseButton:
+            return
         _open_card(selected)
     elif selected and key == KEY_DELETE:
         _unpin()

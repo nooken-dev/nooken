@@ -31,6 +31,16 @@ func setup(database, isolated:bool):
         if entry.item.has("asset"):known.append(entry.item.asset)
     request("recover",{"known":known},_recover)
     auto_query=not isolated and db.settings.get("query_devices",true)
+    if not isolated and not OS.has_feature("web"):
+        db.link_icons.start(request)
+    db.changed.connect(_prepare_links)
+
+
+func _prepare_links(ids: Array, _tiles: Array) -> void:
+    for id in ids:
+        var item: Dictionary = db.objects.get(id, {})
+        if item.get("kind") == "link":
+            db.link_icons.texture(preload("res://features/objects/link_icons.gd").origin(item.get("url", "")))
 
 func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Callable())->int:
     return watch(db.native.start(job,JSON.stringify(args)),complete,progress)
