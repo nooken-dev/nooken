@@ -6012,7 +6012,7 @@ const gameData = {
       "desktop.windows",
       "border_color",
       "\"palette\"",
-      "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml.",
+      "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml. Invalid colors fall back to \"palette\".",
       "game.toml"
     ],
     [

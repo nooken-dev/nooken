@@ -1185,7 +1185,7 @@ show_border = true
 # Border thickness in physical pixels. Defaults to 4, accepts 1 to 12 and rounds to a whole pixel.
 border_width_px = 4.0
 # Use "palette" (default, black) for the desktop.window_border role, "accent" for the current action accent,
-# a quoted hex color, or a "$name" from ui-colors.toml.
+# a quoted hex color, or a "$name" from ui-colors.toml. Invalid colors fall back to "palette".
 border_color = "palette"
 # Title-bar height at normal density in physical pixels, from 20 to 56.
 title_height_px = 28.0

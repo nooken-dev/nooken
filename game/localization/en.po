@@ -13002,8 +13002,8 @@ msgstr "Use"
 msgid "Use "
 msgstr "Use "
 
-msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml."
-msgstr "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml."
+msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml. Invalid colors fall back to \"palette\"."
+msgstr "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml. Invalid colors fall back to \"palette\"."
 
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "Use + and − or two-finger scrolling to adjust your view."

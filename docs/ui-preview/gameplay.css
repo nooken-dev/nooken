@@ -112,9 +112,10 @@ body.cinematic[data-small-preview]:is([data-item-details],[data-inventory-window
 .item-details .detail-actions>.chunk{justify-content:center}
 .item-details .chunk{white-space:normal;overflow-wrap:anywhere}
 .item-details .actions{margin:0;gap:var(--icon-gap)}
-.item-details .detail-actions .actions>.chunk,.item-details>.actions>.primary{flex:1}
-.item-details :is(.detail-actions .chunk,.actions>.primary){padding-inline:calc(var(--button-inset) + var(--icon-size))}
-.item-details :is(.detail-actions .chunk,.actions>.primary)>.sym{position:absolute;inset-inline-start:var(--button-inset)}
+/* Place fills the remaining footer width even when Open is the primary action. */
+.item-details .detail-actions .actions>.chunk,.item-details>.actions>[data-act^="place:"]{flex:1}
+.item-details :is(.detail-actions .chunk,[data-act^="place:"]){padding-inline:calc(var(--button-inset) + var(--icon-size))}
+.item-details :is(.detail-actions .chunk,[data-act^="place:"])>.sym{position:absolute;inset-inline-start:var(--button-inset)}
 .item-details :is(.detail-actions>.primary,.gameplay-scroll + .actions>.chunk){min-height:var(--large)}
 #world-hud .bay-floor-file{--art:var(--settings-choice-height);width:var(--art);height:var(--art)}
 .bay-floor-file>.miniature{pointer-events:none}
@@ -642,8 +643,8 @@ body>.tutorial-demo{position:fixed;z-index:30;pointer-events:none}
   .gameplay-grid,.gameplay-album .gameplay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pocket-search{flex-wrap:wrap}
   .pocket-search .bay-search{flex-basis:100%}
-  .item-details :is(.detail-actions .chunk,.actions>.primary){padding-inline:var(--icon-gap);gap:var(--icon-gap)}
-  .item-details :is(.detail-actions .chunk,.actions>.primary)>.sym{position:static;flex:none}
+  .item-details :is(.detail-actions .chunk,[data-act^="place:"]){padding-inline:var(--icon-gap);gap:var(--icon-gap)}
+  .item-details :is(.detail-actions .chunk,[data-act^="place:"])>.sym{position:static;flex:none}
   .storage-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .storage-item.choice:not(:has(+.round)),.storage-row>.chunk{grid-column:1/-1}
   .storage-row>.chunk{min-width:0}

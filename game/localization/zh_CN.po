@@ -12995,8 +12995,8 @@ msgstr "使用"
 msgid "Use "
 msgstr "使用 "
 
-msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml."
-msgstr "使用 \"palette\"（默认黑色）选择 desktop.window_border 角色，使用 \"accent\" 选择当前强调色，也可输入带引号的十六进制颜色或 ui-colors.toml 中的 \"$name\"。"
+msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml. Invalid colors fall back to \"palette\"."
+msgstr "使用 \"palette\"（默认黑色）选择 desktop.window_border 角色，使用 \"accent\" 选择当前强调色，也可输入带引号的十六进制颜色或 ui-colors.toml 中的 \"$name\"。无效颜色会回退到 \"palette\"。"
 
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "使用 + 和 - 或两指滚动来调整您的视图。"

@@ -1103,6 +1103,10 @@ frame.onload = async () => {
               itemDetails.textContent.includes('Travel chest') && itemBounds.x>=0 && itemBounds.y>=0 &&
               itemBounds.right<=width && itemBounds.bottom<=height,
               'Details opens a standalone chest window at '+width)
+        const placement=get('[data-act="place:trunk"]')
+        check(!placement.classList.contains('primary') &&
+              Math.abs(placement.getBoundingClientRect().right-placement.parentElement.getBoundingClientRect().right)<1,
+              'Place fills the end of the footer when Open chest is the primary action at '+width)
         const close=get('#close')
         check(doc.activeElement===close, 'The item window opens with Close focused')
         keydown(close,'Tab',true)

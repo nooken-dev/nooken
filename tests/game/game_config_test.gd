@@ -35,9 +35,9 @@ func _exercise() -> void:
     for appearance in ["light","dark"]:
         U.apply_theme(appearance)
         var frame := Appearance.settings()
-        _check(frame.show_title_bar and frame.show_border and frame.border_width_px == 4.
-            and frame.border_color == U.color(U.ACTIVE) and frame.corner_radius_px == 12. and not frame.show_shadow,
-            "Stock %s app windows use a rounded 4 px accent frame with shadows off" % appearance)
+        _check(not frame.show_title_bar and frame.show_border and frame.border_width_px == 4.
+            and frame.border_color == U.color(&"desktop.window_border") and frame.corner_radius_px == 12. and not frame.show_shadow,
+            "Stock %s windows use a rounded 4 px palette border with no title bar or shadow" % appearance)
     U.apply_theme(original_appearance)
     var window := Appearance.settings()
     var stock_border: Color = window.border_color
@@ -107,9 +107,9 @@ paper = "#a6b9c8"
     app.open("build")
     _check_zoom(app,11.,16.,"Builder")
     app.close_all()
-    app.open("camera")
-    _check_zoom(app,4.,7.,"Snapshot")
-    app.close_all()
+    app.stage.free_cam = true
+    _check_zoom(app,4.,7.,"Free camera")
+    app.stage.free_cam = false
 
     var forced := edit + "\n[profile]\noverride_saved_preferences = true\n"
     _replace(patch, forced)
@@ -154,7 +154,7 @@ func _check_fragments(app: App, folder: String, patch: String) -> void:
     DirAccess.make_dir_recursive_absolute(folder)
     _write(folder.path_join("notes.txt"),"This text is outside the configuration.")
     var stock_fragment := "[world.movement]\nwalk_speed = 3.2\nrun_speed = 5.2\n"
-    var upper_fragment := '[world.movement]\nwalk_speed = 3.6\n[ui.colors]\ndialog_surface = "#a6b9c8"\n[ui.palette]\npaper = "$dialog_surface"\nactive = "#2b8a78"\n'
+    var upper_fragment := '[world.movement]\nwalk_speed = 3.6\n[ui.colors]\ndialog_surface = "#a6b9c8"\n[ui.palette]\npaper = "$dialog_surface"\nactive = "#2b8a78"\n[ui.palette.shared.desktop]\nwindow_border = "#394657"\n'
     _replace(late,upper_fragment)
     _replace(early,stock_fragment)
     await _wait_for_reload(config,late,upper_fragment)
@@ -162,12 +162,14 @@ func _check_fragments(app: App, folder: String, patch: String) -> void:
         and is_equal_approx(app.stage.walking_speed(true),5.2),
         "Discover a new folder, merge sibling settings, and let the later filename win")
     _check(style.bg_color == Color("a6b9c8"),"A new palette fragment repaints an existing control")
-    _check(Appearance.settings().border_color == Color("2b8a78"),"The default app outline follows a live accent override")
+    _check(Appearance.settings().border_color == Color("394657"),"The default app outline follows the live desktop border role")
 
     var edited := upper_fragment.replace("#a6b9c8","#a37935")
+    edited += '\n[desktop.windows]\nborder_color = "accent"\n'
     _replace(late,edited)
     await _wait_for_reload(config,late,edited)
     _check(style.bg_color == Color("a37935"),"Saving an existing fragment updates its variable live")
+    _check(Appearance.settings().border_color == Color("2b8a78"),"An explicit accent outline follows the active color")
 
     var local := "[world.movement]\nwalk_speed = 3.9\n"
     _replace(patch,local)

@@ -59,6 +59,18 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
     exit=await new Promise((ok,fail)=>{child.on('error',fail);child.on('close',ok)})
   } finally {clearTimeout(timer)}
   const errors = log.split(/\r?\n/).filter(line=>/^(?:(?:SCRIPT |USER |SHADER )?ERROR:|FAIL(?:ED)?\b|TIMEOUT|WARNING:)/.test(line))
+  // These suites deliberately trigger a warning in the HUD log or break
+  // two TOML inputs. Retain the raw log and fail on any extra occurrence.
+  if (name==='debug_console_test') {
+    const probe=errors.indexOf('WARNING: Console QA warning message')
+    if (probe!==-1) errors.splice(probe,1)
+  } else if (name==='game_config_test') {
+    const prefix='WARNING: Landside config kept its previous settings. '+childEnv.PUFFIN_QA_PROFILES+'/appdata/GameOS/Puffin Bay/'
+    for (const file of [/^game-config-qa-\d+\/config\.d\/10-overrides\.toml$/, /^game-config-qa-\d+\/game\.local\.toml$/]) {
+      const probe=errors.findIndex(line=>line.startsWith(prefix) && file.test(line.slice(prefix.length)))
+      if (probe!==-1) errors.splice(probe,1)
+    }
+  }
   const count=inspect(log)
   const passed=exit===0 && !errors.length && (count>0 || name==='seed_test' && log.includes('Save revision 1'))
   const result={name,passed,seconds:((Date.now()-start)/1000),count,exit,errors:errors.slice(0,10)}
