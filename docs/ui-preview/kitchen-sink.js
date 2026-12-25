@@ -232,23 +232,33 @@ function anchorScale(button) {
 }
 function placeNear(panel, button) {
   const box = button.getBoundingClientRect()
-  const edge = button.closest('.app-dock')?.getBoundingClientRect() || box
+  const widgets = panel === controlTip ? button.closest('.widget-column.hud-left') : null
+  const edge = (widgets || button.closest('.app-dock'))?.getBoundingClientRect() || box
   const locationPicker = button.matches('.dock-island')
   const scale = anchorScale(button)
   panel.style.zoom = scale
   const width = panel.offsetWidth * scale, height = panel.offsetHeight * scale
-  const gap = Number.parseFloat(token(locationPicker?'picker-inset':panel===optionList?'picker-gap':'icon-gap')) * scale
+  const gap = (widgets ? paintMetric('SM') : Number.parseFloat(token(locationPicker?'picker-inset':panel===optionList?'picker-gap':'icon-gap'))) * scale
   const below = innerHeight - edge.bottom
-  const downward = below >= height + gap || below > edge.top
-  const top = downward ? edge.bottom + gap : edge.top - height - gap
+  const downward = !widgets && (below >= height + gap || below > edge.top)
+  let top = downward ? edge.bottom + gap : edge.top - height - gap
   const row=button.closest('.row')?.getBoundingClientRect()
   const alignEnd=button.closest('.removable-drive')||(row&&box.right>=row.right-2)
-  const ideal = panel===optionList&&!locationPicker&&!panel.classList.contains('dock-desktop-menu') ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
-  const left = Math.max(12,Math.min(innerWidth-width-12,ideal))
+  let ideal = panel===optionList&&!locationPicker&&!panel.classList.contains('dock-desktop-menu') ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
+  if (widgets) {
+    top -= widgets.querySelector('.widget-collapse').getBoundingClientRect().height
+    const beside = edge.right + widgets.querySelector('.widget-edge').getBoundingClientRect().width + gap
+    if ((box.top > edge.top || top < gap) && beside + width <= innerWidth - gap) {
+      ideal = beside
+      top = box.top + (box.height - height) / 2
+    }
+  }
+  const inset = widgets ? gap : paintMetric('MD') * scale
+  const left = Math.max(inset,Math.min(innerWidth-width-inset,ideal))
   panel.style.setProperty('--from-edge', downward ? '-6px' : '6px')
   panel.style.setProperty('--anchor-y', downward ? 'top' : 'bottom')
   panel.style.setProperty('--anchor-x', (box.left + box.width/2 - left) / scale + 'px')
-  panel.style.top = Math.max(12,Math.min(innerHeight - height - 12,top)) / scale + 'px'
+  panel.style.top = Math.max(inset,Math.min(innerHeight - height - inset,top)) / scale + 'px'
   panel.style.left = left / scale + 'px'
 }
 function hideControlTip() {

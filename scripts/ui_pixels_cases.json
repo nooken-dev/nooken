@@ -9,6 +9,47 @@
       "web": {"route": "hud"}
     },
     {
+      "id": "hud-widget-controls",
+      "title": "Hover the clock to reveal the widget controls",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [{"action": "hover", "target": "IslandClock", "ms": 900}],
+        "assertions": [
+          {"target": "IslandClock", "expect": {"hovered": true}},
+          {"target": "ToggleWidgets", "expect": {"fully_visible": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "hover", "target": ".w-environment .widget-face", "ms": 900}],
+        "expect": {"view": "hud", "visible": [".widget-column:hover .widget-collapse"]}
+      }
+    },
+    {
+      "id": "hud-widget-collapse-hover",
+      "title": "Move from the clock hint to Collapse widgets",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [
+          {"action": "hover", "target": "IslandClock", "ms": 900},
+          {"action": "hover", "target": "ToggleWidgets", "ms": 240}
+        ],
+        "assertions": [
+          {"target": "ToggleWidgets", "expect": {"fully_visible": true, "hovered": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "hover", "target": ".w-environment .widget-face", "ms": 900},
+          {"action": "hover", "target": ".widget-collapse", "ms": 240}
+        ],
+        "expect": {"view": "hud", "visible": [".widget-collapse:hover"]}
+      }
+    },
+    {
       "id": "usb-drive-connected",
       "category": "Island",
       "native": {

@@ -535,7 +535,7 @@ func _control(target: String) -> Control:
 func _visible(node: Control) -> bool:
     if not node.is_visible_in_tree() or node.get_viewport() != root or node.is_queued_for_deletion(): return false
     if is_zero_approx(node.self_modulate.a): return false
-    var parent := node.get_parent()
+    var parent: Node = node
     while parent != root:
         if parent.is_queued_for_deletion() or (parent is CanvasLayer and not parent.visible): return false
         if parent is CanvasItem and is_zero_approx(parent.modulate.a): return false
@@ -578,7 +578,10 @@ func _reveal(node: Control) -> void:
 func _mouse_action(node: Control, step: Dictionary) -> String:
     var action: String = step.action
     if node:
-        if action != "scroll": await _reveal(node)
+        # A hover sweep probes the target where the player saw it. Asking
+        # nested ScrollContainers to reveal it again can scroll the parent.
+        if action != "scroll" and (action != "hover" or not _clipped_rect(node).is_equal_approx(_rect(node))):
+            await _reveal(node)
         if not is_instance_valid(node) or not _visible(node): return "%s target disappeared." % action
         var hitbox := _clipped_rect(node)
         if not hitbox.has_area(): return "%s target %s is outside the viewport." % [action, node.name]

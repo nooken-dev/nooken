@@ -291,6 +291,22 @@ func _collapse(tag: String, keyboard := false) -> void:
     check(toggle.accessibility_name == "Collapse widgets" and is_equal_approx(toggle.modulate.a, 1.),
         "Hover reveals the collapse action " + tag)
     await _snap("collapse-" + tag)
+    await create_timer(.62).timeout
+    var hint: PopupPanel
+    for child in clock.get_children():
+        if child is PopupPanel and child.visible:
+            hint = child
+            break
+    if DisplayServer.get_name() != "headless":
+        var controls: Rect2 = widgets.get_global_rect().merge(toggle.get_global_rect()).merge(edge.get_global_rect())
+        check(hint and not Rect2(hint.position, hint.size).intersects(controls),
+            "Clock hint leaves the path to Collapse and resize clear " + tag)
+    hover.position = toggle.get_global_rect().get_center()
+    hover.global_position = hover.position
+    root.push_input(hover, true)
+    await settle()
+    check(toggle.is_hovered() and is_equal_approx(toggle.modulate.a, 1.),
+        "The pointer can reach Collapse after reading the clock hint " + tag)
     await press(toggle)
     await settle()
     check(restore.is_visible_in_tree() and restore.accessibility_name == "Expand widgets"

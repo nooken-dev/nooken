@@ -920,6 +920,12 @@ frame.onload = async () => {
       }
       const toggle = get('.widget-collapse'), restore = get('.widget-restore')
       const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
+      win.cueControlTip(clock, true)
+      const clockTip = get('#control-tooltip').getBoundingClientRect()
+      check(clockTip.width > 0 && (clockTip.bottom <= toggle.getBoundingClientRect().top ||
+            clockTip.left >= edge.getBoundingClientRect().right),
+            'The clock hint leaves the path to Collapse and resize clear at '+width)
+      win.hideControlTip()
       const printer = get('.w-printer_camera')
       check(printer.querySelector('.printer-track').offsetWidth > 0 &&
             printer.querySelector('.printer-percent').textContent === '68%',
