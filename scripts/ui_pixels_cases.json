@@ -2695,6 +2695,8 @@
         ],
         "assertions": [
           {"target": "text:Remove Harbor Notes?", "expect": {"visible": true}},
+          {"target": "PluginRemovalDetail", "expect": {"fully_visible": true}},
+          {"target": "TogglePlugin", "expect": {"visible": false}},
           {"target": "CancelPluginRemoval", "expect": {"visible": true, "focused": true}},
           {"target": "ConfirmPluginRemoval", "expect": {"fully_visible": true}}
         ]
@@ -2704,7 +2706,10 @@
         "steps": [
           {"action": "click", "target": "[data-act='askSamplePluginRemoval']"}
         ],
-        "expect": {"visible": ["[data-act='cancelSamplePluginRemoval']"]}
+        "expect": {
+          "visible": ["[data-act='cancelSamplePluginRemoval']:focus", "#remove-plugin-detail", "[data-act='removeSamplePlugin']"],
+          "hidden": ["[data-key='helloPlugin']", "[data-act='runSamplePlugin']"]
+        }
       }
     },
     {
@@ -2756,12 +2761,23 @@
         ],
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "On"}},
-          {"target": "RemovePlugin", "expect": {"visible": true}},
+          {"target": "RemovePlugin", "expect": {"visible": true, "focused": true}},
           {"target": "ConfirmPluginRemoval", "expect": {"visible": false}}
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugins"}
+      "web": {
+        "route": "hello_settings",
+        "steps": [
+          {"action": "click", "target": "[data-act='askSamplePluginRemoval']"},
+          {"action": "click", "target": "[data-act='cancelSamplePluginRemoval']"}
+        ],
+        "expect": {
+          "view": "hello_settings",
+          "visible": ["[data-act='askSamplePluginRemoval']:focus", "[data-key='helloPlugin'][aria-checked='true']"],
+          "hidden": ["[data-act='removeSamplePlugin']"]
+        }
+      }
     },
     {
       "id": "addon-removed",
@@ -2790,7 +2806,19 @@
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugins"}
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "click", "target": "#content [data-go='hello_settings']"},
+          {"action": "click", "target": "[data-act='askSamplePluginRemoval']"},
+          {"action": "click", "target": "[data-act='removeSamplePlugin']"}
+        ],
+        "expect": {
+          "view": "plugins",
+          "visible": ["[data-act='chooseSampleZip']"],
+          "hidden": ["#content [data-go='hello_settings']"]
+        }
+      }
     },
     {
       "id": "addon-theme-consent",
@@ -3069,6 +3097,24 @@
         "expect": {"view": "guide", "visible": ["[data-act=patternMeasure][aria-pressed=true]", ".pattern-scale"]}
       },
       "boundary": "The offline guide demonstrates shared spacing, actions and screen transitions in a separate example."
+    },
+    {
+      "id": "guide-composition-decision",
+      "category": "Guide",
+      "title": "A decision in the same frame",
+      "web": {
+        "route": "guide-composition",
+        "steps": [
+          {"action": "click", "target": "[data-act='patternPage:detail']"},
+          {"action": "click", "target": "[data-act='patternRemove']"}
+        ],
+        "expect": {
+          "view": "guide",
+          "visible": ["[data-act='patternPage:cancel']:focus", "#pattern-change-detail"],
+          "hidden": ["dialog[open]", "[data-act='patternRemove']"]
+        }
+      },
+      "boundary": "This example belongs to Screen patterns in the offline guide. HUD and plugin decisions exercise the same layout in the game."
     },
     {
       "id": "guide-buttons",

@@ -12360,6 +12360,9 @@ msgstr "Este canto está vazio."
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "Isso cria arquivos no seu computador. Os arquivos existentes permanecem intocados. Se um nome for tirado, a nova cópia receberá um número."
 
+msgid "This deletes the installed package. To use it again, reinstall it from a ZIP file."
+msgstr "Isso exclui o pacote instalado. Para usar o plugin de novo, reinstale-o a partir de um arquivo ZIP."
+
 msgid "This device"
 msgstr "Este dispositivo"
 

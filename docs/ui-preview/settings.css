@@ -316,19 +316,19 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .hud-edit-page :is([data-act^="clearHud:"],[data-act^="removeHud:"]):enabled{color:var(--red)}
 .hud-editor-actions h3{font-size:var(--library-body);white-space:nowrap}
 .hud-editor-actions>.chunk{min-height:var(--picker-height);font-size:var(--library-name)}
-.bay-page:has(>.hud-change){min-height:100%;padding-bottom:0}
-.hud-change{display:grid;align-items:center;flex:1;min-width:0}
-.hud-change>.bay-card{min-width:0;padding:var(--dialog-gap);gap:var(--library-gap);border-radius:var(--toast-corner)}
-.hud-change h3{font-size:var(--settings-lead)}
-.hud-change p{font-size:var(--library-body);color:var(--ink)}
-.hud-change .actions{justify-content:flex-end;gap:var(--icon-gap)}
-.hud-change .chunk{white-space:normal}
+.bay-page:has(>.settings-change){min-height:100%;padding-bottom:0}
+.settings-change{display:grid;align-items:center;flex:1;min-width:0}
+.settings-change>.bay-card{min-width:0;padding:var(--dialog-gap);gap:var(--library-gap);border-radius:var(--toast-corner)}
+.settings-change h3{font-size:var(--settings-lead)}
+.settings-change p{font-size:var(--library-body);color:var(--ink)}
+.settings-change .actions{justify-content:flex-end;gap:var(--icon-gap)}
+.settings-change .chunk{white-space:normal}
 @media(max-height:480px){
-  #content:has(.hud-change){padding-block:0}
-  .hud-change>.bay-card{padding:var(--library-tight) var(--icon-gap);gap:var(--watch-line-gap);border-radius:var(--control-corner)}
-  .hud-change .bay-card h3{font-size:var(--library-name);line-height:1.15}
-  .hud-change p{font-size:var(--library-caption);line-height:1.15}
-  .hud-change .actions .chunk{min-height:var(--compact)}
+  #content:has(.settings-change){padding-block:0}
+  .settings-change>.bay-card{padding:var(--library-tight) var(--icon-gap);gap:var(--watch-line-gap);border-radius:var(--control-corner)}
+  .settings-change .bay-card h3{font-size:var(--library-name);line-height:1.15}
+  .settings-change p{font-size:var(--library-caption);line-height:1.15}
+  .settings-change .actions .chunk{min-height:var(--compact)}
 }
 .hud-catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--icon-gap);min-height:var(--library-page-button)}
 .hud-pager{display:flex;align-items:center;gap:var(--icon-gap);white-space:nowrap}

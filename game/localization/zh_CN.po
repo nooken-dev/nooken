@@ -12353,6 +12353,9 @@ msgstr "这个角落是空的"
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "将在电脑上创建文件，现有文件保持不变。如果文件重名，新副本的名称会自动加上编号。"
 
+msgid "This deletes the installed package. To use it again, reinstall it from a ZIP file."
+msgstr "这会删除已安装的插件包。如需再次使用，请从 ZIP 文件重新安装。"
+
 msgid "This device"
 msgstr "此设备"
 

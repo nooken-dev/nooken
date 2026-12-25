@@ -12360,6 +12360,9 @@ msgstr "This corner is empty"
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 
+msgid "This deletes the installed package. To use it again, reinstall it from a ZIP file."
+msgstr "This deletes the installed package. To use it again, reinstall it from a ZIP file."
+
 msgid "This device"
 msgstr "This device"
 

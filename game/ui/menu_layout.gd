@@ -86,6 +86,15 @@ static func decisions(parent: Control) -> HFlowContainer:
     return actions
 
 
+# The editor and this prompt take turns in the same body. Keep the question,
+# consequence and actions together, even when the actions need a second line.
+static func confirmation(parent: Control, title: String, detail: String, prefix: String) -> HFlowContainer:
+    var box := U.col(U.sheet(parent,U.WHITE,U.R_GROUP,U.LG,U.LG),U.MD)
+    U.wrap(U.txt(box,title,U.LEAD,U.DARK,U.HEAVY)).name = prefix + "Title"
+    U.wrap(U.txt(box,detail,U.BODY,U.INK,U.REGULAR)).name = prefix + "Detail"
+    return decisions(box)
+
+
 # Tiles have room for two lines. Action rows fit a single line beside the icon.
 static func caption(tile: Button, parent: Control, title: String, selected: bool, in_row := false) -> Label:
     var ink := U.ACTIVE_INK if selected else U.INK

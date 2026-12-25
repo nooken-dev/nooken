@@ -1947,6 +1947,22 @@ frame.onload = async () => {
     get('#content [data-act=back]').click()
     check(doc.body.dataset.view==='harbor_robot_settings' && get('#content [data-act=previewHarborRobot]'),
           'Cancel returns to Harbor Robot details')
+    for (const exit of ['Escape','Back','Cancel']){
+      const scroller=get('#content')
+      scroller.scrollTop=scroller.scrollHeight
+      const position=scroller.scrollTop
+      get('[data-act=askSamplePluginRemoval]').click()
+      const cancel=get('[data-act=cancelSamplePluginRemoval]')
+      check(doc.activeElement===cancel && !doc.querySelector(enableRobot) &&
+        get('#remove-plugin-detail').textContent.includes('ZIP') && cancel.getAttribute('aria-describedby').includes('remove-plugin-title'),
+        'The removal decision explains the consequence, hides plugin actions and starts on Cancel')
+      if(exit==='Escape')keydown(cancel,'Escape')
+      else if(exit==='Back')get('#trail [data-act=back]').click()
+      else cancel.click()
+      check(doc.activeElement===get('[data-act=askSamplePluginRemoval]') &&
+        get(enableRobot).getAttribute('aria-checked')==='true' && scroller.scrollTop===position,
+        exit+' returns to the removal action and keeps the plugin enabled')
+    }
     get('[data-act=askSamplePluginRemoval]').click()
     get('[data-act=removeSamplePlugin]').click()
     get('#trail [data-act=back]').click()
@@ -1985,6 +2001,10 @@ frame.onload = async () => {
     frame.getBoundingClientRect()
     bay.go('hud',true)
     check(get('#resume').offsetTop!==21,'HUD ignores drafts')
+    get('#resume').click()
+    check(doc.body.dataset.view==='settings','The HUD Settings button opens the actual settings sheet')
+    get('#back').click()
+    check(doc.body.dataset.view==='hud','The Back hint returns from Settings to the island')
     bay.go('config',true)
     get('#stock-apply').click()
     bay.go('hud',true)
@@ -2280,9 +2300,15 @@ frame.onload = async () => {
             const remove=get('[data-act=patternRemove]')
             remove.focus()
             remove.click()
-            check(doc.activeElement.matches('dialog .cancel'),'Destructive example focuses the safe exit')
+            check(doc.activeElement.matches('[data-pattern-decision] .cancel') && get('[data-pattern-detail]').inert &&
+                  !doc.querySelector('dialog[open]') && page.offsetHeight===height,
+                  'The decision replaces the editor in place and focuses the safe exit')
             keydown(doc.activeElement,'Escape')
             check(!doc.querySelector('dialog[open]') && doc.activeElement===remove,'Cancel restores the caller')
+            remove.click()
+            get('#back').focus()
+            get('#back').click()
+            check(doc.activeElement===remove,'The Back hint cancels the current example decision')
             remove.click()
             press('patternSet:off')
             check(doc.activeElement.matches('[data-act="patternSet:on"]'),'After removal the action can be undone')

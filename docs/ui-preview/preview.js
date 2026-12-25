@@ -242,7 +242,8 @@ function dialog(type, release){
   }
 }
 $('#close').onclick=e=>guide||e.currentTarget.hasAttribute('data-return')?previewBack():island()
-$('#back').onclick=$('#resume').onclick=back
+$('#back').onclick=()=>handle('Escape')
+$('#resume').onclick=()=>bay.go('settings')
 $('#heading').onclick=e=>bay.openNavigation(e.currentTarget)
 $('#theme').onclick=()=>{values.theme=body.classList.contains('dark')?1:0;render(false)}
 $('#flip').onclick=()=>guide?bay.go('settings'):bay.go('guide')
@@ -295,9 +296,9 @@ function handle(k,pad=false){
 if(bay.hudOverflowOpen())return bay.hudOverflowKey(k,pad)
 const a=document.activeElement
 if(k==='Escape'){
-  if(!modal.open&&!flyout&&guide&&a.closest('[data-pattern-detail]:not([inert])')){
-    $('[data-act="patternPage:back"]').click()
-    return true
+  if(!modal.open&&!flyout&&guide&&(a.closest('.pattern-pages')||a.id==='back')){
+    const exit=$('.pattern-pages>section:not([inert]) :is([data-act="patternPage:cancel"],[data-act="patternPage:back"])')
+    if(exit){exit.click();return true}
   }
   if(!modal.open&&!flyout&&!guide&&bay.key(k))return true
   previewBack(true);return true

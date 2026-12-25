@@ -163,14 +163,45 @@ func _run() -> void:
         and _app.ui.shortcuts.button_for("visor") != null, "Re-enabling restores the headset, HUD shortcut, and saved wear state")
     await process_frame
     _press(_app.ui, "Plugin_" + ID.validate_node_name())
-    _press(_app.ui, "RemovePlugin")
-    _press(_app.ui, "CancelPluginRemoval")
-    _check(_entry(ID).active, "Cancel keeps the plugin installed and enabled")
+    await _cancel_removal()
     _press(_app.ui, "RemovePlugin")
     _press(_app.ui, "ConfirmPluginRemoval")
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
     await _finish()
+
+
+func _cancel_removal() -> void:
+    for action in ["CancelPluginRemoval", "Escape", "MenuBack"]:
+        await process_frame
+        var trigger := _app.ui.find_child("RemovePlugin", true, false) as Button
+        if not trigger: return
+        var scroll := _app.ui.find_child("SettingsScroll", true, false) as ScrollContainer
+        trigger.grab_focus()
+        await process_frame
+        var offset := scroll.scroll_vertical
+        _check(trigger.size.x <= ceilf(trigger.get_combined_minimum_size().x), "Removal fits its label and leaves room for the plugin")
+        _press(_app.ui, "RemovePlugin")
+        await process_frame
+        var cancel := _app.ui.find_child("CancelPluginRemoval", true, false) as Button
+        var toggle := _app.ui.find_child("TogglePlugin", true, false) as Button
+        _check(cancel and cancel.has_focus() and not cancel.accessibility_description.is_empty(),
+            "Removing a plugin starts with a named, focused safe choice")
+        _check(not toggle or not toggle.is_visible_in_tree(), "The decision replaces the plugin controls")
+        if action == "Escape":
+            var event := InputEventKey.new()
+            event.keycode = KEY_ESCAPE
+            event.pressed = true
+            root.push_input(event)
+            event.pressed = false
+            root.push_input(event)
+        else:
+            _press(_app.ui, action)
+        await process_frame
+        await process_frame
+        _check(_entry(ID).active and _app.mode == "plugin_details" and is_instance_valid(trigger)
+            and trigger.is_visible_in_tree() and trigger.has_focus() and scroll.scroll_vertical == offset,
+            action + " returns to the same control and leaves the plugin enabled")
 
 
 func _playable_characters(folder: String) -> void:

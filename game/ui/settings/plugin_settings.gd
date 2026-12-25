@@ -14,7 +14,10 @@ var _list: VBoxContainer
 var _feedback: Label
 var _plugin := ""
 var _detail_snapshot: Array = []
-var _removing := false
+var _editor: Book
+var _prompt: VBoxContainer
+var _remove_action: Button
+var _editor_scroll := 0
 var sample_package_picker := Callable()
 
 
@@ -39,10 +42,13 @@ func draw(params: Dictionary) -> void:
 
 func details(params: Dictionary) -> void:
     _plugin = params.get("plugin", "")
-    var book := _book(params.get("title", L10n.text("Plugin settings")))
-    var box := book.scroll_page()
-    _scroll = book.scroll
+    _editor = _book(params.get("title", L10n.text("Plugin settings")))
+    var box := _editor.body
+    _scroll = _editor.scroll
     _list = U.col(box, U.LG)
+    _prompt = U.col(box, 0, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(_prompt, true)
+    _prompt.hide()
     _add_feedback(box)
     _refresh()
 
@@ -70,13 +76,19 @@ func leave() -> void:
     _feedback = null
     _plugin = ""
     _detail_snapshot.clear()
-    _removing = false
+    _editor = null
+    _prompt = null
+    _remove_action = null
 
 
 func cancel_prompt() -> bool:
-    if not _removing: return false
-    _removing = false
-    _refresh(&"RemovePlugin")
+    if not is_instance_valid(_prompt) or not _prompt.visible: return false
+    _prompt.hide()
+    _list.show()
+    _editor.local_parent()
+    _editor.turn_page()
+    _remove_action.grab_focus()
+    _scroll.set_deferred(&"scroll_vertical", _editor_scroll)
     return true
 
 
@@ -96,6 +108,8 @@ func _refresh(focus_action := &"") -> void:
             _detail_snapshot = snapshot
         else:
             _detail_snapshot.clear()
+        # An installation change invalidates the choice for the old package.
+        cancel_prompt()
     var focused := _list.get_viewport().gui_get_focus_owner()
     if focus_action == &"" and focused and _list.is_ancestor_of(focused):
         focus_action = focused.name
@@ -167,10 +181,8 @@ func _draw_details(entry: Dictionary) -> void:
     elif not entry.has_interface and not entry.blocked:
         U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
     if not entry.bundled:
-        if _removing:
-            _remove_prompt(entry.name)
-        else:
-            U.danger(_list, L10n.text("Remove plugin"), _ask_remove, "trash").name = "RemovePlugin"
+        _remove_action = U.danger(Layout.flow(_list), L10n.text("Remove plugin"), _ask_remove.bind(entry.name), "trash")
+        _remove_action.name = "RemovePlugin"
 
 
 static func _interface_status(id: String, enabled: bool) -> String:
@@ -221,20 +233,29 @@ func _toggle(id: String, enabled: bool) -> void:
     _show_result(_manager.set_enabled(id, enabled))
 
 
-func _ask_remove() -> void:
-    _removing = true
-    _refresh(&"CancelPluginRemoval")
-
-
-func _remove_prompt(title: String) -> void:
-    var content := section(_list, L10n.text("Remove %s?") % title)
-    var row := Layout.decisions(content)
-    U.cancel(row, L10n.text("Cancel"), cancel_prompt).name = "CancelPluginRemoval"
-    U.danger(row, L10n.text("Remove plugin"), _remove, "trash").name = "ConfirmPluginRemoval"
+func _ask_remove(plugin_name: String) -> void:
+    if _prompt.visible: return
+    _editor_scroll = _scroll.scroll_vertical
+    _list.hide()
+    _feedback.hide()
+    _editor.local_parent(_editor.picker.text, cancel_prompt)
+    U.clear(_prompt)
+    var title := L10n.text("Remove %s?") % plugin_name
+    var detail := L10n.text("This deletes the installed package. To use it again, reinstall it from a ZIP file.")
+    var row := Layout.confirmation(_prompt, title, detail, "PluginRemoval")
+    var cancel := U.cancel(row, L10n.text("Cancel"), cancel_prompt)
+    cancel.name = "CancelPluginRemoval"
+    cancel.accessibility_description = title + " " + detail
+    var remove := U.danger(row, L10n.text("Remove plugin"), _remove, "trash")
+    remove.name = "ConfirmPluginRemoval"
+    remove.accessibility_description = detail
+    _prompt.show()
+    _editor.turn_page()
+    cancel.grab_focus()
 
 
 func _remove() -> void:
-    if not _removing: return
+    if not _prompt.visible: return
     var error: String = _manager.remove_plugin(_plugin)
     if error.is_empty():
         _options.app.back()

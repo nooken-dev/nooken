@@ -793,6 +793,11 @@ commands.addHud=(corner,id)=>{
   hudQuery='';hudPage=0;hudEditorFocus=id
   render(false,`[data-act="removeHud:${corner}:${lists[corner].length-1}"]`)
 }
+function settingsDecisionCard(id,title,detail,cancel,confirm,label,icon){
+  return card('',`<h3 id="${id}-title">${esc(title)}</h3><p id="${id}-detail">${esc(detail)}</p>`,
+    actions(button('Cancel',`data-act="${cancel}" aria-describedby="${id}-title ${id}-detail"`,'','cancel'),
+      button(label,`data-act="${confirm}" aria-describedby="${id}-detail"`,icon,'danger')))
+}
 function askHudChange(scope){
   const trigger=content.querySelector(`[data-act="${scope==='defaults'?'restoreHud':'clearHud:'+scope}"]`)
   if(!trigger||trigger.disabled||content.querySelector('[data-hud-change]'))return
@@ -805,16 +810,12 @@ function askHudChange(scope){
   const fps=!fpsOnly&&scope!=='bottom'&&values.show_fps?' This also hides the FPS counter.':''
   const icon=reset?'undo':both&&!fpsOnly?'trash':'minus'
   const prompt=document.createElement('section')
-  prompt.className='hud-change'
+  prompt.className='settings-change'
   prompt.dataset.hudChange=scope
   prompt.dataset.scroll=content.scrollTop
-  prompt.innerHTML=card(title,`<p id="hud-change-detail">${esc(detail+fps)}</p>`,
-    actions(act('Cancel','cancelHudChange','','cancel'),
-      act(fpsOnly?'Hide FPS':trigger.textContent.trim(),'confirmHudChange',icon,'danger')))
-  prompt.querySelector('h3').id='hud-change-title'
+  prompt.innerHTML=settingsDecisionCard('hud-change',title,detail+fps,'cancelHudChange',
+    'confirmHudChange',fpsOnly?'Hide FPS':trigger.textContent.trim(),icon)
   const cancel=prompt.querySelector('.cancel')
-  cancel.setAttribute('aria-describedby','hud-change-title hud-change-detail')
-  prompt.querySelector('.danger').setAttribute('aria-describedby','hud-change-detail')
   const editor=content.querySelector('.hud-edit-page')
   editor.hidden=true
   book.querySelector('.hud-editor-footer').hidden=true
@@ -1121,6 +1122,12 @@ const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:game
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
+let pluginEditorScroll=0
+function removalPrompt(plugin){
+  const detail='This deletes the installed package. To use it again, reinstall it from a ZIP file.'
+  return '<section class="settings-change">'+settingsDecisionCard('remove-plugin','Remove '+plugin.label+'?',
+    detail,'cancelSamplePluginRemoval','removeSamplePlugin','Remove plugin','trash')+'</section>'
+}
 values.helloPlugin=true
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Landside Watch',startup:'watch',ico:'watch',device:'watch',
@@ -1179,6 +1186,7 @@ for(const p of plugins){
   const release=p.startup?gameData.buildPluginReleases[p.startup]:p
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
+    removingSamplePlugin===p.id?removalPrompt(p):
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+release.version)+
       '<p class="plugin-minimum-version">Requires Landside '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
@@ -1186,8 +1194,7 @@ for(const p of plugins){
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
-    (p.archive?(removingSamplePlugin===p.id?card('Remove '+p.label+'?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
-      actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
+    (p.archive?actions(act('Remove plugin','askSamplePluginRemoval','trash','danger')):''),
     'plugin configuration '+p.summary)
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Landside plugin package',
@@ -1205,12 +1212,14 @@ commands.installSamplePlugin=(id=samplePlugin.id)=>{
   toast('Plugin package installed.')
 }
 commands.askSamplePluginRemoval=()=>{
+  pluginEditorScroll=content.scrollTop
   removingSamplePlugin=view
-  render(false,'[data-act=cancelSamplePluginRemoval]')
+  render(true,'[data-act=cancelSamplePluginRemoval]')
 }
 commands.cancelSamplePluginRemoval=()=>{
   removingSamplePlugin=''
-  render(false,'[data-act=askSamplePluginRemoval]')
+  render(true,'[data-act=askSamplePluginRemoval]')
+  content.scrollTop=pluginEditorScroll
 }
 commands.removeSamplePlugin=()=>{
   installedSamples.delete(view)

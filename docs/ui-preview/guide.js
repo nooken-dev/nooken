@@ -72,12 +72,16 @@ function composition(){
         <div class="pattern-tools">${act('Back','patternPage:back','left')}${title('Edit HUD')}</div>
         ${sub('Travel','Opens your list of places.',act('Remove shortcut','patternRemove','trash','danger'))}
       </section>
+      <section data-pattern-decision class="settings-change" inert>
+        ${settingsDecisionCard('pattern-change','Remove Travel?','This removes the shortcut from the example. Your places stay saved.',
+          'patternPage:cancel','patternSet:off','Remove shortcut','trash')}
+      </section>
     </div>
     <div class="pattern-scale">${gaps.map((k,i)=>`<div><i style="width:${size(k)}px"></i><b>${k} · ${size(k)} px</b>
       <small>${['Label to hint','Icon to text','Row gutter','Section gap'][i]}</small></div>`).join('')}</div>
   </div>`
   return example+
-    text('Choose the shortest path','Keep one setting and its feedback in the row. Group related rows under a short heading. Open a page for a separate task, a searchable list or a live preview. Use a dialog only for a decision that blocks the current task.',
+    text('Choose the shortest path','Keep one setting and its feedback in the row. Group related rows under a short heading. Open a page for a separate task, a searchable list or a live preview. Inside Settings, MenuLayout.confirmation replaces the body while the player decides. Hide other actions and restore the original control on Cancel.',
       actions(to('audio','Inline controls','volume'),to('plugins','List and details','group'),to('window_settings','Live preview','window')))+
     text('Assign one home','Put preferences in Settings, items in Pockets and island actions in the HUD or the tool that performs them. Keep the same names, order and icons in the sidebar, compact picker and search. A second entry point opens the same destination. Back restores the previous selection, filter and scroll position in a list. When search opens a settings editor, Back shows the category that owns it and focuses the link. Close ends the task.')+
     text('Build from the outside in','MenuBook holds the title, navigation and optional footer still. Give the body one scroll direction. MenuLayout.section groups related rows, hint explains a field and link opens a destination. The parent sets the gap once. Wrap descriptions and actions before reducing type.')+
@@ -98,23 +102,20 @@ commands.patternMeasure=()=>{
   button.innerHTML=icon('grid')+(on?'Hide spacing':'Show spacing')
 }
 commands.patternPage=where=>{
-  const detail=where==='detail',list=$('[data-pattern-list]'),editor=$('[data-pattern-detail]')
-  list.inert=detail
-  editor.inert=!detail
-  const page=detail?editor:list
+  const page=where==='back'?$('[data-pattern-list]'):where==='remove'?$('[data-pattern-decision]'):$('[data-pattern-detail]')
+  for(const step of page.parentElement.children)step.inert=step!==page
   revealPage(page)
-  page.querySelector('button').focus({preventScroll:true})
+  page.querySelector(where==='cancel'?'.bay-row button':'button').focus({preventScroll:true})
 }
-commands.patternRemove=()=>confirmAction('Remove Travel?','This removes the shortcut from the example. Your places stay saved.',
-  act('Remove shortcut','patternSet:off','trash','danger'))
+commands.patternRemove=()=>commands.patternPage('remove')
 commands.patternSet=state=>{
-  if(modal.open)modal.close()
   const on=state==='on',button=$('[data-pattern-detail] .bay-row button')
   button.className='chunk '+(on?'danger':'primary')
   button.dataset.act=on?'patternRemove':'patternSet:on'
   button.innerHTML=icon(on?'trash':'plus')+(on?'Remove shortcut':'Add shortcut')
   $('[data-pattern-status]').textContent=on?'Shown':'Hidden'
-  button.focus({preventScroll:true})
+  if(!on)commands.patternPage('cancel')
+  else button.focus({preventScroll:true})
 }
 
 function typeAndSpacing(){

@@ -541,10 +541,7 @@ func _ask(trigger: Button) -> void:
     _book.show_footer(false)
     _book.local_parent("",cancel_prompt)
     U.clear(_prompt)
-    var box := U.col(U.sheet(_prompt,U.WHITE,U.R_GROUP,U.LG,U.LG),U.MD)
-    U.wrap(U.txt(box,title,U.LEAD,U.DARK,U.HEAVY)).name = "HudChangeTitle"
-    U.wrap(U.txt(box,detail,U.BODY,U.INK,U.REGULAR)).name = "HudChangeDetail"
-    var actions := Layout.decisions(box)
+    var actions := Layout.confirmation(_prompt,title,detail,"HudChange")
     var cancel := U.cancel(actions,L10n.text("Cancel"),cancel_prompt)
     cancel.name = "HudCancelChange"
     cancel.accessibility_description = title + " " + detail
