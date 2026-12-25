@@ -2695,6 +2695,7 @@
         ],
         "assertions": [
           {"target": "text:Remove Harbor Notes?", "expect": {"visible": true}},
+          {"target": "MenuParent", "expect": {"text": "Plugin settings"}},
           {"target": "PluginRemovalDetail", "expect": {"fully_visible": true}},
           {"target": "TogglePlugin", "expect": {"visible": false}},
           {"target": "CancelPluginRemoval", "expect": {"visible": true, "focused": true}},

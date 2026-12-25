@@ -746,8 +746,10 @@ func _control_state(node: Control) -> Dictionary:
         state.hovered = node.is_hovered()
         state.draw_mode = node.get_draw_mode()
         state.pressed = state.draw_mode in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED]
-        state.selected = node.accessibility_name.ends_with(" selected") or node.button_pressed or (marker != null and marker.visible)
-        state.checked = node.text == "On" if node.has_meta(&"setting_title") else node.button_pressed
+        state.selected = (node.button_pressed or (marker != null and marker.visible)
+            or node.accessibility_name.ends_with(L10n.text(", selected"))
+            or node.accessibility_name.ends_with(L10n.text(" selected")))
+        state.checked = node.text == L10n.text("On") if node.has_meta(&"setting_title") else node.button_pressed
     if node is OptionButton:
         state.selected_index = node.selected
         state.popup_visible = node.get_popup().visible

@@ -1105,7 +1105,8 @@ commands.applyConnection=(kind,mode,index)=>{
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
   summary:'Say hello and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
-  ...gameData.samplePluginRelease,archive:'island-addon.zip',actions:()=>samplePluginActions()}
+  version:gameData.samplePluginRelease.version,min_game_version:gameData.samplePluginRelease.min_game_version,
+  archive:'island-addon.zip',actions:()=>samplePluginActions()}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
   return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
@@ -1175,7 +1176,12 @@ const available=id=>{
 }
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const pluginBadge=p=>badge(p.art||p.ico)
-const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
+function pluginSearchTerms(p){
+  const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
+    p.themeId?interfaceThemes[p.themeId]:p===robotPlugin?gameData.harborRobot:gameData.samplePluginRelease
+  return [p.label,p.summary,manifest.id,manifest.name].filter(Boolean).join(' ')
+}
+const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(pluginSearchTerms(p))}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
 register('plugins','Plugins','group',()=>search('Find an installed plugin')+

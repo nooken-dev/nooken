@@ -15204,3 +15204,30 @@ msgstr "Incompatible"
 
 msgid "Requires Landside %s or later"
 msgstr "Requires Landside %s or later"
+
+msgid "Choose a Landside plugin package"
+msgstr "Choose a Landside plugin package"
+
+msgid "Landside plugin package"
+msgstr "Landside plugin package"
+
+msgid "Plugin package installed."
+msgstr "Plugin package installed."
+
+msgid "Place nearby"
+msgstr "Place nearby"
+
+msgid "Command"
+msgstr "Command"
+
+msgid "Wearable"
+msgstr "Wearable"
+
+msgid "Playable character"
+msgstr "Playable character"
+
+msgid "Wear"
+msgstr "Wear"
+
+msgid "Run"
+msgstr "Run"

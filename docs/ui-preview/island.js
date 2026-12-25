@@ -305,7 +305,7 @@ function showTrail(){
   if(singleParent){
     const caller=history.at(-1)
     const parent=defaultParent()
-    const label=view===removingSamplePlugin?name(view):caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
+    const label=view===removingSamplePlugin?'Plugin settings':caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
     if(!label)return
     trail.hidden=false
     trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`

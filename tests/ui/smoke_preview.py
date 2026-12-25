@@ -1909,6 +1909,13 @@ frame.onload = async () => {
     get('#content [data-go=plugins]').click()
     get('[data-act=chooseSampleZip]').click()
     get('dialog[open] [data-act=installSamplePlugin]').click()
+    for(const term of ['Island add-on','Hello Island','example.hello']){
+        input('#content .bay-search input',term)
+        check(get('#content [data-go=hello_settings]').getBoundingClientRect().width>0 &&
+              get('#content [data-go=watch_settings]').getBoundingClientRect().width===0,
+              'Plugin search accepts '+term)
+    }
+    input('#content .bay-search input','')
     get('#content [data-go=hello_settings]').click()
     const enablePackage = '#content [data-key=helloPlugin]'
     check(get(enablePackage).getAttribute('aria-checked') === 'false' &&
@@ -1931,6 +1938,15 @@ frame.onload = async () => {
     paletteProbe.remove()
     runCommand.click()
     check(get('#notice').textContent.includes('Hello from the island'), 'The host runs the enabled sample add-on command')
+    for (const [name,label] of [['placeSampleMarker','Remove'],['wearSampleCap','Take off']]){
+      const selector='#content [data-act='+name+']'
+      const before=get(selector).getBoundingClientRect()
+      get(selector).click()
+      const after=get(selector).getBoundingClientRect()
+      check(get(selector).textContent===label && Math.abs(after.width-before.width)<1 && Math.abs(after.left-before.left)<1,
+            'The '+label+' action keeps its target')
+      get(selector).click()
+    }
     get('#trail [data-act=back]').click()
     check(doc.body.dataset.view==='plugins' && !doc.querySelector('#content [data-act=runSamplePlugin]'),
           'Back returns to the plugin directory')

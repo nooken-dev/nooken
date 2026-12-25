@@ -1072,6 +1072,21 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
     return c
 
 
+# Reserve the widest state of a text action so the target stays under the pointer.
+# Measure after theme changes, when both the typeface and the surface insets are live.
+static func reserve_labels(c: Button, labels: Array[String], minimum := NORMAL) -> void:
+    var measure := func():
+        var face := c.get_theme_font(&"font")
+        var size := c.get_theme_font_size(&"font_size")
+        var padding := c.get_theme_stylebox(&"normal").get_minimum_size().x
+        var width := control_size(minimum)
+        for words: String in labels:
+            width = maxf(width,ceilf(face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x) + padding)
+        c.custom_minimum_size.x = minf(width,control_size(LIMIT))
+    measure.call()
+    watch_palette(c,measure)
+
+
 static func _attach_button(p: Node, c: Button, act: Callable, icon: Variant, fg: Variant, themed: bool) -> void:
     if icon is Texture2D:c.icon=icon
     elif icon is String and not icon.is_empty():

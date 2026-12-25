@@ -162,7 +162,7 @@ METRICS = {
     "workspace-label-width": "SHORT", "workspace-label-size": "MINI", "workspace-rename-width": "LIMIT",
     "workspace-inset": "XXS", "workspace-corner": "R_CHIP", "dock-group-gap": "GAP",
     "dock-task-width": "WIDE",
-    "collection-tile-height": "NORMAL", "badge-size": "BADGE",
+    "collection-tile-height": "NORMAL", "badge-size": "BADGE", "addon-action-width": "NORMAL",
     "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING", "library-display": "DISPLAY",
     "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
     "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
@@ -446,7 +446,7 @@ def interface_sample(stock, font_url, id):
     manifest = json.loads(source(folder / "plugin.json"))
     theme = manifest["host_theme"]
     interface = theme["interface"]
-    sample = {key: manifest[key] for key in ("name", "version", "description", "min_game_version")}
+    sample = {key: manifest[key] for key in ("id", "name", "version", "description", "min_game_version")}
     layout = interface["layout"]
     menus = {kind: [CATEGORIES.get(id, id) if kind == "settings" else ROUTES.get(id, id) for id in ids]
              for kind, ids in layout.get("menus", {}).items()}
@@ -633,10 +633,13 @@ def game_data(stock, asset, cursors):
     setting_choices["time"] = gd_literal(options, "LIGHTS")
     setting_choices["weather"] = gd_literal(options, "WEATHER")
     release_fields = ("version", "min_game_version")
-    plugin_releases = gd_literal(source(ISLAND / "plugins/host/manager.gd"), "BUNDLED_RELEASES")
+    plugin_host = source(ISLAND / "plugins/host/manager.gd")
+    plugin_releases = gd_literal(plugin_host, "BUNDLED_RELEASES")
+    for plugin, release in plugin_releases.items():
+        release["id"] = gd_literal(plugin_host, plugin.upper())
     for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
         manifest = json.loads(source(path))
-        plugin_releases[path.parent.name] = {key: manifest[key] for key in release_fields}
+        plugin_releases[path.parent.name] = {key: manifest[key] for key in ("id", *release_fields)}
     sample_plugin = json.loads(source(ROOT / "tests/plugins/fixtures/hello/plugin.json"))
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
@@ -645,7 +648,7 @@ def game_data(stock, asset, cursors):
         "settingsDefaults": settings_defaults,
         "gameVersion": re.search(r'^config/version="([^"]+)"$', source(ISLAND / "project.godot"), re.M)[1],
         "buildPluginReleases": plugin_releases,
-        "samplePluginRelease": {key: sample_plugin[key] for key in release_fields},
+        "samplePluginRelease": {key: sample_plugin[key] for key in ("id", "name", *release_fields)},
         "menu": {
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},

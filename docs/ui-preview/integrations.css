@@ -21,7 +21,7 @@ body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:c
   --paint-fill:var(--tint);
   --paint-hover-tint:var(--hover-tint);
   --paint-hover-blend:var(--hover-blend);
-  min-height:var(--compact);border-radius:var(--compact-button-corner);border:0;box-shadow:none;
+  min-width:var(--addon-action-width);min-height:var(--compact);border-radius:var(--compact-button-corner);border:0;box-shadow:none;
   padding:0 var(--compact-button-inset);font-size:var(--compact-button-size);
 }
 .chunk.addon-action:where(:enabled:not([aria-disabled=true])){color:var(--pine-ink)}

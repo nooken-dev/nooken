@@ -137,7 +137,7 @@ func _entry(entry: Dictionary) -> void:
     var id: String = entry.id
     var title: String = entry.name
     var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":L10n.text("%s settings") % title})
-    var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, id)
+    var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, _manager.directory_keywords(id))
     tile.name = "Plugin_" + id.validate_node_name()
     var status := L10n.text("Enabled") if entry.active else (L10n.text("Inactive") if entry.enabled else L10n.text("Disabled"))
     if entry.blocked: status = L10n.text("Incompatible")
@@ -220,13 +220,13 @@ func _pick_package() -> void:
     if sample_package_picker.is_valid():
         sample_package_picker.call(_install)
         return
-    _options.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Choose a Landside plugin package", _install,
-        "", PackedStringArray(["*.zip ; Landside plugin package"]))
+    _options.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, L10n.text("Choose a Landside plugin package"), _install,
+        "", PackedStringArray(["*.zip ; " + L10n.text("Landside plugin package")]))
 
 
 func _install(path: String) -> void:
     var error: String = _options.app.plugins.install_package(path)
-    _show_result(error, "Plugin package installed.")
+    _show_result(error, L10n.text("Plugin package installed."))
 
 
 func _toggle(id: String, enabled: bool) -> void:
@@ -238,7 +238,7 @@ func _ask_remove(plugin_name: String) -> void:
     _editor_scroll = _scroll.scroll_vertical
     _list.hide()
     _feedback.hide()
-    _editor.local_parent(_editor.picker.text, cancel_prompt)
+    _editor.local_parent(L10n.text("Plugin settings"), cancel_prompt)
     U.clear(_prompt)
     var title := L10n.text("Remove %s?") % plugin_name
     var detail := L10n.text("This deletes the installed package. To use it again, reinstall it from a ZIP file.")

@@ -143,6 +143,7 @@ const strokeWidths = {
 const defaultStroke = 2.2;
 const interfaceThemes = {
   "neutral-theme": {
+    "id": "milewski.neutral-ui",
     "name": "Neutral UI",
     "version": "1.0.1",
     "description": "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark.",

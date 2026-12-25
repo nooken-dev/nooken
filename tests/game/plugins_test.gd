@@ -983,6 +983,35 @@ func _localized_package() -> void:
             "Plugin names and commands use the package translations in " + code)
         _check(entry.description == ("Um plugin de teste." if code == "pt_BR" else "一个测试插件。"),
             "Plugin descriptions use the package translations in " + code)
+        _app.open("plugins")
+        var search := _app.ui.find_child("DirectorySearch", true, false) as LineEdit
+        var row := _app.ui.find_child("Plugin_" + ID.validate_node_name(), true, false) as Button
+        _check(search != null and row != null, "Show the installed package in " + code)
+        if search and row:
+            for term in ["unrelated package", expected_name, "Plugin QA", ID]:
+                search.text = term
+                search.text_changed.emit(term)
+                _check(row.visible == (term != "unrelated package") and row.accessibility_name == expected_name,
+                    "Filter the localized plugin by " + term + " in " + code)
+            search.text_submitted.emit(search.text)
+            await process_frame
+            await process_frame
+            var run := _app.ui.find_child(_action("hello"), true, false) as Button
+            _check(run and run.text == L10n.text("Run") and run.accessibility_name.contains(expected_command),
+                "The host translates the action and preserves the package command in " + code)
+            for item in [["triangle", "Place nearby", "Remove"], ["wrist", "Wear", "Take off"]]:
+                var action := _app.ui.find_child(_action(item[0]), true, false) as Button
+                _check(action and action.text == L10n.text(item[1]) and action.text != item[1],
+                    "Show the translated " + item[1] + " action in " + code)
+                if not action: continue
+                var bounds := action.get_global_rect()
+                action.pressed.emit()
+                await process_frame
+                await process_frame
+                _check(action.text == L10n.text(item[2]) and action.get_global_rect().is_equal_approx(bounds),
+                    "The translated " + item[2] + " action keeps the same target in " + code)
+                action.pressed.emit()
+        _app.close_all()
         _check(plugins.run_command(ID, "hello").is_empty(), "Translated commands still use their stable IDs")
         var deadline := Time.get_ticks_msec() + 5000
         while plugins._status_labels.get(ID) != null and plugins._status_labels[ID].text != expected_status \

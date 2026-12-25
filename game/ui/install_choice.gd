@@ -284,7 +284,8 @@ func _show_plugins(parent: Control) -> Button:
     var list := U.col(U.stretch(U.pad(scroll, U.MD, U.SM)), U.SM)
     var ids := _plugin_records.keys()
     ids.sort_custom(func(a: String, b: String) -> bool:
-        return _plugin_records[a].manifest.name.naturalnocasecmp_to(_plugin_records[b].manifest.name) < 0)
+        var left := L10n.text(_plugin_records[a].manifest.name)
+        return left.naturalnocasecmp_to(L10n.text(_plugin_records[b].manifest.name)) < 0)
     var focus: Button
     for id: String in ids:
         var record: Dictionary = _plugin_records[id]

@@ -786,38 +786,48 @@ const gameData = {
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.0",
-      "min_game_version": "1.1.0"
+      "min_game_version": "1.1.0",
+      "id": "puffin.watch"
     },
     "visor": {
       "version": "1.0.0",
-      "min_game_version": "1.1.0"
+      "min_game_version": "1.1.0",
+      "id": "puffin.visor"
     },
     "christmas": {
+      "id": "puffin.christmas",
       "version": "1.0.1",
       "min_game_version": "1.1.0"
     },
     "hermes": {
+      "id": "puffin.hermes",
       "version": "1.3.1",
       "min_game_version": "1.1.0"
     },
     "moon": {
+      "id": "puffin.moon",
       "version": "1.0.1",
       "min_game_version": "1.1.0"
     },
     "office": {
+      "id": "puffin.office",
       "version": "1.0.2",
       "min_game_version": "1.1.0"
     },
     "snapmaker": {
+      "id": "puffin.snapmaker",
       "version": "1.0.1",
       "min_game_version": "1.1.0"
     },
     "tailscale": {
+      "id": "puffin.tailscale",
       "version": "1.0.1",
       "min_game_version": "1.1.0"
     }
   },
   "samplePluginRelease": {
+    "id": "example.hello",
+    "name": "Hello Island",
     "version": "1.0.0",
     "min_game_version": "1.1.0"
   },

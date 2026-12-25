@@ -7774,7 +7774,7 @@ msgid "No Linux app on this screen."
 msgstr "此屏幕上没有 Linux 应用程序。"
 
 msgid "No matches"
-msgstr "没有匹配"
+msgstr "没有匹配项"
 
 msgid "No matches here."
 msgstr "这里没有匹配项。"
@@ -7783,19 +7783,19 @@ msgid "No matches here. Try a shorter name."
 msgstr "未找到匹配项。请试试更短的名称。"
 
 msgid "No matches on this drive"
-msgstr "驱动器上没有匹配"
+msgstr "此驱动器上没有匹配项"
 
 msgid "No matches yet."
-msgstr "还没有匹配。"
+msgstr "暂无匹配项。"
 
 msgid "No matches. Try a shorter name or another filter."
-msgstr "没有匹配。 尝试一个更短的名称或另一个过滤器。"
+msgstr "未找到匹配项。请试试更短的名称，或更改筛选条件。"
 
 msgid "No matches. Try a shorter name."
-msgstr "没有匹配,试试更短的名字"
+msgstr "未找到匹配项。请试试更短的名称。"
 
 msgid "No matches. Try another name."
-msgstr "没有匹配试试别的名字"
+msgstr "未找到匹配项。请试试其他名称。"
 
 msgid "No matching apps"
 msgstr "未找到匹配的应用"
@@ -11835,10 +11835,10 @@ msgid "Take a seat"
 msgstr "请坐"
 
 msgid "Take off"
-msgstr "起飞"
+msgstr "摘下"
 
 msgid "Take off the add-on already using that attachment point."
-msgstr "已经使用该附件点关闭附加点。"
+msgstr "请先取下此处已佩戴的配饰。"
 
 msgid "Take off the VR headset"
 msgstr "摘下 VR 头显"
@@ -15196,3 +15196,30 @@ msgstr "不兼容"
 
 msgid "Requires Landside %s or later"
 msgstr "需要 Landside %s 或更高版本"
+
+msgid "Choose a Landside plugin package"
+msgstr "选择 Landside 插件包"
+
+msgid "Landside plugin package"
+msgstr "Landside 插件包"
+
+msgid "Plugin package installed."
+msgstr "插件包已安装。"
+
+msgid "Place nearby"
+msgstr "放在附近"
+
+msgid "Command"
+msgstr "命令"
+
+msgid "Wearable"
+msgstr "穿戴物品"
+
+msgid "Playable character"
+msgstr "可玩角色"
+
+msgid "Wear"
+msgstr "穿戴"
+
+msgid "Run"
+msgstr "运行"

@@ -7788,10 +7788,10 @@ msgid "No matches here. Try a shorter name."
 msgstr "Tente um nome mais curto."
 
 msgid "No matches on this drive"
-msgstr "Não há fósforos nesta unidade"
+msgstr "Nenhum resultado nesta unidade"
 
 msgid "No matches yet."
-msgstr "Ainda não há fósforos."
+msgstr "Nenhum resultado até agora."
 
 msgid "No matches. Try a shorter name or another filter."
 msgstr "Tente um nome mais curto ou outro filtro."
@@ -7800,7 +7800,7 @@ msgid "No matches. Try a shorter name."
 msgstr "Tente um nome mais curto."
 
 msgid "No matches. Try another name."
-msgstr "Sem fósforos, tente outro nome."
+msgstr "Nenhum resultado. Tente outro nome."
 
 msgid "No matching apps"
 msgstr "Nenhum aplicativo encontrado"
@@ -11842,10 +11842,10 @@ msgid "Take a seat"
 msgstr "Sente-se."
 
 msgid "Take off"
-msgstr "Decolar."
+msgstr "Tirar"
 
 msgid "Take off the add-on already using that attachment point."
-msgstr "Tire o add-on já usando esse ponto de fixação."
+msgstr "Tire o acessório que já está nesse ponto de encaixe."
 
 msgid "Take off the VR headset"
 msgstr "Tirar os óculos de RV"
@@ -15204,3 +15204,30 @@ msgstr "Incompatível"
 
 msgid "Requires Landside %s or later"
 msgstr "Requer Landside %s ou posterior"
+
+msgid "Choose a Landside plugin package"
+msgstr "Escolha um pacote de plugin do Landside"
+
+msgid "Landside plugin package"
+msgstr "Pacote de plugin do Landside"
+
+msgid "Plugin package installed."
+msgstr "Pacote de plugin instalado."
+
+msgid "Place nearby"
+msgstr "Colocar perto"
+
+msgid "Command"
+msgstr "Comando"
+
+msgid "Wearable"
+msgstr "Acessório"
+
+msgid "Playable character"
+msgstr "Personagem jogável"
+
+msgid "Wear"
+msgstr "Usar"
+
+msgid "Run"
+msgstr "Executar"
