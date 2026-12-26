@@ -6,7 +6,7 @@ rust-version = "1.94"
 publish = false
 
 [lib]
-name = "puffin_wayland"
+name = "nooken_wayland"
 crate-type = ["cdylib", "rlib"]
 
 [workspace]

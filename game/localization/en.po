@@ -6134,8 +6134,8 @@ msgstr "Import files."
 msgid "Import into slot %d"
 msgstr "Import into slot %d"
 
-msgid "Import models with puffin_import_collection first."
-msgstr "Import models with puffin_import_collection first."
+msgid "Import models with nooken_import_collection first."
+msgstr "Import models with nooken_import_collection first."
 
 msgid "In hand"
 msgstr "In hand"
@@ -10586,8 +10586,8 @@ msgstr "Setup opens a Linux terminal for administrator approval."
 msgid "Several conversations are working in this window."
 msgstr "Several conversations are working in this window."
 
-msgid "Several windows match. Use a window ID from puffin_workspace."
-msgstr "Several windows match. Use a window ID from puffin_workspace."
+msgid "Several windows match. Use a window ID from nooken_workspace."
+msgstr "Several windows match. Use a window ID from nooken_workspace."
 
 msgid "Shadow behind the side button on the watch."
 msgstr "Shadow behind the side button on the watch."
@@ -12953,8 +12953,8 @@ msgstr "Ungroup the pieces before separating them."
 msgid "Unknown or repeated character clip: %s."
 msgstr "Unknown or repeated character clip: %s."
 
-msgid "Unknown watch band. Read puffin_settings for the available names."
-msgstr "Unknown watch band. Read puffin_settings for the available names."
+msgid "Unknown watch band. Read nooken_settings for the available names."
+msgstr "Unknown watch band. Read nooken_settings for the available names."
 
 msgid "Unlink"
 msgstr "Unlink"
@@ -15270,9 +15270,6 @@ msgstr "Accent color"
 msgid "Accent for focused controls and sliders."
 msgstr "Accent for focused controls and sliders."
 
-msgid "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
-msgstr "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
-
 msgid "Accent text and icons on light controls."
 msgstr "Accent text and icons on light controls."
 
@@ -15290,9 +15287,6 @@ msgstr "Fill for selected cards and positive states."
 
 msgid "Fill while a HUD shortcut is held down."
 msgstr "Fill while a HUD shortcut is held down."
-
-msgid "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
-msgstr "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
 
 msgid "Highlight for selected items."
 msgstr "Highlight for selected items."
@@ -15312,9 +15306,6 @@ msgstr "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBB
 msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
 msgstr "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
 
-msgid "Variables for the optional Blue accent. Other variables use the defaults above."
-msgstr "Variables for the optional Blue accent. Other variables use the defaults above."
-
 msgid "Yellow"
 msgstr "Yellow"
 
@@ -15332,3 +15323,57 @@ msgstr "Shallow surf line beside the beach on the Island map."
 
 msgid "Water hue on the Island map card."
 msgstr "Water hue on the Island map card."
+
+msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgstr "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+
+msgid "Coral"
+msgstr "Coral"
+
+msgid "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+msgstr "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Original Yellow swatch in Settings → Appearance. Repaints on save."
+msgstr "Original Yellow swatch in Settings → Appearance. Repaints on save."
+
+msgid "Pink"
+msgstr "Pink"
+
+msgid "Selection shades for the Blue accent. Repaints on save."
+msgstr "Selection shades for the Blue accent. Repaints on save."
+
+msgid "Selection shades for the Coral accent. Repaints on save."
+msgstr "Selection shades for the Coral accent. Repaints on save."
+
+msgid "Selection shades for the Green accent. Repaints on save."
+msgstr "Selection shades for the Green accent. Repaints on save."
+
+msgid "Selection shades for the Orange accent. Repaints on save."
+msgstr "Selection shades for the Orange accent. Repaints on save."
+
+msgid "Selection shades for the Pink accent. Repaints on save."
+msgstr "Selection shades for the Pink accent. Repaints on save."
+
+msgid "Selection shades for the Slate accent. Repaints on save."
+msgstr "Selection shades for the Slate accent. Repaints on save."
+
+msgid "Selection shades for the Teal accent. Repaints on save."
+msgstr "Selection shades for the Teal accent. Repaints on save."
+
+msgid "Selection shades for the Violet accent. Repaints on save."
+msgstr "Selection shades for the Violet accent. Repaints on save."
+
+msgid "Slate"
+msgstr "Slate"
+
+msgid "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+msgstr "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+
+msgid "Teal"
+msgstr "Teal"
+
+msgid "Violet"
+msgstr "Violet"

@@ -6129,7 +6129,7 @@ msgstr "导入文件。"
 msgid "Import into slot %d"
 msgstr "导入到第 %d 格"
 
-msgid "Import models with puffin_import_collection first."
+msgid "Import models with nooken_import_collection first."
 msgstr "导入带有 fipin_ import_ counting 的模型。"
 
 msgid "In hand"
@@ -10578,8 +10578,8 @@ msgstr "设置程序将打开 Linux 终端，请在其中授予管理员权限�
 msgid "Several conversations are working in this window."
 msgstr "此窗口中有多个进行中的对话。"
 
-msgid "Several windows match. Use a window ID from puffin_workspace."
-msgstr "多个窗口匹配。请使用 puffin_workspace 返回的窗口 ID。"
+msgid "Several windows match. Use a window ID from nooken_workspace."
+msgstr "多个窗口匹配。请使用 nooken_workspace 返回的窗口 ID。"
 
 msgid "Shadow behind the side button on the watch."
 msgstr "手表边按钮后面的阴影"
@@ -12945,7 +12945,7 @@ msgstr "要拆分这些物件，请先取消分组。"
 msgid "Unknown or repeated character clip: %s."
 msgstr "未知或重复字符剪辑: %s。"
 
-msgid "Unknown watch band. Read puffin_settings for the available names."
+msgid "Unknown watch band. Read nooken_settings for the available names."
 msgstr "未知的手表带。 读取可用名称的 fipin_ 设置。"
 
 msgid "Unlink"
@@ -15261,9 +15261,6 @@ msgstr "强调色"
 msgid "Accent for focused controls and sliders."
 msgstr "焦点控件和滑块的强调色。"
 
-msgid "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
-msgstr "菜单选中项和 HUD 交互反馈的强调色。使用 \"yellow\"（默认）或 \"blue\"。立即生效。"
-
 msgid "Accent text and icons on light controls."
 msgstr "浅色控件上的强调文本和图标。"
 
@@ -15281,9 +15278,6 @@ msgstr "选中卡片和正向状态的填充色。"
 
 msgid "Fill while a HUD shortcut is held down."
 msgstr "按住 HUD 快捷按钮时的填充色。"
-
-msgid "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
-msgstr "HUD 悬停和按住按钮时的填充色，以及两个强调色色块。保存时更新。"
 
 msgid "Highlight for selected items."
 msgstr "选中项目的高亮色。"
@@ -15303,9 +15297,6 @@ msgstr "程序坞中的声音播放指示。使用 $variable、#RRGGBB 或 #RRGG
 msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
 msgstr "状态信息的首选宽度，以界面像素为单位（160–550，默认 280）。下次启动时生效。"
 
-msgid "Variables for the optional Blue accent. Other variables use the defaults above."
-msgstr "可选蓝色强调色的变量。其余变量使用上面的默认值。"
-
 msgid "Yellow"
 msgstr "黄色"
 
@@ -15323,3 +15314,57 @@ msgstr "岛屿地图上海滩旁的浅水浪线。"
 
 msgid "Water hue on the Island map card."
 msgstr "岛屿地图卡片上的水色。"
+
+msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgstr "选中控件的强调色。使用 \"yellow\"（默认）、\"orange\"、\"coral\"、\"blue\"、\"teal\"、\"green\"、\"pink\"、\"violet\" 或 \"slate\"。立即生效。"
+
+msgid "Coral"
+msgstr "珊瑚色"
+
+msgid "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+msgstr "HUD 交互色调。浅色控件变深，深色控件变浅。保存时更新。"
+
+msgid "Orange"
+msgstr "橙色"
+
+msgid "Original Yellow swatch in Settings → Appearance. Repaints on save."
+msgstr "设置 → 外观中的原始黄色色块。保存时更新。"
+
+msgid "Pink"
+msgstr "粉色"
+
+msgid "Selection shades for the Blue accent. Repaints on save."
+msgstr "蓝色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Coral accent. Repaints on save."
+msgstr "珊瑚色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Green accent. Repaints on save."
+msgstr "绿色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Orange accent. Repaints on save."
+msgstr "橙色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Pink accent. Repaints on save."
+msgstr "粉色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Slate accent. Repaints on save."
+msgstr "石板灰强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Teal accent. Repaints on save."
+msgstr "蓝绿色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Violet accent. Repaints on save."
+msgstr "紫色强调色的选中状态色调。保存时更新。"
+
+msgid "Slate"
+msgstr "石板灰"
+
+msgid "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+msgstr "与家具和户外饰面共用的默认色块。保存时更新。"
+
+msgid "Teal"
+msgstr "蓝绿色"
+
+msgid "Violet"
+msgstr "紫色"

@@ -102,7 +102,7 @@ fn attach_mcp(command: &mut Command, adapter: &Path) {
         .unwrap_or_else(|| json!({}));
 
     config["mcp"] = json!({
-        "puffin-bay": {"type": "local", "command": ["/bin/bash", adapter], "enabled": true}
+        "nooken": {"type": "local", "command": ["/bin/bash", adapter], "enabled": true}
     });
 
     command.env("OPENCODE_CONFIG_CONTENT", config.to_string());
@@ -192,7 +192,7 @@ impl Activity {
 
         fs::create_dir(&plugin)?;
         // OpenCode 2.5.1 discovers the TUI entry through its server plugin.
-        fs::write(plugin.join("server.js"), b"export default {id:'puffin-bay', setup(){}}\n")?;
+        fs::write(plugin.join("server.js"), b"export default {id:'nooken', setup(){}}\n")?;
         fs::write(plugin.join("tui.js"), include_bytes!("../../scripts/desktop/opencode.js"))?;
 
         let fifo = files.0.join("events");

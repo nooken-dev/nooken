@@ -12,7 +12,7 @@ cache=$(dirname "$session")
 cd "$backend/../../.."
 export NOOKEN_SERVE=1 NOOKEN_PROJECT="$PWD" NOOKEN_APP_HZ="${2:-60}"
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-export NOOKEN_COMPOSITOR_LIBRARY="$cache/compositor/libpuffin_wayland.so"
+export NOOKEN_COMPOSITOR_LIBRARY="$cache/compositor/libnooken_wayland.so"
 case $(basename "$session") in
     workspace.*)
         export NOOKEN_WORKSPACE_QA="$session" NOOKEN_FIREFOX_PROFILE="$session/firefox"

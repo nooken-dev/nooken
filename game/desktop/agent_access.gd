@@ -129,7 +129,7 @@ func inspect(args: Dictionary) -> Dictionary:
         result.hint = "Ask the player to enable Settings > Agents > Agent access > Allow for this session. Direct game tools still work."
         return result
     if app.mode not in PANELS:
-        result.hint = "Choose a game panel with puffin_open_panel."
+        result.hint = "Choose a game panel with nooken_open_panel."
         result.panels = PANELS
         return result
     var items := _choices()
@@ -161,4 +161,4 @@ func operate(args: Dictionary) -> Dictionary:
                 widget.caret_column = args.search.length()
                 widget.text_changed.emit(args.search)
         return {"operated":entry.kind,"panel":app.mode if app.mode else "island"}
-    return {"error":"That control is no longer available. Call puffin_ui again."}
+    return {"error":"That control is no longer available. Call nooken_ui again."}

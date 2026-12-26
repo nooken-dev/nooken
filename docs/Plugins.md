@@ -284,7 +284,7 @@ An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data"
 | `sound_effects` | Return `{"sound":"star_chime"}` to play the host’s twinkling chime through the game’s effects mixer. |
 | `theme_overrides` | Apply a theme to other plugins while this package is enabled. |
 
-For each invocation, the host calls `puffin_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `puffin_event(ptr: i32, len: i32) -> i64`. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
+For each invocation, the host calls `nooken_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `nooken_event(ptr: i32, len: i32) -> i64`. These export names require Nooken 1.5.0 or later. Existing packages can continue to use their original export names. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
 
 ### Recognize a walking gesture
 
@@ -313,7 +313,7 @@ rustup target add wasm32-unknown-unknown
 cargo build --locked --release --manifest-path tests/plugins/fixtures/hello/Cargo.toml \
   --target wasm32-unknown-unknown --target-dir target/plugins/hello
 python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hello/plugin.json \
-  target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm
+  target/plugins/hello/wasm32-unknown-unknown/release/nooken_hello.wasm
 ```
 
 Import `target/plugins/hello-island.zip` in **Settings → Integrations → Plugins**. Enable **Hello Island**, open its settings, then choose **Run** next to **Say hello**. Return to the island to see the status line. Share the same ZIP with other players.

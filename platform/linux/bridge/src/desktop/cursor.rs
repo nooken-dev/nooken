@@ -28,7 +28,7 @@ pub(super) struct Api {
 
 impl Api {
     pub(super) fn load(lib: &Library) -> Option<Self> {
-        // SAFETY: signatures match puffin_wayland.h. The enclosing Api
+        // SAFETY: signatures match nooken_wayland.h. The enclosing Api
         // holds the library alive. Older builds have no cursor support.
         unsafe {
             Some(Self {

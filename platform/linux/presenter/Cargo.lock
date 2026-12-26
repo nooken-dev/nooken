@@ -155,7 +155,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "puffin_presenter"
+name = "nooken_presenter"
 version = "0.1.0"
 dependencies = [
  "godot",

@@ -74,8 +74,8 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
 
 func setup(controller) -> void:
     _app = controller
-    if ClassDB.class_exists("PuffinPluginArchive"):
-        _archive = ClassDB.instantiate("PuffinPluginArchive")
+    if ClassDB.class_exists("NookenPluginArchive"):
+        _archive = ClassDB.instantiate("NookenPluginArchive")
     _records = bundled_definitions()
     for id: String in _records:
         if _records[id].get("blocked", false): continue
@@ -590,8 +590,8 @@ func _deactivate(id: String) -> void:
 
 
 func _open_runner() -> bool:
-    if not _runner and ClassDB.class_exists("PuffinPluginRuntime"):
-        _runner = ClassDB.instantiate("PuffinPluginRuntime")
+    if not _runner and ClassDB.class_exists("NookenPluginRuntime"):
+        _runner = ClassDB.instantiate("NookenPluginRuntime")
     return _runner != null
 
 

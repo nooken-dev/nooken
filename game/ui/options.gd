@@ -453,6 +453,9 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
             var cell := maxi(U.px(U.NORMAL),U.px(U.SMALL)*8)
             if key == "weather": cell = maxi(cell,U.px(U.ICON_FEATURE) + U.px(U.SMALL)*6)
             var room := target.size.x - (U.px(U.TILE_LG)+U.px(U.MD) if app.mode=="dock_settings" else 0)
+            if key == "accent_color":
+                strip.columns = 3 if room >= cell * 3 + U.px(U.GAP) * 2 else 2
+                return
             strip.columns = names.size()
             if names.size() == 4 and room < cell * 4: strip.columns = 2
             elif names.size() == 3 and room < cell * 3: strip.columns = 1
@@ -467,6 +470,7 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var swatch := key == "accent_color"
         var pair := weather or key == "cursor" or swatch
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
+        if swatch: height = U.ACTION
         if app.mode == "dock_settings": height = U.TOOL
         var label := L10n.weather(names[index]) if weather else L10n.text(names[index])
         var button := U.button(strip,"" if stamp or pair else label,action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)

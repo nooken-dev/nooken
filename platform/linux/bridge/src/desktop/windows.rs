@@ -54,7 +54,7 @@ impl Api {
             return None;
         }
 
-        // SAFETY: loaded together from puffin_wayland.h. All are optional
+        // SAFETY: loaded together from nooken_wayland.h. All are optional
         // as a group. super::Api keeps the library alive.
         unsafe {
             Some(Self {

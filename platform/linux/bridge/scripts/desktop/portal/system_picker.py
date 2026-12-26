@@ -86,7 +86,7 @@ def portal_picker(request):
     bus.set_exit_on_close(False)
     mode = request["mode"]
     groups = filter_groups(request)
-    token = "puffin_" + secrets.token_hex(16)
+    token = "nooken_" + secrets.token_hex(16)
     opts = {"handle_token": GLib.Variant("s", token),
             "modal": GLib.Variant("b", True),
             "current_folder": GLib.Variant("ay", os.fsencode(request["folder"]) + b"\0")}

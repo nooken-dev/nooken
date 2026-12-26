@@ -25,13 +25,13 @@ use crate::windows::Layer;
 /// Physical output size validated before allocation, configuration and stride calculations.
 ///
 /// ```
-/// use puffin_wayland::Dimensions;
+/// use nooken_wayland::Dimensions;
 /// assert_eq!(Dimensions::new(1920, 1080).unwrap().stride(), 7680);
 /// assert!(Dimensions::new(8192, 8192).is_none());
 /// ```
 ///
 /// ```compile_fail
-/// use puffin_wayland::Dimensions;
+/// use nooken_wayland::Dimensions;
 /// let invalid = Dimensions { width: 0, height: 10 };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

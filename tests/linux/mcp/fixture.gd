@@ -161,7 +161,7 @@ func boot():
     root.add_child(bridge)
     bridge.setup(self)
     screen.hide()
-    var hidden_move = bridge._call_tool("puffin_move_screen",{"screen":1,"x":1.,"y":2.,"z":1.})
+    var hidden_move = bridge._call_tool("nooken_move_screen",{"screen":1,"x":1.,"y":2.,"z":1.})
     if not bridge._scene().screens.is_empty() or not hidden_move.has("error"):
         printerr("Hidden screens must not appear in the world or receive spatial edits")
         quit(2)
@@ -173,22 +173,22 @@ func boot():
         return
     # Check defense in depth even for a directly written request.
     for args in [{"kind":"usb","x":0,"z":0},{"kind":"flowers","x":INF,"z":1}]:
-        if not bridge._call_tool("puffin_place_decor",args).has("error"):
+        if not bridge._call_tool("nooken_place_decor",args).has("error"):
             quit(2)
             return
     for body in [{"status":"unknown"},{"status":"read","screen":1.5},{"status":"tool","screen":1,"text":"invalid"},{"status":"carry","_client":"not an id"},{"status":"read"}]:
-        if not bridge._call_tool("puffin_activity",body).has("error"):
+        if not bridge._call_tool("nooken_activity",body).has("error"):
             quit(2)
             return
     for invalid in [
-        ["puffin_set_weather",{"weather":"rain","lighting":"invalid"}],
-        ["puffin_set_lighting",{"lighting":"night","weather":"rain"}],
-        ["puffin_set_weather",{"weather":5}],
-        ["puffin_set_graphics",{"fps":1}],
-        ["puffin_set_sound",{"ambience":-2}],
-        ["puffin_set_sound",{"effects":97.2}],
-        ["puffin_set_wearables",{"hat":"invalid"}],
-        ["puffin_radio",{"action":"next","position":3.}]
+        ["nooken_set_weather",{"weather":"rain","lighting":"invalid"}],
+        ["nooken_set_lighting",{"lighting":"night","weather":"rain"}],
+        ["nooken_set_weather",{"weather":5}],
+        ["nooken_set_graphics",{"fps":1}],
+        ["nooken_set_sound",{"ambience":-2}],
+        ["nooken_set_sound",{"effects":97.2}],
+        ["nooken_set_wearables",{"hat":"invalid"}],
+        ["nooken_radio",{"action":"next","position":3.}]
     ]:
         if not bridge._call_tool(invalid[0],invalid[1]).has("error"):
             quit(2)
@@ -196,18 +196,18 @@ func boot():
     var weather_test := OS.get_environment("NOOKEN_MCP_WEATHER_TEST") == "1"
     if weather_test:
         # Start from a snowy night to require both changes from the harness.
-        bridge._call_tool("puffin_set_weather",{"weather":"Snow","lighting":"Night"})
+        bridge._call_tool("nooken_set_weather",{"weather":"Snow","lighting":"Night"})
     else:
         stage.mode = Stand.Mode.USE
         set_visor(true,false)
-        var sky = bridge._call_tool("puffin_set_weather",{"weather":"RAIN","lighting":"sunset"})
-        var blocked = bridge._call_tool("puffin_set_wearables",{"visor":false})
+        var sky = bridge._call_tool("nooken_set_weather",{"weather":"RAIN","lighting":"sunset"})
+        var blocked = bridge._call_tool("nooken_set_wearables",{"visor":false})
         if not blocked.has("error") or stage.mode != Stand.Mode.USE or stage.weather.mode != "Rain" or sky.get("lighting") != "Sunset":
             quit(2)
             return
         stage.mode = Stand.Mode.WALK
         set_visor(false,false)
-        bridge._call_tool("puffin_set_weather",{"weather":"Clear","lighting":"Day"})
+        bridge._call_tool("nooken_set_weather",{"weather":"Clear","lighting":"Day"})
     for i in (3600 if weather_test else 600):
         await create_timer(.05).timeout
         if FileAccess.file_exists(scratch.path_join("end")):

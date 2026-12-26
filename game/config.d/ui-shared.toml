@@ -142,15 +142,15 @@ feedback_text = "#ffce9e"
 # Button fill or label for catalog selection.
 selection_button = "#ac4334"
 # Furniture finish 1 in the style picker.
-furniture_finish_1 = "#42b7a7"
+furniture_finish_1 = "$furniture_finish_teal"
 # Furniture finish 2 in the style picker.
-furniture_finish_2 = "#f37f69"
+furniture_finish_2 = "$furniture_finish_coral"
 # Furniture finish 3 in the style picker.
-furniture_finish_3 = "#525971"
+furniture_finish_3 = "$furniture_finish_slate"
 # Furniture finish 4 in the style picker.
-furniture_finish_4 = "#ae8cc8"
+furniture_finish_4 = "$furniture_finish_violet"
 # Furniture finish 5 in the style picker.
-furniture_finish_5 = "#73b7dd"
+furniture_finish_5 = "$furniture_finish_blue"
 # Furniture finish 6 in the style picker.
 furniture_finish_6 = "#efb639"
 # Outdoor finish 1 in the style picker.
@@ -160,7 +160,7 @@ outdoor_finish_2 = "#db6639"
 # Outdoor finish 3 in the style picker.
 outdoor_finish_3 = "#4c81c1"
 # Outdoor finish 4 in the style picker.
-outdoor_finish_4 = "#77a454"
+outdoor_finish_4 = "$outdoor_finish_green"
 # Outdoor finish 5 in the style picker.
 outdoor_finish_5 = "#9b72b2"
 # Outdoor finish 6 in the style picker.
@@ -377,7 +377,14 @@ build_panel = "#143d3bed"
 [ui.palette.shared.accent_picker]
 # Labeled swatches in Settings → Appearance.
 yellow = "$accent_picker_yellow"
-blue = "$accent_picker_blue"
+orange = "$warning_accent"
+coral = "$furniture_finish_coral"
+blue = "$furniture_finish_blue"
+teal = "$furniture_finish_teal"
+green = "$outdoor_finish_green"
+pink = "$attention_balloon_berry"
+violet = "$furniture_finish_violet"
+slate = "$furniture_finish_slate"
 
 [ui.palette.shared.loading]
 # Backdrop of the in-game loading screen.

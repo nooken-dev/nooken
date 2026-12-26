@@ -55,6 +55,9 @@ mod telemetry;
 mod terminal;
 #[path = "desktop/theme.rs"]
 mod theme;
+#[cfg(feature = "godot")]
+#[path = "desktop/wayland_clipboard.rs"]
+mod wayland_clipboard;
 #[path = "desktop/windows.rs"]
 mod windows;
 #[cfg(feature = "godot")]
@@ -651,7 +654,7 @@ impl Client {
             && let Some(helper) = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
                 .map(PathBuf::from)
                 .filter(|p| p.is_absolute())
-                .map(|p| p.with_file_name("puffin-share"))
+                .map(|p| p.with_file_name("nooken-share"))
                 .filter(|p| p.is_file())
         {
             command.env("NOOKEN_SHARE_HELPER", helper);
@@ -1226,6 +1229,7 @@ impl Desktop {
         #[cfg(feature = "godot")]
         {
             self.windows_clipboard_enabled = host_clipboard::enabled();
+            self.host_clipboard.wayland = wayland_clipboard::WaylandClipboard::connect();
         }
     }
 
@@ -1256,7 +1260,10 @@ impl Desktop {
 
     fn blur(&mut self) {
         #[cfg(feature = "godot")]
-        self.host_clipboard.blur();
+        {
+            self.clear_host_text();
+            self.host_clipboard.blur();
+        }
 
         if let Some(id) = self.active.take()
             && let Some(c) = self.client(id)

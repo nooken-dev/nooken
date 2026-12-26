@@ -18,7 +18,7 @@ func press_pad(keys: Array) -> void:
 
 
 func run_desks():
-    var initial := Actions.call_tool(game,"puffin_set_graphics",{"app_theme":"Dark"})
+    var initial := Actions.call_tool(game,"nooken_set_graphics",{"app_theme":"Dark"})
     check(initial.get("app_theme") == "Dark","Set the disposable island to dark before opening Chrome")
     space.launch("chrome",computer_profile("shore"))
     var web := await ready_slot("chrome",computer_profile("shore"))
@@ -55,7 +55,7 @@ func run_desks():
     await chord(KEY_V,CTRL)
     check(await title_has(second,SOURCE+"42+7.0",3.),"Mousepad to Firefox preserves Unicode and numeric keypad input")
     await shot("exchange")
-    var response := Actions.call_tool(game,"puffin_set_graphics",{"app_theme":"Dark"})
+    var response := Actions.call_tool(game,"nooken_set_graphics",{"app_theme":"Dark"})
     check(response.get("app_theme") == "Dark" and await title_has(second,"· dark ·") and
         await title_has(web,"· dark ·"),"Two running browsers follow the same dark preference")
     await chord(KEY_END,0)
@@ -75,7 +75,7 @@ func run_desks():
         var passed := await title_has(web,"· 0123456789.+-*/5",4.)
         if not passed: print("Private keypad result: ",feeds.info(web).title)
         check(passed,"Outer Wayland seat handles Num Lock on, off navigation, delete and back on")
-    var bad := Actions.call_tool(game,"puffin_set_graphics",{"app_theme":"blue","quality":"Light"})
+    var bad := Actions.call_tool(game,"nooken_set_graphics",{"app_theme":"blue","quality":"Light"})
     check(bad.has("error") and game.modules.options.theme_index() == 0,"Reject malformed theme changes")
     space.open_view(ed)
     await pause(.2)

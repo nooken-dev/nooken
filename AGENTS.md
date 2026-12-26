@@ -61,7 +61,7 @@ Run the navigation and control test in a rendered Wayland session to exercise la
 
 ```bash
 mkdir -p "$qa/build/target/godot"
-NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libpuffin_wayland.so" \
+NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libnooken_wayland.so" \
   "$GODOT" --path "$qa/build/island" --display-driver wayland --audio-driver Dummy \
   --script res://qa/ui_reference_test.gd -- --capture-reference
 ```
@@ -77,7 +77,7 @@ Use the prepared Linux QA project and its compositor library. Install Sway, `swa
 ```bash
 python3 scripts/ui_guide.py
 python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
-  --compositor-library "$qa/build/compositor/libpuffin_wayland.so" \
+  --compositor-library "$qa/build/compositor/libnooken_wayland.so" \
   --out "$qa/ui-pixels"
 ```
 
@@ -95,7 +95,7 @@ Inspect `1000x654/dark/coverage.json` under the hover output for skipped control
 
 ```bash
 python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
-  --compositor-library "$qa/build/compositor/libpuffin_wayland.so" \
+  --compositor-library "$qa/build/compositor/libnooken_wayland.so" \
   --cases "$qa/settings-hover/1000x654/dark/cases.json" --viewport 1000x654 \
   --live-web --preview /path/to/bundled/ui-preview.html --out "$qa/ui-pixels-hover"
 ```

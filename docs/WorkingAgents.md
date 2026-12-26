@@ -61,7 +61,7 @@ Automatic capture is specific to the local Electron build pinned by `platform/li
 A worker runs over only for pending input. A gold label identifies the worker without taking over the keyboard.
 
 - Click the gold label or select the worker to reopen its app window. Answer questions and review detailed permission requests inside the app.
-- A supported app can show a quick accept or decline choice in a worker's paws. Hover over a button to read the request and release on it to choose. A managed agent can also ask for a decision using `puffin_confirm`.
+- A supported app can show a quick accept or decline choice in a worker's paws. Hover over a button to read the request and release on it to choose. A managed agent can also ask for a decision using `nooken_confirm`.
 
 ## Which activities reach the island
 

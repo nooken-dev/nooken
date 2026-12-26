@@ -17,10 +17,10 @@ const LEGACY_VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2
 /// Metadata key for a client's protocol selection on an individual request.
 const PROTOCOL_VERSION_KEY: &str = "io.modelcontextprotocol/protocolVersion";
 /// Instructions for supported object removal and undo.
-const REMOVAL_INSTRUCTIONS: &str = "For object removal use puffin_despawn with an ID from puffin_objects. \
-    To clear an island or room, use puffin_clear_area with the current area ID \
-    from puffin_area. Preview first, check the scope and report skipped pieces. \
-    One puffin_history undo restores a batch.";
+const REMOVAL_INSTRUCTIONS: &str = "For object removal use nooken_despawn with an ID from nooken_objects. \
+    To clear an island or room, use nooken_clear_area with the current area ID \
+    from nooken_area. Preview first, check the scope and report skipped pieces. \
+    One nooken_history undo restores a batch.";
 
 /// An MCP server with one inherited client identity and a fixed release's tool definitions.
 pub(crate) struct Server {
@@ -134,11 +134,10 @@ impl Server {
     /// Unknown tools use the JSON-RPC error channel. Known tools return game errors
     /// as MCP content so callers can read a localized diagnostic from the island.
     fn call_tool(&self, parameters: &Map<String, Value>) -> Result<Value, RpcError> {
-        let tool = parameters
-            .get("name")
-            .and_then(Value::as_str)
-            .and_then(|name| self.catalog.find(name))
-            .ok_or(RpcError::UnknownTool)?;
+        let name = parameters.get("name").and_then(Value::as_str).ok_or(RpcError::UnknownTool)?;
+        // Existing clients can keep sending their saved tool names. Discovery lists Nooken names.
+        let alias = name.strip_prefix("puffin_").map(|suffix| format!("nooken_{suffix}"));
+        let tool = self.catalog.find(alias.as_deref().unwrap_or(name)).ok_or(RpcError::UnknownTool)?;
         let defaults = Map::new();
         let arguments = parameters.get("arguments").map_or(Some(&defaults), Value::as_object);
         let island = Island::discover();
@@ -169,7 +168,7 @@ impl Server {
         island: Option<&Island>,
         mut arguments: Map<String, Value>,
     ) -> Result<(Reply, Vec<Value>), CommunicationError> {
-        if name == "puffin_import_collection" {
+        if name == "nooken_import_collection" {
             return authoring::import_collection(island, arguments).map(|reply| (reply, Vec::new()));
         }
         let Some(island) = island else {
@@ -186,7 +185,7 @@ impl Server {
                 response.insert("guide".into(), serde_json::to_value(self.resources.join("README.md"))?);
                 response.insert(
                     "playable_character_guide".into(),
-                    serde_json::to_value(self.resources.join("skills/puffin-bay/references/playable-character-clips.md"))?,
+                    serde_json::to_value(self.resources.join("skills/nooken/references/playable-character-clips.md"))?,
                 );
             }
             ForwardedTool::OpenApp if arguments.get("new_window").and_then(Value::as_bool) == Some(true) => {
@@ -213,7 +212,7 @@ impl Server {
         if self.client_token.is_some() {
             self.attach_client(&mut activity);
             // An animation can expire after the original tool has already succeeded.
-            let _ = island.submit("puffin_activity", &activity);
+            let _ = island.submit("nooken_activity", &activity);
         }
     }
 
@@ -242,9 +241,9 @@ impl ForwardedTool {
     /// Select handling for a tool already known to the base catalog.
     fn from_name(name: &str) -> Self {
         match name {
-            "puffin_activity" | "puffin_notify" | "puffin_confirm" => Self::WindowIdentity,
-            "puffin_authoring" => Self::AuthoringInfo,
-            "puffin_open_app" => Self::OpenApp,
+            "nooken_activity" | "nooken_notify" | "nooken_confirm" => Self::WindowIdentity,
+            "nooken_authoring" => Self::AuthoringInfo,
+            "nooken_open_app" => Self::OpenApp,
             _ => Self::Control,
         }
     }

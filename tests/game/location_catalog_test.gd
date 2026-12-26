@@ -5,7 +5,7 @@ const OFFICE := "puffin.office"
 
 
 func _catalog(section: String) -> Array:
-    var page := World.call_tool(game, "puffin_build_catalog", {"section":section, "limit":50})
+    var page := World.call_tool(game, "nooken_build_catalog", {"section":section, "limit":50})
     return page.items.map(func(o): return o.kind)
 
 
@@ -79,7 +79,7 @@ func exercise():
     _check_search("Shell Cottage", "cottage")
     check(_catalog("Garden").is_empty() and "house" not in _catalog("Homes") and "office_chair" in _catalog("Office"),
         "Agent catalog follows the same location rules as Builder")
-    check(not World.call_tool(game, "puffin_inventory", {}).items.any(func(item): return item.kind == "pear_tree"),
+    check(not World.call_tool(game, "nooken_inventory", {}).items.any(func(item): return item.kind == "pear_tree"),
         "The agent inventory hides reserved items")
     game.open("build_catalog", {"section":"Garden"})
     check(game.args.section == "Office" and "office_chair" in ui.visible_choices and not game.ui.overlay.find_child("CatalogGarden", true, false),

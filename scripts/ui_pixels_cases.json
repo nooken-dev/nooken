@@ -163,14 +163,29 @@
       "category": "Settings",
       "native": {
         "page": "settings", "args": {"category": "appearance"},
-        "steps": [{"action": "click", "target": "accent_color1"}, {"action": "focus", "target": "accent_color1"}],
-        "assertions": [{"target": "accent_color1", "expect": {"selected": true, "focused": true}}]
+        "steps": [{"action": "click", "target": "accent_color3"}, {"action": "focus", "target": "accent_color3"}],
+        "assertions": [{"target": "accent_color3", "expect": {"selected": true, "focused": true}}]
       },
       "web": {
         "route": "appearance", "entry_args": ["category"],
-        "steps": [{"action": "click", "target": "[data-key='accent'][data-val='1']"},
-          {"action": "focus", "target": "[data-key='accent'][data-val='1']"}],
-        "expect": {"visible": ["body[data-accent='blue'] [data-key='accent'][data-val='1'][aria-pressed='true']:focus"]}
+        "steps": [{"action": "click", "target": "[data-key='accent'][data-val='3']"},
+          {"action": "focus", "target": "[data-key='accent'][data-val='3']"}],
+        "expect": {"visible": ["body[data-accent='blue'] [data-key='accent'][data-val='3'][aria-pressed='true']:focus"]}
+      }
+    },
+    {
+      "id": "settings-appearance-violet-accent",
+      "category": "Settings",
+      "native": {
+        "page": "settings", "args": {"category": "appearance"},
+        "steps": [{"action": "click", "target": "accent_color7"}, {"action": "focus", "target": "accent_color7"}],
+        "assertions": [{"target": "accent_color7", "expect": {"selected": true, "focused": true}}]
+      },
+      "web": {
+        "route": "appearance", "entry_args": ["category"],
+        "steps": [{"action": "click", "target": "[data-key='accent'][data-val='7']"},
+          {"action": "focus", "target": "[data-key='accent'][data-val='7']"}],
+        "expect": {"visible": ["body[data-accent='violet'] [data-key='accent'][data-val='7'][aria-pressed='true']:focus"]}
       }
     },
     {

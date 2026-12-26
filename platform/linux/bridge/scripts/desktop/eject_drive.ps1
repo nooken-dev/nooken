@@ -1,4 +1,4 @@
-function Invoke-PuffinDriveEject {
+function Invoke-NookenDriveEject {
     param([string]$Letter, [string]$Serial)
     $ErrorActionPreference = 'Stop'
     if ($Letter -cnotmatch '^[A-Z]:$' -or $Serial -notmatch '^[0-9a-f]+$') { return 'unavailable' }
@@ -31,7 +31,7 @@ function Invoke-PuffinDriveEject {
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class PuffinDriveRemoval {
+public static class NookenDriveRemoval {
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     public static extern uint CM_Locate_DevNodeW(out uint device, string instance, uint flags);
 
@@ -44,10 +44,10 @@ public static class PuffinDriveRemoval {
     $volume = Get-CimInstance Win32_LogicalDisk -Filter $filter
     if (-not $volume -or $volume.VolumeSerialNumber -ne $Serial) { return 'missing' }
     [uint32]$node = 0
-    if ([PuffinDriveRemoval]::CM_Locate_DevNodeW([ref]$node, $instance, 0) -ne 0) { return 'missing' }
+    if ([NookenDriveRemoval]::CM_Locate_DevNodeW([ref]$node, $instance, 0) -ne 0) { return 'missing' }
     [uint32]$veto = 0
     $vetoName = [Text.StringBuilder]::new(260)
-    if ([PuffinDriveRemoval]::CM_Request_Device_EjectW($node, [ref]$veto, $vetoName, $vetoName.Capacity, 0) -eq 0) {
+    if ([NookenDriveRemoval]::CM_Request_Device_EjectW($node, [ref]$veto, $vetoName, $vetoName.Capacity, 0) -eq 0) {
         return 'ejected'
     }
     return 'failed'

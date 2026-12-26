@@ -33,7 +33,7 @@ class PlayerUpdateTest(unittest.TestCase):
     def release(self, commit):
         folder = self.root / "releases" / commit
         mcp = folder / "platform/linux/mcp"
-        skill = mcp / "skills/puffin-bay"
+        skill = mcp / "skills/nooken"
         skill.mkdir(parents=True)
         (folder / ".revision").write_text(commit)
         (skill / "SKILL.md").write_text(commit)
@@ -122,7 +122,7 @@ class PlayerUpdateTest(unittest.TestCase):
         player.set_selected("current", old)
         cmd = self.home / ".local/bin/puffin-bay-mcp"
         branded = self.home / ".local/bin/nooken-mcp"
-        skill = self.home / ".agents/skills/puffin-bay/SKILL.md"
+        skill = self.home / ".agents/skills/nooken/SKILL.md"
         self.assertEqual(cmd.read_text(), OLD)
         self.assertEqual(branded.read_text(), OLD)
         self.assertEqual(skill.read_text(), OLD)
@@ -141,15 +141,15 @@ class PlayerUpdateTest(unittest.TestCase):
         command = self.home / ".local/bin/puffin-bay-mcp"
         command.parent.mkdir(parents=True)
         command.symlink_to(old_mcp / "launch.sh")
-        skill = self.home / ".agents/skills/puffin-bay"
+        skill = self.home / ".agents/skills/nooken"
         skill.parent.mkdir(parents=True)
-        skill.symlink_to(old_mcp / "skills/puffin-bay")
-        custom = self.home / ".codex/skills/puffin-bay"
+        skill.symlink_to(old_mcp / "skills/nooken")
+        custom = self.home / ".codex/skills/nooken"
         custom.parent.mkdir(parents=True)
         custom.symlink_to(self.home / "personal-skill")
         player.install_agent_links(new)
         self.assertEqual(command.resolve(), new / "platform/linux/mcp/launch.sh")
-        self.assertEqual(skill.resolve(), new / "platform/linux/mcp/skills/puffin-bay")
+        self.assertEqual(skill.resolve(), new / "platform/linux/mcp/skills/nooken")
         self.assertEqual(custom.readlink(), self.home / "personal-skill")
 
 

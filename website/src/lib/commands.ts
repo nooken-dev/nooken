@@ -20,7 +20,7 @@ export const hello = `rustup target add wasm32-unknown-unknown
 cargo build --locked --release --manifest-path tests/plugins/fixtures/hello/Cargo.toml \\
   --target wasm32-unknown-unknown --target-dir target/plugins/hello
 python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hello/plugin.json \\
-  target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm`
+  target/plugins/hello/wasm32-unknown-unknown/release/nooken_hello.wasm`
 
 export const qa = `qa=$(mktemp -d)
 export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1

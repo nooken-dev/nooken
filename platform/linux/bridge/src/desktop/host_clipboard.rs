@@ -1,5 +1,5 @@
-//! Explicit Windows clipboard transfers for the WSL player. The helper
-//! uses the desktop's real clipboard even when WSLg never offers its bitmap.
+//! Paste into the focused app on native Wayland and WSL. Only WSL exports
+//! explicit app copies, through the Windows clipboard helper.
 use super::{Client, Desktop, clipboard::Clipboard, paste::read_offer};
 use crate::{files, jobs::Context};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -202,6 +202,17 @@ struct Copy {
 
 type KeyEvent = (i32, i32, bool, i32, bool);
 
+// Dictation tools see the game as one window, so they cannot choose a
+// different shortcut for terminals. Always send Ctrl+V with the returned
+// Shift state. Sending Shift+Insert unchanged can request PRIMARY instead.
+fn native_paste_shift(key: i32, control: bool, shift: bool, terminal: bool) -> Option<bool> {
+    match (key, control, shift) {
+        (86, true, _) => Some(terminal || shift),
+        (45, false, true) => Some(terminal),
+        _ => None,
+    }
+}
+
 struct Paste {
     slot: i64,
     key: i32,
@@ -213,6 +224,8 @@ struct Paste {
 
 #[derive(Default)]
 pub(super) struct AppClipboard {
+    pub(super) wayland: Option<super::wayland_clipboard::WaylandClipboard>,
+    transient: Option<(i64, Instant)>,
     windows: WindowsClipboard,
     copy: Option<Copy>,
     last_copy: Arc<AtomicBool>,
@@ -220,6 +233,14 @@ pub(super) struct AppClipboard {
 }
 
 impl AppClipboard {
+    pub(super) fn local_offer(&mut self) {
+        self.transient = None;
+
+        if let Some(wayland) = &mut self.wayland {
+            wayland.local_offer();
+        }
+    }
+
     pub(super) fn blur(&mut self) {
         self.paste = None;
     }
@@ -295,6 +316,16 @@ impl Copy {
 }
 
 impl Desktop {
+    pub(super) fn clear_host_text(&mut self) {
+        if let Some((slot, _)) = self.host_clipboard.transient.take()
+            && let Some(client) = self.input(slot)
+            && let Some(clipboard) = &client.api.clipboard
+        {
+            // The compositor clears only an external offer on this seat.
+            clipboard.offer(client.server, false, &[]);
+        }
+    }
+
     pub(crate) fn windows_clipboard(&self) -> Option<WindowsClipboard> {
         self.windows_clipboard_enabled.then(|| self.host_clipboard.windows.clone())
     }
@@ -325,7 +356,7 @@ impl Desktop {
     }
 
     pub(super) fn host_clipboard_key(&mut self, slot: i64, key: i32, mods: i32) -> bool {
-        if !self.windows_clipboard_enabled || !matches!(key, 45 | 67 | 86 | 88) {
+        if (!self.windows_clipboard_enabled && self.host_clipboard.wayland.is_none()) || !matches!(key, 45 | 67 | 86 | 88) {
             return false;
         }
 
@@ -340,11 +371,49 @@ impl Desktop {
             return false;
         }
 
-        let terminal = matches!(client.launch.kind.as_str(), "terminal" | "codex" | "opencode" | "claude");
+        let terminal = client.launch.uses_terminal();
 
         let Some(clipboard) = self.api.as_ref().and_then(|api| api.clipboard.as_ref()) else {
             return false;
         };
+
+        if let Some(wayland) = &mut self.host_clipboard.wayland {
+
+            let Some(shift) = native_paste_shift(key, control, shift, terminal) else {
+                return false;
+            };
+
+            if !clipboard.can_import() {
+                return false;
+            }
+
+            let Some(reader) = wayland.request(clipboard.generation()) else {
+                return false;
+            };
+
+            let (send, reply) = mpsc::channel();
+
+            thread::spawn(move || {
+
+                let start = Instant::now();
+                let result = read_offer(reader, MAX_TEXT, || start.elapsed() > Duration::from_secs(1))
+                    .and_then(|bytes| Payload::decode(TEXT, bytes));
+                let _ = send.send(result);
+
+            });
+
+            self.host_clipboard.paste = Some(Paste {
+                slot,
+                key: 86,
+                control: true,
+                shift,
+                keys: Vec::new(),
+                reply,
+            });
+
+            return true;
+
+        }
 
         if control && (key == 45 && !shift || matches!(key, 67 | 88) && (!terminal || shift)) {
             self.host_clipboard.copy(clipboard);
@@ -375,11 +444,23 @@ impl Desktop {
     }
 
     pub(super) fn pump_host_clipboard(&mut self) {
+        if self
+            .host_clipboard
+            .transient
+            .is_some_and(|(_, start)| start.elapsed() >= Duration::from_secs(2))
+        {
+            self.clear_host_text();
+        }
+
         let Some(clipboard) = self.api.as_ref().and_then(|api| api.clipboard.as_ref()) else {
             return;
         };
 
-        self.host_clipboard.export(clipboard);
+        if let Some(wayland) = &mut self.host_clipboard.wayland {
+            wayland.dispatch(clipboard.generation());
+        } else if self.windows_clipboard_enabled {
+            self.host_clipboard.export(clipboard);
+        }
 
         let Some(paste) = self.host_clipboard.paste.as_ref() else {
             return;
@@ -397,17 +478,27 @@ impl Desktop {
     }
 
     fn finish_host_paste(&mut self, paste: Paste, payload: Option<Payload>) {
-        if let Some(client) = self.input(paste.slot)
+        // Never substitute an older private selection for a failed dictation.
+        if (payload.is_some() || self.windows_clipboard_enabled)
+            && let Some(client) = self.input(paste.slot)
             && let Some(clipboard) = &client.api.clipboard
         {
 
-            match payload {
+            let offered = match payload {
                 Some(Payload::Png(bytes)) => clipboard.offer(client.server, true, &bytes),
                 Some(Payload::Text(text)) => clipboard.offer(client.server, false, text.as_bytes()),
                 None => clipboard.offer(client.server, false, &[]),
             };
 
-            client.paste_key(&paste);
+            if offered {
+
+                client.paste_key(&paste);
+
+                if self.host_clipboard.wayland.is_some() {
+                    self.host_clipboard.transient = Some((paste.slot, Instant::now()));
+                }
+
+            }
 
         }
 
@@ -419,7 +510,7 @@ impl Desktop {
 
 impl Client {
     fn paste_key(&self, paste: &Paste) {
-        // Some users release the chord before the Windows request finishes.
+        // Some users release the chord before the host request finishes.
         // Temporarily restore its modifiers and leave the real keys alone.
         let modifiers = [(29, paste.control), (42, paste.shift)];
         let key = super::evdev(paste.key).unwrap();
@@ -446,31 +537,65 @@ impl Client {
     }
 }
 
-/// Test profiles share the player's WSL installation but must only transfer
-/// clipboard offers between their private Wayland clients.
-fn host_session(present: impl Fn(&str) -> bool) -> bool {
-    present("WSL_DISTRO_NAME")
-        && !["NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA", "NOOKEN_QA_PROFILES"]
-            .into_iter()
-            .any(present)
+/// Disposable profiles must only transfer offers between their private clients.
+fn qa_profile(present: impl Fn(&str) -> bool) -> bool {
+    ["NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA", "NOOKEN_QA_PROFILES"]
+        .into_iter()
+        .any(present)
+}
+
+fn windows_session(present: impl Fn(&str) -> bool) -> bool {
+    present("WSL_DISTRO_NAME") && !qa_profile(present)
+}
+
+pub(super) fn wayland_session(present: impl Fn(&str) -> bool) -> bool {
+    // A WAYLAND_SOCKET fd belongs to the engine. Never take it over.
+    present("WAYLAND_DISPLAY") && !present("WAYLAND_SOCKET") && !present("WSL_DISTRO_NAME") && !qa_profile(present)
 }
 
 /// Allow the Windows helper only in an interactive WSL player.
 pub(super) fn enabled() -> bool {
-    host_session(|key| std::env::var_os(key).is_some()) && Path::new(POWERSHELL).is_file()
+    windows_session(|key| std::env::var_os(key).is_some()) && Path::new(POWERSHELL).is_file()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::host_session;
+    use super::{native_paste_shift, wayland_session, windows_session};
 
     #[test]
-    fn disposable_profiles_never_read_or_write_the_windows_clipboard() {
-        assert!(!host_session(|_| false));
-        assert!(host_session(|key| key == "WSL_DISTRO_NAME"));
+    fn only_interactive_sessions_use_their_host_clipboard() {
+        assert!(!windows_session(|_| false));
+        assert!(windows_session(|key| key == "WSL_DISTRO_NAME"));
+        assert!(wayland_session(|key| key == "WAYLAND_DISPLAY"));
+        assert!(!wayland_session(|key| matches!(key, "WAYLAND_DISPLAY" | "WSL_DISTRO_NAME")));
+        assert!(!wayland_session(|key| matches!(key, "WAYLAND_DISPLAY" | "WAYLAND_SOCKET")));
 
         for profile in ["NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA", "NOOKEN_QA_PROFILES"] {
-            assert!(!host_session(|key| key == "WSL_DISTRO_NAME" || key == profile));
+
+            assert!(!windows_session(|key| key == "WSL_DISTRO_NAME" || key == profile));
+            assert!(!wayland_session(|key| key == "WAYLAND_DISPLAY" || key == profile));
+
+        }
+    }
+
+    #[test]
+    fn native_paste_uses_the_focused_app_chord() {
+        for terminal in [false, true] {
+
+            assert_eq!(native_paste_shift(86, true, false, terminal), Some(terminal));
+            assert_eq!(native_paste_shift(45, false, true, terminal), Some(terminal));
+            assert_eq!(native_paste_shift(86, true, true, terminal), Some(true));
+
+            for (key, ctrl, shift) in [
+                (86, false, false),
+                (86, false, true),
+                (45, true, false),
+                (67, true, false),
+                (88, true, false),
+            ] {
+                assert_eq!(native_paste_shift(key, ctrl, shift, terminal), None);
+            }
+
         }
     }
 }

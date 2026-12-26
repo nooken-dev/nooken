@@ -8,6 +8,19 @@
 - [UI](ui/) contains tests for the offline reference preview and its capture tools.
 - [Plugin fixtures](plugins/fixtures/) contain sample code for exercising the installed ZIP format.
 
+To verify the [Linux dictation shortcuts](linux/shortcuts_portal.py), use a disposable user with a Nooken Sway login, `wtype` and a running desktop portal. Stop any dictation tools in that test account so their shortcuts are free. Register a temporary application ID for the portal, then test binding, press, release and cleanup.
+
+```sh
+(
+  set -euC
+  file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.nooken.ShortcutsQA.desktop"
+  mkdir -p "$(dirname "$file")"
+  printf '[Desktop Entry]\nName=Nooken QA\nType=Application\nExec=/bin/true\n' > "$file"
+  trap 'rm -f -- "$file"' EXIT
+  NOOKEN_SHORTCUTS_QA=1 python3 tests/linux/shortcuts_portal.py
+)
+```
+
 Run the game suites against a freshly prepared project with a disposable profile.
 
 ```sh

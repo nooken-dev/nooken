@@ -14,7 +14,7 @@ use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use puffin_outputs::{Request, exchange};
+use nooken_outputs::{Request, exchange};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
 
@@ -137,7 +137,7 @@ fn main() -> io::Result<()> {
     let (Some(command), Some(argument), None) = (arguments.next(), arguments.next(), arguments.next()) else {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Usage: puffin-outputs COMMAND ARGUMENT",
+            "Usage: nooken-outputs COMMAND ARGUMENT",
         ));
     };
     let session = Session::open()?;

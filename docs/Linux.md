@@ -59,7 +59,7 @@ On native Linux, open **Settings → System → Computer settings** or select th
 
 ### Linux lock screen
 
-Open **Settings → System → Computer settings → Power → Lock screen**. The native Linux player installs `~/.local/bin/puffin-lock` alongside the game. **Nooken** shows the coastal illustration and logo and accepts your Linux account password through PAM. It locks every Wayland output and uses the active keyboard layout. Press Enter to unlock or Esc to clear the password. **System default** keeps Swaylock on Sway and Omarchy's built-in locker in the Omarchy shell. Available alternatives appear in the same menu.
+Open **Settings → System → Computer settings → Power → Lock screen**. The native Linux player installs `~/.local/bin/nooken-lock` alongside the game. **Nooken** shows the coastal illustration and logo and accepts your Linux account password through PAM. It locks every Wayland output and uses the active keyboard layout. Press Enter to unlock or Esc to clear the password. **System default** keeps Swaylock on Sway and Omarchy's built-in locker in the Omarchy shell. Available alternatives appear in the same menu.
 
 Nooken requires a compositor that supports [Wayland session lock](https://wayland.app/protocols/ext-session-lock-v1). Omarchy's installed `omarchy-lock-password` PAM policy works out of the box. On other distributions, install a root-owned `/etc/pam.d/puffin-bay-lock` with a password authentication and account policy. For Arch, use `auth include system-auth` and `account include system-auth`. For Debian or Ubuntu, use `@include common-auth` and `@include common-account`. WSLg uses the Windows session lock.
 
@@ -69,10 +69,10 @@ The Linux desktop remembers this choice in `~/.config/puffin-bay/lock-provider.j
 
 #### Desktop shortcut, idle and lid
 
-Use `~/.local/bin/puffin-lock --ready` as the command for the existing desktop lock shortcut and lid binding. The command reads your selected locker each time and works with the game closed. Point the existing idle manager's lock and suspend handlers at the same command so they agree with the shortcuts. For Sway, replace the existing lock command and preserve the other options in the current swayidle invocation.
+Use `~/.local/bin/nooken-lock --ready` as the command for the existing desktop lock shortcut and lid binding. The command reads your selected locker each time and works with the game closed. Point the existing idle manager's lock and suspend handlers at the same command so they agree with the shortcuts. For Sway, replace the existing lock command and preserve the other options in the current swayidle invocation.
 
 ```text
-set $lock ~/.local/bin/puffin-lock --ready
+set $lock ~/.local/bin/nooken-lock --ready
 bindsym Mod4+l exec $lock
 bindswitch --locked lid:on exec $lock
 exec swayidle -w lock '$lock' before-sleep '$lock'
@@ -126,11 +126,26 @@ Each hosted app launch gets one row. For apps without media sessions, sustained 
 
 Open **Settings → Appearance**. **Dark** and **Light** switch the game interface immediately, including the HUD and the Files overlay. Nooken starts in Dark. **System** follows the desktop appearance when available and lets hosted apps choose their theme. Supported Linux apps and websites follow the preference, although some toolkits apply it when they launch. Appearance is saved separately from island lighting.
 
-Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Nooken can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history and is separate from the host clipboard. As on a desktop, the focused app can request the selection.
+Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Nooken can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history. Native Linux keeps app copies inside the game and can [paste text from the host](#dictation-on-native-linux) into the focused app.
 
 Return to the island and press **Ctrl + V** to place a copy under the pointer. Open Pockets, a chest or an island USB drive to paste there instead. Plain text becomes a note, a single HTTP or HTTPS address becomes a web compass and pictures become photos. Copy up to 64 files of any type, including videos. For raw clipboard data over 64 MiB, copy the file itself. The game reads the selection only when you paste. Copy again inside an app after switching out to the host to use the in-game selection. The Paste button in Pockets still previews text and pictures.
 
 The numeric keypad follows Num Lock. Turn it on for numbers and off for navigation. The operators and keypad Enter have their own key codes.
+
+### Dictation on native Linux
+
+Run the speech tool on the Linux desktop that runs Nooken. Click a text field inside a hosted app and use the tool's global shortcut. On the Nooken Sway login, these two tools can run together.
+
+| Tool | Shortcut | One-time host setup |
+| --- | --- | --- |
+| [Voxtype](https://voxtype.io/docs/) | Press **Ctrl + Alt + D** to start, then press again to finish. | Install the daemon and a model. In `~/.config/voxtype/config.toml`, set `enabled = false` under `[hotkey]`, then `mode = "paste"` and `paste_keys = "ctrl+v"` under `[output]`. Sway runs `voxtype record toggle`. |
+| [Superwhisper](https://superwhisper.com/linux) | Hold **Ctrl + Alt + S** while speaking, then release. | Choose a model and run `superwhisper shortcuts set hold "Ctrl+Alt+S"`. Use **Ctrl + Alt + Esc** to cancel on the Nooken login. |
+
+Enable the installed tools' user services with `systemctl --user enable --now voxtype.service superwhisper.service` (omit any you haven't installed). The dedicated and portable Wayland logins start the graphical session for enabled services. On an existing desktop such as Hyprland, keep its shortcut manager. Bind Voxtype's toggle there and use Superwhisper's desktop setup. In both cases, the tools and their audio settings, models and history belong to your Linux account.
+
+Other tools can put plain UTF-8 text on the host clipboard and send **Ctrl + V**, **Ctrl + Shift + V** or **Shift + Insert**. Nooken translates a paste into **Ctrl + Shift + V** for its terminal and terminal-based agents. The Sway login accepts GlobalShortcuts requests for **Ctrl + Alt + S**, **Ctrl + Alt + Shift + S**, **Ctrl + Alt + Shift + V** and **Ctrl + Alt + Esc**. Requests for **F9** or right Alt use **Ctrl + Alt + S** to keep game controls available. Only one tool can claim each shortcut.
+
+Host paste requires a Wayland compositor with `ext-data-control-v1` or `wlr-data-control-unstable-v1`, such as Sway. The game reads up to 1 MiB of text on a paste shortcut, including one sent by a dictation tool. It clears the temporary offer on focus loss or after two seconds. A newer in-game copy takes priority. This does not import the mouse selection or send the transcript to the island. To make a note, copy the text in the app first. X11 and console sessions running via Weston do not provide this bridge. WSLg uses the Windows clipboard integration.
 
 ### All apps
 
@@ -271,7 +286,7 @@ printf '%s\n' 'AVerMedia PW513' > ~/.config/puffin-bay/wsl-camera
 
 Restart Nooken and choose **Nooken Camera** in the app. A local reader must start streaming for the physical camera to open. The helper passes the frames through a local pipe and releases the camera when the last reader stops. Other local apps with access to the video device can also request video while Nooken is running. Remove the `wsl-camera` config and restart the player to disable the bridge.
 
-To check both real devices while the player is running, use `python3 -B tests/linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libpuffin_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
+To check both real devices while the player is running, use `python3 -B tests/linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libnooken_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
 
 ### Presenting from Chrome
 
@@ -279,7 +294,7 @@ In Meet, choose **Present now**. For a single app, open the other window first a
 
 Window and game capture send video only, up to 1920 × 1080 at 24 fps. For tab audio, use Chrome’s **Tab** option and open the material in another tab of that browser. Nooken grants one share at a time. Each grant starts its own temporary PipeWire server. The helper builds automatically when `pkg-config` can find `libpipewire-0.3`. On Arch install `pipewire`, `libpipewire` and `python-gobject`.
 
-Use `bash scripts/launch/linux.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B tests/linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libpuffin_wayland.so` after building the player.
+Use `bash scripts/launch/linux.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B tests/linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libnooken_wayland.so` after building the player.
 
 Run `bash scripts/launch/linux.sh --test-audio` to check playback, isolation, mute, pause and jumping to a background Chrome tab with two disposable profiles. This plays local test tones. `node --test tests/linux/t3_preview_test.cjs` exercises the browser control and pointer rules offline.
 
@@ -332,7 +347,7 @@ The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.c
 
 ```sh
 cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
-NOOKEN_COMPOSITOR_LIBRARY=/path/to/libpuffin_wayland.so \
+NOOKEN_COMPOSITOR_LIBRARY=/path/to/libnooken_wayland.so \
   cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib -- --ignored --test-threads=1 link_tests
 bash scripts/launch/linux.sh --verify-island --measure
 bash scripts/launch/linux.sh --test-wayland

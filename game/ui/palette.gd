@@ -3,7 +3,8 @@ extends RefCounted
 const Config := preload("res://config/game_config.gd")
 const Interface := preload("res://ui/interface_theme.gd")
 const MODES := ["dark", "light", "system"]
-const ACCENTS := ["yellow", "blue"]
+const DEFAULT_ACCENT := "yellow"
+const ACCENTS := ["yellow", "orange", "coral", "blue", "teal", "green", "pink", "violet", "slate"]
 const PAPER := &"paper"
 const WHITE := &"white"
 const INK := &"ink"
@@ -35,7 +36,7 @@ const HOST_TEXT_PAIRS := [
 ]
 
 static var dark := false
-static var accent := "yellow"
+static var accent := DEFAULT_ACCENT
 static var _plugin_defaults: Dictionary = {}
 static var _plugin_overrides: Dictionary = {}
 static var _theme_packages: Array = []
@@ -49,7 +50,7 @@ static func section() -> String:
 
 static func variable_tables() -> PackedStringArray:
     var tables := PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light"])
-    if accent == "blue": tables.append("ui.colors.blue")
+    if accent != DEFAULT_ACCENT: tables.append("ui.colors." + accent)
     tables.append("ui.colors")
     return tables
 

@@ -14,7 +14,7 @@ from window_management import SCENARIO, VIEWER, backend, digest
 
 HERE = Path(__file__).resolve().parent
 BENCHMARK = HERE / "compositor/benchmark.py"
-COMPOSITOR = "compositor/libpuffin_wayland.so"
+COMPOSITOR = "compositor/libnooken_wayland.so"
 BRIDGE = "island/bin/libgameos_bridge.so"
 VARIANTS = ("before", "after")
 

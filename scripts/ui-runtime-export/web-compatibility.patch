@@ -318,7 +318,7 @@
 --- a/desktop/platform.gd
 +++ b/desktop/platform.gd
 @@ -11,8 +11,9 @@
-     return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
+     return OS.get_name() == "Windows" and ClassDB.class_exists("NookenLink")
 
  static func wayland() -> bool:
 -    return OS.get_name() == "Linux" or hosted()

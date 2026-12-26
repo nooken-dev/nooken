@@ -18,7 +18,7 @@ const COLOR_THEME := {
 }
 const ACCENT_COLOR := {
     "label": "Accent color",
-    "choices": ["Yellow", "Blue"],
+    "choices": ["Yellow", "Orange", "Coral", "Blue", "Teal", "Green", "Pink", "Violet", "Slate"],
 }
 const GRAPHICS_QUALITY := {
     "label": "Graphics quality",

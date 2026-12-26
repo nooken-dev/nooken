@@ -44,7 +44,7 @@ fn create(host: bool) -> OwnedWindow {
 
         let class = WNDCLASSW {
             lpfnWndProc: Some(procedure),
-            lpszClassName: w!("PuffinLauncherFixture"),
+            lpszClassName: w!("NookenLauncherFixture"),
             hbrBackground: GetSysColorBrush(COLOR_WINDOW),
             ..Default::default()
         };

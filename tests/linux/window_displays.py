@@ -90,8 +90,8 @@ def private_outputs(workspace, logs, *, drm_device=None, layout=OUTPUTS, host=No
         placement.append(f"output {name} {mode}pos {left} 0 scale 1\n")
     config.write_text(
         "xwayland disable\nswaybg_command -\ndefault_border none\nfocus_follows_mouse no\n"
-        'for_window [app_id="GameOS" title="^Puffin Bay workspace"] floating enable, border none, sticky enable\n'
-        'no_focus [app_id="GameOS" title="^Puffin Bay workspace"]\n'
+        'for_window [app_id="GameOS" title="^Nooken workspace"] floating enable, border none, sticky enable\n'
+        'no_focus [app_id="GameOS" title="^Nooken workspace"]\n'
         + "".join(placement)
     )
     env = {
@@ -273,8 +273,8 @@ def main():
         parser.error("The combined video width and height must both be even for H.264")
     godot = options.godot.resolve(strict=True)
     island = (options.build / "island").resolve(strict=True)
-    compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
-    helper = (island / "bin/puffin-outputs").resolve(strict=True)
+    compositor = (options.build / "compositor/libnooken_wayland.so").resolve(strict=True)
+    helper = (island / "bin/nooken-outputs").resolve(strict=True)
     if not (island / SCRIPT.removeprefix("res://")).is_file():
         parser.error("Stage the game QA scripts before running display checks")
     options.out.mkdir(parents=True, exist_ok=False)

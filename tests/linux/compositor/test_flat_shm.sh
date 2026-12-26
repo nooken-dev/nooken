@@ -23,7 +23,7 @@ executable=$(cargo "${toolchain[@]}" test --locked --lib --no-default-features -
     --message-format=json-render-diagnostics "${target[@]}" | python3 -c '
 import json, sys
 tests = [event["executable"] for event in map(json.loads, sys.stdin)
-         if event.get("executable") and event["target"]["name"] == "puffin_wayland"]
+         if event.get("executable") and event["target"]["name"] == "nooken_wayland"]
 if len(tests) != 1:
     sys.exit("expected one compositor test executable")
 print(tests[0])

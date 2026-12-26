@@ -6134,8 +6134,8 @@ msgstr "Importar arquivos."
 msgid "Import into slot %d"
 msgstr "Importar para o espaço %d"
 
-msgid "Import models with puffin_import_collection first."
-msgstr "Importar modelos com puffin_import_collection primeiro."
+msgid "Import models with nooken_import_collection first."
+msgstr "Importar modelos com nooken_import_collection primeiro."
 
 msgid "In hand"
 msgstr "Na mão"
@@ -10586,8 +10586,8 @@ msgstr "A instalação abre um terminal Linux para aprovação do administrador.
 msgid "Several conversations are working in this window."
 msgstr "Várias conversas estão funcionando nesta janela."
 
-msgid "Several windows match. Use a window ID from puffin_workspace."
-msgstr "Várias janelas correspondem. Use uma identificação de janela do puffin_workspace."
+msgid "Several windows match. Use a window ID from nooken_workspace."
+msgstr "Várias janelas correspondem. Use uma identificação de janela do nooken_workspace."
 
 msgid "Shadow behind the side button on the watch."
 msgstr "Sombra atrás do botão lateral no relógio."
@@ -12953,8 +12953,8 @@ msgstr "Desagrupar as peças antes de separá-las."
 msgid "Unknown or repeated character clip: %s."
 msgstr "Clipe de personagem desconhecido ou repetido: %s."
 
-msgid "Unknown watch band. Read puffin_settings for the available names."
-msgstr "Banda de relógio desconhecida. Leia puffin_settings para os nomes disponíveis."
+msgid "Unknown watch band. Read nooken_settings for the available names."
+msgstr "Banda de relógio desconhecida. Leia nooken_settings para os nomes disponíveis."
 
 msgid "Unlink"
 msgstr "Desvincular"
@@ -15270,9 +15270,6 @@ msgstr "Cor de destaque"
 msgid "Accent for focused controls and sliders."
 msgstr "Cor de destaque de controles com foco e controles deslizantes."
 
-msgid "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
-msgstr "Cor de destaque das seleções do menu e das interações no HUD. Use \"yellow\" (padrão) ou \"blue\". A mudança é imediata."
-
 msgid "Accent text and icons on light controls."
 msgstr "Texto e ícones de destaque em controles claros."
 
@@ -15290,9 +15287,6 @@ msgstr "Preenchimento de cartões selecionados e estados positivos."
 
 msgid "Fill while a HUD shortcut is held down."
 msgstr "Preenchimento enquanto um atalho do HUD estiver pressionado."
-
-msgid "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
-msgstr "Cores do HUD ao passar o cursor e manter o botão pressionado, e as duas amostras de destaque. Atualiza ao salvar."
 
 msgid "Highlight for selected items."
 msgstr "Realce de itens selecionados."
@@ -15312,9 +15306,6 @@ msgstr "Indicador de reprodução de áudio no dock. Use uma $variável, #RRGGBB
 msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
 msgstr "Largura preferida da mensagem de status em pixels da interface (160–550, padrão 280). Entra em vigor na próxima abertura."
 
-msgid "Variables for the optional Blue accent. Other variables use the defaults above."
-msgstr "Variáveis da cor de destaque opcional Azul. As demais variáveis usam os valores padrão acima."
-
 msgid "Yellow"
 msgstr "Amarelo"
 
@@ -15332,3 +15323,57 @@ msgstr "Linha de arrebentação nas águas rasas ao lado da praia no mapa da ilh
 
 msgid "Water hue on the Island map card."
 msgstr "Tom da água no cartão do mapa da ilha."
+
+msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgstr "Cor de destaque dos controles selecionados. Use \"yellow\" (padrão), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" ou \"slate\". A mudança é imediata."
+
+msgid "Coral"
+msgstr "Coral"
+
+msgid "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+msgstr "Tons de interação do HUD. Controles claros escurecem e controles escuros clareiam. Atualiza ao salvar."
+
+msgid "Orange"
+msgstr "Laranja"
+
+msgid "Original Yellow swatch in Settings → Appearance. Repaints on save."
+msgstr "Amostra amarela original em Configurações → Aparência. Atualiza ao salvar."
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Selection shades for the Blue accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque azul. Atualiza ao salvar."
+
+msgid "Selection shades for the Coral accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque coral. Atualiza ao salvar."
+
+msgid "Selection shades for the Green accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque verde. Atualiza ao salvar."
+
+msgid "Selection shades for the Orange accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque laranja. Atualiza ao salvar."
+
+msgid "Selection shades for the Pink accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque rosa. Atualiza ao salvar."
+
+msgid "Selection shades for the Slate accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque cinza ardósia. Atualiza ao salvar."
+
+msgid "Selection shades for the Teal accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque verde-azulada. Atualiza ao salvar."
+
+msgid "Selection shades for the Violet accent. Repaints on save."
+msgstr "Tons de seleção da cor de destaque violeta. Atualiza ao salvar."
+
+msgid "Slate"
+msgstr "Cinza ardósia"
+
+msgid "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+msgstr "Amostras padrão compartilhadas com os acabamentos dos móveis e da área externa. Atualiza ao salvar."
+
+msgid "Teal"
+msgstr "Verde-azulado"
+
+msgid "Violet"
+msgstr "Violeta"

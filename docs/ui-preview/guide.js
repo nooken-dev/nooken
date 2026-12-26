@@ -13,7 +13,8 @@ function resolve(raw,mode){
   while(typeof raw==='string'&&raw.startsWith('$')&&!seen.has(raw)){
     seen.add(raw)
     const key=raw.slice(1)
-    raw=stock(`ui.colors.${mode}.${key}`)??(values.accent===1?stock(`ui.colors.blue.${key}`):undefined)??stock('ui.colors.'+key)
+    const accent=gameData.settingChoices.accent.ids[values.accent]
+    raw=stock(`ui.colors.${mode}.${key}`)??stock(`ui.colors.${accent}.${key}`)??stock('ui.colors.'+key)
   }
   return raw
 }
@@ -56,7 +57,7 @@ function materials(){
     inspector()+
     text('Paint roles','Switch appearance to see the same roles in the other theme. Use paper behind a dialog and white for raised surfaces.',
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
-    text('Interactive controls','Pair button_face with control_outline and button_lip. A selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
+    text('Interactive controls','Pair button_face with control_outline and button_lip. HUD buttons darken in Light and lighten in Dark on hover, with a stronger shade change on press. A selection uses the chosen accent, active_ink and a check mark. Keep the keyboard focus outline visible.',
       actions(to('appearance','Accent color','paint'),to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
 }
 

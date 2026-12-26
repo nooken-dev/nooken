@@ -273,7 +273,7 @@ custom_template/release={json.dumps(path, ensure_ascii=False)}
 def prepare_trial(project: Path) -> None:
     path = project / "project.godot"
     text = path.read_text(encoding="utf-8")
-    text = text.replace('config/name="Nooken"', 'config/name="Nooken Trial"\nconfig/puffin_trial=true')
+    text = text.replace('config/name="Nooken"', 'config/name="Nooken Trial"\nconfig/nooken_trial=true')
     text = text.replace('config/custom_user_dir_name="GameOS/Puffin Bay"',
                         'config/custom_user_dir_name="GameOS/Puffin Bay Trial"')
     path.write_text(text, encoding="utf-8")

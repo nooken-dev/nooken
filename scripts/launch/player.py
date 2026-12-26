@@ -323,14 +323,23 @@ def install_agent_links(release):
     mcp = Path("platform/linux/mcp")
     if not (release / mcp).is_dir():
         mcp = previous_mcp
-    skill = Path("skills/puffin-bay")
+    previous_skill = Path("skills/puffin-bay")
+    nooken_skill = Path("skills/nooken")
+    skill = nooken_skill if (release / mcp / nooken_skill).is_dir() else previous_skill
     config = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
     roots = {HOME / ".agents/skills", HOME / ".codex/skills", HOME / ".claude/skills",
              HOME / ".config/opencode/skills", config / "opencode/skills"}
     for name in ("CODEX_HOME", "CLAUDE_CONFIG_DIR"):
         if os.environ.get(name):
             roots.add(Path(os.environ[name]) / "skills")
-    links = [(folder / "puffin-bay", skill) for folder in sorted(roots)]
+    links = [(folder / "nooken", skill) for folder in sorted(roots)]
+    for folder in sorted(roots):
+        legacy_link = folder / previous_skill.name
+        if legacy_link.is_symlink() and Path(os.readlink(legacy_link)) in {
+            ROOT / "current" / mcp / previous_skill, ROOT / "current" / previous_mcp / previous_skill,
+            ROOT / "current" / mcp / nooken_skill,
+        }:
+            links.append((legacy_link, skill))
     links.extend((HOME / ".local/bin" / command, Path("launch.sh"))
                  for command in ("nooken-mcp", "landside-mcp", "puffin-bay-mcp"))
     for dest, relative in links:
@@ -345,7 +354,11 @@ def install_agent_links(release):
             existing = Path(os.readlink(dest)) if dest.is_symlink() else None
             if existing == target:
                 continue
-            if mcp != previous_mcp and existing == ROOT / "current" / previous_mcp / relative:
+            known = {ROOT / "current" / previous_mcp / relative}
+            if relative in (previous_skill, nooken_skill):
+                known.update(ROOT / "current" / directory / candidate
+                             for directory in (mcp, previous_mcp) for candidate in (previous_skill, nooken_skill))
+            if existing in known:
                 with tempfile.TemporaryDirectory(dir=dest.parent) as work:
                     replacement = Path(work) / dest.name
                     replacement.symlink_to(target)

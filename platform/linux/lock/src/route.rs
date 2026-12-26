@@ -66,7 +66,7 @@ fn custom_command() -> Option<PathBuf> {
 fn default_provider() -> Provider {
     let dedicated = env::var("NOOKEN_DEDICATED_DESKTOP")
         .map(|setting| setting == "1")
-        .unwrap_or_else(|_| env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBay"));
+        .unwrap_or_else(|_| matches!(env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("Nooken" | "PuffinBay")));
     if dedicated {
         Provider::PuffinBay
     } else {

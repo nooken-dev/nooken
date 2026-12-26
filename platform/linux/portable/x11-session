@@ -7,7 +7,7 @@ player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable-login/login-play
 }
 [[ $EUID != 0 && $player == */puffin-bay-portable-login/Puffin-Bay.run && -x $player && -n ${DISPLAY:-} ]]
 export XDG_DATA_HOME="${player%/puffin-bay-portable-login/Puffin-Bay.run}"
-export XDG_CURRENT_DESKTOP=PuffinBayPortable XDG_SESSION_DESKTOP=PuffinBayPortable
+export XDG_CURRENT_DESKTOP=NookenPortable XDG_SESSION_DESKTOP=NookenPortable
 export XDG_SESSION_TYPE=x11
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 exec "$player"

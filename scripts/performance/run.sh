@@ -10,7 +10,7 @@ Usage: scripts/performance/run.sh RUNTIME RESULTS [Godot options ...]
 RUNTIME is an imported Nooken release with island/ and the native bridge.
 GODOT selects the engine binary. NOOKEN_COMPOSITOR_LIBRARY selects the Wayland
 library for hosted browser cases. The defaults beside island/ are godot-4.8
-and libpuffin_wayland.so. Run from a native Wayland session. The game uses a
+and libnooken_wayland.so. Run from a native Wayland session. The game uses a
 new save and new application profiles under RESULTS, which must be unused.
 
 NOOKEN_PERF_CASES is a comma-separated list. The default covers four graphics
@@ -43,7 +43,7 @@ mkdir -- "$2"
 results=$(realpath -- "$2")
 shift 2
 godot=${GODOT:-$runtime/godot-4.8}
-compositor=${NOOKEN_COMPOSITOR_LIBRARY:-$runtime/libpuffin_wayland.so}
+compositor=${NOOKEN_COMPOSITOR_LIBRARY:-$runtime/libnooken_wayland.so}
 if [[ ! -s "$project/.godot/extension_list.cfg" || ! -s "$project/bin/libgameos_bridge.so" ]]; then
   printf 'Missing asset imports or Linux bridge in %s.\n' "$runtime" >&2
   exit 2

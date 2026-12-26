@@ -6,12 +6,12 @@ const Package := preload("res://plugins/host/package.gd")
 const Release := preload("res://runtime/release_version.gd")
 const INVALID := {"error": "Invalid authoring tool arguments."}
 const FIELDS := {
-    "puffin_authoring": [],
-    "puffin_import_collection": ["collection", "ticket"],
-    "puffin_shared_objects": ["collection", "refresh"],
-    "puffin_plugins": ["id", "offset"],
-    "puffin_install_plugin": ["filename", "digest", "replaces", "enable"],
-    "puffin_run_plugin_command": ["id", "command"],
+    "nooken_authoring": [],
+    "nooken_import_collection": ["collection", "ticket"],
+    "nooken_shared_objects": ["collection", "refresh"],
+    "nooken_plugins": ["id", "offset"],
+    "nooken_install_plugin": ["filename", "digest", "replaces", "enable"],
+    "nooken_run_plugin_command": ["id", "command"],
 }
 
 
@@ -50,7 +50,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     var shared = game.db.shared_objects
     var plugins = game.plugins
     match tool:
-        "puffin_authoring":
+        "nooken_authoring":
             var shared_dir: String = shared.directory
             var incoming_dir: String = plugins.plugin_uploads_directory()
             # A Windows presenter uses UNC paths on disk. The MCP client runs in Linux.
@@ -60,7 +60,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
             return {"shared_objects": {"directory": shared_dir, "manifest_name": SharedObjects.MANIFEST,
                     "example": {"api": 1, "id": "seaside", "name": "Seaside",
                         "objects": [{"id": "bench", "name": "Seaside bench", "asset": "bench.glb"}]},
-                    "format": "Call puffin_import_collection with local GLB paths, object IDs and names. "
+                    "format": "Call nooken_import_collection with local GLB paths, object IDs and names. "
                         + "Use static self-contained GLB 2.0 in metres, Y up. "
                         + "Optional type character is a static figure. Optional icon_path points to a PNG."},
                 "plugins": {"directory": incoming_dir, "manifest_name": "plugin.json",
@@ -70,10 +70,10 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
                     "required_fields": ["id", "name", "version", "api", "min_game_version"]},
                 "game_version": Release.current(),
                 "revision": OS.get_environment("NOOKEN_BUILD_REVISION")}
-        "puffin_import_collection":
+        "nooken_import_collection":
             if not args.has_all(["collection", "ticket"]): return INVALID
             return game.publish_shared_objects(args.collection, args.ticket)
-        "puffin_shared_objects":
+        "nooken_shared_objects":
             if args.get("refresh", false):
                 if not args.has("collection"): return {"error": "Choose a collection ID to reload."}
                 game.refresh_shared_objects(args.collection)
@@ -84,7 +84,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
                 rows.append({"id": id, "name": record.name, "section": SharedObjects.PREFIX + id,
                     "count": record.kinds.size(), "error": record.error})
             return {"collections": rows}
-        "puffin_plugins":
+        "nooken_plugins":
             var entries: Array[Dictionary] = plugins.agent_packages()
             if args.has("id"):
                 for entry: Dictionary in entries:
@@ -94,11 +94,11 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
             var result := {"plugins": entries.slice(start, start + 20), "total": entries.size()}
             if start + 20 < entries.size(): result.next_offset = start + 20
             return result
-        "puffin_install_plugin":
+        "nooken_install_plugin":
             if not args.has("filename"): return INVALID
             return plugins.agent_install_package(args.filename, args.get("digest", ""),
                 args.get("replaces", ""), args.get("enable", false))
-        "puffin_run_plugin_command":
+        "nooken_run_plugin_command":
             if not args.has_all(["id", "command"]): return INVALID
             var problem: String = plugins.run_command(args.id, args.command)
             return {"error": problem} if problem else {"queued": true}

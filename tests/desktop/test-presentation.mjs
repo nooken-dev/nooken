@@ -14,7 +14,7 @@ const keys = process.argv.includes('--keys')
 const interrupt = process.argv.includes('--interrupt')
 const run = browser ? withBrowserFixture : qt ? withQtFixture : withFixture
 if (keys) {
-  assert.match(process.env.CHILD_LAB_NAME ?? '', /^PuffinLab[a-f0-9]{32}$/)
+  assert.match(process.env.CHILD_LAB_NAME ?? '', /^NookenLab[a-f0-9]{32}$/)
   assert.ok(process.env.NOOKEN_QA_TEST_EXE, 'Start the isolated Rust focus launcher')
 }
 await run(async ({ env, initial, command }) => {

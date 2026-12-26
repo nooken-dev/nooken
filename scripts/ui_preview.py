@@ -55,7 +55,6 @@ ROLES = {
     "shortcut-shade": "desktop.shortcut_editor_shade",
     "hud-shortcut-outline": "hud.shortcut_border", "hud-shortcut-hover-outline": "hud.shortcut_hover_border",
     "hud-shortcut-hover": "hud.shortcut_hover", "hud-shortcut-pressed": "hud.shortcut_pressed",
-    "accent-swatch-yellow": "accent_picker.yellow", "accent-swatch-blue": "accent_picker.blue",
     "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
     "hud-pocket-hover": "hud.quickbar_hover_background", "hud-pocket-hover-outline": "hud.quickbar_hover_border",
     "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
@@ -154,7 +153,7 @@ METRICS = {
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
     "finish-art": "TILE_XL", "finish-label": "NORMAL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
-    "launch-close-width": "NORMAL", "accent-swatch-size": "ICON",
+    "launch-close-width": "NORMAL", "accent-swatch-size": "ICON", "accent-choice-width": "NORMAL",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",
     "toast-clearance": "XL", "toast-inset": "LG", "toast-pad": "MD", "toast-gap": "GAP",
     "toast-corner": "R_GROUP", "toast-width": "LIMIT", "toast-type": "BODY", "toast-icon": "ICON",
@@ -341,6 +340,22 @@ def stock_entries():
             comments = []
 
 
+def accent_ids():
+    return gd_literal(source(ISLAND / "ui/palette.gd"), "ACCENTS")
+
+
+def accent_styles(selector, mode, declarations):
+    default = {line.strip() for line in declarations(mode, "yellow").splitlines()}
+    appearance = ".dark" if mode == "dark" else ":where(:not(.dark))"
+    styles = []
+    for accent in accent_ids()[1:]:
+        changes = [line.strip() for line in declarations(mode, accent).splitlines() if line.strip() not in default]
+        if changes:
+            styles.append(f'{selector}{appearance}[data-accent="{accent}"]{{\n  '
+                          + "\n  ".join(changes) + "\n}\n")
+    return "".join(styles)
+
+
 def paint_colors(stock, mode, host_colors=None, accent="yellow"):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
     overrides = {**host_colors.get("shared", {}), **host_colors.get(mode, {})} if host_colors else {}
@@ -364,7 +379,8 @@ def paint_colors(stock, mode, host_colors=None, accent="yellow"):
 def theme_variables(stock, mode, host_colors=None, accent="yellow"):
     palette, color = paint_colors(stock, mode, host_colors, accent)
     properties = []
-    for name, role in ROLES.items():
+    swatches = {f"accent-swatch-{key}": f"accent_picker.{key}" for key in accent_ids()}
+    for name, role in (ROLES | swatches).items():
         usage = ""
         if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color",
                     "disabled-ink", "tooltip-ink", "agent-action-ink", "pine-ink"):
@@ -496,11 +512,12 @@ def interface_sample(stock, font_url, id):
                   f"  {component_variables(stock, 'light', theme)}\n}}")
     styles.append(f"{selector}.dark{{\n  {theme_variables(stock, 'dark', theme['colors'])}\n"
                   f"  {component_variables(stock, 'dark', theme)}\n}}")
-    for mode, state in (("light", ""), ("dark", ".dark")):
-        styles.append(f'{selector}[data-accent="blue"]{state}{{\n'
-                      f"  {theme_variables(stock, mode, theme['colors'], 'blue')}\n"
-                      f"  {component_variables(stock, mode, theme, 'blue')}\n}}")
-    return sample, "\n".join(styles), source(folder / "LICENSE.txt").strip()
+    def declarations_for(mode, accent):
+        return theme_variables(stock, mode, theme["colors"], accent) + "\n" + component_variables(stock, mode, theme, accent)
+
+    for mode in ("light", "dark"):
+        styles.append(accent_styles(selector, mode, declarations_for))
+    return sample, "\n".join(styles).rstrip(), source(folder / "LICENSE.txt").strip()
 
 
 def page_ids(text):
@@ -635,7 +652,7 @@ def game_data(stock, asset, cursors):
         frame_limit=display["frame_limit"], vsync=display["vsync"] != "off", show_fps=display["fps"],
         cursor=int(display["glove_cursor"]), motion=display["reduced_motion"],
         theme=["dark", "light", "system"].index(display["app_theme"]),
-        accent=["yellow", "blue"].index(display["accent_color"]),
+        accent=accent_ids().index(display["accent_color"]),
         language=language_modes.index(preferences["language"]["language"]),
         time=["Day", "Sunset", "Night", "Local time"].index(world["lighting"] if world["lighting"] != "saved" else "Day"),
         weather=["Clear", "Rain", "Snow"].index(world["weather"]), wildlife=world["wildlife"],
@@ -655,6 +672,9 @@ def game_data(stock, asset, cursors):
                           ("language", "INTERFACE_LANGUAGE"))
     }
     options = source(ISLAND / "ui/options.gd")
+    setting_choices["accent"]["ids"] = accent_ids()
+    if len(setting_choices["accent"]["choices"]) != len(setting_choices["accent"]["ids"]):
+        raise ValueError("Each Paint accent needs a localized choice")
     setting_choices["quality"]["details"] = gd_literal(options, "DETAIL")
     if len(setting_choices["quality"]["choices"]) != len(setting_choices["quality"]["details"]):
         raise ValueError("Each Graphics quality choice needs a detail")
@@ -857,9 +877,9 @@ def render(stock, standalone=False):
     paint_css = (
         f':root{{\n  {theme_variables(stock, "light")}\n  {sizes_and_motion(stock)}\n}}\n'
         f'body.dark{{\n  {theme_variables(stock, "dark")}\n}}\n'
-        f'body[data-accent="blue"]{{\n  {theme_variables(stock, "light", accent="blue")}\n}}\n'
-        f'body[data-accent="blue"].dark{{\n  {theme_variables(stock, "dark", accent="blue")}\n}}\n'
     )
+    for mode in ("light", "dark"):
+        paint_css += accent_styles("body", mode, lambda mode, accent: theme_variables(stock, mode, accent=accent))
     generated_styles = {
         GENERATED / "paint.css": f"/* {GENERATED_NOTICE} */\n{paint_css}",
     }

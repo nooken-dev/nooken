@@ -8,7 +8,7 @@ composites surfaces submitted by its clients without capturing the desktop.
 [Nooken's Rust window manager](../../window-manager/README.md) selects
 placements, focus and animations. This crate owns Wayland protocol state,
 the X11 window manager, input, window buffers and presentation. The
-[public header](puffin_wayland.h) describes the ABI used by the Linux
+[public header](nooken_wayland.h) describes the ABI used by the Linux
 bridge. The library reports `Smithay` and ABI version 1 through
 `pb_compositor_backend` and `pb_compositor_abi_version`.
 
@@ -26,7 +26,7 @@ make -C platform/linux/compositor
 The EGL, GLES and GBM headers enable [GPU buffers](#gpu-buffers). Without
 them the build still succeeds and every display offers shared memory only.
 
-The default output is `platform/linux/compositor/build/libpuffin_wayland.so`. Use
+The default output is `platform/linux/compositor/build/libnooken_wayland.so`. Use
 `OUT=/absolute/directory` with make to choose another output directory.
 [prepare-smithay.sh](prepare-smithay.sh) checks the SHA-256 of the pinned
 [Smithay source](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12).
@@ -280,7 +280,7 @@ interval. The Rust test verifies input, title updates, skipped transfers,
 resize, restore, suspend, detach, rebind and close.
 
 ```sh
-export NOOKEN_COMPOSITOR_LIBRARY="$PWD/platform/linux/compositor/build/libpuffin_wayland.so"
+export NOOKEN_COMPOSITOR_LIBRARY="$PWD/platform/linux/compositor/build/libnooken_wayland.so"
 /usr/bin/python3 -B tests/linux/compositor/test_coverage.py "$NOOKEN_COMPOSITOR_LIBRARY"
 cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib \
   desktop::tests::covered_client_keeps_events_without_pixel_transfers -- --ignored

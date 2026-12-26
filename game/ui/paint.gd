@@ -83,8 +83,8 @@ static func theme_mode(settings: Dictionary) -> String:
 
 
 static func accent_mode(settings: Dictionary) -> String:
-    var accent: Variant = Config.preferred(settings,"preferences.display","accent_color","yellow",Palette.ACCENTS)
-    return accent if accent in Palette.ACCENTS else "yellow"
+    var accent: Variant = Config.preferred(settings,"preferences.display","accent_color",Palette.DEFAULT_ACCENT,Palette.ACCENTS)
+    return accent if accent in Palette.ACCENTS else Palette.DEFAULT_ACCENT
 
 
 static func apply_theme(mode: String, accent := "") -> void:

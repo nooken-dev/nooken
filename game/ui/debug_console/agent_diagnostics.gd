@@ -3,16 +3,16 @@ extends RefCounted
 const Logs = preload("res://ui/debug_console/logs.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const Workspace = preload("res://desktop/agent_workspace.gd")
-const TOOLS := ["puffin_debug_logs", "puffin_debug_metrics", "puffin_debug_window"]
+const TOOLS := ["nooken_debug_logs", "nooken_debug_metrics", "nooken_debug_window"]
 const LEVELS := ["info", "warning", "error"]
 const INVALID := {"error": "Invalid diagnostics arguments."}
 
 
 static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     match tool:
-        "puffin_debug_logs": return _logs(game, args)
-        "puffin_debug_metrics": return _metrics(game) if args.is_empty() else INVALID
-        "puffin_debug_window": return _window(game, args)
+        "nooken_debug_logs": return _logs(game, args)
+        "nooken_debug_metrics": return _metrics(game) if args.is_empty() else INVALID
+        "nooken_debug_window": return _window(game, args)
     return INVALID
 
 
@@ -118,9 +118,9 @@ static func _window(game, args: Dictionary) -> Dictionary:
         if id == args.get("window") or (args.has("app") and args.app.to_lower() in [info.kind.to_lower(), app_name.to_lower()]):
             windows.append(info)
     if windows.size() > 1:
-        return {"error": L10n.text("Several windows match. Use a window ID from puffin_workspace.")}
+        return {"error": L10n.text("Several windows match. Use a window ID from nooken_workspace.")}
     if not windows:
-        return {"found": false, "reason": "No matching hosted window. Check puffin_workspace or puffin_list_apps."}
+        return {"found": false, "reason": "No matching hosted window. Check nooken_workspace or nooken_list_apps."}
 
     var info: Dictionary = windows[0]
     var result := Workspace._item(game, space, info)

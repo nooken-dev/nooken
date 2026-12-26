@@ -287,7 +287,7 @@ fn eject_windows(root: &str, serial: &str) -> Result<(), &'static str> {
 
     let script = include_str!("../scripts/desktop/eject_drive.ps1");
     let letter = root.trim_end_matches('\\');
-    let command = format!("{script}\nInvoke-PuffinDriveEject '{letter}' '{serial}'");
+    let command = format!("{script}\nInvoke-NookenDriveEject '{letter}' '{serial}'");
     let reply = powershell(&command, Duration::from_secs(30)).map_err(|_| "failed")?;
 
     match reply.trim() {

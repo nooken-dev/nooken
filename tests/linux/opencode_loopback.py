@@ -112,7 +112,7 @@ def game_check(mode):
             "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--pid", "--fork",
             "--mount-proc", "--kill-child", "/usr/bin/python3", "-I", "-B", Path(__file__).resolve(),
             Path.home() / ".local/opt/puffin/opencode-2.5.1/opencode",
-            cache / "compositor/libpuffin_wayland.so",
+            cache / "compositor/libnooken_wayland.so",
             Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime, mode
         ], check=True, env={}, cwd=folder, timeout=80)
 

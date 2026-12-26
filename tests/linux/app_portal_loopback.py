@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Private D-Bus browser loopback. The Wayland endpoint never serves a GUI.
 
-Run with NOOKEN_SHARE_HELPER=/path/to/puffin-share to test a custom build.
+Run with NOOKEN_SHARE_HELPER=/path/to/nooken-share to test a custom build.
 """
 
 import json
@@ -22,7 +22,7 @@ SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
                    for name in ("appearance.py", "screencast.py", "chrome_tabs.py",
                                 "secret_service.py", "app_portal.py"))
 SHARE_HELPER = Path(os.environ.get("NOOKEN_SHARE_HELPER",
-                                   LINUX / "compositor/build/puffin-share")).resolve()
+                                   LINUX / "compositor/build/nooken-share")).resolve()
 NAME = "org.freedesktop.portal.Desktop"
 ROOT = "/org/freedesktop/portal/desktop"
 CHOOSER = "org.freedesktop.portal.FileChooser"
@@ -30,7 +30,7 @@ REQUEST = "org.freedesktop.portal.Request"
 SETTINGS = "org.freedesktop.portal.Settings"
 CAST = "org.freedesktop.portal.ScreenCast"
 SESSION = "org.freedesktop.portal.Session"
-NOISY_SERVICE = "org.example.PuffinNoisyService"
+NOISY_SERVICE = "org.example.NookenNoisyService"
 
 
 def connect():
@@ -666,7 +666,7 @@ class AppPortal(unittest.TestCase):
 
     def run_screencast(self, scenario):
         if not os.access("/usr/bin/pipewire", os.X_OK) or not os.access(SHARE_HELPER, os.X_OK):
-            self.skipTest("Requires PipeWire and a built puffin-share")
+            self.skipTest("Requires PipeWire and a built nooken-share")
         kind = 1 if scenario == "cast_probe" else 2
         self.env["NOOKEN_SHARE_HELPER"] = str(SHARE_HELPER)
         addr = str(self.root / "frames")

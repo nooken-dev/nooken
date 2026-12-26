@@ -33,7 +33,7 @@ class TestCodex(unittest.TestCase):
                 "XDG_RUNTIME_DIR": str(root / "runtime"), "XDG_CACHE_HOME": str(root / "cache"),
                 "GODOT": str(Path(godot).absolute()), "CLI": str(Path(codex).absolute()),
                 "ISLAND": str(runtime.resolve()), "PARENT_NS": os.readlink("/proc/self/ns/net"),
-                "NOOKEN_MCP_BINARY": str(runtime.resolve() / "bin/puffin-bay-mcp"),
+                "NOOKEN_MCP_BINARY": str(runtime.resolve() / "bin/nooken-mcp"),
             }
             # A missing namespace capability fails the test. Never retry on the
             # host network. The PID namespace also bounds all child lifetimes.
@@ -75,7 +75,7 @@ env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN", "NOOKEN_MCP_BINARY"]
                 return reply["result"]
             raise RuntimeError(f"Codex exited during {method}")
 
-        init = request("initialize", clientInfo={"name": "puffin_test", "version": "1.0.0"},
+        init = request("initialize", clientInfo={"name": "nooken_test", "version": "1.0.0"},
                        capabilities={"experimentalApi": True, "requestAttestation": False})
         assert init["codexHome"] == os.environ["CODEX_HOME"]
         send({"method": "initialized"})
@@ -85,7 +85,7 @@ env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN", "NOOKEN_MCP_BINARY"]
                           detail="toolsAndAuthOnly")["data"]
         assert len(servers) == 1 and servers[0]["runtimeStatus"] == "connected", servers
         tools = servers[0]["tools"]
-        assert {"puffin_set_weather", "puffin_settings"} <= tools.keys(), tools.keys()
+        assert {"nooken_set_weather", "nooken_settings"} <= tools.keys(), tools.keys()
 
         def check_sky(tool, expected, **arguments):
             result = request("mcpServer/tool/call", threadId=thread, server="puffin",
@@ -95,9 +95,9 @@ env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN", "NOOKEN_MCP_BINARY"]
             actual = data["weather"], data["lighting"]
             assert actual == expected, (tool, actual, expected)
 
-        check_sky("puffin_settings", ("Snow", "Night"))
-        check_sky("puffin_set_weather", ("Rain", "Day"), weather="rainy day")
-        check_sky("puffin_settings", ("Rain", "Day"))
+        check_sky("nooken_settings", ("Snow", "Night"))
+        check_sky("nooken_set_weather", ("Rain", "Day"), weather="rainy day")
+        check_sky("nooken_settings", ("Rain", "Day"))
         request("thread/unsubscribe", threadId=thread)
     assert codex.returncode == 0, "Codex app-server failed to shut down"
     return len(tools)

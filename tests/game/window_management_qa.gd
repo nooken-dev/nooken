@@ -91,7 +91,7 @@ func _loaded_libraries() -> Array[String]:
     if not maps: return libraries
     while not maps.eof_reached():
         var line := maps.get_line()
-        if line.get_file() in ["libgameos_bridge.so", "libpuffin_wayland.so"]:
+        if line.get_file() in ["libgameos_bridge.so", "libnooken_wayland.so"]:
             var path := line.substr(line.find("/"))
             if path not in libraries: libraries.append(path)
     return libraries

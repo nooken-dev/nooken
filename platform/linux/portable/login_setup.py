@@ -1,6 +1,8 @@
 """Register the portable player with the system's session picker."""
 
 import fcntl
+import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -13,7 +15,16 @@ import tempfile
 SESSION_DIR = Path("/usr/local/libexec/puffin-bay-portable")
 ENTRY = Path("/usr/share/wayland-sessions/puffin-bay-portable.desktop")
 X11_ENTRY = Path("/usr/share/xsessions/puffin-bay-portable-x11.desktop")
-SWAY_PACKAGES = ("sway", "swaybg", "swayidle", "swaylock")
+SWAY_PACKAGES = ("sway", "swaybg", "swayidle", "swaylock", "wtype")
+SHARED = ("graphical-session", "shortcuts.py")
+# Only replace exact, previously shipped sign-in files. Locally edited ones
+# still cause registration to stop before the administrator prompt.
+PREVIOUS = {
+    "session": {"55ff6891e082643771f6ada1e6c9dac8b1cef544ad488823e0b11df5f81375b7",
+                "18654e2d7ec2b397c1894abff7b54fdd124c0116a08ac686be9766577cbc3aaf"},
+    "sway.conf": {"d631d9fa1067ec25b4af826423d5cb696995e9ae2713e8c62b9f2101fc4ee233"},
+    "puffin-bay-portable.desktop": {"8fc2196913156c88d1c5d42c9bb8d505b0baca4a23f25f5a3515b5c8922bd842"},
+}
 TERMINALS = (
     ("/usr/bin/kitty", "--title=Nooken sign-in setup"),
     ("/usr/bin/alacritty", "--title", "Nooken sign-in setup", "-e"),
@@ -42,6 +53,7 @@ def include_x11_session():
 def session_files(include_x11=False):
     files = (
         ("session", SESSION_DIR / "session", 0o755),
+        *((name, SESSION_DIR / name, 0o644) for name in SHARED),
         ("sway.conf", SESSION_DIR / "sway.conf", 0o644),
         ("puffin-bay-portable.desktop", ENTRY, 0o644),
     )
@@ -52,11 +64,11 @@ def session_files(include_x11=False):
 
 def bundled_files():
     source = Path(__file__).resolve().parent
-    return {name: (source / name).read_text(encoding="utf-8")
+    return {name: ((source.parent / "desktop" if name in SHARED else source) / name).read_text(encoding="utf-8")
             for name, _, _ in session_files(include_x11_session())}
 
 
-def installed_files(assets):
+def installed_files(assets, *, removing=False):
     if SESSION_DIR.is_symlink() or (SESSION_DIR.exists() and not SESSION_DIR.is_dir()):
         raise ValueError(f"An existing path is using {SESSION_DIR}.")
     installed = []
@@ -64,14 +76,30 @@ def installed_files(assets):
         if destination.is_symlink() or (destination.exists() and not destination.is_file()):
             raise ValueError(f"An existing path is using {destination}.")
         if destination.is_file():
-            if destination.read_bytes() != assets[name].encode("utf-8"):
-                raise ValueError(f"An existing file is using {destination}.")
+            content = destination.read_bytes()
+            if content != assets[name].encode("utf-8"):
+                if hashlib.sha256(content).hexdigest() not in PREVIOUS.get(name, ()):
+                    raise ValueError(f"An existing file is using {destination}.")
+                if not removing:
+                    continue
             installed.append(destination)
     return installed
 
 
 def missing_packages():
-    return [name for name in SWAY_PACKAGES if not os.access("/usr/bin/" + name, os.X_OK)]
+    missing = [name for name in SWAY_PACKAGES if not os.access("/usr/bin/" + name, os.X_OK)]
+    if not os.access("/usr/bin/wl-copy", os.X_OK):
+        missing.append("wl-clipboard")
+    arch = distribution() == "cachyos"
+    for module, package in (("dbus", "python-dbus" if arch else "python3-dbus"),
+                            ("gi", "python-gobject" if arch else "python3-gobject")):
+        if importlib.util.find_spec(module) is None:
+            missing.append(package)
+    if not any(Path(root, "xdg-desktop-portal").is_file() for root in ("/usr/lib", "/usr/libexec")):
+        missing.append("xdg-desktop-portal")
+    if not Path("/usr/share/xdg-desktop-portal/portals/gtk.portal").is_file():
+        missing.append("xdg-desktop-portal-gtk")
+    return missing
 
 
 def authorize(action, assets, graphical):
@@ -116,7 +144,7 @@ def apply_system(action, assets, graphical):
     lock = os.open(ENTRY.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        installed = installed_files(assets)
+        installed = installed_files(assets, removing=action == "remove")
         if action == "remove":
             for destination in reversed(installed):
                 destination.unlink()
@@ -162,7 +190,7 @@ def register(home, player, graphical=False):
 
 def remove():
     assets = bundled_files()
-    if installed_files(assets):
+    if installed_files(assets, removing=True):
         authorize("remove", assets, False)
 
 

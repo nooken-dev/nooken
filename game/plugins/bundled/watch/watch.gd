@@ -314,7 +314,7 @@ func _wearable_validate(key: String, value: Variant) -> Variant:
         if value is String and value.length() <= 48:
             for i in Device.STRAPS.size():
                 if value.strip_edges().nocasecmp_to(Device.STRAPS[i]) == 0: return {"value":i}
-        return {"error":L10n.text("Unknown watch band. Read puffin_settings for the available names.")}
+        return {"error":L10n.text("Unknown watch band. Read nooken_settings for the available names.")}
     return null
 
 

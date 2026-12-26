@@ -8,7 +8,7 @@ build_presenter() {
   }
   local target=x86_64-pc-windows-gnu
   cargo build --locked --manifest-path platform/linux/presenter/Cargo.toml --target "$target" "${build_flags[@]}"
-  install -m 755 "$CARGO_TARGET_DIR/$target/$profile/puffin_presenter.dll" "$game/bin/gameos_bridge.dll"
+  install -m 755 "$CARGO_TARGET_DIR/$target/$profile/nooken_presenter.dll" "$game/bin/gameos_bridge.dll"
 }
 
 run_presenter() {
@@ -52,7 +52,7 @@ run_presenter() {
   # opens while loading the world. Never copy the checkout, build tree or save.
   if [[ ${NOOKEN_STAGE_PACK:-1} == 1 ]]; then
     temp=$(wslpath -u "$(powershell.exe -NonInteractive -NoProfile -Command '[IO.Path]::GetTempPath()' </dev/null | tr -d '\r')")
-    NOOKEN_TEMP_PACK=$(mktemp --suffix=.pck "$temp/PuffinRenderer-XXXXXXXX")
+    NOOKEN_TEMP_PACK=$(mktemp --suffix=.pck "$temp/NookenRenderer-XXXXXXXX")
     trap 'unlink -- "$NOOKEN_TEMP_PACK"' EXIT
     cp -- "$pack" "$NOOKEN_TEMP_PACK"
     pack="$NOOKEN_TEMP_PACK"

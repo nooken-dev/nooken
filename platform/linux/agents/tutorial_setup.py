@@ -128,7 +128,7 @@ def sign_in_status(binary, provider):
 def chat_args(provider, work):
     server = str(Path(__file__).resolve().parents[1] / "mcp/launch.sh")
     command = ["/bin/bash", server]
-    name = "puffin_lesson"
+    name = "nooken_lesson"
     if provider == "codex":
         return [
             "-c", f"mcp_servers.{name}.command={json.dumps(command[0])}",

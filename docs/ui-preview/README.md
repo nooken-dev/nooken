@@ -128,7 +128,7 @@ On Linux, prepare an isolated copy of the playable game project with its importe
 ```sh
 python3 scripts/ui_pixels.py --godot /path/to/godot-4.8 \
   --project /path/to/audit-copy/game \
-  --compositor-library /path/to/libpuffin_wayland.so \
+  --compositor-library /path/to/libnooken_wayland.so \
   --out target/ui-pixels/run
 ```
 

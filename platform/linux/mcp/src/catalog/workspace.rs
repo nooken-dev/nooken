@@ -13,11 +13,11 @@ pub(super) fn tools() -> Vec<Tool> {
 
 /// Describes the current desk, application library and saved app sets.
 fn desktops() -> [Tool; 4] {
-    let desk = Schema::text(Some(1), 24).described("current (default), personal or a desk ID from puffin_workspace.");
+    let desk = Schema::text(Some(1), 24).described("current (default), personal or a desk ID from nooken_workspace.");
     let layout = Schema::choice(&["dwindle", "tiled", "floating", "niri"]);
     [
         Tool::new(
-            "puffin_workspace",
+            "nooken_workspace",
             "Inspect the game desktop, current desk, open, minimized and detached windows and numbered screens. Use \
              session-local IDs to select a desk or window. Follow next_offset for additional desks. No document paths \
              or window titles.",
@@ -25,9 +25,9 @@ fn desktops() -> [Tool; 4] {
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_list_apps",
+            "nooken_list_apps",
             "Search installed Linux GUI apps and game launchers by keyword. Use refresh=true after installing an app, \
-             then poll without refresh while pending. Open by id using puffin_open_app. Follow next_offset for more \
+             then poll without refresh while pending. Open by id using nooken_open_app. Follow next_offset for more \
              results.",
             paginated([
                 Field::optional("query", Schema::text(Some(1), 160)),
@@ -36,12 +36,12 @@ fn desktops() -> [Tool; 4] {
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_open_app",
-            "Open or resume a real app inside a game computer. Use an id or exact name from puffin_list_apps. \
+            "nooken_open_app",
+            "Open or resume a real app inside a game computer. Use an id or exact name from nooken_list_apps. \
              new_window=true requests a separate window. The shared desktop uses one profile per app. For a specific \
              public web address use Chrome or Firefox with url. For your own browsing set new_window and background \
              true on your agent's desk to keep the island visible and show the page on your worker’s hologram. A \
-             starting window becomes live asynchronously. Check puffin_workspace.",
+             starting window becomes live asynchronously. Check nooken_workspace.",
             vec![
                 Field::required("app", Schema::text(Some(1), 160)),
                 Field::optional("desk", desk.clone()),
@@ -52,7 +52,7 @@ fn desktops() -> [Tool; 4] {
             Effect::ExternalAction,
         ),
         Tool::new(
-            "puffin_set_workspace",
+            "nooken_set_workspace",
             "Switch the game computer, choose its default browser or layout, jump to a numbered \
              workspace on that desk, or toggle focus_mode to pause the island and game audio while apps run. Niri \
              lays out scrollable columns. A divider ratio applies to the outer split. Omit unchanged settings. Does \
@@ -74,10 +74,10 @@ fn desktops() -> [Tool; 4] {
 fn windows() -> [Tool; 3] {
     [
         Tool::new(
-            "puffin_position_window",
+            "nooken_position_window",
             "Move a live app into floating mode and place its top-left corner at x,y in game window pixels. Read \
-             work_area from puffin_workspace. Optionally request both width and height of the app contents in pixels. \
-             Check puffin_workspace after resize. The game clamps positions and an application may have its own size \
+             work_area from nooken_workspace. Optionally request both width and height of the app contents in pixels. \
+             Check nooken_workspace after resize. The game clamps positions and an application may have its own size \
              limits.",
             vec![
                 Field::required("window", Schema::handle(24)),
@@ -89,12 +89,12 @@ fn windows() -> [Tool; 3] {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_window",
-            "Use a window ID from puffin_workspace. Focus reattaches and restores it. Detach releases the screen and \
+            "nooken_window",
+            "Use a window ID from nooken_workspace. Focus reattaches and restores it. Detach releases the screen and \
              keeps its app alive. Maximize enlarges its flat view. Fullscreen also hides the dock. Use move_workspace \
              with workspace 1–10 and optional follow (default true). Directional move swaps tiles or nudges floating \
              windows. Toggle_split flips the nearest split or stacks windows in Niri. Snap left/right or to a corner \
-             in floating mode. Spatial mode places it in the world with the visor on. Use puffin_move_screen to \
+             in floating mode. Spatial mode places it in the world with the visor on. Use nooken_move_screen to \
              adjust a visible spatial screen.",
             vec![
                 Field::required("window", Schema::handle(24)),
@@ -133,9 +133,9 @@ fn windows() -> [Tool; 3] {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_close_window",
+            "nooken_close_window",
             "Request normal close for this specific game window only when the user wants it closed. An app may ask \
-             the player about unsaved work. Never forces a process exit. Check puffin_workspace afterwards.",
+             the player about unsaved work. Never forces a process exit. Check nooken_workspace afterwards.",
             vec![Field::required("window", Schema::handle(24))],
             Effect::DestructiveExternalAction,
         ),
@@ -146,9 +146,9 @@ fn windows() -> [Tool; 3] {
 fn panels() -> [Tool; 3] {
     [
         Tool::new(
-            "puffin_open_panel",
-            "Open a Nooken game panel, go back, or return to the island. Use puffin_settings or \
-             puffin_set_weather for settings changes without moving focus.",
+            "nooken_open_panel",
+            "Open a Nooken game panel, go back, or return to the island. Use nooken_settings or \
+             nooken_set_weather for settings changes without moving focus.",
             vec![Field::required(
                 "panel",
                 Schema::choice(&[
@@ -174,7 +174,7 @@ fn panels() -> [Tool; 3] {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_ui",
+            "nooken_ui",
             "Discover available in-game panel controls. Panel access starts allowed, and the player can change it \
              under Settings > Integrations > Agent access. Only game widgets are available. No native app input, \
              screenshots or private field values. Follow next_offset for more results.",
@@ -182,8 +182,8 @@ fn panels() -> [Tool; 3] {
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_control",
-            "Operate one visible game widget from puffin_ui when panel access is enabled. Activate a button, set a \
+            "nooken_control",
+            "Operate one visible game widget from nooken_ui when panel access is enabled. Activate a button, set a \
              slider or change a search. Inspect the current panel again after navigation. Never transmits OS keys.",
             vec![
                 Field::required("id", Schema::handle(24)),

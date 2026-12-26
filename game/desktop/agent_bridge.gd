@@ -140,21 +140,22 @@ func _confirm(args: Dictionary) -> Dictionary:
 func _call_tool(tool, args) -> Dictionary:
     if not tool is String or not args is Dictionary or not game.initialized:
         return {"error":"Island unavailable."}
+    if tool.begins_with("puffin_"): tool = "nooken_" + tool.trim_prefix("puffin_")
     if tool in Diagnostics.TOOLS: return Diagnostics.call_tool(game, tool, args)
     if game.busy:
         return {"error":"Island unavailable."}
-    if tool == "puffin_confirm_tutorial_agent":
+    if tool == "nooken_confirm_tutorial_agent":
         var code: Variant = args.get("code")
         if args.size() == 1 and code is String and code.length() == 24 and game.ui.tutorial \
                 and game.ui.tutorial.confirm_t3_agent(code):
             return {"connected":true}
         return {"error":"Open T3 Code from the agent lesson and send the current connection message."}
-    if tool == "puffin_scene" and args.is_empty(): return _scene()
-    if tool == "puffin_confirm": return _confirm(args)
+    if tool == "nooken_scene" and args.is_empty(): return _scene()
+    if tool == "nooken_confirm": return _confirm(args)
     var desk = game.monitors
-    if tool in ["puffin_activity","puffin_notify"]:
+    if tool in ["nooken_activity","nooken_notify"]:
         for key in args:
-            if tool=="puffin_activity" and key in ["browser","source"]:
+            if tool=="nooken_activity" and key in ["browser","source"]:
                 if not args[key] is String or args[key].length()!=24 or not args[key].is_valid_hex_number(false):
                     return {"error":"Choose an existing window or shared source ID."}
                 if (key=="browser" and args.get("status")!="web") or (key=="source" and args.get("status") not in ["read","search"]):
@@ -162,7 +163,7 @@ func _call_tool(tool, args) -> Dictionary:
                 continue
             if key not in ["screen","status","_client"]: return {"error":"Invalid activity."}
         var status = args.get("status")
-        if tool=="puffin_activity":
+        if tool=="nooken_activity":
             if not status is String or status not in REPORTS: return {"error":"Unknown activity."}
             if not _report(args):
                 return {"error":"Check the agent screen, same-desk browser or shared source ID."}
@@ -190,7 +191,7 @@ func _call_tool(tool, args) -> Dictionary:
     if _supports_plugins():
         for result: Dictionary in game.plugins.call_hook(&"agent_tool", [tool,args]):
             if result: return result
-    if tool not in ["puffin_move_screen", "puffin_place_decor"]:
+    if tool not in ["nooken_move_screen", "nooken_place_decor"]:
         return {"error":"Invalid tool or arguments."}
     if "work_focus" in game and game.work_focus.active:
         return {"error":"Leave Focus before changing the island."}
@@ -199,8 +200,8 @@ func _call_tool(tool, args) -> Dictionary:
     var bounds: Vector2 = game.db.dimensions(game.db.area)
     if not _number(args.get("x"),-bounds.x,bounds.x) or not _number(args.get("z"),-bounds.y,bounds.y):
         return {"error":"Choose x and z inside the current area."}
-    if tool == "puffin_move_screen": return _move(args)
-    if tool != "puffin_place_decor" or args.get("kind") not in DECOR or args.size() != 3:
+    if tool == "nooken_move_screen": return _move(args)
+    if tool != "nooken_place_decor" or args.get("kind") not in DECOR or args.size() != 3:
         return {"error":"Invalid tool or arguments."}
     var prop: Dictionary = game.db.create(args.kind, "", Vector2(args.x,args.z))
     var error: String = game.db.change({"put":[prop]},true,false,false,{"direct":true,"agent":true})

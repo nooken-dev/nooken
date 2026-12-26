@@ -11,7 +11,7 @@ import tempfile
 import time
 
 
-DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "platform/linux/compositor/build/libpuffin_wayland.so"
+DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "platform/linux/compositor/build/libnooken_wayland.so"
 
 
 def gtk_client():

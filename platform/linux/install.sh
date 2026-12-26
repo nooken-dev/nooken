@@ -144,7 +144,7 @@ prepare_godot() {
 install -d -- "$root"
 root=$(realpath -- "$root")
 export NOOKEN_PLAYER_HOME="$root"
-if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
+if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
   [[ -f "$source_tree/game/project.godot" && -e "$source_tree/.git" ]] ||
     fail "Start setup from a committed Nooken checkout."
   build_packages
@@ -177,7 +177,7 @@ done
 mark="$source_tree/game/assets/art/nooken-mark.png"
 if [[ ! -f "$mark" ]]; then mark="$source_tree/build/island/assets/art/nooken-mark.png"; fi
 install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/nooken.png"
-bash "$here/lock/install-command.sh" "$root/current/build/island/bin/puffin-lock"
+bash "$here/lock/install-command.sh" "$root/current/build/island/bin/nooken-lock"
 python3 -I - "$bindir/nooken" "$apps/puffin-bay.desktop" <<'PY'
 from pathlib import Path
 import sys
@@ -193,10 +193,12 @@ PY
 case "$mode" in
   dedicated)
     # The compositor starts the branded locker before it displays the game.
-    if ! "$bindir/puffin-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
+    if ! "$bindir/nooken-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
       fail "Update the installed Nooken player, then retry boot setup."
     fi
-    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel)
+    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel
+                      xdg-desktop-portal xdg-desktop-portal-gtk wl-clipboard wtype)
+    if [[ $distro == ubuntu ]]; then desktop_packages+=(python3-dbus); else desktop_packages+=(python-dbus); fi
     # On Ubuntu the root helper preserves the display-manager alias when apt enables greetd.
     if [[ $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
     install_packages "${desktop_packages[@]}"

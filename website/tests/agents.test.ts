@@ -16,7 +16,7 @@ describe('agent documentation', () => {
 
   it('labels configuration examples and Windows commands with the correct syntax', () => {
     for (const locale of locales) {
-      expect(guideMarkdown('mcp', locale)).toContain('```toml\n[mcp_servers.puffin-bay]')
+      expect(guideMarkdown('mcp', locale)).toContain('```toml\n[mcp_servers.nooken]')
       expect(guideMarkdown('mcp', locale)).toContain('```powershell\nwsl.exe')
       expect(guideMarkdown('windows', locale)).toContain('```powershell\n.\\Nooken-Trial.exe')
       expect(guideMarkdown('wsl', locale)).toContain('```powershell\nwsl --install')

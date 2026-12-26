@@ -4,7 +4,7 @@ const MAX_EVENT_BYTES: usize = 16 * 1024;
 static mut INPUT: [u8; MAX_EVENT_BYTES] = [0; MAX_EVENT_BYTES];
 
 #[unsafe(no_mangle)]
-pub extern "C" fn puffin_alloc(len: u32) -> u32 {
+pub extern "C" fn nooken_alloc(len: u32) -> u32 {
     if len as usize > MAX_EVENT_BYTES {
         return u32::MAX;
     }
@@ -12,7 +12,7 @@ pub extern "C" fn puffin_alloc(len: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn puffin_event(ptr: u32, len: u32) -> u64 {
+pub extern "C" fn nooken_event(ptr: u32, len: u32) -> u64 {
     let input = (&raw const INPUT).cast::<u8>();
     if ptr != input as u32 || len as usize > MAX_EVENT_BYTES {
         return 0;

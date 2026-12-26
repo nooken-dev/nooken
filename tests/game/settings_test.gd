@@ -365,7 +365,7 @@ func exercise() -> void:
     await _press("app_theme1")
     check(U.Palette.accent == "yellow" and _control("accent_color0").accessibility_name.contains("selected"),
         "Appearance starts with Yellow selected")
-    await _press("accent_color1")
+    await _press("accent_color%d" % U.Palette.ACCENTS.find("blue"))
     check(db.settings.get("accent_color") == "blue" and U.Palette.accent == "blue",
         "The Blue choice repaints the running game and updates the profile")
     await _page("environment")
@@ -478,8 +478,9 @@ func _managed_preferences() -> void:
         _control("render_percent").accessibility_description.contains("configuration"),
         "Explain managed graphics values on their controls")
     await _page("appearance")
-    check(U.Palette.accent == "yellow" and _control("accent_color1").disabled
-        and _control("accent_color1").accessibility_description.contains("configuration"),
+    var blue := _control("accent_color%d" % U.Palette.ACCENTS.find("blue")) as Button
+    check(U.Palette.accent == "yellow" and blue.disabled
+        and blue.accessibility_description.contains("configuration"),
         "A managed accent repaints the game and explains its locked choices")
     if OS.get_name() == "Linux":
         await _page("desktop")

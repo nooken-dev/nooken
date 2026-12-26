@@ -72,7 +72,7 @@ func _run() -> void:
         and not _app.stage.player.get_accessory(&"puffin.visor") and _app.db.settings.visor
         and not _app.stage.player._walls._attachments.has(&"puffin.visor"), "Disabling removes the headset and preserves the wear choice")
     _check(not _app.ui.shortcuts.button_for("visor") and not _app.set_visor(true), "The disabled headset has no HUD toggle or equip action")
-    var wearable := Actions.call_tool(_app, "puffin_set_wearables", {"visor": true})
+    var wearable := Actions.call_tool(_app, "nooken_set_wearables", {"visor": true})
     _check(wearable.has("error") and not _app.monitors.wearing_visor(), "The wearables tool cannot equip a disabled headset")
     _check(not _app.pages.has("style"), "The outfit editor is absent")
     _check(not _app.pages.has("plugin_content"), "There is no standalone plugin content route")

@@ -24,7 +24,7 @@ class HermesObserverTest(unittest.TestCase):
         modules = patch.dict(sys.modules, {storage.__name__: storage, redact.__name__: redact})
         modules.start()
         self.addCleanup(modules.stop)
-        spec = importlib.util.spec_from_file_location("puffin_hermes_test", SOURCE)
+        spec = importlib.util.spec_from_file_location("nooken_hermes_test", SOURCE)
         self.observer = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.observer)
         self.hooks = {}

@@ -34,7 +34,7 @@ use crate::session::{Island, Reply, error_reply, no_session_reply};
 /// # Examples
 ///
 /// ```
-/// use puffin_bay_mcp::run;
+/// use nooken_mcp::run;
 /// use std::process::ExitCode;
 ///
 /// let request = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n";
@@ -47,7 +47,7 @@ use crate::session::{Island, Reply, error_reply, no_session_reply};
 /// Session discovery is internal so callers cannot nominate an arbitrary inbox.
 ///
 /// ```compile_fail,E0603
-/// use puffin_bay_mcp::session::Island;
+/// use nooken_mcp::session::Island;
 /// ```
 pub fn run(
     arguments: impl IntoIterator<Item = OsString>,
@@ -135,9 +135,9 @@ impl Action<'_> {
                 return authoring::install_plugin(island.as_ref(), path)
                     .unwrap_or_else(|_| error_reply("Couldn’t stage the plugin ZIP or communicate with the island."));
             }
-            Self::Connect(code) => ("puffin_confirm_tutorial_agent", Map::from_iter([("code".into(), json!(code))])),
+            Self::Connect(code) => ("nooken_confirm_tutorial_agent", Map::from_iter([("code".into(), json!(code))])),
             Self::Build(action) => (
-                "puffin_build_starter_village",
+                "nooken_build_starter_village",
                 Map::from_iter([("preview".into(), json!(matches!(action, BuildAction::Preview)))]),
             ),
         };

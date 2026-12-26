@@ -251,7 +251,7 @@ def main():
         parser.error("--screen must be a nonnegative display index")
     island = options.build.resolve() / "island"
     bridge = (island / "bin/libgameos_bridge.so").resolve(strict=True)
-    compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
+    compositor = (options.build / "compositor/libnooken_wayland.so").resolve(strict=True)
     godot = options.godot.resolve(strict=True)
     if not (island / "qa/desktop_shortcuts.gd").is_file():
         parser.error("Prepare the project with NOOKEN_STAGE_QA=1")

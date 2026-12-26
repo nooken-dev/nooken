@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
-"""Exercise puffin-outputs on two private headless Sway outputs.
+"""Exercise nooken-outputs on two private headless Sway outputs.
 
-Run /usr/bin/python3 -I tests/linux/test_sway_outputs.py /path/to/puffin-outputs.
+Run /usr/bin/python3 -I tests/linux/test_sway_outputs.py /path/to/nooken-outputs.
 Requires Sway with the pixman renderer, swaymsg, swaybg and GTK 3 introspection.
 The test launches all clients on its own socket and creates a disposable HOME.
 """
@@ -283,7 +283,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     options = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="puffin-outputs-", dir="/tmp") as scratch:
+    with tempfile.TemporaryDirectory(prefix="nooken-outputs-", dir="/tmp") as scratch:
         root = Path(scratch)
         try:
             with ExitStack() as cleanup:

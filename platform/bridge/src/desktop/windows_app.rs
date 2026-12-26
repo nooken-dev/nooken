@@ -114,6 +114,7 @@ fn blocked_executable(name: &str) -> bool {
             | "puffinbay.exe"
             | "puffinbay-win64-shipping.exe"
             | "puffin_desk.exe"
+            | "nooken_desk.exe"
             | "puffinbaybackup.exe"
             | "shellexperiencehost.exe"
             | "shellhost.exe"

@@ -22,9 +22,9 @@ def main():
         signed_in.touch()
         return 0
     assert signed_in.is_file()
-    arguments = dict(arg.split("=", 1) for arg in sys.argv if arg.startswith("mcp_servers.puffin_lesson."))
-    command = json.loads(arguments["mcp_servers.puffin_lesson.command"])
-    args = json.loads(arguments["mcp_servers.puffin_lesson.args"])
+    arguments = dict(arg.split("=", 1) for arg in sys.argv if arg.startswith("mcp_servers.nooken_lesson."))
+    command = json.loads(arguments["mcp_servers.nooken_lesson.command"])
+    args = json.loads(arguments["mcp_servers.nooken_lesson.args"])
     with subprocess.Popen([command, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         def rpc(method, params):
             print(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}),
@@ -32,7 +32,7 @@ def main():
             return json.loads(server.stdout.readline())["result"]
 
         def build(preview):
-            reply = rpc("tools/call", {"name": "puffin_build_starter_village", "arguments": {"preview": preview}})
+            reply = rpc("tools/call", {"name": "nooken_build_starter_village", "arguments": {"preview": preview}})
             assert not reply.get("isError"), reply
             return json.loads(reply["content"][0]["text"])
 

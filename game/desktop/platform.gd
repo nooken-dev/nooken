@@ -4,7 +4,7 @@ const TRIAL_LINUX_NOTICE := "For the full version, run on Linux."
 
 
 static func trial() -> bool:
-    return bool(ProjectSettings.get_setting("application/config/puffin_trial", false))
+    return bool(ProjectSettings.get_setting("application/config/nooken_trial", false))
 
 
 ## Only the portable launcher discards its temporary profile on exit.
@@ -13,7 +13,7 @@ static func portable_trial() -> bool:
 
 
 static func hosted() -> bool:
-    return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
+    return OS.get_name() == "Windows" and ClassDB.class_exists("NookenLink")
 
 static func wayland() -> bool:
     return OS.get_name() == "Linux" or hosted()

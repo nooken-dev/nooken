@@ -2,7 +2,7 @@ extends RefCounted
 ## Only loaded by the opt-in WSL view. Keep Linux paths in the Linux save,
 ## translating directory fields only at the Windows file API boundary.
 const Platform := preload("res://desktop/platform.gd")
-var link = ClassDB.instantiate("PuffinLink")
+var link = ClassDB.instantiate("NookenLink")
 var share := "//wsl.localhost/" + OS.get_environment("NOOKEN_DISTRO")
 const LOST := '{"error":"Lost the Nooken Linux connection. Reopen the island."}'
 

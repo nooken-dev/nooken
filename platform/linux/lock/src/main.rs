@@ -8,7 +8,7 @@ use std::{env, error::Error, process::ExitCode};
 
 fn run() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
-    const USAGE: &str = "Usage: puffin-lock [--ready | --boot-lock | --status | --set-provider ID | --preview FILE WIDTH HEIGHT]";
+    const USAGE: &str = "Usage: nooken-lock [--ready | --boot-lock | --status | --set-provider ID | --preview FILE WIDTH HEIGHT]";
     match args
         .iter()
         .map(String::as_str)
@@ -50,7 +50,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("puffin-lock: {error}");
+            eprintln!("nooken-lock: {error}");
             ExitCode::FAILURE
         }
     }

@@ -5,7 +5,7 @@ var api
 
 func tool(name_: String, args := {}) -> Dictionary:
     # Reproduce the float conversion used for numeric JSON arguments.
-    return api.call_tool(game, "puffin_" + name_, JSON.parse_string(JSON.stringify(args)))
+    return api.call_tool(game, "nooken_" + name_, JSON.parse_string(JSON.stringify(args)))
 
 
 func exercise():
@@ -31,13 +31,13 @@ func exercise():
         check(not private in visible, "Omit personal field or value " + private)
     check(tool("objects", {"layer":"tiles"}).total > 0, "Read painted tiles")
     check(tool("home_plots").total > 0, "Find free home plots")
-    check(api.call_tool(game, "puffin_unknown", {}).is_empty(), "Leave other tools to the dispatcher")
+    check(api.call_tool(game, "nooken_unknown", {}).is_empty(), "Leave other tools to the dispatcher")
     for invalid in [{"kind":"paper"}, {"kind":"link"}, {"kind":"code_pin"},
                     {"kind":"unknown"}, {"kind":"rug", "path":"/tmp/no"},
                     {"kind":"rug", "style":1.5}, {"kind":"rug", "y":2.}]:
         invalid.merge({"x":0, "z":8})
         check(tool("build", invalid).has("error"), "Reject unsupported fields or pieces")
-    check(api.call_tool(game, "puffin_build", {"kind":"chair", "x":NAN, "z":2.}).has("error"),
+    check(api.call_tool(game, "nooken_build", {"kind":"chair", "x":NAN, "z":2.}).has("error"),
         "Reject non-finite direct inbox requests")
     check(tool("edit_object", {"id":"cottage", "x":1, "z":2}).has("error"), "Reject raw IDs")
     game.open("phone")

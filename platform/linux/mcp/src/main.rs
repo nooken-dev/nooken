@@ -9,5 +9,5 @@ use std::process::ExitCode;
 /// # Errors
 /// Returns stream or release metadata I/O errors on process startup or shutdown.
 fn main() -> io::Result<ExitCode> {
-    puffin_bay_mcp::run(env::args_os().skip(1), io::stdin().lock(), io::stdout().lock(), io::stderr().lock())
+    nooken_mcp::run(env::args_os().skip(1), io::stdin().lock(), io::stdout().lock(), io::stderr().lock())
 }

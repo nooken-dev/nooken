@@ -51,7 +51,7 @@ static func should_offer(profile: String) -> bool:
 
 
 static func _desktop_configured() -> bool:
-    return OS.get_environment("XDG_CURRENT_DESKTOP") == "PuffinBay" or FileAccess.file_exists(mode_file())
+    return OS.get_environment("XDG_CURRENT_DESKTOP") in ["Nooken", "PuffinBay"] or FileAccess.file_exists(mode_file())
 
 
 static func _supported_distro() -> bool:

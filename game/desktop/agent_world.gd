@@ -12,26 +12,26 @@ const PLANS := ["study", "workshop", "media"]
 const PAGE := ["offset", "limit"]
 const POSE := ["x", "y", "z", "yaw", "style", "on", "preview"]
 const FIELDS := {
-    "puffin_area": PAGE,
-    "puffin_build_catalog": PAGE + ["section"],
-    "puffin_objects": PAGE + ["kind", "layer", "area"],
-    "puffin_inventory": PAGE + ["container"],
-    "puffin_home_plots": PAGE + ["yaw"],
-    "puffin_build": POSE + ["kind", "plan", "width", "depth", "roof"],
-    "puffin_build_starter_village": ["preview"],
-    "puffin_edit_object": POSE + ["id"],
-    "puffin_store": ["id", "container", "preview"],
-    "puffin_despawn": ["id", "preview"],
-    "puffin_clear_area": ["area", "kind", "include_rooms", "include_tiles", "preview"],
-    "puffin_paint": ["kind", "x", "z", "width", "depth", "style", "preview"],
-    "puffin_history": ["action"],
-    "puffin_walk": ["x", "z", "stop"],
-    "puffin_camera": ["yaw", "pitch", "zoom", "reset"],
-    "puffin_travel": ["action", "id", "x", "z"],
-    "puffin_interact": ["action", "id"],
+    "nooken_area": PAGE,
+    "nooken_build_catalog": PAGE + ["section"],
+    "nooken_objects": PAGE + ["kind", "layer", "area"],
+    "nooken_inventory": PAGE + ["container"],
+    "nooken_home_plots": PAGE + ["yaw"],
+    "nooken_build": POSE + ["kind", "plan", "width", "depth", "roof"],
+    "nooken_build_starter_village": ["preview"],
+    "nooken_edit_object": POSE + ["id"],
+    "nooken_store": ["id", "container", "preview"],
+    "nooken_despawn": ["id", "preview"],
+    "nooken_clear_area": ["area", "kind", "include_rooms", "include_tiles", "preview"],
+    "nooken_paint": ["kind", "x", "z", "width", "depth", "style", "preview"],
+    "nooken_history": ["action"],
+    "nooken_walk": ["x", "z", "stop"],
+    "nooken_camera": ["yaw", "pitch", "zoom", "reset"],
+    "nooken_travel": ["action", "id", "x", "z"],
+    "nooken_interact": ["action", "id"],
 }
 const INVALID := {"error":"Invalid world tool arguments."}
-const UNAVAILABLE := {"error":"Choose a current object from puffin_objects or puffin_inventory."}
+const UNAVAILABLE := {"error":"Choose a current object from nooken_objects or nooken_inventory."}
 
 
 static func _number(value, low: float, high: float) -> bool:
@@ -68,14 +68,14 @@ static func _valid(tool: String, args: Dictionary) -> bool:
             "limit":
                 if not _integer(value, 1, 50): return false
             "width", "depth":
-                if not _integer(value, 1, 10 if tool == "puffin_paint" else 5): return false
+                if not _integer(value, 1, 10 if tool == "nooken_paint" else 5): return false
             "style":
                 if not _integer(value, 0, 5): return false
             "x", "z":
                 var extent := 19 if key == "x" else 15
-                if tool == "puffin_walk": extent = 30
+                if tool == "nooken_walk": extent = 30
                 if not _number(value, -extent, extent): return false
-                if tool == "puffin_paint" and not _integer(value, -extent, extent - 1): return false
+                if tool == "nooken_paint" and not _integer(value, -extent, extent - 1): return false
             "yaw":
                 if not _number(value, -180., 180.): return false
             "pitch":
@@ -92,11 +92,11 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if not _valid(tool, args): return INVALID
     var db = game.db
     match tool:
-        "puffin_area": return _area(game, args)
-        "puffin_build_catalog": return _catalog(db, args)
-        "puffin_objects": return _objects(db, args)
-        "puffin_inventory": return _inventory(db, args)
-        "puffin_home_plots": return _plots(db, args)
+        "nooken_area": return _area(game, args)
+        "nooken_build_catalog": return _catalog(db, args)
+        "nooken_objects": return _objects(db, args)
+        "nooken_inventory": return _inventory(db, args)
+        "nooken_home_plots": return _plots(db, args)
     var desk = game.monitors
     if "work_focus" in game and game.work_focus.active:
         return {"error":"Leave Focus before changing the island."}
@@ -106,18 +106,18 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
             or ("file_picker" in game and is_instance_valid(game.file_picker))):
         return {"error":"Finish the current island action first."}
     match tool:
-        "puffin_build": return _build(game, args)
-        "puffin_build_starter_village": return _starter_village(game, args)
-        "puffin_edit_object": return _edit(game, args)
-        "puffin_store": return _store(game, args)
-        "puffin_despawn": return _remove(game, args, false)
-        "puffin_clear_area": return _remove(game, args, true)
-        "puffin_paint": return _paint(game, args)
-        "puffin_history": return _history(game, args)
-        "puffin_walk": return _walk(game, args)
-        "puffin_camera": return _camera(game, args)
-        "puffin_travel": return _travel(game, args)
-        "puffin_interact": return _interact(game, args)
+        "nooken_build": return _build(game, args)
+        "nooken_build_starter_village": return _starter_village(game, args)
+        "nooken_edit_object": return _edit(game, args)
+        "nooken_store": return _store(game, args)
+        "nooken_despawn": return _remove(game, args, false)
+        "nooken_clear_area": return _remove(game, args, true)
+        "nooken_paint": return _paint(game, args)
+        "nooken_history": return _history(game, args)
+        "nooken_walk": return _walk(game, args)
+        "nooken_camera": return _camera(game, args)
+        "nooken_travel": return _travel(game, args)
+        "nooken_interact": return _interact(game, args)
     return INVALID
 
 
@@ -463,7 +463,7 @@ static func _build(game, args: Dictionary) -> Dictionary:
         if patch.has("error"): return patch
         return _apply(game, patch, args)
     if not _offered(db, kind) or db.catalog[kind].get("paint", false):
-        return {"error":"Choose a piece from puffin_build_catalog or use puffin_paint for a brush."}
+        return {"error":"Choose a piece from nooken_build_catalog or use nooken_paint for a brush."}
     var item: Dictionary = db.create(kind, "", Vector2.ZERO, yaw, style)
     if kind == "computer": item.project = db.active
     var issue := _position(db, item, args)
@@ -612,7 +612,7 @@ static func _remove(game, args: Dictionary, bulk: bool) -> Dictionary:
     if bulk:
         # A clear planned before a trip must never hit the new destination.
         if args.get("area") != _token(db, db.area):
-            return {"error":"Travel there first, then use the current area ID from puffin_area."}
+            return {"error":"Travel there first, then use the current area ID from nooken_area."}
         if args.has("kind") and (not _public(db, args.kind) or args.get("include_tiles", false)):
             return INVALID
         if args.get("include_rooms", false):
@@ -704,7 +704,7 @@ static func _travel(game, args: Dictionary) -> Dictionary:
             var destination := ""
             for id: String in ["bay"] + db.islands.keys():
                 if _token(db, id) == args.get("id"): destination = id
-            if not destination: return {"error":"Choose an island ID from puffin_area."}
+            if not destination: return {"error":"Choose an island ID from nooken_area."}
             var landings: Dictionary = db.settings.get("landings", {})
             if db.outdoors(db.area): landings[db.area] = [db.player.x, db.player.y]
             db.settings.landings = landings

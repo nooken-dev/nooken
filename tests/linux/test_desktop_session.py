@@ -6,6 +6,7 @@ programs run: no compositor, greeter or game starts.
 
 import os
 from pathlib import Path
+import socket
 import subprocess
 import tempfile
 import textwrap
@@ -72,6 +73,45 @@ class Relaunch(unittest.TestCase):
 
     def test_quitting_ends_the_session(self):
         self.assertEqual(self.play((0, 0))[:2], (0, 1))
+
+    def graphical_session(self, active=False):
+        runtime = Path(self.env["XDG_RUNTIME_DIR"])
+        for name in ("bus", "sway.sock"):
+            with socket.socket(socket.AF_UNIX) as sock:
+                sock.bind(str(runtime / name))
+        self.env["SWAYSOCK"] = str(runtime / "sway.sock")
+        tools = self.home.parent / "bin"
+        for name, body in {
+            "systemctl": f"""
+                echo "$*" >> "$HOME/actions"
+                if [[ $2 == is-active ]]; then exit {int(not active)}; fi
+                if [[ $2 == start ]]; then
+                    cp "$XDG_RUNTIME_DIR/systemd/user/nooken-session.target" "$HOME/target"
+                    cp "$XDG_RUNTIME_DIR/nooken-portals/portals.conf" "$HOME/portals"
+                fi""",
+            "dbus-update-activation-environment": 'echo "$*" >> "$HOME/actions"',
+            "swaymsg": 'echo "$*" >> "$HOME/actions"',
+        }.items():
+            (tools / name).write_text(f"#!/bin/bash\n{body}\n")
+            (tools / name).chmod(0o755)
+        self.assertEqual(self.play((0, 0))[:2], (0, 1))
+        return (self.home / "actions").read_text()
+
+    def test_starts_and_cleans_up_its_own_graphical_session(self):
+        (self.home / ".local/bin/voxtype").touch(mode=0o755)
+        actions = self.graphical_session()
+        self.assertLess(actions.index("WAYLAND_DISPLAY SWAYSOCK"), actions.index("start nooken-session.target"))
+        self.assertIn("BindsTo=graphical-session.target", (self.home / "target").read_text())
+        self.assertIn("GlobalShortcuts=nooken", (self.home / "portals").read_text())
+        self.assertIn("voxtype record toggle", actions)
+        self.assertIn("stop nooken-session.target", actions)
+        runtime = Path(self.env["XDG_RUNTIME_DIR"])
+        self.assertFalse((runtime / "nooken-portals").exists())
+        self.assertFalse(list((runtime / "systemd/user").rglob("nooken*")))
+
+    def test_leaves_an_existing_graphical_session_alone(self):
+        actions = self.graphical_session(active=True)
+        self.assertEqual(actions.splitlines(), ["--user is-active --quiet graphical-session.target", "exit"])
 
 
 if __name__ == "__main__":

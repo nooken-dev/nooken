@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "puffin_hello"
+name = "nooken_hello"
 version = "1.0.0"
 dependencies = [
  "serde_json",

@@ -92,7 +92,7 @@ impl Connection {
         };
         session.workers.push(
             thread::Builder::new()
-                .name("Puffin commands".into())
+                .name("Nooken commands".into())
                 .spawn(move || {
                     while let Ok(data) = outgoing.recv() {
                         if write_message(&mut input, &data).is_err() {
@@ -105,7 +105,7 @@ impl Connection {
             .workers
             .push(
                 thread::Builder::new()
-                    .name("Puffin replies".into())
+                    .name("Nooken replies".into())
                     .spawn(move || {
                         while let Ok(message) = read_message(&mut replies) {
                             if incoming.try_send(message).is_err() {
@@ -117,7 +117,7 @@ impl Connection {
         let latest = surfaces;
         session.workers.push(
             thread::Builder::new()
-                .name("Puffin surfaces".into())
+                .name("Nooken surfaces".into())
                 .spawn(move || {
                     while let Ok(frame) = Frame::read(&mut pixels) {
                         latest.lock().unwrap().push(frame);
@@ -190,14 +190,14 @@ impl Drop for Connection {
 
 #[derive(GodotClass)]
 #[class(base=RefCounted,init)]
-struct PuffinLink {
+struct NookenLink {
     base: Base<RefCounted>,
     channel: Option<Connection>,
     lost: bool,
 }
 
 #[godot_api]
-impl PuffinLink {
+impl NookenLink {
     #[func]
     fn exchange(&mut self, name: GString, args: VarArray) -> Variant {
         let method = name.to_string();

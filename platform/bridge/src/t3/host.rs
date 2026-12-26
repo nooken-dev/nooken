@@ -66,7 +66,7 @@ fn peer_binary() -> Result<PathBuf, String> {
             base
         };
 
-        let binary = base.join("puffin_desk.exe");
+        let binary = base.join("nooken_desk.exe");
 
         if !binary.is_file() {
             return Err(UNAVAILABLE.into());

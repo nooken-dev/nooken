@@ -271,7 +271,7 @@ mod tests {
             let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/linux/codex_tui_loopback.py");
             let library = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| home.join(".cache/puffin/compositor/libpuffin_wayland.so"));
+                .unwrap_or_else(|| home.join(".cache/puffin/compositor/libnooken_wayland.so"));
             let status = Command::new("/usr/bin/unshare")
                 .args([
                     "--user",

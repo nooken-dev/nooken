@@ -1,6 +1,6 @@
 //! The outer Sway session owns the physical outputs and its window placement.
 
-use puffin_outputs::{Request, connector, exchange};
+use nooken_outputs::{Request, connector, exchange};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -315,7 +315,7 @@ fn remember(path: &Path, layout: &Layout) -> std::io::Result<()> {
 /// Run one display request on the native job worker.
 pub(super) fn run(arguments: &Value) -> Result<Value, String> {
     let dedicated = std::env::var("NOOKEN_DEDICATED_DESKTOP").as_deref() == Ok("1")
-        || std::env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBayPortable");
+        || matches!(std::env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("NookenPortable" | "PuffinBayPortable"));
 
     if !dedicated {
         return Err(UNAVAILABLE.into());

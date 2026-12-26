@@ -16,7 +16,7 @@ def exercise(client, runtime):
         return result["result"]
 
     def call(name, expect_error=False, **args):
-        result = rpc("tools/call", name="puffin_"+name, arguments=args)
+        result = rpc("tools/call", name="nooken_"+name, arguments=args)
         data = json.loads(result["content"][0]["text"])
         assert result["isError"] == expect_error == ("error" in data), (name, data)
         print("MCP", name, "rejected" if expect_error else "ok", flush=True)
@@ -34,7 +34,7 @@ def exercise(client, runtime):
 
     rpc("initialize", protocolVersion="2025-11-25")
     catalog = {entry["name"] for entry in rpc("tools/list")["tools"]}
-    assert {"puffin_control", "puffin_workspace", "puffin_set_weather", "puffin_debug_window"} <= catalog
+    assert {"nooken_control", "nooken_workspace", "nooken_set_weather", "nooken_debug_window"} <= catalog
     assert call("ui")["enabled"]
     assert not call("debug_logs", limit=1)["engine_logs_shared"]
     apps = call("list_apps", refresh=True, query="calculator")

@@ -4,7 +4,7 @@ A playable character ZIP embeds its animation set in the character GLB. Nooken s
 
 ## Required clips
 
-Use the exact lowercase names in the clip-by-clip authoring guide. It explains each action's starting pose, timing, contacts, and finish, including how to assemble gait cycles, one-shots, and the five optional seated loops. Give the same guide to an authoring agent. Installed agents can find it through `puffin_authoring`. [Clip-by-clip authoring guide](../platform/linux/mcp/skills/puffin-bay/references/playable-character-clips.md) · [Runtime clip list](../game/world/people/character_clips.gd)
+Use the exact lowercase names in the clip-by-clip authoring guide. It explains each action's starting pose, timing, contacts, and finish, including how to assemble gait cycles, one-shots, and the five optional seated loops. Give the same guide to an authoring agent. Installed agents can find it through `nooken_authoring`. [Clip-by-clip authoring guide](../platform/linux/mcp/skills/nooken/references/playable-character-clips.md) · [Runtime clip list](../game/world/people/character_clips.gd)
 
 Every new or replacement playable character ZIP requires all 26 named clips in each playable GLB. Each clip must decode with a transform track and a positive duration. Settings and agent inspection identify the GLB and list missing required clips before installation. If a seated variant is absent, Nooken uses the model’s `sit` clip for that action.
 

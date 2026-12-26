@@ -13,7 +13,7 @@
  }
 
 +#if defined(__x86_64__) && defined(__GNUC__)
-+DEBUG_GET_ONCE_BOOL_OPTION(puffin_fast_present, "NOOKEN_DZN_FAST_PRESENT", false)
++DEBUG_GET_ONCE_BOOL_OPTION(nooken_fast_present, "NOOKEN_DZN_FAST_PRESENT", false)
 +#endif
 +
  static VkResult
@@ -29,7 +29,7 @@
 +#if defined(__x86_64__) && defined(__GNUC__)
 +      /* Large WSLg readbacks on Zen 5 benefit from the CPU's string copy.
 +       * Keep small frames on libc. Finish before committing the wl_buffer. */
-+      if (bytes >= 12 * 1024 * 1024 && debug_get_option_puffin_fast_present()) {
++      if (bytes >= 12 * 1024 * 1024 && debug_get_option_nooken_fast_present()) {
 +         void *dst = image->shm_ptr;
 +         const void *src = image->base.cpu_map;
 +         __asm__ volatile("rep movsb" : "+D"(dst), "+S"(src), "+c"(bytes) : : "memory");

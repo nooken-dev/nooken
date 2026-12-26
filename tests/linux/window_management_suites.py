@@ -233,7 +233,7 @@ def main():
     options.godot = options.godot.resolve(strict=True)
     if not (options.build / "island/qa/desktop_shortcuts.gd").is_file():
         parser.error("Prepare the project with NOOKEN_STAGE_QA=1")
-    compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
+    compositor = (options.build / "compositor/libnooken_wayland.so").resolve(strict=True)
     bridge = (options.build / "island/bin/libgameos_bridge.so").resolve(strict=True)
     report = {
         "backend": backend(compositor, options.reference),

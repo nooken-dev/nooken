@@ -195,9 +195,9 @@ body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 }
 .settings-choices [data-key=cursor]>.sym{width:var(--watch-icon);height:var(--watch-icon)}
 .settings-choices [data-key=cursor]>svg.sym{fill:currentColor}
-.accent-swatch{width:var(--accent-swatch-size);height:var(--accent-swatch-size);flex:none;border:var(--rule) solid var(--control-outline);border-radius:var(--small-corner)}
-.accent-swatch.yellow{background:var(--accent-swatch-yellow)}
-.accent-swatch.blue{background:var(--accent-swatch-blue)}
+.settings-choices.accent-choices{grid-template-columns:repeat(auto-fill,minmax(min(45%,max(var(--accent-choice-width),calc((100% - var(--book-lift)*2)/3))),1fr))}
+.accent-choices .choice{min-height:var(--action)}
+.accent-swatch{width:var(--accent-swatch-size);height:var(--accent-swatch-size);flex:none;border:var(--rule) solid var(--control-outline);border-radius:var(--small-corner);background:var(--swatch)}
 body.glove-pointer{cursor:var(--glove-arrow),auto}
 body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .settings-widget-width .level,.system-audio-range .level{flex:1;min-width:0}

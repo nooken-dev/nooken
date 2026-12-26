@@ -49,8 +49,8 @@ func setup(displays, output: String, workspace, rect: Dictionary) -> void:
     # Sway uses this title to map the borderless workspace to its output.
     title = "Nooken workspace · " + output
     size = Vector2i(rect.width, rect.height)
-    set_meta("_puffin_layer_output", output)
-    set_meta("_puffin_layer_overlay", true)
+    set_meta("_nooken_layer_output", output)
+    set_meta("_nooken_layer_overlay", true)
     _displays.add_child(self)
     add_child(_backdrop)
     _backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,9 +84,9 @@ func present(panel: Dictionary, edge: String, modal: bool) -> void:
     if not visible:
         _fallback_rect = {}
         unfocusable = true
-        set_meta("_puffin_layer_ready", false)
+        set_meta("_nooken_layer_ready", false)
         show()
-        _layered = get_meta("_puffin_layer_ready", false)
+        _layered = get_meta("_nooken_layer_ready", false)
         if not _layered:
             DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
         sync_camera_coverage()

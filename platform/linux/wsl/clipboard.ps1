@@ -12,7 +12,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-public static class PuffinClipboard
+public static class NookenClipboard
 {
     const uint Text = 1, Png = 2, Sequence = 3, Read = 4, Unavailable = 5, TooLarge = 6;
     const int MaxText = 1024 * 1024, MaxPng = 64 * 1024 * 1024;
@@ -156,4 +156,4 @@ public static class PuffinClipboard
 }
 '@
 
-[PuffinClipboard]::Serve()
+[NookenClipboard]::Serve()

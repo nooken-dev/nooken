@@ -16,7 +16,7 @@ if [[ -f "$repo/.revision" && ${!previous_build:-} == "$repo/build" ]]; then
     if [[ ! -v $current && -v $previous ]]; then export "$current=${!previous}"; fi
   done
 fi
-if [[ ${XDG_CURRENT_DESKTOP:-} == PuffinBay ]]; then
+if [[ ${XDG_CURRENT_DESKTOP:-} == Nooken || ${XDG_CURRENT_DESKTOP:-} == PuffinBay ]]; then
   export NOOKEN_DEDICATED_DESKTOP="${NOOKEN_DEDICATED_DESKTOP:-1}"
   previous_fifo=${previous_prefix}WAYLAND_NATIVE_FIFO
   if [[ ! -v NOOKEN_WAYLAND_NATIVE_FIFO && -v $previous_fifo ]]; then
@@ -119,26 +119,28 @@ if [[ $prepared != 1 ]]; then
   bash scripts/stage-extras.sh "$game" "${NOOKEN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
   mkdir -p "$game/bin"
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
-  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-lock" "$game/bin/nooken-lock"
   cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml "${build_flags[@]}"
-  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-outputs" "$game/bin/"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-outputs" "$game/bin/"
+  # Older dedicated desktop installations still call the output helper by this name.
+  ln -sfn -- nooken-outputs "$game/bin/puffin-outputs"
   cargo build --locked --manifest-path platform/linux/mcp/Cargo.toml --bins "${build_flags[@]}"
-  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-bay-mcp" "$game/bin/"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-mcp" "$game/bin/"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
   if (( typing_qa )); then build_flags+=(--features typing-qa); fi
   cargo build --locked --manifest-path platform/linux/bridge/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
   make --no-print-directory -C platform/linux/compositor OUT="$compositor"
 fi
-export NOOKEN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
+export NOOKEN_COMPOSITOR_LIBRARY="$compositor/libnooken_wayland.so"
 [[ -s $NOOKEN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
   echo "Nooken's Linux libraries are missing." >&2; exit 1;
 }
-[[ -x "$game/bin/puffin-bay-mcp" ]] || {
+[[ -x "$game/bin/nooken-mcp" ]] || {
   echo "Nooken's Linux agent tools are missing." >&2; exit 1;
 }
-export NOOKEN_MCP_BINARY="$(realpath -- "$game/bin/puffin-bay-mcp")"
-export NOOKEN_LOCK_PROGRAM="$game/bin/puffin-lock"
+export NOOKEN_MCP_BINARY="$(realpath -- "$game/bin/nooken-mcp")"
+export NOOKEN_LOCK_PROGRAM="$game/bin/nooken-lock"
 if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $NOOKEN_LOCK_PROGRAM && ${1:-} != --prepare &&
   ${1:-} != --test-* && ${1:-} != --walk ]]; then
   bash platform/linux/lock/install-command.sh "$NOOKEN_LOCK_PROGRAM"
@@ -383,7 +385,7 @@ PYPORTAL
         }
         opts+=(--script res://qa/linux_audio_test.gd --resolution 1600x960 --audio-driver Dummy)
       elif [[ $suite == --test-share ]]; then
-        [[ -x "$compositor/puffin-share" && -x /usr/bin/pipewire ]] || {
+        [[ -x "$compositor/nooken-share" && -x /usr/bin/pipewire ]] || {
           echo "Build the sharing helper with PipeWire development files and install PipeWire." >&2
           exit 2
         }
@@ -633,10 +635,10 @@ else
     if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${NOOKEN_DEDICATED_DESKTOP:-} == 1 ]]; then
       socket=${SWAYSOCK##*/}
       export NOOKEN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
-      "$game/bin/puffin-outputs" watch "$game/assets/art/samples/Pier.bin" 9>&- &
+      "$game/bin/nooken-outputs" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
-    elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable &&
+    elif [[ -n ${SWAYSOCK:-} && ( ${XDG_CURRENT_DESKTOP:-} == NookenPortable || ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ) &&
            -n ${NOOKEN_PLAYER_READY:-} ]] &&
        command -v swaybg >/dev/null; then
       # Wait until the fullscreen island covers the game output before adding wallpaper.
