@@ -8,7 +8,7 @@
 /* Let the final camera shot stay behind the interactive layouts. The outer
    sticky element stops at the end of the tour, the inner one pins its lens. */
 .lunar {
-  isolation: isolate; position: relative; margin-top: calc(-1 * var(--curve));
+  isolation: isolate; position: relative;
   border-radius: var(--curve) var(--curve) 0 0; overflow: clip;
 }
 .lunar:has(.is-live) { background: #080d18; }
@@ -48,7 +48,7 @@
 .chapter-switch button:is([aria-pressed=true], :hover) { color: white; }
 .chapter-switch button::before, .chapter-switch button::after { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: #ffffff52; }
 .chapter-switch button::after { transform-origin: left; transform: scaleX(var(--progress, 0)); background: var(--ink); }
-.chapter-switch button[aria-pressed=true]::after { background: #acf0cf; }
+.chapter-switch button[aria-pressed=true]::after { background: #9bc4ff; }
 .tour-player { position: relative; min-width: 0; }
 .enhanced .tour-player { height: 100%; min-height: 0; }
 .moon-stage { --center: 65.5%; container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 8 / 5; background: #090d16; }
@@ -72,14 +72,14 @@
 .tour-player figcaption > span:not(.orbit-info, [data-loading]) { margin-inline-start: auto; }
 .tour-player [data-loading] { color: #c3cbd5; }
 .tour-player .link { color: white; min-height: 44px; font-size: inherit; }
-.tour-player .link:hover { color: #acf0cf; }
+.tour-player .link:hover { color: #9bc4ff; }
 [data-play]:not([data-state="play"]) svg:first-child,
 [data-play]:not([data-state="pause"]) svg:nth-child(2),
 [data-play]:not([data-state="replay"]) svg:nth-child(3) { display: none; }
 
 [data-orbit] { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; cursor: grab; }
 [data-orbit]:active { cursor: grabbing; }
-[data-orbit]:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
+[data-orbit]:focus-visible { outline: 3px solid #9bc4ff; outline-offset: -6px; }
 .orbit-info { display: inline-flex; align-items: center; gap: .6em; }
 .orbit-info svg { width: 1.3em; height: 1.3em; }
 
@@ -98,7 +98,7 @@
   display: grid; place-items: center; left: var(--desk-x); top: var(--desk-y);
   width: 46px; height: 46px; border-radius: 50%; background: #0b141ded; color: white;
 }
-.open-desk:hover { background: #acf0cf; color: #102827; }
+.open-desk:hover { background: #9bc4ff; color: #081630; }
 .open-desk::after { content: ""; position: absolute; inset: 80% -60% auto; height: 9cqw; }
 .moon-dock, .moon-tools { display: flex; align-items: center; position: absolute; z-index: 2; }
 .moon-dock {
@@ -107,7 +107,7 @@
   width: calc(var(--dock-width) * var(--unit)); height: calc(79 * var(--unit));
   padding-inline: calc(14 * var(--unit)); overflow: clip;
 }
-/* The four rows are rendered by Landside itself. Switch frames without
+/* The four rows are rendered by Nooken itself. Switch frames without
    painting a second, differently shaped button over the game artwork. */
 .moon-dock img, .moon-tools img { position: absolute; inset: 0; width: 100%; max-width: none; pointer-events: none; }
 .moon-dock img { height: 400%; }
@@ -124,21 +124,21 @@
 
 /* These faces belong to the game's controls only. */
 @font-face {
-  font-family: "Landside control"; font-weight: 200 1000; font-display: swap;
+  font-family: "Nooken control"; font-weight: 200 1000; font-display: swap;
   src: url("../../../game/assets/art/fonts/Nunito.ttf") format("truetype");
 }
 @font-face {
-  font-family: "Landside title"; font-weight: 400; font-display: swap;
+  font-family: "Nooken title"; font-weight: 400; font-display: swap;
   src: url("../../../game/assets/art/fonts/LilitaOne-Regular.ttf") format("truetype");
 }
 .moon-stage :is(.build-tray, .palette) {
-  font-family: "Landside control", var(--display);
+  font-family: "Nooken control", var(--display);
   letter-spacing: 0; color-scheme: light;
   --hud-paper: #fff8e0; --hud-face: #fffdf0; --hud-ink: #203a42; --hud-active: #ffdc72;
   --hud-cast: #d8b778;
 }
 .moon-stage :is(.build-tray, .palette) strong {
-  font: 400 1.28em/1.2 "Landside title", var(--display); color: #106758; letter-spacing: 0;
+  font: 400 1.28em/1.2 "Nooken title", var(--display); color: #106758; letter-spacing: 0;
 }
 .moon-stage :is(.build-tray, .palette) :focus-visible { outline-color: #15836d; }
 

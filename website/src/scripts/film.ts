@@ -1,82 +1,26 @@
-import { inView } from 'motion'
 import { present } from './viewer'
 
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 
 export function film(cinema: HTMLElement) {
-  const preview = cinema.querySelector<HTMLVideoElement>('[data-preview]')!
+  const trigger = document.querySelector<HTMLAnchorElement>('[data-watch]')!
   const video = cinema.querySelector<HTMLVideoElement>('[data-film]')!
-  const previewPlay = cinema.querySelector<HTMLButtonElement>('[data-preview-play]')!
-  const watch = cinema.querySelector<HTMLButtonElement>('[data-watch]')!
-  const controls = cinema.querySelector('figcaption')!
+  const watch = cinema.querySelector<HTMLButtonElement>('[data-video-toggle]')!
   const toggle = cinema.querySelector<HTMLButtonElement>('[data-motion]')!
   const expand = cinema.querySelector<HTMLButtonElement>('[data-expand]')!
   const sound = cinema.querySelector<HTMLButtonElement>('[data-sound]')!
   const captions = cinema.querySelector<HTMLButtonElement>('[data-captions]')!
   const seek = cinema.querySelector('input')!
   const timer = cinema.querySelector<HTMLElement>('[data-time]')!
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  const automaticPreview = matchMedia('(hover: hover) and (pointer: fine)')
-  const shouldPause = () => motion.matches || !!connection?.saveData || !automaticPreview.matches
-  let paused = shouldPause()
-  let visible = false
-  let enlarged = false
-
-  // Reuse the responsive image, including when orientation changes. Both
-  // players can show a frame before their video has finished buffering.
-  const poster = cinema.querySelector<HTMLImageElement>('.film-poster img')!
-  function syncPoster() {
-    if (poster.currentSrc) preview.poster = video.poster = poster.currentSrc
-  }
-  poster.addEventListener('load', syncPoster)
-  syncPoster()
-
-  // The preview is a silent take. Do not fetch the much larger, narrated cut
-  // until the visitor explicitly starts it.
-  function updatePreview() {
-    previewPlay.hidden = enlarged || !automaticPreview.matches
-    previewPlay.toggleAttribute('data-paused', paused)
-    previewPlay.title = (paused ? previewPlay.dataset.resume : previewPlay.dataset.pause)!
-    previewPlay.setAttribute('aria-label', previewPlay.title)
-    if (!visible || document.hidden || paused || enlarged) {
-      preview.pause()
-      return
-    }
-    if (!preview.src) {
-      const uhd = cinema.clientWidth * devicePixelRatio > 1920
-      preview.src = (uhd ? preview.dataset.uhd : preview.dataset.preview)!
-    }
-    void preview.play().catch(error => {
-      if (error.name !== 'AbortError' && visible && preview.paused && !enlarged) {
-        paused = true
-        updatePreview()
-      }
-    })
-  }
-  preview.addEventListener('playing', () => { if (!enlarged) preview.hidden = false })
-  previewPlay.addEventListener('click', () => { paused = !paused; updatePreview() })
-  const resetPreview = () => { paused = shouldPause(); updatePreview() }
-  motion.addEventListener('change', resetPreview)
-  automaticPreview.addEventListener('change', resetPreview)
-  inView(cinema, () => {
-    visible = true
-    updatePreview()
-    return () => { visible = false; updatePreview() }
-  })
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && enlarged) video.pause()
-    updatePreview()
-  })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause() })
 
   function label() {
     const state = video.ended ? 'replay' : video.paused ? 'resume' : 'pause'
     toggle.dataset.state = state
     toggle.title = toggle.dataset[state]!
     toggle.setAttribute('aria-label', toggle.title)
-    watch.setAttribute('aria-label', enlarged ? toggle.title : watch.dataset.label!)
-    watch.toggleAttribute('data-playing', enlarged && !video.paused)
-    watch.setAttribute('aria-haspopup', enlarged ? 'false' : 'dialog')
+    watch.setAttribute('aria-label', toggle.title)
+    watch.toggleAttribute('data-playing', !video.paused)
   }
   function updateSound() {
     sound.toggleAttribute('data-muted', video.muted)
@@ -101,23 +45,14 @@ export function film(cinema: HTMLElement) {
     if (video.ended) video.currentTime = 0
     void video.play().catch(label)
   }
-  function setView(open: boolean) {
-    enlarged = open
-    preview.hidden = open || preview.readyState < 2
-    video.hidden = controls.hidden = !open
-    updatePreview()
-    label()
-  }
   toggle.addEventListener('click', () => video.paused ? play() : video.pause())
-  watch.addEventListener('click', () => {
-    if (enlarged) return toggle.click()
-    present(cinema, watch, video.getAttribute('aria-label')!, () => {
-      video.pause()
-      setView(false)
-    })
-    setView(true)
+  watch.addEventListener('click', () => toggle.click())
+  trigger.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    present(cinema, trigger, video.getAttribute('aria-label')!, () => video.pause())
+    if (!video.poster) video.poster = video.dataset.poster!
     video.currentTime = 0
-    video.muted = false
     updateSound()
     play()
     toggle.focus({ preventScroll: true })
@@ -139,9 +74,7 @@ export function film(cinema: HTMLElement) {
   video.addEventListener('loadedmetadata', updateTime)
   video.addEventListener('volumechange', updateSound)
   for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, label)
-  video.controls = false
-  watch.hidden = false
-  setView(false)
+  label()
 
   expand.hidden = !document.fullscreenEnabled
   expand.addEventListener('click', () => video.requestFullscreen())

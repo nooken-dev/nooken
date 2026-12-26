@@ -56,6 +56,7 @@ describe('content and the source repository', () => {
   it('keeps subtitles in every language in sync with the English narration', () => {
     const tracks = locales.map(locale => {
       const text = readFileSync('public/media/intro-' + locale + '.vtt', 'utf8')
+      expect(text.match(/Nooken/g)).toHaveLength(2)
       const [header, ...cues] = text.trim().split(/\r?\n\r?\n/)
       expect(header).toBe('WEBVTT')
       let previous = '00:00:00.000'

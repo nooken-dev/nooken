@@ -24,7 +24,7 @@ describe('agent documentation', () => {
 
   it('follows the llms.txt layout and links every guide', () => {
     const text = llmsIndex('https://example.com', '/site/')
-    expect(text.startsWith('# Landside\n\n> ')).toBe(true)
+    expect(text.startsWith('# Nooken\n\n> ')).toBe(true)
     for (const id of guideIds) expect(text).toContain(`(https://example.com/site/guides/${id}.md)`)
     expect(text).toContain('(https://example.com/site/marketplace.md)')
     expect(text).toContain('(https://example.com/site/llms-full.txt)')

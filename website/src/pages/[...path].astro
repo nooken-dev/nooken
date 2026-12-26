@@ -34,19 +34,19 @@ const title = guide ? guideTitles[guide]
   : item ? item.name + ' · ' + c.marketplace
   : c[page as 'guides' | 'marketplace' | 'play' | 'terms' | 'privacy']
 const descriptions: Record<string, string> = {
-  guides: t('Install Landside on Linux and learn how to launch apps, connect agents and build plugins.',
-    '在 Linux 上安装 Landside，了解如何启动应用、连接智能体和开发插件。',
-    'Instale Landside no Linux e saiba como abrir apps, conectar agentes e criar plugins.'),
+  guides: t('Install Nooken on Linux and learn how to launch apps, connect agents and build plugins.',
+    '在 Linux 上安装 Nooken，了解如何启动应用、连接智能体和开发插件。',
+    'Instale Nooken no Linux e saiba como abrir apps, conectar agentes e criar plugins.'),
   marketplace: marketText(locale).intro,
-  play: t('Open the Landside trial in a desktop browser and explore the island with a mouse and keyboard.',
-    '在桌面浏览器中打开 Landside 试玩，用鼠标和键盘探索小岛。',
-    'Abra a demonstração de Landside no navegador do desktop e explore a ilha com teclado e mouse.'),
-  privacy: t('How the Landside website handles browser storage, connections and your information.',
-    '了解 Landside 网站如何使用浏览器存储、网络连接和你的信息。',
-    'Como o site de Landside usa o armazenamento do navegador, conexões e suas informações.'),
-  terms: t('Terms for using Landside, its website and community plugins.',
-    '了解适用于 Landside 桌面、网站和社区插件的使用条款。',
-    'Termos de uso do Landside, do site e dos plugins da comunidade.'),
+  play: t('Open the Nooken trial in a desktop browser and explore the island with a mouse and keyboard.',
+    '在桌面浏览器中打开 Nooken 试玩，用鼠标和键盘探索小岛。',
+    'Abra a demonstração de Nooken no navegador do desktop e explore a ilha com teclado e mouse.'),
+  privacy: t('How the Nooken website handles browser storage, connections and your information.',
+    '了解 Nooken 网站如何使用浏览器存储、网络连接和你的信息。',
+    'Como o site de Nooken usa o armazenamento do navegador, conexões e suas informações.'),
+  terms: t('Terms for using Nooken, its website and community plugins.',
+    '了解适用于 Nooken 桌面、网站和社区插件的使用条款。',
+    'Termos de uso do Nooken, do site e dos plugins da comunidade.'),
 }
 const description = guide ? guides(locale)[guide].intro : item?.detail ?? descriptions[page]
 ---

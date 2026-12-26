@@ -1,4 +1,4 @@
-# Landside website
+# Nooken website
 
 Run these commands in `website/` from a full checkout with Node.js 24 and npm.
 
@@ -20,7 +20,8 @@ The site is static. English lives at the root, Simplified Chinese at `zh/` and B
 
 ## Home page
 
-- The silent preview shows a real Linux session in the light theme. Desktop chooses between `preview.mp4` (1080p) and `preview-4k.mp4` by player size and display density. Touch devices start with the poster. Clicking opens a centered player with English audio, localized WebVTT captions, seeking and volume controls. Replace `intro.mp4` (4K), `intro-small.mp4` (1080p), the duration label and all three caption tracks together. Keep masters and capture sessions outside the site.
+- The hero fits one viewport. A single picker switches between day, night, rain and snow. The [weather renderer](src/scripts/weather.ts) samples open water from each illustration and draws moving precipitation. Keep falling rain and snow out of the paintings. Update the water masks when the shoreline or characters change.
+- Watch the film opens the player on demand with English audio, localized WebVTT captions, seeking and volume controls. Replace `intro.mp4` (4K), `intro-small.mp4` (1080p), the duration label and all three caption tracks together. Keep masters and capture sessions outside the site.
 - [Motion](https://motion.dev/) drives the type, player entrance, walkthrough and gallery transitions. Desktop scrolling and chapter buttons share an interruptible timeline. Play demo runs the whole sequence at a steady pace. On touch screens, the controls change the scene without scrolling the page. Reduced motion selects chapters immediately and keeps the gallery in reading order.
 - The Moon walkthrough uses a real Godot scene, player, fox and the game's arrival effect. The launcher, browser, build shelf and agent conversation are local simulations. They never execute commands or access the visitor's apps. The adjacent layout demo supports dragging, resizing and keyboard controls. See [the walkthrough](src/scripts/walkthrough.ts) and [the layout geometry](src/lib/window-moves.ts).
 - Store full-resolution gallery captures in [src/assets/gallery](src/assets/gallery/). [GalleryPhoto](src/components/GalleryPhoto.astro) generates smaller variants at build time. The gallery keeps the visible image in place until its replacement is ready.
@@ -48,4 +49,4 @@ Copy [.env.example](.env.example) to `.env` to configure deployment.
 
 The site reads [plugin manifests](../plugins/) and serves unchanged [sample ZIPs](../game/assets/art/samples/addons/) with their actual versions and permissions. The Linux application reviews permissions at installation.
 
-The site uses the [Landside mark](../game/assets/art/landside-mark.png), Libre Franklin and Source Serif 4. Nunito and Lilita One are scoped to the game controls in the Moon demo. See [the font and icon notices](public/credits/). Use the light theme and an isolated profile for new game captures.
+The site uses the [Nooken logos](public/brand/), Libre Franklin and Source Serif 4. Nunito and Lilita One are scoped to the game controls in the Moon demo. See [the font and icon notices](public/credits/). Use the light theme and an isolated profile for new game captures.

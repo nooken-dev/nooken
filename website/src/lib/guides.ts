@@ -21,16 +21,16 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
   const t = translate(locale)
   const fromSource: Step = [
     t('Get the source', '获取源码', 'Obtenha o código'),
-    t('Clone Landside with Git. Run the remaining commands from the repository root.',
-      '用 Git 克隆 Landside。之后的命令请在仓库根目录执行。',
-      'Clone o Landside com o Git. Execute os próximos comandos na raiz do projeto.'),
+    t('Clone Nooken with Git. Run the remaining commands from the repository root.',
+      '用 Git 克隆 Nooken。之后的命令请在仓库根目录执行。',
+      'Clone o Nooken com o Git. Execute os próximos comandos na raiz do projeto.'),
     clone,
   ]
   const workflow: Step = [
     t('Build all trials', '构建全部体验版', 'Compile as demonstrações'),
-    t('Open Actions on GitHub and select “Landside website”. See docs/Website.md for build and download instructions. Trial builds don’t update automatically.',
-      '在 GitHub 的 Actions 中选择“Landside website”。构建与下载说明见 docs/Website.md。体验版不会自动更新。',
-      'Abra Actions no GitHub e selecione “Landside website”. Veja como compilar e baixar os arquivos em docs/Website.md. As demos não são atualizadas automaticamente.'),
+    t('Open the website workflow (website.yml) in GitHub Actions. See docs/Website.md for build and download instructions. Trial builds don’t update automatically.',
+      '在 GitHub Actions 中选择网站工作流 (website.yml)。构建与下载说明见 docs/Website.md。体验版不会自动更新。',
+      'No GitHub Actions, selecione o fluxo do site (website.yml). Veja como compilar e baixar os arquivos em docs/Website.md. As demos não são atualizadas automaticamente.'),
   ]
   const firstWalk: Step = [
     t('Take a walk', '在岛上走走', 'Dê uma volta'),
@@ -79,7 +79,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('From another terminal or Ctrl + Alt + F3, sign in as the same player and run the recovery command. Reboot when ready. Your island remains under ~/.local/share/GameOS/Puffin Bay with standard XDG paths.',
            '在另一个终端或通过 Ctrl + Alt + F3 使用同一账号登录，执行恢复命令。准备好后重启。使用标准 XDG 路径时，小岛存档仍保存在 ~/.local/share/GameOS/Puffin Bay。',
            'Abra outro terminal ou pressione Ctrl + Alt + F3, entre com a mesma conta e execute a recuperação. Reinicie quando puder. Com os caminhos XDG padrão, a ilha permanece em ~/.local/share/GameOS/Puffin Bay.'),
-         'cd ~/landside\nbash platform/linux/install.sh --restore-desktop'],
+         'cd ~/nooken\nbash platform/linux/install.sh --restore-desktop'],
       ],
       sources: ['docs/LinuxInstall.md', 'docs/DesktopKeys.md', 'docs/Linux.md'],
     },
@@ -120,7 +120,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('For the separate native preview build on Apple Silicon, use macOS 14+, Xcode Command Line Tools, Rust 1.94+ and Godot 4.8 with matching macOS export templates. Choose an unused destination. Set GODOT to the editor executable if it is outside Applications.',
            '在 Apple 芯片的 Mac 上构建单独的原生预览版时，请使用 macOS 14+、Xcode 命令行工具、Rust 1.94+、Godot 4.8 和匹配的 macOS 导出模板。请选择未使用的目标路径。如果编辑器不在应用程序目录，请将 GODOT 设为可执行文件路径。',
            'Para compilar a prévia nativa separada no Apple Silicon, use macOS 14+, ferramentas de linha de comando do Xcode, Rust 1.94+ e Godot 4.8 com os modelos de exportação correspondentes para macOS. Escolha um destino livre. Defina GODOT com o caminho do executável se estiver fora de Aplicativos.'),
-         'mkdir -p "$HOME/Applications"\nbash platform/macos/build.sh "$HOME/Applications/Landside Preview.app"\nbash platform/macos/browser/build.sh\nopen "$HOME/Applications/Landside Preview.app"'],
+         'mkdir -p "$HOME/Applications"\nbash platform/macos/build.sh "$HOME/Applications/Nooken Preview.app"\nbash platform/macos/browser/build.sh\nopen "$HOME/Applications/Nooken Preview.app"'],
         [t('Connect a window', '连接窗口', 'Conecte uma janela'),
          t('In the native preview press F8. In-game windows require Screen & System Audio Recording for display and Accessibility for control. Reopen after granting access. Mac desktop mode launches external windows without either permission.',
            '在原生预览版中按 F8。要在游戏内显示窗口需授予屏幕与系统音频录制权限，控制窗口还需辅助功能权限。授权后重新打开应用。Mac 桌面模式可直接启动外部窗口，无需这两项授权。',
@@ -235,8 +235,8 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
       sources: ['platform/linux/mcp/README.md', 'game/game.toml', 'docs/WorkingAgents.md'],
     },
     agents: {
-      intro: t('For a local coding agent working on Landside or a live island. First check whether the player asked for a source change or an action in the running game.',
-        '本手册供修改 Landside 或操作实时小岛的本地编程智能体使用。先确认玩家希望修改源码还是在运行中的游戏内操作。',
+      intro: t('For a local coding agent working on Nooken or a live island. First check whether the player asked for a source change or an action in the running game.',
+        '本手册供修改 Nooken 或操作实时小岛的本地编程智能体使用。先确认玩家希望修改源码还是在运行中的游戏内操作。',
         'Para agentes locais que trabalham no código ou na ilha. Confirme primeiro se o pedido é uma mudança no projeto ou uma ação no jogo em execução.'),
       steps: [
         [t('Read the project rules', '阅读项目规则', 'Leia as regras do projeto'),

@@ -141,7 +141,7 @@ export function plugin(id: PluginId, locale: Locale) {
     ],
   }
   const [intro, detail, slides] = items[id]
-  const name = id === 'christmas' ? t(m.name, 'Landside 的圣诞节', 'Natal em Landside')
+  const name = id === 'christmas' ? t('Christmas in Nooken', 'Nooken 的圣诞节', 'Natal em Nooken')
     : id === 'office' ? t(m.name, '办公室', 'Escritório') : m.name
   const description: Slide = { type:'description', title:name, caption:detail }
   return {

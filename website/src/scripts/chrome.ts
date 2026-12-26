@@ -7,9 +7,9 @@ if (toggle) {
     document.documentElement.dataset.theme === 'dark' ? toggle.dataset.light! : toggle.dataset.dark!)
   label()
   toggle.hidden = false
-  document.addEventListener('landside:theme', label)
+  document.addEventListener('nooken:theme', label)
   toggle.addEventListener('click', () => {
-    document.dispatchEvent(new Event('landside:toggle'))
+    document.dispatchEvent(new Event('nooken:toggle'))
     if (!reduced()) animate(toggle, { rotate: [-40, 0] }, { duration: .35, ease })
   })
 }
@@ -30,9 +30,9 @@ if (weather) {
   }
   sync()
   weather.hidden = false
-  document.addEventListener('landside:theme', sync)
+  document.addEventListener('nooken:theme', sync)
   for (const option of options) option.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('landside:toggle', { detail: option.value }))
+    document.dispatchEvent(new CustomEvent('nooken:toggle', { detail: option.value }))
     weather.open = false
     summary.focus({ preventScroll: true })
   })

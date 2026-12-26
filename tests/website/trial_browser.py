@@ -30,7 +30,7 @@ def wait_for_document(page, path):
 
 
 def verify_island(page):
-    """Check all four paintings and keep the film above the illustrated desk."""
+    """Check the four paintings, the fold and the on-demand film."""
     result = page.evaluate("""(async () => {
       if (document.readyState !== 'complete') await new Promise(resolve => addEventListener('load', resolve));
       await document.fonts.ready;
@@ -65,16 +65,27 @@ def verify_island(page):
       toggle.click();
       initial.click();
       if (paintings.size !== 4 || paintings.has('none')) return 'Missing weather painting';
-      const film = hero.querySelector('.showreel').getBoundingClientRect();
-      const copy = hero.querySelector('.statement').getBoundingClientRect();
-      if (film.top < copy.bottom || Math.abs(film.left + film.right - copy.left - copy.right) > 2)
-        return 'Expected the film centered below the headline and Download';
-      // The portrait covers the hero. The landscape keeps its aspect ratio below an extended sky.
       const box = hero.getBoundingClientRect();
-      const portrait = matchMedia('(orientation: portrait), (width < 560px)').matches;
-      const height = portrait ? Math.max(box.height, box.width * 16/9) : box.width * 9/16;
-      const cap = box.bottom - height * (portrait ? .31 : .39);
-      if (film.bottom > cap) return 'Hero film covers the desk at ' + innerWidth + 'px';
+      const moon = document.querySelector('.lunar').getBoundingClientRect();
+      if (Math.abs(box.height - innerHeight) > 1 || Math.abs(moon.top - box.bottom) > 1)
+        return 'The hero must fill the window and lead directly into the Moon';
+      const painting = hero.querySelector('.island-painting').getBoundingClientRect();
+      const portrait = matchMedia('(max-aspect-ratio: 9/10)').matches;
+      const cap = painting.bottom - painting.height * (portrait ? .285 : .38);
+      const actions = hero.querySelector('.hero-actions').getBoundingClientRect();
+      if (actions.bottom > cap) return 'Hero controls cover the desk at ' + innerWidth + 'px';
+      const film = hero.querySelector('[data-film]');
+      const trigger = hero.querySelector('[data-watch]');
+      const viewer = document.querySelector('[data-viewer]');
+      if (film.getClientRects().length || !trigger?.getClientRects().length)
+        return 'Expected a visible film link and a hidden player';
+      trigger.click();
+      if (!viewer.open || !viewer.contains(film)) return 'Film did not open in the viewer';
+      const closed = new Promise(resolve => viewer.addEventListener('close', resolve, {once:true}));
+      viewer.close();
+      await closed;
+      if (!film.paused || !hero.contains(film) || document.activeElement !== trigger)
+        return 'Closing the film should pause playback and return focus';
       return 'ready';
     })()""")
     if result != "ready":

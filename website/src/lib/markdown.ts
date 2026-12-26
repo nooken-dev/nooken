@@ -41,12 +41,12 @@ export function llmsIndex(site: string, base = '/') {
   const intro = guides('en')
   const line = (id: GuideId) => `- [${names[id]}](${root(guidePath(id, 'en', base))}): ${intro[id].intro}`
   return [
-    '# Landside',
-    '> Landside is an open-source Linux window manager and Wayland compositor inside a playable 3D island. Each desk has its own apps, window layouts and workspaces. The Mac, Windows and Web trials let you explore the island without native apps.',
+    '# Nooken',
+    '> Nooken is an open-source Linux window manager and Wayland compositor inside a playable 3D island. Each desk has its own apps, window layouts and workspaces. The Mac, Windows and Web trials let you explore the island without native apps.',
     'Run commands from the repository root unless a guide says otherwise. Agents must follow AGENTS.md in the repository before changing the game.',
     '## Install and run',
     playerIds.map(line).join('\n'),
-    '## Build for Landside',
+    '## Build for Nooken',
     guideIds.filter(id => !(playerIds as readonly string[]).includes(id)).map(line).join('\n'),
     '## Marketplace',
     `- [Plugin catalog](${root(href('en', 'marketplace', base).replace(/\/$/, '') + '.md')}): every listed plugin with its manifest ID, version, permissions and copy-paste install command.`,

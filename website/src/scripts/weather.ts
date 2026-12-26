@@ -3,21 +3,21 @@ import vertex from './weather.vert?raw'
 import fragment from './weather.frag?raw'
 
 // The four paintings share landmarks. Trace the open water in original image
-// pixels, leaving a small margin around the coast, boats, desk and fox.
+// pixels, leaving a small margin around the coast, boats, desk and bearcat.
 const landscape = {
   top: 615, bottom: 820,
   water: `M115 706 L310 686 479 671 402 625 644 625 635 673 670 706
     592 721 586 779 Q487 704 385 758 L213 760 Z
     M794 625 H1140 L1144 660 H1200 L1198 625 H1278 L1276 710 H1365 L1364 636
-    1410 638 1440 663 1550 667 1440 739 1328 779 1096 788 1092 742 1040 742
-    1036 688 958 680 946 715 923 715 924 690 886 687 886 633 795 633 Z`,
+    1410 638 1440 663 1550 667 1440 739 1328 779 1125 784 1110 727 1053 719
+    1044 661 932 663 928 686 924 690 886 687 886 633 795 633 Z`,
 }
 const portrait = {
   top: 1160, bottom: 1410,
   water: `M45 1246 L277 1214 286 1222 273 1286 305 1320 254 1343 230 1364
     Q161 1304 84 1352 Z
     M318 1184 H595 L591 1209 H642 L640 1185 H743 L754 1205 758 1244 814 1262
-    875 1271 844 1315 778 1360 745 1364 692 1375 677 1308 596 1301 580 1330
+    875 1271 844 1315 778 1360 758 1358 715 1360 701 1288 568 1293
     569 1307 542 1305 540 1240 445 1239 438 1202 371 1190 317 1193 Z
     M695 1185 L651 1267 H739 L712 1185 Z`,
 }
@@ -46,7 +46,7 @@ function renderer(gl: WebGL2RenderingContext) {
   const viewport = uniform('viewport'), bay = uniform('bay'), weather = uniform('weather'), time = uniform('time')
 
   let painting = ''
-  return (image: HTMLImageElement, width: number, height: number, mode: string) => {
+  return (image: HTMLImageElement, width: number, height: number, art: HTMLElement, mode: string) => {
     const tall = image.naturalHeight > image.naturalWidth
     const { top, bottom, water } = tall ? portrait : landscape
     // Upload the masked strip once per painting. The shader never moves the background itself.
@@ -65,9 +65,9 @@ function renderer(gl: WebGL2RenderingContext) {
       painting = image.src
     }
     // Match the bottom-aligned CSS painting, including any portrait crop.
-    const scale = Math.max(width / image.naturalWidth, tall ? height / image.naturalHeight : 0)
-    const span = image.naturalWidth * scale
-    gl.uniform4f(bay, (width - span) / 2, height - (image.naturalHeight - top) * scale, span, (bottom - top) * scale)
+    const scale = art.offsetHeight / image.naturalHeight
+    const span = Math.max(width, image.naturalWidth * scale)
+    gl.uniform4f(bay, (width - span) / 2, art.offsetTop + top * scale, span, (bottom - top) * scale)
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
     gl.uniform2f(viewport, width, height)
     const layer = mode === 'rain' ? 1 : mode === 'snow' ? 2 : 0
@@ -83,6 +83,7 @@ function renderer(gl: WebGL2RenderingContext) {
 
 export function weather(canvas: HTMLCanvasElement) {
   const hero = canvas.parentElement!
+  const art = hero.querySelector<HTMLElement>('.island-painting')!
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   let visible = false
   let frame = 0
@@ -119,7 +120,7 @@ export function weather(canvas: HTMLCanvasElement) {
     const density = Math.min(devicePixelRatio, 2, Math.sqrt(2_000_000 / (width * height)))
     canvas.width = Math.round(width * density)
     canvas.height = Math.round(height * density)
-    const draw = render(image, width, height, document.documentElement.dataset.weather!)
+    const draw = render(image, width, height, art, document.documentElement.dataset.weather!)
     canvas.hidden = false
     function animate(now: number) {
       draw(now)
@@ -136,7 +137,7 @@ export function weather(canvas: HTMLCanvasElement) {
   new ResizeObserver(update).observe(hero)
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); stop(); render = undefined })
   canvas.addEventListener('webglcontextrestored', update)
-  document.addEventListener('landside:theme', update)
+  document.addEventListener('nooken:theme', update)
   document.addEventListener('visibilitychange', update)
   motion.addEventListener('change', update)
 }
