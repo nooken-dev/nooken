@@ -23,14 +23,14 @@ msgstr "\nDrag to place or store"
 msgid "\nPlace item    "
 msgstr "\nPlace item    "
 
-msgid "\nRight-click for window actions"
-msgstr "\nRight-click for window actions"
-
 msgid "\nRight-click or Shift + F10 for keyboard shortcut"
 msgstr "\nRight-click or Shift + F10 for keyboard shortcut"
 
-msgid "\nRight-click to edit HUD shortcuts"
-msgstr "\nRight-click to edit HUD shortcuts"
+msgid "\nRight-click or Shift + F10 for window actions"
+msgstr "\nRight-click or Shift + F10 for window actions"
+
+msgid "\nRight-click or Shift + F10 to edit HUD shortcuts"
+msgstr "\nRight-click or Shift + F10 to edit HUD shortcuts"
 
 msgid "\nStarts in "
 msgstr "\nStarts in "
@@ -76,12 +76,6 @@ msgstr "   ·   Double-click to use"
 
 msgid "   ·   Old item to Pockets"
 msgstr "   ·   Old item to Pockets"
-
-msgid "   ·   Right-click to pin"
-msgstr "   ·   Right-click to pin"
-
-msgid "   ·   Right-click to unpin"
-msgstr "   ·   Right-click to unpin"
 
 msgid "   ·   Select to reattach"
 msgstr "   ·   Select to reattach"
@@ -215,6 +209,9 @@ msgstr " to your desk"
 msgid " window on this desktop, then try again."
 msgstr " window on this desktop, then try again."
 
+msgid " You can also click the pin."
+msgstr " You can also click the pin."
+
 msgid " · alternate"
 msgstr " · alternate"
 
@@ -319,6 +316,9 @@ msgstr "%d of %d"
 msgid "%d of %d copied to %s"
 msgstr "%d of %d copied to %s"
 
+msgid "%d of %d enabled"
+msgstr "%d of %d enabled"
+
 msgid "%d of %d from slicer"
 msgstr "%d of %d from slicer"
 
@@ -343,8 +343,10 @@ msgstr "%d pieces"
 msgid "%d pieces packed, including tabletop items."
 msgstr "%d pieces packed, including tabletop items."
 
-msgid "%d pocket slots"
-msgstr "%d pocket slots"
+msgid "%d pocket slot"
+msgid_plural "%d pocket slots"
+msgstr[0] "%d pocket slot"
+msgstr[1] "%d pocket slots"
 
 msgid "%d px"
 msgstr "%d px"
@@ -424,8 +426,8 @@ msgstr "%s has too little contrast in %s appearance. Use at least %d:1 against i
 msgid "%s HUD shortcuts"
 msgstr "%s HUD shortcuts"
 
-msgid "%s is already assigned. Replace will clear %s."
-msgstr "%s is already assigned. Replace will clear %s."
+msgid "%s is already assigned. Replace will remove this shortcut from %s."
+msgstr "%s is already assigned. Replace will remove this shortcut from %s."
 
 msgid "%s is assigned to %s. Replace shortcut will give it to this app."
 msgstr "%s is assigned to %s. Replace shortcut will give it to this app."
@@ -475,6 +477,9 @@ msgstr "%s unavailable"
 msgid "+  Copy here"
 msgstr "+  Copy here"
 
+msgid "+ or ="
+msgstr "+ or ="
+
 msgid ", active"
 msgstr ", active"
 
@@ -513,6 +518,9 @@ msgstr "1×"
 
 msgid "3 × 3 brush"
 msgstr "3 × 3 brush"
+
+msgid "3D"
+msgstr "3D"
 
 msgid "3D model"
 msgstr "3D model"
@@ -622,6 +630,9 @@ msgstr "Acceleration toward requested movement in metres per second squared, 12�
 msgid "Accent blended into light buttons when hovered."
 msgstr "Accent blended into light buttons when hovered."
 
+msgid "Accent keys"
+msgstr "Accent keys"
+
 msgid "Accent on the printer display when a reading fails."
 msgstr "Accent on the printer display when a reading fails."
 
@@ -691,6 +702,9 @@ msgstr "Add item"
 msgid "Add rule"
 msgstr "Add rule"
 
+msgid "Add separators"
+msgstr "Add separators"
+
 msgid "Add shortcut"
 msgstr "Add shortcut"
 
@@ -708,6 +722,9 @@ msgstr "Add-file icon on empty pocket slots."
 
 msgid "Address"
 msgstr "Address"
+
+msgid "Address bar"
+msgstr "Address bar"
 
 msgid "Adds a line between items within a dock group."
 msgstr "Adds a line between items within a dock group."
@@ -729,9 +746,6 @@ msgstr "Agent app"
 
 msgid "Agent app marks keep their brand colors in both appearances. Edits repaint the badges on save."
 msgstr "Agent app marks keep their brand colors in both appearances. Edits repaint the badges on save."
-
-msgid "Agent characters"
-msgstr "Agent characters"
 
 msgid "Agent installation progress"
 msgstr "Agent installation progress"
@@ -772,9 +786,6 @@ msgstr "Agents can read desk and button labels, change settings and open apps us
 msgid "Aim at a room wall. Orbit to see the other side."
 msgstr "Aim at a room wall. Orbit to see the other side."
 
-msgid "Aim at a surface to set it down"
-msgstr "Aim at a surface to set it down"
-
 msgid "Aim at a visible wall panel."
 msgstr "Aim at a visible wall panel."
 
@@ -784,11 +795,62 @@ msgstr "Aim at the ground"
 msgid "Aim at the table."
 msgstr "Aim at the table."
 
+msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
+msgstr "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
+
+msgid "Apricot"
+msgstr "Apricot"
+
+msgid "Auto puts the numbered pockets opposite the dock."
+msgstr "Auto puts the numbered pockets opposite the dock."
+
 msgid "Background of the printer warning card in Dark."
 msgstr "Background of the printer warning card in Dark."
 
+msgid "backward"
+msgstr "backward"
+
+msgid "bottom"
+msgstr "bottom"
+
+msgid "Browse files"
+msgstr "Browse files"
+
 msgid "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
 msgstr "Browser when there is no saved choice. Use \"system\", \"firefox\" or \"chrome\". If that choice is unavailable, use the installed system browser, then another installed browser. Reloads on save for the next launch or link."
+
+msgid "Change tint"
+msgstr "Change tint"
+
+msgid "Choose a set to place. Each copy can be edited independently."
+msgstr "Choose a set to place. Each copy can be edited independently."
+
+msgid "Choose files or drop them onto the island. Originals stay put."
+msgstr "Choose files or drop them onto the island. Originals stay put."
+
+msgid "Clear both corners"
+msgstr "Clear both corners"
+
+msgid "Clear both corners?"
+msgstr "Clear both corners?"
+
+msgid "Clear this corner"
+msgstr "Clear this corner"
+
+msgid "Clear this corner?"
+msgstr "Clear this corner?"
+
+msgid "Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets"
+msgstr "Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Code editor"
+msgstr "Code editor"
+
+msgid "Color used by sea and secondary surfaces."
+msgstr "Color used by sea and secondary surfaces."
 
 msgid "Copy a link and select Paste in Pockets to save it."
 msgstr "Copy a link and select Paste in Pockets to save it."
@@ -796,26 +858,167 @@ msgstr "Copy a link and select Paste in Pockets to save it."
 msgid "Could not open your default web browser."
 msgstr "Could not open your default web browser."
 
+msgid "Ctrl + O"
+msgstr "Ctrl + O"
+
+msgid "Ctrl + Z / Ctrl + Y"
+msgstr "Ctrl + Z / Ctrl + Y"
+
+msgid "Customized"
+msgstr "Customized"
+
+msgid "Cycle grid"
+msgstr "Cycle grid"
+
+msgid "Cycle roofs"
+msgstr "Cycle roofs"
+
+msgid "Defaults to 240 canvas pixels. Updates visible menus on save. Width of the labeled Settings sidebar and integrated menu navigation (128 to 256)."
+msgstr "Defaults to 240 canvas pixels. Updates visible menus on save. Width of the labeled Settings sidebar and integrated menu navigation (128 to 256)."
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "down"
+msgstr "down"
+
 msgid "Drag open ground to select   ·   Hold Shift to extend the selection"
 msgstr "Drag open ground to select   ·   Hold Shift to extend the selection"
+
+msgid "Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets."
+msgstr "Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets."
+
+msgid "Duplicate selection"
+msgstr "Duplicate selection"
+
+msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+msgstr "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+
+msgid "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately."
+msgstr "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately."
+
+msgid "Empty slot"
+msgstr "Empty slot"
+
+msgid "Engine memory %d MiB"
+msgstr "Engine memory %d MiB"
 
 msgid "Enter a location name of 1 to 52 characters."
 msgstr "Enter a location name of 1 to 52 characters."
 
+msgid "Enter to place   ·   Shift + F10 to pin"
+msgstr "Enter to place   ·   Shift + F10 to pin"
+
+msgid "Erase selection"
+msgstr "Erase selection"
+
+msgid "Exterior"
+msgstr "Exterior"
+
+msgid "Find an item"
+msgstr "Find an item"
+
+msgid "Fine outline around item colors in Customize and Builder. Repaints on save."
+msgstr "Fine outline around item colors in Customize and Builder. Repaints on save."
+
+msgid "Fine rotation"
+msgstr "Fine rotation"
+
+msgid "Fine rotation. Uses builder.grid.fine_rotation_degrees for items that allow it."
+msgstr "Fine rotation. Uses builder.grid.fine_rotation_degrees for items that allow it."
+
 msgid "Finish · %d pieces"
 msgstr "Finish · %d pieces"
+
+msgid "Focus"
+msgstr "Focus"
+
+msgid "Focus a screen in 3D"
+msgstr "Focus a screen in 3D"
 
 msgid "Follow a saved web link from the island."
 msgstr "Follow a saved web link from the island."
 
+msgid "forward"
+msgstr "forward"
+
+msgid "Harbour"
+msgstr "Harbour"
+
+msgid "height"
+msgstr "height"
+
+msgid "Hide FPS"
+msgstr "Hide FPS"
+
+msgid "Hide previews"
+msgstr "Hide previews"
+
+msgid "Hide the FPS counter?"
+msgstr "Hide the FPS counter?"
+
+msgid "Hovered dark buttons, switches, camera tools and HUD shortcuts."
+msgstr "Hovered dark buttons, switches, camera tools and HUD shortcuts."
+
+msgid "Hovered On tracks keep the paper label legible in both appearances. Repaint on save."
+msgstr "Hovered On tracks keep the paper label legible in both appearances. Repaint on save."
+
+msgid "In a browser, press Ctrl + L to select the address bar."
+msgstr "In a browser, press Ctrl + L to select the address bar."
+
+msgid "In Builder, open Garden and drag to paint a stream or meadow outdoors."
+msgstr "In Builder, open Garden and drag to paint a stream or meadow outdoors."
+
+msgid "Ink"
+msgstr "Ink"
+
+msgid "Inspect item"
+msgstr "Inspect item"
+
+msgid "Interact"
+msgstr "Interact"
+
+msgid "Islands"
+msgstr "Islands"
+
 msgid "Keep website references"
 msgstr "Keep website references"
+
+msgid "Leave build mode"
+msgstr "Leave build mode"
+
+msgid "left"
+msgstr "left"
+
+msgid "Letter keys"
+msgstr "Letter keys"
 
 msgid "Location name"
 msgstr "Location name"
 
+msgid "Lower selection"
+msgstr "Lower selection"
+
+msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960)."
+msgstr "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Settings page width without the optional sidebar (560 to 960)."
+
+msgid "Minimum switch width. Both translated labels and the thumb must fit (80 to 120)."
+msgstr "Minimum switch width. Both translated labels and the thumb must fit (80 to 120)."
+
+msgid "Modifiers"
+msgstr "Modifiers"
+
 msgid "Moon base"
 msgstr "Moon base"
+
+msgid "Move selection"
+msgstr "Move selection"
+
+msgid "Move this item here and return the current item to Pockets."
+msgstr "Move this item here and return the current item to Pockets."
+
+msgid "Movement"
+msgstr "Movement"
 
 msgid "Name or type"
 msgstr "Name or type"
@@ -832,14 +1035,35 @@ msgstr "No matching location types."
 msgid "No matching locations."
 msgstr "No matching locations."
 
+msgid "No matching settings. Try another name."
+msgstr "No matching settings. Try another name."
+
 msgid "Open %s alongside the browser. Both apps stay live while you work."
 msgstr "Open %s alongside the browser. Both apps stay live while you work."
+
+msgid "Open a browser from All apps. Click the island button in the dock to return to the island and leave the browser running."
+msgstr "Open a browser from All apps. Click the island button in the dock to return to the island and leave the browser running."
+
+msgid "Open a USB drive in Pockets and choose Import files to copy files from your computer. You can also drag an island file onto the drive."
+msgstr "Open a USB drive in Pockets and choose Import files to copy files from your computer. You can also drag an island file onto the drive."
+
+msgid "Open apps may disconnect."
+msgstr "Open apps may disconnect."
+
+msgid "Open Builder"
+msgstr "Open Builder"
+
+msgid "Open Launcher"
+msgstr "Open Launcher"
 
 msgid "Open Travel"
 msgstr "Open Travel"
 
 msgid "Open the web browser from the island."
 msgstr "Open the web browser from the island."
+
+msgid "Open web browser"
+msgstr "Open web browser"
 
 msgid "Open your default web browser"
 msgstr "Open your default web browser"
@@ -853,11 +1077,17 @@ msgstr "Open your web browser."
 msgid "Opens in your web browser."
 msgstr "Opens in your web browser."
 
+msgid "Other"
+msgstr "Other"
+
 msgid "Paste a web address into Pockets or add a web link to the Research board."
 msgstr "Paste a web address into Pockets or add a web link to the Research board."
 
 msgid "Paste files, a picture, text or a web link into Pockets."
 msgstr "Paste files, a picture, text or a web link into Pockets."
+
+msgid "Paste onto island or into storage"
+msgstr "Paste onto island or into storage"
 
 msgid "Pause the radio and lower ambience during island media playback."
 msgstr "Pause the radio and lower ambience during island media playback."
@@ -865,11 +1095,126 @@ msgstr "Pause the radio and lower ambience during island media playback."
 msgid "Pick a building to go inside, choose a landmark or drop a pin."
 msgstr "Pick a building to go inside, choose a landmark or drop a pin."
 
+msgid "Place item"
+msgstr "Place item"
+
+msgid "Play footsteps on %s"
+msgstr "Play footsteps on %s"
+
+msgid "Player characters"
+msgstr "Player characters"
+
+msgid "Plugins are optional. Change them in Settings → Integrations → Plugins."
+msgstr "Plugins are optional. Change them in Settings → Integrations → Plugins."
+
+msgid "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Change this in Settings › Desktop. Applies immediately, including during a share."
+msgstr "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Change this in Settings › Desktop. Applies immediately, including during a share."
+
+msgid "press %s or scroll %s with two fingers"
+msgstr "press %s or scroll %s with two fingers"
+
+msgid "Press the key shown on a slot to hold its item."
+msgstr "Press the key shown on a slot to hold its item."
+
+msgid "Put away"
+msgstr "Put away"
+
+msgid "Quit anyway"
+msgstr "Quit anyway"
+
+msgid "Quit trial"
+msgstr "Quit trial"
+
+msgid "Quitting this trial deletes your island and its saves."
+msgstr "Quitting this trial deletes your island and its saves."
+
+msgid "Raise selection"
+msgstr "Raise selection"
+
+msgctxt "shortcut"
+msgid "Record"
+msgstr "Record"
+
+msgid "Reattach"
+msgstr "Reattach"
+
+msgid "Redo"
+msgstr "Redo"
+
+msgid "Redo item move"
+msgstr "Redo item move"
+
+msgid "Redo item move · alternate"
+msgstr "Redo item move · alternate"
+
+msgid "Redo · alternate"
+msgstr "Redo · alternate"
+
+msgid "Remove all pinned shortcuts from both corners."
+msgstr "Remove all pinned shortcuts from both corners."
+
+msgid "Remove pinned shortcuts from %s only. The other corner stays the same."
+msgstr "Remove pinned shortcuts from %s only. The other corner stays the same."
+
+msgid "Remove this layout?"
+msgstr "Remove this layout?"
+
 msgid "Rename location"
 msgstr "Rename location"
 
-msgid "Search apps and files"
-msgstr "Search apps and files"
+msgid "Reopen"
+msgstr "Reopen"
+
+msgid "Replace shortcuts in both corners and reset icon size, icon circles and direction."
+msgstr "Replace shortcuts in both corners and reset icon size, icon circles and direction."
+
+msgid "Resize"
+msgstr "Resize"
+
+msgid "Restore HUD defaults?"
+msgstr "Restore HUD defaults?"
+
+msgid "Return home"
+msgstr "Return home"
+
+msgid "right"
+msgstr "right"
+
+msgid "Right-click a piece or press Shift + F10 to pin it."
+msgstr "Right-click a piece or press Shift + F10 to pin it."
+
+msgid "Right-click or Shift + F10 for details"
+msgstr "Right-click or Shift + F10 for details"
+
+msgid "Right-click or Shift + F10 to pin"
+msgstr "Right-click or Shift + F10 to pin"
+
+msgid "Right-click or Shift + F10 to unpin"
+msgstr "Right-click or Shift + F10 to unpin"
+
+msgid "Rotate"
+msgstr "Rotate"
+
+msgid "Save and quit"
+msgstr "Save and quit"
+
+msgid "Save layout"
+msgstr "Save layout"
+
+msgid "Save selection"
+msgstr "Save selection"
+
+msgid "Scroll for more"
+msgstr "Scroll for more"
+
+msgid "Search actions or keys"
+msgstr "Search actions or keys"
+
+msgid "Search apps, files and settings"
+msgstr "Search apps, files and settings"
+
+msgid "Search apps, windows, files and settings"
+msgstr "Search apps, windows, files and settings"
 
 msgid "Search location types"
 msgstr "Search location types"
@@ -877,8 +1222,17 @@ msgstr "Search location types"
 msgid "Search locations"
 msgstr "Search locations"
 
+msgid "Search results · %d"
+msgstr "Search results · %d"
+
+msgid "Search settings"
+msgstr "Search settings"
+
 msgid "Search, create, or visit your saved locations."
 msgstr "Search, create, or visit your saved locations."
+
+msgid "Select all in Builder"
+msgstr "Select all in Builder"
 
 msgid "Select all placed pieces in this area. Choose a finish to recolor the selection."
 msgstr "Select all placed pieces in this area. Choose a finish to recolor the selection."
@@ -889,8 +1243,32 @@ msgstr "Select all · %s"
 msgid "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save."
 msgstr "Select every placed piece in the current build area. Use a key chord or \"off\". Reloads on save."
 
+msgid "Shortcut group"
+msgstr "Shortcut group"
+
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+
+msgid "Sunflower"
+msgstr "Sunflower"
+
+msgid "Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts."
+msgstr "Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts."
+
+msgid "T3 Code on the island"
+msgstr "T3 Code on the island"
+
 msgid "That name is already used for this location type."
 msgstr "That name is already used for this location type."
+
+msgid "The player can share engine and terminal logs in Settings > Agents > Agent access."
+msgstr "The player can share engine and terminal logs in Settings > Agents > Agent access."
+
+msgid "There are no pinned shortcuts to remove."
+msgstr "There are no pinned shortcuts to remove."
+
+msgid "This also hides the FPS counter."
+msgstr "This also hides the FPS counter."
 
 msgid "This location is unavailable."
 msgstr "This location is unavailable."
@@ -1041,9 +1419,6 @@ msgstr "An opening is already here."
 
 msgid "Animate node translation, rotation or scale in %s."
 msgstr "Animate node translation, rotation or scale in %s."
-
-msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips the VR window transition. Applies to the next transition or window opening."
-msgstr "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips the VR window transition. Applies to the next transition or window opening."
 
 msgid "Annotate"
 msgstr "Annotate"
@@ -1407,9 +1782,6 @@ msgstr "Awaiting approval"
 
 msgid "A−"
 msgstr "A−"
-
-msgid "B → Garden"
-msgstr "B → Garden"
 
 msgid "Back"
 msgstr "Back"
@@ -1885,9 +2257,6 @@ msgstr "Bring back"
 msgid "Bring copies back into a container or Pockets."
 msgstr "Bring copies back into a container or Pockets."
 
-msgid "Bring copies onto the island. Originals stay put."
-msgstr "Bring copies onto the island. Originals stay put."
-
 msgid "Bring files"
 msgstr "Bring files"
 
@@ -1935,9 +2304,6 @@ msgstr "Build another"
 
 msgid "Build at the center of the view. Click on the ground to place elsewhere."
 msgstr "Build at the center of the view. Click on the ground to place elsewhere."
-
-msgid "Build at this pin"
-msgstr "Build at this pin"
 
 msgid "Build catalog"
 msgstr "Build catalog"
@@ -2515,14 +2881,8 @@ msgstr "Choose saved island copies to export."
 msgid "Choose somewhere with more room."
 msgstr "Choose somewhere with more room."
 
-msgid "Choose Stream or Meadow outdoors. Drag to paint."
-msgstr "Choose Stream or Meadow outdoors. Drag to paint."
-
 msgid "Choose the default device for this computer."
 msgstr "Choose the default device for this computer."
-
-msgid "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
-msgstr "Choose the edge for the numbered pockets on the island. Auto uses the edge opposite the dock, so the pockets move to the top while the dock is at the bottom."
 
 msgid "Choose the window when it appears in the list."
 msgstr "Choose the window when it appears in the list."
@@ -2633,9 +2993,6 @@ msgstr "Click a prop to put it in your pockets"
 msgid "Click an empty shelf to arrange files in 3D."
 msgstr "Click an empty shelf to arrange files in 3D."
 
-msgid "Click or E"
-msgstr "Click or E"
-
 msgid "Click the screen to give it keyboard focus."
 msgstr "Click the screen to give it keyboard focus."
 
@@ -2668,9 +3025,6 @@ msgstr "Clock"
 
 msgid "Clock & weather"
 msgstr "Clock & weather"
-
-msgid "Clock and weather\nOpen Environment settings\nRight-click to edit widgets"
-msgstr "Clock and weather\nOpen Environment settings\nRight-click to edit widgets"
 
 msgid "Clock and weather. Open Environment settings."
 msgstr "Clock and weather. Open Environment settings."
@@ -2806,9 +3160,6 @@ msgstr "Color used by board.selection_inner_border, board.hover_border."
 
 msgid "Color used by button_hover_accent, button_hover_accent_text."
 msgstr "Color used by button_hover_accent, button_hover_accent_text."
-
-msgid "Color used by button_hover_accent, watch.crown."
-msgstr "Color used by button_hover_accent, watch.crown."
 
 msgid "Color used by button_hover_accent_border, fog_border, gold_border, and related roles."
 msgstr "Color used by button_hover_accent_border, fog_border, gold_border, and related roles."
@@ -3617,9 +3968,6 @@ msgstr "Ctrl + T"
 msgid "Ctrl + V"
 msgstr "Ctrl + V"
 
-msgid "Ctrl + Z / Y"
-msgstr "Ctrl + Z / Y"
-
 msgid "Cuff button on the glove pointer."
 msgstr "Cuff button on the glove pointer."
 
@@ -3857,9 +4205,6 @@ msgstr "Default TV and record-player volume, from 0 to 100 percent. A saved sele
 msgid "Default width and height of a newly opened floating player in physical pixels. Remembered window geometry takes precedence."
 msgstr "Default width and height of a newly opened floating player in physical pixels. Remembered window geometry takes precedence."
 
-msgid "Defaults"
-msgstr "Defaults"
-
 msgid "Defaults for roles with the same starting color in both appearances. A mode table can override any of them. Translucent fill used in the desktop and dark controls. The last two digits are alpha."
 msgstr "Defaults for roles with the same starting color in both appearances. A mode table can override any of them. Translucent fill used in the desktop and dark controls. The last two digits are alpha."
 
@@ -3895,9 +4240,6 @@ msgstr "Desk organizer"
 
 msgid "Desktop"
 msgstr "Desktop"
-
-msgid "Desktop & HUD"
-msgstr "Desktop & HUD"
 
 msgid "Desktop folder"
 msgstr "Desktop folder"
@@ -4112,9 +4454,6 @@ msgstr "Drag across tiles to remove them"
 msgid "Drag an edge or corner to resize a screen."
 msgstr "Drag an edge or corner to resize a screen."
 
-msgid "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
-msgstr "Drag or press Alt + Up or Down to reorder. Right-click to edit widgets."
-
 msgid "Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary."
 msgstr "Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary."
 
@@ -4172,9 +4511,6 @@ msgstr "Draw up to 100 roof tiles per stroke."
 msgid "Drawn mark for chart draw."
 msgstr "Drawn mark for chart draw."
 
-msgid "Drop / Ctrl + O"
-msgstr "Drop / Ctrl + O"
-
 msgid "Drop a piece of furniture"
 msgstr "Drop a piece of furniture"
 
@@ -4186,9 +4522,6 @@ msgstr "Drop cancelled. The destination changed."
 
 msgid "Drop items here"
 msgstr "Drop items here"
-
-msgid "Drop one Windows file onto a table or shelf. Drag it to a USB drive, then plug it into a computer. Ctrl + Z undoes a move."
-msgstr "Drop one Windows file onto a table or shelf. Drag it to a USB drive, then plug it into a computer. Ctrl + Z undoes a move."
 
 msgid "Drop packed item"
 msgstr "Drop packed item"
@@ -4219,9 +4552,6 @@ msgstr "Duration in seconds for the next door, gate or elevator door animation, 
 
 msgid "Duration in seconds for the next furniture drawer animation, 0.05–3."
 msgstr "Duration in seconds for the next furniture drawer animation, 0.05–3."
-
-msgid "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "Duration multiplier for popups, menu width transitions, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
 
 msgid "Dutch door"
 msgstr "Dutch door"
@@ -4258,9 +4588,6 @@ msgstr "East pod 2"
 
 msgid "Edge distance for a floating-window snap in canvas pixels, from 4 to 72."
 msgstr "Edge distance for a floating-window snap in canvas pixels, from 4 to 72."
-
-msgid "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately."
-msgstr "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Settings › Desktop & HUD changes it. Applies immediately."
 
 msgid "Edge of the grass above the beach on the Alpine Lake map."
 msgstr "Edge of the grass above the beach on the Alpine Lake map."
@@ -4373,9 +4700,6 @@ msgstr "Enable this plugin to use its interface."
 msgid "Enabled"
 msgstr "Enabled"
 
-msgid "End session"
-msgstr "End session"
-
 msgid "Energy of each light illuminating the room shell, 0–5."
 msgstr "Energy of each light illuminating the room shell, 0–5."
 
@@ -4420,9 +4744,6 @@ msgstr "Enter the PIN from the accessory or its manual. Many headsets use 0000."
 
 msgid "Enter the Wi-Fi password. Your system manages saved passwords."
 msgstr "Enter the Wi-Fi password. Your system manages saved passwords."
-
-msgid "Enter to place    ·    Right-click to pin"
-msgstr "Enter to place    ·    Right-click to pin"
 
 msgid "Entire Landside screen"
 msgstr "Entire Landside screen"
@@ -5540,8 +5861,8 @@ msgstr "Highlight on the head of each pin."
 msgid "Highlights along the connecting threads."
 msgstr "Highlights along the connecting threads."
 
-msgid "Hints, metadata and dense controls (12 to 16)."
-msgstr "Hints, metadata and dense controls (12 to 16)."
+msgid "Hints, metadata and miniature controls (12 to 16)."
+msgstr "Hints, metadata and miniature controls (12 to 16)."
 
 msgid "Hold"
 msgstr "Hold"
@@ -5557,9 +5878,6 @@ msgstr "Hold a modifier and scroll up or down."
 
 msgid "Hold a tape and click a TV, or put a record in the stereo. A wall cinema can show either a photo or a video."
 msgstr "Hold a tape and click a TV, or put a record in the stereo. A wall cinema can show either a photo or a video."
-
-msgid "Hold the item in that slot. The 0 key selects slot 10."
-msgstr "Hold the item in that slot. The 0 key selects slot 10."
 
 msgid "Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint."
 msgstr "Hold the left mouse button on Pip.txt. Drag it to open ground and release when the base turns mint."
@@ -5764,9 +6082,6 @@ msgstr "Import into slot %d"
 
 msgid "Import models with puffin_import_collection first."
 msgstr "Import models with puffin_import_collection first."
-
-msgid "In either browser, select the address bar."
-msgstr "In either browser, select the address bar."
 
 msgid "In hand"
 msgstr "In hand"
@@ -6011,8 +6326,11 @@ msgstr "Item name on the carried-object card."
 msgid "Item options"
 msgstr "Item options"
 
-msgid "Items keep their slot numbers. Press 0 to use slot 10."
-msgstr "Items keep their slot numbers. Press 0 to use slot 10."
+msgid "Items keep their slot numbers."
+msgstr "Items keep their slot numbers."
+
+msgid "Press 0 to use slot 10."
+msgstr "Press 0 to use slot 10."
 
 msgid "Ivory enamel, linework and reflections on Landside's illustrated tiles."
 msgstr "Ivory enamel, linework and reflections on Landside's illustrated tiles."
@@ -6056,9 +6374,6 @@ msgstr "Keep a copy you can find"
 msgid "Keep a readable copy in Pockets."
 msgstr "Keep a readable copy in Pockets."
 
-msgid "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-
 msgid "Keep at least one window open."
 msgstr "Keep at least one window open."
 
@@ -6082,9 +6397,6 @@ msgstr "Keep the banner near the bottom."
 
 msgid "Keep the banner near the top."
 msgstr "Keep the banner near the top."
-
-msgid "Keep the browser in the dock."
-msgstr "Keep the browser in the dock."
 
 msgid "Keep the dock visible above app windows."
 msgstr "Keep the dock visible above app windows."
@@ -6605,8 +6917,8 @@ msgstr "Loading failure Close button text in its pressed state."
 msgid "Loading game resources…"
 msgstr "Loading game resources…"
 
-msgid "Loading screen status text size in UI pixels (12–28)."
-msgstr "Loading screen status text size in UI pixels (12–28)."
+msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
+msgstr "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 
 msgid "Loading screen title size in UI pixels (22–64)."
 msgstr "Loading screen title size in UI pixels (22–64)."
@@ -6928,9 +7240,6 @@ msgstr "Meet the crew"
 
 msgid "Memory readings unavailable"
 msgstr "Memory readings unavailable"
-
-msgid "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Menu sheet width (560 to 960)."
-msgstr "Menu dimensions in canvas pixels before control scaling. Constrained to the available window when opened or resized. Settings categories share the standard width. Menu sheet width (560 to 960)."
 
 msgid "Menu sheet height (480 to 960)."
 msgstr "Menu sheet height (480 to 960)."
@@ -7693,9 +8002,6 @@ msgstr "ON"
 msgid "On"
 msgstr "On"
 
-msgid "On and Off switches (80 to 120)."
-msgstr "On and Off switches (80 to 120)."
-
 msgid "On battery"
 msgstr "On battery"
 
@@ -7876,9 +8182,6 @@ msgstr "Open file"
 msgid "Open file details and actions."
 msgstr "Open file details and actions."
 
-msgid "Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles."
-msgstr "Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles."
-
 msgid "Open flat window"
 msgstr "Open flat window"
 
@@ -7947,9 +8250,6 @@ msgstr "Open page"
 
 msgid "Open Pockets"
 msgstr "Open Pockets"
-
-msgid "Open pockets"
-msgstr "Open pockets"
 
 msgid "Open Pockets to import files."
 msgstr "Open Pockets to import files."
@@ -8491,9 +8791,6 @@ msgstr "Pinboard"
 msgid "Pine text and icons on light controls."
 msgstr "Pine text and icons on light controls."
 
-msgid "Pinned pieces    ·    Right-click a piece to pin it"
-msgstr "Pinned pieces    ·    Right-click a piece to pin it"
-
 msgid "Pinned shortcuts"
 msgstr "Pinned shortcuts"
 
@@ -8709,9 +9006,6 @@ msgstr "Precipitation"
 
 msgid "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
 msgstr "Precipitation. Use \"Clear\", \"Rain\" or \"Snow\"."
-
-msgid "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Settings › Desktop & HUD changes it. Applies immediately, including during a share."
-msgstr "Preferred edge for the screen sharing banner. Use \"auto\" (default), \"top\" or \"bottom\". Auto uses the edge opposite the dock. The banner shifts to clear the dock and HUD controls. Settings › Desktop & HUD changes it. Applies immediately, including during a share."
 
 msgid "Preferred tile size. The layout can shrink it to fit."
 msgstr "Preferred tile size. The layout can shrink it to fit."
@@ -9001,9 +9295,6 @@ msgstr "Quilt bed"
 msgid "Quit game…"
 msgstr "Quit game…"
 
-msgid "Quitting closes Landside and may disconnect open apps."
-msgstr "Quitting closes Landside and may disconnect open apps."
-
 msgid "Quoted passage"
 msgstr "Quoted passage"
 
@@ -9240,9 +9531,6 @@ msgstr "Remove %s?"
 
 msgid "Remove a shortcut to make room."
 msgstr "Remove a shortcut to make room."
-
-msgid "Remove all"
-msgstr "Remove all"
 
 msgid "Remove an add-on model before placing another."
 msgstr "Remove an add-on model before placing another."
@@ -9572,9 +9860,6 @@ msgstr "Return to the island    Ctrl + Shift + Q"
 msgid "Return to the island to pick up where you left off."
 msgstr "Return to the island to pick up where you left off."
 
-msgid "Return to the island. The browser stays open."
-msgstr "Return to the island. The browser stays open."
-
 msgid "Return to the tray"
 msgstr "Return to the tray"
 
@@ -9614,14 +9899,8 @@ msgstr "Right drag"
 msgid "Right half"
 msgstr "Right half"
 
-msgid "Right-click a piece in the catalog to keep it here."
-msgstr "Right-click a piece in the catalog to keep it here."
-
 msgid "Right-click dock icon"
 msgstr "Right-click dock icon"
-
-msgid "Right-click or F"
-msgstr "Right-click or F"
 
 msgid "Rim and fold marker on pinned cards."
 msgstr "Rim and fold marker on pinned cards."
@@ -9658,9 +9937,6 @@ msgstr "Rose-colored balloon on the outer tether."
 
 msgid "Rotate   R · Shift + R for 15°"
 msgstr "Rotate   R · Shift + R for 15°"
-
-msgid "Rotate back."
-msgstr "Rotate back."
 
 msgid "Rotate clockwise"
 msgstr "Rotate clockwise"
@@ -9887,9 +10163,6 @@ msgstr "Search all sheets, passages and notes"
 msgid "Search apps"
 msgstr "Search apps"
 
-msgid "Search apps, windows and files"
-msgstr "Search apps, windows and files"
-
 msgid "Search apps, windows, tabs and items    "
 msgstr "Search apps, windows, tabs and items    "
 
@@ -9953,8 +10226,8 @@ msgstr "Secondary and error text."
 msgid "Secondary information text in the cinema header."
 msgstr "Secondary information text in the cinema header."
 
-msgid "Secondary labels and toolbars (14 to 18)."
-msgstr "Secondary labels and toolbars (14 to 18)."
+msgid "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18)."
+msgstr "Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18)."
 
 msgid "Secondary Tailscale controls and field edges."
 msgstr "Secondary Tailscale controls and field edges."
@@ -10655,8 +10928,8 @@ msgstr "Shared native widget color for Tree hovered dimmed fill."
 msgid "Shared native widget color for Tree hovered fill."
 msgstr "Shared native widget color for Tree hovered fill."
 
-msgid "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
-msgstr "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
+msgid "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
+msgstr "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
 
 msgid "Sharing "
 msgstr "Sharing "
@@ -10684,9 +10957,6 @@ msgstr "Shortcut  %s"
 
 msgid "Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid."
 msgstr "Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately in the HUD and More grid."
-
-msgid "Shortcuts"
-msgstr "Shortcuts"
 
 msgid "Shortcuts changed. Press the combination again to check it."
 msgstr "Shortcuts changed. Press the combination again to check it."
@@ -11387,9 +11657,6 @@ msgstr "Super key"
 msgid "Super now uses %s. The key labels show your new combinations."
 msgstr "Super now uses %s. The key labels show your new combinations."
 
-msgid "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts."
-msgstr "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts."
-
 msgid "Supply a readable collection.json of at most 32 KiB."
 msgstr "Supply a readable collection.json of at most 32 KiB."
 
@@ -11407,9 +11674,6 @@ msgstr "Surface fill for catalog render."
 
 msgid "Surface fill for island view build."
 msgstr "Surface fill for island view build."
-
-msgid "Surface fill for pockets swatches."
-msgstr "Surface fill for pockets swatches."
 
 msgid "Surface fill for project drawer detail."
 msgstr "Surface fill for project drawer detail."
@@ -11960,9 +12224,6 @@ msgstr "The package changed on disk. Reinstall it to review the new version."
 msgid "The package ID changed."
 msgstr "The package ID changed."
 
-msgid "The player can share engine and terminal logs in Settings > Integrations > Agent access."
-msgstr "The player can share engine and terminal logs in Settings > Integrations > Agent access."
-
 msgid "The player has no usable attachment point for this wearable."
 msgstr "The player has no usable attachment point for this wearable."
 
@@ -12103,6 +12364,9 @@ msgstr "This corner is empty"
 
 msgid "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
 msgstr "This creates files on your computer. Existing files stay untouched. If a name is taken, the new copy gets a number."
+
+msgid "This deletes the installed package. To use it again, reinstall it from a ZIP file."
+msgstr "This deletes the installed package. To use it again, reinstall it from a ZIP file."
 
 msgid "This device"
 msgstr "This device"
@@ -12377,6 +12641,9 @@ msgstr "Toolbar controls (36 to 44)."
 msgid "Top"
 msgstr "Top"
 
+msgid "top"
+msgstr "top"
+
 msgid "Top of the model preview backdrop."
 msgstr "Top of the model preview backdrop."
 
@@ -12620,11 +12887,17 @@ msgstr "Unassigned"
 msgid "Unavailable in this session"
 msgstr "Unavailable in this session"
 
+msgid "Undo"
+msgstr "Undo"
+
 msgid "Undo    Ctrl + Z"
 msgstr "Undo    Ctrl + Z"
 
 msgid "Undo   Ctrl + Z"
 msgstr "Undo   Ctrl + Z"
+
+msgid "Undo item move"
+msgstr "Undo item move"
 
 msgid "Undo item move."
 msgstr "Undo item move."
@@ -12695,6 +12968,9 @@ msgstr "Unmute "
 msgid "Unmute this computer"
 msgstr "Unmute this computer"
 
+msgid "Unpack chair"
+msgstr "Unpack chair"
+
 msgid "Unpack the chair"
 msgstr "Unpack the chair"
 
@@ -12710,6 +12986,9 @@ msgstr "Unsupported interface layout slot: %s."
 msgid "Unsupported interface layout value for %s.%s."
 msgstr "Unsupported interface layout value for %s.%s."
 
+msgid "up"
+msgstr "up"
+
 msgid "Up / Down"
 msgstr "Up / Down"
 
@@ -12721,9 +13000,6 @@ msgstr "Up next   %d"
 
 msgid "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
 msgstr "Updates open sheets on save. Expanded width for editors such as Edit HUD (720 to 1280)."
-
-msgid "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
-msgstr "Updates visible menus on save when an interface ZIP selects integrated navigation. Integrated leading or trailing menu navigation width (128 to 256)."
 
 msgid "USB drive"
 msgstr "USB drive"
@@ -12746,8 +13022,8 @@ msgstr "Use"
 msgid "Use "
 msgstr "Use "
 
-msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml."
-msgstr "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml."
+msgid "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml. Invalid colors fall back to \"palette\"."
+msgstr "Use \"palette\" (default, black) for the desktop.window_border role, \"accent\" for the current action accent, a quoted hex color, or a \"$name\" from ui-colors.toml. Invalid colors fall back to \"palette\"."
 
 msgid "Use + and − or two-finger scrolling to adjust your view."
 msgstr "Use + and − or two-finger scrolling to adjust your view."
@@ -12854,6 +13130,9 @@ msgstr "Use embedded PNG textures up to %d pixels per side and %d pixels in tota
 msgid "Use game theme"
 msgstr "Use game theme"
 
+msgid "Use held item or interact"
+msgstr "Use held item or interact"
+
 msgid "Use held item or interact."
 msgstr "Use held item or interact."
 
@@ -12931,6 +13210,9 @@ msgstr "Use the printer’s local IPv4 address. The default port is 7125."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Use the Windows logo key for Super"
+
+msgid "Use this arrangement in another room or work corner."
+msgstr "Use this arrangement in another room or work corner."
 
 msgid "Use this name in the dock and Launcher. It stays with "
 msgstr "Use this name in the dock and Launcher. It stays with "
@@ -13136,11 +13418,17 @@ msgstr "Vertical space around dock cells, from 0 to 18 (default 7)."
 msgid "Vertical turn sensitivity for Shift-drag tilting, in degrees per canvas pixel from 0.01 to 2."
 msgstr "Vertical turn sensitivity for Shift-drag tilting, in degrees per canvas pixel from 0.01 to 2."
 
+msgid "Video & audio"
+msgstr "Video & audio"
+
 msgid "Video gestures keep the game focused"
 msgstr "Video gestures keep the game focused"
 
 msgid "Video memory"
 msgstr "Video memory"
+
+msgid "Video memory %d MiB"
+msgstr "Video memory %d MiB"
 
 msgid "Video menu closes on the captured page"
 msgstr "Video menu closes on the captured page"
@@ -13159,6 +13447,9 @@ msgstr "View "
 
 msgid "View camera on "
 msgstr "View camera on "
+
+msgid "View card"
+msgstr "View card"
 
 msgid "View collection"
 msgstr "View collection"
@@ -13223,6 +13514,9 @@ msgstr "Volume trim for frequent actions including pickup, doors, printing and p
 msgid "Volume trim for other action sounds including building and notifications, from 0 to 1."
 msgstr "Volume trim for other action sounds including building and notifications, from 0 to 1."
 
+msgid "VR headset"
+msgstr "VR headset"
+
 msgid "VSync"
 msgstr "VSync"
 
@@ -13279,6 +13573,9 @@ msgstr "Walk right."
 
 msgid "Walk to nearby pins or fly to distant ones."
 msgstr "Walk to nearby pins or fly to distant ones."
+
+msgid "Walk to pin"
+msgstr "Walk to pin"
 
 msgid "Walk. Hold Shift to run."
 msgstr "Walk. Hold Shift to run."
@@ -13535,6 +13832,9 @@ msgstr "Widget column width in pixels"
 msgid "Width"
 msgstr "Width"
 
+msgid "width"
+msgstr "width"
+
 msgid "Width and height of a focused agent window as fractions of the workspace, each from 0.3 to 1."
 msgstr "Width and height of a focused agent window as fractions of the workspace, each from 0.3 to 1."
 
@@ -13574,8 +13874,8 @@ msgstr "Window control hover and pressed fills in Light."
 msgid "Window control pressed fill in Dark."
 msgstr "Window control pressed fill in Dark."
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
-msgstr "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls."
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
+msgstr "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
 
 msgid "Window layout"
 msgstr "Window layout"
@@ -13628,6 +13928,9 @@ msgstr "Windows · 1"
 msgid "Wireless controls unavailable"
 msgstr "Wireless controls unavailable"
 
+msgid "Wisteria"
+msgstr "Wisteria"
+
 msgid "Work"
 msgstr "Work"
 
@@ -13675,9 +13978,6 @@ msgstr "You  ·  "
 
 msgid "You can also insert a picture by hand."
 msgstr "You can also insert a picture by hand."
-
-msgid "You can change these later in Settings → Integrations → Plugins."
-msgstr "You can change these later in Settings → Integrations → Plugins."
 
 msgid "You can leave this desk while the desktop app starts."
 msgstr "You can leave this desk while the desktop app starts."
@@ -13733,11 +14033,17 @@ msgstr "Your notes"
 msgid "Your notes, citations and connections are in a separate Markdown file."
 msgstr "Your notes, citations and connections are in a separate Markdown file."
 
+msgid "Your pin"
+msgstr "Your pin"
+
 msgid "Your real apps"
 msgstr "Your real apps"
 
 msgid "Your T3 Code agent is connected to Landside."
 msgstr "Your T3 Code agent is connected to Landside."
+
+msgid "Your test save lasts until you quit this trial."
+msgstr "Your test save lasts until you quit this trial."
 
 msgid "Your test save stays on disk."
 msgstr "Your test save stays on disk."
@@ -14734,9 +15040,6 @@ msgstr "Background of the playable character preview."
 msgid "Choose a character to play on this island."
 msgstr "Choose a character to play on this island."
 
-msgid "Color used by sea, settings.switch_on_hover, and related roles."
-msgstr "Color used by sea, settings.switch_on_hover, and related roles."
-
 msgid "Color used by teal_text, teal_border, and related roles."
 msgstr "Color used by teal_text, teal_border, and related roles."
 
@@ -14823,9 +15126,6 @@ msgstr "Your earlier items are in Pockets."
 msgid "Your inventory"
 msgstr "Your inventory"
 
-msgid "Adjust the volume of footsteps."
-msgstr "Adjust the volume of footsteps."
-
 msgid "Color used by board.cork_tint and other tint roles."
 msgstr "Color used by board.cork_tint and other tint roles."
 
@@ -14909,3 +15209,30 @@ msgstr "Incompatible"
 
 msgid "Requires Landside %s or later"
 msgstr "Requires Landside %s or later"
+
+msgid "Choose a Landside plugin package"
+msgstr "Choose a Landside plugin package"
+
+msgid "Landside plugin package"
+msgstr "Landside plugin package"
+
+msgid "Plugin package installed."
+msgstr "Plugin package installed."
+
+msgid "Place nearby"
+msgstr "Place nearby"
+
+msgid "Command"
+msgstr "Command"
+
+msgid "Wearable"
+msgstr "Wearable"
+
+msgid "Playable character"
+msgstr "Playable character"
+
+msgid "Wear"
+msgstr "Wear"
+
+msgid "Run"
+msgstr "Run"

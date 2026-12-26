@@ -71,7 +71,7 @@ func advance(actor, dt: float) -> void:
 	var gait = actor._gait
 	_wave = actor._wave
 	_run = gait.run * maxf(0., 1. - _wave - actor._joy - actor._sleepy - actor._thinking)
-	_run_at = RUN.length * fposmod(.625 + atan2(gait.swing, gait.sway) / TAU, 1.)
+	_run_at = RUN.length * fposmod(.625 + gait._cycle, 1.)
 	_greeting = _greeting + dt if _wave > .001 else .0
 	_wave_at = pingpong(_greeting, WAVE.length)
 
@@ -123,10 +123,14 @@ func expression(actor, blink: float, smile: float, x: float, y: float) -> void:
 	face.set_blend_shape_value(BLINK_R,blink)
 	face.set_blend_shape_value(LIFT_L,clampf(raised.x,0.,1.))
 	face.set_blend_shape_value(LIFT_R,clampf(raised.y,0.,1.))
-	face.set_blend_shape_value(RIGHT,maxf(x,0.))
-	face.set_blend_shape_value(LEFT,maxf(-x,0.))
-	face.set_blend_shape_value(UP,maxf(y,0.))
-	face.set_blend_shape_value(DOWN,maxf(-y,0.))
+	# The pupils and lids share vertices. Limit diagonal travel and ease
+	# gaze and squint out as the blink takes over those same loops.
+	var openness := (1. - blink) * (1. - blink)
+	var gaze := Vector2(x, y).limit_length(.6) * openness
+	face.set_blend_shape_value(RIGHT,maxf(gaze.x,0.))
+	face.set_blend_shape_value(LEFT,maxf(-gaze.x,0.))
+	face.set_blend_shape_value(UP,maxf(gaze.y,0.))
+	face.set_blend_shape_value(DOWN,maxf(-gaze.y,0.))
 	face.set_blend_shape_value(LAUGH,laugh)
 	face.set_blend_shape_value(OOH,.33 * actor._thinking)
-	face.set_blend_shape_value(FOCUS,.23 * actor._work)
+	face.set_blend_shape_value(FOCUS,.23 * actor._work * openness)

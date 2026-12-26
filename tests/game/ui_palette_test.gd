@@ -180,6 +180,10 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     var shortcut := U.round_btn(row, "camera", "Camera")
     U.style_shortcut(shortcut, false)
     var badge := U.badge_button(row, "all_apps", "All apps", Callable(), U.COMPACT)
+    for preset in [U.DENSE, U.COMPACT, U.TOOL]:
+        var compact := U.secondary(row, "Open", Callable(), "", preset)
+        _check(compact.get_theme_font_size("font_size") == U.px(U.SMALL),
+            "Compact text actions share the toolbar size at " + str(preset))
     var toggle := U.toggle(row, "Sound", false, Callable())
     var dropdown := U.dropdown(row, "Island")
     dropdown.add_item("Bay")
@@ -224,6 +228,8 @@ corner_scale = 0.5
 icon_scale = 0.75
 [ui.paint]
 outline_smoothing_px = 1.75
+[ui.motion]
+duration_scale = 0.0
 [ui.palette.shared]
 action_hover_blend = 0.5
 action_bevel_blend = 0.6
@@ -264,6 +270,14 @@ action_bevel_blend = 0.6
         "Retain popup selection and fall back on invalid fractional type size")
     _check(scroll.get_minimum_size().x + thumb.expand_margin_left + thumb.expand_margin_right == 10.,
         "Apply the scrollbar thickness and control scale once to an open scrollbar")
+    var target := action.get_theme_stylebox("hover") as U.Surface
+    var hover_color := target.bg_color
+    action.mouse_entered.emit()
+    U.set_toggle(toggle,false)
+    _check(U.seconds(.12) == 0. and target.bg_color == hover_color and not target.transition
+        and toggle.get_node("Thumb").get_meta("progress") == 0.,
+        "Zero duration applies hover and switch changes immediately")
+    action.mouse_exited.emit()
     DirAccess.remove_absolute(patch)
     deadline = Time.get_ticks_msec() + 6000
     while action.custom_minimum_size.y != metrics.button_action and Time.get_ticks_msec() < deadline:
@@ -394,6 +408,7 @@ func _audit_controls(top: Control, label: String) -> void:
 func _audit_stock(app, folder: String) -> void:
     for mode: String in ["light","dark"]:
         app.modules.options.set_theme_index(U.Palette.MODES.find(mode))
+        await _button_feedback(mode)
         var client := U.background(&"desktop.window_status_surface")
         for role: StringName in [&"desktop.window_status_text", &"desktop.window_status_detail"]:
             _assert_contrast(U.foreground(role),client,4.5,"%s %s" % [mode,role])
@@ -423,6 +438,118 @@ func _audit_stock(app, folder: String) -> void:
                 await process_frame
         _check(_contrast_checks-previous > 1000,"Audit rendered control states in " + mode)
         await _reported_controls(app,mode,folder)
+
+
+func _pointer(view: Viewport, point: Vector2, held := false, click := false) -> void:
+    var event: InputEventMouse = InputEventMouseButton.new() if click else InputEventMouseMotion.new()
+    if click:
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = held
+    event.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+    event.position = point
+    event.global_position = point
+    view.push_input(event,true)
+
+
+func _button_feedback(mode: String) -> void:
+    # A dedicated viewport exercises real pointer capture without activating
+    # the island HUD. Step tweens directly so the checks work at any frame rate.
+    var view := SubViewport.new()
+    view.size = Vector2i(1000,300)
+    root.add_child(view)
+    view.notify_mouse_entered()
+    var sheet := U.fill(U.sheet(view))
+    sheet.theme = U.theme()
+    var body := U.col(sheet)
+    var actions := U.row(body)
+    var primary := U.primary(actions,"Save",Callable(),"check")
+    var secondary := U.secondary(actions,"Details",Callable(),"list")
+    var cancel := U.cancel(actions,"Keep",Callable(),"back")
+    var danger := U.danger(actions,"Remove",Callable(),"trash")
+    var quiet := U.button(actions,"Quiet",Callable(),U.CLEAR)
+    var row := U.row(body)
+    var category := U.category(row,"Display","desktop",Callable())
+    U.set_category(category,true)
+    var choice := U.round_btn(row,"grid","Grid view",Callable(),U.TOOL)
+    U.set_choice(choice,true,false)
+    _check(choice.accessibility_name == "Grid view, selected","Keep the name of a selected icon choice")
+    U.set_choice(choice,false,false)
+    _check(choice.accessibility_name == "Grid view","Restore the icon choice name on deselection")
+    var toggle := U.toggle(row,"Labels",true,Callable())
+    var picker := U.dropdown(row,"Area")
+    picker.add_item("Island")
+    await process_frame
+    await process_frame
+
+    var roles := {primary:U.ACTIVE,secondary:U.FACE,cancel:U.CANCEL_FILL,danger:U.DANGER_FILL}
+    for c: Button in roles:
+        _check(c.get_theme_stylebox("normal").bg_color == U.background(roles[c])
+            and c.size.y == U.px(U.ACTION),"%s %s uses the requested action and size" % [mode,c.text])
+    for c: Button in [primary,secondary,cancel,danger,quiet,category,choice,toggle,picker]:
+        var bounds := c.get_global_rect()
+        var rest := c.get_theme_stylebox("normal") as U.Surface
+        var hover := c.get_theme_stylebox("hover") as U.Surface
+        var origin := rest.bg_color
+        var target := hover.bg_color
+        var label := mode + " " + (c.text if c.text else c.accessibility_name)
+        _check(target != rest.bg_color and target != c.get_theme_stylebox("pressed").bg_color,
+            label + " distinguishes hover and press")
+        if c.icon:
+            for state: String in BUTTON_INK:
+                _check(c.get_theme_color("icon_"+state+"_color") == c.get_theme_color(BUTTON_INK[state]),
+                    label + " keeps symbol and label ink together in " + state)
+        if c == category or c == toggle:
+            _assert_contrast(c.get_theme_color("font_hover_color"),target,4.5,label+" hover")
+        c.grab_focus()
+        var ring := c.get_theme_stylebox("focus") as U.Surface
+        _check(c.has_focus(true) and not ring.draw_center and ring.border_width_top > 0,label+" keeps a focus ring")
+        _pointer(view,bounds.get_center())
+        var tween: Tween = hover.transition.get_ref() if hover.transition else null
+        _check(c.is_hovered() and tween and hover.bg_color == rest.bg_color,label+" enters from rest")
+        if not tween: continue
+        tween.custom_step(U.seconds(.016))
+        var midway := hover.bg_color
+        _check(midway != target and midway != rest.bg_color,label+" animates the face")
+        _pointer(view,Vector2.ONE)
+        _check(rest.bg_color == midway and hover.bg_color == target and c.get_global_rect() == bounds,
+            label+" reverses from the current paint without moving the hit target")
+        var release: Tween = rest.transition.get_ref() if rest.transition else null
+        if release: release.custom_step(U.seconds(.12))
+        _check(release and rest.bg_color == origin,label+" returns to the palette role in 120 ms")
+
+    var inside := primary.get_global_rect().get_center()
+    var pressed := primary.get_theme_stylebox("pressed") as U.Surface
+    var down_color := pressed.bg_color
+    _pointer(view,inside)
+    _pointer(view,inside,true,true)
+    _check(primary.button_pressed and primary.self_modulate == U.color(&"button_down_modulate"),
+        "A press tints the action immediately")
+    var press_tween: Tween = pressed.transition.get_ref() if pressed.transition else null
+    if press_tween: press_tween.custom_step(U.seconds(.07))
+    _check(press_tween and pressed.bg_color == down_color,"A press settles on its palette role in 70 ms")
+    _pointer(view,Vector2.ONE,true)
+    _check(primary.self_modulate == U.color(&"button_up_modulate"),"Dragging outside cancels the tint")
+    _pointer(view,inside,true)
+    _check(primary.self_modulate == U.color(&"button_down_modulate"),"Dragging back resumes the tint")
+    _pointer(view,inside,false,true)
+    _check(primary.self_modulate == U.color(&"button_up_modulate"),"Release restores the button tint")
+    primary.disabled = true
+    _pointer(view,Vector2.ONE)
+    _pointer(view,inside)
+    _pointer(view,inside,true,true)
+    _pointer(view,Vector2.ONE,true)
+    _pointer(view,inside,true)
+    _pointer(view,inside,false,true)
+    _check(primary.get_draw_mode() == BaseButton.DRAW_DISABLED
+        and primary.self_modulate == U.color(&"button_up_modulate"),
+        "Dragging across a disabled action cannot leave a press tint")
+    var reduced := U.reduced_motion
+    U.reduced_motion = true
+    _pointer(view,quiet.get_global_rect().get_center())
+    _check(quiet.get_theme_stylebox("hover").bg_color == U.background(&"button_hover_transparent"),
+        "Reduced motion shows the hover role immediately")
+    U.reduced_motion = reduced
+    view.queue_free()
 
 
 func _open_page(app, page: String) -> bool:
@@ -517,6 +644,7 @@ func _reported_controls(app, mode: String, folder: String) -> void:
         var keycap: PanelContainer = button.get_node("Hotkey")
         var key: Label = keycap.get_child(0)
         var key_style: StyleBoxFlat = keycap.get_theme_stylebox("panel")
+        _check(key.get_theme_font_size("font_size") == U.px(U.SMALL), "%s pocket shortcut label size" % mode)
         _assert_contrast(key.get_theme_color("font_color"),key_style.bg_color,4.5,"%s pocket shortcut" % mode)
         if pockets[index].is_empty():
             var mark: TextureRect = button.get_child(0)

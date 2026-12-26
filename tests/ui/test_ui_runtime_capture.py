@@ -4,6 +4,19 @@ from unittest.mock import patch
 from scripts.ui_runtime_capture import GameInput, Input
 
 
+class HoverTests(unittest.TestCase):
+    def test_visible_hover_does_not_move_nested_scroll_containers(self):
+        driver = GameInput(None)
+        control = {"name": "Refresh", "fully_visible": True, "clipped_pixel_rect": [20, 90, 40, 40]}
+        with patch.object(driver, "state", return_value={"controls": [control]}), patch.object(driver, "prepare") as reveal:
+            self.assertEqual(driver._target("Refresh", "hover"), (40, 110))
+            reveal.assert_not_called()
+            control["fully_visible"] = False
+            reveal.return_value = {"controls": [{**control, "clipped_pixel_rect": [20, 50, 40, 40]}]}
+            self.assertEqual(driver._target("Refresh", "hover"), (40, 70))
+            reveal.assert_called_once_with("reveal", "Refresh")
+
+
 class WheelTests(unittest.TestCase):
     def test_web_wheel_matches_the_native_driver_factor(self):
         driver = GameInput(None)

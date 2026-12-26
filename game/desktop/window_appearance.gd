@@ -30,7 +30,7 @@ static func settings() -> Dictionary:
 
 
 static func border_color() -> Color:
-    var role := &"desktop.window_border" if Config.text(SECTION, "border_color", "palette") == "palette" else U.ACTIVE
+    var role := U.ACTIVE if Config.text(SECTION, "border_color", "palette") == "accent" else &"desktop.window_border"
     return U.color(U.config_color(SECTION, "border_color", role))
 
 

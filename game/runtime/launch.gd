@@ -50,7 +50,7 @@ func _launch() -> void:
         var onboarding: bool = not profile.is_empty() and not FileAccess.file_exists(host_profile.path_join("island.json")) \
             and not FileAccess.file_exists(host_profile.path_join("island.last.json")) \
             and not StartupChoices.read(profile).get("onboarding", false)
-        var trial: bool = onboarding and OS.get_environment("PUFFIN_PORTABLE_TRIAL") == "1" \
+        var trial: bool = onboarding and Platform.portable_trial() and OS.has_environment("PUFFIN_PORTABLE_CHOICE_FILE") \
             and Config.flag("game.session", "install_prompt_enabled", true)
         if onboarding and Config.flag("game.session", "tutorial_enabled", true):
             destination = profile

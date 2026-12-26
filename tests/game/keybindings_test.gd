@@ -2,6 +2,7 @@ extends "res://qa/desktop_shortcuts.gd"
 ## A separate profile, with a second Godot process reading the first one's
 ## settings. All keys and mouse clicks go to the test viewport.
 const Bindings = preload("res://desktop/keybindings.gd")
+const Guide = preload("res://ui/settings/guide.gd")
 
 
 func exercise() -> void:
@@ -23,6 +24,47 @@ func exercise() -> void:
     await done()
 
 
+func _compact_editor(palette) -> void:
+    var editor = palette.editor
+    var initial: Vector2 = palette._root.size
+    palette._root.size = Vector2(580,570)
+    await pause(.1)
+    var group: OptionButton = editor._group_picker
+    var super_key: OptionButton = editor._prefix_picker
+    check(group.is_visible_in_tree() and super_key.is_visible_in_tree() and not editor._nav.visible
+        and group.item_count == Bindings.GROUPS.size() + 1 and super_key.item_count == Bindings.PREFIXES.size(),
+        "Compact shortcuts keep every group and Super key choice")
+    check(palette._root.get_global_rect().encloses(palette._panel.get_global_rect()),
+        "The compact editor fits search, results and pagination")
+    var rows: int = editor._list.get_child_count()
+    await keyboard(KEY_PAGEDOWN)
+    check(rows > 0 and editor._selected == rows,"Page Down advances by the visible number of shortcuts")
+    await keyboard(KEY_PAGEUP)
+    check(editor._selected == 0,"Page Up returns to the first shortcut")
+    var reset: Button = palette._panel.find_child("ResetShortcuts",true,false)
+    reset.grab_focus()
+    await keyboard(KEY_ENTER)
+    var cancel: Button = palette._root.find_child("CancelKeyReset",true,false)
+    check(cancel and cancel.has_focus(),"Restore defaults opens with Cancel focused")
+    await keyboard(KEY_TAB)
+    var confirm: Button = palette._root.find_child("ConfirmKeyReset",true,false)
+    check(confirm and confirm.has_focus(),"Tab reaches the reset confirmation")
+    await keyboard(KEY_TAB,false,true)
+    await keyboard(KEY_ENTER)
+    check(not editor.recording() and editor._query.has_focus(),"Cancel returns to shortcut search")
+    group.grab_focus()
+    await keyboard(KEY_ENTER)
+    await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+    await pause(.1)
+    check(editor._group == "Desktop" and editor._query.has_focus(),
+        "Choosing a compact shortcut group returns keyboard focus to search")
+    palette._root.size = initial
+    await pause(.1)
+    check(editor._group == "Desktop" and editor._nav.is_visible_in_tree(),
+        "Resizing back to the full sidebar retains the chosen group")
+
+
 func _configure() -> void:
     var model: Bindings = space.keys.bindings
     var palette = space.palette
@@ -41,11 +83,36 @@ func _configure() -> void:
     if not palette.editor: return
     await shot("editor")
     check(root.get_visible_rect().encloses(palette._panel.get_global_rect()),"Editor fits viewport")
+    await _compact_editor(palette)
     await type_query("terminal")
     if not await tap_named(palette,"Bind_terminal"): return
+    var opener: Button = palette._root.find_child("Bind_terminal",true,false)
+    check(opener.get_focus_mode_with_override()==Control.FOCUS_NONE and
+        opener.get_mouse_filter_with_override()==Control.MOUSE_FILTER_IGNORE,
+        "The recording sheet takes the shortcut list out of pointer and keyboard navigation")
     await chord(KEY_SPACE)
     check(palette.editor.recording() and model.hint("launcher")=="Win + Space","Capture blocks launching and asks before replacing")
+    var cancel: Button = palette._root.find_child("CancelKeyConflict",true,false)
+    var replace: Button = palette._root.find_child("ReplaceBinding",true,false)
+    check(cancel and cancel.has_focus(),"A shortcut conflict starts on Cancel")
     await shot("conflict")
+    await keyboard(KEY_TAB)
+    check(is_instance_valid(replace) and replace.has_focus() and model.hint("terminal")=="Win + Enter",
+        "Tab reaches Replace without recording a new binding")
+    await keyboard(KEY_TAB)
+    var close: Button = palette._root.find_child("CancelBinding",true,false)
+    check(close and close.has_focus(),"Tab wraps within the conflict instead of reaching the shortcut list")
+    await keyboard(KEY_TAB,false,true)
+    await keyboard(KEY_TAB,false,true)
+    check(is_instance_valid(cancel) and cancel.has_focus(),"Shift + Tab returns to Cancel")
+    await keyboard(KEY_ENTER)
+    check(not palette.editor.recording() and palette.editor._query.has_focus() and model.hint("terminal")=="Win + Enter"
+        and model.hint("launcher")=="Win + Space","Cancel restores the search and both original shortcuts")
+    check(opener.get_focus_mode_with_override()!=Control.FOCUS_NONE and
+        opener.get_mouse_filter_with_override()!=Control.MOUSE_FILTER_IGNORE,
+        "Cancel makes the shortcut list interactive again")
+    if not await tap_named(palette,"Bind_terminal"): return
+    await chord(KEY_SPACE)
     await keyboard(KEY_ESCAPE)
     check(not palette.editor.recording() and model.hint("terminal")=="Win + Enter","Escape cancels without assigning")
     if not await tap_named(palette,"Bind_terminal"): return
@@ -54,7 +121,8 @@ func _configure() -> void:
     if not await tap_named(palette,"GroupDesktop"): return
     if not await tap_named(palette,"Bind_launcher"): return
     await chord(KEY_K)
-    if not await tap_named(palette,"ReplaceBinding"): return
+    await keyboard(KEY_TAB)
+    await keyboard(KEY_ENTER)
     check(not model.hint("keys") and model.hint("launcher")=="Win + K","Replace clears only the conflicting action")
     await keyboard(KEY_ESCAPE)
     await chord(KEY_SPACE)
@@ -90,6 +158,15 @@ func _configure() -> void:
     check(not game.mode,"Same shortcut closes Pockets")
     var bag: Button = game.ui.pocket_btn
     check(bag.get_node("Hotkey").get_child(0).text=="U" and bag.tooltip_text.contains("U"),"HUD and tooltip reflect the new shortcut")
+    var files := Guide._topic(game,1)
+    var browser := Guide._topic(game,7)
+    var windows := Guide._topic(game,Guide.CHAPTERS.size()-1)
+    check(files.keys[2][0]=="U","F1 shows the active Pockets shortcut")
+    check(["Alt + Shift + Esc","Leave fullscreen or return to the island."] in browser.keys
+        and ["Esc","Send Escape to the focused app."] in browser.keys,
+        "F1 distinguishes returning to the island from sending Escape to a browser")
+    check(["Alt + Shift + Esc",model.rows.back.title] in windows.keys,
+        "F1 uses the same return shortcut for all desktop apps")
     await chord(KEY_SPACE)
     check(game.mode!="quick_find","Windows + Space no longer launches after changing Super")
     await chord(KEY_SPACE,ALT)
@@ -117,7 +194,11 @@ func _restored() -> void:
     var fullscreen: bool = game.windows.is_fullscreen()
     await keyboard(KEY_F11)
     check(palette.editor.recording() and fullscreen == game.windows.is_fullscreen(),"Recording F11 never toggles the outer window")
-    await keyboard(KEY_ESCAPE)
+    if not await tap_named(palette,"ReplaceBinding"): return
+    check(model.hint("stats")=="F11" and not model.hint("fullscreen") and fullscreen == game.windows.is_fullscreen(),
+        "Pointer confirmation reassigns F11 without invoking it")
+    if not await tap_named(palette,"ResetKeybindings"): return
+    if not await tap_named(palette,"ConfirmKeyReset"): return
     if not await tap_named(palette,"Super"+str(ALIAS)): return
     await keyboard(KEY_ESCAPE)
     await chord(KEY_K,ALIAS)
@@ -157,8 +238,13 @@ func _restored() -> void:
     await chord(KEY_ESCAPE)
     check(game.mode=="system_panel","Win + Esc opens System")
     await keyboard(KEY_ESCAPE)
+    check(game.mode=="settings" and game.args.get("category")=="system","Back from Computer settings selects System")
+    await keyboard(KEY_ESCAPE)
+    check(not game.mode,"Escape from Settings returns to the island for the next desktop shortcut")
     await chord(KEY_B,SUPER | CTRL)
     check(game.mode=="connections" and game.modules.options.connections._radio=="bluetooth","Bluetooth shortcut selects the correct radio")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode=="settings" and game.args.get("category")=="connectivity","Back from Bluetooth selects Connectivity")
     await keyboard(KEY_ESCAPE)
     await chord(KEY_SPACE)
     check(game.mode=="quick_find","Restored Win + Space launches")

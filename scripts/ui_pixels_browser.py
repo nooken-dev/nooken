@@ -8,6 +8,7 @@ for a key chord, insertion text or a wheel delta (number or {x, y}), and ms for
 an optional delay after the step. An empty case list inventories the live routes.
 Verify final state with web.expect (view, heading, visible and hidden selectors).
 Use web.settled for selectors that identify the final frame of an animated state.
+Edit HUD samples use native.hud_width_phase on both sides of a comparison.
 """
 
 import argparse
@@ -227,6 +228,22 @@ ENTRY = r"""async () => {
             el.checkVisibility({visibilityProperty:true,opacityProperty:true})).map(el => ({
             element:el.id || el.className, rect:el.getBoundingClientRect().toJSON(),
             opacity:Number(getComputedStyle(el).opacity)}))};
+}"""
+
+SAMPLE_HUD_WIDTH = r"""async phase => {
+    // Seek the real guide animation, leaving the independent page entrance alone.
+    const motion = hudWidthMotion;
+    if (!motion || motion.effect.target !== document.querySelector('#book') || motion.playState === 'idle')
+        throw new Error("Edit HUD did not start its width animation");
+    const duration = motion.effect.getComputedTiming().duration;
+    if (!Number.isInteger(phase) || phase < 0 || phase >= duration)
+        throw new Error("Invalid Edit HUD width sample time");
+    motion.pause();
+    motion.currentTime = phase;
+    await motion.ready;
+    if (motion.playState !== 'paused' || motion.currentTime !== phase)
+        throw new Error("Edit HUD did not hold the requested width phase");
+    return {animation:'menu_book_width', elapsed_ms:motion.currentTime, duration_ms:duration};
 }"""
 
 SETTLED_FRAME = r"""async (selectors, timeoutMs) => {
@@ -667,6 +684,20 @@ def navigate(page, route, inventory):
     page.ready()
 
 
+def enable_plugin(page, route, inventory):
+    """Use the preview's real switch in this case's disposable browser context."""
+    if not isinstance(route, str) or route not in inventory["routes"]:
+        raise ValueError(f"Unknown web.enable_plugin settings route {route!r}")
+    navigate(page, route, inventory)
+    selector = '#content .plugin-title [role="switch"]'
+    state = "selector => document.querySelector(selector)?.getAttribute('aria-checked')"
+    if page.run(state, selector) == "false":
+        Input(page).step({"action": "click", "target": selector})
+        page.ready()
+    if page.run(state, selector) != "true":
+        raise RuntimeError(f"Could not enable the preview plugin at {route!r}")
+
+
 def capture_case(case, cdp, preview_options, inventory, viewport, appearance, output):
     result = {"id": case["id"]}
     spec = case.get("web")
@@ -684,7 +715,12 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
                                     any(not isinstance(selector, str) or not selector.strip() for selector in settled)):
             raise ValueError("web.settled requires a nonempty list of CSS selectors")
         with open_preview(cdp, *preview_options) as page:
-            navigate(page, spec["route"], inventory)
+            if "enable_plugin" in spec:
+                enable_plugin(page, spec["enable_plugin"], inventory)
+            if spec.get("sample_printer"):
+                page.run("() => preparePrinterSample()")
+            if spec.get("enable_plugin") != spec["route"]:
+                navigate(page, spec["route"], inventory)
             actions = Input(page)
             steps = spec.get("steps", [])
             if steps:
@@ -696,10 +732,16 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
                     raise type(error)(f"Step {index} ({step.get('action')}): {error}") from error
             time.sleep(settle)
             page.ready()
+            phase = (case.get("native") or {}).get("hud_width_phase")
+            sample = {}
+            if phase is not None:
+                settled = settled or ["#book"]
+                if phase != "settled":
+                    sample = page.run(SAMPLE_HUD_WIDTH, phase)
             frame = None
             if settled:
                 frame = page.run(SETTLED_FRAME, settled, 4000)
-                details["frame"] = dict(frame, mode="settled")
+                details["frame"] = dict(frame, mode="sampled" if sample else "settled", **sample)
                 if not frame["stable"]:
                     raise RuntimeError("Final guide frame did not settle while the requested markers were visible")
             selectors = [*MEASURE, *spec.get("measure", [])]

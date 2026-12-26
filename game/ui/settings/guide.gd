@@ -3,12 +3,14 @@ extends RefCounted
 ## indexes keep saved Back entries and existing navigation working.
 const U = preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
+const Platform := preload("res://desktop/platform.gd")
 const CHAPTERS := [
     {
         "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
         "tip": "Click to walk or hold the left button and draw a path on the ground. Kitt runs to distant objects before acting. Move or press Esc to cancel.",
         "action": ["Open Pockets", "bag"],
         "also": ["Find a prop", "search"],
+        "bindings": {"E":"interact", "F":"inspect"},
         "keys": [
             ["WASD / arrows", "Walk. Hold Shift to run."],
             ["Right drag", "Turn and tilt the camera."],
@@ -21,14 +23,15 @@ const CHAPTERS := [
     },
     {
         "name": "Files", "badge": "bag", "icon": "usb", "title": "Pack a USB drive",
-        "tip": "Drop one Windows file onto a table or shelf. Drag it to a USB drive, then plug it into a computer. Ctrl + Z undoes a move.",
-        "action": ["Open pockets", "bag"],
+        "tip": "Open a USB drive in Pockets and choose Import files to copy files from your computer. You can also drag an island file onto the drive.",
+        "action": ["Open Pockets", "bag"],
         "also": ["Organize files", "organize", {"from": "bag"}],
+        "bindings": {"Ctrl + O":"import", "Ctrl + V":"paste_note", "I":"bag", "Space":"use", "X":"place", "Ctrl + F":"search"},
         "keys": [
-            ["Drop / Ctrl + O", "Bring copies onto the island. Originals stay put."],
+            ["Ctrl + O", "Choose files or drop them onto the island. Originals stay put."],
             ["Ctrl + V", "Paste files, images, notes or links under the pointer or into open storage."],
             ["I", "Open Pockets. Choose the number of shortcuts in Pocket slots."],
-            ["1 – 9, 0", "Hold the item in that slot. The 0 key selects slot 10."],
+            ["Pocket slots", "Press the key shown on a slot to hold its item."],
             ["Space", "See actions for the item in your hands."],
             ["X", "Place a held item or move a prop."],
             ["Display rack", "Click an empty shelf to arrange files in 3D."],
@@ -40,6 +43,10 @@ const CHAPTERS := [
         "tip": "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots.",
         "action": ["Start building", "build"],
         "also": ["Open map", "island_map"],
+        "bindings": {
+            "Ctrl + A":"build_select_all", "M":"build_move", "R":"build_rotate", "Shift + R":"build_reverse_rotate",
+            "G":"build_grid", "H":"build_roofs", "[":"build_lower", "]":"build_raise", "Ctrl + Z":"build_undo", "Ctrl + Y":"build_redo"
+        },
         "keys": [
             ["Click / drag", "Click to place. In Select, drag a piece to move it."],
             ["Drag the ground", "Select a group. Shift-click adds or removes pieces."],
@@ -48,8 +55,8 @@ const CHAPTERS := [
             ["R / Shift + R", "Turn by 90° or fine-tune in 15° steps."],
             ["G / H", "Change grid spacing or toggle roofs."],
             ["Alt", "Hold to place small items on the ground."],
-            ["[  /  ]", "Lower or raise small objects and wall art."],
-            ["Ctrl + Z / Y", "Undo or redo a build action."]
+            ["[ / ]", "Lower or raise small objects and wall art."],
+            ["Ctrl + Z / Ctrl + Y", "Undo or redo a build action."]
         ]
     },
     {
@@ -57,6 +64,7 @@ const CHAPTERS := [
         "tip": "Open an installed app from the island or use a physical computer to return to its app profile.",
         "action": ["Browser", "browser"],
         "also": ["Launcher", "quick_find"],
+        "bindings": {"F8":"screens", "Ctrl + Alt + K":"quick_find", "Ctrl + K":"code"},
         "keys": [
             ["F8", "Open apps and screens."],
             ["Ctrl + Alt + K", "Find files, running apps and island tools."],
@@ -81,6 +89,7 @@ const CHAPTERS := [
         "tip": "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you.",
         "action": ["Open Travel", "islands"],
         "also": ["New island", "region_form"],
+        "bindings": {"T":"islands", "B":"build"},
         "keys": [
             ["T", "Search, create, or visit your saved locations."],
             ["Map pin", "Walk to nearby pins or fly to distant ones."],
@@ -88,7 +97,7 @@ const CHAPTERS := [
             ["Build here", "Start building at the selected spot."],
             ["New island", "Choose a landscape and a starting layout."],
             ["Open meadow", "Start with clear land for your own design."],
-            ["B → Garden", "Choose Stream or Meadow outdoors. Drag to paint."],
+            ["B", "In Builder, open Garden and drag to paint a stream or meadow outdoors."],
             ["Shift + drag", "Paint a rectangle with the selected brush."]
         ]
     },
@@ -96,11 +105,12 @@ const CHAPTERS := [
         "name": "Saves", "badge": "settings", "icon": "case", "title": "Keep a copy you can find",
         "tip": "Your island saves automatically. Save open documents before quitting.",
         "action": ["Find a file", "search", {"category": "Files"}],
-        "also": ["Open pockets", "bag"],
+        "also": ["Open Pockets", "bag"],
+        "bindings": {"Ctrl + Z":"build_undo", "Ctrl + Y":"build_redo", "E":"interact", "F":"inspect"},
         "keys": [
-            ["Ctrl + Z / Y", "Undo or redo a move in Builder."],
-            ["Click or E", "Open a file with the default app for its type."],
-            ["Right-click or F", "Open file details and actions."],
+            ["Ctrl + Z / Ctrl + Y", "Undo or redo a move in Builder."],
+            ["Click / E", "Open a file with the default app for its type."],
+            ["Right click / F", "Open file details and actions."],
             ["Export a copy", "Save an island file to your computer."],
             ["Export ZIP", "Back up a drive or container as an archive."],
             ["Open ZIP", "Bring copies back into a container or Pockets."]
@@ -204,6 +214,7 @@ const WORKSPACE := {
     "action": ["All apps", "app_library"],
     "also": ["Browser", "browser"],
     "extra": ["T3 Code", "t3"],
+    "desktop_actions": ["back","launcher","app_library","keys","layout","split","float","minimize","focus","next","desktop_screens","desktop_stats","desktop_fullscreen"],
     "keys": [
         ["Super + Space", "Find an app or window on this desk."],
         ["Drag title bar", "Move a floating app or swap tiles."],
@@ -227,24 +238,26 @@ const LINUX_TOPICS := {
     "PC apps": WORKSPACE,
     "Browser": {
         "name":"Browsers", "badge":"browser", "icon":"link", "title":"Browse from your desk",
-        "tip":"Open Firefox or Google Chrome from All apps. Tabs share a login, and new windows on a desk can use separate profiles.",
+        "tip":"Open a browser from All apps. Click the island button in the dock to return to the island and leave the browser running.",
         "action":["Browser","browser"], "also":["All apps","app_library"],
+        "bindings":{"Super + Shift + Esc":"back", "Ctrl + L":"address", "Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "F8":"screens"},
         "keys":[
+            ["Super + Shift + Esc","Leave fullscreen or return to the island."],
+            ["Esc","Send Escape to the focused app."],
             ["Ctrl + L","On the island, resume your chosen browser."],
-            ["Ctrl + L","In either browser, select the address bar."],
+            ["Address bar","In a browser, press Ctrl + L to select the address bar."],
             ["Ctrl + T","Open a tab in the same profile."],
             ["Ctrl + D","Bookmark this page in your browser."],
             ["Ctrl + Alt + K","Find a browser by name, title or desk."],
             ["Ctrl + Alt + A","Search installed apps."],
-            ["F8","Choose Personal apps for your original login."],
-            ["−","Keep the browser in the dock."],
-            ["Esc","Return to the island. The browser stays open."]
+            ["F8","Choose Personal apps for your original login."]
         ]
     },
     "Web tools": {
         "name":"Launcher","badge":"launcher","icon":"shelf","title":"Find work across your island",
         "tip":"The Launcher suggests apps you use often. Search app names, windows and files across computers. Use the pencil to name a window.",
         "action":["Launcher","quick_find"],"also":["Agents","quick_find",{"filter":"Agents"}],
+        "bindings":{"Super + Space":"launcher", "Ctrl + Alt + K":"quick_find"},
         "keys":[
             ["Super + Space / Ctrl + Alt + K","Open from the island or a running app."],
             ["Windows","Find apps by desk, name or status."],
@@ -263,6 +276,7 @@ const LINUX_TOPICS := {
         "name":"Project files","badge":"editor","icon":"keyboard","title":"Work in the linked folder",
         "tip":"Mousepad opens the original file. Copy a file into Pockets to keep a separate version.",
         "action":["Project files","drawer"],"also":["Mousepad","editor"],
+        "bindings":{"Ctrl + K":"code", "Ctrl + T":"t3", "F8":"screens"},
         "keys":[
             ["Computer","Open Project files at a desk."],
             ["Mousepad","Select a text file to edit the original."],
@@ -278,31 +292,42 @@ const LINUX_TOPICS := {
 static func _topic(app, chapter: int) -> Dictionary:
     var item: Dictionary = CHAPTERS[chapter]
     var topic: Dictionary = (LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item).duplicate(true)
+    if item.name == "Saves" and Platform.portable_trial():
+        topic.tip = L10n.text("Quitting this trial deletes your island and its saves.")
     var model = app.monitors.workspace.keys.bindings if app.feeds.nested else null
-    if model and item.name == "PC apps":
-        topic.tip = L10n.text("Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts.") % model.PREFIXES[model.prefix]
-        topic.keys = []
-        topic.keys.append(["Esc",L10n.text("Send Escape to the focused app.")])
-        for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","back","desktop_screens","desktop_stats","desktop_fullscreen"]:
-            if model.bindings[id]: topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])
+    if model:
+        if item.name == "Work": topic.action = ["All apps","app_library"]
+        if item.name == "Explore": topic.keys[3][1] = L10n.text("Reset your view.")
+        _show_shortcuts(topic,model)
     for contribution in app.plugins.call_hook(&"guide_keys",[item.name]):
         if not contribution is Array or contribution.is_empty(): continue
         var rows: Array = [contribution] if contribution[0] is String else contribution
         for entry: Array in rows:
             if entry.size() == 2: topic.keys.insert(maxi(0, topic.keys.size() - 1), entry)
-    if not model: return topic
-    if item.name == "Work": topic.action = ["All apps","app_library"]
-    var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
-        "F8":"screens","F9":"stats"}
-    if item.name == "Explore":
-        topic.keys[3][1] = L10n.text("Reset your view.")
-        topic.keys[4][0] = L10n.text("Click / ") + model.hint("interact")
-        topic.keys[5][0] = L10n.text("Right click / ") + model.hint("inspect")
-    if item.name == "Build": ids["Ctrl + A"] = "build_select_all"
-    if item.name != "PC apps":
-        for entry in topic.keys:
-            if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
     return topic
+
+
+static func _show_shortcuts(topic: Dictionary, model) -> void:
+    if topic.has("desktop_actions"):
+        topic.tip = L10n.text("Super uses %s. In Settings, use Desktop for layouts and Controls for keyboard shortcuts.") % model.PREFIXES[model.prefix]
+        topic.keys = [["Esc",L10n.text("Send Escape to the focused app.")]]
+        for id in topic.desktop_actions:
+            var shortcut: String = model.hint(id)
+            if shortcut: topic.keys.append([shortcut,model.rows[id].title])
+        return
+    # Resolve only island actions. Browser, tray and plugin keys have their own meanings.
+    var bindings: Dictionary = topic.get("bindings",{})
+    if bindings.is_empty(): return
+    for entry: Array in topic.keys:
+        var labels: PackedStringArray = entry[0].split(" / ")
+        for i in labels.size():
+            var id: String = bindings.get(labels[i],"")
+            if id: labels[i] = L10n.text(model.label(model.active_code(id)))
+        match entry[0]:
+            "Click / E": entry[0] = L10n.text("Click / ") + labels[1]
+            "Right click / F": entry[0] = L10n.text("Right click / ") + labels[1]
+            _: entry[0] = " / ".join(labels)
+
 
 static func draw(app, body: VBoxContainer, actions: Control, chapter: int, change: Callable) -> void:
     var info: Dictionary = _topic(app,chapter)

@@ -2,6 +2,7 @@ extends Control
 ## Host for the bottom-left HUD. Cards keep their own artwork and live plugin data.
 ## A single width and order survive resizing and unloading plugins.
 const U := preload("res://ui/paint.gd")
+const AppKeys := preload("res://desktop/app_key_shortcuts.gd")
 const Config := U.Config
 const PREFERENCES := "preferences.hud_widgets"
 const DEFAULT_ORDER := ["tailscale", "printer", "watch", "clock"]
@@ -83,7 +84,7 @@ func _build_clock() -> void:
     _ui.clock = clock
     clock.name = "IslandClock"
     clock.accessibility_name = L10n.text("Clock and weather. Open Environment settings.")
-    clock.tooltip_text = L10n.text("Clock and weather\nOpen Environment settings\nRight-click to edit widgets")
+    clock.tooltip_text = L10n.text("Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets")
     _time = U.row(clock, U.SM, BoxContainer.ALIGNMENT_BEGIN)
     U.fill(_time)
     var readout := U.col(_time, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
@@ -104,7 +105,7 @@ func create_card(id: String, title: String, open: Callable, measure_height := Ca
     var card := U.button(_stack, "", open, U.CLEAR, &"hud_widgets.ink", "", 0, 0, U.R_FRAME)
     card.hide()
     card.accessibility_name = title
-    card.accessibility_description = L10n.text("Drag or press Alt + Up or Down to reorder. Right-click to edit widgets.")
+    card.accessibility_description = L10n.text("Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets.")
     card.gui_input.connect(_card_input.bind(id, card))
     _watch_controls(card)
     _accept_drops(card, _drag.bind(id))
@@ -244,6 +245,29 @@ func _watch_controls(control: Control) -> void:
     control.mouse_exited.connect(_update_controls, CONNECT_DEFERRED)
     control.focus_entered.connect(_update_controls, CONNECT_DEFERRED)
     control.focus_exited.connect(_update_controls, CONNECT_DEFERRED)
+    control.child_entered_tree.connect(_watch_tooltip)
+
+
+func _watch_tooltip(child: Node) -> void:
+    # Godot adds its tooltip to the owner, then sets the final size before showing it.
+    if child is PopupPanel and child.theme_type_variation == &"TooltipPanel":
+        child.visibility_changed.connect(_place_tooltip.bind(child), CONNECT_ONE_SHOT)
+
+
+func _place_tooltip(tip: PopupPanel) -> void:
+    if not tip.visible or not tip.is_embedded(): return
+    # Leave the whole route from a card to Collapse and the resize strip clear.
+    var gap := U.px(U.SM)
+    var bounds := get_viewport_rect().grow(-gap)
+    var column := get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+    var owner_control := tip.get_parent() as Control
+    var anchor := owner_control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, owner_control.size)
+    var above := column.position.y - (_toggle.size.y if not _collapsed else 0.) - gap - tip.size.y
+    var beside := column.end.x + (_edge.size.x if _edge.visible else 0.) + gap
+    var at := Vector2(anchor.get_center().x - tip.size.x * .5, above)
+    if (anchor.position.y > column.position.y or above < bounds.position.y) and beside + tip.size.x <= bounds.end.x:
+        at = Vector2(beside, anchor.get_center().y - tip.size.y * .5)
+    tip.position = Vector2i(at.clamp(bounds.position, bounds.end - Vector2(tip.size)).round())
 
 
 func _update_controls() -> void:
@@ -427,9 +451,10 @@ func _move(id: String, destination: int, include_inactive := false) -> void:
 
 
 func _card_input(event: InputEvent, id: String, card: Button) -> void:
-    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+    if AppKeys.context_event(event):
         _ui.app.open("hud_shortcuts", {"corner":"widgets"})
         card.accept_event()
+        return
     if not (event is InputEventKey and event.pressed and event.alt_pressed): return
     if event.keycode not in [KEY_UP, KEY_DOWN]: return
     var from := _visible_ids().find(id)

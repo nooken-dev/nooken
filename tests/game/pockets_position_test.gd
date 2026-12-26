@@ -84,7 +84,7 @@ func _clear(tag: String) -> void:
     check(ui.play.get_global_rect().encloses(pockets), "Pockets stay on screen with " + tag)
     var blocked: Array[String] = []
     var controls := {
-        "Settings": ui.settings_btn, "phone and work corner": ui._left, "task bar": ui.task_bar, "widgets": ui.widgets,
+        "Settings": ui.settings_btn, "widgets": ui.widgets, "interaction hint": ui.info, "guide": ui.instruction,
         "top shortcuts": ui.play.find_child("HudTop", true, false), "bottom shortcuts": ui.play.find_child("HudBottom", true, false),
     }
     for name: String in controls:
@@ -144,7 +144,7 @@ func exercise() -> void:
     game.equip("")
     await _settle()
 
-    game.open("settings", {"category": "desktop"})
+    game.open("settings", {"category": "hud"})
     await create_timer(.3).timeout
     for i in 3:
         var choice := _control("pockets_position%d" % i) as Button
@@ -162,7 +162,7 @@ func exercise() -> void:
     check(_on_bottom(), "Bottom keeps the pockets at the bottom with a bottom dock")
     _clear("Bottom and a bottom dock")
 
-    game.open("settings", {"category": "desktop"})
+    game.open("settings", {"category": "hud"})
     await create_timer(.3).timeout
     if not await _press("pockets_position1"): await done(); return
     game.close_all()
@@ -183,7 +183,7 @@ func exercise() -> void:
         await create_timer(.05).timeout
     await _settle()
     check(ui.pockets_position() == "bottom" and _on_bottom(), "A managed pockets position applies on save")
-    game.open("settings", {"category": "desktop"})
+    game.open("settings", {"category": "hud"})
     await create_timer(.3).timeout
     var managed := _control("pockets_position1") as Button
     check(managed != null and managed.disabled and managed.tooltip_text.contains("managed"),

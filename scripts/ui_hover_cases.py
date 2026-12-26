@@ -46,7 +46,7 @@ def button(control):
     return all(field in control for field in ("disabled", "hovered", "draw_mode"))
 
 
-def eligibility(control, name_counts):
+def eligibility(control, name_counts, modal_input_layer=None):
     name = control.get("name", "")
     if control.get("disabled") is not False:
         return "disabled"
@@ -60,6 +60,13 @@ def eligibility(control, name_counts):
             or not rect(clip) or not all(math.isclose(x, y, rel_tol=1e-6, abs_tol=1e-3)
                                          for x, y in zip(full, clip))):
         return "clipped_or_unmeasured"
+    # Only explicit native input barriers justify skipping an otherwise
+    # visible target. Ordinary overlaps and older indexes still get probed.
+    if control.get("mouse_disabled_by_tree") is True:
+        return "mouse_disabled_by_tree"
+    layer = control.get("canvas_layer")
+    if type(layer) is int and type(modal_input_layer) is int and layer < modal_input_layer:
+        return "behind_modal"
     return None
 
 
@@ -101,7 +108,7 @@ def make_variant(case, control, hover_ms):
     native["measure"] = list(dict.fromkeys([*native.get("measure", []), name]))
     label = control.get("semantic_text") or control.get("text") or name
     return {"id": identifier, "category": case.get("category", "Hover"),
-            "title": f"{case.get('title', case['id'])} ? Hover {label}",
+            "title": f"{case.get('title', case['id'])} · Hover {label}",
             "native": native, "web": {"route": native["page"], "fixture": "godot-web"}}
 
 
@@ -111,7 +118,12 @@ def build(manifest, index, args):
         raise ValueError("The capture index contains repeated case IDs.")
     variants, scheduled, excluded_cases = [], [], {}
     excluded_buttons = Counter()
-    for case in manifest["cases"]:
+    sources = manifest["cases"]
+    sampled = set()
+    if args.one_per_target:
+        # Prefer a direct route. Keep manifest order when journeys are equally short.
+        sources = sorted(sources, key=lambda case: len((case.get("native") or {}).get("steps", [])))
+    for case in sources:
         identifier = case["id"]
         if not matches(args.case, identifier):
             continue
@@ -127,7 +139,7 @@ def build(manifest, index, args):
             excluded_cases[identifier] = "indexed_route_differs"
         elif mouse_held(native.get("steps", [])):
             excluded_cases[identifier] = "held_pointer"
-        elif native.get("settled_layout") or "hud_width_phase" in native:
+        elif native.get("settled_layout") or native.get("hud_width_phase", "settled") != "settled":
             excluded_cases[identifier] = "separate_layout_gate"
         elif any(control.get("popup_visible") is True for control in controls):
             excluded_cases[identifier] = "open_popup"
@@ -136,14 +148,17 @@ def build(manifest, index, args):
             candidates = sorted((control for control in controls if button(control)),
                                 key=lambda control: str(control.get("name", "")))
             for control in candidates:
-                if reason := eligibility(control, counts):
+                if reason := eligibility(control, counts, details.get("modal_input_layer")):
                     excluded_buttons[reason] += 1
                 elif not matches(args.target, control["name"]):
                     excluded_buttons["filtered_target"] += 1
+                elif args.one_per_target and control["name"] in sampled:
+                    excluded_buttons["already_sampled"] += 1
                 elif args.limit is not None and len(variants) >= args.limit:
                     excluded_buttons["limit"] += 1
                 else:
                     variant = make_variant(case, control, args.hover_ms)
+                    sampled.add(control["name"])
                     variants.append(variant)
                     scheduled.append({"id": variant["id"], "source": identifier, "target": control["name"]})
     ids = [case["id"] for case in variants]
@@ -162,6 +177,8 @@ def main():
                         help="A native results.json. Repeat for each viewport and appearance.")
     parser.add_argument("--case", action="append", help="Source case ID or glob, repeat to expand.")
     parser.add_argument("--target", action="append", help="Godot node name or glob, repeat to expand.")
+    parser.add_argument("--one-per-target", action="store_true",
+                        help="Probe each eligible node name once per size and appearance, favoring fewer setup steps.")
     parser.add_argument("--limit", type=int, help="Maximum generated cases per viewport and appearance.")
     parser.add_argument("--hover-ms", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True, help="A new destination directory.")
@@ -193,7 +210,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     overview = {"manifest": str(args.manifest.resolve()), "manifest_sha256": digest(args.manifest),
                 "case_filters": args.case, "target_filters": args.target,
-                "limit_per_configuration": args.limit, "hover_ms": args.hover_ms, "configurations": {}}
+                "limit_per_configuration": args.limit, "hover_ms": args.hover_ms,
+                "one_per_target": args.one_per_target, "configurations": {}}
     for (size, appearance), (variants, coverage) in sorted(pending.items()):
         out = args.out / size / appearance
         out.mkdir(parents=True)
@@ -201,7 +219,7 @@ def main():
             write(out / "cases.json", variants)
         write(out / "coverage.json", coverage)
         overview["configurations"][f"{size}/{appearance}"] = coverage["generated"]
-        print(f"{size} {appearance} ? {coverage['generated']} hover cases")
+        print(f"{size} {appearance} · {coverage['generated']} hover cases")
     write(args.out / "coverage.json", overview)
 
 

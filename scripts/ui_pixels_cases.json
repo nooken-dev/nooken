@@ -9,6 +9,47 @@
       "web": {"route": "hud"}
     },
     {
+      "id": "hud-widget-controls",
+      "title": "Hover the clock to reveal the widget controls",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [{"action": "hover", "target": "IslandClock", "ms": 900}],
+        "assertions": [
+          {"target": "IslandClock", "expect": {"hovered": true}},
+          {"target": "ToggleWidgets", "expect": {"fully_visible": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "hover", "target": ".w-environment .widget-face", "ms": 900}],
+        "expect": {"view": "hud", "visible": [".widget-column:hover .widget-collapse"]}
+      }
+    },
+    {
+      "id": "hud-widget-collapse-hover",
+      "title": "Move from the clock hint to Collapse widgets",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [
+          {"action": "hover", "target": "IslandClock", "ms": 900},
+          {"action": "hover", "target": "ToggleWidgets", "ms": 240}
+        ],
+        "assertions": [
+          {"target": "ToggleWidgets", "expect": {"fully_visible": true, "hovered": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "hover", "target": ".w-environment .widget-face", "ms": 900},
+          {"action": "hover", "target": ".widget-collapse", "ms": 240}
+        ],
+        "expect": {"view": "hud", "visible": [".widget-collapse:hover"]}
+      }
+    },
+    {
       "id": "usb-drive-connected",
       "category": "Island",
       "native": {
@@ -182,14 +223,227 @@
     {
       "id": "settings-desktop-hud",
       "category": "Settings",
-      "native": {"page": "settings", "args": {"category": "desktop"}},
-      "web": {"route": "desktop_hud", "entry_args": ["category"]}
+      "native": {
+        "page": "settings",
+        "args": {"category": "desktop"},
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"text": "Desktop"}},
+          {"target": "EditHud", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "desktop_hud",
+        "entry_args": ["category"],
+        "expect": {"heading": "Desktop", "hidden": ["#content [data-go='hud_shortcuts']"]}
+      }
+    },
+    {
+      "id": "settings-island-hud",
+      "category": "Settings",
+      "native": {
+        "page": "settings",
+        "args": {"category": "hud"},
+        "assertions": [
+          {"target": "EditHud", "expect": {"fully_visible": true}},
+          {"target": "OpenHudAnimation", "expect": {"fully_visible": true}},
+          {"target": "SettingsHud", "expect": {"selected": true}}
+        ]
+      },
+      "web": {
+        "route": "island_hud",
+        "entry_args": ["category"],
+        "expect": {"heading": "Island HUD", "visible": ["[data-go='hud_shortcuts']", "[data-go='hud_animation']"]}
+      }
     },
     {
       "id": "settings-controls",
       "category": "Settings",
       "native": {"page": "settings", "args": {"category": "controls"}},
       "web": {"route": "controls", "entry_args": ["category"]}
+    },
+    {
+      "id": "settings-search-hud",
+      "title": "Find HUD animation without changing category",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "environment"},
+        "steps": [
+          {"action": "key", "value": "Ctrl+F"},
+          {"action": "type", "target": "SettingsSearch", "value": "hud animation"},
+          {"action": "key", "value": "ArrowDown"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsResultOpenHudAnimation", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "SettingsSearchSummary", "expect": {"visible": true}},
+          {"target": "SettingsSearch", "expect": {"text": "hud animation"}}
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "key", "value": "Control+f"},
+          {"action": "type", "target": "#settings-search", "value": "hud animation"},
+          {"action": "key", "value": "ArrowDown"}
+        ],
+        "expect": {"view": "settings", "visible": ["#search-back", "#search-summary", "#settings-results button:focus"], "hidden": ["#heading"]}
+      }
+    },
+    {
+      "id": "settings-search-widgets",
+      "title": "Open Widgets directly from Settings search",
+      "category": "Interaction",
+      "native": {"page": "settings", "args": {"category": "environment"},
+        "hud_width_phase": "settled",
+        "steps": [{"action": "key", "value": "Ctrl+F"}, {"action": "type", "target": "SettingsSearch", "value": "widgets"},
+          {"action": "key", "value": "Enter"}],
+        "expected_page": "hud_shortcuts",
+        "assertions": [{"target": "HudTab_widgets", "expect": {"focused": true}},
+          {"target": "HudWidgetWidth", "expect": {"visible": true}}]},
+      "web": {"route": "environment",
+        "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "target": "#settings-search", "value": "widgets"},
+          {"action": "key", "value": "Enter"}],
+        "expect": {"view": "hud_shortcuts", "visible": [".hud-widget-options", "[data-set='corner:2'][aria-pressed='true']"]}}
+    },
+    {
+      "id": "settings-search-hud-back",
+      "title": "Back from a search result returns to its actual parent",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "environment"},
+        "steps": [
+          {"action": "key", "value": "Ctrl+F"},
+          {"action": "type", "target": "SettingsSearch", "value": "hud animation"},
+          {"action": "key", "value": "Enter"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"text": "Island HUD"}},
+          {"target": "OpenHudAnimation", "expect": {"focused": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "key", "value": "Control+f"},
+          {"action": "type", "target": "#settings-search", "value": "hud animation"},
+          {"action": "key", "value": "Enter"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expect": {"view": "settings", "heading": "Island HUD", "visible": ["#content [data-go='hud_animation']:focus"]}
+      }
+    },
+    {
+      "id": "settings-search-footsteps",
+      "title": "Find and focus a slider without changing it",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "environment"},
+        "steps": [
+          {"action": "key", "value": "Ctrl+F"},
+          {"action": "type", "target": "SettingsSearch", "value": "footsteps"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"text": "Audio"}},
+          {"target": "footsteps", "expect": {"focused": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "key", "value": "Control+f"},
+          {"action": "type", "target": "#settings-search", "value": "footsteps"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expect": {"view": "settings", "heading": "Audio", "visible": ["#footsteps:focus"]}
+      }
+    },
+    {
+      "id": "settings-search-quit",
+      "title": "Finding Quit focuses the action without opening the confirmation",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "environment"},
+        "steps": [
+          {"action": "key", "value": "Ctrl+F"},
+          {"action": "type", "target": "SettingsSearch", "value": "quit game"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"text": "System"}},
+          {"target": "QuitGame", "expect": {"focused": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "key", "value": "Control+f"},
+          {"action": "type", "target": "#settings-search", "value": "quit game"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expect": {"view": "settings", "heading": "System", "visible": ["[data-do='quit']:focus"], "hidden": ["dialog[open]"]}
+      }
+    },
+    {
+      "id": "settings-search-empty",
+      "title": "Empty results preserve the open sheet",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "environment"},
+        "steps": [{"action": "key", "value": "Ctrl+F"}, {"action": "type", "target": "SettingsSearch", "value": "zzzzz"}],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsSearch", "expect": {"focused": true}},
+          {"target": "SettingsSearchSummary", "expect": {"text": "Search results · 0"}},
+          {"target": "SettingsResults", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "target": "#settings-search", "value": "zzzzz"}],
+        "expect": {
+          "view": "settings",
+          "visible": ["#settings-results", "#search-back", "#search-summary"],
+          "hidden": ["#heading", "#settings-results button"]
+        }
+      }
+    },
+    {
+      "id": "settings-search-escape",
+      "title": "Escape clears search and restores the current category",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "environment"},
+        "steps": [
+          {"action": "key", "value": "Ctrl+F"},
+          {"action": "type", "target": "SettingsSearch", "value": "footsteps"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"focused": true, "text": "Environment"}},
+          {"target": "SettingsResults", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "environment",
+        "steps": [
+          {"action": "key", "value": "Control+f"},
+          {"action": "type", "target": "#settings-search", "value": "footsteps"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expect": {"view": "settings", "heading": "Environment", "visible": ["#heading:focus"], "hidden": ["#settings-results"]}
+      }
     },
     {
       "id": "settings-connectivity",
@@ -200,14 +454,25 @@
     {
       "id": "settings-integrations",
       "category": "Settings",
-      "native": {"page": "settings", "args": {"category": "integrations"}},
-      "web": {"route": "integrations", "entry_args": ["category"]}
+      "native": {
+        "page": "settings",
+        "args": {"category": "integrations"},
+        "assertions": [{"target": "AgentAccess", "expect": {"visible": false}}]
+      },
+      "web": {"route": "integrations", "entry_args": ["category"], "expect": {"hidden": ["#content [data-go='agent_access']"]}}
     },
     {
       "id": "settings-agents",
       "category": "Settings",
-      "native": {"page": "settings", "args": {"category": "agents"}},
-      "web": {"route": "agents", "entry_args": ["category"]}
+      "native": {
+        "page": "settings",
+        "args": {"category": "agents"},
+        "assertions": [
+          {"target": "AgentAccess", "expect": {"fully_visible": true}},
+          {"target": "AddCharacterRule", "expect": {"visible": true}}
+        ]
+      },
+      "web": {"route": "agents", "entry_args": ["category"], "expect": {"visible": ["#content [data-go='agent_access']"]}}
     },
     {
       "id": "settings-system",
@@ -434,25 +699,22 @@
       "id": "settings-audio-back",
       "category": "Interaction",
       "native": {
-        "page": "settings",
-        "args": {"category": "audio"},
-        "steps": [
-          {"action": "click", "target": "OpenSoundDetail"},
-          {"action": "click", "target": "MenuBack"}
-        ],
+        "page": "sound_detail",
+        "steps": [{"action": "click", "target": "MenuBack"}],
         "expected_page": "settings",
         "assertions": [
-          {"target": "SettingsCategory", "expect": {"visible": true, "args": {"category": "audio"}}},
-          {"target": "OpenSoundDetail", "expect": {"visible": true, "focused": false}}
+          {
+            "target": "SettingsCategory",
+            "expect": {"fully_visible": true, "args": {"category": "audio"}, "focus_visible": false}
+          },
+          {"target": "footsteps", "expect": {"fully_visible": true}},
+          {"target": "StepGrass", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
-        "route": "audio",
-        "steps": [
-          {"action": "click", "target": "#content [data-go='sound_detail']"},
-          {"action": "click", "target": "#trail [data-act='back']"}
-        ],
-        "expect": {"view": "settings", "heading": "Audio", "hidden": ["#content [data-go='sound_detail']:focus"]}
+        "route": "sound_detail",
+        "steps": [{"action": "click", "target": "#trail [data-act='back']"}],
+        "expect": {"view": "settings", "heading": "Audio", "visible": ["#footsteps", "[data-act='auditionStep:grass']"]}
       }
     },
     {
@@ -524,14 +786,30 @@
     {
       "id": "new-island",
       "category": "Island",
-      "native": {"page": "region_form"},
-      "web": {"route": "region_form"}
+      "native": {
+        "page": "region_form",
+        "assertions": [
+          {"target": "IslandNameField", "expect": {"fully_visible": true, "focused": true}},
+          {"target": "SaveIsland", "expect": {"fully_visible": true, "disabled": false}}
+        ]
+      },
+      "web": {
+        "route": "region_form",
+        "expect": {"view": "region_form", "visible": ["[data-store='islandName']:focus", ".gameplay-commit [data-act='saveRegion']"]}
+      }
     },
     {
       "id": "builder",
       "category": "Build",
-      "native": {"page": "build"},
-      "web": {"route": "builder"}
+      "native": {
+        "page": "build",
+        "assertions": [
+          {"target": "BuilderDone", "expect": {"fully_visible": true}},
+          {"target": "BuilderTray", "expect": {"visible": true}},
+          {"target": "CancelPlacement", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "builder", "expect": {"visible": [".builder-tray", "[data-act='builderGroup:Pins']"]}}
     },
     {
       "id": "builder-selection-all",
@@ -602,7 +880,14 @@
       "id": "saved-layouts",
       "category": "Build",
       "native": {"page": "my_layouts", "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
-      "web": {"route": "my_layouts", "expect": {"hidden": [".rail", ".perch"]}},
+      "web": {
+        "route": "my_layouts",
+        "expect": {
+          "view": "my_layouts",
+          "visible": [".layout-empty", ".layout-library footer [data-act='layoutsBuilder']", ".layout-library footer .primary[data-act='back']"],
+          "hidden": [".rail", ".perch", "#device-back"]
+        }
+      },
       "title": "Your layouts on a new profile"
     },
     {
@@ -622,8 +907,72 @@
     {
       "id": "pockets",
       "category": "Inventory",
-      "native": {"page": "bag"},
-      "web": {"route": "bag"}
+      "native": {
+        "page": "bag",
+        "assertions": [
+          {"target": "PocketItem_pocket_usb", "expect": {"fully_visible": true}},
+          {"target": "ItemDetails_pocket_usb", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {"route": "bag", "expect": {"visible": ["[data-pocket-item=usb]", "[data-act='item:usb']"]}}
+    },
+    {
+      "id": "pockets-drive",
+      "title": "Open a drive directly from Pockets",
+      "category": "Inventory",
+      "native": {
+        "page": "bag",
+        "steps": [{"action": "click", "target": "PocketItem_pocket_usb"}],
+        "expected_page": "storage",
+        "assertions": [{"target": "StorageDetails", "expect": {"fully_visible": true}}]
+      },
+      "web": {
+        "route": "bag",
+        "steps": [{"action": "click", "target": "[data-pocket-item=usb]"}],
+        "expect": {"view": "storage", "visible": ["[data-act='item:usb']"]}
+      }
+    },
+    {
+      "id": "pockets-details-keyboard",
+      "title": "Open Details without moving a drive",
+      "category": "Inventory",
+      "native": {
+        "page": "bag",
+        "steps": [{"action": "focus", "target": "PocketItem_pocket_usb"}, {"action": "key", "value": "Shift+F10"}],
+        "expected_page": "item",
+        "assertions": [{"target": "OpenStorage", "expect": {"fully_visible": true}}]
+      },
+      "web": {
+        "route": "bag",
+        "steps": [{"action": "focus", "target": "[data-pocket-item=usb]"}, {"action": "key", "value": "Shift+F10"}],
+        "expect": {"view": "item", "visible": ["[data-act='openStorage:usb']"]}
+      }
+    },
+    {
+      "id": "pockets-drive-back",
+      "title": "Back skips the Details and contents cycle",
+      "category": "Inventory",
+      "native": {
+        "page": "bag",
+        "steps": [
+          {"action": "click", "target": "PocketItem_pocket_usb"},
+          {"action": "click", "target": "StorageDetails"},
+          {"action": "click", "target": "OpenStorage"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": "bag",
+        "assertions": [{"target": "PocketItem_pocket_usb", "expect": {"fully_visible": true}}]
+      },
+      "web": {
+        "route": "bag",
+        "steps": [
+          {"action": "click", "target": "[data-pocket-item=usb]"},
+          {"action": "click", "target": "[data-act='item:usb']"},
+          {"action": "click", "target": "[data-act='openStorage:usb']"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expect": {"view": "bag", "visible": ["[data-pocket-item=usb]"]}
+      }
     },
     {
       "id": "pockets-search",
@@ -641,8 +990,34 @@
     {
       "id": "pocket-slots",
       "category": "Inventory",
-      "native": {"page": "pocket_slots"},
-      "web": {"route": "pocket_slots"}
+      "native": {"page": "pocket_slots", "assertions": [
+        {"target": "PocketPreview6", "expect": {"fully_visible": true}},
+        {"target": "PocketPreview7", "expect": {"visible": false}},
+        {"target": "ChoosePocket1", "expect": {"visible": false}}
+      ]},
+      "web": {"route": "pocket_slots", "expect": {
+        "visible": [".pocket-preview [role=img][aria-hidden=false]"],
+        "hidden": ["[data-act^='moveToSlot:']"]
+      }}
+    },
+    {
+      "id": "pocket-move-to-slot",
+      "title": "Move a drive to a different numbered slot",
+      "category": "Inventory",
+      "native": {
+        "page": "item", "args": {"id": "pocket_usb"},
+        "steps": [{"action": "click", "target": "MovePocket"}],
+        "expected_page": "pocket_slots",
+        "assertions": [
+          {"target": "ChoosePocket2", "expect": {"fully_visible": true, "disabled": false}},
+          {"target": "PocketCount2", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "item",
+        "steps": [{"action": "click", "target": "[data-act='movePocket:usb']"}],
+        "expect": {"view": "pocket_slots", "visible": ["[data-act='moveToSlot:1']:enabled"], "hidden": [".pocket-preview"]}
+      }
     },
     {
       "id": "pockets-item",
@@ -661,8 +1036,28 @@
       "id": "customize-item",
       "category": "Inventory",
       "native": {"page": "customize", "args": {"id": "pocket_usb"},
-        "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
-      "web": {"route": "customize", "expect": {"hidden": [".rail", ".perch"]}}
+        "assertions": [{"target": "MenuBook", "expect": {"visible": false}},
+          {"target": "FinishPortrait", "expect": {"fully_visible": true}},
+          {"target": "FinishDone", "expect": {"fully_visible": true}}]},
+      "web": {"route": "customize", "expect": {"visible": [".finish-preview", ".finish-editor > .actions .primary"], "hidden": [".rail", ".perch"]}}
+    },
+    {
+      "id": "customize-finish",
+      "title": "Keep keyboard focus on the selected Sunflower finish",
+      "category": "Inventory",
+      "native": {
+        "page": "customize", "args": {"id": "pocket_usb"}, "isolate_profile": true,
+        "steps": [{"action": "focus", "target": "Finish_style_5"}, {"action": "key", "value": "Enter"}],
+        "assertions": [{"target": "Finish_style_5", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "FinishCheck", "expect": {"fully_visible": true}},
+          {"target": "FinishName_style", "expect": {"fully_visible": true}},
+          {"target": "FinishDone", "expect": {"fully_visible": true}}]
+      },
+      "web": {
+        "route": "customize",
+        "steps": [{"action": "click", "target": "[data-act='pieceFinish:0:5']"}],
+        "expect": {"view": "customize", "visible": [".finish-preview [data-finish='5']", "[data-act='pieceFinish:0:5'][aria-pressed=true]:focus"]}
+      }
     },
     {
       "id": "find-prop",
@@ -688,6 +1083,34 @@
       "category": "Inventory",
       "native": {"page": "storage", "args": {"id": "trunk"}},
       "web": {"route": "storage", "entry_args": ["id"]}
+    },
+    {
+      "id": "storage-destination-search",
+      "title": "Find a carried USB drive by name and location",
+      "category": "Inventory",
+      "native": {
+        "page": "item",
+        "args": {"id": "gift_letter"},
+        "steps": [
+          {"action": "click", "target": "SendItem"},
+          {"action": "type", "target": "DestinationSearch", "value": "pockets USB"}
+        ],
+        "expected_page": "send_to",
+        "assertions": [
+          {"target": "DestinationSearch", "expect": {"focused": true}},
+          {"target": "SendTo_pocket_usb", "expect": {"fully_visible": true}},
+          {"target": "SendTo_shore_stick", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "bag",
+        "steps": [
+          {"action": "click", "target": "[data-act='item:paper']"},
+          {"action": "click", "target": "[data-act='openSend:paper']"},
+          {"action": "type", "target": "[data-destination-search]", "value": "pockets USB"}
+        ],
+        "expect": {"view": "send_to", "visible": ["[data-act='storageInsert:paper:usb']"]}
+      }
     },
     {
       "id": "photo-viewer",
@@ -789,18 +1212,68 @@
       "web": {"route": "drawer", "expect": {"visible": ["[data-app-input=drawerSearch]"], "hidden": ["[data-act=drawerTarget]"]}}
     },
     {
+      "id": "project-drawer-empty",
+      "category": "Work",
+      "title": "Find the next action in an empty project",
+      "native": {
+        "page": "drawer",
+        "assertions": [{"target": "DrawerShowOtherFiles", "expect": {"fully_visible": true, "text": "Show island files"}}]
+      },
+      "web": {
+        "route": "guide-composition",
+        "steps": [{"action": "click", "target": "[data-act='drawerExample:empty']"}],
+        "expect": {"view": "drawer", "visible": ["#drawer-files [data-act='drawerMode:1']"]}
+      }
+    },
+    {
+      "id": "project-drawer-empty-action",
+      "category": "Work",
+      "title": "Move from an empty project to Island files",
+      "native": {
+        "page": "drawer",
+        "steps": [{"action": "focus", "target": "DrawerShowOtherFiles"}, {"action": "key", "value": "Space"}],
+        "assertions": [
+          {"target": "DrawerIslandFiles", "expect": {"focused": true, "accessible_name": "Island files, selected"}},
+          {"target": "DrawerSearch", "expect": {"placeholder": "Find a file or place"}}
+        ]
+      },
+      "web": {
+        "route": "guide-composition",
+        "steps": [
+          {"action": "click", "target": "[data-act='drawerExample:empty']"},
+          {"action": "focus", "target": "#drawer-files [data-act='drawerMode:1']"},
+          {"action": "key", "value": "Space"}
+        ],
+        "expect": {"view": "drawer", "visible": [".drawer-toolbar [data-act='drawerMode:1'][aria-pressed=true]:focus"]}
+      }
+    },
+    {
+      "id": "project-drawer-retry",
+      "category": "Work",
+      "title": "Retry a disconnected project",
+      "web": {
+        "route": "guide-composition",
+        "steps": [{"action": "click", "target": "[data-act='drawerExample:unavailable']"}],
+        "expect": {"view": "drawer", "visible": ["#drawer-files [data-act=drawerRefresh]"], "hidden": ["[data-act=drawerReset]"]}
+      },
+      "boundary": "The guide simulates a disconnected folder. The native drawer suite disconnects and restores a disposable project while a file is selected."
+    },
+    {
       "id": "project-drawer-search",
       "title": "Focus and filter Project drawer files",
       "category": "Work",
       "native": {
         "page": "drawer",
         "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "value": "unlisted-file.txt"}],
-        "assertions": [{"target": "DrawerSearch", "expect": {"focused": true, "fully_visible": true, "text": "unlisted-file.txt"}}]
+        "assertions": [
+          {"target": "DrawerSearch", "expect": {"focused": true, "fully_visible": true, "text": "unlisted-file.txt"}},
+          {"target": "DrawerResetFilters", "expect": {"fully_visible": true, "text": "Clear filters"}}
+        ]
       },
       "web": {
         "route": "drawer",
         "steps": [{"action": "key", "value": "Control+f"}, {"action": "type", "value": "unlisted-file.txt"}],
-        "expect": {"visible": ["[data-app-input=drawerSearch]:focus", "#drawer-files p"]}
+        "expect": {"visible": ["[data-app-input=drawerSearch]:focus", "#drawer-files [data-act=drawerReset]"]}
       }
     },
     {
@@ -824,8 +1297,12 @@
     {
       "id": "research-board",
       "category": "Work",
-      "native": {"page": "board"},
-      "web": {"route": "board"}
+      "native": {"page": "board",
+        "steps": [{"action": "focus", "target": "ResearchBoardCanvas"}],
+        "assertions": [{"target": "ResearchBoardCanvas", "expect": {"focused": true}}]},
+      "web": {"route": "board",
+        "steps": [{"action": "focus", "target": ".work-cork"}],
+        "expect": {"visible": [".work-cork[aria-label='Research board']:focus"]}}
     },
     {
       "id": "link-art-details",
@@ -867,12 +1344,37 @@
       "id": "research-board-web-form",
       "title": "Web reference form controls",
       "category": "Work",
-      "native": {"page": "board",
+      "native": {
+        "page": "board",
         "steps": [{"action": "click", "target": "text:Web link"}],
-        "assertions": [{"target": "text:Pin link", "expect": {"visible": true}}]},
-      "web": {"route": "board",
+        "assertions": [
+          {"target": "text:Pin link", "expect": {"visible": true}},
+          {"target": "BoardAddress", "expect": {"focused": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "board",
         "steps": [{"action": "click", "target": "[data-act='editResearchCard:web:-1']"}],
-        "expect": {"view": "board", "visible": ["dialog[open] [data-act=saveBoardCard]"]}}
+        "expect": {"view": "board", "visible": ["dialog[open] [data-act=saveBoardCard]", "dialog[open] [data-store=boardUrl]:focus"]}
+      }
+    },
+    {
+      "id": "research-board-web-cancel",
+      "title": "Cancel editing and return focus to Web link",
+      "category": "Work",
+      "native": {
+        "page": "board",
+        "steps": [{"action": "click", "target": "text:Web link"}, {"action": "key", "value": "Escape"}],
+        "assertions": [
+          {"target": "BoardAddress", "expect": {"visible": false}},
+          {"target": "text:Web link", "expect": {"focused": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "board",
+        "steps": [{"action": "click", "target": "[data-act='editResearchCard:web:-1']"}, {"action": "key", "value": "Escape"}],
+        "expect": {"view": "board", "visible": ["[data-act='editResearchCard:web:-1']:focus"], "hidden": ["dialog[open]"]}
+      }
     },
     {
       "id": "computer-main",
@@ -908,7 +1410,11 @@
       },
       "web": {
         "route": "computer",
-        "steps": [{"action": "click", "target": "[data-desk-app=opencode]"}, {"action": "click", "target": "[data-act=computerPark]"}],
+        "steps": [
+          {"action": "click", "target": "[data-desk-app=opencode]"},
+          {"action": "key", "value": "Escape"},
+          {"action": "click", "target": "[data-act=computerPark]"}
+        ],
         "expect": {"visible": ["#computer-windows strong", "#computer-windows [data-act=computerResume]:focus"]}
       }
     },
@@ -1080,9 +1586,9 @@
       "native": {
         "page": "stock_settings",
         "args": {"sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"},
-        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}, {"target": "MenuParent", "expect": {"text": "System"}}]
+        "assertions": [{"target": "WindowExample", "expect": {"visible": true}}, {"target": "MenuParent", "expect": {"text": "Desktop"}}]
       },
-      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path='desktop.windows.show_title_bar']", ".window-example", "#trail .parent-label"], "text": {"#trail .parent-label": "System"}}}
+      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path='desktop.windows.show_title_bar']", ".window-example", "#trail .parent-label"], "text": {"#trail .parent-label": "Desktop"}}}
     },
     {
       "id": "settings-dock",
@@ -1094,6 +1600,21 @@
       "web": {
         "route": "dock_settings",
         "expect": {"visible": ["[data-dock-lane='shown'] [aria-label='Hide Applications']"]}
+      }
+    },
+    {
+      "id": "settings-dock-system",
+      "title": "Add the optional System control to the dock",
+      "category": "Settings",
+      "native": {
+        "page": "dock_settings",
+        "steps": [{"action": "click", "target": "text:Show System"}],
+        "assertions": [{"target": "text:Hide System", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "dock_settings",
+        "steps": [{"action": "click", "target": "[aria-label='Show System']"}],
+        "expect": {"visible": ["[data-dock-lane='shown'] [aria-label='Hide System']"]}
       }
     },
     {
@@ -1362,6 +1883,7 @@
       },
       "web": {
         "route": "device_detail",
+        "enable_plugin": "printer_settings",
         "steps": [
           {"action": "click", "target": "[data-act='connection:edit']"},
           {"action": "click", "target": "[data-act='askForgetDevice']"},
@@ -1415,7 +1937,7 @@
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "printer_settings"}
+      "web": {"route": "printer_settings", "enable_plugin": "printer_settings"}
     },
     {
       "id": "plugin-tailscale-settings",
@@ -1427,7 +1949,7 @@
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "tailscale_settings"}
+      "web": {"route": "tailscale_settings", "enable_plugin": "tailscale_settings"}
     },
     {
       "id": "plugin-christmas-settings",
@@ -1509,7 +2031,7 @@
       "id": "tailscale",
       "category": "Plugins",
       "native": {"page": "tailscale"},
-      "web": {"route": "tailscale"}
+      "web": {"route": "tailscale", "enable_plugin": "tailscale_settings", "expect": {"visible": ["[data-tailnet-search]"]}}
     },
     {
       "id": "tailscale-preview-disconnected",
@@ -1524,6 +2046,7 @@
       },
       "web": {
         "route": "tailscale",
+        "enable_plugin": "tailscale_settings",
         "steps": [{"action": "click", "target": ".tailnet-header [data-key='tailscale']"}],
         "expect": {"visible": [".tailnet-header [data-key='tailscale'][aria-checked='false']"]}
       }
@@ -1544,6 +2067,7 @@
       },
       "web": {
         "route": "tailscale",
+        "enable_plugin": "tailscale_settings",
         "steps": [
           {"action": "type", "target": "[data-tailnet-search]", "value": "Boathouse"},
           {"action": "click", "target": "[data-act='tailscalePeer:1']"},
@@ -1563,6 +2087,7 @@
       },
       "web": {
         "route": "tailscale",
+        "enable_plugin": "tailscale_settings",
         "steps": [{"action": "click", "target": "[data-act='tailscaleTab:settings']"}],
         "expect": {"visible": ["[data-key='dns'][aria-checked='true']"]}
       }
@@ -1607,7 +2132,7 @@
       },
       "web": {
         "route": "desktop",
-        "steps": [{"action": "click", "target": "[data-desktop-window='closed']"}],
+        "steps": [{"action": "key", "value": "Super+W"}],
         "expect": {"view": "hud", "visible": [".inventory-row"], "hidden": [".desktop-sample-window", ".dock-workspaces"]}
       }
     },
@@ -1626,7 +2151,7 @@
       "web": {
         "route": "desktop",
         "steps": [
-          {"action": "click", "target": "[data-desktop-window='closed']"},
+          {"action": "key", "value": "Super+W"},
           {"action": "key", "value": "Super+P"}
         ],
         "expect": {"view": "launcher", "visible": ["#launcher-query:focus", ".desk-world.work-focus"]}
@@ -1648,15 +2173,20 @@
       "category": "Settings",
       "native": {
         "page": "stock_settings",
-        "args": {"sections": ["desktop.layout", "desktop.windows"], "title": "Window layout"}
+        "args": {"sections": ["desktop.layout", "desktop.windows"], "title": "Window layout"},
+        "assertions": [{"target": "MenuParent", "expect": {"text": "Desktop"}}]
       },
-      "web": {"route": "window_settings_stock"}
+      "web": {"route": "window_settings_stock", "expect": {"text": {"#trail .parent-label": "Desktop"}}}
     },
     {
       "id": "hosted-dock-defaults",
       "category": "Settings",
-      "native": {"page": "stock_settings", "args": {"sections": ["desktop.dock"], "title": "Customize dock"}},
-      "web": {"route": "dock_settings_stock"}
+      "native": {
+        "page": "stock_settings",
+        "args": {"sections": ["desktop.dock"], "title": "Customize dock"},
+        "assertions": [{"target": "MenuParent", "expect": {"text": "Desktop"}}]
+      },
+      "web": {"route": "dock_settings_stock", "expect": {"text": {"#trail .parent-label": "Desktop"}}}
     },
     {
       "id": "file-details",
@@ -1713,7 +2243,7 @@
     },
     {
       "id": "agent-access",
-      "category": "Plugins",
+      "category": "Settings",
       "native": {
         "page": "agent_access",
         "assertions": [
@@ -1723,10 +2253,12 @@
       },
       "web": {
         "route": "agent_access",
-        "expect": {"visible": [
-          ".agent-permission:has([data-act='toggleAgentPermission:panelAccess']) .sink-tag.ready",
-          ".agent-permission:has([data-act='toggleAgentPermission:engineLogs']) .sink-tag:not(.ready)"
-        ]}
+        "expect": {
+          "visible": [
+            ".agent-permission:has([data-act='toggleAgentPermission:panelAccess']) .sink-tag.ready",
+            ".agent-permission:has([data-act='toggleAgentPermission:engineLogs']) .sink-tag:not(.ready)"
+          ]
+        }
       }
     },
     {
@@ -1744,10 +2276,17 @@
         "steps": [
           {"action": "type", "target": "[data-store='layoutNameDraft']", "value": "Oak workbench set"},
           {"action": "click", "target": "[data-act='storeLayout']"},
-          {"action": "click", "target": "#content [data-go='my_layouts']"},
+          {"action": "key", "value": "b"},
+          {"action": "click", "target": "#world-hud [data-go='my_layouts']"},
+          {"action": "assert_visible", "target": "#device-back"},
+          {"action": "click", "target": "[data-act^='askForgetLayout:']"},
+          {"action": "click", "target": ".layout-removal .cancel:focus"},
           {"action": "click", "target": "[data-act^='askForgetLayout:']"}
         ],
-        "expect": {"view": "remove_layout", "visible": ["[data-act='forgetLayout']:enabled"]}
+        "expect": {
+          "view": "remove_layout",
+          "visible": ["#device-back", "#heading small", ".layout-removal .cancel:focus", ".danger[data-act='forgetLayout']:enabled"]
+        }
       }
     },
     {
@@ -1763,10 +2302,51 @@
       "id": "tutorial-plugin-choices",
       "category": "Onboarding",
       "native": {
-        "page": "", "setup": "plugins",
-        "assertions": [{"target": "ApplyPluginChoices", "expect": {"visible": true}}]
+        "page": "",
+        "setup": "plugins",
+        "assertions": [
+          {"target": "ApplyPluginChoices", "expect": {"visible": true}},
+          {"target": "SetupPluginCount", "expect": {"text": "4 of 8 enabled", "fully_visible": true}},
+          {"target": "SetupPluginScrollHint", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "tour_plugins", "expect": {"visible": ["[data-act='installPluginContinue']", "[data-act='installPluginToggle:watch'][aria-checked=true]"]}}
+      "web": {
+        "route": "tour_plugins",
+        "expect": {
+          "visible": [
+            "[data-act='installPluginContinue']",
+            "[data-act='installPluginToggle:watch'][aria-checked=true]",
+            ".install-scroll-hint[aria-hidden=false]"
+          ],
+          "text": {"#setup-plugin-count": "4 of 8 enabled"}
+        }
+      }
+    },
+    {
+      "id": "tutorial-plugin-toggle",
+      "category": "Onboarding",
+      "native": {
+        "page": "",
+        "setup": "plugins",
+        "assertions": [
+          {"target": "ApplyPluginChoices", "expect": {"visible": true}},
+          {"target": "SetupPluginCount", "expect": {"text": "5 of 8 enabled", "fully_visible": true}},
+          {"target": "SetupPluginScrollHint", "expect": {"visible": true}}
+        ],
+        "steps": [{"action": "click", "target": "SetupPlugin_puffin_christmas"}]
+      },
+      "web": {
+        "route": "tour_plugins",
+        "expect": {
+          "visible": [
+            "[data-act='installPluginContinue']",
+            "[data-act='installPluginToggle:watch'][aria-checked=true]",
+            ".install-scroll-hint[aria-hidden=false]"
+          ],
+          "text": {"#setup-plugin-count": "5 of 8 enabled"}
+        },
+        "steps": [{"action": "click", "target": "[data-act='installPluginToggle:christmas']"}]
+      }
     },
     {
       "id": "tutorial-skip-agent-setup",
@@ -2119,7 +2699,7 @@
           {"action": "key", "value": "Enter"}
         ],
         "assertions": [
-          {"target": "text:Harbor Notes settings", "expect": {"visible": true}},
+          {"target": "MenuPageTitle", "expect": {"visible": true, "text": "Harbor Notes settings"}},
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
           {"target": "RemovePlugin", "expect": {"visible": true}},
           {"target": "AddonAction_example_harbor-notes_marker", "expect": {"visible": false}}
@@ -2205,6 +2785,9 @@
         ],
         "assertions": [
           {"target": "text:Remove Harbor Notes?", "expect": {"visible": true}},
+          {"target": "MenuParent", "expect": {"text": "Plugin settings"}},
+          {"target": "PluginRemovalDetail", "expect": {"fully_visible": true}},
+          {"target": "TogglePlugin", "expect": {"visible": false}},
           {"target": "CancelPluginRemoval", "expect": {"visible": true, "focused": true}},
           {"target": "ConfirmPluginRemoval", "expect": {"fully_visible": true}}
         ]
@@ -2214,7 +2797,10 @@
         "steps": [
           {"action": "click", "target": "[data-act='askSamplePluginRemoval']"}
         ],
-        "expect": {"visible": ["[data-act='cancelSamplePluginRemoval']"]}
+        "expect": {
+          "visible": ["[data-act='cancelSamplePluginRemoval']:focus", "#remove-plugin-detail", "[data-act='removeSamplePlugin']"],
+          "hidden": ["[data-key='helloPlugin']", "[data-act='runSamplePlugin']"]
+        }
       }
     },
     {
@@ -2266,12 +2852,23 @@
         ],
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "On"}},
-          {"target": "RemovePlugin", "expect": {"visible": true}},
+          {"target": "RemovePlugin", "expect": {"visible": true, "focused": true}},
           {"target": "ConfirmPluginRemoval", "expect": {"visible": false}}
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugins"}
+      "web": {
+        "route": "hello_settings",
+        "steps": [
+          {"action": "click", "target": "[data-act='askSamplePluginRemoval']"},
+          {"action": "click", "target": "[data-act='cancelSamplePluginRemoval']"}
+        ],
+        "expect": {
+          "view": "hello_settings",
+          "visible": ["[data-act='askSamplePluginRemoval']:focus", "[data-key='helloPlugin'][aria-checked='true']"],
+          "hidden": ["[data-act='removeSamplePlugin']"]
+        }
+      }
     },
     {
       "id": "addon-removed",
@@ -2300,7 +2897,19 @@
         ],
         "settle_ms": 500
       },
-      "web": {"route": "plugins"}
+      "web": {
+        "route": "plugins",
+        "steps": [
+          {"action": "click", "target": "#content [data-go='hello_settings']"},
+          {"action": "click", "target": "[data-act='askSamplePluginRemoval']"},
+          {"action": "click", "target": "[data-act='removeSamplePlugin']"}
+        ],
+        "expect": {
+          "view": "plugins",
+          "visible": ["[data-act='chooseSampleZip']"],
+          "hidden": ["#content [data-go='hello_settings']"]
+        }
+      }
     },
     {
       "id": "addon-theme-consent",
@@ -2319,7 +2928,7 @@
           {"action": "key", "value": "Enter"}
         ],
         "assertions": [
-          {"target": "text:Harbor Colors settings", "expect": {"visible": true}},
+          {"target": "MenuPageTitle", "expect": {"visible": true, "text": "Harbor Colors settings"}},
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
           {"target": "text:Access · Change colors used by other plugins", "expect": {"visible": true}}
         ],
@@ -2457,7 +3066,24 @@
           {"target": "text:Save", "expect": {"visible": true, "disabled": false}}
         ]
       },
-      "web": {"route": "device_edit"}
+      "web": {
+        "route": "devices",
+        "enable_plugin": "printer_settings",
+        "sample_printer": true,
+        "steps": [
+          {"action": "key", "target": ".device-row[aria-label='Harbor printer']", "value": "Enter"},
+          {"action": "key", "target": ".device-panel [data-act='connection:edit']", "value": "Enter"}
+        ],
+        "expect": {
+          "view": "devices",
+          "text": {".device-row[aria-pressed=true] b": "Harbor printer", ".device-title h2": "Edit printer"},
+          "visible": [
+            ".device-panel [data-store='deviceName'][value='Harbor printer']:focus",
+            ".device-panel [data-store='deviceHost'][value='127.0.0.1']",
+            ".device-panel [data-act='saveDevice']:enabled"
+          ]
+        }
+      }
     },
     {
       "id": "printer-link-saved",
@@ -2474,7 +3100,30 @@
           {"target": "text:Done", "expect": {"visible": true, "disabled": false}}
         ]
       },
-      "web": {"route": "device_link"}
+      "web": {
+        "route": "devices",
+        "enable_plugin": "printer_settings",
+        "sample_printer": true,
+        "steps": [
+          {"action": "key", "target": ".device-row[aria-label='Harbor printer']", "value": "Enter"},
+          {"action": "click", "target": ".device-panel [data-act='connection:link']"}
+        ],
+        "expect": {
+          "view": "devices",
+          "text": {
+            ".device-row[aria-pressed=true] b": "Harbor printer",
+            ".device-title h2": "Link a printer",
+            ".device-title p": "Harbor printer",
+            ".device-target h3": "3D printer",
+            ".device-target [data-act='toggleDeviceLink']": "Link"
+          },
+          "visible": [
+            ".device-target [data-act='toggleDeviceLink']:enabled",
+            ".device-link-actions [data-act='buildDevice:printer']:enabled",
+            ".device-link-actions [data-act='returnDevice']:enabled"
+          ]
+        }
+      }
     },
     {
       "id": "printer-camera",
@@ -2483,7 +3132,7 @@
         "page": "printer_camera",
         "skip_reason": "The native panel streams from a paired Snapmaker printer with a working camera endpoint. The offline example bundles a model render."
       },
-      "web": {"route": "printer_camera"},
+      "web": {"route": "printer_camera", "enable_plugin": "printer_settings", "expect": {"visible": [".printer-camera-frame img"]}},
       "boundary": "The native panel streams from a paired Snapmaker printer with a working camera endpoint. The offline example bundles a model render."
     },
     {
@@ -2493,7 +3142,7 @@
         "page": "device_preview",
         "skip_reason": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
       },
-      "web": {"route": "device_preview"},
+      "web": {"route": "device_preview", "enable_plugin": "printer_settings", "expect": {"view": "device_preview"}},
       "boundary": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
     },
     {
@@ -2523,7 +3172,17 @@
           {"target": "text:The file is too large.", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "import_issues"}
+      "web": {
+        "route": "import_issues",
+        "steps": [
+          {"action": "click", "target": "#device-back"},
+          {"action": "click", "target": ".pocket-tools [data-go='import_issues']"}
+        ],
+        "expect": {
+          "view": "import_issues",
+          "visible": ["#device-back", ".skipped-files .bay-card:nth-child(2)", ".skipped-pager output", "[data-act='clearSkipped']:enabled", ".skipped-files .primary[data-act='back']"]
+        }
+      }
     },
     {
       "id": "skipped-file-list-cleared",
@@ -2541,7 +3200,19 @@
           {"target": "PocketSettings", "expect": {"visible": true}}
         ]
       },
-      "web": {"route": "import_issues"}
+      "web": {
+        "route": "import_issues",
+        "steps": [
+          {"action": "click", "target": ".skipped-files .primary[data-act='back']"},
+          {"action": "click", "target": ".pocket-tools [data-go='import_issues']"},
+          {"action": "click", "target": "[data-act='clearSkipped']"}
+        ],
+        "expect": {
+          "view": "bag",
+          "visible": ["[data-act='openPocketPlan']"],
+          "hidden": [".pocket-tools [data-go='import_issues']", "[data-act='clearSkipped']"]
+        }
+      }
     },
     {
       "id": "build-tools-directory",
@@ -2568,6 +3239,35 @@
       "title": "Type & spacing",
       "web": {"route": "guide-type"},
       "boundary": "Type & spacing is a chapter of the offline component guide, which opens outside the game."
+    },
+    {
+      "id": "guide-composition",
+      "category": "Guide",
+      "title": "Screen patterns and spacing rules",
+      "web": {
+        "route": "guide-composition",
+        "steps": [{"action": "click", "target": "[data-act=patternMeasure]"}],
+        "expect": {"view": "guide", "visible": ["[data-act=patternMeasure][aria-pressed=true]", ".pattern-scale"]}
+      },
+      "boundary": "The offline guide demonstrates shared spacing, actions and screen transitions in a separate example."
+    },
+    {
+      "id": "guide-composition-decision",
+      "category": "Guide",
+      "title": "A decision in the same frame",
+      "web": {
+        "route": "guide-composition",
+        "steps": [
+          {"action": "click", "target": "[data-act='patternPage:detail']"},
+          {"action": "click", "target": "[data-act='patternRemove']"}
+        ],
+        "expect": {
+          "view": "guide",
+          "visible": ["[data-act='patternPage:cancel']:focus", "#pattern-change-detail"],
+          "hidden": ["dialog[open]", "[data-act='patternRemove']"]
+        }
+      },
+      "boundary": "This example belongs to Screen patterns in the offline guide. HUD and plugin decisions exercise the same layout in the game."
     },
     {
       "id": "guide-buttons",
@@ -2691,7 +3391,7 @@
         "route": "hud",
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": ".hud-corner [data-go='browser']", "ms": 24}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']"}
         ],
         "settle_ms": 0,
         "measure": ["#book"],
@@ -2700,7 +3400,7 @@
     },
     {
       "id": "hud-shortcut-context-width-65",
-      "title": "Edit HUD width after a 65 ms expansion wait",
+      "title": "Edit HUD width 65 ms into its expansion",
       "category": "Interaction",
       "native": {
         "page": "",
@@ -2720,7 +3420,7 @@
         "route": "hud",
         "steps": [
           {"action": "wait", "ms": 320},
-          {"action": "right_click", "target": ".hud-corner [data-go='browser']", "ms": 65}
+          {"action": "right_click", "target": ".hud-corner [data-go='browser']"}
         ],
         "settle_ms": 0,
         "measure": ["#book"],
@@ -2728,34 +3428,89 @@
       }
     },
     {
-      "id": "settings-edit-hud-keyboard",
-      "title": "Open Edit HUD with the keyboard from Desktop & HUD",
+      "id": "settings-hud-confirm-clear",
+      "title": "Clearing both corners explains its scope and focuses Cancel",
+      "category": "Interaction",
+      "native": {"page": "hud_shortcuts",
+        "steps": [{"action": "click", "target": "HudClearAll"}],
+        "assertions": [{"target": "HudChangeTitle", "expect": {"text": "Clear both corners?"}},
+          {"target": "HudCancelChange", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "HudConfirmChange", "expect": {"fully_visible": true}}]},
+      "web": {"route": "hud_shortcuts",
+        "steps": [{"action": "click", "target": "[data-act='clearHud:all']"}],
+        "expect": {"view": "hud_shortcuts", "visible": ["[data-hud-change=all]", "[data-act=cancelHudChange]:focus", "[data-act=confirmHudChange]"]}}
+    },
+    {
+      "id": "settings-hud-cancel-restore",
+      "title": "Escape cancels Restore defaults and returns focus to its action",
+      "category": "Interaction",
+      "native": {"page": "hud_shortcuts",
+        "steps": [{"action": "focus", "target": "HudDefaults"}, {"action": "key", "value": "Enter"},
+          {"action": "key", "value": "Escape"}],
+        "expected_page": "hud_shortcuts",
+        "assertions": [{"target": "HudDefaults", "expect": {"focused": true, "fully_visible": true}}]},
+      "web": {"route": "hud_shortcuts",
+        "steps": [{"action": "focus", "target": "[data-act=restoreHud]"}, {"action": "key", "value": "Enter"},
+          {"action": "key", "value": "Escape"}],
+        "expect": {"view": "hud_shortcuts", "visible": ["[data-act=restoreHud]:focus"], "hidden": ["[data-hud-change]"]}}
+    },
+    {
+      "id": "settings-hud-animation-return",
+      "title": "Edit HUD and HUD animation share one return path",
       "category": "Interaction",
       "native": {
         "page": "settings",
-        "args": {"category": "desktop"},
+        "args": {"category": "hud"},
         "steps": [
-          {"action": "focus", "target": "EditHud"},
-          {"action": "key", "value": "Enter"}
+          {"action": "click", "target": "EditHud"},
+          {"action": "type", "target": "FindHudShortcut", "value": "browser"},
+          {"action": "click", "target": "OpenHudAnimation"},
+          {"action": "click", "target": "HudMotionShortcuts"},
+          {"action": "focus", "target": "FindHudShortcut", "expect": {"text": "browser"}},
+          {"action": "key", "value": "Escape"}
         ],
+        "expected_page": "settings",
+        "assertions": [{"target": "SettingsCategory", "expect": {"text": "Island HUD"}}]
+      },
+      "web": {
+        "route": "island_hud",
+        "steps": [
+          {"action": "click", "target": "#content [data-go=hud_shortcuts]"},
+          {"action": "type", "target": "[data-filter=hud]", "value": "browser"},
+          {"action": "click", "target": ".hud-editor-footer [data-go=hud_animation]"},
+          {"action": "click", "target": "#content [data-go=hud_shortcuts]"},
+          {"action": "focus", "target": "[data-filter=hud]"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expect": {"view": "settings", "heading": "Island HUD"}
+      }
+    },
+    {
+      "id": "settings-edit-hud-keyboard",
+      "title": "Open Edit HUD with the keyboard from Island HUD",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "hud"},
+        "steps": [{"action": "focus", "target": "EditHud"}, {"action": "key", "value": "Enter"}],
         "expected_page": "hud_shortcuts",
         "assertions": [
-          {"target": "MenuParent", "expect": {"text": "Desktop & HUD"}},
-          {"target": "HudTab_top", "expect": {"selected": true, "focused": true, "focus_visible": true, "fully_visible": true}},
+          {"target": "MenuParent", "expect": {"text": "Island HUD"}},
+          {
+            "target": "HudTab_top",
+            "expect": {"selected": true, "focused": true, "focus_visible": true, "fully_visible": true}
+          },
           {"target": "HudDone", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
-        "route": "desktop_hud",
-        "steps": [
-          {"action": "focus", "target": "#content [data-go='hud_shortcuts']"},
-          {"action": "key", "value": "Space"}
-        ],
+        "route": "island_hud",
+        "steps": [{"action": "focus", "target": "#content [data-go='hud_shortcuts']"}, {"action": "key", "value": "Space"}],
         "measure": ["#book"],
         "expect": {
           "view": "hud_shortcuts",
           "heading": "Edit HUD",
-          "text": {"#trail .parent-label": "Desktop & HUD"},
+          "text": {"#trail .parent-label": "Island HUD"},
           "visible": ["[data-set='corner:0'][aria-pressed='true']:focus-visible", ".hud-editor-footer [data-go='hud']"]
         }
       }
@@ -2766,7 +3521,7 @@
       "category": "Interaction",
       "native": {
         "page": "settings",
-        "args": {"category": "desktop"},
+        "args": {"category": "hud"},
         "steps": [
           {"action": "focus", "target": "EditHud"},
           {"action": "key", "value": "Enter"},
@@ -2774,22 +3529,18 @@
         ],
         "expected_page": "settings",
         "assertions": [
-          {"target": "SettingsCategory", "expect": {"text": "Desktop & HUD"}},
+          {"target": "SettingsCategory", "expect": {"text": "Island HUD"}},
           {"target": "EditHud", "expect": {"focused": true, "focus_visible": true, "fully_visible": true}}
         ]
       },
       "web": {
-        "route": "desktop_hud",
+        "route": "island_hud",
         "steps": [
           {"action": "focus", "target": "#content [data-go='hud_shortcuts']"},
           {"action": "key", "value": "Space"},
           {"action": "key", "value": "Escape"}
         ],
-        "expect": {
-          "view": "settings",
-          "heading": "Desktop & HUD",
-          "visible": ["#content [data-go='hud_shortcuts']:focus-visible"]
-        }
+        "expect": {"view": "settings", "heading": "Island HUD", "visible": ["#content [data-go='hud_shortcuts']:focus-visible"]}
       }
     },
     {
@@ -2798,24 +3549,20 @@
       "category": "Interaction",
       "native": {
         "page": "settings",
-        "steps": [
-          {"action": "hover", "target": "SettingsAudio", "ms": 260}
-        ],
+        "steps": [{"action": "hover", "target": "SettingsAudio", "ms": 260}],
         "assertions": [
-          {"target": "MenuTabHint", "expect": {"visible": true}},
-          {"target": "SettingsAudio", "expect": {"hovered": true}}
+          {"target": "SettingsAudio", "expect": {"hovered": true, "text": "Audio", "fully_visible": true}},
+          {"target": "MenuTabHint", "expect": {"visible": false}}
         ]
       },
       "web": {
         "route": "environment",
-        "steps": [
-          {"action": "hover", "target": ".rail [data-nav='3']", "ms": 260}
-        ],
+        "steps": [{"action": "hover", "target": ".rail [data-nav='3']", "ms": 260}],
         "expect": {
           "view": "settings",
           "heading": "Environment",
-          "text": {".rail-slot:has([data-nav='3']) .rail-label": "Audio"},
-          "visible": [".rail [data-nav='3']:hover", ".rail-slot:has([data-nav='3']:hover) .rail-label"]
+          "text": {".rail [data-nav='3'] span": "Audio"},
+          "visible": [".rail [data-nav='3']:hover span"]
         }
       }
     },
@@ -2825,19 +3572,12 @@
       "category": "Interaction",
       "native": {
         "page": "settings",
-        "steps": [
-          {"action": "focus", "target": "SettingsAudio"}
-        ],
-        "assertions": [
-          {"target": "SettingsAudio", "expect": {"focused": true}}
-        ]
+        "steps": [{"action": "focus", "target": "SettingsAudio"}],
+        "assertions": [{"target": "SettingsAudio", "expect": {"focused": true, "fully_visible": true}}]
       },
       "web": {
         "route": "environment",
-        "steps": [
-          {"action": "key", "value": "Tab"},
-          {"action": "focus", "target": ".rail [data-nav='3']"}
-        ],
+        "steps": [{"action": "key", "value": "Tab"}, {"action": "focus", "target": ".rail [data-nav='3']"}],
         "expect": {"view": "settings", "heading": "Environment", "visible": [".rail [data-nav='3']:focus-visible"]}
       }
     },
@@ -2847,20 +3587,16 @@
       "category": "Interaction",
       "native": {
         "page": "settings",
-        "steps": [
-          {"action": "press", "target": "SettingsAudio"}
-        ],
+        "steps": [{"action": "press", "target": "SettingsAudio"}],
         "settle_ms": 140,
         "assertions": [
-          {"target": "SettingsAudio", "expect": {"hovered": true}},
+          {"target": "SettingsAudio", "expect": {"hovered": true, "pressed": true}},
           {"target": "SettingsCategory", "expect": {"args": {"category": "environment"}}}
         ]
       },
       "web": {
         "route": "environment",
-        "steps": [
-          {"action": "press", "target": ".rail [data-nav='3']"}
-        ],
+        "steps": [{"action": "press", "target": ".rail [data-nav='3']"}],
         "settle_ms": 140,
         "expect": {"view": "settings", "heading": "Environment", "visible": [".rail [data-nav='3']:active"]}
       }
@@ -3011,25 +3747,15 @@
     },
     {
       "id": "settings-audio-detail-entry",
-      "title": "Sound detail and its Settings parent",
+      "title": "Direct Footsteps link identifies Audio as the parent",
       "category": "Interaction",
       "native": {
-        "page": "settings",
-        "args": {"category": "audio"},
-        "steps": [
-          {"action": "click", "target": "OpenSoundDetail"}
-        ],
+        "page": "sound_detail",
         "expected_page": "sound_detail",
-        "assertions": [
-          {"target": "MenuBack", "expect": {"visible": true}},
-          {"target": "MenuParent", "expect": {"text": "Audio"}}
-        ]
+        "assertions": [{"target": "MenuBack", "expect": {"visible": true}}, {"target": "MenuParent", "expect": {"text": "Audio"}}]
       },
       "web": {
-        "route": "audio",
-        "steps": [
-          {"action": "click", "target": "#content [data-go='sound_detail']"}
-        ],
+        "route": "sound_detail",
         "expect": {"view": "sound_detail", "visible": ["#trail .parent-label", "#trail [data-act='back']"]}
       }
     },
@@ -3038,13 +3764,8 @@
       "title": "Keyboard focus on Back in Footsteps",
       "category": "Interaction",
       "native": {
-        "page": "settings",
-        "args": {"category": "audio"},
-        "steps": [
-          {"action": "click", "target": "OpenSoundDetail"},
-          {"action": "focus", "target": "SettingsCategory"},
-          {"action": "key", "value": "Shift+Tab"}
-        ],
+        "page": "sound_detail",
+        "steps": [{"action": "focus", "target": "CloseOptions"}, {"action": "key", "value": "Shift+Tab"}],
         "expected_page": "sound_detail",
         "assertions": [
           {"target": "MenuBack", "expect": {"focused": true, "fully_visible": true}},
@@ -3052,12 +3773,8 @@
         ]
       },
       "web": {
-        "route": "audio",
-        "steps": [
-          {"action": "click", "target": "#content [data-go='sound_detail']"},
-          {"action": "focus", "target": "#heading"},
-          {"action": "key", "value": "Shift+Tab"}
-        ],
+        "route": "sound_detail",
+        "steps": [{"action": "focus", "target": "#close"}, {"action": "key", "value": "Shift+Tab"}],
         "expect": {
           "view": "sound_detail",
           "text": {"#trail .parent-label": "Audio"},
@@ -3070,63 +3787,55 @@
       "title": "Activate submenu Back with the keyboard",
       "category": "Interaction",
       "native": {
-        "page": "settings",
-        "args": {"category": "audio"},
+        "page": "sound_detail",
         "steps": [
-          {"action": "click", "target": "OpenSoundDetail"},
-          {"action": "focus", "target": "SettingsCategory"},
+          {"action": "focus", "target": "CloseOptions"},
           {"action": "key", "value": "Shift+Tab"},
           {"action": "key", "value": "Enter"}
         ],
         "expected_page": "settings",
         "assertions": [
-          {"target": "SettingsCategory", "expect": {"visible": true, "args": {"category": "audio"}}},
-          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}},
-          {"target": "TuneRadio", "expect": {"fully_visible": true}}
+          {
+            "target": "SettingsCategory",
+            "expect": {"fully_visible": true, "args": {"category": "audio"}, "focus_visible": true}
+          },
+          {"target": "footsteps", "expect": {"fully_visible": true}},
+          {"target": "StepGrass", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
-        "route": "audio",
+        "route": "sound_detail",
         "steps": [
-          {"action": "click", "target": "#content [data-go='sound_detail']"},
-          {"action": "focus", "target": "#heading"},
+          {"action": "focus", "target": "#close"},
           {"action": "key", "value": "Shift+Tab"},
           {"action": "key", "value": "Space"}
         ],
         "expect": {
           "view": "settings",
           "heading": "Audio",
-          "visible": ["#content [data-go='sound_detail']:focus-visible"]
+          "visible": ["#footsteps", "[data-act='auditionStep:grass']", "#heading:focus-visible"]
         }
       }
     },
     {
-      "id": "settings-audio-back-escape",
-      "title": "Escape restores focus to Footsteps",
+      "id": "settings-audio-footsteps-keyboard",
+      "title": "Preview a surface directly from Audio",
       "category": "Interaction",
       "native": {
         "page": "settings",
         "args": {"category": "audio"},
-        "steps": [
-          {"action": "focus", "target": "OpenSoundDetail"},
-          {"action": "key", "value": "Enter"},
-          {"action": "key", "value": "Escape"}
-        ],
+        "steps": [{"action": "focus", "target": "StepBoards"}, {"action": "key", "value": "Enter"}],
         "expected_page": "settings",
         "assertions": [
-          {"target": "SettingsCategory", "expect": {"args": {"category": "audio"}}},
-          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}},
-          {"target": "TuneRadio", "expect": {"fully_visible": true}}
+          {"target": "StepBoards", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "footsteps", "expect": {"fully_visible": true}},
+          {"target": "OpenSoundDetail", "expect": {"visible": false}}
         ]
       },
       "web": {
         "route": "audio",
-        "steps": [
-          {"action": "focus", "target": "#content [data-go='sound_detail']"},
-          {"action": "key", "value": "Space"},
-          {"action": "key", "value": "Escape"}
-        ],
-        "expect": {"view": "settings", "heading": "Audio", "visible": ["#content [data-go='sound_detail']:focus-visible"]}
+        "steps": [{"action": "focus", "target": "[data-act='auditionStep:wood']"}, {"action": "key", "value": "Space"}],
+        "expect": {"view": "settings", "heading": "Audio", "visible": ["[data-act='auditionStep:wood']:focus", "#footsteps"]}
       }
     },
     {
@@ -3171,6 +3880,53 @@
           {"action": "key", "value": "ArrowRight"}
         ],
         "expect": {"view": "settings", "heading": "Audio", "visible": ["#volume:focus"]}
+      }
+    },
+    {
+      "id": "settings-audio-footsteps-mute",
+      "title": "Mute only the Footsteps channel",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "audio"},
+        "steps": [{"action": "click", "target": "Mute_footsteps"}],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "Mute_footsteps", "expect": {"accessible_name": "Unmute Footsteps"}},
+          {"target": "Mute_effects", "expect": {"accessible_name": "Mute Sound effects"}}
+        ]
+      },
+      "web": {
+        "route": "audio",
+        "steps": [{"action": "click", "target": "[data-act='mute:footsteps']"}],
+        "expect": {
+          "view": "settings",
+          "heading": "Audio",
+          "visible": [
+            "[data-act='mute:footsteps'][aria-label='Unmute Footsteps']",
+            "[data-act='mute:effects'][aria-label='Mute Sound effects']"
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings-audio-footsteps-focus",
+      "title": "Change Footsteps with the keyboard",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "audio"},
+        "steps": [{"action": "focus", "target": "footsteps"}, {"action": "key", "value": "ArrowLeft"}],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "footsteps", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "StepSnow", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "audio",
+        "steps": [{"action": "focus", "target": "#footsteps"}, {"action": "key", "value": "ArrowLeft"}],
+        "expect": {"view": "settings", "heading": "Audio", "visible": ["#footsteps:focus", "[data-act='auditionStep:snow']"]}
       }
     },
     {
@@ -3708,7 +4464,7 @@
       "web": {
         "route": "location_types",
         "steps": [{"action": "click", "target": "[data-act='selectLocationType:office']"}],
-        "expect": {"view": "location_form", "visible": ["[data-store='locationName']:focus", "[data-act='saveLocation']"]}
+        "expect": {"view": "location_form", "visible": ["[data-store='locationName']:focus", ".gameplay-commit [data-act='saveLocation']"]}
       }
     },
     {
@@ -3721,7 +4477,10 @@
           {"action": "click", "target": "PocketCount8"}
         ],
         "assertions": [
-          {"target": "ChoosePocket8", "expect": {"visible": true, "args": {"count": 8}}},
+          {"target": "PocketPreviewTitle", "expect": {"text": "Preview  ·  8 pocket slots", "fully_visible": true}},
+          {"target": "PocketPreview8", "expect": {"visible": true, "args": {"count": 8}}},
+          {"target": "PocketCount8", "expect": {"selected": true}},
+          {"target": "ChoosePocket8", "expect": {"visible": false}},
           {"target": "ApplyPockets", "expect": {"disabled": false}}
         ]
       },
@@ -3944,6 +4703,40 @@
       }
     },
     {
+      "id": "keyboard-shortcuts-conflict",
+      "title": "Shortcut replacement explains the conflict and focuses Cancel",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "controls"},
+        "steps": [
+          {"action": "click", "target": "EditKeybindings"},
+          {"action": "type", "target": "ShortcutSearch", "value": "terminal"},
+          {"action": "click", "target": "Bind_terminal"},
+          {"action": "key", "value": "Super+Space"}
+        ],
+        "expected_page": "",
+        "assertions": [
+          {"target": "CancelKeyConflict", "expect": {"focused": true}},
+          {"target": "ReplaceBinding", "expect": {"visible": true}},
+          {"target": "ClearBinding", "expect": {"visible": false}}
+        ]
+      },
+      "web": {
+        "route": "keys",
+        "steps": [
+          {"action": "type", "target": "#keys-query", "value": "terminal"},
+          {"action": "click", "target": "[data-key-binding='terminal']"},
+          {"action": "key", "value": "Super+Space"}
+        ],
+        "expect": {
+          "view": "keys",
+          "visible": ["#key-recording[open] [data-cancel-conflict]:focus", "[data-replace-binding]"],
+          "hidden": ["[data-unassign-binding]"]
+        }
+      }
+    },
+    {
       "id": "dock-task-hover",
       "title": "App task hovered on the island dock",
       "category": "Interaction",
@@ -3960,20 +4753,21 @@
       "category": "Interaction",
       "native": {
         "page": "",
-        "steps": [
-          {"action": "click", "target": "WindowOptions"}
-        ],
+        "steps": [{"action": "click", "target": "WindowOptions"}],
         "assertions": [
           {"target": "WindowOptionsMenu", "expect": {"visible": true}},
-          {"target": "DockSystemTray", "expect": {"visible": true}},
-          {"target": "DwindleWindows", "expect": {"accessible_name": "Dwindle selected. Split the focused pane when an app opens."}}
+          {"target": "NewWindow", "expect": {"fully_visible": true}},
+          {"target": "ReturnIsland", "expect": {"fully_visible": true}},
+          {"target": "DockSystemTray", "expect": {"visible": false}},
+          {
+            "target": "DwindleWindows",
+            "expect": {"accessible_name": "Dwindle selected. Split the focused pane when an app opens."}
+          }
         ]
       },
       "web": {
         "route": "hud",
-        "steps": [
-          {"action": "click", "target": "[data-dock='window_settings']"}
-        ],
+        "steps": [{"action": "click", "target": "[data-dock='window_settings']"}],
         "expect": {"view": "hud", "visible": ["#option-list:popover-open [aria-selected='true']"]}
       }
     },
@@ -4235,7 +5029,7 @@
             "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
-              "font_size": 14
+              "font_size": 16
             }
           },
           {
@@ -4258,7 +5052,8 @@
       "web": {
         "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-consent",
@@ -4314,7 +5109,8 @@
       "web": {
         "route": "plugins",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-approved",
@@ -4379,7 +5175,8 @@
       "web": {
         "route": "plugins",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-after",
@@ -4438,7 +5235,7 @@
             "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
-              "font_size": 15
+              "font_size": 17
             }
           },
           {
@@ -4461,7 +5258,8 @@
       "web": {
         "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-disabled",
@@ -4528,7 +5326,7 @@
             "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
-              "font_size": 14
+              "font_size": 16
             }
           },
           {
@@ -4551,7 +5349,8 @@
       "web": {
         "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-removed",
@@ -4618,7 +5417,7 @@
             "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
               "fully_visible": true,
-              "font_size": 14
+              "font_size": 16
             }
           },
           {
@@ -4641,7 +5440,8 @@
       "web": {
         "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-stock-applied",
@@ -4708,12 +5508,12 @@
           {
             "action": "type",
             "target": "StockSearch",
-            "value": "ui.metrics.font_caption"
+            "value": "ui.metrics.font_small"
           },
           {
             "action": "type",
             "target": "StockValue",
-            "value": "16"
+            "value": "18"
           },
           {
             "action": "click",
@@ -4728,7 +5528,7 @@
           {
             "target": "StockValue",
             "expect": {
-              "text": "16",
+              "text": "18",
               "fully_visible": true
             }
           },
@@ -4745,7 +5545,8 @@
       "web": {
         "route": "stock_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-stock-precedence",
@@ -4807,12 +5608,12 @@
           {
             "action": "type",
             "target": "StockSearch",
-            "value": "ui.metrics.font_caption"
+            "value": "ui.metrics.font_small"
           },
           {
             "action": "type",
             "target": "StockValue",
-            "value": "16"
+            "value": "18"
           },
           {
             "action": "click",
@@ -4843,14 +5644,14 @@
           {
             "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
-              "font_size": 16,
+              "font_size": 18,
               "fully_visible": true
             }
           },
           {
             "target": "TogglePlugin",
             "expect": {
-              "font_size": 17,
+              "font_size": 18,
               "fully_visible": true
             }
           }
@@ -4861,7 +5662,8 @@
       "web": {
         "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "host-paint-stock-restored",
@@ -4923,12 +5725,12 @@
           {
             "action": "type",
             "target": "StockSearch",
-            "value": "ui.metrics.font_caption"
+            "value": "ui.metrics.font_small"
           },
           {
             "action": "type",
             "target": "StockValue",
-            "value": "16"
+            "value": "18"
           },
           {
             "action": "click",
@@ -4971,7 +5773,7 @@
           {
             "target": "AddonAction_example_harbor-notes_marker",
             "expect": {
-              "font_size": 15,
+              "font_size": 17,
               "fully_visible": true
             }
           },
@@ -4989,7 +5791,8 @@
       "web": {
         "route": "hello_settings",
         "skip_reason": "The Game UI runs the installed theme and its original approval controls."
-      }
+      },
+      "boundary": "The offline guide does not install ZIP themes or run their approval flow. The native game and bundled Godot Web preview do."
     },
     {
       "id": "pockets-inventory-actions",

@@ -16,6 +16,7 @@ The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hot
 
 Press **Windows + K** or choose **Settings → Controls → Keyboard shortcuts**. The dock’s layout menu also includes **Keyboard shortcuts**. You can always reach Settings with **Esc** while walking on the island with your hands free.
 
+- In a small window, use **Shortcut group** to switch categories and the arrows below the list to turn pages. The round reset arrow opens **Restore defaults** with **Cancel** focused. Use **Tab** to move between choices and **Enter** to confirm.
 - Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Landside’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
 - Search by action or combination, or pick a category. Click a row or use the arrow keys and **Enter**, then press the new combination. For a drag or wheel action, hold a modifier and click or scroll. Movement takes a single key so you can still hold Shift to run.
 - **Esc** cancels recording. **Replace** clears a conflicting shortcut and assigns the new one. **Unassign** removes just this binding. **Default** restores it. The **Customized** filter shows overrides. **Restore defaults** resets all shortcuts and Super together after confirmation.
@@ -44,7 +45,7 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 | Open T3 Code | **Super + Shift + A** or **Super + Ctrl + Enter** |
 | See agent activity | **Super + Ctrl + X** |
 
-In All apps, choose **Grid** or **List**. Landside remembers that view for your island. Use the arrow keys to pick an app, **Page Up / Down** to browse more, **F5** to refresh, and **Shift + Enter** to open a new window. Manage custom app entries in **Settings → Desktop & HUD → App shortcuts**.
+In All apps, choose **Grid** or **List**. Landside remembers that view for your island. Use the arrow keys to pick an app, **Page Up / Down** to browse more, **F5** to refresh, and **Shift + Enter** to open a new window. Manage custom app entries in **Settings → Desktop → App shortcuts**.
 
 Search for `finder`, `files` or `file manager` for Files. On Linux, Landside prefers [GNOME Files](Linux.md#files-inside-the-game) inside the current computer. When Files is unavailable it can use an installed file manager or the active corner's project drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
 
@@ -84,13 +85,13 @@ Every computer starts with workspace **1**. Number shortcuts open a workspace or
 
 Returning to the island clears the active highlight. Select a workspace to reopen it. Maximized windows keep their size when you return to them.
 
-The dock shows only apps in the active workspace. In **Customize dock**, the row follows the pointer while you drag, and items slide into their new positions on drop. Drag **Applications** to place all their windows together, including minimized ones. Move the block to **Hidden** to remove their dock buttons. Set **App titles** to **Always show** or **Always hide**. Place a **Splitter** where you want a new outlined group to begin. Use **Divider** for a line between items in the same group.
+The dock shows only apps in the active workspace. In **Customize dock**, the row follows the pointer while you drag, and items slide into their new positions on drop. Drag **Applications** to place all their windows together, including minimized ones. Move the block to **Hidden** to remove their dock buttons. Set **App titles** to **Always show** or **Always hide**. Under **Add separators**, drag a **Splitter** to where a new outlined group should begin. Click to append it to the dock. Use **Divider** for a line between items in the same group.
 
 The island dock lines up with the HUD shortcuts by default. In Stock settings, **Island distance from the selected edge** and **App-view distance from the selected edge** set its two positions. The HUD exit and return times control how quickly it moves between them.
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 
-Choose a default under **Settings → Desktop & HUD → Window layout**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window layout → Use default** from the dock.
+Choose a default under **Settings → Desktop → Window layout**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window layout → Use default** from the dock.
 
 **Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. **Niri** arranges tiles on a horizontal strip. Opening another column keeps the other columns at their current widths. Moving between them keeps the same application, browser profile, project folder and account. The live window arrangements and page membership last for the session. The desk's layout choice and main split preference survive a restart.
 

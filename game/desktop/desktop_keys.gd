@@ -65,6 +65,8 @@ func toggle_alternate() -> void:
     if _alias_setting() != "auto": return
     game.db.settings[ALIAS] = not alternate()
     game.db.remember()
+    space.dock._last = ""
+    space.refresh_dock()
 
 
 func reset() -> void:
@@ -119,7 +121,7 @@ func handle(event: InputEvent) -> bool:
     if event.echo and _claimed.has(physical) and physical >= KEY_A and physical <= KEY_Z:
         return true
     # The dock can hold GUI focus while the hosted app still owns the keyboard seat.
-    if space.dock.location_context_key(event):
+    if space.dock.context_key(event):
         return _swallow(event,physical)
     if game.mode == space.app_keys.PAGE and space.app_keys.record(event):
         return _swallow(event,physical)
@@ -219,8 +221,7 @@ func _launch_assigned(event: InputEventKey) -> bool:
 func _native(event: InputEventKey, physical: int) -> bool:
     var palette = space.palette
     if palette.visible and palette.editor and palette.editor.recording():
-        palette.editor.record(event)
-        return true
+        return palette.editor.record(event)
     if event.echo and _claimed.has(physical) and (game.mode or palette.visible): return true
     if altgr(event) or (_right_alt and event.alt_pressed): return false
     var id := bindings.lookup(event)

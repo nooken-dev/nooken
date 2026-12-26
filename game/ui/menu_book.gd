@@ -5,36 +5,40 @@ signal width_expansion_started(tween: Tween)
 
 const U := preload("res://ui/paint.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
+const Motion := preload("res://ui/hud_motion.gd")
 const PUFFIN := preload("res://assets/art/menu_puffin.svg")
 const SETTINGS := {
     "environment": ["Environment", "island"],
-    "appearance": ["Appearance", "moon"],
+    "appearance": ["Appearance", "paint"],
     "graphics": ["Display & graphics", "desktop"],
     "audio": ["Audio", "volume"],
-    "desktop": ["Desktop & HUD", "grid"],
+    "desktop": ["Desktop", "tiled"],
+    "hud": ["Island HUD", "grid"],
     "controls": ["Controls", "keyboard"],
     "connectivity": ["Connectivity", "wifi"],
     "integrations": ["Integrations", "group"],
-    "agents": ["Agent characters", "agent"],
+    "agents": ["Agents", "agent"],
     "system": ["System", "sliders"],
 }
 const OWNERS := {
-    "window_settings":"desktop", "hud_animation":"desktop", "dock_settings":"desktop", "hud_shortcuts":"desktop",
+    "window_settings":"desktop", "hud_animation":"hud", "dock_settings":"desktop", "hud_shortcuts":"hud",
     "app_shortcuts":"desktop", "displays":"graphics", "help":"controls", "player_characters":"appearance",
     "sound_detail":"audio", "devices":"integrations", "plugins":"integrations", "plugin_details":"integrations",
-    "agent_access":"integrations",
+    "agent_access":"agents",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
 const TITLES := {
     "window_settings":"Window layout", "dock_settings":"Customize dock", "hud_shortcuts":"Edit HUD",
     "hud_animation":"HUD animation", "app_shortcuts":"App shortcuts", "plugins":"Plugins", "plugin_details":"Plugin settings",
     "sound_detail":"Footsteps", "system_panel":"Computer settings", "stock_settings":"Stock settings",
-    "connections":"Connections", "backup":"Settings backups", "displays":"Displays"
+    "connections":"Connections", "backup":"Settings backups", "displays":"Displays",
+    "agent_access":"Agent access", "player_characters":"Player characters", "help":"Island controls"
 }
 const SLOTS := ["trail", "header", "navigation", "body", "footer"]
 
 var sheet: PanelContainer
 var header: HBoxContainer
+var header_space: Control
 var close_button: Button
 var body: VBoxContainer
 var scroll: ScrollContainer
@@ -44,9 +48,10 @@ var navigation := {}
 var _app
 var _tab_keys: Array
 var _current := ""
+var _searching := false
 var _navigate: Callable
 var _layout := {}
-var _navigation_mode := "rail"
+var _navigation_mode := ""
 var _navigation_parent: Control
 var _plain := false
 var _stock_plate: StyleBox
@@ -54,19 +59,26 @@ var _plain_plate: StyleBox
 var _ribbon: PanelContainer
 var _puffin: TextureRect
 var _menu_pad: MarginContainer
+var _spread: HBoxContainer
 var _column: VBoxContainer
 var _content: HBoxContainer
 var _trail_pad: MarginContainer
 var _heading_pad: MarginContainer
+var _page_title: Label
 var _body_pad: MarginContainer
 var _footer_pad: MarginContainer
+var _footer: HBoxContainer
 var _side: MarginContainer
+var _side_view: ScrollContainer
+var _side_pad: MarginContainer
 var _side_buttons: VBoxContainer
 var _top: MarginContainer
 var _top_buttons: HFlowContainer
 var _side_inset := 0
+var _sidebar_width := 0
 var _expanded_width: StringName
 var _expansion := 0.
+var _return_width := 0.
 var _tip: PanelContainer
 var _tip_label: Label
 var _tip_key := ""
@@ -96,7 +108,9 @@ func setup(app, title: String, subtitle := "", selected := "", navigate := Calla
     sheet.name = "OptionsPage"
     U.fill(sheet)
     _menu_pad = U.pad(sheet,U.SELECT,U.XXL)
-    _column = U.col(_menu_pad,U.SM)
+    _spread = U.row(_menu_pad,0)
+    _column = U.col(_spread,U.SM)
+    U.stretch(_column)
     _trail_pad = U.pad(_column,0,0)
     _build_trail(_trail_pad)
     _heading_pad = U.pad(_column,0,0)
@@ -112,7 +126,7 @@ func setup(app, title: String, subtitle := "", selected := "", navigate := Calla
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
     scroll.follow_focus = false
-    get_viewport().gui_focus_changed.connect(_follow_focus)
+    get_viewport().gui_focus_changed.connect(reveal_control)
     _body_pad = U.pad(scroll,0,U.SM)
     U.stretch(_body_pad,true)
     body = U.col(_body_pad,U.LG)
@@ -138,19 +152,50 @@ func scroll_page() -> VBoxContainer:
 
 
 func footer() -> HBoxContainer:
+    if _footer: return _footer
     _footer_pad = U.pad(_column,0,0)
     _set_side_insets(_footer_pad)
     _footer_pad.minimum_size_changed.connect(_queue_navigation_fit)
     if _layout.has("slots"): _arrange_slots()
-    return U.row(_footer_pad,U.MD,BoxContainer.ALIGNMENT_END)
+    _footer = U.row(_footer_pad,U.MD,BoxContainer.ALIGNMENT_END)
+    return _footer
+
+
+func show_footer(shown: bool) -> void:
+    if _footer_pad:
+        _footer_pad.visible = shown
+        _queue_navigation_fit()
+
+
+# A preview or inspector shares the book's top and bottom edges. Count
+# navigation only once and keep a gutter on both sides of the companion.
+func companion_width() -> float:
+    var available := get_parent_control().size.x - position.x - size.x - 2. * U.px(U.SECTION)
+    return clampf(available,0.,U.px(U.BOOK_WIDTH))
 
 
 func expand_width(width: StringName) -> void:
     _expanded_width = width
     var tween := U.motion(self,func(value: float):
         _expansion = value
-        _fit(),_expansion,1.,.24)
+        _fit(),_expansion,1.,_width_duration())
     width_expansion_started.emit(tween)
+
+
+func _width_duration() -> float:
+    return 0. if Motion.preferences(_app.db.settings.get("hud_animation")).style == "instant" else .24
+
+
+func turn_page(previous_width := 0.) -> Tween:
+    # The incoming editor owns its expansion. Coming back from it should
+    # also move just the far edge, without shrinking the whole window.
+    if not _expanded_width and previous_width > size.x:
+        _return_width = previous_width - size.x
+        _fit()
+        U.motion(self,func(value: float):
+            _return_width = value
+            _fit(),_return_width,0.,_width_duration())
+    return Motion.reveal(scroll,_app.db.settings.get("hud_animation"))
 
 
 func _set_side_insets(container: MarginContainer, trailing_gutter := 0) -> void:
@@ -158,8 +203,12 @@ func _set_side_insets(container: MarginContainer, trailing_gutter := 0) -> void:
     container.add_theme_constant_override("margin_right",maxi(_side_inset-trailing_gutter,0))
 
 
-func _follow_focus(control: Control) -> void:
-    if not control or not scroll.is_ancestor_of(control) or not is_visible_in_tree(): return
+func reveal_control(control: Control) -> void:
+    if not control or not is_visible_in_tree(): return
+    if _side_view and _side_view.is_ancestor_of(control):
+        _reveal_row(_side_view,_side_pad,control)
+        return
+    if not scroll.is_ancestor_of(control): return
     # An inner scroller reveals its own focused row. Asking the outer one
     # to reveal that same row can fail while the inner list is still moving.
     var target := control
@@ -167,7 +216,30 @@ func _follow_focus(control: Control) -> void:
     while ancestor != scroll:
         if ancestor is ScrollContainer: target = ancestor
         ancestor = ancestor.get_parent()
-    scroll.ensure_control_visible(target)
+    _reveal_row(scroll,_body_pad,target)
+
+
+func _reveal_row(view: ScrollContainer, content: Control, target: Control) -> void:
+    # Measure in content coordinates. The scroll offset can change before
+    # the next layout moves the controls, especially during key repeat.
+    var rect := content.get_global_transform().affine_inverse() * target.get_global_rect()
+    var height := floori(view.get_v_scroll_bar().page)
+    var offset := view.scroll_vertical
+    var margin := U.px(U.XS)
+    # Keep the native horizontal scroll and oversized-row behavior.
+    if view.get_h_scroll_bar().visible or rect.size.y + 2 * margin > height:
+        view.ensure_control_visible(target)
+    if rect.size.y + 2 * margin <= height:
+        view.scroll_vertical = clampi(offset,ceili(rect.end.y)+margin-height,floori(rect.position.y)-margin)
+
+
+func _reveal_category() -> void:
+    if not _side_view or not _side_view.is_visible_in_tree(): return
+    # A wrapping footer can temporarily expand the sidebar and reset its
+    # scroll range. Reveal the keyboard target once the list has settled.
+    var target := get_viewport().gui_get_focus_owner()
+    if not target or not _side_view.is_ancestor_of(target): target = navigation.get(_current)
+    if target and _side_view.is_ancestor_of(target): _reveal_row(_side_view,_side_pad,target)
 
 
 func _settings_index() -> int:
@@ -176,21 +248,77 @@ func _settings_index() -> int:
     return -1
 
 
+# Back recreates the destination. Keep only stable host names and offsets,
+# never controls, generated node paths, or a second live copy of the menu.
+func location() -> Dictionary:
+    var focus := get_viewport().gui_get_focus_owner()
+    var origin := &""
+    if focus and _column.is_ancestor_of(focus) and not focus.name.begins_with("@"):
+        origin = focus.name
+    var offsets := {}
+    for list: ScrollContainer in _column.find_children("*","ScrollContainer",true,false):
+        if list.scroll_vertical and list.is_visible_in_tree() and not list.name.begins_with("@"):
+            offsets[list.name] = list.scroll_vertical
+    return {"focus":origin,"offsets":offsets}
+
+
+func restore_location(state: Dictionary, keyboard: bool) -> void:
+    if not is_inside_tree(): return
+    if keyboard:
+        var id: StringName = state.get("focus",&"")
+        var origin := _column.find_child(id,true,false) as Control if id else null
+        if not origin or not origin.is_visible_in_tree() or origin.focus_mode != Control.FOCUS_ALL or \
+                (origin is BaseButton and origin.disabled):
+            origin = navigation[_current] if _page_title.visible else picker
+        origin.grab_focus()
+    # Nested directories get their scroll range after the outer book has
+    # sorted its children. Focus immediately so a second Enter still works.
+    var offsets: Dictionary = state.get("offsets",{})
+    if offsets.is_empty(): return
+    await get_tree().process_frame
+    if not is_inside_tree(): return
+    for list_name: StringName in offsets:
+        var list := _column.find_child(list_name,true,false) as ScrollContainer
+        if list: list.scroll_vertical = offsets[list_name]
+
+
+# A hosted desktop reuses the stock editor for several distinct tasks.
+# Keep direct links in the same category as the equivalent Settings link.
+static func category_for(page: String, params: Dictionary) -> String:
+    if page == "stock_settings":
+        var sections: Array = params.get("sections",[])
+        if sections == ["input.shortcuts"]: return "controls"
+        if sections and sections.all(func(key): return key in ["desktop.dock","desktop.layout","desktop.windows"]):
+            return "desktop"
+    return OWNERS.get(page,"environment")
+
+
 func _origin() -> String:
     var i := _settings_index()
     if i >= 0 and _app.mode != "settings": return _app.trail[i][1].get("category","environment")
-    return _app.args.get("category",OWNERS.get(_app.mode,"environment"))
+    return _app.args.get("category",category_for(_app.mode,_app.args))
 
 
 func _switch_page(key: String) -> void:
+    var from_keyboard: bool = navigation.has(key) and navigation[key].has_focus(true)
     var index := _settings_index()
     if index >= 0:
         # Return to the original Settings entry and preserve its own caller.
         _app.trail.resize(index+1)
+        if _app.trail[index][1].get("category") != key:
+            _app.trail[index].resize(2)
         _app.trail[index][1].category = key
         _app.back()
+    elif OWNERS.has(_app.mode) and _app.trail.is_empty() and not _has_desktop_return():
+        # A deep link has no previous category. Selecting one replaces it.
+        _app.open("settings",{"category":key},false)
     else:
         _app.open("settings",{"category":key})
+    # Nested pages replace the book. Keep keyboard navigation on the new
+    # category button, falling back to the picker if the sidebar no longer fits.
+    if from_keyboard and _app.mode == "settings":
+        var book = _app.ui.menu_book()
+        if book: book._restore_navigation_focus(key,true)
 
 
 func _build_rail() -> void:
@@ -198,7 +326,6 @@ func _build_rail() -> void:
     rail.mouse_filter = MOUSE_FILTER_IGNORE
     rail.name = "MenuRail"
     add_child(rail)
-    _build_navigation(rail)
 
 
 func _build_navigation(parent: Control) -> void:
@@ -220,8 +347,29 @@ func _build_navigation(parent: Control) -> void:
             button.accessibility_name = label
             if parent == _side_buttons:
                 button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-                button.tooltip_text = label
-        U.set_category(button,key == _current)
+                button.gui_input.connect(_navigate_list.bind(key))
+                button.resized.connect(_update_tab_hint.bind(button))
+        U.set_category(button,not _searching and key == _current)
+
+
+func _update_tab_hint(button: Button) -> void:
+    var width := button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,
+        -1,button.get_theme_font_size("font_size")).x
+    var insets := button.get_theme_stylebox("normal").get_minimum_size().x
+    button.tooltip_text = button.text if width + insets + U.px(U.ICON_MD) + U.px(U.SM) > button.size.x else ""
+
+
+func _navigate_list(event: InputEvent, key: String) -> void:
+    if not event is InputEventKey or not event.pressed or event.get_modifiers_mask(): return
+    var index := _tab_keys.find(key)
+    match event.keycode:
+        KEY_UP: index = posmod(index - 1,_tab_keys.size())
+        KEY_DOWN: index = posmod(index + 1,_tab_keys.size())
+        KEY_HOME: index = 0
+        KEY_END: index = _tab_keys.size()-1
+        _: return
+    navigation[_tab_keys[index]].grab_focus()
+    get_viewport().set_input_as_handled()
 
 
 func _build_trail(parent: Control) -> void:
@@ -242,13 +390,16 @@ func _build_trail(parent: Control) -> void:
         else:
             _base_parent = last[1].get("title", L10n.text(TITLES.get(id,id.capitalize())))
     elif OWNERS.has(_app.mode) and not _has_desktop_return():
-        _base_parent = L10n.text(SETTINGS[OWNERS[_app.mode]][0])
+        _base_parent = L10n.text(SETTINGS[category_for(_app.mode,_app.args)][0])
     local_parent()
 
 
 func local_parent(title := "", back := Callable()) -> void:
     _local_back = back
     _parent.text = title if title else _base_parent
+    # A local decision can return to the editor named in the heading.
+    # Keep Back in place without pointing at the category one level beyond it.
+    _parent.visible = not back.is_valid() or not title.is_empty()
     _trail.visible = not _parent.text.is_empty()
 
 
@@ -265,6 +416,10 @@ func _has_desktop_return() -> bool:
 func _build_header(parent: Control) -> void:
     header = U.row(parent,U.SM)
     header.name = "MenuHeader"
+    _page_title = U.txt(header,"",U.DISPLAY,U.HEADING_INK,U.HEAVY)
+    _page_title.name = "MenuPageTitle"
+    _page_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    _page_title.hide()
     picker = U.dropdown(header,L10n.text("Settings category"),true)
     picker.name = "SettingsCategory"
     picker.allow_reselect = true
@@ -281,14 +436,18 @@ func _build_header(parent: Control) -> void:
     # Capture the route before a live theme update can reorder the list. The
     # popup finishes dispatching the input before navigation replaces it.
     picker.item_selected.connect(func(index: int): _pick_page.call_deferred(_tab_keys[index]))
-    U.gap(header)
-    var returning: bool = (_app.mode == "dock_settings" and (not _app.trail.is_empty() or _has_desktop_return())) or (
-        _app.mode == "window_settings" and _app.args.has("return_window"))
+    header_space = U.gap(header)
+    var returning := false
+    if _app.mode == "dock_settings":
+        # Done and Back return to Desktop. Close exits the whole Settings stack.
+        returning = _has_desktop_return() or (not _app.trail.is_empty() and _settings_index() < 0)
+    elif _app.mode == "window_settings":
+        returning = _app.args.has("return_window")
     close_button = U.round_btn(header,"close",L10n.text("Close settings"),
         _app.back if returning else _app.close_all,U.ACTION,U.FACE,U.INK)
     close_button.name = "CloseOptions"
-    header.resized.connect(_size_title)
-    header.child_order_changed.connect(_size_title)
+    header.resized.connect(size_title)
+    header.child_order_changed.connect(size_title)
 
 
 func _fill_picker() -> void:
@@ -347,27 +506,51 @@ static func perch_puffin(bird: TextureRect, left: float, bird_width: float) -> v
 
 func select(key: String, title := "") -> void:
     if not SETTINGS.has(key): key = "environment"
+    if _current and (_current != key or (title and picker.text != title)):
+        turn_page()
     _current = key
     _tip.hide()
     picker.select(_tab_keys.find(key))
     picker.text = title if title else L10n.text(SETTINGS[key][0])
-    scroll.accessibility_name = picker.text
+    set_searching(false)
+    if _side_view: _reveal_category.call_deferred()
+    size_title()
+
+
+func set_searching(active: bool) -> void:
+    _searching = active
+    if not active: scroll.accessibility_name = picker.text
     for id: String in navigation:
-        U.set_category(navigation[id],id == _current)
+        U.set_category(navigation[id],not _searching and id == _current)
         if _navigation_mode == "rail": _slide(id)
-    _size_title()
 
 
-func _size_title() -> void:
+func size_title() -> void:
     if not is_instance_valid(close_button) or not is_inside_tree(): return
+    # A detail title names the editor. When its parent category is already
+    # visible in the index, a dropdown here would suggest a list of editors.
+    var detail: bool = (_app.mode != "settings" or _local_back.is_valid()) and _sidebar_width > 0
+    if _page_title.visible != detail:
+        var had_focus := picker.has_focus()
+        var keyboard := picker.has_focus(true)
+        if detail and picker.get_popup().visible: picker.get_popup().hide()
+        _page_title.visible = detail
+        picker.visible = not detail
+        if had_focus and detail: _restore_navigation_focus(_current,keyboard)
+    elif detail:
+        picker.hide()
     # Use the frame's available width, even while an old, longer caption is
     # still setting the minimum width of the header during a window resize.
-    var width := size.x - (_side_inset + U.px(U.SELECT))*2
+    var width := size.x - _sidebar_width - (_side_inset + U.px(U.SELECT))*2
     for action: Control in header.get_children():
-        if action != picker and action.visible:
+        if action != picker and action != _page_title and action.visible:
             width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
-    var font_size := U.px(U.HEADING if _plain or size.x < U.px(U.LIMIT) * 2 else U.DISPLAY)
+    var font_size := U.px(U.HEADING if _plain or size.x - _sidebar_width < U.px(U.LIMIT)*2 else U.DISPLAY)
     var text_size := U.heading_font().get_string_size(picker.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
+    if detail:
+        _page_title.text = picker.text
+        _page_title.add_theme_font_size_override("font_size",font_size)
+        _page_title.custom_minimum_size.x = minf(text_size.x,maxf(width,0.))
     picker.add_theme_font_size_override("font_size",font_size)
     picker.custom_minimum_size.x = clampf(text_size.x + U.px(U.ICON) + U.px(U.LG),U.px(U.ACTION),maxf(width,U.px(U.ACTION)))
 
@@ -375,7 +558,7 @@ func _size_title() -> void:
 func _refresh_layout() -> void:
     var layout := U.Interface.layout("menu",_app.mode)
     var order := U.Interface.ordered("settings", SETTINGS.keys())
-    if layout == _layout and order == _tab_keys:
+    if _navigation_mode and layout == _layout and order == _tab_keys:
         _fit()
         return
     var focus := get_viewport().gui_get_focus_owner()
@@ -385,10 +568,11 @@ func _refresh_layout() -> void:
     if order != _tab_keys:
         _tab_keys = order
         _fill_picker()
-        for index in _tab_keys.size():
-            _navigation_parent.move_child(navigation[_tab_keys[index]],index)
+        if _navigation_parent:
+            for index in _tab_keys.size():
+                _navigation_parent.move_child(navigation[_tab_keys[index]],index)
     _set_chrome(_layout.get("chrome", "stock") == "plain")
-    _arrange_navigation(_layout.get("navigation", "rail"))
+    _arrange_navigation(_layout.get("navigation", "sidebar"))
     _arrange_slots()
     _fit()
     _restore_navigation_focus(focused_key,keyboard_focus)
@@ -415,19 +599,29 @@ func _arrange_navigation(mode: String) -> void:
     _motion.clear()
     var parent := rail
     match mode:
-        "leading", "trailing":
+        "sidebar", "leading", "trailing":
+            # The stock list spans the full page height. A plugin's leading
+            # or trailing list participates in its own body slot ordering.
+            var row := _spread if mode == "sidebar" else _content
             if not _side:
-                _side = U.pad(_content,0,0)
+                _side = U.pad(row,0,0)
                 _side.name = "MenuSidebar"
-                var surface := U.sheet(_side,U.WHITE,U.R_CARD,0,0)
-                U.min_width(surface,U.BOOK_NAV_WIDTH)
-                var view := U.scroll(surface)
-                view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-                view.accessibility_name = picker.accessibility_name
-                var inset := U.pad(view,U.XXS,U.XS)
-                U.stretch(inset)
-                _side_buttons = U.col(inset,U.XXS)
-            _content.move_child(_side,0 if mode == "leading" else 1)
+                _side_view = U.scroll(_side)
+                U.min_width(_side_view,U.BOOK_NAV_WIDTH)
+                _side_view.accessibility_name = picker.accessibility_name
+                _side_view.follow_focus = false
+                _side_view.get_v_scroll_bar().changed.connect(_reveal_category,CONNECT_DEFERRED)
+                _side_pad = U.pad(_side_view,U.XXS,U.SM)
+                U.stretch(_side_pad)
+                _side_buttons = U.col(_side_pad,U.XXS)
+            elif _side.get_parent() != row:
+                _side.reparent(row,false)
+            U.separation(_side_buttons,U.SM if mode == "sidebar" else U.XXS)
+            _side_view.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if mode == "sidebar" else ScrollContainer.SCROLL_MODE_RESERVE
+            for edge in ["left","right"]:
+                U.bind_appearance(_side_pad,NodePath("theme_override_constants/margin_" + edge),
+                    U.px.bind(U.SM if mode == "sidebar" else U.XXS))
+            row.move_child(_side,1 if mode == "trailing" else 0)
             parent = _side_buttons
         "top":
             if not _top:
@@ -435,8 +629,6 @@ func _arrange_navigation(mode: String) -> void:
                 _top.name = "MenuTopNavigation"
                 _top_buttons = MenuLayout.flow(_top,U.SM)
             parent = _top_buttons
-        "picker":
-            return
     if parent == _navigation_parent: return
     for button: Button in navigation.values():
         _navigation_parent.remove_child(button)
@@ -476,7 +668,7 @@ func _fit() -> void:
     if _positioning or not is_inside_tree(): return
     _positioning = true
     var focus := get_viewport().gui_get_focus_owner()
-    var focused_key: Variant = navigation.find_key(focus) if _layout else null
+    var focused_key: Variant = navigation.find_key(focus)
     var keyboard_focus := is_instance_valid(focus) and focus.has_focus(true)
     var area: Vector2 = _app.ui.overlay.size
     var width_token: StringName = _layout.get("width",U.BOOK_WIDTH)
@@ -491,13 +683,21 @@ func _fit() -> void:
         minimum_tab_height = maxi(minimum_tab_height,ceili(button.get_combined_minimum_size().y))
     rail.visible = _navigation_mode == "rail" and area.x >= target.x + side + gutter and \
         minf(max_height,target.y) >= (minimum_tab_height + U.px(U.SELECT))*count+gutter*2
-    if not rail.visible: side = gutter
+    _sidebar_width = 0
+    if _navigation_mode == "sidebar" and area.x >= target.x + U.px(U.BOOK_NAV_WIDTH) + gutter*3.:
+        _sidebar_width = U.px(U.BOOK_NAV_WIDTH) + U.px(U.LG)
+        side = minf(side,maxf(gutter,area.x-target.x-_sidebar_width-gutter))
+    elif not rail.visible: side = gutter
     var anchor: String = _layout.get("anchor", "left")
     var max_width := maxf(area.x - side - (side if anchor == "center" else gutter),0.)
-    var width := minf(target.x,max_width)
+    var width := minf(target.x+_sidebar_width,max_width)
     if _expanded_width:
         var wider := maxf(target.x,U.px(_expanded_width))
-        width = lerpf(width,minf(wider,max_width),_expansion)
+        width = minf(roundf(lerpf(width,minf(wider+_sidebar_width,max_width),_expansion)),max_width)
+    elif _return_width > 0.:
+        # Snap the moving edge to the canvas grid. Fractional tail samples
+        # can otherwise leave Control just short of the final resting width.
+        width = minf(roundf(width + _return_width),max_width)
     size = Vector2(width,minf(target.y,max_height))
     var x := side
     match anchor:
@@ -509,7 +709,7 @@ func _fit() -> void:
         "center": y = maxf(top,(area.y-size.y)*.5)
         "bottom": y = maxf(top,area.y-size.y-gutter)
     position = Vector2(x,y)
-    var compact := size.x < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
+    var compact := size.x - _sidebar_width < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
     _side_inset = U.px(U.LG) if _plain else U.px(U.LG if compact else U.SECTION) + U.px(U.SNUG) - U.px(U.SELECT)
     _set_side_insets(_trail_pad)
     _set_side_insets(_heading_pad)
@@ -519,9 +719,9 @@ func _fit() -> void:
     _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact or _plain else U.XXL))
     if _navigation_mode == "rail": _fit_rail(gutter)
     if not rail.visible: _tip.hide()
-    _size_title()
     if not _plain: _size_perch()
     _fit_labeled_navigation()
+    size_title()
     _positioning = false
     _restore_navigation_focus(focused_key,keyboard_focus)
 
@@ -546,8 +746,16 @@ func _fit_labeled_navigation() -> void:
         _menu_pad.get_theme_constant("margin_bottom") - _heading_pad.get_combined_minimum_size().y - U.px(U.SM)
     for slot in [_trail_pad,_footer_pad]:
         if slot and slot.visible: available_height -= slot.get_combined_minimum_size().y + U.px(U.SM)
-    if _side:
+    if _navigation_mode == "sidebar":
+        _side.visible = _sidebar_width > 0
+        # The scroll viewport needs breathing room for the focus ring. Put
+        # it in the book's margin so the first row lines up with the title.
+        _side.add_theme_constant_override("margin_top",-U.px(U.SM))
+        _side.add_theme_constant_override("margin_left",U.px(U.LG))
+        _side.add_theme_constant_override("margin_right",0)
+    elif _side:
         var leading := _navigation_mode == "leading"
+        _side.add_theme_constant_override("margin_top",0)
         _side.visible = (leading or _navigation_mode == "trailing") and \
             inner_width >= U.px(U.BOOK_NAV_WIDTH) + U.px(U.LIMIT) + U.px(U.MD) and \
             available_height >= U.px(U.ROW_MD) + U.px(U.TOOL)
@@ -603,7 +811,7 @@ func _leave(key: String, focus := false) -> void:
 
 func _slide(key: String, animate := true) -> void:
     var button: Button = navigation[key]
-    var x := -float(U.px(U.SM)) if _current == key or _hover == key or button.has_focus() else 0.
+    var x := -float(U.px(U.SM)) if (not _searching and _current == key) or _hover == key or button.has_focus() else 0.
     if _motion.get(key) and _motion[key].is_valid(): _motion[key].kill()
     if animate and button.visible and not is_equal_approx(x,button.position.x):
         _motion[key] = U.motion(button,func(value: float): button.position.x = value,button.position.x,x,.12)

@@ -3,6 +3,7 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const Apps := preload("res://desktop/linux_apps.gd")
+const AppKeys := preload("res://desktop/app_key_shortcuts.gd")
 const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Overflow := preload("res://ui/hud_overflow.gd")
 const Agents := preload("res://ui/tutorial_agents.gd")
@@ -16,7 +17,7 @@ const ICON_SIZE_LIMITS := Vector2i(60,160)
 const ICON_SIZE_STEP := 5
 const APPEARANCE_DEFAULTS := {"icon_size_percent":100, "custom_icon_circles":false,
     "top_direction":"both", "bottom_direction":"both"}
-const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
+const EDIT_HINT := "\nRight-click or Shift + F10 to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
 const NAMES := {"launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
 const KEYS := {"bag":"I", "build":"B", "islands":"T", "help":"F1", "settings":"Esc"}
@@ -390,7 +391,8 @@ func _fit_line(placed: Array[Rect2], sizes: Array[Vector2], bounds: Rect2, gap: 
 
 
 func _more_button(frame: Control, corner: String, ids: Array, labeled: bool) -> Button:
-    var label := L10n.text("Show all %s HUD shortcuts") % corner
+    var edge := L10n.text("top") if corner == "top" else L10n.text("bottom")
+    var label := L10n.text("Show all %s HUD shortcuts") % edge
     var slot: Control = ui.play_motion.slot(frame)
     var button: Button = U.round_btn(slot,"more",label,Callable(),U.TOOL) if labeled \
         else ui._shortcut(slot,"more","",Callable(),label,corner == "top")
@@ -449,6 +451,7 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
     else:
         button = ui._shortcut(parent,icon,key if key.length()<=3 and not in_overflow and not native_app else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
+    if in_overflow: button.set_meta("shortcut_title",title)
     button.accessibility_name = L10n.text(TIPS[id]) if TIPS.has(id) else title
     if app_keys and (app.monitors.workspace.keys.bindings or not app_keys.stock_action_enabled(id)):
         button.accessibility_name = title + ("    " + key if key else "")
@@ -481,18 +484,16 @@ func _label_button(slot: Control, icon: String, title: String, action: Callable,
 
 
 func _edit(event: InputEvent, corner: String, id: String) -> void:
-    if app.feeds.nested:
-        var keys = app.monitors.workspace.app_keys
+    if not AppKeys.context_event(event): return
+    app.consume()
+    close_overflow(false)
+    # More opens this corner's editor and has no action in the catalog.
+    if app.feeds.nested and actions.has(id):
         var icon: String = actions[id][1]
-        if Apps.uses_native_icon(icon) and keys.context_event(event):
-            app.consume()
-            close_overflow(false)
-            keys.edit(icon.trim_prefix("app_"),{"corner":corner,"shortcut":id})
+        if Apps.uses_native_icon(icon):
+            app.monitors.workspace.app_keys.edit(icon.trim_prefix("app_"),{"corner":corner,"shortcut":id})
             return
-    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-        app.consume()
-        close_overflow(false)
-        app.open("hud_shortcuts",{"corner":corner,"shortcut":id})
+    app.open("hud_shortcuts",{"corner":corner,"shortcut":id})
 
 
 func _activate(id: String) -> void:

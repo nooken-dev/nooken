@@ -2,6 +2,7 @@ extends RefCounted
 const Streams=preload("res://world/streams/streams.gd")
 const U=preload("res://ui/paint.gd")
 const Layout=preload("res://ui/menu_layout.gd")
+const AppKeys=preload("res://desktop/app_key_shortcuts.gd")
 const HOME_PREVIEWS=preload("res://assets/art/build_homes.png")
 const HOME_CELL=Vector2(176,128)
 const HOME_HELP={
@@ -46,6 +47,8 @@ var list_row:HBoxContainer
 var visible_choices:=[]
 var pinned:Array=[]
 var _catalog_grid:GridContainer
+var _catalog_tabs:Dictionary={}
+var _catalog_search:LineEdit
 var _catalog_empty:Label
 var _catalog_terms:PackedStringArray
 const SUGGEST={
@@ -155,21 +158,35 @@ func _catalog(params:Dictionary):
     if not params.get("section","") in groups:
         params.section=b.section if b.section in groups else groups.front()
     var tabs:=Layout.tiles(results,4,U.NORMAL,U.SM)
+    _catalog_tabs.clear()
     for group in groups:
-        var tab:=U.button(tabs,_label(group),app.open.bind("build_catalog",{"section":group}),U.FACE,U.INK,"",U.TOOL)
+        var tab:=U.secondary(tabs,_label(group),_catalog_section.bind(group),"",U.TOOL)
         U.stretch(tab)
         U.set_choice(tab,group==params.section,false)
         tab.name="Catalog"+group
-    var search:=U.input(results,L10n.text("Find in %s") % _label(params.section),params.get("query",""))
-    search.name="CatalogSearch"
-    search.text_changed.connect(_filter_catalog)
-    search.text_submitted.connect(_pick_first)
-    _catalog_grid=Layout.tiles(results,5,U.TILE_MD,U.MD)
+        _catalog_tabs[group]=tab
+    _catalog_search=U.input(results,L10n.text("Find in %s") % _label(params.section),params.get("query",""))
+    _catalog_search.name="CatalogSearch"
+    _catalog_search.accessibility_name=_catalog_search.placeholder_text
+    _catalog_search.text_changed.connect(_filter_catalog)
+    _catalog_search.text_submitted.connect(_pick_first)
+    _catalog_grid=Layout.tiles(results,5,U.TILE_MD,U.GAP)
     _catalog_empty=U.wrap(U.txt(results,L10n.text("No matching pieces. Try a shorter name."),U.BODY,U.SOFT))
-    _filter_catalog(search.text)
+    _filter_catalog(_catalog_search.text)
     var actions:=Layout.flow(page)
-    U.button(actions,L10n.text("Layouts"),app.modules.plans.library,U.FACE,U.INK,"grid").name="CatalogLayouts"
-    U.button(actions,L10n.text("Build tools"),app.open.bind("build"),U.ACTIVE,U.ACTIVE_INK,"sliders").name="CatalogTools"
+    U.secondary(actions,L10n.text("Layouts"),app.modules.plans.library,"grid").name="CatalogLayouts"
+    U.primary(actions,L10n.text("Build tools"),app.open.bind("build"),"sliders").name="CatalogTools"
+
+func _catalog_section(group:String):
+    # Keep the same window, search field and keyboard focus while browsing.
+    if group==app.args.section:return
+    U.set_choice(_catalog_tabs[app.args.section],false,false)
+    app.args.section=group
+    U.set_choice(_catalog_tabs[group],true,false)
+    _catalog_search.placeholder_text=L10n.text("Find in %s") % _label(group)
+    _catalog_search.accessibility_name=_catalog_search.placeholder_text
+    _catalog_search.text=""
+    _filter_catalog("")
 
 func _pick_first(_query:String):
     if _catalog_grid.get_child_count():
@@ -262,7 +279,8 @@ func render():
         roof.tooltip_text=L10n.text("Toggle roof cutaway   H")
     if not b.only_place:
         buttons.Islands=_icon(line,"location",L10n.text("Open Travel"),app.open.bind("islands"))
-    var done=U.button(root,L10n.text("Done"),app.close_all,U.ACTIVE,U.ACTIVE_INK,"check",U.HERO)
+    var done:=U.cancel(root,L10n.text("Cancel"),app.close_all,"close",U.HERO) if b.only_place else U.primary(root,L10n.text("Done"),app.close_all,"check",U.HERO)
+    done.name="CancelPlacement" if b.only_place else "BuilderDone"
     U.anchor(done,Control.PRESET_TOP_RIGHT,Vector2(U.px(U.TILE_LG),U.px(U.HERO)),Vector2(-1,1)*U.px(U.XXL))
     var tools=U.sheet(root,U.PAPER,U.R_GROUP,U.GAP,U.GAP)
     tools.visible=not b.only_place
@@ -278,13 +296,13 @@ func render():
         U.style_shortcut(tool,active,U.R_FRAME)
         tool.disabled=t[2]=="move" and not b.selected
     if b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
-    var deep:int=84 if minimized or b.only_place else 206
-    var tray=U.sheet(root,U.PAPER,U.R_FRAME,U.LG,U.GAP)
-    var target_w=1110. if b.only_place else 1224.
-    U.anchor(tray,Control.PRESET_CENTER_BOTTOM,Vector2(target_w,deep),Vector2(0,-23))
-    var main=U.col(tray,U.SNUG)
-    var tabs=U.row(main,U.SM)
+    var tray:PanelContainer
+    dock=null
     if not b.only_place:
+        tray=U.sheet(root,U.PAPER,U.R_FRAME,U.LG,U.MD)
+        tray.name="BuilderTray"
+        var main:=U.col(tray,U.SM)
+        var tabs:=U.row(main,U.SM)
         if category=="Find":
             _icon(tabs,"back",L10n.text("Back to categories"),close_search)
             U.glyph(tabs,"find",U.ICON_LG,U.PINE)
@@ -295,50 +313,57 @@ func render():
                 wants_focus=false
                 find_box.call_deferred("grab_focus")
                 find_box.call_deferred("select_all")
-            U.txt(tabs,L10n.text("Enter to place    ·    Right-click to pin"),U.SMALL,U.SOFT)
+            U.txt(tabs,L10n.text("Enter to place   ·   Shift + F10 to pin"),U.SMALL,U.SOFT)
         else:
-            var category_row: HBoxContainer = tabs
-            var category_scroll: ScrollContainer
-            if not db.shared_objects.entries.is_empty():
-                category_scroll = U.scroll(tabs, 0., true)
-                U.min_height(category_scroll, U.ROW_LG)
-                category_row = U.row(category_scroll, U.SM)
+            var category_scroll:=U.scroll(tabs,0.,true)
+            U.min_height(category_scroll,U.HERO)
+            var category_row:=U.row(category_scroll,U.SM)
+            category_row.size_flags_vertical=Control.SIZE_EXPAND_FILL
             for group in groups:
                 var selected:bool=b.section==group
                 var cat=U.button(category_row,_label(group),_pick_category.bind(group),U.FACE,U.INK,"",U.TOOL,U.SM)
                 U.set_choice(cat,selected,false)
                 buttons[group]=cat
-                if selected and category_scroll: category_scroll.ensure_control_visible.call_deferred(cat)
-            if not category_scroll: U.gap(tabs)
+                if selected:category_scroll.ensure_control_visible.call_deferred(cat)
             buttons.Catalog=_icon(tabs,"build",L10n.text("Open build catalog"),app.open.bind("build_catalog",{"section":category}))
             buttons.Find=_icon(tabs,"find",L10n.text("Search everything    Ctrl + F"),start_search)
-        buttons.Pins=U.round_btn(tabs,"pin",L10n.text("Pinned pieces    ·    Right-click a piece to pin it"),_pick_category.bind(L10n.text("Pins")),U.ACTION,U.ACTIVE if category=="Pins" else U.FACE,U.ACTIVE_INK if category=="Pins" else U.INK)
+        buttons.Pins=U.round_btn(tabs,"pin",L10n.text("Pins")+"\n"+L10n.text("Right-click a piece or press Shift + F10 to pin it."),_pick_category.bind("Pins"),U.ACTION,U.ACTIVE if category=="Pins" else U.FACE,U.ACTIVE_INK if category=="Pins" else U.INK)
         _icon(tabs,"folder",L10n.text("My layouts"),app.modules.plans.library)
         _icon(tabs,"up" if minimized else "down",L10n.text("Expand") if minimized else L10n.text("Collapse"),_collapse)
-    else:
-        U.texture(tabs,U.Art.item(db,b.base[0]),U.EMBLEM)
-        U.trim(U.txt(tabs,db.title(b.base[0].id),U.LEAD,U.INK,U.HEAVY))
-        U.txt(tabs,L10n.text("Aim at a surface to set it down"),U.SMALL,U.SOFT,U.REGULAR)
-        U.button(tabs,L10n.text("Cancel"),app.close_all,U.CANCEL_FILL,U.ACTIVE_INK)
-    if not minimized and not b.only_place:
-        dock=U.scroll(main,124,true)
-        var choices=U.row(dock,U.SM)
-        list_row=choices
-        visible_choices=[]
-        if category in ["Find","Pins"]:_results()
-        else:_populate(choices,category)
-        dock.set_deferred("scroll_horizontal",scroll_position)
-    else:dock=null
+        if not minimized:
+            dock=U.scroll(main,0.,true)
+            U.min_height(dock,U.NORMAL)
+            list_row=U.row(dock,U.SM)
+            visible_choices=[]
+            if category in ["Find","Pins"]:_results()
+            else:_populate(list_row,category)
+            dock.set_deferred("scroll_horizontal",scroll_position)
     hint_shell=U.sheet(root,&"catalog.render_panel",U.R_CARD,U.LG,U.SM)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
     hint=U.txt(hint_shell,"",U.SMALL,U.KEYCAP)
-    U.anchor(hint_shell,Control.PRESET_CENTER_BOTTOM,Vector2(0,42),Vector2(0,-deep-36))
+    _fit_tray(tray,hint_shell)
     _feedback("",true)
     if b.selected and b.mode=="select":
         _selection(done,hint_shell)
         var finish_button: Button = buttons.get(finish_focus)
         if finish_button: finish_button.grab_focus.call_deferred()
     b.fingerprint=""
+
+func _fit_tray(tray:PanelContainer,instruction:PanelContainer):
+    var fit:=func():
+        if not instruction.is_inside_tree():return
+        var bottom:=U.px(U.XXL)
+        if tray:
+            # Keep the tools visible. Only the categories and pieces scroll.
+            var width:=minf(root.size.x-2*bottom,9*U.px(U.NORMAL)+8*U.px(U.SM)+2*U.px(U.LG))
+            U.anchor(tray,Control.PRESET_CENTER_BOTTOM,Vector2(width,0),Vector2(0,-bottom))
+            bottom+=tray.size.y+U.px(U.MD)
+        U.anchor(instruction,Control.PRESET_CENTER_BOTTOM,Vector2.ZERO,Vector2(0,-bottom))
+    root.resized.connect(fit)
+    instruction.tree_exiting.connect(func():root.resized.disconnect(fit),CONNECT_ONE_SHOT)
+    if tray:tray.minimum_size_changed.connect(fit)
+    U.watch_palette(instruction,fit)
+    fit.call()
 
 func _feedback(words:String,valid:bool):
     if not is_instance_valid(hint):return
@@ -375,13 +400,10 @@ func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),
     var active:bool=not sheet and (id==b.kind or b.plan.get("uid","")==id) and b.mode!="move"
     if not action.is_valid():
         action=app.open.bind("build",{"kind":id,"style":b.tint,"home_plan":b.home_plan}) if sheet else b.choose.bind(id)
-    var tile=U.button(p,"",action,U.FACE,U.INK,"",U.NORMAL if sheet else U.TILE_MD,0,U.R_CONTROL)
+    var tile=U.shortcut_tile(p,action,U.NORMAL if sheet else U.TILE_MD,active)
     tile.accessibility_name=label
-    U.style_shortcut(tile,active,U.R_CONTROL)
     if sheet:U.stretch(tile)
     else:U.min_width(tile,U.NORMAL)
-    tile.tooltip_text=label+(L10n.text("   ·   Right-click to unpin") if id in pinned else L10n.text("   ·   Right-click to pin"))
-    if id in HOME_HELP:tile.tooltip_text+="\n"+L10n.text(HOME_HELP[id])
     tile.gui_input.connect(_pin_event.bind(id))
     visible_choices.append(id)
     var items=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
@@ -390,11 +412,21 @@ func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),
     if sheet:
         Layout.caption(tile,items,label,active).name="CatalogLabel"
     else:
-        U.trim(U.txt(items,label,U.CAPTION,U.ACTIVE_INK if active else U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
-    if id in pinned:
-        var icon=U.glyph(tile,"pin",U.ICON_MD,&"catalog.tile_icon",true)
-        U.anchor(icon,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-1,1)*U.px(U.SM))
+        U.trim(U.txt(items,label,U.SMALL,U.ACTIVE_INK if active else U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+    _update_pin(tile,id)
     buttons[id]=tile
+
+func _update_pin(tile:Button,id:String):
+    var pin:Control=tile.get_node_or_null("PinnedMark")
+    if id in pinned and not pin:
+        pin=U.glyph(tile,"pin",U.ICON_MD,&"catalog.tile_icon",true)
+        pin.name="PinnedMark"
+        U.anchor(pin,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-1,1)*U.px(U.SM))
+    if pin:pin.visible=id in pinned
+    var action:=L10n.text("Right-click or Shift + F10 to unpin") if id in pinned else L10n.text("Right-click or Shift + F10 to pin")
+    tile.accessibility_description=action
+    tile.tooltip_text=tile.accessibility_name+"\n"+action
+    if id in HOME_HELP:tile.tooltip_text+="\n"+L10n.text(HOME_HELP[id])
 
 func start_search():
     if b.only_place:return
@@ -423,14 +455,21 @@ func _submit(_value:String):
     buttons[visible_choices.front()].pressed.emit()
 
 func _pin_event(event:InputEvent,id:String):
-    if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_RIGHT or not event.pressed:return
-    buttons[id].accept_event()
+    if not AppKeys.context_event(event):return
+    var tile:Button=buttons[id]
+    tile.accept_event()
     if id in pinned:pinned.erase(id)
     else:pinned.append(id)
     db.settings.build_pins=pinned
     db.remember()
-    if app.mode=="build_catalog":_filter_catalog.call_deferred(app.args.query)
-    else:queue()
+    if app.mode=="build" and category=="Pins":
+        var index:=visible_choices.find(id)
+        var focused:=tile.has_focus()
+        _results()
+        if focused:
+            var target:Button=buttons.Pins if not visible_choices else buttons[visible_choices[mini(index,visible_choices.size()-1)]]
+            target.grab_focus.call_deferred()
+    else:_update_pin(tile,id)
 
 func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bool:
     if app.mode=="build" and category=="Pins":return id in pinned
@@ -499,7 +538,7 @@ func _results():
     if options.is_empty():
         U.gap(list_row,U.XXL)
         U.glyph(list_row,"pin" if category=="Pins" else "find",U.ICON_XL,U.TEAL)
-        U.txt(list_row,L10n.text("Right-click a piece in the catalog to keep it here.") if category=="Pins" else L10n.text("No matches here. Try a shorter name."),U.BODY,U.SOFT)
+        U.txt(list_row,L10n.text("Right-click a piece or press Shift + F10 to pin it.") if category=="Pins" else L10n.text("No matches here. Try a shorter name."),U.BODY,U.SOFT)
 
 func _pick_category(next:String):
     b.section=next
@@ -582,23 +621,28 @@ func _selection_swatches(parent: Control, pieces: Array[Dictionary]) -> void:
     if not pieces.all(func(piece): return int(piece.style) == style): style = -1
     for i in colors.size():
         var tooltip := L10n.text("Finish %d") % (i + 1)
-        var button := U.round_btn(palette,"",tooltip,b.repaint_selection.bind(i),U.COMPACT)
+        var button := U.finish_swatch(palette,tooltip,colors[i],style == i,b.repaint_selection.bind(i),U.COMPACT)
         button.name = "BuilderFinish%d" % (i + 1)
-        U.set_choice(button,style == i)
-        button.accessibility_name = tooltip + (L10n.text(", selected") if style == i else "")
-        var color := U.panel(button,colors[i],U.R_FRAME)
-        U.anchor(color,Control.PRESET_CENTER,Vector2.ONE * U.px(U.ICON_MD))
         buttons[button.name] = button
 func _placement():
     var wrap=U.sheet(root,U.PAPER,U.R_GROUP,U.LG,U.LG)
     var group_move:bool=b.mode=="move" and b.base.size()>1
-    U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(231,168 if group_move else 245),Vector2(-27,-84 if b.mode=="room" else -55))
+    wrap.grow_vertical=Control.GROW_DIRECTION_BOTH
+    wrap.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+    U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(U.px(U.PICKER),0),Vector2(-U.px(U.XXL),0 if b.only_place else -U.px(U.HERO)))
     var stack=U.col(wrap,U.SM)
     var name: String = L10n.text(NAMES[b.kind]) if NAMES.has(b.kind) else db.catalog_name(b.kind)
     if not name: name = L10n.text(NAMES.get(b.mode,L10n.text("Place")))
     if b.kind=="layout":name=b.plan.name
+    if b.only_place:
+        U.texture(stack,U.Art.item(db,b.base[0]),U.EMBLEM)
+        name=db.title(b.base[0].id)
     if group_move:name="Move %d pieces"%b.base.size()
-    U.trim(U.txt(stack,name,U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+    var title:=U.wrap(U.txt(stack,name,U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+    title.max_lines_visible=2
+    title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+    title.mouse_filter=Control.MOUSE_FILTER_PASS
+    title.tooltip_text=name
     if b.mode in ["move","place","room"]:
         var line=U.row(stack,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         _icon(line,"left",L10n.text("Rotate left"),b.rotate.bind(false,-1.))
@@ -661,9 +705,9 @@ func _placement():
         var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES
         for i in 6:
             var current:int=b.plan_dye if b.kind=="layout" else b.tint
-            var button=U.round_btn(grid,"check" if current==i else "",L10n.text("Finish %d")%(i+1),b.tint_to.bind(i),U.TOOL if b.kind=="project_home" else U.ACTION,colors[i],U.WHITE)
+            var button=U.finish_swatch(grid,L10n.text("Finish %d")%(i+1),colors[i],current==i,b.tint_to.bind(i),
+                U.TOOL if b.kind=="project_home" else U.ACTION)
             buttons["swatch_"+str(i)]=button
-            if current!=i:button.icon=null
     if b.kind=="project_home":
         var options=U.row(stack,U.SNUG)
         buttons.FindPlot=U.button(options,L10n.text("Next plot") if b.plot_count>1 else L10n.text("Find plot"),b.find_plot,U.MINT,U.PINE,"location",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
@@ -672,7 +716,7 @@ func _placement():
         buttons.PlaceHome=U.button(options,L10n.text("Build here"),b.place_center,U.PINE,U.WHITE,"check",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
         buttons.PlaceHome.tooltip_text=L10n.text("Build at the center of the view. Click on the ground to place elsewhere.")
         U.stretch(buttons.PlaceHome)
-    U.button(stack,L10n.text("Cancel"),app.close_all if b.only_place else b.reset,U.CANCEL_FILL,U.ACTIVE_INK,"close",U.TOOL)
+    if not b.only_place:U.cancel(stack,L10n.text("Cancel"),b.reset,"close",U.TOOL)
 
 func _project_plan(stack:Control,card:Control):
     U.anchor(card,Control.PRESET_CENTER_RIGHT,Vector2(298,562),Vector2(-27,-79))

@@ -3,6 +3,7 @@ extends "res://qa/ui_test.gd"
 ## desktops expose a live dock. Other hosts edit the same stock sections.
 const U := preload("res://ui/paint.gd")
 const Motion := preload("res://ui/hud_motion.gd")
+const Book := preload("res://ui/menu_book.gd")
 
 
 # Keep connection changes in memory on every platform. The CLI fixture has
@@ -46,6 +47,29 @@ func _press(id: String) -> bool:
     return true
 
 
+func _direct_links() -> void:
+    for sample in [
+        [["desktop.dock"], "desktop"],
+        [["desktop.layout", "desktop.windows"], "desktop"],
+        [["desktop.windows", "desktop.layout"], "desktop"],
+        [["input.shortcuts"], "controls"],
+        [[], "system"],
+    ]:
+        var category: String = sample[1]
+        var target := {"sections":sample[0]} if sample[0] else {}
+        game.open("stock_settings",target,false)
+        await process_frame
+        await process_frame
+        var picker := _control("SettingsCategory") as OptionButton
+        check(picker.selected == Book.SETTINGS.keys().find(category)
+            and _control("MenuParent").text == Book.SETTINGS[category][0],
+            "The picker and Back label agree on the owner of " + str(sample[0]))
+        if not await _press("MenuBack"): return
+        check(game.mode == "settings" and game.args.category == category,
+            "Back from a direct link returns to " + category)
+    game.close_all()
+
+
 func _desktop() -> void:
     game.open("settings", {"category":"desktop"})
     await create_timer(.28).timeout
@@ -62,9 +86,10 @@ func _desktop() -> void:
         and _control("StockSearch") != null, "Window appearance opens its stock fields")
     var sample = _control("WindowPreview")
     var window = _control("PreviewWindow")
+    var border := U.color(&"desktop.window_border")
     check(sample.style.border_width_px == 4. and sample.style.corner_radius_px == 12.
-        and sample.style.border_color == U.color(U.ACTIVE) and not sample.style.show_shadow,
-        "The window preview follows the stock frame and current accent")
+        and sample.style.border_color == border and not sample.style.show_shadow,
+        "The window preview follows the stock frame and desktop border palette")
     if window:
         var selected: bool = window._selected
         window.highlight(true)
@@ -72,14 +97,17 @@ func _desktop() -> void:
         window.highlight(false)
         var inactive_ink: Color = window._corners.get_shader_parameter("border_color")
         window.highlight(selected)
-        check(active_ink == U.color(U.ACTIVE) and inactive_ink != active_ink,
-            "Focusing a window gives its outline the full accent")
+        check(active_ink == border and inactive_ink != active_ink,
+            "Focusing a window restores the full desktop border color")
     var bounds := _control("WindowExample").get_global_rect()
     check(game.ui.overlay.get_global_rect().encloses(bounds),"Window preview fits inside the viewport")
-    if not sample._slot.visible:
-        var settings: Rect2 = sample._book.sheet.get_global_rect()
-        check(bounds.size.is_equal_approx(settings.size) and is_equal_approx(bounds.position.y,settings.position.y),
-            "Both panels share the same width, height and top edge")
+    var settings: Rect2 = sample._book.sheet.get_global_rect()
+    if sample._slot.visible:
+        check(settings.encloses(bounds),"Inline window preview stays inside the menu")
+    else:
+        check(bounds.position.x > settings.end.x and bounds.size.x >= U.px(U.LIMIT)+U.px(U.NORMAL)
+            and is_equal_approx(bounds.size.y,settings.size.y) and is_equal_approx(bounds.position.y,settings.position.y),
+            "The window preview has room for its toolbar and aligns beside the whole menu")
     var picker := _control("PreviewSource")
     var ring: StyleBoxFlat = picker.get_theme_stylebox("focus")
     var face: StyleBoxFlat = picker.get_theme_stylebox("normal")
@@ -111,7 +139,7 @@ func _desktop() -> void:
     opacity.value = saved_opacity
     if not await _press("MenuBack"): return
     if game.feeds.nested and not await _press("DoneWindowSettings"): return
-    check(game.mode == "settings" and game.args.category == "desktop", "Window settings return to Desktop & HUD")
+    check(game.mode == "settings" and game.args.category == "desktop", "Window settings return to Desktop")
     if not await _press("OpenDockSettings"): return
     if game.feeds.nested:
         var dock = game.monitors.workspace.dock
@@ -124,6 +152,9 @@ func _desktop() -> void:
         if not await _press("dock_position0"): return
         check(dock.edge == "top", "Move the live dock to the top")
         var before: int = dock.items.count("divider")
+        var tools := game.ui.overlay.find_child("DockSeparators",true,false) as HFlowContainer
+        check(tools and tools.find_child("AddDockDivider",true,false) and tools.find_child("AddDockSplitter",true,false),
+            "Dock separators stay together outside the hidden items list")
         if not await _press("AddDockDivider"): return
         check(dock.items.count("divider") == before + 1, "Add a divider to the dock")
         if not await _press("ResetDockItems"): return
@@ -133,7 +164,11 @@ func _desktop() -> void:
         check(game.mode == "stock_settings" and game.args.get("sections") == ["desktop.dock"]
             and _control("StockSearch") != null, "Edit dock defaults on a host without live desktop windows")
         if not await _press("MenuBack"): return
-    check(game.mode == "settings" and game.args.category == "desktop", "Dock settings return to Desktop & HUD")
+    check(game.mode == "settings" and game.args.category == "desktop", "Dock settings return to Desktop")
+    var categories := _control("SettingsCategory") as OptionButton
+    categories.item_selected.emit(Book.SETTINGS.keys().find("hud"))
+    await process_frame
+    check(game.args.category == "hud", "Pick Island HUD from the category list")
     if not await _press("OpenHudAnimation"): return
     var scroll := _control("SettingsScroll")
     var sheet := _control("OptionsPage")
@@ -149,7 +184,7 @@ func _desktop() -> void:
     if not await _press("HudMotionDefaults"): return
     check(Motion.preferences(game.db.settings.hud_animation) == Motion.DEFAULTS, "Reset the motion settings")
     if not await _press("HudMotionDone"): return
-    check(game.mode == "settings" and game.args.category == "desktop", "HUD animation returns to Desktop & HUD")
+    check(game.mode == "settings" and game.args.category == "hud", "HUD animation returns to Island HUD")
 
 
 func _plugins() -> void:
@@ -178,7 +213,7 @@ func exercise() -> void:
     DirAccess.make_dir_recursive_absolute(folder)
     var config := folder.path_join("qa.toml")
     var file := FileAccess.open(config, FileAccess.WRITE)
-    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n")
+    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n[plugins]\ntailscale_enabled = true\n")
     file.close()
     OS.set_environment("PUFFIN_GAME_CONFIG", config)
     root.size = Vector2i(1920, 1080)
@@ -197,6 +232,7 @@ func exercise() -> void:
         U.apply_theme("dark" if canvas.x == 1366 else "light")
         game.ui.overlay.size = canvas
         print("Desktop preferences at ", canvas)
+        await _direct_links()
         await _desktop()
         game.close_all()
         await _plugins()

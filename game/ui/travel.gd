@@ -124,18 +124,19 @@ func island_map(params: Dictionary) -> void:
     if key!="bay":
         U.round_btn(footer,"edit",L10n.text("Edit name and landscape"),app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG).name = "EditIsland"
     U.glyph(footer,"location",U.ICON,U.HEADING_INK)
-    var caption=U.col(footer,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
+    var caption=U.col(footer,U.XXS,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(caption)
     pin_label=U.trim(U.txt(caption,"",U.BODY,U.INK,U.HEAVY))
     description=U.trim(U.txt(caption,"",U.SMALL,U.SOFT,U.REGULAR))
-    build_button=U.button(footer,L10n.text("Build here"),_travel.bind(true),U.FACE,U.INK,"build",U.ACTION)
-    visit_button=U.button(footer,L10n.text("Visit"),_travel.bind(false),U.ACTIVE,U.ACTIVE_INK,"right",U.ACTION)
+    build_button=U.secondary(footer,L10n.text("Build here"),_travel.bind(true),"build")
+    visit_button=U.primary(footer,L10n.text("Visit"),_travel.bind(false),"forward")
     visit_button.name = "VisitIsland"
     var saved:Array=db.settings.get("landings",{}).get(key,[.16,4.95])
     if current==key and db.area!=key:
         var door=db.objects[db.area]
         _pick(Vector2(door.x,door.z),db.area)
     else:_pick(db.player if db.area==key else Vector2(saved[0],saved[1]),"")
+    chart.grab_focus(true)
 
 func _pick(pos:Vector2,id:String):
     marked=id
@@ -144,14 +145,19 @@ func _pick(pos:Vector2,id:String):
     var target:=_map_target(false)
     var way:=route(target)
     var here:=way==Route.HERE
-    pin_label.text=db.title(id) if id else ("You’re here" if here else "Your pin")
+    pin_label.text=db.title(id) if id else (L10n.text("You’re here") if here else L10n.text("Your pin"))
     description.text="%.1f, %.1f   ·   %s"%[spot.x,spot.y,db.title(selected)]
     if here:visit_button.text=L10n.text("Return")
     elif target.get("inside",false):visit_button.text=L10n.text("Go inside")
     elif way==Route.WALK:visit_button.text=L10n.text("Walk here")
     else:visit_button.text=L10n.text("Visit")
+    var symbol:="check" if here else ("home" if target.get("inside",false) else "forward")
+    if symbol!=visit_button.get_meta(&"button_symbol",""):
+        visit_button.set_meta(&"button_symbol",symbol)
+        U.glyph_icon(visit_button,symbol,U.ACTIVE_INK)
     visit_button.tooltip_text=L10n.text("Close map") if here else visit_button.text+" · "+pin_label.text
-    build_button.tooltip_text=L10n.text("Build outside") if target.get("inside",false) else L10n.text("Build at this pin")
+    build_button.text=L10n.text("Build outside") if target.get("inside",false) else L10n.text("Build here")
+    build_button.tooltip_text=build_button.text+" · "+pin_label.text
 
 func _remember_landing():
     if not db.outdoors(db.area):return
@@ -235,7 +241,7 @@ func region_form(params:Dictionary):
         roundi(U.px(U.BOOK_WIDTH)), roundi(U.px(U.BOOK_HEIGHT)))
     form_scroll = U.scroll(window)
     var root := U.col(U.stretch(U.pad(form_scroll, U.SM, U.SM)), U.MD)
-    var field := U.col(root,U.XS)
+    var field := U.col(root,U.XXS)
     U.txt(field,L10n.text("Island name"),U.SMALL,U.INK,U.HEAVY)
     name_box=U.input(field,L10n.text("Name your island"),db.title(editing) if editing else _default_name(setting))
     name_box.name = "IslandNameField"
@@ -258,7 +264,7 @@ func region_form(params:Dictionary):
         text.max_lines_visible=2
         text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
         U.stretch(text,true)
-        btn.tooltip_text=data[0]+" ? "+data[4]
+        btn.tooltip_text=L10n.text(data[0])+" · "+L10n.text(data[4])
     description=U.wrap(U.txt(root,"",U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     if not editing:
         var header=U.row(root)
@@ -278,17 +284,20 @@ func region_form(params:Dictionary):
             U.texture(stack,U.Art.icon(STARTS[i][0]),U.ICON_FEATURE)
             U.trim(U.txt(stack,STARTS[i][1],U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
             U.trim(U.txt(stack,STARTS[i][2],U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
-            card.tooltip_text=STARTS[i][1]+" ? "+STARTS[i][2]
+            card.tooltip_text=L10n.text(STARTS[i][1])+" · "+L10n.text(STARTS[i][2])
     var actions := Layout.flow(window)
     actions.alignment = FlowContainer.ALIGNMENT_END
-    U.button(actions,L10n.text("Cancel"),app.back,U.CANCEL_FILL,U.ACTIVE_INK)
-    save_button=U.button(actions,L10n.text("Save island") if editing else L10n.text("Create and visit"),_save,U.ACTIVE,U.ACTIVE_INK,"check" if editing else "right")
+    U.cancel(actions,L10n.text("Cancel"),app.back)
+    save_button=U.primary(actions,L10n.text("Save island") if editing else L10n.text("Create and visit"),_save,"check" if editing else "forward")
     save_button.name = "SaveIsland"
     form_error = U.wrap(U.txt(field, "", U.SMALL, U.CORAL, U.REGULAR))
     form_error.name = "IslandError"
     form_error.hide()
+    name_box.text_changed.connect(func(_text):form_error.hide())
     _style(setting)
     _start(starter)
+    name_box.grab_focus()
+    name_box.select_all()
 
 func _highlight(buttons:Dictionary,key):
     for id in buttons:
@@ -302,6 +311,7 @@ func _highlight(buttons:Dictionary,key):
 func _style(key:String):
     if not editing and (not name_box.text.strip_edges() or name_box.text==_default_name(setting)):
         name_box.text=_default_name(key)
+        form_error.hide()
     setting=key
     description.text=Chart.STYLES[key][4]+"."
     _highlight(styles,key)

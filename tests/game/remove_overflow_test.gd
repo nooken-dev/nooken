@@ -27,6 +27,11 @@ func exercise():
         var id := "overflow_%d" % i
         set_up.station(id, -6. + 6. * i, 0., 0., 0, db.active)
         desks.append(id + "_desk")
+    # Each stock desk has four items. Add a spare drive for the fifth
+    # tabletop slot so the overflow exercise still stores fifteen items.
+    for item: Dictionary in set_up.items.duplicate():
+        if item.id in desks:
+            set_up.top(item.id + "_spare", "usb", item, -.956, .267)
     var tops := []
     for item: Dictionary in set_up.items:
         if item.on: tops.append(item.id)

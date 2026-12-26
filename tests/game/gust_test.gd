@@ -154,18 +154,20 @@ func exercise():
 
 
 func _short_trips(world):
-    var flowers := ""
-    for o in db.objects.values():
-        if o.kind=="sunflowers" and Vector2(o.x,o.z).distance_to(Vector2(-14.2,-1.23))<.1:
-            flowers = o.id
-    check(not flowers.is_empty(),"Find the west garden sunflowers")
-    if not flowers:return
-    world.arrive("bay",Vector2(-14.55,.024),-.15)
+    # Place the obstacle and its destination in the west clearing, independent of starter plants.
+    var garden := Vector2(-12.5,10.9)
+    var flowers := "walk_sunflowers"
+    var issue: String = db.change({"put":[
+        db.create("windmill","walk_windmill",garden+Vector2(-.88,-1.57),.36,2,"bay"),
+        db.create("sunflowers",flowers,garden,.1,0,"bay")]})
+    check(issue.is_empty(),"Place the west garden walk fixture "+issue)
+    if issue:return
+    world.arrive("bay",garden+Vector2(-.35,1.25),-.15)
     game.open("item",{"id":flowers})
     await process_frame
     check(not game.ui.screen.find_child("GoThere",true,false),"No travel option beside the sunflowers")
     game.close_all()
-    world.arrive("bay",Vector2(-14.1,-4.65),0.)
+    world.arrive("bay",garden+Vector2(.1,-3.42),0.)
     game.open("item",{"id":flowers})
     await create_timer(.3).timeout
     var button: Button = game.ui.screen.find_child("GoThere",true,false)
@@ -186,7 +188,7 @@ func _short_trips(world):
     await keyboard(KEY_ESCAPE)
     check(db.area=="cottage" and not game.busy and db.native.can_stand(db.area,db.player,world.RADIUS),
         "Skip a flight and land safely inside the selected house")
-    game.open("islands",{})
+    game.open("island_map",{})
     await create_timer(.4).timeout
     var travel = game.modules.travel
     check(travel.visit_button.text=="Return","Current room on the map has no travel action")

@@ -22,9 +22,13 @@ PRINTF = re.compile(r"%%|%[-+0#]*\d*(?:\.\d+)?[vscdboxXoefgG]")
 FIELDS = re.compile(r"\{[\w.-]+\}")
 BBCODE = re.compile(r"\[/?(?:b|i|u|s|url|img|color|font|code)(?:=[^\]]+)?\]")
 WORDS = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+# A short label accidentally repeated dozens of times can expand a whole
+# menu. Ignore legitimate repeated key names already present in the source.
+REPEATED = re.compile(r"([^\W\d_][^\n]{0,31}?)\1{5,}", re.IGNORECASE)
 TEXT_PROPERTIES = {"text", "title", "tooltip_text", "placeholder_text", "dialog_text",
                    "accessibility_name", "accessibility_description"}
 PAINT_ARGS = {
+    "primary": (1,), "secondary": (1,), "cancel": (1,), "danger": (1,),
     "txt": (1,), "button": (1,), "round_btn": (2,), "dropdown": (1,), "toggle": (1,),
     "input": (1,), "text_box": (1, 3), "key": (1,), "badge": (1,), "category": (1,), "badge_button": (2,),
 }
@@ -41,6 +45,9 @@ CONTROL_ARGS = {"add_item": (0,), "add_icon_item": (1,), "set_item_text": (1,),
 GDSCRIPT_DATA = {
     "game/localization/l10n.gd": {"DAYS": "values", "SHORT_DAYS": "values", "MONTHS": "values", "SHORT_MONTHS": "values"},
     "game/ui/menu_book.gd": {"SETTINGS": "first", "TITLES": "values"},
+    "game/ui/project_drawer.gd": {"CATEGORIES": "keys"},
+    "game/ui/settings/destinations.gd": {"DESTINATIONS": "destinations"},
+    "game/features/objects/kit.gd": {"STYLES": "values"},
     "game/ui/settings/settings_view.gd": {
         "COLOR_THEME": "values", "MAIN_CHANNELS": "values", "GRAPHICS_QUALITY": "values",
         "MOUSE_POINTER": "values", "POCKETS_POSITION": "values", "SHARING_POSITION": "values",
@@ -56,6 +63,7 @@ GDSCRIPT_DATA = {
     },
     "game/ui/settings/window_preview.gd": {"NOTES": "values"},
     "game/desktop/layout_picker.gd": {"CHOICES": (1, 2)},
+    "game/desktop/keybindings.gd": {"GROUPS": "keys"},
     "game/desktop/dock_items.gd": {"CONTROLS": "first"},
     "game/plugins/bundled/watch/watch_readings.gd": {"HUD_METRICS": ("caption", "label", "detail"), "LABELS": "values"},
     "game/plugins/bundled/watch/wristwatch.gd": {"STRAPS": "values"},
@@ -67,6 +75,7 @@ GDSCRIPT_DATA = {
     "game/ui/hud_motion.gd": {"STYLES": "values"},
     "game/ui/tutorial_windows.gd": {"LESSONS": (0, 1, 2)},
     "game/plugins/host/package.gd": {"PERMISSIONS": "values"},
+    "game/plugins/host/content.gd": {"GROUPS": "first", "ACTIONS": "values"},
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
 }
 JSON_DATA = (
@@ -115,6 +124,13 @@ def data_strings(value, mode):
         yield value["description"]
     elif mode == "keys":
         yield from value
+    elif mode == "destinations":
+        for category in value.values():
+            for item in category:
+                yield item[1]
+                # Weather labels are catalogued separately with their context.
+                if len(item) > 4 and item[0] != "weather0":
+                    yield from item[4]
     elif mode == "topics":
         topics = [value] if isinstance(value, dict) and "name" in value else value
         if isinstance(topics, dict):
@@ -330,6 +346,10 @@ def validate(locale, entries, sources, plurals):
                 errors.append(f"{locale}: empty translation of {key.source!r}")
             elif placeholders(value) != placeholders(original):
                 errors.append(f"{locale}: changed placeholders in {key.source!r}: {value!r}")
+            elif any(marker in value and marker not in original for marker in ("⁇", "�")):
+                errors.append(f"{locale}: invalid replacement character in translation of {key.source!r}")
+            elif (repeat := REPEATED.search(value)) and repeat[0] not in original:
+                errors.append(f"{locale}: repeated text in translation of {key.source!r}")
             elif locale != "en" and value == original and original not in unchanged:
                 errors.append(f"{locale}: untranslated source text {original!r}")
     for key in entries.keys() - sources.keys():

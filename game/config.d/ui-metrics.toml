@@ -9,9 +9,9 @@
 # Font
 # Counters and miniature legends (11 to 14).
 font_micro = 12
-# Hints, metadata and dense controls (12 to 16).
+# Hints, metadata and miniature controls (12 to 16).
 font_caption = 14
-# Secondary labels and toolbars (14 to 18).
+# Secondary labels, shortcut keycaps, dense and compact actions and toolbars (14 to 18).
 font_small = 16
 # Reading text, inputs and actions (16 to 20).
 font_body = 18
@@ -117,7 +117,7 @@ row_tile_xl = 192
 # Width
 # Short action (64 to 96).
 width_short = 80
-# On and Off switches (80 to 120).
+# Minimum switch width. Both translated labels and the thumb must fit (80 to 120).
 width_toggle = 92
 # Standard fixed action (96 to 144).
 width_normal = 120
@@ -200,13 +200,13 @@ special_shutter = 88
 
 # Menu dimensions in canvas pixels before control scaling. Constrained to the
 # available window when opened or resized. Settings categories share the standard width.
-# Menu sheet width (560 to 960).
+# Settings page width without the optional sidebar (560 to 960).
 book_width = 710
 # Menu sheet height (480 to 960).
 book_height = 748
 # Updates open sheets on save.
 # Expanded width for editors such as Edit HUD (720 to 1280).
 book_wide_width = 990
-# Updates visible menus on save when an interface ZIP selects integrated navigation.
-# Integrated leading or trailing menu navigation width (128 to 256).
-menu_navigation_width = 176
+# Defaults to 240 canvas pixels. Updates visible menus on save.
+# Width of the labeled Settings sidebar and integrated menu navigation (128 to 256).
+menu_navigation_width = 240

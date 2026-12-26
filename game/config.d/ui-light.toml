@@ -340,7 +340,7 @@ inactive_card = "#f4f4e9"
 # Make additional rows discoverable on scrollable pages.
 scroll_thumb = "$scroll_thumb_tint"
 # Hover fill of a Settings toggle that is on.
-switch_on_hover = "$heading"
+switch_on_hover = "$switch_on_hover"
 # Hover fill of a Settings toggle that is off.
 switch_off_hover = "$action_hover_accent"
 # Panel behind the quit dialog's unsaved-work warning.

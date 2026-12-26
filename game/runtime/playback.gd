@@ -800,6 +800,7 @@ func photo(params:Dictionary):
         return
     ui.dim(Config.number("media.photo", "backdrop_opacity", .76, 0., 1.))
     var panel=U.pad(ui.overlay,U.GUTTER,U.XXL)
+    ui.set_window_panel(panel)
     U.fill(panel)
     var layout=U.col(panel,U.LG)
     var header=U.row(layout)

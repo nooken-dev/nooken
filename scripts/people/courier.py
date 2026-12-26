@@ -7,6 +7,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 # Looking at the courier, the island calls screen-left L. In Blender L
 # is the actor's own left. The glTF exporter already maps -Y to +Z.
@@ -196,24 +197,35 @@ def evaluated(source, section):
         # Carry the *deltas* through a single reduction of the neutral mesh,
         # so all expressions keep identical vertex order and UV seams.
         mesh = source.data
+        assert all(len(p.vertices) == 4 for p in mesh.polygons), source.name
+        ear_slot = mesh.materials.find("Apricot / ear folds")
+        ears = sorted({i for p in mesh.polygons if p.material_index == ear_slot for i in p.vertices})
+        head = source.vertex_groups["Head"]
+        assert ears and all(head.weight(i) == 1. for i in ears), "Ears must follow the skull"
         rest = np.empty(len(mesh.vertices) * 3, np.float32)
         mesh.vertices.foreach_get("co", rest)
         for key in mesh.shape_keys.key_blocks[1:]:
             pose = np.empty_like(rest)
             key.data.foreach_get("co", pose)
             attr = mesh.attributes.new("Delta" + key.name, 'FLOAT_VECTOR', 'POINT')
-            attr.data.foreach_set("vector", pose - rest)
+            delta = pose - rest
+            assert not delta.reshape(-1, 3)[ears].any(), ("Ear moved", key.name)
+            attr.data.foreach_set("vector", delta)
     for mod in source.modifiers:
         if mod.type == 'SUBSURF' or section == 1:
             mod.show_viewport = False
     decimate = source.modifiers.new("Game silhouette", 'DECIMATE')
-    decimate.ratio = .40 if section == 1 else .225
+    # The retopologized head has fewer quads. Keep the original triangle budget.
+    decimate.ratio = .50 if section == 1 else .225
     decimate.use_collapse_triangulate = True
     if section == 1:
-        # Keep the actual lip loops and eyelid margins. Triangles straddling
-        # the openings would fold over on a full laugh or a blink.
+        # Preserve the ears, irises, lip loops and moving eyelid margins.
+        # Collapsing the lid into the sclera folds it during a full blink.
         reduce = source.vertex_groups.new(name="Safe to collapse")
-        fixed = {i for p in mesh.polygons if p.material_index in (5, 6, 7) for i in p.vertices}
+        fixed = set(ears) | {i for p in mesh.polygons if p.material_index in (3, 4, 5, 6, 7) for i in p.vertices}
+        for side in ('L', 'R'):
+            blink = mesh.attributes["DeltaBlink." + side]
+            fixed.update(i for i, v in enumerate(blink.data) if v.vector.length_squared > 1.e-8)
         reduce.add([v.index for v in mesh.vertices if v.index not in fixed], 1., 'REPLACE')
         decimate.vertex_group = reduce.name
         decimate.vertex_group_factor = 1.
@@ -221,16 +233,33 @@ def evaluated(source, section):
     return source.evaluated_get(deps).data
 
 
-def check_cage(obj):
-    """The unmodified garment, hair and limb cages go straight into the game."""
+def check_cage(mesh):
     cage = bmesh.new()
     try:
-        cage.from_mesh(obj.data)
-        assert all(e.is_manifold and e.is_contiguous for e in cage.edges), obj.name
-        assert all(v.is_manifold for v in cage.verts), obj.name
-        assert all(f.calc_area() > 1e-10 for f in cage.faces), obj.name
+        cage.from_mesh(mesh)
+        assert all(e.is_manifold and e.is_contiguous for e in cage.edges), mesh.name
+        assert all(v.is_manifold for v in cage.verts), mesh.name
+        assert all(f.calc_area() > 1e-10 for f in cage.faces), mesh.name
     finally:
         cage.free()
+
+
+def check_expressions(mesh, deltas):
+    """A closed mesh can still fold through itself after reduction or a blink."""
+    check_cage(mesh)
+    mesh.calc_loop_triangles()
+    triangles = [tuple(t.vertices) for t in mesh.loop_triangles]
+    rest = np.empty(len(mesh.vertices) * 3, np.float32)
+    mesh.vertices.foreach_get("co", rest)
+    shift = np.zeros_like(rest)
+    for name in (None, *FACE):
+        if name:
+            deltas[name].data.foreach_get("vector", shift)
+        points = (rest + shift).reshape(-1, 3)
+        tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
+        for a, b in tree.overlap(tree):
+            if a < b:
+                assert set(triangles[a]).intersection(triangles[b]), ("Face overlap", name, a, b)
 
 
 def fit(output, runtime, wardrobe):
@@ -265,8 +294,13 @@ def fit(output, runtime, wardrobe):
         for obj in group.all_objects:
             if obj.type != 'MESH':
                 continue
-            if section in (2, 4, 5, 6, 7):
-                check_cage(obj)
+            if section in (1, 2, 4, 5, 6, 7):
+                check_cage(obj.data)
+            if section in (1, 4, 5, 7):
+                # Reject missing influences before the fitter normalizes weights.
+                for v in obj.data.vertices:
+                    assert abs(sum(g.weight for g in v.groups) - 1.) < 1.e-5, (obj.name, v.index)
+                    assert all(obj.vertex_groups[g.group].name in maps for g in v.groups), obj.name
             world = obj.matrix_world.copy()
             mesh = evaluated(obj, section)
             source_keys = mesh.shape_keys.key_blocks if section == 8 else []
@@ -276,6 +310,7 @@ def fit(output, runtime, wardrobe):
             uv = mesh.uv_layers.active
             names = {g.index: g.name for g in obj.vertex_groups if g.name in maps}
             if section == 1:
+                check_expressions(mesh, deltas)
                 # The painted head and neck share one continuous surface. Both
                 # batches must bind every vertex at their seam to the head.
                 cranial = {i for f in mesh.polygons if f.center.z > 3.49 for i in f.vertices}

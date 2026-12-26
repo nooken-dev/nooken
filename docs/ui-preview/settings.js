@@ -4,12 +4,13 @@ const terms={
   environment:'time day night sunset weather snow wildlife',
   appearance:'light dark theme color motion',
   graphics:'resolution render vsync battery fps ultra cinematic effects displays monitors',
-  audio:'music volume mute directional sound',
-  desktop_hud:'window layout dock animation widgets screen sharing banner',
+  audio:'volume mute directional sound effects ambience footsteps grass boards snow',
+  desktop_hud:'window layout dock shortcuts screen sharing banner',
+  island_hud:'edit HUD animation widgets shortcuts pockets position',
   controls:'mouse pointer glove keyboard replay tutorial',
   connectivity:'wifi bluetooth network',
-  integrations:'plugins devices agents home',
-  agents:'agent model character assignment rules runtime',
+  integrations:'plugins devices home',
+  agents:'agent access permissions engine logs model character assignment rules runtime',
   system:'shutdown restart resources power backup update git build version',
 }
 cats.forEach(id=>register(id,...nativeTabs[id],null,terms[id]))
@@ -25,8 +26,10 @@ function settingsLink(id,copy,label=name(id),symbol=screens.get(id)?.ico,externa
 function settingsLevel(key,label,min=0,max=100,unit='%',step=1,tip='',disabled=false){
   return range(key,label,min,max,unit,step).replace('<input ',`<input ${tip?`data-tooltip="${esc(tip)}" `:''}${disabled?'disabled ':''}`)
 }
-const soundChannels=[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience']]
-const soundSamples={volume:'click',effects:'click',ambience:'bird0',radio:'success'}
+const soundChannels=[['volume','Master volume'],['ambience','Ambience'],['effects','Sound effects'],['footsteps','Footsteps']]
+const soundSamples={volume:'click',effects:'click',ambience:'bird0',footsteps:'grass',radio:'success'}
+const footstepSamples=()=>[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>
+  button(label,`data-act="auditionStep:${surface}" aria-label="Play footsteps on ${label}"`,'play','audio-tool')).join('')
 const themeTip='Sets the theme for Landside and supported apps. System follows the operating system’s appearance.'
 const {quality:graphicsQuality,time:timeChoices,weather:weatherChoices}=gameData.settingChoices
 const graphicsReadout=()=>{
@@ -53,6 +56,7 @@ function playSettingsSound(sample,gain){
   settingsSound.play().catch(()=>{})
 }
 function auditionChannel(channel){
+  if(channel==='footsteps')return commands.auditionStep(soundSamples[channel])
   const gain=values.volume*(channel==='volume'?100:values[channel])/10000
   playSettingsSound(soundSamples[channel],gain)
 }
@@ -66,33 +70,46 @@ const settingsPages={
   appearance:()=>block(preferenceChoices('theme',gameData.settingChoices.theme.choices.map(()=>themeTip))+
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
     settingsRule+set('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
-  graphics:()=>`<p id="settings-graphics-readout">${graphicsReadout()}</p>`+
-    block(preferenceChoices('quality')+hint(graphicsQuality.details[values.quality]))+
+  graphics:()=>rows(settingsLink('displays','Choose the game display and check connected monitors.'),
+      set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')))+
+    block(title(graphicsQuality.label)+`<p id="settings-graphics-readout">${graphicsReadout()}</p>`+
+      settingsChoices('quality',graphicsQuality.label,graphicsQuality.choices)+hint(graphicsQuality.details[values.quality]))+
     block(level('render','3D render scale',50)+hint('Lower values reduce GPU load. Apps and the HUD stay sharp.'))+
-    fps().replace('<h3>Frame rate limit</h3>','<div><h3>Frame rate limit</h3><p>Choose 30 FPS to save power on the desktop.</p></div>')+
-    rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
-    rows(settingsLink('displays','Choose the game display and check connected monitors.'))+
+    rows(fps().replace('<h3>Frame rate limit</h3>','<div><h3>Frame rate limit</h3><p>Choose 30 FPS to save power on the desktop.</p></div>'),
+      set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),
+      set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
     block(title('Effects')+rows(graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
       graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3))),
-  audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.map(pair=>speaker(...pair)).join('')}
+  audio:()=>`<section class="settings-audio">${title('Volume')}
     ${hint('Release a slider to hear a sample. Speaker buttons mute each channel.')}
-    ${act('Reset volume levels','resetAudio','reload','audio-tool')}</section>`+
-    set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
-    rows(settingsLink('sound_detail','Adjust the volume of footsteps.')),
-  desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
-    block(preferenceChoices('sharing',gameData.settingChoices.sharing.tips)+hint(gameData.settingChoices.sharing.hint))+
-    settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.')))+
+    ${rows(...soundChannels.map(pair=>speaker(...pair)))}
+    ${hint('Footstep volume follows the Sound effects level.')}
+    <div class="audio-actions">${footstepSamples()}</div></section>`+
+    settingsRule+set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
+    act('Reset volume levels','resetAudio','reload','audio-tool'),
+  desktop_hud:()=>rows(settingsLink('window_settings','Set how new windows and the dock share space.'),
+      settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),
+      settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.'))+
+    block(preferenceChoices('sharing',gameData.settingChoices.sharing.tips)+hint(gameData.settingChoices.sharing.hint)),
+  island_hud:()=>rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),
+      settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.'))+
     block(preferenceChoices('pockets',gameData.settingChoices.pockets.tips)+hint(gameData.settingChoices.pockets.hint)),
-  controls:()=>block(preferenceChoices('cursor',[],['pointer','glove']))+
-    rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.'),
-      settingsLink('tutorial','Practice walking, building and using apps on this island.','Replay tutorial','reload')),
+  controls:()=>rows(settingsLink('keys',desktopKeyLabel('keys')?'Shortcut  '+desktopKeyLabel('keys'):'Browse and edit bindings for the desktop.',name('keys'),'keyboard',true),
+      settingsLink('help','Movement, camera and interaction shortcuts.'),
+      settingsLink('tutorial','Practice walking, building and using apps on this island.','Replay tutorial','reload'))+
+    block(preferenceChoices('cursor',[],['pointer','glove'])),
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
-  integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
-  agents:()=>characterRules(),
-  system:()=>languageSettings()+rows(previewWsl?'':settingsLink('system_panel','System sound, power, date and accounts.'),settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))+
-    gameUpdates()+
-    settingsResources()+
-    settingsRule+block(title('End session')+hint('Quitting closes Landside and may disconnect open apps.')+actions(action('Quit game…','quit','power','danger')))
+  integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.')),
+  agents:()=>rows(settingsLink('agent_access','Manage permissions for connected agents.'))+characterRules(),
+  system:()=>`<div class="settings-system">
+    <div class="window-settings-scroll">
+      ${languageSettings()}${rows(previewWsl?'':settingsLink('system_panel','System sound, power, date and accounts.'),
+        settingsLink('backup','Back up or restore preferences and Stock settings.'),settingsLink('config','Edit configuration values, colors and shortcuts.'))}
+      ${gameUpdates()}${settingsResources()}
+    </div>
+    <footer class="settings-footer">${hint(values.portableTrial?portableTrialWarning:'Open apps may disconnect.')}
+      ${action('Quit game…','quit','power','danger')}</footer>
+  </div>`
 }
 
 const displaySample=[
@@ -306,8 +323,8 @@ commands.applyLanguage=index=>{
 }
 let gameUpdate='idle', runningBuild='b8ae8a9/dev'
 const nextBuild='a57e061/dev'
-function gameUpdates(){
-  const messages={
+function gameUpdateMessage(){
+  return {
     idle:'Check GitHub main for a newer development build.',
     checking:'Checking GitHub main…',
     available:nextBuild+' is available from GitHub main.',
@@ -317,20 +334,28 @@ function gameUpdates(){
     ready:nextBuild+' is ready. Restart to update the game and its agent tools.',
     current:'You’re running the latest commit on GitHub main.',
     error:'The downloaded ZIP failed its SHA-256 check.'
-  }
+  }[gameUpdate]
+}
+function gameUpdateActions(){
   const busy=['checking','downloading','building','validating'].includes(gameUpdate)
   const check=button('Check for updates','data-act="checkGameUpdate"'+(busy?' disabled':''),'reload')
   const options=['available','error'].includes(gameUpdate)?
-    act('Build on this device','stageGameUpdate:client','build')+act('Download GitHub build','stageGameUpdate:github','download'):''
-  const controls=gameUpdate==='ready'?act('Restart to update…','restartGameUpdate','reload','primary'):check+options
+    actions(act('Build on this device','stageGameUpdate:client','build'),act('Download GitHub build','stageGameUpdate:github','download')):''
+  return gameUpdate==='ready'?act('Restart to update…','restartGameUpdate','reload','primary'):check+options
+}
+function gameUpdates(){
   return block(title('Game updates')+hint('Version  '+gameData.gameVersion+' · '+runningBuild)+
-    '<div role="status">'+hint(messages[gameUpdate])+'</div><div class="game-update-actions">'+controls+'</div>',
+    '<div role="status">'+hint(gameUpdateMessage())+'</div><div class="game-update-actions">'+gameUpdateActions()+'</div>',
     'game-update')
 }
 function updateSample(steps){
   const [state,...remaining]=steps
   gameUpdate=state
-  redraw()
+  const panel=content.querySelector('.game-update')
+  if(panel){
+    panel.querySelector('[role=status]').innerHTML=hint(gameUpdateMessage())
+    panel.querySelector('.game-update-actions').innerHTML=gameUpdateActions()
+  }
   if(remaining.length)window.setTimeout(function advanceGameUpdate(){updateSample(remaining)},450)
 }
 commands.checkGameUpdate=()=>updateSample(['checking',runningBuild===nextBuild?'current':'available'])
@@ -349,11 +374,11 @@ const speaker=(k,label)=>{
 commands.mute=k=>{
   if(values[k]){muted.set(k,values[k]);values[k]=0}
   else{values[k]=muted.get(k)||defaults[k];if(soundSamples[k])auditionChannel(k)}
-  redraw()
+  render(false,`[data-act="mute:${k}"]`)
 }
 commands.resetAudio=()=>{
   for(const [key] of soundChannels){values[key]=defaults[key];muted.delete(key)}
-  redraw()
+  render(false,'[data-act=resetAudio]')
   toast('Volume levels reset')
 }
 document.addEventListener('change',e=>{
@@ -373,18 +398,38 @@ register('sound_detail','Footsteps','volume',()=>`<div class="desktop-settings-p
   ${hint('Footstep volume follows the Sound effects level.')}
   <section class="bay-card sound-detail-levels">${range('effects','Sound effects')}${range('footsteps','Footsteps')}</section>
   </div>
-  <div class="audio-actions">${title('Check your levels')}${[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>act(label,'auditionStep:'+surface,'','audio-tool')).join('')}${act('Done','back','check','primary audio-tool')}</div>
+  <div class="audio-actions">${title('Check your levels')}${footstepSamples()}${act('Done','back','check','primary audio-tool')}</div>
 </div>`)
 commands.auditionStep=surface=>playSettingsSound(surface,values.volume*values.effects*values.footsteps/1000000)
 register('keys','Keyboard shortcuts','keyboard',()=>keyboardShortcutsPage(),'bindings keys shortcuts')
 register('config','Stock settings','sliders',()=>stockPage(),'defaults toml metrics palette')
+function fieldGuideTopic(chapter){
+  if(previewWsl)return chapter
+  if(chapter.desktop_actions){
+    const tip=`Super uses ${shortcutPrefixNames[prefixChoice()]}. In Settings, use Desktop for layouts and Controls for keyboard shortcuts.`
+    const keys=[['Esc','Send Escape to the focused app.']]
+    for(const id of chapter.desktop_actions){
+      if(desktopBinding(id)!=='off')keys.push([desktopKeyLabel(id),desktopShortcuts.get(id).title])
+    }
+    return {...chapter,tip,keys}
+  }
+  if(!chapter.bindings)return chapter
+  const keys=chapter.keys.map(([chord,label])=>{
+    const labels=chord.split(' / ').map(key=>chapter.bindings[key]?desktopKeyLabel(chapter.bindings[key]):key)
+    return [labels.join(' / '),label]
+  })
+  if(chapter.name==='Explore')keys[3][1]='Reset your view.'
+  const action=chapter.name==='Work'?['All apps','app_library']:chapter.action
+  return {...chapter,keys,action}
+}
 register('help','Island controls','help',()=>{
   const index=values.guidePage||0
-  const chapter=gameData.chapters[index]
+  const chapter=fieldGuideTopic(gameData.chapters[index])
+  const tip=chapter.name==='Saves'&&values.portableTrial?portableTrialWarning:chapter.tip
   const next=round('data-act="guideTopic:1" title="Next topic"','Next topic','right')
   const previous=round('data-act="guideTopic:-1" title="Previous topic"','Previous topic','left')
-  return `<div class="guide-topics">${pick('guidePage','Field guide',gameData.chapters.map(x=>x.name))}${previous}${next}</div>`+
-    card(chapter.title,hint(chapter.tip),keyList(chapter.keys||[]))+
+  return `<div class="guide-topics"><strong>Field guide</strong><div class="guide-topic-picker">${previous}${pickField('guidePage','Field guide',gameData.chapters.map(x=>x.name))}${next}</div></div>`+
+    card(chapter.title,hint(tip),keyList(chapter.keys||[]))+
     actions(...[chapter.action,chapter.also,chapter.extra].filter(Boolean).map(([title,id],i)=>to(id,title,'',i?'':'primary')))
 })
 commands.guideTopic=step=>{
@@ -447,11 +492,13 @@ const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Landside Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
+const hudShortcutNames={browser:'Browser',build:'Build',help:'Controls',watch:'Watch',visor:'VR Headset',
+  connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'}
 const shortcutName=id=>id==='selected_agent'?(gameData.tourProviders[chosenIslandAgent]?.[0]||'Harness'):
-  widgetLabels[id]||({connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'})[id]||name(id)
+  hudShortcutNames[id]||widgetLabels[id]||name(id)
 const dockName=id=>dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
-const hudShortcutIcon=id=>({islands:'location',media:'note',selected_agent:'selected_agent'})[id]||shortcutIcon(id)
+const hudShortcutIcon=id=>({browser:'browser',islands:'location',media:'note',selected_agent:'selected_agent'})[id]||shortcutIcon(id)
 const directions=['Horizontal','Vertical','Both']
 const storedDirection=key=>directions.findIndex(value=>value.toLowerCase()===gameData.shortcuts[key+'_direction'])
 Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),dockvisibility:['reserved','overlay','auto_hide'].indexOf(gameData.dock.visibility),corner:0,
@@ -473,11 +520,12 @@ register('dock_settings','Customize dock','sliders',()=>{
   const separators=['divider','splitter']
   const shown=lists.dock,hidden=Object.keys(dockNames).filter(id=>!separators.includes(id)&&!shown.includes(id)&&routeAvailable(id))
   const separatorButtons=separators.map(id=>button(dockNames[id],`data-act="showDock:${id}" draggable="true" data-dock-hidden="${id}" aria-label="Add ${id}" data-tooltip="${dockItemTips[id]} Drag to place it, or click to add it at the end."`,dockItemSymbols[id]||shortcutIcon(id))).join('')
-  const lane=(key,label,header,items)=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
-    <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div></section>`
-  return `<div class="desktop-settings-page dock-editor-page">${dockPosition()}<div class="editor-lanes">
+  const lane=(key,label,header,items,tools='')=>`<section class="bay-card dock-editor-lane"><header><h2>${label}</h2>${header}</header>
+    <div class="editor-lane" data-dock-lane="${key}">${items||hint('Drop items here')}</div>${tools}</section>`
+  return `<div class="desktop-settings-page dock-editor-page"><div class="window-settings-scroll dock-editor-scroll">${dockPosition()}<div class="editor-lanes">
     ${lane('shown','On the dock','<small>Left to right</small>',shown.map((id,i)=>dockItem(id,i,true,shown.length)).join(''))}
-    ${lane('hidden','Hidden',separatorButtons,hidden.map(id=>dockItem(id,0,false)).join(''))}</div>
+    ${lane('hidden','Hidden','',hidden.map(id=>dockItem(id,0,false)).join(''),
+      `<h2>Add separators</h2><div class="dock-separators">${separatorButtons}</div>`)}</div></div>
     <footer class="settings-footer">${button('Reset items',`data-act="restoreDock" ${dockItemsEdited?'':'disabled'}`,'undo')}${hint('Drag to show, hide or reorder.')}${act('Done','back','check','primary')}</footer></div>`
 })
 function redrawDockEditor(focus='',origins,hiddenOrigins){
@@ -579,9 +627,11 @@ const hudDeviceIds=['devices','connections','tailscale','watch','printer_camera'
 const hudManaged='Managed in the game configuration.'
 const iconCirclesHelp='Add a background to custom app icons.'
 let hudQuery='',hudPage=0,hudEditorFocus=''
+const hudLocations=new Map()
 let hudWidthMotion
 let hudWidgetOrder=gameData.widgetDefaults.order.map(id=>widgetIds[id])
 function hudCatalog(corner){
+  const managed=appliedStock('profile.override_saved_preferences')
   const term=hudQuery.trim().toLowerCase(),pins=lists[corner],other=lists[corner==='top'?'bottom':'top']
   const options=shortcutIds.filter(id=>available(id)&&!pins.includes(id)&&
     (term?(id+' '+shortcutName(id)).toLowerCase().includes(term):hudDeviceIds.includes(id)===(corner==='top')))
@@ -590,26 +640,38 @@ function hudCatalog(corner){
   const pager=pages>1?editorAction('turnHud:-1','Previous page','left',hudPage===0)+`<small>${hudPage+1} / ${pages}</small>`+
     editorAction('turnHud:1','Next page','right',hudPage+1===pages):''
   const tiles=options.slice(hudPage*hudCatalogSize,(hudPage+1)*hudCatalogSize).map(id=>{
-    const label=shortcutName(id),moving=other.includes(id),disabled=pins.length>=hudCapacity[corner]
+    const label=shortcutName(id),moving=other.includes(id),disabled=managed||pins.length>=hudCapacity[corner]
     const action=`${moving?'Move':'Add'} ${label} to ${hudCornerTitles()[values.corner].toLowerCase()}`
-    const tip=disabled?'Remove a shortcut to make room.':action
+    const tip=managed?hudManaged:disabled?'Remove a shortcut to make room.':action
     return `<button class="choice" data-act="addHud:${corner}:${id}" ${tooltipAttr(tip)} aria-label="${esc(action)}" ${disabled?'disabled':''}>${hudShortcutArt(hudShortcutIcon(id))}<span>${esc(label)}</span>${glyph(moving?corner==='top'?'up':'down':'plus')}</button>`
   }).join('')
   return {pager,items:tiles?`<div class="bay-tiles">${tiles}</div>`:hint('No matches')}
 }
+function canClearHud(scope){
+  if(scope==='bottom')return lists.bottom.length>0
+  return values.show_fps||lists.top.length>0||(scope==='all'&&lists.bottom.length>0)
+}
+function hudChangeButton(label,key,icon){
+  const locked=appliedStock('profile.override_saved_preferences')
+  const empty=key.startsWith('clearHud:')&&!canClearHud(key.split(':')[1])
+  return button(label,`data-act="${key}" ${locked||empty?'disabled':''} ${locked?tooltipAttr(hudManaged):''}`,icon)
+}
 function hudPins(corner){
   const pins=lists[corner]
+  const managed=appliedStock('profile.override_saved_preferences')
+  const edit=(key,label,icon,disabled=false)=>managed?
+    round(`data-act="${key}" ${tooltipAttr(hudManaged)} disabled`,label,icon):editorAction(key,label,icon,disabled)
   const items=pins.map((id,index)=>{
     if(!available(id))return ''
     const label=shortcutName(id)
     return `<div class="short-row editor-item" ${id===hudEditorFocus?`data-hud-selected="${esc(id)}"`:''}>${hudShortcutArt(hudShortcutIcon(id))}<b title="${esc(label)}">${esc(label)}</b>
-      ${editorAction(`moveHud:${corner}:${index}:-1`,'Move '+label+' earlier','up',index===0)}
-      ${editorAction(`moveHud:${corner}:${index}:1`,'Move '+label+' later','down',index+1===pins.length)}
-      ${editorAction(`removeHud:${corner}:${index}`,'Remove '+label,'close')}</div>`
+      ${edit(`moveHud:${corner}:${index}:-1`,'Move '+label+' earlier','up',index===0)}
+      ${edit(`moveHud:${corner}:${index}:1`,'Move '+label+' later','down',index+1===pins.length)}
+      ${edit(`removeHud:${corner}:${index}`,'Remove '+label,'close')}</div>`
   }).join('')
   return card('Pinned shortcuts',`<div class="hud-pin-list">${items||`<div class="hud-pin-empty">${glyph('plus')}<strong>This corner is empty</strong>${hint('Add a shortcut or leave it clear.')}</div>`}</div>`,
-    sub(`${pins.length} of ${hudCapacity[corner]} shortcuts`,'',button('Clear',
-      `data-act="clearHud:${corner}" ${pins.length||corner==='top'&&values.show_fps?'':'disabled'}`,'minus')))
+    sub(`${pins.length} of ${hudCapacity[corner]} shortcuts`,'',hudChangeButton('Clear this corner',
+      `clearHud:${corner}`,'minus')))
 }
 function hudWidgets(){
   const shown=lists.widgets,ids=hudWidgetOrder.filter(available)
@@ -618,7 +680,7 @@ function hudWidgets(){
     `<div class="row settings-widget-width hud-compact-level">${range('widgetWidth','Width',widgetMin,widgetMax,' px',1,managed)}${editorAction('widgetDefault','Reset width','undo',managed)}</div>`)+
     hint(managed?'Managed in the game configuration.':'Drag the right edge of the column to resize. Drag a widget or press Alt + Up or Down to reorder it.')+
     card('',...ids.map((id,index)=>{
-      const label=shortcutName(id),visible=shown.includes(id)
+      const label=widgetLabels[id]||shortcutName(id),visible=shown.includes(id)
       return `<div class="short-row editor-item"><b>${esc(label)}</b>
         ${editorAction(`moveWidget:${id}:-1`,'Move '+label+' up','up',index===0||managed)}
         ${editorAction(`moveWidget:${id}:1`,'Move '+label+' down','down',index+1===ids.length||managed)}
@@ -642,14 +704,26 @@ function hudCornerEditor(corner){
   return `<div class="hud-appearance">${size}${circles}</div>
     <div class="hud-directions">${title('Direction')}${settingsChoices(corner+'Direction','Direction',directions,directions.map(()=>managed?hudManaged:''),[],managed)}</div>
     <div class="hud-editor-lanes">${hudPins(corner)}${catalog}</div>
-    <div class="settings-footer hud-editor-actions">${act('Defaults','restoreHud','undo')}${act('Remove all','clearHud:all','trash')}${set('show_fps','Show FPS')}</div>`
+    <div class="settings-footer hud-editor-actions">${hudChangeButton('Restore defaults','restoreHud','undo')}
+      ${hudChangeButton('Clear both corners','clearHud:all','trash')}
+      ${set('show_fps','Show FPS',managed?hudManaged:'',managed)}</div>`
 }
 
 function fitEditHud(previous){
   const oldFooter=book.querySelector('.sheet > .hud-editor-footer')
+  const duration=values.motion||values.hudStyle===4||systemMotion.matches?0:
+    parseFloat(token('scene-time'))*appliedStock('ui.motion.duration_scale')
   if(closed||guide||view!=='hud_shortcuts'){
     oldFooter?.remove()
+    if(!closed&&!guide&&previous!=='hud_shortcuts'&&duration>0)return
+    const width=book.getBoundingClientRect().width/(nativeCanvasScale()||1)
+    const interrupted=hudWidthMotion?.playState==='running'
     hudWidthMotion?.cancel()
+    if(!closed&&!guide&&previous==='hud_shortcuts'&&book.hasAttribute('data-native-book')&&duration>0){
+      const start=interrupted?width:
+        Math.min(paintMetric('BOOK_WIDE_WIDTH')-paintMetric('BOOK_WIDTH')+book.clientWidth,parseFloat(book.style.getPropertyValue('--native-book-room')))
+      hudWidthMotion=book.animate([{width:start+'px'},{width:'var(--book-frame-width)'}],{duration,easing:token('quint')})
+    }
     return
   }
   const footer=content.querySelector('.hud-editor-footer')
@@ -662,15 +736,14 @@ function fitEditHud(previous){
       list.scrollTop=Math.max(0,pin.offsetTop+pin.offsetHeight-list.clientHeight)
     }
   }
-  if(values.motion){
+  if(!duration){
     hudWidthMotion?.cancel()
     return
   }
-  const duration=parseFloat(token('scene-time'))*appliedStock('ui.motion.duration_scale')
-  if(previous!==view&&duration>0&&book.clientWidth>parseFloat(token('book-width'))){
+  if(previous!==view&&book.clientWidth>parseFloat(token('book-width'))){
     hudWidthMotion=book.animate([
-      {width:'min(var(--book-width), var(--hud-editor-room))'},
-      {width:'min(var(--book-wide-width), var(--hud-editor-room))'}
+      {width:'min(var(--book-frame-width), var(--hud-editor-room))'},
+      {width:'min(var(--book-editor-width), var(--hud-editor-room))'}
     ],{duration,easing:token('quint')})
   }
 }
@@ -686,12 +759,33 @@ document.addEventListener('input',event=>{
   results.innerHTML=items
   results.scrollTop=0
 })
-document.addEventListener('click',event=>{
-  if(event.target.closest('[data-set^="corner:"]')&&view==='hud_shortcuts'){hudQuery='';hudPage=0;hudEditorFocus=''}
-},true)
+function selectHudTab(index){
+  if(values.corner===index)return
+  const lists=['.hud-pin-list','.hud-catalog-items','.hud-widget-options']
+  const offsets=lists.map(key=>content.querySelector(key)?.scrollTop||0)
+  hudLocations.set(values.corner,{query:hudQuery,page:hudPage,offsets})
+  const state=hudLocations.get(index)
+  hudQuery=state?.query||'';hudPage=state?.page||0;hudEditorFocus=''
+  values.corner=index
+  redraw()
+  content.querySelector(`[data-set="corner:${index}"]`)?.focus({preventScroll:true})
+  for(const [i,key] of lists.entries()){
+    const list=content.querySelector(key)
+    if(list)list.scrollTop=state?.offsets[i]||0
+  }
+  for(const row of content.querySelectorAll('.hud-edit-page>:not(.bay-select)'))revealPage(row)
+}
+// After the switch updates at document level, keep the buttons in place.
+addEventListener('click',event=>{
+  if(!event.target.closest('.hud-editor-actions [data-key=show_fps]:enabled'))return
+  for(const button of content.querySelectorAll('[data-act^="clearHud:"]')){
+    button.disabled=!canClearHud(button.dataset.act.split(':')[1])
+  }
+})
 commands.turnHud=step=>{
   hudPage+=Number(step)
   redraw()
+  revealPage(content.querySelector('.hud-catalog-items .bay-tiles'))
   const button=content.querySelector(`[data-act="turnHud:${step}"]:enabled`)||content.querySelector('.hud-pager button:enabled')
   button?.focus({preventScroll:true})
 }
@@ -714,17 +808,69 @@ commands.addHud=(corner,id)=>{
   hudQuery='';hudPage=0;hudEditorFocus=id
   render(false,`[data-act="removeHud:${corner}:${lists[corner].length-1}"]`)
 }
-commands.clearHud=corner=>{
-  if(corner!=='bottom'){lists.top=[];values.show_fps=false}
-  if(corner!=='top')lists.bottom=[]
-  hudEditorFocus=''
-  render(false,corner==='all'?'[data-act="clearHud:all"]':'[data-filter="hud"]')
+function settingsDecisionCard(id,title,detail,cancel,confirm,label,icon){
+  return card('',`<h3 id="${id}-title">${esc(title)}</h3><p id="${id}-detail">${esc(detail)}</p>`,
+    actions(button('Cancel',`data-act="${cancel}" aria-describedby="${id}-title ${id}-detail"`,'','cancel'),
+      button(label,`data-act="${confirm}" aria-describedby="${id}-detail"`,icon,'danger')))
 }
-commands.restoreHud=()=>{
-  for(const corner of ['top','bottom'])lists[corner]=[...originalLists[corner]]
-  Object.assign(values,{corner:0,iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,
-    topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom'),show_fps:false})
-  hudQuery='';hudPage=0;hudEditorFocus='';redraw()
+function askHudChange(scope){
+  const trigger=content.querySelector(`[data-act="${scope==='defaults'?'restoreHud':'clearHud:'+scope}"]`)
+  if(!trigger||trigger.disabled||content.querySelector('[data-hud-change]'))return
+  const reset=scope==='defaults',both=scope==='all'
+  const fpsOnly=!reset&&(both?!lists.top.length&&!lists.bottom.length:!lists[scope].length)
+  const [title,detail]=fpsOnly?['Hide the FPS counter?','There are no pinned shortcuts to remove.']:
+    reset?['Restore HUD defaults?','Replace shortcuts in both corners and reset icon size, icon circles and direction.']:
+    both?['Clear both corners?','Remove all pinned shortcuts from both corners.']:
+    ['Clear this corner?',`Remove pinned shortcuts from ${hudCornerTitles()[values.corner]} only. The other corner stays the same.`]
+  const fps=!fpsOnly&&scope!=='bottom'&&values.show_fps?' This also hides the FPS counter.':''
+  const icon=reset?'undo':both&&!fpsOnly?'trash':'minus'
+  const prompt=document.createElement('section')
+  prompt.className='settings-change'
+  prompt.dataset.hudChange=scope
+  prompt.dataset.scroll=content.scrollTop
+  prompt.innerHTML=settingsDecisionCard('hud-change',title,detail+fps,'cancelHudChange',
+    'confirmHudChange',fpsOnly?'Hide FPS':trigger.textContent.trim(),icon)
+  const cancel=prompt.querySelector('.cancel')
+  const editor=content.querySelector('.hud-edit-page')
+  editor.hidden=true
+  $('#trail .parent-label')?.setAttribute('hidden','')
+  book.querySelector('.hud-editor-footer').hidden=true
+  editor.after(prompt)
+  content.scrollTop=0
+  revealPage()
+  cancel.focus()
+}
+function cancelHudChange(){
+  const prompt=content.querySelector('[data-hud-change]')
+  if(!prompt)return false
+  const scope=prompt.dataset.hudChange
+  prompt.remove()
+  content.querySelector('.hud-edit-page').hidden=false
+  $('#trail .parent-label')?.removeAttribute('hidden')
+  book.querySelector('.hud-editor-footer').hidden=false
+  content.scrollTop=Number(prompt.dataset.scroll)
+  revealPage()
+  content.querySelector(`[data-act="${scope==='defaults'?'restoreHud':'clearHud:'+scope}"]`).focus({preventScroll:true})
+  return true
+}
+commands.clearHud=askHudChange
+commands.restoreHud=()=>askHudChange('defaults')
+commands.cancelHudChange=cancelHudChange
+commands.confirmHudChange=()=>{
+  const scope=content.querySelector('[data-hud-change]')?.dataset.hudChange
+  if(!scope||appliedStock('profile.override_saved_preferences'))return
+  hudEditorFocus=''
+  if(scope==='defaults'){
+    for(const corner of ['top','bottom'])lists[corner]=[...originalLists[corner]]
+    Object.assign(values,{corner:0,iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,
+      topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom'),show_fps:false})
+    hudLocations.clear()
+    hudQuery='';hudPage=0
+  }else{
+    if(scope!=='bottom'){lists.top=[];values.show_fps=false}
+    if(scope!=='top')lists.bottom=[]
+  }
+  render(true,`[data-set="corner:${values.corner}"]`)
 }
 function syncHudWidgets(){lists.widgets=hudWidgetOrder.filter(id=>lists.widgets.includes(id))}
 commands.moveWidget=(id,step)=>{
@@ -766,7 +912,7 @@ register('hud_animation','HUD animation','play',()=>{
     <section class="hud-motion-styles">${title('Transition')}<div role="group" aria-label="Transition">${styles}</div></section>
     <section class="bay-card hud-motion-timings">${timings.join('')}<p ${notice?'':'hidden'}>${esc(notice)}</p></section>
     </div>
-    <div class="hud-motion-actions">${act('Preview','demoMotion','play','primary')}${act('Restore defaults','restoreMotion','undo')}${button('Shortcuts',`data-go="hud_shortcuts" aria-label="Edit HUD shortcuts" ${tooltipAttr('Choose and arrange the controls shown on the HUD.')}`,'grid')}${act('Done','back','check')}</div></div>`
+    <div class="hud-motion-actions">${act('Preview','demoMotion','play','primary')}${act('Restore defaults','restoreMotion','undo')}${button('Edit HUD',`data-go="hud_shortcuts" aria-label="Edit HUD shortcuts" ${tooltipAttr('Choose and arrange the controls shown on the HUD.')}`,'grid')}${act('Done','back','check')}</div></div>`
 })
 function refreshHudMotion(){
   content.querySelectorAll('[data-act^="hudMotionStyle:"]').forEach((button,index)=>setExampleChoice(button,index===values.hudStyle))
@@ -977,7 +1123,8 @@ commands.applyConnection=(kind,mode,index)=>{
 const samplePlugin={id:'hello_settings',key:'helloPlugin',label:'Island add-on',ico:'group',
   summary:'Say hello and preview an island note.',
   access:'Show game notifications, Show a status line on the island HUD, Read the first 8 KiB of an island file when you open its preview',
-  ...gameData.samplePluginRelease,archive:'island-addon.zip',actions:()=>samplePluginActions()}
+  version:gameData.samplePluginRelease.version,min_game_version:gameData.samplePluginRelease.min_game_version,
+  archive:'island-addon.zip',actions:()=>samplePluginActions()}
 function interfacePlugin(themeId,id,key){
   const theme=interfaceThemes[themeId]
   return {id,key,themeId,label:theme.name,ico:'paint',summary:theme.description,version:theme.version,
@@ -994,6 +1141,12 @@ const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:game
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
 let removingSamplePlugin=''
+let pluginEditorScroll=0
+function removalPrompt(plugin){
+  const detail='This deletes the installed package. To use it again, reinstall it from a ZIP file.'
+  return '<section class="settings-change">'+settingsDecisionCard('remove-plugin','Remove '+plugin.label+'?',
+    detail,'cancelSamplePluginRemoval','removeSamplePlugin','Remove plugin','trash')+'</section>'
+}
 values.helloPlugin=true
 const plugins=[
   {id:'watch_settings',key:'watchPlugin',label:'Landside Watch',startup:'watch',ico:'watch',device:'watch',
@@ -1041,7 +1194,12 @@ const available=id=>{
 }
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const pluginBadge=p=>badge(p.art||p.ico)
-const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(p.key+' '+p.label+' '+p.summary)}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
+function pluginSearchTerms(p){
+  const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
+    p.themeId?interfaceThemes[p.themeId]:p===robotPlugin?gameData.harborRobot:gameData.samplePluginRelease
+  return [p.label,p.summary,manifest.id,manifest.name].filter(Boolean).join(' ')
+}
+const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(pluginSearchTerms(p))}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
 register('plugins','Plugins','group',()=>search('Find an installed plugin')+
@@ -1052,6 +1210,7 @@ for(const p of plugins){
   const release=p.startup?gameData.buildPluginReleases[p.startup]:p
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
+    removingSamplePlugin===p.id?removalPrompt(p):
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+release.version)+
       '<p class="plugin-minimum-version">Requires Landside '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
@@ -1059,8 +1218,7 @@ for(const p of plugins){
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
-    (p.archive?(removingSamplePlugin===p.id?card('Remove '+p.label+'?',actions(act('Cancel','cancelSamplePluginRemoval','','cancel'),act('Remove plugin','removeSamplePlugin','trash','danger'))):
-      actions(act('Remove plugin','askSamplePluginRemoval','trash','danger'))):''),
+    (p.archive?actions(act('Remove plugin','askSamplePluginRemoval','trash','danger')):''),
     'plugin configuration '+p.summary)
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Landside plugin package',
@@ -1078,12 +1236,14 @@ commands.installSamplePlugin=(id=samplePlugin.id)=>{
   toast('Plugin package installed.')
 }
 commands.askSamplePluginRemoval=()=>{
+  pluginEditorScroll=content.scrollTop
   removingSamplePlugin=view
-  render(false,'[data-act=cancelSamplePluginRemoval]')
+  render(true,'[data-act=cancelSamplePluginRemoval]')
 }
 commands.cancelSamplePluginRemoval=()=>{
   removingSamplePlugin=''
-  render(false,'[data-act=askSamplePluginRemoval]')
+  render(true,'[data-act=askSamplePluginRemoval]')
+  content.scrollTop=pluginEditorScroll
 }
 commands.removeSamplePlugin=()=>{
   installedSamples.delete(view)
@@ -1112,7 +1272,7 @@ commands.openSampleIslandAgent=()=>{
   }
 }
 register('agent_access','Agent access','agent',()=>`<div class="agent-access">
-  <p class="agent-access-subtitle">Local MCP · This play session</p>
+  <div class="window-settings-scroll">
   <section class="agent-tools-status">${badge('agent')}<div>
     <h3>Game tools are off</h3>
     ${hint('Set game.session.agent_tools_enabled in game.toml to let connected agents help.')}
@@ -1121,14 +1281,23 @@ register('agent_access','Agent access','agent',()=>`<div class="agent-access">
     ${chosenIslandAgent?permissionRow(gameData.tourProviders[chosenIslandAgent][0],true,'Connected',
       act('Open '+gameData.tourProviders[chosenIslandAgent][0],'openSampleIslandAgent','terminal'),
       'Open a conversation with access to Landside’s tools.'):''}
-    ${permissionRow('Panel controls',values.panelAccess,'Allowed',act(values.panelAccess?'Turn off panel controls':'Allow for this session','toggleAgentPermission:panelAccess','check','primary'),
+    ${permissionRow('Panel controls',values.panelAccess,'Allowed',act(values.panelAccess?'Turn off panel controls':'Allow for this session','toggleAgentPermission:panelAccess','check'),
       'Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.')}
-    ${permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal','primary'),
+    ${permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal'),
       'Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.')}
   </section>
+  </div>
   <footer class="agent-access-footer">${hint('Changes apply to this play session.')}${act('Done','back')}</footer>
 </div>`)
-commands.toggleAgentPermission=key=>{values[key]=!values[key];redraw()}
+commands.toggleAgentPermission=key=>{
+  const active=values[key]=!values[key],panel=key==='panelAccess'
+  const action=content.querySelector(`[data-act="toggleAgentPermission:${key}"]`)
+  const tag=action.closest('.agent-permission').querySelector('.sink-tag')
+  tag.textContent=active?(panel?'Allowed':'Shared'):'Off'
+  tag.classList.toggle('ready',active)
+  const text=panel?(active?'Turn off panel controls':'Allow for this session'):(active?'Stop sharing':'Share for this session')
+  action.innerHTML=glyph(panel?'check':'terminal')+text
+}
 const backupSamples=[
   ['2026-12-21 09:40 UTC','2.4 KiB','Settings 2026-12-21 17-40-00 04e67b53.baysettings'],
   ['2026-12-20 18:10 UTC','2.2 KiB','Settings 2026-12-21 02-10-00 3d2089fa.baysettings'],

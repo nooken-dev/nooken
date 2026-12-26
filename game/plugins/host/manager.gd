@@ -52,12 +52,12 @@ var _status_labels: Dictionary[String, Label] = {}
 
 static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
-    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": L10n.text("Landside Watch"),
+    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": "Landside Watch",
         "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
         "permissions": ["system_metrics", "hud"]}), "bundled": true,
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
-    records[VISOR] = {"manifest": BUNDLED_RELEASES.visor.merged({"id": VISOR, "name": L10n.text("VR Headset"),
+    records[VISOR] = {"manifest": BUNDLED_RELEASES.visor.merged({"id": VISOR, "name": "VR Headset",
         "description": L10n.text("Wear the headset to see, use, and arrange live app screens on the island."),
         "permissions": []}), "bundled": true,
         "script": preload("res://plugins/bundled/visor/headset.gd"), "badge": "visor",
@@ -134,6 +134,11 @@ func list_plugins() -> Array[Dictionary]:
             "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
             "has_interface": has_interface})
     return entries
+
+
+# Keep the name players saw on the package searchable after a language change.
+func directory_keywords(id: String) -> String:
+    return id + " " + _records[id].manifest.name
 
 
 func settings_sections(id := "") -> Array:

@@ -679,7 +679,8 @@ func _settings_frame(id: String) -> bool:
     var ok: bool = game.mode == "settings" and game.args.get("category") == id and active != null and \
         active.accessibility_name.contains("selected") and picker.selected == Settings.CATEGORIES.keys().find(id)
     check(ok,"Tab and picker agree on " + id)
-    check(sheet.get_global_rect().is_equal_approx(_sheet_rect),"Fixed sheet bounds on " + id)
+    check(sheet.get_global_rect().is_equal_approx(_sheet_rect),"Fixed sheet bounds on " + id +
+        " (expected %s, got %s)" % [_sheet_rect,sheet.get_global_rect()])
     return ok
 
 
@@ -690,27 +691,26 @@ func _category(id: String) -> bool:
 
 func _hover() -> void:
     var sheet := _find("OptionsPage")
-    var rail := _find("MenuRail")
+    var sidebar := _find("MenuSidebar")
     var ribbon := _find("MenuRibbon")
     var puffin := _find("MenuPuffin")
     var tip := _find("MenuTabHint")
-    check(rail != null and ribbon != null and puffin != null,"Settings has a side rail, title badge and perched puffin")
-    if not rail or not ribbon or not puffin: return
+    check(sidebar and sidebar.is_visible_in_tree() and ribbon and puffin,
+        "Settings has a labeled sidebar, title badge and perched puffin")
+    if not sidebar or not ribbon or not puffin: return
     check(ribbon.get_global_rect().intersects(_sheet_rect) and puffin.get_global_rect().intersects(_sheet_rect),
         "The badge and puffin touch the sheet")
-    check(tip != null and rail.get_index() < sheet.get_index() and tip.get_index() > sheet.get_index(),
-        "The rail paints behind the paper while the hover label paints above it")
-    for tab_name in ["SettingsEnvironment","SettingsControls"]:
-        var button := _find(tab_name)
-        for state in ["normal","hover","pressed","focus","disabled"]:
-            var face := button.get_theme_stylebox(state) as StyleBoxFlat
-            check(face and face.corner_radius_top_right==0 and face.corner_radius_bottom_right==0
-                and face.corner_radius_top_left>0 and face.shadow_size==0,
-                "%s has a flat join and no spill into adjacent tabs in %s" % [tab_name,state])
+    var bottom := sidebar.get_global_rect().position.y
+    for key in Settings.CATEGORIES:
+        var button := _find("Settings" + key.capitalize()) as Button
+        check(button and button.text == Settings.CATEGORIES[key][0] and button.accessibility_name.begins_with(button.text)
+            and button.get_meta(&"button_symbol",&"") == Settings.CATEGORIES[key][1]
+            and button.get_global_rect().position.y >= bottom and sidebar.get_global_rect().encloses(button.get_global_rect()),
+            "The %s category has a visible label, name, icon and its own row" % key)
+        if button: bottom = button.get_global_rect().end.y
     var heading := _find("SettingsCategory")
     var start := heading.get_global_rect()
     var stable := true
-    var hints := true
     for id in ["SettingsControls","SettingsDesktop","SettingsGraphics","SettingsAppearance"]:
         var tab := _find(id)
         var event := InputEventMouseMotion.new()
@@ -720,12 +720,10 @@ func _hover() -> void:
         for i in 4:
             await process_frame
             if not sheet.is_visible_in_tree() or not sheet.get_global_rect().is_equal_approx(_sheet_rect) or \
-                    not heading.get_global_rect().is_equal_approx(start) or not rail.is_visible_in_tree():
+                    not heading.get_global_rect().is_equal_approx(start) or not sidebar.is_visible_in_tree():
                 stable = false
-        if not tip or not tip.is_visible_in_tree() or not _sheet_rect.encloses(tip.get_global_rect()):
-            hints = false
-    check(stable,"Rapid category hovers keep the panel, rail and heading in place")
-    check(hints,"Every hover shows its label over the paper without escaping the panel")
+            if tip and tip.is_visible_in_tree(): stable = false
+    check(stable,"Rapid hovers keep the book and heading still without covering content with labels")
 
 
 func _appearance() -> void:
@@ -762,6 +760,16 @@ func _appearance() -> void:
 func _keyboard() -> void:
     var tab := _find("SettingsGraphics")
     tab.grab_focus()
+    await keyboard(KEY_END)
+    check(_find("SettingsSystem").has_focus(),"End reaches System in the sidebar")
+    await keyboard(KEY_DOWN)
+    check(_find("SettingsEnvironment").has_focus(),"Down wraps to the first category")
+    await keyboard(KEY_UP)
+    check(_find("SettingsSystem").has_focus(),"Up wraps to the last category")
+    await keyboard(KEY_HOME)
+    check(_find("SettingsEnvironment").has_focus(),"Home reaches Environment")
+    check(game.args.get("category") == "appearance","Moving focus leaves the open page in place")
+    tab.grab_focus()
     await keyboard(KEY_TAB)
     check(_find("SettingsAudio").has_focus(),"Tab focuses the next category")
     await keyboard(KEY_ENTER)
@@ -784,8 +792,13 @@ func _keyboard() -> void:
 
 func _widgets() -> void:
     if not await _press("HudTab_widgets"): return
+    check(game.args.get("catalog_query","").is_empty() and game.args.get("catalog_page",0) == 0,
+        "Widgets clears the shortcut search before leaving the catalog")
     var width := _find("HudWidgetWidth") as HSlider
     if width:
+        var reset := _find("HudWidgetReset")
+        check(reset and absf(width.get_global_rect().get_center().y - reset.get_global_rect().get_center().y) <= 1.,
+            "The widget width slider and its reset action share a centerline")
         var before := width.value
         width.grab_focus()
         await keyboard(KEY_LEFT)
@@ -796,29 +809,51 @@ func _widgets() -> void:
 
 
 func _submenus() -> void:
-    if not await _category("desktop"): return
+    if not await _category("hud"): return
     if not await _press("EditHud"): return
     await create_timer(.3).timeout
-    check(game.mode == "hud_shortcuts" and _find("MenuBack") != null,"Desktop opens the HUD editor with a Back action")
-    var desktop := _find("SettingsDesktop")
+    check(game.mode == "hud_shortcuts" and _find("MenuBack") != null,"Island HUD opens the HUD editor with a Back action")
+    var hud_category := _find("SettingsHud")
     var page := _find("OptionsPage")
     var available: float = game.ui.overlay.get_global_rect().end.x - _sheet_rect.position.x - U.px(U.LG)
-    var expected_width := minf(U.px(U.BOOK_WIDE_WIDTH), available)
+    var expected_width := minf(_sheet_rect.size.x+U.px(U.BOOK_WIDE_WIDTH)-U.px(U.BOOK_WIDTH), available)
     # The tween can settle within a fraction of a logical pixel.
     var deadline := Time.get_ticks_msec() + 1000
     while is_instance_valid(page) and absf(page.get_global_rect().size.x - expected_width) > .5 \
             and Time.get_ticks_msec() < deadline:
         await process_frame
     var frame := page.get_global_rect() if is_instance_valid(page) else Rect2()
-    check(desktop != null and desktop.accessibility_name.contains("selected") and
+    check(hud_category != null and hud_category.accessibility_name.contains("selected") and
         frame.position.is_equal_approx(_sheet_rect.position) and is_equal_approx(frame.size.y,_sheet_rect.size.y) and
         absf(frame.size.x - expected_width) <= .5 and root.get_visible_rect().encloses(frame),
         "The HUD editor widens while keeping its category, anchor and height")
+    var query := _find("FindHudShortcut") as LineEdit
+    if not await _press("HudTab_bottom"): return
+    query.text = "islands"
+    query.text_changed.emit(query.text)
+    if not await _press("HudTab_top"): return
+    query.text = "browser"
+    query.text_changed.emit(query.text)
+    var depth: int = game.trail.size()
+    if not await _press("OpenHudAnimation"): return
+    if not await _press("HudMotionShortcuts"): return
+    await create_timer(.3).timeout
+    query = _find("FindHudShortcut") as LineEdit
+    check(game.mode == "hud_shortcuts" and game.trail.size() == depth and query and query.text == "browser",
+        "The link back from HUD animation restores the editor and its query without nesting another copy")
+    if not await _press("HudTab_bottom"): return
+    check(query.text == "islands","Returning through HUD animation retains each corner's own query")
     await _widgets()
     if not await _press("MenuBack"): return
-    await create_timer(.3).timeout
-    if not _settings_frame("desktop"): return
-    for key in ["graphics","controls","connectivity","integrations"]:
+    var returned := _find("OptionsPage")
+    deadline = Time.get_ticks_msec() + 1000
+    var shrinking := false
+    while returned and returned.size.x > _sheet_rect.size.x and Time.get_ticks_msec() < deadline:
+        if returned.size.x < frame.size.x: shrinking = true
+        await process_frame
+    check(shrinking,"Returning from Edit HUD animates the far edge back to its original width")
+    if not _settings_frame("hud"): return
+    for key in ["desktop","graphics","controls","connectivity","integrations"]:
         if not await _category(key): return
     if not await _press("OpenPlugins"): return
     check(game.mode == "plugins" and _find("InstallPlugin"),"Integrations opens the installed plugins")
@@ -827,6 +862,25 @@ func _submenus() -> void:
         "The Plugins list opens the selected plugin's controls")
     if not await _press("MenuBack"): return
     check(game.mode == "plugins","Back returns to Plugins")
+    var list := _find("InstalledPlugins") as ScrollContainer
+    var rows := list.find_children("Plugin_*","Button",true,false)
+    if rows:
+        var last := rows.back() as Button
+        var id := last.name
+        last.grab_focus()
+        list.ensure_control_visible(last)
+        await process_frame
+        var offset := list.scroll_vertical
+        await keyboard(KEY_ENTER)
+        await process_frame
+        check(game.mode == "plugin_details","Enter opens the focused plugin")
+        await keyboard(KEY_ESCAPE)
+        await create_timer(.3).timeout
+        list = _find("InstalledPlugins") as ScrollContainer
+        last = _find(id) as Button
+        check(list and last and last.has_focus(true) and list.get_global_rect().encloses(last.get_global_rect())
+            and abs(list.scroll_vertical-offset) <= 1,"Escape returns to the same visible plugin and list position")
+    else: check(false,"The plugins list has keyboard destinations")
     if not await _press("MenuBack"): return
     var return_transition: Tween = game.ui._window_entry
     if return_transition and return_transition.is_running(): await return_transition.finished
@@ -950,7 +1004,7 @@ func exercise() -> void:
         _sheet_rect = sheet.get_global_rect()
         check(root.get_visible_rect().encloses(_sheet_rect) and
             _sheet_rect.get_center().x < root.get_visible_rect().get_center().x and
-            is_equal_approx(_sheet_rect.size.x,U.px(U.BOOK_WIDTH)) and _sheet_rect.size.y <= U.px(U.BOOK_HEIGHT),
+            is_equal_approx(_sheet_rect.size.x,U.px(U.BOOK_WIDTH)+U.px(U.BOOK_NAV_WIDTH)+U.px(U.LG)) and _sheet_rect.size.y <= U.px(U.BOOK_HEIGHT),
             "The menu opens at its fixed width on the left at %s" % root.size)
         if not _settings_frame("environment"): break
         await _snap("environment")

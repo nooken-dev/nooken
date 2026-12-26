@@ -57,8 +57,13 @@ func exercise():
     await capture("map")
     check(game.mode=="island_map" and travel.chart.points.has("shore") and travel.chart.points.has("cottage"),
         "Travel opens a live island map with objects")
+    var initial_pin:Vector2=travel.spot
+    await keyboard(KEY_RIGHT)
+    check(travel.spot==initial_pin+Vector2.RIGHT,"Map arrows move the pin immediately without a pointer click")
     await hit(travel.chart.global_position+travel.chart.points.cottage)
     check(travel.marked=="cottage" and travel.pin_label.text=="Shell Cottage","Click actual cottage on the map")
+    check(travel.build_button.text=="Build outside" and travel.visit_button.text=="Go inside",
+        "The map distinguishes outside building from a visit indoors")
     await new_island()
     check(game.mode=="region_form","Open landscape chooser")
     check(root.get_visible_rect().encloses(travel.save_button.get_global_rect())
@@ -74,6 +79,8 @@ func exercise():
     await click(travel.save_button)
     check(game.mode=="region_form" and not db.islands,"Cannot duplicate home name")
     travel.name_box.text="Jetty"
+    travel.name_box.text_changed.emit("Jetty")
+    check(not travel.form_error.visible,"Editing a duplicate name clears the obsolete error")
     for style in travel.styles:
         for preset in [1,2]:
             var seed=travel.Seed.new()

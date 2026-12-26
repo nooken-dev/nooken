@@ -21,7 +21,7 @@ const LABELS := {KEY_ESCAPE:"Esc", KEY_ENTER:"Enter", KEY_TAB:"Tab", KEY_LEFT:"L
     KEY_UP:"Up", KEY_DOWN:"Down", KEY_MINUS:"−", KEY_EQUAL:"=", KEY_BRACKETLEFT:"[", KEY_BRACKETRIGHT:"]"}
 const GROUPS := {"Desktop":"grid", "Apps":"laptop", "Windows":"split", "Resize":"full",
     "Workspaces":"dwindle", "System":"settings", "Island":"location", "Movement":"move",
-    "Build":"build"}
+    "Build":"build", "Customized":"edit"}
 var rows := {}
 var prefix := WIN
 var bindings := {}
@@ -88,9 +88,10 @@ func _init() -> void:
     _add("size",L10n.text("Resize window"),WIN | (MOUSE + MOUSE_BUTTON_RIGHT),"drag")
     for k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
         var direction: String = LABELS[k].to_lower()
-        var title := L10n.text("Previous window in dock order") if k == KEY_LEFT else L10n.text("Next window in dock order") if k == KEY_RIGHT else L10n.text("Focus window ") + direction
+        var localized := L10n.text(direction)
+        var title := L10n.text("Previous window in dock order") if k == KEY_LEFT else L10n.text("Next window in dock order") if k == KEY_RIGHT else L10n.text("Focus window ") + localized
         _add("focus_" + direction,title,WIN | k)
-        _add("swap_" + direction,L10n.text("Swap or move ") + direction,WIN | SHIFT | k)
+        _add("swap_" + direction,L10n.text("Swap or move ") + localized,WIN | SHIFT | k)
     _group = "Resize"
     _add("save_width",L10n.text("Save width"),WIN | ALT | KEY_HOME)
     _add("restore_width",L10n.text("Restore width"),WIN | KEY_HOME)
@@ -98,8 +99,9 @@ func _init() -> void:
         var step := "25" if mod == ALT else ("300" if mod == CTRL else "100")
         for axis in ["width","height"]:
             var mask: int = WIN | mod | (SHIFT if axis == "height" else 0)
-            _add("grow_" + axis + step,L10n.text("Increase %s · %s px") % [axis,step],mask | KEY_EQUAL)
-            _add("shrink_" + axis + step,L10n.text("Decrease %s · %s px") % [axis,step],mask | KEY_MINUS)
+            var dimension := L10n.text("width") if axis == "width" else L10n.text("height")
+            _add("grow_" + axis + step,L10n.text("Increase %s · %s px") % [dimension,step],mask | KEY_EQUAL)
+            _add("shrink_" + axis + step,L10n.text("Decrease %s · %s px") % [dimension,step],mask | KEY_MINUS)
     _group = "Workspaces"
     _add("page_next",L10n.text("Next workspace"),WIN | KEY_TAB)
     _add("page_prev",L10n.text("Previous workspace"),WIN | SHIFT | KEY_TAB)
@@ -122,36 +124,37 @@ func _init() -> void:
     _add("clock",L10n.text("Date and time"),WIN | CTRL | ALT | KEY_E)
     _group = "Island"
     for item in [
-        ["watch","Watch",KEY_H], ["visor","VR headset",KEY_V],
-        ["bag","Pockets",KEY_I], ["build","Build",KEY_B],
-        ["help","Controls",KEY_F1], ["interact","Interact",KEY_E], ["inspect","Inspect item",KEY_F],
-        ["spatial_focus","Focus a screen in 3D",SHIFT | KEY_E],
-        ["place","Place item",KEY_X], ["use","Use held item or interact",KEY_SPACE],
-        ["home","Return home",KEY_HOME], ["islands","Islands",KEY_T],
-        ["t3","T3 Code on the island",CTRL | KEY_T],
-        ["address","Open web browser",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
-        ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
-        ["paste_note","Paste onto island or into storage",CTRL | KEY_V],
-        ["undo","Undo item move",CTRL | KEY_Z],
-        ["redo","Redo item move",CTRL | KEY_Y], ["redo_alt","Redo item move · alternate",CTRL | SHIFT | KEY_Z]]:
+        ["watch",L10n.text("Watch"),KEY_H], ["visor",L10n.text("VR headset"),KEY_V],
+        ["bag",L10n.text("Pockets"),KEY_I], ["build",L10n.text("Build"),KEY_B],
+        ["help",L10n.text("Controls"),KEY_F1], ["interact",L10n.text("Interact"),KEY_E], ["inspect",L10n.text("Inspect item"),KEY_F],
+        ["spatial_focus",L10n.text("Focus a screen in 3D"),SHIFT | KEY_E],
+        ["place",L10n.text("Place item"),KEY_X], ["use",L10n.text("Use held item or interact"),KEY_SPACE],
+        ["home",L10n.text("Return home"),KEY_HOME], ["islands",L10n.text("Islands"),KEY_T],
+        ["t3",L10n.text("T3 Code on the island"),CTRL | KEY_T],
+        ["address",L10n.text("Open web browser"),CTRL | KEY_L], ["code",L10n.text("Code editor"),CTRL | KEY_K],
+        ["import",L10n.text("Import files"),CTRL | KEY_O], ["search",L10n.text("Locate"),CTRL | KEY_F],
+        ["paste_note",L10n.text("Paste onto island or into storage"),CTRL | KEY_V],
+        ["undo",L10n.text("Undo item move"),CTRL | KEY_Z],
+        ["redo",L10n.text("Redo item move"),CTRL | KEY_Y], ["redo_alt",L10n.text("Redo item move · alternate"),CTRL | SHIFT | KEY_Z]]:
         _add(item[0],item[1],item[2],"island")
     for n in range(1,11):
         _add("slot%d" % n,L10n.text("Select pocket %d") % n,KEY_0 + n%10,"island")
     _group = "Movement"
-    for item in [["left",KEY_A,KEY_LEFT],["right",KEY_D,KEY_RIGHT],["forward",KEY_W,KEY_UP],["backward",KEY_S,KEY_DOWN]]:
-        _add("walk_" + item[0],L10n.text("Walk ") + item[0],item[1],"motion")
-        _add("arrow_" + item[0],L10n.text("Walk ") + item[0] + L10n.text(" · alternate"),item[2],"motion")
+    for item in [["left",KEY_A,KEY_LEFT,L10n.text("left")],["right",KEY_D,KEY_RIGHT,L10n.text("right")],
+            ["forward",KEY_W,KEY_UP,L10n.text("forward")],["backward",KEY_S,KEY_DOWN,L10n.text("backward")]]:
+        _add("walk_" + item[0],L10n.text("Walk ") + item[3],item[1],"motion")
+        _add("arrow_" + item[0],L10n.text("Walk ") + item[3] + L10n.text(" · alternate"),item[2],"motion")
     _add("orbit_left",L10n.text("Rotate view left"),KEY_Q,"motion")
     _add("orbit_right",L10n.text("Rotate view right"),KEY_R,"motion")
     _group = "Build"
-    for item in [["exit","Leave build mode",KEY_B], ["grid","Cycle grid",KEY_G], ["roofs","Cycle roofs",KEY_H],
-        ["move","Move selection",KEY_M], ["rotate","Rotate",KEY_R], ["reverse_rotate","Rotate back",SHIFT | KEY_R],
-        ["delete","Erase selection",KEY_DELETE], ["lower","Lower selection",KEY_BRACKETLEFT],
-        ["raise","Raise selection",KEY_BRACKETRIGHT], ["tint","Change tint",KEY_C],
-        ["find","Find an item",CTRL | KEY_F], ["select_all","Select all in Builder",CTRL | KEY_A],
-        ["copy","Duplicate selection",CTRL | KEY_D],
-        ["save","Save selection",CTRL | KEY_S], ["undo","Undo",CTRL | KEY_Z],
-        ["redo","Redo",CTRL | KEY_Y], ["redo_alt","Redo · alternate",CTRL | SHIFT | KEY_Z]]:
+    for item in [["exit",L10n.text("Leave build mode"),KEY_B], ["grid",L10n.text("Cycle grid"),KEY_G], ["roofs",L10n.text("Cycle roofs"),KEY_H],
+        ["move",L10n.text("Move selection"),KEY_M], ["rotate",L10n.text("Rotate"),KEY_R], ["reverse_rotate",L10n.text("Fine rotation"),SHIFT | KEY_R],
+        ["delete",L10n.text("Erase selection"),KEY_DELETE], ["lower",L10n.text("Lower selection"),KEY_BRACKETLEFT],
+        ["raise",L10n.text("Raise selection"),KEY_BRACKETRIGHT], ["tint",L10n.text("Change tint"),KEY_C],
+        ["find",L10n.text("Find an item"),CTRL | KEY_F], ["select_all",L10n.text("Select all in Builder"),CTRL | KEY_A],
+        ["copy",L10n.text("Duplicate selection"),CTRL | KEY_D],
+        ["save",L10n.text("Save selection"),CTRL | KEY_S], ["undo",L10n.text("Undo"),CTRL | KEY_Z],
+        ["redo",L10n.text("Redo"),CTRL | KEY_Y], ["redo_alt",L10n.text("Redo · alternate"),CTRL | SHIFT | KEY_Z]]:
         _add("build_" + item[0],item[1],item[2],"build")
 func setup(db) -> void:
     _db = db

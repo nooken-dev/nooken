@@ -40,14 +40,16 @@ var _initialized := false
 var _previous_origin := Vector3.ZERO
 var _previous_heading := .0
 var _bird := false
+var _courier := false
 var seat_pelvis := Vector3(.0, .458, .009)
 var _hip := Vector3.ZERO
 
 
 func setup(parts: Dictionary, species: String) -> void:
 	_bird = species == "puffin"
-	# Keep the courier's hair and heels clear of the chair.
-	if species == "player":
+	_courier = species == "player"
+	if _courier:
+		# Keep the courier's hair and heels clear of the chair.
 		seat_pelvis = Vector3(.0, .462, .065)
 	for suffix in ["L", "R"]:
 		var foot := Foot.new()
@@ -94,7 +96,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	var delta := frame.origin - _previous_origin
 	var flat := Vector2(delta.x, delta.z).length()
 	var heading := atan2(frame.basis.z.x, frame.basis.z.z)
-	var follow := _initialized and flat > .00001 and flat < .50 and seat < .01
+	var follow := _initialized and (flat > .00001 or move > .04) and flat < .50 and seat < .01
 	var yaw_step := wrapf(heading - _previous_heading, -PI, PI) if follow else .0
 	_previous_origin = frame.origin
 	_previous_heading = heading
@@ -102,26 +104,33 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	var local_speed := clampf(pace / scale, .0, 6.5) * (1. - seat)
 	speed = lerpf(speed, local_speed, 1. - exp(-19. * dt))
 	turn = lerpf(turn, clampf(yaw_step / maxf(dt, .001) * .105, -1., 1.), 1. - exp(-10. * dt))
-	move = smoothstep(.02, .66, speed) * (1. - seat)
+	move = smoothstep(.02, .86, speed) * (1. - seat)
 	jog = smoothstep(1.08, 2.48, speed) * move
 	run = smoothstep(2.53, 5.46, speed) * move
-	var cadence := (.80 + .515 * sqrt(speed) + .088 * speed) * Config.number("world.animation","footstep_cadence",1.,.8,1.6)
-	var stride := speed / cadence
-	# Two steps per cycle. The stance covers the same ground at walk and
-	# sprint. Faster travel shortens contact and adds an aerial interval.
-	var duty := minf(.572, (.356 + .027 * jog + .013 * run) / maxf(stride, .001))
+	var cadence := .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
+	cadence *= Config.number("world.animation", "footstep_cadence", 1., .8, 1.6)
 	var rate := smoothstep(.02, .18, speed)
+	var stride := speed * rate / cadence
+	# Two steps per cycle. Keep the planted stride within leg reach.
+	# Faster travel shortens contact and adds an aerial interval.
+	var duty := minf(.572, (.354 + .044 * jog - .008 * run) / maxf(stride, .001))
+	if speed < .02:
+		# Start the next stride under the hip, even after braking mid-swing.
+		_cycle = roundf(_cycle * 2.) * .5
 	_cycle = fposmod(_cycle + dt * cadence * rate, 1.)
 	var phase := _cycle * TAU
 	swing = sin(phase) * move
 	sway = cos(phase) * move
+	if _courier:
+		# The courier's high shoulders and large head amplify side motion.
+		sway *= .65
+		swing *= lerpf(.75, 1., run)
 	bounce = cos(2. * phase) * move
-	var wave := absf(wrapf(_cycle, -.25, .25))
 	var support := .5 * duty
-	var height := -.018 * move + .014 * bounce
-	var spring := -.055 + .014 * smoothstep(.0, support, wave)
-	spring += (.029 + .031 * run) * smoothstep(minf(.224, .84 * support), .25, wave)
-	height = lerpf(height, spring, jog) + dip
+	# Walk tall over the support foot. Shift the peak into flight as the
+	# stride opens into a run without losing the bounce between speeds.
+	var height := -.026 * move - .008 * jog - .009 * run + dip
+	height += (.009 + .006 * run) * cos(2. * phase - PI * run) * move
 	var weight := .040 if _bird else .018
 	_hip = Vector3(-weight * sway - .012 * turn, .437 + height, .0)
 	landed = false
@@ -148,21 +157,26 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	return _hip.lerp(seat_pelvis, seat)
 
 
+func _roll(u: float, duty: float, heel: float, toe: float) -> float:
+	# Roll into and out of support. Start lowering the toe before impact
+	# and let the heel continue to rise past toe-off.
+	return heel * (1. - smoothstep(-.04, .32 * duty, u)) + toe * smoothstep(.64 * duty, duty + .035, u)
+
+
 func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		lock: bool, heading: float, frame: Transform3D, inverse: Transform3D,
 		floor_height: Callable, flat_floor: Callable, tiptoe: float, scale: float) -> void:
 	var span := stride * duty
 	var lift := 0.
-	var behind := (.32 + .105 * jog + .058 * run) * move
-	var heel := (-.19 - .035 * jog) * move
-	var pitch: float
+	var behind := (.26 + .052 * jog + .096 * run) * move
+	var heel := (-.27 - .10 * jog - .095 * run) * move
+	var pitch := _roll(u, duty, heel, behind)
 	var z: float
 	var effort := 1.
 	var arriving := false
 	if contact:
 		var t := u / duty
 		z = span * (.5 - t)
-		pitch = heel * (1. - smoothstep(.0, .32, t)) + behind * smoothstep(.56, 1., t)
 	else:
 		var t := (u - duty) / (1. - duty)
 		# Ease downhill before the heel meets the bank, and unload the
@@ -171,11 +185,11 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		effort = 1. - smoothstep(.0, .28, t) + smoothstep(.66, .986, t)
 		z = span * (smoothstep(0., 1., t) - .5)
 		# Match the ground's backward velocity at both ends of the swing.
-		z -= stride * (1. - duty) * (t * pow(1. - t, 7.) - (1. - t) * pow(t, 12.))
-		lift = (.076 + .048 * jog + .046 * run) * move
-		lift *= pow(sin(PI * t), 1.45) * (1.36 - .72 * t)
-		pitch = behind + (.092 + .221 * run) * move * smoothstep(.0, .21, t)
-		pitch = lerpf(pitch, heel, smoothstep(.22, .813, t))
+		z -= stride * (1. - duty) * (t * pow(1. - t, 8.) - (1. - t) * pow(t, 11.))
+		lift = (.030 + .014 * jog + .032 * run) * move
+		lift *= pow(sin(PI * t), 1.7) * (1.25 - .5 * t)
+		pitch += (.05 + .09 * run) * move * smoothstep(.0, .21, t)
+		pitch = lerpf(pitch, _roll(u - 1., duty, heel, behind), smoothstep(.18, .853, t))
 	pitch += tiptoe
 	foot.pitch = pitch
 	var foot_yaw := foot.side * (.106 - .063 * move)
@@ -184,9 +198,9 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var local := inverse * foot.mark
 		# Release a planted shoe during an abrupt reversal or side collision.
 		var change := wrapf(foot.heading - heading, -PI, PI)
-		var keep := (1. - smoothstep(.28, .91, absf(change))) * (1. - smoothstep(.73, 1., u / duty))
+		var keep := move * (1. - smoothstep(.28, .91, absf(change))) * (1. - smoothstep(.67, 1., u / duty))
 		local.y = .0
-		var offset := (local - footprint).limit_length(.064) * keep
+		var offset := (local - footprint).limit_length(.038) * keep
 		footprint += offset
 		footprint.x = foot.side * maxf(.094, footprint.x * foot.side)
 		foot_yaw += clampf(change, -.24, .24) * keep
@@ -236,23 +250,39 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 				foot.sole = Basis(Quaternion(Vector3.UP, n.normalized())) * foot.sole
 				clearance *= n.length()
 		foot.target.y = base
+	if not contact:
+		# Through mid-swing the ankle follows an arc instead of tracing
+		# every corner of the sole. Retain at least half the foot clearance.
+		var rise := maxf(.0, clearance - SHIN)
+		lift -= rise * lift / (lift + 2. * rise + .00001) * (1. - effort)
 	foot.in_air = lift
 	foot.target.y += lift + clearance
 	# Both hips follow the lower of the two support constraints. Never scale
 	# the legs or let a planted ankle float when a hill falls away.
-	if contact or move < .04 or (effort > .0 and normal != Vector3.UP):
+	if effort > .0 or move < .04:
 		var point := foot.target
 		if not contact and move > .04:
-			var edge_angle := heel if arriving else behind
+			var edge_angle := _roll(.0 if arriving else duty, duty, heel, behind) + tiptoe
 			var edge := foot.heel if arriving else foot.toe
 			point.z = span * (.5 if arriving else -.5)
-			point.z += SHIN * sin(edge_angle) + edge * (1. - cos(edge_angle))
+			point.x = foot.side * .098
+			point += yaw.z * (SHIN * sin(edge_angle) + edge * (1. - cos(edge_angle)))
 			point.y += _clearance(foot, edge_angle) * normal.length() - lift - clearance
-			point.y += normal.z * (foot.target.z - point.z)
+			point.y += normal.x * (foot.target.x - point.x) + normal.z * (foot.target.z - point.z)
 		var dx := _hip.x + foot.side * .098 - point.x
-		var dy := sqrt(maxf(.024, STRAIGHT * STRAIGHT - dx * dx - point.z * point.z))
-		var limit := point.y + dy
-		_hip.y = lerpf(_hip.y, minf(_hip.y, limit), effort if move > .04 else 1.)
+		var limit := point.y + _drop(dx, point.z)
+		# Ease into the reach limit instead of locking the knee on a downhill step.
+		var band := .008 * move
+		var ease := maxf(.0, band - absf(limit - _hip.y))
+		var allowed := minf(_hip.y, limit) - .25 * ease * ease / maxf(.00001, band)
+		_hip.y = lerpf(_hip.y, allowed, effort if move > .04 else 1.)
+
+
+func _drop(dx: float, dz: float) -> float:
+	# Reserve a little knee flex on both sides of heel strike. At full
+	# extension the two-bone solve snaps through its straight-leg pose.
+	var reach := STRAIGHT - .004 * move
+	return sqrt(maxf(.024, reach * reach - dx * dx - dz * dz))
 
 
 func dangle(weight: float, elapsed: float) -> void:
@@ -280,6 +310,7 @@ func _bend(foot: Foot, seat: float, age: float) -> void:
 			# the hip, even on steep slopes.
 			var gap := sqrt(maxf(.005, .142 * .142 - aim.z * aim.z))
 			aim.y = maxf(aim.y - foot.in_air, minf(aim.y, -gap))
+			aim.y = maxf(aim.y, -_drop(aim.x, aim.z))
 		# Abduct along the hip-to-ankle axis to keep the knee from flipping.
 		var roll := atan2(aim.x, Vector2(aim.y, aim.z).length())
 		var bend := acos(clampf((aim.length_squared() - A * A - B * B) / (2. * A * B), -.999, 1.))

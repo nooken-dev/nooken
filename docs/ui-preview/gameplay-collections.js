@@ -112,8 +112,20 @@ commands.openStorage=id=>{
   if(view==='storage'){storageRoute();redraw()}
   else go('storage')
 }
+function refreshAfterTransfer(id,side){
+  const row=document.activeElement?.closest('.storage-row')
+  const index=row?[...row.parentElement.children].indexOf(row):-1
+  redraw()
+  if(index<0)return
+  const pane=content.querySelector(`[data-storage-pane="${side}"]`)
+  const rows=pane.querySelectorAll('.storage-row')
+  const next=rows[Math.min(index,rows.length-1)]
+  const target=next?.querySelector('.chunk:enabled')||next?.querySelector('.storage-item')||
+    pane.querySelector('input')||content.querySelector(`[data-storage-item="${CSS.escape(id)}"]`)
+  target?.focus()
+}
 commands.storageTake=id=>{
-  if(moveInventory(id,'bag')){redraw();toast(pocketTitle(id)+' · Pockets')}
+  if(moveInventory(id,'bag')){refreshAfterTransfer(id,'inside');toast(pocketTitle(id)+' · Pockets')}
 }
 commands.storageInsert=(id,box=inventoryBox)=>{
   if(!moveInventory(id,box))return
@@ -121,7 +133,7 @@ commands.storageInsert=(id,box=inventoryBox)=>{
   if(kind==='plotter'){go('machine');return}
   if(players.includes(kind)&&inventoryKind(id)!=='photo'){go(kind==='radio'?'media':'cinema');return}
   if(photoFrames.includes(kind)){go('hud');toast('Framed '+pocketTitle(id));return}
-  if(view==='storage')redraw()
+  if(view==='storage')refreshAfterTransfer(id,'pockets')
   else go('hud')
   toast('Stored in '+pocketTitle(box))
 }
@@ -184,7 +196,7 @@ function storageResults(side){
   const empty=tokens.length?'No matches':inside?'Nothing stored here yet.':'No compatible items in your pockets.'
   const emptyAction=!inside&&!items.length&&!tokens.length&&inventoryKind(inventoryBox)==='computer'?
     act('Build a drive','place:usb','build'):''
-  const searchTools=items.length>storagePageSize||state.query
+  const searchTools=['inside','pockets'].some(name=>storageItems(name).filter(compatiblePiece).length>storagePageSize||sideState(name).query)
   return {searchTools,matches:filtered.length,counter:filtered.length?`${state.page+1} / ${pages}`:'0 / 0',
     previous:state.page>0,next:state.page<pages-1,
     tiles:visible.length?visible.map(id=>{
@@ -195,15 +207,17 @@ function storageResults(side){
       const external=pocketUsesDefaultApp(id)
       const fileAction=external?'openDefaultFile':'item'
       const fileTip=external?'Open in default app':'View details'
-      return `<div class="storage-row"><button class="choice storage-item" data-storage-item="${id}" data-act="${fileAction}:${id}" aria-label="${esc(title)}" ${tooltipAttr(title+' · '+fileTip+'\nDrag to place')}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>
-        ${gameAction(label,op+':'+id,'','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
+      const details=external?gameIcon('Details · '+title,'item:'+id,'more'):''
+      const fileHint=title+' · '+fileTip+(external?'\nRight-click or Shift + F10 for details':'')+'\nDrag to place'
+      return `<div class="storage-row" ${swap?'data-swap':''}><button class="choice storage-item" data-storage-item="${id}" data-act="${fileAction}:${id}" aria-label="${esc(title)}" ${tooltipAttr(fileHint)}>${pocketArt(id)}<span class="storage-title">${esc(title)}</span></button>${details}
+        ${gameAction(label,op+':'+id,inside?'forward':swap?'repeat':'back','',tip,`aria-label="${esc(label+' · '+title)}" ${problem?'disabled':''}`)}</div>`
     }).join(''):`<div class="storage-empty">${hint(empty)}${emptyAction}</div>`}
 }
 function storagePane(side){
   const label=side==='inside'?'Stored here':'In your pockets',results=storageResults(side),state=sideState(side)
   return `<section class="storage-pane" data-storage-pane="${side}" aria-label="${label}">
     <h3>${label}</h3>
-    ${results.searchTools?`<div class="storage-search"><input class="sink-text" type="search" aria-label="Find a file" placeholder="Find a file" data-storage-query="${side}" value="${esc(state.query)}" ${tooltipAttr(results.matches+' matching items')}>
+    ${results.searchTools?`<div class="storage-search"><input class="sink-text" type="search" aria-label="Find in ${label}" placeholder="Find an item." data-storage-query="${side}" value="${esc(state.query)}" ${tooltipAttr(results.matches+' matching items')}>
       ${gameIcon('Previous page','storagePage:'+side+':-1','left',results.previous?'':'disabled')}<output>${results.counter}</output>
       ${gameIcon('Next page','storagePage:'+side+':1','right',results.next?'':'disabled')}</div>`:''}
     <div class="gameplay-scroll"><div class="storage-rows" data-storage-grid>${results.tiles}</div></div></section>`
@@ -211,6 +225,7 @@ function storagePane(side){
 function refreshStoragePane(side){
   const pane=content.querySelector(`[data-storage-pane="${side}"]`),results=storageResults(side)
   if(!pane)return
+  pane.querySelector('.gameplay-scroll').scrollTop=0
   pane.querySelector('[data-storage-grid]').innerHTML=results.tiles
   pane.querySelector('[data-storage-query]').dataset.tooltip=results.matches+' matching items'
   pane.querySelector('output').textContent=results.counter
@@ -218,18 +233,19 @@ function refreshStoragePane(side){
   pane.querySelector('[data-act$=":1"]').disabled=!results.next
   setupStorageLabels()
 }
-commands.storagePage=(side,step)=>{sideState(side).page+=Number(step);refreshStoragePane(side)}
+commands.storagePage=(side,step)=>{
+  sideState(side).page+=Number(step)
+  refreshStoragePane(side)
+  const pane=content.querySelector(`[data-storage-pane="${side}"]`)
+  if(pane.querySelector(`[data-act$=":${step}"]`).disabled){
+    pane.querySelector('.storage-item')?.focus()
+  }
+}
 content.addEventListener('input',event=>{
   const side=event.target.dataset.storageQuery
   if(!side)return
   Object.assign(sideState(side),{query:event.target.value,page:0})
   refreshStoragePane(side)
-})
-content.addEventListener('contextmenu',event=>{
-  const tile=event.target.closest('[data-storage-item]')
-  if(!tile)return
-  event.preventDefault()
-  commands.item(tile.dataset.storageItem)
 })
 const storageCaption={wall_cinema:'Insert a photo for still art or a videotape for a moving picture.',tv:'Insert a videotape to watch it on this TV.',
   radio:'Place a record in the stereo to listen.',frame:'Choose a photograph to display in this frame.',wall_frame:'Choose a photograph to display in this frame.',
@@ -240,22 +256,23 @@ function storageImportTarget(box=inventoryBox){
 }
 function storageActions(kind,inside){
   const id=inventoryBox,media=inside[0],direct=storedIn(id)==='bag'
-  return actions(act('Options','item:'+id,'more'),kind==='usb'?act('Project files','openDriveDrawer:'+id,'folder','mint-action'):'',inventorySpec(id).capacity>1?to('organize','Organize','group','mint-action'):'',
+  return actions(act('Details','item:'+id,'more'),kind==='usb'?act('Project files','openDriveDrawer:'+id,'folder'):'',inventorySpec(id).capacity>1?to('organize','Organize','group'):'',
     ['sorter','nas','plotter'].includes(kind)?to('machine','Controls','settings'):'',
-    photoFrames.includes(kind)&&media&&inventoryKind(media)==='photo'?act('View','storageView','eye','primary'):'',
-    players.includes(kind)&&media&&inventoryKind(media)!=='photo'?to(kind==='radio'?'media':'cinema','Play','play','primary'):'',
-    direct?act('Hold','hold:'+id,'bag'):'',to('hud','Done','check','primary'))
+    photoFrames.includes(kind)&&media&&inventoryKind(media)==='photo'?act('View','storageView','eye'):'',
+    players.includes(kind)&&media&&inventoryKind(media)!=='photo'?to(kind==='radio'?'media':'cinema','Play','play'):'',
+    direct?act(pockets[held]===id?'Free hands':'Hold','hold:'+id,'bag'):'',to('hud','Done','check','primary'))
 }
 group('Pockets','bag')
 register('storage','Storage','drawer',()=>{
   const kind=inventoryKind(inventoryBox),inside=inventoryBoxes.get(inventoryBox),count=inside.length
   const target=storageImportTarget()
-  const caption=storageCaption[kind]||'Use Store here or Move to Pockets to move an item between the two lists.'
+  const caption=storageCaption[kind]||''
   const tools=actions(pocketArt(inventoryBox),`<span class="sink-tag storage-capacity">${count} of ${inventorySpec(inventoryBox).capacity} slots</span>`,
-    kind==='usb'?act('Open ZIP','storageImport:zip','folder','mint-action'):'',
-    target?act('Import files',`storageImport::${target}`,'download','primary'):'',
-    kind==='usb'?gameAction('Export ZIP','storageExport','upload','primary','',inside.length?'':'disabled'):'')
-  return `<div class="gameplay-panel storage-screen"><div class="storage-intro">${hint(caption)}${target?hint('Choose Import files to copy from your computer. Files that don’t fit go to Pockets.'):''}</div>${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
+    kind==='usb'?act('Open ZIP','storageImport:zip','folder'):'',
+    target?act('Import files',`storageImport::${target}`,'download'):'',
+    kind==='usb'?gameAction('Export ZIP','storageExport','upload','',inside.length?'':'A ZIP needs files or bookmarks. Source pins stay on the island.',inside.length?'':'disabled'):'')
+  const intro=hint(caption)+(target?hint('Choose Import files to copy from your computer. Files that don’t fit go to Pockets.'):'')
+  return `<div class="gameplay-panel storage-screen">${intro?`<div class="storage-intro">${intro}</div>`:''}${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
 },'containers files inside transfer')
 screens.get('storage').title=()=>pocketTitle(inventoryBox)
 
@@ -265,8 +282,13 @@ function sendRoute(previous){
   sendDevice=requestedSend?.device||''
   requestedSend=null
 }
-commands.openSend=(id,device='')=>{requestedSend={id,device};go('send_to')}
+commands.openSend=(id,device='')=>{
+  requestedSend={id,device}
+  go('send_to')
+  content.querySelector('[data-destination-search]')?.focus()
+}
 function destinationsFor(id,device){
+  const rank=box=>storedIn(box)==='bag'?0:storedOffIsland(box)?1:pocketLocation(box).startsWith('Landside')?2:3
   return [...inventoryBoxes].filter(([box])=>{
     const kind=inventoryKind(box)
     if(inventoryRecords.get(box)?.built&&!storedIn(box)&&!builderState.paint.some(piece=>piece.id===box))return false
@@ -274,7 +296,7 @@ function destinationsFor(id,device){
     if(storedOffIsland(box)&&deskObjects.includes(kind))return false
     if(device==='tv')return televisions.includes(kind)
     return !device||kind===device
-  }).sort(([a],[b])=>inventorySpec(a).capacity-inventorySpec(b).capacity)
+  }).sort(([a],[b])=>rank(a)-rank(b)||inventorySpec(a).capacity-inventorySpec(b).capacity)
 }
 function createPlacedContainer(kind){
   if(!inventorySpec(kind).capacity)return kind
@@ -286,12 +308,30 @@ function createPlacedContainer(kind){
 register('send_to','Send to…','send',()=>{
   const candidates=destinationsFor(sendItem,sendDevice)
   const entries=candidates.map(([id,inside])=>{
-    const swap=inventorySpec(id).capacity===1&&inside.length>0
-    return card('',`<div class="transfer-target">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(pocketLocation(id))}</div>
-      ${act(swap?'Swap':'Store here','storageInsert:'+sendItem+':'+id,'right','primary')}</div>`)
+    const capacity=inventorySpec(id).capacity,swap=capacity===1&&inside.length>0
+    const label=swap?'Swap':'Store here',name=pocketTitle(id),place=pocketLocation(id)
+    const problem=!swap&&inside.length>=capacity?name+' is full.':''
+    const summary=place+'   ·   '+inside.length+' of '+capacity+' slots'
+    return card('',`<div class="transfer-target" data-destination="${esc(name+' '+itemTitle(inventoryKind(id))+' '+place)}">${pocketArt(id)}<div><strong>${esc(name)}</strong>${hint(problem||summary)}</div>
+      ${gameAction(label,'storageInsert:'+sendItem+':'+id,swap?'repeat':'send','',problem||label+' · '+name+'\n'+summary,`aria-label="${esc(label+' · '+name)}" ${problem?'disabled':''}`)}</div>`)
   }).join('')
-  return `<div class="gameplay-panel transfer-screen">${hint('Choose where to move '+pocketTitle(sendItem)+'.')}<div class="gameplay-scroll transfer-targets">${entries||hint('Add a compatible object in the builder first.')}</div>${actions(act('Open builder','startBuilder','build'))}</div>`
+  const placeholder=sendDevice?'Find a device':'Find a drive, case or shelf'
+  const filter=entries?`<input type="search" class="sink-text" data-destination-search placeholder="${placeholder}" aria-label="${placeholder}">`:''
+  return `<div class="gameplay-panel transfer-screen">${hint('Choose where to move '+pocketTitle(sendItem)+'.')}${filter}<div class="gameplay-scroll transfer-targets">${entries||hint('Add a compatible object in the builder first.')}<p hidden data-destination-empty>No matches</p></div>${actions(act('Cancel','back','','cancel'),act('Open builder','startBuilder','build'))}</div>`
 },'compatible destination insert swap')
+content.addEventListener('input',event=>{
+  if(!event.target.matches('[data-destination-search]'))return
+  const terms=event.target.value.toLowerCase().split(/\s+/).filter(Boolean)
+  const list=content.querySelector('.transfer-targets')
+  let found=false
+  for(const target of list.querySelectorAll('[data-destination]')){
+    const visible=terms.every(term=>target.dataset.destination.toLowerCase().includes(term))
+    target.closest('.bay-card').hidden=!visible
+    if(visible)found=true
+  }
+  list.querySelector('[data-destination-empty]').hidden=found
+  list.scrollTop=0
+})
 
 function rememberImportedFile(file){
   const id='import-'+importedFiles.size
@@ -385,8 +425,8 @@ async function unpackStorageZip(file,limit){
   }
   return files
 }
-commands.storageExport=async()=>{
-  const box=inventoryBox,list=inventoryBoxes.get(box),files=[]
+commands.storageExport=async(box=inventoryBox)=>{
+  const list=inventoryBoxes.get(box),files=[]
   for(const id of list){
     if(!inventorySpec(id).file&&inventoryKind(id)!=='link')continue
     const asset=albumFile(id)?.[1]
@@ -483,15 +523,16 @@ const fallbackLayout=()=>({name:'Oak workbench set',icon:'desk',pieces:[{id:'des
 group('Build','build')
 register('my_layouts','Your layouts','grid',()=>{
   const list=[...savedLayouts].filter(([id])=>compatiblePiece(id)).map(([id,layout])=>`<div class="layout-entry">${pocketArt(layout.icon)}<div><strong>${esc(layout.name)}</strong>${hint(layout.pieces.length+' pieces'+(layout.yard?'   ·   Outdoors':''))}</div>
-    ${gameIcon('Rename layout','renameLayout:'+id,'edit')}${gameIcon('Forget this layout','askForgetLayout:'+id,'trash')}${act('Place','placeLayout:'+id,'build','primary')}</div>`).join('')
-  const empty=`<div class="layout-empty">${artTile('toolbox')}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
-  return `<div class="gameplay-panel layout-library">${hint('Choose a set to place. Each copy can be edited independently.')}
-    <div class="gameplay-scroll">${list||empty}</div><footer class="actions">${act('Builder','layoutsBuilder','build','mint-action')}${act('Done','back','check','primary')}</footer></div>`
+    ${gameIcon('Rename layout','renameLayout:'+id,'edit')}${gameIcon('Forget this layout','askForgetLayout:'+id,'trash')}${act('Place','placeLayout:'+id,'build')}</div>`).join('')
+  const empty=`<div class="layout-empty">${pocketArt('toolbox',2)}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
+  return `<div class="gameplay-panel layout-library"><div class="gameplay-scroll">${list||empty}</div>
+    <footer class="actions gameplay-commit">${act('Builder','layoutsBuilder','build')}${act('Done','back','check','primary')}</footer></div>`
 },'saved sets furniture arrangements templates')
+screens.get('my_layouts').subtitle=()=> 'Choose a set to place. Each copy can be edited independently.'
 register('name_layout','Save layout','edit',()=>{
   const plan=layoutDraft||fallbackLayout()
   const name=plan.id?'Save name':'Save in Sets'
-  return `<div class="gameplay-panel layout-form">${hint('Use this arrangement in another room.')}
+  return `<div class="gameplay-panel layout-form">${hint('Use this arrangement in another room or work corner.')}
     <div class="layout-summary"><div>${plan.pieces.slice(0,6).map(piece=>pocketArt(piece.id)).join('')}</div><div><span class="sink-tag">${plan.pieces.length} pieces</span>
     ${plan.yard?'<span class="sink-tag">Outdoors</span>':''}${plan.omitted?`<span class="sink-tag">${plan.omitted} items stay behind</span>`:''}</div></div>
     ${hint('Computers open the active project. Files, web links and device connections stay with their originals.')}
@@ -499,12 +540,10 @@ register('name_layout','Save layout','edit',()=>{
     <footer class="actions">${act('Cancel','back','','cancel')}${act(name,'storeLayout','check','primary')}</footer></div>`
 })
 screens.get('name_layout').title=()=>layoutDraft?.id?'Rename layout':'Save layout'
-register('remove_layout','Remove this layout?','trash',()=>{
-  const layout=savedLayouts.get(layoutRemoval)
-  return `<div class="gameplay-panel layout-form">${hint(layout?.name||'Oak workbench set')}
+register('remove_layout','Remove this layout?','trash',()=>`<div class="gameplay-panel layout-removal">
     ${hint('Every placed copy will stay on your island. Only this saved layout will be removed.')}
-    <footer class="actions">${act('Cancel','back','','cancel')}${gameAction('Remove layout','forgetLayout','trash','danger','',layout?'':'disabled')}</footer></div>`
-})
+    <footer class="actions gameplay-commit">${act('Cancel','back','','cancel')}${gameAction('Remove layout','forgetLayout','trash','danger','',savedLayouts.has(layoutRemoval)?'':'disabled')}</footer></div>`)
+screens.get('remove_layout').subtitle=()=>savedLayouts.get(layoutRemoval)?.name||fallbackLayout().name
 content.addEventListener('keydown',event=>{
   if(view==='name_layout'&&event.key==='Enter'&&event.target.matches('[data-store=layoutNameDraft]')){
     event.preventDefault();event.stopPropagation();commands.storeLayout()

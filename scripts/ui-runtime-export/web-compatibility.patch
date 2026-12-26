@@ -518,16 +518,16 @@
  const PANELS := ["app_library","settings","sound_detail","help",
      "islands","computer"]
  const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
-@@ -23,7 +24,8 @@
+@@ -25,7 +26,8 @@
      engine_logs = false
 
  func present(_params: Dictionary) -> void:
 -    var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
 +    var offline := Offline.omarchy_enabled()
 +    var tools := not offline and Config.flag("game.session","agent_tools_enabled",true)
-     var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
-     var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,U.R_CARD,U.LG,U.MD))
-     U.texture(status,app.ui.badge("agent"),U.BADGE)
+     var book := Book.new()
+     book.setup(app,L10n.text("Agent access"))
+     var root := book.scroll_page()
 --- a/ui/settings/player_update.gd
 +++ b/ui/settings/player_update.gd
 @@ -3,6 +3,7 @@

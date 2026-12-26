@@ -46,6 +46,7 @@ function desktopKeyLabel(id){
   const binding=desktopBinding(id)
   return binding==='off'?'Unassigned':translateDesktopChord(binding).split('+').map(part=>shortcutLabels[part]||part).join(' + ')
 }
+const desktopKeyHint=id=>desktopBinding(id)==='off'?'':desktopKeyLabel(id)
 function eventDesktopChord(event,key){
   return [event.metaKey?'Win':'',event.ctrlKey?'Ctrl':'',event.altKey?'Alt':'',event.shiftKey?'Shift':'',key].filter(Boolean).join('+')
 }
@@ -58,11 +59,13 @@ function eventShortcutKey(event){
 
 function keyboardShortcutsPage(){
   if(shortcutReference)return shortcutReferencePage()
+  const filter=(id,label)=>`<label>${label}<button id="${id}" class="field" aria-haspopup="listbox" aria-controls="option-list" aria-expanded="false"><span></span>${icon('down')}</button></label>`
   return `<section class="shortcut-editor shortcut-editable" aria-label="Keyboard shortcuts"
-    style="--shortcut-selection:${gameplayColor('sea')};--shortcut-keycap-size:${gameData.paint.metrics.MINI[1]}px">
+    style="--shortcut-selection:${gameplayColor('sea')};--shortcut-keycap-size:${gameData.paint.metrics.MINI[1]}px;--shortcut-rows:${gameData.desktopKeys.page}">
     <header class="shortcut-head">${icon('keyboard')}<h2>Keyboard shortcuts</h2><span>Super key</span>
       <div class="shortcut-prefixes" aria-label="Super key" role="group"></div>
       ${round('data-act="back" title="Close shortcuts · Esc"','Close shortcuts · Esc','close')}</header>
+    <div class="shortcut-filters">${filter('shortcut-group','Shortcut group')}${filter('shortcut-prefix','Super key')}</div>
     <div class="shortcut-columns"><nav class="shortcut-groups" aria-label="Shortcut group"></nav><div class="shortcut-list-column">
       <div class="shortcut-search"><input class="sink-text" id="keys-query" type="search" aria-label="Search actions or keys" placeholder="Search actions or keys, like browser or Win + Shift" autocomplete="off" role="combobox" aria-controls="keys-results" aria-expanded="true">
       ${round('data-clear-key-query hidden','Clear search','close')}</div>
@@ -70,7 +73,7 @@ function keyboardShortcutsPage(){
       <div class="shortcut-paging"><output aria-live="polite"></output>${round('data-keys-page="-1" title="Previous page · Page Up"','Previous page · Page Up','left')}${round('data-keys-page="1" title="Next page · Page Down"','Next page · Page Down','right')}</div>
     </div></div>
     <footer class="shortcut-foot">${icon('edit')}<span role="status">Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit.</span>
-      ${button('Restore defaults','data-keys-reset','reload')}</footer>
+      ${button('Restore defaults','data-keys-reset aria-label="Restore defaults" title="Restore defaults"','reload')}</footer>
   </section>`
 }
 
@@ -81,8 +84,10 @@ function setupKeyboardShortcuts(){
   const output=editor.querySelector('output'),footer=editor.querySelector('footer [role=status]')
   const clear=editor.querySelector('[data-clear-key-query]')
   const prev=editor.querySelector('[data-keys-page="-1"]'),next=editor.querySelector('[data-keys-page="1"]')
-  const rows=gameData.desktopKeys.page,groupsByName={'All shortcuts':'list',...gameData.desktopKeys.groups,Customized:'edit'}
-  let group='All shortcuts',match=[],selected=0
+  const groupPicker=$('#shortcut-group'),prefixPicker=$('#shortcut-prefix')
+  const reset=editor.querySelector('[data-keys-reset]'),pager=editor.querySelector('.shortcut-paging')
+  const groupsByName={'All shortcuts':'list',...gameData.desktopKeys.groups}
+  let group='All shortcuts',match=[],selected=0,rows=gameData.desktopKeys.page
 
   function draw(){
     const first=selected-selected%rows,end=Math.min(first+rows,match.length)
@@ -90,7 +95,7 @@ function setupKeyboardShortcuts(){
       const label=desktopKeyLabel(key),custom=shortcutChanges.has(key)
       const keys=label==='Unassigned'?`<small>${label}</small>`:label.split(' + ').map(part=>`<kbd>${esc(part)}</kbd>`).join('')
       return `<button class="chunk" id="shortcut-${key}" data-key-binding="${key}" tabindex="-1" role="option" aria-selected="${first+index===selected}"
-          title="${esc(group+' · Change shortcut')}" aria-label="${esc(title+' · '+label)}">
+          title="${esc(title+' · '+group+' · Change shortcut')}" aria-label="${esc(title+' · '+label)}">
         ${icon(symbol)}<span>${esc(title)}</span>${custom?'<small class="shortcut-edited">Edited</small>':''}<span class="shortcut-chord">${keys}</span></button>`
     }).join('')
     list.innerHTML=display||`<div class="shortcut-empty">${hint(group==='Customized'?'No custom shortcuts yet':'No matching shortcuts')}${button('Show all shortcuts','data-key-group="All shortcuts"','list')}</div>`
@@ -98,14 +103,21 @@ function setupKeyboardShortcuts(){
     const current=match[selected]
     if(current)query.setAttribute('aria-activedescendant','shortcut-'+current.key)
     else query.removeAttribute('aria-activedescendant')
-    output.value=match.length?`${first+1} – ${end} of ${match.length}`:'0 results'
+    const summary=match.length?`${first+1} – ${end} of ${match.length}`:'0 results'
+    output.value=match.length&&editor.classList.contains('stacked')?`${first+1}–${end} / ${match.length}`:summary
+    output.setAttribute('aria-label',summary)
     prev.disabled=first===0
     next.disabled=end===match.length
   }
   function search(keep=false){
     clear.hidden=!query.value
-    groups.innerHTML=Object.entries(groupsByName).map(([name,symbol])=>button(name,
-      `data-key-group="${esc(name)}" aria-pressed="${group===name}"`,symbol)).join('')
+    groupPicker.querySelector('span').textContent=group
+    groupPicker.setAttribute('aria-label','Shortcut group, '+group)
+    const superKey=shortcutPrefixNames[prefixChoice()]
+    prefixPicker.querySelector('span').textContent=superKey
+    prefixPicker.setAttribute('aria-label','Super key, '+superKey)
+    groups.innerHTML=Object.entries(groupsByName).map(([name,symbol])=>
+      `<button type="button" class="chunk" data-key-group="${esc(name)}" aria-pressed="${group===name}">${glyph(symbol)}${esc(name)}${categoryBookmark()}</button>`).join('')
     prefixes.innerHTML=Object.entries(shortcutPrefixNames).map(([key,name])=>button(name,
       `data-super="${key}" aria-pressed="${prefixChoice()===key}" title="${key==='windows'?'Use the Windows logo key for Super':'Swap Windows and '+name+' across shortcuts'}"`)).join('')
     const terms=query.value.toLowerCase().replaceAll('windows key','win').replaceAll('super',shortcutPrefixNames[prefixChoice()].toLowerCase().replace('windows','win')).split(/[\s+]+/).filter(Boolean)
@@ -125,18 +137,39 @@ function setupKeyboardShortcuts(){
     query.focus({preventScroll:true})
     list.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})
   }
-  const refresh=message=>{search(true);footer.textContent=message;query.focus({preventScroll:true})}
+  function refresh(message){
+    search(true)
+    footer.textContent=message
+    if(editor.classList.contains('compact'))toast(message)
+    query.focus({preventScroll:true})
+  }
+  function chooseGroup(name){
+    group=name
+    query.value=''
+    search()
+    query.focus({preventScroll:true})
+  }
+  function choosePrefix(prefix){
+    if(prefix===prefixChoice())return
+    shortcutPrefix=prefix
+    refresh(`Super now uses ${shortcutPrefixNames[prefix]}. The key labels show your new combinations.`)
+  }
   editor.onclick=e=>{
     const control=e.target.closest('button')
     if(!control)return
     const {keyBinding,keyGroup,super:prefix,keysPage}=control.dataset
     if(keyBinding)recordDesktopShortcut(desktopShortcuts.get(keyBinding),refresh)
-    if(keyGroup){group=keyGroup;query.value='';search();query.focus({preventScroll:true})}
-    if(control===clear){query.value='';query.oninput();query.focus({preventScroll:true})}
-    if(prefix&&prefix!==prefixChoice()){
-      shortcutPrefix=prefix
-      refresh(`Super now uses ${shortcutPrefixNames[prefix]}. The key labels show your new combinations.`)
+    if(keyGroup)chooseGroup(keyGroup)
+    if(control===groupPicker){
+      const names=Object.keys(groupsByName)
+      openOptions(control,'Shortcut group',names,names.indexOf(group),i=>chooseGroup(names[i]),Object.values(groupsByName).map(symbol=>icon(symbol)))
     }
+    if(control===prefixPicker){
+      const keys=Object.keys(shortcutPrefixNames)
+      openOptions(control,'Super key',Object.values(shortcutPrefixNames),keys.indexOf(prefixChoice()),i=>choosePrefix(keys[i]))
+    }
+    if(control===clear){query.value='';query.oninput();query.focus({preventScroll:true})}
+    if(prefix)choosePrefix(prefix)
     if(keysPage)move(Number(keysPage)*rows)
     if(control.hasAttribute('data-keys-reset'))resetDesktopShortcuts(refresh)
   }
@@ -152,9 +185,42 @@ function setupKeyboardShortcuts(){
       e.preventDefault();move(Math.sign(e.deltaY)*rows)
     }
   }
+  function fit(){
+    if(!editor.isConnected)return
+    const maxRows=gameData.desktopKeys.page
+    editor.style.setProperty('--shortcut-rows',maxRows)
+    const narrow=book.clientWidth+2*paintMetric('SELECT')<paintMetric('BOOK_WIDE_WIDTH')
+    // Measure a full page before choosing the compact layout. Keep the same
+    // space for filtered results so typing never moves the search or pager.
+    const wasStacked=editor.classList.contains('stacked')
+    editor.classList.remove('compact','stacked')
+    editor.style.removeProperty('--shortcut-height')
+    const compact=narrow||content.scrollHeight>content.clientHeight+1
+    editor.classList.toggle('compact',compact)
+    const stacked=editor.clientWidth<2*paintMetric('WIDE')
+    editor.classList.toggle('stacked',stacked)
+    const height=paintMetric(stacked?'ROW_MD':'ACTION')
+    editor.style.setProperty('--shortcut-height',height+'px')
+    const parent=compact?pager:footer.parentElement
+    if(reset.parentElement!==parent){
+      reset.className=compact?'round':'chunk'
+      reset.innerHTML=icon('reload')+(compact?'':'Restore defaults')
+      parent.append(reset)
+    }
+    query.placeholder=compact?'Search actions or keys':'Search actions or keys, like browser or Win + Shift'
+    const overflow=Math.max(0,content.scrollHeight-content.clientHeight)
+    const count=Math.max(1,maxRows-Math.ceil(overflow/(height+paintMetric('XS'))))
+    editor.style.setProperty('--shortcut-rows',count)
+    if(rows!==count||stacked!==wasStacked){rows=count;draw()}
+  }
   search()
+  editor.addEventListener('fit',fit)
+  fit()
+  requestAnimationFrame(fit)
   query.focus({preventScroll:true})
 }
+
+window.addEventListener('resize',()=>requestAnimationFrame(()=>$('.shortcut-editable')?.dispatchEvent(new Event('fit'))))
 
 function shortcutReferencePage(){
   return `<section class="shortcut-editor shortcut-reference" aria-label="Keyboard shortcuts">
@@ -205,6 +271,7 @@ function setupShortcutReference(){
 function desktopShortcutDialog(title,markup){
   const dialog=document.createElement('dialog')
   dialog.id='key-recording'
+  dialog.style.setProperty('--shortcut-dialog-width',(paintMetric('LIMIT')+paintMetric('PICKER'))+'px')
   dialog.setAttribute('aria-label',title)
   dialog.innerHTML=`<header class="shortcut-dialog-head">${icon('keyboard')}<h2>${esc(title)}</h2>${round('data-close-binding','Cancel · Esc','close')}</header>${markup}`
   dialog.querySelector('[data-close-binding]').onclick=()=>dialog.close()
@@ -222,9 +289,10 @@ function recordDesktopShortcut(row,refresh){
     row.group==='Movement'?'Press one key without modifiers. Esc cancels.':'Press the new shortcut. Esc cancels.'
   const dialog=desktopShortcutDialog(row.title,`<div class="shortcut-current"><span>Current shortcut</span><b>${esc(desktopKeyLabel(row.key))}</b></div>
     <p class="shortcut-record-prompt" aria-live="polite" tabindex="-1">${prompt}</p>
-    <div class="actions">${button('Unassign','data-unassign-binding','minus')}${button('Default',`data-default-binding title="${esc(row.initial)}"`,'reload')}
-    ${button('Replace','data-replace-binding hidden','check','primary')}</div>`)
-  const message=dialog.querySelector('.shortcut-record-prompt'),replace=dialog.querySelector('[data-replace-binding]')
+    <div class="actions" data-binding-actions>${button('Unassign','data-unassign-binding','minus')}${button('Default',`data-default-binding title="${esc(row.initial)}"`,'reload')}</div>
+    <div class="actions" data-binding-conflict hidden>${button('Cancel','data-cancel-conflict','','cancel')}${button('Replace','data-replace-binding','check','danger')}</div>`)
+  const message=dialog.querySelector('.shortcut-record-prompt'),decision=dialog.querySelector('[data-binding-conflict]')
+  const cancel=dialog.querySelector('[data-cancel-conflict]'),replace=dialog.querySelector('[data-replace-binding]')
   message.focus({preventScroll:true})
   let pending='off',conflicts=[]
   const record=(chord,others=[])=>{
@@ -252,23 +320,26 @@ function recordDesktopShortcut(row,refresh){
     const app=row.group!=='Build'&&[...appLaunchShortcuts].find(([,key])=>key===normalizeAppKey(translateDesktopChord(chord)))?.[0]
     if(app)names.push(launcherEntries().find(item=>item.app===app)?.label||app)
     if(!names.length){record(chord);return}
-    message.textContent=`${translateDesktopChord(chord).split('+').join(' + ')} is assigned to ${names.join(', ')}. Replace it?`
-    replace.hidden=false
-    replace.focus()
+    message.textContent=`${translateDesktopChord(chord).split('+').join(' + ')} is already assigned. Replace will remove this shortcut from ${names.map(name=>'“'+name+'”').join(', ')}.`
+    dialog.querySelector('[data-binding-actions]').hidden=true
+    decision.hidden=false
+    cancel.focus({preventScroll:true,focusVisible:true})
   }
   dialog.querySelector('[data-unassign-binding]').onclick=()=>record('off')
   dialog.querySelector('[data-default-binding]').onclick=()=>propose(appliedStock(row.path))
+  cancel.onclick=()=>dialog.close()
   replace.onclick=()=>record(pending,conflicts)
   dialog.onkeydown=e=>{
     const buttonPress=['Enter',' '].includes(e.key)&&e.target.matches('button')&&!(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)
     if(e.key==='Escape'||e.key==='Tab'||buttonPress||e.isComposing||e.getModifierState('AltGraph'))return
+    if(!decision.hidden){e.preventDefault();return}
     if(mouse||['Shift','Control','Alt','Meta','Unidentified'].includes(e.key))return
     e.preventDefault()
     if(row.group==='Movement'&&(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey))return
     propose(translateDesktopChord(eventDesktopChord(e,eventShortcutKey(e))))
   }
   const mouseChord=(e,key)=>{
-    if(!(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)||e.target.closest('button'))return
+    if(!decision.hidden||!(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)||e.target.closest('button'))return
     e.preventDefault()
     propose(translateDesktopChord(eventDesktopChord(e,key)))
   }
@@ -281,7 +352,7 @@ function recordDesktopShortcut(row,refresh){
 
 function resetDesktopShortcuts(refresh){
   const dialog=desktopShortcutDialog('Restore all keyboard shortcuts?',hint('This clears your custom shortcuts and restores the configured defaults, including the Super key.')+
-    actions(button('Cancel','data-cancel-reset'),button('Restore defaults','data-confirm-reset','reload','primary')))
+    actions(button('Cancel','data-cancel-reset','','cancel'),button('Restore defaults','data-confirm-reset','reload','danger')))
   dialog.classList.add('shortcut-reset')
   dialog.querySelector('[data-cancel-reset]').onclick=()=>dialog.close()
   dialog.querySelector('[data-confirm-reset]').onclick=()=>{

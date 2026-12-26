@@ -89,8 +89,13 @@ func at(actor: Node3D) -> Vector2:
 
 func spawn() -> void:
 	var pip: Node3D = stage.visitors.otter.actor
-	var hit := stage.camera.unproject_position(pip.position + Vector3.UP * .87)
+	# Pip starts beyond the initial viewport and behind a pear tree.
+	var target := pip.position + Vector3.UP * .87
+	stage.frame_screens(stage.orbit, target, 4., 35.)
+	var hit := stage.camera.unproject_position(target)
 	check(stage.pick(hit) == "@otter", "Resident remains clickable")
+	stage.screen_view.clear()
+	stage.snap_view()
 	var origin := db.player
 	var direction := origin.direction_to(at(pip))
 	var nearest := INF

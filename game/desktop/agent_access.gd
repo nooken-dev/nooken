@@ -8,6 +8,8 @@ const PANELS := ["app_library","settings","sound_detail","help",
     "islands","computer"]
 const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
     "TogglePanelAccess","ToggleEngineLogs"]
+const MenuLayout := preload("res://ui/menu_layout.gd")
+const Book := preload("res://ui/menu_book.gd")
 var app
 var enabled: bool
 var engine_logs := false
@@ -24,56 +26,70 @@ func reset_session_permissions() -> void:
 
 func present(_params: Dictionary) -> void:
     var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
-    var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
+    var book := Book.new()
+    book.setup(app,L10n.text("Agent access"))
+    var root := book.scroll_page()
     var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,U.R_CARD,U.LG,U.MD))
     U.texture(status,app.ui.badge("agent"),U.BADGE)
     var copy := U.col(status,U.XXS)
     U.stretch(copy)
-    U.txt(copy,L10n.text("Game tools are connected") if tools else L10n.text("Game tools are off"),U.LEAD,U.DARK,U.HEAVY)
+    U.wrap(U.txt(copy,L10n.text("Game tools are connected") if tools else L10n.text("Game tools are off"),U.LEAD,U.DARK,U.HEAVY))
     U.wrap(U.txt(copy,L10n.text("Agents can change the weather, build, move around, arrange windows and launch installed apps.")
         if tools else L10n.text("Set game.session.agent_tools_enabled in game.toml to let connected agents help."),U.SMALL,U.DARK,U.REGULAR))
-    var body := U.col(U.scroll(root))
-    U.stretch(body)
+    var body := U.col(root,U.XL)
     var provider: String = app.db.settings.get("tutorial_agent","")
     var launcher := TutorialAgents.new(app)
     if launcher.available() and TutorialAgents.PROVIDERS.has(provider):
-        var connected := U.row(body,U.GAP)
-        var details := U.col(connected,U.XXS)
-        U.stretch(details)
+        var details := U.col(body,U.XXS)
+        var connected := MenuLayout.flow(details,U.GAP)
         var label: String = TutorialAgents.PROVIDERS[provider][0]
-        U.txt(details,label,U.LEAD,U.DARK,U.HEAVY)
-        U.wrap(U.txt(details,L10n.text("Open a conversation with access to Landside’s tools."),U.SMALL,U.INK,U.REGULAR))
-        U.button(connected,L10n.text("Open ")+label,launcher.open_saved,U.FACE,U.INK,"terminal",U.TOOL).name = "OpenTutorialAgent"
-        U.gap(body,0,U.SNUG)
-    var row := U.row(body,U.GAP)
-    U.txt(row,L10n.text("Panel controls"),U.LEAD,U.DARK,U.HEAVY)
-    U.badge(row,L10n.text("Allowed") if enabled else L10n.text("Off"),U.MINT if enabled else U.FOG,U.PINE,U.SMALL)
-    U.gap(row)
-    U.button(row,L10n.text("Turn off panel controls") if enabled else L10n.text("Allow for this session"),_toggle,U.PINE,U.WHITE,"check", U.TOOL).name = "TogglePanelAccess"
-    U.wrap(U.txt(body,L10n.text("Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private."),U.SMALL,U.INK,U.REGULAR))
-    U.gap(body,0,U.SNUG)
-    row = U.row(body,U.GAP)
-    U.txt(row,L10n.text("Engine logs"),U.LEAD,U.DARK,U.HEAVY)
-    U.badge(row,L10n.text("Shared") if engine_logs else L10n.text("Off"),U.MINT if engine_logs else U.FOG,U.PINE,U.SMALL)
-    U.gap(row)
-    U.button(row,L10n.text("Stop sharing") if engine_logs else L10n.text("Share for this session"),_toggle_engine_logs,U.PINE,U.WHITE,"terminal", U.TOOL).name = "ToggleEngineLogs"
-    U.wrap(U.txt(body,L10n.text("Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details."),U.SMALL,U.INK,U.REGULAR))
+        U.stretch(U.txt(connected,label,U.LEAD,U.DARK,U.HEAVY))
+        U.secondary(connected,L10n.text("Open ")+label,launcher.open_saved,"terminal",U.TOOL).name = "OpenTutorialAgent"
+        MenuLayout.hint(details,L10n.text("Open a conversation with access to Landside’s tools."))
+    _permission(body,"TogglePanelAccess",L10n.text("Panel controls"),enabled,L10n.text("Allowed"),
+        L10n.text("Allow for this session"),L10n.text("Turn off panel controls"),_toggle,"check",
+        L10n.text("Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private."))
+    _permission(body,"ToggleEngineLogs",L10n.text("Engine logs"),engine_logs,L10n.text("Shared"),
+        L10n.text("Share for this session"),L10n.text("Stop sharing"),_toggle_engine_logs,"terminal",
+        L10n.text("Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details."))
     app.plugins.call_hook(&"agent_access_controls", [body])
-    var footer := U.row(root,U.GAP)
-    U.trim(U.txt(footer,L10n.text("Changes apply to this play session."),U.SMALL,U.SOFT,U.REGULAR))
-    U.button(footer,L10n.text("Done"),app.back,U.FOG,U.PINE,"", U.TOOL)
+    var footer := book.footer()
+    MenuLayout.hint(footer,L10n.text("Changes apply to this play session."))
+    U.secondary(footer,L10n.text("Done"),app.back,"",U.TOOL)
 
-func _toggle() -> void:
+func _permission(parent: Control, id: String, title: String, on: bool, status: String, allow: String,
+        revoke: String, change: Callable, symbol: String, explanation: String) -> void:
+    var section := U.col(parent,U.SM)
+    var row := MenuLayout.flow(section,U.GAP)
+    var labels := U.row(row,U.SM)
+    U.stretch(labels)
+    U.txt(labels,title,U.LEAD,U.DARK,U.HEAVY)
+    var allowed := U.badge(labels,status,U.MINT,U.PINE,U.SMALL)
+    var off := U.badge(labels,L10n.text("Off"),U.FOG,U.PINE,U.SMALL)
+    allowed.visible = on
+    off.visible = not on
+    var button := U.secondary(row,revoke if on else allow,Callable(),symbol,U.TOOL)
+    button.name = id
+    button.accessibility_description = explanation
+    # Keep keyboard focus and scroll position while updating this session.
+    button.pressed.connect(func():
+        var active: bool = change.call()
+        button.text = revoke if active else allow
+        allowed.visible = active
+        off.visible = not active)
+    MenuLayout.hint(section,explanation)
+
+func _toggle() -> bool:
     _set_panel_access(not enabled)
-    app.redraw()
+    return enabled
 
 func _set_panel_access(allowed: bool) -> void:
     enabled = allowed
     _salt = Crypto.new().generate_random_bytes(16).hex_encode() if allowed else ""
 
-func _toggle_engine_logs() -> void:
+func _toggle_engine_logs() -> bool:
     engine_logs = not engine_logs
-    app.redraw()
+    return engine_logs
 
 func _label(node: Control) -> String:
     var text := node.accessibility_name
@@ -110,7 +126,7 @@ func _choices() -> Array:
 func inspect(args: Dictionary) -> Dictionary:
     var result := {"enabled":enabled,"panel":app.mode if app.mode else "island","controls":[]}
     if not enabled:
-        result.hint = "Ask the player to enable Settings > Integrations > Agent access > Allow for this session. Direct game tools still work."
+        result.hint = "Ask the player to enable Settings > Agents > Agent access > Allow for this session. Direct game tools still work."
         return result
     if app.mode not in PANELS:
         result.hint = "Choose a game panel with puffin_open_panel."

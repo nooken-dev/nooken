@@ -161,6 +161,8 @@ func _input(event: InputEvent) -> void:
         return
     if event.keycode == KEY_ESCAPE and app.mode == "settings" and is_instance_valid(_settings) and _settings.cancel_agent_rule():
         app.consume()
+    elif event.keycode == KEY_ESCAPE and app.mode == "hud_shortcuts" and shortcut_editor.cancel_prompt():
+        app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode == "system_panel" and system.cancel_prompt():
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode == "connections" and connections.cancel_prompt():
@@ -237,12 +239,9 @@ func displays(_args: Dictionary) -> void:
     panel.setup(app)
 
 
-func settings_focus_origin() -> StringName:
-    return _settings.focus_origin() if is_instance_valid(_settings) else &""
-
-
-func restore_settings_focus(origin := &"") -> void:
-    if is_instance_valid(_settings): _settings.restore_focus.call_deferred(origin)
+func restore_settings_focus() -> void:
+    var book = ui.menu_book()
+    if book: book.restore_location.call_deferred({},true)
 
 
 func stock_settings(args: Dictionary) -> void:
@@ -337,8 +336,9 @@ func _pick_sharing_position(index: int) -> void:
 
 
 func _refresh_hud_choices() -> void:
-    if app.mode != "settings" or not _banks.has("pockets_position"): return
-    _paint_choices("pockets_position",pockets_index())
+    if app.mode != "settings" or not (_banks.has("pockets_position") or _banks.has("sharing_position")): return
+    if _banks.has("pockets_position"):
+        _paint_choices("pockets_position",pockets_index())
     if _banks.has("sharing_position"):
         _paint_choices("sharing_position",sharing_index())
     if is_instance_valid(_settings): _settings.refresh()
@@ -402,6 +402,7 @@ func _follow_default(box: Control) -> void:
 
 
 func sound_detail(_args: Dictionary) -> void:
+    # Keep existing direct links to the focused mixer working.
     var book := _book(L10n.text("Footsteps"),L10n.text("Footstep volume follows the Sound effects level."),"settings")
     var box := book.scroll_page()
     U.separation(box, U.SM)
@@ -413,12 +414,17 @@ func sound_detail(_args: Dictionary) -> void:
     var row := MenuLayout.flow(book.footer())
     U.stretch(row)
     U.txt(row,L10n.text("Check your levels"),U.LEAD,U.INK,U.HEAVY)
+    footstep_samples(row)
+    U.primary(row,L10n.text("Done"),app.back,"check",U.TOOL).name = "DoneSound"
+
+
+func footstep_samples(row: Control) -> void:
     for surface in [[L10n.text("Grass"),"grass","StepGrass"], [L10n.text("Boards"),"wood","StepBoards"],
             [L10n.text("Snow"),"snow","StepSnow"]]:
-        var trial := U.button(row,surface[0],app.sound.step.bind(surface[1]),U.FACE,U.INK,"",U.TOOL)
+        var trial := U.secondary(row,surface[0],app.sound.step.bind(surface[1]),"play",U.TOOL)
         trial.pressed.disconnect(U._cue)
         trial.name = surface[2]
-    U.button(row,L10n.text("Done"),app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneSound"
+        trial.accessibility_name = L10n.text("Play footsteps on %s") % surface[0]
 
 
 func _heading(target: Control, icon: String, words: String) -> void:
@@ -491,6 +497,8 @@ func _paint_choices(key: String, selected: int) -> void:
         if CHOICE_KEYS.has(key):
             var binding: Array = CHOICE_KEYS[key]
             c.disabled = _managed(binding[0],binding[1])
+            if app.mode == "settings":
+                c.tooltip_text = L10n.text("Managed by the game configuration") if c.disabled else ""
         if key == "app_theme":
             c.tooltip_text = L10n.text("Appearance is managed by the game configuration.") if c.disabled else \
                 L10n.text("Sets the theme for Landside and supported apps. System follows the operating system’s appearance.")
@@ -502,6 +510,7 @@ func _paint_choices(key: String, selected: int) -> void:
         if key == "sharing_position":
             c.tooltip_text = L10n.text("Sharing banner position is managed by the game configuration.") if c.disabled else \
                 L10n.text(SettingsView.SHARING_POSITION.tips[i])
+        if app.mode == "settings": c.accessibility_description = c.tooltip_text
         U.set_choice(c,i == selected)
         var label := c.find_child("ChoiceLabel",true,false) as Label
         if not label: continue
@@ -555,8 +564,7 @@ func _switch(target: Control, key: String, title: String, explanation: String) -
         U.stretch(U.txt(row,title))
     var toggle := U.toggle(row, title, false, _toggle.bind(key))
     toggle.name = key
-    toggle.tooltip_text = explanation
-    toggle.accessibility_description = explanation
+    toggle.set_meta(&"setting_explanation", explanation)
     _switches[key] = toggle
     _paint_switch(key)
 
@@ -596,6 +604,11 @@ func switch_managed(key: String) -> bool:
     return _managed(section,key)
 
 
+func explain_lock(control: Control, managed: bool, explanation := "") -> void:
+    control.tooltip_text = L10n.text("Managed by the game configuration") if managed else explanation
+    control.accessibility_description = control.tooltip_text
+
+
 func _paint_switch(key: String) -> void:
     if not _switches.has(key):
         return
@@ -604,7 +617,9 @@ func _paint_switch(key: String) -> void:
     var unavailable := false
     if key == "focus": unavailable = not app.stage.light.distance_blur_available(db.graphics_quality())
     if key == "cinematic": unavailable = db.graphics_quality() != 3 or not app.stage.light.cinematic_supported
-    toggle.disabled = unavailable or switch_managed(key)
+    var managed := switch_managed(key)
+    toggle.disabled = unavailable or managed
+    explain_lock(toggle,managed,toggle.get_meta(&"setting_explanation"))
     on = on and not unavailable
     U.set_toggle(toggle,on)
 
@@ -658,28 +673,32 @@ func _level(parent: Control, key: String, title: String, quick := false) -> void
     U.interface_text(label)
     var bar := _slider(group,key,Vector2(0.,100.),1.,value)
     bar.accessibility_name = title + L10n.text(", percent")
-    bar.editable = not _managed(SOUND,key)
     _levels[key] = [bar,label]
     if quick:
         _levels[key].append(mute)
-        _refresh_mute(key)
         bar.drag_ended.connect(_preview_audio.bind(key))
+    _refresh_mute(key)
     bar.value_changed.connect(_volume.bind(key,label))
 
 
 func _preview_audio(changed: bool, key: String) -> void:
     if changed and _level_percent(key) > 0:
-        app.sound.preview_level(key)
+        if key == "footsteps": app.sound.step("grass")
+        else: app.sound.preview_level(key)
 
 
 func _refresh_mute(key: String) -> void:
     var channel: Array = _levels[key]
+    var bar: HSlider = channel[0]
+    bar.editable = not _managed(SOUND,key)
+    explain_lock(bar,not bar.editable)
     if channel.size() < 3: return
-    var muted: bool = channel[0].value == 0.
+    var muted := bar.value == 0.
     var button: Button = channel[2]
-    button.disabled = not channel[0].editable
-    button.tooltip_text = (L10n.text("Unmute ") if muted else L10n.text("Mute ")) + SettingsView.MAIN_CHANNELS[key]
-    button.accessibility_name = button.tooltip_text
+    button.disabled = not bar.editable
+    button.accessibility_name = (L10n.text("Unmute ") if muted else L10n.text("Mute ")) + L10n.text(SettingsView.MAIN_CHANNELS[key])
+    button.tooltip_text = button.accessibility_name if bar.editable else bar.tooltip_text
+    button.accessibility_description = bar.tooltip_text
     U.glyph_icon(button,"mute" if muted else "volume",U.INK)
 
 
@@ -757,7 +776,6 @@ func _refresh_preferences() -> void:
         var value := _level_percent(key)
         var bar: HSlider = _levels[key][0]
         bar.set_value_no_signal(value)
-        bar.editable = not _managed(SOUND,key)
         _levels[key][1].text = "%d%%" % value
         _refresh_mute(key)
     if app.mode == "sound_detail" and is_instance_valid(_sound_managed):
@@ -898,6 +916,7 @@ const SESSION_PROMPTS := {
 
 
 func confirm_quit(params: Dictionary) -> void:
+    var trial := Platform.portable_trial()
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), []).map(func(words): return L10n.text(words))
     if params.has("settings_restore"):
         session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
@@ -907,6 +926,8 @@ func confirm_quit(params: Dictionary) -> void:
         session = [L10n.text("Change language?"),
             L10n.text("Landside will save and reload your island to apply the language. Save any work in your open apps first."),
             L10n.text("Save and reload")]
+    elif trial and params.get("session_action") == "main":
+        session[1] = L10n.text("Your test save lasts until you quit this trial.")
     ui.dim(.42)
     var center := U.center(ui.overlay)
     U.fill(center,U.LG)
@@ -922,8 +943,10 @@ func confirm_quit(params: Dictionary) -> void:
     var title := U.row(box)
     U.texture(title, U.Art.icon("puffin"), U.EMBLEM)
     var text := U.stretch(U.col(title, U.TIGHT))
+    var message := L10n.text("Quitting this trial deletes your island and its saves.") if trial else \
+        L10n.text("Your island saves automatically.")
     U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Landside?"), U.TITLE, U.INK, U.HEAVY))
-    U.wrap(U.txt(text, session[1] if session else L10n.text("Your island saves automatically."), U.BODY, U.SOFT, U.REGULAR))
+    U.wrap(U.txt(text, session[1] if session else message, U.BODY, U.SOFT, U.REGULAR)).name = "QuitDescription"
     if params.has("settings_restore"):
         var file := U.trim(U.txt(text, params.backup_name, U.SMALL, U.INK, U.HEAVY))
         U.interface_text(file)
@@ -940,14 +963,14 @@ func confirm_quit(params: Dictionary) -> void:
             var row := U.row(notes, U.SM)
             U.glyph(row, warning[0], U.ICON_MD, DANGER)
             U.wrap(U.txt(row, warning[1], U.SMALL, DANGER))
-    var buttons := HFlowContainer.new()
-    box.add_child(buttons)
-    U.separation(buttons,U.MD,&"h_separation")
-    U.separation(buttons,U.SM,&"v_separation")
-    var stay := U.button(buttons,L10n.text("Stay here"),app.back,U.CANCEL_FILL,U.ACTIVE_INK,"",U.LARGE)
+    var buttons := MenuLayout.flow(box,U.GAP)
+    var stay := U.cancel(buttons,L10n.text("Stay here"),app.back,"",U.LARGE)
     U.stretch(stay).name = "CancelQuit"
-    var exit_text: String = session[2] if session else ("Quit anyway" if _quit_state else "Save and quit")
-    var exit := U.button(buttons,exit_text,_quit,U.DANGER_FILL,U.ACTIVE_INK,"",U.LARGE)
+    var exit_text := L10n.text("Quit trial") if trial else L10n.text("Save and quit")
+    if session: exit_text = session[2]
+    elif _quit_state: exit_text = L10n.text("Quit anyway")
+    var destructive := params.has("settings_restore") or params.has("session_action") or not session
+    var exit := U.danger(buttons,exit_text,_quit,"",U.LARGE) if destructive else U.primary(buttons,exit_text,_quit,"",U.LARGE)
     U.stretch(exit).name = "ApproveQuit"
     stay.grab_focus.call_deferred()
 

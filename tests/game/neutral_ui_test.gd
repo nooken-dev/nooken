@@ -113,6 +113,9 @@ func _appearance(appearance: String, size: Vector2i) -> void:
             check(game.args.get("category") == "system", "Cancel restores System")
 
     for route: String in MENUS:
+        if route == "app_library" and not game.feeds.nested:
+            check(not game.pages.has(route), "All apps requires the hosted desktop")
+            continue
         game.close_all()
         game.open(route)
         await _settle()

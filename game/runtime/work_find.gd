@@ -14,7 +14,7 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
         var status := Apps.status(info,slot != -1)
         var item := _entry(info,space,status)
         item.token = info.token
-        item.action = "Reattach" if slot == -1 else ("Restore" if status == "Minimized" else "Focus")
+        item.action = L10n.text("Reattach") if slot == -1 else (L10n.text("Restore") if status == "Minimized" else L10n.text("Focus"))
         var rank := 62 if owner == space.computer else 51
         var activity: String = app.modules.crew.reported_activity(info.token)
         var terms := "running window windows "
@@ -39,12 +39,12 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
             var info := saved.duplicate()
             info.computer = owner
             var item := _entry(info,space,"Recent")
-            item.action = "Reopen"
+            item.action = L10n.text("Reopen")
             index.add(item,"closed window windows profile session " + Apps.keywords(info),15 if owner == space.computer else 8)
     app.plugins.call_hook(&"desktop_find_entries", [index])
     for item in Apps.entries():
         index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),
-            "kind":item[0],"owner":launch_owner,"detail":space.title(launch_owner),"action":"New window"},
+            "kind":item[0],"owner":launch_owner,"detail":space.title(launch_owner),"action":L10n.text("New window")},
             Apps.keywords({"kind":item[0]})+" linux launch app",25)
 
 static func _entry(info: Dictionary, space, status: String) -> Dictionary:
