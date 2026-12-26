@@ -4,7 +4,7 @@
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).
 - [Game](game/) contains Godot suites and fixtures. Launchers stage them at `res://qa` in a QA project.
 - [Linux](linux/) contains tests for Wayland, the compositor, the managed player and MCP.
-- [Desktop](desktop/) and [macOS](macos/) contain platform fixtures and window integration tests.
+- [Windows desktop](desktop/README.md) and [macOS](macos/) contain platform fixtures and window integration tests.
 - [UI](ui/) contains tests for the offline reference preview and its capture tools.
 - [Plugin fixtures](plugins/fixtures/) contain sample code for exercising the installed ZIP format.
 

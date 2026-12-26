@@ -161,8 +161,17 @@ for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],
     await execute(name,godot,['--path',project,'--disable-crash-handler','--audio-driver','Dummy','--position','4300,200',
         '--resolution',clear,...(headless?['--headless']:[]),'--script',join(root,file),'--log-file',join(report,name+'-godot.log')])
 }
-if((flags.has('--t3')||single.includes('t3'))&&picked('t3')){
-    await execute('t3',process.execPath,['tests/desktop/test-t3.mjs','--titlebar','--extended',...(flags.has('--compact')?['--compact','--close']:[])],{cap:145000})
+// Keep installed app runtimes optional. The driver uses normal tool discovery
+// for Electron and uv, then gives each app and the game their own empty profile.
+const fixtures = {t3:'--titlebar', chrome:'--chrome', edge:'--edge', qt:'--wechat'}
+for (const [name,option] of Object.entries(fixtures)) {
+    const requested = single.includes('desktop_apps') || single.includes(name)
+    if (!requested && !(name==='t3' && flags.has('--t3') && picked('t3'))) continue
+    const args=['tests/desktop/test-t3.mjs',option,'--extended']
+    if (flags.has('--compact')) args.push('--compact','--close')
+    // The first Qt run may also need the driver's 20-minute wheel download.
+    const cap = 200_000 + (name==='qt' && process.env.PUFFIN_QA_QT_OFFLINE!=='1' ? 1_200_000 : 0)
+    await execute(name,process.execPath,args,{cap,childEnv:process.env})
 }
 const failed = runs.filter(r=>!r.passed)
 if(!runs.length)throw Error('No suites selected.')
