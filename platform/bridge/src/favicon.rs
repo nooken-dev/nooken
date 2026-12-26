@@ -25,6 +25,24 @@ static HEAD_TAGS: LazyLock<Regex> = LazyLock::new(|| {
 static ATTRIBUTE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)([a-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))"#).unwrap());
 
+/// Build the short-lived artwork client. Redirects are checked against the original site in `get`.
+fn artwork_agent() -> Agent {
+    let configuration = Agent::config_builder()
+        .max_redirects(0)
+        .timeout_global(Some(Duration::from_secs(4)));
+    // The Windows bridge builds native-tls without bundled WebPKI roots.
+    #[cfg(windows)]
+    let configuration = configuration.tls_config(
+        ureq::tls::TlsConfig::builder()
+            .provider(ureq::tls::TlsProvider::NativeTls)
+            .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+            .build(),
+    );
+
+    configuration.build().into()
+}
+
+/// Return the site's icon as a PNG or an empty object when no usable artwork is available.
 pub(crate) fn lookup(context: &Context, address: &str) -> Value {
     let Some(mut origin) = parse_http(address) else { return json!({}) };
 
@@ -32,14 +50,7 @@ pub(crate) fn lookup(context: &Context, address: &str) -> Value {
     origin.set_query(None);
     origin.set_fragment(None);
 
-    let config = Agent::config_builder()
-        .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(4)));
-    #[cfg(windows)]
-    let config = config.tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).build());
-    let agent: Agent = config.build().into();
-
-    let Some(image) = resolve(&agent, context, &origin) else {
+    let Some(image) = resolve(&artwork_agent(), context, &origin) else {
         return json!({});
     };
 
@@ -238,6 +249,17 @@ mod tests {
         net::TcpListener,
         thread,
     };
+
+    #[cfg(windows)]
+    #[test]
+    fn artwork_uses_the_windows_certificate_store() {
+        let agent = artwork_agent();
+        let security = agent.config().tls_config();
+
+        assert_eq!(security.provider(), ureq::tls::TlsProvider::NativeTls);
+
+        assert!(matches!(security.root_certs(), ureq::tls::RootCerts::PlatformVerifier));
+    }
 
     #[test]
     fn reads_the_head_and_uses_the_sites_declared_art() {
