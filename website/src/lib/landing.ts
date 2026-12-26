@@ -5,7 +5,7 @@ export function landing(locale: Locale) {
   return {
     hero: {
       first: t('A window manager', '可以玩的', 'Um gerenciador'),
-      after: t('you can play.', '窗口管理器。', 'de janelas jogável.'),
+      after: t('you can play', '窗口管理器', 'de janelas jogável'),
       sentence: t(
         'Run your Linux apps and meet your coding agents on a 3D island.',
         '在 3D 小岛上运行 Linux 应用，和你的编程智能体见面。',
@@ -28,7 +28,7 @@ export function landing(locale: Locale) {
       resume: t('Play', '播放', 'Reproduzir'),
     },
     demo: {
-      title: t('Try the layouts.', '试试窗口布局。', 'Teste os layouts.'),
+      title: t('Try the layouts', '试试窗口布局', 'Teste os layouts'),
       intro: t('Drag a title bar to move a window. Pull an edge to resize it.', '拖动标题栏移动窗口，拖动边缘调整大小。', 'Arraste a barra de título para mover a janela ou uma borda para redimensioná-la.'),
       touch: t('Swipe across a title bar. Drag a handle to move or resize the window.',
         '沿标题栏横向滑动窗口，也可以拖动把手来移动或缩放。',
@@ -46,7 +46,7 @@ export function landing(locale: Locale) {
       fallback: t('The dock offers four layouts.', '程序坞提供四种布局。', 'O dock oferece quatro layouts.'),
     },
     features: {
-      title: t('Make it yours.', '打造你的桌面。', 'Do seu jeito.'),
+      title: t('Make it yours', '打造你的桌面', 'Do seu jeito'),
       enlarge: t('Enlarge screenshot', '放大截图', 'Ampliar captura'),
       rows: [
         {
@@ -97,7 +97,7 @@ export function landing(locale: Locale) {
       ],
     },
     source: {
-      title: t('Nooken is open source.', 'Nooken 是开源的。', 'Nooken é de código aberto.'),
+      title: t('Nooken is open source', 'Nooken 是开源的', 'Nooken é de código aberto'),
       text: t(
         'See how a desk becomes a Linux workspace. Build your own plugin, fix a bug or send a pull request.',
         '看看一张书桌如何变成 Linux 工作区。你可以开发插件、修复问题，也可以提交拉取请求。',
@@ -107,16 +107,18 @@ export function landing(locale: Locale) {
     },
     try: {
       island: t('The first desk outside the cottage on Nooken.', 'Nooken 小屋前的第一张电脑桌。', 'A primeira mesa ao lado da casa no Nooken.'),
-      title: t('Get Nooken.', '开始使用 Nooken。', 'Comece a usar.'),
-      full: t('Linux desktop', 'Linux 桌面', 'Desktop Linux'),
-      install: t('Run the full Wayland window manager on Ubuntu, Arch Linux or Omarchy. Keep your current desktop or boot straight into Nooken.',
-        '在 Ubuntu、Arch Linux 或 Omarchy 上运行完整的 Wayland 窗口管理器。可以保留原来的桌面，也可以开机直接进入 Nooken。',
-        'Use o gerenciador de janelas Wayland completo no Ubuntu, Arch Linux ou Omarchy. Mantenha seu desktop atual ou inicie direto no Nooken.'),
+      title: t('Get Nooken', '开始使用 Nooken', 'Comece a usar'),
+      install: t('Run your apps on Ubuntu, Arch Linux or Omarchy. Keep your current desktop or boot straight into Nooken.',
+        '在 Ubuntu、Arch Linux 或 Omarchy 上运行你的应用。可以保留原来的桌面，也可以开机直接进入 Nooken。',
+        'Use seus aplicativos no Ubuntu, Arch Linux ou Omarchy. Mantenha seu desktop atual ou inicie direto no Nooken.'),
       sentence: t('Explore a sample island for one session.', '在一次会话中探索示例小岛。', 'Explore uma ilha de exemplo por uma sessão.'),
       note: t('Progress ends when you leave. Launching Linux apps and managing windows require the full Linux version.',
         '退出后进度不会保留。启动 Linux 应用和管理窗口需要完整的 Linux 版本。',
         'O progresso termina ao sair. Para abrir apps Linux e gerenciar janelas, use a versão completa para Linux.'),
-      builds: t('Build a trial', '构建体验版', 'Compile uma demo'),
+      builds: t('Demo build guides', '体验版构建指南', 'Guias para compilar a demo'),
+      demo: t('Explore the island for one session. The demo runs without Linux apps and resets when you leave.',
+        '探索示例小岛。体验版无法运行 Linux 应用，退出时会重置进度。',
+        'Explore a ilha por uma sessão. A demo não abre aplicativos Linux e o progresso é apagado ao sair.'),
     },
   }
 }

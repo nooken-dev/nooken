@@ -138,18 +138,22 @@ it('keeps plugin slides, keyboard navigation and captions in sync through wrapar
 })
 
 it('copies code verbatim and selects it when clipboard permission is unavailable', async () => {
-  document.body.innerHTML = '<code>test 1\ntest 2</code><button data-done="done" data-manual="select">Copy</button>'
+  document.body.innerHTML = '<button data-wrap>Wrap</button><button data-done="done" data-manual="select"><svg></svg><span>Copy</span></button><pre><code><span>test 1</span>\n<span>test 2</span></code></pre>'
   const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Denied'))
   Object.defineProperty(navigator, 'clipboard', { value:{ writeText }, configurable:true })
   setupCopy(document.body)
-  get('button').click()
+  const copy = get('[data-done]')
+  copy.click()
   await Promise.resolve()
   expect(writeText).toHaveBeenCalledWith('test 1\ntest 2')
-  expect(get('button').textContent).toBe('done')
-  get('button').click()
+  expect(copy.textContent).toBe('done')
+  expect(copy.hasAttribute('data-copied')).toBe(true)
+  copy.click()
   await Promise.resolve()
   expect(window.getSelection()?.toString()).toBe('test 1\ntest 2')
-  expect(get('button').textContent).toBe('select')
+  expect(copy.textContent).toBe('select')
+  expect(copy.hasAttribute('data-copied')).toBe(false)
+  expect(copy.querySelector('svg')).not.toBeNull()
 })
 
 describe('guided Moon desktop', () => {

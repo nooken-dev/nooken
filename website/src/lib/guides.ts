@@ -14,7 +14,8 @@ export function guideNames(locale: Locale): Record<GuideId, string> {
   }
 }
 
-export type Step = [heading: string, text: string, code?: string]
+export type Syntax = 'sh' | 'powershell' | 'toml' | 'json'
+export type Step = [heading: string, text: string, code?: string, syntax?: Syntax]
 export type Guide = { intro: string; steps: Step[]; sources: string[] }
 
 export function guides(locale: Locale): Record<GuideId, Guide> {
@@ -54,12 +55,12 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
   ]
   return {
     linux: {
-      intro: t('Use the full Wayland desktop on x86-64 Omarchy, Arch Linux or Ubuntu 24.04 and newer. You’ll need working graphics, Git and sudo.',
+      intro: t('Nooken runs on x86-64 systems with Omarchy, Arch Linux or Ubuntu 24.04 and newer. You’ll need a working graphics driver, Git and sudo.',
         '在 x86-64 的 Omarchy、Arch Linux 或 Ubuntu 24.04 及以上系统上使用完整的 Wayland 桌面。请准备好显卡驱动、Git 和 sudo。',
         'Use o ambiente Wayland completo no Omarchy, Arch Linux ou Ubuntu 24.04 e posteriores, em x86-64. Você precisa de um driver gráfico funcional, Git e sudo.'),
       steps: [
-        [t('Install as the player', '用玩家账号安装', 'Instale com a conta de quem joga'),
-         t('Update Arch or Omarchy first. On Ubuntu, enable Universe. Run this from your Linux home directory in a Wayland session. The installer prepares the system packages, Rust, Godot 4.8 and the managed player.',
+        [t('Run the installer', '运行安装程序', 'Execute o instalador'),
+         t('Update Arch Linux or Omarchy first. On Ubuntu, enable Universe. Sign in to Wayland with your usual account and run these commands from your home directory. The installer sets up system packages, Rust, Godot 4.8 and Nooken.',
            '先更新 Arch 或 Omarchy。Ubuntu 用户请开启 Universe。在 Wayland 会话的主目录中执行下列命令。安装程序会准备系统包、Rust、Godot 4.8 和受管理的游戏版本。',
            'Atualize o Arch ou o Omarchy primeiro. No Ubuntu, habilite o Universe. Execute na sua pasta pessoal em uma sessão Wayland. O instalador prepara pacotes do sistema, Rust, Godot 4.8 e o jogo gerenciado.'), installLinux],
         [t('Choose how to start', '选择启动方式', 'Escolha como iniciar'),
@@ -102,7 +103,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('In a separate Windows checkout, install the Visual Studio C++ tools, Windows SDK, Rust 1.94+ MSVC, Node 22.18+, npm, Vulkan drivers and WebView2 Runtime. Use PowerShell from the repository root. Keep the EXE, PCK and Rust library together under dist.',
            '在单独的 Windows 工作副本中准备 Visual Studio C++ 工具、Windows SDK、Rust 1.94+ MSVC、Node 22.18+、npm、Vulkan 驱动和 WebView2 运行时。用 PowerShell 在仓库根目录执行。将 EXE、PCK 和 Rust 库保留在 dist 中。',
            'Em uma cópia separada no Windows, instale as ferramentas C++ do Visual Studio, Windows SDK, Rust 1.94+ MSVC, Node 22.18+, npm, drivers Vulkan e WebView2 Runtime. Use o PowerShell na raiz do projeto. Mantenha o EXE, o PCK e a biblioteca Rust juntos em dist.'),
-         clone + '\n.\\scripts\\launch\\windows\\Setup.cmd\n.\\scripts\\launch\\windows\\Play.cmd'],
+         clone + '\n.\\scripts\\launch\\windows\\Setup.cmd\n.\\scripts\\launch\\windows\\Play.cmd', 'powershell'],
       ],
       sources: ['docs/Website.md', 'docs/Linux.md', 'docs/WindowsDesktop.md'],
     },
@@ -194,12 +195,12 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('Get the running profile’s Shared Objects path from puffin_authoring. Create a harbor folder there, add a model named bench.glb and write collection.json last. Use stable IDs starting with a lowercase letter, at most 20 characters. The example below assumes your own bench model.',
            '调用 puffin_authoring 获取当前档案的 Shared Objects 路径。在其中创建 harbor 文件夹，放入 bench.glb 模型，最后写入 collection.json。使用以小写字母开头、最多 20 个字符的稳定 ID。下例需自备长椅模型。',
            'Consulte puffin_authoring para descobrir o caminho de Shared Objects do perfil atual. Crie a pasta harbor, copie seu modelo bench.glb e grave collection.json por último. Use identificadores estáveis de até 20 caracteres iniciados com letra minúscula. O exemplo usa seu próprio banco.'),
-         JSON.stringify({api:1,id:'harbor',name:'Harbor',objects:[{id:'bench', name:'Bench',asset:'bench.glb'}]}, null, 2)],
+         JSON.stringify({api:1,id:'harbor',name:'Harbor',objects:[{id:'bench', name:'Bench',asset:'bench.glb'}]}, null, 2), 'json'],
         [t('Import through MCP', '通过 MCP 导入', 'Importe pelo MCP'),
          t('Alternatively pass this example to puffin_import_collection with your absolute adapter-side path. Replace the path first. Reuse the object ID for updates. Each collection holds up to 20 objects and 24 MiB of referenced files.',
            '也可以将下例传给 puffin_import_collection。请先替换为适配器所在系统的绝对路径。更新时复用物品 ID。每个集合最多 20 个物品，引用文件总计不超过 24 MiB。',
            'Outra opção é enviar este exemplo a puffin_import_collection. Antes, substitua o caminho pelo absoluto na máquina do adaptador. Reutilize o ID ao atualizar. Cada coleção aceita 20 objetos e 24 MiB em arquivos referenciados.'),
-         JSON.stringify({collection:'harbor',name:'Harbor',objects:[{id:'bench',name:'Bench',glb_path:'/home/puffin/project/bench.glb'}]},null,2)],
+         JSON.stringify({collection:'harbor',name:'Harbor',objects:[{id:'bench',name:'Bench',glb_path:'/home/puffin/project/bench.glb'}]},null,2), 'json'],
         [t('Check the piece', '检查部件', 'Confira a peça'),
          t('Read puffin_shared_objects for harbor and confirm loaded is true. Find shared.harbor.bench in puffin_build_catalog. Preview on free ground with puffin_build and preview=true, then place it and verify the ID with puffin_objects.',
            '用 puffin_shared_objects 查询 harbor，确认 loaded 为 true。在 puffin_build_catalog 中找到 shared.harbor.bench。先用 puffin_build 和 preview=true 在空地预览，再摆放，并用 puffin_objects 验证 ID。',
@@ -217,11 +218,11 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('For Codex, replace the example home directory with your own and add this server to the client configuration. Tool discovery works offline. Read puffin_scene after connecting to check the live session.',
            '以 Codex 为例，将示例主目录替换为自己的路径，把此服务添加到客户端配置。离线时可列出工具。连接后读取 puffin_scene 来检查实时会话。',
            'No Codex, substitua a pasta pessoal de exemplo pela sua e adicione o servidor à configuração do cliente. A lista de ferramentas funciona offline. Consulte puffin_scene após conectar para conferir a sessão.'),
-         '[mcp_servers.puffin-bay]\ncommand = "/home/puffin/.local/bin/landside-mcp"\nenv_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN"]'],
+         '[mcp_servers.puffin-bay]\ncommand = "/home/puffin/.local/bin/landside-mcp"\nenv_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN"]', 'toml'],
         [t('Connect from Windows', '从 Windows 连接', 'Conecte pelo Windows'),
          t('Launch the adapter inside the WSL distribution that runs the game. Set WSL_UTF8=1 in the client environment. Substitute your distribution, account and home directory for the example values.',
            '在运行游戏的 WSL 发行版中启动适配器。在客户端环境设置 WSL_UTF8=1。请将示例中的发行版、账号和主目录换成实际值。',
-           'Inicie o adaptador na distribuição WSL que executa o jogo. Defina WSL_UTF8=1 no ambiente do cliente. Ajuste distribuição, usuário e pasta pessoal no exemplo.'), wslAdapter],
+           'Inicie o adaptador na distribuição WSL que executa o jogo. Defina WSL_UTF8=1 no ambiente do cliente. Ajuste distribuição, usuário e pasta pessoal no exemplo.'), wslAdapter, 'powershell'],
         [t('Choose access carefully', '管理访问权限', 'Escolha o acesso'),
          t('Any process running as this Linux user can submit requests while game.session.agent_tools_enabled is true in game/game.toml. This defaults to true. Set it to false to close access. Panel control and engine logs need separate player grants under Settings → Integrations → Agent access.',
            'game/game.toml 中的 game.session.agent_tools_enabled 默认为 true。开启时，以该 Linux 用户身份运行的进程都能提交请求。设为 false 可关闭访问。面板控制、引擎日志和会议资料需玩家在设置 → 集成 → 智能体访问中分别授权。',
@@ -267,4 +268,10 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
       sources: ['AGENTS.md', 'platform/linux/mcp/skills/puffin-bay/SKILL.md', 'tests/README.md'],
     },
   }
+}
+
+// Use one fragment across translations so switching language keeps the current step.
+const english = guides('en')
+export function stepId(guide: GuideId, index: number) {
+  return english[guide].steps[index][0].toLowerCase().replace(/[^a-z0-9]+/g, '-')
 }

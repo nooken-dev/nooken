@@ -1,6 +1,7 @@
 ---
 import { labels, href, url, social, trialUrl, trials, type Locale } from '../lib/site'
 import { landing } from '../lib/landing'
+import delivery from '../assets/delivery.webp'
 import lighthouse from '../assets/lighthouse.webp'
 import GalleryPhoto from './GalleryPhoto.astro'
 import MoonTour from './MoonTour.astro'
@@ -16,7 +17,7 @@ const w = landing(locale)
 const platforms = ([
   ['mac', 'apple', 'Mac'], ['windows', 'windows', 'Windows'], ['web', 'globe', 'Web'],
 ] as const).map(([platform, icon, name]) => ({
-  icon, name, href: trialUrl(locale, platform),
+  platform, icon, name, href: trialUrl(locale, platform),
   label: trials ? c.platform[platform] : name + ' · ' + (platform === 'web' ? c.setup : c.guide),
   download: trials && platform !== 'web',
 }))
@@ -39,8 +40,8 @@ const platforms = ([
           ))}
         </div>
       </details>
-      <a class="btn watch-film" id="film" href={url('media/intro.mp4')} data-watch aria-haspopup="dialog">
-        <Icon name="play" />{w.hero.watch} <small>{w.hero.runtime}</small>
+      <a class="watch-film" id="film" href={url('media/intro.mp4')} data-watch aria-haspopup="dialog">
+        <span class="btn"><Icon name="play" />{w.hero.watch} <small>{w.hero.runtime}</small></span>
       </a>
     </div>
   </div>
@@ -78,6 +79,8 @@ const platforms = ([
     </figure>
   </div>
 </header>
+<video class="film-peek" data-preview={url('media/film-hover.mp4')} data-poster={url('media/intro-compact.webp')}
+  muted loop playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
 
 <div class="lunar">
   <MoonTour {locale} />
@@ -110,25 +113,23 @@ const platforms = ([
   </div>
 </section>
 
-<section class="get inverse frame" id="try" aria-labelledby="get-title">
-  <h2 id="get-title" data-enter>{w.try.title}</h2>
-  <div class="choices">
-    <div data-rise>
-      <h3>{w.try.full}</h3>
-      <p>{w.try.install}</p>
-      <a class="btn accent" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
-    </div>
-    <div class="pass" data-rise>
-      <h3>{trials ? c.try : w.try.builds}</h3>
-      <p>{w.try.sentence} {w.try.note}</p>
-      <div class="platforms">
-        {platforms.map(({ icon, name, href, download }) => (
-          <a class="link" href={href} download={download ? '' : undefined}>
-            <Icon name={icon} />{name}<Icon name={download ? 'download' : 'right'} />
-          </a>
-        ))}
-      </div>
-    </div>
+<section class="get frame" id="try" aria-labelledby="get-title">
+  <div class="get-main" data-rise>
+    <h2 id="get-title">{w.try.title}</h2>
+    <p>{w.try.install}</p>
+    <a class="btn accent" href={href(locale, 'guides/linux')}><Icon name="terminal" />{c.linux}<Icon name="right" /></a>
+  </div>
+  <img src={delivery.src} width={delivery.width} height={delivery.height} loading="lazy" alt="" data-enter />
+  <div class="demos" data-rise>
+    <h3 id="demo-title">{trials ? c.try : w.try.builds}</h3>
+    <p>{w.try.demo}</p>
+    <nav class="platforms" aria-labelledby="demo-title">
+      {platforms.map(({ platform, icon, name, href: target, download, label }) => (
+        <a class="btn quiet" aria-label={label} href={trials ? target : href(locale, 'guides/' + platform)} download={download ? '' : undefined}>
+          <Icon name={icon} />{name}<Icon name={download ? 'download' : trials ? 'play' : 'right'} />
+        </a>
+      ))}
+    </nav>
   </div>
 </section>
 

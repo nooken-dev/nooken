@@ -52,7 +52,7 @@ const description = guide ? guides(locale)[guide].intro : item?.detail ?? descri
 ---
 <Base {locale} {route} {title} {description}>
   {!page && <Home {locale} />}
-  {page === 'guides' && <Guides {locale} id={guide} />}
+  {page === 'guides' && <Guides {locale} id={guide} {title} />}
   {page === 'marketplace' && (item ? <Plugin {locale} {item} /> : <Marketplace {locale} />)}
   {page === 'play' && <Play {locale} />}
   {(page === 'privacy' || page === 'terms') && <Legal {locale} page={page} />}

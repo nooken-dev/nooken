@@ -5,7 +5,7 @@ import { docsUrl, href, labels, type Locale } from './site'
 
 export interface ListedPlugin { id: string; name: string; intro: string; version: string; kind: string; permissions: string[]; command: string; source: string }
 
-const fence = (code: string) => '```sh\n' + code + '\n```'
+const fence = (code: string, syntax = 'sh') => '```' + syntax + '\n' + code + '\n```'
 
 export function guidePath(id: GuideId, locale: Locale = 'en', base?: string) {
   return href(locale, 'guides/' + id, base).replace(/\/$/, '') + '.md'
@@ -15,9 +15,9 @@ export function guideMarkdown(id: GuideId, locale: Locale = 'en') {
   const guide = guides(locale)[id]
   const c = labels(locale)
   const parts = [`# ${guideNames(locale)[id]}`, guide.intro]
-  for (const [heading, text, code] of guide.steps) {
+  for (const [heading, text, code, syntax] of guide.steps) {
     parts.push(`## ${heading}`, text)
-    if (code) parts.push(fence(code))
+    if (code) parts.push(fence(code, syntax))
   }
   parts.push(`## ${c.github}`, guide.sources.map(path => `- [${path}](${docsUrl(path)})`).join('\n'))
   return parts.join('\n\n') + '\n'

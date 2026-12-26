@@ -20,8 +20,8 @@ The site is static. English lives at the root, Simplified Chinese at `zh/` and B
 
 ## Home page
 
-- The hero fits one viewport. A single picker switches between day, night, rain and snow. The [weather renderer](src/scripts/weather.ts) samples open water from each illustration and draws moving precipitation. Keep falling rain and snow out of the paintings. Update the water masks when the shoreline or characters change.
-- Watch the film opens the player on demand with English audio, localized WebVTT captions, seeking and volume controls. Replace `intro.mp4` (4K), `intro-small.mp4` (1080p), the duration label and all three caption tracks together. Keep masters and capture sessions outside the site.
+- The hero fits one viewport. The entrance animation plays once per tab on desktop. Until the visitor chooses a scene, light mode starts with day or snow and dark mode with night or rain. The [picker](src/scripts/chrome.ts) preloads all four paintings for the current orientation. The [weather renderer](src/scripts/weather.ts) samples open water from each illustration and draws moving precipitation. Keep falling rain and snow out of the paintings. Update the water masks when the shoreline or characters change.
+- Watch the film opens the player on demand with English audio, localized WebVTT captions, seeking and volume controls. Hovering with a mouse requests only the small, silent `film-hover.mp4` preview. Keep it in sync with `preview.mp4`. Replace `intro.mp4` (4K), `intro-small.mp4` (1080p), the duration label and all three caption tracks together. Keep masters and capture sessions outside the site.
 - [Motion](https://motion.dev/) drives the type, player entrance, walkthrough and gallery transitions. Desktop scrolling and chapter buttons share an interruptible timeline. Play demo runs the whole sequence at a steady pace. On touch screens, the controls change the scene without scrolling the page. Reduced motion selects chapters immediately and keeps the gallery in reading order.
 - The Moon walkthrough uses a real Godot scene, player, fox and the game's arrival effect. The launcher, browser, build shelf and agent conversation are local simulations. They never execute commands or access the visitor's apps. The adjacent layout demo supports dragging, resizing and keyboard controls. See [the walkthrough](src/scripts/walkthrough.ts) and [the layout geometry](src/lib/window-moves.ts).
 - Store full-resolution gallery captures in [src/assets/gallery](src/assets/gallery/). [GalleryPhoto](src/components/GalleryPhoto.astro) generates smaller variants at build time. The gallery keeps the visible image in place until its replacement is ready.
@@ -36,6 +36,10 @@ python3 website/scripts/export_moon.py \
 The exporter also accepts `web_nothreads_release.zip`. It stages the scene in a temporary directory and writes ignored output to `website/public/moon/`. If a matching Web trial is already staged in `website/public/trial/web/`, the walkthrough shares its JavaScript and WebAssembly runtime. Keep both folders together. Re-export after changing the scene or runtime.
 
 The scene starts loading on the way to the walkthrough. A worker owns the OffscreenCanvas, and drawing stops offscreen or when the tab is hidden. Desktop uses the display's pixel density. Touch screens use a smaller backing store and a walkthrough that stays in the page flow. Visitors with reduced motion, data saving, a very slow connection or unsupported graphics can still use the illustrated walkthrough and choose building pieces. Serve the runtime over HTTP(S) with `application/wasm` for the binary. The optional headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` let the worker sleep between shader checks. The site also works on ordinary static hosts.
+
+## Guides
+
+Press `/` to search the current language's guides. [Guide steps](src/lib/guides.ts) supply search results, section links and Markdown. Keep step order aligned across languages. Section fragments come from the English headings and stay the same when changing languages. The optional fourth field sets the syntax for the code toolbar, highlighter and Markdown fence. Shell is the default.
 
 ## Deployment
 

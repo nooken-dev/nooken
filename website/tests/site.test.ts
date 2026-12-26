@@ -95,7 +95,7 @@ describe('content and the source repository', () => {
       expect(item.source).toMatch(/^https:\/\/github\.com\/milewski\/puffin-bay\/tree\/main\//)
     }
     const { hero, features } = landing(locale)
-    for (const video of ['intro', 'intro-small', 'preview', 'preview-4k']) {
+    for (const video of ['intro', 'intro-small', 'preview', 'preview-4k', 'film-hover']) {
       checkMedia({ type: 'video', image: 'intro', video, caption: hero.photo })
     }
     const tour = tourCopy(locale)

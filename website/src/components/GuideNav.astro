@@ -1,0 +1,28 @@
+---
+import { guideNames, playerIds, creatorIds, type GuideId } from '../lib/guides'
+import { labels, href, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
+
+interface Props { locale: Locale; id: GuideId }
+const { locale, id } = Astro.props
+const c = labels(locale)
+const names = guideNames(locale)
+const groups = [{ name: c.players, ids: playerIds }, { name: c.creators, ids: creatorIds }]
+const icons = {
+  linux: 'terminal', windows: 'windows', mac: 'apple', web: 'globe',
+  plugins: 'extension', assets: 'cube', mcp: 'branch', agents: 'book',
+} as const
+---
+<nav class="guide-nav" aria-label={c.guides}>
+  <a class="guide-overview" href={href(locale, 'guides')}><Icon name="book" />{c.guides}</a>
+  {groups.map(group => (
+    <div>
+      <strong>{group.name}</strong>
+      {group.ids.map(key => (
+        <a href={href(locale, 'guides/' + key)} aria-current={key === id ? 'page' : undefined}>
+          <Icon name={icons[key]} />{names[key]}
+        </a>
+      ))}
+    </div>
+  ))}
+</nav>

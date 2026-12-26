@@ -1,92 +1,133 @@
 ---
-import { guideNames, playerIds, creatorIds, guides, type GuideId } from '../lib/guides'
+import { guideNames, playerIds, creatorIds, guides, stepId, type GuideId } from '../lib/guides'
 import { labels, docsUrl, href, url, translate, trialUrl, trials, type Locale } from '../lib/site'
 import { guidePath } from '../lib/markdown'
 import Code from './Code.astro'
+import GuideNav from './GuideNav.astro'
 import Icon from './Icon.astro'
-interface Props { locale: Locale; id?: GuideId }
-const { locale, id } = Astro.props
+import '../styles/guides.css'
+
+interface Props { locale: Locale; id?: GuideId; title: string }
+const { locale, id, title } = Astro.props
 const c = labels(locale)
 const t = translate(locale)
 const names = guideNames(locale)
-const data = guides(locale)
-const guide = id && data[id]
+const guide = id && guides(locale)[id]
 const groups = [{ name: c.players, ids: playerIds }, { name: c.creators, ids: creatorIds }]
 const platform = id === 'windows' || id === 'mac' || id === 'web' ? id : undefined
+const contents = t('On this page', '本页内容', 'Nesta página')
+const sections = id && guide ? [
+  ...guide.steps.map(([heading], i) => ({ heading, anchor: stepId(id, i) })),
+  { heading: c.github, anchor: 'sources' },
+] : []
+const summaries = {
+  linux: t('Install the full desktop and open your first app.', '安装完整桌面，启动第一个应用。', 'Instale o desktop completo e abra seu primeiro app.'),
+  windows: t('Run the trial or use Linux apps with WSLg.', '试玩或通过 WSLg 运行 Linux 应用。', 'Teste a demo ou use apps Linux pelo WSLg.'),
+  mac: t('Try the island or build the native preview.', '体验小岛或构建原生预览版。', 'Explore a ilha ou compile a prévia nativa.'),
+  web: t('Run the island in a desktop browser.', '在桌面浏览器中运行小岛。', 'Rode a ilha no navegador do computador.'),
+  plugins: t('Build, install and test your first plugin.', '构建、安装并测试第一个插件。', 'Crie, instale e teste seu primeiro plugin.'),
+  assets: t('Bring your own models into Builder.', '将自制模型导入建造菜单。', 'Importe seus modelos para o modo de construção.'),
+  mcp: t('Connect a local agent to your island.', '把本地智能体连接到小岛。', 'Conecte um agente local à ilha.'),
+  agents: t('Inspect a session and verify changes safely.', '检查会话并安全验证修改。', 'Inspecione a sessão e confira suas alterações.'),
+}
 ---
 {guide && id ? (
-  <>
-    <header class="page-head frame" data-rise>
-      <a class="link back" href={href(locale, 'guides')}><Icon name="left" />{c.docs}</a>
-      <h1>{names[id]}</h1>
-      <p class="lead">{guide.intro}</p>
-    </header>
-    <div class="docs frame">
-      <aside>
-        <nav aria-label={c.docs}>
-          {groups.map(group => (
-            <>
-              <b>{group.name}</b>
-              {group.ids.map(key => <a href={href(locale, 'guides/' + key)} aria-current={key === id ? 'page' : undefined}>{names[key]}</a>)}
-            </>
-          ))}
+  <div class="docs">
+    <aside class="guide-sidebar"><GuideNav {locale} {id} /></aside>
+    <div class="guide-menus">
+      <details name="guide-menu">
+        <summary><Icon name="book" />{c.guides}<Icon name="chevron" /></summary>
+        <GuideNav {locale} {id} />
+      </details>
+      <details name="guide-menu">
+        <summary><Icon name="list" />{contents}<Icon name="chevron" /></summary>
+        <nav aria-label={contents}>
+          {sections.map(({ heading, anchor }) => <a href={'#' + anchor}>{heading}</a>)}
         </nav>
-      </aside>
-      <article>
-        {platform && (
-          <div class="note" data-rise>
-            <p>{c.trialSummary}</p>
-            {trials
-              ? <a class="btn" href={trialUrl(locale, platform)} download={platform !== 'web' ? '' : undefined}>{c.platform[platform]}<Icon name={platform === 'web' ? 'play' : 'download'} /></a>
-              : <p>{t('Trial files are not hosted yet. Build them with the steps below.', '体验包尚未上线。请按下方步骤自行构建。', 'As demos ainda não estão hospedadas. Compile-as com os passos abaixo.')}</p>}
-          </div>
-        )}
-        <p class="agent">
-          <a class="link" href={guidePath(id, locale)} type="text/markdown">{c.markdown}<Icon name="out" /></a>
-          <a class="link" href={url('llms.txt')} type="text/plain">llms.txt<Icon name="out" /></a>
-        </p>
-        {guide.steps.map(([heading, text, code]) => (
-          <section data-rise>
-            <h2>{heading}</h2>
-            <p>{text}</p>
-            {code?.startsWith('~/.local/bin/landside-mcp --install-plugin') &&
-              <p><a class="link" href={url('samples/harbor-notes.zip')} download><Icon name="download" />harbor-notes.zip</a></p>}
-            {code && <Code {code} {locale} />}
-          </section>
-        ))}
-        <section class="sources" data-rise>
-          <h2>{c.github}</h2>
-          {guide.sources.map(path => <a class="link" href={docsUrl(path)}>{path}<Icon name="out" /></a>)}
-        </section>
-      </article>
+      </details>
     </div>
-  </>
+    <article class="guide">
+      <header>
+        <div class="crumb"><a href={href(locale, 'guides')}>{c.guides}</a><Icon name="chevron" />{id === 'linux' || platform ? c.players : c.creators}</div>
+        <h1>{title}</h1>
+        <p>{guide.intro}</p>
+      </header>
+      {platform && (
+        <div class="trial-note">
+          <p>{c.trialSummary}</p>
+          {trials
+            ? <a class="btn accent" href={trialUrl(locale, platform)} download={platform !== 'web' ? '' : undefined}>{c.platform[platform]}<Icon name={platform === 'web' ? 'play' : 'download'} /></a>
+            : <p>{t('Trial files are not hosted yet. Build them with the steps below.', '体验包尚未上线。请按下方步骤自行构建。', 'As demos ainda não estão hospedadas. Compile-as com os passos abaixo.')}</p>}
+        </div>
+      )}
+      {guide.steps.map(([heading, text, code, syntax], i) => (
+        <section id={sections[i].anchor}>
+          <h2><a href={'#' + sections[i].anchor}>{heading}<Icon name="link" /></a></h2>
+          <p>{text}</p>
+          {code?.startsWith('~/.local/bin/landside-mcp --install-plugin') &&
+            <p><a class="link" href={url('samples/harbor-notes.zip')} download><Icon name="download" />harbor-notes.zip</a></p>}
+          {code && <Code {code} {locale} {syntax} />}
+        </section>
+      ))}
+      <section class="sources" id="sources">
+        <h2><a href="#sources">{c.github}<Icon name="link" /></a></h2>
+        {guide.sources.map(path => <a class="link" href={docsUrl(path)}>{path}<Icon name="out" /></a>)}
+      </section>
+    </article>
+    <aside class="guide-outline">
+      <nav aria-label={contents} data-outline>
+        <strong>{contents}</strong>
+        {sections.map(({ heading, anchor }) => <a href={'#' + anchor}>{heading}</a>)}
+      </nav>
+      <div class="guide-exports">
+        <a href={guidePath(id, locale)} type="text/markdown"><Icon name="document" />{c.markdown}</a>
+        <a href={url('llms.txt')} type="text/plain"><Icon name="code" />llms.txt</a>
+      </div>
+    </aside>
+  </div>
 ) : (
-  <>
-    <header class="page-head frame split" data-rise>
-      <h1>{c.docs}</h1>
-      <p class="lead">{t('Install Nooken on Linux, try it on Mac, Windows or the web, and build plugins, 3D assets and agent tools for the island. Agents can read every page as Markdown from llms.txt.',
-        '在 Linux 上安装 Nooken，在 Mac、Windows 或网页上试玩，并为小岛开发插件、3D 资源和智能体工具。智能体可通过 llms.txt 读取每一页的 Markdown 版本。',
-        'Instale o Nooken no Linux, experimente no Mac, Windows ou na web, e crie plugins, modelos 3D e ferramentas de agentes para a ilha. Agentes leem cada página em Markdown pelo llms.txt.')}</p>
-    </header>
-    <div class="guide-list frame">
+  <div class="guide-index">
+    <h1>{c.guides}</h1>
+    <p>{t('Set up Nooken, build something for the island or connect a coding agent.',
+      '安装 Nooken，为小岛开发新功能，或连接编程智能体。',
+      'Instale o Nooken, crie algo para a ilha ou conecte um agente de programação.')}</p>
+    <div class="guide-groups">
       {groups.map(group => (
         <section>
           <h2>{group.name}</h2>
-          <ul data-stagger>
+          <ul>
             {group.ids.map(key => (
-              <li><a href={href(locale, 'guides/' + key)}><strong>{names[key]}</strong><p>{data[key].intro}</p><Icon name="right" /></a></li>
+              <li><a href={href(locale, 'guides/' + key)}><strong>{names[key]}</strong><p>{summaries[key]}</p><Icon name="right" /></a></li>
             ))}
           </ul>
         </section>
       ))}
-      <section>
-        <h2>{c.agentDocs}</h2>
-        <ul data-stagger>
-          <li><a href={url('llms.txt')} type="text/plain"><strong>llms.txt</strong><p>{t('An index of every guide and the plugin catalog in clean Markdown.', '所有指南和插件目录的 Markdown 索引。', 'Um índice de todos os guias e do catálogo de plugins em Markdown.')}</p><Icon name="out" /></a></li>
-          <li><a href={url('llms-full.txt')} type="text/plain"><strong>llms-full.txt</strong><p>{t('Every guide in one file.', '全部指南合并为一个文件。', 'Todos os guias em um único arquivo.')}</p><Icon name="out" /></a></li>
-        </ul>
-      </section>
     </div>
-  </>
+    <section class="agent-files">
+      <h2>{c.agentDocs}</h2>
+      <a class="link" href={url('llms.txt')} type="text/plain">llms.txt<Icon name="out" /></a>
+      <a class="link" href={url('llms-full.txt')} type="text/plain">llms-full.txt<Icon name="out" /></a>
+      <p>{t('Use llms.txt for the guide and plugin index, or llms-full.txt for all guides in one file.',
+        'llms.txt 列出全部指南和插件目录，llms-full.txt 汇总所有指南全文。',
+        'Use llms.txt para o índice de guias e plugins ou llms-full.txt para ler todos os guias em um arquivo.')}</p>
+    </section>
+  </div>
 )}
+<script>
+  const outline = document.querySelector('[data-outline]')
+  if (outline) {
+    const links = [...outline.querySelectorAll('a')]
+    const sections = links.map(link => document.getElementById(link.hash.slice(1))!)
+    let current: HTMLAnchorElement | undefined
+    function markSection() {
+      const index = sections.findLastIndex(section => section.getBoundingClientRect().top <= 110)
+      const active = links[Math.max(0, index)]
+      if (active === current) return
+      current?.removeAttribute('aria-current')
+      active.setAttribute('aria-current', 'location')
+      current = active
+    }
+    markSection()
+    window.addEventListener('scroll', markSection, { passive: true })
+  }
+</script>

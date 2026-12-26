@@ -1,9 +1,55 @@
 import { present } from './viewer'
+import { whenMatched } from './motion'
 
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 
+function hoverPreview(trigger: HTMLAnchorElement, clip: HTMLVideoElement) {
+  const face = trigger.querySelector<HTMLElement>('.btn')!
+  whenMatched('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    let hovering = false
+    function hide() {
+      if (!hovering) return
+      hovering = false
+      face.style.translate = ''
+      delete clip.dataset.visible
+      clip.pause()
+    }
+    function follow(event: PointerEvent) {
+      if (event.pointerType !== 'mouse' || event.buttons) return
+      // Move only the face so the link's hit area and the pointer never chase each other.
+      const box = trigger.getBoundingClientRect()
+      const dx = (event.clientX - box.left) / box.width - .5
+      const dy = (event.clientY - box.top) / box.height - .5
+      face.style.translate = (dx * 18) + 'px ' + (dy * 12) + 'px'
+      const width = clip.offsetWidth, height = clip.offsetHeight
+      const x = Math.min(innerWidth - width - 12, event.clientX + 20)
+      const y = box.bottom + height + 20 < innerHeight ? box.bottom + 16 : box.top - height - 16
+      clip.style.translate = x + 'px ' + Math.max(8, y + dy * 12) + 'px'
+      if (hovering) return
+      hovering = true
+      if (!clip.src) {
+        clip.poster = clip.dataset.poster!
+        clip.src = clip.dataset.preview!
+      }
+      clip.muted = true
+      void clip.play().then(() => {
+        if (hovering) clip.dataset.visible = ''
+      }).catch(() => { /* A blocked preview leaves the normal film link usable. */ })
+    }
+    trigger.addEventListener('pointerenter', follow, options)
+    trigger.addEventListener('pointermove', follow, options)
+    for (const type of ['pointerleave', 'pointercancel', 'click']) trigger.addEventListener(type, hide, options)
+    for (const type of ['blur', 'scroll', 'resize', 'pagehide']) window.addEventListener(type, hide, options)
+    document.addEventListener('keydown', hide, options)
+    return () => { hide(); controller.abort() }
+  })
+}
+
 export function film(cinema: HTMLElement) {
   const trigger = document.querySelector<HTMLAnchorElement>('[data-watch]')!
+  hoverPreview(trigger, document.querySelector<HTMLVideoElement>('[data-preview]')!)
   const video = cinema.querySelector<HTMLVideoElement>('[data-film]')!
   const watch = cinema.querySelector<HTMLButtonElement>('[data-video-toggle]')!
   const toggle = cinema.querySelector<HTMLButtonElement>('[data-motion]')!

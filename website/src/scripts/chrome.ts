@@ -18,6 +18,23 @@ const weather = document.querySelector<HTMLDetailsElement>('.weather')
 if (weather) {
   const summary = weather.querySelector('summary')!
   const options = [...weather.querySelectorAll('button')]
+  // Warm only the current crop. CSS owns the asset URLs and remains a no-script fallback.
+  const paintings = new Map<string, HTMLImageElement>()
+  let request = 0
+  function preload() {
+    const css = getComputedStyle(document.body)
+    for (const { value } of options) {
+      const src = css.getPropertyValue('--art-' + value).match(/url\(["']?([^"')]+)["']?\)/)?.[1]
+      if (!src) continue
+      const image = new Image()
+      image.fetchPriority = value === document.documentElement.dataset.weather ? 'high' : 'low'
+      image.src = src
+      paintings.set(value, image)
+      void image.decode().catch(() => {})
+    }
+  }
+  preload()
+  matchMedia('(max-aspect-ratio: 9/10)').addEventListener('change', preload)
   const sync = () => {
     for (const option of options) {
       const active = option.value === document.documentElement.dataset.weather
@@ -31,10 +48,16 @@ if (weather) {
   sync()
   weather.hidden = false
   document.addEventListener('nooken:theme', sync)
-  for (const option of options) option.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('nooken:toggle', { detail: option.value }))
+  for (const option of options) option.addEventListener('click', async () => {
+    const current = ++request
     weather.open = false
     summary.focus({ preventScroll: true })
+    const image = paintings.get(option.value)
+    if (image) {
+      image.fetchPriority = 'high'
+      try { await image.decode() } catch { return }
+    }
+    if (current === request) document.dispatchEvent(new CustomEvent('nooken:toggle', { detail: option.value }))
   })
   weather.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -46,7 +69,7 @@ if (weather) {
   })
 }
 
-for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads, .weather')) {
+for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads, .weather, .guide-menus details')) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {
       menu.open = false

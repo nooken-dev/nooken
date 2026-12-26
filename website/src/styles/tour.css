@@ -8,8 +8,8 @@
 /* Let the final camera shot stay behind the interactive layouts. The outer
    sticky element stops at the end of the tour, the inner one pins its lens. */
 .lunar {
-  isolation: isolate; position: relative;
-  border-radius: var(--curve) var(--curve) 0 0; overflow: clip;
+  position: relative;
+  border-radius: var(--curve); overflow: clip;
 }
 .lunar:has(.is-live) { background: #080d18; }
 .walk.is-live { --travel: 365svh; height: var(--travel); position: sticky; top: calc(100svh - var(--travel)); }
