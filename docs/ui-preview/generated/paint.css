@@ -251,7 +251,8 @@
   --book-lift:10px;
   --book-tab:72px;
   --book-rail:56px;
-  --book-bird:96px;
+  --book-tile:96px;
+  --book-mark:64px;
   --book-badge-type:28px;
   --book-badge-icon:24px;
   --menu-gap:6px;
@@ -319,7 +320,7 @@
   --agent-menu-width:320px;
   --agent-menu-close:32px;
   --agent-menu-icon:32px;
-  --launch-mark-size:144px;
+  --launch-art-width:360px;
   --finish-art:192px;
   --finish-label:120px;
   --launch-rail-width:192px;

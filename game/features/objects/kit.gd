@@ -80,6 +80,8 @@ static func make(kind: String, style: int = 0) -> Node3D:
 			art.shader = POSTCARD
 			art.set_shader_parameter("aspect", aperture.size.x / aperture.size.y)
 			art.set_shader_parameter("scene", SCREENS[kind][2])
+			if kind == "photo":
+				art.set_shader_parameter("island", preload("res://assets/art/launch-island.png"))
 			art.set_shader_parameter("paper", kind in ["frame", "wall_frame", "photo"])
 			aperture.material = art
 			_screens[kind] = aperture

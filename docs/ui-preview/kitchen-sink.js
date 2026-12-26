@@ -430,9 +430,8 @@ content.addEventListener('scroll', () => {
   if (content.scrollTop !== tipScroll) hideTip()
 })
 addEventListener('resize',()=>{closeFlyout();hideTip()})
-const portrait = $('#puff').cloneNode(true)
+const portrait = $('#menu-mark').cloneNode(true)
 portrait.removeAttribute('id')
-portrait.setAttribute('viewBox','0 0 110 91')
 sample('.portrait').append(portrait)
 function loadLetter(button) {
   const panel = sample('.mail-sample')

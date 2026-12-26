@@ -1,11 +1,11 @@
 // Camera and island hotspots share the same 16:9 crop at every window size.
 const points=[
   [25,37,21,27,'islands','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
-  [34,64,8,11,'storage','Open chest','trunk'],[39,53,6,15,'worker_menu','View agent'],
+  [34,64,8,11,'storage','Open chest','trunk'],[40,51,6,15,'worker_menu','View agent'],
   [61,56,8,19,'hermes','Open Hermes dashboard'],
-  [62,49,15,18,'computer','Use desk','shore'],[77,51,7,14,'device_detail','Snapmaker U1','printer'],
-  [73,58,5,14,'help','Skipper · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
-  [48,32,9,11,'build','Build'],[4,60,6,10,'browser','Browser','link']
+  [63,50,15,19,'computer','Use desk','shore'],[75,50,7,13,'device_detail','Snapmaker U1','printer'],
+  [75,62,6,10,'help','Landside · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
+  [50,32,9,11,'build','Build'],[7,55,8,13,'browser','Browser','link']
 ]
 const roverBindings=['walk_forward','walk_left','walk_backward','walk_right','arrow_forward','arrow_left','arrow_backward','arrow_right']
 const moonPoints=()=>values.lunar==='rover'?[[50,62,19,31,'hud',gameData.moon.rover.exit,'','leaveRover']]:values.lunar==='cabin'?[
@@ -1234,7 +1234,7 @@ function tutorialHUD(panel=false){
   return `<div class="tutorial-demo" data-lesson="${id}" style="${paints}">
     ${tourDesktop(id)}${target}
     <section class="tour-card ${panel?'side':gesture||tile||id==='file'||desktop||agentStep?'wide':''}" aria-live="polite">
-      <svg class="tour-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>
+      <img class="tour-mark" src="${gameData.landsideMark}" alt="">
       <header><strong>${esc(title)}</strong><span>${tutorialStep+1} of ${lessons.length+1}</span></header>
       <div class="tutorial-dots">${[...lessons,'plugins'].map((_,i)=>`<i data-dot="${i===tutorialStep?'current':i<tutorialStep?'complete':'pending'}"></i>`).join('')}</div>
       <div class="tour-lesson ${gesture||tile||id==='file'?'inset':''}">${diagram}<span class="tour-cue">${esc(words)}</span></div>

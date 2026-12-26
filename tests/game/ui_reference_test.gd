@@ -693,13 +693,13 @@ func _hover() -> void:
     var sheet := _find("OptionsPage")
     var sidebar := _find("MenuSidebar")
     var ribbon := _find("MenuRibbon")
-    var puffin := _find("MenuPuffin")
+    var mark := _find("MenuMark")
     var tip := _find("MenuTabHint")
-    check(sidebar and sidebar.is_visible_in_tree() and ribbon and puffin,
-        "Settings has a labeled sidebar, title badge and perched puffin")
-    if not sidebar or not ribbon or not puffin: return
-    check(ribbon.get_global_rect().intersects(_sheet_rect) and puffin.get_global_rect().intersects(_sheet_rect),
-        "The badge and puffin touch the sheet")
+    check(sidebar and sidebar.is_visible_in_tree() and ribbon and mark,
+        "Settings has a labeled sidebar, title badge and Landside mark")
+    if not sidebar or not ribbon or not mark: return
+    check(ribbon.get_global_rect().intersects(_sheet_rect) and mark.get_global_rect().intersects(_sheet_rect),
+        "The badge and mark touch the sheet")
     var bottom := sidebar.get_global_rect().position.y
     for key in Settings.CATEGORIES:
         var button := _find("Settings" + key.capitalize()) as Button
