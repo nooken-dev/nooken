@@ -1603,6 +1603,31 @@
       }
     },
     {
+      "id": "settings-dock-compact-full",
+      "title": "Compact dock spanning the screen",
+      "category": "Settings",
+      "native": {
+        "page": "dock_settings", "isolate_profile": true,
+        "steps": [
+          {"action": "click", "target": "dock_density1"},
+          {"action": "click", "target": "dock_width1"}
+        ],
+        "assertions": [
+          {"target": "DockClock", "expect": {"fully_visible": true}},
+          {"target": "NewWindow", "expect": {"fully_visible": true}},
+          {"target": "DockItem_applications", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "dock_settings",
+        "steps": [
+          {"action": "click", "target": "[data-key=dockdensity][data-val='1']"},
+          {"action": "click", "target": "[data-key=dockwidth][data-val='1']"}
+        ],
+        "expect": {"visible": [".app-dock.small-dock.full-width [data-dock=clock]", ".app-dock .dock-task"]}
+      }
+    },
+    {
       "id": "settings-dock-system",
       "title": "Add the optional System control to the dock",
       "category": "Settings",
@@ -4813,6 +4838,67 @@
         "route": "hud",
         "steps": [{"action": "click", "target": "[data-dock='window_settings']"}],
         "expect": {"view": "hud", "visible": ["#option-list:popover-open [aria-selected='true']"]}
+      }
+    },
+    {
+      "id": "dock-layout-tiled",
+      "title": "Selected Tiled row with keyboard focus",
+      "category": "Interaction",
+      "native": {
+        "page": "", "isolate_profile": true,
+        "host_wait": ["controls/summary"],
+        "steps": [
+          {"action": "click", "target": "WindowOptions", "ms": 260},
+          {"action": "click", "target": "TileWindows", "ms": 300},
+          {"action": "click", "target": "WindowOptions"}
+        ],
+        "assertions": [{"target": "TileWindows", "expect": {"fully_visible": true,
+          "accessible_name": "Tiled selected. Arrange windows in an even grid."}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "click", "target": "[data-dock=window_settings]", "ms": 260},
+          {"action": "click", "target": "#option-list button:nth-child(2)", "ms": 300},
+          {"action": "click", "target": "[data-dock=window_settings]", "ms": 260}
+        ],
+        "expect": {"visible": ["#option-list:popover-open button:nth-child(2)[aria-selected=true]"]}
+      }
+    },
+    {
+      "id": "dock-volume",
+      "title": "Device volume from the dock",
+      "category": "Interaction",
+      "native": {
+        "page": "",
+        "steps": [{"action": "wait", "ms": 1250}, {"action": "click", "target": "DockVolume"}],
+        "assertions": [
+          {"target": "DockVolumeMenu", "expect": {"fully_visible": true}},
+          {"target": "DockDeviceSettings", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "click", "target": "[data-dock=volume]"}],
+        "expect": {"visible": ["#option-list:popover-open input[type=range]", "[data-mute-computer]", "[data-device-settings]"]}
+      }
+    },
+    {
+      "id": "dock-brightness",
+      "title": "Screen brightness from the dock",
+      "category": "Interaction",
+      "native": {
+        "page": "",
+        "steps": [{"action": "wait", "ms": 1250}, {"action": "click", "target": "DockBrightness"}],
+        "assertions": [
+          {"target": "DockBrightnessMenu", "expect": {"fully_visible": true}},
+          {"target": "DockDeviceSettings", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "click", "target": "[data-dock=brightness]"}],
+        "expect": {"visible": ["#option-list:popover-open input[type=range]", "[data-device-settings]"]}
       }
     },
     {

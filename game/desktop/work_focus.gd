@@ -2,7 +2,7 @@ extends RefCounted
 ## Suspend just the island. The root, compositor, desktop controls, services
 ## and agents keep processing input and updates on the regular scene tree.
 const Config = preload("res://config/game_config.gd")
-const RETURN_PANELS := ["app_library","quick_find","window_name","app_key_shortcut","drawer","system_panel","window_settings","dock_settings"]
+const RETURN_PANELS := ["app_library","quick_find","window_name","app_key_shortcut","drawer","system_panel","connections","window_settings","dock_settings"]
 const TRAVEL_PANELS := ["islands","location_types","location_controls","location_form","island_map","region_form"]
 const DESKTOP_PANELS := RETURN_PANELS + TRAVEL_PANELS + ["app_shortcuts","confirm_quit"]
 

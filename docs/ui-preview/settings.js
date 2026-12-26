@@ -453,8 +453,13 @@ function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
   }).join('')}</div>`
 }
 const dockPosition=()=>[
-  ['dockposition','Dock position',dockLabels.dock_position,[]],['dockvisibility','Visibility',dockLabels.dock_visibility,dockTips],
-  ['dockapptitles','App titles',dockLabels.dock_app_titles,[]],
+  ['dockposition','Dock position',dockLabels.dock_position,[]],
+  ...(view==='dock_settings'?[
+    ['dockdensity','Dock size',dockLabels.dock_density,['','Use smaller icons and numbered workspaces. Hover to see names.']],
+    ['dockwidth','Dock width',dockLabels.dock_width,['','Stretch the dock across the screen.']],
+  ]:[]),
+  ['dockvisibility','Visibility',dockLabels.dock_visibility,dockTips],
+  ['dockapptitles','App titles',dockLabels.dock_app_titles,['','','Fit names where space allows. On a full-width dock, show the focused window in the center.']],
 ].map(([key,label,options,tips])=>`<section class="desktop-choice-row"><h2>${label}</h2>${settingsChoices(key,label,options,tips)}</section>`).join('')
 register('window_settings','Window layout','tiled',()=>{
   const key=deskLayoutKey(),target=values[key]||0,options=['Use default',...layouts]
@@ -482,7 +487,9 @@ screens.get('window_settings_stock').title='Window layout'
 screens.get('dock_settings_stock').title='Customize dock'
 const dockRoutes={workspace:'projects',applications:'applications',new:'launcher',audio:'sound_sources',system:'system_panel',
   watch:'stats',focus:'focus_mode',layout:'window_settings',island:'hud',divider:'divider',splitter:'splitter'}
-const dockIds=gameData.dock.items.map(id=>dockRoutes[id]).filter(id=>id&&!(previewWsl&&id==='system_panel'))
+const dockStatus={wifi:'Wi-Fi',bluetooth:'Bluetooth',volume:'Device volume',brightness:previewWsl?'Display':'Screen brightness',battery:'Battery',clock:'Clock'}
+if(previewWsl)delete dockStatus.battery
+const dockIds=gameData.dock.items.map(id=>dockStatus[id]?id:dockRoutes[id]).filter(id=>id&&!(previewWsl&&id==='system_panel'))
 // This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
@@ -490,7 +497,7 @@ const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
-const dockNames={projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
+const dockNames={...dockStatus,projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Landside Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
 const hudShortcutNames={browser:'Browser',build:'Build',help:'Controls',watch:'Watch',visor:'VR Headset',
   connections:'Wi-Fi & Bluetooth',system_panel:'System tray',media:'Now playing'}
@@ -502,12 +509,13 @@ const hudShortcutIcon=id=>({browser:'browser',islands:'location',media:'note',se
 const directions=['Horizontal','Vertical','Both']
 const storedDirection=key=>directions.findIndex(value=>value.toLowerCase()===gameData.shortcuts[key+'_direction'])
 Object.assign(values,{dockposition:Number(gameData.dock.position==='bottom'),dockvisibility:['reserved','overlay','auto_hide'].indexOf(gameData.dock.visibility),corner:0,
-  dockapptitles:Number(gameData.dock.app_titles==='hide'),
+  dockdensity:Number(gameData.dock.density==='compact'),dockwidth:Number(gameData.dock.width==='full'),
+  dockapptitles:['show','hide','auto'].indexOf(gameData.dock.app_titles),
   iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom')})
 const editorAction=(action,label,symbol,disabled=false)=>round(`data-act="${action}" data-tooltip="${esc(label)}" ${disabled?'disabled':''}`,label,symbol)
 const moveListItem=(list,from,to)=>list.splice(to,0,...list.splice(from,1))
 let dockDrag,dockItemsEdited=false
-const dockItemSymbols={projects:'laptop',applications:'grid',window_settings:'dwindle',hud:'island',splitter:'split'}
+const dockItemSymbols={wifi:'wifi',bluetooth:'bluetooth',volume:'volume',brightness:'sun',battery:'battery',clock:'clock',projects:'laptop',applications:'grid',window_settings:'dwindle',hud:'island',splitter:'split'}
 function dockItem(id,index,shown,count){
   const label=dockNames[id],data=shown?`data-dock-item="${index}"`:`data-dock-hidden="${id}"`
   const art=glyph(dockItemSymbols[id]||dockSymbols[id]||shortcutIcon(id))

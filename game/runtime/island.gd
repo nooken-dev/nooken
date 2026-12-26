@@ -559,6 +559,9 @@ func open_desktop():
     if not allow_host_apps():return
     var space = monitors.workspace
     var owner: String = space.launch_owner() if space else ""
+    # F8 manages the same windows as the island dock and headset. With no
+    # active desk it still opens personal apps, as does the regular launcher.
+    if space and not mode and not space.ids(space.computer).is_empty(): owner = space.computer
     if mode:close_all()
     if space: space.pick(owner)
     else: monitors.open_desktop()
@@ -618,6 +621,9 @@ func _input(event:InputEvent):
     if feeds.nested:
         var workspace = monitors.workspace
         if event is InputEventKey and workspace.dock.menu_has_focus():
+            # Releases paired with a press already sent to the app belong
+            # to that app. handle() filters out unmatched key releases.
+            if not event.pressed and monitors.app_has_keyboard(): monitors.handle(event)
             if event.is_action_pressed("ui_cancel"):
                 workspace.dock.close_focused_menu()
                 consume()

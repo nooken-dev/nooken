@@ -236,6 +236,12 @@ msgstr " · Selecione um acabamento para aplicá-lo na hora."
 msgid " · View details"
 msgstr " · Ver detalhes"
 
+msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" shows just the icons. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
+msgstr "\"auto\" (padrão) mostra os nomes dos aplicativos quando há espaço e, no dock de largura total, centraliza o título da janela em foco se ele couber. \"show\" mantém os nomes nos botões e \"hide\" mostra apenas os ícones. Em todos os modos, passe o ponteiro sobre um item ou abra Mais para ver os títulos completos. A configuração é recarregada ao salvar e segue a política do perfil."
+
+msgid "\"fit\" (default) centers the dock around its contents. It leaves the HUD corners clear on the island and uses the available width in app view before moving controls to More. \"full\" stretches it across the screen with a small inset at either end. Reloads on save and follows the profile policy."
+msgstr "\"fit\" (padrão) centraliza o dock e ajusta sua largura ao conteúdo. Na ilha, mantém os cantos livres para o HUD. Na área de trabalho, usa o espaço disponível antes de mover controles para Mais. \"full\" usa toda a largura da tela, com uma pequena margem em cada ponta. A configuração é recarregada ao salvar e segue a política do perfil."
+
 msgid "%.2f m"
 msgstr "%.2f m"
 
@@ -729,6 +735,9 @@ msgstr "Barra de endereço"
 msgid "Adds a line between items within a dock group."
 msgstr "Adiciona uma linha entre os itens de um grupo do dock."
 
+msgid "Adjust or mute the sound on this computer."
+msgstr "Ajuste o volume ou silencie este computador."
+
 msgid "Adjust the height of one piece at a time."
 msgstr "Ajuste a altura de uma peça de cada vez."
 
@@ -798,6 +807,9 @@ msgstr "Aponte para a mesa."
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
 msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das janelas do jogo. Use \"slide\", \"center\", \"edges\", \"fade\" ou \"instant\". Em \"center\" e \"edges\", os ícones do HUD aparecem em sequência. Nos três primeiros modos, as janelas entram com uma leve mudança de escala. \"instant\" também pula as transições entre páginas e mudanças de largura das Configurações e a transição das janelas de RV. Vale a partir da próxima transição ou abertura de janela."
 
+msgid "Appears when the display supports brightness control."
+msgstr "Aparece quando a tela permite ajustar o brilho."
+
 msgid "Apricot"
 msgstr "Damasco"
 
@@ -806,6 +818,78 @@ msgstr "Automático posiciona os bolsos numerados no lado oposto ao dock."
 
 msgid "Background of the printer warning card in Dark."
 msgstr "Fundo do cartão de aviso da impressora no tema escuro."
+
+msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
+msgstr "Altura dos botões e espaçamento. \"standard\" (padrão) usa as dimensões abaixo. Antes de aplicar a escala da interface, \"compact\" limita a altura a 28 pixels de tela, as margens verticais a 4, os intervalos a 2 e os ícones de aplicativos e ferramentas a 20. As áreas de trabalho aparecem numeradas. Passe o ponteiro para ver os nomes. A configuração é recarregada ao salvar e segue a política do perfil."
+
+msgid "Choose the size, width and controls on the dock."
+msgstr "Escolha o tamanho, a largura e os controles do dock."
+
+msgid "Compact"
+msgstr "Compacto"
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Display"
+msgstr "Tela"
+
+msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. \"audio\" controls playing media. \"volume\" controls device sound. \"wifi\" and \"bluetooth\" open connection settings. \"brightness\" opens the backlight control. \"battery\" shows the charge on supported laptops. \"clock\" shows local time. \"system\" opens the system tray. Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted. Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
+msgstr "Itens do dock da esquerda para a direita. Omita um controle para ocultá-lo. Uma lista vazia oculta o dock e libera o espaço reservado. \"applications\" mostra todas as janelas de aplicativos no espaço de trabalho ativo, incluindo as minimizadas. Listas antigas usam a primeira entrada \"windows\" ou \"app:<kind>\" para esse bloco. Entradas \"hide:<kind>\" são ignoradas. \"divider\" exibe uma única linha entre controles visíveis do mesmo grupo. \"splitter\" inicia outro grupo contornado. Repita a entrada para criar mais grupos. \"workspace\" mostra os espaços de trabalho com aplicativos abertos, incluindo os minimizados. \"new\" abre o Inicializador e só aparece quando o computador atual está sem aplicativos abertos. Listas antigas podem usar \"find\" para o mesmo controle. Para cada outro controle, vale a primeira entrada. Controles desconhecidos são ignorados. \"audio\" controla a reprodução de mídia e \"volume\" ajusta o som do dispositivo. \"wifi\" e \"bluetooth\" abrem as configurações de conexão. \"brightness\" ajusta o brilho da tela. \"battery\" mostra a carga em notebooks compatíveis. \"clock\" mostra a hora local. \"system\" abre a bandeja do sistema. No Windows e no WSL, os controles do computador abrem as Configurações do Windows. Outros dispositivos indisponíveis ficam ocultos. Os controles que não couberem vão para Mais. O relógio de pulso e Sair do modo Foco aparecem quando aplicáveis. A configuração é recarregada ao salvar e segue a política do perfil."
+
+msgid "Dock size"
+msgstr "Tamanho do dock"
+
+msgid "Dock width"
+msgstr "Largura do dock"
+
+msgid "Fit contents"
+msgstr "Ajustar ao conteúdo"
+
+msgid "Fit names where space allows. On a full-width dock, show the focused window in the center."
+msgstr "Mostre os nomes quando houver espaço. No dock de largura total, centralize o título da janela em foco."
+
+msgid "Full width"
+msgstr "Largura total"
+
+msgid "Limited connection"
+msgstr "Conexão limitada"
+
+msgid "More dock items"
+msgstr "Mais itens do dock"
+
+msgid "Needs your input"
+msgstr "Precisa da sua atenção"
+
+msgid "No brightness control"
+msgstr "Sem controle de brilho"
+
+msgid "Power settings"
+msgstr "Configurações de energia"
+
+msgid "Shows charge and power settings on a laptop."
+msgstr "Mostra a carga da bateria e as configurações de energia do notebook."
+
+msgid "Shows local time. Select to open date and time settings."
+msgstr "Mostra a hora local. Selecione para abrir as configurações de data e hora."
+
+msgid "Sound settings"
+msgstr "Configurações de som"
+
+msgid "Standard"
+msgstr "Padrão"
+
+msgid "Stretch the dock across the screen."
+msgstr "Estenda o dock por toda a largura da tela."
+
+msgid "Switch computer"
+msgstr "Trocar de computador"
+
+msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
+msgstr "As dimensões abaixo usam pixels da área de desenho e atualizam o dock ao salvar. Espaçamento do HUD · Distância da borda escolhida na ilha, de -1 a 96 pixels da área de desenho. O padrão (-1) alinha o dock ajustado ao conteúdo à fileira de atalhos e mantém uma margem de 8 no dock de largura total. Atualiza ao salvar."
+
+msgid "Use smaller icons and numbered workspaces. Hover to see names."
+msgstr "Use ícones menores e áreas de trabalho numeradas. Passe o ponteiro para ver os nomes."
 
 msgid "backward"
 msgstr "trás"
@@ -1467,12 +1551,6 @@ msgstr "Atalhos de aplicativos"
 
 msgid "App titles"
 msgstr "Títulos de aplicativos"
-
-msgid "App titles are managed by the game configuration."
-msgstr "Os títulos dos aplicativos são gerenciados pela configuração do jogo."
-
-msgid "App titles in the dock. \"show\" (default) keeps titles when the dock scrolls. \"hide\" shows icons only. Reloads on save and follows the profile policy."
-msgstr "Títulos de aplicativos no dock. \"show\" (padrão) mantém títulos quando o dock rola. \"ocultar\" mostra apenas ícones. Recarrega em salvar e segue a política de perfil."
 
 msgid "App window shadow tint. Its alpha combines with desktop.windows.shadow_opacity."
 msgstr "O alfa combina com desktop.windows.shadow_opacity."
@@ -4393,9 +4471,6 @@ msgstr "As chaves combinam com pigmentos SVG e repintura ao salvar."
 
 msgid "Dock dial inset and the unfilled bars and rings in the HUD."
 msgstr "Marcação da doca e as barras e anéis não preenchidos no HUD."
-
-msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
-msgstr "Itens do dock da esquerda para a direita. Omita um controle para ocultá-lo. Uma lista vazia oculta o dock e libera o espaço reservado. \"applications\" mostra todas as janelas de aplicativos no espaço de trabalho ativo, incluindo as minimizadas. Listas antigas usam a primeira entrada \"windows\" ou \"app:<kind>\" para esse bloco. Entradas \"hide:<kind>\" são ignoradas. \"divider\" exibe uma única linha entre controles visíveis do mesmo grupo. \"splitter\" inicia outro grupo contornado. Repita a entrada para criar mais grupos. \"workspace\" mostra os espaços de trabalho com aplicativos abertos, incluindo os minimizados. \"new\" abre o Inicializador e só aparece quando o computador atual está sem aplicativos abertos. Listas antigas podem usar \"find\" para o mesmo controle. Para cada outro controle, vale a primeira entrada. Controles desconhecidos são ignorados. Conforme o dock fica cheio, ele passa a exibir ícones e permite rolar na horizontal. Som, relógio e Sair do modo Foco aparecem quando aplicáveis. A configuração é recarregada ao salvar e segue a política do perfil."
 
 msgid "Dock position"
 msgstr "Posição do dock"
@@ -7431,9 +7506,6 @@ msgstr "Mova a seleção."
 
 msgid "Move somewhere with more open ground and try again."
 msgstr "Mova-se para um lugar mais aberto e tente novamente."
-
-msgid "Move the dock and arrange its shortcuts."
-msgstr "Mova o dock e organize os atalhos."
 
 msgid "Move the group together in Build."
 msgstr "Mova o grupo juntos em Build."
@@ -12073,9 +12145,6 @@ msgstr "A gravação atual não está mais neste player."
 
 msgid "The destination changed. This copy is safe in "
 msgstr "O destino mudou. Esta cópia está segura em "
-
-msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. Negative values align with the HUD shortcut row (default -1). Updates on save."
-msgstr "As dimensões abaixo usam pixels da área de desenho e atualizam o dock ao salvar. Espaçamento do HUD · Distância da borda escolhida na ilha, em pixels da área de desenho, de -1 a 96. Valores negativos alinham o dock à linha de atalhos do HUD (padrão -1). Atualizada ao salvar."
 
 msgid "The DISK selected reading panel when hovered."
 msgstr "O DISK selecionou o painel de leitura quando pairou."

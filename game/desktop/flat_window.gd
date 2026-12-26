@@ -419,11 +419,17 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
             refit()
     if _requested != Vector2i.ZERO and now > _waiting_until:
         var applied := _requested == _full
+        # A tiled client can enforce its own minimum size. Its complete live
+        # surface already fits the tile, even when a dock change makes every
+        # tile a few pixels taller. Keep warnings for manual or failed resizes.
+        var fitted := _wayland_target == Vector2i.ZERO and _requested == _last_target \
+            and allocated.has_area() and _has_frame and display_rect.has_area() \
+            and content_area(allocated).encloses(display_rect)
         _requested = Vector2i.ZERO
         if _wayland_target != Vector2i.ZERO or not allocated.has_area():
             _wayland_target = Vector2i.ZERO
             refit(_drag)
-        if not applied: warn(L10n.text("The app kept its previous size."))
+        if not applied and not fitted: warn(L10n.text("The app kept its previous size."))
     if now < _warn_until:
         _status.present("", _warning, null, 0., _has_frame)
         return
