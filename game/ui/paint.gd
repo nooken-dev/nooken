@@ -545,6 +545,7 @@ class Surface extends StyleBoxFlat:
     var state := "normal"
     var ring := false
     var square_end := -1
+    var trailing_icon: Variant = 0
     var depth: Variant = 0
     var bevel: Variant = 0
     var bevel_color: Color
@@ -587,9 +588,12 @@ class Surface extends StyleBoxFlat:
             corner_radius_bottom_left = curve
             corner_radius_bottom_right = curve
         elif corner_radius_top_left != curve: set_corner_radius_all(curve)
-        if content_margin_left != x:
-            content_margin_left = x
-            if square_end != SIDE_RIGHT: content_margin_right = x
+        if content_margin_left != x: content_margin_left = x
+        if square_end != SIDE_RIGHT:
+            var right := x
+            if trailing_icon:
+                right = Metrics.px(trailing_icon) + 2 * Metrics.px(Metrics.SM)
+            if content_margin_right != right: content_margin_right = right
         if content_margin_top != y:
             content_margin_top = y
             content_margin_bottom = y
@@ -1257,8 +1261,8 @@ static func badge_button(parent: Node, key: String, hint: String, action: Callab
     return button
 
 
-# Category changes swap the visible page. A marker and accessible selection
-# keep the active destination distinct from both switches and saved choices.
+# The book index shares the paper with its page. Keep the icon and label
+# aligned as the bookmark moves between destinations.
 static func category(parent: Node, title: String, symbol: String, action: Callable, icon_only := false) -> Button:
     if icon_only:
         var tab := button(parent,"",action,FACE,INK,symbol,LARGE,0,R_CONTROL,null,true,"navigation")
@@ -1267,17 +1271,22 @@ static func category(parent: Node, title: String, symbol: String, action: Callab
         tab.size_flags_vertical = Control.SIZE_FILL
         set_category(tab,false)
         return tab
-    var c := button(parent,title,action,CLEAR,INK,symbol,LARGE,LG,R_SMALL,SMALL,true,"navigation")
+    var c := button(parent,title,action,CLEAR,INK,symbol,LARGE,SM,R_SMALL,SMALL,true,"navigation")
     c.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    separation(c,MD,&"h_separation")
-    var marker := panel(c,&"settings.navigation_mark",R_TRACK)
-    marker.name = "Selection"
-    marker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-    marker.grow_vertical = Control.GROW_DIRECTION_BOTH
-    min_width(marker,RIM)
-    min_height(marker,ICON)
-    marker.visible = false
+    separation(c,SM,&"h_separation")
+    var current := fill(pad(c,SM,0))
+    current.name = "CurrentCategory"
+    glyph(current,"bookmark",ICON_SM,&"settings.navigation_mark",true).size_flags_horizontal = Control.SIZE_SHRINK_END
+    current.visible = false
+    _reserve_bookmark(c)
     return c
+
+
+static func _reserve_bookmark(c: Button) -> void:
+    for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+        var face := c.get_theme_stylebox(state) as Surface
+        face.trailing_icon = ICON_SM
+        face.measure()
 
 
 static func set_category(c: Button, active: bool) -> void:
@@ -1298,13 +1307,15 @@ static func set_category(c: Button, active: bool) -> void:
         glyph_icon(c,c.get_meta(&"button_symbol"),ink)
         c.accessibility_name = str(c.get_meta(&"tab_title")) + (L10n.text(", selected") if active else "")
         return
-    if c.get_node("Selection").visible == active: return
+    var current := c.get_node("CurrentCategory") as Control
+    if current.visible == active: return
     var label := ACTIVE_INK if active else INK
-    style_button(c,&"settings.navigation" if active else CLEAR,label,R_SMALL,LG,CLEAR,true,null,0,
+    style_button(c,&"settings.navigation" if active else CLEAR,label,R_SMALL,SM,CLEAR,true,null,0,
         "navigation.selected" if active else "navigation")
+    _reserve_bookmark(c)
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),label)
     c.accessibility_name = c.text + (L10n.text(", selected") if active else "")
-    c.get_node("Selection").visible = active
+    current.visible = active
 
 
 static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"") -> void:

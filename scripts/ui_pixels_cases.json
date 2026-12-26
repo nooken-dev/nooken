@@ -3765,7 +3765,7 @@
       "category": "Interaction",
       "native": {
         "page": "sound_detail",
-        "steps": [{"action": "focus", "target": "SettingsCategory"}, {"action": "key", "value": "Shift+Tab"}],
+        "steps": [{"action": "focus", "target": "CloseOptions"}, {"action": "key", "value": "Shift+Tab"}],
         "expected_page": "sound_detail",
         "assertions": [
           {"target": "MenuBack", "expect": {"focused": true, "fully_visible": true}},
@@ -3789,7 +3789,7 @@
       "native": {
         "page": "sound_detail",
         "steps": [
-          {"action": "focus", "target": "SettingsCategory"},
+          {"action": "focus", "target": "CloseOptions"},
           {"action": "key", "value": "Shift+Tab"},
           {"action": "key", "value": "Enter"}
         ],

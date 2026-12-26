@@ -499,10 +499,12 @@ func _agent_access() -> void:
     await create_timer(.3).timeout
     var back := _control("MenuBack")
     var parent := _control("MenuParent") as Label
-    var title := _control("SettingsCategory")
-    check(game.mode == "agent_access" and back and parent and title and back.is_visible_in_tree() and parent.text == "Agents"
+    var title := _control("MenuPageTitle") as Label
+    check(game.mode == "agent_access" and back and parent and title and title.is_visible_in_tree()
+        and title.text == "Agent access" and not _control("SettingsCategory").is_visible_in_tree()
+        and back.is_visible_in_tree() and parent.text == "Agents"
         and back.get_global_rect().end.y <= title.get_global_rect().position.y,
-        "Agents Back and its label sit above the nested title")
+        "Agent access has a plain title below the route back when the category index is visible")
     _layout("Agent access")
     await _shot("agent-access")
     await _press("MenuBack")
@@ -511,7 +513,7 @@ func _agent_access() -> void:
     check(not _control("AgentAccess").has_focus(),"Pointer Back leaves the rebuilt link unfocused")
 
     await _press("AgentAccess")
-    _control("SettingsCategory").grab_focus()
+    _control("CloseOptions").grab_focus()
     await keyboard(KEY_TAB,false,true)
     check(_control("MenuBack").has_focus(true),"Shift+Tab visibly focuses the submenu Back button")
     await keyboard(KEY_ENTER)
@@ -525,12 +527,12 @@ func _agent_access() -> void:
         "Escape restores focus to the originating Settings link")
 
     await keyboard(KEY_ENTER)
-    await _press("SettingsCategory")
+    _control("SettingsAgents").grab_focus()
     await keyboard(KEY_UP)
     await keyboard(KEY_ENTER)
     await process_frame
-    check(game.mode == "settings" and game.args.category == "integrations" and _control("SettingsCategory").has_focus(true),
-        "Keyboard category choice from Agent access focuses the replacement Settings picker")
+    check(game.mode == "settings" and game.args.category == "integrations" and _control("SettingsIntegrations").has_focus(true),
+        "A keyboard category change from Agent access keeps focus on the selected category")
     await _page("agents")
 
 
@@ -552,6 +554,19 @@ func _direct_links() -> void:
                 check(action and not scroll.is_ancestor_of(action) and sheet.get_global_rect().encloses(action.get_global_rect()),
                     id + " remains available from the direct Footsteps link")
             await _shot("sound-detail")
+            var overlay: Control = game.ui.overlay
+            var previous := overlay.size
+            var audio := _control("SettingsAudio")
+            var picker := _control("SettingsCategory")
+            audio.grab_focus()
+            overlay.size = Vector2(580,510)
+            await process_frame
+            check(picker.is_visible_in_tree() and picker.has_focus(true) and not audio.is_visible_in_tree(),
+                "Narrowing a detail page keeps keyboard focus on its compact category picker")
+            overlay.size = previous
+            await process_frame
+            check(audio.has_focus(true) and not picker.is_visible_in_tree() and _control("MenuPageTitle").is_visible_in_tree(),
+                "Widening a detail page puts focus back on the selected category")
         await keyboard(KEY_ESCAPE)
         await create_timer(.3).timeout
         check(game.mode == "settings" and game.args.category == category and _control("SettingsCategory").has_focus(true),
@@ -566,6 +581,14 @@ func _scrolling_sidebar() -> void:
     var first := _control("SettingsEnvironment")
     var last := _control("SettingsSystem")
     var sidebar := _control("MenuSidebar").find_children("*","ScrollContainer",true,false)[0] as ScrollContainer
+    var bookmark := first.get_node_or_null("CurrentCategory") as Control
+    var header := _control("MenuHeader")
+    check(sidebar.get_parent() == _control("MenuSidebar") and not first.has_node("Selection")
+        and bookmark and bookmark.is_visible_in_tree() and bookmark.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+        "The index is printed on the sheet and has a single non-interactive bookmark")
+    check(is_equal_approx(first.get_global_rect().get_center().y,header.get_global_rect().get_center().y),
+        "The first category and the page heading are aligned")
+    var original_width := first.size.x
     check(first.is_visible_in_tree() and sidebar.get_v_scroll_bar().max_value > sidebar.size.y,
         "A short menu scrolls its category list independently")
     first.grab_focus()
@@ -576,6 +599,8 @@ func _scrolling_sidebar() -> void:
     check(game.args.category == "system" and last.has_focus(true) and
         sidebar.get_global_rect().encloses(last.get_global_rect().grow(margin)),
         "Opening System keeps the focused category and its outline visible when the footer first wraps")
+    check(bookmark and not bookmark.visible and last.get_node("CurrentCategory").visible
+        and last.size.x == original_width, "The bookmark moves to System without resizing the rows")
     await keyboard(KEY_HOME)
     await process_frame
     check(first.has_focus(true) and sidebar.get_global_rect().encloses(first.get_global_rect().grow(margin)),
@@ -617,6 +642,11 @@ func _compact(large := false) -> void:
     await _press("AgentAccess")
     await create_timer(.3).timeout
     _layout("scaled agent permissions" if large else "compact agent permissions")
+    check(_control("SettingsCategory").is_visible_in_tree() and not _control("MenuPageTitle").visible,
+        "The compact submenu retains the category picker")
+    _control("SettingsCategory").grab_focus()
+    await keyboard(KEY_TAB,false,true)
+    check(_control("MenuBack").has_focus(true),"Compact Back is directly before the picker")
     var panel := _control("TogglePanelAccess") as Button
     var before: bool = game.modules.agent_access.enabled
     panel.grab_focus()

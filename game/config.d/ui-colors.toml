@@ -74,7 +74,8 @@ unavailable_surface = "#e7e2d4"
 unavailable_surface_dark = "#2a3e50"
 
 # Shared surfaces, accents, and text.
-# The category selection is separate from green on/off states.
+# Current index tab and its bookmark. Repaint on save. Keep tab colors
+# independent of the green on/off states.
 navigation_selection = "#ffda68"
 navigation_selection_dark = "#f7d485"
 navigation_mark = "#273b3d"

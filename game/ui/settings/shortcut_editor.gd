@@ -303,17 +303,19 @@ func _show_pin(tile: Control) -> void:
 
 func _appearance_controls(parent: Control) -> void:
     _appearance = U.grid(parent,2,U.MD)
-    var size := U.col(U.stretch(U.sheet(_appearance,U.WHITE,U.R_CARD,U.MD,U.SM)),U.XXS)
-    var heading := U.row(size,U.SM)
-    U.stretch(U.txt(heading,L10n.text("Icon size"),U.BODY,U.INK,U.HEAVY))
-    _size_readout = U.txt(heading,"",U.BODY,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
+    var size := U.col(_appearance,U.XXS)
+    U.stretch(size)
+    var heading := U.row(size,U.MD)
+    U.txt(heading,L10n.text("Icon size"),U.BODY,U.INK,U.HEAVY)
+    _size_readout = U.txt(heading,"",U.BODY,U.PINE,U.HEAVY)
     U.min_width(_size_readout,U.HERO)
     _size = options._slider(size,"HudIconSize",Vector2(Shortcuts.ICON_SIZE_LIMITS),
         Shortcuts.ICON_SIZE_STEP,hud.appearance.icon_size_percent)
     _size.accessibility_name = L10n.text("HUD icon size")
     _size.value_changed.connect(_set_icon_size)
 
-    var row := U.row(U.stretch(U.sheet(_appearance,U.WHITE,U.R_CARD,U.MD,U.SM)),U.MD)
+    var row := U.row(_appearance,U.MD)
+    U.stretch(row)
     var labels := U.col(row,U.XXS)
     U.stretch(labels)
     U.wrap(U.txt(labels,L10n.text("Icon circles"),U.BODY,U.INK,U.HEAVY))
@@ -395,8 +397,9 @@ func _catalog() -> void:
         card.disabled = ids.size() >= hud.capacity(_corner)
         if card.disabled: card.tooltip_text = L10n.text("Remove a shortcut to make room.")
         if managed: _lock(card)
-        var content := U.col(card,U.XXS,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(content,U.XS)
+        # Keep every icon on the same line when a neighboring label wraps.
+        var content := U.col(card,U.XXS)
+        U.fill(content,U.SNUG)
         var picture := U.texture(content,null,U.ICON_XL)
         picture.size_flags_horizontal = U.MID
         U.bind_icon(picture,options.ui.shortcut_texture.bind(entry[1]))

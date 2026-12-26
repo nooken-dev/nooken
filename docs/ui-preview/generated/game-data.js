@@ -10988,7 +10988,7 @@ const gameData = {
       "ui.colors",
       "navigation_selection",
       "\"#ffda68\"",
-      "Shared surfaces, accents, and text. The category selection is separate from green on/off states.",
+      "Shared surfaces, accents, and text. Current index tab and its bookmark. Repaint on save. Keep tab colors independent of the green on/off states.",
       "config.d/ui-colors.toml"
     ],
     [

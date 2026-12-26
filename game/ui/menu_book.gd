@@ -64,6 +64,7 @@ var _column: VBoxContainer
 var _content: HBoxContainer
 var _trail_pad: MarginContainer
 var _heading_pad: MarginContainer
+var _page_title: Label
 var _body_pad: MarginContainer
 var _footer_pad: MarginContainer
 var _footer: HBoxContainer
@@ -268,7 +269,7 @@ func restore_location(state: Dictionary, keyboard: bool) -> void:
         var origin := _column.find_child(id,true,false) as Control if id else null
         if not origin or not origin.is_visible_in_tree() or origin.focus_mode != Control.FOCUS_ALL or \
                 (origin is BaseButton and origin.disabled):
-            origin = picker
+            origin = navigation[_current] if _page_title.visible else picker
         origin.grab_focus()
     # Nested directories get their scroll range after the outer book has
     # sorted its children. Focus immediately so a second Enter still works.
@@ -355,7 +356,7 @@ func _update_tab_hint(button: Button) -> void:
     var width := button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,
         -1,button.get_theme_font_size("font_size")).x
     var insets := button.get_theme_stylebox("normal").get_minimum_size().x
-    button.tooltip_text = button.text if width + insets + U.px(U.ICON_MD) + U.px(U.MD) > button.size.x else ""
+    button.tooltip_text = button.text if width + insets + U.px(U.ICON_MD) + U.px(U.SM) > button.size.x else ""
 
 
 func _navigate_list(event: InputEvent, key: String) -> void:
@@ -412,6 +413,10 @@ func _has_desktop_return() -> bool:
 func _build_header(parent: Control) -> void:
     header = U.row(parent,U.SM)
     header.name = "MenuHeader"
+    _page_title = U.txt(header,"",U.DISPLAY,U.HEADING_INK,U.HEAVY)
+    _page_title.name = "MenuPageTitle"
+    _page_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    _page_title.hide()
     picker = U.dropdown(header,L10n.text("Settings category"),true)
     picker.name = "SettingsCategory"
     picker.allow_reselect = true
@@ -519,14 +524,30 @@ func set_searching(active: bool) -> void:
 
 func size_title() -> void:
     if not is_instance_valid(close_button) or not is_inside_tree(): return
+    # A detail title names the editor. When its parent category is already
+    # visible in the index, a dropdown here would suggest a list of editors.
+    var detail: bool = (_app.mode != "settings" or _local_back.is_valid()) and _sidebar_width > 0
+    if _page_title.visible != detail:
+        var had_focus := picker.has_focus()
+        var keyboard := picker.has_focus(true)
+        if detail and picker.get_popup().visible: picker.get_popup().hide()
+        _page_title.visible = detail
+        picker.visible = not detail
+        if had_focus and detail: _restore_navigation_focus(_current,keyboard)
+    elif detail:
+        picker.hide()
     # Use the frame's available width, even while an old, longer caption is
     # still setting the minimum width of the header during a window resize.
     var width := size.x - _sidebar_width - (_side_inset + U.px(U.SELECT))*2
     for action: Control in header.get_children():
-        if action != picker and action.visible:
+        if action != picker and action != _page_title and action.visible:
             width -= action.get_combined_minimum_size().x + header.get_theme_constant("separation")
     var font_size := U.px(U.HEADING if _plain or size.x - _sidebar_width < U.px(U.LIMIT)*2 else U.DISPLAY)
     var text_size := U.heading_font().get_string_size(picker.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
+    if detail:
+        _page_title.text = picker.text
+        _page_title.add_theme_font_size_override("font_size",font_size)
+        _page_title.custom_minimum_size.x = minf(text_size.x,maxf(width,0.))
     picker.add_theme_font_size_override("font_size",font_size)
     picker.custom_minimum_size.x = clampf(text_size.x + U.px(U.ICON) + U.px(U.LG),U.px(U.ACTION),maxf(width,U.px(U.ACTION)))
 
@@ -582,9 +603,8 @@ func _arrange_navigation(mode: String) -> void:
             if not _side:
                 _side = U.pad(row,0,0)
                 _side.name = "MenuSidebar"
-                var surface := U.sheet(_side,U.WHITE,U.R_CARD,0,0)
-                U.min_width(surface,U.BOOK_NAV_WIDTH)
-                _side_view = U.scroll(surface)
+                _side_view = U.scroll(_side)
+                U.min_width(_side_view,U.BOOK_NAV_WIDTH)
                 _side_view.accessibility_name = picker.accessibility_name
                 _side_view.follow_focus = false
                 _side_view.get_v_scroll_bar().changed.connect(_reveal_category,CONNECT_DEFERRED)
@@ -645,7 +665,7 @@ func _fit() -> void:
     if _positioning or not is_inside_tree(): return
     _positioning = true
     var focus := get_viewport().gui_get_focus_owner()
-    var focused_key: Variant = navigation.find_key(focus) if _layout else null
+    var focused_key: Variant = navigation.find_key(focus)
     var keyboard_focus := is_instance_valid(focus) and focus.has_focus(true)
     var area: Vector2 = _app.ui.overlay.size
     var width_token: StringName = _layout.get("width",U.BOOK_WIDTH)
@@ -696,9 +716,9 @@ func _fit() -> void:
     _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact or _plain else U.XXL))
     if _navigation_mode == "rail": _fit_rail(gutter)
     if not rail.visible: _tip.hide()
-    size_title()
     if not _plain: _size_perch()
     _fit_labeled_navigation()
+    size_title()
     _positioning = false
     _restore_navigation_focus(focused_key,keyboard_focus)
 
@@ -725,10 +745,14 @@ func _fit_labeled_navigation() -> void:
         if slot and slot.visible: available_height -= slot.get_combined_minimum_size().y + U.px(U.SM)
     if _navigation_mode == "sidebar":
         _side.visible = _sidebar_width > 0
+        # The scroll viewport needs breathing room for the focus ring. Put
+        # it in the book's margin so the first row lines up with the title.
+        _side.add_theme_constant_override("margin_top",-U.px(U.SM))
         _side.add_theme_constant_override("margin_left",U.px(U.LG))
         _side.add_theme_constant_override("margin_right",0)
     elif _side:
         var leading := _navigation_mode == "leading"
+        _side.add_theme_constant_override("margin_top",0)
         _side.visible = (leading or _navigation_mode == "trailing") and \
             inner_width >= U.px(U.BOOK_NAV_WIDTH) + U.px(U.LIMIT) + U.px(U.MD) and \
             available_height >= U.px(U.ROW_MD) + U.px(U.TOOL)

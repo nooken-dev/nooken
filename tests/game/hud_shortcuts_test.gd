@@ -420,6 +420,13 @@ func customize() -> void:
     var label := card.find_children("*","Label",true,false).front() as Label
     check(label and label.get_global_rect().end.y <= card.get_global_rect().end.y - U.px(U.XS),
         "The shortcut tile leaves a bottom inset for two-line names")
+    var picture := card.find_children("*","TextureRect",true,false).front() as TextureRect
+    var aligned := true
+    for neighbor: Button in card.get_parent().get_children():
+        if not is_equal_approx(neighbor.position.y,card.position.y): continue
+        var icon := neighbor.find_children("*","TextureRect",true,false).front() as TextureRect
+        if not is_equal_approx(icon.get_global_rect().position.y,picture.get_global_rect().position.y): aligned = false
+    check(aligned,"Short and wrapped names keep the shortcut icons on the same baseline")
     if not await press("HudRemove_bag"): return
     if not await press("HudRemove_visor"): return
     await search("islands")
