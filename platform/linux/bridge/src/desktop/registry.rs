@@ -162,9 +162,11 @@ fn electron_args(entry: &Entry) -> Vec<&str> {
     // Keep a store chosen in the desktop entry. Chromium stops reading
     // switches at "--", so the keyring switch goes before it.
     if entry.electron && !args.iter().any(|arg| arg.starts_with("--password-store")) {
+
         let end = args.iter().position(|arg| *arg == "--").unwrap_or(args.len());
 
         args.insert(end, ELECTRON_KEYRING);
+
     }
 
     args
@@ -272,6 +274,7 @@ mod tests {
         let chosen = launch_args(&command(&entry, true, None).unwrap());
 
         assert_eq!(chosen.iter().filter(|arg| arg.starts_with("--password-store")).count(), 1);
+
         assert!(chosen.ends_with(&["--password-store=basic".into()]));
     }
 

@@ -622,11 +622,15 @@ mod tests {
 
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
+
         let program = |path: &Path, body: &[u8]| {
+
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, body).unwrap();
             fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+
         };
+
         let packaged = root.join("opt/notes/notes");
 
         // A packaged Electron app ships its code beside the executable.
@@ -671,6 +675,7 @@ mod tests {
         let electron = |id: &str| apps.iter().find(|app| app.name == id).unwrap().electron;
 
         assert_eq!(apps.len(), 5);
+
         assert!(electron("packaged"));
         assert!(electron("wrapper"));
         assert!(electron("shared"));
