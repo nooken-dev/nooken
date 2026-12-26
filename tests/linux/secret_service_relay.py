@@ -81,9 +81,24 @@ class Relay(unittest.TestCase):
                     "LANG": "C.UTF-8"}
         self.stack = stack
 
-    def start_player_keyring(self):
+    def quiet_bus_config(self):
+        # A session bus that cannot start any service, like a desktop without
+        # an installed keyring.
+        config = self.runtime / "bus.conf"
+        config.write_text("""<busconfig>
+          <type>session</type>
+          <listen>unix:tmpdir=/tmp</listen>
+          <policy context="default">
+            <allow own="*"/>
+            <allow send_destination="*"/>
+            <allow receive_sender="*"/>
+          </policy>
+        </busconfig>""")
+        return config
+
+    def start_player_keyring(self, config=None):
         # The player's desktop bus at $XDG_RUNTIME_DIR/bus with its own keyring.
-        address = self.stack.enter_context(bus(self.env, f"unix:path={self.runtime / 'bus'}"))
+        address = self.stack.enter_context(bus(self.env, f"unix:path={self.runtime / 'bus'}", config))
         env = dict(self.env, DBUS_SESSION_BUS_ADDRESS=address)
         keyring = subprocess.Popen(
             ["gnome-keyring-daemon", "--foreground", "--components=secrets", "--unlock",
@@ -91,13 +106,19 @@ class Relay(unittest.TestCase):
             env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         keyring.stdin.write(b"test-only-password")
         keyring.stdin.close()
-        self.stack.callback(lambda: (keyring.terminate(), keyring.wait(timeout=3)))
+        self.keyring = keyring
+        self.stack.callback(self.stop_player_keyring)
         deadline = monotonic() + 10
         while monotonic() < deadline:
             if self.tool(address, "lookup", "puffin", "absent")[0] in (0, 1):
                 return address
             sleep(0.2)
         self.fail("The test keyring did not start")
+
+    def stop_player_keyring(self):
+        if self.keyring.poll() is None:
+            self.keyring.terminate()
+        self.keyring.wait(timeout=3)
 
     def app_bus(self, keyring=True, qa=False):
         """One app launch: a fresh private bus with the supervisor's relay."""
@@ -161,24 +182,31 @@ class Relay(unittest.TestCase):
         self.assertEqual(state, "failing fast")
         code, _, took = self.tool(address, "lookup", "puffin", "relay")
         self.assertNotEqual(code, 0)
-        self.assertLess(took, 3)
+        self.assertLess(took, 1)
+
+    def test_stopped_keyring_fails_fast_on_the_next_launch(self):
+        player = self.start_player_keyring(self.quiet_bus_config())
+        address, _, _ = self.app_bus()
+        code, _, took = self.tool(address, "store", "--label=Puffin relay test", "puffin", "stop", secret="x")
+        self.assertEqual(code, 0)
+        self.assertLess(took, 1)
+        self.stop_player_keyring()
+        self.assertNotEqual(self.tool(player, "lookup", "puffin", "stop")[0], 0)
+        # This test bus cannot start a keyring, so a new app learns at once.
+        address, _, _ = self.app_bus()
+        code, _, took = self.tool(address, "lookup", "puffin", "stop")
+        self.assertNotEqual(code, 0)
+        self.assertLess(took, 1)
 
     def test_session_bus_without_a_provider_fails_fast(self):
-        config = self.runtime / "bus.conf"
-        config.write_text("""<busconfig>
-          <type>session</type>
-          <listen>unix:tmpdir=/tmp</listen>
-          <policy context="default">
-            <allow own="*"/>
-            <allow send_destination="*"/>
-            <allow receive_sender="*"/>
-          </policy>
-        </busconfig>""")
-        self.stack.enter_context(bus(self.env, f"unix:path={self.runtime / 'bus'}", config))
-        address, _, _ = self.app_bus()
+        self.stack.enter_context(bus(self.env, f"unix:path={self.runtime / 'bus'}", self.quiet_bus_config()))
+        address, state, _ = self.app_bus()
+        self.assertEqual(state, "relaying")
+        # The first call can arrive before the bus has answered that nothing
+        # provides a keyring. It must not wait out the start-up grace.
         code, _, took = self.tool(address, "lookup", "puffin", "relay")
         self.assertNotEqual(code, 0)
-        self.assertLess(took, 3)
+        self.assertLess(took, 1)
 
     def test_disposable_profiles_never_reach_the_player_keyring(self):
         player = self.start_player_keyring()

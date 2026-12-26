@@ -1763,6 +1763,7 @@ mod tests {
             window_ids: Vec::new(),
             file_manager: false,
             browser: false,
+            electron: false,
         };
 
         Some(

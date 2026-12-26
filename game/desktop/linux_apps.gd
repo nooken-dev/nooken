@@ -176,6 +176,8 @@ static func caption(info: Dictionary) -> String:
         "editor":
             text = text.trim_suffix(" - Mousepad")
             if info.kind == "default_app" and text.is_absolute_path(): text = text.get_file()
+        # The app's name is already in front, so "Tasks · Notes" from Notes reads "Tasks".
+        _: text = text.trim_suffix(" · " + str(choice(presentation_kind(info))[1]))
     if text.nocasecmp_to(info.get("exe","")) == 0 or text.nocasecmp_to(choice(presentation_kind(info))[1]) == 0: return ""
     if text.to_lower() in ["galculator","xfce4-terminal","mozilla firefox"]: return ""
     return text.left(180)
