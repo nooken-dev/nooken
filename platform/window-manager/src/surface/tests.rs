@@ -4,8 +4,8 @@ use godot::builtin::math::ApproxEq;
 use godot::builtin::{Basis, EulerOrder, Rect2i, Transform3D, Vector2, Vector2i, Vector3};
 
 use super::hit::{Hit, Picker};
-use crate::geometry::Slot;
 use super::{MAX_TILT, RIM, SIZE, Screen, limited_scale, source_rect, upright_angles};
+use crate::geometry::Slot;
 
 /// Simulate a captured desktop app whose top rows contain a native caption.
 fn client() -> Screen {
