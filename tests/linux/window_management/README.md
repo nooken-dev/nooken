@@ -74,6 +74,13 @@ Both browser checks count the glyphs painted after injected input. The [mixed wo
 
 ## Multiple monitors and evidence
 
+Run the output watcher on two private Sway displays with GTK 3, PyGObject, Sway, swaymsg and swaybg. This test runs on Linux or WSL without an active desktop. It checks that both Nooken and older Puffin Bay companion windows reach their named display, unrelated apps stay in place, and the island recovers when a display sleeps or disconnects.
+
+```bash
+cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml
+/usr/bin/python3 -I tests/linux/test_sway_outputs.py platform/linux/desktop/outputs/target/debug/nooken-outputs
+```
+
 On a native Linux machine, install Sway, swaymsg and wtype. The game enables dedicated output controls only on native Linux. Use the private application suites above on WSL. The display runner starts private headless outputs with different sizes and its own keyboard. It checks the game and companion windows, negative coordinates, output removal, keyboard focus across monitors and recovery. Pass `--drm-device /dev/dri/renderD128` to use GLES2 for Sway on a suitable device. The game renders with Vulkan in either case.
 
 ```bash

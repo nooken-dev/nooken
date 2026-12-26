@@ -1,6 +1,6 @@
 //! The outer Sway session owns the physical outputs and its window placement.
 
-use nooken_outputs::{Request, connector, exchange};
+use nooken_outputs::{Request, connector, exchange, is_companion_title};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -154,7 +154,7 @@ impl Sway {
     }
 
     fn companion(&self, title: &str) -> Result<Option<(u64, String)>, String> {
-        if !title.starts_with("Nooken workspace · ") && !title.starts_with("Puffin Bay workspace · ") {
+        if !is_companion_title(title) {
             return Err("Invalid display window.".into());
         }
 

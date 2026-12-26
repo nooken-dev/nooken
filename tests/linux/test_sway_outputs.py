@@ -205,11 +205,13 @@ def exercise(session):
     external = session.surface("External", "A pre-existing outer app")
     wait_for("scratchpad parking", lambda: placement(session.query("get_tree"), external) == "__i3")
     assert session.state.stat().st_mtime_ns == timestamp, "An unchanged topology should not be republished"
-    session.command(f"focus output {LEFT}")
-    panel = session.surface("GameOS", f"Puffin Bay workspace · {RIGHT}")
-    wait_for("companion assignment", lambda: placement(session.query("get_tree"), panel) == RIGHT)
-    session.hotkey("close-app")
-    assert not session.pending()
+    for name, origin, target in [("Nooken", RIGHT, LEFT), ("Puffin Bay", LEFT, RIGHT)]:
+        session.command(f"focus output {origin}")
+        panel = session.surface("GameOS", f"{name} workspace · {target}")
+        wait_for(f"{name} companion on {target}", lambda: placement(session.query("get_tree"), panel) == target)
+        session.hotkey("close-app")
+        assert not session.pending()
+        print(f"PASS {name} companion mapped to {target} with {origin} focused")
     session.command(f"focus output {LEFT}")
     game = session.surface("GameOS", "Nooken test game")
     current = session.snapshot(game=LEFT, game_visible=True)
@@ -262,7 +264,9 @@ def exercise(session):
     watcher = session.watch(dedicated=False)
     assert not session.pending()
     session.command(f"focus output {LEFT}")
-    cover = session.surface("Other", "Fullscreen outer app")
+    # A different application can display a matching title without being a companion.
+    cover = session.surface("GameOS-Notes", f"Nooken workspace · {RIGHT}")
+    assert placement(session.query("get_tree"), cover) == LEFT, "A different application was moved"
     session.command(f"[pid={cover.pid}] fullscreen enable")
     session.snapshot(game=LEFT, game_visible=False, covered=[LEFT])
     session.command(f"[pid={cover.pid}] fullscreen disable")

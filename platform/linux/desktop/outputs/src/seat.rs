@@ -3,11 +3,8 @@
 use std::io;
 use std::path::Path;
 
-use nooken_outputs::{Request, connector, exchange};
+use nooken_outputs::{COMPANION_PREFIXES, Request, connector, exchange, is_companion_title};
 use serde::{Deserialize, Serialize};
-
-/// The installed dedicated desktop rules and companion windows share this prefix.
-const DOCK_TITLE: &str = "Nooken workspace · ";
 
 /// Absolute position and dimensions reported by Sway, including negative monitor origins.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -106,9 +103,10 @@ impl Output {
     /// Route companion surfaces to the right display before their first Vulkan submission.
     /// A decimal point in the connector is a literal character in the Sway title regex.
     pub(crate) fn assignment(&self) -> String {
+        let prefixes = COMPANION_PREFIXES.join("|");
         let escaped = self.name.replace('.', r"\\.");
         format!(
-            r#"for_window [app_id="GameOS" title="^{DOCK_TITLE}{escaped}( |$)"] move container to output {}"#,
+            r#"for_window [app_id="^GameOS$" title="^({prefixes}){escaped}( |$)"] move container to output {}"#,
             self.name
         )
     }
@@ -221,13 +219,9 @@ impl Node {
             .as_deref()
             .filter(|name| !name.is_empty())
             .or_else(|| self.window_properties.as_ref()?.class.as_deref().filter(|name| !name.is_empty()))?;
-        let companion = self
-            .name
-            .as_deref()
-            .is_some_and(|title| title.starts_with(DOCK_TITLE) || title.starts_with("Puffin Bay workspace · "));
-        let owner = match (application, companion) {
-            ("GameOS", true) => Owner::Companion,
-            ("GameOS", false) => Owner::Game,
+        let owner = match application {
+            "GameOS" if self.name.as_deref().is_some_and(is_companion_title) => Owner::Companion,
+            "GameOS" => Owner::Game,
             _ => Owner::External,
         };
         Some(Window {
@@ -236,7 +230,7 @@ impl Node {
             output,
             workspace,
             rect: self.rect?,
-            covers: self.fullscreen_mode != 0 && !companion,
+            covers: self.fullscreen_mode != 0 && owner != Owner::Companion,
         })
     }
 
