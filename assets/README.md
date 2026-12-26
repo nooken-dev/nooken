@@ -2,7 +2,7 @@
 
 Use Blender 5.2.3 LTS for byte comparisons. Edit the source scene, export it and review the result in Godot. Commit the source and its runtime files together. The model exporters read the saved meshes and attributes without rebuilding their shapes. Keep the Blender scenes outside the game export.
 
-Open the [art gym](../tests/game/gym/README.md) to compare silhouettes, poses, materials and UVs in the game renderer. On a prepared Windows build, run `node scripts/gym.mjs`.
+Use the [standalone Three.js art gym](../tests/art-gym/README.md) to compare silhouettes, poses, materials and UVs offline. Confirm final shading and movement in Godot.
 
 ## Find a model
 

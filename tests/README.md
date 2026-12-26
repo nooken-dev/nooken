@@ -1,6 +1,6 @@
 # Landside tests
 
-- [Art gym](game/gym/README.md) runs the interactive character, animation and object tests with `node scripts/gym.mjs` on Windows.
+- [Art gym](art-gym/README.md) is a standalone Three.js debugger for characters, animation and objects. Run `npm ci --prefix tests/art-gym` and `npm run build --prefix tests/art-gym`, then open `target/art-gym/index.html` offline.
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).
 - [Game](game/) contains Godot suites and fixtures. Launchers stage them at `res://qa` in a QA project.
 - [Linux](linux/) contains tests for Wayland, the compositor, the managed player and MCP.
