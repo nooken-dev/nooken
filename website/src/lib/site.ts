@@ -104,7 +104,6 @@ export function labels(locale: Locale) {
     guide: t('Build guide', '构建指南', 'Como compilar'),
     setup: t('Setup guide', '运行指南', 'Como iniciar'),
     github: t('View on GitHub', '在 GitHub 上查看', 'Ver no GitHub'),
-    private: t('Source links and workflow files require access to the private GitHub repository.', '访问源码链接和工作流文件需要私有 GitHub 仓库的访问权限。', 'Os links do código e os arquivos do fluxo de trabalho exigem acesso ao repositório privado no GitHub.'),
     copy: t('Copy', '复制', 'Copiar'),
     copied: t('Copied', '已复制', 'Copiado'),
     manual: t('Select and copy the text', '请选中文本并复制', 'Selecione e copie o texto'),

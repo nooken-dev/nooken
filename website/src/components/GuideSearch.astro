@@ -1,0 +1,90 @@
+---
+import { guideIds, guideNames, guides, stepId } from '../lib/guides'
+import { labels, href, translate, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const names = guideNames(locale)
+const pages = guides(locale)
+const c = labels(locale)
+const t = translate(locale)
+const search = t('Search guides', '搜索指南', 'Buscar nos guias')
+---
+<button class="guide-search" type="button" hidden aria-label={search} aria-haspopup="dialog" aria-keyshortcuts="/">
+  <Icon name="search" /><span>{search}</span><kbd>/</kbd>
+</button>
+<dialog class="guide-finder" aria-label={search}>
+  <form method="dialog">
+    <Icon name="search" />
+    <input type="search" autofocus placeholder={search} aria-label={search} />
+    <button type="submit" aria-label={c.close}><Icon name="close" /></button>
+  </form>
+  <nav aria-label={search}>
+    {guideIds.map(id => (
+      <>
+        <a href={href(locale, 'guides/' + id)} data-terms={pages[id].intro}>{names[id]}</a>
+        {pages[id].steps.map(([heading, text], index) => (
+          <a hidden href={href(locale, 'guides/' + id) + '#' + stepId(id, index)} data-terms={text}>
+            <span>{names[id]}</span>{heading}
+          </a>
+        ))}
+      </>
+    ))}
+    <p role="status" hidden>{t('No matching guides. Try a different search.', '找不到匹配的指南，请换个关键词。', 'Nenhum guia encontrado. Tente outra busca.')}</p>
+  </nav>
+</dialog>
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('.guide-search')!
+  const dialog = document.querySelector<HTMLDialogElement>('.guide-finder')!
+  if (trigger && dialog) {
+    const input = dialog.querySelector('input')!
+    const links = [...dialog.querySelectorAll('a')]
+    const empty = dialog.querySelector('p')!
+    const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    const terms = links.map(link => normalize(link.textContent + ' ' + link.dataset.terms))
+    function filter() {
+      const query = normalize(input.value.trim())
+      const words = query.split(/\s+/)
+      links.forEach((link, i) => {
+        link.hidden = query ? !words.every(word => terms[i].includes(word)) : !!link.hash
+      })
+      empty.hidden = links.some(link => !link.hidden)
+      dialog.querySelector('nav')!.scrollTop = 0
+    }
+    trigger.hidden = false
+    trigger.addEventListener('click', () => {
+      input.value = ''
+      filter()
+      dialog.showModal()
+    })
+    document.addEventListener('keydown', event => {
+      if (event.key === '/' && !dialog.open && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault()
+        trigger.click()
+      }
+    })
+    input.addEventListener('input', filter)
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog || (event.target as Element).closest('a')) dialog.close()
+    })
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        dialog.close()
+        return
+      }
+      if (event.key === 'Enter' && event.target === input) {
+        event.preventDefault()
+        links.find(link => !link.hidden)?.click()
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+      event.preventDefault()
+      const results = links.filter(link => !link.hidden)
+      const i = results.findIndex(link => link === document.activeElement)
+      const next = i === -1 && event.key === 'ArrowUp' ? results.at(-1) : results[i + (event.key === 'ArrowDown' ? 1 : -1)]
+      const target = next ?? input
+      target.focus()
+    })
+  }
+</script>

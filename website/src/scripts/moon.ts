@@ -175,7 +175,7 @@ export function moon(stage: HTMLElement) {
       if (connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g') return
       if (!window.WebAssembly || !window.WebGL2RenderingContext || !player.transferControlToOffscreen || !window.Worker) return
       try {
-        worker = new Worker(player.dataset.player!, { name: 'Landside Moon' })
+        worker = new Worker(player.dataset.player!, { name: 'Nooken Moon' })
         loading.hidden = false
         worker.onerror = fallback
         worker.onmessage = ({ data }) => {

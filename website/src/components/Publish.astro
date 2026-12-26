@@ -1,32 +1,32 @@
 ---
 import { marketText } from '../lib/catalog'
-import { translate, type Locale } from '../lib/site'
+import { labels, href, repository, docsUrl, translate, type Locale } from '../lib/site'
 import Icon from './Icon.astro'
 interface Props { locale: Locale }
 const { locale } = Astro.props
 const m = marketText(locale)
 const t = translate(locale)
-const steps = [
-  t('Put your plugin in a public GitHub repository with an open-source licence.', '把插件放进带开源许可证的公开 GitHub 仓库。', 'Coloque o plugin num repositório público do GitHub com licença aberta.'),
-  t('Sign in with GitHub and paste the repository link.', '使用 GitHub 登录并粘贴仓库链接。', 'Entre com o GitHub e cole o link do repositório.'),
-  t('Your listing appears in the catalog with its install command.', '你的插件会连同安装命令一起出现在目录中。', 'O plugin aparece no catálogo com o comando de instalação.'),
-]
+const c = labels(locale)
 ---
-<section class="publish field frame" id="submit" hidden data-drafts data-saved={m.saved} data-deleted={m.deleted} data-remove={m.remove} data-empty={m.noDrafts}
+<dialog class="publish" id="submit" data-drafts data-saved={m.saved} data-deleted={m.deleted} data-remove={m.remove} data-empty={m.noDrafts}
   data-required={m.required} data-invalid={m.invalid} data-storage={m.storage} aria-labelledby="publish-title">
-  <div class="intro" data-rise>
-    <h2 id="publish-title">{m.submit}</h2>
+  <form method="dialog"><button class="round" aria-label={c.close}><Icon name="close" /></button></form>
+  <h2 id="publish-title">{m.submit}</h2>
+  <p>{t('Open a pull request to add your public, open-source GitHub repository to the community catalog. Include the name, category and a short description. Keep setup instructions in your README.',
+    '请通过拉取请求将公开的开源 GitHub 仓库加入社区目录。注明名称、分类、简短介绍，并在 README 中提供安装说明。',
+    'Abra um pull request para incluir seu repositório público de código aberto no catálogo da comunidade. Informe nome, categoria e descrição curta. Inclua instruções de instalação no README.')} <a href={docsUrl('website/README.md') + '#community-plugins'}>{t('See an example', '查看示例', 'Ver exemplo')}</a></p>
+  <a class="btn accent" href={repository + '/edit/main/website/src/lib/community.json'}><Icon name="github" />{t('Edit catalog on GitHub', '在 GitHub 编辑目录', 'Editar catálogo no GitHub')}<Icon name="out" /></a>
+  <a class="link" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
+  <details>
+    <summary>{t('Preview a listing locally', '在本机预览插件', 'Ver prévia local')}<Icon name="chevron" /></summary>
     <p>{m.explanation}</p>
-    <ol>{steps.map(step => <li>{step}</li>)}</ol>
-  </div>
-  <div>
     <form data-login>
       <label>{m.nickname}<input name="nickname" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="39" placeholder="octocat" /></label>
-      <button class="btn quiet"><Icon name="github" />{m.signIn}</button>
+      <button class="btn quiet">{m.signIn}</button>
     </form>
     <div data-panel hidden>
       <div class="account">
-        <span><Icon name="github" /> <b data-account></b></span>
+        <span><Icon name="user" /> <b data-account></b></span>
         <button type="button" data-logout>{m.signOut}</button>
       </div>
       <form data-editor>
@@ -40,5 +40,5 @@ const steps = [
       <ul data-list></ul>
     </div>
     <p role="status"></p>
-  </div>
-</section>
+  </details>
+</dialog>

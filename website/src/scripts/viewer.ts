@@ -20,7 +20,7 @@ export function present(content: HTMLElement, trigger: HTMLElement, title: strin
   const slot = viewer.querySelector<HTMLElement>('[data-media]')!
   if (viewer.open) return
   const home = content.parentElement!
-  const from = content.getBoundingClientRect()
+  const from = (home.hidden ? trigger : content).getBoundingClientRect()
   const height = home.style.height
   home.style.height = home.offsetHeight + 'px'
   function move(into: HTMLElement) {
