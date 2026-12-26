@@ -2,6 +2,8 @@ extends RefCounted
 ## One shared wooden or woven frame, one independently printed surface.
 ## Nothing needs a per-frame script. Only the banner flexes, in the shader.
 const IDS = ["crest_rug", "garden_flag", "studio_sign"]
+const SPANS := [1.64, .864, .84]
+const PANELS = preload("res://features/patterns/panels.glb")
 const Design = preload("res://features/patterns/design.gd")
 const Hardware = preload("res://features/interiors/interiors.gd")
 const Objects = preload("res://features/objects/kit.gd")
@@ -33,15 +35,12 @@ static func _frame(kind: String) -> Mesh:
     return _frames[kind]
 
 
-static func _panel(kind: String) -> PlaneMesh:
-    if not _panels.has(kind):
-        var plane := PlaneMesh.new()
-        plane.orientation = PlaneMesh.FACE_Y if kind == "crest_rug" else PlaneMesh.FACE_Z
-        plane.size = Vector2.ONE * float([1.64, .864, .84][IDS.find(kind)])
-        if kind == "garden_flag":
-            plane.subdivide_width = 21
-            plane.subdivide_depth = 13
-        _panels[kind] = plane
+static func _panel(kind: String) -> Mesh:
+    if _panels.is_empty():
+        var sheet := PANELS.instantiate()
+        for id in IDS:
+            _panels[id] = sheet.get_node(id).mesh
+        sheet.free()
     return _panels[kind]
 
 

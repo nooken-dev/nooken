@@ -20,7 +20,7 @@ LIBRARIES = {
     "AttentionProps": (
         CREW / "attention_props.glb",
         "Bell BloomEye BloomFace BloomMouth BloomRuff Blush Buckle Canopy Catchlight Cinder "
-        "Cork CorkBand Filaments GlassLens Grip HarnessPack HeliumEnvelope LampCase LanternTrim "
+        "Cork CorkBand Filaments GlassLens GlassTap Grip HarnessPack HeliumEnvelope LampCase LanternTrim "
         "Leaves Mitten Pollen Ribs RubberGrip SeaGlass SeaGlassEnamel SeaGlassGold SeaGlassTrim "
         "Seal Shaft Sleeve Slipper SweatDrop TetherClip TwistedCord TwistTie Webbing Wings",
     ),

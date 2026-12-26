@@ -77,10 +77,8 @@ static func _deck(style: int, upstairs: bool) -> MeshInstance3D:
     mat.shader = FLOOR_SHADER
     mat.set_shader_parameter("upstairs", upstairs)
     var flooring := MeshInstance3D.new()
-    var plane := PlaneMesh.new()
     # Keep the finish below the host's removable floor tiles at 8 mm.
-    plane.size = Vector2(32.19, 24.19)
-    flooring.mesh = plane
+    flooring.mesh = Kit.mesh("building", "FloorFinish")
     flooring.name = "FloorFinish"
     flooring.material_override = mat
     flooring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -114,13 +112,10 @@ static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, v
         view.cast_facade(part.mesh, section.transform * part.transform)
         if role == "window":
             var pane := MeshInstance3D.new()
-            var quad := QuadMesh.new()
-            quad.size = Vector2(width - .1, 2.28)
             pane.name = "WindowGlass"
-            pane.mesh = quad
+            pane.mesh = Kit.mesh("building", "glass" + str(int(width)))
             pane.material_override = view.glass
             pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            pane.position.y = 1.51
             part.add_child(pane)
             view.dress_window(pane, width, section.transform * part.transform)
         elif role == "arch":

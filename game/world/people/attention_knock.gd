@@ -2,13 +2,13 @@ extends Node3D
 ## Each knuckle contact leaves a brief mark on the glass and sends its own
 ## word drifting out into the foreground.
 const U := preload("res://ui/paint.gd")
+const Art := preload("res://world/people/attention_art.gd")
 const BEATS: Array[float] = [.46, .70, .99]
 const PERIOD := 3.18
 const WORD_TIME := 1.24
 
 signal tapped
 
-static var _mark_mesh: ImmediateMesh
 var camera: Camera3D
 var hand := 0
 var _letters: Color
@@ -16,7 +16,7 @@ var _ink: Color
 var _glass: Color
 var _word_half: Vector2
 var _words: Array[Label3D] = []
-var _marks: Array[MeshInstance3D] = []
+var _mark: MeshInstance3D
 var _impacts: Array[Vector3] = []
 var _next := 0
 var _cycle := -1
@@ -42,33 +42,16 @@ func _init() -> void:
         add_child(word)
         _words.append(word)
 
-        var mark := MeshInstance3D.new()
-        mark.name = "GlassImpact"
-        mark.mesh = _glass_marks()
-        mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        var paint := StandardMaterial3D.new()
-        paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-        paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-        mark.material_override = paint
-        add_child(mark)
-        _marks.append(mark)
+    var paint := StandardMaterial3D.new()
+    paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    paint.vertex_color_use_as_albedo = true
+    # Let both the label and its outline pass in front of the glint.
+    paint.render_priority = -2
+    _mark = Art.mount(self, &"GlassTap", paint)
+    _mark.name = "GlassImpact"
+    _mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     begin()
-
-
-static func _glass_marks() -> ImmediateMesh:
-    if _mark_mesh: return _mark_mesh
-    _mark_mesh = ImmediateMesh.new()
-    _mark_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-    for angle: float in [-2.9, -1.8, -.68, .47, 1.6, 2.45]:
-        var ray := Vector3(cos(angle), sin(angle), .0)
-        var edge := Vector3(-ray.y, ray.x, .0) * .013
-        var start := ray * .045
-        var tip := ray * (.13 + .045 * absf(sin(angle * 1.84)))
-        for vertex: Vector3 in [start - edge, start + edge, tip]:
-            _mark_mesh.surface_add_vertex(vertex)
-    _mark_mesh.surface_end()
-    return _mark_mesh
 
 
 static func side(lead: int) -> float:
@@ -115,7 +98,7 @@ func _clear_impacts() -> void:
     _next = 0
     hide()
     for word: Label3D in _words: word.hide()
-    for mark: MeshInstance3D in _marks: mark.hide()
+    _mark.hide()
 
 
 func strike(knuckles: Vector3, elapsed: float) -> void:
@@ -132,9 +115,9 @@ func strike(knuckles: Vector3, elapsed: float) -> void:
     if _impacts.is_empty(): return
     var view := camera.global_basis.orthonormalized()
     for i in _impacts.size():
-        var age := elapsed - BEATS[i]
-        _draw_word(i, view, age)
-        _draw_impact(i, view, age)
+        _draw_word(i, view, elapsed - BEATS[i])
+    var latest := _impacts.size() - 1
+    _draw_impact(latest, view, elapsed - BEATS[latest])
     show()
 
 
@@ -158,13 +141,15 @@ func _draw_word(index: int, view: Basis, age: float) -> void:
 
 
 func _draw_impact(index: int, view: Basis, age: float) -> void:
-    var mark := _marks[index]
-    mark.visible = age < .28
-    if not mark.visible: return
+    # The first two taps are closer than a full fade. Finish the previous
+    # glint at the next tap so two marks never share the same glass.
+    var duration := minf(.28, BEATS[index + 1] - BEATS[index]) if index + 1 < BEATS.size() else .28
+    _mark.visible = age < duration
+    if not _mark.visible: return
     var spread := .53 + .85 * (1. - exp(-14. * age)) + .11 * index
-    var paint := mark.material_override as StandardMaterial3D
-    paint.albedo_color = Color(_glass, 1. - smoothstep(.038, .28, age))
-    mark.global_transform = Transform3D(view.scaled_local(Vector3.ONE * spread),
+    var paint := _mark.material_override as StandardMaterial3D
+    paint.albedo_color = Color(_glass, 1. - smoothstep(.038, duration, age))
+    _mark.global_transform = Transform3D(view.scaled_local(Vector3.ONE * spread),
         _impacts[index] + view.z * .067)
 
 

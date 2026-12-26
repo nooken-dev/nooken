@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 import sys
+from tempfile import TemporaryDirectory
 
 import bpy
 import numpy as np
@@ -98,6 +99,41 @@ def glb(name):
     return header + data + struct.pack("<I4s", len(blob), b"BIN\0") + blob
 
 
+def panel_glb():
+    # These use true print UVs instead of BayPigment finish and motion keys.
+    bpy.ops.wm.open_mainfile(filepath=str(HERE / "panels.blend"), load_ui=False, use_scripts=False)
+    for obj in bpy.context.scene.objects:
+        obj.select_set(False)
+    for name, width in (("crest_rug", 1.64), ("garden_flag", .864), ("studio_sign", .84)):
+        obj = bpy.context.scene.objects[name]
+        mesh = obj.data
+        if obj.parent or obj.modifiers or not obj.matrix_world.to_3x3().is_identity:
+            raise ValueError(f"Apply {name} panel rotation, scale and modifiers")
+        if len(mesh.loops) != 3 * len(mesh.polygons) or mesh.uv_layers.keys() != ["Print"]:
+            raise ValueError(f"Keep {name} triangulated with a single Print UV layer")
+        positions = y_up(mesh.vertices, "co")
+        axes = positions[:, [0, 2]] if name == "crest_rug" else positions[:, [0, 1]] * [1, -1]
+        expected = .5 + axes / width
+        indices = array(mesh.loops, "vertex_index", dtype="<u4")
+        uv = array(mesh.uv_layers["Print"].uv, "vector", 2)
+        uv[:, 1] = 1 - uv[:, 1]
+        if not np.allclose(uv, expected[indices], atol=1e-6, rtol=0):
+            raise ValueError(f"Align {name} UVs to its {width} m print field")
+        paint = mesh.color_attributes.active_color
+        if not paint or paint.name != "COLOR_0" or paint.domain != "POINT":
+            raise ValueError(f"Check {name} panel paint")
+        obj.select_set(True)
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "panels.glb"
+        bpy.ops.export_scene.gltf(
+            filepath=str(path), export_format="GLB", use_selection=True,
+            export_materials="NONE", export_vertex_color="ACTIVE",
+            export_active_vertex_color_when_no_material=True,
+            export_animations=False, export_skins=False,
+        )
+        return path.read_bytes()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Compare bytes without writing files")
@@ -108,13 +144,14 @@ def main():
         catalog = ROOT / "scripts" / family / "catalog.json"
         for name in json.loads(catalog.read_text(encoding="utf-8")):
             outputs[name] = ROOT / "game/features" / family / f"{name}.glb"
+    outputs["panels"] = ROOT / "game/features/patterns/panels.glb"
     unknown = set(args.names) - outputs.keys()
     if unknown:
         raise ValueError(f"Unknown asset IDs {sorted(unknown)}")
     selected = args.names or sorted(outputs)
     stale = []
     for name in selected:
-        data = glb(name)
+        data = panel_glb() if name == "panels" else glb(name)
         path = outputs[name]
         if path.exists() and path.read_bytes() == data:
             continue

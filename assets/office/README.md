@@ -30,6 +30,14 @@ after glTF flips the V coordinate.
   hold normalized window coordinates. B and A hold the column and row counts
   divided by 255.
 
+## Fitting the floor and glazing
+
+In `Building`, keep `FloorFinish` at Z = 0 and extend it to the wall centre
+lines at ±16.08 m and ±12.08 m. Removable tiles sit 8 mm above this face.
+Keep `glass4`, `glass6` and `glass12` in their respective frames with local
+Y = 0 and Z from 0.42 to 2.56 m. The window cutaway reads these bounds.
+Both finishes use a single quad per sheet and shade by position in metres.
+
 ## Drawing the curtains
 
 Edit the closed silhouette on `Basis` and the tied silhouette on `Gather`.
