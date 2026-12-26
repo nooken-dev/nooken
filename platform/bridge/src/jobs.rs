@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 
 use std::{
     path::{Path, PathBuf},
-    process::Command,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -19,7 +18,8 @@ use std::{
 };
 
 /// Configures a Windows child process to start without a console window.
-pub fn hidden(command: &mut Command) -> &mut Command {
+#[cfg(any(windows, target_os = "linux", test))]
+pub fn hidden(command: &mut std::process::Command) -> &mut std::process::Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

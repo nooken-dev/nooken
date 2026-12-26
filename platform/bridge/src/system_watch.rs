@@ -30,6 +30,7 @@ struct Capacity {
     available: u64,
 }
 
+#[cfg(any(windows, target_os = "linux"))]
 impl Capacity {
     fn new(total: u64, available: u64) -> Option<Self> {
         (total > 0 && available <= total).then_some(Self { total, available })
@@ -489,12 +490,27 @@ mod tests {
         assert!(first["system"].is_string());
         assert!(first["logical_cpus"].as_u64().unwrap() > 0);
 
+        // The Mac sampler reports the system and core count only.
+        let reports_capacity = !cfg!(target_os = "macos");
+
+        if !reports_capacity {
+            assert_eq!(first["system"], "macOS");
+        }
+
         for name in ["memory", "disk"] {
 
-            let total = first[format!("{name}_total_bytes")].as_u64().unwrap();
-            let available = first[format!("{name}_available_bytes")].as_u64().unwrap();
+            let total = &first[format!("{name}_total_bytes")];
+            let available = &first[format!("{name}_available_bytes")];
 
-            assert!(total > 0 && available <= total);
+            if reports_capacity {
+
+                let total = total.as_u64().unwrap();
+
+                assert!(total > 0 && available.as_u64().unwrap() <= total);
+
+            } else {
+                assert!(total.is_null() && available.is_null());
+            }
 
         }
 
@@ -504,7 +520,7 @@ mod tests {
 
         let next = wait(&mut watch, 2);
 
-        if cfg!(windows) && next["logical_cpus"].as_u64().unwrap() > 64 {
+        if cfg!(target_os = "macos") || (cfg!(windows) && next["logical_cpus"].as_u64().unwrap() > 64) {
             assert!(next["cpu_percent"].is_null());
         } else {
             assert!((0.0..=100.).contains(&next["cpu_percent"].as_f64().unwrap()));
@@ -518,6 +534,8 @@ mod tests {
 
         let missing = platform::sample(&root.join("not-an-island"));
 
-        assert!(missing.disk.is_none() && missing.memory.is_some());
+        assert!(missing.disk.is_none());
+
+        assert_eq!(missing.memory.is_some(), reports_capacity);
     }
 }

@@ -1,7 +1,7 @@
 //! Pin the registered project and resolve children relative to open directories.
 //! No transfer follows a link, reopens a checked source by name, or overwrites
 //! a destination that appeared during the copy.
-use super::{CANCELLED, INVALID, MAX_DEPTH, PROJECT, Result, TRAVERSAL, allowed, check_contents, normal, project, segments, unused_name};
+use super::{CANCELLED, INVALID, MAX_DEPTH, PROJECT, Result, TRAVERSAL, allowed, check_contents, normal, segments, unused_name};
 use crate::{files, jobs::Context};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 #[cfg(target_os = "linux")]
@@ -172,10 +172,11 @@ impl Pins {
 
 /// Source pins refer to current contents rather than a past scan. Revalidate
 /// the registered folder and the text itself immediately before editor launch.
+#[cfg(target_os = "linux")]
 pub(crate) fn project_text(root: &Path, base: &Path, relative: &str) -> Result<PathBuf> {
     const LIMIT: u64 = 8 * 1024 * 1024;
 
-    let (path, pins) = project(root, &json!({"project":base}))?;
+    let (path, pins) = super::project(root, &json!({"project":base}))?;
     let parts = segments(relative)?;
     let (name, rest) = parts.split_last().ok_or(TRAVERSAL)?;
 
@@ -213,7 +214,9 @@ pub(super) fn send(ctx: &Context, root: &Path, _base: &Path, pins: &mut Pins, ar
     let mut metadata = regular(&vault, "object.json")?;
     let info: Value = serde_json::from_reader((&mut metadata).take(64 * 1024)).map_err(|_| INVALID)?;
     let name = info["filename"].as_str().filter(|n| allowed(n, false)).ok_or(INVALID)?;
-    let mut source = regular(&vault, &format!("content/{name}"))?;
+    // Resolve each component from its pinned parent on both Unix platforms.
+    let content = subdirectory(&vault, "content", false)?;
+    let mut source = regular(&content, name)?;
 
     check_contents(&mut source, name)?;
 

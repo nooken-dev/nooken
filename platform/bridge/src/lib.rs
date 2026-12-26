@@ -12,6 +12,8 @@ mod capture;
 mod claude;
 #[cfg(feature = "godot")]
 mod clipboard_files;
+// The Mac window session uses AppKit buffers through Godot's packed arrays.
+#[cfg(any(feature = "godot", not(target_os = "macos")))]
 #[cfg_attr(target_os = "linux", path = "../../linux/bridge/src/desktop.rs")]
 #[cfg_attr(target_os = "macos", path = "../../macos/desktop.rs")]
 mod desktop;
@@ -25,7 +27,9 @@ mod favicon;
 mod files;
 #[cfg(feature = "godot")]
 mod game_config;
+#[cfg(any(feature = "godot", windows))]
 mod handoff;
+#[cfg(any(feature = "godot", windows))]
 mod host_apps;
 mod jobs;
 mod layout;
@@ -71,7 +75,7 @@ mod wireless;
 #[cfg(unix)]
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "godot"))]
 use linux::t3;
 
 #[cfg(windows)]
