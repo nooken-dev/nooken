@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawn, execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, writeFile, rename, rm, copyFile, realpath } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rm, copyFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -143,9 +143,9 @@ export async function withQtFixture(run, { compact = false } = {}) {
   }
   async function command(op, params = {}) {
     const id = ++serial
-    const temp = path.join(channel, 'driver.tmp')
-    await writeFile(temp, JSON.stringify({ ...params, token, id, op }))
-    await rename(temp, path.join(channel, 'request.json'))
+    // Python's open file blocks replacement on Windows. Use the game's serial
+    // protocol. The reader ignores partial JSON and replies to each ID once.
+    await writeFile(path.join(channel, 'request.json'), JSON.stringify({ ...params, token, id, op }))
     const reply = await until((s) => s.id === id)
     if (!reply.ok) throw Error('Qt fixture rejected ' + op + ': ' + reply.error)
     return reply
