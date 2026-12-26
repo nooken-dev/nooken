@@ -1,5 +1,6 @@
 # Landside tests
 
+- [Art gym](game/gym/README.md) runs the interactive character, animation and object tests with `node scripts/gym.mjs` on Windows.
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).
 - [Game](game/) contains Godot suites and fixtures. Launchers stage them at `res://qa` in a QA project.
 - [Linux](linux/) contains tests for Wayland, the compositor, the managed player and MCP.

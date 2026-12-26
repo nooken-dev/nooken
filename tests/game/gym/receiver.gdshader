@@ -1,9 +1,10 @@
 shader_type spatial;
-render_mode shadow_to_opacity, cull_back, specular_disabled;
+render_mode unshaded, cull_back, depth_draw_never;
 
-// Just the cast shadow. The studio backdrop remains unlit.
+// A soft contact cue for the studio. UVs cover twice the footprint.
 void fragment() {
-    ALBEDO = vec3(.086, .041, .017);
-    ROUGHNESS = 1.;
-    ALPHA = .29;
+    vec2 p = (UV - .5) * 2.;
+    float falloff = max(0., 1. - dot(p,p));
+    ALBEDO = vec3(.055, .03, .016);
+    ALPHA = .21 * pow(falloff, 4.);
 }

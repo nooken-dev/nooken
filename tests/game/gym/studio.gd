@@ -11,7 +11,7 @@ const LIGHTS := {
     "Sunset": [Color("ffbc7e"), Color("a7c6ef"), 1.68, .57, 1.12],
     "Raking": [Color("fff5ea"), Color("e4f0ff"), 1.64, .32, .23],
 }
-const FOCUS := {"body": 2.04, "head": 1.08, "face": .73, "eyes": .37, "mouth": .29,
+const FOCUS := {"body": 2.04, "head": 1.08, "face": .95, "eyes": .37, "mouth": .29,
     "hand_l": .49, "hand_r": .49, "feet": .64}
 
 var motion := Motion.new()
@@ -66,13 +66,13 @@ func setup(card := false) -> void:
         _lights.append(light)
     var key := _lights[0]
     key.shadow_enabled = not card
-    key.light_angular_distance = 5.
+    key.light_angular_distance = 0.
     key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
     key.shadow_bias = .018
     key.shadow_normal_bias = .56
     key.shadow_blur = 1.55
     if not card:
-        # A technical shadow catcher. Never attached to the inspected model.
+        # Soft contact on the studio floor. Never part of the inspected model.
         _floor.mesh = PlaneMesh.new()
         _floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         var shade := ShaderMaterial.new()
@@ -134,6 +134,10 @@ func sample(id: String, tick: int, options: Dictionary = {}) -> void:
 func _pose(o: Dictionary) -> void:
     var skin := motion.actor._courier
     if not skin: return
+    if o.has("hair"):
+        motion.actor._part.HatPost.visible = o.hair == "Cap"
+        motion.actor._part.Locks.visible = o.hair == "Cap"
+        motion.actor._part.LocksFree.visible = o.hair == "Hair"
     if o.has("closed"): skin.look(o.closed, o.arch, o.gaze, o.brows)
     if o.has("jaw"): skin.mouth(o.laugh, o.ooh, o.focus, o.worry, o.jaw)
     if o.has("grip"):
@@ -202,7 +206,7 @@ func frame_subject() -> void:
     if _card: return
     _floor.visible = mode in ["lit", "clay"] and orbit.y > .1 and solo == ""
     _floor.position = Vector3(_box.get_center().x, _box.position.y - .0005 * reach, _box.get_center().z)
-    _floor.scale = Vector3(reach, reach, reach) * 3.
+    _floor.scale = Vector3(maxf(_box.size.x, reach * .18), 1., maxf(_box.size.z, reach * .18))
 
 
 func translate_drag(delta: Vector2) -> void:
