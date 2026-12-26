@@ -50,7 +50,7 @@ def verify_moon(page):
     })""")
     if result != "ready":
         raise RuntimeError(result)
-    turns = page.evaluate("""new Promise(resolve => {
+    transition = page.evaluate("""new Promise(resolve => {
       const selectors = ['.launcher', '.app-layer', '.build-tray', '.agent-result'];
       const visible = [];
       const observers = selectors.map(selector => {
@@ -59,14 +59,23 @@ def verify_moon(page):
         changes.observe(panel, {attributes:true, attributeFilter:['hidden']});
         return changes;
       });
-      document.querySelector('[data-chapter="2"]').click();
-      setTimeout(() => {
+      const play = document.querySelector('[data-play]');
+      const chapter = document.querySelector('[data-chapter="2"]');
+      const start = performance.now();
+      chapter.click();
+      // Wait for the bounded camera move and the fox's spell to finish.
+      // Software WebGL on CI can take longer than a hardware browser.
+      function check() {
+        const elapsed = performance.now() - start;
+        const running = play.dataset.state === 'pause';
+        if (running && elapsed < 60000) return requestAnimationFrame(check);
         observers.forEach(observer => observer.disconnect());
-        resolve(visible);
-      }, 750);
+        resolve({visible, elapsed, finished: !running && chapter.getAttribute('aria-pressed') === 'true'});
+      }
+      requestAnimationFrame(check);
     })""")
-    if turns != [".agent-result"]:
-        raise RuntimeError(f"Switching to Return opened unexpected panels: {turns}")
+    if not transition["finished"] or transition["elapsed"] < 1120 or transition["visible"] != [".agent-result"]:
+        raise RuntimeError(f"Expected a smooth move to Return without intermediate panels: {transition}")
 
 
 def verify_touch_scroll(page, desktop_viewport):
