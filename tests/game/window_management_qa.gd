@@ -306,6 +306,7 @@ func _covers_island(view) -> bool:
 func _fullscreen() -> void:
     var view = space.views[feeds.active]
     var original: Rect2 = view.bounds
+    var pocket_button: Button = game.ui.pocket_btn
     var chrome: float = view._header + view._border
     if not reference: watch_client = view
     if not instant:
@@ -346,6 +347,9 @@ func _fullscreen() -> void:
     if recording: await pause(.45)
     await chord(KEY_F)
     if not await _wait_for(_all_tiled, "Restore from fullscreen"): return
+    if not reference:
+        check(is_instance_valid(pocket_button) and pocket_button == game.ui.pocket_btn,
+            "Hiding the dock for fullscreen preserves the island shortcuts")
     await chord(KEY_F, SUPER | ALT)
     if not await _wait_for(func(): return _settled(view) and view.bounds == space.room() and space.dock.visible,
             "Maximize keeps the dock accessible"): return
