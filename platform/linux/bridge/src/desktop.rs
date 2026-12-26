@@ -767,8 +767,8 @@ impl Client {
 
         let child = command.spawn().map_err(|e| format!("Cannot start {exe}: {e}"))?;
 
-        if let Some(events) = client.codex.as_mut() {
-            events.started(child.id());
+        if let (Some(events), Some(terminal)) = (client.codex.as_mut(), chosen_terminal.as_ref()) {
+            events.started(child.id(), &command, &terminal.binary);
         }
 
         *client.app().child.borrow_mut() = Some(child);

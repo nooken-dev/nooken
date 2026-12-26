@@ -90,6 +90,17 @@ pub(super) fn folder(data: &Path, owner: &str) -> PathBuf {
     sessions(data).join(digest(owner))
 }
 
+/// Seed an isolated terminal with the local provider fixture from its disposable test account.
+#[cfg(test)]
+pub(super) fn terminal_fixture(owner: &str, source: &Path, relative: &str) -> PathBuf {
+    let data = data_home(None).unwrap();
+    let destination = folder(&data, owner).join("environment").join(relative);
+
+    fs::create_dir_all(destination.parent().unwrap()).unwrap();
+    fs::copy(source, &destination).unwrap();
+    destination
+}
+
 fn lock(data: &Path, owner: &str) -> io::Result<File> {
     let parent = sessions(data).join(".locks");
 
