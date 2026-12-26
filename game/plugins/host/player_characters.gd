@@ -40,7 +40,7 @@ func resolve(id: String) -> Dictionary:
         if _active_key == key:
             return {"id": id, "name": entry.name, "model": _app.stage.player.playable_scene, "key": key}
         if _cached_key != key:
-            var decoded := Assets.model(_app.plugins.asset_bytes(entry.plugin, entry.asset), true)
+            var decoded := Assets.model(_app.plugins.asset_bytes(entry.plugin, entry.asset), Assets.ANIMATED)
             if decoded.has("error"): return decoded
             _cached_model = Visual.pack(decoded.scene, decoded.bounds)
             _cached_key = key
@@ -55,8 +55,16 @@ func sync() -> void:
     var choice := resolve(saved if saved is String else "")
     if choice.has("error"): choice = resolve("")
     current = choice.id
-    _active_key = choice.get("key", "")
+    # Only Kitt's body can wear the model, so another character leaves it to be read again.
+    _active_key = choice.get("key", "") if _app.stage.player.kind == "player" else ""
     _app.stage.player.set_playable_model(choice.model)
+
+
+## Kitt's body is new after walking as someone else. Put the chosen model back on it.
+func body_changed() -> void:
+    if not _app: return
+    _active_key = ""
+    sync()
 
 
 func forget(plugin: String) -> void:

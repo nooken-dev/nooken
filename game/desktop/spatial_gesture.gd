@@ -12,6 +12,12 @@ const IDLE := &"desktop.monitor_gesture_chip"
 var desk
 var _available := false
 var _capture
+# The captured window's pose at the press: it returns there when a plugin screen takes it.
+var _pose := Transform3D.IDENTITY
+# Pressed on a board or display showing a window: {"id", "start", "at"} until the pointer moves.
+var _lift := {}
+# This drag pulled its window off that screen, so letting go always saves where it stands.
+var _lifted := false
 
 var _tip: PanelContainer
 var _icon: TextureRect
@@ -37,7 +43,7 @@ func setup(controller) -> void:
 
 
 func _refresh_capture() -> void:
-    if not busy(): return
+    if not _capture: return
     _capture.preferences(
         Config.number("desktop.spatial", "drag_threshold_px", 5., 1., 24.),
         Config.number("desktop.spatial", "turn_degrees_per_px", .3, .01, 2.),
@@ -46,7 +52,7 @@ func _refresh_capture() -> void:
 
 
 func busy() -> bool:
-    return _capture != null
+    return _capture != null or not _lift.is_empty()
 
 
 func cancel() -> void:
@@ -55,6 +61,8 @@ func cancel() -> void:
         var original: Transform3D = _capture.cancel()
         _capture = null
         if is_instance_valid(screen): screen.global_transform = original
+    _lift = {}
+    _lifted = false
     hide()
 
 
@@ -62,7 +70,47 @@ func clear() -> void:
     cancel()
 
 
+## Start a drag on a window a board or display shows. Nothing changes
+## until the pointer moves; a tap opens the app.
+func lift(event: InputEventMouseButton, id: int, answer: Dictionary) -> void:
+    if not _available or busy(): return
+    desk.app.stage.footpath.cancel()
+    var at: Variant = answer.get("at")
+    if not at is Vector3 or not (at as Vector3).is_finite():
+        var camera := get_viewport().get_camera_3d()
+        at = camera.project_ray_origin(event.position) + camera.project_ray_normal(event.position) * 4.
+    _lift = {"id": id, "start": event.position, "at": at}
+
+
+func _lifting(event: InputEvent) -> bool:
+    if event is InputEventKey:
+        if event.pressed and event.keycode == KEY_ESCAPE: cancel()
+        return true
+    if event is InputEventMouseButton:
+        if not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+            var id: int = _lift.id
+            cancel()
+            desk.open_panel(id)
+        return true
+    if not event is InputEventMouseMotion: return false
+    if event.position.distance_to(_lift.start) < Config.number("desktop.spatial", "drag_threshold_px", 5., 1., 24.):
+        return true
+    var pressed := _lift
+    _lift = {}
+    if not desk.pop_out(pressed.id, pressed.start, pressed.at): return true
+    # The window now stands in the world: carry on as a drag held by its centre.
+    var camera := get_viewport().get_camera_3d()
+    var screen: Surface = desk.screens[pressed.id]
+    var away := screen.global_position - camera.global_position
+    if not _begin(screen, MOUSE_BUTTON_LEFT, pressed.start, false, Vector2.ZERO, camera.global_position, away.normalized(), away.length()):
+        desk.workspace.places.save_screen(pressed.id)
+        return true
+    _lifted = true
+    return handle(event, {})
+
+
 func handle(event: InputEvent, hit: Dictionary) -> bool:
+    if _lift: return _lifting(event)
     if not busy():
         if not hit or not event is InputEventMouseButton or not event.pressed or not _available:
             return false
@@ -83,7 +131,7 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
     if action == _capture.UPDATE or action == _capture.UPDATE_AND_FINISH:
         _motion(event, screen, camera)
     if action == _capture.FINISH or action == _capture.UPDATE_AND_FINISH:
-        _finish(screen)
+        _finish(screen, event.position)
     return true
 
 
@@ -96,39 +144,60 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> bool:
     var edge := Vector2.ZERO
     if event.button_index == MOUSE_BUTTON_LEFT:
         edge = _edge_at(_project(camera, screen), at)
-    var capture = ClassDB.instantiate(MODEL)
-    if not capture.begin(hit.id, event.button_index, at, event.shift_pressed, {
-        "pose": screen.global_transform, "aperture": screen.aperture, "edge": edge,
-        "camera": camera.global_transform, "origin": camera.project_ray_origin(at),
-        "direction": camera.project_ray_normal(at), "distance": float(hit.distance),
-    }):
+    if not _begin(screen, event.button_index, at, event.shift_pressed, edge,
+        camera.project_ray_origin(at), camera.project_ray_normal(at), float(hit.distance)):
         return false
-    _capture = capture
-    _refresh_capture()
     desk.app.stage.footpath.cancel()
     desk.app.stage.velocity = Vector2.ZERO
     return true
 
 
-func _finish(screen: Surface) -> void:
+func _begin(screen: Surface, button: MouseButton, at: Vector2, shift: bool, edge: Vector2,
+        origin: Vector3, direction: Vector3, distance: float) -> bool:
+    var capture = ClassDB.instantiate(MODEL)
+    if not capture.begin(screen.id, button, at, shift, {
+        "pose": screen.global_transform, "aperture": screen.aperture, "edge": edge,
+        "camera": get_viewport().get_camera_3d().global_transform, "origin": origin,
+        "direction": direction, "distance": distance,
+    }):
+        return false
+    _capture = capture
+    _pose = screen.global_transform
+    _refresh_capture()
+    return true
+
+
+func _finish(screen: Surface, point: Vector2) -> void:
     var capture = _capture
     var id: int = capture.slot()
-    var result: int = capture.finish(screen.global_transform, desk.mode == desk.Mode.EDIT)
+    var editing: bool = desk.mode == desk.Mode.EDIT
+    var carried: bool = not editing and not capture.turning() and capture.edge() == Vector2.ZERO
+    var lifted := _lifted
+    var result: int = capture.finish(screen.global_transform, editing)
     _capture = null
+    _lifted = false
     hide()
     desk.selected = id
+    if carried and result != capture.OPEN and result != capture.PICK:
+        # Over a board or display, the window moves there: one window, no copy.
+        var shown: Dictionary = desk.app.screen_drop(point, {"window": id}, true)
+        if shown.has("error"): desk.app.toast(shown.error, "help")
+        elif shown:
+            screen.global_transform = _pose
+            if desk.workspace and (result == capture.SAVE or lifted): desk.workspace.places.save_screen(id)
+            return
     if result == capture.OPEN:
         desk.open_panel(id)
     elif result == capture.PICK:
         desk.pick_window(id)
-    elif result == capture.PLACE or result == capture.FIT or result == capture.SAVE:
+    elif lifted or result == capture.PLACE or result == capture.FIT or result == capture.SAVE:
         screen.placed = true
         if result == capture.FIT: desk.layout.fit_if_clipped(screen)
-        if result == capture.SAVE and desk.workspace: desk.workspace.places.save_screen(id)
+        if (lifted or result == capture.SAVE) and desk.workspace: desk.workspace.places.save_screen(id)
 
 
 func turn_label() -> String:
-    if not busy() or not _capture.turning(): return ""
+    if not _capture or not _capture.turning(): return ""
     var degrees := int(_capture.degrees())
     if _capture.tilting():
         if not degrees: return "Level   0°"
@@ -156,6 +225,9 @@ func _motion(event: InputEventMouse, screen: Surface, camera: Camera3D) -> void:
     else:
         pose = _capture.pose(camera.project_position(at, _capture.depth()))
         words = L10n.text("Scroll for depth    ·    Esc to cancel")
+        if desk.mode != desk.Mode.EDIT:
+            var target: Dictionary = desk.app.screen_drop(at, {"window": _capture.slot()}, false)
+            if target.has("title"): words = str(target.title) + "    ·    " + str(target.get("note", L10n.text("Esc to cancel")))
     if pose != null: _place(screen, camera, pose)
     if desk.mode != desk.Mode.EDIT:
         if edge != Vector2.ZERO: words = screen.size_label() + L10n.text("    ·    Esc to cancel")
@@ -206,7 +278,7 @@ func _edge_at(points: PackedVector2Array, at: Vector2) -> Vector2:
 func editor_handles(camera: Camera3D, screen: Surface) -> void:
     if not _available: return
     var points := _project(camera, screen)
-    var edge: Vector2 = _capture.edge() if busy() else _edge_at(points, get_viewport().get_mouse_position())
+    var edge: Vector2 = _capture.edge() if _capture else _edge_at(points, get_viewport().get_mouse_position())
     if _points != points or _hot != edge:
         _points = points
         _hot = edge
@@ -240,7 +312,7 @@ func _display(points: PackedVector2Array, edge: Vector2, words: String) -> void:
         _hot = edge
         _grips.queue_redraw()
     if _caption.text != words:
-        var turning: bool = busy() and _capture.turning()
+        var turning: bool = _capture != null and _capture.turning()
         U.glyph_icon(_icon, ("tilt_axis" if _capture.tilting() else "turn_axis") if turning else "move", U.SUN)
         _caption.text = words
         _tip.reset_size()
@@ -252,6 +324,26 @@ func _display(points: PackedVector2Array, edge: Vector2, words: String) -> void:
     if y < 12.: y = box.end.y + 14.
     _tip.visible = y >= 12. and y + _tip.size.y < size.y - 12.
     _tip.position = Vector2(x, y).round()
+    show()
+
+## A caption beside the pointer while a window is dragged by its title over
+## the island: where it can go. Empty words hide it.
+func say(point: Vector2, words: String, icon := "move") -> void:
+    if busy(): return
+    if not words:
+        hide()
+        return
+    _points = PackedVector2Array()
+    _grips.queue_redraw()
+    if _caption.text != words:
+        U.glyph_icon(_icon, icon, U.SUN)
+        _caption.text = words
+        _tip.reset_size()
+    var size := get_viewport().get_visible_rect().size
+    var gap := U.px(U.MD)
+    var at := (point + Vector2(gap, gap)).clamp(Vector2.ZERO, (size - _tip.size).max(Vector2.ZERO))
+    _tip.position = at.round()
+    _tip.visible = true
     show()
 
 func _draw_grips() -> void:

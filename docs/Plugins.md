@@ -68,16 +68,17 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 - When the game adds a plugin-facing feature, advance the base version in project.godot. Use `min_game_version` to declare the first release with the features a package uses.
 - Windows executables and macOS bundles use the version from project.godot for their release metadata. [Godot Windows exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformwindows.html#class-editorexportplatformwindows-property-application-product-version) · [Godot macOS exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformmacos.html#class-editorexportplatformmacos-property-application-short-version)
 - Each contribution has a unique lowercase `id` starting with a letter, a display `name`, and an optional `icon` path. IDs are unique across all groups in one package. Icons are static PNGs up to 256 × 256 with compressed metadata such as embedded ICC profiles removed.
-- Use relative, case-sensitive paths inside the archive. Use letters, digits, hyphens, underscores, and dots in filenames and folder names. A package can include up to 20 contributions and 64 ZIP entries, up to 16 MiB compressed and 24 MiB expanded. An optional `LICENSE`, `LICENSE.txt`, or `README.txt` can go at the root.
+- Use relative, case-sensitive paths inside the archive. Use letters, digits, hyphens, underscores, and dots in filenames and folder names. A package can include up to 20 contributions and 128 ZIP entries, up to 16 MiB compressed and 48 MiB expanded, enough for a town with its characters and Builder collections in one package. An optional `LICENSE`, `LICENSE.txt`, or `README.txt` can go at the root. Each PNG can be up to 4 MiB, so a place panorama fits at full width.
 
 | Manifest array | Extra fields | In the game |
 | --- | --- | --- |
 | `commands` | A `wasm` module on the package | Choose **Run** to send the command ID to the module. |
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
-| `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
+| `characters` | `asset` pointing to a GLB, optional `playable` and `scale` | Choose **Place nearby** to display a static character. With `"playable": true` and the crew rig below, choose **Play as** to walk the island as the character. |
 | `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Open the installed plugin in Settings, select **Preview**, then choose **Play as character**. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
+| `places` | `asset` pointing to a GLB and `size` | Travel and the dock list the place. Choose it to walk around its scenery. |
 
 ### Saved locations
 
@@ -126,6 +127,113 @@ To make your own character, put `plugin.json` and the referenced GLB at the root
 ```
 
 Bake your character’s animation clips into the GLB. The game selects them by name for movement, interactions, poses, and travel. Both ZIP installation and agent inspection check every playable GLB and list missing required clips. A rejected update keeps the installed version. Use a separate static GLB for any Builder figure, prop, or wearable. [Animation and export guide](CharacterAnimations.md)
+
+#### Playable characters on the crew rig
+
+A `characters` entry can also be playable without animation clips. Set `"playable": true` on a `characters` entry to offer **Play as** on the plugin’s page and under **Settings › Appearance › Playable characters**. The player walks, sits, works and travels as that character while the plugin stays enabled. **Stop playing** returns to Kitt. The game saves the choice as `character` in `[preferences.appearance]` and returns to Kitt while the plugin is disabled.
+
+```json
+"characters": [
+  {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "icon": "keeper.png", "playable": true, "scale": 1.1}
+]
+```
+
+A playable character uses the same rig as the island crew: separate rigid mesh parts that the game poses every frame. Don't add bones, skins or animations. Name the nodes exactly as below and parent each one directly to the part shown. Put `Root` at the top of the scene with its origin on the ground between the feet, facing +Z.
+
+| Part | Parent | Part | Parent |
+| --- | --- | --- | --- |
+| `Root` | scene | `Phone` | `Root` |
+| `Body` | `Root` | `Head` | `Body` |
+| `ArmL`, `ArmR` | `Body` | `ForearmL`, `ForearmR` | `ArmL`, `ArmR` |
+| `HandL`, `HandR` | `ForearmL`, `ForearmR` | `ThighL`, `ThighR` | `Root` |
+| `CalfL`, `CalfR` | `ThighL`, `ThighR` | `FootL`, `FootR` | `CalfL`, `CalfR` |
+| `EyeL`, `EyeR`, `LashL`, `LashR`, `BrowL`, `BrowR` | `Head` | | |
+
+- `Body`, `Head`, `FootL` and `FootR` need meshes. The game reads each foot's outline for heel and toe roll.
+- Place each part's origin at its joint. `Body` sits at (0, 0.437, 0) and `ThighL`/`ThighR` at hip height 0.437, 0.05 to 0.16 either side of the middle, so seats and stairs fit everyone. The crew use `CalfL`/`CalfR` at (0, −0.177, 0.006), `FootL`/`FootR` at (0, −0.156, −0.006), `ForearmL`/`ForearmR` at (0, −0.163, 0.005) and `HandL`/`HandR` at (0, −0.117, −0.005). Your character may use other limb lengths from 0.06 to 0.32: hang each joint straight below its parent, keep both sides the same and keep the ankle at least 0.02 above the ground. The walk and arm reach follow the lengths you choose. Place `Head`, the arms and the face parts where your design needs them.
+- Model at the crew's size and use `"scale"` (0.4 to 3, default 1) for taller or smaller characters. The game multiplies it with the crew's own scale and adjusts the stride.
+- The game shows `Lash` in place of `Eye` while blinking. `Phone` appears in the hand during phone gestures.
+- Optional crew parts work too: `Smile` with `Joy`, `Tail`, `EarL` with `EarR`, and `Notebook` with `Pencil`.
+- The character keeps the materials and textures in its GLB. The VR headset is sized to each character's head. The Watch and Tailscale pendant move to the new body. Add-on wearables come off when you switch, so wear them again from Add-ons.
+- Gust travel animates Kitt only. Other characters arrive at the destination directly.
+- A playable GLB may have up to 64 nodes, 48 meshes, 64 surfaces, 80,000 triangles and 120,000 vertices. The other model limits above still apply.
+
+#### Default features every character must support
+
+A plugin character can't switch off the game's own features. At install, Nooken runs every playable character and outfit, at its `scale`, through this contract. If any check fails, the whole package is refused with one plain-English line per missing feature. There are no silent fallbacks.
+
+| Feature | Rule |
+|---|---|
+| VR headset and hats | `Head` has a visible mesh 0.08 to 0.9 metres wide. |
+| Camera framing and name tag | The character keeps Kitt's size and proportions within the band below. |
+| Sitting at desks and on seats | The hips sit 0.2 to 1 metre above the ground. |
+| Walking and standing | Each foot's mesh reaches within 0.06 of the ground. |
+| Carrying and holding items | Each arm reaches at least 0.1 metres, and the hands stay off the ground. |
+
+The size band is measured against Kitt (1.74 metres; head 53% and shoulders 19% of his height) at the character's `scale`:
+
+| Measure | Allowed |
+|---|---|
+| Height | 0.8 to 1.15 × Kitt. Add `"child": true` to a playable character for 0.55 to 0.9 ×. |
+| Head height as a share of the height | 0.4 to 1.6 × Kitt's share |
+| Shoulder width as a share of the height | 0.6 to 1.6 × Kitt's share |
+| Eyes | `EyeL` and `EyeR` sit inside the head |
+
+A refusal names the measure, for example "Moss is 1.60× Kitt's height; playable characters must be 0.8–1.15×."
+
+The rig rules above cover the rest: walk and idle animations, blinking and the phone gesture need the named crew parts. Nooken, not the plugin, owns the camera, the headset fit, seats and carried items, so they keep working on every character. The rules live in [contract.gd](../game/plugins/host/contract.gd).
+
+### Places
+
+A place is somewhere new to walk, such as another island or a plaza. Its GLB is the whole scene: ground, paths, trees and buildings.
+
+```json
+"places": [{"id": "plaza", "name": "Plaza", "asset": "plaza.glb", "icon": "plaza.png", "size": [26, 18]}]
+```
+
+- `size` is the walkable width and depth in metres, from 4 to 512 each. The walkable area is centred on the GLB's origin, and the ground should sit at height 0.
+- You arrive 1.5 metres in from the near edge, facing in. Walk off the near edge to leave.
+- Nothing can be built in a place unless it sets `"buildable": true`. In a buildable place, Builder works as it does on the island. Objects built there stay in your save while the plugin is off and come back when you turn it on again; the island always loads.
+- A buildable place takes Builder pieces made for the island or the Office, such as Garden paths and lamps or the Office desks, except outdoor-only pieces such as houses and trees.
+- The same rule decides what Builder offers in a place, what can be saved there and what loads there again. The island loads before plugins switch their places back on, so pieces saved in a buildable place are checked by that rule even while the place is off.
+- If one saved piece can no longer load (a newer rule, a kind that is gone, a damaged entry), that piece alone is set aside and everything else loads. The player is told which piece it was. Its saved JSON, the reason, and a copy of the whole save it came from are kept in `quarantine/` in the save folder, so nothing is lost.
+- A buildable place can add `layout`, up to 64 starting pieces: `{"id": "desk-1", "kind": "shared.my-office.desk", "x": -3, "z": 2, "y": 0, "yaw": 1.57, "scale": 1}`. `kind` is any Builder kind, including a Shared Objects collection piece. `x` and `z` are metres from the place's centre, `y` (0 to 4.5) lifts a piece onto a raised floor, `yaw` turns it in radians and `scale` (0.25 to 4) resizes a collection piece. Each profile gets the pieces once, on its first visit; after that they are ordinary Builder pieces to move or remove, and a removed piece stays removed. A piece whose kind isn't installed yet, or that a player's own build is in the way of, is placed on a later visit instead.
+- A place GLB may have up to 256 nodes, 64 meshes, 32 materials, 64 surfaces, 400,000 triangles and 400,000 vertices, and embedded textures up to 2,048 pixels a side and 8,454,144 pixels in all. Separate named nodes keep a place's moving parts (doors, wheels, lamps, screens, use spots). The other model limits above still apply.
+- A place is scenery only. It can't run code, so travel, Settings, Pockets and the dock work there as they do on the island.
+- Add `environment` to light a place like the open air. `daylight: true` keeps it at noon whatever the time on the island. `fog` takes `[near, far]` in metres up to 170, `fog_color` a `#rrggbb` colour, `ambient_color`, `sun_color` and `night_color` the place's own sky light, sun and night light as `#rrggbb` (they still warm at sunset and cool at night), and `sun`, `ambient` (0 to 5) and `exposure` (0.05 to 3) the light strength. Example: `"environment": {"daylight": true, "fog": [40, 100], "fog_color": "#bcd6e4", "sun": 2}`.
+- Add `drive_map`, a PNG in the package up to 1024 pixels a side, to keep vehicles on the place's roads. It covers the whole place, top-down with north up; light pixels are open ground and dark pixels (buildings, rocks, water) stop vehicles.
+- Add `walk_map`, a PNG of the same kind, to give walking real walls. Light pixels are floors, paths and doorways. Dark pixels are walls, glass, rails, large furniture, water and anywhere past the edge of the ground, and people stop at them and slide along them as they do at island walls. A click on the far side of a wall walks round it, and a click that can't be reached walks to the nearest spot that can. Leave doorways light, including the ones with sliding doors, so the doors open as you pass. Without a walk map, people can walk anywhere inside the place's size.
+- A Shared Objects collection can set `"place": "<plugin id>:<place id>"` in its `collection.json`. Builder then offers it only in that place, and every collection of one place shares one tab named after the place, with a section per collection. In that place Builder shows only its own pack.
+- The walking camera stays under a place's roofs and canopies: level faces of the place GLB at least 1.9 m up count as a roof, and where one is between the player and the camera, the camera pulls in beneath it.
+- Give a place a `panorama` to wrap it in painted distance the way the Atrium does: `{"image": "bay.png", "radius": 63, "height": 66, "lift": 6.8, "repeat": 2, "offset": 0, "sea": "#117fc1"}`. Only `image` is required; the others are the defaults shown. The image is a PNG in the package, 256×64 to 4096×2048 pixels. The game draws it on an unlit cylinder that rides with the camera, so it has no parallax. `repeat` is how many whole copies go round (1–8); the last 4% of each copy cross-fades into the start of the next, so a painting whose ends don't match still shows no seam. Open sea with moving glints lies under it and thins out at its edge into the painted sea. The painting warms at sunset and darkens at night, and it stretches, with the fog pushed back, when the camera flies high. As in the Atrium, the view ends at 136/63 of the radius, so the painting, not far scenery, fills the distance; give the place fog that ends a little before that. `radius` (20–160 m), `height` (10–160), `lift` (the centre's height, −20–40), `offset` (0–1, turns the painting) and `sea` (#rrggbb) tune it.
+- A place `environment` is its noon. Unless `daylight` holds noon, its sun, ambient light, exposure and fog colour follow the island's clock through sunset and night.
+
+### Builder collections
+
+A plugin can carry Builder collections, the same pieces a Shared Objects folder holds. Each one is listed as its `collection.json` would be, with paths into the package:
+
+```json
+"collections": [{"id": "town-office", "name": "Town office", "place": "town",
+  "objects": [{"id": "desk", "name": "Desk", "asset": "office/desk.glb", "icon": "office/desk.png"}]}]
+```
+
+- `id` is the collection ID (up to 20 lowercase characters), so its pieces are `shared.<id>.<object id>`, the same kinds a folder of that ID makes. `name` is up to 48 characters. Objects take `id`, `name`, `asset`, and optionally `icon`, `type` and `vehicle`, as in a `collection.json`.
+- `place` is optional: the ID of one of the plugin's own places. Builder then offers the collection only there.
+- `acts_as` makes a piece work like one of Nooken’s own pieces that holds things: `"table"`, `"shelf"`, `"wall_cinema"`, `"tv"`, `"frame"`, `"board"` and the like (any piece with slots or a tabletop, or the research board). The piece takes that piece's slots, what they accept, its tabletop and its shelves, at its own size; placing and loading follow the same rule. `top` (0.05 to 4 metres) sets the tabletop height when the model rises above it, such as a table with a centrepiece. The role is saved with each built piece, so things on it load before the collection does. Works the same in a Shared Objects `collection.json`.
+- The pieces arrive when the plugin turns on and go when it turns off or is removed; pieces already built stay in the save and come back with it. Nothing is written to Shared Objects. A Shared Objects folder with the same ID waits underneath while the plugin is on.
+
+### Replacing older plugins
+
+A plugin can take over from older plugins by the same author (the part of the ID before the first dot):
+
+```json
+"replaces": ["author.old-town", "author.old-people"],
+"places": [{"id": "town", "replaces": "author.old-town:plaza", "...": "..."}]
+```
+
+- When the new plugin first turns on, the older packages are removed. A player playing one of their characters keeps playing the new plugin's character with the same ID, and characters left standing keep their spots.
+- A place with `replaces` keeps the replaced place's ID and area, so pieces built there, travel history and the spot you left stay where they were.
+- A Shared Objects folder for one of the old plugin's places, with the same ID as one of the new plugin's collections, is moved to `Shared Objects/.replaced/`. Nothing is deleted.
 
 ### File viewers
 
@@ -201,6 +309,8 @@ A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use `color_overrides`. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
+A theme restyles controls but can't hide them, so travel, Settings, Pockets and the dock stay reachable. Nooken refuses a theme whose menu text would be hard to read: text must be opaque and at least 3:1 against its background.
+
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 
 New and replacement theme ZIPs must keep dialog text and button labels at 3:1 contrast or higher in both appearances. The installer checks supplied roles together with the bundled colors for roles the theme leaves alone. It reports which text fails and in which appearance.
@@ -231,7 +341,7 @@ To distribute a variant, copy the Neutral UI source folder, give your manifest a
 
 #### Paint components
 
-Component IDs describe what a control does. Use `button` for action buttons and `button.primary`, `button.cancel`, `button.danger`, `button.quiet`, or `button.close` for their variants. Use `choice`, `navigation`, `toggle`, or `toggle_thumb` for interactive parts and add `.selected` to a choice or navigation item or `.on` to a toggle or thumb. Other shared parts include `dropdown`, `field`, `dialog`, `card`, `popup`, and `tooltip`. Variants inherit values from their base ID. Older hosts ignore component IDs and metric names they have yet to register.
+Component IDs describe what a control does. Use `button` for action buttons and `button.primary`, `button.cancel`, `button.danger`, `button.quiet`, or `button.close` for their variants. Use `choice`, `navigation`, `toggle`, or `toggle_thumb` for interactive parts and add `.selected` to a choice or navigation item or `.on` to a toggle or thumb. Other shared parts include `dropdown`, `field`, `dialog`, `card`, `popup`, and `tooltip`. With `layout.hud.labels`, `toolbar` styles the shared surface behind each HUD shortcut group and `toolbar_button` styles the shortcuts inside it. `shortcut.selected` styles a selected HUD shortcut, such as the open phone. Without their own recipes, `toolbar_button` and `shortcut` follow `button`. Variants inherit values from their base ID. Older hosts ignore component IDs and metric names they have yet to register.
 
 Set `radius` with a `radius_*` metric, `padding_x` and `padding_y` with `space_*` metrics, and `border_width` with a `line_*` metric. Use zero for a flush edge, zero padding, or a square corner. An explicit local value for the underlying stock metric takes priority. Under `states`, set `fill`, `ink`, and `border` to existing or package-defined palette roles. Each state may specify its own `border_width`. The supported state names are `normal`, `hover`, `pressed`, `hover_pressed`, `disabled`, `read_only`, and `focus`. A control uses the states that it implements. Focus draws an outline and retains a visible width. A missing recipe value uses the corresponding stock behavior.
 

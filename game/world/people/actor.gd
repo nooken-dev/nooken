@@ -35,6 +35,10 @@ const _MODELS := {
 	"owl": preload("res://world/people/owl.glb"),
 	"axolotl": preload("res://world/people/axolotl.glb")
 }
+# Plugin characters registered at runtime. Each kind is "plugin.id:character" and maps to
+# a Callable that builds a fresh Node3D whose "Root" child follows the crew's part names.
+static var _plugin_models: Dictionary[String, Callable] = {}
+static var _plugin_scales: Dictionary[String, float] = {}
 const _SIDES := ["L", "R"]
 const _GAIT := preload("res://world/people/gait.gd")
 const _DAILY := preload("res://world/people/gestures.gd")
@@ -42,8 +46,12 @@ const _WALLS := preload("res://world/people/clearance.gd")
 const _TASK := preload("res://world/people/task_pose.gd")
 const _BARREL := Vector3(.136, .226, .101)
 const _POSE_RATE := 16.5
-const _FOREARM_REST := Vector3(.0, -.163, .005)
-const _HAND_REST := Vector3(.0, -.117, -.005)
+# Arm proportions come from the rig. A plugin character may bring its own.
+var _forearm_rest := Vector3(.0, -.163, .005)
+var _hand_rest := Vector3(.0, -.117, -.005)
+var _neck_rest := Vector3(.0, .424, .01)
+## Standing height of the body above the feet, in metres, measured from its meshes once the rig is built.
+var frame_height := 0.
 # Measured palm positions on non-box shapes at carried scale. Each entry
 # gives the depth adjustment, right palm and optional asymmetric left palm.
 # Fit the actual surface without casting rays through a mesh during pickup.
@@ -177,6 +185,11 @@ var _carry := 0.0
 var _sit := 0.0
 var _rise := 0.0
 var _palms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Riding a vehicle: palm targets in body space (x is mirrored per hand), how far to
+## blend the hands onto the bars or wheel, and how far to lean over a saddle.
+var ride_grip := Vector3.ZERO
+var ride := 0.
+var ride_lean := 0.
 
 
 func setup(which: String = "player", outfit: int = 0) -> void:
@@ -208,6 +221,13 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		add_child(hand_socket)
 		add_child(phone_socket)
 	kind = which if _MODELS.has(which) else "player"
+	var plugin_model: Node3D = null
+	if not _MODELS.has(which) and _plugin_models.has(which):
+		plugin_model = _plugin_models[which].call()
+		if plugin_model and plugin_model.has_node("Root"): kind = which
+		elif plugin_model:
+			plugin_model.free()
+			plugin_model = null
 	agent_palette = -1
 	agent_accessory = 0
 	_paint = ShaderMaterial.new() if kind == "player" else null
@@ -216,16 +236,17 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_rabbit_sweater = null
 	_courier = null
 	_bramble = null
-	_model = _MODELS[kind].instantiate()
+	_model = plugin_model if plugin_model else _MODELS[kind].instantiate()
 	add_child(_model)
 	_rig = _model.get_node("Root")
-	_model.scale = Vector3.ONE * (Courier.WORLD_SCALE if kind == "player" else .841)
+	_model.scale = Vector3.ONE * (Courier.WORLD_SCALE if kind == "player" else .841 * _plugin_scales.get(kind, 1.))
 	_upright_model = _model.transform
 	_knockout = .0
 	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
 		_part[node.name] = node
 		if node is MeshInstance3D:
-			node.material_override = _paint
+			# Plugin characters keep the materials authored in their GLB.
+			if not plugin_model: node.material_override = _paint
 			# Keep facial features and hands intact on reduced-detail views.
 			node.lod_bias = 3.
 	if kind == "rabbit":
@@ -243,6 +264,11 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_gait.setup(_part, kind)
 	if _part.has(&"Pencil"):
 		_pen_rest = _part[&"Pencil"].transform
+	_forearm_rest = _part[&"ForearmL"].position
+	# Crew heads sit on the shared neck. A plugin character keeps its own.
+	_neck_rest = _part[&"Head"].position if plugin_model else Vector3(.0, .424, .01)
+	_hand_rest = _part[&"HandL"].position
+	frame_height = _standing_height()
 	_rig_sides.clear()
 	_resident_lids = Vector3.INF
 	_resident_jaw = Vector3.INF
@@ -301,6 +327,37 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_prepare_appearance()
 	_props_stowed = false
 	pose(.0, "", .0)
+
+
+## Make a plugin character available to setup(). Replaces an earlier builder for the same kind.
+## scale sizes the character relative to the crew without changing its rig proportions.
+static func register_kind(id: String, build: Callable, scale := 1.) -> void:
+	if _MODELS.has(id): return
+	_plugin_models[id] = build
+	_plugin_scales[id] = scale
+
+
+static func unregister_kind(id: String) -> void:
+	_plugin_models.erase(id)
+	_plugin_scales.erase(id)
+
+
+static func has_kind(id: String) -> bool:
+	return _MODELS.has(id) or _plugin_models.has(id)
+
+
+static func plugin_kinds() -> Array[String]:
+	return _plugin_models.keys()
+
+
+## True for Kitt, whose body includes the courier rig used by gust travel.
+func has_courier() -> bool:
+	return _courier != null
+
+
+## True for a character contributed by a plugin package.
+func from_plugin() -> bool:
+	return not _MODELS.has(kind)
 
 
 ## Mount an alternate mesh on the standing rig before the first pose.
@@ -376,7 +433,7 @@ func set_style(index: int) -> void:
 
 ## Dress a worker without changing its rig, pose or resident's base style.
 func set_agent_outfit(palette: int, accessory: int) -> void:
-	if kind == "player" or not _model: return
+	if kind == "player" or not _model or from_plugin(): return
 	palette = clampi(palette, -1, AGENT_PALETTES - 1)
 	accessory = clampi(accessory, 0, AGENT_ACCESSORIES - 1)
 	if palette == agent_palette and accessory == agent_accessory: return
@@ -399,6 +456,36 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 	for cap in [&"Beanie", &"Sailor"]:
 		if _part.has(cap):
 			_part[cap].visible = accessory != _WARDROBE.BERET
+
+
+## The box of the head's own meshes in the head's space, without the eyes and brows.
+func head_box() -> AABB:
+	var head: Node3D = _part.get(&"Head")
+	var box := AABB()
+	if not head: return box
+	var meshes: Array[MeshInstance3D] = []
+	if head is MeshInstance3D: meshes.append(head)
+	for child: Node in head.get_children():
+		if child is MeshInstance3D and not _part.values().has(child) and not _accessories.values().has(child): meshes.append(child)
+	for i in meshes.size():
+		var mesh := meshes[i]
+		var local := mesh.get_aabb() if mesh == head else mesh.transform * mesh.get_aabb()
+		box = local if i == 0 else box.merge(local)
+	return box
+
+
+func _standing_height() -> float:
+	var top := 0.
+	for node: Node in _rig.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var to_actor := Transform3D.IDENTITY
+		var at: Node = mesh
+		while at and at != self:
+			if at is Node3D: to_actor = (at as Node3D).transform * to_actor
+			at = at.get_parent()
+		var box := to_actor * mesh.get_aabb()
+		top = maxf(top, box.end.y)
+	return top
 
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
@@ -438,7 +525,7 @@ func show_phone_model(enabled: bool) -> void:
 
 
 func _dress() -> void:
-	if not _model:
+	if not _model or from_plugin():
 		return
 	var row: Array = _SWATCHES[style].duplicate()
 	if kind == "player":
@@ -578,6 +665,19 @@ func caption_anchor() -> Vector3:
 	if _knockout > .0:
 		return head_center() + up * .18
 	return global_position + attention_offset + up * (pick_height() + .12)
+
+
+## Sit on a low seat whose top is `height` metres above the feet, such as a piano bench or a
+## toilet: folds the knees so the feet stay on the floor and returns how far to raise (or,
+## below zero, lower) the body's origin so the hips rest on the seat. 0 goes back to a chair.
+func perch(height: float) -> float:
+	if height <= .0 or not _model:
+		_gait.seat_knee = -1.
+		return .0
+	var s: float = _model.scale.y
+	var hip := height + .045 * s
+	_gait.seat_knee = _gait.fold_for(hip / s)
+	return hip - _gait.seat_pelvis.y * s
 
 
 func set_interest(world_point: Vector3 = Vector3.INF) -> void:
@@ -767,7 +867,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var angles := Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
 			+ .208 * (_motion - _pickup + stoop) - .178 * uphill * move * _carry
-			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
+			+ .046 * _stow - .066 * _joy + .052 * _sleepy + ride_lean,
 		.113 * swing + .026 * idle * sin(_age * 1.35) + _lean
 			+ .067 * _wave + .17 * _stow + .023 * _work * sin(_age * 2.6),
 		(.084 if kind == "auk" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
@@ -853,7 +953,7 @@ func _head(breath: float, idle: float) -> void:
 	var hello := _wave * (.044 * sin(_age * 7.2) - .039)
 	var nod := .048 * sin(_age * 1.83)
 	var pensive := .123 + .039 * cos(_age * 2.61)
-	var neck := Vector3(.0, .424 + .012 * _work, .01 - .066 * _work - .017 * _sleepy)
+	var neck := _neck_rest + Vector3(.0, .012 * _work, -.066 * _work - .017 * _sleepy)
 	neck.z += .069 * _sit * (1. - _work) * (_joy + _wave + _thinking)
 	head.position = neck
 	var angles := Vector3(
@@ -1101,8 +1201,8 @@ func _arm(i: int, breath: float) -> void:
 	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	if amount == .0 and _sit == .0 and _motion == .0 and not _daily.active and not _field and not _courier:
 		# Keep the full swing and palm pose when no action needs inverse kinematics.
-		var elbow_pose := Transform3D(elbow_basis, _FOREARM_REST)
-		var wrist_pose := Transform3D(wrist_basis, _HAND_REST)
+		var elbow_pose := Transform3D(elbow_basis, _forearm_rest)
+		var wrist_pose := Transform3D(wrist_basis, _hand_rest)
 		upper.transform = shoulder_pose
 		lower.transform = elbow_pose
 		hand.transform = wrist_pose
@@ -1175,6 +1275,12 @@ func _arm(i: int, breath: float) -> void:
 		target += Vector3(.061 * s, .128, -.064) * arc * amount
 	if (at_desk or kind == "player") and _thinking + _sleepy > .0001 and amount > .001:
 		target = _at_cheek(target / amount) * amount
+	if ride > .0:
+		# Hands on the handlebars or the steering wheel.
+		var bars := Vector3(s * ride_grip.x, ride_grip.y, ride_grip.z)
+		var rest := target / amount if amount > .0001 else bars
+		amount = lerpf(amount, 1., ride)
+		target = rest.lerp(bars, ride) * amount
 	if _field and _field.amount[i] > .0:
 		target = target.lerp(_field_palm(i), _field.amount[i])
 		amount = lerpf(amount, 1., _field.amount[i])
@@ -1193,8 +1299,8 @@ func _arm(i: int, breath: float) -> void:
 	else:
 		# Restore the resting lengths after a reach. Walking without a
 		# target only rotates the joints.
-		if lower.position != _FOREARM_REST: lower.position = _FOREARM_REST
-		if hand.position != _HAND_REST: hand.position = _HAND_REST
+		if lower.position != _forearm_rest: lower.position = _forearm_rest
+		if hand.position != _hand_rest: hand.position = _hand_rest
 	if checking > .001:
 		# Twist around the forearm axis after IK so the face points toward
 		# the wearer's eyes while the palm stays at its solved position.
@@ -1221,9 +1327,10 @@ func _solve_arm(upper: Node3D, lower: Node3D, hand: Node3D, target: Vector3, amo
 	if not direction.is_finite() or direction.length_squared() < .000001:
 		amount = .0
 		direction = Vector3.ZERO
-	var stretch := clampf((direction.length() - .319 + .042 * grip) * .5, .0, .033 + .013 * grip) * amount
-	lower.position = Vector3(.0, -.163 - stretch, .005)
-	hand.position = Vector3(.0, -.117 - stretch, -.005)
+	var full := _forearm_rest.length() + _hand_rest.length() + .039
+	var stretch := clampf((direction.length() - full + .042 * grip) * .5, .0, .033 + .013 * grip) * amount
+	lower.position = _forearm_rest + Vector3.DOWN * stretch
+	hand.position = _hand_rest + Vector3.DOWN * stretch
 	if amount < .0001:
 		return
 	var palm := hand.position + hand.basis * Vector3(.0, -.042, .006) * (1. - grip)

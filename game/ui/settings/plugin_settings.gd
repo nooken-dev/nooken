@@ -101,6 +101,12 @@ func cancel_prompt() -> bool:
     return true
 
 
+## Return to a place on the page once the list it was hidden with has its height again.
+func _scroll_back(offset: int) -> void:
+    await _scroll.get_tree().process_frame
+    if is_instance_valid(_scroll): _scroll.scroll_vertical = offset
+
+
 func _refresh(focus_action := &"") -> void:
     if not is_instance_valid(_list) or not _list.is_inside_tree(): return
     var entries: Array[Dictionary] = _manager.list_plugins()

@@ -89,7 +89,7 @@ impl Land {
         let objects = neighbors.chain(iter::once((&item.id, item)));
         let changed = HashSet::from([item.id.clone()]);
 
-        self.validate_objects(objects.clone(), Some(&changed))?;
+        self.validate_objects(objects.clone(), Some(&changed), false)?;
         // This put changes neither terrain nor covers. Only the candidate
         // needs surface validation, including the same-pose exemption.
         placement::validate(self, self, &changed, false, iter::once(item))?;

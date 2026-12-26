@@ -11,6 +11,13 @@ const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
+const AtriumPiano := preload("res://plugins/bundled/atrium_piano.gd")
+const AtriumGideon := preload("res://plugins/bundled/atrium_gideon/atrium_gideon.gd")
+const AtriumUI := preload("res://plugins/bundled/atrium_ui/atrium_ui.gd")
+const AtriumWorld := preload("res://plugins/bundled/atrium_world.gd")
+const AtriumPark := preload("res://plugins/bundled/atrium_park.gd")
+const AtriumOffice := preload("res://plugins/bundled/atrium_office.gd")
+const GIDEON_BAY: Array[GDScript] = [AtriumPiano, AtriumGideon, AtriumUI, AtriumWorld, AtriumPark, AtriumOffice]
 const Optional := preload("res://plugins/host/optional.gd")
 const LocalService := preload("res://plugins/host/local_service.gd")
 const Visitors := preload("res://plugins/host/visitors.gd")
@@ -76,6 +83,12 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
         var record := Optional.definition(name)
         if record.is_empty(): continue
         records[record.manifest.id] = record
+    # The Gideon Bay behaviour plugins share one opt-in default (game.toml [plugins] gideon_bay_enabled).
+    for entry: GDScript in GIDEON_BAY:
+        records[entry.ID] = {"manifest": entry.MANIFEST, "bundled": true,
+            "script": entry, "badge": entry.BADGE, "default_enabled": U.Config.flag("plugins", "gideon_bay_enabled", false)}
+        records[entry.ID].error = Release.minimum_error(entry.MANIFEST.min_game_version)
+        records[entry.ID].blocked = not records[entry.ID].error.is_empty()
     return records
 
 
@@ -98,6 +111,7 @@ func setup(controller) -> void:
     _visitors.app = _app
     add_child(_local_service)
     _local_service.response.connect(_local_response)
+    _app.stage.player_changed.connect(_on_player_changed)
     add_child(file_viewers)
     file_viewers.setup(_app, self)
     add_child(_timer)
@@ -109,8 +123,9 @@ func setup(controller) -> void:
     _app.stage.area_changed.connect(_on_area_changed)
     _app.stage.footpath.walking_path_drawn.connect(_on_walking_path_drawn)
     set_process(false)
-    for id: String in _records:
-        if _enabled(id):
+    # A plugin that replaces older ones removes them while this loop runs.
+    for id: String in _records.keys():
+        if _records.has(id) and _enabled(id):
             _records[id].error = _activate(id)
     player_characters.setup(_app)
 
@@ -163,6 +178,47 @@ func settings_sections(id := "") -> Array:
         if record.bundled and not record.get("blocked", false):
             sections.append_array(record.manifest.get("settings_sections", []))
     return sections
+
+
+func characters() -> Array[Dictionary]:
+    return _content.characters()
+
+
+func play_character(key: String) -> String:
+    return _content.play_character(key)
+
+
+## Walk as the character the settings name now, after they change outside the picker.
+func restore_character() -> void:
+    _content.restore_character()
+
+
+func _on_player_changed(actor: Node3D) -> void:
+    player_characters.body_changed()
+    call_hook(&"player_changed", [actor])
+
+
+## Bring a character to stand beside the player without switching to it.
+func call_character(key: String) -> String:
+    return _content.call_character(key)
+
+
+## Where each character you aren't playing stands: {base: {"kind", "area", "x", "z", "yaw"}}.
+func character_spots() -> Dictionary:
+    return _content.cast.spots()
+
+
+func idle_character(base: String) -> Node3D:
+    return _content.cast.body(base)
+
+
+## True while a plugin has taken the keyboard from walking, such as a piano being played.
+func walking_held() -> bool:
+    return true in call_hook(&"hold_walking", [])
+
+
+func next_character() -> String:
+    return _content.next_character()
 
 
 func content_plugins() -> Array[Dictionary]:
@@ -644,6 +700,17 @@ func _activate(id: String) -> String:
             return problem
         _active[id].location = provider
     _records[id].manifest = manifest
+    # Load the collections first: a package that can't turn on leaves older ones in place.
+    var collections := _content.register_collections(id, manifest)
+    if collections:
+        _deactivate(id)
+        return collections
+    _replace_older(id, manifest)
+    _content.register_characters(id, manifest)
+    _content.register_places(id, manifest)
+    _content.finish_handover()
+    # Pieces saved in the package's own places get their roles once those places are back.
+    if manifest.get("collections", []) and _app and _app.is_node_ready(): _app.db.give_roles()
     for viewer: Dictionary in manifest.viewers:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, Package.localized(manifest, viewer.name, 60), viewer.extensions, FileViewers.PAGE,
@@ -652,6 +719,55 @@ func _activate(id: String) -> String:
         U.set_plugin_appearance(id, manifest.colors, manifest.color_overrides, manifest.host_theme, data.interface_fonts)
     if _running: _start_external(id)
     return ""
+
+
+## A plugin that replaces older ones by the same author takes over when it turns on.
+## The older packages are removed, the player's character choices carry over, and
+## their old Builder collection folders are kept aside in Shared Objects/.replaced.
+## A place that replaces an older one keeps its key and area, so saved pieces,
+## travel and returns need no change.
+func _replace_older(id: String, manifest: Dictionary) -> void:
+    var olds: Array = manifest.get("replaces", [])
+    if olds.is_empty(): return
+    _content.begin_handover(id, manifest)
+    for old: String in olds:
+        if _records.has(old) and not _records[old].bundled:
+            var problem := remove_plugin(old)
+            if problem: push_warning("Couldn’t remove %s: %s" % [old, problem])
+    var characters: Array = manifest.characters.map(func(item: Dictionary): return item.id)
+    var settings: Dictionary = _app.db.settings
+    var moved := func(kind: Variant) -> Variant:
+        if not kind is String or kind.get_slice_count(":") != 2: return kind
+        var owner: String = kind.get_slice(":", 0)
+        return id + ":" + kind.get_slice(":", 1) if owner in olds and kind.get_slice(":", 1) in characters else kind
+    var before := settings.duplicate(true)
+    settings.character = moved.call(settings.get("character"))
+    if settings.character == null: settings.erase("character")
+    var cast: Variant = settings.get("cast")
+    if cast is Dictionary:
+        var carried := {}
+        for base: Variant in cast:
+            var spot: Variant = cast[base]
+            if spot is Dictionary and spot.has("kind"): spot.kind = moved.call(spot.kind)
+            carried[moved.call(base)] = spot
+        settings.cast = carried
+    if settings != before: _app.db.persist("settings", settings)
+    _set_aside_collections(olds, manifest)
+
+
+func _set_aside_collections(olds: Array, manifest: Dictionary) -> void:
+    var root: String = Platform.host_path(_app.db.shared_objects.directory)
+    for collection: Dictionary in manifest.get("collections", []):
+        var folder := root.path_join(collection.id)
+        var text := FileAccess.get_file_as_string(folder.path_join("collection.json"))
+        if not text: continue
+        var place: Variant = JSON.parse_string(text).get("place", "") if JSON.parse_string(text) is Dictionary else ""
+        if not place is String or place.get_slice(":", 0) not in olds: continue
+        var aside := root.path_join(".replaced")
+        DirAccess.make_dir_recursive_absolute(aside)
+        var target := aside.path_join("%s-%d" % [collection.id, int(Time.get_unix_time_from_system())])
+        if DirAccess.rename_absolute(folder, target) != OK:
+            push_warning("Couldn’t set aside the old %s collection." % collection.id)
 
 
 func _deactivate(id: String) -> void:

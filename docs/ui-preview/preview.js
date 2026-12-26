@@ -27,6 +27,7 @@ const guidePages={
   'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
   'guide-hermes':['Hermes Agent','agent'],
+  'guide-gideon-bay':['Gideon Bay','travel'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }

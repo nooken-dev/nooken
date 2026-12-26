@@ -392,6 +392,10 @@ func advance(dt: float, animate := true) -> void:
             if work.passage and not work.selectable():
                 guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
                 continue
+            # A follower riding in the player's vehicle stays in its seat.
+            if world.driving.carries(guest.actor):
+                guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
+                continue
             if work.live=="failed":
                 work.props.clear(world)
                 guest.actor.set_assignment("")

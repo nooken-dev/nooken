@@ -870,10 +870,11 @@ func handle(event: InputEventMouse) -> bool:
     var at := event.position * density
     if _drag:
         if event is InputEventMouseMotion:
-            _motion(at)
+            var step := _motion(at)
+            _island_hint(event.position, event.shift_pressed, _managed() and step == "Move")
         if event is InputEventMouseButton and not event.pressed and _interaction.release_matches(event.button_index):
             _motion(at)
-            _release_drag(at)
+            _release_drag(at, event.shift_pressed)
         return true
     var frame_at := _frame_point(event.position)
     var edge := _edge_at(frame_at)
@@ -901,15 +902,22 @@ func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
     _interaction.begin_drag(at, edge, button, _managed(), locked, restore)
     if _wayland_drag(): _resize_timer.stop()
 
-func _release_drag(at: Vector2) -> void:
+func _release_drag(at: Vector2, shift := false) -> void:
     var result: Dictionary = _interaction.release()
     if _resize_timer: _resize_timer.stop()
+    desk.spatial.say(at / density, "")
     if result.has("title"):
         var displays = desk.app.companions
         displays.clear_app_drag()
         if result.moved:
             var target := _app_drop(at, result.anchor)
             if not target.is_empty() and displays.move_app(id, target.output, target.at): return
+            if not result.tile and _left_desktop(at / density, shift):
+                # It stands in the world now; its place on the desktop stays where it was.
+                _place(result.origin)
+                space.cancel_preview()
+                _visual.queue_redraw()
+                return
         if result.unpin: centered = false
         if result.moved: space.drop_title(id, at, result.tile, result.origin)
         if not centered and not allocated.has_area(): _places[id] = bounds.position
@@ -928,7 +936,34 @@ func _release_drag(at: Vector2) -> void:
         if _managed(): space.save_floating(id, _places.get(id, bounds.position), _saved_pixels())
     _visual.queue_redraw()
 
-func _motion(at: Vector2) -> void:
+## Letting go over the island: a board or display there takes the window,
+## or Shift stands it in the world where it was dropped.
+func _left_desktop(point: Vector2, shift: bool) -> bool:
+    if not _over_island(point): return false
+    if desk.app.has_method("screen_drop"):
+        var shown: Dictionary = desk.app.screen_drop(point, {"window": id}, true)
+        if shown.has("error"): desk.app.toast(shown.error, "help")
+        if shown: return true
+    if shift: desk.drop_in_world.call_deferred(id, point)
+    return shift
+
+## Only where the island shows through: never over another window.
+func _over_island(point: Vector2) -> bool:
+    if not desk or not desk.app or desk.app.mode or not desk.has_method("drop_in_world"): return false
+    var under: Dictionary = desk.ray_at(point)
+    return not under or under.get("id", id) == id
+
+## While a window is dragged by its title over the island: what letting go does there.
+func _island_hint(point: Vector2, shift: bool, moving: bool) -> void:
+    if not moving or not _over_island(point):
+        desk.spatial.say(point, "")
+        return
+    var screen: Dictionary = desk.app.screen_drop(point, {"window": id}, false) if desk.app.has_method("screen_drop") else {}
+    if screen.has("title"): desk.spatial.say(point, str(screen.title) + "    ·    " + L10n.text("Release to move it there"), "pin")
+    elif shift: desk.spatial.say(point, L10n.text("Release to put it here in the island"), "cube")
+    else: desk.spatial.say(point, L10n.text("Hold Shift to put it in the island"), "cube")
+
+func _motion(at: Vector2) -> String:
     var step: String = _interaction.motion(at, Time.get_ticks_msec())
     if step == "Restore":
         # Detach before reflow so a synchronous refit cannot cancel the new grab.
@@ -957,6 +992,7 @@ func _motion(at: Vector2) -> void:
             _visual.queue_redraw()
         "Outline":
             _visual.queue_redraw()
+    return step
 
 func _app_drop(at: Vector2, anchor: Vector2) -> Dictionary:
     return desk.app.companions.app_drop_target(get_window(), at / density, anchor, bounds.size / density)
@@ -977,6 +1013,7 @@ func cancel() -> bool:
     _button_down = false
     hide_edge_actions()
     if not _drag: return false
+    desk.spatial.say(Vector2.ZERO, "")
     var rollback: Dictionary = _interaction.cancel()
     if is_instance_valid(window_space): window_space.frame_cancelled(id)
     if _resize_timer: _resize_timer.stop()

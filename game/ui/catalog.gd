@@ -48,6 +48,7 @@ var visible_choices:=[]
 var pinned:Array=[]
 var _catalog_grid:GridContainer
 var _catalog_tabs:Dictionary={}
+var _catalog_parts:VBoxContainer
 var _catalog_search:LineEdit
 var _catalog_empty:Label
 var _catalog_terms:PackedStringArray
@@ -112,6 +113,9 @@ func _groups()->Array:
     var present:={"Sets":true}
     for id in _kinds():
         if db.build_kind_enabled(id):present[db.catalog[id].section]=true
+    # A place with its own pack shows only that pack, and the pack shows only there.
+    var own:=_own_pack()
+    if own:return [own]
     var groups:=CATEGORIES.filter(func(key):return present.has(key))
     var shared_groups: Array[String] = []
     for key in db.build_collections:
@@ -121,13 +125,61 @@ func _groups()->Array:
         if key.begins_with(db.SharedObjects.PREFIX):shared_groups.append(key)
         elif not places:groups.append(key)
         elif db.catalog_location(db.area) in places:groups.push_front(key)
+        elif db.location_accepts(db.area, places):groups.append(key)
     groups.append_array(shared_groups)
     return groups
 
 func _label(group:String)->String:
     if group=="Homes" and not db.kind_available("house"):return L10n.text("Rooms")
-    var words: String = db.build_collections.get(group, {}).get("name", group)
+    var collection:Dictionary=db.build_collections.get(group,{})
+    var place:String=db.place_name(collection.get("place",""))
+    var words:String=place if place else collection.get("name",group)
     return words if group.begins_with(db.SharedObjects.PREFIX) else L10n.text(words)
+
+## The current place's own Builder pack, or "" when it has none.
+func _own_pack()->String:
+    var key:String=db.SharedObjects.PREFIX+db.location_of(db.area)
+    if not db.build_collections.has(key):return ""
+    for id in db.shared_objects.entries:
+        if db.catalog.get(id,{}).get("section")==key and db.build_kind_enabled(id):return key
+    return ""
+
+## A place pack's sections, one per collection, in name order.
+func _parts(group:String)->Array:
+    var parts:=[]
+    for id in db.shared_objects.entries:
+        var spec:Dictionary=db.catalog.get(id,{})
+        if spec.get("section")==group and spec.has("part") and spec.part not in parts and db.build_kind_enabled(id):parts.append(spec.part)
+    parts.sort()
+    return parts
+
+## "Atrium office" reads as "Office" inside the Atrium tab.
+func _part_label(group:String,part:String)->String:
+    var head:=_label(group)+" "
+    if part.length()>head.length() and part.to_lower().begins_with(head.to_lower()):
+        var rest:=part.substr(head.length())
+        return rest.left(1).to_upper()+rest.substr(1)
+    return part
+
+## Chips for a place pack's sections, under the tabs.
+func _part_chips()->void:
+    U.clear(_catalog_parts)
+    var section:String=app.args.section
+    var parts:=_parts(section)
+    if app.args.get("part","") not in parts:app.args.part=""
+    _catalog_parts.visible=parts.size()>1
+    if parts.size()<2:return
+    var chips:=Layout.tiles(_catalog_parts,parts.size()+1,U.NORMAL,U.SM)
+    for part in [""]+parts:
+        var chip:=U.secondary(chips,_part_label(section,part) if part else L10n.text("All"),_catalog_part.bind(part),"",U.TOOL)
+        U.stretch(chip)
+        U.set_choice(chip,part==app.args.part,false)
+        chip.name="CatalogPart"+(part.validate_node_name() if part else "All")
+
+func _catalog_part(part:String)->void:
+    app.args.part=part
+    _part_chips()
+    _filter_catalog(_catalog_search.text)
 
 func _kinds() -> Array:
     return U.Art.IDS + db.shared_objects.entries.keys()
@@ -165,6 +217,8 @@ func _catalog(params:Dictionary):
         U.set_choice(tab,group==params.section,false)
         tab.name="Catalog"+group
         _catalog_tabs[group]=tab
+    _catalog_parts=U.col(results,0)
+    _part_chips()
     _catalog_search=U.input(results,L10n.text("Find in %s") % _label(params.section),params.get("query",""))
     _catalog_search.name="CatalogSearch"
     _catalog_search.accessibility_name=_catalog_search.placeholder_text
@@ -182,7 +236,9 @@ func _catalog_section(group:String):
     if group==app.args.section:return
     U.set_choice(_catalog_tabs[app.args.section],false,false)
     app.args.section=group
+    app.args.part=""
     U.set_choice(_catalog_tabs[group],true,false)
+    _part_chips()
     _catalog_search.placeholder_text=L10n.text("Find in %s") % _label(group)
     _catalog_search.accessibility_name=_catalog_search.placeholder_text
     _catalog_search.text=""
@@ -229,9 +285,22 @@ func _populate(choices:Control,group:String):
         _tile(choices,"station",L10n.text("Workstation"),"computer")
         _tile(choices,"atelier",L10n.text("Print shop"),"plotter")
     if group=="Media":_tile(choices,"screening",L10n.text("Movie night"),"tv")
+    var sheet:bool=app.mode=="build_catalog"
+    var parts:={}
     for kind in _kinds():
         if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=group:continue
-        _tile(choices,kind,db.catalog_name(kind),kind)
+        var part:String=db.catalog[kind].get("part","")
+        if sheet and app.args.get("part","") not in ["",part]:continue
+        if not parts.has(part):parts[part]=[]
+        parts[part].append(kind)
+    var order:=parts.keys()
+    order.sort()
+    for part in order:
+        # The dock labels each section of a place pack; the catalog has section chips.
+        if part and not sheet and order.size()>1:
+            var caption:=U.txt(choices,_part_label(group,part),U.SMALL,U.SOFT,U.HEAVY)
+            caption.name="BuildPart"+part.validate_node_name()
+        for kind in parts[part]:_tile(choices,kind,db.catalog_name(kind),kind)
 
 func queue():
     if not pending:
@@ -474,7 +543,7 @@ func _pin_event(event:InputEvent,id:String):
 func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bool:
     if app.mode=="build" and category=="Pins":return id in pinned
     var collection:Dictionary=db.build_collections.get(section,{})
-    var extra:String=collection.get("terms","")+" "+collection.get("search",{}).get(id,"")
+    var extra:String=collection.get("terms","")+" "+collection.get("search",{}).get(id,"")+" "+db.catalog.get(id,{}).get("part","")
     var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+_label(section)+" "+_search_words(id)).to_lower()
     for word in terms:
         if not haystack.contains(word):return false
@@ -502,27 +571,31 @@ func _rank(id:String,label:String,text:String)->int:
 func _results():
     for id in visible_choices:buttons.erase(id)
     visible_choices=[]
+    # Search can run before the dock is drawn, or after it closed.
+    if not is_instance_valid(list_row):return
     U.clear(list_row)
     var terms:=query.strip_edges().replace("_"," ").to_lower().split(" ",false)
     var options:=[]
-    for section in db.build_collections:
+    var own:=_own_pack()
+    for section in ([] if own else db.build_collections.keys()):
         for entry in db.build_collections[section].layouts:
             if not b.layouts.available(entry):continue
             if _matches(entry.uid,entry.name,section,terms):
                 options.append([entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style)])
-    for entry in db.journal.layouts:
+    for entry in ([] if own else db.journal.layouts):
         if not b.layouts.available(entry):continue
         if _matches(entry.uid,entry.name,"Sets",terms):
             options.append([entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style)])
-    if db.outdoors(db.area) and _matches("project_home",L10n.text("Project home"),"Homes Sets Studio",terms):
+    if not own and db.outdoors(db.area) and _matches("project_home",L10n.text("Project home"),"Homes Sets Studio",terms):
         options.append(["project_home","Project home","house",Callable(),-1])
-    for id in ["room","station","atelier","screening"]:
+    for id in ([] if own else ["room","station","atelier","screening"]):
         if _matches(id,NAMES[id],"Sets",terms):
             options.append([id,NAMES[id],{"room":"house","station":"computer","atelier":"plotter","screening":"tv"}[id],Callable(),-1])
     for id in _kinds():
         if not db.build_kind_enabled(id):continue
         var spec:Dictionary=db.catalog[id]
         if spec.section not in CATEGORIES and not db.build_collections.has(spec.section):continue
+        if own and spec.section!=own:continue
         var words: String = db.catalog_name(id)
         if _matches(id,words,spec.section,terms):options.append([id,words,id,Callable(),-1])
     if category=="Pins":

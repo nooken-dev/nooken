@@ -582,8 +582,8 @@ func storage(params:Dictionary):
     if o.kind in ["sorter","nas","plotter"]:
         U.secondary(nav,L10n.text("Controls"),app.open.bind("machine",{"id":holder}),"settings")
     if cap==1 and contents:
-        if o.kind in db.PLAYERS and contents[0].kind!="photo":U.secondary(nav,L10n.text("Play"),_play.bind(holder),"play")
-        if o.kind in db.PHOTO_FRAMES and contents[0].kind=="photo":U.secondary(nav,L10n.text("View"),app.open.bind("photo",{"id":contents[0].id,"frame":holder}),"eye")
+        if db.role(o) in db.PLAYERS and contents[0].kind!="photo":U.secondary(nav,L10n.text("Play"),_play.bind(holder),"play")
+        if db.role(o) in db.PHOTO_FRAMES and contents[0].kind=="photo":U.secondary(nav,L10n.text("View"),app.open.bind("photo",{"id":contents[0].id,"frame":holder}),"eye")
     if o.holder=="bag":
         var held:bool=db.hand==holder
         U.secondary(nav,L10n.text("Free hands") if held else L10n.text("Hold"),app.equip.bind("" if held else holder),"bag")
@@ -614,7 +614,7 @@ func _insert(id:String,into:String):
     app.deliver(id,into,_store.bind(id,into),Vector2.INF,app.mode=="storage")
 
 func _store(id:String,into:String):
-    var kind:String=db.objects[into].kind
+    var kind:String=db.role(db.objects[into])
     var note:String=db.transfer(id,into,true)
     if note:app.toast(note,"help");return
     app.sound.inserted(db.objects[id].kind)

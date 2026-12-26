@@ -2903,9 +2903,6 @@ msgstr "选择左侧的、右侧的或头部的可磨损套座。"
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "可选择一个或多个角色。新来的智能体会优先使用空闲角色。"
 
-msgid "Choose open ground."
-msgstr "选择空地。"
-
 msgid "Choose Personal apps for your original login."
 msgstr "选择“个人应用”以使用原来的登录账号。"
 
@@ -13071,9 +13068,6 @@ msgstr "程序坞和启动器将显示此名称。在这台电脑上重新打开
 msgid "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 msgstr "使用 TOML 代替被支持的设置的保存选项。 使用错误的保存选项优先。 配置设置留在保存中, 所以删除覆盖可以恢复被保存的选项。"
 
-msgid "Use type model or character and an optional PNG filename."
-msgstr "使用型号或字符以及可选的 PNG 文件名。"
-
 msgid "Use unique contribution IDs of up to 40 lowercase characters."
 msgstr "使用最多40个小写字符的独特贡献代号。"
 
@@ -15044,6 +15038,600 @@ msgstr "正在选择的截图区域的轮廓和尺寸标签。"
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "角落中截图预览周围的细边框。"
 
+msgid "Release to move it there"
+msgstr "松开即可移到那里"
+
+msgid "Release to put it here in the island"
+msgstr "松开即可放在岛上的这里"
+
+msgid "Hold Shift to put it in the island"
+msgstr "按住 Shift 可放到岛上"
+
+msgid "Switch character"
+msgstr "切换角色"
+
+msgid "Go to the piano and sit (Atrium)"
+msgstr "走到钢琴前坐下（Atrium）"
+
+msgid "Draw or sheathe the practice sword (Atrium)"
+msgstr "拔出或收起练习剑（Atrium）"
+
+msgid "Esc to cancel"
+msgstr "按 Esc 取消"
+
+msgid "Give place as a plugin place ID, such as example.plugin:yard."
+msgstr "请将 place 填写为插件地点 ID，例如 example.plugin:yard。"
+
+msgid "Use type model, character or vehicle and an optional PNG filename."
+msgstr "type 请使用 model、character 或 vehicle，并可附带 PNG 文件名。"
+
+msgid "Give acts_as as the ID of a Nooken piece, such as table, on a model."
+msgstr "请在模型上将 acts_as 填写为 Nooken 物件的 ID，例如 table。"
+
+msgid "Go to the Atrium office or place a board to use it."
+msgstr "前往 Atrium 办公室或放置一块看板即可使用。"
+
+msgid "Open apps"
+msgstr "打开的应用"
+
+msgid "Or drag from an app or a photo straight onto the screen. Anyone in the office can see it. An app stops when it closes."
+msgstr "也可以把应用或照片直接拖到屏幕上。办公室里的所有人都能看到。应用关闭后便不再显示。"
+
+msgid "No open app on this desk. Open one from a Computer and it shows up here."
+msgstr "这张桌上没有打开的应用。从电脑打开一个，它就会出现在这里。"
+
+msgid "No photos yet. Drop an image into Pockets and it shows up here."
+msgstr "还没有照片。把图片放进口袋，它就会出现在这里。"
+
+msgid "Clear the board"
+msgstr "清空看板"
+
+msgid "Everyone is back at the office."
+msgstr "大家都回到办公室了。"
+
+msgid "You’re at the office."
+msgstr "你已在办公室。"
+
+msgid "Atrium office board"
+msgstr "Atrium 办公室看板"
+
+msgid "The Atrium's office board shows an open app or a photo, desk screens follow the open project, and your agents walk the office as penguins."
+msgstr "Atrium 的办公室看板可显示打开的应用或照片，桌面屏幕会跟随当前打开的项目，你的智能体会以企鹅形象在办公室里走动。"
+
+msgid "Sitting at the %s  ·  E or a walking key to stand"
+msgstr "已坐在%s旁  ·  按 E 或移动键站起"
+
+msgid "%s shows %s"
+msgstr "%s正在显示%s"
+
+msgid "Show any open app window here, or a photo. You can also drag a window or a photo onto the screen."
+msgstr "可在此显示任意打开的应用窗口或照片。也可以把窗口或照片拖到屏幕上。"
+
+msgid "No app windows are open. Open one from Apps, then choose it here."
+msgstr "没有打开的应用窗口。请先从“应用”打开一个，再在此选择。"
+
+msgid "No photos on the island yet. Import one into your pockets."
+msgstr "岛上还没有照片。请导入一张到口袋里。"
+
+msgid "Use window"
+msgstr "使用窗口"
+
+msgid "Atrium office pieces"
+msgstr "Atrium 办公室物件"
+
+msgid "The Atrium desks, boards, cabinets and screens work like the island’s own computer, board, cabinet, mailbox and screens."
+msgstr "Atrium 的桌子、看板、柜子和屏幕与岛上自带的电脑、看板、文件柜、邮箱和屏幕功能相同。"
+
+msgid "Goal!  %s"
+msgstr "进球！  %s"
+
+msgid "Parks and pitches"
+msgstr "公园与球场"
+
+msgid "Slides, swings, benches, fountains and football in places that mark them."
+msgstr "在标记了相应位置的地点提供滑梯、秋千、长椅、喷泉和足球。"
+
+msgid "Play tune  T"
+msgstr "播放乐曲  T"
+
+msgid "Stand up  Esc"
+msgstr "站起  Esc"
+
+msgid "Playable piano"
+msgstr "可弹奏的钢琴"
+
+msgid "Walk up to a Builder piano and press E (or P) to sit and play it with your keyboard."
+msgstr "走到建造目录中的钢琴旁，按 E（或 P）坐下，用键盘弹奏。"
+
+msgid "The town map is in the Atrium."
+msgstr "小镇地图在 Atrium 中。"
+
+msgid "Town map    N"
+msgstr "小镇地图    N"
+
+msgid "Map  N"
+msgstr "地图  N"
+
+msgid "Gideon  G"
+msgstr "Gideon  G"
+
+msgid "Find a place or plot"
+msgstr "查找地点或地块"
+
+msgid "No matching places."
+msgstr "没有匹配的地点。"
+
+msgid "Set route"
+msgstr "设定路线"
+
+msgid "Land to travel there. The route stays on your chart."
+msgstr "降落后即可前往。路线会保留在地图上。"
+
+msgid "Walk there"
+msgstr "步行前往"
+
+msgid "Drive there"
+msgstr "驾车前往"
+
+msgid "Go there"
+msgstr "前往"
+
+msgid "You’re at %s."
+msgstr "你已到达%s。"
+
+msgid "The walk stopped. The route is still on your chart."
+msgstr "步行已停止。路线仍在地图上。"
+
+msgid "Gideon offline"
+msgstr "Gideon 离线"
+
+msgid "Nooken can’t reach Gideon right now. The stations fill in again when it’s back. Nothing here changes Gideon."
+msgstr "Nooken 目前无法连接 Gideon。恢复后各站点会重新显示内容。此处的操作不会更改 Gideon。"
+
+msgid "Find a station or a shortcut"
+msgstr "查找站点或快捷键"
+
+msgid "Stations"
+msgstr "站点"
+
+msgid "Town"
+msgstr "小镇"
+
+msgid "Search %s"
+msgstr "搜索%s"
+
+msgid "Read-only view of Gideon. Open Gideon to change anything."
+msgstr "Gideon 的只读视图。如需更改，请打开 Gideon。"
+
+msgid "Nothing matches that search."
+msgstr "没有匹配的结果。"
+
+msgid "All %s"
+msgstr "全部%s"
+
+msgid "Atrium town map and stations"
+msgstr "Atrium 小镇地图与站点"
+
+msgid "In the Atrium: N opens the town map, with search and routes."
+msgstr "在 Atrium 中：按 N 打开小镇地图，可搜索和规划路线。"
+
+msgid "Pick a vehicle to walk to it and get in. Park at a bay or pump to refuel."
+msgstr "选择一辆载具，走过去并上车。停在车位或加油机旁即可加油。"
+
+msgid "%s  ·  %s  ·  fuel %d%%  ·  %d m"
+msgstr "%s  ·  %s  ·  燃料 %d%%  ·  %d 米"
+
+msgid "Drive"
+msgstr "驾驶"
+
+msgid "Place details"
+msgstr "地点细节"
+
+msgid "Sliding doors, working toilets, rides, rotors, horns and headlights in places that mark them."
+msgstr "在标记了相应位置的地点提供滑动门、可用的卫生间、游乐设施、旋翼、喇叭和车灯。"
+
+msgid "The headset can’t be shown on this character. VR screens still work."
+msgstr "此角色无法显示头显。VR 屏幕仍可使用。"
+
+msgid "VR is off while you change character. Press V to put the headset back on."
+msgstr "切换角色时 VR 已关闭。按 V 重新戴上头显。"
+
+msgid "A playable character needs exactly one %s part."
+msgstr "可操控角色必须有且仅有一个 %s 部件。"
+
+msgid "A playable character needs a %s part. See Playable characters in the plugin guide."
+msgstr "可操控角色需要 %s 部件。请参阅插件指南中的 Playable characters。"
+
+msgid "Put the Root part at the top of the character's scene."
+msgstr "请将 Root 部件放在角色场景的顶层。"
+
+msgid "Attach %s directly to %s in a playable character."
+msgstr "在可操控角色中，请将 %s 直接连接到 %s。"
+
+msgid "Give the %s part of a playable character a mesh."
+msgstr "请为可操控角色的 %s 部件添加网格。"
+
+msgid "Place %s with a translation, not a matrix."
+msgstr "请使用平移而非矩阵来放置 %s。"
+
+msgid "Put Body at the crew hip position %s. Use the character scale to change its size."
+msgstr "请将 Body 放在角色骨架的髋部位置 %s。如需改变大小，请使用角色缩放。"
+
+msgid "Put Thigh%s at hip height .437, from .05 to .16 to the %s of the middle."
+msgstr "请将 Thigh%s 放在髋部高度 .437，距中线 .05 到 .16，方向为 %s。"
+
+msgid "Hang %s%s straight below its parent, %s to %s down."
+msgstr "请将 %s%s 垂直悬挂在父部件下方 %s 到 %s 处。"
+
+msgid "Keep Foot%s at least .02 above the ground."
+msgstr "请让 Foot%s 至少高出地面 .02。"
+
+msgid "Give %sL and %sR the same length."
+msgstr "请让 %sL 与 %sR 长度相同。"
+
+msgid "Enable this plugin before calling its character."
+msgstr "请先启用此插件，再召唤其角色。"
+
+msgid "You are playing this character."
+msgstr "你正在操控此角色。"
+
+msgid "Enable this plugin before playing as its character."
+msgstr "请先启用此插件，再操控其角色。"
+
+msgid "Wait until you land, then try again."
+msgstr "请等降落后再试。"
+
+msgid "Get out of the vehicle, then try again."
+msgstr "请先下车，然后再试。"
+
+msgid "Couldn’t load this character."
+msgstr "无法加载此角色。"
+
+msgid "List in replaces up to 4 other plugin IDs by the same author, such as author.old-plugin."
+msgstr "请在 replaces 中列出最多 4 个同一作者的其他插件 ID，例如 author.old-plugin。"
+
+msgid "Give a collection an ID of up to 20 characters, a name of up to 48 and an optional place ID."
+msgstr "请为收藏集提供最多 20 个字符的 ID、最多 48 个字符的名称，以及可选的地点 ID。"
+
+msgid "List 1 to 20 objects in each collection."
+msgstr "每个收藏集请列出 1 到 20 个物件。"
+
+msgid "A collection object has id, name, asset and optionally icon, type, vehicle, acts_as and top."
+msgstr "收藏集物件包含 id、name、asset，并可选填 icon、type、vehicle、acts_as 和 top。"
+
+msgid "Each collection object needs a unique ID, a name and a GLB model in the package."
+msgstr "每个收藏集物件都需要唯一的 ID、名称以及包内的 GLB 模型。"
+
+msgid "Walk around, play and build here."
+msgstr "可在此走动、玩耍和建造。"
+
+msgid "Walk around and play here. Building stays on the island."
+msgstr "可在此走动和玩耍。建造只能在岛上进行。"
+
+msgid "Return to the start"
+msgstr "返回起点"
+
+msgid "Show here"
+msgstr "在此显示"
+
+msgid "Release to show it   ·   Esc cancels"
+msgstr "松开即可显示   ·   按 Esc 取消"
+
+msgid "Playing as %s · Z to switch"
+msgstr "正在操控%s · 按 Z 切换"
+
+msgid "Call to where you are"
+msgstr "召唤到你身边"
+
+msgid "Call %s"
+msgstr "召唤%s"
+
+msgid "Drop in %s"
+msgstr "切换到%s"
+
+msgid "Outfit"
+msgstr "服装"
+
+msgid "Everyday"
+msgstr "日常"
+
+msgid "Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office) on profiles that haven't made a Plugins choice. Off by default. Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins."
+msgstr "六个内置 Gideon Bay 插件（钢琴、看板、旅行菜单、小镇、公园、办公室）的默认状态，适用于尚未在“插件”中作出选择的档案。默认关闭。在岛屿会话开始时读取。可在“设置 → 集成 → 插件”中逐个启用或停用。"
+
+msgid "Walking character. \"player\" is Kitt. An enabled plugin character uses \"plugin.id:character\". Kitt walks in place of a plugin character that isn't enabled. Applies on save."
+msgstr "行走角色。\"player\" 为 Kitt。已启用的插件角色使用 \"plugin.id:character\"。如果插件角色未启用，则由 Kitt 代为行走。保存后生效。"
+
+msgid "Extra room in metres kept between a planned route and walls, beyond the body itself, 0–0.5. Applies when a place's walk grid is next built (on arrival) and to the next nearest-spot search."
+msgstr "规划路线与墙壁之间在身体宽度之外额外保留的距离（米），0–0.5。在下次构建地点的行走网格时（到达时）以及下次搜索最近位置时生效。"
+
+msgid "Cell size in metres of the grid that finds the nearest reachable spot where a click can't be reached, 0.1–1. A place with a walk map uses the map's own pixels. Applies on the next click."
+msgstr "当点击位置无法到达时，用于查找最近可到达位置的网格单元大小（米），0.1–1。带有行走地图的地点使用地图自身的像素。下次点击时生效。"
+
+msgid "How far in metres around the walker and the click that search looks, 2–40. Applies on the next click."
+msgstr "该搜索在行走者和点击位置周围查找的范围（米），2–40。下次点击时生效。"
+
+msgid "Length in metres of the short cut taken across each bend of a planned route, 0–1.5. 0 turns on the spot at every bend. Applies on the next click."
+msgstr "规划路线在每个转弯处抄近路的长度（米），0–1.5。设为 0 时在每个转弯处原地转向。下次点击时生效。"
+
+msgid "A window dropped into the world without the headset (Shift while dragging its title, or dragged off a board) stands on the ground under the pointer, at most this far from the player in metres, from 2 to 60."
+msgstr "未戴头显时放入世界的窗口（拖动标题时按住 Shift，或从看板上拖下）会立在指针下方的地面上，与玩家的最大距离（米），2 到 60。"
+
+msgid "Gap between the ground and a dropped window's bottom edge, in metres from 0 to 3. Applies to the next drop."
+msgstr "地面与放下的窗口下边缘之间的间距（米），0 到 3。下次放下窗口时生效。"
+
+msgid "How often the island asks boards and displays which windows they show, in seconds from 0.1 to 5. A window shown on one has no frame of its own in the world; cleared, it returns to where it stood."
+msgstr "岛屿询问看板和显示屏正在显示哪些窗口的间隔（秒），0.1 到 5。显示在其上的窗口在世界中没有自己的边框；清除后会回到原来的位置。"
+
+msgid "That spot can’t be reached, so you’ll stop as close as you can."
+msgstr "无法到达那里，你会停在最近的地方。"
+
+msgid "Another plugin already provides the %s collection."
+msgstr "另一个插件已提供 %s 合集。"
+
+msgid "The %s collection comes with a plugin. Choose another collection ID."
+msgstr "%s 合集由插件提供。请选择其他合集 ID。"
+
+msgid "Give top as the tabletop's height, 0.05 to 4 metres, on a piece with acts_as."
+msgstr "请在带有 acts_as 的物件上将 top 填写为桌面高度，范围 0.05 至 4 米。"
+
+msgid "A vehicle needs type vehicle and {\"kind\": car, bike, quad, helicopter or plane, \"speed\": 1-60 m/s, \"seats\": 1-8}."
+msgstr "载具需要 type vehicle 以及 {\"kind\": car、bike、quad、helicopter 或 plane, \"speed\": 1-60 m/s, \"seats\": 1-8}。"
+
+msgid "Office board"
+msgstr "办公室看板"
+
+msgid "Take it off %s"
+msgstr "从%s取下"
+
+msgid "Drag it off   ·   Esc cancels"
+msgstr "拖动即可取下   ·   Esc 取消"
+
+msgid "Only an open app on this desk can be shown here."
+msgstr "这里只能显示这张桌上已打开的应用。"
+
+msgid "Show on %s"
+msgstr "在%s上显示"
+
+msgid "An app that has closed"
+msgstr "已关闭的应用"
+
+msgid "Nothing yet"
+msgstr "暂无内容"
+
+msgid "Drag an app or a photo here, or press E"
+msgstr "将应用或照片拖到这里，或按 E"
+
+msgid "Work corner"
+msgstr "工作角"
+
+msgid "Needs you"
+msgstr "需要你"
+
+msgid "Working"
+msgstr "工作中"
+
+msgid "Only an open app window can be shown here."
+msgstr "这里只能显示已打开的应用窗口。"
+
+msgid "Stop tune  T"
+msgstr "停止乐曲  T"
+
+msgid "Arrived  ·  %s"
+msgstr "已到达  ·  %s"
+
+msgid "%d m  ·  %s"
+msgstr "%d 米  ·  %s"
+
+msgid "Gideon Bay  ·  You’re in %s"
+msgstr "Gideon Bay  ·  你在%s"
+
+msgid "%d m by road"
+msgstr "沿路 %d 米"
+
+msgid "Choose a place first."
+msgstr "请先选择一个地点。"
+
+msgid "Get out of the vehicle to walk."
+msgstr "下车后才能步行。"
+
+msgid "There’s no way to walk there from here. Try Go there."
+msgstr "从这里无法步行前往。请试试“前往”。"
+
+msgid "Land to travel there."
+msgstr "请先降落再前往。"
+
+msgid "That stop is occupied. Set a route instead."
+msgstr "该停靠点已被占用。请改为设置路线。"
+
+msgid "%s has no visible body."
+msgstr "%s没有可见的身体。"
+
+msgid "%s is %.2f× Kitt's height; child characters must be %s–%s×."
+msgstr "%s的身高是 Kitt 的 %.2f 倍；儿童角色须为 %s–%s 倍。"
+
+msgid "%s is %.2f× Kitt's height; playable characters must be %s–%s×."
+msgstr "%s的身高是 Kitt 的 %.2f 倍；可玩角色须为 %s–%s 倍。"
+
+msgid "%s's head is %.2f× Kitt's share of its height; keep it %s–%s×."
+msgstr "%s的头身比例是 Kitt 的 %.2f 倍；请保持在 %s–%s 倍。"
+
+msgid "%s's shoulders are %.2f× as wide as Kitt's for its height; keep them %s–%s×."
+msgstr "按身高计算，%s的肩宽是 Kitt 的 %.2f 倍；请保持在 %s–%s 倍。"
+
+msgid "%s's eyes must sit inside its head."
+msgstr "%s的眼睛必须位于头部之内。"
+
+msgid "%s can’t be played because it doesn’t support: %s"
+msgstr "无法使用%s，因为它不支持：%s"
+
+msgid "VR headset and hats"
+msgstr "VR 头显和帽子"
+
+msgid "Give Head a visible mesh from 0.08 to 0.9 metres wide."
+msgstr "请为 Head 提供宽 0.08 至 0.9 米的可见网格。"
+
+msgid "Camera framing and name tag"
+msgstr "镜头取景和名牌"
+
+msgid "Keep the character's height, head, shoulders and eyes within the size band."
+msgstr "请将角色的身高、头部、肩部和眼睛保持在尺寸范围内。"
+
+msgid "Sitting at desks and on seats"
+msgstr "坐在桌前和座位上"
+
+msgid "Keep the hips from 0.2 to 1 metre above the ground at its scale."
+msgstr "按其比例，请将髋部保持在离地 0.2 至 1 米。"
+
+msgid "Walking and standing"
+msgstr "行走和站立"
+
+msgid "Let each foot's mesh reach within 0.06 of the ground so the soles land."
+msgstr "请让每只脚的网格离地不超过 0.06，使鞋底着地。"
+
+msgid "Carrying and holding items"
+msgstr "搬运和手持物品"
+
+msgid "Give each arm at least 0.1 metres of reach and keep the hands off the ground."
+msgstr "请让每条手臂至少有 0.1 米的伸展距离，并使双手离开地面。"
+
+msgid "Set playable to true or false for a character."
+msgstr "请将角色的 playable 设为 true 或 false。"
+
+msgid "Set a character scale from 0.4 to 3."
+msgstr "请将角色的 scale 设为 0.4 至 3。"
+
+msgid "Set child to true or false, and only on a playable character."
+msgstr "请将 child 设为 true 或 false，且仅用于可玩角色。"
+
+msgid "Give a character outfit a short name, and use outfit_of only on playable characters."
+msgstr "请为角色服装取一个简短的名称，且仅在可玩角色上使用 outfit_of。"
+
+msgid "Set a place size from 4 to 512 metres for its width and depth."
+msgstr "请将地点的宽度和深度设为 4 至 512 米。"
+
+msgid "Put a place's spawn point inside its size."
+msgstr "请将地点的出生点放在其范围之内。"
+
+msgid "Set buildable to true or false."
+msgstr "请将 buildable 设为 true 或 false。"
+
+msgid "A place can only replace a place of a plugin listed in replaces, such as author.old-plugin:place."
+msgstr "地点只能替换 replaces 中所列插件的地点，例如 author.old-plugin:place。"
+
+msgid "Give a buildable place a layout of 1 to 64 pieces, each with a unique id, a Builder kind, x and z inside its size, y from 0 to 4.5, a yaw, and an optional scale from 0.25 to 4."
+msgstr "请为可建造的地点提供 1 至 64 个物件的 layout，每个物件需有唯一的 id、建造 kind、范围内的 x 和 z、0 至 4.5 的 y、yaw，以及可选的 0.25 至 4 的 scale。"
+
+msgid "Give a place drive_map as a PNG file in the package."
+msgstr "请将地点的 drive_map 指定为包内的 PNG 文件。"
+
+msgid "Give a place panorama a PNG image in the package, a radius from 20 to 160 metres, a height from 10 to 160, a lift from -20 to 40, a whole repeat from 1 to 8, an offset from 0 to 1 and a #rrggbb sea colour."
+msgstr "请为地点的 panorama 提供包内的 PNG 图片、20 至 160 米的 radius、10 至 160 的 height、-20 至 40 的 lift、1 至 8 的整数 repeat、0 至 1 的 offset，以及 #rrggbb 格式的 sea 颜色。"
+
+msgid "Give a place walk_map as a PNG file in the package."
+msgstr "请将地点的 walk_map 指定为包内的 PNG 文件。"
+
+msgid "Give a place environment only daylight (true or false), fog [near, far] from 0 to 170 metres, #rrggbb fog_color, ambient_color, sun_color and night_color, sun and ambient from 0 to 5, and exposure from 0.05 to 3."
+msgstr "地点的 environment 仅支持 daylight（true 或 false）、0 至 170 米的 fog [near, far]、#rrggbb 格式的 fog_color、ambient_color、sun_color 和 night_color、0 至 5 的 sun 和 ambient，以及 0.05 至 3 的 exposure。"
+
+msgid "Point outfit_of at another playable character in this plugin."
+msgstr "请将 outfit_of 指向此插件中的另一个可玩角色。"
+
+msgid "Tie a collection to one of this plugin’s own places by its place ID."
+msgstr "请通过地点 ID 将合集绑定到此插件自己的地点。"
+
+msgid "Couldn’t load this place."
+msgstr "无法加载此地点。"
+
+msgid "Parachute · A/D steer · W glide faster   ·   %d m"
+msgstr "降落伞 · A/D 转向 · W 加速滑翔   ·   %d 米"
+
+msgid "Taking off for the airstrip · any flight key takes over"
+msgstr "正在起飞前往跑道 · 按任意飞行键接管"
+
+msgid "Flying back to land · any flight key takes over   ·   %d m"
+msgstr "正在返航降落 · 按任意飞行键接管   ·   %d 米"
+
+msgid "  ·  fuel %d%%"
+msgstr "  ·  燃油 %d%%"
+
+msgid "Tap Space climb · W/S speed · A/D turn · H horn · L lights · E get out"
+msgstr "轻按空格爬升 · W/S 速度 · A/D 转向 · H 喇叭 · L 灯光 · E 离开"
+
+msgid "Tap Space climb · Shift land · W/S · A/D · E fly home  ·  %d m"
+msgstr "轻按空格爬升 · Shift 降落 · W/S · A/D · E 返航  ·  %d 米"
+
+msgid "Stalling · W for speed · Shift to dive"
+msgstr "正在失速 · W 加速 · Shift 俯冲"
+
+msgid "W/S speed · A/D bank · Space climb · Shift dive · E land · H airstrip  ·  %d m"
+msgstr "W/S 速度 · A/D 倾斜 · 空格爬升 · Shift 俯冲 · E 降落 · H 跑道  ·  %d 米"
+
+msgid "W speed up · Space lift off at speed · A/D turn, on the spot too · H fly to the airstrip · E get out"
+msgstr "W 加速 · 达到速度后按空格起飞 · A/D 转向，原地也可 · H 飞往跑道 · E 离开"
+
+msgid "W/S speed · A/D steer · H horn · L lights · E get out"
+msgstr "W/S 速度 · A/D 转向 · H 喇叭 · L 灯光 · E 下车"
+
+msgid "You’re still in the air."
+msgstr "你还在空中。"
+
+msgid "Get out of the %s first."
+msgstr "请先离开%s。"
+
+msgid "This can’t be driven."
+msgstr "这个无法驾驶。"
+
+msgid "Vehicles can’t be driven here."
+msgstr "这里无法驾驶载具。"
+
+msgid "This vehicle hasn’t loaded yet."
+msgstr "此载具尚未加载完成。"
+
+msgid "The vehicle changed, so you’re back on foot."
+msgstr "载具已变更，你已回到步行状态。"
+
+msgid "Flying back to land. Any flight key takes over."
+msgstr "正在返航降落。按任意飞行键接管。"
+
+msgid "Land first."
+msgstr "请先降落。"
+
+msgid "There’s no room to get out there, so the vehicle went back."
+msgstr "那里没有下车的空间，载具已返回原处。"
+
+msgid "Couldn’t park here (%s). The vehicle went back."
+msgstr "无法停在这里（%s）。载具已返回原处。"
+
+msgid "There’s no open ground to land on here."
+msgstr "这里没有可降落的空地。"
+
+msgid "This place has no straight road long enough for an airstrip."
+msgstr "这里没有足够长的直路可作跑道。"
+
+msgid "Flying to the airstrip. Any flight key takes over."
+msgstr "正在飞往跑道。按任意飞行键接管。"
+
+msgid "You’re on the airstrip."
+msgstr "你已在跑道上。"
+
+msgid "Taking off for the airstrip. Any flight key takes over."
+msgstr "正在起飞前往跑道。按任意飞行键接管。"
+
+msgid "No straight road long enough to take off here. Taxi to a longer one."
+msgstr "这里没有足够长的直路可供起飞。请滑行到更长的道路。"
+
+msgid "You have the controls."
+msgstr "你已接管操控。"
+
+msgid "Landed. E to get out."
+msgstr "已降落。按 E 离开。"
+
+msgid "Out of fuel. Park at a bay or pump to refuel."
+msgstr "燃油耗尽。请停到车位或加油机旁加油。"
+
+msgid "Jump! A/D steer the parachute, W glides faster."
+msgstr "跳！A/D 操控降落伞，W 加速滑翔。"
+
 msgid "Accent color"
 msgstr "强调色"
 
@@ -15432,3 +16020,6 @@ msgstr "已复制安装命令。"
 msgctxt "nooken.hermes"
 msgid "Nous Research"
 msgstr "Nous Research"
+
+msgid "Walking path events require the walking_path permission."
+msgstr "步行路径事件需要 walking_path 权限。"

@@ -4,11 +4,17 @@ extends RefCounted
 const Package := preload("res://plugins/host/package.gd")
 const CharacterGLB := preload("res://plugins/host/character_glb.gd")
 const CharacterAnimation := preload("res://world/people/character_animation.gd")
+const Contract := preload("res://plugins/host/contract.gd")
 const PNG_MAGIC := [137, 80, 78, 71, 13, 10, 26, 10]
 const ICON_EDGE := 256
 const IMAGE_EDGE := 1024
 const MAX_IMAGE_PIXELS := 2 * IMAGE_EDGE * IMAGE_EDGE
 const MAX_GLB := 8 * 1024 * 1024
+const MAX_PLACE_GLB := 20 * 1024 * 1024
+## A town-sized place paints its streets on one large ground texture.
+const PLACE_IMAGE_EDGE := 2048
+# Ground and signs at full size plus a small colour palette. A panorama is its own PNG beside the model.
+const MAX_PLACE_IMAGE_PIXELS := 2 * PLACE_IMAGE_EDGE * PLACE_IMAGE_EDGE + 256 * 256
 const MAX_JSON := 256 * 1024
 const MAX_ACCESSOR_COUNT := 90_000
 const MAX_TRIANGLES := 30_000
@@ -16,6 +22,34 @@ const MAX_VERTICES := 90_000
 const MAX_SURFACES := 40
 const TABLE_LIMITS := {"nodes": 48, "meshes": 24, "accessors": 128, "bufferViews": 128,
     "materials": 16, "textures": 8, "images": 8, "samplers": 8}
+# A playable character keeps each moving body part as its own mesh, so it gets a larger budget.
+const RIG_TABLE_LIMITS := {"nodes": 64, "meshes": 48, "accessors": 256, "bufferViews": 256,
+    "materials": 16, "textures": 8, "images": 8, "samplers": 8}
+const RIG_BUDGET := Vector3i(64, 80_000, 120_000)
+# A place is a whole walkable scene, so it gets the largest budget.
+# A place keeps its moving parts (doors, wheels, lamps, screens, use spots) as separate named nodes.
+const PLACE_TABLE_LIMITS := {"nodes": 256, "meshes": 64, "accessors": 384, "bufferViews": 384,
+    "materials": 32, "textures": 8, "images": 8, "samplers": 8}
+const PLACE_BUDGET := Vector3i(64, 400_000, 400_000)
+# MODEL: a static piece. RIG: a playable character on the crew's rigid-part rig.
+# PLACE: a walkable plugin place. ANIMATED: a playable character with its own skeleton and clips.
+enum {MODEL, RIG, PLACE, ANIMATED}
+# Each required part and the part it must hang from. The game poses these joints every frame.
+const RIG_PARTS := {"Root": "", "Body": "Root", "Head": "Body", "Phone": "Root",
+    "ArmL": "Body", "ForearmL": "ArmL", "HandL": "ForearmL", "ArmR": "Body", "ForearmR": "ArmR", "HandR": "ForearmR",
+    "ThighL": "Root", "CalfL": "ThighL", "FootL": "CalfL", "ThighR": "Root", "CalfR": "ThighR", "FootR": "CalfR",
+    "EyeL": "Head", "LashL": "Head", "BrowL": "Head", "EyeR": "Head", "LashR": "Head", "BrowR": "Head"}
+const RIG_MESHES := ["Body", "Head", "FootL", "FootR"]
+# The game's leg and arm solvers use the crew's segment lengths, so these joints are fixed.
+const RIG_JOINTS := {"Body": Vector3(.0, .437, .0), "ForearmL": Vector3(.0, -.163, .005), "ForearmR": Vector3(.0, -.163, .005),
+    "HandL": Vector3(.0, -.117, -.005), "HandR": Vector3(.0, -.117, -.005), "CalfL": Vector3(.0, -.177, .006),
+    "CalfR": Vector3(.0, -.177, .006), "FootL": Vector3(.0, -.156, -.006), "FootR": Vector3(.0, -.156, -.006),
+    "ThighL": Vector3(-.098, .437, .0), "ThighR": Vector3(.098, .437, .0)}
+## The shortest and longest calf, foot, forearm and hand joints, in crew units.
+const LIMB := Vector2(.06, .32)
+static var _tables := TABLE_LIMITS
+static var _budget := Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)
+static var _images := Vector2i(IMAGE_EDGE, MAX_IMAGE_PIXELS)
 const COMPONENT_BYTES := {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
 const LANES := {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 const ATTRIBUTES := {"POSITION": ["VEC3"], "NORMAL": ["VEC3"], "TANGENT": ["VEC4"],
@@ -38,6 +72,9 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
                 if installing and models.has(path) and models[path] != playable:
                     return L10n.text("Use separate GLBs for playable characters and static assets. Both entries reference %s.") % path
                 models[path] = playable and models.get(path, true)
+            for object: Dictionary in entry.get("objects", []):
+                if object.get("icon", ""): icons[object.icon] = true
+                if not models.has(object.asset): models[object.asset] = false
     for path: String in icons:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
@@ -46,13 +83,35 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         var problem: String
         if installing and models[path]:
-            var decoded := model(bytes, true, true)
+            var decoded := model(bytes, ANIMATED, true)
             problem = decoded.get("error", "")
             if decoded.has("scene"): decoded.scene.free()
         else:
-            problem = _check_glb(bytes, models[path])
+            problem = _check_glb(bytes, ANIMATED if models[path] else _kind(manifest, path))
         if not problem.is_empty(): return "%s · %s" % [path, problem]
+    for entry: Dictionary in manifest.characters:
+        if entry.get("playable", false):
+            var problem := conformance(files.get(entry.asset, PackedByteArray()), entry)
+            if not problem.is_empty(): return problem
     return ""
+
+
+## Run the default-feature contract on a playable character or outfit.
+static func conformance(bytes: PackedByteArray, entry: Dictionary) -> String:
+    var loaded := model(bytes, RIG)
+    if loaded.has("error"): return "%s · %s" % [entry.asset, loaded.error]
+    var failures := Contract.character(loaded.scene, float(entry.get("scale", 1.)),
+        str(entry.get("name", entry.id)), entry.get("child", false) == true)
+    loaded.scene.free()
+    return "" if failures.is_empty() else Contract.refusal(str(entry.get("name", entry.id)), failures)
+
+
+static func _kind(manifest: Dictionary, path: String) -> int:
+    for entry: Dictionary in manifest.characters:
+        if entry.asset == path and entry.get("playable", false): return RIG
+    for entry: Dictionary in manifest.get("places", []):
+        if entry.asset == path: return PLACE
+    return MODEL
 
 
 static func icon(bytes: PackedByteArray) -> Texture2D:
@@ -62,14 +121,14 @@ static func icon(bytes: PackedByteArray) -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
-static func model(bytes: PackedByteArray, playable := false, require_clips := false) -> Dictionary:
-    var problem := _check_glb(bytes, playable, require_clips)
+static func model(bytes: PackedByteArray, kind := MODEL, require_clips := false) -> Dictionary:
+    var problem := _check_glb(bytes, kind, require_clips)
     if not problem.is_empty(): return {"error": problem}
     var document := GLTFDocument.new()
     var state := GLTFState.new()
     if document.append_from_buffer(bytes, "", state) != OK:
         return {"error": L10n.text("Couldn’t import the GLB model.")}
-    var animated := playable and (require_clips or not state.get_animations().is_empty())
+    var animated := kind == ANIMATED and (require_clips or not state.get_animations().is_empty())
     var scene := document.generate_scene(state, 30., false, not animated)
     if not scene is Node3D:
         if scene: scene.free()
@@ -114,8 +173,13 @@ static func _png_pixels(bytes: PackedByteArray, start: int, length: int, edge: i
     return 0
 
 
-static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := false) -> String:
-    if bytes.size() < 28 or bytes.size() > MAX_GLB or bytes.decode_u32(0) != 0x46546c67 \
+static func _check_glb(bytes: PackedByteArray, kind := MODEL, require_clips := false) -> String:
+    var playable := kind == ANIMATED
+    _tables = [TABLE_LIMITS, RIG_TABLE_LIMITS, PLACE_TABLE_LIMITS, TABLE_LIMITS][kind]
+    _budget = [Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES), RIG_BUDGET, PLACE_BUDGET,
+        Vector3i(MAX_SURFACES, MAX_TRIANGLES, MAX_VERTICES)][kind]
+    _images = Vector2i(PLACE_IMAGE_EDGE, MAX_PLACE_IMAGE_PIXELS) if kind == PLACE else Vector2i(IMAGE_EDGE, MAX_IMAGE_PIXELS)
+    if bytes.size() < 28 or bytes.size() > (MAX_PLACE_GLB if kind == PLACE else MAX_GLB) or bytes.decode_u32(0) != 0x46546c67 \
             or bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size():
         return L10n.text("Choose a binary glTF 2.0 model up to 8 MiB.")
     var json_size := bytes.decode_u32(12)
@@ -133,9 +197,9 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
     var animated: bool = playable and (require_clips or data.has("animations"))
     if not _plain_data(data, animated):
         return L10n.text("Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry.")
-    for key: String in TABLE_LIMITS:
+    for key: String in _tables:
         var entries: Variant = data.get(key, [])
-        var limit: int = CharacterGLB.TABLE_LIMITS.get(key, TABLE_LIMITS[key]) if animated else TABLE_LIMITS[key]
+        var limit: int = CharacterGLB.TABLE_LIMITS.get(key, _tables[key]) if animated else _tables[key]
         if not _objects(entries, limit): return L10n.text("The GLB has too many or invalid %s.") % key
     var buffers: Variant = data.get("buffers")
     if not _objects(buffers, 1) or buffers.size() != 1 or not _uint(buffers[0].get("byteLength"), bytes.size() - binary):
@@ -147,7 +211,7 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
     if not _check_views(views, length) or not _check_accessors(accessors, views, animated):
         return L10n.text("The GLB has an invalid or oversized geometry buffer.")
     if not _check_images(data, bytes, binary, views):
-        return L10n.text("Use embedded PNG textures up to %d pixels per side and %d pixels in total.") % [IMAGE_EDGE, MAX_IMAGE_PIXELS]
+        return L10n.text("Use embedded PNG textures up to %d pixels per side and %d pixels in total.") % [_images.x, _images.y]
     var joint_count := 0
     if animated:
         var problem := CharacterGLB.validate(data, bytes, binary)
@@ -155,7 +219,65 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
         if data.has("skins"): joint_count = data.skins[0].joints.size()
     var costs := _mesh_costs(data, accessors, views, bytes, binary, joint_count)
     if costs.is_empty() or not _check_nodes(data, costs):
-        return L10n.text("Use one scene with at most %d triangles and %d vertices.") % [MAX_TRIANGLES, MAX_VERTICES]
+        return L10n.text("Use one scene with at most %d triangles and %d vertices.") % [_budget.y, _budget.z]
+    if kind == RIG: return _rig_problem(data)
+    return ""
+
+
+## A playable character uses the crew's rigid-part rig: named mesh parts that the game poses.
+static func _rig_problem(data: Dictionary) -> String:
+    var nodes: Array = data.get("nodes", [])
+    var named := {}
+    var parent := {}
+    for index in nodes.size():
+        var node: Dictionary = nodes[index]
+        var node_name: Variant = node.get("name", "")
+        if node_name is String and RIG_PARTS.has(node_name):
+            if named.has(node_name): return L10n.text("A playable character needs exactly one %s part.") % node_name
+            named[node_name] = index
+        for child: Variant in node.get("children", []):
+            parent[int(child)] = index
+    for part: String in RIG_PARTS:
+        if not named.has(part): return L10n.text("A playable character needs a %s part. See Playable characters in the plugin guide.") % part
+        var holder: String = RIG_PARTS[part]
+        var above: int = parent.get(named[part], -1)
+        if holder.is_empty():
+            if above != -1: return L10n.text("Put the Root part at the top of the character's scene.")
+        elif above != named[holder]:
+            return L10n.text("Attach %s directly to %s in a playable character.") % [part, holder]
+    for part: String in RIG_MESHES:
+        if not nodes[named[part]].has("mesh"): return L10n.text("Give the %s part of a playable character a mesh.") % part
+    var joints := {}
+    for part: String in RIG_JOINTS:
+        var node: Dictionary = nodes[named[part]]
+        var at: Variant = node.get("translation", [0, 0, 0])
+        if node.has("matrix") or at.size() != 3:
+            return L10n.text("Place %s with a translation, not a matrix.") % part
+        joints[part] = Vector3(at[0], at[1], at[2])
+    return _rig_proportions(joints)
+
+
+## Hips stay at crew height so seats and stairs fit everyone. Limbs may be
+## longer or shorter, as long as each hangs straight down from its parent and
+## both sides match.
+static func _rig_proportions(joints: Dictionary) -> String:
+    if joints.Body.distance_to(RIG_JOINTS.Body) > .003:
+        return L10n.text("Put Body at the crew hip position %s. Use the character scale to change its size.") % RIG_JOINTS.Body
+    for side in ["L", "R"]:
+        var hip: Vector3 = joints["Thigh" + side]
+        var sign := -1. if side == "L" else 1.
+        if absf(hip.y - .437) > .003 or absf(hip.z) > .003 or not (hip.x * sign >= .05 and hip.x * sign <= .16):
+            return L10n.text("Put Thigh%s at hip height .437, from .05 to .16 to the %s of the middle.") % [side, "left" if side == "L" else "right"]
+        for part: String in ["Calf", "Foot", "Forearm", "Hand"]:
+            var at: Vector3 = joints[part + side]
+            if absf(at.x) > .003 or absf(at.z) > .03 or not (-at.y >= LIMB.x and -at.y <= LIMB.y):
+                return L10n.text("Hang %s%s straight below its parent, %s to %s down.") % [part, side, LIMB.x, LIMB.y]
+        if hip.y + joints["Calf" + side].y + joints["Foot" + side].y < .02:
+            return L10n.text("Keep Foot%s at least .02 above the ground.") % side
+    for part: String in ["Thigh", "Calf", "Foot", "Forearm", "Hand"]:
+        var left: Vector3 = joints[part + "L"]
+        if left.distance_to(joints[part + "R"] * Vector3(-1., 1., 1.)) > .003:
+            return L10n.text("Give %sL and %sR the same length.") % [part, part]
     return ""
 
 
@@ -246,8 +368,8 @@ static func _check_images(data: Dictionary, bytes: PackedByteArray, binary: int,
         if image.get("mimeType") != "image/png" or not _uint(image.get("bufferView"), views.size() - 1): return false
         var view: Dictionary = views[int(image.bufferView)]
         if view.has("byteStride"): return false
-        var count := _png_pixels(bytes, binary + int(view.get("byteOffset", 0)), int(view.byteLength), IMAGE_EDGE)
-        if count == 0 or count + pixels > MAX_IMAGE_PIXELS: return false
+        var count := _png_pixels(bytes, binary + int(view.get("byteOffset", 0)), int(view.byteLength), _images.x)
+        if count == 0 or count + pixels > _images.y: return false
         pixels += count
     for texture: Dictionary in data.get("textures", []):
         if not _uint(texture.get("source"), images.size() - 1): return false
@@ -262,7 +384,7 @@ static func _mesh_costs(data: Dictionary, accessors: Array, views: Array, bytes:
     var materials: Array = data.get("materials", [])
     for mesh: Dictionary in data.get("meshes", []):
         var primitives: Variant = mesh.get("primitives")
-        if not _objects(primitives, MAX_SURFACES - total.x) or primitives.is_empty(): return []
+        if not _objects(primitives, _budget.x - total.x) or primitives.is_empty(): return []
         var mesh_cost := Vector3i.ZERO
         for primitive: Dictionary in primitives:
             if primitive.has("material") and not _uint(primitive.material, materials.size() - 1): return []
@@ -339,7 +461,7 @@ static func _check_nodes(data: Dictionary, costs: Array[Vector3i]) -> bool:
 
 static func _within_budget(cost: Vector3i) -> bool:
     # X is draw surfaces, Y is triangles, and Z is vertices.
-    return cost.x <= MAX_SURFACES and cost.y <= MAX_TRIANGLES and cost.z <= MAX_VERTICES
+    return cost.x <= _budget.x and cost.y <= _budget.y and cost.z <= _budget.z
 
 
 static func _node_transform(node: Dictionary) -> bool:

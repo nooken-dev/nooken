@@ -189,7 +189,7 @@ func play(id: String, focus: bool):
         app.open("storage", {"id":id})
         return
     var item: Dictionary = media[0]
-    if item.kind == "photo" and db.objects[id].kind in db.PHOTO_FRAMES:
+    if item.kind == "photo" and db.role(db.objects[id]) in db.PHOTO_FRAMES:
         app.open("photo", {"id":item.id, "frame":id})
         return
     if source != item.id or device != id or player.get("state") == "error":

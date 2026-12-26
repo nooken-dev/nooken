@@ -28,6 +28,11 @@ var preview := false
 var recalled_at: Vector3:
     get: return _surface.recalled_at()
     set(value): _surface.recall(value)
+# Dropped into the world: it stands where it was put, headset or not.
+var dropped := false
+# A plugin screen (a board, projector or display) shows this window
+# instead: its name. The window then has no frame of its own in the world.
+var hosted := ""
 var _visual := Node3D.new()
 var foreground := false
 var shell := MeshInstance3D.new()
@@ -65,6 +70,8 @@ func setup(slot: int, room: String, window_icon: Callable) -> void:
     shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _enamel.shader = preload("res://desktop/monitor_case.gdshader")
     shell.material_override = _enamel
+    # Native text must stay pin-sharp: the island's depth of field keeps this screen in focus.
+    panel.add_to_group("sharp_screens")
     panel.name = "Client"
     panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     panel.mesh = QuadMesh.new()

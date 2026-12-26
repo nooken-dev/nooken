@@ -498,9 +498,14 @@ func _yard():
     notices.clear()
     path.go(Vector2.ZERO)
     await _wait_path()
-    check(not path.active and notices.size()==1 and db.player.distance_to(Vector2(.1,4.4)) < .01,
-        "Unreachable perimeter reports once without moving through a closed gate")
-    check(not path.go(Vector2(-1,0)) and notices.size()==2, "Solid wall rejects a destination")
+    check(path.active and path.short and notices.size()==1 and (absf(path.target.x) > 1. or absf(path.target.y) > 1.) and path.target.distance_to(Vector2.ZERO) < 2.,
+        "Unreachable perimeter reports once and heads for the nearest spot outside the closed gate")
+    path.cancel()
+    check(path.go(Vector2(-1,0)), "A click on a solid wall still starts a walk")
+    await _wait_path()
+    check(path.active and path.short and notices.size()==2 and db.native.can_stand(db.area, path.target, stage.RADIUS),
+        "A solid wall is out of reach: walk to open ground beside it and say so")
+    path.cancel()
     path.go(Vector2.ZERO)
     path.go(Vector2(2.4,3.8))
     check(path.active and path.target==Vector2(2.4,3.8) and path._route.size()==1,
@@ -521,7 +526,9 @@ func _yard():
     stage.toggle("swing")
     stage.walk(1./60., Vector2.ZERO, false)
     await _wait_path()
-    check(not path.active and db.player.y>3.95, "Closing a gate invalidates a queued route")
+    check(path.short and db.player.y>3.95 and (absf(path.target.x) > 1. or absf(path.target.y) > 1.),
+        "Closing a gate replans the queued route: as close as it can get, marked out of reach")
+    path.cancel()
 
     var ok := true
     for step in [1./144.,1./60.,1./30.,.066]:

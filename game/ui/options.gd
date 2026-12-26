@@ -922,7 +922,64 @@ func _chapter(index: int) -> void:
 
 func player_characters(_args: Dictionary) -> void:
     var body := _page(L10n.text("Playable characters"), L10n.text("Choose a character to play on this island."), "person")
-    character_preview.draw(app, body)
+    var people: Array[Dictionary] = app.plugins.characters()
+    if people.size() > 1: _cast(body, people)
+    # Kitt can also wear a playable model. Other characters bring their own body.
+    if app.stage.player.kind == "player": character_preview.draw(app, body)
+
+
+## Who walks the island, who else is around, and the outfit of the one you play.
+func _cast(body: Control, people: Array[Dictionary]) -> void:
+    var playing: String = app.stage.player.kind
+    var base := playing
+    for person: Dictionary in people:
+        if person.key == playing: base = person.base
+    var row := _choice_row(body, "Characters")
+    for person: Dictionary in people:
+        if person.key != person.base: continue
+        var icon: Variant = person.icon if person.icon else "person"
+        var choice := U.button(row, person.name, _choose_character.bind(person.key), U.FACE, U.INK, icon, U.TOOL)
+        choice.name = "Character_" + person.key.validate_node_name()
+        U.set_choice(choice, base == person.key, false)
+    # Everyone else stays where you left them. Call one over, or drop one in beside you.
+    var others := people.filter(func(person: Dictionary): return person.key == person.base and person.key != base)
+    if others:
+        U.txt(body, L10n.text("Call to where you are"), U.SMALL, U.INK)
+        var calls := _choice_row(body, "CallHere")
+        for person: Dictionary in others:
+            var placed: bool = app.plugins.character_spots().has(person.key)
+            var words := (L10n.text("Call %s") if placed else L10n.text("Drop in %s")) % person.name
+            U.secondary(calls, words, _call_character.bind(person.key), "location", U.TOOL).name = "Call_" + person.key.validate_node_name()
+    var looks := people.filter(func(person: Dictionary): return person.base == base)
+    if looks.size() > 1:
+        U.txt(body, L10n.text("Outfit"), U.SMALL, U.INK)
+        var outfits := _choice_row(body, "Outfits")
+        for look: Dictionary in looks:
+            var choice := U.secondary(outfits, look.outfit if look.outfit else L10n.text("Everyday"), _choose_character.bind(look.key), "shirt", U.TOOL)
+            choice.name = "Outfit_" + look.key.validate_node_name()
+            U.set_choice(choice, playing == look.key, false)
+
+
+func _choice_row(body: Control, title: String) -> HFlowContainer:
+    var row := HFlowContainer.new()
+    row.name = title
+    U.separation(row, U.SM, &"h_separation")
+    U.separation(row, U.SM, &"v_separation")
+    body.add_child(row)
+    U.stretch(row)
+    return row
+
+
+func _call_character(key: String) -> void:
+    var problem: String = app.plugins.call_character(key)
+    if problem: app.toast(problem, "help")
+    else: app.redraw()
+
+
+func _choose_character(key: String) -> void:
+    var problem: String = app.plugins.play_character(key)
+    if problem: app.toast(problem, "help")
+    else: app.redraw()
 
 
 func _warnings() -> Array:

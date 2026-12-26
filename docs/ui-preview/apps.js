@@ -777,3 +777,12 @@ group('Reference','bookmark')
 register('index','All screens','grid',()=>directory())
 register('guide','UI guide','bookmark',null)
 register('kitchen','Kitchen sink','build',null,'components motion states')
+
+// Gideon Bay (Atrium) pages: town map, Gideon floor and stations, office board and garage.
+const bayRows=rows=>`<section class="bay-card">${rows.map(([a,b])=>`<p><b>${esc(a)}</b>  ·  ${esc(b)}</p>`).join('')}</section>`
+register('atrium_map','Town map','travel',()=>`${hint("Gideon Bay  ·  You're in Central Plaza")}<input class="search" placeholder="Find a place or plot">${bayRows([['Atrium','Office  ·  220 m'],['Seaside Park','Park  ·  140 m'],['Harbour Garage','Garage  ·  310 m'],['Clock Tower','Landmark  ·  90 m']])}`,'atrium town map route')
+register('atrium_floor','Gideon floor','board',()=>`${hint('Read-only  ·  4 stations')}<input class="search" placeholder="Find a station or a shortcut">${bayRows([['Inbox','12'],['Today','5'],['Waiting','3'],['Projects','8']])}`,'atrium gideon floor stations')
+register('atrium_station','Station','list',()=>`<input class="search" placeholder="Search Today">${bayRows([['Reply to supplier','Today'],['Check ad spend','Today'],['Sign lease renewal','Due Fri']])}${hint('Read-only view of Gideon. Open Gideon to change anything.')}`,'atrium gideon station tasks')
+register('atrium_board_screen','Office board','board',()=>`${hint('Showing: Nothing yet')}<p class="lead">Open apps</p>${hint('Anyone in the office can see the app you show. It stops when the app closes.')}${bayRows([['Browser','Screen 1']])}<p class="lead">Photos</p>${bayRows([['North Point.jpg','Photo'],['South pier.jpg','Photo']])}<button class="primary">Done</button>`,'atrium office board app photo projector display')
+register('garage','Garage','travel',()=>`${hint('Pick a vehicle to walk to it and get in. Park at a bay or pump to refuel.')}${bayRows([['Red hatchback','Car  ·  fuel 82%  ·  24 m'],['Harbour helicopter','Helicopter  ·  fuel 100%  ·  140 m'],['Seaplane','Plane  ·  fuel 64%  ·  310 m']])}`,'garage vehicles drive fuel')
+register('atrium_office_screen','Lounge projector','video_camera',()=>`${hint('Show any open app window here, or a photo. You can also drag a window or a photo onto the screen.')}<button>Off</button>${hint('App windows')}${bayRows([['Browser','Shown'],['T3 Code','']])}${hint('Photos')}${bayRows([['North Point.jpg','']])}<button>Apps</button><button>Use window</button><button class="primary">Done</button>`,'atrium office projector studio display screen chooser drag window photo')

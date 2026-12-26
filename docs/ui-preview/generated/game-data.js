@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "0.1.0-beta",
+  "gameVersion": "0.1.1-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -902,6 +902,7 @@ const gameData = {
     "moon": true,
     "watch": true,
     "visor": true,
+    "gideon_bay": false,
     "christmas": false,
     "snapmaker": false,
     "tailscale": false
@@ -1635,6 +1636,9 @@ const gameData = {
       "use": "Use held item or interact",
       "home": "Return home",
       "islands": "Islands",
+      "character": "Switch character",
+      "atrium_piano": "Go to the piano and sit (Atrium)",
+      "atrium_sword": "Draw or sheathe the practice sword (Atrium)",
       "t3": "T3 Code on the island",
       "address": "Open web browser",
       "code": "Code editor",
@@ -2989,6 +2993,13 @@ const gameData = {
     ],
     [
       "plugins",
+      "gideon_bay_enabled",
+      "false",
+      "Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office) on profiles that haven't made a Plugins choice. Off by default. Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins.",
+      "game.toml"
+    ],
+    [
+      "plugins",
       "christmas_enabled",
       "false",
       "If the Christmas extension is included, show its Builder collection and animate its decorations. Off by default. Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.",
@@ -3181,6 +3192,13 @@ const gameData = {
       "visor",
       "false",
       "Start with the headset equipped when the VR Headset plugin is active. Read when the island session starts or the plugin is enabled. Players can equip it during play.",
+      "game.toml"
+    ],
+    [
+      "preferences.appearance",
+      "character",
+      "\"player\"",
+      "Walking character. \"player\" is Kitt. An enabled plugin character uses \"plugin.id:character\". Kitt walks in place of a plugin character that isn't enabled. Applies on save.",
       "game.toml"
     ],
     [
@@ -4007,6 +4025,34 @@ const gameData = {
       "trail_half_width",
       "0.145",
       "Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built.",
+      "game.toml"
+    ],
+    [
+      "world.walking_guide",
+      "grid_clearance_metres",
+      "0.08",
+      "Extra room in metres kept between a planned route and walls, beyond the body itself, 0–0.5. Applies when a place's walk grid is next built (on arrival) and to the next nearest-spot search.",
+      "game.toml"
+    ],
+    [
+      "world.walking_guide",
+      "grid_cell_metres",
+      "0.25",
+      "Cell size in metres of the grid that finds the nearest reachable spot where a click can't be reached, 0.1–1. A place with a walk map uses the map's own pixels. Applies on the next click.",
+      "game.toml"
+    ],
+    [
+      "world.walking_guide",
+      "search_margin_metres",
+      "10.0",
+      "How far in metres around the walker and the click that search looks, 2–40. Applies on the next click.",
+      "game.toml"
+    ],
+    [
+      "world.walking_guide",
+      "corner_round_metres",
+      "0.4",
+      "Length in metres of the short cut taken across each bend of a planned route, 0–1.5. 0 turns on the spot at every bend. Applies on the next click.",
       "game.toml"
     ],
     [
@@ -6471,6 +6517,27 @@ const gameData = {
       "resize_handle_px",
       "12.0",
       "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center.",
+      "game.toml"
+    ],
+    [
+      "desktop.spatial",
+      "drop_reach_m",
+      "14.0",
+      "A window dropped into the world without the headset (Shift while dragging its title, or dragged off a board) stands on the ground under the pointer, at most this far from the player in metres, from 2 to 60.",
+      "game.toml"
+    ],
+    [
+      "desktop.spatial",
+      "dropped_lift_m",
+      "0.35",
+      "Gap between the ground and a dropped window's bottom edge, in metres from 0 to 3. Applies to the next drop.",
+      "game.toml"
+    ],
+    [
+      "desktop.spatial",
+      "host_check_seconds",
+      "0.5",
+      "How often the island asks boards and displays which windows they show, in seconds from 0.1 to 5. A window shown on one has no frame of its own in the world; cleared, it returns to where it stood.",
       "game.toml"
     ],
     [
@@ -27472,6 +27539,12 @@ const gameData = {
     "app_shortcuts": "app shortcuts",
     "conference_tv": "conference tv",
     "conference_tv_sources": "conference tv",
+    "atrium_board_screen": "atrium gideon",
+    "atrium_office_screen": "atrium office",
+    "atrium_floor": "atrium ui",
+    "atrium_map": "atrium ui",
+    "atrium_station": "atrium ui",
+    "garage": "atrium world",
     "watch": "watch",
     "plugin_file_viewer": "file viewers",
     "cinema": "playback",

@@ -1,6 +1,7 @@
 # Island guide
 
-You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt.
+You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Plugins can add more characters to play as. Choose one in **Settings › Appearance › Playable characters**, or press **Z** to switch between Kitt and the characters you have.
+
 
 Click open ground to walk there. **Hold the left mouse button and drag** to draw a route. Kitt follows the glowing trail as you draw and finishes it when you let go. Press **Esc** to stop, use **WASD** to take over, or click a new destination. Drag with the right mouse button to turn the view and scroll to zoom.
 

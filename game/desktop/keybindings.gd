@@ -131,6 +131,8 @@ func _init() -> void:
         ["spatial_focus",L10n.text("Focus a screen in 3D"),SHIFT | KEY_E],
         ["place",L10n.text("Place item"),KEY_X], ["use",L10n.text("Use held item or interact"),KEY_SPACE],
         ["home",L10n.text("Return home"),KEY_HOME], ["islands",L10n.text("Islands"),KEY_T],
+        ["character",L10n.text("Switch character"),KEY_Z],
+        ["atrium_piano",L10n.text("Go to the piano and sit (Atrium)"),KEY_P], ["atrium_sword",L10n.text("Draw or sheathe the practice sword (Atrium)"),KEY_K],
         ["t3",L10n.text("T3 Code on the island"),CTRL | KEY_T],
         ["address",L10n.text("Open web browser"),CTRL | KEY_L], ["code",L10n.text("Code editor"),CTRL | KEY_K],
         ["import",L10n.text("Import files"),CTRL | KEY_O], ["search",L10n.text("Locate"),CTRL | KEY_F],

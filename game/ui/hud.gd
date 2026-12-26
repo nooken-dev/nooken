@@ -932,8 +932,10 @@ func tick(dt:float):
     _ticks=.25
     _clock()
     var transfer:String=app.service.active_transfer
+    # In a vehicle the banner shows its controls.
+    if not transfer:transfer=app.stage.driving.controls()
     if transfer:
-        instruction_text.text=transfer.left(62)
+        instruction_text.text=transfer.left(90)
         instruction.reset_size()
         instruction.position.x=(screen.size.x-instruction.size.x)*.5
         instruction.position.y=_instruction_top

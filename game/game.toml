@@ -50,6 +50,10 @@ watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 visor_enabled = true
+# Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office)
+# on profiles that haven't made a Plugins choice. Off by default.
+# Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins.
+gideon_bay_enabled = false
 # If the Christmas extension is included, show its Builder collection and animate its decorations. Off by default.
 # Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
 christmas_enabled = false
@@ -151,6 +155,9 @@ directional = true
 visor = false
 
 [preferences.appearance]
+# Walking character. "player" is Kitt. An enabled plugin character uses "plugin.id:character".
+# Kitt walks in place of a plugin character that isn't enabled. Applies on save.
+character = "player"
 # Wear the Nooken Watch and show its system readings in the HUD.
 # Applies on save when managed by TOML, or immediately when changed in the game.
 watch = false
@@ -481,6 +488,17 @@ marker_inlay = [1.45, 1.35, 1.01]
 arrival_ripple_seconds = 0.34
 # Half the width in metres of the drawn guide, 0.025–0.5. Applies when the trail mesh is next built.
 trail_half_width = 0.145
+# Extra room in metres kept between a planned route and walls, beyond the body itself, 0–0.5.
+# Applies when a place's walk grid is next built (on arrival) and to the next nearest-spot search.
+grid_clearance_metres = 0.08
+# Cell size in metres of the grid that finds the nearest reachable spot where a click can't
+# be reached, 0.1–1. A place with a walk map uses the map's own pixels. Applies on the next click.
+grid_cell_metres = 0.25
+# How far in metres around the walker and the click that search looks, 2–40. Applies on the next click.
+search_margin_metres = 10.0
+# Length in metres of the short cut taken across each bend of a planned route, 0–1.5.
+# 0 turns on the spot at every bend. Applies on the next click.
+corner_round_metres = 0.4
 
 [world.animation]
 # Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3.
@@ -1318,6 +1336,14 @@ turn_degrees_per_px = 0.3
 nudge_px = 48.0
 # Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center.
 resize_handle_px = 12.0
+# A window dropped into the world without the headset (Shift while dragging its title, or dragged off
+# a board) stands on the ground under the pointer, at most this far from the player in metres, from 2 to 60.
+drop_reach_m = 14.0
+# Gap between the ground and a dropped window's bottom edge, in metres from 0 to 3. Applies to the next drop.
+dropped_lift_m = 0.35
+# How often the island asks boards and displays which windows they show, in seconds from 0.1 to 5.
+# A window shown on one has no frame of its own in the world; cleared, it returns to where it stood.
+host_check_seconds = 0.5
 
 [desktop.background]
 # Maximum internal 3D resolution behind flat apps as a percentage per axis, from 50 to 100.

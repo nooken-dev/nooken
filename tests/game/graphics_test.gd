@@ -111,6 +111,18 @@ func exercise():
         var supports_blur := not limited_blur or root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
         check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and
             light.lens.dof_blur_far_enabled == supports_blur, "High keeps glow and contact shading, with distance blur on supported drivers and window modes")
+    if light.lens.dof_blur_far_enabled:
+        # At High an app screen far behind the player, as in a big plugin town, stays sharp too.
+        var far_eye: Camera3D = root.get_camera_3d()
+        var far_screen := MeshInstance3D.new()
+        far_screen.add_to_group(light.SHARP_SCREENS)
+        game.stage.add_child(far_screen)
+        far_screen.global_position = far_eye.global_position - far_eye.global_transform.basis.z * (game.stage.distance + 30.)
+        await create_timer(.6).timeout
+        check(light.lens.dof_blur_far_distance > game.stage.distance + 30.,
+            "At High an app screen far behind the player stays in focus (%.1f)" % light.lens.dof_blur_far_distance)
+        far_screen.queue_free()
+        await create_timer(.6).timeout
     await _ultra(sun, light)
     db.settings.quality = walking_preset
     game.apply_settings()
@@ -239,12 +251,13 @@ func _shoreline_visibility() -> void:
         var eye := center + Vector3(0.,16.,30.)
         camera.look_at_from_position(eye,center)
         await process_frame
-        await RenderingServer.frame_post_draw
+        # Render statistics trail by a frame; under load one frame can still report the last view.
+        for _frame in 3: await RenderingServer.frame_post_draw
         check(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)>0,
             "%s renders when the zoomed-out camera can see it"%kind)
         camera.look_at(2.*eye-center)
         await process_frame
-        await RenderingServer.frame_post_draw
+        for _frame in 3: await RenderingServer.frame_post_draw
         check(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)==0,
             "%s is culled when the camera looks away"%kind)
         detail.layers = layers
@@ -287,7 +300,7 @@ func _ultra(sun: DirectionalLight3D, light):
     stage.frame_screens(0.,center,3.4,7.)
     check(tree.mesh==detail, "Approaching again reuses the close model")
     if light.cinematic_supported:
-        _cinematic(light)
+        await _cinematic(light)
     db.settings.quality = 2
     game.apply_settings()
     stage.snap_view()
@@ -309,6 +322,22 @@ func _cinematic(light) -> void:
     var focus: float = light.lens.dof_blur_far_distance
     check(light.lens.dof_blur_near_enabled and focus>stage.distance and
         light.lens.dof_blur_near_distance<stage.distance, "Cinematic bokeh keeps the camera target in the sharp band")
+    # An app screen shown far behind the player, as in a big plugin town, stays sharp.
+    var camera: Camera3D = root.get_camera_3d()
+    var screen := MeshInstance3D.new()
+    screen.add_to_group(light.SHARP_SCREENS)
+    stage.add_child(screen)
+    screen.global_position = camera.global_position - camera.global_transform.basis.z * (stage.distance + 24.)
+    await create_timer(.6).timeout
+    check(light.lens.dof_blur_far_distance > stage.distance + 24.,
+        "An app screen far behind the player stays in the sharp band (%.1f)" % light.lens.dof_blur_far_distance)
+    screen.global_position = camera.global_position - camera.global_transform.basis.z * maxf(.5, stage.distance * .5)
+    await create_timer(.6).timeout
+    check(not light.lens.dof_blur_near_enabled, "An app screen nearer than the player turns the near blur off")
+    screen.queue_free()
+    await create_timer(.6).timeout
+    check(light.lens.dof_blur_near_enabled and light.lens.dof_blur_far_distance < stage.distance + 24.,
+        "With no screen shown the island's own focus returns")
     db.settings.cinematic = false
     game.apply_settings()
     check(not light.cinematic and light.daylight.shadow_blur<radius and

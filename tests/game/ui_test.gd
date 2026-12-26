@@ -5,6 +5,10 @@ var game
 var db
 var failures=0
 var checks=0
+## Bundled plugins a test opts in to after each boot; fresh profiles start with most plugins off.
+var plugins_on: Array = []
+const GIDEON_BAY_PLUGINS := ["puffin.atrium_piano", "puffin.atrium_gideon", "puffin.atrium_ui",
+    "puffin.atrium_world", "puffin.atrium_park", "puffin.atrium_office"]
 func _initialize():call_deferred("exercise")
 func profile_root(other:="")->String:
     var parent:=OS.get_environment("NOOKEN_QA_PROFILES")
@@ -19,6 +23,9 @@ func boot(dir:="",prepare := Callable()):
     root.add_child(game)
     await game.started
     db=game.db
+    for id: String in plugins_on:
+        var problem: String = game.plugins.set_enabled(id, true)
+        if problem: check(false, "Opt in to %s: %s" % [id, problem])
     for i in 100:
         if not game.service.first_install:break
         await create_timer(.05).timeout

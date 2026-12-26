@@ -42,6 +42,12 @@ var _cinematic_focus_amount := .20
 var _circular_bokeh := false
 var _last_focus_distance := -1.
 var _last_focus_emphasis := 0.
+## App screens shown in the world stay in the sharp band: the far blur starts beyond the
+## furthest one and the near blur is off while one is nearer than the player.
+const SHARP_SCREENS := "sharp_screens"
+var _focus_args := []
+var _screen_reach := Vector2(-1., -1.)
+var _screen_check := 0.
 
 # Only scenery opts into this include. Switching it once per preset updates
 # shared materials, including already planted trees and furnished rooms.
@@ -387,7 +393,32 @@ func _set_cinematic_bokeh_quality() -> void:
 func _exit_tree() -> void:
     _set_circular_bokeh(false)
 
+func _process(delta: float) -> void:
+    _screen_check -= delta
+    if _screen_check > 0. or _focus_args.is_empty(): return
+    _screen_check = .25
+    var reach := screen_reach()
+    if reach.distance_to(_screen_reach) < .5: return
+    _screen_reach = reach
+    _last_focus_distance = -1.
+    callv("focus", _focus_args)
+
+
+## The nearest and furthest visible in-world app screen from the camera, or (-1, -1) for none.
+func screen_reach() -> Vector2:
+    var camera := get_viewport().get_camera_3d()
+    var reach := Vector2(-1., -1.)
+    if camera == null or not is_inside_tree(): return reach
+    for screen: Node in get_tree().get_nodes_in_group(SHARP_SCREENS):
+        if not screen is Node3D or not screen.is_visible_in_tree(): continue
+        var depth: float = -(camera.global_transform.affine_inverse() * (screen as Node3D).global_position).z
+        if depth <= 0.: continue
+        reach = Vector2(depth, depth) if reach.x < 0. else Vector2(minf(reach.x, depth), maxf(reach.y, depth))
+    return reach
+
+
 func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
+    _focus_args = [distance, blur, allow_cinematic]
     # Tighten screen-space LOD error only on close inspection. The normal
     # walking camera and the island overview keep their geometry budget.
     if quality==3 and can_process():
@@ -420,6 +451,8 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
     if enabled and cinematic and allow_cinematic and _cinematic_focus_amount>0.:
         emphasis=1.-smoothstep(12.,24.,distance)
     var closeup := emphasis>0.
+    # A screen nearer than the player would fall in the near blur: keep it sharp instead.
+    if closeup and _screen_reach.x > 0. and _screen_reach.x < distance: closeup=false; emphasis=0.
     _set_circular_bokeh(closeup)
     if lens.dof_blur_far_enabled!=enabled: lens.dof_blur_far_enabled=enabled
     if lens.dof_blur_near_enabled!=closeup: lens.dof_blur_near_enabled=closeup
@@ -429,6 +462,8 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
     _last_focus_emphasis=emphasis
     var sharp_band := 1.25+.10*distance
     lens.dof_blur_far_distance=distance+lerpf(6.8,sharp_band,emphasis)
+    if _screen_reach.y > 0.:
+        lens.dof_blur_far_distance=maxf(lens.dof_blur_far_distance,_screen_reach.y+2.)
     lens.dof_blur_far_transition=lerpf(_focus_transition,5.8,emphasis)
     var amount := _focus_amount
     if closeup:

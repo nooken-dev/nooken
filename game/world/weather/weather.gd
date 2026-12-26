@@ -128,13 +128,13 @@ func relight() -> void:
     var visible_weather := _active and outside
     var snow := mode == "Snow"
     var fx := (Vector2.DOWN if snow else Vector2.RIGHT) if visible_weather else Vector2.ZERO
-    var dusk: float = _stage.night
+    var dusk: float = _stage.shown
     var lighting = _stage.light
     var env: Environment = lighting.env
     var sun: DirectionalLight3D = lighting.daylight
     # A location with its own sky has already set its light and focus.
     # Clear the rain uniforms without replacing that lighting with a room.
-    if not _stage.surface: lighting.apply(dusk, not outside)
+    if not _stage.surface: lighting.apply(dusk, not outside and not _stage.open_air)
     if visible_weather:
         var haze := Config.color("world.weather","snow_fog_color",Color("d3e4f1")) if snow else Config.color("world.weather","rain_fog_color",Color("a0bacb"))
         var wash := Config.color("world.weather","snow_light_color",Color("e4eeff")) if snow else Config.color("world.weather","rain_light_color",Color("c6e1f2"))

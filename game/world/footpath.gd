@@ -11,6 +11,7 @@ const Config := preload("res://config/game_config.gd")
 const Bay := preload("res://world/scenery/bay.gd")
 const TARGET := preload("res://world/footpath.gdshader")
 const Trail := preload("res://world/walk_trail.gd")
+const WalkGrid := preload("res://world/walk_grid.gd")
 const CLOSE := .013
 const DRAG_PIXELS := 8.
 const SPACING := .19
@@ -62,6 +63,14 @@ var _ink := ShaderMaterial.new()
 var _age := 0.
 var _tail := 0.
 var _ripple_time := .34
+# Places with a walk map plan on this grid; the native planner can't see their walls.
+var _grid := WalkGrid.new()
+# A smaller grid, built on demand, finds the nearest reachable spot elsewhere.
+var _reach := WalkGrid.new()
+var _grid_from := Vector2.INF
+var _grid_to := Vector2.INF
+# The click can't be reached: the walk ends at the nearest spot and the marker says so.
+var short := false
 
 
 func setup(stage) -> void:
@@ -395,11 +404,11 @@ func go(at: Vector2, from_map := false) -> bool:
     if not at.is_finite() or (outside and not _stage.bay.can_walk(at)):
         blocked.emit(L10n.text("Choose a spot on land or the pier.") if outside else L10n.text("Choose a spot on the floor."))
         return false
-    if not _db.native.can_stand(_area, at, _stage.RADIUS):
-        if outside or at.abs().min(_db.dimensions(_area)) == at.abs():
-            _place(at)
-        _finish(L10n.text("Choose open ground."))
+    # Past a room's walls or a place's edge is off the floor, not out of reach.
+    if not outside and at.abs().min(_db.dimensions(_area)) != at.abs():
+        _finish(L10n.text("Choose a spot on the floor."))
         return false
+    _grid.prepare(_stage, _area)
     _stage.stand()
     _place(at)
     active = true
@@ -461,6 +470,44 @@ func _request() -> void:
     _poll()
 
 
+func _gridded() -> bool:
+    return _grid.area == _area and _grid.has_map()
+
+
+# A grid leg is answered once the place's map has loaded, usually at once.
+func _grid_poll() -> Variant:
+    if not _grid.sync(): return null
+    var plan: Dictionary = _grid.plan(_grid_from, _grid_to)
+    _grid_to = Vector2.INF
+    if not plan.reached and _drawing: return PackedVector2Array()
+    if not plan.reached and not plan.points.is_empty():
+        _fall_short(plan.points[-1])
+    return plan.points
+
+
+# The click can't be reached: walk as close as the grid allows and mark the click.
+func _fall_short(at: Vector2) -> void:
+    if not short:
+        short = true
+        blocked.emit(L10n.text("That spot can’t be reached, so you’ll stop as close as you can."))
+    target = at
+    _ink.set_shader_parameter("blocked", true)
+
+
+# Where the native planner finds no route to a click, find the nearest spot it can.
+func _nearest_reachable() -> bool:
+    if short or _drawing or approaching(): return false
+    _reach.prepare_window(_stage, _area, _db.player, target)
+    var plan: Dictionary = _reach.plan(_db.player, target)
+    if plan.points.is_empty(): return false
+    var end: Vector2 = plan.points[-1]
+    if plan.reached or end.distance_to(_db.player) < .25 or not _db.native.can_stand(_area, end, _stage.RADIUS):
+        return false
+    _fall_short(end)
+    _queue.assign([end])
+    return true
+
+
 func _poll() -> void:
     # The native planner answers clear segments immediately. Leave blocked
     # ones on its worker and continue walking the already validated prefix.
@@ -469,9 +516,13 @@ func _poll() -> void:
             if not _queue: return
             var start: Vector2 = _route[-1] if _route else _db.player
             var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
-            _db.native.request_path(_area, start, _queue.front(), _stage.RADIUS, coast)
+            if _gridded():
+                _grid_from = start
+                _grid_to = _queue.front()
+            else:
+                _db.native.request_path(_area, start, _queue.front(), _stage.RADIUS, coast)
             _pending_since = Time.get_ticks_msec()
-        var result: Variant = _db.native.poll_path()
+        var result: Variant = _grid_poll() if _grid_to.is_finite() else _db.native.poll_path()
         if result == null:
             if Time.get_ticks_msec() - _pending_since > 3000:
                 _finish(L10n.text("No clear route to that spot."))
@@ -490,8 +541,13 @@ func _poll() -> void:
                 target = _route[-1]
                 _tip = target
                 return
+            if _nearest_reachable(): continue
             _finish(L10n.text("No clear route to that spot."))
             return
+        if approaching() and _gridded() and _grid.sync():
+            # The native approach knows the piece but not the place's walls.
+            var plan: Dictionary = _grid.plan(_db.player, result[-1])
+            if plan.reached: result = plan.points
         _route.append_array(result)
         if approaching():
             target = _route[-1]
@@ -508,6 +564,8 @@ func _stop() -> void:
     _stroke_points.clear()
     _queue.clear()
     _pending_since = -1
+    _grid_to = Vector2.INF
+    short = false
     _dirty = false
     _trail.clear()
     if carried:
@@ -603,6 +661,7 @@ func _retry() -> void:
 
 
 func steer(dt: float, move: Vector2, running: bool) -> Vector2:
+    _grid.prepare(_stage, _db.area)
     if active and (_db.area != _area or _db.hand != _hand or _stage.editing or _stage.free_cam or _stage.sit):
         cancel()
     if active and move:

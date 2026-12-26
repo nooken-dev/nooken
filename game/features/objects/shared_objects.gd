@@ -12,10 +12,14 @@ const MAX_COLLECTIONS := 32
 const MAX_OBJECTS := 20
 const MIN_EDGE := .02
 const MAX_SIZE := Vector3(6., 4., 6.)
+const VEHICLE_KINDS := ["car", "bike", "quad", "helicopter", "plane"]
 
 var directory := ""
 var entries: Dictionary[String, Dictionary] = {}
 var collections: Dictionary[String, Dictionary] = {}
+# Collections a plugin carries, by collection ID, with the plugin that owns each.
+# They live while the plugin is on. A folder of the same ID waits underneath.
+var _plugin_collections: Dictionary[String, String] = {}
 
 
 func setup(profile: String) -> void:
@@ -33,7 +37,7 @@ func refresh(force := "") -> Array[String]:
     if not root: return changed
     var seen := {}
     for id: String in root.get_directories():
-        if not slug(id) or root.is_link(id) or seen.size() >= MAX_COLLECTIONS: continue
+        if not slug(id) or root.is_link(id) or seen.size() >= MAX_COLLECTIONS or _plugin_collections.has(id): continue
         var folder := DirAccess.open(root.get_current_dir().path_join(id))
         if not folder: continue
         seen[id] = true
@@ -50,14 +54,14 @@ func refresh(force := "") -> Array[String]:
                 record.import_error = loaded.get("error", "")
                 record.error = record.import_error
                 if not record.error:
-                    changed.append_array(_activate(record, parsed.name, loaded))
+                    changed.append_array(_activate(record, parsed.name, loaded, parsed.place))
             else:
                 # A malformed manifest may have been replaced by the exact last
                 # good copy while its files stayed in place.
                 record.error = record.get("import_error", "")
         collections[id] = record
     for id: String in collections.keys():
-        if seen.has(id): continue
+        if seen.has(id) or _plugin_collections.has(id): continue
         for kind: String in collections[id].kinds:
             entries.erase(kind)
             changed.append(kind)
@@ -65,7 +69,51 @@ func refresh(force := "") -> Array[String]:
     return changed
 
 
+## Load a collection from a plugin package. `place` is the place key it belongs to,
+## and `bytes_for` returns a package file's bytes. Returns the changed kinds or an error.
+func add_plugin_collection(plugin_id: String, collection: Dictionary, place: String, bytes_for: Callable) -> Dictionary:
+    var id: String = collection.get("id", "")
+    if _plugin_collections.get(id, plugin_id) != plugin_id:
+        return {"error": L10n.text("Another plugin already provides the %s collection.") % id}
+    var document := {"api": 1, "id": id, "name": collection.get("name"), "objects": collection.get("objects")}
+    if place: document.place = place
+    var parsed := _normalize(document, id, true)
+    if parsed.has("error"): return parsed
+    var bytes_by_file := {}
+    for item: Dictionary in parsed.items.values():
+        for name: String in [item.asset, item.icon]:
+            if name and not bytes_by_file.has(name): bytes_by_file[name] = bytes_for.call(name)
+    var loaded := _load_bytes(parsed.items, bytes_by_file)
+    if loaded.has("error"): return loaded
+    var record: Dictionary = collections.get(id, {"kinds": []})
+    record.merge({"error": "", "import_error": "", "stamp": [], "plugin": plugin_id}, true)
+    var changed := _activate(record, parsed.name, loaded, parsed.place)
+    collections[id] = record
+    _plugin_collections[id] = plugin_id
+    return {"changed": changed}
+
+
+## Take a plugin's collections away. A Shared Objects folder of the same ID comes back.
+func remove_plugin_collections(plugin_id: String) -> Array[String]:
+    var changed: Array[String] = []
+    for id: String in _plugin_collections.keys():
+        if _plugin_collections[id] != plugin_id: continue
+        for kind: String in collections.get(id, {}).get("kinds", []):
+            entries.erase(kind)
+            changed.append(kind)
+        collections.erase(id)
+        _plugin_collections.erase(id)
+    if changed: changed.append_array(refresh())
+    return changed
+
+
+func plugin_of(id: String) -> String:
+    return _plugin_collections.get(id, "")
+
+
 func publish(id: String, ticket: String) -> Dictionary:
+    if _plugin_collections.has(id):
+        return {"error": L10n.text("The %s collection comes with a plugin. Choose another collection ID.") % id}
     var root := DirAccess.open(Platform.host_path(directory))
     if not root or root.is_link(ticket) or root.is_link(id):
         return {"error": L10n.text("Couldn’t open the collection’s staging folder.")}
@@ -109,10 +157,12 @@ func publish(id: String, ticket: String) -> Dictionary:
         var objects := []
         for key: String in combined:
             var item: Dictionary = combined[key].duplicate()
-            item.erase("section")
+            for field: String in ["section", "place", "part"]: item.erase(field)
             item.id = key.get_slice(".", 2)
             objects.append(item)
-        manifest = JSON.stringify({"api": 1, "id": id, "name": incoming.name, "objects": objects})
+        var document := {"api": 1, "id": id, "name": incoming.name, "objects": objects}
+        if incoming.place: document.place = incoming.place
+        manifest = JSON.stringify(document)
         problem = _publish_manifest(staged, folder, manifest, previous.get("text", ""))
     if problem:
         for name: String in moved: folder.remove(name)
@@ -123,7 +173,7 @@ func publish(id: String, ticket: String) -> Dictionary:
     record.stamp = [manifest, files]
     record.error = ""
     record.import_error = ""
-    var changed := _activate(record, incoming.name, loaded)
+    var changed := _activate(record, incoming.name, loaded, incoming.place)
     collections[id] = record
     for name: String in _file_stamps(folder, previous.items):
         if not files.has(name) and Package._matches(name, "^mcp-[a-z0-9_]{8}-[0-9]{1,2}\\.(glb|png)$"):
@@ -145,13 +195,14 @@ static func _publish_manifest(staged: DirAccess, folder: DirAccess, manifest: St
     return ""
 
 
-func _activate(record: Dictionary, name: String, loaded: Dictionary) -> Array[String]:
+func _activate(record: Dictionary, name: String, loaded: Dictionary, place := "") -> Array[String]:
     var changed: Array[String] = []
     changed.assign(record.kinds)
     for old_kind: String in record.kinds: entries.erase(old_kind)
     entries.merge(loaded, true)
     record.kinds = loaded.keys()
     record.name = name
+    record.place = place
     changed.append_array(record.kinds)
     return changed
 
@@ -162,10 +213,12 @@ func status(id: String) -> Dictionary:
     for kind: String in record.get("kinds", []):
         var spec: Dictionary = entries[kind].spec
         objects.append({"kind": kind, "name": spec.name, "size": spec.size, "type": spec.type})
-    var result := {"id": id, "name": record.get("name", id), "section": PREFIX + id,
+    var place: String = record.get("place", "")
+    var result := {"id": id, "name": record.get("name", id), "section": PREFIX + (place if place else id),
         "loaded": not objects.is_empty(), "objects": objects}
     var problem: String = record.get("error", L10n.text("Import models with nooken_import_collection first."))
     if problem: result.error = problem
+    if place: result.place = place
     return result
 
 
@@ -206,27 +259,72 @@ static func _manifest(folder: DirAccess, id: String) -> Dictionary:
     if bytes.is_empty() or not Assets._limited_nesting(bytes):
         return {"error": L10n.text("Supply a readable collection.json of at most 32 KiB.")}
     var raw := bytes.get_string_from_utf8()
-    var data: Variant = JSON.parse_string(raw)
+    var result := _normalize(JSON.parse_string(raw), id)
+    if not result.has("error"): result.text = raw
+    return result
+
+
+## Check a collection document. A plugin's collection names files by their path in the package.
+static func _normalize(data: Variant, id: String, in_package := false) -> Dictionary:
     if (not data is Dictionary or data.get("api") != 1 or data.get("id") != id
             or not Package._text(data.get("name"), 48)):
         return {"error": L10n.text("Use collection API 1, a display name, and an ID matching the folder.")}
     var items: Variant = data.get("objects")
     if not items is Array or items.is_empty() or items.size() > MAX_OBJECTS:
         return {"error": L10n.text("List 1 to 20 objects in the collection.")}
+    # A collection tied to a plugin place shows in Builder only there. Every
+    # collection of one place shares a single Builder tab, one section each.
+    var place: Variant = data.get("place", "")
+    if place != "" and not (place is String and place.length() <= 120
+            and Package._matches(place, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+:[a-z][a-z0-9_-]{0,39}$")):
+        return {"error": L10n.text("Give place as a plugin place ID, such as example.plugin:yard.")}
+    var section: String = PREFIX + (place if place else id)
     var normalized := {}
     for item: Variant in items:
+        var named := func(value: Variant, extension: String) -> bool:
+            return Package._reference(value, extension, {}, false) if in_package else _filename(value, extension)
         if (not item is Dictionary or not slug(item.get("id")) or not Package._text(item.get("name"), 60)
-                or not _filename(item.get("asset"), ".glb")):
+                or not named.call(item.get("asset"), ".glb")):
             return {"error": L10n.text("Each object needs an ID, name, and a GLB filename in this folder.")}
         var kind: String = PREFIX + id + "." + item.id
         if normalized.has(kind): return {"error": L10n.text("Use unique object IDs within the collection.")}
         var type: Variant = item.get("type", "model")
         var icon: Variant = item.get("icon", "")
-        if type not in ["model", "character"] or (icon != "" and not _filename(icon, ".png")):
-            return {"error": L10n.text("Use type model or character and an optional PNG filename.")}
+        if type not in ["model", "character", "vehicle"] or (icon != "" and not named.call(icon, ".png")):
+            return {"error": L10n.text("Use type model, character or vehicle and an optional PNG filename.")}
+        var acts_as: Variant = item.get("acts_as", "")
+        if not acts_as is String or (acts_as and not Package._matches(acts_as, "^[a-z][a-z0-9_]{0,39}$")) or (acts_as and type != "model"):
+            return {"error": L10n.text("Give acts_as as the ID of a Nooken piece, such as table, on a model.")}
         normalized[kind] = {"name": item.name, "asset": item.asset, "icon": icon,
-            "type": type, "section": PREFIX + id}
-    return {"text": raw, "name": data.name, "items": normalized}
+            "type": type, "section": section}
+        if acts_as: normalized[kind].acts_as = acts_as
+        # A tabletop below the model's top (a centrepiece, a monitor): its height in metres.
+        var top: Variant = item.get("top", null)
+        if top != null:
+            if not (top is float or top is int) or top < .05 or top > 4. or not acts_as:
+                return {"error": L10n.text("Give top as the tabletop's height, 0.05 to 4 metres, on a piece with acts_as.")}
+            normalized[kind].top = float(top)
+        if place: normalized[kind].merge({"place": place, "part": data.name})
+        if type == "vehicle" or item.has("vehicle"):
+            var vehicle := _vehicle(item.get("vehicle")) if type == "vehicle" else {}
+            if vehicle.is_empty():
+                return {"error": L10n.text("A vehicle needs type vehicle and {\"kind\": car, bike, quad, helicopter or plane, \"speed\": 1-60 m/s, \"seats\": 1-8}.")}
+            normalized[kind].vehicle = vehicle
+    return {"name": data.name, "items": normalized, "place": place}
+
+
+## The driving profile of a vehicle object. Empty when anything is missing,
+## out of range or unknown, so a bad entry rejects the whole collection.
+static func _vehicle(value: Variant) -> Dictionary:
+    if not value is Dictionary or value.size() != 3: return {}
+    var kind: Variant = value.get("kind")
+    var speed: Variant = value.get("speed")
+    var seats: Variant = value.get("seats")
+    if kind not in VEHICLE_KINDS or not (speed is float or speed is int) or not (seats is float or seats is int):
+        return {}
+    if not is_finite(speed) or speed < 1. or speed > 60. or seats != floorf(seats) or seats < 1 or seats > 8:
+        return {}
+    return {"kind": kind, "speed": float(speed), "seats": int(seats)}
 
 
 static func _file_stamps(folder: DirAccess, items: Dictionary) -> Dictionary:
@@ -241,16 +339,22 @@ static func _file_stamps(folder: DirAccess, items: Dictionary) -> Dictionary:
 
 
 static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictionary) -> Dictionary:
-    var total := 0
     var bytes_by_file := {}
     for name: String in files:
-        var limit := Assets.MAX_GLB if name.ends_with(".glb") else 1024 * 1024
         var size: int = files[name][0]
+        var bytes := _read(folder, name, size) if size > 0 and size <= Assets.MAX_GLB else PackedByteArray()
+        if size > 0 and size <= Assets.MAX_GLB and bytes.size() != size: return {"error": L10n.text("%s changed during import. Try again.") % name}
+        bytes_by_file[name] = bytes
+    return _load_bytes(items, bytes_by_file)
+
+
+static func _load_bytes(items: Dictionary, bytes_by_file: Dictionary) -> Dictionary:
+    var total := 0
+    for name: String in bytes_by_file:
+        var limit := Assets.MAX_GLB if name.ends_with(".glb") else 1024 * 1024
+        var size: int = bytes_by_file[name].size()
         if size <= 0 or size > limit or total + size > MAX_COLLECTION_BYTES:
             return {"error": L10n.text("%s is missing, unreadable or exceeds the collection size limit.") % name}
-        var bytes := _read(folder, name, size)
-        if bytes.size() != size: return {"error": L10n.text("%s changed during import. Try again.") % name}
-        bytes_by_file[name] = bytes
         total += size
     var loaded := {}
     var models := {}
@@ -270,6 +374,10 @@ static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictio
         loaded[kind] = {"scene": model_data.scene, "bounds": model_data.bounds, "icon": icons.get(item.icon),
             "spec": {"name": item.name, "section": item.section, "type": item.type,
                 "size": [maxf(size.x, MIN_EDGE), maxf(size.z, MIN_EDGE), maxf(size.y, MIN_EDGE)]}}
+        if item.has("place"): loaded[kind].spec.merge({"place": item.place, "part": item.part})
+        if item.has("vehicle"): loaded[kind].spec.vehicle = item.vehicle.duplicate()
+        if item.has("acts_as"): loaded[kind].spec.acts_as = item.acts_as
+        if item.has("top"): loaded[kind].spec.tabletop = clampf(item.top / maxf(size.y, MIN_EDGE), .05, 1.)
     return loaded
 
 

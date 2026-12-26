@@ -42,6 +42,8 @@ func bind(id: int) -> void:
     screen.placed = restored.has("pose")
     screen.area = area if screen.placed else db.area
     screen.global_transform = restored.pose if screen.placed else space.desk._default_pose(id)
+    # Dropped into the world: it stands there again, headset or not.
+    screen.dropped = screen.placed and place.get("dropped") == true
     if restored.has("frame"): screen.set_frame(restored.frame, restored.stretch)
 
 
@@ -53,6 +55,8 @@ func save_screen(id: int, write := true) -> bool:
     if not place is Dictionary: return false
     if not _places.save_screen(place, screen.area, screen.global_transform, screen.frame, screen.stretch_content, Surface.SIZE):
         return false
+    if screen.dropped: place.dropped = true
+    else: place.erase("dropped")
     if write: db.remember(true)
     return true
 
