@@ -1,0 +1,62 @@
+--- a/src/wayland/shm/mod.rs
++++ b/src/wayland/shm/mod.rs
+@@ -113,6 +113,7 @@
+
+ mod handlers;
+ mod pool;
++pub use self::pool::drain_shm_drops;
+
+ use crate::{
+     backend::allocator::format::get_bpp,
+--- a/src/wayland/shm/pool.rs
++++ b/src/wayland/shm/pool.rs
+@@ -25,14 +25,36 @@
+ //
+ // To work around this problem, we spawn a separate thread whose sole purpose is dropping stuff we
+ // send it through a channel. Conveniently, Pool is already Send, so there's no problem doing this.
+-static DROP_THIS: LazyLock<Sender<InnerPool>> = LazyLock::new(|| {
++enum Retirement {
++    Pool(InnerPool),
++    Drain(Sender<()>),
++}
++
++/// Wait for the worker to close all previously queued pools at display teardown.
++/// Unused displays do not start a worker. A disconnected receiver indicates failure.
++pub fn drain_shm_drops() -> bool {
++    let Some(worker) = LazyLock::get(&DROP_THIS) else {
++        return true;
++    };
++    let (signal, done) = channel();
++    worker.send(Retirement::Drain(signal)).is_ok() && done.recv().is_ok()
++}
++
++static DROP_THIS: LazyLock<Sender<Retirement>> = LazyLock::new(|| {
+     let (tx, rx) = channel();
+     thread::Builder::new()
+         .name("Shm dropping thread".to_owned())
+         .spawn(move || {
+-            while let Ok(x) = rx.recv() {
+-                profiling::scope!("dropping Pool");
+-                drop(x);
++            while let Ok(retirement) = rx.recv() {
++                match retirement {
++                    Retirement::Pool(pool) => {
++                        profiling::scope!("dropping Pool");
++                        drop(pool);
++                    }
++                    Retirement::Drain(signal) => {
++                        let _ = signal.send(());
++                    }
++                }
+             }
+         })
+         .unwrap();
+@@ -195,5 +217,7 @@
+ impl Drop for Pool {
+     fn drop(&mut self) {
+-        let _ = DROP_THIS.send(self.inner.take().unwrap());
++        if let Some(pool) = self.inner.take() {
++            let _ = DROP_THIS.send(Retirement::Pool(pool));
++        }
+     }
+ }

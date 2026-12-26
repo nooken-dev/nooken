@@ -1,0 +1,43 @@
+--- a/src/xwayland/xserver.rs
++++ b/src/xwayland/xserver.rs
+@@ -479,7 +479,9 @@
+             error!("Xwayland disconnected: {}", err);
+         }
+
+-        let mut child = self.child.lock().unwrap().take().unwrap();
++        let Some(mut child) = self.child.lock().unwrap().take() else {
++            return;
++        };
+         thread::spawn(move || {
+             if let Ok(status) = child.wait() {
+                 if !status.success() {
+@@ -491,6 +493,17 @@
+ }
+
+ impl XWaylandClientData {
++    /// Construct client state for an Xwayland process started and reaped by the host.
++    pub fn externally_managed() -> Self {
++        Self {
++            #[cfg(feature = "wayland_frontend")]
++            compositor_state: CompositorClientState::default(),
++            data_map: UserDataMap::new(),
++            child: Mutex::new(None),
++            pidfd: None,
++        }
++    }
++
+     /// Access user_data map for a xwayland client
+     pub fn user_data(&self) -> &UserDataMap {
+         &self.data_map
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -1094,3 +1094,9 @@
++    /// Order a focus transition on this connection before another channel sends keys.
++    pub fn sync_input_focus(&self) -> Result<(), ReplyError> {
++        self.conn.get_input_focus()?.reply()?;
++        Ok(())
++    }
++
+     /// Raises a window in the internal X11 state
+     ///
+     /// Needs to be called to match raising of windows inside the compositor to keep the stacking order

@@ -289,6 +289,8 @@ body[data-pockets=top] .inventory-row kbd{bottom:-9px}
 .fps-chip.hud-pill{position:absolute;top:var(--top-shortcut-top);right:var(--top-shortcut-right)}
 body[data-view=hud]:not(.reduce) :is(.reference-row,.hud-corner,.hud-left,.inventory-row,#resume){animation:hud-show var(--return-time,220ms) var(--expo) both}
 @keyframes hud-show{from{opacity:0;translate:0 8px}}
+.departing-hud{position:absolute;inset:0;overflow:hidden;z-index:3}
+.departing-hud,.departing-hud *{pointer-events:none!important}
 .camera-mask{position:absolute;inset:11% 8% 16%;pointer-events:none}
 .camera-mask.grid{background:linear-gradient(90deg,transparent calc(100% - 2px),#ffffffe0 0) 0 0/33.33333% 100%,linear-gradient(0deg,transparent calc(100% - 2px),#ffffffe0 0) 0 0/100% 33.33333%}
 .camera-mask i{position:absolute;width:6vmin;height:6vmin;box-shadow:0 -1px #0002}

@@ -21,11 +21,12 @@ wayland_build=platform/linuxbsd/wayland/SCsub
 layer_protocol=platform/linuxbsd/wayland/wlr-layer-shell-unstable-v1.xml
 bokeh=servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl
 render_server=servers/rendering/rendering_server_default.cpp
+worker_pool=core/object/worker_thread_pool.cpp
 if [[ ! -d source ]]; then
   git clone --single-branch --depth 1 --branch 4.8-stable https://github.com/godotengine/godot.git source
 fi
 cd source
-if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$thread_header" ":(exclude)$display" ":(exclude)$wayland_build" ":(exclude)$bokeh" ":(exclude)$render_server"; then
+if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$thread_header" ":(exclude)$display" ":(exclude)$wayland_build" ":(exclude)$bokeh" ":(exclude)$render_server" ":(exclude)$worker_pool"; then
   echo "Unexpected engine sources in $PWD. Use a clean cache." >&2
   exit 1
 fi
@@ -57,10 +58,23 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 715aa32543900ba0c135eaf946561c6e0127560228feb1d3faaafab57b6ecdc7 ]]; then
   git apply "${patch_file%/*}/godot-4.8-wayland-companions.patch"
 fi
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 3f205580ffed8cf79a2ae6532041c5e8be0e62326919d7f40ce72340c88b8acd ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-focus.patch"
+fi
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 2c69f850cbe4f8902d578e89f55d888126d77cfa0a716cf16cd27299353e53ff ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-retarget.patch"
+fi
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 286fb45371a91ad8486097a2f8c5f5c39ee309a3b92d0328599bf1d437e7ab25 ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-wakeup.patch"
+fi
+if [[ $(sha256sum "$worker_pool" | cut -d' ' -f1) == d2a694a99c4f1b9f162404ef5acdc7ea0c9e17017de426d062fd15cd744a8ae6 ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-worker-drain.patch"
+fi
 sha256sum -c - <<CHECKS
-3f205580ffed8cf79a2ae6532041c5e8be0e62326919d7f40ce72340c88b8acd  $thread
-c3639bb43c42b6c23483b924de5b20952bd51f17dcaf90bea535aded7bdb81ca  $thread_header
-0e140ed3d29586c76a382c55676d5da862df1e7b47769f608595cb5525f2bf9c  $display
+e67c0ad2bbca96af47b42dea417b945bda6a92a723365890194c651413a5f2d8  $worker_pool
+88e0eeb365b07942607fbfacda6aa0868f2226286e535af52801b410fbb6870d  $thread
+e415a3ab2f6df0fcf5df24df0fc991ebd372ff7422969ab172f68d20fed85029  $thread_header
+8cc932d908d01acef8ba52b98cbedf26a2c4ddd65677428badbbff31a13b9869  $display
 94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4  $wayland_build
 ff55841751f18319b4352d6bd783a1fefc246ea01bd33ce798f0b88799fc37e5  $layer_protocol
 26fecc84a93a3257aedea9ebb2bd2e0ea563eb9e30c58ed608cd3484eb22403a  $bokeh
@@ -88,4 +102,7 @@ mv -fT -- "$root/godot-4.8.new" "$root/godot-4.8"
 touch "$root/godot-4.8.cursor-fd-fixed"
 touch "$root/godot-4.8.wayland-displays"
 touch "$root/godot-4.8.wayland-companions"
+touch "$root/godot-4.8.wayland-focus"
+touch "$root/godot-4.8.wayland-retarget"
+touch "$root/godot-4.8.wayland-wakeup"
 echo "Ready for the next Landside launch at $root/godot-4.8"

@@ -14,9 +14,64 @@ The patched Linux engine accepts `PUFFIN_WAYLAND_NATIVE_FIFO=1` at launch for a 
 
 Zoom in to see finer geometry and the detailed pear tree. It shares the regular tree’s wind, paint and cutaway effects. Zooming back out restores the regular model and the normal island geometry budget.
 
+## Window manager measurements
+
+The [paired test commands](../tests/linux/window_management/README.md#paired-measurements) compare the same workload in two builds. These results are from a Core i7-8750H laptop running Hyprland 0.57.2 with an RTX 2080 Max-Q and two physical displays. Each pair used fresh processes. The starting build alternated between pairs. The baseline was `62738c53` with GDScript layouts and wlroots. The packaged Rust build was `1a4ad2e7` with Smithay. The standalone tests used the same compositor and layout binaries as the corresponding game builds. The SHA-256 hashes matched. The tables give medians across runs. Times and rates are specific to this machine.
+
+### Reflowing ten windows
+
+Before timing, the [layout test](../tests/linux/window_layout_benchmark.py) checked the frames, split handles, columns and scroll positions at each of ten focus positions. Each of 11 pairs warmed up with 100 reflows per layout and then timed 6,000 reflows per layout. The work area was 1900 × 1060 with 10 px gaps. These measurements include the calls from Godot to the layout engine and exclude rendering.
+
+| Layout | GDScript, µs per reflow | Rust, µs per reflow | Speedup |
+| --- | ---: | ---: | ---: |
+| Grid | 10.94 | 2.63 | 4.17× |
+| Dwindle with nine dividers | 66.93 | 20.15 | 3.32× |
+| Scrolling columns | 56.19 | 3.65 | 15.41× |
+
+### Hosting animated clients
+
+The compositor ran six pairs of eight-second samples per case with animated 960 × 540 GTK clients. FPS is the mean per client within each run. CPU is the host process's share of a single core. Poll p95 is the 95th percentile of calls that produced a changed frame. Each cell shows wlroots → Smithay.
+
+| Target | Clients | FPS per client | CPU, % of one core | Poll p95, ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 60 Hz | 1 | 60.12 → 59.99 | 5.30 → 5.10 | 0.241 → 0.351 |
+| 60 Hz | 3 | 60.18 → 59.99 | 14.10 → 13.30 | 0.858 → 0.642 |
+| 60 Hz | 10 | 60.17 → 59.99 | 49.70 → 40.30 | 2.211 → 1.135 |
+| 144 Hz | 1 | 144.56 → 143.98 | 9.85 → 8.65 | 0.475 → 0.333 |
+| 144 Hz | 3 | 145.21 → 143.98 | 30.85 → 26.80 | 1.279 → 0.571 |
+| 144 Hz | 10 | 87.54 → 143.98 | 87.35 → 95.85 | 10.563 → 2.694 |
+
+With one client at 60 Hz the p95 poll cost increased by 0.110 ms. Ten clients at 144 Hz used nearly a full CPU core to reach the target rate. This is a throughput test. Applications that repaint less often have a different cost.
+
+### Rendering and moving between displays
+
+The [rendered scenario](../tests/game/window_management_qa.gd) opened four real Wayland clients in Godot 4.8 Forward+ at High quality with VSync. It exercised splits, swaps, fullscreen reversal, dragging, resizing, scrolling, stacking, restore and workspace changes. The table shows four pairs per display, without recording. Interactive draws exclude the final close sequence. The motion columns measure the p95 interval between consecutive draws during each visible movement.
+
+| Display | Interactive FPS | Draw p95, ms | Fullscreen p95, ms | Swap p95, ms | Scroll p95, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1920 × 1080, 144 Hz | 141.40 → 141.78 | 7.614 → 7.314 | 21.607 → 7.372 | 8.844 → 8.452 | 9.913 → 8.380 |
+| 2560 × 1440, 60 Hz | 60.00 → 60.00 | 17.453 → 17.413 | 21.194 → 17.416 | 24.080 → 21.442 | 17.359 → 17.301 |
+
+A Dwindle flip used to change position in one draw. The Rust layout animated it over 31 draw intervals in 211 ms at 144 Hz and 13 intervals in 217 ms at 60 Hz. The p95 interval during a 60 Hz swap fell from 24.080 ms to 21.442 ms. Both exceed the 16.67 ms refresh interval.
+
+A second test moved the game to the other output and back. Four pairs started on each physical display, for 16 game launches in total. The timer stopped when Godot reported the target screen, fullscreen mode and its native resolution. The test then waited for all four clients to refit and checked focus, a keyboard shortcut and the exact clicked client pixel on each display.
+
+| Starting display | Destination | Baseline, ms | Rust, ms | Rust range, ms |
+| --- | --- | ---: | ---: | ---: |
+| 1080p | 1440p | 259.50 | 24.02 | 12.11–28.42 |
+| 1080p | 1080p on return | 211.39 | 53.25 | 51.32–55.14 |
+| 1440p | 1080p | 214.27 | 53.89 | 52.58–54.60 |
+| 1440p | 1440p on return | 219.03 | 22.78 | 13.32–31.26 |
+
+The baseline drew a windowed frame on every move. The new path retargeted the existing fullscreen Wayland surface without a windowed draw on all 16 moves. Both builds used the same patched engine. Older engines without direct retargeting use the windowed fallback.
+
+An earlier check on private Sway outputs measured a 1440 × 900 game viewport alone and with a 1280 × 800 companion. It recorded 60.00 and 60.01 FPS over 240 and 241 intervals respectively. The [multi-display scenario](../tests/linux/window_management/README.md#multiple-monitors-and-evidence) exercises negative coordinates, a disconnect and recovery without unplugging either physical display. These software measurements exclude display scanout and hardware input latency.
+
 ## Mixed desktop latency
 
 Run `bash scripts/launch/linux.sh --test-desktop-load --resolution 1920x1080` in a Linux Wayland session with Google Chrome, Mousepad and FFmpeg. Add `--render-thread separate` to exercise the render-worker path on a compatible engine. The test uses a private workspace with a browser input field, a browser playing two clip loops and running two WebGL scenes, and a native editor. Browser telemetry and game timings record the active load.
+
+For a repeatable run with isolated displays, use the [typing and desktop load runner](../tests/linux/window_management/README.md#typing-and-desktop-load).
 
 The test reports keyboard dispatch to native painted glyphs, editor frame updates, drag motion to the next game draw, native buffers delivered during resize, and keyboard and mouse handoff when a visor screen opens flat. These software timings start at input injected into the test viewport. They exclude keyboard hardware and monitor scanout.
 
@@ -67,7 +122,7 @@ For a long session, press **F11** while on the island to make the game fullscree
 ### How the fullscreen path works
 
 * Floating, tiled and 3D apps use [native-resolution textures](../game/desktop/window_texture.gd). Small changes to consecutive frames upload only the affected rectangle when supported. A resize, lost frame or texture replacement forces a complete update. See the [damage contract](../platform/linux/compositor/README.md#keyboard-and-texture-updates). Pixman now prefers the native BGRA layout. The bridge copies and swaps channels in one pass using AVX2 when available. It reuses a bounded staging array. Larger Godot upload tiles reduce the number of driver transfers. The private Dozen patch shortens large shared-memory transfers. Hidden windows continue receiving events without uploading covered images.
-* When a focused app exactly covers the fullscreen game, the [direct display](../game/desktop/direct_display.gd) can skip redundant Godot draws. The [compositor](../platform/linux/compositor/flat_shm.c) lends its already painted shared-memory buffer to the same game surface. WSLg receives changed rectangles for consecutive frames and the whole frame after a skipped serial. Godot can report zero draws while app updates continue. The frame still needs CPU composition and processing by the host.
+* When a focused app exactly covers the fullscreen game, the [direct display](../game/desktop/direct_display.gd) can skip redundant Godot draws. The [Rust presenter](../platform/linux/compositor/src/presenter.rs) lends its already painted shared-memory buffer to the same game surface. WSLg receives changed rectangles for consecutive frames and the whole frame after a skipped serial. Godot can report zero draws while app updates continue. The frame still needs CPU composition and processing by the host.
 * Only the WSLg Wayland player with private Dozen uses this path by default. Both the game and the app must be fullscreen and match in pixels. Menus, the picker, F9, PiP, unsupported sizes, slow buffer returns and rendering transitions restore texture composition. The same seat retains input. Typing shortens the Focus polling interval to 1.5 ms for 150 ms, then idle pacing resumes. Direct display can also poll input faster between letters when no manual frame cap is set. The virtual monitor still uses its normal refresh. Unchanged frames need no redraw.
 * To isolate costs, set `PUFFIN_DIRECT_WAYLAND=0`, `PUFFIN_NATIVE_PIXELS=0` or `PUFFIN_DZN_FAST_PRESENT=0` independently before launch. The last flag applies to the private Dozen build. Native Linux keeps its system driver.
 

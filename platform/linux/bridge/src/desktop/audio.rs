@@ -154,7 +154,7 @@ impl Change {
         // be reused and the user may already have closed the app.
         for stream in &self.streams {
 
-            if !self.launch.upgrade().is_some_and(|tag| *tag == stream.input.tag) {
+            if self.launch.upgrade().is_none_or(|tag| *tag != stream.input.tag) {
                 break;
             }
 

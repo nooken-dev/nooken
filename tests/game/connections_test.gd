@@ -135,10 +135,11 @@ func exercise() -> void:
     await finish("bluetooth", {"available":false, "powered":false, "message":"No Bluetooth adapter found."})
     check(not control("RadioPower") and control("ScanRadio") != null, "Offer retry when hardware is missing")
     await keyboard(KEY_ESCAPE)
-    check(game.mode.is_empty(), "Escape returns to the island")
-    await finish("wifi", WIFI)
-    await finish("bluetooth", AUDIO)
-    game.open("connections", {"radio":"wifi"})
+    check(game.mode == "settings" and game.args.get("category") == "connectivity",
+        "Escape from a directly opened connection page restores Connectivity settings")
+    check(waiting.is_empty() and control("OpenConnections") and control("OpenBluetooth"),
+        "The category links do not scan radios in the background")
+    await press("OpenConnections")
     await finish("wifi", WIFI)
     await press("Connect")
     await RenderingServer.frame_post_draw

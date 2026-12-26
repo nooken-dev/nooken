@@ -93,16 +93,24 @@ pub(crate) fn app_link(link: &str) -> bool {
 // A hosted sign-in handoff has to reach Firefox without its credential in argv.
 fn owner_browser_page(page: &Path, runtime: &Path) -> bool {
     let folder = runtime.join("puffin-browser");
-    if !runtime.is_absolute() || page.parent() != Some(folder.as_path())
-        || !page.file_name().and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with("open-") && name.ends_with(".html")) {
+
+    if !runtime.is_absolute()
+        || page.parent() != Some(folder.as_path())
+        || !page
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("open-") && name.ends_with(".html"))
+    {
         return false;
     }
+
     let uid = rustix::process::geteuid().as_raw();
     let private = |info: &fs::Metadata| info.uid() == uid && info.mode() & 0o077 == 0;
-    [runtime, folder.as_path()].iter().all(|path| {
-        fs::symlink_metadata(path).is_ok_and(|info| info.is_dir() && private(&info))
-    }) && fs::symlink_metadata(page).is_ok_and(|info| info.is_file() && private(&info))
+
+    [runtime, folder.as_path()]
+        .iter()
+        .all(|path| fs::symlink_metadata(path).is_ok_and(|info| info.is_dir() && private(&info)))
+        && fs::symlink_metadata(page).is_ok_and(|info| info.is_file() && private(&info))
 }
 
 impl Launch {
@@ -127,7 +135,8 @@ impl Launch {
 
         #[cfg(feature = "godot")]
         if let Some([action, provider]) = &request.agent_lesson
-            && (request.kind != "terminal" || request.authorization.is_some()
+            && (request.kind != "terminal"
+                || request.authorization.is_some()
                 || !matches!(action.as_str(), "signin" | "chat")
                 || !matches!(provider.as_str(), "codex" | "claude" | "opencode" | "gemini" | "copilot" | "cursor"))
         {
@@ -170,8 +179,11 @@ impl Launch {
             ("default_app", Some(path)) if path.is_absolute() && (path.is_file() || path.is_dir()) => {}
             ("chrome", Some(path))
                 if cfg!(feature = "godot") && request.url.is_none() && !request.new_window && path.is_absolute() && path.is_file() => {}
-            ("firefox", Some(path)) if cfg!(feature = "godot") && request.url.is_none() && !request.new_window
-                && std::env::var_os("XDG_RUNTIME_DIR").is_some_and(|runtime| owner_browser_page(path, Path::new(&runtime))) => {}
+            ("firefox", Some(path))
+                if cfg!(feature = "godot")
+                    && request.url.is_none()
+                    && !request.new_window
+                    && std::env::var_os("XDG_RUNTIME_DIR").is_some_and(|runtime| owner_browser_page(path, Path::new(&runtime))) => {}
             ("default_app", None) if request.link.is_some() => {}
             ("default_app", _) | (_, Some(_)) => return Err("Choose an available local file or folder.".into()),
             _ => {}
@@ -280,6 +292,7 @@ impl Launch {
         if self.authorization.is_some() || self.agent_lesson.is_some() {
             return true;
         }
+
         matches!(self.kind.as_str(), "codex" | "opencode" | "claude")
     }
 
@@ -320,7 +333,10 @@ impl Launch {
         {
             return Some(serde_json::json!({"chrome_file":path}));
         }
-        if self.kind == "firefox" && let Some(path) = &self.target {
+
+        if self.kind == "firefox"
+            && let Some(path) = &self.target
+        {
             return Some(serde_json::json!({"firefox_file":path}));
         }
 
@@ -334,7 +350,6 @@ impl Launch {
     }
 
     fn reuse(&self, other: &Self) -> bool {
-
         matches!(self.kind.as_str(), "firefox" | "chrome" | "t3")
             && (cfg!(feature = "godot") || self.url.is_none())
             && self.kind == other.kind
@@ -467,11 +482,16 @@ impl Launch {
 
         self.set_profile(command, &data, qa.as_deref())?;
 
-        if self.browser() && let Some(path) = &self.target {
+        if self.browser()
+            && let Some(path) = &self.target
+        {
 
             let url = url::Url::from_file_path(path).map_err(|()| std::io::Error::other("Choose an absolute local document."))?;
 
-            if self.kind == "firefox" { command.arg("-url"); }
+            if self.kind == "firefox" {
+                command.arg("-url");
+            }
+
             command.arg(url.as_str());
 
         }
@@ -571,13 +591,16 @@ impl Launch {
         };
 
         if self.scoped() {
+
             let settings = if self.uses_terminal() {
                 profiles::folder(data, &self.computer).join("environment")
             } else {
                 profile.clone()
             };
+
             directory(&settings.join("config"))?;
-            command.env("XDG_CONFIG_HOME", settings.join("config"))
+            command
+                .env("XDG_CONFIG_HOME", settings.join("config"))
                 .env("XDG_DATA_HOME", settings.join("data"))
                 .env("XDG_CACHE_HOME", settings.join("cache"))
                 .env("XDG_STATE_HOME", settings.join("state"))
@@ -586,16 +609,21 @@ impl Launch {
             // Shells and CLI apps on the desk share their dotfiles and login
             // settings. The app's registered folder still sets its working directory.
             if self.uses_terminal() || self.installed() || self.kind == "default_app" {
+
                 let home = settings.join("home");
+
                 directory(&home)?;
-                command.env("HOME", &home)
-                    .env("ZDOTDIR", &home)
-                    .env_remove("HISTFILE");
+                command.env("HOME", &home).env("ZDOTDIR", &home).env_remove("HISTFILE");
+
             }
+
             let cli_home = profiles::folder(data, &self.computer).join("environment/home");
-            command.env("CODEX_HOME", cli_home.join(".codex"))
+
+            command
+                .env("CODEX_HOME", cli_home.join(".codex"))
                 .env("CLAUDE_CONFIG_DIR", cli_home.join(".claude"))
                 .env_remove("OPENCODE_CONFIG_DIR");
+
         }
 
         if qa.is_none() && self.shared && self.kind == "chrome" {
@@ -626,9 +654,13 @@ impl Launch {
                 }
 
                 if self.restore_session && target.join("prefs.js").is_file() {
+
                     let mut prefs = fs::OpenOptions::new().append(true).open(target.join("prefs.js"))?;
+
                     writeln!(prefs, "\nuser_pref(\"browser.sessionstore.resume_session_once\", true);")?;
+
                 }
+
                 command.env("PUFFIN_FIREFOX_PROFILE", target);
 
             }
@@ -688,7 +720,10 @@ impl Launch {
 
                     option.push(profile.canonicalize()?.join("chrome"));
                     command.env_remove("CHROME_USER_DATA_DIR").arg(option);
-                    if self.restore_session { command.arg("--restore-last-session"); }
+
+                    if self.restore_session {
+                        command.arg("--restore-last-session");
+                    }
 
                     if let Some(base) = qa {
 
@@ -700,7 +735,8 @@ impl Launch {
 
                         let fixture = base.join("page.html");
 
-                        if !self.restore_session && self.url.is_none()
+                        if !self.restore_session
+                            && self.url.is_none()
                             && self.target.is_none()
                             && fixture.is_file()
                             && let Ok(url) = url::Url::from_file_path(fixture)
@@ -1004,16 +1040,29 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let runtime = tempfile::tempdir().unwrap();
+
         fs::set_permissions(runtime.path(), fs::Permissions::from_mode(0o700)).unwrap();
+
         let folder = runtime.path().join("puffin-browser");
+
         fs::DirBuilder::new().mode(0o700).create(&folder).unwrap();
-        let page = tempfile::Builder::new().prefix("open-").suffix(".html").tempfile_in(&folder).unwrap();
+
+        let page = tempfile::Builder::new()
+            .prefix("open-")
+            .suffix(".html")
+            .tempfile_in(&folder)
+            .unwrap();
+
         assert!(owner_browser_page(page.path(), runtime.path()));
 
         let symlink = folder.join("open-symlink.html");
+
         std::os::unix::fs::symlink(page.path(), &symlink).unwrap();
+
         assert!(!owner_browser_page(&symlink, runtime.path()));
+
         fs::set_permissions(page.path(), fs::Permissions::from_mode(0o644)).unwrap();
+
         assert!(!owner_browser_page(page.path(), runtime.path()));
     }
 
@@ -1263,6 +1312,7 @@ mod tests {
             assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
             assert_eq!(env(&cmd, "PWD").as_ref(), Some(&folder));
             assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
+
             assert!(env(&cmd, "HOME").unwrap().ends_with("environment/home"));
 
             assert_eq!(cmd.get_args().len(), 0, "{cmd:?}");
@@ -1275,23 +1325,30 @@ mod tests {
     fn agent_lesson_only_accepts_a_provider_action_in_terminal() {
         for provider in ["codex", "claude", "opencode", "gemini", "copilot", "cursor"] {
             for action in ["signin", "chat"] {
+
                 let request = serde_json::json!({
                     "kind": "terminal",
                     "agent_lesson": [action, provider],
                 });
+
                 assert!(Launch::parse(&request.to_string()).is_ok());
+
             }
         }
+
         for (kind, action, provider) in [
             ("firefox", "signin", "codex"),
             ("terminal", "install", "claude"),
             ("terminal", "chat", "/bin/bash"),
         ] {
+
             let request = serde_json::json!({
                 "kind": kind,
                 "agent_lesson": [action, provider],
             });
+
             assert!(Launch::parse(&request.to_string()).is_err());
+
         }
     }
 
@@ -1436,17 +1493,33 @@ mod tests {
     #[test]
     fn terminal_preferences_are_shared_only_with_cli_apps_on_the_same_computer() {
         let data = tempfile::tempdir().unwrap();
+
         let configure = |kind, owner, instance| {
+
             let mut command = Command::new("dummy");
+
             scoped(kind, owner, instance).set_profile(&mut command, data.path(), None).unwrap();
             command
+
         };
+
         let shell = configure("terminal", "shore", 0);
         let codex = configure("codex", "shore", 2);
         let other = configure("terminal", "cove", 0);
-        for key in ["HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"] {
+
+        for key in [
+            "HOME",
+            "CODEX_HOME",
+            "CLAUDE_CONFIG_DIR",
+            "XDG_CONFIG_HOME",
+            "XDG_DATA_HOME",
+            "XDG_STATE_HOME",
+        ] {
+
             assert_eq!(env(&shell, key), env(&codex, key), "{key}");
+
             assert_ne!(env(&shell, key), env(&other, key), "{key}");
+
         }
     }
 

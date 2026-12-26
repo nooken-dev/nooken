@@ -435,7 +435,6 @@ impl Mesh {
     }
 
     fn pack(mut self) -> Result<Vec<u8>> {
-
         self.faces.retain(|[a, b, c]| (*b - *a).cross(*c - *a).length_squared() > 0.);
 
         let count = self.faces.len();
@@ -474,6 +473,7 @@ impl Mesh {
             let vector_len = normal.length();
 
             smooth.add(face, (normal / vector_len).as_vec3(), vector_len);
+
             let indices = face.map(|p| {
 
                 let key = p.to_array().map(|x| if x == 0. { 0 } else { x.to_bits() });
@@ -1284,17 +1284,22 @@ mod tests {
         let ctx = crate::jobs::Context::isolated();
         let saved = files::bring(&ctx, root.path(), "Solid.OBJ", BOX, BOX.len() as u64).unwrap();
         let result = prepare_miniature(root.path(), &json!({"asset": saved["asset"]})).unwrap();
+
         assert_eq!(result, json!({"miniature": true}));
         assert_eq!(fs::read(saved["path"].as_str().unwrap()).unwrap(), BOX);
+
         let preview = root.path().join("Preview/Models");
         let filename = saved["asset"].as_str().unwrap();
         let miniature = fs::read(preview.join(format!("{filename}.mini"))).unwrap();
+
         assert_eq!(&miniature[..4], b"PBM1");
         assert_eq!(miniature.len(), 4 + 12 * 72);
         assert_eq!(fs::read_dir(preview).unwrap().count(), 1);
+
         for value in miniature[4..].as_chunks::<4>().0 {
             assert!(f32::from_le_bytes(*value).abs() <= 1.);
         }
+
         assert!(prepare_miniature(root.path(), &json!({"asset": "../Solid.OBJ"})).is_err());
     }
 
@@ -1302,8 +1307,11 @@ mod tests {
     fn concave_relative_obj_ignores_references() {
         let model = b"mtllib ../unavailable.mtl\nv 0 0 0\nv 2 0 0\nv 2 2 0\nv 1 1 0\nv 0 2 0\nf -5/1/1 -4/1/1 -3/1 -2 -1";
         let mesh = obj(model).unwrap();
+
         assert_eq!(mesh.faces.len(), 3);
+
         let area: f64 = mesh.faces.iter().map(|[a, b, c]| (*b - *a).cross(*c - *a).length() * 0.5).sum();
+
         assert_eq!(area, 3.);
     }
 
@@ -1341,13 +1349,16 @@ mod tests {
             ("Metadata/ignored.txt", "unused"),
         ]);
         let mesh = package(&packed).unwrap();
+
         assert_eq!(mesh.faces.len(), 2);
+
         assert!(mesh.faces[0][1].abs_diff_eq(DVec3::new(3., 0., 0.), 1e-8));
         assert!(mesh.faces[1][1].abs_diff_eq(DVec3::new(28.4, 0., 0.), 1e-8));
 
         let cm = MESH.replace("millimeter", "centimeter");
         let simple = zip(&[("3D/3dmodel.model", &cm)]);
         let mesh = package(&simple).unwrap();
+
         assert_eq!(mesh.faces, vec![[DVec3::ZERO, DVec3::new(30., 0., 0.), DVec3::new(0., 40., 0.)]]);
     }
 

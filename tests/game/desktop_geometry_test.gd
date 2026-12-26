@@ -1,10 +1,16 @@
 extends SceneTree
 ## Run with --headless --path island --script res://qa/desktop_geometry_test.gd
-## No extension, Windows enumeration, synthetic OS input or island profile.
+## Uses the window manager with fake feeds. No host windows, synthetic OS input or island profile.
 const Monitors = preload("res://desktop/monitors.gd")
 const U = preload("res://ui/paint.gd")
 var checks := 0
 var failed := 0
+
+class Profile extends RefCounted:
+    var area := "island"
+    var settings := {"hud_animation":{"style":"instant"}}
+
+    func remember(_now := false) -> void: pass
 
 class Island extends Node:
     signal screen_change(before: String, after: String)
@@ -16,7 +22,8 @@ class Island extends Node:
     var stage = self
     var footpath = self
     var work_focus := preload("res://desktop/work_focus.gd").new()
-    var db := {"area":"island","settings":{"hud_animation":{"style":"instant"}}}
+    var db := Profile.new()
+    var modules := {}
     var light := {"env":Environment.new()}
     var player := Node3D.new()
     var camera := Camera3D.new()
@@ -54,14 +61,14 @@ class Island extends Node:
     func set_play_visible(on: bool, _slide := false):
         play.visible = on
 
-    func badge(id: String, _glyph_paint = null) -> Texture2D:
+    func badge(id: String, _glyph_paint: Variant = null) -> Texture2D:
         return U.badge_texture("res://assets/badges/" + id.trim_prefix("app_") + ".svg")
 
-    func allow_host_apps(): return true
-    func has_app(_id): return false
-    func clear_app_drag(): pass
-    func routes_pointer(_event): return false
-    func hover(_text,_hint,_point): pass
+    func allow_host_apps() -> bool: return true
+    func has_app(_id: int) -> bool: return false
+    func clear_app_drag() -> void: pass
+    func routes_pointer(_event: InputEventMouse) -> bool: return false
+    func hover(_label: String, _details: String, _at: Vector2) -> void: pass
     func cancel(): pass
     func pick(_point): return blocker
     func blocks_pointer(): return false
@@ -72,7 +79,7 @@ class Island extends Node:
 
 class Sources extends RefCounted:
     var nested := false
-    var stats:
+    var stats: RefCounted:
         get: return self
     var entries := [
         {"token":"wide", "title":"Sunset", "exe":"example.exe", "pid":11, "width":2400, "height":600, "minimized":false},
@@ -85,8 +92,12 @@ class Sources extends RefCounted:
     var opened := ""
     var pending := false
     var resized := []
+    var tick_usec := -1
 
-    func routes_pointer(_event): return false
+    func frame_time_usec() -> int:
+        return tick_usec if tick_usec >= 0 else Time.get_ticks_usec()
+
+    func routes_pointer(_event: InputEventMouse) -> bool: return false
     func windows(): return entries.duplicate(true)
     func info(id): return streams.get(id, {})
     func texture(id): return surfaces.get(id)
@@ -200,6 +211,84 @@ func settled():
     await create_timer(.31).timeout
     await process_frame
 
+func check_window_lifetimes() -> void:
+    var desktop = ClassDB.instantiate(&"LandsideDesktop")
+    var first := {"kind":"editor", "instance":1, "state":"starting", "token":"first"}
+    var second := {"kind":"editor", "instance":2, "state":"starting", "token":"second"}
+    var other := {"kind":"editor", "instance":10.0, "state":"live", "token":"other"}
+    var picture := {"kind":"browser", "state":"live", "token":"overlay", "picture":true}
+    var clients := {2:first, 5:second}
+    var list: Array = desktop.list_windows([other, second, first, picture, {"state":"closed", "token":"gone"}], clients)
+    check(list == [first,second,other], "Order the picker by bound screen and include detached applications once")
+    check(desktop.list_windows([other,second,first], {}) == [first,second,other],
+        "Detached numbered profiles keep numeric order without using random process tokens")
+    check(not desktop.track_start(2,first) and not desktop.track_start(5,second) and desktop.has_starts(),
+        "Concurrent starts are tracked until a client becomes live")
+    check(not desktop.needs_windows(clients) and desktop.finish_starts(clients,[],true,2).is_empty(),
+        "Bound starts need no second broker listing")
+    clients[2] = other
+    second.state = "live"
+    check(desktop.needs_windows(clients) and desktop.finish_starts(clients,[],false,5)
+        == [{"window":second, "focus":true}] and desktop.has_starts(),
+        "A failed enumeration retains displaced starts while the active client can finish")
+    first.state = "live"
+    check(desktop.finish_starts(clients,[first],true,2) == [{"window":first, "focus":false}] and not desktop.has_starts(),
+        "A detached start can update recents without taking focus from the new slot occupant")
+    first.state = "starting"
+    desktop.track_start(1,first)
+    desktop.track_start(5,first)
+    first.state = "live"
+    check(desktop.finish_starts({5:first},[],true,5) == [{"window":first, "focus":true}],
+        "Rebinding a starting token produces one completion on the new slot")
+    var closed := {"state":"closed", "token":"gone"}
+    var pictures := {8:picture, 9:closed}
+    clients.merge({7:closed, 8:picture, 9:closed})
+    check(desktop.poll_clients(clients,pictures) == {7:"remove", 9:"forget_picture"} and desktop.changed(1),
+        "Picture overlays close separately and never count as dock windows")
+    clients.erase(7)
+    clients.erase(9)
+    picture.title = "Changed overlay"
+    check(desktop.poll_clients(clients,pictures).is_empty() and not desktop.changed(1),
+        "An unchanged set of normal clients leaves the dock alone")
+    second.minimized = true
+    check(desktop.poll_clients(clients,pictures) == {5:"minimize"} and desktop.changed(1),
+        "A minimize request suspends once and updates the dock")
+    second.suspended = true
+    check(desktop.poll_clients(clients,pictures).is_empty() and not desktop.changed(1),
+        "An acknowledged suspension needs no duplicate request or repaint")
+    second.app_kind = "terminal"
+    desktop.poll_clients(clients,pictures)
+    check(desktop.changed(1), "A presentation change refreshes the dock even when the title is unchanged")
+    clients.clear()
+    desktop.poll_clients(clients,pictures)
+    check(desktop.changed(1) and not desktop.changed(1) and desktop.changed(2),
+        "Removing the last client and changing the crew catalog each refresh exactly once")
+
+func check_launch_plans() -> void:
+    var session = ClassDB.instantiate(&"LandsideWindowSession")
+    var windows := [
+        {"kind":"firefox", "instance":0, "token":"default"},
+        {"kind":"firefox", "instance":1, "token":"second"},
+        {"kind":"firefox", "instance":1, "token":"child", "opener":"second"},
+        {"kind":"editor", "instance":1, "token":"document"},
+    ]
+    var recent := [{"kind":"firefox", "instance":7}, {"kind":"firefox", "instance":1.0}]
+    check(session.resolve_launch("firefox", -1, false, {}, windows, recent) == {"focus":"second"},
+        "Scoped browser activation prefers a live recent root over a newer closed profile or child")
+    check(session.resolve_launch("firefox", 7, false, {}, windows, recent) == {"instance":7, "fresh":false},
+        "Restoring a named profile never selects a different window")
+    check(session.resolve_launch("firefox", 1, true, {"shared":true, "new_window":true}, windows, recent)
+        == {"token":"default", "instance":0, "fresh":false}, "Shared browser forwards a new window to profile zero")
+    check(session.resolve_launch("firefox", -1, true, {"new_window":true}, windows, recent)
+        == {"instance":2, "fresh":true}, "Scoped extra browser windows use independent profiles")
+    check(session.resolve_launch("editor", 1, false, {"relative":"file.md"}, windows, recent)
+        == {"instance":2, "fresh":true}, "Opening another document allocates a separate profile")
+    check(session.resolve_launch("editor", -1, false, {"link":"example"}, windows, recent)
+        == {"token":"document", "instance":1, "fresh":false}, "A link still reaches a running application")
+    check(session.resolve_launch("firefox", -1, false, {}, [], [{"kind":"firefox", "instance":-3},
+        {"kind":"firefox", "instance":2.5}, {"kind":"firefox", "instance":4.0}]) == {"instance":4, "fresh":false},
+        "Invalid JSON profile numbers cannot redirect a launch")
+
 func numbered_profiles():
     var apps=preload("res://desktop/linux_apps.gd")
     var finder=preload("res://runtime/find_index.gd").new()
@@ -214,9 +303,16 @@ func numbered_profiles():
     var first:=finder.find("browser 1","Windows")
     check(first.size()==1 and first[0].instance==0,"Find the first profile even when it has no visible suffix")
     check(finder.find("browser 2026","Windows").size()==3,"Larger numbers still match words in a window title")
+    check(finder.find("browser report 2026","Windows").size()==3,"Larger numbers still match words in a window title")
     check(finder.find("profile 2026","Windows").is_empty(),"An explicit profile query stays separate from the title")
 
 func check_case_logos():
+    if ClassDB.class_exists(&"LandsideMonitorSurface"):
+        var dimensions: Dictionary = ClassDB.class_call_static(&"LandsideMonitorSurface", &"dimensions")
+        check(dimensions.size == Monitors.Surface.SIZE and is_equal_approx(dimensions.rim, Monitors.Surface.RIM)
+            and is_equal_approx(dimensions.minimum, Monitors.Surface.MIN_SCALE) and is_equal_approx(dimensions.maximum, Monitors.Surface.MAX_SCALE)
+            and is_equal_approx(dimensions.pixels_per_metre, Monitors.Surface.PIXELS_PER_METRE)
+            and is_equal_approx(dimensions.max_tilt, Monitors.Surface.MAX_TILT), "Spatial input and the case mesh use the same dimensions")
     var screen := Monitors.Surface.new()
     screen.setup(0, "bay", desk.controls.window_icon)
     var paint := screen.shell.material_override as ShaderMaterial
@@ -228,6 +324,15 @@ func check_case_logos():
         "The case uses the application badge independently of live front pixels")
     var ratio: Vector2 = paint.get_shader_parameter("back_aspect")
     check(ratio.x == 1. and ratio.y > 2., "Portrait cases size the logo by their width")
+    client.calculator = true
+    screen.present(client, pixels)
+    check(screen.region.position == Vector2i(3, 32), "Calculator can reuse an existing image size")
+    client.dpi = 144
+    screen.present(client, pixels)
+    check(screen.region.position == Vector2i(3, 48), "Changing DPI refreshes the crop even without a resize")
+    client.calculator = false
+    screen.present(client, pixels)
+    check(screen.region == Rect2i(0, 0, 360, 1080), "A regular client restores the complete image")
     screen.set_frame(Vector2(3., 1.))
     client.title = "Changed title"
     screen.present(client, pixels)
@@ -255,6 +360,9 @@ func check_case_logos():
     screen.free()
 
 func run():
+    if "--reference" not in OS.get_cmdline_user_args():
+        check_window_lifetimes()
+        check_launch_plans()
     numbered_profiles()
     # The dummy display starts at 64 x 64, regardless of project overrides.
     root.size = Vector2i(1600, 960)
@@ -386,11 +494,13 @@ func run():
     check(side_hit.get("case",false) and not side_hit.inside and not screen.ray(side_origin,side_dir),
         "The narrow rim remains grabbable when the screen is exactly edge-on")
     n = sources.events.size()
-    desk.handle(button(point(0), true))
-    desk.handle(button(point(0), false))
+    var projected := point(0)
+    desk.handle(button(projected, true))
+    desk.handle(button(projected, false))
     check(desk.mode == desk.Mode.USE and sources.events.size() == n, "Walking click focuses without clicking a native control")
-    desk.handle(button(point(0), true))
-    desk.handle(button(point(0), false))
+    # The client is still projected at the island position at the start of the transition.
+    desk.handle(button(projected, true))
+    desk.handle(button(projected, false))
     check(sources.events.size() == n + 2 and sources.events.back()[0] == 0, "Immediate second click reaches the visible app")
     await settled()
     check(desk.lens.ready_for_input(), "Camera stays stable while using a window")
@@ -527,6 +637,11 @@ func check_launch_status():
     check(status.visible and status._heading.text == "Connecting…", "A mapped app still waits for its first frame")
     flat.refresh_feed("live", pixels, region, GradientTexture2D.new(), info)
     check(not status.visible and not status.is_processing(), "The first frame removes the indicator and stops animation")
+    if "--reference" in OS.get_cmdline_user_args():
+        check(not ClassDB.class_exists("LandsideWindowMotion") and not flat.has_method("in_transition"),
+            "Only the original desktop omits the new transition contract")
+    else:
+        await check_window_motion()
     flat.warn(error)
     await process_frame
     check(status.visible and status._banner and Rect2(Vector2.ZERO, status.size).encloses(status._banner_rect)
@@ -534,6 +649,60 @@ func check_launch_status():
         "A warning stays inside the live app's frame")
     flat.assign(Rect2())
     flat.clear()
+
+func check_window_motion() -> void:
+    var flat := desk.flat
+    var initial := flat.bounds
+    var target := Rect2(574, 326, 480, 280)
+    var reduced := U.reduced_motion
+    U.reduced_motion = false
+    game.db.settings.hud_animation = {"style":"slide", "return_ms":220}
+    sources.tick_usec = Time.get_ticks_usec()
+    flat.assign(target, true)
+    check(flat.in_transition() and flat.presented_frame() == initial and flat.bounds == target,
+        "A moving window configures its destination while presenting its previous frame")
+    # The display clock advances once. Give the real viewport a full pass
+    # and verify that another redraw at the same instant does not drift.
+    sources.tick_usec += 55000
+    await process_frame
+    await process_frame
+    var visible := flat.presented_frame()
+    await process_frame
+    check(visible == flat.presented_frame(), "A second sample on the same display tick keeps its pose")
+    var transform := flat.get_global_transform()
+    var grip := Vector2.ONE * flat._grip
+    var start := (transform * grip) * flat.density
+    var end := (transform * (grip + target.size)) * flat.density
+    check(visible != initial and visible != target and start.is_equal_approx(visible.position) and end.is_equal_approx(visible.end),
+        "The visible intermediate frame follows the texture transform")
+    var pixel := Vector2(88, 53)
+    var point := flat.point_for(pixel)
+    var hit := flat.hit(point)
+    check(hit.get("pixel") == Vector2i(pixel) and visible.has_point(point * flat.density),
+        "An app pixel round-trips through the moving window at its displayed position")
+    flat.assign(initial, true)
+    check(flat.in_transition() and flat.presented_frame() == visible and flat.point_for(pixel).is_equal_approx(point),
+        "Reversing before the next draw preserves position and input mapping")
+    sources.tick_usec += 250000
+    await process_frame
+    await process_frame
+    sources.tick_usec = -1
+    check(not flat.is_processing() and flat.presented_frame() == initial,
+        "The restored frame lands exactly and stops scheduling display work")
+    U.reduced_motion = true
+    flat.assign(target, true)
+    check(not flat.in_transition() and flat.presented_frame() == target, "Reduce motion places windows immediately")
+    U.reduced_motion = false
+    game.db.settings.hud_animation.style = "instant"
+    flat.assign(initial, true)
+    check(not flat.in_transition() and flat.presented_frame() == initial, "Instant skips the window animation")
+    game.db.settings.erase("hud_animation")
+    flat.assign(target, true)
+    flat.hide_view()
+    check(not flat.is_processing() and flat.presented_frame() == target, "Hiding a moving window releases its animation")
+    flat.show()
+    flat.assign(initial)
+    U.reduced_motion = reduced
 
 func flat_checks():
     var flat := desk.flat
@@ -552,7 +721,8 @@ func flat_checks():
     check(screen.region == Rect2i(3, 32, 314, 498), "Calculator frame excludes Windows title and capture fringe")
     check(screen.source_rect({"calculator":true, "dpi":144}, Vector2i(480, 800)).position.y == 48, "DPI-aware client crop")
     check(screen.source_rect({"dpi":144}, Vector2i(480, 800)).position == Vector2i.ZERO, "Other apps retain their tabs")
-    check(flat.display_rect.size == Vector2(314, 498) and flat._visual.texture_filter == Control.TEXTURE_FILTER_NEAREST, "Small Calculator displays one native pixel per physical pixel")
+    check(flat.display_rect.size == Vector2(314, 498) and flat._visual.texture_filter == Control.TEXTURE_FILTER_NEAREST,
+        "Small Calculator displays one native pixel per physical pixel")
     check(desk.ray_at(point(1, Vector2(.001, .001))).pixel == Vector2i(3, 32), "Flat hit testing includes caption offset")
     for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
         var tip := flat.bounds.get_center() + side * (flat.bounds.size * .5 - Vector2.ONE * 2.)
@@ -587,12 +757,15 @@ func flat_checks():
     check(sources.active == 1 and sources.events.size() == before, "Window controls preserve keyboard focus and send no client click")
     check(desk.ray_at(desk.point_for(1, Vector2(332, 229))).pixel == Vector2i(332, 229), "Pixel round trip after resizing")
     var saved := flat.bounds
+    var configures := sources.resized.size()
     await tap(flat._maximize)
     await settled()
     check(flat.bounds.size.x > saved.size.x and flat.bounds.size.y > saved.size.y, "Maximize uses a larger source")
+    check(sources.resized.size() == configures + 1, "Animating a maximize sends a single client configure")
     await tap(flat._maximize)
     await settled()
     check(flat.bounds == saved, "Restore reinstates size and position")
+    check(sources.resized.size() == configures + 2, "Restore configures the saved client size once")
     await tap(flat._world)
     check(not desk.is_focused() and screen.visible, "3D button returns the app to its world surface")
     var center := screen.ray(screen.to_global(Vector3.BACK), -screen.global_basis.z)
@@ -602,6 +775,7 @@ func flat_checks():
     desk.handle(button(panel, false))
     check(flat.id == 1 and flat.bounds.size == saved.size and flat.bounds.get_center().distance_to(Vector2(root.size)*.5) <= 1.,
         "Clicking the 3D surface centers a standalone window without resizing it")
+    await settled()
     await tap(flat._maximize)
     await settled()
     await tap(flat._maximize)

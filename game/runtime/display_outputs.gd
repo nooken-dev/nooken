@@ -86,22 +86,16 @@ func move_to(output: String) -> Dictionary:
         return {"error": "A display changed. Review the connected displays and try again."}
     var screen := int(output)
     if _wayland_fullscreen():
-        if _app.windows.is_fullscreen():
-            _app.windows.fullscreen.call_deferred(false)
-            await _app.windows.fullscreen_settled
-            if _app.windows.is_fullscreen():
-                return {"error": "The compositor could not move the game to that display."}
-        if screen < DisplayServer.get_screen_count(): _window.current_screen = screen
-        _app.windows.fullscreen.call_deferred(true)
-        await _app.windows.fullscreen_settled
+        if await _app.windows.move_wayland(screen): return await read()
+        return {"error": "The compositor could not move the game to that display."}
     var mac_fullscreen: bool = OS.get_name() == "macOS" and _app.windows.is_fullscreen()
     if mac_fullscreen: _app.windows.fullscreen(false)
-    if not _wayland_fullscreen() and screen < DisplayServer.get_screen_count(): _window.current_screen = screen
+    if screen < DisplayServer.get_screen_count(): _window.current_screen = screen
     if mac_fullscreen: _app.windows.fullscreen(true)
     var deadline := Time.get_ticks_msec() + 1800
     while _window.current_screen != screen and Time.get_ticks_msec() < deadline:
         await _app.get_tree().process_frame
-    if _window.current_screen != screen or (_wayland_fullscreen() and not _app.windows.is_fullscreen()):
+    if _window.current_screen != screen:
         return {"error": "The compositor could not move the game to that display."}
     return await read()
 

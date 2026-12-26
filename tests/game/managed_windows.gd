@@ -123,6 +123,9 @@ func check_dock(web: int) -> bool:
         "Saving a split ratio preserves layout inheritance")
     if not await tap_named(game.ui,"DoneWindowSettings"): return false
     check(feeds.active == web and space.showing and game.work_focus.active,"Settings returns to the focused app")
+    var deadline := Time.get_ticks_msec() + 1800
+    while space.dock.bar.phase > 0. and Time.get_ticks_msec() < deadline:
+        await process_frame
     if not await tap_named(space,"ExitFocus"): return false
     check(not game.work_focus.active and feeds.active == web,"The moon resumes the island in one click")
     return true
@@ -136,6 +139,10 @@ func ready_slot(kind: String, computer: String) -> int:
             await pause(.45)
             return slot
         await pause(.05)
+    var current: Dictionary = feeds.info(desk.selected)
+    print("Window readiness timeout for ", kind, " selected=", desk.selected, " active=", feeds.active,
+        " client=", current.get("kind", ""), " state=", current.get("state", ""), " owner_match=", space.belongs(current,computer),
+        " texture=", feeds.texture(desk.selected) != null if desk.selected >= 0 else false, " mode=", game.mode)
     check(false,"Focused " + kind + " belongs to " + computer)
     return -1
 
@@ -185,6 +192,21 @@ func check_floating_dock_size(id: int) -> void:
         check(view.bounds == resized, "The dock restores both the position and size of the resized floating window")
     if space.showing and selected != id: desk.focus_screen(selected)
 
+func panel_finished() -> bool:
+    var deadline := Time.get_ticks_msec() + 1500
+    while desk.panel_transition.visible and Time.get_ticks_msec() < deadline:
+        await process_frame
+    return not desk.panel_transition.visible
+
+func panel_at(view, frame: Rect2) -> bool:
+    var deadline := Time.get_ticks_msec() + 3000
+    while Time.get_ticks_msec() < deadline:
+        if view.visible and view.bounds == frame and view.presented_frame() == frame and not view.resizing():
+            return true
+        await process_frame
+    printerr("Expected panel ", frame, " but saw ", view.presented_frame(), " with client ", view.source)
+    return false
+
 func check_visor(web: int, edit: int, original: String) -> void:
     var actor = game.stage.player
     var screen = desk.screens[web]
@@ -225,13 +247,12 @@ func check_visor(web: int, edit: int, original: String) -> void:
         and feeds.active == web and not game.ui.info.visible,
         "A VR tap animates the live client before revealing the flat window")
     await leave_hosted_app()
-    check(not desk.panel_transition.visible and browser._visual.get_parent() == browser and screen.visible,
+    check(await panel_finished() and browser._visual.get_parent() == browser and screen.visible,
         "Escape during the transition restores the island panel")
     await hit(at)
     await pause(.055)
     await shot("panel-opening")
-    await pause(.3)
-    check(not desk.panel_transition.visible and browser._visual.get_parent() == browser
+    check(await panel_finished() and browser._visual.get_parent() == browser
         and space.showing and desk.selected == web and feeds.active == web and browser.visible
         and not editor.visible and not space.hidden(edit), "A VR tap opens only that browser and keeps the editor running")
     check(browser.bounds.size == saved.size and browser.bounds.get_center().distance_to(space.room().get_center()) <= 1.,
@@ -239,19 +260,21 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await shot("single-screen")
     var centered: Rect2 = browser.bounds
     if not await window_action(web,"MaximizeApp"): return
-    await pause(.45)
-    check(browser.bounds == space.room() and not editor.visible, "The single window can still maximize")
+    check(await panel_at(browser,space.room()) and not editor.visible, "The single window can still maximize")
     if not await window_action(web,"MaximizeApp"): return
-    await pause(.45)
-    check(browser.bounds == centered and not editor.visible, "Restore keeps the same centered window in focus")
+    check(await panel_at(browser,centered) and browser.centered and not editor.visible and feeds.active == web,
+        "Restore keeps the same centered window in focus")
+    await keyboard(KEY_F,false,false,true)
+    check(await panel_at(browser,Rect2(Vector2.ZERO,Vector2(root.size))) and space.fullscreen_id == web and not editor.visible,
+        "The single panel can cover the entire output")
+    await keyboard(KEY_F,false,false,true)
+    check(await panel_at(browser,centered) and browser.centered and space.fullscreen_id < 0 and not editor.visible and feeds.active == web,
+        "Leaving fullscreen restores just the centered panel")
     await leave_hosted_app()
-    var deadline := Time.get_ticks_msec() + 1200
-    while desk.panel_transition.visible and Time.get_ticks_msec() < deadline: await process_frame
-    check(screen.global_transform.is_equal_approx(moved) and screen.visible and desk.screens[edit].visible,
+    check(await panel_finished() and screen.global_transform.is_equal_approx(moved) and screen.visible and desk.screens[edit].visible,
         "Esc returns to both VR screens without moving them")
     await hit(root.get_camera_3d().unproject_position(desk.screens[edit].global_position))
-    await pause(.25)
-    check(feeds.active == edit and editor.visible and not browser.visible and editor.bounds.size == snapped.size
+    check(await panel_finished() and feeds.active == edit and editor.visible and not browser.visible and editor.bounds.size == snapped.size
         and editor.bounds.get_center().distance_to(space.room().get_center()) <= 1., "Clicking the other panel centers only the snapped editor")
     if not await window_action(edit,"MinimizeApp"): return
     await pause(.3)
@@ -281,7 +304,8 @@ func check_visor(web: int, edit: int, original: String) -> void:
         and desk.ray_at(center).get("id",-1) == web, "VR brings the same browser into view at its saved scale")
     await keyboard(KEY_V)
     check(not desk.wearing_visor() and desk.screens.values().all(func(s): return not s.visible), "Taking it off hides every screen at once")
-    await keyboard(KEY_F8)
+    if not await tap_named(space,"Window"+str(web)): return
+    await keyboard(KEY_F8,false,false,true)
     if not await tap_named(desk.controls.root,"WearHeadset"): return
     check(desk.wearing_visor() and desk.mode == desk.Mode.EDIT and desk.lens.current, "Wear from F8 to arrange monitors")
     screen.global_position += Vector3.RIGHT
@@ -291,7 +315,8 @@ func check_visor(web: int, edit: int, original: String) -> void:
         "Gather repositions the screen and keeps its size")
     await keyboard(KEY_ESCAPE)
     check(screen.global_transform.is_equal_approx(returned) and not desk.is_focused(),"Cancel arrangement restores the player's manual placement")
-    await keyboard(KEY_F8)
+    if not await tap_named(space,"Window"+str(web)): return
+    await keyboard(KEY_F8,false,false,true)
     if not await tap_named(desk.controls.root,"ArrangeScreens"):return
     await keyboard(KEY_V)
     check(not desk.wearing_visor() and not desk.is_focused() and game.stage.camera.current, "V also leaves screen layout and restores the island camera")
@@ -522,19 +547,20 @@ func run_desks():
     check(space.title(computer_profile("cove")) != space.title(computer_profile("shore")),"Identical desk names are disambiguated")
     if not await tap_named(space, "Workspace%d" % space.pages.current()): return
     await shot("switch")
-    var other: Button
-    for node in space.dock.menu.find_children("*","Button",true,false):
-        if node.get_meta("computer","") == computer_profile("shore"): other = node
-    check(is_instance_valid(other), "Computer switcher lists the other desk")
-    if other:
-        await click(other)
-        await pause(.4)
-        check(space.computer == computer_profile("shore") and not space.views[second].visible, "One click on the switcher restores the other desktop")
+    var focused := root.gui_get_focus_owner()
+    check(space.dock.menu_has_focus() and space.dock.menu.name == "Workspaces"
+        and focused.name == "NameWorkspace",
+        "The current workspace opens with its rename action focused")
+    await keyboard(KEY_ESCAPE)
+    check(not is_instance_valid(space.dock.menu) and feeds.active == second,
+        "Dismissing workspace settings keeps the current computer active")
     await leave_hosted_app()
     game.open("computer",{"id":"shore"})
     await pause(.25)
     if not await tap_named(game.ui,"DeskBrowser"): return
     await pause(.35)
+    check(space.computer == computer_profile("shore") and not space.views[second].visible,
+        "Returning to the physical desk hides the other computer's apps")
     check(feeds.active == web and feeds.info(web).token == original and b.visible and not space.tiled,"Returning to computer resumes exact browser and layout")
     if not await tap_named(space, "Window"+str(edit)): return
     check(feeds.active == edit, "Dock raises an occluded floating window")
@@ -586,6 +612,26 @@ func run_desks():
     await shot("help")
     game.close_all()
     await full_desk(second,web,extra)
+
+func cycle_dock(slots: Array[int]) -> bool:
+    # The focused app remains reachable when the dock moves buttons into More.
+    var pending := slots.duplicate()
+    var first: int = feeds.active
+    for step in slots.size():
+        await keyboard(KEY_F8,true)
+        var id: int = feeds.active
+        if id not in pending: return false
+        pending.erase(id)
+        var deadline := Time.get_ticks_msec() + 1200
+        while true:
+            await process_frame
+            var button: Control = space.dock.bar.find_child("Window%d" % id,true,false)
+            var clip: Rect2 = space.dock.bar.get_global_rect()
+            if button and root.get_visible_rect().encloses(clip):
+                if button.is_visible_in_tree() and clip.grow(.5).encloses(button.get_global_rect()): break
+                if space.dock.layout.more and button in space.dock.layout._parked: break
+            if Time.get_ticks_msec() >= deadline: return false
+    return pending.is_empty() and feeds.active == first
 
 func full_desk(second:int, web:int, extra:int) -> void:
     var token:String=feeds.info(second).token
@@ -645,6 +691,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
         check(clean_labels,"Duplicate dock targets and tooltips have no generated counters at "+str(root.size))
         check(accessible and not space.dock.bar.find_child("DockScroll",true,false),
             "Ten full targets are on the dock or in More at "+str(root.size))
+        check(await cycle_dock(slots),"Cycle across all ten apps including those in More at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))
         if not await activate_dock_task(slots.back()):return
         check(space.hidden(slots.back()) and space.ids(computer_profile("shore"),false).size()==9,"Minimize a duplicate app in the ten-window grid")
@@ -677,6 +724,10 @@ func measure_tiles(web:int,count:int) -> void:
             return
     await keyboard(KEY_S)
     var moving:=await title_has(web,"Puffin moving",3.)
+    if not moving:
+        print("Scroll response missing for ", count, " clients, selected=", desk.selected,
+            " active=", feeds.active, " keyboard=", desk.app_has_keyboard(), " state=", feeds.info(web).get("state"),
+            " page_ready=", await title_has(web, "Puffin second", .1))
     check(moving,"Scroll the active real browser among %d visible clients"%count)
     if not moving:return
     feeds.toggle_stats()

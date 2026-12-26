@@ -4,6 +4,7 @@ extends RefCounted
 ## No monitor name, absolute desktop position or content goes in the save.
 signal fullscreen_settled
 
+const HOST := &"LandsideHostWindow"
 const MAIN = "island"
 const FILM = "film"
 const MIN_MAIN = Vector2i(1000, 654)
@@ -14,10 +15,7 @@ var positions: Dictionary = {}
 var main: Window
 var _was_maximized := false
 var _wayland := false
-var _changing := false
-var _target_fullscreen := false
-var _restore_frame := false
-var _window_size := Vector2i.ZERO
+var _switch
 var _mac_frame := Rect2i()
 var _mac_borderless := false
 
@@ -25,6 +23,7 @@ var _mac_borderless := false
 func setup(window: Window, settings: Dictionary, isolated: bool) -> void:
     main = window
     _wayland = not main.is_embedded() and DisplayServer.get_name() == "Wayland"
+    if _wayland: _switch = ClassDB.instantiate(HOST)
     if isolated or main.is_embedded() or DisplayServer.get_name() != "Windows":
         return
     if "--reset-windows" in OS.get_cmdline_user_args():
@@ -51,66 +50,31 @@ func apply_minimum() -> void:
     if enabled:
         var work := DisplayServer.screen_get_usable_rect(main.current_screen)
         var frame := (main.get_size_with_decorations() - main.size).max(Vector2i.ZERO)
-        if work.has_area(): minimum = minimum.min((work.size - frame).max(Vector2i.ONE))
+        if work.has_area(): minimum = ClassDB.class_call_static(HOST, &"minimum", work, frame, minimum)
     main.min_size = minimum
 
 
 static func valid(value: Variant) -> bool:
-    if not value is Array or value.size() != 6 or not value[5] is bool:
-        return false
-    for i in 5:
-        if not (value[i] is int or value[i] is float) or not is_finite(float(value[i])):
-            return false
-    if value[0] < 0 or value[0] > 256 or value[0] != floorf(value[0]):
-        return false
-    for i in [1, 2]:
-        if value[i] < 0. or value[i] > 1.:return false
-    for i in [3, 4]:
-        if value[i] < 1 or value[i] > 65536:return false
-    return true
+    return ClassDB.class_call_static(HOST, &"valid", value)
 
 
 static func screen_slot(saved: Variant, fallback: int, count: int) -> int:
-    if valid(saved) and int(saved[0]) < count:
-        return int(saved[0])
-    return clampi(fallback, 0, maxi(0, count - 1))
+    return ClassDB.class_call_static(HOST, &"screen_slot", saved, fallback, count)
 
 
-# Frame.position is the top-left inset, frame.size the sum of both insets.
-static func fit(work: Rect2i, frame: Rect2i, minimum: Vector2i, proposed: Rect2i,
-        saved: Variant) -> Rect2i:
-    var available := (work.size - frame.size).max(Vector2i.ONE)
-    var start := work.position + frame.position
-    var desired := proposed.size
-    var restore_size := valid(saved)
-    if restore_size:
-        desired = Vector2i(int(saved[3]), int(saved[4]))
-    var client := desired.max(minimum).min(available)
-    var travel := available - client
-    var pos := proposed.position.clamp(start, start + travel)
-    if restore_size:
-        pos = start + Vector2i((Vector2(travel) * Vector2(saved[1], saved[2])).round())
-    return Rect2i(pos, client)
+static func fit(work: Rect2i, frame: Rect2i, minimum: Vector2i, proposed: Rect2i, saved: Variant) -> Rect2i:
+    return ClassDB.class_call_static(HOST, &"fit", work, frame, minimum, proposed, saved)
 
 
 static func store_rect(index: int, work: Rect2i, outside: Rect2i, client: Vector2i) -> Array:
-    var free := work.size - outside.size
-    var offset := outside.position - work.position
-    var x := clampf(float(offset.x) / free.x, 0., 1.) if free.x > 0 else .5
-    var y := clampf(float(offset.y) / free.y, 0., 1.) if free.y > 0 else .5
-    return [index, x, y, client.x, client.y, false]
+    return ClassDB.class_call_static(HOST, &"store_rect", index, work, outside, client)
 
 
 func remember(key: String, win: Window) -> void:
     if not enabled or not is_instance_valid(win) or not win.visible:return
     if win.mode == Window.MODE_MAXIMIZED:
         if key == MAIN:
-            var saved: Variant = positions.get(key)
-            if not valid(saved):
-                saved = [win.current_screen, .5, .5, DEFAULT.x, DEFAULT.y, true]
-            saved[0] = win.current_screen
-            saved[5] = true
-            positions[key] = saved
+            positions[key] = ClassDB.class_call_static(HOST, &"maximize", positions.get(key), win.current_screen, DEFAULT)
         return
     # Never save minimized coordinates or a temporary theater window.
     if win.mode != Window.MODE_WINDOWED:return
@@ -134,7 +98,7 @@ func restore(key: String, win: Window) -> void:
         (win.get_size_with_decorations() - win.size).max(Vector2i.ZERO))
     var proposed := Rect2i(win.position, win.size)
     if key == MAIN:
-        win.min_size = configured_minimum().min((work.size - frame.size).max(Vector2i.ONE))
+        win.min_size = ClassDB.class_call_static(HOST, &"minimum", work, frame.size, configured_minimum())
         proposed.position = work.get_center() - proposed.size / 2
     var target := fit(work, frame, win.min_size, proposed, saved)
     if win.size != target.size:win.size = target.size
@@ -148,7 +112,7 @@ func _actual_fullscreen() -> bool:
 
 
 func is_fullscreen() -> bool:
-    return _target_fullscreen if _changing else _actual_fullscreen()
+    return _switch.requested(_actual_fullscreen()) if _wayland else _actual_fullscreen()
 
 
 func set_vsync(enabled: bool) -> void:
@@ -171,9 +135,7 @@ func fullscreen(value: bool) -> void:
         _mac_fullscreen(value)
         return
     if _wayland:
-        _target_fullscreen = value
-        if not _changing:
-            _switch_wayland()
+        if _switch.request(value): _switch_wayland()
         return
     if value:
         _was_maximized = main.mode == Window.MODE_MAXIMIZED
@@ -213,40 +175,48 @@ func _mac_fullscreen(value: bool) -> void:
     fullscreen_settled.emit()
 
 
+# Only request a new fullscreen output when the private engine supports it.
+# Each host operation returns before Rust inspects the live outputs again.
+func move_wayland(screen: int) -> bool:
+    if not _switch.begin_transfer(screen, OS.get_environment("PUFFIN_WAYLAND_RETARGET") == "1"): return false
+    while true:
+        var action: String = _switch.transfer_action(main.current_screen, DisplayServer.get_screen_count(),
+            is_fullscreen(), Time.get_ticks_msec())
+        match action:
+            "Arrived": return true
+            "Retarget":
+                main.current_screen = screen
+                await main.get_tree().process_frame
+            "Wait": await main.get_tree().process_frame
+            "Leave", "Enter", "Restore":
+                if action == "Enter": main.current_screen = screen
+                fullscreen.call_deferred(action != "Leave")
+                await fullscreen_settled
+                if action == "Restore": return false
+            _: return false
+    return false
+
+
 # xdg_toplevel.configure acknowledges a request asynchronously. A second F11
 # must reverse the pending request, even if the reported mode has not changed.
 func _switch_wayland() -> void:
-    _changing = true
-    while _target_fullscreen != _actual_fullscreen():
-        var entering := _target_fullscreen
-        if entering:
-            _was_maximized = main.mode == Window.MODE_MAXIMIZED
-            _window_size = main.size if main.mode == Window.MODE_WINDOWED else Vector2i.ZERO
-            # On WSLg, leaving libdecor's shadow and title subsurfaces alive
-            # with null buffers can leave the old window outline over the game.
-            # Destroy both before requesting the new fullscreen geometry.
-            _restore_frame = OS.get_environment("PUFFIN_WSLG") == "1" and not main.borderless
-            if _restore_frame:
-                main.borderless = true
+    while true:
+        var client := main.size if main.mode == Window.MODE_WINDOWED else Vector2i.ZERO
+        var remove_frame := OS.get_environment("PUFFIN_WSLG") == "1" and not main.borderless
+        var entering: Variant = _switch.begin(_actual_fullscreen(), client, main.mode == Window.MODE_MAXIMIZED, remove_frame)
+        if entering == null: break
+        if entering and remove_frame: main.borderless = true
         main.mode = Window.MODE_FULLSCREEN if entering else Window.MODE_WINDOWED
         var deadline := Time.get_ticks_msec() + 1800
-        # Wait at least one frame for the engine to apply queued size changes.
+        # Godot can queue the size change for the next frame even after a configure.
         await main.get_tree().process_frame
         while _actual_fullscreen() != entering and Time.get_ticks_msec() < deadline:
             await main.get_tree().process_frame
-        var active := _actual_fullscreen()
-        if not active:
-            # A 0x0 configure lets us choose the windowed size. Otherwise
-            # Godot may reuse the fullscreen buffer dimensions for the window.
-            if main.mode == Window.MODE_WINDOWED and _window_size != Vector2i.ZERO:
-                main.size = _window_size
-            if _restore_frame:
-                main.borderless = false
-            if _was_maximized and main.mode == Window.MODE_WINDOWED:
-                main.mode = Window.MODE_MAXIMIZED
-            _restore_frame = false
-            _window_size = Vector2i.ZERO
-        if active != entering:
-            break # The compositor declined this request.
-    _changing = false
+        var restore: Dictionary = _switch.complete(_actual_fullscreen())
+        if restore.is_empty(): continue
+        if main.mode == Window.MODE_WINDOWED and restore.size != Vector2i.ZERO:
+            main.size = restore.size
+        if restore.decorations: main.borderless = false
+        if restore.maximized and main.mode == Window.MODE_WINDOWED:
+            main.mode = Window.MODE_MAXIMIZED
     fullscreen_settled.emit()

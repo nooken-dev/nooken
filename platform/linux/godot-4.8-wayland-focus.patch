@@ -1,0 +1,29 @@
+--- a/platform/linuxbsd/wayland/wayland_thread.h
++++ b/platform/linuxbsd/wayland/wayland_thread.h
+@@ -1328 +1328 @@
+-	bool window_is_focused(DisplayServerEnums::WindowID p_window_id);
++	bool window_is_focused(DisplayServerEnums::WindowID p_window_id) const;
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -1910,0 +1911 @@
++			ss->focused_id = DisplayServerEnums::INVALID_WINDOW_ID;
+@@ -5510,0 +5512,14 @@
++bool WaylandThread::window_is_focused(DisplayServerEnums::WindowID p_window_id) const {
++	// The pointer can be on another output. Keyboard enter/leave defines focus.
++	if (p_window_id == DisplayServerEnums::INVALID_WINDOW_ID) {
++		return false;
++	}
++	for (struct wl_seat *seat : registry.wl_seats) {
++		const SeatState *ss = wl_seat_get_seat_state(seat);
++		if (ss && ss->wl_keyboard && ss->focused_id == p_window_id) {
++			return true;
++		}
++	}
++	return false;
++}
++
+--- a/platform/linuxbsd/wayland/display_server_wayland.cpp
++++ b/platform/linuxbsd/wayland/display_server_wayland.cpp
+@@ -1434 +1434 @@
+-	return wayland_thread.pointer_get_pointed_window_id() == p_window_id;
++	return wayland_thread.window_is_focused(p_window_id);

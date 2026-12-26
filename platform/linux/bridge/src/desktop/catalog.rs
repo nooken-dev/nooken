@@ -98,10 +98,13 @@ impl Entry {
             && self.args.is_empty()
             && self.cwd.is_none()
             && super::native_binary(alias, home).is_some_and(|installed| {
-                files::runnable(&installed) && (installed == self.binary
-                    || (alias == "firefox" && std::env::var_os("PUFFIN_DESKTOP_DATA_HOME").is_some()
-                        && ["/usr/bin/firefox", "/usr/lib/firefox/firefox", "/usr/lib64/firefox/firefox"]
-                            .iter().any(|path| self.binary == Path::new(path))))
+                files::runnable(&installed)
+                    && (installed == self.binary
+                        || (alias == "firefox"
+                            && std::env::var_os("PUFFIN_DESKTOP_DATA_HOME").is_some()
+                            && ["/usr/bin/firefox", "/usr/lib/firefox/firefox", "/usr/lib64/firefox/firefox"]
+                                .iter()
+                                .any(|path| self.binary == Path::new(path))))
             })
         {
             return alias.to_owned();
@@ -178,13 +181,19 @@ fn read_catalog(command: &mut Command) -> Result<Catalog, String> {
     let home = dirs::home_dir().unwrap_or_default();
 
     let mut default_browser = String::new();
+
     for entry in &mut catalog.apps {
+
         let kind = entry.identifier(&home);
+
         if entry.kind == catalog.default_browser {
             default_browser.clone_from(&kind);
         }
+
         entry.kind = kind;
+
     }
+
     catalog.default_browser = default_browser;
 
     Ok(catalog)
@@ -200,12 +209,16 @@ pub(super) fn scan() -> Result<Catalog, String> {
         command.arg("--files").arg(binary);
     }
 
-
     let mut catalog = read_catalog(&mut command)?;
+
     if let Some(home) = dirs::home_dir() {
-        catalog.stock.extend(["firefox", "chrome", "t3", "calculator", "editor", "animation"]
-            .into_iter()
-            .filter(|kind| super::native_binary(kind, &home).is_some_and(|path| files::runnable(&path))));
+
+        catalog.stock.extend(
+            ["firefox", "chrome", "t3", "calculator", "editor", "animation"]
+                .into_iter()
+                .filter(|kind| super::native_binary(kind, &home).is_some_and(|path| files::runnable(&path))),
+        );
+
         for kind in ["terminal", "codex", "opencode", "claude"] {
             if super::terminal_program_available(kind, &home)
                 && terminal::resolve(&home, kind, kind != "terminal", catalog.terminal.as_ref(), &catalog.terminals).is_some()
@@ -213,7 +226,9 @@ pub(super) fn scan() -> Result<Catalog, String> {
                 catalog.stock.push(kind);
             }
         }
+
     }
+
     Ok(catalog)
 }
 
@@ -590,7 +605,7 @@ mod tests {
         let [own, related] = catalog.handlers("editor-links.desktop", &runs(&["--reuse", "--open-url"]));
 
         assert_eq!(own, [installed_kind("editor-links.desktop")]);
-        assert_eq!(related, [editor.kind.clone()]);
+        assert_eq!(related, std::slice::from_ref(&editor.kind));
 
         // Another script or a missing option is a different app.
         for args in [&["--reuse", "/opt/other.app"][..], &["--open-url"]] {
@@ -607,11 +622,15 @@ mod tests {
 
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
+
         let program = |path: &Path, body: &[u8]| {
+
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, body).unwrap();
             fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+
         };
+
         let packaged = root.join("opt/notes/notes");
 
         // A packaged Electron app ships its code beside the executable.
@@ -656,6 +675,7 @@ mod tests {
         let electron = |id: &str| apps.iter().find(|app| app.name == id).unwrap().electron;
 
         assert_eq!(apps.len(), 5);
+
         assert!(electron("packaged"));
         assert!(electron("wrapper"));
         assert!(electron("shared"));

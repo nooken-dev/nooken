@@ -1,5 +1,7 @@
-//! Only invoked by scripts/test-presentation.mjs. No input or desktop read.
-//! Measure the output of WGC, including a resize, without starting Godot.
+//! Disposable capture and focus probes for tests/desktop/test-presentation.mjs.
+#[path = "../../../../tests/desktop/isolated_focus.rs"]
+mod isolated_focus;
+
 use super::*;
 use std::thread::sleep;
 use windows::core::w;
@@ -200,7 +202,8 @@ fn paint() {
 fn keyboard() {
     let desk = std::env::var("CHILD_LAB_NAME").unwrap();
 
-    assert!(desk.starts_with("PuffinLab") && desk.len() == 41);
+    assert_eq!(isolated_focus::private_name(), desk);
+
     assert!(std::env::var_os("PUFFIN_QA_T3_PID").is_some());
 
     let kind = App::parse(&std::env::var("PUFFIN_QA_APP").unwrap_or_default()).unwrap();

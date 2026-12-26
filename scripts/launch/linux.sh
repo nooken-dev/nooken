@@ -38,22 +38,11 @@ if (( host )); then
 fi
 game="${managed:-$cache}/island"
 compositor=${PUFFIN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
-godot="${GODOT:-godot}"
-if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
-  godot="$cache/wayland-engine/godot-4.8"
-elif [[ -z ${GODOT:-} && -n $managed && -x "$managed/engine/godot" ]]; then
-  godot="$managed/engine/godot"
-fi
-# Stock Godot 4.8 retains an fd for every new Wayland cursor image.
-# Our private build fixes that leak. Other builds use a sprite for bitmaps.
-unset PUFFIN_CURSOR_FD_FIXED
-if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
-  export PUFFIN_CURSOR_FD_FIXED=1
-fi
-unset PUFFIN_WAYLAND_DISPLAYS
-if [[ -f "$godot.wayland-displays" && ! "$godot" -nt "$godot.wayland-displays" ]]; then
-  export PUFFIN_WAYLAND_DISPLAYS=1
-fi
+source scripts/launch/wayland-engine.sh
+cached_engine="$cache/wayland-engine/godot-4.8"
+if (( host )); then cached_engine=""; fi
+godot=$(landside_choose_engine "$cached_engine" "${managed:+$managed/engine/godot}")
+landside_export_engine_features "$godot"
 profile="${PUFFIN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
@@ -104,15 +93,20 @@ if [[ $prepared != 1 ]]; then
     --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' \
     --exclude='/plugins/external/' --exclude='/qa/' game/ "$game/"
   stage_qa="${PUFFIN_STAGE_QA:-0}"
-  if [[ ${1:-} == --test-* || ${1:-} == --walk ]]; then stage_qa=1; fi
+  typing_qa=0
+  if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ||
+        ( ${1:-} == --prepare && ${2:-} == --with-typing ) ]]; then typing_qa=1; fi
+  if [[ ${1:-} == --test-* || ${1:-} == --walk || $typing_qa == 1 ]]; then stage_qa=1; fi
   bash scripts/stage-extras.sh "$game" "${PUFFIN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
   mkdir -p "$game/bin"
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
+  cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml "${build_flags[@]}"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-outputs" "$game/bin/"
   cargo build --locked --manifest-path platform/linux/mcp/Cargo.toml --bins "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-bay-mcp" "$game/bin/"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
-  if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
+  if (( typing_qa )); then build_flags+=(--features typing-qa); fi
   cargo build --locked --manifest-path platform/linux/bridge/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
   make --no-print-directory -C platform/linux/compositor OUT="$compositor"
@@ -297,7 +291,10 @@ from test_browser import PREFS, PAGE, SCROLL_PAGE
 base = Path(sys.argv[1])
 profile = base / 'firefox'
 profile.mkdir()
-if sys.argv[2] == '--test-pacing':
+if sys.argv[2] in ('--test-windows', '--test-shortcuts'):
+    from test_browser import FOCUSED_SCROLL_PAGE
+    SCROLL_PAGE = FOCUSED_SCROLL_PAGE
+elif sys.argv[2] == '--test-pacing':
     PAGE = SCROLL_PAGE + Path('tests/linux/pacing.html').read_text()
 elif sys.argv[2] in ('--test-typing', '--test-desktop-load'):
     PAGE = Path('tests/linux/typing.html').read_text()
@@ -365,8 +362,8 @@ PYPORTAL
         opts+=(--script res://qa/linux_pdf_test.gd --audio-driver Dummy)
       fi
       ;;
-    --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
-    --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
+    --test-workspace) opts+=(--script res://qa/linux_workspace.gd --audio-driver Dummy);;
+    --test-profiles) opts+=(--script res://qa/computer_profiles.gd --audio-driver Dummy);;
     --test-windows)
       # This suite drags title bars and reads the captions on ten live windows.
       export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
@@ -606,7 +603,7 @@ else
     if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${PUFFIN_DEDICATED_DESKTOP:-} == 1 ]]; then
       socket=${SWAYSOCK##*/}
       export PUFFIN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
-      /usr/bin/python3 -I "$repo/platform/linux/desktop/outputs.py" watch "$game/assets/art/samples/Pier.bin" 9>&- &
+      "$game/bin/puffin-outputs" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
     elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable &&

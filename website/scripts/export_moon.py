@@ -50,6 +50,8 @@ def stage(project: Path) -> None:
     needed = IMPORTS.findall((project / "tour.gd").read_text(encoding="utf-8"))
     needed.append("localization/l10n.gd")  # A global class used by Paint and the rigs
     needed.extend(f"features/objects/meshes/{name}.glb" for name in OBJECTS)
+    # The Moon kit selects a mesh library at runtime in models.gd.
+    needed.extend((MOON + "horizon.glb", MOON + "lunar.glb"))
     while needed:
         relative = needed.pop()
         target = project / relative

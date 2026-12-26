@@ -312,8 +312,10 @@ func exercise():
         check(work.token==ticket and work.source==crew.Apps.name_of(info), "Window label and ownership")
         if kind=="t3": preview(info,work)
         if seen.has(kind):
-            check(seen[kind]!=actor.style and work.source.ends_with(" 2"), "Second Codex instance gets distinct trim and number")
-        seen[kind] = actor.style
+            check(seen[kind].id != id and seen[kind].style != actor.style and work.outfit == info.instance,
+                "The second Codex instance keeps its own visitor and trim")
+            check(work.source == seen[kind].source, "Both visitors use the same unnumbered app name as the dock")
+        seen[kind] = {"id":id, "style":actor.style, "source":work.source}
     check(not stage.visitors.otter.has("work"), "An external app never borrows Pip")
     var opencode: Dictionary = clients[2]
     var companion = crew.by_visitor[crew.for_app(opencode.token)]

@@ -45,7 +45,7 @@ func plane(at:Vector3)->Vector2:
 func quick(id:String)->Vector2:
     var i=game.ui.quick.find(id)
     if i<0:return Vector2.ZERO
-    return game.ui.quickbar.get_child(i).get_global_rect().get_center()
+    return game.ui.quick_slot(i).get_global_rect().get_center()
 
 func tile(id:String)->Vector2:
     return game.modules.pockets.item_buttons[id].get_global_rect().get_center()
@@ -70,6 +70,16 @@ func finish():
 func title(name:String):
     check(c.dragging and c.preview.get("kind","")==name and not c.preview.has("error"),"Preview "+name+" for "+c.source)
 
+func resize_for_drop(size: Vector2i):
+    root.size = size
+    var deadline := Time.get_ticks_msec() + 3000
+    while root.size != size and Time.get_ticks_msec() < deadline:
+        await process_frame
+    # Let the viewport projection and the nested HUD containers settle together.
+    await process_frame
+    await process_frame
+    check(root.size == size, "Resize the window to %s during the pocket test" % size)
+
 func pocket_grid():
     stage.arrive("bay",Vector2(0.,14.),PI)
     stage.orbit=PI
@@ -77,7 +87,8 @@ func pocket_grid():
     stage.snap_view()
     var grid:MeshInstance3D=game.builder.lines
     var slot:=quick("gift_tape")
-    var inside:=plane(Vector3(1.2,0.,14.3))
+    var ground := Vector3(1.2,0.,14.3)
+    var inside:=plane(ground)
     var outside:=plane(Vector3(1.2,0.,15.3))
     await move(slot)
     await button(slot,true)
@@ -98,10 +109,16 @@ func pocket_grid():
     await keyboard(KEY_ESCAPE)
     await finish()
     check(not grid.visible and db.objects.gift_tape.holder=="bag","Escape hides the grid and keeps the file in its pocket")
-    await drag(slot,inside)
+    var original := root.size
+    var resize := "--resize" in OS.get_cmdline_user_args()
+    if resize:
+        await resize_for_drop(Vector2i(1000,654) if original.x >= 1200 else Vector2i(1600,960))
+        check(not quick("gift_tape").is_equal_approx(slot), "The pocket follows the resized window")
+    await drag(quick("gift_tape"),plane(ground))
     await finish()
     check(not grid.visible and not db.objects.gift_tape.holder and not db.objects.gift_tape.get("packed",false),"Dropping a file leaves it on open ground and hides the grid")
     await keyboard(KEY_Z,true)
+    if resize: await resize_for_drop(original)
 
 func pocket_furniture():
     var id:="pocket_chair"
@@ -160,6 +177,7 @@ func exercise():
     await keyboard(KEY_Z,true)
     if failures:await done();return
     await pocket_grid()
+    if failures:await done();return
     await pocket_furniture()
     if failures:await done();return
     stage.arrive("bay",Vector2(-3.06,5.96),PI)

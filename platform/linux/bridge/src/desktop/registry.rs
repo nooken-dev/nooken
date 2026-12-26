@@ -82,6 +82,7 @@ impl Registry {
                     .map(|entry| {
 
                         let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
+
                         if !entry.window_ids.is_empty() {
                             row["window_ids"] = json!(entry.window_ids);
                         }
@@ -89,6 +90,7 @@ impl Registry {
                         if entry.file_manager {
                             row["file_manager"] = Value::Bool(true);
                         }
+
                         if entry.browser {
                             row["browser"] = Value::Bool(true);
                         }
@@ -98,6 +100,7 @@ impl Registry {
                     })
                     .collect(),
             );
+
             response["stock"] = json!(self.catalog.stock);
             response["default_browser"] = json!(self.catalog.default_browser);
 
@@ -121,9 +124,13 @@ impl Registry {
 
     pub(super) fn terminal(&self, launch: &super::Launch) -> Option<super::terminal::Terminal> {
         let home = dirs::home_dir()?;
+
         super::terminal::resolve(
-            &home, &launch.kind, launch.terminal_command(),
-            self.catalog.terminal.as_ref(), &self.catalog.terminals,
+            &home,
+            &launch.kind,
+            launch.terminal_command(),
+            self.catalog.terminal.as_ref(),
+            &self.catalog.terminals,
         )
     }
 
@@ -155,9 +162,11 @@ fn electron_args(entry: &Entry) -> Vec<&str> {
     // Keep a store chosen in the desktop entry. Chromium stops reading
     // switches at "--", so the keyring switch goes before it.
     if entry.electron && !args.iter().any(|arg| arg.starts_with("--password-store")) {
+
         let end = args.iter().position(|arg| *arg == "--").unwrap_or(args.len());
 
         args.insert(end, ELECTRON_KEYRING);
+
     }
 
     args
@@ -265,6 +274,7 @@ mod tests {
         let chosen = launch_args(&command(&entry, true, None).unwrap());
 
         assert_eq!(chosen.iter().filter(|arg| arg.starts_with("--password-store")).count(), 1);
+
         assert!(chosen.ends_with(&["--password-store=basic".into()]));
     }
 
@@ -311,9 +321,13 @@ mod tests {
 
         }
 
-        assert_eq!(registry.query(false, "2"), json!({
-            "pending":false, "revision":3, "apps":[], "stock":[], "default_browser":""
-        }));
+        assert_eq!(
+            registry.query(false, "2"),
+            json!({
+                "pending":false, "revision":3, "apps":[], "stock":[], "default_browser":""
+            })
+        );
+
         assert_eq!(registry.query(false, "3"), json!({"pending":false, "revision":3}));
     }
 

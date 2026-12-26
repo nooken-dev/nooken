@@ -196,14 +196,22 @@ func done():
     # Leave a real TV playing in Focus. Shutdown must tear it down cleanly.
     var media = game.modules.media
     media.play("telly",false)
-    if await _until(func(): return media.ready() and not media.waiting()):
+    var ready := await _until(func(): return media.ready() and not media.waiting())
+    check(ready and media.is_movie, "The TV has a playing movie before shutdown")
+    if ready and media.is_movie:
         media._floating()
         await process_frame
         space.set_focus(true)
+        check(game.mode == "quick_find" and media.pip_visible and is_instance_valid(media.pip_window) and not media.pip_window.visible,
+            "The launcher temporarily covers the floating TV")
+        check(space.launch("firefox", space.computer), "Launch a disposable browser behind the floating TV")
+        check(await _until(func(): return game.mode == "" and is_instance_valid(media.pip_window) and media.pip_window.visible and space.showing),
+            "Choosing a window restores the floating TV in Focus")
         if is_instance_valid(media.pip_window):
             media.pip_window.visibility_changed.connect(func():
                 if is_instance_valid(media.pip_window) and media.pip_window.visible: _reactivated_pip=true)
-    check(game.work_focus.active and media.pip_visible and media.pip_window.visible,"Shutdown starts with a floating TV")
+    check(game.work_focus.active and media.pip_visible and is_instance_valid(media.pip_window) and media.pip_window.visible,
+        "Shutdown starts with a floating TV")
     game.quittable=true
     await game.shutdown()
     check(not _reactivated_pip and not game.work_focus.active and _engine()==_before,"Quitting in Focus restores the engine without flashing PiP")

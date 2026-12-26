@@ -1,0 +1,43 @@
+diff --git a/platform/linuxbsd/wayland/wayland_thread.cpp b/platform/linuxbsd/wayland/wayland_thread.cpp
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -4973,0 +4974,14 @@
++// A fullscreen surface can target a different output without leaving fullscreen.
++// Keep the same xdg-shell request for plain and libdecor-managed windows.
++static void _request_wayland_fullscreen(WaylandThread::WindowState &p_window, struct wl_output *p_output) {
++	if (p_window.xdg_toplevel) {
++		xdg_toplevel_set_fullscreen(p_window.xdg_toplevel, p_output);
++	}
++
++#ifdef LIBDECOR_ENABLED
++	if (p_window.libdecor_frame) {
++		libdecor_frame_set_fullscreen(p_window.libdecor_frame, p_output);
++	}
++#endif // LIBDECOR_ENABLED
++}
++
+@@ -5090 +5104 @@
+-			struct wl_output *output = ws.next_fullscreen_output;
++			_request_wayland_fullscreen(ws, ws.next_fullscreen_output);
+@@ -5092,9 +5105,0 @@
+-			if (ws.xdg_toplevel) {
+-				xdg_toplevel_set_fullscreen(ws.xdg_toplevel, output);
+-			}
+-
+-#ifdef LIBDECOR_ENABLED
+-			if (ws.libdecor_frame) {
+-				libdecor_frame_set_fullscreen(ws.libdecor_frame, output);
+-			}
+-#endif // LIBDECOR_ENABLED
+@@ -5503,2 +5508,9 @@
+-	if (ws) {
+-		ws->next_fullscreen_output = registry.wl_outputs.get(p_screen);
++	if (!ws) {
++		return;
++	}
++	struct wl_output *output = registry.wl_outputs.get(p_screen);
++	if (ws->mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || ws->mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN) {
++		ws->next_fullscreen_output = nullptr;
++		_request_wayland_fullscreen(*ws, output);
++	} else {
++		ws->next_fullscreen_output = output;

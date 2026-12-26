@@ -142,6 +142,12 @@ func run_desks():
     if web < 0: return
     check(space.dock.active_workspace_button()!=null,"The first app creates a workspace button")
     check(await title_has(web,"Puffin ready"),"Launcher starts real Firefox with the local test page")
+    var appearance := preload("res://desktop/window_appearance.gd").settings()
+    var browser = space.views[web]
+    check(not appearance.show_title_bar and browser._header == 0. and not browser._caption.visible,
+        "The default browser frame leaves the title bar hidden")
+    check(appearance.corner_radius_px == 12. and browser._radius == appearance.corner_radius_px,
+        "The default browser frame uses the configured twelve-pixel radius")
     check(finder.usage.scores().get("app:firefox",0.)>0.,"Opening a live hosted app teaches the Launcher")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
     await keyboard(KEY_B)
@@ -183,6 +189,8 @@ func run_desks():
     await chord(KEY_A)
     await chord(KEY_V)
     check(await title_has(web,"Puffin input bc",3.),"Super+C and Super+V use the app’s private clipboard")
+    if not legacy and "--screenshot-paste" in OS.get_cmdline_user_args():
+        await _paste_screenshot(web, center)
     check(not space.dock.bar.find_child("NewWindow",true,false),"Opening the first app hides the dock Launcher button")
     await chord(KEY_SPACE)
     if not await _check_launcher_over(web,launcher_field,"Keyboard Launcher"): return
@@ -256,6 +264,62 @@ func run_desks():
     await _palette_actions(web,owner)
 
 
+func _click_before_draw(center: Vector2) -> void:
+    _event(KEY_S, true, SUPER | SHIFT)
+    for down in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.position = center
+        click.global_position = center
+        click.pressed = down
+        root.push_input(click, true)
+    _event(KEY_S, false, 0)
+
+
+func _paste_screenshot(web: int, center: Vector2) -> void:
+    var picker = game.screenshots()
+    var destination: String = output.path_join("captures")
+    if picker.folder() != destination:
+        check(false, "Screenshot paste requires an isolated output folder")
+        return
+    # Cancel before the first draw. A pending capture must not restore the shade.
+    _click_before_draw(center)
+    _event(KEY_ESCAPE, true, 0)
+    _event(KEY_ESCAPE, false, 0)
+    await RenderingServer.frame_post_draw
+    await process_frame
+    check(not picker.busy() and not picker._shade.visible and not picker._freeze.visible and not picker._preview.visible,
+        "Cancelling a pending screenshot keeps the app visible")
+    await chord(KEY_S, SUPER | SHIFT)
+    check(picker.busy() and picker._shade.visible, "The native screenshot shortcut freezes the current viewport")
+    for code in [KEY_S, KEY_SHIFT, KEY_META]:
+        check(not space.keys._commands.claimed(code), "The screenshot picker releases %s" % OS.get_keycode_string(code))
+    if not picker.busy() or not picker._shade.visible: return
+    var extent := Vector2(224, 112)
+    var pixels := Vector2i((extent * Vector2(picker._frozen.get_size()) / picker._shade.size).round())
+    await drag(center - extent * .5, center + extent * .5)
+    await _drop_png(web, center, pixels, destination)
+    _click_before_draw(center)
+    await RenderingServer.frame_post_draw
+    await process_frame
+    await _drop_png(web, center, Vector2i(root.get_texture().get_size()), destination)
+
+
+func _drop_png(web: int, center: Vector2, pixels: Vector2i, destination: String) -> void:
+    var picker = game.screenshots()
+    var deadline := Time.get_ticks_msec() + 3000
+    while picker._motion and picker._motion.is_running() and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(picker._preview.visible and picker._path.get_base_dir() == destination,
+        "A %s screenshot creates a draggable preview in the test profile" % pixels)
+    if not picker._preview.visible: return
+    await drag(picker._preview.get_global_rect().get_center(), center)
+    check(await title_has(web, "Puffin PNG %dx%d" % [pixels.x, pixels.y], 5.),
+        "Firefox decodes the PNG at the captured size of %s" % pixels)
+    check(not picker.busy() and not picker._preview.visible and picker._frozen == null and feeds.active == web,
+        "Dropping a screenshot clears the preview and keeps the target focused")
+
+
 func _app_shortcuts(web: int) -> void:
     await keyboard(KEY_F8)
     check(await title_has(web,"Puffin preview open",3.) and feeds.active==web,"F8 opens the app's image preview with focus")
@@ -280,6 +344,52 @@ func _app_shortcuts(web: int) -> void:
     check(feeds.active==web,"The browser can resume after the game picker closes")
 
 
+func _travel_over_browser(web: int, close_with_escape: bool) -> bool:
+    var badge := space.dock.bar.find_child("ReturnIsland",true,false) as Button
+    if not badge:
+        check(false,"The dock shows a location badge over the live app")
+        return false
+    if close_with_escape:
+        badge.grab_focus()
+        await chord(KEY_F10,SHIFT)
+    else:
+        await hit(badge.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+    check(feeds.active==web and space.showing and not game.mode and space.dock.menu_has_focus(),
+        "The quick switcher opens over the focused browser")
+    var token: String = feeds.info(web).token
+    if not await tap_named(space.dock,"DockAllLocations"): return false
+    var search := game.ui.overlay.find_child("TravelSearch",true,false) as LineEdit
+    var searching: bool = game.mode=="islands" and search and search.has_focus()
+    check(searching and space.showing and space.views[web].visible and feeds.info(web).get("state")=="live"
+        and feeds.info(web).get("token")==token and feeds.active<0 and not desk.app_has_keyboard(),
+        "Travel search takes keyboard focus while the same live browser stays visible")
+    if not searching: return false
+    await type_query("office")
+    check(search.text=="office" and feeds.active<0,"Typing in Travel stays out of the browser")
+    if close_with_escape:
+        await keyboard(KEY_ESCAPE)
+    elif not await tap_named(game.ui.overlay,"WindowClose"):
+        return false
+    var deadline := Time.get_ticks_msec()+3000
+    while not desk.app_has_keyboard() and Time.get_ticks_msec()<deadline: await process_frame
+    var restored: bool = not game.mode and space.showing and space.zoomed==web and feeds.active==web \
+        and desk.app_has_keyboard() and feeds.info(web).get("token")==token
+    check(restored,"Closing Travel returns keyboard focus to the same maximized browser")
+    return restored
+
+
+# A keyboard action updates its target immediately. Background tiles and the
+# island remain visible until the client actually covers them on screen.
+func _await_presentation(slot: int) -> void:
+    var deadline := Time.get_ticks_msec() + 4000
+    while Time.get_ticks_msec() < deadline:
+        var view = space.views.get(slot)
+        if view and view.visible and view.presented_frame() == view.bounds:
+            return
+        await process_frame
+    check(false, "The requested window reached its target before the visibility checks")
+
+
 func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) -> void:
     var a = space.views[web]
     var b = space.views[edit]
@@ -296,7 +406,7 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_T)
     check(space.tiles.is_tile(web) and not a.bounds.intersects(b.bounds),"Toggling back returns to the original split")
     await chord(KEY_F)
-    await pause(.4)
+    await _await_presentation(web)
     check(space.fullscreen_id==web and a.bounds==Rect2(Vector2.ZERO,Vector2(root.size)) and not b.visible and not space.dock.visible,"Super+F gives the app the entire viewport")
     check(root.disable_3d and not game.work_focus.active and game.stage.can_process(),"Fullscreen app skips hidden 3D without pausing island life")
     space.set_focus(true)
@@ -315,20 +425,11 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(not root.disable_3d,"Leaving Focus restores the world behind the tiles")
     check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"The desktop return chord leaves fullscreen before leaving the workspace")
     await chord(KEY_F,SUPER|ALT)
+    await _await_presentation(web)
     check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
     if game.locations.options().size() > 1:
-        var badge := space.dock.bar.find_child("ReturnIsland",true,false) as Button
-        if not badge:
-            check(false,"The dock shows a location badge over the live app")
-            return
-        badge.grab_focus()
-        await chord(KEY_F10,SHIFT)
-        check(feeds.active==web and space.showing and not game.mode and space.dock.menu_has_focus(),
-             "Shift + F10 opens the quick switcher over the live app")
-        if not await tap_named(space.dock,"DockAllLocations"): return
-        check(feeds.active==web and space.showing and game.mode=="islands",
-             "All locations opens Travel over the live app")
-        await keyboard(KEY_ESCAPE)
+        if not await _travel_over_browser(web,true): return
+        if not await _travel_over_browser(web,false): return
     if not await tap_named(space.dock,"ReturnIsland"): return
     check(not space.showing and not space.dock.active_workspace_button().accessibility_name.contains(", active"),
         "Returning to the island clears the workspace highlight")
@@ -538,6 +639,7 @@ func _visor_and_focus(web: int) -> void:
     var after := cam.unproject_position(screen.global_position)
     check(screen.visible and not space.showing and absf(before.x-after.x)>30.,"Shift+arrow nudges the focused 3D screen in camera space")
     await chord(KEY_F)
+    await _await_presentation(web)
     check(space.fullscreen_id==web and space.showing and root.disable_3d and not screen.visible,"Super+F brings the visor app into flat fullscreen")
     await chord(KEY_ESCAPE,prefix|SHIFT)
     await chord(KEY_ESCAPE,prefix|SHIFT)
