@@ -37,7 +37,11 @@ const FIXTURE := """<!doctype html><title>Opening local fixture</title>
 <script>
 const field = document.querySelector("input");
 const read = () => localStorage.getItem("computer") || "empty";
-document.title = "Profile " + read();
+// Window creation and navigation can publish a title before the document
+// has painted its first hit-test target. Signal readiness after layout.
+requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.title = "Profile " + read();
+}));
 field.onfocus = () => document.title = "Editing " + read();
 field.oninput = () => {
     localStorage.setItem("computer", field.value);
@@ -273,13 +277,17 @@ func _type(slot: int, key: Key, expected: String) -> bool:
         click_event.button_index = MOUSE_BUTTON_LEFT
         click_event.pressed = down
         if not feeds.pointer(slot, click_event, center): return false
-    if not await title_has(slot, "Editing empty", 3.): return false
+    if not await title_has(slot, "Editing empty", 3.):
+        printerr("The Firefox input did not receive focus on screen ", slot + 1, " at ", center)
+        return false
     for down in [true, false]:
         var event := InputEventKey.new()
         event.pressed = down
         event.keycode = key
         if not feeds.key(slot, event): return false
-    return await title_has(slot, "Saved " + expected, 3.)
+    var saved: bool = await title_has(slot, "Saved " + expected, 3.)
+    if not saved: printerr("The focused Firefox input did not receive its key on screen ", slot + 1)
+    return saved
 
 func _browsers():
     # All Firefox instances open exactly the same local URL. Reopen the first

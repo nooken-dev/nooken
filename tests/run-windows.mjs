@@ -96,8 +96,22 @@ const pluginSuites = {
     snapmaker: ['board_test','devices_test','hud_widgets_test','model_test','plugins_test','services_test'],
     tailscale: ['desktop_preferences_test','hud_widgets_test','tailscale_test']
 }
+// Some test entry points require a different project or a launcher that
+// installs fixtures. Invoking those scripts directly can start a real updater.
+const separateLaunchers = {
+    player_update_test: 'the isolated scripts/launch/play.sh update and restart test',
+    public_trial_test: 'the staged website trial in scripts/ui_runtime_export.py',
+    tailscale_test: 'the executable Linux CLI fixture in tests/game/tailscale_test.gd',
+    tutorial_test: 'scripts/launch/linux.sh --test-tutorial with its multi-launch and terminal fixtures',
+}
 for (const name of nightly) {
     if(!picked(name)||['t3_test','linux_pdf_test'].includes(name))continue
+    if (separateLaunchers[name]) {
+        const reason = name+' requires '+separateLaunchers[name]
+        if (single.length) throw Error(reason)
+        console.log('skip',reason)
+        continue
+    }
     // Only the Linux player provides the nested workspace and Wayland seat.
     const source = readFileSync(join(project,'qa',name+'.gd'),'utf8')
     if (['crew_cast_test','displays_test','sound_sources_test','worker_attention_test'].includes(name)
@@ -117,9 +131,19 @@ for (const name of nightly) {
     if(headless.has(name))args.push('--headless')
     // These suites validate the workspace name before writing an island or
     // managed settings. Only the restore pass shares the initial workspace.
-    const childEnv=['gust_test','hud_shortcuts_test'].includes(name)
+    let childEnv=['gust_test','hud_shortcuts_test'].includes(name)
         ? {...env,PUFFIN_WORKSPACE_QA:mkdtempSync(join(profiles,'workspace.')).replaceAll('\\','/')}
         : env
+    if(name==='launch_test'){
+        // Match --test-launch. The loading screen runs against a real profile
+        // in its own data directory, without an agent inbox or onboarding.
+        const home=mkdtempSync(join(profiles,'launch.'))
+        const config=join(home,'game.local.toml')
+        const data=join(home,'data')
+        mkdirSync(data)
+        writeFileSync(config,'[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n')
+        childEnv={...env,APPDATA:data,PUFFIN_GAME_CONFIG:config,PUFFIN_QA_PROFILES:home.replaceAll('\\','/')}
+    }
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task],{childEnv})
     if(!await test(name,name==='layout_window_test'?['--native']:[]))continue
     if(name==='window_media_test'){
