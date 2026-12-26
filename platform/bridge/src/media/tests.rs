@@ -12,9 +12,19 @@ use serde_json::{Value, json};
 use std::{
     fs,
     path::Path,
+    process::Command,
     thread,
     time::{Duration, Instant},
 };
+
+/// Keep the encoder from interpreting the test runner's stdin as keyboard input.
+fn encoder() -> Command {
+    let mut command = Command::new("ffmpeg");
+
+    crate::jobs::hidden(&mut command).args(["-nostdin", "-hide_banner", "-loglevel", "error"]);
+
+    command
+}
 
 #[test]
 #[ignore = "Requires the pinned per-user runtime and FFmpeg. Uses a silent local test pattern."]
@@ -24,11 +34,8 @@ fn movie() {
     let sample = root.join("sunset.mp4");
 
     assert!(
-        crate::jobs::hidden(&mut std::process::Command::new("ffmpeg"))
+        encoder()
             .args([
-                "-hide_banner",
-                "-loglevel",
-                "error",
                 "-f",
                 "lavfi",
                 "-i",
@@ -326,13 +333,10 @@ fn recording_with_tracks(dir: &Path) -> String {
 
     fs::write(&labels,";FFMETADATA1\ntitle=Low tide\nartist=The Gulls\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=4000\ntitle=Dawn\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=4000\nEND=8000\ntitle=Pier\n").unwrap();
 
-    let mut ffmpeg_command = std::process::Command::new("ffmpeg");
+    let mut ffmpeg_command = encoder();
 
-    crate::jobs::hidden(&mut ffmpeg_command)
+    ffmpeg_command
         .args([
-            "-hide_banner",
-            "-loglevel",
-            "error",
             "-f",
             "lavfi",
             "-i",
