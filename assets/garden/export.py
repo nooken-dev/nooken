@@ -87,7 +87,7 @@ def glb(name):
     surface = dict(attributes=attributes, indices=4, material=0)
     pbr = dict(metallicFactor=0.0, roughnessFactor=0.77)
     document = dict(
-        asset=dict(version="2.0", generator="Landside / Blender 5.2.3"),
+        asset=dict(version="2.0", generator="Nooken / Blender 5.2.3"),
         scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)],
         meshes=[dict(name=name, primitives=[surface])],
         materials=[dict(name="BayPigment", pbrMetallicRoughness=pbr)],

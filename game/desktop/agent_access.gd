@@ -45,7 +45,7 @@ func present(_params: Dictionary) -> void:
         var label: String = TutorialAgents.PROVIDERS[provider][0]
         U.stretch(U.txt(connected,label,U.LEAD,U.DARK,U.HEAVY))
         U.secondary(connected,L10n.text("Open ")+label,launcher.open_saved,"terminal",U.TOOL).name = "OpenTutorialAgent"
-        MenuLayout.hint(details,L10n.text("Open a conversation with access to Landside’s tools."))
+        MenuLayout.hint(details,L10n.text("Open a conversation with access to Nooken’s tools."))
     _permission(body,"TogglePanelAccess",L10n.text("Panel controls"),enabled,L10n.text("Allowed"),
         L10n.text("Allow for this session"),L10n.text("Turn off panel controls"),_toggle,"check",
         L10n.text("Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private."))

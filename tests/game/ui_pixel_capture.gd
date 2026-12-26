@@ -318,7 +318,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         _setup = launch
         game.add_child(launch)
         if native.setup == "loading_failed":
-            launch.failed(L10n.text("Landside couldn’t load its game resources."))
+            launch.failed(L10n.text("Nooken couldn’t load its game resources."))
     elif native.get("setup", ""):
         var choice := InstallChoice.new()
         choice.appearance = _appearance

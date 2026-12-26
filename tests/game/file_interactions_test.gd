@@ -253,7 +253,7 @@ func exercise() -> void:
     if native_open:
         await hit(_point(id))
         var slot := await _reader_ready()
-        check(slot >= 0,"Left-click opens a rendered Markdown app window inside Landside")
+        check(slot >= 0,"Left-click opens a rendered Markdown app window inside Nooken")
         var opened := await _opened_files(2)
         check(opened.size() == 2 and opened[0].get_file() == FILENAME and opened[0].begins_with(db.root)
             and opened[1] != OS.get_environment("WAYLAND_DISPLAY") and opened[1].ends_with("/wayland"),

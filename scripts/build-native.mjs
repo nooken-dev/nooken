@@ -9,7 +9,7 @@ import { stageExtras } from './stage-extras.mjs'
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)))
 const flags = new Set(process.argv.slice(2))
 for (const flag of flags) if (!['--dev','--offline','--check','--compact','--t3','--stage-only','--publish-only','--refresh-art','--skip-npm-ci'].includes(flag))throw Error('Unknown argument '+flag)
-if (process.platform!=='win32' || process.arch!=='x64')throw Error('Landside currently builds with Windows x64 Node.js.')
+if (process.platform!=='win32' || process.arch!=='x64')throw Error('Nooken currently builds with Windows x64 Node.js.')
 if (Number(process.versions.node.split('.')[0])<22)throw Error('Install Node 22.18 or newer.')
 const dev=flags.has('--dev')
 const offline=flags.has('--offline')
@@ -18,10 +18,10 @@ const staging=join(target,'pack')
 const dest=join(root,'dist')
 const editor=process.env.GAMEOS_GODOT || join(process.env.LOCALAPPDATA,'GameOSTools','Godot_v4.8-stable_win64_console.exe')
 const extension='gameos_bridge'
-const backup='LandsideBackup.exe'
+const backup='NookenBackup.exe'
 const desktopHost='puffin_desk.exe'
 const backupLaunchers=['Backup.cmd','Restore.cmd']
-const build=['Landside.pck',extension+'.release.dll',desktopHost,backup,...backupLaunchers,'Landside.exe']
+const build=['Nooken.pck',extension+'.release.dll',desktopHost,backup,...backupLaunchers,'Nooken.exe']
 const ps=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
 mkdirSync(staging,{recursive:true})
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
@@ -57,7 +57,7 @@ function compile(release) {
 }
 function verify(){
     const log=godot('package-check',['--position','4300,200','--resolution','1600x960','--audio-driver','Dummy',
-        '--','--verify-island'],join(staging,'Landside.exe'))
+        '--','--verify-island'],join(staging,'Nooken.exe'))
     const diagnostics=log.split(/\r?\n/).find(l=>l.startsWith('DIAGNOSTIC '))
     if(!diagnostics)throw Error('No self-check report in package-check.log')
     const report=JSON.parse(diagnostics.slice('DIAGNOSTIC '.length))
@@ -74,8 +74,8 @@ function publish(){
         return
     }
     const running=command(ps,['-NoProfile','-NonInteractive','-Command',
-        'Get-Process -Name Landside,GameOS,LandsideBackup,PuffinBayBackup,puffin_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
-    if(running.split(/\r?\n/).some(s=>['Landside.exe','GameOS.exe','PuffinBayBackup.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run scripts/launch/windows/Setup.cmd --publish-only to retry.')
+        'Get-Process -Name Nooken,GameOS,NookenBackup,PuffinBayBackup,puffin_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
+    if(running.split(/\r?\n/).some(s=>['Nooken.exe','GameOS.exe','PuffinBayBackup.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run scripts/launch/windows/Setup.cmd --publish-only to retry.')
     mkdirSync(join(dest,'Notices'),{recursive:true})
     const names=[...readdirSync(join(staging,'Notices')).filter(name=>name.endsWith('.txt')).map(n=>join('Notices',n)), ...build]
     const replacements=[]
@@ -95,7 +95,7 @@ function publish(){
     }
     for(const [temp,dst] of replacements)renameSync(temp,dst)
     writeFileSync(join(dest,'SHA256SUMS.txt'),hashes.join('\n')+'\n')
-    console.log('Ready to play. '+join(dest,'Landside.exe'))
+    console.log('Ready to play. '+join(dest,'Nooken.exe'))
 }
 
 if(!flags.has('--publish-only')){
@@ -147,7 +147,7 @@ if(!flags.has('--publish-only')){
     for(const name of backupLaunchers)copyFileSync(join(root,'scripts','launch','windows',name),join(staging,name))
     godot('notices',['--headless','--path','game','--script',join(root,'tests','game','notices.gd')])
     command(process.execPath,['scripts/notices.mjs'])
-    godot('export',['--headless','--path','game','--export-release','Windows Desktop',join(staging,'Landside.exe')])
+    godot('export',['--headless','--path','game','--export-release','Windows Desktop',join(staging,'Nooken.exe')])
 }
 verify()
 publish()

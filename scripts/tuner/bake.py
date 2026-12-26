@@ -1,4 +1,4 @@
-"""Sundial, Landside's portable FM tuner. Metres, Y up, front toward +Z.
+"""Sundial, Nooken's portable FM tuner. Metres, Y up, front toward +Z.
 
 Rebuild from the root of the repository with Blender in background mode.
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 \

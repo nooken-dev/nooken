@@ -11,7 +11,7 @@ import { gzipSync } from 'node:zlib'
 const here = fileURLToPath(new URL('.', import.meta.url))
 const [, , project, godot = process.env.GODOT || 'godot'] = process.argv
 if (!project) throw new Error('Supply a prepared QA island with the Hermes plugin.')
-const scratch = mkdtempSync(join(tmpdir(), 'landside-tracks-'))
+const scratch = mkdtempSync(join(tmpdir(), 'nooken-tracks-'))
 try {
   const prefix = join(scratch, 'capture')
   const result = spawnSync(godot, [

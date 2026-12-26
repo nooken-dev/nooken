@@ -6,7 +6,7 @@ rust-version = "1.94"
 publish = false
 
 [[bin]]
-name = "LandsideBackup"
+name = "NookenBackup"
 path = "src/main.rs"
 
 [dependencies]

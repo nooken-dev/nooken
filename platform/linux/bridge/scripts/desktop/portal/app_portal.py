@@ -480,7 +480,7 @@ class Portal:
                 self.opener.start([*link_command(), "--open", target])
         except (GLib.Error, OSError, UnicodeError, TypeError, ValueError):
             invocation.return_dbus_error("org.freedesktop.portal.Error.InvalidArgument",
-                                         "Cannot open this item in Landside")
+                                         "Cannot open this item in Nooken")
             return
         invocation.return_value(GLib.Variant("(o)", (path,)))
         self.respond(sender, path, 0)

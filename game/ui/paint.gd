@@ -8,7 +8,7 @@ const Palette=preload("res://ui/palette.gd")
 const Widgets=preload("res://ui/widget_paint.gd")
 const BASE_FONT=preload("res://assets/art/fonts/Nunito.ttf")
 const HEADING_FONT=preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
-const ARROW_FONT=preload("res://assets/art/fonts/PuffinArrows.ttf")
+const ARROW_FONT=preload("res://assets/art/fonts/NookenArrows.ttf")
 const FACE := &"button_face"
 const ACTIVE := &"active"
 const ACTIVE_INK := &"active_ink"
@@ -308,7 +308,7 @@ static func motion(control: Control, apply: Callable, start: Variant, finish: Va
     # An app may replace one of a control's styleboxes without replacing the
     # control that owns this tween. Discard samples targeting the previous skin.
     tween.tween_method(func(t: float):
-        if apply.is_valid(): apply.call(lerp(start,finish,_curve(t,curve))),0.,1.,period)
+        if apply.is_valid(): apply.call(finish if t >= 1. else lerp(start,finish,_curve(t,curve))),0.,1.,period)
     return tween
 
 
@@ -337,7 +337,7 @@ static func font(face: Variant = STRONG) -> Font:
         local.font_names=PackedStringArray(["Microsoft YaHei UI","Segoe UI","Yu Gothic UI"])
         # Web cannot resolve the system fonts used for these hints on desktop.
         var fallbacks: Array[Font] = [local]
-        if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://assets/art/fonts/PuffinReturn.ttf"),local])
+        if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://assets/art/fonts/NookenReturn.ttf"),local])
         fallbacks.insert(fallbacks.size() - 1, L10n.cjk_font(weight))
         if custom: fallbacks.push_front(BASE_FONT)
         v.fallbacks = fallbacks

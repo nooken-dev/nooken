@@ -19,7 +19,7 @@ HEADER = struct.Struct("<6sII")
 MAGIC = b"i3-ipc"
 COMMAND, OUTPUTS, TREE = 0, 3, 4
 CONNECTOR = re.compile(r"[A-Za-z0-9_.-]{1,80}\Z")
-DOCK_TITLE = "Puffin Bay workspace · "
+DOCK_TITLES = ("Nooken workspace · ", "Puffin Bay workspace · ")
 DEFAULT_BACKGROUND = {"mode": "camera", "color": "#000000"}
 
 
@@ -95,7 +95,7 @@ def windows(tree):
 
 def game_window(views):
     return next((view for view in views if view["app_id"] == "GameOS"
-                 and not (view.get("name") or "").startswith(DOCK_TITLE)), None)
+                 and not (view.get("name") or "").startswith(DOCK_TITLES)), None)
 
 
 def move_window(sway, view, output):
@@ -185,11 +185,14 @@ def panels(outputs, game, game_visible):
     return result
 
 
-def assign_companions(sway, output):
+def assign_companions(sway, output, dedicated):
     # Map companion surfaces on the right output before Vulkan submits their first frame.
     name = output.replace(".", r"\.")
-    dock = json.dumps(f"^{DOCK_TITLE}{name}( |$)", ensure_ascii=False)
-    return sway.command(f'for_window [app_id="GameOS" title={dock}] move container to output {output}')
+    prefixes = "|".join(DOCK_TITLES)
+    dock = json.dumps(f"^({prefixes}){name}( |$)", ensure_ascii=False)
+    # Installed Sway configurations may still recognize only the old title.
+    floating = "floating enable, border none, sticky enable, " if dedicated else ""
+    return sway.command(f'for_window [app_id="GameOS" title={dock}] {floating}move container to output {output}')
 
 
 def stop(process):
@@ -261,7 +264,7 @@ def manage(sway, folder, wallpaper):
                     if view["app_id"] != "GameOS" and view["output"] in live:
                         sway.command(f'[con_id={view["id"]}] move scratchpad')
             for name in live.keys() - assigned:
-                if assign_companions(sway, name):
+                if assign_companions(sway, name, dedicated):
                     assigned.add(name)
             current = game["output"] if game else None
             if game and live and (current not in live or (last_display and last_display not in live)):
@@ -291,7 +294,7 @@ def manage(sway, folder, wallpaper):
             visible = {output["name"]: output.get("current_workspace") for output in outputs}
             # Skip the camera's draw while a fullscreen app covers its output.
             covered = sorted({view["output"] for view in views if view is not game and not dedicated and view.get("fullscreen_mode")
-                              and not (view.get("name") or "").startswith(DOCK_TITLE)
+                              and not (view.get("name") or "").startswith(DOCK_TITLES)
                               and view["workspace"] == visible.get(view["output"])})
             game_visible = bool(game and current not in covered and game["workspace"] == visible.get(current))
             snapshot = {

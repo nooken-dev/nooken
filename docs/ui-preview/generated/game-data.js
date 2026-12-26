@@ -932,8 +932,9 @@ const gameData = {
       1.0
     ]
   ],
-  "landsideMark": "../game/assets/art/landside-mark.png",
-  "launchIllustration": "../game/assets/art/launch-island.png",
+  "nookenMark": "../game/assets/art/nooken-mark.png",
+  "nookenWordmark": "../game/assets/art/nooken-logo-white.svg",
+  "launchIllustration": "../game/assets/art/nooken-coast.png",
   "agentRules": {
     "characters": {
       "fox": "Fox",
@@ -1358,7 +1359,7 @@ const gameData = {
   "tourWindows": {
     "browser": [
       "Open a web browser",
-      "Use the shortcut or click Open browser. This opens your real browser inside Landside.",
+      "Use the shortcut or click Open browser. This opens your real browser inside Nooken.",
       "Open browser",
       "browser"
     ],
@@ -1439,8 +1440,8 @@ const gameData = {
     "cursor": "../game/assets/badges/agent_apps/cursor.png",
     "t3": "../game/assets/badges/agent_apps/t3.png"
   },
-  "tourRequest": "Please build my starter village in Landside. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
-  "tourT3Request": "Please build my starter village in Landside. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
+  "tourRequest": "Please build my starter village in Nooken. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
+  "tourT3Request": "Please build my starter village in Nooken. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
   "tourT3Signin": "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat.",
   "windowNotes": {
     "frame": "Choose windows to preview together. Your apps keep their size and position.",
@@ -1571,7 +1572,7 @@ const gameData = {
       "fullscreen": "Full screen · island",
       "desktop_screens": "Apps and screen layout · desktop",
       "desktop_stats": "Show desktop statistics · desktop",
-      "desktop_fullscreen": "Full screen · Landside",
+      "desktop_fullscreen": "Full screen · Nooken",
       "back": "Leave the focused window",
       "escape": "Send plain Escape to the app",
       "terminal": "Terminal",
@@ -1787,7 +1788,7 @@ const gameData = {
         "Shift + arrows"
       ],
       [
-        "Full screen inside Landside",
+        "Full screen inside Nooken",
         "F"
       ],
       [
@@ -1887,7 +1888,7 @@ const gameData = {
         "F9"
       ],
       [
-        "Full screen · Landside",
+        "Full screen · Nooken",
         "F11"
       ],
       [
@@ -2650,7 +2651,7 @@ const gameData = {
   },
   "regionStyles": {
     "bay": [
-      "Landside",
+      "Nooken",
       "A sunny harbour with sandy beaches",
       "cherry_tree"
     ],
@@ -2897,7 +2898,7 @@ const gameData = {
       "plugins",
       "watch_enabled",
       "true",
-      "Default for the bundled Landside Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
+      "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
       "game.toml"
     ],
     [
@@ -3030,7 +3031,7 @@ const gameData = {
       "preferences.display",
       "app_theme",
       "\"light\"",
-      "Appearance of Landside and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
+      "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
       "game.toml"
     ],
     [
@@ -3107,7 +3108,7 @@ const gameData = {
       "preferences.appearance",
       "watch",
       "false",
-      "Wear the Landside Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
+      "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
       "game.toml"
     ],
     [
@@ -3604,7 +3605,7 @@ const gameData = {
       "ui.wifi_signin",
       "poll_seconds",
       "10.0",
-      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
+      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
       "game.toml"
     ],
     [
@@ -3618,14 +3619,14 @@ const gameData = {
       "ui.loading",
       "message_width_px",
       "280",
-      "Minimum width reserved for status messages, in UI pixels (160–550).",
+      "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch.",
       "game.toml"
     ],
     [
       "ui.loading",
-      "title_size_px",
-      "36",
-      "Loading screen title size in UI pixels (22–64).",
+      "logo_width_px",
+      "288",
+      "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch.",
       "game.toml"
     ],
     [
@@ -4416,21 +4417,21 @@ const gameData = {
       "world.ocean",
       "shallow_water",
       "[0.179,0.628,0.496]",
-      "Linear RGB in the 0–1 range for the water immediately beside the beach in Landside.",
+      "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken.",
       "game.toml"
     ],
     [
       "world.ocean",
       "lagoon_water",
       "[0.033,0.464,0.449]",
-      "Linear RGB in the 0–1 range for near-shore water in Landside.",
+      "Linear RGB in the 0–1 range for near-shore water in Nooken.",
       "game.toml"
     ],
     [
       "world.ocean",
       "open_water",
       "[0.013,0.264,0.401]",
-      "Linear RGB in the 0–1 range for water farther from the Landside shore.",
+      "Linear RGB in the 0–1 range for water farther from the Nooken shore.",
       "game.toml"
     ],
     [
@@ -6075,7 +6076,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "false",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
       "game.toml"
     ],
     [
@@ -10665,6 +10666,27 @@ const gameData = {
     ],
     [
       "ui.colors",
+      "launch_backdrop",
+      "\"#07122c\"",
+      "Loading and first-launch background, in both appearances. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
+      "launch_status_ink",
+      "\"#d6eaff\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
+      "launch_track",
+      "\"#3e5e97\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
       "dock_island_outline",
       "\"#203c41\"",
       "Dock artwork. Locations share outlines, sunlight, glass or water, and foliage. Both appearances repaint on save.",
@@ -10813,175 +10835,175 @@ const gameData = {
     [
       "ui.colors",
       "menu_rim",
-      "\"#273b3d\"",
+      "\"#172e58\"",
       "Raised controls, menu frames, focus and field states.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_rim_dark",
-      "\"#0f1b28\"",
+      "\"#07132e\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_bevel",
-      "\"#ccad76\"",
+      "\"#b8c9e9\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_bevel_dark",
-      "\"#0c1724\"",
+      "\"#0a1734\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_shadow",
-      "\"#253a4140\"",
+      "\"#132c5740\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_shadow_dark",
-      "\"#0c172b70\"",
+      "\"#02092280\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "section_rule",
-      "\"#e1ddcf\"",
+      "\"#d9e4f7\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "section_rule_dark",
-      "\"#34495c\"",
+      "\"#354c76\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "raised_outline",
-      "\"#7b8880\"",
+      "\"#647ba3\"",
       "Card edges contrast with both the raised fill and the paper behind it. Defaults for light and dark appearances. Hex overrides repaint on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "raised_outline_dark",
-      "\"#748b9e\"",
+      "\"#829dc9\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_surface_dark",
-      "\"#273d50\"",
+      "\"#1c325e\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_bevel",
-      "\"#ddcca4\"",
+      "\"#c5d5ef\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_bevel_dark",
-      "\"#192d40\"",
+      "\"#111f43\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_label_dark",
-      "\"#1b3243\"",
+      "\"#092241\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_outline_dark",
-      "\"#ffe7aa\"",
+      "\"#bff5ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_bevel",
-      "\"#d6973e\"",
+      "\"#79b9e4\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_bevel_dark",
-      "\"#dda95a\"",
+      "\"#3a8fae\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "editable_surface",
-      "\"#fffef8\"",
+      "\"#fbfdff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "editable_surface_dark",
-      "\"#142331\"",
+      "\"#101e3d\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "readonly_surface",
-      "\"#f8f1df\"",
+      "\"#e9f1ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "readonly_surface_dark",
-      "\"#1d3041\"",
+      "\"#192c50\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "subdued_outline",
-      "\"#526568\"",
+      "\"#45638c\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "subdued_outline_dark",
-      "\"#99afc1\"",
+      "\"#a3bbdf\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "cancel_surface",
-      "\"#b7e5df\"",
+      "\"#d7eeff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "cancel_surface_dark",
-      "\"#a7d5f1\"",
+      "\"#bfe5fd\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11002,203 +11024,203 @@ const gameData = {
     [
       "ui.colors",
       "track_surface_dark",
-      "\"#394e60\"",
+      "\"#3d557b\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "keycap_legend",
-      "\"#fff9e4\"",
+      "\"#f2f8ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "keycap_legend_dark",
-      "\"#f8f1e5\"",
+      "\"#f2f8ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption",
-      "\"#176857\"",
+      "\"#0343c2\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption_dark",
-      "\"#274760\"",
+      "\"#23437b\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption_bevel",
-      "\"#144a40\"",
+      "\"#0a2c7e\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption_bevel_dark",
-      "\"#172c41\"",
+      "\"#0d2049\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "scroll_thumb_tint_dark",
-      "\"#90a7bb\"",
+      "\"#8da9d0\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_ring",
-      "\"#a33917\"",
+      "\"#0343c2\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_ring_dark",
-      "\"#f8c582\"",
+      "\"#72e6ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "unavailable_surface",
-      "\"#e7e2d4\"",
+      "\"#dce6f7\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "unavailable_surface_dark",
-      "\"#2a3e50\"",
+      "\"#273b60\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_selection",
-      "\"#ffda68\"",
+      "\"#b6e8ff\"",
       "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_selection_dark",
-      "\"#f7d485\"",
+      "\"#72e6ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_mark",
-      "\"#273b3d\"",
+      "\"#103267\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_mark_dark",
-      "\"#1b3243\"",
+      "\"#092241\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "switch_track_idle",
-      "\"#657779\"",
+      "\"#526c99\"",
       "Switch track when off. The thumb stays light in both appearances.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "switch_track_idle_dark",
-      "\"#637779\"",
+      "\"#5d759e\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "switch_on_hover",
-      "\"#187566\"",
+      "\"#0c37a0\"",
       "Hovered On tracks keep the paper label legible in both appearances. Repaint on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "switch_on_hover_dark",
-      "\"#bfebff\"",
+      "\"#b7f3ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary",
-      "\"#126456\"",
+      "\"#0343c2\"",
       "Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_ink_on_light",
-      "\"#126456\"",
+      "\"#0343c2\"",
       "Text and icons over Light surfaces, including when a button is pressed.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_dark",
-      "\"#274760\"",
+      "\"#214484\"",
       "Color used by pine, camera_overlay.tool_hover.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "secondary",
-      "\"#cdece9\"",
+      "\"#dceaff\"",
       "Color used by sea and secondary surfaces.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "secondary_dark",
-      "\"#274760\"",
+      "\"#233d6a\"",
       "Color used by sea and secondary surfaces.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_text_on_dark",
-      "\"#a7d5f1\"",
+      "\"#9cd8ff\"",
       "Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_accent",
-      "\"#12a58d\"",
+      "\"#0059b4\"",
       "Color used by teal, media.record_progress, media.record_progress_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_accent_dark",
-      "\"#237c6e\"",
+      "\"#174d89\"",
       "Color used by teal, media.record_progress, media.record_progress_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_accent_text_on_dark",
-      "\"#77dfc7\"",
+      "\"#80e5fa\"",
       "Color used by teal_text, teal_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
@@ -11611,190 +11633,190 @@ const gameData = {
     [
       "ui.colors",
       "action_hover_accent",
-      "\"#eae0cc\"",
+      "\"#d9e8ff\"",
       "Color used by button_hover_accent, button_hover_accent_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_hover_accent_dark",
-      "\"#35536c\"",
+      "\"#2b4b82\"",
       "Hovered dark buttons, switches, camera tools and HUD shortcuts.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "text_primary",
-      "\"#293f42\"",
+      "\"#162a50\"",
       "Color used by ink.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "text_primary_on_dark",
-      "\"#f1ede5\"",
+      "\"#f1f6ff\"",
       "Color used by ink_text, ink_border.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "text_secondary",
-      "\"#52635d\"",
+      "\"#465e85\"",
       "Color used by soft, media.record_power_off, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "text_secondary_dark",
-      "\"#2a403f\"",
+      "\"#23395e\"",
       "Color used by soft, editor.show_editor_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "text_secondary_on_dark",
-      "\"#b8c6d5\"",
+      "\"#bbcceb\"",
       "Color used by soft_text, soft_border.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "heading",
-      "\"#126456\"",
+      "\"#0343c2\"",
       "Color used by dark, camera_overlay.tool_selected_text, model_view.ruler_edge, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "heading_dark",
-      "\"#182635\"",
+      "\"#122345\"",
       "Color used by dark, model_view.ruler_edge, model_view.ruler_label_background, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "heading_on_dark",
-      "\"#a7d5f1\"",
+      "\"#9cd8ff\"",
       "Color used by dark_text, dark_border, camera_overlay.tool_selected_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "dialog_surface",
-      "\"#fff7de\"",
+      "\"#f0f5ff\"",
       "Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "dialog_surface_dark",
-      "\"#182635\"",
+      "\"#122345\"",
       "Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_corner_surface",
-      "\"#fffdf1\"",
+      "\"#f8fbff\"",
       "Translucent surface of the work corner selector.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_corner_surface_dark",
-      "\"#273d50\"",
+      "\"#1c325e\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "raised_surface",
-      "\"#fffdf1\"",
+      "\"#fbfdff\"",
       "Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "raised_surface_dark",
-      "\"#233648\"",
+      "\"#192c50\"",
       "Color used by white in the dark palette.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "muted_surface",
-      "\"#f3ead7\"",
+      "\"#e4edfc\"",
       "Color used by fog, fog_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_surface",
-      "\"#deefe0\"",
+      "\"#d6edff\"",
       "Color used by mint, camera_overlay.shutter_hover, desktop.resize_preview_edge, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_surface_dark",
-      "\"#2c455b\"",
+      "\"#254371\"",
       "Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "mint_highlight_text",
-      "\"#f5fff7\"",
-      "Near-white mint text for saturated green controls in Light.",
+      "\"#f7fcff\"",
+      "Near-white text for saturated blue controls in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selection_accent",
-      "\"#ffda68\"",
-      "Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.",
+      "\"#b6e8ff\"",
+      "Cyan selection fill used by sun, camera controls and dock shortcuts.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tour_wash",
-      "\"#ffda6842\"",
-      "Translucent gold inside the first walking target.",
+      "\"#72e6ff42\"",
+      "Translucent cyan inside the first walking target.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tour_sea",
-      "\"#116865\"",
-      "Tutorial gesture strip, gold enamel and raised ivory artwork.",
+      "\"#0343c2\"",
+      "Tutorial gesture strip, blue enamel and pale artwork.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tour_amber",
-      "\"#ed8e11\"",
+      "\"#2c68d3\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tour_sun",
-      "\"#ffc12b\"",
+      "\"#72e6ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tour_ivory_edge",
-      "\"#e1c098\"",
+      "\"#b6ccec\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selection_accent_dark",
-      "\"#f7d485\"",
-      "Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.",
+      "\"#72e6ff\"",
+      "Blueprint cyan for selected controls in Dark and the loading progress fill.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -11856,21 +11878,21 @@ const gameData = {
     [
       "ui.colors",
       "input_outline",
-      "\"#293f42\"",
+      "\"#254372\"",
       "Color used by input_border, input_border_text, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "input_outline_dark",
-      "\"#879cac\"",
+      "\"#96acd0\"",
       "Dark appearance color for input_border.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "outline_dark",
-      "\"#879cac\"",
+      "\"#96acd0\"",
       "Color used by button_hover_accent_border, fog_border, gold_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
@@ -11905,49 +11927,49 @@ const gameData = {
     [
       "ui.colors",
       "pocket_selected_light",
-      "\"#ffda68\"",
+      "\"#b6e8ff\"",
       "Pocket slot surfaces and edges over the island.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_pressed_light",
-      "\"#e3d2b4\"",
+      "\"#c0d6f6\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_outline_light",
-      "\"#273b3d\"",
+      "\"#172e58\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_selected_dark",
-      "\"#f7d485\"",
+      "\"#72e6ff\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_hover_dark",
-      "\"#2c455b\"",
+      "\"#254371\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_pressed_dark",
-      "\"#36546c\"",
+      "\"#34578d\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_outline_dark",
-      "\"#879cac\"",
+      "\"#96acd0\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -12248,7 +12270,7 @@ const gameData = {
     [
       "ui.colors",
       "activity_surface_dark",
-      "\"#343634\"",
+      "\"#243753\"",
       "Colors for individual overlays and controls. Color used by pockets.item_button in Dark.",
       "config.d/ui-colors.toml"
     ],
@@ -12276,7 +12298,7 @@ const gameData = {
     [
       "ui.colors",
       "build_outline",
-      "\"#859a99ed\"",
+      "\"#9bb8deed\"",
       "Color used by island_view.build_panel_text, island_view.build_panel_border.",
       "config.d/ui-colors.toml"
     ],
@@ -12290,7 +12312,7 @@ const gameData = {
     [
       "ui.colors",
       "catalog_panel_outline",
-      "\"#879b9aea\"",
+      "\"#96afd7ea\"",
       "Color used by catalog.render_panel_text, catalog.render_panel_border.",
       "config.d/ui-colors.toml"
     ],
@@ -12311,14 +12333,14 @@ const gameData = {
     [
       "ui.colors",
       "desk_status_surface",
-      "\"#e2eee1\"",
+      "\"#e2edff\"",
       "Color used by t3_desk.show_desk_panel, t3_desk.show_desk_panel_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "device_active_surface_dark",
-      "\"#293937\"",
+      "\"#203757\"",
       "Dark device and work desk panel.",
       "config.d/ui-colors.toml"
     ],
@@ -12332,7 +12354,7 @@ const gameData = {
     [
       "ui.colors",
       "document_preview_surface",
-      "\"#fffceb\"",
+      "\"#f7faff\"",
       "Paper swatch used by legacy app artwork.",
       "config.d/ui-colors.toml"
     ],
@@ -12367,35 +12389,35 @@ const gameData = {
     [
       "ui.colors",
       "empty_pocket_outline",
-      "\"#fffff7\"",
+      "\"#f4faff\"",
       "Color used by quickbar_border, hud.quickbar_empty_border, quickbar_border_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "file_contents_dark",
-      "\"#2d3837\"",
+      "\"#1a2c4b\"",
       "Color used by chat_files.contents_panel, settings.inactive_card.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "file_contents_surface",
-      "\"#f6f4e9\"",
+      "\"#e9f1ff\"",
       "Color used by chat_files.contents_panel, chat_files.contents_panel_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "guide_media_surface",
-      "\"#2a343c\"",
+      "\"#182b4d\"",
       "Color used by guide.banner_media and guide.banner_project_files.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "measurements_surface_dark",
-      "\"#293837\"",
+      "\"#243755\"",
       "Color used by reply.render_panel_2.",
       "config.d/ui-colors.toml"
     ],
@@ -12430,14 +12452,14 @@ const gameData = {
     [
       "ui.colors",
       "reply_card_surface",
-      "\"#eef7ef\"",
+      "\"#e9f3ff\"",
       "Color used by reply.render_panel_2, reply.render_panel_2_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "reply_code_surface",
-      "\"#dbeae3\"",
+      "\"#d9e8fc\"",
       "Color used by reply.render_panel, reply.render_panel_text.",
       "config.d/ui-colors.toml"
     ],
@@ -12451,21 +12473,21 @@ const gameData = {
     [
       "ui.colors",
       "reply_message_surface",
-      "\"#e6f1e9\"",
+      "\"#e4eeff\"",
       "Color used by reply.append_background, reply.append_background_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "reply_table_alternate_surface",
-      "\"#f5f8f0\"",
+      "\"#f6faff\"",
       "Color used by reply.table_background_2, reply.table_background_2_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "reply_table_surface",
-      "\"#edf5ef\"",
+      "\"#ecf3ff\"",
       "Color used by reply.table_background, reply.table_background_text.",
       "config.d/ui-colors.toml"
     ],
@@ -12479,49 +12501,49 @@ const gameData = {
     [
       "ui.colors",
       "shortcut_hover",
-      "\"#eae0cc\"",
+      "\"#d8eaff\"",
       "Color used by shortcut_hover, hud.shortcut_hover, shortcut_hover_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "shortcut_hover_dark",
-      "\"#2c455b\"",
+      "\"#284778\"",
       "Color used by shortcut_hover, hud.shortcut_hover, organize.sync_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "slider_handle",
-      "\"#ffda68\"",
+      "\"#b6e8ff\"",
       "Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "studio_action_surface",
-      "\"#ffe3be\"",
+      "\"#d6edff\"",
       "Color used by studio.shortcuts_button, studio.shortcuts_button_text, studio.corner_finish_2.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "studio_action_surface_dark",
-      "\"#3e3b31\"",
+      "\"#254371\"",
       "Color used by guide.banner_pc_apps, studio.shortcuts_button.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "studio_detail_surface",
-      "\"#f7f4e9\"",
+      "\"#e9f2ff\"",
       "Color used by studio.shortcuts_panel, studio.details_panel, studio.shortcuts_panel_text, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "studio_detail_surface_dark",
-      "\"#2e3836\"",
+      "\"#223854\"",
       "Color used by project_drawer.detail_panel, studio.shortcuts_panel, studio.details_panel.",
       "config.d/ui-colors.toml"
     ],
@@ -12535,42 +12557,42 @@ const gameData = {
     [
       "ui.colors",
       "table_ribbon_surface",
-      "\"#f6f3e6\"",
+      "\"#e7effc\"",
       "Temperature tile and Snapmaker preview surface.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "toast_outline",
-      "\"#879b9afb\"",
+      "\"#9bb6ddfb\"",
       "Color used by toast_background_text, toast_background_border.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "toast_surface",
-      "\"#193f3dfb\"",
+      "\"#0c2c59fb\"",
       "Color used by toast_background, hud.toast_background.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tray_item_surface_dark",
-      "\"#2c3837\"",
+      "\"#233b60\"",
       "Color used by quickbar_border, settings.tray_item_background.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tray_notice_surface",
-      "\"#ffedbf\"",
+      "\"#d6edff\"",
       "Color used by settings.tray_power_background, settings.tray_attention_background.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "tray_notice_surface_dark",
-      "\"#3d3e31\"",
+      "\"#254371\"",
       "Color used by guide.banner_pinboard, settings.tray_power_background, settings.tray_attention_background.",
       "config.d/ui-colors.toml"
     ],
@@ -12668,42 +12690,42 @@ const gameData = {
     [
       "ui.colors",
       "window_title_surface",
-      "\"#192f35\"",
+      "\"#13294b\"",
       "Color used by desktop.window_active_frame, desktop.window_hover_title.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_title_surface_light",
-      "\"#e6efec\"",
+      "\"#e3edfd\"",
       "Selected window title bar in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_title_inactive_light",
-      "\"#edf1ef\"",
+      "\"#ecf2fb\"",
       "Unfocused window title bar in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_control_hover_light",
-      "\"#d2e2dd\"",
+      "\"#d5e5ff\"",
       "Window control hover and pressed fills in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_control_pressed_light",
-      "\"#bdd5ce\"",
+      "\"#bdd6fc\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_control_pressed_dark",
-      "\"#39565b\"",
+      "\"#34578d\"",
       "Window control pressed fill in Dark.",
       "config.d/ui-colors.toml"
     ],
@@ -12738,14 +12760,14 @@ const gameData = {
     [
       "ui.colors",
       "app_status_surface",
-      "\"#eef6f4\"",
+      "\"#e9f2ff\"",
       "Client background while an app has no live frame.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "app_status_surface_dark",
-      "\"#10262d\"",
+      "\"#13284b\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -12780,7 +12802,7 @@ const gameData = {
     [
       "ui.colors",
       "world_hint_outline",
-      "\"#859f9ef2\"",
+      "\"#97b5e2f2\"",
       "Color used by world_hint_text, world_hint_border.",
       "config.d/ui-colors.toml"
     ],
@@ -12794,14 +12816,14 @@ const gameData = {
     [
       "ui.colors",
       "world_outline_dark",
-      "\"#c5d9dc\"",
+      "\"#d5e5ff\"",
       "Color used by night_text, night_border.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "world_shadow_dark",
-      "\"#142226\"",
+      "\"#0c1a30\"",
       "Color used by night, model_view.backdrop_shadow.",
       "config.d/ui-colors.toml"
     ],
@@ -12809,7 +12831,7 @@ const gameData = {
       "ui.colors",
       "native_icon_paper",
       "\"#fff6d8\"",
-      "Ivory enamel, linework and reflections on Landside's illustrated tiles.",
+      "Enamel, linework and reflections on illustrated tiles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -12970,7 +12992,7 @@ const gameData = {
       "ui.colors",
       "native_icon_slate_face",
       "\"#83b5d6\"",
-      "Steel, smoked glass and the Landside gateway.",
+      "Steel and smoked glass on illustrated tiles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13326,7 +13348,7 @@ const gameData = {
     [
       "ui.palette.dark",
       "ghost_border",
-      "\"#5167641a\"",
+      "\"#547baa1a\"",
       "Border color when a control uses the ghost role as its edge.",
       "config.d/ui-dark.toml"
     ],
@@ -13397,7 +13419,7 @@ const gameData = {
       "ui.palette.dark",
       "mint",
       "\"$selected_surface_dark\"",
-      "Light green fill for selected cards and positive states.",
+      "Blue fill for selected cards and positive states.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -13460,7 +13482,7 @@ const gameData = {
       "ui.palette.dark",
       "pine",
       "\"$primary_dark\"",
-      "Main dark green accent used for controls, links, and line icons.",
+      "Main blue accent used for controls, links, and line icons.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -13551,7 +13573,7 @@ const gameData = {
       "ui.palette.dark",
       "sea",
       "\"$secondary_dark\"",
-      "Light blue-green fill for secondary panels and highlights.",
+      "Blue fill for secondary panels and highlights.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -13614,7 +13636,7 @@ const gameData = {
       "ui.palette.dark",
       "sun",
       "\"$selection_accent_dark\"",
-      "Warm highlight for selected items, alerts, and badges.",
+      "Cyan highlight for selected items.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -13656,7 +13678,7 @@ const gameData = {
       "ui.palette.dark",
       "teal",
       "\"$focus_accent_dark\"",
-      "Bright green accent for focused controls and sliders.",
+      "Blue accent for focused controls and sliders.",
       "config.d/ui-dark.toml"
     ],
     [
@@ -16099,7 +16121,7 @@ const gameData = {
       "ui.palette.light",
       "mint",
       "\"$selected_surface\"",
-      "Light green fill for selected cards and positive states.",
+      "Blue fill for selected cards and positive states.",
       "config.d/ui-light.toml"
     ],
     [
@@ -16127,14 +16149,14 @@ const gameData = {
       "ui.palette.light",
       "pine",
       "\"$primary\"",
-      "Main dark green accent used for controls, links, and line icons.",
+      "Main blue accent used for controls, links, and line icons.",
       "config.d/ui-light.toml"
     ],
     [
       "ui.palette.light",
       "pine_text",
       "\"$primary_ink_on_light\"",
-      "Pine text and icons on light controls.",
+      "Cobalt text and icons on light controls.",
       "config.d/ui-light.toml"
     ],
     [
@@ -16176,7 +16198,7 @@ const gameData = {
       "ui.palette.light",
       "sea",
       "\"$secondary\"",
-      "Light blue-green fill for secondary panels and highlights.",
+      "Blue fill for secondary panels and highlights.",
       "config.d/ui-light.toml"
     ],
     [
@@ -16197,7 +16219,7 @@ const gameData = {
       "ui.palette.light",
       "sun",
       "\"$selection_accent\"",
-      "Warm highlight for selected items, alerts, and badges.",
+      "Cyan highlight for selected items.",
       "config.d/ui-light.toml"
     ],
     [
@@ -16211,7 +16233,7 @@ const gameData = {
       "ui.palette.light",
       "teal",
       "\"$focus_accent\"",
-      "Bright green accent for focused controls and sliders.",
+      "Blue accent for focused controls and sliders.",
       "config.d/ui-light.toml"
     ],
     [
@@ -16224,14 +16246,14 @@ const gameData = {
     [
       "ui.palette.light",
       "button_hover_transparent",
-      "\"#2c45451d\"",
+      "\"#193f801d\"",
       "Hover fill on a button with a transparent resting surface.",
       "config.d/ui-light.toml"
     ],
     [
       "ui.palette.light",
       "button_pressed_transparent",
-      "\"#2c45452d\"",
+      "\"#193f802d\"",
       "Pressed fill on a button with a transparent resting surface.",
       "config.d/ui-light.toml"
     ],
@@ -16645,7 +16667,7 @@ const gameData = {
       "ui.palette.light.desktop",
       "dock_playing_ink",
       "\"$primary_ink_on_light\"",
-      "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.",
+      "Playing sound indicator in the dock. Defaults to cobalt (#0343c2). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.",
       "config.d/ui-light.toml"
     ],
     [
@@ -18976,21 +18998,21 @@ const gameData = {
       "ui.palette.shared.chart",
       "bay_outer_surf",
       "\"#80ced3\"",
-      "Outer surf line on the Landside map.",
+      "Outer surf line on the Nooken map.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.chart",
       "bay_inner_surf",
       "\"#b9e4e7\"",
-      "Shallow surf line beside the beach on the Landside map.",
+      "Shallow surf line beside the beach on the Nooken map.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.chart",
       "bay_land_edge",
       "\"#88b16a\"",
-      "Edge of the grass above the beach on the Landside map.",
+      "Edge of the grass above the beach on the Nooken map.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -19165,14 +19187,14 @@ const gameData = {
       "ui.palette.shared.chart",
       "bay_water",
       "\"#66c4ca\"",
-      "Water hue on the Landside map card.",
+      "Water hue on the Nooken map card.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.chart",
       "bay_land",
       "\"#9ac978\"",
-      "Land hue on the Landside map card.",
+      "Land hue on the Nooken map card.",
       "config.d/ui-shared.toml"
     ],
     [
@@ -19234,7 +19256,7 @@ const gameData = {
     [
       "ui.palette.shared.debug_console",
       "message",
-      "\"#d2f5e6\"",
+      "\"$launch_status_ink\"",
       "Ordinary log message text.",
       "config.d/ui-shared.toml"
     ],
@@ -19262,35 +19284,35 @@ const gameData = {
     [
       "ui.palette.shared.desktop",
       "window_inactive_frame",
-      "\"#354448\"",
+      "\"$track_surface_dark\"",
       "Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "window_title_text",
-      "\"#eef5f4\"",
+      "\"$text_primary_on_dark\"",
       "Title text of the active app window.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "window_title_inactive_text",
-      "\"#b7d3d1\"",
+      "\"$text_secondary_on_dark\"",
       "Title text of an unfocused app window.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "window_vr_text",
-      "\"#9ddace\"",
+      "\"$heading_on_dark\"",
       "Accent on the spatial-view control's icon.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "window_icon",
-      "\"#d7e5e5\"",
+      "\"$launch_status_ink\"",
       "Line icons on app title bars. The legacy desktop.windows.button_icon_color overrides this role when supplied.",
       "config.d/ui-shared.toml"
     ],
@@ -19374,28 +19396,28 @@ const gameData = {
     [
       "ui.palette.shared.desktop",
       "resize_preview",
-      "\"#49d8bf22\"",
+      "\"#72e6ff22\"",
       "Translucent fill of the app window resize preview.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "snap_preview",
-      "\"#6fe5c43a\"",
+      "\"#72e6ff3a\"",
       "Translucent fill showing where a window will snap or swap.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "focus_backdrop_start",
-      "\"#194147\"",
+      "\"$primary_dark\"",
       "Top-left color of the diagonal Work Focus background.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "focus_backdrop_end",
-      "\"#101d2c\"",
+      "\"$launch_backdrop\"",
       "Bottom-right color of the diagonal Work Focus background.",
       "config.d/ui-shared.toml"
     ],
@@ -19423,28 +19445,28 @@ const gameData = {
     [
       "ui.palette.shared.desktop",
       "launcher_shade",
-      "\"#071f2888\"",
+      "\"#07122c88\"",
       "Translucent scrim behind the desktop app launcher.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "shortcut_editor_shade",
-      "\"#102c35a6\"",
+      "\"#122345a6\"",
       "Translucent scrim behind the desktop shortcut editor.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "monitor_dock",
-      "\"#133d40f7\"",
+      "\"#163365f7\"",
       "Background of the window picker toolbar in the monitor view.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.desktop",
       "monitor_gesture_chip",
-      "\"#153e40f2\"",
+      "\"#163365f2\"",
       "Background of the 3D monitor gesture hint and rims of the resize handles.",
       "config.d/ui-shared.toml"
     ],
@@ -19465,7 +19487,7 @@ const gameData = {
     [
       "ui.palette.shared.desktop",
       "sharing_shade",
-      "\"#071f289e\"",
+      "\"#07122c9e\"",
       "Translucent scrim behind the screen and window sharing picker.",
       "config.d/ui-shared.toml"
     ],
@@ -19647,42 +19669,35 @@ const gameData = {
     [
       "ui.palette.shared.loading",
       "background",
-      "\"#123331\"",
+      "\"$launch_backdrop\"",
       "Backdrop of the in-game loading screen.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.loading",
-      "title",
-      "\"#f4efe1\"",
-      "Title text on the loading screen.",
-      "config.d/ui-shared.toml"
-    ],
-    [
-      "ui.palette.shared.loading",
       "message",
-      "\"#a8c1b9\"",
+      "\"$launch_status_ink\"",
       "Progress and error text on the loading screen.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.loading",
       "track",
-      "\"#365954\"",
+      "\"$launch_track\"",
       "Unfilled loading bar.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.loading",
       "progress",
-      "\"#b7d5b7\"",
+      "\"$selection_accent_dark\"",
       "Filled portion of the loading bar.",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.loading",
       "close_normal",
-      "\"#282a2e\"",
+      "\"$primary\"",
       "Loading failure Close button in its normal state.",
       "config.d/ui-shared.toml"
     ],
@@ -19696,7 +19711,7 @@ const gameData = {
     [
       "ui.palette.shared.loading",
       "close_hover",
-      "\"#3b3e42\"",
+      "\"$primary_dark\"",
       "Loading failure Close button in its hover state.",
       "config.d/ui-shared.toml"
     ],
@@ -19710,7 +19725,7 @@ const gameData = {
     [
       "ui.palette.shared.loading",
       "close_pressed",
-      "\"#181a1d\"",
+      "\"$readonly_surface_dark\"",
       "Loading failure Close button in its pressed state.",
       "config.d/ui-shared.toml"
     ],
@@ -19724,7 +19739,7 @@ const gameData = {
     [
       "ui.palette.shared.loading",
       "close_hover_pressed",
-      "\"#202225\"",
+      "\"$readonly_surface_dark\"",
       "Loading failure Close button in its hover pressed state.",
       "config.d/ui-shared.toml"
     ],
@@ -19738,7 +19753,7 @@ const gameData = {
     [
       "ui.palette.shared.loading",
       "close_disabled",
-      "\"#232529\"",
+      "\"$action_surface_dark\"",
       "Loading failure Close button in its disabled state.",
       "config.d/ui-shared.toml"
     ],
@@ -19759,7 +19774,7 @@ const gameData = {
     [
       "ui.palette.shared.loading",
       "close_focus_border",
-      "\"#5d94cc\"",
+      "\"$focus_ring_dark\"",
       "Outline when the loading failure Close button holds keyboard focus.",
       "config.d/ui-shared.toml"
     ],
@@ -25979,7 +25994,7 @@ const gameData = {
       "locations": [
         "moon"
       ],
-      "search": "landside pennant banner pole"
+      "search": "nooken pennant banner pole"
     },
     "moon_crate": {
       "surface": true,

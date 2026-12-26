@@ -371,16 +371,36 @@ body:is([data-view=install_choice],[data-view=desktop_setup],[data-view=tour_plu
   --launch-font-height:calc(1em * (var(--body-font-ascent) + var(--body-font-descent)));
   /* Godot Label adds this spacing between lines. */
   --launch-label-spacing:3px;
-  position:fixed;inset:0;display:grid;place-items:center;padding:var(--book-edge);background:var(--launch-background)
+  position:fixed;inset:0;display:grid;grid-template-columns:44% 1fr;align-items:center;
+  background:var(--launch-background);isolation:isolate
 }
 @supports (line-height:round(up,1em,1px)){
   .launch-sample{
     --launch-font-height:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px))
   }
 }
-.launch-sample>div{width:min(max(var(--launch-width),var(--launch-art-width)),100%);display:grid;justify-items:center;gap:var(--picker-inset);text-align:center}
-.launch-art{width:min(var(--launch-art-width),100%);height:auto;max-height:50vh;object-fit:contain}
-.launch-sample h1{margin:0;font:var(--picker-weight) var(--launch-title-size)/var(--launch-font-height) var(--body),sans-serif;color:var(--launch-title)}
+.launch-backdrop{position:absolute;inset:0;z-index:-1}
+.launch-art{display:block;width:100%;height:100%;object-fit:cover}
+.launch-backdrop::after{
+  content:"";position:absolute;inset:0 42% 0 0;
+  background:linear-gradient(to right,color-mix(in srgb,var(--launch-background) 56%,transparent),transparent)
+}
+.launch-content{
+  zoom:var(--launch-scale);width:min(max(var(--launch-width),var(--launch-logo-width)),calc(100% - 2 * var(--picker-inset)));
+  justify-self:center;display:grid;justify-items:center;gap:var(--picker-inset);text-align:center
+}
+.launch-content h1{margin:0;width:min(var(--launch-logo-width),100%)}
+.launch-logo{display:block;width:100%;height:auto;aspect-ratio:1}
+@media(max-aspect-ratio:1/1){
+  .launch-sample{grid-template-columns:1fr;grid-template-rows:64% 36%}
+  .launch-backdrop{bottom:36%}
+  .launch-art{object-position:90% center}
+  .launch-backdrop::after{inset:72% 0 0;background:linear-gradient(to top,var(--launch-background),transparent)}
+  .launch-content{grid-row:2}
+  .launch-content h1{
+    width:min(var(--launch-logo-width),100%,calc(36vh / var(--launch-scale) - var(--picker-height) - var(--launch-message-size) - 2 * var(--picker-inset)))
+  }
+}
 .launch-sample p{
   margin:calc(-0.5 * var(--launch-label-spacing)) 0;
   font-size:var(--launch-message-size);font-weight:var(--reading-weight);

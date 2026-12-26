@@ -180,7 +180,11 @@ pub fn lock(from_game: bool, boot: bool) -> Result<(), Box<dyn Error>> {
     if auth::user().is_none() {
         return Err("The lock screen requires an unprivileged desktop account.".into());
     }
-    let chosen = if boot { Provider::PuffinBay } else { configured()? };
+    let chosen = if boot {
+        Provider::PuffinBay
+    } else {
+        configured()?
+    };
     let provider = if chosen == Provider::System {
         stock_provider()
     } else {

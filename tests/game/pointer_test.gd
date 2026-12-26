@@ -313,7 +313,7 @@ func run_desks():
     var tab_strip: Vector2 = b.point_for(Vector2(b.source.position) + Vector2(b.source.size.x * .7, 17.))
     await drag(tab_strip, tab_strip + offset)
     check(b._header == 0. and b.bounds.position == chrome_origin + delta,
-        "Chrome moves from its empty tab strip with Landside's title bar hidden")
+        "Chrome moves from its empty tab strip with Nooken's title bar hidden")
     check(not b._drag and desk._held == 0, "Releasing the pointer ends the client-requested move")
     await check_snap_restore(b)
     game.windows.fullscreen(true)

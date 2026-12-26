@@ -6,7 +6,7 @@ signal width_expansion_started(tween: Tween)
 const U := preload("res://ui/paint.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
 const Motion := preload("res://ui/hud_motion.gd")
-const MARK := preload("res://assets/art/landside-mark.png")
+const MARK := preload("res://assets/art/nooken-mark.png")
 const SETTINGS := {
     "environment": ["Environment", "island"],
     "appearance": ["Appearance", "paint"],
@@ -500,7 +500,7 @@ func _size_perch() -> void:
 
 
 static func place_mark(mark: TextureRect, left: float, side: float) -> void:
-    # Anchor the lower platform of the Landside mark on the sheet rim.
+    # Anchor the lower platform of the Nooken mark on the sheet rim.
     mark.size = Vector2.ONE * side
     mark.position = Vector2(left, U.px(U.SELECT)*.5 - side*.8)
 
@@ -679,7 +679,7 @@ func _fit() -> void:
     var side := clampf(area.x * .055,U.px(U.GUTTER) + U.px(U.XL),U.px(U.TILE_MD))
     var bottom := gutter
     if _app.mode == "dock_settings":
-        # Keep the live dock clear of the puffin and footer at either edge.
+        # Keep the live dock clear of the Nooken mark and footer at either edge.
         # Use the same bounds for both choices so the editor never jumps.
         top += U.px(U.HERO)
         bottom += U.px(U.GUTTER)

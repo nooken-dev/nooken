@@ -193,7 +193,7 @@ impl Names {
     pub fn finish(&self) -> Result<()> {
         ensure!(
             self.world,
-            "There is no saved island here yet. Close Landside after saving."
+            "There is no saved island here yet. Close Nooken after saving."
         );
         Ok(())
     }

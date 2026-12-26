@@ -1,4 +1,4 @@
-"""Bake optional Landside landscaping in an isolated Blender process."""
+"""Bake optional Nooken landscaping in an isolated Blender process."""
 
 import sys
 from pathlib import Path

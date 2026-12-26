@@ -423,7 +423,7 @@ func _toasts() -> void:
     if workspace: workspace.set_dock_position("bottom")
     await create_timer(.32).timeout
     var held := _find("HudHeldItem")
-    var message := "package.json   ·   Landside   ·   Ctrl + Z"
+    var message := "package.json   ·   Nooken   ·   Ctrl + Z"
     for appearance in ["light","dark"]:
         U.apply_theme(appearance)
         game.toast(message)
@@ -849,8 +849,10 @@ func _hover() -> void:
     var mark := _find("MenuMark")
     var tip := _find("MenuTabHint")
     check(sidebar and sidebar.is_visible_in_tree() and ribbon and mark,
-        "Settings has a labeled sidebar, title badge and Landside mark")
+        "Settings has a labeled sidebar, title badge and Nooken mark")
     if not sidebar or not ribbon or not mark: return
+    check(mark is TextureRect and mark.texture.resource_path == "res://assets/art/nooken-mark.png",
+        "The Settings mark uses the Nooken app icon")
     check(ribbon.get_global_rect().intersects(_sheet_rect) and mark.get_global_rect().intersects(_sheet_rect),
         "The badge and mark touch the sheet")
     var bottom := sidebar.get_global_rect().position.y

@@ -46,9 +46,8 @@ func setup(displays, output: String, workspace, rect: Dictionary) -> void:
     world_3d = _app.get_viewport().find_world_3d()
     physics_object_picking = false
     theme = U.theme()
-    # Installed Sway rules use this title to float the borderless workspace.
-    var prefix := "Puffin Bay" if OS.get_environment("PUFFIN_DEDICATED_DESKTOP") == "1" else "Landside"
-    title = prefix + " workspace · " + output
+    # Sway uses this title to map the borderless workspace to its output.
+    title = "Nooken workspace · " + output
     size = Vector2i(rect.width, rect.height)
     set_meta("_puffin_layer_output", output)
     set_meta("_puffin_layer_overlay", true)

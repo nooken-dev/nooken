@@ -4,7 +4,7 @@ const points=[
   [34,64,8,11,'storage','Open chest','trunk'],[40,51,6,15,'worker_menu','View agent'],
   [61,56,8,19,'hermes','Open Hermes dashboard'],
   [63,50,15,19,'computer','Use desk','shore'],[75,50,7,13,'device_detail','Snapmaker U1','printer'],
-  [75,62,6,10,'help','Landside · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
+  [75,62,6,10,'help','Nooken · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [50,32,9,11,'build','Build'],[7,55,8,13,'browser','Browser','link']
 ]
 const roverBindings=['walk_forward','walk_left','walk_backward','walk_right','arrow_forward','arrow_left','arrow_backward','arrow_right']
@@ -108,7 +108,7 @@ function showHermesActivity(activity){
     child.addEventListener('animationend',()=>child.remove(),{once:true})
   })
 }
-commands.openHermesDashboard=()=>toast('The official Hermes Webapp opens in Landside’s hosted browser.')
+commands.openHermesDashboard=()=>toast('The official Hermes Webapp opens in Nooken’s hosted browser.')
 function showHermesVisitor(){
   if(!values.hermesPlugin){go('hermes_settings');return false}
   if(awayFromIsland())switchLocation('island')
@@ -927,7 +927,7 @@ commands.placeHeld=()=>{
 }
 const tourWindowKeys={browser:'browser',calculator:'calculator',tiled:'layout',niri:'layout',switch:'next',return:'back'}
 const tutorialLessons=[
-  ['walk','Welcome to Landside','Use WASD or the arrow keys to walk into the golden ring.','Walk to pin'],
+  ['walk','Welcome to Nooken','Use WASD or the arrow keys to walk into the golden ring.','Walk to pin'],
   ['orbit','Turn with the mouse','Hold the right mouse button and drag sideways through 45°. Then release.'],
   ['keys','Turn with the keyboard',''],
   ['zoom','Zoom in and out',''],
@@ -1160,7 +1160,7 @@ function tourAgentPanel(id){
         aria-pressed="${key===tourAgent}" data-act="chooseTourAgent:${key}" ${installingTourAgent?'disabled':''}>
         <img src="${gameData.tourProviderIcons[key]}" alt=""><span>${esc(caption)}</span></button>`).join('')
     const status=!name?'':installingTourAgent?`Installing ${name}…`:
-      signedTourAgents.has(tourAgent)?(tourAgent==='t3'?'Your T3 Code agent is connected to Landside.':`${name} is signed in on this computer.`):
+      signedTourAgents.has(tourAgent)?(tourAgent==='t3'?'Your T3 Code agent is connected to Nooken.':`${name} is signed in on this computer.`):
       !installedTourAgents.has(tourAgent)?`Install ${name} for your Linux account to continue.`:
       tourAgent==='t3'?gameData.tourT3Signin:
       'Finish sign-in in the provider’s terminal or browser, then return here.'
@@ -1234,7 +1234,7 @@ function tutorialHUD(panel=false){
   return `<div class="tutorial-demo" data-lesson="${id}" style="${paints}">
     ${tourDesktop(id)}${target}
     <section class="tour-card ${panel?'side':gesture||tile||id==='file'||desktop||agentStep?'wide':''}" aria-live="polite">
-      <img class="tour-mark" src="${gameData.landsideMark}" alt="">
+      <img class="tour-mark" src="${gameData.nookenMark}" alt="">
       <header><strong>${esc(title)}</strong><span>${tutorialStep+1} of ${lessons.length+1}</span></header>
       <div class="tutorial-dots">${[...lessons,'plugins'].map((_,i)=>`<i data-dot="${i===tutorialStep?'current':i<tutorialStep?'complete':'pending'}"></i>`).join('')}</div>
       <div class="tour-lesson ${gesture||tile||id==='file'?'inset':''}">${diagram}<span class="tour-cue">${esc(words)}</span></div>

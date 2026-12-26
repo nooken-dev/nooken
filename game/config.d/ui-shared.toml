@@ -167,11 +167,11 @@ outdoor_finish_5 = "#9b72b2"
 outdoor_finish_6 = "#f2b73d"
 
 [ui.palette.shared.chart]
-# Outer surf line on the Landside map.
+# Outer surf line on the Nooken map.
 bay_outer_surf = "#80ced3"
-# Shallow surf line beside the beach on the Landside map.
+# Shallow surf line beside the beach on the Nooken map.
 bay_inner_surf = "#b9e4e7"
-# Edge of the grass above the beach on the Landside map.
+# Edge of the grass above the beach on the Nooken map.
 bay_land_edge = "#88b16a"
 # Outer surf line on the Coral Cove map.
 coral_outer_surf = "#7ad1cd"
@@ -221,9 +221,9 @@ draw_mark_6 = "#dd5541"
 draw_mark_7 = "#ed674e"
 # Drawn mark for chart draw.
 draw_mark_8 = "#ffffff48"
-# Water hue on the Landside map card.
+# Water hue on the Nooken map card.
 bay_water = "#66c4ca"
-# Land hue on the Landside map card.
+# Land hue on the Nooken map card.
 bay_land = "#9ac978"
 # Water hue on the Coral Cove map card.
 coral_water = "#5fc8c3"
@@ -244,7 +244,7 @@ mist_land = "#85b298"
 
 [ui.palette.shared.debug_console]
 # Ordinary log message text.
-message = "#d2f5e6"
+message = "$launch_status_ink"
 # Tint of the minimized log icon while no errors are present.
 badge_neutral = "$default_tint"
 
@@ -254,15 +254,15 @@ transition_texture_tint = "$default_tint"
 # Frame fill of the selected app window. The legacy desktop.windows.active_frame_color overrides this role when supplied.
 window_active_frame = "$window_title_surface"
 # Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied.
-window_inactive_frame = "#354448"
+window_inactive_frame = "$track_surface_dark"
 # Title text of the active app window.
-window_title_text = "#eef5f4"
+window_title_text = "$text_primary_on_dark"
 # Title text of an unfocused app window.
-window_title_inactive_text = "#b7d3d1"
+window_title_inactive_text = "$text_secondary_on_dark"
 # Accent on the spatial-view control's icon.
-window_vr_text = "#9ddace"
+window_vr_text = "$heading_on_dark"
 # Line icons on app title bars. The legacy desktop.windows.button_icon_color overrides this role when supplied.
-window_icon = "#d7e5e5"
+window_icon = "$launch_status_ink"
 # Outline of app windows when desktop.windows.border_color is "palette".
 window_border = "$app_window_border"
 # Background of the title hint that appears on hover when the title bar is hidden.
@@ -282,13 +282,13 @@ window_status_accent = "$primary"
 # Line color of the resizing grip beside an app window.
 window_resize_handle = "$selected_surface"
 # Translucent fill of the app window resize preview.
-resize_preview = "#49d8bf22"
+resize_preview = "#72e6ff22"
 # Translucent fill showing where a window will snap or swap.
-snap_preview = "#6fe5c43a"
+snap_preview = "#72e6ff3a"
 # Top-left color of the diagonal Work Focus background.
-focus_backdrop_start = "#194147"
+focus_backdrop_start = "$primary_dark"
 # Bottom-right color of the diagonal Work Focus background.
-focus_backdrop_end = "#101d2c"
+focus_backdrop_end = "$launch_backdrop"
 # Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear.
 screenshot_scrim = "#0000004d"
 # Outline and size label of the screenshot area being chosen.
@@ -296,19 +296,19 @@ screenshot_selection = "#ffffff"
 # Thin edge around the screenshot preview in the corner.
 screenshot_preview_edge = "#ffffff59"
 # Translucent scrim behind the desktop app launcher.
-launcher_shade = "#071f2888"
+launcher_shade = "#07122c88"
 # Translucent scrim behind the desktop shortcut editor.
-shortcut_editor_shade = "#102c35a6"
+shortcut_editor_shade = "#122345a6"
 # Background of the window picker toolbar in the monitor view.
-monitor_dock = "#133d40f7"
+monitor_dock = "#163365f7"
 # Background of the 3D monitor gesture hint and rims of the resize handles.
-monitor_gesture_chip = "#153e40f2"
+monitor_gesture_chip = "#163365f2"
 # Center of an idle monitor resize handle.
 monitor_handle = "$dialog_surface"
 # Center of the monitor resize handle under the pointer.
 monitor_handle_active = "$selection_accent"
 # Translucent scrim behind the screen and window sharing picker.
-sharing_shade = "#071f289e"
+sharing_shade = "#07122c9e"
 # Stop sharing button fill.
 sharing_stop = "#b13b3c"
 # Opaque background of the floating performance panel.
@@ -376,39 +376,37 @@ build_panel = "#143d3bed"
 
 [ui.palette.shared.loading]
 # Backdrop of the in-game loading screen.
-background = "#123331"
-# Title text on the loading screen.
-title = "#f4efe1"
+background = "$launch_backdrop"
 # Progress and error text on the loading screen.
-message = "#a8c1b9"
+message = "$launch_status_ink"
 # Unfilled loading bar.
-track = "#365954"
+track = "$launch_track"
 # Filled portion of the loading bar.
-progress = "#b7d5b7"
+progress = "$selection_accent_dark"
 # Loading failure Close button in its normal state.
-close_normal = "#282a2e"
+close_normal = "$primary"
 # Loading failure Close button text in its normal state.
 close_normal_text = "$default_tint"
 # Loading failure Close button in its hover state.
-close_hover = "#3b3e42"
+close_hover = "$primary_dark"
 # Loading failure Close button text in its hover state.
 close_hover_text = "$default_tint"
 # Loading failure Close button in its pressed state.
-close_pressed = "#181a1d"
+close_pressed = "$readonly_surface_dark"
 # Loading failure Close button text in its pressed state.
 close_pressed_text = "$default_tint"
 # Loading failure Close button in its hover pressed state.
-close_hover_pressed = "#202225"
+close_hover_pressed = "$readonly_surface_dark"
 # Loading failure Close button text in its hover pressed state.
 close_hover_pressed_text = "$default_tint"
 # Loading failure Close button in its disabled state.
-close_disabled = "#232529"
+close_disabled = "$action_surface_dark"
 # Loading failure Close button in its focus state.
 close_focus = "$clear_fill"
 # Loading failure Close button text in its focus state.
 close_focus_text = "$default_tint"
 # Outline when the loading failure Close button holds keyboard focus.
-close_focus_border = "#5d94cc"
+close_focus_border = "$focus_ring_dark"
 
 [ui.palette.shared.marquee]
 # Color behind the Builder selection rectangle.

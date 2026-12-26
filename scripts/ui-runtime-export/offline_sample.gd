@@ -38,7 +38,7 @@ static func browser_options() -> Dictionary:
             (() => {
                 const query = new URLSearchParams(location.search);
                 const hash = new URLSearchParams(location.hash.slice(1));
-                const supplied = window.puffinPreview || {};
+                const supplied = window.nookenPreview || {};
                 const platform = supplied.platform || query.get("platform") || hash.get("platform");
                 return JSON.stringify({
                     appearance: supplied.appearance || hash.get("appearance") || "",

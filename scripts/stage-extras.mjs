@@ -23,11 +23,11 @@ function checkCompatibility(name) {
     if (!minimum) throw Error(path + ' must declare min_game_version as a version such as 1.1.0')
     const version = /^config\/version="([^"]+)"$/m.exec(readFileSync(join(project, 'project.godot'), 'utf8'))?.[1]
     const current = versionParts(version)
-    if (!current) throw Error('project.godot must declare a valid Landside version')
+    if (!current) throw Error('project.godot must declare a valid Nooken version')
     for (let index = 0; index < current.length; index += 1) {
         if (current[index] > minimum[index]) return
         if (current[index] < minimum[index]) {
-            throw Error(path + ' requires Landside ' + manifest.min_game_version + ' or later. This game is ' + version)
+            throw Error(path + ' requires Nooken ' + manifest.min_game_version + ' or later. This game is ' + version)
         }
     }
 }

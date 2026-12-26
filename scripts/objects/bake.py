@@ -1,4 +1,4 @@
-"""Run in Blender background mode to regenerate the original Landside models."""
+"""Run in Blender background mode to regenerate the original Nooken models."""
 import sys
 from pathlib import Path
 

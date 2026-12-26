@@ -1,4 +1,4 @@
-"""Export Landside's wrist and head accessories with Blender 5.2."""
+"""Export Nooken's wrist and head accessories with Blender 5.2."""
 import argparse
 import json
 from pathlib import Path
@@ -82,7 +82,7 @@ def glb(name):
     channels = dict(POSITION=write(data[:, :3], bounds=True), NORMAL=write(data[:, 3:6]),
                     TEXCOORD_0=write(data[:, 6:8], "VEC2"), TEXCOORD_1=write(data[:, 8:], "VEC2"))
     primitive = dict(attributes=channels, indices=write(indices.ravel(), "SCALAR"))
-    doc = dict(asset=dict(version="2.0", generator="Landside / Blender 5.2"),
+    doc = dict(asset=dict(version="2.0", generator="Nooken / Blender 5.2"),
                scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)],
                meshes=[dict(name=name, primitives=[primitive])], accessors=accessors,
                bufferViews=views, buffers=[dict(byteLength=len(blob))])

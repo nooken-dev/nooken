@@ -1,4 +1,4 @@
-# Landside tests
+# Nooken tests
 
 - [Art gym](art-gym/README.md) is a standalone Three.js debugger for characters, animation and objects. Run `npm ci --prefix tests/art-gym` and `npm run build --prefix tests/art-gym`, then open `target/art-gym/index.html` offline.
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).

@@ -1,9 +1,9 @@
 @echo off
 setlocal DisableDelayedExpansion
-set "helper=%~dp0LandsideBackup.exe"
-if not exist "%helper%" set "helper=%~dp0..\..\..\dist\LandsideBackup.exe"
+set "helper=%~dp0NookenBackup.exe"
+if not exist "%helper%" set "helper=%~dp0..\..\..\dist\NookenBackup.exe"
 if not exist "%helper%" (
-  echo Landside's backup tool is missing. Run scripts/launch/windows/Setup.cmd first.
+  echo Nooken's backup tool is missing. Run scripts/launch/windows/Setup.cmd first.
   pause
   exit /b 1
 )

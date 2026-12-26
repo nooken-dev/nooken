@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Landside game and offline guide screenshots. PNG decoding requires Pillow."""
+"""Compare Nooken game and offline guide screenshots. PNG decoding requires Pillow."""
 
 import argparse
 from collections import Counter
@@ -830,10 +830,10 @@ def render_report(result):
             warnings.append(baseline["manifest_issue"])
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Landside UI pixel report</title><style>{STYLE}</style>
+<title>Nooken UI pixel report</title><style>{STYLE}</style>
 <main>
   <header>
-    <h1>Landside UI pixel report</h1>
+    <h1>Nooken UI pixel report</h1>
     <p>Game screenshots and the standalone guide captured at the same viewport and appearance.</p>
     {capture_note}
     <ul class="summary" aria-label="Comparison results">{summary}</ul>

@@ -101,7 +101,7 @@ ROLES = {
     "switch-off-hover": "settings.switch_off_hover", "hover-tint": "button_hover_tint", "pressed-tint": "button_pressed_tint",
     "agent-action": "pine", "agent-action-ink": "white", "agent-menu-shade": "hud.backdrop",
     **{f"launch-{key.replace('_', '-')}": f"loading.{key}" for key in (
-        "background", "title", "message", "track", "progress", "close_normal", "close_normal_text",
+        "background", "message", "track", "progress", "close_normal", "close_normal_text",
         "close_hover", "close_pressed", "close_focus_border",
     )},
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
@@ -151,7 +151,6 @@ METRICS = {
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
     "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
-    "launch-art-width": "WIDGET_ILLUSTRATED_WIDTH",
     "finish-art": "TILE_XL", "finish-label": "NORMAL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
     "launch-close-width": "NORMAL",
@@ -679,8 +678,9 @@ def game_data(stock, asset, cursors):
         "setupPluginDefaults": {key.removesuffix("_enabled"): value for key, value in game_settings["plugins"].items()
                                 if key.endswith("_enabled") and isinstance(value, bool)},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
-        "landsideMark": asset(ISLAND / "assets/art/landside-mark.png"),
-        "launchIllustration": asset(ISLAND / "assets/art/launch-island.png"),
+        "nookenMark": asset(ISLAND / "assets/art/nooken-mark.png"),
+        "nookenWordmark": asset(ISLAND / "assets/art/nooken-logo-white.svg"),
+        "launchIllustration": asset(ISLAND / "assets/art/nooken-coast.png"),
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),
             "runtimes": gd_literal(rules, "RUNTIMES"),
@@ -881,7 +881,7 @@ def render(stock, standalone=False):
     if standalone:
         fonts = ISLAND / "assets/art/fonts"
         licenses = "\n\n".join(source(fonts / (key + "-OFL.txt")).strip()
-                               for key in ("Nunito", "LilitaOne", "PuffinArrows", "PuffinReturn"))
+                               for key in ("Nunito", "LilitaOne", "NookenArrows", "NookenReturn"))
         licenses += "\n\n" + "\n\n".join(sample[2] for sample in interface_samples.values())
         css_tags = (
             "<style>\n" + "\n".join(styles.values()) + '</style>\n<script type="text/plain" id="embedded-font-licenses">\n'
@@ -894,8 +894,8 @@ def render(stock, standalone=False):
 
     template = source(SOURCE / "menu-preview.source.html")
     replacements = {
-        "@@LANDSIDE_MARK@@": data["landsideMark"],
-        "@@MENU_MARK@@": data["landsideMark"],
+        "@@NOOKEN_MARK@@": data["nookenMark"],
+        "@@MENU_MARK@@": data["nookenMark"],
         "<!-- BAY_STYLES -->": css_tags,
         "<!-- BAY_SCRIPTS -->": script_tags,
         "<!-- BAY_KITCHEN -->": source(SOURCE / "kitchen-sink.html").rstrip(),

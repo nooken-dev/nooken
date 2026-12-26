@@ -4,7 +4,7 @@ extends RefCounted
 const Platform := preload("res://desktop/platform.gd")
 var link = ClassDB.instantiate("PuffinLink")
 var share := "//wsl.localhost/" + OS.get_environment("PUFFIN_DISTRO")
-const LOST := '{"error":"Lost the Landside Linux connection. Reopen the island."}'
+const LOST := '{"error":"Lost the Nooken Linux connection. Reopen the island."}'
 
 const INVALID_PATH := '{"error":"Choose a local drive or a folder in this Linux distribution."}'
 
@@ -30,7 +30,7 @@ func _text(method: String, args: Array = []) -> String:
 func configure(directory: String) -> String:
     var path := _linux(directory)
     if not path.begins_with("/") or path.begins_with("//") or path.begins_with("/mnt/"):
-        return '{"error":"Use the Landside Linux launcher and a Linux save path."}'
+        return '{"error":"Use the Nooken Linux launcher and a Linux save path."}'
     if OS.get_environment("PUFFIN_APP_HZ").is_empty():
         var hz := roundi(DisplayServer.screen_get_refresh_rate())
         OS.set_environment("PUFFIN_APP_HZ",str(hz if hz >= 30 else 60))

@@ -1,13 +1,14 @@
 use tiny_skia as sk;
 
-const BACKGROUND: [u8; 3] = [15, 39, 43];
-const INK: [u8; 3] = [255, 247, 221];
-const FOCUS: [u8; 3] = [199, 222, 213];
-const WAITING: [u8; 3] = [125, 161, 156];
+const BACKGROUND: [u8; 3] = [7, 18, 44];
+const INK: [u8; 3] = [241, 246, 255];
+const FOCUS: [u8; 3] = [114, 230, 255];
+const WAITING: [u8; 3] = [156, 216, 255];
 const REJECTED: [u8; 3] = [255, 158, 133];
 
 pub struct Art {
     illustration: sk::Pixmap,
+    logo: sk::Pixmap,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -21,33 +22,66 @@ impl Art {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
             illustration: sk::Pixmap::decode_png(include_bytes!(
-                "../../../../game/assets/art/launch-island.png"
+                "../../../../game/assets/art/nooken-coast.png"
             ))?,
+            logo: sk::Pixmap::decode_png(include_bytes!("../art/nooken-lock-logo.png"))?,
         })
     }
 
     pub fn backdrop(&self, width: u32, height: u32, density: f32) -> Option<sk::Pixmap> {
         let mut canvas = sk::Pixmap::new(width, height)?;
         canvas.fill(color(BACKGROUND));
-        let scale = layout_scale(width, height, density);
-        let iw = self.illustration.width() as f32;
-        let ih = self.illustration.height() as f32;
-        let fit = (474. / iw).min(262. / ih) * scale;
-        let x = (width as f32 - iw * fit) / 2.;
-        let y = height as f32 / 2. - 28. * scale - ih * fit / 2.;
         let sampling = sk::PixmapPaint {
             quality: sk::FilterQuality::Bicubic,
             ..sk::PixmapPaint::default()
         };
+        let compact = width <= height;
+        if compact {
+            let mut top = sk::Pixmap::new(width, (height as f32 * 0.55).round() as u32)?;
+            self.draw_coast(&mut top, 0.9, &sampling);
+            canvas.draw_pixmap(
+                0,
+                0,
+                top.as_ref(),
+                &sampling,
+                sk::Transform::identity(),
+                None,
+            );
+        } else {
+            self.draw_coast(&mut canvas, 0.5, &sampling);
+        }
+
+        let (cx, cy, scale) = prompt_layout(width, height, density);
+        let side = 238. * scale;
+        let fit = side / self.logo.width() as f32;
+        canvas.draw_pixmap(
+            0,
+            0,
+            self.logo.as_ref(),
+            &sampling,
+            sk::Transform::from_scale(fit, fit)
+                .post_translate(cx - side / 2., cy - side - 35. * scale),
+            None,
+        );
+        Some(canvas)
+    }
+
+    fn draw_coast(&self, canvas: &mut sk::Pixmap, alignment: f32, sampling: &sk::PixmapPaint) {
+        let width = canvas.width() as f32;
+        let height = canvas.height() as f32;
+        let iw = self.illustration.width() as f32;
+        let ih = self.illustration.height() as f32;
+        let fit = (width / iw).max(height / ih);
+        let x = (width - iw * fit) * alignment;
+        let y = (height - ih * fit) / 2.;
         canvas.draw_pixmap(
             0,
             0,
             self.illustration.as_ref(),
-            &sampling,
+            sampling,
             sk::Transform::from_scale(fit, fit).post_translate(x, y),
             None,
         );
-        Some(canvas)
     }
 
     pub fn prompt(
@@ -58,9 +92,7 @@ impl Art {
         count: usize,
         caps: bool,
     ) {
-        let scale = layout_scale(canvas.width(), canvas.height(), density);
-        let cx = canvas.width() as f32 / 2.;
-        let cy = canvas.height() as f32 / 2. + 132. * scale;
+        let (cx, cy, scale) = prompt_layout(canvas.width(), canvas.height(), density);
         let field = sk::Rect::from_xywh(
             cx - 137. * scale,
             cy - 21. * scale,
@@ -126,8 +158,16 @@ impl Art {
     }
 }
 
-fn layout_scale(width: u32, height: u32, density: f32) -> f32 {
-    density.min(width as f32 / 510.).min(height as f32 / 360.)
+fn prompt_layout(width: u32, height: u32, density: f32) -> (f32, f32, f32) {
+    let compact = width <= height;
+    let width = width as f32;
+    let height = height as f32;
+    let scale = density
+        .min(width / if compact { 320. } else { 720. })
+        .min(height / if compact { 800. } else { 360. });
+    let cx = width * if compact { 0.5 } else { 0.22 };
+    let cy = height * if compact { 0.91 } else { 0.5 } + if compact { 0. } else { 130. * scale };
+    (cx, cy, scale)
 }
 
 fn color(rgb: [u8; 3]) -> sk::Color {

@@ -1,4 +1,4 @@
-// Windows-side timing check for an explicitly launched WSLg Landside QA walk.
+// Windows-side timing check for an explicitly launched WSLg Nooken QA walk.
 // Count capture timestamps only. Never map, copy, encode or save the game's pixels.
 // This is a standalone observer, never loaded by the player.
 #include <windows.h>
@@ -23,7 +23,7 @@ using namespace std::chrono_literals;
 
 static HWND puffinWindow()
 {
-    HWND hwnd = FindWindowW(nullptr, L"Landside (DEBUG) (PuffinBay)");
+    HWND hwnd = FindWindowW(nullptr, L"Nooken (DEBUG) (PuffinBay)");
     wchar_t path[MAX_PATH]{};
     if (!hwnd || !IsWindowVisible(hwnd) || IsIconic(hwnd))
         return nullptr;
@@ -49,7 +49,7 @@ try {
     init_apartment(apartment_type::multi_threaded);
     HWND window = puffinWindow();
     if (!window) {
-        puts("No visible Landside debug surface from WSLg");
+        puts("No visible Nooken debug surface from WSLg");
         return 2;
     }
     com_ptr<ID3D11Device> device;

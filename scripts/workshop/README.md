@@ -1,4 +1,4 @@
-# Landside studio pieces
+# Nooken studio pieces
 
 The game imports these GLBs directly. Edit the [studio masters](../../assets/studio/README.md) and export them from the repository root. The original `bake.py` builds earlier designs and overwrites the hand-finished surfaces.
 

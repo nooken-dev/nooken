@@ -15,13 +15,13 @@ ENTRY = Path("/usr/share/wayland-sessions/puffin-bay-portable.desktop")
 X11_ENTRY = Path("/usr/share/xsessions/puffin-bay-portable-x11.desktop")
 SWAY_PACKAGES = ("sway", "swaybg", "swayidle", "swaylock")
 TERMINALS = (
-    ("/usr/bin/kitty", "--title=Landside sign-in setup"),
-    ("/usr/bin/alacritty", "--title", "Landside sign-in setup", "-e"),
-    ("/usr/bin/foot", "--title=Landside sign-in setup"),
+    ("/usr/bin/kitty", "--title=Nooken sign-in setup"),
+    ("/usr/bin/alacritty", "--title", "Nooken sign-in setup", "-e"),
+    ("/usr/bin/foot", "--title=Nooken sign-in setup"),
     ("/usr/bin/konsole", "--nofork", "-e"),
     ("/usr/bin/gnome-terminal", "--wait", "--"),
     ("/usr/bin/xfce4-terminal", "--disable-server", "-x"),
-    ("/usr/bin/xterm", "-T", "Landside sign-in setup", "-e"),
+    ("/usr/bin/xterm", "-T", "Nooken sign-in setup", "-e"),
 )
 
 
@@ -176,20 +176,20 @@ def main():
             apply_system(args[1], json.loads(args[2]), args[3] == "graphical")
             return 0
         if os.geteuid() == 0:
-            raise ValueError("Run Landside from your own account.")
+            raise ValueError("Run Nooken from your own account.")
         if len(args) == 2 and args[0] in ("add", "add-graphical"):
             register(Path.home(), Path(args[1]), graphical=args[0] == "add-graphical")
-            print("Sign out, select your account, then choose Landside (Portable) from the sign-in session menu.")
+            print("Sign out, select your account, then choose Nooken (Portable) from the sign-in session menu.")
         elif args == ["remove"]:
             remove()
-            print("Removed Landside (Portable) from the sign-in menu.")
+            print("Removed Nooken (Portable) from the sign-in menu.")
         else:
             return 2
     except subprocess.CalledProcessError as error:
-        print(f"Landside sign-in setup ended with status {error.returncode}.", file=sys.stderr)
+        print(f"Nooken sign-in setup ended with status {error.returncode}.", file=sys.stderr)
         return 1
     except (OSError, ValueError) as error:
-        print(f"Landside sign-in setup: {error}", file=sys.stderr)
+        print(f"Nooken sign-in setup: {error}", file=sys.stderr)
         return 1
     return 0
 

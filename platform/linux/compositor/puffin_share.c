@@ -240,7 +240,7 @@ int main(int argc, char **argv) {
         fcntl(STDIN_FILENO, F_SETFL, O_NONBLOCK) < 0 ||
         !pw_loop_add_io(loop, STDIN_FILENO, SPA_IO_IN | SPA_IO_HUP | SPA_IO_ERR, false, read_frame, &s) ||
         !pw_loop_add_signal(loop, SIGTERM, stop_share, &s)) return 1;
-    s.stream = pw_stream_new_simple(loop, "Landside", pw_properties_new(
+    s.stream = pw_stream_new_simple(loop, "Nooken", pw_properties_new(
         PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture",
         PW_KEY_MEDIA_CLASS, "Video/Source", PW_KEY_MEDIA_ROLE, "Screen",
         PW_KEY_NODE_NAME, "puffin.share", NULL), &events, &s);

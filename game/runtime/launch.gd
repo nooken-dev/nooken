@@ -23,7 +23,7 @@ var reopen_system_settings := false
 func _ready() -> void:
     Logs.start()
     var window := get_window()
-    window.title = L10n.text("Landside")
+    window.title = L10n.text("Nooken")
     if DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_DEDICATED_DESKTOP") == "1":
         # The island is the tiled desktop. Floating apps must be able to draw above it.
         window.mode = Window.MODE_WINDOWED
@@ -74,7 +74,7 @@ func _launch() -> void:
     # initialization on the main thread and prefetch the imported data instead.
     var script := load(GAME) as Script
     if not script or not script.can_instantiate():
-        if screen: screen.failed(L10n.text("Landside couldn’t load its game resources."))
+        if screen: screen.failed(L10n.text("Nooken couldn’t load its game resources."))
         else: get_tree().quit(2)
         return
     var game: Node = script.new()
@@ -90,7 +90,7 @@ func _launch() -> void:
         game.startup = screen
         game.startup_assets = assets
     name = "Launcher"
-    game.name = "Landside"
+    game.name = "Nooken"
     tree.root.add_child(game)
     tree.current_scene = game
     queue_free()

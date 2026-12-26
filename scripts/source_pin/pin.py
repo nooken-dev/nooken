@@ -1,4 +1,4 @@
-"""Landside Source pin. Bake with Blender and the local Glaze workshop.
+"""Nooken Source pin. Bake with Blender and the local Glaze workshop.
 
     blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
         --python scripts/source_pin/pin.py -- target/godot/source-pin/island/objects/meshes

@@ -681,7 +681,7 @@
       "native": {
         "page": "plugins",
         "steps": [
-          {"action": "type", "target": "DirectorySearch", "value": "Landside Watch"},
+          {"action": "type", "target": "DirectorySearch", "value": "Nooken Watch"},
           {"action": "focus", "target": "Plugin_puffin_watch"}
         ],
         "assertions": [{"target": "Plugin_puffin_watch", "expect": {"visible": true, "focused": true}}]
@@ -689,7 +689,7 @@
       "web": {
         "route": "plugins",
         "steps": [
-          {"action": "type", "target": "#content .bay-search input", "value": "Landside Watch"},
+          {"action": "type", "target": "#content .bay-search input", "value": "Nooken Watch"},
           {"action": "focus", "target": ".plugin-row[data-go='watch_settings']"}
         ],
         "expect": {"visible": [".plugin-row[data-go='watch_settings']:focus"]}
@@ -1932,10 +1932,10 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Landside Watch settings"},
+        "args": {"plugin": "puffin.watch", "title": "Nooken Watch settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}},
-          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Landside 1.1.0 or later"}}
+          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Nooken 1.1.0 or later"}}
         ]
       },
       "web": {"route": "watch_settings", "expect": {"visible": [".plugin-minimum-version"]}}
@@ -1981,7 +1981,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.christmas", "title": "Christmas in Landside settings"},
+        "args": {"plugin": "puffin.christmas", "title": "Christmas in Nooken settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -2705,10 +2705,11 @@
         "page": "", "setup": "loading",
         "assertions": [
           {"target": "LaunchIllustration", "expect": {"fully_visible": true}},
+          {"target": "LaunchLogo", "expect": {"fully_visible": true}},
           {"target": "LoadingStage", "expect": {"text": "Loading game resources…"}}
         ]
       },
-      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-sample progress"]}}
+      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooken']", ".launch-sample progress"]}}
     },
     {
       "id": "native-startup-failure",
@@ -2717,10 +2718,11 @@
         "page": "", "setup": "loading_failed",
         "assertions": [
           {"target": "LaunchIllustration", "expect": {"fully_visible": true}},
+          {"target": "LaunchLogo", "expect": {"fully_visible": true}},
           {"target": "text:Close", "expect": {"fully_visible": true, "focused": true}}
         ]
       },
-      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-sample button:focus"]}}
+      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooken']", ".launch-sample button:focus"]}}
     },
     {
       "id": "addon-installed-settings",
@@ -4583,7 +4585,7 @@
     },
     {
       "id": "watch-storage-chart",
-      "title": "Landside Watch storage selected",
+      "title": "Nooken Watch storage selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -4598,7 +4600,7 @@
     },
     {
       "id": "watch-memory-chart",
-      "title": "Landside Watch memory activity selected",
+      "title": "Nooken Watch memory activity selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -5117,7 +5119,7 @@
       "category": "Interaction",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Landside Watch settings"},
+        "args": {"plugin": "puffin.watch", "title": "Nooken Watch settings"},
         "steps": [
           {"action": "click", "target": "TogglePlugin"}
         ],

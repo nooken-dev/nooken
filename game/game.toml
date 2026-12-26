@@ -1,4 +1,4 @@
-# Landside master configuration (TOML).
+# Nooken master configuration (TOML).
 # Save a change while the game is running to apply it within about a second.
 # Options that apply at startup, on opening a view or at the next transition say so below.
 # For local customization, put the sections and keys you want to change in game.local.toml
@@ -44,7 +44,7 @@ office_enabled = true
 # Read at startup if no choice is saved. Plugins applies changes immediately.
 # Switching it off returns you to Island and keeps your lunar buildings and furniture.
 moon_enabled = true
-# Default for the bundled Landside Watch on profiles that haven't made a Plugins choice.
+# Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
@@ -116,7 +116,7 @@ glove_cursor = false
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
 # Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.
 reduced_motion = false
-# Appearance of Landside and supported hosted apps. Use "light" (default), "dark" or "system".
+# Appearance of Nooken and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
 
 [preferences.language]
@@ -152,7 +152,7 @@ directional = true
 visor = false
 
 [preferences.appearance]
-# Wear the Landside Watch and show its system readings in the HUD.
+# Wear the Nooken Watch and show its system readings in the HUD.
 # Applies on save when managed by TOML, or immediately when changed in the game.
 watch = false
 # Watch strap index, 0 to 3. Lagoon, Mandarin, Blueberry, Graphite.
@@ -370,7 +370,7 @@ poll_seconds = 8.0
 
 [ui.wifi_signin]
 # Hotel, café and office Wi-Fi that shows a sign-in page before the internet works.
-# Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never
+# Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never
 # types or stores sign-in details.
 # Seconds between internet checks (2–300). Applies at the next check.
 # Joining a network in Settings › Connectivity also checks immediately.
@@ -380,10 +380,10 @@ poll_seconds = 10.0
 signin_url = "http://neverssl.com"
 
 [ui.loading]
-# Minimum width reserved for status messages, in UI pixels (160–550).
+# Preferred status width in UI pixels (160–550, default 280). Applies on the next launch.
 message_width_px = 280
-# Loading screen title size in UI pixels (22–64).
-title_size_px = 36
+# Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch.
+logo_width_px = 288
 # Loading status text in UI pixels (12–28, default 16). Applies on the next launch.
 message_size_px = 16
 # Fade-out duration in seconds (0–2), before the UI duration multiplier.
@@ -640,11 +640,11 @@ wave_speed = 1.0
 wave_height = 1.0
 # Draw painted reflections of boats, buildings and lights in the harbor.
 harbour_reflections = true
-# Linear RGB in the 0–1 range for the water immediately beside the beach in Landside.
+# Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken.
 shallow_water = [0.179, 0.628, 0.496]
-# Linear RGB in the 0–1 range for near-shore water in Landside.
+# Linear RGB in the 0–1 range for near-shore water in Nooken.
 lagoon_water = [0.033, 0.464, 0.449]
-# Linear RGB in the 0–1 range for water farther from the Landside shore.
+# Linear RGB in the 0–1 range for water farther from the Nooken shore.
 open_water = [0.013, 0.264, 0.401]
 # Linear RGB in the 0–1 range for the ocean's foam.
 foam_color = [0.85, 0.971, 0.876]
@@ -1178,7 +1178,7 @@ snap_distance_px = 24.0
 
 [desktop.windows]
 # Window decorations take their values from TOML and update open desktop app windows on save.
-# Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls.
+# Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls.
 # Wayland apps can still start a drag from their own window controls.
 # Linux file pickers always show a title and Close button.
 show_title_bar = false

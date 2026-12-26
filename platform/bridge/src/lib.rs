@@ -1,4 +1,4 @@
-//! Native services shared by Landside.
+//! Native services shared by Nooken.
 
 #[cfg(not(feature = "godot"))]
 mod bookmarks;

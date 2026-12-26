@@ -1,4 +1,4 @@
-# Landside plugin sources
+# Nooken plugin sources
 
 See the [plugin manual](../docs/Plugins.md) for installation, permissions and the ZIP format. Follow the [UI guide publishing checklist](../docs/ui-preview/README.md#publish-a-ui-plugin-guide) when building a new UI plugin.
 
@@ -15,9 +15,9 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Neutral UI](neutral-theme/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 
-Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Landside's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, Moon, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
+Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Nooken's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, Moon, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
 
-To package a first-party extension, update its `manifest.json` version and set `min_game_version` to the first Landside release with the base features it uses. Use `build_api: 2`. The build checks compatibility before staging the extension. Run one command from the root.
+To package a first-party extension, update its `manifest.json` version and set `min_game_version` to the first Nooken release with the base features it uses. Use `build_api: 2`. The build checks compatibility before staging the extension. Run one command from the root.
 
 ```sh
 python3 scripts/package-plugin.py christmas

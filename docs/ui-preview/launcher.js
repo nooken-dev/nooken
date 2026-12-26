@@ -154,7 +154,7 @@ function launcherEntries(){
       app:id,newWindow:true,action:'New window',categories}
   })
   const toolsHere=tools.filter(([, ,id])=>routeAvailable(id)&&id!=='browser').map(([label,art,id,terms])=>
-    ({id,label,art,terms,tag:'Tool',detail:'Landside',rank:24,app:'tool:'+id,categories:['Tools']}))
+    ({id,label,art,terms,tag:'Tool',detail:'Nooken',rank:24,app:'tool:'+id,categories:['Tools']}))
   const commands=actions.filter(([,id])=>id!=='files').map(([label,id,symbol,terms])=>
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[

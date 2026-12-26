@@ -17,7 +17,7 @@ program = Path(sys.argv[0]).name
 if not (base.is_absolute() and base.name.startswith("workspace.")
         and Path(__file__).resolve().parent == base / "bin"
         and program in ("cornerprobe", "cornerweb", "codex", "opencode")):
-    raise SystemExit("Run through the Landside corner test launcher.")
+    raise SystemExit("Run through the Nooken corner test launcher.")
 
 if program == "cornerweb":
     class Fixture(BaseHTTPRequestHandler):

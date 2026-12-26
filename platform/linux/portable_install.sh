@@ -11,12 +11,12 @@ case "$mode" in
     desktop)
         directory="$data_home/puffin-bay-portable"
         desktop_id=io.puffinbay.Portable
-        name='Landside (Portable)'
+        name='Nooken (Portable)'
         ;;
     login)
         directory="$data_home/puffin-bay-portable-login"
         desktop_id=io.puffinbay.Portable.SignIn
-        name='Landside (Portable Sign-in)'
+        name='Nooken (Portable Sign-in)'
         ;;
     *) exit 2 ;;
 esac
@@ -32,12 +32,12 @@ desktop="$applications/$desktop_id.desktop"
 mkdir -p -- "$applications"
 staged_entry=$(mktemp "$applications/.Puffin-Bay.XXXXXXXX")
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-mark="$root/build/island/assets/art/landside-mark.png"
-if [[ ! -f "$mark" ]]; then mark="$root/game/assets/art/landside-mark.png"; fi
+mark="$root/build/island/assets/art/nooken-mark.png"
+if [[ ! -f "$mark" ]]; then mark="$root/game/assets/art/nooken-mark.png"; fi
 icon=applications-games
 if [[ -f "$mark" ]]; then
-    install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/landside.png"
-    icon=landside
+    install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/nooken.png"
+    icon=nooken
 fi
 
 # The desktop-entry string and its quoted Exec argument each process backslashes.
@@ -50,7 +50,7 @@ cat >"$staged_entry" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$name
-Comment=Play your Landside island
+Comment=Play your Nooken island
 Exec="$path"
 Icon=$icon
 Terminal=false

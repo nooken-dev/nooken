@@ -1,12 +1,10 @@
-/** Regenerate the first-party Landside app artwork with plain Node.js. */
+/** Regenerate the illustrated app badges. The game badge uses the Nooken logo artwork. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { svg } from './draw.mjs';
 import { apps } from './apps.mjs';
-import { game } from './emblem.mjs';
 
 const output = new URL('../../game/assets/badges/', import.meta.url);
 mkdirSync(output, { recursive: true });
 for (const [name, art] of Object.entries(apps)) {
   writeFileSync(new URL(name + '.svg', output), svg(art));
 }
-writeFileSync(new URL('game.svg', output), svg(game, 256));

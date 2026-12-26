@@ -1,4 +1,4 @@
-"""Master locally generated music and foley for Landside.
+"""Master locally generated music and foley for Nooken.
 The input directory only needs the WAV files in takes.json. No studio or
 personal profile is needed to play, export or check the finished soundtrack.
 """

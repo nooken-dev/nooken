@@ -24,11 +24,11 @@ WAIT_FOR_GAME = """timeoutMs => new Promise((resolve, reject) => {
     const check = () => {
         const panel = document.querySelector('#live-game');
         const frame = panel?.querySelector('iframe');
-        const state = window.puffinRuntimeState;
+        const state = window.nookenRuntimeState;
         if (panel?.dataset.status === 'error') reject(new Error(panel.dataset.error));
         else if (state?.ready) resolve({
             state, frame:[frame.clientWidth, frame.clientHeight], online:navigator.onLine,
-            scale:devicePixelRatio, diagnostics:window.puffinRuntimeDiagnostics,
+            scale:devicePixelRatio, diagnostics:window.nookenRuntimeDiagnostics,
         });
         else if (performance.now() >= end) reject(new Error('The game UI did not become ready'));
         else setTimeout(check,70);
@@ -63,7 +63,7 @@ class GameInput(Input):
         return x + width / 2, y + height / 2
 
     def command(self, *args):
-        return self.page.run("(...parameters) => window.puffinRuntimeCommand(...parameters)", *args)
+        return self.page.run("(...parameters) => window.nookenRuntimeCommand(...parameters)", *args)
 
     def state(self):
         state = self.command("read")
@@ -351,7 +351,7 @@ def capture(preview, browser, viewport, appearance, output, manifest, digest, pl
             })},
             "cases": [capture_case(driver, case, viewport, appearance, output, routes) for case in manifest["cases"]],
         }
-        evidence["diagnostics"] = page.evaluate("window.puffinRuntimeDiagnostics")
+        evidence["diagnostics"] = page.evaluate("window.nookenRuntimeDiagnostics")
     (output / "results.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     counts = {name: sum(row["status"] == name for row in evidence["cases"])
               for name in ("captured", "skipped", "error")}

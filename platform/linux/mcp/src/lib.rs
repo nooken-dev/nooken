@@ -1,4 +1,4 @@
-//! Local stdio Model Context Protocol server for the Landside Linux player.
+//! Local stdio Model Context Protocol server for the Nooken Linux player.
 //!
 //! The server advertises the game's tools while offline. Live operations use an
 //! inbox discovered under the same user's private runtime directory.

@@ -51,7 +51,7 @@ if (!preview) {
     '-c:v', 'libx264', '-preset', 'fast', '-threads', '10', '-crf', '17',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
-    '-metadata', 'title=A morning in Landside', join(dir, film),
+    '-metadata', 'title=A morning in Nooken', join(dir, film),
   ])
   console.log(join(dir, film), total.toFixed(2), 'seconds')
 }

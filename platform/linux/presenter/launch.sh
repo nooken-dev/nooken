@@ -46,7 +46,7 @@ run_presenter() {
   export WSLENV="PUFFIN_LINUX_GODOT:PUFFIN_SESSION:PUFFIN_BACKEND:PUFFIN_DISTRO:PUFFIN_USER:PUFFIN_USERDIR/p:PUFFIN_GAME_CONFIG_SOURCE/p:PUFFIN_GAME_CONFIG/p:PUFFIN_WAYLAND_QA/p:PUFFIN_WORKSPACE_QA/p:PUFFIN_VERIFY_AGENTS:PUFFIN_WINDOWS_REFERENCE/p:PUFFIN_APP_HZ:PUFFIN_CODEX_EVENTS:PUFFIN_OPENCODE_EVENTS:${WSLENV:-}"
   local win_session
   win_session=$(wslpath -w "$session")
-  echo "Landside host renderer. Linux log directory $session"
+  echo "Nooken host renderer. Linux log directory $session"
   pack="$cache/presenter.pck"
   # A temporary, read-only runtime pack avoids thousands of cross-VM file
   # opens while loading the world. Never copy the checkout, build tree or save.

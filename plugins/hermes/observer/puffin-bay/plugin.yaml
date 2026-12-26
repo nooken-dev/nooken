@@ -1,6 +1,6 @@
 name: puffin-bay
 version: 1.2.0
-description: Share local Hermes activity, questions, and delegation with the Landside visitor.
+description: Share local Hermes activity, questions, and delegation with the Nooken visitor.
 provides_hooks:
   - pre_llm_call
   - pre_api_request

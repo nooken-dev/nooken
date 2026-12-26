@@ -1,4 +1,4 @@
-name: Landside development player
+name: Nooken development player
 on:
   push:
     branches: [main]

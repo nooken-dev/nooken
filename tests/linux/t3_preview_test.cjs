@@ -100,7 +100,7 @@ test('frames keep aspect ratio, identity and raw BGRA pixels inside the wire lim
 
 const linux = { skip: process.platform !== 'linux', timeout: 5000 }
 async function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'puffin-preview-'))
+  const dir = mkdtempSync(join(tmpdir(), 'nooken-preview-'))
   const socket = join(dir, 'sock')
   const server = createServer().listen(socket)
   t.after(() => {

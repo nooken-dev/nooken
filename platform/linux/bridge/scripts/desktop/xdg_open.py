@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Open links and documents in the current Landside session."""
+"""Open links and documents in the current Nooken session."""
 import os
 import re
 import socket

@@ -76,9 +76,9 @@ func _verify() -> void:
                     return
                 print("Hermes Agent and its visitor are available.")
             await app.shutdown()
-            print("Landside update boot verified.")
+            print("Nooken update boot verified.")
             quit()
             return
         await process_frame
-    push_error("Landside did not finish starting.")
+    push_error("Nooken did not finish starting.")
     quit(1)

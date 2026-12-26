@@ -120,7 +120,7 @@ impl Session {
                 .success()
         );
 
-        // Stand in for the T3 that Landside installs.
+        // Stand in for the T3 that Nooken installs.
         let bin = root.join(".local/bin");
         let launcher = bin.join("puffin-t3");
 

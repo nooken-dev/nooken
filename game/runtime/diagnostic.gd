@@ -1,5 +1,5 @@
 extends Node
-## Opt in with Landside.exe -- --verify-island. Always uses a new temporary
+## Opt in with Nooken.exe -- --verify-island. Always uses a new temporary
 ## profile. No access to the user's live workspace, prompts or devices.
 const Homes=preload("res://runtime/project_home.gd")
 const Props=preload("res://world/props.gd")
@@ -171,7 +171,7 @@ func _mac_pair(token: String):
     var companion := ""
     for row: Dictionary in feeds.windows():
         if row.get("bundle") == "local.puffinbay.windowfixture" and row.get("pid") == feeds.info(0).pid \
-                and row.get("title") == "Landside Companion Check":
+                and row.get("title") == "Nooken Companion Check":
             companion = row.token
             break
     if companion:
@@ -261,7 +261,7 @@ func mac_window(game):
         app.apply_settings()
     if launch:
         for item: Dictionary in feeds.windows():
-            if item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Landside Window Check":
+            if item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Nooken Window Check":
                 desk.controls._bind(item.token)
                 break
     var fixture := ""
@@ -270,9 +270,9 @@ func mac_window(game):
         for item: Dictionary in feeds.windows():
             if item.get("launch",false): continue
             if chrome:
-                if item.get("bundle")=="com.google.Chrome" and int(item.get("pid",0))==args[2].to_int() and item.title.begins_with("Landside Window Check "+args[3]):
+                if item.get("bundle")=="com.google.Chrome" and int(item.get("pid",0))==args[2].to_int() and item.title.begins_with("Nooken Window Check "+args[3]):
                     fixture = item.token
-            elif item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Landside Window Check":
+            elif item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Nooken Window Check":
                 fixture = item.token
         if not fixture: await get_tree().create_timer(.3).timeout
     verify(fixture != "", L10n.text("Find the separate test window"))

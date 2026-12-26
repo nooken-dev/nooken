@@ -51,7 +51,7 @@ function paint(geometry, row) {
 
 function fabricMaterial(lid = { value: -1 }) {
   const material = new THREE.MeshStandardMaterial({ name: 'Resident fabric' })
-  material.customProgramCacheKey = () => 'landside-fabric'
+  material.customProgramCacheKey = () => 'nooken-fabric'
   material.onBeforeCompile = shader => {
     shader.uniforms.lidClosure = lid
     const varyings = 'varying vec3 dye, objectPoint;\nvarying vec4 finish;\n'

@@ -1,4 +1,4 @@
-//! Windows owns the app as a real child of a borderless Landside viewport.
+//! Windows owns the app as a real child of a borderless Nooken viewport.
 //! The viewport lives in a tiny companion with its own message pump. If
 //! Godot disappears, the command pipe closes and the companion still has
 //! time to return the original HWND, frame and desktop placement.

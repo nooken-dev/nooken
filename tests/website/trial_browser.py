@@ -128,7 +128,7 @@ def verify(site, executable, screenshot):
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            for asset in ("windows/Landside-Trial.exe", "mac/Landside-Trial.zip", "web/island.pck", "web/island.wasm"):
+            for asset in ("windows/Nooken-Trial.exe", "mac/Nooken-Trial.zip", "web/island.pck", "web/island.wasm"):
                 with urlopen(Request(f"{base}/trial/{asset}", method="HEAD"), timeout=10) as reply:
                     if int(reply.headers["Content-Length"]) < 1_000_000:
                         raise RuntimeError(f"The packaged trial file is incomplete: {asset}")
@@ -161,8 +161,8 @@ def verify(site, executable, screenshot):
                   url:link.getAttribute('href'),download:link.hasAttribute('download')
                 }))""")
                 expected = [
-                    {"url":"/trial/mac/Landside-Trial.zip","download":True},
-                    {"url":"/trial/windows/Landside-Trial.exe","download":True},
+                    {"url":"/trial/mac/Nooken-Trial.zip","download":True},
+                    {"url":"/trial/windows/Nooken-Trial.exe","download":True},
                     {"url":"/play/","download":False},
                 ]
                 if links != expected:
@@ -200,7 +200,7 @@ def verify(site, executable, screenshot):
                       positioned = true;
                     }
                     const game = frame?.contentWindow;
-                    if (game?.puffinGameState?.ready) return resolve({ready:true});
+                    if (game?.nookenGameState?.ready) return resolve({ready:true});
                     const status = game?.document.querySelector('#status-notice');
                     if ((status?.checkVisibility() && status.innerText.trim()) || performance.now() > deadline) {
                       return resolve({ready:false, status:status?.innerText, url:frame?.src,
@@ -213,7 +213,7 @@ def verify(site, executable, screenshot):
                 })""")
                 if not startup["ready"]:
                     raise RuntimeError(f"The Godot island did not start: {startup}")
-                state = page.evaluate("document.getElementById('trial-game').contentWindow.puffinGameState")
+                state = page.evaluate("document.getElementById('trial-game').contentWindow.nookenGameState")
                 if state["scene"] != "res://world.tscn" or state["renderer"] != "gl_compatibility":
                     raise RuntimeError(f"Unexpected scene or renderer: {state}")
                 page.evaluate("""(() => {
@@ -226,7 +226,7 @@ def verify(site, executable, screenshot):
                 notice = page.evaluate("""new Promise(resolve => {
                   const start = performance.now();
                   function check() {
-                    const notice = document.getElementById('trial-game').contentWindow.puffinGameState?.trial_notice;
+                    const notice = document.getElementById('trial-game').contentWindow.nookenGameState?.trial_notice;
                     if (notice || performance.now() - start > 10000) return resolve(notice || '');
                     setTimeout(check, 50);
                   }

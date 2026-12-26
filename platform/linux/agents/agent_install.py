@@ -85,7 +85,7 @@ def find_agent(home, key):
 
 
 def download(package, path):
-    request = Request(package.url, headers={"User-Agent": "Landside"})
+    request = Request(package.url, headers={"User-Agent": "Nooken"})
     digest = hashlib.sha256()
     deadline = time.monotonic() + 240
     with build_opener(HTTPSOnly).open(request, timeout=20) as response, path.open("xb") as out:

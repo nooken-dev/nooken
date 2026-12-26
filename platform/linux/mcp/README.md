@@ -1,27 +1,27 @@
-# Landside MCP
+# Nooken MCP
 
 Start the Linux game with `bash scripts/launch/linux.sh` and ask a connected agent to **make it a rainy day on my island**. The agent can call `puffin_set_weather` with `{"weather":"rainy day"}` and read back `puffin_settings`. This sets Rain and Day, updates the outdoor scene immediately, and saves both choices. You can keep typing in an app. Use `{"weather":"clear"}` to stop precipitation or `{"weather":"rain","lighting":"night"}` to choose both explicitly.
 
 ## Connect a client
 
-Use a local stdio server named `puffin-bay` to keep existing client tool approvals. The managed Linux player installs `~/.local/bin/landside-mcp` and the existing `~/.local/bin/puffin-bay-mcp` alias. Both run the Rust server shipped with the installed revision. The player publishes the matching skill in `~/.agents/skills`, Codex, Claude and OpenCode skill locations. Existing files at those destinations stay in place.
+Use a local stdio server named `puffin-bay` to keep existing client tool approvals. The managed Linux player installs `~/.local/bin/nooken-mcp` and the existing `~/.local/bin/puffin-bay-mcp` alias. Both run the Rust server shipped with the installed revision. The player publishes the matching skill in `~/.agents/skills`, Codex, Claude and OpenCode skill locations. Existing files at those destinations stay in place.
 
 ```sh
-~/.local/bin/landside-mcp
+~/.local/bin/nooken-mcp
 ```
 
 For example, a Linux Codex client can use this server definition.
 
 ```toml
 [mcp_servers.puffin-bay]
-command = "/home/puffin/.local/bin/landside-mcp"
+command = "/home/puffin/.local/bin/nooken-mcp"
 env_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN"]
 ```
 
 For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. On the development machine the command is
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/landside-mcp
+wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/nooken-mcp
 ```
 
 Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../../docs/HighRefresh.md) also accepts `--high-refresh`.
@@ -30,7 +30,7 @@ A client can list tools while the game is offline. Start a new chat or reconnect
 
 To run the adapter from a source checkout, prepare the player with `bash scripts/launch/linux.sh --prepare`, then run `bash platform/linux/mcp/launch.sh` from the checkout.
 
-The game connects its managed OpenCode launcher to the release's local MCP server. To use an external OpenCode client, add a local `puffin-bay` MCP entry with `"type":"local"` and `"command":["/home/puffin/.local/bin/landside-mcp"]`, using your installed path. On Windows, the command array can use the WSL invocation above.
+The game connects its managed OpenCode launcher to the release's local MCP server. To use an external OpenCode client, add a local `puffin-bay` MCP entry with `"type":"local"` and `"command":["/home/puffin/.local/bin/nooken-mcp"]`, using your installed path. On Windows, the command array can use the WSL invocation above.
 
 ## What an agent can do
 
@@ -60,7 +60,7 @@ Open the island before building. Read `puffin_area` and `puffin_build_catalog`, 
 
 ### Author assets and plugins
 
-> Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Landside open.
+> Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Nooken open.
 
 Call `puffin_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](../../../plugins/README.md)
 
@@ -104,7 +104,7 @@ Create a folder such as `harbor-cycles` in **Shared Objects**. Copy in `bike.glb
 
 - The collection ID must match its folder. Collection and object IDs start with a lowercase letter and contain up to 20 lowercase letters, digits, hyphens, or underscores. Use stable IDs so saved pieces continue to find their models.
 - Each collection can contain up to 20 declared objects and 24 MiB of referenced files. The profile scans up to 32 collections. Use regular files and a manifest up to 32 KiB. The optional icon accepts a static PNG up to 256 × 256. Use `"type":"character"` for a static character figure. The default type is `model`. The MCP importer uses filenames beginning with `mcp-` for its own files.
-- Export a single static binary glTF 2.0 scene with self-contained geometry, standard materials, and embedded PNG textures. Each GLB supports up to 8 MiB, 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles, including instances. Embedded textures support up to 1,024 pixels per side and 2,097,152 pixels in total. Disable animations, skins, cameras, morph targets, custom properties, and glTF extensions. Author in metres and keep the model within 6 × 4 × 6 metres (X, Y, Z). Landside centers the model's footprint and grounds it. The model keeps its baked materials.
+- Export a single static binary glTF 2.0 scene with self-contained geometry, standard materials, and embedded PNG textures. Each GLB supports up to 8 MiB, 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles, including instances. Embedded textures support up to 1,024 pixels per side and 2,097,152 pixels in total. Disable animations, skins, cameras, morph targets, custom properties, and glTF extensions. Author in metres and keep the model within 6 × 4 × 6 metres (X, Y, Z). Nooken centers the model's footprint and grounds it. The model keeps its baked materials.
 
 The game checks the folder about once a second. Once `puffin_shared_objects` with `{"collection":"harbor-cycles"}` returns `loaded:true`, the section works the same way in Builder and MCP.
 
@@ -164,7 +164,7 @@ Panel controls start allowed for each play session. Choose **Settings → Integr
 
 Send `puffin_activity` with `{"status":"search"}` while looking for files, then `{"status":"read"}` while reading them. Other valid values are `think`, `plan`, `carry`, `edit`, `command`, `web`, `tool`, `reply`, `needs_input`, `ready`, `failed` and `idle`. Report `needs_input` when you actually need the player. Report the next action when they respond. Keep active steps current with an update at least every 90 seconds. Use `ready` or `failed` for a result that should wait for review. Use `idle` to end a visit with no result.
 
-A client launched by Landside can pass the inherited `PUFFIN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `puffin_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
+A client launched by Nooken can pass the inherited `PUFFIN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `puffin_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
 
 ### Show the work
 

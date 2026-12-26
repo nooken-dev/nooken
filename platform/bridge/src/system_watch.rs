@@ -109,7 +109,7 @@ impl Sampler {
         let (requests, queue) = mpsc::sync_channel::<Sender<Sample>>(1);
 
         let thread = thread::Builder::new()
-            .name("Landside Watch".into())
+            .name("Nooken Watch".into())
             .spawn(move || {
                 while let Ok(reply) = queue.recv() {
                     let _ = reply.send(platform::sample(&root));

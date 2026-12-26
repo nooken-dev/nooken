@@ -91,7 +91,7 @@ func _ready():
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
     get_tree().auto_accept_quit=false
     var win=get_window()
-    win.title=L10n.text("Landside Trial") if Platform.trial() else L10n.text("Landside")
+    win.title=L10n.text("Nooken Trial") if Platform.trial() else L10n.text("Nooken")
     win.min_size=windows.configured_minimum()
     if not startup and DisplayServer.get_name()!="headless":
         startup = LaunchScreen.new()
@@ -105,7 +105,7 @@ func _boot():
     if diagnostic:
         var temp=OS.get_environment("PUFFIN_WAYLAND_QA") if preload("res://desktop/platform.gd").hosted() else OS.get_environment("TEMP")
         if temp.is_empty():temp=OS.get_user_data_dir()
-        qa_path=temp.path_join("LandsideChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
+        qa_path=temp.path_join("NookenChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
         print("Diagnostic profile ",qa_path)
     var directory := Platform.session_folder(qa_path,session_profile)
     var practice := not onboarding_destination.is_empty()
@@ -240,7 +240,7 @@ func _boot():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)
-    print("Landside island ready (save revision %d)"%db.revision)
+    print("Nooken island ready (save revision %d)"%db.revision)
     started.emit()
     if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
         monitors.start_mac_desktop()

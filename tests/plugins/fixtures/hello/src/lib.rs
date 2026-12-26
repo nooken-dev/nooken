@@ -17,7 +17,7 @@ pub extern "C" fn puffin_event(ptr: u32, len: u32) -> u64 {
     if ptr != input as u32 || len as usize > MAX_EVENT_BYTES {
         return 0;
     }
-    // Landside writes the event into this buffer before entering the guest.
+    // Nooken writes the event into this buffer before entering the guest.
     // Each call has its own instance and this handler only reads the buffer.
     let event = unsafe { std::slice::from_raw_parts(input, len as usize) };
     let Ok(event) = serde_json::from_slice::<Value>(event) else {
