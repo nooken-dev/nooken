@@ -365,7 +365,9 @@ function hud(){
     text('Customize dock','Drag a row to reorder it or move it between lists. Applications places every window from the active workspace, including minimized windows. Move it to Hidden to remove their dock buttons. Choose whether to show app titles. A Divider separates visible controls in one group. A Splitter starts a separate outlined group.',
       actions(to('dock_settings','Customize dock','sliders')))+
     text('Window appearance','App windows start titleless with a 4 px black border, 12 px rounded corners, and shadows off. Move to the upper corner to reveal Minimize, Maximize or Restore, and Close. Super + W also closes the focused app. Close the last visible window in a workspace to return to the game. Choose Windows and the Floating layout, then drag a window to an edge to see it settle into place. Drag it away to restore its previous size. Super + Shift + Esc restores a maximized window.',
-      actions(to('window_appearance_stock','Window appearance','window_restore')))
+      actions(to('window_appearance_stock','Window appearance','window_restore')))+
+    text('Window motion','Try switching layouts while windows are moving. Each window starts the next move from where you see it. In Niri, scroll to bring another column into view. Dragging follows your pointer. Return time in HUD animation controls how long windows take to settle. Choose Instant or turn on Reduce motion to skip transitions.',
+      actions(to('hud_animation','HUD animation','play')))
 }
 function pluginGuide(){
   const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',

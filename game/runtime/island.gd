@@ -306,7 +306,7 @@ func _warm_graphics() -> void:
     display.scale = Vector3.ONE * .085
     display.position = Vector3(-.34,-.12,0.)
     var sample := preload("res://assets/badges/game.svg")
-    display.present({"state":"live","width":sample.get_width(),"height":sample.get_height()},sample)
+    display.warm(sample)
     var flat := TextureRect.new()
     flat.name = "StartupWindow"
     flat.texture = sample
@@ -568,6 +568,11 @@ func allow_host_apps() -> bool:
     toast(Platform.TRIAL_LINUX_NOTICE,"desktop")
     return false
 
+## Travel suspends the hosted client's keyboard while keeping its surface visible.
+## Its controls need the same priority for drawing and for input.
+func travel_over_app() -> bool:
+    return feeds.nested and monitors.mode == monitors.Mode.USE and mode in work_focus.TRAVEL_PANELS
+
 func _input(event:InputEvent):
     if not event is InputEventMouseMotion or not event.relative.is_zero_approx():
         _wake_rendering()
@@ -615,6 +620,7 @@ func _input(event:InputEvent):
         return
     if event is InputEventKey and modules.debug_console.route_key(event):return
     var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
+    var travel_panel := travel_over_app()
     if feeds.nested:
         var workspace = monitors.workspace
         if event is InputEventKey and workspace.dock.menu_has_focus():
@@ -632,7 +638,7 @@ func _input(event:InputEvent):
         if event is InputEventKey:
             # The desktop has arbitrated its shortcuts. A focused Wayland
             # client owns the remaining keys, including both edges of Escape.
-            if monitors.app_has_keyboard():
+            if not travel_panel and monitors.app_has_keyboard():
                 if monitors.handle(event):consume()
                 return
             if custom:
@@ -651,10 +657,11 @@ func _input(event:InputEvent):
             feeds.toggle_stats()
             consume()
             return
-    if monitors.handle(event):
-        consume()
-        return
-    if monitors.is_focused():return
+    if not travel_panel:
+        if monitors.handle(event):
+            consume()
+            return
+        if monitors.is_focused():return
     if mode=="display" and modules.display.input(event):
         consume()
         return

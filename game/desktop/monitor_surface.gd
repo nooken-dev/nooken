@@ -23,7 +23,9 @@ var stretch_content := false
 var placed := false
 var flat_size := Vector2.ZERO
 var preview := false
-var recalled_at := Vector3.INF
+var recalled_at: Vector3:
+    get: return _surface.recalled_at()
+    set(value): _surface.recall(value)
 var _visual := Node3D.new()
 var foreground := false
 var shell := MeshInstance3D.new()
@@ -34,12 +36,18 @@ var _logo_revision := -1
 var panel := MeshInstance3D.new()
 var video := StandardMaterial3D.new()
 var state := ""
+var _calculator := false
+var _dpi := 96.
+# The island also warms the case shader in the desktop-free public trial.
+var _surface:
+    get:
+        if not _surface: _surface = ClassDB.instantiate(&"LandsideMonitorSurface")
+        return _surface
 
 # Godot's YXZ order turns around world up, then tilts around the screen's
 # own horizontal edge. Old free-rotation layouts can contain a third angle.
 static func upright_angles(axes: Basis) -> Vector3:
-    var angles := axes.orthonormalized().get_euler()
-    return Vector3(clampf(angles.x, -MAX_TILT, MAX_TILT), angles.y, 0.)
+    return ClassDB.class_call_static(&"LandsideMonitorSurface", &"upright_angles", axes)
 
 func setup(slot: int, room: String, window_icon: Callable) -> void:
     id = slot
@@ -62,23 +70,23 @@ func setup(slot: int, room: String, window_icon: Callable) -> void:
     video.texture_repeat = false
     panel.material_override = video
     panel.hide()
-    _fit()
+    shell.mesh = _case_mesh()
+    panel.mesh.size = content
+
+func warm(image: Texture2D) -> void:
+    video.albedo_texture = image
+    panel.show()
 
 # Scale the visuals about the eye to preserve every projected pixel and
 # relative depth while keeping scenery out of the layout. The physical
 # transform, saved pose and pointer mapping stay in the original plane.
 func project_view(camera: Camera3D, arranging: bool) -> void:
-    var eye := camera.global_position
-    if not arranging and recalled_at != Vector3.INF and eye.distance_squared_to(recalled_at) > .04:
-        recalled_at = Vector3.INF
-    var front := arranging or recalled_at != Vector3.INF
-    if front:
-        var ratio := clampf(camera.near * 3. / maxf(.01, -camera.to_local(global_position).z), .09, 1.)
-        var pose := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * ratio), to_local(eye) * (1. - ratio))
+    var pose = _surface.projection(global_transform, camera.global_transform, camera.near, arranging)
+    if pose != null:
         if _visual.transform != pose: _visual.transform = pose
     elif foreground:
         _visual.transform = Transform3D.IDENTITY
-    foreground = front
+    foreground = pose != null
 
 func present(info: Dictionary, image: Texture2D) -> void:
     state = info.get("state", "")
@@ -98,6 +106,11 @@ func present(info: Dictionary, image: Texture2D) -> void:
     if video.albedo_texture != image:
         video.albedo_texture = image
     panel.visible = not preview and image != null
+    var calculator: bool = info.get("calculator", false)
+    var dpi := float(info.get("dpi", 96)) if calculator else 96.
+    if pixels == size and _calculator == calculator and _dpi == dpi: return
+    _calculator = calculator
+    _dpi = dpi
     var crop := source_rect(info, size)
     if pixels != size or region != crop:
         pixels = size
@@ -133,14 +146,8 @@ func _update_logo(info: Dictionary) -> void:
     _enamel.set_shader_parameter("logo_rect", rect)
 
 static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
-    # Modern Calculator draws a draggable caption *inside* the captured client.
-    # Keep its toolbar. Other apps may use that space for tabs or menus.
-    var rect := Rect2i(Vector2i.ZERO, full)
-    if info.get("calculator", false):
-        var caption := roundi(32. * float(info.get("dpi", 96)) / 96.)
-        if full.y > caption + 100 and full.x >= 120:
-            rect = rect.grow_individual(-3, -caption, -3, -3)
-    return rect
+    return ClassDB.class_call_static(&"LandsideMonitorSurface", &"source_rect", full,
+        info.get("calculator", false), float(info.get("dpi", 96)))
 
 func set_frame(extent: Vector2, stretch := false) -> void:
     if frame == extent and stretch_content == stretch: return
@@ -149,11 +156,7 @@ func set_frame(extent: Vector2, stretch := false) -> void:
     _fit()
 
 func limited_scale(original: float, factor: float) -> float:
-    if not stretch_content: return clampf(original * factor, MIN_SCALE, MAX_SCALE)
-    var shape := aperture / SIZE
-    var low := minf(original, MIN_SCALE / minf(1., minf(shape.x, shape.y)))
-    var high := maxf(original, MAX_SCALE / maxf(1., maxf(shape.x, shape.y)))
-    return clampf(original * factor, low, high)
+    return _surface.limited_scale(stretch_content, original, factor)
 
 func size_label() -> String:
     if not stretch_content: return "%d%%" % roundi(scale.x * 100.)
@@ -161,50 +164,15 @@ func size_label() -> String:
     return "%.2f × %.2f m" % [size.x, size.y]
 
 func _fit() -> void:
-    var source := Vector2(region.size) if region.has_area() else SIZE
-    var aspect := source.aspect()
-    var size := Vector2(aspect, 1.) * minf(SIZE.x / aspect, SIZE.y)
-    if frame != Vector2.ZERO: size = frame
-    if not shell.mesh or not size.is_equal_approx(aperture):
+    var size: Vector2 = _surface.fit(region, frame, stretch_content)
+    if size != aperture:
         aperture = size
         shell.mesh = _case_mesh()
-    content = aperture if stretch_content else Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
+    content = _surface.content()
     panel.mesh.size = content
 
 func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:
-    var inv := global_transform.affine_inverse()
-    var eye := inv * origin
-    var local := inv.basis * direction
-    if eye.z < 0. and not two_sided: return {}
-    if absf(local.z) < .00001 or eye.z * local.z >= 0.:
-        return _rim_hit(eye, local) if two_sided and not drag else {}
-    # Keep the unnormalized local vector so t stays in world units, including
-    # under scaled parents. The top row of the captured client is UV.y = 0.
-    var t := -eye.z / local.z
-    var hit := eye + local * t
-    var xy := Vector2(hit.x, -hit.y)
-    var bounds := Rect2(-aperture * .5, aperture).grow(RIM)
-    if not drag and not bounds.has_point(xy):
-        return _rim_hit(eye, local) if two_sided else {}
-    if eye.z < 0.: return _case_hit(t)
-    var uv := xy / content + Vector2(.5, .5)
-    var inside := Rect2(Vector2.ZERO, Vector2.ONE).has_point(uv)
-    var pixel := Vector2i(-1, -1)
-    if pixels != Vector2i.ZERO and (inside or drag):
-        pixel = region.position + Vector2i((uv * Vector2(region.size)).floor()).clamp(Vector2i.ZERO, region.size - Vector2i.ONE)
-    return {"id":id, "distance":t, "uv":uv, "pixel":pixel, "inside":inside}
-
-# Even edge-on, the case can be grabbed and turned back. The rear and
-# rim are layout targets only and never provide a native app pixel.
-func _rim_hit(eye: Vector3, local: Vector3) -> Dictionary:
-    var half := aperture * .5 + Vector2.ONE * RIM
-    var bounds := AABB(Vector3(-half.x, -half.y, -.079), Vector3(half.x * 2., half.y * 2., 0.079))
-    var hit = bounds.intersects_ray(eye, local)
-    if hit == null: return {}
-    return _case_hit(eye.distance_to(hit) / local.length())
-
-func _case_hit(distance: float) -> Dictionary:
-    return {"id":id, "distance":distance, "uv":Vector2.ZERO, "pixel":Vector2i(-1,-1), "inside":false, "case":true}
+    return _surface.ray(id, global_transform, origin, direction, drag, two_sided)
 
 # Build a molded rim in one draw call. Each rounded contour traces the same
 # seam, from the back of the enamel case to the recessed charcoal screen mat.

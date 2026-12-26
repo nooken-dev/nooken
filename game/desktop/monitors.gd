@@ -46,7 +46,7 @@ func setup(controller, service) -> void:
     layout.desk = self
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     add_child(lens)
-    lens.setup(app.stage)
+    lens.setup(app.stage, func(): return app.db.settings.get("hud_animation"))
     add_child(controls)
     controls.setup(self)
     controls.add_child(flat)
@@ -408,16 +408,16 @@ func open_linux(kind: String, computer := "") -> void:
     if workspace: workspace.launch(kind,computer)
 
 func cycle_app(direction: int) -> void:
-    var order: Array[int] = workspace.dock.window_order() if workspace else []
+    var order: Array[int] = []
+    if workspace: order = workspace.dock.window_order()
     if order.is_empty():
         var ids: Array[int] = workspace.pages.members() if workspace else _local_ids()
         order = ids.filter(func(id: int) -> bool: return feeds.info(id).get("state") == "live")
-    if order.is_empty():
+    var target: int = ClassDB.class_call_static(&"LandsideDesktopCommands", &"cycle", order, selected, direction)
+    if target < 0:
         open_desktop()
         return
-    var current := order.find(selected)
-    var index := posmod(current+direction,order.size()) if current>=0 else (order.size()-1 if direction<0 else 0)
-    focus_screen(order[index])
+    focus_screen(target)
 
 func _local_ids() -> Array[int]:
     var ids: Array[int] = []

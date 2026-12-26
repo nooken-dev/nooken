@@ -142,6 +142,12 @@ func run_desks():
     if web < 0: return
     check(space.dock.active_workspace_button()!=null,"The first app creates a workspace button")
     check(await title_has(web,"Puffin ready"),"Launcher starts real Firefox with the local test page")
+    var appearance := preload("res://desktop/window_appearance.gd").settings()
+    var browser = space.views[web]
+    check(not appearance.show_title_bar and browser._header == 0. and not browser._caption.visible,
+        "The default browser frame leaves the title bar hidden")
+    check(appearance.corner_radius_px == 12. and browser._radius == appearance.corner_radius_px,
+        "The default browser frame uses the configured twelve-pixel radius")
     check(finder.usage.scores().get("app:firefox",0.)>0.,"Opening a live hosted app teaches the Launcher")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
     await keyboard(KEY_B)
@@ -280,6 +286,40 @@ func _app_shortcuts(web: int) -> void:
     check(feeds.active==web,"The browser can resume after the game picker closes")
 
 
+func _travel_over_browser(web: int, close_with_escape: bool) -> bool:
+    var badge := space.dock.bar.find_child("ReturnIsland",true,false) as Button
+    if not badge:
+        check(false,"The dock shows a location badge over the live app")
+        return false
+    if close_with_escape:
+        badge.grab_focus()
+        await chord(KEY_F10,SHIFT)
+    else:
+        await hit(badge.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+    check(feeds.active==web and space.showing and not game.mode and space.dock.menu_has_focus(),
+        "The quick switcher opens over the focused browser")
+    var token: String = feeds.info(web).token
+    if not await tap_named(space.dock,"DockAllLocations"): return false
+    var search := game.ui.overlay.find_child("TravelSearch",true,false) as LineEdit
+    var searching: bool = game.mode=="islands" and search and search.has_focus()
+    check(searching and space.showing and space.views[web].visible and feeds.info(web).get("state")=="live"
+        and feeds.info(web).get("token")==token and feeds.active<0 and not desk.app_has_keyboard(),
+        "Travel search takes keyboard focus while the same live browser stays visible")
+    if not searching: return false
+    await type_query("office")
+    check(search.text=="office" and feeds.active<0,"Typing in Travel stays out of the browser")
+    if close_with_escape:
+        await keyboard(KEY_ESCAPE)
+    elif not await tap_named(game.ui.overlay,"WindowClose"):
+        return false
+    var deadline := Time.get_ticks_msec()+3000
+    while not desk.app_has_keyboard() and Time.get_ticks_msec()<deadline: await process_frame
+    var restored: bool = not game.mode and space.showing and space.zoomed==web and feeds.active==web \
+        and desk.app_has_keyboard() and feeds.info(web).get("token")==token
+    check(restored,"Closing Travel returns keyboard focus to the same maximized browser")
+    return restored
+
+
 func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) -> void:
     var a = space.views[web]
     var b = space.views[edit]
@@ -317,18 +357,8 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_F,SUPER|ALT)
     check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
     if game.locations.options().size() > 1:
-        var badge := space.dock.bar.find_child("ReturnIsland",true,false) as Button
-        if not badge:
-            check(false,"The dock shows a location badge over the live app")
-            return
-        badge.grab_focus()
-        await chord(KEY_F10,SHIFT)
-        check(feeds.active==web and space.showing and not game.mode and space.dock.menu_has_focus(),
-             "Shift + F10 opens the quick switcher over the live app")
-        if not await tap_named(space.dock,"DockAllLocations"): return
-        check(feeds.active==web and space.showing and game.mode=="islands",
-             "All locations opens Travel over the live app")
-        await keyboard(KEY_ESCAPE)
+        if not await _travel_over_browser(web,true): return
+        if not await _travel_over_browser(web,false): return
     if not await tap_named(space.dock,"ReturnIsland"): return
     check(not space.showing and not space.dock.active_workspace_button().accessibility_name.contains(", active"),
         "Returning to the island clears the workspace highlight")

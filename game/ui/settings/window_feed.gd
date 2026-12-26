@@ -118,7 +118,7 @@ func _toggle(id: int) -> void:
         _ids.append(id)
     _active = _ids.back()
     _update_picker()
-    _place()
+    _place(true)
 
 
 func _update_picker() -> void:
@@ -180,6 +180,8 @@ func _refresh_sources() -> void:
 
 func _process(_delta: float) -> void:
     if not is_visible_in_tree(): return
+    if _field == "resize_grip_px" and _views.has(_active) and _views[_active].in_transition():
+        queue_redraw()
     if Time.get_ticks_msec()>=_next_check:
         _next_check = Time.get_ticks_msec()+200
         _refresh_sources()
@@ -211,10 +213,10 @@ func _arrange(mode: String) -> void:
     _drag = false
     _snap_target = Rect2()
     mouse_default_cursor_shape = Control.CURSOR_MOVE if mode=="floating" else Control.CURSOR_ARROW
-    _place()
+    _place(true)
 
 
-func _place() -> void:
+func _place(animate := false) -> void:
     if _draft.is_empty() or not size.x or not size.y: return
     _density = Vector2(get_window().size)/get_viewport().get_visible_rect().size
     var screen := Rect2(Vector2.ZERO,(size*_density).floor())
@@ -248,12 +250,12 @@ func _place() -> void:
         if i==focused and _field in ["agent_window_fraction","preferred_tile_size_px"]:
             var extent: Vector2 = _room.size*_preview._agent_fraction if _field=="agent_window_fraction" else _room.size.min(_preview._tile_size)
             rect = Rect2(_room.get_center()-extent*.5,extent)
-        _show(_ids[i],rect)
+        _show(_ids[i], rect, animate)
     if _views.has(_active): _views[_active].move_to_front()
     queue_redraw()
 
 
-func _show(id: int, rect: Rect2) -> void:
+func _show(id: int, rect: Rect2, animate: bool) -> void:
     if not rect.has_area(): return
     var image: Texture2D
     var region: Rect2i
@@ -277,7 +279,7 @@ func _show(id: int, rect: Rect2) -> void:
     var window: FlatWindow = _views[id]
     _regions[id] = region
     window.highlight(id==_active)
-    window.present_preview(rect,image,region,title,_draft,_actual_size or id<0)
+    window.present_preview(rect, image, region, title, _draft, _actual_size or id < 0, animate)
     if id<0:
         var viewport: SubViewport = _builtins[id]
         var pixels := window.source.size.max(Vector2i(2,2))
@@ -330,24 +332,27 @@ func _gui_input(event: InputEvent) -> void:
         if event.pressed and _mode=="niri" and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
             var step := 1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
             _active = _ids[clampi(_ids.find(_active)+step,0,_ids.size()-1)]
-            _place()
+            _place(true)
             accept_event()
         if event.button_index!=MOUSE_BUTTON_LEFT: return
         if event.pressed:
             var point: Vector2 = event.position*_density
             for i in range(get_child_count()-1,-1,-1):
                 var view := get_child(i) as FlatWindow
-                if not view or not view.visible or not view.bounds.has_point(point): continue
+                if not view or not view.visible: continue
+                var presented := view.presented_frame()
+                if not presented.has_point(point): continue
                 _active = _views.find_key(view)
                 _drag = _mode=="floating"
-                _grab = point-view.bounds.position
-                _place()
+                if _drag and view.in_transition(): _floating[_active] = presented
+                _grab = point - presented.position
+                _place(not _drag)
                 break
         elif _drag:
             if _snap_target.has_area(): _floating[_active] = _snap_target
             _snap_target = Rect2()
             _drag = false
-            _place()
+            _place(true)
     if event is InputEventMouseMotion and _drag:
         var point: Vector2 = event.position*_density
         var frame: Rect2 = _views[_active].bounds
@@ -363,5 +368,5 @@ func _draw() -> void:
     elif _mode=="floating" and _field in ["snap_windows","snap_distance_px"] and _preview._snap:
         draw_rect(Rect2(_room.position/_density,Vector2(_preview._distance,_room.size.y)/_density),U.background(U.ACTIVE))
     if _field=="resize_grip_px" and _views.has(_active):
-        var frame: Rect2 = _views[_active].bounds.grow(_draft.resize_grip_px)
+        var frame: Rect2 = _views[_active].presented_frame().grow(_draft.resize_grip_px)
         draw_rect(Rect2(frame.position/_density,frame.size/_density),U.background(U.ACTIVE))

@@ -328,6 +328,95 @@
 +    if load("res://offline_sample.gd").omarchy_enabled(): return true
      return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
          and OS.get_environment("PUFFIN_WSLG") != "1"
+--- a/desktop/flat_window.gd
++++ b/desktop/flat_window.gd
+@@ -5,4 +5,5 @@
+ const HudMotion = preload("res://ui/hud_motion.gd")
+ const Config = preload("res://config/game_config.gd")
++const Platform = preload("res://desktop/platform.gd")
+ const Appearance = preload("res://desktop/window_appearance.gd")
+ const Layout = preload("res://desktop/window_layout.gd")
+@@ -62,7 +63,8 @@
+ var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
+ var _glyph: Variant = U.config_color(Appearance.SECTION, "button_icon_color", &"desktop.window_icon")
+-var _interaction = ClassDB.instantiate("LandsideWindowInteraction")
++# The trial still uses the monitor controls for island input, but has no client frames.
++var _interaction = null if Platform.trial() else ClassDB.instantiate("LandsideWindowInteraction")
+ var _drag: bool:
+-    get: return _interaction.dragging()
++    get: return _interaction != null and _interaction.dragging()
+ var _edge: Vector2:
+     get: return _interaction.edge()
+@@ -74,5 +76,5 @@
+ var _warning := ""
+ var _requested: Vector2i:
+-    get: return _interaction.requested()
++    get: return _interaction.requested() if _interaction else Vector2i.ZERO
+ var _mac := OS.get_name() == "macOS"
+ var _resize_timer: Timer
+@@ -86,5 +88,5 @@
+ var pending_place := {}
+ var _selected := true
+-var _frame_motion = ClassDB.instantiate("LandsideWindowMotion")
++var _frame_motion = null if Platform.trial() else ClassDB.instantiate("LandsideWindowMotion")
+ var _presented := Rect2()
+ var _presented_client := Rect2()
+@@ -163,5 +165,5 @@
+         _edge_actions.name = "WindowEdgeActions"
+         _edge_actions.hide()
+-    _interaction.set_backend(_mac, not _read_only and desk.feeds.nested)
++    if _interaction: _interaction.set_backend(_mac, not _read_only and desk.feeds.nested)
+     if not _read_only and desk.feeds.nested:
+         _resize_timer = Timer.new()
+@@ -221,6 +223,7 @@
+     # A modal picker needs its own Close button even when app titles are hidden.
+     var show_title: bool = _close_dialog.is_valid() or _appearance.show_title_bar
+-    _interaction.set_style(_grip, Vector2(_bar_min, _appearance.max_title_height_px), show_title,
+-        _appearance.border_width_px if _appearance.show_border else 0., _appearance.corner_radius_px, _appearance.corner_radius_fraction)
++    if _interaction:
++        _interaction.set_style(_grip, Vector2(_bar_min, _appearance.max_title_height_px), show_title,
++            _appearance.border_width_px if _appearance.show_border else 0., _appearance.corner_radius_px, _appearance.corner_radius_fraction)
+     _caption.add_theme_font_size_override("font_size", _appearance.title_text_px)
+     _caption.horizontal_alignment = ["left", "center", "right"].find(_appearance.get("title_alignment", "left"))
+@@ -308,5 +311,5 @@
+     _restore.erase(slot)
+     _restore_float.clear()
+-    _interaction.invalidate()
++    if _interaction: _interaction.invalidate()
+     allocated = Rect2()
+
+--- a/desktop/monitors.gd
++++ b/desktop/monitors.gd
+@@ -409,4 +409,5 @@
+
+ func cycle_app(direction: int) -> void:
++    if not app.allow_host_apps(): return
+     var order: Array[int] = []
+     if workspace: order = workspace.dock.window_order()
+--- a/ui/settings/window_preview.gd
++++ b/ui/settings/window_preview.gd
+@@ -2,4 +2,5 @@
+ ## Animated layout diagrams and a read-only view of the desktop window renderer.
+ const Feed := preload("res://ui/settings/window_feed.gd")
++const Platform := preload("res://desktop/platform.gd")
+ const U := preload("res://ui/paint.gd")
+ const Config := preload("res://config/game_config.gd")
+@@ -162,5 +163,6 @@
+             if not value is Color:continue
+         style[key] = value
+-    if not _feed:
++    # Draw the built-in diagrams in trials. The interactive guide still uses the live renderer.
++    if not _feed and not Platform.trial():
+         _feed = Feed.new()
+         add_child(_feed)
+@@ -180,4 +182,7 @@
+     var browser := str(data.value(data.fields["desktop.layout.default_browser"]))
+     _browser = L10n.text("System default") if browser == "system" else browser.capitalize()
++    if not _feed and changed == "default_window_layout":
++        layout(_layout, edge, visibility_mode)
++        return
+     var next := "frame"
+     if changed in ["tile_gap_px","margin_px"]:next = "spacing"
 --- a/desktop/desktop_keys.gd
 +++ b/desktop/desktop_keys.gd
 @@ -20,7 +20,8 @@

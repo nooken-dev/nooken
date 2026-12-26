@@ -220,8 +220,12 @@ func check_dock_visibility(id: int) -> void:
     await pause(.65)
     check(shelf.visible and is_instance_valid(shelf.menu),"An open dock menu keeps Auto-hide from dismissing it")
     await keyboard(KEY_ESCAPE)
-    await pause(.8)
-    check(not shelf.visible and space.views[id].bounds == panel_frame,
+    var deadline := Time.get_ticks_msec() + 1500
+    var stationary := true
+    while shelf.visible and Time.get_ticks_msec() < deadline:
+        if space.views[id].bounds != panel_frame: stationary = false
+        await process_frame
+    check(not is_instance_valid(shelf.menu) and not shelf.visible and stationary and space.views[id].bounds == panel_frame,
         "Leaving the dock hides it again without moving the window")
     space.set_dock_position("bottom")
     edge.y = root.get_visible_rect().size.y - 2.
@@ -362,13 +366,35 @@ func drag_dock(source: Control, target: Vector2, hold := 0., feedback := false) 
     if feedback:
         check(root.gui_is_dragging() and source.modulate.a < 1., "Dragging keeps a faded copy of the source row")
     var name_ := source.name
+    var released := Time.get_ticks_msec()
     await _button(target, MOUSE_BUTTON_LEFT, false)
     if feedback:
-        await process_frame
-        await process_frame
-        var moved := game.ui.find_child(name_,true,false) as Control
-        check(moved and moved.position.length_squared() > 1., "The reordered row animates from its drop position")
-    await pause(.2)
+        await check_row_motion(name_, released)
+    else:
+        await pause(.2)
+
+
+func check_row_motion(row_name: StringName, released: int) -> void:
+    # The editor defers rebuilding the list, then starts the tween after layout.
+    # Sample painted frames and allow for scheduling the first and last draw.
+    var duration := roundi(1000. * DockPaint.seconds(preload("res://ui/settings/dock_editor.gd").REORDER_SECONDS))
+    var deadline := released + duration + 750
+    var displaced := -1
+    var settled := -1
+    var peak := 0.
+    while Time.get_ticks_msec() < deadline:
+        await RenderingServer.frame_post_draw
+        var row := game.ui.find_child(row_name, true, false) as Control
+        if not row or not row.is_visible_in_tree(): continue
+        peak = maxf(peak, row.position.length())
+        if displaced < 0 and peak > 1.: displaced = Time.get_ticks_msec()
+        if displaced >= 0 and row.position.is_zero_approx():
+            settled = Time.get_ticks_msec()
+            break
+    var elapsed := settled - released
+    print("MEASURE dock_reorder duration_ms=",duration," elapsed_ms=",elapsed," peak_px=",peak)
+    check(displaced >= 0 and settled > displaced and elapsed >= duration * .75 and settled <= deadline,
+        "The reordered row animates from its drop position and settles at the destination")
 
 
 func scroll_wheel(at: Vector2, button: MouseButton) -> void:

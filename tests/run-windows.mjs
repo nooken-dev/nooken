@@ -40,7 +40,7 @@ function inspect(output) {
   for (const part of output.split(/\r?\n/)) {
     const palette = part.match(/^UI PALETTE (\d+) individual colors, (\d+) visible paint checks, (\d+) contrast checks, \d+ failures$/)
     if (palette) results.push(...palette.slice(1).map(Number))
-    const count = part.match(/^(?:QA checks|Checks)\s+(\d+)/i) || part.match(/(\d+) checks, \d+ (?:errors|failures)/i) || part.match(/ECOLOGY QA \d+\/(\d+)/) || part.match(/^(?:Reply QA|DESKS)\s+(\d+) passed, 0 failed/) || part.match(/^(?:Cabinet QA|Mail run|Shelf) \d+\/(\d+)/)
+    const count = part.match(/^(?:Dwindle|Window layout) checks (\d+) failures 0$/) || part.match(/^(?:QA checks|Checks)\s+(\d+)/i) || part.match(/(\d+) checks, \d+ (?:errors|failures)/i) || part.match(/ECOLOGY QA \d+\/(\d+)/) || part.match(/^(?:Reply QA|DESKS)\s+(\d+) passed, 0 failed/) || part.match(/^(?:Cabinet QA|Mail run|Shelf) \d+\/(\d+)/)
     if (count) results.push(Number(count[1]))
   }
   return results.reduce((n,k)=>n+k,0) || (output.match(/^PASS\b/gm)||[]).length
@@ -83,7 +83,7 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
 }
 
 
-const headless=new Set(['people_test','seed_test','services_test','layout_window_test','desktop_geometry_test','spatial_gesture_test'])
+const headless=new Set(['people_test','seed_test','services_test','layout_window_test','window_layout_test','dwindle_test','desktop_geometry_test','spatial_gesture_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
@@ -98,6 +98,12 @@ const pluginSuites = {
 }
 for (const name of nightly) {
     if(!picked(name)||['t3_test','linux_pdf_test'].includes(name))continue
+    if (name === 'niri_layout_test') {
+        const reason = 'niri_layout_test needs Wayland clients. Run tests/linux/window_management_suites.py on Linux.'
+        if (single.length) throw Error(reason)
+        console.log('skip',reason)
+        continue
+    }
     const missing = Object.keys(pluginSuites).find(plugin => pluginSuites[plugin].includes(name) && !plugins.includes(plugin))
     if (missing) {
         console.log('skip',name,'requires the external',missing,'plugin')
