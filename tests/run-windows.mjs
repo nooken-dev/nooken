@@ -83,7 +83,7 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
 }
 
 
-const headless=new Set(['people_test','seed_test','services_test','layout_window_test','window_layout_test','dwindle_test','desktop_geometry_test','spatial_gesture_test'])
+const headless=new Set(['people_test','seed_test','services_test','window_layout_test','dwindle_test','desktop_geometry_test','spatial_gesture_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
@@ -98,8 +98,11 @@ const pluginSuites = {
 }
 for (const name of nightly) {
     if(!picked(name)||['t3_test','linux_pdf_test'].includes(name))continue
-    if (name === 'niri_layout_test') {
-        const reason = 'niri_layout_test needs Wayland clients. Run tests/linux/window_management_suites.py on Linux.'
+    // Only the Linux player provides the nested workspace and Wayland seat.
+    const source = readFileSync(join(project,'qa',name+'.gd'),'utf8')
+    if (['crew_cast_test','displays_test','sound_sources_test','worker_attention_test'].includes(name)
+        || /^extends "res:\/\/qa\/(?:managed_windows|desktop_shortcuts|app_pacing)\.gd"/.test(source)) {
+        const reason = name+' needs a Wayland workspace. See tests/linux/window_management/README.md and scripts/launch/linux.sh.'
         if (single.length) throw Error(reason)
         console.log('skip',reason)
         continue
@@ -118,7 +121,7 @@ for (const name of nightly) {
         ? {...env,PUFFIN_WORKSPACE_QA:mkdtempSync(join(profiles,'workspace.')).replaceAll('\\','/')}
         : env
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task],{childEnv})
-    if(!await test(name,[]))continue
+    if(!await test(name,name==='layout_window_test'?['--native']:[]))continue
     if(name==='window_media_test'){
         const profile=readFileSync(join(report,name+'.log'),'utf8').split(/\r?\n/).find(line=>line.startsWith('WINDOW_MEDIA_PROFILE '))
         if(!profile)throw Error('Missing isolated media test profile')

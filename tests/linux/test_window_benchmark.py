@@ -1,0 +1,191 @@
+"""Regression checks for the paired measurements and isolated Wayland harness."""
+
+import argparse
+import json
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+# Import the same executable modules as the command-line runners.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import window_benchmark as benchmark
+    import window_displays as displays
+    import window_management as scenario
+    import window_management_suites as suites
+finally:
+    sys.path.pop(0)
+
+
+def measured_run():
+    return {"dimensions": [960, 540], "configuration": ["renderer", 60], "fps": 60.0}
+
+
+def scenario_report():
+    operations = ("splits", "swap", "fullscreen", "floating", "scroll", "stack", "restore", "workspaces", "close")
+    return {
+        "draws_us": [index * 10000 for index in range(18)] + [500000],
+        "operations": [{"name": name, "begin": 2 * index, "end": 2 * index + 3} for index, name in enumerate(operations)],
+        "transitions": {
+            name: {"start": 100, "target": 300, "begin": 1, "positions": [100, 100, 100, 180, 260, 300, 300]}
+            for name in ("Flip", "Swap", "Fullscreen", "Scroll")
+        },
+    }
+
+
+class Measurements(unittest.TestCase):
+    def test_pair_order_alternates_and_keeps_each_build_once(self):
+        self.assertEqual(list(benchmark.pairs(3)), [
+            (1, ("before", "after")), (2, ("after", "before")), (3, ("before", "after")),
+        ])
+
+    def test_samples_retain_median_and_spread(self):
+        pairs = [{"before": measured_run(), "after": measured_run() | {"fps": value}} for value in (50, 70, 51, 58)]
+        summary = benchmark.summarize(pairs, ["fps"])
+        self.assertEqual(summary["after"]["fps"], {"min": 50, "median": 54.5, "max": 70})
+        self.assertEqual(summary["before"]["fps"]["median"], 60)
+
+    def test_unmatched_samples_different_renderers_and_invalid_readings_fail(self):
+        run = measured_run()
+        for invalid in (
+            [], [{"before": run}], [{"before": run, "after": run | {"dimensions": [640, 480]}}],
+            [{"before": run, "after": run | {"configuration": ["changed", 60]}}],
+            [{"before": run, "after": run | {"fps": 0}}],
+            [{"before": run, "after": run | {"fps": float("inf")}}],
+            [{"before": run, "after": run | {"fps": float("nan")}}],
+        ):
+            with self.subTest(samples=invalid), self.assertRaises(ValueError):
+                benchmark.summarize(invalid, ["fps"])
+
+    def test_close_and_pointer_setup_are_separate_from_visible_movement(self):
+        report = scenario_report()
+        scenario.summarize_draws(report, False)
+        self.assertEqual(report["interactive"]["intervals"], 16)
+        self.assertEqual(report["interactive"]["fps"], 100)
+        self.assertLess(report["total"]["fps"], 100)
+        self.assertEqual(report["transitions"]["Flip"]["movement"]["elapsed_ms"], 30)
+        self.assertEqual(report["transitions"]["Swap"]["movement"]["frame_ms_p95"], 10)
+
+    def test_instant_change_records_just_the_single_presentation_interval(self):
+        report = scenario_report()
+        report["transitions"]["Flip"]["positions"] = [100, 100, 300, 300]
+        scenario.summarize_draws(report, False)
+        self.assertEqual(report["transitions"]["Flip"]["movement"]["intervals"], 1)
+
+    def test_invalid_and_truncated_traces_can_never_be_published(self):
+        for change in (
+            lambda report: report["draws_us"].__setitem__(3, 0),
+            lambda report: report["operations"].pop(2),
+            lambda report: report["operations"][-1].update(end=60),
+            lambda report: report["transitions"].pop("Swap"),
+            lambda report: report["transitions"]["Scroll"].update(positions=[100] * 3),
+            lambda report: report["transitions"]["Flip"].update(positions=[100, float("nan"), 300]),
+            lambda report: report["transitions"]["Fullscreen"].update(begin=-1),
+        ):
+            report = scenario_report()
+            change(report)
+            with self.assertRaises(ValueError):
+                scenario.summarize_draws(report, False)
+        with self.assertRaises(ValueError):
+            scenario.summarize_draws(scenario_report(), True)
+
+    def test_mismatched_build_hash_is_a_hard_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            report = {"screen": 0, "capture": False, "motion": "normal", "sha256": {"bridge": "other"}}
+            (folder / "metrics.json").write_text(json.dumps(report))
+            options = argparse.Namespace(out=folder.parent, godot=folder, before=folder)
+            with patch.object(subprocess, "run"), self.assertRaisesRegex(ValueError, "bridge changed"):
+                benchmark.game_run(options, "before", 0, folder.name, {"bridge": "expected"})
+
+    def test_display_comparison_requires_the_same_game_surface_and_both_samples(self):
+        def line(label, width=1440):
+            return "DISPLAY_PACING " + json.dumps({
+                "configuration": label, "size": [width, 900], "intervals": 240, "fps": 60, "frame_ms_p95": 17.25,
+            })
+        single, dual = line("one output"), line("two outputs")
+        self.assertEqual(len(displays.pacing(single + "\n" + dual)), 2)
+        for data in (single, single + "\n" + single, single + "\n" + line("two outputs", 960)):
+            with self.assertRaises(ValueError):
+                displays.pacing(data)
+
+
+class SuiteRunner(unittest.TestCase):
+    def test_summary_must_account_for_every_engine_invocation(self):
+        first = "QA checks 44 issues 0\n"
+        second = "QA checks 8 issues 0\n"
+        self.assertFalse(suites.counts("keybindings", first))
+        self.assertFalse(suites.counts("files", first + second))
+        self.assertEqual(suites.counts("keybindings", first + second), {"checks": 52, "issues": 0})
+        self.assertEqual(suites.counts("keybindings", "QA checks 7 issues 1\n" + second)["issues"], 1)
+        self.assertEqual(suites.counts("dwindle_test", "Dwindle checks 124 failures 0")["checks"], 124)
+        self.assertFalse(suites.counts("focus", "QA checks 0 issues 0"))
+
+    def test_private_home_exposes_the_launcher_without_sharing_browser_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profile = root / "actual"
+            launcher = profile / ".local/bin/puffin-firefox"
+            launcher.parent.mkdir(parents=True)
+            launcher.touch()
+            (profile / ".mozilla").mkdir()
+            home = root / "scratch"
+            with patch.object(Path, "home", return_value=profile):
+                suites.link_packages(home, suites.BROWSER)
+            self.assertTrue((home / ".local/bin/puffin-firefox").samefile(launcher))
+            self.assertFalse((home / ".mozilla").exists())
+            self.assertFalse((home / ".local").is_symlink())
+
+    def test_direct_pacing_is_requested_only_on_dozen_under_wslg(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            options = argparse.Namespace(godot=root / "godot", build=root / "build")
+            for wsl, driver in (("1", "1"), ("1", "0"), ("0", "1"), ("0", "0")):
+                config = root / "game.toml"
+                config.write_text("[game.session]\n")
+                env = {
+                    "HOME": str(root), "PUFFIN_WSLG": wsl, "PUFFIN_DOZEN": driver,
+                    "PUFFIN_GAME_CONFIG": str(config), "PUFFIN_PROJECT": str(root / "empty"),
+                    "PUFFIN_DIRECT_WAYLAND": "0",
+                }
+                with patch.object(Path, "home", return_value=root), patch.object(suites, "run_game") as run:
+                    suites.application_suite("pacing", options, env, root / "game.log")
+                run.assert_called_once()
+                command, session, _ = run.call_args.args
+                self.assertEqual(command[:2], ["dbus-run-session", "--"])
+                self.assertEqual(command[-1], "--test-pacing")
+                self.assertEqual(session.get("PUFFIN_PACING_CHECK") == "1", wsl == driver == "1")
+                self.assertEqual(session["PUFFIN_DIRECT_WAYLAND"] == "1", wsl == driver == "1")
+                self.assertEqual(session["PUFFIN_PLAYER_BUILD"], str(root / "build"))
+
+
+class Isolation(unittest.TestCase):
+    def test_inherited_display_fd_and_host_integration_do_not_follow_the_private_seat(self):
+        with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX) as server:
+            root = Path(directory)
+            display = root / "wayland-test"
+            server.bind(str(display))
+            session = {
+                "WSL_INTEROP": "unused", "WSL_DISTRO_NAME": "unused", "WAYLAND_SOCKET": "5",
+                "SSH_AUTH_SOCK": "unused", "DISPLAY": ":42", "DBUS_SESSION_BUS_ADDRESS": "unused",
+                "PUFFIN_GAME_CONFIG": "unused", "HOME": "unused", "SWAYSOCK": "unused",
+            }
+            env = scenario.environment(root, root / "bridge", root / "godot", "reduced", display=display, session=session)
+            for key in session.keys() - {"HOME", "PUFFIN_GAME_CONFIG"}:
+                self.assertNotIn(key, env)
+            self.assertEqual(Path(env["HOME"]), root / "home")
+            self.assertEqual(Path(env["WAYLAND_DISPLAY"]), display)
+            self.assertIn("reduced_motion = true", Path(env["PUFFIN_GAME_CONFIG"]).read_text())
+
+    def test_error_or_leaked_instance_invalidates_a_successful_exit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "game.log"
+            for failure in ("FAIL lost focus", "SCRIPT ERROR: invalid geometry", "WARNING: ObjectDB instances leaked at exit", "missing summary"):
+                result = failure if failure == "missing summary" else failure + "\nQA checks 4 issues 0"
+                command = [sys.executable, "-c", f"print({result!r})"]
+                with self.assertRaises(RuntimeError):
+                    scenario.run_game(command, {}, log)

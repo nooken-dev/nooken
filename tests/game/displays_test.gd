@@ -27,6 +27,8 @@ func exercise() -> void:
         "The companion Launcher targets another connected display")
     var left: Dictionary = first.outputs[0]
     var right: Dictionary = first.outputs[1]
+    if "--check-seat" in OS.get_cmdline_user_args():
+        await _keyboard_focus(right if first.game == left.name else left)
     var before := _positions(first)
     var overlap := before.duplicate()
     overlap[right.name] = overlap[left.name]
@@ -110,8 +112,6 @@ func exercise() -> void:
         game.close_all()
         await process_frame
         check(launcher.get_viewport() == root, "The Launcher returns to the main game window on close")
-        if game.monitors.workspace.Apps.available("terminal"):
-            await _check_hosted_window(right.name, host)
         var camera = host.camera
         var connected: Dictionary = restored.outputs.filter(func(output: Dictionary) -> bool: return output.name == right.name).front()
         check(is_instance_valid(camera) and camera.get_viewport() == host and host.dock.get_viewport() == host and
@@ -144,13 +144,23 @@ func exercise() -> void:
         await create_timer(1.).timeout
         camera = host.camera
         check(is_instance_valid(camera) and camera.viewpoint.is_equal_approx(parked), "The display keeps its viewpoint when the live renderer is reopened")
+        if "--gallery" in OS.get_cmdline_user_args() or game.monitors.workspace.Apps.available("terminal"):
+            await _check_hosted_window(right.name, host)
     if "--measure-displays" in OS.get_cmdline_user_args(): await _measure("two outputs")
     await done()
 
 
 func _check_hosted_window(output: String, host: Window) -> void:
     var space = game.monitors.workspace
-    var opened: bool = space.launch("terminal", computer_profile("shore"), true)
+    var kind := "terminal"
+    var gallery := "--gallery" in OS.get_cmdline_user_args()
+    if gallery:
+        var candidates: Array = space.Apps.entries().filter(func(item): return item[1] == "Harbor" and space.Apps.desktop_id(item[0]))
+        if candidates.size() != 1:
+            check(false, "The private application catalog contains the Harbor viewer")
+            return
+        kind = candidates.front()[0]
+    var opened: bool = space.launch(kind, computer_profile("shore"), true)
     check(opened, "Start a real app in the game desktop")
     if not opened: return
     var slot: int = game.monitors.selected
@@ -159,7 +169,7 @@ func _check_hosted_window(output: String, host: Window) -> void:
         await process_frame
     var view: Control = space.views.get(slot)
     if not is_instance_valid(view) or not game.feeds.texture(slot):
-        check(false, "The terminal has a game window and a live feed")
+        check(false, "The app has a game window and a live feed")
         return
     var token: String = game.feeds.info(slot).token
     check(game.companions.move_app(slot, output, Vector2(180, 165)), "Move the app to a companion display")
@@ -168,6 +178,21 @@ func _check_hosted_window(output: String, host: Window) -> void:
         "The same FlatWindow node and opened client move to the companion viewport")
     check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Landside app · "),
         "The window is absent from the outer compositor's toplevels")
+    if gallery:
+        host.apps.zoom(slot, true)
+        var fills_host := func(): return host.apps.fullscreen_id == slot and not view.in_transition() and not view.resizing() \
+            and view.source.size == host.size and view.presented_frame() == Rect2(Vector2.ZERO, Vector2(host.size))
+        if await _wait_for(fills_host, "Fullscreen uses the companion's resolution and origin"):
+            await _viewer_input(slot, view, host)
+        host.apps.zoom(slot, true)
+        await _wait_for(func(): return host.apps.fullscreen_id < 0 and not view.in_transition() and not view.resizing(),
+            "Leave fullscreen on the companion")
+        var page: int = host.apps.page
+        host.apps.choose_page(page + 1)
+        check(not view.visible and slot in space.covered_slots(), "Other companion pages stop full-rate uploads")
+        check(game.feeds.cursor.custom_viewport == root, "Changing the companion page returns the pointer canvas to the game")
+        host.apps.choose_page(page)
+        check(view.visible and slot not in space.covered_slots(), "Returning to the app's page restores updates")
     host.apps.minimize(slot)
     check(host.windows[slot].hidden and not view.visible, "Minimize to the companion game dock")
     host.task_action(slot, "focus")
@@ -175,8 +200,74 @@ func _check_hosted_window(output: String, host: Window) -> void:
         "The companion dock restores the same window")
     check(game.companions.bring_home(slot, true, Vector2(180, 165)) and space.views.get(slot) == view and view.get_viewport() == root,
         "Returning the window reattaches the same FlatWindow in the main game")
+    if gallery:
+        check(game.companions.move_app(slot, output), "Hand off the surviving app again before disconnect")
+        _sway(["output " + output + " disable"])
+        var recovered := func(): return not game.companions.has_app(slot) and space.views.get(slot) == view \
+            and view.get_viewport() == root and game.feeds.info(slot).get("token") == token
+        if await _wait_for(recovered, "Disconnecting the companion recovers the same client and window"):
+            check(game.feeds.cursor.custom_viewport == root, "Disconnect keeps the pointer on a live viewport")
+            space.open_view(slot)
+            if await _wait_for(func(): return game.feeds.active == slot and view.visible and not view.in_transition() \
+                    and not view.resizing(), "Recover keyboard focus on the surviving display"):
+                await _viewer_input(slot, view, root)
+        _sway(["output " + output + " enable"])
+        if await _wait_for(func(): return game.companions._docks.has(output), "Reconnect the companion after app recovery"):
+            check(not game.companions.has_app(slot) and space.views.get(slot) == view, "Reconnect does not steal the recovered client")
     game.feeds.close_app(slot)
     await create_timer(.35).timeout
+
+
+func _wait_for(condition: Callable, label: String) -> bool:
+    var deadline := Time.get_ticks_msec() + 6000
+    while not condition.call() and Time.get_ticks_msec() < deadline:
+        await process_frame
+    var ready: bool = condition.call()
+    check(ready, label)
+    return ready
+
+
+func _keyboard_focus(other: Dictionary) -> void:
+    var point := Vector2i(other.rect.x + other.rect.width / 2, other.rect.y + other.rect.height / 2)
+    var moved: Variant = _sway(["seat seat0 cursor set %d %d" % [point.x,point.y]])
+    check(moved is Array and moved.size() == 1 and moved[0].get("success",false), "Move the pointer to the companion output")
+    await process_frame
+    var presses: Array[bool] = []
+    var record := func(event: InputEvent):
+        if event is InputEventKey and event.keycode == KEY_F13 and not event.echo:
+            presses.append(event.pressed)
+    root.window_input.connect(record)
+    var sent := OS.execute("wtype",["-k","F13"])
+    if sent == 0:
+        await _wait_for(func(): return presses.size() >= 2, "The private seat delivered a key press and release")
+    root.window_input.disconnect(record)
+    check(sent == 0 and presses == [true,false] and root.has_focus(),
+        "The keyboard stays with the game across outputs")
+
+
+func _viewer_input(slot: int, view: Control, host: Window) -> void:
+    var pixel: Vector2i = view.source.position + view.source.size / 3
+    var point: Vector2 = view.point_for(Vector2(pixel))
+    for pressed in [true, false]:
+        var mouse := InputEventMouseButton.new()
+        mouse.position = point
+        mouse.global_position = point
+        mouse.button_index = MOUSE_BUTTON_LEFT
+        mouse.pressed = pressed
+        host.push_input(mouse, true)
+        await process_frame
+    var picked := "Harbor picked %d %d" % [pixel.x, pixel.y]
+    if not await _wait_for(func(): return picked in game.feeds.info(slot).get("title", ""),
+            "The viewer receives the exact pixel on " + host.title): return
+    for pressed in [true, false]:
+        var key := InputEventKey.new()
+        key.pressed = pressed
+        key.keycode = KEY_F
+        key.physical_keycode = KEY_F
+        host.push_input(key, true)
+        await process_frame
+    await _wait_for(func(): return "Harbor cleared" in game.feeds.info(slot).get("title", ""),
+        "The viewer receives keyboard input on " + host.title)
 
 
 func _positions(status: Dictionary) -> Dictionary:
@@ -204,5 +295,8 @@ func _measure(label: String) -> void:
         intervals.append(now - previous)
         previous = now
     intervals.sort()
-    print("Display pacing %s %s: %.1f FPS, %.1f ms p95" % [label, root.size,
-        intervals.size() * 1000000. / (previous - start), intervals[floori((intervals.size() - 1) * .95)] * .001])
+    print("DISPLAY_PACING ", JSON.stringify({
+        "configuration": label, "size": [root.size.x, root.size.y], "intervals": intervals.size(),
+        "fps": intervals.size() * 1000000. / (previous - start),
+        "frame_ms_p95": intervals[ceili(intervals.size() * .95) - 1] * .001,
+    }))

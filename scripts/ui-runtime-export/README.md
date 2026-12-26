@@ -8,6 +8,17 @@ The Project drawer in the bundled game uses an empty project and the bundled isl
 
 Use Python 3.11 or later with Git, the Godot `4.8.stable.official.6b1d9928d` console executable, the official 4.8-stable export templates, and a built Landside Rust bridge for the native executable. A Windows executable and library can also run from WSL using Windows interop. Use a new output directory.
 
+The offline interactive guide uses Godot’s dynamic-linking template and the [same Rust window manager](../../platform/window-manager/) as the desktop game. Activate Emscripten 6.0.12 and install the pinned Rust toolchain before building the guide.
+
+```sh
+./emsdk install 6.0.12
+./emsdk activate 6.0.12
+source ./emsdk_env.sh
+rustup toolchain install nightly-2026-04-10 --profile minimal --component rust-src --target wasm32-unknown-emscripten
+```
+
+Run the Emscripten commands from your emsdk directory, then return to the game checkout for the export. Use `--web-window-manager /path/to/library.wasm` to supply a previously built side module from the same revision. The `--trial-site` build uses the regular Web template and omits native desktop functionality.
+
 ```sh
 python3 scripts/ui_runtime_export.py \
   --godot /path/to/godot-4.8 \
