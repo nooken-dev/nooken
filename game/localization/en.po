@@ -3035,11 +3035,11 @@ msgstr "Clear queue"
 msgid "Clear selection"
 msgstr "Clear selection"
 
-msgid "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
-msgstr "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
+msgid "End the depth fog ramp in metres (default 86, above fog_start and at most 170). Updates on save."
+msgstr "End the depth fog ramp in metres (default 86, above fog_start and at most 170). Updates on save."
 
-msgid "Clear-weather distance in metres at which depth fog starts, 0–100."
-msgstr "Clear-weather distance in metres at which depth fog starts, 0–100."
+msgid "Start clear-weather depth fog in metres (default 12, 0–100). Updates on save."
+msgstr "Start clear-weather depth fog in metres (default 12, 0–100). Updates on save."
 
 msgid "Cleared %d pieces   ·   Ctrl + Z to undo"
 msgstr "Cleared %d pieces   ·   Ctrl + Z to undo"
@@ -5843,23 +5843,23 @@ msgstr "Hex color of the lights illuminating the room shell."
 msgid "Hex color of the pier lantern."
 msgstr "Hex color of the pier lantern."
 
-msgid "Hex fog color for day."
-msgstr "Hex fog color for day."
+msgid "Day haze in sRGB hex (default #9fc3e7). Updates on save."
+msgstr "Day haze in sRGB hex (default #9fc3e7). Updates on save."
 
-msgid "Hex fog color for night."
-msgstr "Hex fog color for night."
+msgid "Night haze in sRGB hex (default #44659a). Updates on save."
+msgstr "Night haze in sRGB hex (default #44659a). Updates on save."
 
-msgid "Hex fog color for sunset."
-msgstr "Hex fog color for sunset."
+msgid "Sunset haze in sRGB hex (default #ff9ca5). Updates on save."
+msgstr "Sunset haze in sRGB hex (default #ff9ca5). Updates on save."
 
-msgid "Hex sun color for day."
-msgstr "Hex sun color for day."
+msgid "Day sun in sRGB hex (default #ffe6b9). Updates on save."
+msgstr "Day sun in sRGB hex (default #ffe6b9). Updates on save."
 
 msgid "Hex sun color for night."
 msgstr "Hex sun color for night."
 
-msgid "Hex sun color for sunset."
-msgstr "Hex sun color for sunset."
+msgid "Sunset sun in sRGB hex (default #ff9f64). Updates on save."
+msgstr "Sunset sun in sRGB hex (default #ff9f64). Updates on save."
 
 msgid "Hex tint mixed into the outdoor fog in rain."
 msgstr "Hex tint mixed into the outdoor fog in rain."
@@ -6788,8 +6788,8 @@ msgstr "Linear RGB in the 0–1 range for near-shore water in Coral Cove."
 msgid "Linear RGB in the 0–1 range for near-shore water in Misty Inlet."
 msgstr "Linear RGB in the 0–1 range for near-shore water in Misty Inlet."
 
-msgid "Linear RGB in the 0–1 range for near-shore water in Nooken."
-msgstr "Linear RGB in the 0–1 range for near-shore water in Nooken."
+msgid "Lagoon in linear RGB, 0–1 (default [0.009, 0.259, 0.351]). Updates on save."
+msgstr "Lagoon in linear RGB, 0–1 (default [0.009, 0.259, 0.351]). Updates on save."
 
 msgid "Linear RGB in the 0–1 range for the ocean's foam."
 msgstr "Linear RGB in the 0–1 range for the ocean's foam."
@@ -6806,8 +6806,8 @@ msgstr "Linear RGB in the 0–1 range for the water immediately beside Coral Cov
 msgid "Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach."
 msgstr "Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach."
 
-msgid "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken."
-msgstr "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken."
+msgid "Beach shallows in linear RGB, 0–1 (default [0.068, 0.516, 0.398]). Updates on save."
+msgstr "Beach shallows in linear RGB, 0–1 (default [0.068, 0.516, 0.398]). Updates on save."
 
 msgid "Linear RGB in the 0–1 range for water farther from the Alpine Lake shore."
 msgstr "Linear RGB in the 0–1 range for water farther from the Alpine Lake shore."
@@ -6821,11 +6821,11 @@ msgstr "Linear RGB in the 0–1 range for water farther from the Coral Cove shor
 msgid "Linear RGB in the 0–1 range for water farther from the Misty Inlet shore."
 msgstr "Linear RGB in the 0–1 range for water farther from the Misty Inlet shore."
 
-msgid "Linear RGB in the 0–1 range for water farther from the Nooken shore."
-msgstr "Linear RGB in the 0–1 range for water farther from the Nooken shore."
+msgid "Open bay in linear RGB, 0–1 (default [0.006, 0.082, 0.289]). Updates on save."
+msgstr "Open bay in linear RGB, 0–1 (default [0.006, 0.082, 0.289]). Updates on save."
 
-msgid "Linear RGB in the 0–1 range for water near the horizon in every region."
-msgstr "Linear RGB in the 0–1 range for water near the horizon in every region."
+msgid "Horizon in every region, linear RGB, 0–1 (default [0.064, 0.195, 0.433]). Updates on save."
+msgstr "Horizon in every region, linear RGB, 0–1 (default [0.064, 0.195, 0.433]). Updates on save."
 
 msgid "Linear RGB, with components 0–1, for a blocked destination's outline."
 msgstr "Linear RGB, with components 0–1, for a blocked destination's outline."
@@ -10628,8 +10628,8 @@ msgstr "Shallow surf line beside the beach on the Misty Inlet map."
 msgid "Shape a room"
 msgstr "Shape a room"
 
-msgid "Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog farther away."
-msgstr "Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog farther away."
+msgid "Depth fog curve (default 1.04, 0.1–4). Higher values push haze back. Updates on save."
+msgstr "Depth fog curve (default 1.04, 0.1–4). Higher values push haze back. Updates on save."
 
 msgid "Share"
 msgstr "Share"
@@ -11549,8 +11549,8 @@ msgstr "Strength of the screen-edge vignette outdoors, 0–0.5."
 msgid "Strength of the sun by day in the cutaway room, 0–5."
 msgstr "Strength of the sun by day in the cutaway room, 0–5."
 
-msgid "Strength of the sun by day outdoors, 0–5."
-msgstr "Strength of the sun by day outdoors, 0–5."
+msgid "Outdoor daytime sun energy (default 1.54, 0–5). Updates on save."
+msgstr "Outdoor daytime sun energy (default 1.54, 0–5). Updates on save."
 
 msgid "Studio"
 msgstr "Studio"
