@@ -1,0 +1,7 @@
+--- a/src/rust_connection/stream.rs
++++ b/src/rust_connection/stream.rs
+@@ -294,3 +294,3 @@
+         loop {
+-            match sendmsg(fd, iov, cmsgs, flags) {
++            match sendmsg(fd, iov, cmsgs, flags | SendFlags::NOSIGNAL) {
+                 Ok(n) => return Ok(n),

@@ -32,11 +32,15 @@ The default output is `platform/linux/compositor/build/libpuffin_wayland.so`. Us
 [Smithay source](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12).
 Make calls the script before Cargo. Run `make -C platform/linux/compositor prepare`
 before invoking Cargo directly in a fresh checkout. The first build needs
-network access for this archive and the locked Cargo dependencies.
+network access for the source archives and locked Cargo dependencies.
 The source cache lives under `$XDG_CACHE_HOME/puffin/smithay` and is keyed
 by revision and the three local patches. They let the host manage Xwayland's
 socket and child, observe seat selection changes and drain completed shared
 memory releases when a display shuts down.
+The same script pins [x11rb 0.14.0](https://crates.io/crates/x11rb/0.14.0)
+and [sets `MSG_NOSIGNAL`](x11rb-nosignal.patch) on its socket writes. If
+Xwayland exits first, the window manager receives a broken pipe error and
+Godot survives. The host's signal handlers remain untouched.
 
 The server runs in the Rust library. Direct presentation borrows Godot's
 display and surface through the host's shared `libwayland-client.so.0`.

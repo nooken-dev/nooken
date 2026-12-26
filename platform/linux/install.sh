@@ -153,7 +153,7 @@ if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
   prepare_rust
   if [[ $mode == dedicated && -z ${GODOT:-} ]]; then
     engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine/godot-4.8"
-    if [[ ! -x $engine_cache || ! -f $engine_cache.wayland-companions || $engine_cache -nt $engine_cache.wayland-companions ]]; then
+    if [[ ! -x $engine_cache || ! -f $engine_cache.wayland-focus || $engine_cache -nt $engine_cache.wayland-focus ]]; then
       if [[ $distro == ubuntu ]]; then install_packages scons python3-zstandard
       else install_packages scons python-zstandard
       fi

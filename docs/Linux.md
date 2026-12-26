@@ -317,6 +317,8 @@ With the patched engine Landside sends app-provided cursor images straight to th
 
 The [startup fix](../platform/linux/godot-4.8-wayland-startup.patch) makes attention requests safe when the compositor has no activation service or seat. It reports optional protocol status with `--verbose` and still warns if no window decorations are available. WSLg uses libdecor for window controls and Wayland frame callbacks for VSync. Per-window icons and app-requested activation depend on the host compositor.
 
+The [keyboard focus patch](../platform/linux/godot-4.8-wayland-focus.patch) makes `Window.has_focus()` track Wayland keyboard enter and leave events. A chooser can keep handling keys while the pointer is over another monitor. Rebuild older private engines to include this fix.
+
 The [companion window patch](../platform/linux/godot-4.8-wayland-companions.patch) lets the dedicated Wayland session place a live Godot dock above apps and the shared island camera behind them. The packaged Linux player includes this engine. Choose a display under **Settings → Displays → Secondary display view** to use the live camera, the island wallpaper, or a solid color. Live views start at full resolution and remember a separate angle for each display.
 
 ```sh

@@ -78,7 +78,7 @@ jobs:
           engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
           if [[ ! -x $engine ]]; then JOBS="$(nproc)" bash platform/linux/build-godot.sh; fi
           install -Dm755 "$engine" build/engine/godot
-          touch build/engine/godot{.cursor-fd-fixed,.wayland-displays,.wayland-companions}
+          touch build/engine/godot{.cursor-fd-fixed,.wayland-displays,.wayland-companions,.wayland-focus}
       - name: Build and boot-test the Linux player
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"

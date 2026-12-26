@@ -10,7 +10,10 @@ name = "puffin_wayland"
 crate-type = ["cdylib", "rlib"]
 
 [workspace]
-exclude = ["target/smithay"]
+exclude = ["target/smithay", "target/x11rb"]
+
+[patch.crates-io]
+x11rb = { path = "target/x11rb" }
 
 [features]
 default = ["gpu", "xwayland"]

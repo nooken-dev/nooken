@@ -332,6 +332,34 @@ impl XwmHandler for Shell {
 mod tests {
     use super::*;
 
+    /// Godot leaves SIGPIPE at its default action. Rust test binaries normally
+    /// ignore it, so exercise a broken WM connection in a dedicated process.
+    #[test]
+    fn xwayland_disconnect_returns_broken_pipe() -> std::io::Result<()> {
+        use smithay::reexports::x11rb::rust_connection::{DefaultStream, Stream};
+        use std::{env, io, os::unix::net::UnixStream, process::Command};
+
+        const CHILD: &str = "LANDSIDE_X11_DISCONNECT_CHILD";
+        if env::var_os(CHILD).is_none() {
+            let status = Command::new(env::current_exe()?)
+                .args(["--exact", "x11::tests::xwayland_disconnect_returns_broken_pipe"])
+                .env(CHILD, "1")
+                .status()?;
+            assert!(status.success(), "host exited on a disconnected Xwayland socket: {status}");
+            return Ok(());
+        }
+
+        let (socket, peer) = UnixStream::pair()?;
+        let (stream, _) = DefaultStream::from_unix_stream(socket)?;
+        drop(peer);
+        // SAFETY: Only this child runs the test with the default signal disposition.
+        let previous = unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+        assert_ne!(previous, libc::SIG_ERR);
+        let result = stream.write(&[0; 4], &mut Vec::new());
+        assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::BrokenPipe));
+        Ok(())
+    }
+
     #[test]
     fn conflicting_authentication_dialog_maximum_does_not_constrain_the_main_window() {
         assert_eq!(constrain(700, 280, 280), 280);

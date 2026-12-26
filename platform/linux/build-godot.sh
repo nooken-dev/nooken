@@ -57,10 +57,13 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 715aa32543900ba0c135eaf946561c6e0127560228feb1d3faaafab57b6ecdc7 ]]; then
   git apply "${patch_file%/*}/godot-4.8-wayland-companions.patch"
 fi
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 3f205580ffed8cf79a2ae6532041c5e8be0e62326919d7f40ce72340c88b8acd ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-focus.patch"
+fi
 sha256sum -c - <<CHECKS
-3f205580ffed8cf79a2ae6532041c5e8be0e62326919d7f40ce72340c88b8acd  $thread
-c3639bb43c42b6c23483b924de5b20952bd51f17dcaf90bea535aded7bdb81ca  $thread_header
-0e140ed3d29586c76a382c55676d5da862df1e7b47769f608595cb5525f2bf9c  $display
+2c69f850cbe4f8902d578e89f55d888126d77cfa0a716cf16cd27299353e53ff  $thread
+d69287c6fbd6ab3b9a205f6acccdf4fee3cf3e3d1475c65da738734afd6ae77e  $thread_header
+8cc932d908d01acef8ba52b98cbedf26a2c4ddd65677428badbbff31a13b9869  $display
 94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4  $wayland_build
 ff55841751f18319b4352d6bd783a1fefc246ea01bd33ce798f0b88799fc37e5  $layer_protocol
 26fecc84a93a3257aedea9ebb2bd2e0ea563eb9e30c58ed608cd3484eb22403a  $bokeh
@@ -88,4 +91,5 @@ mv -fT -- "$root/godot-4.8.new" "$root/godot-4.8"
 touch "$root/godot-4.8.cursor-fd-fixed"
 touch "$root/godot-4.8.wayland-displays"
 touch "$root/godot-4.8.wayland-companions"
+touch "$root/godot-4.8.wayland-focus"
 echo "Ready for the next Landside launch at $root/godot-4.8"
