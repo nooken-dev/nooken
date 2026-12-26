@@ -24,7 +24,7 @@ func build(app, state: Dictionary, editing: bool) -> void:
         _parent.text = L10n.text("Device details")
     panel = U.sheet(self, U.PAPER, U.R_DIALOG, U.LG, U.XXL)
     panel.name = "DevicePanel"
-    # Keep the ribbon, Nooken mark and tab hints in front of both sheets.
+    # Keep the ribbon and tab hints in front of both sheets.
     move_child(panel, sheet.get_index() + 1)
     _viewport = U.scroll(panel)
     _viewport.name = "DevicePanelScroll"

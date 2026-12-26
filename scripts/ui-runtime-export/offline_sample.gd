@@ -28,7 +28,7 @@ var _navigation: Navigation
 
 
 static func enabled() -> bool:
-    return Platform.trial() or OS.has_feature("web") or OS.get_environment("PUFFIN_OFFLINE_WEB_FIXTURE") == "1"
+    return Platform.trial() or OS.has_feature("web") or OS.get_environment("NOOKEN_OFFLINE_WEB_FIXTURE") == "1"
 
 
 static func browser_options() -> Dictionary:

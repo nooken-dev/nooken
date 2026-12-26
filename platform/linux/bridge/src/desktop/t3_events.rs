@@ -484,7 +484,7 @@ pub(super) struct Events {
 
 impl Events {
     pub(super) fn start(command: &Command, home: &Path) -> Option<Self> {
-        if std::env::var_os("PUFFIN_T3_EVENTS").is_some_and(|v| v == "0") {
+        if std::env::var_os("NOOKEN_T3_EVENTS").is_some_and(|v| v == "0") {
             return None;
         }
 

@@ -7,7 +7,7 @@ var samples: Array = []
 var comparison: Dictionary = {}
 
 func compare_windows(image: Image):
-    var path := OS.get_environment("PUFFIN_WINDOWS_REFERENCE")
+    var path := OS.get_environment("NOOKEN_WINDOWS_REFERENCE")
     if image.get_size() != Vector2i(1600, 960) or not FileAccess.file_exists(path):
         return
     var reference := Image.load_from_file(path)
@@ -47,7 +47,7 @@ func shot(label: String):
         var ink: Color = desk.flat._ink
         check(absf(tone.r-ink.r)+absf(tone.g-ink.g)+absf(tone.b-ink.b) < .08
             and desk.flat._caption.visible,"The calculator title bar is painted")
-    if label == "world" and OS.get_environment("PUFFIN_DOZEN") == "1":
+    if label == "world" and OS.get_environment("NOOKEN_DOZEN") == "1":
         # In the fixed QA scene this patch is bare grass. Incorrect AO layer
         # selection darkens every other column on every other row.
         var means := [0., 0., 0., 0.]
@@ -162,7 +162,7 @@ func drag(at: Vector2, to: Vector2, with_super := false, button := MOUSE_BUTTON_
             await process_frame
 
 func exercise():
-    output = OS.get_environment("PUFFIN_WAYLAND_QA")
+    output = OS.get_environment("NOOKEN_WAYLAND_QA")
     if not output.is_absolute_path() or not preload("res://desktop/platform.gd").wayland() or not OS.is_debug_build():
         quit(2)
         return
@@ -267,7 +267,7 @@ func exercise():
     await shot("world")
     await measure("three_mixed")
     check(samples.back().presented > 5, "Animation advances in the world")
-    if OS.get_environment("PUFFIN_DOZEN") == "1":
+    if OS.get_environment("NOOKEN_DOZEN") == "1":
         game.set_vsync(false)
         await measure("three_mailbox")
         check(samples.back().vsync == DisplayServer.VSYNC_MAILBOX, "Low latency presentation")

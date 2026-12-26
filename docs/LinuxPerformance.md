@@ -10,7 +10,7 @@ On discrete Linux GPUs using Forward+, **High** keeps native resolution at 100% 
 
 For a high-refresh display, the local `[world.lighting]` section can set `ultra_render_scale`, `ultra_msaa` and `ultra_shadow_samples`. Forward+ uses FSR for a lower internal 3D scale and keeps the HUD and hosted apps at output resolution. The 16-tap shadow filter uses the same radius as the 32-tap filter. Cinematic still controls skylight and bokeh independently of these settings.
 
-The patched Linux engine accepts `PUFFIN_WAYLAND_NATIVE_FIFO=1` at launch for a verified Vulkan driver and compositor combination. With VSync enabled, this uses the driver's FIFO swapchain on a compositor that lacks `wp_fifo_v1`. The dedicated Razer uses this path and lets FIFO pace the application with `--max-fps 0`. The stress fixture reports completed draw cadence and the share of intervals that exceed 1.5 screen periods.
+The patched Linux engine accepts `NOOKEN_WAYLAND_NATIVE_FIFO=1` at launch for a verified Vulkan driver and compositor combination. With VSync enabled, this uses the driver's FIFO swapchain on a compositor that lacks `wp_fifo_v1`. The dedicated Razer uses this path and lets FIFO pace the application with `--max-fps 0`. The stress fixture reports completed draw cadence and the share of intervals that exceed 1.5 screen periods.
 
 Zoom in to see finer geometry and the detailed pear tree. It shares the regular tree’s wind, paint and cutaway effects. Zooming back out restores the regular model and the normal island geometry budget.
 
@@ -41,9 +41,9 @@ To reproduce, run these separately on the target desktop with the [patched Wayla
 ```sh
 bash scripts/launch/linux.sh --test-graphics
 bash scripts/launch/linux.sh --test-graphics --fullscreen
-PUFFIN_BENCH_BALANCED=1 bash scripts/launch/linux.sh --test-graphics
+NOOKEN_BENCH_BALANCED=1 bash scripts/launch/linux.sh --test-graphics
 bash scripts/launch/linux.sh --test-fullscreen
-PUFFIN_PACING_WINDOWED=1 bash scripts/launch/linux.sh --test-pacing
+NOOKEN_PACING_WINDOWED=1 bash scripts/launch/linux.sh --test-pacing
 bash scripts/launch/linux.sh --test-pacing
 bash scripts/launch/linux.sh --test-opencode-pacing
 ```
@@ -69,22 +69,22 @@ For a long session, press **F11** while on the island to make the game fullscree
 * Floating, tiled and 3D apps use [native-resolution textures](../game/desktop/window_texture.gd). Small changes to consecutive frames upload only the affected rectangle when supported. A resize, lost frame or texture replacement forces a complete update. See the [damage contract](../platform/linux/compositor/README.md#keyboard-and-texture-updates). Pixman now prefers the native BGRA layout. The bridge copies and swaps channels in one pass using AVX2 when available. It reuses a bounded staging array. Larger Godot upload tiles reduce the number of driver transfers. The private Dozen patch shortens large shared-memory transfers. Hidden windows continue receiving events without uploading covered images.
 * When a focused app exactly covers the fullscreen game, the [direct display](../game/desktop/direct_display.gd) can skip redundant Godot draws. The [compositor](../platform/linux/compositor/flat_shm.c) lends its already painted shared-memory buffer to the same game surface. WSLg receives changed rectangles for consecutive frames and the whole frame after a skipped serial. Godot can report zero draws while app updates continue. The frame still needs CPU composition and processing by the host.
 * Only the WSLg Wayland player with private Dozen uses this path by default. Both the game and the app must be fullscreen and match in pixels. Menus, the picker, F9, PiP, unsupported sizes, slow buffer returns and rendering transitions restore texture composition. The same seat retains input. Typing shortens the Focus polling interval to 1.5 ms for 150 ms, then idle pacing resumes. Direct display can also poll input faster between letters when no manual frame cap is set. The virtual monitor still uses its normal refresh. Unchanged frames need no redraw.
-* To isolate costs, set `PUFFIN_DIRECT_WAYLAND=0`, `PUFFIN_NATIVE_PIXELS=0` or `PUFFIN_DZN_FAST_PRESENT=0` independently before launch. The last flag applies to the private Dozen build. Native Linux keeps its system driver.
+* To isolate costs, set `NOOKEN_DIRECT_WAYLAND=0`, `NOOKEN_NATIVE_PIXELS=0` or `NOOKEN_DZN_FAST_PRESENT=0` independently before launch. The last flag applies to the private Dozen build. Native Linux keeps its system driver.
 
 ### Repeat the fullscreen checks
 
-These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Nooken Firefox launcher. Set `PUFFIN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
+These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Nooken Firefox launcher. Set `NOOKEN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
 
 ```sh
 bash scripts/launch/linux.sh --test-typing
-PUFFIN_TYPING_BROWSER=firefox bash scripts/launch/linux.sh --test-typing
-PUFFIN_REQUIRE_PATCH=1 bash scripts/launch/linux.sh --test-typing
-PUFFIN_WINDOW_DAMAGE=0 bash scripts/launch/linux.sh --test-typing
-PUFFIN_PACING_SECONDS=3.5 bash scripts/launch/linux.sh --test-pacing
-PUFFIN_OPENCODE_TERMINAL=xfce bash scripts/launch/linux.sh --test-opencode-pacing
+NOOKEN_TYPING_BROWSER=firefox bash scripts/launch/linux.sh --test-typing
+NOOKEN_REQUIRE_PATCH=1 bash scripts/launch/linux.sh --test-typing
+NOOKEN_WINDOW_DAMAGE=0 bash scripts/launch/linux.sh --test-typing
+NOOKEN_PACING_SECONDS=3.5 bash scripts/launch/linux.sh --test-pacing
+NOOKEN_OPENCODE_TERMINAL=xfce bash scripts/launch/linux.sh --test-opencode-pacing
 bash scripts/launch/linux.sh --test-opencode-pacing
 # On a WSLg/Dozen display eligible for direct delivery
-PUFFIN_PACING_CHECK=1 PUFFIN_PACING_VSYNC=1 bash scripts/launch/linux.sh --test-pacing
+NOOKEN_PACING_CHECK=1 NOOKEN_PACING_VSYNC=1 bash scripts/launch/linux.sh --test-pacing
 bash tests/linux/compositor/test_flat_shm.sh --sanitize
 ```
 
@@ -103,7 +103,7 @@ WESTON_RDP_MONITOR_REFRESH_RATE=160
 ```
 
 3. **Save work in all distributions** before running `wsl.exe --shutdown` in PowerShell. It ends all WSL sessions. After restarting, confirm `wayland-info | grep refresh` in Linux. On this installation the measured Wayland mode is 3840 × 1600 at 160.000 Hz. Remove just that entry and repeat the restart to restore the default.
-4. With the game closed, follow the [WSLg prerequisites](Linux.md#wslg-graphics) and run `bash platform/linux/build-dzn.sh` from the Linux checkout. Rebuild after any of the three patches changes. Check the startup log for Forward+ and the intended GPU. `PUFFIN_RENDERER=system` bypasses the private driver, and `PUFFIN_RENDERER=gl` uses the OpenGL fallback.
+4. With the game closed, follow the [WSLg prerequisites](Linux.md#wslg-graphics) and run `bash platform/linux/build-dzn.sh` from the Linux checkout. Rebuild after any of the three patches changes. Check the startup log for Forward+ and the intended GPU. `NOOKEN_RENDERER=system` bypasses the private driver, and `NOOKEN_RENDERER=gl` uses the OpenGL fallback.
 
 ### Repeat the checks
 

@@ -243,12 +243,12 @@
 +++ b/runtime/window_layout.gd
 @@ -158,7 +158,7 @@
      # frame callbacks when synchronized. Both modes keep the same swapchain.
-     var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+     var intel := _wayland and OS.get_environment("NOOKEN_WSLG") != "1" and \
          RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
 -        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
 +        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU") and \
          RenderingServer.get_video_adapter_vendor() == "Intel"
-     var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+     var mailbox := intel or OS.get_environment("NOOKEN_DOZEN") == "1"
      var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
 --- a/world/light.gd
 +++ b/world/light.gd
@@ -309,7 +309,7 @@
 @@ -49,7 +49,7 @@
          var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
          if is_finite(hz) and hz >= 30.:
-             OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
+             OS.set_environment("NOOKEN_APP_HZ",str(clampi(roundi(hz),30,240)))
 -    host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 +    host=0 if nested or OS.has_feature("web") else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
      add_child(stats)
@@ -327,16 +327,16 @@
  static func computer_settings() -> bool:
 +    if load("res://offline_sample.gd").omarchy_enabled(): return true
      return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
-         and OS.get_environment("PUFFIN_WSLG") != "1"
+         and OS.get_environment("NOOKEN_WSLG") != "1"
 --- a/desktop/desktop_keys.gd
 +++ b/desktop/desktop_keys.gd
 @@ -20,7 +20,8 @@
      space = manager
      desk = space.desk
      game = desk.app
--    if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
+-    if OS.get_name() == "Linux" and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
 +    if preload("res://offline_sample.gd").omarchy_enabled() or (OS.get_name() == "Linux"
-+        and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
++        and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
          bindings = Bindings.new()
          bindings.setup(game.db)
      Config.watch(space,["input","input.shortcuts"],_reload_config)

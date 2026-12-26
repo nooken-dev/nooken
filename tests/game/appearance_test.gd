@@ -44,13 +44,13 @@ func _check_config(patch: String) -> void:
 
 
 func exercise() -> void:
-    var directory := OS.get_environment("PUFFIN_QA_PROFILES")
+    var directory := OS.get_environment("NOOKEN_QA_PROFILES")
     if not directory.is_absolute_path():
         quit(2)
         return
     OUT = directory + "/"
     var patch := directory.path_join("appearance.local.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG",patch)
     await boot(directory.path_join("appearance"))
     var restored := "--verify-light" in OS.get_cmdline_user_args()
     var hud: Button = game.ui.settings_btn

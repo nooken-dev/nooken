@@ -47,7 +47,7 @@ const DETAIL := [
 ]
 const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1.}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
-    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
+    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],"accent_color":[DISPLAY,"accent_color"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
     "dock_density":["desktop.dock","density"],"dock_width":["desktop.dock","width"],
     "dock_app_titles":["desktop.dock","app_titles"],"pockets_position":["preferences.hud","pockets_position"],
@@ -196,6 +196,10 @@ func theme_index() -> int:
     return APP_MODES.find(U.theme_mode(db.settings))
 
 
+func accent_index() -> int:
+    return U.Palette.ACCENTS.find(U.accent_mode(db.settings))
+
+
 func set_theme_index(index: int) -> bool:
     if index < 0 or index >= APP_MODES.size() or Config.prefers_file(DISPLAY,"app_theme"): return false
     db.settings.app_theme = APP_MODES[index]
@@ -204,11 +208,11 @@ func set_theme_index(index: int) -> bool:
 
 
 func _refresh_system_theme() -> void:
-    U.apply_theme(U.theme_mode(db.settings))
+    U.apply_theme(U.theme_mode(db.settings),U.accent_mode(db.settings))
 
 
 func _apply_theme(mode: String) -> void:
-    U.apply_theme(mode)
+    U.apply_theme(mode,U.accent_mode(db.settings))
     if mode == _active_theme: return
     _active_theme = mode
     if not db.native.has_method("set_app_theme"): return
@@ -460,7 +464,8 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var action := select.bind(index) if select.is_valid() else _choose.bind(key, index)
         var stamp := in_settings and key == "lighting"
         var weather := in_settings and key == "weather"
-        var pair := weather or key == "cursor"
+        var swatch := key == "accent_color"
+        var pair := weather or key == "cursor" or swatch
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
         if app.mode == "dock_settings": height = U.TOOL
         var label := L10n.weather(names[index]) if weather else L10n.text(names[index])
@@ -470,8 +475,18 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         elif pair:
             var copy := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
             U.fill(copy)
-            var art := U.texture(copy,WEATHER_ART[index] if weather else null,U.ICON_FEATURE if weather else U.ICON_LG)
-            art.name = "ChoiceArt"
+            if swatch:
+                var chip := Panel.new()
+                chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+                chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                copy.add_child(chip)
+                U.min_width(chip,U.ICON)
+                U.min_height(chip,U.ICON)
+                chip.add_theme_stylebox_override("panel",U.plate("accent_picker." + U.Palette.ACCENTS[index],
+                    U.R_SMALL,0,0,0,U.CONTROL_OUTLINE,U.RULE))
+            else:
+                var art := U.texture(copy,WEATHER_ART[index] if weather else null,U.ICON_FEATURE if weather else U.ICON_LG)
+                art.name = "ChoiceArt"
             U.txt(copy,label,U.SMALL,U.INK,U.HEAVY).name = "ChoiceLabel"
         if in_settings: U.type_size(button,U.SMALL)
         button.name = key + str(index)
@@ -548,6 +563,13 @@ func _choose(key: String, index: int) -> void:
         return
     if key == "app_theme":
         if not set_theme_index(index): return
+        _paint_choices(key,index)
+        db.remember()
+        return
+    if key == "accent_color":
+        if index < 0 or index >= U.Palette.ACCENTS.size() or _managed(DISPLAY,key): return
+        db.settings.accent_color = U.Palette.ACCENTS[index]
+        _refresh_system_theme()
         _paint_choices(key,index)
         db.remember()
         return
@@ -779,6 +801,7 @@ func _refresh_preferences() -> void:
         if _banks.has("weather"): _paint_choices("weather",WEATHER.find(_weather()))
         if _banks.has("cursor"): _paint_choices("cursor",int(glove.enabled))
         if _banks.has("app_theme"): _paint_choices("app_theme",theme_index())
+        if _banks.has("accent_color"): _paint_choices("accent_color",accent_index())
     for key: String in _switches: _paint_switch(key)
     for key: String in _levels:
         if not is_instance_valid(_levels[key][0]): continue

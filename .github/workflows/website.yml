@@ -103,7 +103,7 @@ jobs:
       - name: Assemble the static site
         working-directory: website
         env:
-          PUBLIC_PUFFIN_TRIALS: "1"
+          PUBLIC_NOOKEN_TRIALS: "1"
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
           PUBLIC_GITHUB_URL: ${{ vars.PUBLIC_GITHUB_URL }}
           PUBLIC_DISCORD_URL: ${{ vars.PUBLIC_DISCORD_URL }}

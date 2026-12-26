@@ -12,7 +12,7 @@ pub(super) enum Theme {
 }
 
 pub(super) fn use_portal() -> bool {
-    std::env::var("PUFFIN_SERVE").as_deref() != Ok("1") && files::app_portal_available()
+    std::env::var("NOOKEN_SERVE").as_deref() != Ok("1") && files::app_portal_available()
 }
 
 impl Theme {
@@ -23,10 +23,10 @@ impl Theme {
             Self::System => ("system", "", ""),
         };
 
-        cmd.env_remove("PUFFIN_APP_THEME");
+        cmd.env_remove("NOOKEN_APP_THEME");
 
         if portal {
-            cmd.env("PUFFIN_APP_THEME", mode);
+            cmd.env("NOOKEN_APP_THEME", mode);
         }
 
         if self != Self::System {
@@ -117,14 +117,14 @@ mod tests {
         let env = launch.get_envs().collect::<BTreeMap<_, _>>();
 
         assert_eq!(env[OsStr::new("GTK_THEME")], Some(OsStr::new("Adwaita:dark")));
-        assert_eq!(env[OsStr::new("PUFFIN_APP_THEME")], None);
+        assert_eq!(env[OsStr::new("NOOKEN_APP_THEME")], None);
 
         Theme::Light.configure(&mut launch, true);
 
         let env = launch.get_envs().collect::<BTreeMap<_, _>>();
 
         assert_eq!(env[OsStr::new("GTK_THEME")], None);
-        assert_eq!(env[OsStr::new("PUFFIN_APP_THEME")], Some(OsStr::new("light")));
+        assert_eq!(env[OsStr::new("NOOKEN_APP_THEME")], Some(OsStr::new("light")));
         assert_eq!(env[OsStr::new("QT_QUICK_CONTROLS_MATERIAL_THEME")], Some(OsStr::new("Light")));
 
         let mut defaults = Command::new("test");
@@ -136,6 +136,6 @@ mod tests {
         assert!(!env.contains_key(OsStr::new("GTK_THEME")));
         assert!(!env.contains_key(OsStr::new("QT_QUICK_CONTROLS_MATERIAL_THEME")));
 
-        assert_eq!(env[OsStr::new("PUFFIN_APP_THEME")], Some(OsStr::new("system")));
+        assert_eq!(env[OsStr::new("NOOKEN_APP_THEME")], Some(OsStr::new("system")));
     }
 }

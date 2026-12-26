@@ -17,8 +17,8 @@ func exercise():
     if scratch.ends_with("/target/footpath"):
         OUT = scratch + "/"
     gallery = OS.get_cmdline_user_args().has("gallery")
-    if gallery and OS.get_environment("PUFFIN_WORKSPACE_QA").is_absolute_path():
-        OUT = OS.get_environment("PUFFIN_WORKSPACE_QA") + "/"
+    if gallery and OS.get_environment("NOOKEN_WORKSPACE_QA").is_absolute_path():
+        OUT = OS.get_environment("NOOKEN_WORKSPACE_QA") + "/"
     await boot()
     game.force_input = true
     stage = game.stage

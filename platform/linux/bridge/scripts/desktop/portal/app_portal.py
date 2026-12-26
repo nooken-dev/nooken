@@ -247,7 +247,7 @@ class Playback:
 
 def link_command():
     return ["/usr/bin/python3", "-I", "-B",
-            os.path.join(os.environ["PUFFIN_APP_LAUNCH_DIR"], "puffin-open.py")]
+            os.path.join(os.environ["NOOKEN_APP_LAUNCH_DIR"], "puffin-open.py")]
 
 
 class Opener:
@@ -321,7 +321,7 @@ class Browser(Opener):
         # display and bus, but let the browser route this invocation normally.
         binary = os.readlink(f"/proc/{pid}/exe")
         if self.kind == "firefox" and os.path.basename(binary) in ("firefox", "firefox-bin"):
-            profile = os.environ.get("PUFFIN_FIREFOX_PROFILE")
+            profile = os.environ.get("NOOKEN_FIREFOX_PROFILE")
             if not profile:
                 data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
                 profile = os.path.join(data, "puffin-bay/firefox/default")
@@ -367,13 +367,13 @@ class Portal:
         self.interfaces = Gio.DBusNodeInfo.new_for_xml(XML)
         self.bus.register_object(PORTAL, self.interfaces.lookup_interface(CHOOSER),
                                  self.called, self.get_property)
-        if os.environ.get("PUFFIN_WEB_LINK_SOCKET"):
+        if os.environ.get("NOOKEN_WEB_LINK_SOCKET"):
             self.bus.register_object(PORTAL, self.interfaces.lookup_interface(OPEN_URI),
                                      self.open_uri, self.get_property)
         self.appearance = Appearance(self.bus)
         self.playback = Playback(self)
         self.cast = None
-        helper = os.environ.pop("PUFFIN_SHARE_HELPER", "")
+        helper = os.environ.pop("NOOKEN_SHARE_HELPER", "")
         if (os.path.isabs(helper) and os.path.isfile(helper) and os.access(helper, os.X_OK)
                 and os.access("/usr/bin/pipewire", os.X_OK)):
             self.cast = ScreenCast(self, helper)
@@ -475,7 +475,7 @@ class Portal:
                     raise ValueError
                 with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
                     channel.setblocking(False)
-                    channel.sendto(data, os.environ["PUFFIN_WEB_LINK_SOCKET"])
+                    channel.sendto(data, os.environ["NOOKEN_WEB_LINK_SOCKET"])
             else:
                 self.opener.start([*link_command(), "--open", target])
         except (GLib.Error, OSError, UnicodeError, TypeError, ValueError):
@@ -632,10 +632,10 @@ def launch(argv):
     metadata = os.lstat(display)
     if not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != os.getuid():
         return 1
-    installed = os.environ.pop("PUFFIN_APP_INSTALLED", "") == "1"
-    terminal = os.environ.pop("PUFFIN_APP_TERMINAL", "") == "1"
-    document = os.environ.pop("PUFFIN_APP_DOCUMENT", "") == "1"
-    if os.environ.pop("PUFFIN_APP_XWAYLAND", "") != "1":
+    installed = os.environ.pop("NOOKEN_APP_INSTALLED", "") == "1"
+    terminal = os.environ.pop("NOOKEN_APP_TERMINAL", "") == "1"
+    document = os.environ.pop("NOOKEN_APP_DOCUMENT", "") == "1"
+    if os.environ.pop("NOOKEN_APP_XWAYLAND", "") != "1":
         os.environ.pop("DISPLAY", None)
         os.environ.pop("XAUTHORITY", None)
         os.environ["GDK_BACKEND"] = "wayland"
@@ -646,9 +646,9 @@ def launch(argv):
     if not address.startswith("unix:"):
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
     portal = loop = None
-    control = os.environ.pop("PUFFIN_BROWSER_CONTROL", "")
+    control = os.environ.pop("NOOKEN_BROWSER_CONTROL", "")
     opener = Browser(control, argv) if control in ("chrome", "firefox") else Opener(argv, installed)
-    enabled = os.environ.pop("PUFFIN_APP_PORTAL", "1") == "1"
+    enabled = os.environ.pop("NOOKEN_APP_PORTAL", "1") == "1"
     global Gio, GLib
     try:
         from gi.repository import Gio, GLib
@@ -668,10 +668,10 @@ def launch(argv):
         except Exception:
             pass  # Apps fall back to their own storage.
 
-    theme = os.environ.pop("PUFFIN_APP_THEME", "system")
+    theme = os.environ.pop("NOOKEN_APP_THEME", "system")
     use_portal = bool(portal and enabled)
     os.environ["GTK_USE_PORTAL"] = "1" if use_portal else "0"
-    os.environ["GIO_USE_PORTALS"] = "1" if use_portal and os.environ.get("PUFFIN_WEB_LINK_SOCKET") else "0"
+    os.environ["GIO_USE_PORTALS"] = "1" if use_portal and os.environ.get("NOOKEN_WEB_LINK_SOCKET") else "0"
     if use_portal:
         os.environ.pop("NO_CHROME_XDG_PORTAL_FILE_DIALOG", None)
     else:

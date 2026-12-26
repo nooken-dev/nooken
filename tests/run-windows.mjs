@@ -21,9 +21,9 @@ console.log('Logs',report)
 // Only this invocation owns this directory. Keep profiles on a failed run
 // for reproduction. Captures and logs are written separately.
 const profiles=mkdtempSync(join(report,'profiles-'))
-const env={...process.env,APPDATA:join(profiles,'appdata'),PUFFIN_QA_PROFILES:profiles.replaceAll('\\','/')}
+const env={...process.env,APPDATA:join(profiles,'appdata'),NOOKEN_QA_PROFILES:profiles.replaceAll('\\','/')}
 mkdirSync(env.APPDATA)
-const plugins = stageExtras(process.env.PUFFIN_EXTERNAL_PLUGINS || 'all', true)
+const plugins = stageExtras(process.env.NOOKEN_EXTERNAL_PLUGINS || 'all', true)
 const importLog = join(report,'import-godot.log')
 const imported = spawnSync(godot,['--headless','--path',project,'--disable-crash-handler','--log-file',importLog,'--import'],{
     cwd:root,env,windowsHide:true,encoding:'utf8',timeout:240000,maxBuffer:64*1024*1024
@@ -65,7 +65,7 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
     const probe=errors.indexOf('WARNING: Console QA warning message')
     if (probe!==-1) errors.splice(probe,1)
   } else if (name==='game_config_test') {
-    const prefix='WARNING: Nooken config kept its previous settings. '+childEnv.PUFFIN_QA_PROFILES+'/appdata/GameOS/Puffin Bay/'
+    const prefix='WARNING: Nooken config kept its previous settings. '+childEnv.NOOKEN_QA_PROFILES+'/appdata/GameOS/Puffin Bay/'
     for (const file of [/^game-config-qa-\d+\/config\.d\/10-overrides\.toml$/, /^game-config-qa-\d+\/game\.local\.toml$/]) {
       const probe=errors.findIndex(line=>line.startsWith(prefix) && file.test(line.slice(prefix.length)))
       if (probe!==-1) errors.splice(probe,1)
@@ -109,7 +109,7 @@ for (const name of nightly) {
     // These suites validate the workspace name before writing an island or
     // managed settings. Only the restore pass shares the initial workspace.
     const childEnv=['gust_test','hud_shortcuts_test'].includes(name)
-        ? {...env,PUFFIN_WORKSPACE_QA:mkdtempSync(join(profiles,'workspace.')).replaceAll('\\','/')}
+        ? {...env,NOOKEN_WORKSPACE_QA:mkdtempSync(join(profiles,'workspace.')).replaceAll('\\','/')}
         : env
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task],{childEnv})
     if(!await test(name,[]))continue

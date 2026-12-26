@@ -67,7 +67,7 @@ func run_desks():
     await chord(KEY_V,CTRL)
     check(await title_has(web,SOURCE+"42+7.0*8",3.),"Firefox pastes back to the same Chrome profile")
     await shot("dark")
-    if OS.get_environment("PUFFIN_PRIVATE_KEYPAD_TEST") == "1":
+    if OS.get_environment("NOOKEN_PRIVATE_KEYPAD_TEST") == "1":
         await chord(KEY_A,CTRL)
         print("PRIVATE_KEYPAD_READY")
         var passed := await title_has(web,"· 0123456789.+-*/5",4.)

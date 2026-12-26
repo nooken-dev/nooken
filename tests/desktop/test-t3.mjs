@@ -21,7 +21,7 @@ const size = compact ? '1000x654' : process.argv.includes('--span') ? '3040x1320
 const output = join(root, 'target/godot')
 await mkdir(output,{recursive:true})
 await fixture(async ({env,initial,command}) => {
-    const profiles=join(env.PUFFIN_QA_T3_DIR,'islands')
+    const profiles=join(env.NOOKEN_QA_T3_DIR,'islands')
     await mkdir(profiles)
     for (const restart of (extended?[false,true]:[false])) {
     // A tiny part of the test pair may be placed on the primary monitor
@@ -30,7 +30,7 @@ await fixture(async ({env,initial,command}) => {
     const args = ['--path',join(root,'game'),'--position','4800,165','--disable-crash-handler','--audio-driver','Dummy','--resolution',size,
         '--log-file',join(output,kind+'-'+size+(restart?'-again':'')+'.log'),'--script','res://qa/t3_test.gd','--','--t3-fixture',
         ...(screenEdge?['--monitor-edge']:[]), ...process.argv.filter(s=>['--in-display','--focus-test'].includes(s)),...(extended?['--extended']:[]),...(close?['--close']:[]),...(restart?['--again']:[])]
-    const child=spawn(godot,args,{cwd:root,windowsHide:true,env:{...process.env,...env,PUFFIN_QA_PROFILES:profiles.replaceAll('\\','/')},
+    const child=spawn(godot,args,{cwd:root,windowsHide:true,env:{...process.env,...env,NOOKEN_QA_PROFILES:profiles.replaceAll('\\','/')},
         stdio:['ignore','pipe','pipe']})
     let outputText=''
     for(const stream of [child.stdout,child.stderr]){

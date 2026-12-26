@@ -5,7 +5,7 @@ extends RefCounted
 const READ_LIMIT := 65536
 const LINE_LIMIT := 8192
 
-var path := OS.get_environment("PUFFIN_TERMINAL_LOG")
+var path := OS.get_environment("NOOKEN_TERMINAL_LOG")
 var _offset := 0
 var _pending := PackedByteArray()
 var _skip_line := false

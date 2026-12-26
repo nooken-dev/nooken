@@ -103,7 +103,7 @@ func _boot():
     var mac_check:bool=OS.get_name()=="macOS" and "--verify-mac-window" in OS.get_cmdline_user_args()
     var diagnostic := Platform.diagnostic_profile(qa_path)
     if diagnostic:
-        var temp=OS.get_environment("PUFFIN_WAYLAND_QA") if preload("res://desktop/platform.gd").hosted() else OS.get_environment("TEMP")
+        var temp=OS.get_environment("NOOKEN_WAYLAND_QA") if preload("res://desktop/platform.gd").hosted() else OS.get_environment("TEMP")
         if temp.is_empty():temp=OS.get_user_data_dir()
         qa_path=temp.path_join("NookenChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
         print("Diagnostic profile ",qa_path)
@@ -126,7 +126,7 @@ func _boot():
         return
     if not practice:
         L10n.apply(db.settings)
-    U.apply_theme(U.theme_mode(db.settings))
+    U.apply_theme(U.theme_mode(db.settings),U.accent_mode(db.settings))
     get_window().theme = U.theme()
     catalog=db.catalog
     locations.setup(self)
@@ -146,7 +146,7 @@ func _boot():
     displays.setup(self)
     if not service.qa: await displays.restore()
     var native_wayland: bool = not service.qa and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
-            and not OS.has_environment("PUFFIN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
+            and not OS.has_environment("NOOKEN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
             and not OS.has_environment("WSL_INTEROP") and not OS.has_environment("SSH_CONNECTION")
     if native_wayland:
         battery_saver.setup(service.request)
@@ -255,10 +255,10 @@ func _boot():
         else: test.run.call_deferred(self)
     if db.warning:toast(db.warning,"help")
     elif db.debug_console_delivery:toast(L10n.text("Debug Console delivered to ")+db.title(db.debug_console_delivery),"bag")
-    var player_ready := OS.get_environment("PUFFIN_PLAYER_READY")
+    var player_ready := OS.get_environment("NOOKEN_PLAYER_READY")
     if not player_ready.is_empty():
         var ready := FileAccess.open(player_ready,FileAccess.WRITE)
-        if ready: ready.store_string(OS.get_environment("PUFFIN_BUILD_REVISION"))
+        if ready: ready.store_string(OS.get_environment("NOOKEN_BUILD_REVISION"))
 
 func _loading(message: String, progress: float) -> void:
     if not startup: return
@@ -1601,7 +1601,7 @@ func portal_picker(request:Dictionary):
     else:Files.portal(self,request)
 
 func picker_home()->String:
-    var scratch:=OS.get_environment("PUFFIN_WORKSPACE_QA")
+    var scratch:=OS.get_environment("NOOKEN_WORKSPACE_QA")
     if OS.is_debug_build() and scratch.is_absolute_path() and qa_path==scratch.path_join("island"):
         return scratch.path_join("home")
     return OS.get_environment("HOME")

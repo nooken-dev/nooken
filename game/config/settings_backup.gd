@@ -19,7 +19,7 @@ const PREFERENCES := {
         "tape_rate", "volume", "watch_band",
     ],
     TYPE_STRING: [
-        "app_theme", "default_window_layout", "dock_position", "dock_visibility", "dock_density",
+        "app_theme", "accent_color", "default_window_layout", "dock_position", "dock_visibility", "dock_density",
         "dock_width", "dock_app_titles", "launcher_view",
         "lighting", "pockets_position", "sharing_position", "station", "weather",
     ],

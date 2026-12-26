@@ -9,8 +9,8 @@ import time
 
 
 def main():
-    fixture = Path(os.environ["PUFFIN_AGENT_TEST_FIXTURE"]).resolve()
-    profiles = Path(os.environ["PUFFIN_QA_PROFILES"]).resolve()
+    fixture = Path(os.environ["NOOKEN_AGENT_TEST_FIXTURE"]).resolve()
+    profiles = Path(os.environ["NOOKEN_QA_PROFILES"]).resolve()
     assert fixture.is_relative_to(profiles)
     runtime = Path(os.environ["XDG_RUNTIME_DIR"]).resolve()
     assert runtime.parent == Path("/tmp") and runtime.name.startswith("pb-agent.")

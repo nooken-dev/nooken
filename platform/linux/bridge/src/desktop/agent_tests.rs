@@ -19,12 +19,12 @@ fn agent_token_is_scoped_to_the_launch_without_arguments() {
 
         let mut cmd = command();
 
-        cmd.env("PUFFIN_CLIENT_TOKEN", "inherited");
+        cmd.env("NOOKEN_CLIENT_TOKEN", "inherited");
         identify(&mut cmd, kind, "specific");
 
         let expected = matches!(kind, "opencode" | "codex" | "t3" | "claude").then_some("specific");
 
-        assert_eq!(configured(&cmd, "PUFFIN_CLIENT_TOKEN").as_deref(), expected);
+        assert_eq!(configured(&cmd, "NOOKEN_CLIENT_TOKEN").as_deref(), expected);
         assert_eq!(cmd.get_args().count(), 0);
 
     }
@@ -379,7 +379,7 @@ fn closing_after_completion_keeps_one_terminal_event() {
 #[test]
 #[ignore = "Linux network namespace and prepared Wayland compositor, Xfce and OpenCode v2.5.1"]
 fn opencode_loopback() {
-    if std::env::var_os("PUFFIN_OPENCODE_LOOPBACK").is_none() {
+    if std::env::var_os("NOOKEN_OPENCODE_LOOPBACK").is_none() {
 
         let tmp = tempfile::tempdir().unwrap();
         let home = dirs::home_dir().unwrap();

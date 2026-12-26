@@ -38,7 +38,7 @@ static void listen_to(struct wl_signal *signal, struct wl_listener *listener,
 // wlroots expresses the virtual output's rate in mHz. The development
 // presenter passes its actual monitor refresh, without changing the host.
 static int client_refresh(void) {
-    const char *value = getenv("PUFFIN_APP_HZ");
+    const char *value = getenv("NOOKEN_APP_HZ");
     if (!value || !*value) return 60000;
     char *end = NULL;
     long hz = strtol(value, &end, 10);
@@ -710,7 +710,7 @@ static void *create_display(int width, int height, uint32_t render_format) {
     if (!backend) goto fail;
     s->backend = backend;
     // A render node adds linux-dmabuf and wl_drm for GPU clients. Without
-    // one, or with PUFFIN_RENDER_NODE=none, clients get wl_shm only.
+    // one, or with NOOKEN_RENDER_NODE=none, clients get wl_shm only.
     if (!gpu_frames_start(s)) {
         s->renderer = wlr_pixman_renderer_create();
         if (s->renderer) s->allocator = wlr_allocator_autocreate(backend, s->renderer);

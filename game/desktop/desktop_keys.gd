@@ -21,7 +21,7 @@ func setup(manager) -> void:
     space = manager
     desk = space.desk
     game = desk.app
-    if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
+    if OS.get_name() == "Linux" and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
         bindings = Bindings.new()
         bindings.setup(game.db)
     Config.watch(space,["input","input.shortcuts"],_reload_config)
@@ -54,7 +54,7 @@ func alternate() -> bool:
     if bindings: return false
     var choice := _alias_setting()
     if choice != "auto": return choice == "on"
-    return game.db.settings.get(ALIAS,OS.get_environment("PUFFIN_WSLG")=="1" or OS.get_name()=="Windows")
+    return game.db.settings.get(ALIAS,OS.get_environment("NOOKEN_WSLG")=="1" or OS.get_name()=="Windows")
 
 
 func _alias_setting() -> String:

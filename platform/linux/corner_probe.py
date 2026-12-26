@@ -12,7 +12,7 @@ import os
 import sys
 import time
 
-base = Path(os.environ["PUFFIN_WORKSPACE_QA"])
+base = Path(os.environ["NOOKEN_WORKSPACE_QA"])
 program = Path(sys.argv[0]).name
 if not (base.is_absolute() and base.name.startswith("workspace.")
         and Path(__file__).resolve().parent == base / "bin"
@@ -45,6 +45,6 @@ if program == "cornerweb":
             if all((base / (page + ".visit")).exists() for page in ("puffin-test", "blue", "green")):
                 break
 else:
-    snapshot = {"cwd": os.getcwd(), "project": os.getenv("PUFFIN_PROJECT"),
+    snapshot = {"cwd": os.getcwd(), "project": os.getenv("NOOKEN_PROJECT"),
                 "pwd": os.getenv("PWD"), "args": len(sys.argv) - 1}
     (base / (program + ".json")).write_text(json.dumps(snapshot))

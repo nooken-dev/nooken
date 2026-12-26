@@ -12,7 +12,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parents[2] / "platform/linux/mcp/launch.sh"
 GODOT = os.environ.get("GODOT", "godot")
-RUNTIME = Path(os.environ.get("PUFFIN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
+RUNTIME = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
 
 
 class TestBridge(unittest.TestCase):
@@ -20,11 +20,11 @@ class TestBridge(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             settings = Path(temp) / "agent-tools.toml"
             settings.write_text("[game.session]\nagent_tools_enabled = true\n")
-            env = dict(os.environ, PUFFIN_GAME_CONFIG=str(settings), PUFFIN_MCP_TEST_ROOT=temp,
-                       XDG_RUNTIME_DIR=temp, PUFFIN_CLIENT_TOKEN="b"*32,
+            env = dict(os.environ, NOOKEN_GAME_CONFIG=str(settings), NOOKEN_MCP_TEST_ROOT=temp,
+                       XDG_RUNTIME_DIR=temp, NOOKEN_CLIENT_TOKEN="b"*32,
                        XDG_DATA_HOME=temp, XDG_CONFIG_HOME=temp)
-            env.setdefault("PUFFIN_MCP_BINARY", str(RUNTIME / "bin/puffin-bay-mcp"))
-            env.pop("PUFFIN_MCP_WEATHER_TEST", None)
+            env.setdefault("NOOKEN_MCP_BINARY", str(RUNTIME / "bin/puffin-bay-mcp"))
+            env.pop("NOOKEN_MCP_WEATHER_TEST", None)
             with subprocess.Popen([str(SERVER)], env=env,
                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as rpc:
                 def call(method, params=None):
@@ -61,7 +61,7 @@ class TestBridge(unittest.TestCase):
                                  "puffin_ui", "puffin_control", "puffin_app_set",
                                  "puffin_position_window"} <= names)
                 self.assertTrue({"puffin_debug_logs", "puffin_debug_metrics", "puffin_debug_window"} <= names)
-                self.assertNotIn(env["PUFFIN_CLIENT_TOKEN"], json.dumps(tools))
+                self.assertNotIn(env["NOOKEN_CLIENT_TOKEN"], json.dumps(tools))
                 destructive = {t["name"] for t in tools if t["annotations"]["destructiveHint"]}
                 self.assertTrue({"puffin_despawn", "puffin_clear_area"} <= destructive)
                 meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}

@@ -32,7 +32,7 @@ var _back: Button
 var _open: Button
 var _command: LineEdit
 var _terminal := -1
-var _installer := OS.get_environment("PUFFIN_INSTALLER")
+var _installer := OS.get_environment("NOOKEN_INSTALLER")
 
 
 static func mode_file() -> String:
@@ -42,9 +42,9 @@ static func mode_file() -> String:
 static func should_offer(profile: String) -> bool:
     return Config.flag("game.session", "install_prompt_enabled", true) \
         and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
-        and not OS.has_environment("PUFFIN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
+        and not OS.has_environment("NOOKEN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
         and not OS.has_environment("WSL_INTEROP") and _supported_distro() \
-        and FileAccess.file_exists(OS.get_environment("PUFFIN_INSTALLER")) \
+        and FileAccess.file_exists(OS.get_environment("NOOKEN_INSTALLER")) \
         and not _desktop_configured() and not FileAccess.file_exists(StartupChoices.path(profile)) \
         and not FileAccess.file_exists(profile.path_join("island.json")) \
         and not FileAccess.file_exists(profile.path_join("island.last.json"))
@@ -64,7 +64,7 @@ static func _supported_distro() -> bool:
 func _ready() -> void:
     name = "InstallChoice"
     layer = 60
-    U.apply_theme(appearance if appearance else U.theme_mode({}))
+    U.apply_theme(appearance if appearance else U.theme_mode({}), "" if appearance else U.accent_mode({}))
     U.watch_appearance(self)
     var background := ColorRect.new()
     add_child(background)
@@ -228,7 +228,7 @@ func _select_mode(mode: Mode) -> void:
 
 func _continue_mode() -> void:
     if portable:
-        var path := OS.get_environment("PUFFIN_PORTABLE_CHOICE_FILE")
+        var path := OS.get_environment("NOOKEN_PORTABLE_CHOICE_FILE")
         if _mode == Mode.DEDICATED:
             if not _portable_choice(path, "install"):
                 _message(L10n.text("Couldn’t contact the portable installer. You can still try the game for this session."))

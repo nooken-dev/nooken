@@ -4,9 +4,28 @@
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo"
-export PUFFIN_INSTALLER="$repo/platform/linux/install.sh"
-export PUFFIN_AGENT_TUTORIAL="$repo/platform/linux/agents/tutorial_setup.py"
-export PUFFIN_MCP_COMMAND="$repo/platform/linux/mcp/launch.sh"
+# Installed supervisors and bundled portable launchers can predate this release.
+# Translate their private handoff only for the managed release they launched.
+previous_brand=puffin
+previous_prefix=${previous_brand^^}_
+previous_build=${previous_prefix}PLAYER_BUILD
+if [[ -f "$repo/.revision" && ${!previous_build:-} == "$repo/build" ]]; then
+  for key in PLAYER_BUILD PLAYER_PREPARED PLAYER_READY UPDATE_SCRIPT SOURCE_PROJECT BUILD_REVISION \
+             GAME_CONFIG PORTABLE_TRIAL PORTABLE_CHOICE_FILE UPDATE_RECOVERED DESKTOP_CONFIG_HOME DESKTOP_DATA_HOME; do
+    current=NOOKEN_$key previous=$previous_prefix$key
+    if [[ ! -v $current && -v $previous ]]; then export "$current=${!previous}"; fi
+  done
+fi
+if [[ ${XDG_CURRENT_DESKTOP:-} == PuffinBay ]]; then
+  export NOOKEN_DEDICATED_DESKTOP="${NOOKEN_DEDICATED_DESKTOP:-1}"
+  previous_fifo=${previous_prefix}WAYLAND_NATIVE_FIFO
+  if [[ ! -v NOOKEN_WAYLAND_NATIVE_FIFO && -v $previous_fifo ]]; then
+    export NOOKEN_WAYLAND_NATIVE_FIFO="${!previous_fifo}"
+  fi
+fi
+export NOOKEN_INSTALLER="$repo/platform/linux/install.sh"
+export NOOKEN_AGENT_TUTORIAL="$repo/platform/linux/agents/tutorial_setup.py"
+export NOOKEN_MCP_COMMAND="$repo/platform/linux/mcp/launch.sh"
 host=0
 if [[ ${1:-} == --high-refresh ]]; then
   host=1
@@ -19,25 +38,25 @@ if [[ ${1:-} == --mcp ]]; then
   echo "Agent tools follow game.session.agent_tools_enabled in game/game.toml. The --mcp flag is no longer needed."
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$repo}"
-export PUFFIN_CODEX_EVENTS="${PUFFIN_CODEX_EVENTS:-1}"
-export PUFFIN_OPENCODE_EVENTS="${PUFFIN_OPENCODE_EVENTS:-1}"
+export NOOKEN_PROJECT="${NOOKEN_SOURCE_PROJECT:-$repo}"
+export NOOKEN_CODEX_EVENTS="${NOOKEN_CODEX_EVENTS:-1}"
+export NOOKEN_OPENCODE_EVENTS="${NOOKEN_OPENCODE_EVENTS:-1}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
-managed=${PUFFIN_PLAYER_BUILD:-}
-prepared=${PUFFIN_PLAYER_PREPARED:-}
-if [[ -z ${PUFFIN_BUILD_REVISION:-} ]]; then
-  export PUFFIN_BUILD_REVISION="$(git rev-parse --verify HEAD 2>/dev/null || :)"
+managed=${NOOKEN_PLAYER_BUILD:-}
+prepared=${NOOKEN_PLAYER_PREPARED:-}
+if [[ -z ${NOOKEN_BUILD_REVISION:-} ]]; then
+  export NOOKEN_BUILD_REVISION="$(git rev-parse --verify HEAD 2>/dev/null || :)"
 fi
 if [[ -z $managed ]]; then
-  export PUFFIN_GAME_CONFIG_SOURCE="${PUFFIN_GAME_CONFIG_SOURCE:-$repo/game/game.toml}"
+  export NOOKEN_GAME_CONFIG_SOURCE="${NOOKEN_GAME_CONFIG_SOURCE:-$repo/game/game.toml}"
 fi
 if (( host )); then
   # Never replace the .so, game assets or rendering settings of a WSLg run.
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin-fast/puffin"
 fi
 game="${managed:-$cache}/island"
-compositor=${PUFFIN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
+compositor=${NOOKEN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
 godot="${GODOT:-godot}"
 if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
   godot="$cache/wayland-engine/godot-4.8"
@@ -46,19 +65,19 @@ elif [[ -z ${GODOT:-} && -n $managed && -x "$managed/engine/godot" ]]; then
 fi
 # Stock Godot 4.8 retains an fd for every new Wayland cursor image.
 # Our private build fixes that leak. Other builds use a sprite for bitmaps.
-unset PUFFIN_CURSOR_FD_FIXED
+unset NOOKEN_CURSOR_FD_FIXED
 if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
-  export PUFFIN_CURSOR_FD_FIXED=1
+  export NOOKEN_CURSOR_FD_FIXED=1
 fi
-unset PUFFIN_WAYLAND_DISPLAYS
+unset NOOKEN_WAYLAND_DISPLAYS
 if [[ -f "$godot.wayland-displays" && ! "$godot" -nt "$godot.wayland-displays" ]]; then
-  export PUFFIN_WAYLAND_DISPLAYS=1
+  export NOOKEN_WAYLAND_DISPLAYS=1
 fi
-profile="${PUFFIN_PROFILE:-release}"
+profile="${NOOKEN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
   release) build_flags=(--release) ;;
-  *) echo "Set PUFFIN_PROFILE to debug or release." >&2; exit 2 ;;
+  *) echo "Set NOOKEN_PROFILE to debug or release." >&2; exit 2 ;;
 esac
 private_build=0
 if [[ -n $managed && ${1:-} == --prepare || ${1:-} == --update-smoke ]]; then
@@ -81,12 +100,12 @@ fi
 
 # A running supervisor from before the layout change validates its MCP path
 # before it can activate this release. Link the current MCP directory for that boot.
-if [[ -n ${PUFFIN_UPDATE_SCRIPT:-} && -f "$repo/.revision" ]]; then
-  if [[ $PUFFIN_UPDATE_SCRIPT == "$repo/linux/player.py" && ! -e "$repo/linux/mcp" ]]; then
+if [[ -n ${NOOKEN_UPDATE_SCRIPT:-} && -f "$repo/.revision" ]]; then
+  if [[ $NOOKEN_UPDATE_SCRIPT == "$repo/linux/player.py" && ! -e "$repo/linux/mcp" ]]; then
     mkdir -p -- "$repo/linux"
     ln -sT -- ../platform/linux/mcp "$repo/linux/mcp"
   fi
-  export PUFFIN_UPDATE_SCRIPT="$repo/scripts/launch/player.py"
+  export NOOKEN_UPDATE_SCRIPT="$repo/scripts/launch/player.py"
 fi
 
 # The Windows mount can be very slow for imports. Keep imported assets and
@@ -103,9 +122,9 @@ if [[ $prepared != 1 ]]; then
     --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
     --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' \
     --exclude='/plugins/external/' --exclude='/qa/' game/ "$game/"
-  stage_qa="${PUFFIN_STAGE_QA:-0}"
+  stage_qa="${NOOKEN_STAGE_QA:-0}"
   if [[ ${1:-} == --test-* || ${1:-} == --walk ]]; then stage_qa=1; fi
-  bash scripts/stage-extras.sh "$game" "${PUFFIN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
+  bash scripts/stage-extras.sh "$game" "${NOOKEN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
   mkdir -p "$game/bin"
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
@@ -117,18 +136,18 @@ if [[ $prepared != 1 ]]; then
   install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
   make --no-print-directory -C platform/linux/compositor OUT="$compositor"
 fi
-export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
-[[ -s $PUFFIN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
+export NOOKEN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
+[[ -s $NOOKEN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
   echo "Nooken's Linux libraries are missing." >&2; exit 1;
 }
 [[ -x "$game/bin/puffin-bay-mcp" ]] || {
   echo "Nooken's Linux agent tools are missing." >&2; exit 1;
 }
-export PUFFIN_MCP_BINARY="$(realpath -- "$game/bin/puffin-bay-mcp")"
-export PUFFIN_LOCK_PROGRAM="$game/bin/puffin-lock"
-if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $PUFFIN_LOCK_PROGRAM && ${1:-} != --prepare &&
+export NOOKEN_MCP_BINARY="$(realpath -- "$game/bin/puffin-bay-mcp")"
+export NOOKEN_LOCK_PROGRAM="$game/bin/puffin-lock"
+if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $NOOKEN_LOCK_PROGRAM && ${1:-} != --prepare &&
   ${1:-} != --test-* && ${1:-} != --walk ]]; then
-  bash platform/linux/lock/install-command.sh "$PUFFIN_LOCK_PROGRAM"
+  bash platform/linux/lock/install-command.sh "$NOOKEN_LOCK_PROGRAM"
 fi
 
 # WSLg already supplies Windows audio. Some launches through a shortcut
@@ -139,26 +158,37 @@ fi
 
 # Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
 opts=(--path "$game")
-renderer="${PUFFIN_RENDERER:-auto}"
+renderer="${NOOKEN_RENDERER:-auto}"
 wslg=0
-unset PUFFIN_WSLG PUFFIN_DOZEN
+unset NOOKEN_WSLG NOOKEN_DOZEN
 if (( host )); then
   source platform/linux/presenter/launch.sh
   build_presenter
 elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
   wslg=1
-  export PUFFIN_WSLG=1
+  export NOOKEN_WSLG=1
   icd="$cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
   if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$cache/dzn/local/lib/libvulkan_dzn.so" &&
         -s "$cache/dzn/local/.puffin-revision" ]]; then
-    export VK_DRIVER_FILES="$icd" PUFFIN_DOZEN=1
+    export VK_DRIVER_FILES="$icd" NOOKEN_DOZEN=1
     # Only WSLg + the private Dozen build uses these shared-memory shortcuts.
-    export PUFFIN_DIRECT_WAYLAND="${PUFFIN_DIRECT_WAYLAND:-1}"
-    export PUFFIN_DZN_FAST_PRESENT="${PUFFIN_DZN_FAST_PRESENT:-1}"
-    opts+=(--gpu-index "${PUFFIN_GPU:-0}")
+    export NOOKEN_DIRECT_WAYLAND="${NOOKEN_DIRECT_WAYLAND:-1}"
+    export NOOKEN_DZN_FAST_PRESENT="${NOOKEN_DZN_FAST_PRESENT:-1}"
+    # Previously installed Mesa builds look up the old driver option.
+    if [[ ! -f "$cache/dzn/local/.nooken-env" ]]; then
+      export "${previous_prefix}DZN_FAST_PRESENT=$NOOKEN_DZN_FAST_PRESENT"
+    fi
+    opts+=(--gpu-index "${NOOKEN_GPU:-0}")
   elif [[ $renderer == auto ]]; then
     echo "Using WSLg OpenGL. For Forward+ run bash platform/linux/build-dzn.sh." >&2
     renderer=gl
+  fi
+fi
+if [[ ${NOOKEN_WAYLAND_DISPLAYS:-} == 1 && ! -f "$godot.nooken-env" ]]; then
+  # Cached patched Godot builds can keep running across a game update.
+  if [[ -v NOOKEN_WSLG ]]; then export "${previous_prefix}WSLG=$NOOKEN_WSLG"; fi
+  if [[ -v NOOKEN_WAYLAND_NATIVE_FIFO ]]; then
+    export "${previous_prefix}WAYLAND_NATIVE_FIFO=$NOOKEN_WAYLAND_NATIVE_FIFO"
   fi
 fi
 case "$renderer" in
@@ -167,11 +197,11 @@ case "$renderer" in
     if [[ $wslg == 1 ]]; then export GALLIUM_DRIVER="${GALLIUM_DRIVER:-d3d12}"; fi
     opts+=(--rendering-method gl_compatibility --rendering-driver opengl3)
     ;;
-  *) echo "Set PUFFIN_RENDERER to auto, forward, system or gl." >&2; exit 2 ;;
+  *) echo "Set NOOKEN_RENDERER to auto, forward, system or gl." >&2; exit 2 ;;
 esac
 build_cache=${managed:-$cache}
 if [[ $prepared != 1 ]] && {
-  [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 || ! -f "$build_cache/imported" ||
+  [[ ! -s "$game/.godot/extension_list.cfg" || "${NOOKEN_IMPORT:-}" == 1 || ! -f "$build_cache/imported" ||
       "$game/.puffin-extras" -nt "$build_cache/imported" ]] ||
   [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$build_cache/imported" -print -quit 2>/dev/null || :)" ]];
 }; then
@@ -200,11 +230,11 @@ if [[ ${1:-} == --test-file-interactions ]]; then
   (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
   shift
   umask 077
-  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/file-actions.XXXXXXXX")
-  export PUFFIN_WORKSPACE_QA PUFFIN_QA_PROFILES="$PUFFIN_WORKSPACE_QA/profiles"
-  export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-  export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
-  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  NOOKEN_WORKSPACE_QA=$(mktemp -d "$cache/file-actions.XXXXXXXX")
+  export NOOKEN_WORKSPACE_QA NOOKEN_QA_PROFILES="$NOOKEN_WORKSPACE_QA/profiles"
+  export XDG_DATA_HOME="$NOOKEN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$NOOKEN_WORKSPACE_QA/config"
+  export XDG_CACHE_HOME="$NOOKEN_WORKSPACE_QA/cache" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
+  echo "Test directory $NOOKEN_WORKSPACE_QA"
   "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy --script res://qa/file_interactions_test.gd -- "$@" 9>&-
   exit $?
 fi
@@ -212,20 +242,20 @@ if [[ ${1:-} == --test-wechat ]]; then
   (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
   shift
   umask 077
-  export PUFFIN_WORKSPACE_QA
-  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXXXX")
-  export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-  export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
-  mkdir -p "$XDG_DATA_HOME/applications" "$PUFFIN_WORKSPACE_QA/bin"
-  install -m 700 tests/linux/wechat_window.py "$PUFFIN_WORKSPACE_QA/bin/wechat"
+  export NOOKEN_WORKSPACE_QA
+  NOOKEN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXXXX")
+  export XDG_DATA_HOME="$NOOKEN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$NOOKEN_WORKSPACE_QA/config"
+  export XDG_CACHE_HOME="$NOOKEN_WORKSPACE_QA/cache" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
+  mkdir -p "$XDG_DATA_HOME/applications" "$NOOKEN_WORKSPACE_QA/bin"
+  install -m 700 tests/linux/wechat_window.py "$NOOKEN_WORKSPACE_QA/bin/wechat"
   cat > "$XDG_DATA_HOME/applications/puffin-wechat-test.desktop" <<EOF
 [Desktop Entry]
 Name=QA WeChat
 Type=Application
-Exec="$PUFFIN_WORKSPACE_QA/bin/wechat"
+Exec="$NOOKEN_WORKSPACE_QA/bin/wechat"
 EOF
-  touch "$PUFFIN_WORKSPACE_QA/wechat-resize.fixture"
-  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  touch "$NOOKEN_WORKSPACE_QA/wechat-resize.fixture"
+  echo "Test directory $NOOKEN_WORKSPACE_QA"
   "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy --resolution 1920x1080 \
     --script res://qa/wechat_resize_test.gd -- --desktop-lab "$@" 9>&-
   exit $?
@@ -235,26 +265,26 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   suite=$1
   shift
   umask 077
-  export PUFFIN_QA_PROFILES
-  PUFFIN_QA_PROFILES=$(mktemp -d "$cache/${suite#--test-}.XXXXXX")
-  echo "Test directory $PUFFIN_QA_PROFILES"
-  export XDG_DATA_HOME="$PUFFIN_QA_PROFILES/data" XDG_CONFIG_HOME="$PUFFIN_QA_PROFILES/config"
-  export XDG_STATE_HOME="$PUFFIN_QA_PROFILES/state" XDG_CACHE_HOME="$PUFFIN_QA_PROFILES/cache"
-  export PUFFIN_T3_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_CODEX_EVENTS=0
+  export NOOKEN_QA_PROFILES
+  NOOKEN_QA_PROFILES=$(mktemp -d "$cache/${suite#--test-}.XXXXXX")
+  echo "Test directory $NOOKEN_QA_PROFILES"
+  export XDG_DATA_HOME="$NOOKEN_QA_PROFILES/data" XDG_CONFIG_HOME="$NOOKEN_QA_PROFILES/config"
+  export XDG_STATE_HOME="$NOOKEN_QA_PROFILES/state" XDG_CACHE_HOME="$NOOKEN_QA_PROFILES/cache"
+  export NOOKEN_T3_EVENTS=0 NOOKEN_OPENCODE_EVENTS=0 NOOKEN_CODEX_EVENTS=0
   # Launch tests run the real player. Its agent tools follow the game setting,
   # so the test config patch keeps the local inbox out of the user's runtime.
-  printf '[game.session]\nagent_tools_enabled = false\n' > "$PUFFIN_QA_PROFILES/agent-tools.toml"
-  export PUFFIN_GAME_CONFIG="$PUFFIN_QA_PROFILES/agent-tools.toml"
+  printf '[game.session]\nagent_tools_enabled = false\n' > "$NOOKEN_QA_PROFILES/agent-tools.toml"
+  export NOOKEN_GAME_CONFIG="$NOOKEN_QA_PROFILES/agent-tools.toml"
   if [[ $suite == --test-launch ]]; then
     # Measure the permanent village, including the first room entry. The
     # separate tutorial suite starts on the practice island without a house.
-    printf 'tutorial_enabled = false\n' >> "$PUFFIN_GAME_CONFIG"
+    printf 'tutorial_enabled = false\n' >> "$NOOKEN_GAME_CONFIG"
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/launch_test.gd -- --desktop-lab --capture-launch 9>&-
     exit $?
   fi
-  export PUFFIN_FIREFOX_PROFILE="$PUFFIN_QA_PROFILES/firefox"
-  mkdir -p "$PUFFIN_FIREFOX_PROFILE"
+  export NOOKEN_FIREFOX_PROFILE="$NOOKEN_QA_PROFILES/firefox"
+  mkdir -p "$NOOKEN_FIREFOX_PROFILE"
   for pass in onboarding first resume completed legacy skip skipped; do
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial "$pass" 9>&-
@@ -262,18 +292,18 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   (
     # Run the real terminal and MCP in a private runtime with a fixture CLI.
     # Keep the parent desktop socket available by its absolute name.
-    export PUFFIN_AGENT_TEST_FIXTURE="$PUFFIN_QA_PROFILES/agent-fixture"
-    mkdir -p "$PUFFIN_AGENT_TEST_FIXTURE/bin"
-    install -m 700 "$repo/tests/linux/agent_tutorial_provider.py" "$PUFFIN_AGENT_TEST_FIXTURE/bin/codex"
+    export NOOKEN_AGENT_TEST_FIXTURE="$NOOKEN_QA_PROFILES/agent-fixture"
+    mkdir -p "$NOOKEN_AGENT_TEST_FIXTURE/bin"
+    install -m 700 "$repo/tests/linux/agent_tutorial_provider.py" "$NOOKEN_AGENT_TEST_FIXTURE/bin/codex"
     case "$WAYLAND_DISPLAY" in /*) ;; *) export WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY";; esac
     # Nested Wayland sockets have a short Unix socket path limit.
     agent_test_runtime=$(mktemp -d /tmp/pb-agent.XXXXXXXX)
     trap 'rm -rf -- "$agent_test_runtime"' EXIT
-    printf '%s\n' "$agent_test_runtime" > "$PUFFIN_AGENT_TEST_FIXTURE/runtime"
+    printf '%s\n' "$agent_test_runtime" > "$NOOKEN_AGENT_TEST_FIXTURE/runtime"
     export XDG_RUNTIME_DIR="$agent_test_runtime"
-    export PATH="$PUFFIN_AGENT_TEST_FIXTURE/bin:$PATH"
-    printf '[game.session]\nagent_tools_enabled = true\n' > "$PUFFIN_AGENT_TEST_FIXTURE/game.toml"
-    export PUFFIN_GAME_CONFIG="$PUFFIN_AGENT_TEST_FIXTURE/game.toml"
+    export PATH="$NOOKEN_AGENT_TEST_FIXTURE/bin:$PATH"
+    printf '[game.session]\nagent_tools_enabled = true\n' > "$NOOKEN_AGENT_TEST_FIXTURE/game.toml"
+    export NOOKEN_GAME_CONFIG="$NOOKEN_AGENT_TEST_FIXTURE/game.toml"
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial agents 9>&-
   )
@@ -283,13 +313,13 @@ if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share |
   suite=$1
   shift
   umask 077
-  export PUFFIN_WORKSPACE_QA
-  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXX")
-  echo "Test directory $PUFFIN_WORKSPACE_QA"
-  export PUFFIN_FIREFOX_PROFILE="$PUFFIN_WORKSPACE_QA/firefox"
-  export PUFFIN_PROJECT="$PUFFIN_WORKSPACE_QA/empty"
-  mkdir -p "$PUFFIN_PROJECT" "$PUFFIN_WORKSPACE_QA"/{t3-home,bin,config,cache,data,home}
-  /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" "$suite" <<'PY'
+  export NOOKEN_WORKSPACE_QA
+  NOOKEN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXX")
+  echo "Test directory $NOOKEN_WORKSPACE_QA"
+  export NOOKEN_FIREFOX_PROFILE="$NOOKEN_WORKSPACE_QA/firefox"
+  export NOOKEN_PROJECT="$NOOKEN_WORKSPACE_QA/empty"
+  mkdir -p "$NOOKEN_PROJECT" "$NOOKEN_WORKSPACE_QA"/{t3-home,bin,config,cache,data,home}
+  /usr/bin/python3 -B - "$NOOKEN_WORKSPACE_QA" "$suite" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, 'tests/linux/compositor')
@@ -319,11 +349,11 @@ elif sys.argv[2] == '--test-apps':
 PY
   if [[ $suite == --test-apps ]]; then
     ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=480x270:rate=25' \
-      -c:v libvpx -b:v 1M -t 8 "$PUFFIN_WORKSPACE_QA/video.webm"
+      -c:v libvpx -b:v 1M -t 8 "$NOOKEN_WORKSPACE_QA/video.webm"
   fi
   case "$suite" in
     --test-files|--test-apps|--test-surfaces)
-      /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" "$repo/tests/linux/file_picker_portal.py" <<'PYPORTAL'
+      /usr/bin/python3 -B - "$NOOKEN_WORKSPACE_QA" "$repo/tests/linux/file_picker_portal.py" <<'PYPORTAL'
 from pathlib import Path
 import shlex
 import sys
@@ -336,19 +366,19 @@ command = shlex.join(["/usr/bin/python3", "-I", "-B", sys.argv[2], str(root)])
 PYPORTAL
       ;;
   esac
-  export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
-  export PUFFIN_VERIFY_AGENTS=0
+  export PATH="$NOOKEN_WORKSPACE_QA/bin:$PATH"
+  export NOOKEN_VERIFY_AGENTS=0
   if [[ ${1:-} == --agents ]]; then
     shift
-    export PUFFIN_VERIFY_AGENTS=1
-    install -m 700 platform/linux/check-agents.sh "$PUFFIN_WORKSPACE_QA/bin/puffincheck"
+    export NOOKEN_VERIFY_AGENTS=1
+    install -m 700 platform/linux/check-agents.sh "$NOOKEN_WORKSPACE_QA/bin/puffincheck"
   fi
   case "$suite" in
     --test-pdf|--test-share|--test-audio)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
-      export PUFFIN_QA_PROFILES="$PUFFIN_WORKSPACE_QA/profiles"
-      mkdir -p "$PUFFIN_QA_PROFILES"
-      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+      export NOOKEN_QA_PROFILES="$NOOKEN_WORKSPACE_QA/profiles"
+      mkdir -p "$NOOKEN_QA_PROFILES"
+      export XDG_DATA_HOME="$NOOKEN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$NOOKEN_WORKSPACE_QA/config"
       if [[ $suite == --test-audio ]]; then
         command -v google-chrome-stable >/dev/null && /usr/bin/pactl info >/dev/null || {
           echo "Install Google Chrome and connect pactl to a PulseAudio or PipeWire session." >&2
@@ -369,16 +399,16 @@ PYPORTAL
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows)
       # This suite drags title bars and reads the captions on ten live windows.
-      export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
-      printf '[desktop.windows]\nshow_title_bar = true\n' > "$PUFFIN_GAME_CONFIG"
+      export NOOKEN_GAME_CONFIG="$NOOKEN_WORKSPACE_QA/game.local.toml"
+      printf '[desktop.windows]\nshow_title_bar = true\n' > "$NOOKEN_GAME_CONFIG"
       opts+=(--script res://qa/managed_windows.gd);;
     --test-screen-layout) opts+=(--script res://qa/screen_layout_test.gd --audio-driver Dummy);;
     --test-gust) opts+=(--script res://qa/gust_test.gd --audio-driver Dummy);;
     --test-hud|--test-keybindings)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
-      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-      export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
-      if [[ $suite == --test-keybindings && ( ${PUFFIN_WSLG:-} == 1 || -n ${WSL_DISTRO_NAME:-} ) ]]; then
+      export XDG_DATA_HOME="$NOOKEN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$NOOKEN_WORKSPACE_QA/config"
+      export XDG_CACHE_HOME="$NOOKEN_WORKSPACE_QA/cache" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
+      if [[ $suite == --test-keybindings && ( ${NOOKEN_WSLG:-} == 1 || -n ${WSL_DISTRO_NAME:-} ) ]]; then
         echo "Keyboard customization is available on native Linux. Use --test-shortcuts under WSLg." >&2
         exit 2
       fi
@@ -387,17 +417,17 @@ PYPORTAL
       ;;
     --test-graphics|--test-system|--test-watch|--test-visor|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-launcher|--test-controls|--test-shortcuts|--test-niri|--test-focus|--test-pacing|--test-typing|--test-desktop-load|--test-opencode-pacing|--test-files|--test-claude|--test-app-drop|--test-agent-visits|--test-t3-crew)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
-      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+      export XDG_DATA_HOME="$NOOKEN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$NOOKEN_WORKSPACE_QA/config"
       if [[ $suite == --test-opencode-pacing || $suite == --test-agent-visits ]]; then
-        PUFFIN_QA_OPENCODE_EXE=$(realpath "$(type -P opencode)") || exit 2
+        NOOKEN_QA_OPENCODE_EXE=$(realpath "$(type -P opencode)") || exit 2
         if [[ -x "$HOME/.local/opt/puffin/foot/launch" ]]; then
-          mkdir -p "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin"
-          ln -s "$HOME/.local/opt/puffin/foot" "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin/foot"
+          mkdir -p "$NOOKEN_WORKSPACE_QA/home/.local/opt/puffin"
+          ln -s "$HOME/.local/opt/puffin/foot" "$NOOKEN_WORKSPACE_QA/home/.local/opt/puffin/foot"
         fi
-        export PUFFIN_QA_OPENCODE_EXE PUFFIN_OPENCODE_EVENTS=0 HOME="$PUFFIN_WORKSPACE_QA/home" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
-        install -m 700 tests/linux/opencode_pacing.sh "$PUFFIN_WORKSPACE_QA/bin/opencode"
+        export NOOKEN_QA_OPENCODE_EXE NOOKEN_OPENCODE_EVENTS=0 HOME="$NOOKEN_WORKSPACE_QA/home" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
+        install -m 700 tests/linux/opencode_pacing.sh "$NOOKEN_WORKSPACE_QA/bin/opencode"
         hash -r
-        [[ $(type -P opencode) == "$PUFFIN_WORKSPACE_QA/bin/opencode" ]] || exit 2
+        [[ $(type -P opencode) == "$NOOKEN_WORKSPACE_QA/bin/opencode" ]] || exit 2
         if [[ $suite == --test-agent-visits ]]; then
           opts+=(--script res://qa/agent_visits.gd --audio-driver Dummy)
         else
@@ -407,10 +437,10 @@ PYPORTAL
         command -v google-chrome-stable >/dev/null && command -v mousepad >/dev/null || {
           echo "Install Chrome and Mousepad to run the mixed desktop test." >&2; exit 2
         }
-        if [[ -z ${PUFFIN_PERF_BROWSER_URL:-} ]]; then
-          load_log="$PUFFIN_WORKSPACE_QA/browser-load.log"
+        if [[ -z ${NOOKEN_PERF_BROWSER_URL:-} ]]; then
+          load_log="$NOOKEN_WORKSPACE_QA/browser-load.log"
           python3 scripts/performance/browser_load.py --serve-only --allow-software --tabs 3 \
-            --startup-timeout 150 --duration 180 --output "$PUFFIN_WORKSPACE_QA/browser-load" >"$load_log" 2>&1 9>&- &
+            --startup-timeout 150 --duration 180 --output "$NOOKEN_WORKSPACE_QA/browser-load" >"$load_log" 2>&1 9>&- &
           load_pid=$!
           trap 'kill "$load_pid" 2>/dev/null || :; wait "$load_pid" || :' EXIT
           for ((i=0; i<300; i++)); do
@@ -418,22 +448,22 @@ PYPORTAL
             if ! kill -0 "$load_pid" 2>/dev/null; then cat "$load_log" >&2; exit 2; fi
             sleep .1
           done
-          PUFFIN_PERF_BROWSER_URL=$(awk '/^BROWSER_LOAD_URL / { print $2; exit }' "$load_log")
+          NOOKEN_PERF_BROWSER_URL=$(awk '/^BROWSER_LOAD_URL / { print $2; exit }' "$load_log")
         fi
-        [[ $PUFFIN_PERF_BROWSER_URL == http://127.0.0.1:* ]] || {
+        [[ $NOOKEN_PERF_BROWSER_URL == http://127.0.0.1:* ]] || {
           echo "The mixed desktop test needs a loopback browser workload." >&2; exit 2
         }
-        export PUFFIN_PERF_BROWSER_URL
+        export NOOKEN_PERF_BROWSER_URL
         opts+=(--script res://qa/desktop_load.gd --audio-driver Dummy)
       elif [[ $suite == --test-typing ]]; then
-        case "${PUFFIN_TYPING_BROWSER:-chrome}" in
+        case "${NOOKEN_TYPING_BROWSER:-chrome}" in
           chrome) command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; };;
           firefox) command -v puffin-firefox >/dev/null || { echo "Install Nooken Firefox before running $suite." >&2; exit 2; };;
-          *) echo "Set PUFFIN_TYPING_BROWSER to chrome or firefox." >&2; exit 2;;
+          *) echo "Set NOOKEN_TYPING_BROWSER to chrome or firefox." >&2; exit 2;;
         esac
         opts+=(--script res://qa/typing_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-pacing ]]; then
-        export PUFFIN_PACING_FEEDBACK=1
+        export NOOKEN_PACING_FEEDBACK=1
         opts+=(--script res://qa/app_pacing.gd --audio-driver Dummy)
       elif [[ $suite == --test-system || $suite == --test-watch || $suite == --test-visor || $suite == --test-graphics ]]; then
         opts+=(--script "res://qa/${suite#--test-}_test.gd" --audio-driver Dummy)
@@ -442,25 +472,25 @@ PYPORTAL
         opts+=(--script "res://qa/${suite#--test-}_test.gd" --audio-driver Dummy)
       elif [[ $suite == --test-cursor ]]; then
         command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-cursor." >&2; exit 2; }
-        export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
+        export NOOKEN_GAME_CONFIG="$NOOKEN_WORKSPACE_QA/game.local.toml"
         opts+=(--script res://qa/pointer_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-t3-crew ]]; then
         [[ -x "$HOME/.local/bin/puffin-t3" ]] || { echo "Install T3 Code for Linux first." >&2; exit 2; }
-        export PUFFIN_T3_EVENTS=1
-        install -m700 tests/linux/t3_status.py "$PUFFIN_WORKSPACE_QA/bin/t3_status.py"
-        touch "$PUFFIN_WORKSPACE_QA/t3-crew.fixture"
+        export NOOKEN_T3_EVENTS=1
+        install -m700 tests/linux/t3_status.py "$NOOKEN_WORKSPACE_QA/bin/t3_status.py"
+        touch "$NOOKEN_WORKSPACE_QA/t3-crew.fixture"
         opts+=(--script res://qa/t3_crew.gd --audio-driver Dummy)
       elif [[ $suite == --test-claude ]]; then
-        export HOME="$PUFFIN_WORKSPACE_QA/home" CLAUDE_CONFIG_DIR="$PUFFIN_WORKSPACE_QA/profile" PUFFIN_CLAUDE_EVENTS=1
+        export HOME="$NOOKEN_WORKSPACE_QA/home" CLAUDE_CONFIG_DIR="$NOOKEN_WORKSPACE_QA/profile" NOOKEN_CLAUDE_EVENTS=1
         mkdir -p "$CLAUDE_CONFIG_DIR"
         printf '{}' > "$CLAUDE_CONFIG_DIR/settings.json"
-        install -Dm700 tests/linux/claude_fixture.py "$PUFFIN_WORKSPACE_QA/bin/claude"
-        export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
+        install -Dm700 tests/linux/claude_fixture.py "$NOOKEN_WORKSPACE_QA/bin/claude"
+        export PATH="$NOOKEN_WORKSPACE_QA/bin:$PATH"
         opts+=(--script res://qa/claude_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-app-drop ]]; then
         # Use the regular T3 launch path in a disposable home. No access to
         # the real agent's profile or working files is needed.
-        export HOME="$PUFFIN_WORKSPACE_QA/home" XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache"
+        export HOME="$NOOKEN_WORKSPACE_QA/home" XDG_CACHE_HOME="$NOOKEN_WORKSPACE_QA/cache"
         # This suite copies from a private Wayland seat into the island.
         # Keep its fixture data off the shared Windows clipboard.
         unset WSL_DISTRO_NAME
@@ -471,7 +501,7 @@ PYPORTAL
       elif [[ $suite == --test-focus ]]; then
         opts+=(--script res://qa/work_focus_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-niri ]]; then
-        export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
+        export NOOKEN_GAME_CONFIG="$NOOKEN_WORKSPACE_QA/game.local.toml"
         opts+=(--script res://qa/niri_layout_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-shortcuts ]]; then
         opts+=(--script res://qa/desktop_shortcuts.gd --audio-driver Dummy)
@@ -483,15 +513,15 @@ PYPORTAL
           echo "Install Google Chrome for Linux and Mousepad before running --test-launcher." >&2
           exit 2
         fi
-        export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+        export XDG_CACHE_HOME="$NOOKEN_WORKSPACE_QA/cache" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
         opts+=(--script res://qa/launcher_instances.gd --audio-driver Dummy)
       else
-        export PUFFIN_MCP_TEST_SCRIPT="$repo/tests/linux/mcp/test_controls.py"
-        export PUFFIN_MCP_TEST_ROOT
-        PUFFIN_MCP_TEST_ROOT=$(mktemp -d /tmp/puffin-ui.XXXXXXXX)
+        export NOOKEN_MCP_TEST_SCRIPT="$repo/tests/linux/mcp/test_controls.py"
+        export NOOKEN_MCP_TEST_ROOT
+        NOOKEN_MCP_TEST_ROOT=$(mktemp -d /tmp/puffin-ui.XXXXXXXX)
         # The suite saves this patch to switch the agent tools on and off.
-        printf '[game.session]\nagent_tools_enabled = true\n' > "$PUFFIN_MCP_TEST_ROOT/agent-tools.toml"
-        export PUFFIN_GAME_CONFIG="$PUFFIN_MCP_TEST_ROOT/agent-tools.toml"
+        printf '[game.session]\nagent_tools_enabled = true\n' > "$NOOKEN_MCP_TEST_ROOT/agent-tools.toml"
+        export NOOKEN_GAME_CONFIG="$NOOKEN_MCP_TEST_ROOT/agent-tools.toml"
         opts+=(--script res://qa/agent_controls.gd --audio-driver Dummy)
       fi
       ;;
@@ -500,11 +530,11 @@ fi
 if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --walk || ${1:-} == --test-link ]]; then
   mode=$1
   shift
-  export PUFFIN_WAYLAND_QA
-  PUFFIN_WAYLAND_QA=$(mktemp -d "$cache/wayland-check.XXXXXX")
-  echo "Test directory $PUFFIN_WAYLAND_QA"
-  export XDG_CONFIG_HOME="$PUFFIN_WAYLAND_QA/config"
-  export XDG_DATA_HOME="$PUFFIN_WAYLAND_QA/data"
+  export NOOKEN_WAYLAND_QA
+  NOOKEN_WAYLAND_QA=$(mktemp -d "$cache/wayland-check.XXXXXX")
+  echo "Test directory $NOOKEN_WAYLAND_QA"
+  export XDG_CONFIG_HOME="$NOOKEN_WAYLAND_QA/config"
+  export XDG_DATA_HOME="$NOOKEN_WAYLAND_QA/data"
   mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
   case "$mode" in
     --test-wayland) opts+=(--script res://qa/linux_desktop.gd);;
@@ -513,7 +543,7 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --wal
       opts+=(--script res://qa/wayland_fullscreen.gd --audio-driver Dummy)
       ;;
     --test-link) (( host )) || { echo "Use --high-refresh for the link test." >&2; exit 2; }
-      mkdir -m 700 "$PUFFIN_WAYLAND_QA/runtime"
+      mkdir -m 700 "$NOOKEN_WAYLAND_QA/runtime"
       opts+=(--headless --script res://qa/host_link.gd);;
     --walk) opts+=(--script res://qa/high_refresh.gd);;
   esac
@@ -575,19 +605,19 @@ fi
 # Bash resume partway through a newer version of this file after shutdown.
 if ((! host)); then
   terminal_log="$cache/terminal.log"
-  if [[ ${PUFFIN_DOZEN:-} == 1 ]]; then terminal_log="$cache/wslg-renderer.log"; fi
+  if [[ ${NOOKEN_DOZEN:-} == 1 ]]; then terminal_log="$cache/wslg-renderer.log"; fi
   transcript=$(mktemp -- "$terminal_log.XXXXXXXX")
   mv -T -- "$transcript" "$terminal_log"
-  export PUFFIN_TERMINAL_LOG="$terminal_log"
+  export NOOKEN_TERMINAL_LOG="$terminal_log"
 fi
 if (( host )); then
   ( run_presenter "$@" ) 9>&-
   exit $?
-elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
+elif [[ ${NOOKEN_DOZEN:-} == 1 ]]; then
   # Both D3D12 adapters report the same experimental status. Keep the raw
   # driver output on disk and summarize the known startup probes once.
   "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
-    tee -- "$PUFFIN_TERMINAL_LOG" 9>&- |
+    tee -- "$NOOKEN_TERMINAL_LOG" 9>&- |
     awk '
       /^Vulkan .*Using Device/ { initialized = 1 }
       !initialized && $0 == "WARNING: dzn is not a conformant Vulkan implementation, testing use only." {
@@ -603,25 +633,25 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
   exit $?
 else
   (
-    if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${PUFFIN_DEDICATED_DESKTOP:-} == 1 ]]; then
+    if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${NOOKEN_DEDICATED_DESKTOP:-} == 1 ]]; then
       socket=${SWAYSOCK##*/}
-      export PUFFIN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
+      export NOOKEN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
       /usr/bin/python3 -I "$repo/platform/linux/desktop/outputs.py" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
     elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable &&
-           -n ${PUFFIN_PLAYER_READY:-} ]] &&
+           -n ${NOOKEN_PLAYER_READY:-} ]] &&
        command -v swaybg >/dev/null; then
       # Wait until the fullscreen island covers the game output before adding wallpaper.
       (
-        until [[ -f $PUFFIN_PLAYER_READY ]]; do sleep .1; done
+        until [[ -f $NOOKEN_PLAYER_READY ]]; do sleep .1; done
         exec swaybg -i "$game/assets/art/samples/Pier.bin" -m fill -c '#123031'
       ) 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
     fi
     "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
-      tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
+      tee -- "$NOOKEN_TERMINAL_LOG" 9>&-
   )
   exit $?
 fi

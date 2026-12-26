@@ -9,6 +9,34 @@
       "web": {"route": "hud"}
     },
     {
+      "id": "hud-settings-hover",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [{"action": "hover", "target": "HudSettings", "ms": 350}],
+        "assertions": [{"target": "HudSettings", "expect": {"hovered": true, "pressed": false}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "hover", "target": "#resume", "ms": 350}],
+        "expect": {"visible": ["#resume:hover"]}
+      }
+    },
+    {
+      "id": "hud-settings-pressed",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [{"action": "press", "target": "HudSettings", "ms": 350}],
+        "assertions": [{"target": "HudSettings", "expect": {"hovered": true, "pressed": true}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "press", "target": "#resume", "ms": 350}],
+        "expect": {"visible": ["#resume:active"]}
+      }
+    },
+    {
       "id": "hud-widget-controls",
       "title": "Hover the clock to reveal the widget controls",
       "category": "Island",
@@ -122,8 +150,28 @@
     {
       "id": "settings-appearance",
       "category": "Settings",
-      "native": {"page": "settings", "args": {"category": "appearance"}},
-      "web": {"route": "appearance", "entry_args": ["category"]}
+      "native": {"page": "settings", "args": {"category": "appearance"}, "assertions": [
+        {"target": "accent_color0", "expect": {"selected": true}},
+        {"target": "MenuMark", "expect": {"visible": false}}
+      ]},
+      "web": {"route": "appearance", "entry_args": ["category"], "expect": {
+        "visible": ["[data-key='accent'][data-val='0'][aria-pressed='true']"], "hidden": ["#menu-mark"]
+      }}
+    },
+    {
+      "id": "settings-appearance-blue-accent",
+      "category": "Settings",
+      "native": {
+        "page": "settings", "args": {"category": "appearance"},
+        "steps": [{"action": "click", "target": "accent_color1"}, {"action": "focus", "target": "accent_color1"}],
+        "assertions": [{"target": "accent_color1", "expect": {"selected": true, "focused": true}}]
+      },
+      "web": {
+        "route": "appearance", "entry_args": ["category"],
+        "steps": [{"action": "click", "target": "[data-key='accent'][data-val='1']"},
+          {"action": "focus", "target": "[data-key='accent'][data-val='1']"}],
+        "expect": {"visible": ["body[data-accent='blue'] [data-key='accent'][data-val='1'][aria-pressed='true']:focus"]}
+      }
     },
     {
       "id": "settings-graphics",

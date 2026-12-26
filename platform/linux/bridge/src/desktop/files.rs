@@ -34,7 +34,7 @@ pub(super) fn runnable(path: &Path) -> bool {
 }
 
 pub(super) fn executable(home: &Path) -> Option<PathBuf> {
-    if std::env::var("PUFFIN_DISABLE_NAUTILUS").as_deref() == Ok("1") {
+    if std::env::var("NOOKEN_DISABLE_NAUTILUS").as_deref() == Ok("1") {
         return None;
     }
 
@@ -118,7 +118,7 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
     let mut cmd = Command::new(PYTHON);
 
     clear_bus_environment(&mut cmd);
-    cmd.env_remove("PUFFIN_APP_INSTALLED").stderr(Stdio::null());
+    cmd.env_remove("NOOKEN_APP_INSTALLED").stderr(Stdio::null());
     cmd.args([
         "-I",
         "-B",
@@ -151,8 +151,8 @@ pub(super) fn environment(command: &mut Command) {
         .env("GSETTINGS_BACKEND", "keyfile")
         .env_remove("NAUTILUS_PERSIST")
         .env_remove("GDK_DEBUG")
-        .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
-        .env_remove("PUFFIN_SERVE");
+        .env_remove("NOOKEN_COMPOSITOR_LIBRARY")
+        .env_remove("NOOKEN_SERVE");
 }
 
 pub(super) struct Pipe {
@@ -1007,7 +1007,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY and XDG_RUNTIME_DIR. No GUI clients launched."]
+    #[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY and XDG_RUNTIME_DIR. No GUI clients launched."]
     fn browser_prompt_requires_foreground_and_original_binding() {
         let (channel, mut tx, mut rx) = pair();
         let api = Rc::new(Api::load().unwrap());

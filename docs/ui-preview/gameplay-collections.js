@@ -1,15 +1,15 @@
 // The offline inventory shares the same Pockets and album as the island sample.
 const inventoryRecords=new Map([
-  ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Nooken  (16.1, -5.6)',size:'6 B'}],
+  ['floor_notes',{kind:'paper',name:'Island notes.md',location:'Island  (16.1, -5.6)',size:'6 B'}],
   ['lightstation_compass',{kind:'link',name:'Lightstation',url:'https://lightstation.example/log',location:'Pockets'}],
-  ['trunk',{kind:'case',name:'Travel chest',location:'Nooken  (-2.2, 5.2)'}],
+  ['trunk',{kind:'case',name:'Travel chest',location:'Island  (-2.2, 5.2)'}],
   ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
   ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],
   ['rack-frame',{kind:'frame',name:'Photo frame',location:'Display rack · The Bindery'}],
   ['rack-radio',{kind:'tuner',name:'Radio dial',location:'Display rack · The Bindery'}],
   ['rack-drive',{kind:'usb',name:'USB drive',location:'Display rack · The Bindery'}],
-  ['shore',{kind:'computer',name:'Garden desk',location:'Nooken'}],
-  ['shore-stick',{kind:'usb',name:'Studio drive',location:'Nooken'}],
+  ['shore',{kind:'computer',name:'Garden desk',location:'Island'}],
+  ['shore-stick',{kind:'usb',name:'Studio drive',location:'Island'}],
   ['tides',{kind:'code',name:'tides.ts'}],
   ['harbor-report',{kind:'paper',name:'Quarterly harbor maintenance and ferry scheduling review for the western landing 013.md'}],
   ['studio-record',{kind:'disc',name:'Pier sessions.ogg'}],
@@ -288,7 +288,7 @@ commands.openSend=(id,device='')=>{
   content.querySelector('[data-destination-search]')?.focus()
 }
 function destinationsFor(id,device){
-  const rank=box=>storedIn(box)==='bag'?0:storedOffIsland(box)?1:pocketLocation(box).startsWith('Nooken')?2:3
+  const rank=box=>storedIn(box)==='bag'?0:storedOffIsland(box)?1:pocketLocation(box).startsWith('Island')?2:3
   return [...inventoryBoxes].filter(([box])=>{
     const kind=inventoryKind(box)
     if(inventoryRecords.get(box)?.built&&!storedIn(box)&&!builderState.paint.some(piece=>piece.id===box))return false
@@ -301,7 +301,7 @@ function destinationsFor(id,device){
 function createPlacedContainer(kind){
   if(!inventorySpec(kind).capacity)return kind
   const id='placed-container-'+ ++builtContainerSerial
-  inventoryRecords.set(id,{kind:inventoryKind(kind),name:pocketTitle(kind),built:true,location:'Nooken'})
+  inventoryRecords.set(id,{kind:inventoryKind(kind),name:pocketTitle(kind),built:true,location:'Island'})
   inventoryBoxes.set(id,[])
   return id
 }

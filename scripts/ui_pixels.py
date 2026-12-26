@@ -54,7 +54,7 @@ def capture_environment(work, args):
         (work / folder).mkdir(mode=0o700)
     patch = work / "audit.toml"
     patch.write_text("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n", encoding="utf-8")
-    env = {key: val for key, val in os.environ.items() if not key.startswith("PUFFIN_")}
+    env = {key: val for key, val in os.environ.items() if not key.startswith("NOOKEN_")}
     for key in ("WAYLAND_DISPLAY", "SWAYSOCK", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS"):
         env.pop(key, None)
     env.update(
@@ -62,14 +62,14 @@ def capture_environment(work, args):
         XDG_DATA_HOME=str(work / "data"), XDG_CACHE_HOME=str(work / "cache"), XDG_STATE_HOME=str(work / "state"),
         XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="sway", XDG_SESSION_DESKTOP="sway",
         WLR_BACKENDS="headless", WLR_RENDERER="gles2", WLR_LIBINPUT_NO_DEVICES="1",
-        PUFFIN_QA_PROFILES=str(work / "profiles"), PUFFIN_GAME_CONFIG_SOURCE=str(args.project / "game.toml"),
-        PUFFIN_GAME_CONFIG=str(patch), PUFFIN_T3_EVENTS="0", PUFFIN_CODEX_EVENTS="0",
-        PUFFIN_OPENCODE_EVENTS="0", PUFFIN_VERIFY_AGENTS="0",
+        NOOKEN_QA_PROFILES=str(work / "profiles"), NOOKEN_GAME_CONFIG_SOURCE=str(args.project / "game.toml"),
+        NOOKEN_GAME_CONFIG=str(patch), NOOKEN_T3_EVENTS="0", NOOKEN_CODEX_EVENTS="0",
+        NOOKEN_OPENCODE_EVENTS="0", NOOKEN_VERIFY_AGENTS="0",
         PIPEWIRE_RUNTIME_DIR=f"/run/user/{os.getuid()}",
         PULSE_SERVER=f"unix:/run/user/{os.getuid()}/pulse/native",
     )
     if args.compositor_library:
-        env["PUFFIN_COMPOSITOR_LIBRARY"] = str(args.compositor_library)
+        env["NOOKEN_COMPOSITOR_LIBRARY"] = str(args.compositor_library)
     if args.vulkan_icd:
         env["VK_DRIVER_FILES"] = str(args.vulkan_icd)
     if args.drm_device:
@@ -164,8 +164,8 @@ def run_native_capture(cmd, env, folder, label, timeout, snapshot):
         return run_capture(cmd, env, folder, label, timeout)
 
     batches = [("shared", shared)] + separate if shared else separate
-    size = tuple(map(int, env["PUFFIN_UI_PIXELS_RESOLUTION"].split("x")))
-    appearance = env["PUFFIN_UI_PIXELS_APPEARANCE"]
+    size = tuple(map(int, env["NOOKEN_UI_PIXELS_RESOLUTION"].split("x")))
+    appearance = env["NOOKEN_UI_PIXELS_APPEARANCE"]
     all_rows, metadata = {}, {}
     routes, covered = set(), set()
     passed = True
@@ -174,7 +174,7 @@ def run_native_capture(cmd, env, folder, label, timeout, snapshot):
         batch_folder.mkdir(parents=True)
         batch_manifest = batch_folder / "cases.json"
         batch_manifest.write_text(json.dumps(dict(manifest, cases=cases), ensure_ascii=False), encoding="utf-8")
-        batch_env = dict(env, PUFFIN_UI_PIXELS_CASES=str(batch_manifest), PUFFIN_UI_PIXELS_OUT=str(batch_folder))
+        batch_env = dict(env, NOOKEN_UI_PIXELS_CASES=str(batch_manifest), NOOKEN_UI_PIXELS_OUT=str(batch_folder))
         passed = run_capture(cmd, batch_env, batch_folder, f"{label} ({name})", timeout) and passed
         index, issue, actual = read_capture_index(batch_folder, size, appearance, manifest["matte"])
         if not issue:
@@ -206,20 +206,20 @@ def capture_viewport(args, viewport, destination, manifest):
         for appearance in args.appearances:
             native = destination / appearance / "native"
             guide = destination / appearance / "guide"
-            native_env = dict(env, PUFFIN_UI_PIXELS_CASES=str(manifest), PUFFIN_UI_PIXELS_OUT=str(native),
-                              PUFFIN_UI_PIXELS_APPEARANCE=appearance, PUFFIN_UI_PIXELS_RESOLUTION=viewport)
+            native_env = dict(env, NOOKEN_UI_PIXELS_CASES=str(manifest), NOOKEN_UI_PIXELS_OUT=str(native),
+                              NOOKEN_UI_PIXELS_APPEARANCE=appearance, NOOKEN_UI_PIXELS_RESOLUTION=viewport)
             if args.live_web or args.sample_host:
                 # The isolated fixture represents a native Linux desktop. On
                 # WSL the host normally owns system controls and key bindings.
-                for key in ("PUFFIN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP"):
+                for key in ("NOOKEN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP"):
                     native_env.pop(key, None)
-                native_env["PUFFIN_UI_PIXELS_SYSTEM_SAMPLE"] = "1"
+                native_env["NOOKEN_UI_PIXELS_SYSTEM_SAMPLE"] = "1"
                 if args.live_web and args.web_platform == "omarchy":
-                    native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "1"
+                    native_env["NOOKEN_UI_PIXELS_APP_CATALOG"] = "1"
                 elif not args.live_web:
                     # An index used to generate Web hover cases needs stable
                     # app IDs, even on machines with different .desktop files.
-                    native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "catalog"
+                    native_env["NOOKEN_UI_PIXELS_APP_CATALOG"] = "catalog"
             native_cmd = [
                 "dbus-run-session", "--", str(args.godot), "--path", str(args.project),
                 "--display-driver", "wayland", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",

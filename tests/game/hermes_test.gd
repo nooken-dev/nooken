@@ -24,7 +24,7 @@ func exercise() -> void:
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n" +
         "\n[plugins.hermes]\ndashboard_url = \"http://127.0.0.1:39129\"\n")
     file.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     OS.set_environment("HERMES_HOME", home)
     _publish("reply", "An earlier reply", 30.)
     await boot(profile.path_join("Island"), func(app): app.force_input = true)

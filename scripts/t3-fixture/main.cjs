@@ -4,15 +4,15 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { setTimeout: delay } = require('node:timers/promises')
 
-const token = process.env.PUFFIN_QA_T3_TOKEN
-const titlebar = process.env.PUFFIN_QA_TITLEBAR === '1'
+const token = process.env.NOOKEN_QA_T3_TOKEN
+const titlebar = process.env.NOOKEN_QA_TITLEBAR === '1'
 const root = path.resolve(__dirname, '../../..')
 const channel = path.join(root, 'channel')
 const title = 'Puffin QA ' + token
 if (
   !/^[a-f0-9-]{36}$/.test(token) ||
-  process.execPath !== process.env.PUFFIN_QA_T3_EXE ||
-  process.env.PUFFIN_QA_T3_DIR !== channel ||
+  process.execPath !== process.env.NOOKEN_QA_T3_EXE ||
+  process.env.NOOKEN_QA_T3_DIR !== channel ||
   process.execPath !== path.join(root, 'runtime', 'electron.exe')
 ) {
   process.exit(2)
@@ -357,7 +357,7 @@ async function start() {
   isolated.webRequest.onBeforeRequest((req, reply) => reply({ cancel: !req.url.startsWith('file:') }))
   // Choose an off-display start without examining any other application.
   const edge = Math.max(...screen.getAllDisplays().map((d) => d.bounds.x + d.bounds.width))
-  const small = process.env.PUFFIN_QA_COMPACT === '1'
+  const small = process.env.NOOKEN_QA_COMPACT === '1'
   placement = { x: Math.max(edge + 768, 6400), y: 230, width: small ? 744 : 1092, height: small ? 480 : 684 }
   main = create('main')
   await present(main, 'main')

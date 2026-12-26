@@ -9,7 +9,7 @@ out=${1:-"$PWD/dist/Nooken Preview.app"}
 mkdir -p "$(dirname "$out")"
 stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-mac.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-arch=${PUFFIN_MAC_ARCH:-arm64}
+arch=${NOOKEN_MAC_ARCH:-arm64}
 [[ $arch == arm64 || $arch == universal ]] || { echo "Choose arm64 or universal."; exit 1; }
 export MACOSX_DEPLOYMENT_TARGET=14.0
 build_bridge() {
@@ -30,7 +30,7 @@ build_bridge arm64
 mkdir -p "$stage/island/bin"
 rsync -a --exclude=/.godot --exclude=/bin --exclude=/qa --exclude=/plugins/external \
     --exclude=/game.local.toml --exclude='/config.d/*.local.toml' --exclude=/export_credentials.cfg game/ "$stage/island/"
-bash scripts/stage-extras.sh "$stage/island" "${PUFFIN_EXTERNAL_PLUGINS:-none}" 0
+bash scripts/stage-extras.sh "$stage/island" "${NOOKEN_EXTERNAL_PLUGINS:-none}" 0
 target=${CARGO_TARGET_DIR:-platform/linux/bridge/target}
 bridge=libgameos_bridge.dylib
 if [[ $arch == universal ]]; then

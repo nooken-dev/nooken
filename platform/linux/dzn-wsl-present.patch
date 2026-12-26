@@ -13,7 +13,7 @@
  }
 
 +#if defined(__x86_64__) && defined(__GNUC__)
-+DEBUG_GET_ONCE_BOOL_OPTION(puffin_fast_present, "PUFFIN_DZN_FAST_PRESENT", false)
++DEBUG_GET_ONCE_BOOL_OPTION(puffin_fast_present, "NOOKEN_DZN_FAST_PRESENT", false)
 +#endif
 +
  static VkResult

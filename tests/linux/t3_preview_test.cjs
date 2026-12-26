@@ -163,9 +163,9 @@ test('a genuine hover survives cold frames, then local input or switching tabs r
 test('launch, reload and release stay local to the active guest', linux, async (t) => {
   const { dir, socket, server } = await fixture(t)
   const custom = join(dir, 'custom')
-  writeFileSync(custom, '#!/bin/bash\nprintf "%s" "${PUFFIN_T3_PREVIEW_SOCKET:-none} $1"\n', { mode: 0o700 })
+  writeFileSync(custom, '#!/bin/bash\nprintf "%s" "${NOOKEN_T3_PREVIEW_SOCKET:-none} $1"\n', { mode: 0o700 })
   const fallback = execFileSync('/bin/bash', [helper + '.sh', custom, 'qa arg'], {
-    env: { ...process.env, PUFFIN_T3_PREVIEW_SOCKET: socket },
+    env: { ...process.env, NOOKEN_T3_PREVIEW_SOCKET: socket },
   })
   assert.equal(fallback.toString(), 'none qa arg')
 

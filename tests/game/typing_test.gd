@@ -145,7 +145,7 @@ func _trial(slot: int, label: String, size: Vector2i) -> bool:
     check(success,"Each typed key paints one new letter in "+label)
     if not success: return false
     _check_texture(slot,label,TRIALS)
-    if _browser=="chrome" and label=="island" and OS.get_environment("PUFFIN_REQUIRE_PATCH")=="1":
+    if _browser=="chrome" and label=="island" and OS.get_environment("NOOKEN_REQUIRE_PATCH")=="1":
         check(feeds.texture(slot) is Texture2DRD and feeds.texture(slot).get("patch_count")>0,
             "Chrome sends small updates to the existing island texture")
     await keyboard(KEY_BACKSPACE)
@@ -173,10 +173,10 @@ func _trial(slot: int, label: String, size: Vector2i) -> bool:
 
 
 func run_desks() -> void:
-    if OS.get_environment("PUFFIN_TYPING_BROWSER")=="firefox": _browser = "firefox"
+    if OS.get_environment("NOOKEN_TYPING_BROWSER")=="firefox": _browser = "firefox"
     db.settings.quality = 0
     game.apply_settings()
-    game.set_vsync(OS.get_environment("PUFFIN_PACING_VSYNC")=="1")
+    game.set_vsync(OS.get_environment("NOOKEN_PACING_VSYNC")=="1")
     game.windows.fullscreen(true)
     await pause(.65)
     print("TYPING_DISPLAY ",root.size," ",DisplayServer.screen_get_refresh_rate()," ",

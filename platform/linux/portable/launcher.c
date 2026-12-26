@@ -41,14 +41,14 @@ int main(int argc, char **argv)
         return 2;
     }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
-#if PUFFIN_CACHYOS
-        puts("Nooken " PUFFIN_REVISION " for CachyOS x86-64\n"
+#if NOOKEN_CACHYOS
+        puts("Nooken " NOOKEN_REVISION " for CachyOS x86-64\n"
              "Run from a Wayland or X11 desktop, or the active Linux console.\n"
              "Choose a fullscreen trial or install and add a sign-in session.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
 #else
-        puts("Nooken " PUFFIN_REVISION " for Fedora 45 x86-64\n"
+        puts("Nooken " NOOKEN_REVISION " for Fedora 45 x86-64\n"
              "Run from a Wayland desktop. Choose Install for this account to add a Fedora sign-in option.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");

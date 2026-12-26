@@ -22,8 +22,8 @@ await run(async ({ env, initial, command }) => {
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     env: {
       ...process.env, ...env,
-      ...(process.argv.includes('--offscreen') ? { PUFFIN_QA_OFFSCREEN: '1' } : {}),
-      ...(interrupt ? { PUFFIN_QA_PARENT_EXIT: '1' } : {})
+      ...(process.argv.includes('--offscreen') ? { NOOKEN_QA_OFFSCREEN: '1' } : {}),
+      ...(interrupt ? { NOOKEN_QA_PARENT_EXIT: '1' } : {})
     },
     windowsHide: true, stdio: ['ignore','pipe','inherit']
   })

@@ -93,7 +93,7 @@ fn frame(this: &mut Gd<IslandBridge>, slot: i64, epoch: u64) -> Option<Frame> {
 }
 
 pub(super) fn run(mut this: Gd<IslandBridge>, mut portal: Gd<RefCounted>) -> io::Result<()> {
-    if std::env::var("PUFFIN_SERVE").as_deref() != Ok("1")
+    if std::env::var("NOOKEN_SERVE").as_deref() != Ok("1")
         || ![3, 4, 5].iter().all(|fd| std::fs::metadata(format!("/proc/self/fd/{fd}")).is_ok())
     {
         return Err(io::Error::other("Use the WSL development launcher."));

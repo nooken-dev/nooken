@@ -99,7 +99,7 @@ impl Entry {
             && self.cwd.is_none()
             && super::native_binary(alias, home).is_some_and(|installed| {
                 files::runnable(&installed) && (installed == self.binary
-                    || (alias == "firefox" && std::env::var_os("PUFFIN_DESKTOP_DATA_HOME").is_some()
+                    || (alias == "firefox" && std::env::var_os("NOOKEN_DESKTOP_DATA_HOME").is_some()
                         && ["/usr/bin/firefox", "/usr/lib/firefox/firefox", "/usr/lib64/firefox/firefox"]
                             .iter().any(|path| self.binary == Path::new(path))))
             })

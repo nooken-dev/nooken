@@ -12,14 +12,14 @@ const PROVIDERS := {
     "t3": ["T3 Code","T3 Code","t3.png"],
 }
 const REQUEST := "Please build my starter village in Nooken. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed."
-const T3_REQUEST := "Please build my starter village in Nooken. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed."
+const T3_REQUEST := "Please build my starter village in Nooken. Run ~/.local/bin/nooken-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed."
 const T3_SIGNIN := "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat."
 
 var provider := ""
 var status := ""
 var message := ""
 var _app
-var _helper := OS.get_environment("PUFFIN_AGENT_TUTORIAL")
+var _helper := OS.get_environment("NOOKEN_AGENT_TUTORIAL")
 var _probe := {}
 var _output := ""
 var _installing := false

@@ -162,7 +162,7 @@ func _compact_picker() -> void:
 
 
 func _snap(appearance: String, route: String) -> void:
-    var output := OS.get_environment("PUFFIN_NEUTRAL_CAPTURES")
+    var output := OS.get_environment("NOOKEN_NEUTRAL_CAPTURES")
     if output.is_empty() or DisplayServer.get_name() == "headless": return
     await RenderingServer.frame_post_draw
     var path := output.path_join("%dx%d-%s-%s.png" % [root.size.x, root.size.y, appearance, route])

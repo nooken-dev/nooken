@@ -20,7 +20,7 @@ python3 website/scripts/export_moon.py \
   --godot /path/to/godot \
   --templates /path/to/Godot_v4.8-stable_export_templates.tpz
 cd website
-PUBLIC_PUFFIN_TRIALS=1 npm run build
+PUBLIC_NOOKEN_TRIALS=1 npm run build
 ```
 
 The trial exporter needs new output and staging directories. It stages the selected committed game and a disposable island, tests the game controls, then packages the three trials. It records the source revision and the file sizes and digests in `trial/build.json`. The website enables the trial links at build time. A website built without the game assets links to the installation guides instead.

@@ -70,7 +70,7 @@ The `ui-*.toml` fragments separate light, dark, shared, badge, and widget colors
 
 Define reusable colors by their purpose under `[ui.colors]`. A role can use a reference such as `paper = "$dialog_surface"` or an explicit hex value such as `paper = "#fff9e9"`. Use `[ui.colors.light]` or `[ui.colors.dark]` to override a variable for one appearance. Saving a variable repaints its roles already on screen. [ui-colors.toml](game/config.d/ui-colors.toml)
 
-For a machine or agent session, use `game/game.local.toml` or point `PUFFIN_GAME_CONFIG` at an absolute TOML path. The local patch applies last. You can also split local settings into `*.local.toml` fragments in `config.d`. Packaged builds merge their bundled settings first, then look for `game.toml`, `config.d`, and a local patch beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
+For a machine or agent session, use `game/game.local.toml` or point `NOOKEN_GAME_CONFIG` at an absolute TOML path. The local patch applies last. You can also split local settings into `*.local.toml` fragments in `config.d`. Packaged builds merge their bundled settings first, then look for `game.toml`, `config.d`, and a local patch beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
 
 ## Play on Windows
 

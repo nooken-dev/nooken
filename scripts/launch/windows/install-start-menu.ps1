@@ -31,7 +31,7 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf
 mark = Path('game/assets/art/nooken-mark.png')
 if not mark.is_file():
-    managed = Path(os.environ.get('PUFFIN_PLAYER_HOME', Path.home() / '.local/opt/puffin-bay/player'))
+    managed = Path(os.environ.get('NOOKEN_PLAYER_HOME', Path.home() / '.local/opt/puffin-bay/player'))
     mark = managed / 'current' / mark
 image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 96, 96, True)
 image.savev(sys.argv[1], 'ico', [], [])

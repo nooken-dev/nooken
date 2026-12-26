@@ -31,7 +31,7 @@ sed -e "s/^revision=BUILD_REVISION$/revision=$revision/" \
     -e "s/^target=PORTABLE_TARGET$/target=$target/" "$source/launcher.sh" > launcher.embedded.sh
 bash -n launcher.embedded.sh
 cc -std=c17 -Os -Wall -Wextra -Werror -s -Wl,-z,relro,-z,now \
-    -DPUFFIN_REVISION=\""${revision:0:8}"\" -DPUFFIN_CACHYOS="$cachyos" \
+    -DNOOKEN_REVISION=\""${revision:0:8}"\" -DNOOKEN_CACHYOS="$cachyos" \
     "$source/launcher.c" "$source/payload.S" -o Nooken.run
 install -m 755 -- Nooken.run "$output"
 file "$output"

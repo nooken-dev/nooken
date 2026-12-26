@@ -48,7 +48,7 @@ pub(super) struct Api {
 impl Api {
     pub(super) fn load(lib: &Library) -> Option<Self> {
         // The older Windows front end expects one view per application.
-        if std::env::var("PUFFIN_SERVE").as_deref() == Ok("1") {
+        if std::env::var("NOOKEN_SERVE").as_deref() == Ok("1") {
             return None;
         }
 

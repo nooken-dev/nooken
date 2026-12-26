@@ -127,7 +127,7 @@ struct Api {
 
 impl Api {
     fn load() -> Result<Self, String> {
-        let path = std::env::var_os("PUFFIN_COMPOSITOR_LIBRARY")
+        let path = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .ok_or("Use the Nooken Linux launcher to enable Wayland apps.")?;
@@ -151,8 +151,8 @@ impl Api {
             // presenter, and diagnostics that explicitly force RGBA.
             let native = lib.get::<Create>(b"pb_create_bgra\0").ok().filter(|_| {
                 cfg!(target_endian = "little")
-                    && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1")
-                    && std::env::var("PUFFIN_NATIVE_PIXELS").as_deref() != Ok("0")
+                    && std::env::var("NOOKEN_SERVE").as_deref() != Ok("1")
+                    && std::env::var("NOOKEN_NATIVE_PIXELS").as_deref() != Ok("0")
             });
 
             Ok(Self {
@@ -316,7 +316,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
 }
 
 fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
-    if kind == "firefox" && std::env::var_os("PUFFIN_PORTABLE_FIREFOX_MISSING").as_deref() == Some(OsStr::new("1")) {
+    if kind == "firefox" && std::env::var_os("NOOKEN_PORTABLE_FIREFOX_MISSING").as_deref() == Some(OsStr::new("1")) {
         return None;
     }
     if kind == "nautilus" {
@@ -472,7 +472,7 @@ impl Client {
         let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
         // The Windows presenter owns its own dialog handling and cannot
         // display the Linux-only picker.
-        let private_browser = launch.browser() && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
+        let private_browser = launch.browser() && std::env::var("NOOKEN_SERVE").as_deref() != Ok("1");
         let run_terminal_command = launch.terminal_command();
         let portal = theme::use_portal();
         let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
@@ -519,8 +519,8 @@ impl Client {
 
                     #[cfg(feature = "godot")]
                     if launch.kind == "t3" {
-                        let stream_previews = std::env::var_os("PUFFIN_T3_EVENTS").is_none_or(|s| s != "0")
-                            && std::env::var_os("PUFFIN_T3_PREVIEW").is_none_or(|s| s != "0");
+                        let stream_previews = std::env::var_os("NOOKEN_T3_EVENTS").is_none_or(|s| s != "0")
+                            && std::env::var_os("NOOKEN_T3_PREVIEW").is_none_or(|s| s != "0");
                         preview = t3_preview::Preview::prepare(&home, stream_previews).ok();
                     }
 
@@ -581,10 +581,15 @@ impl Client {
         // SAFETY: the display is live and owned by this client.
         let gpu = client.api.gpu.is_some_and(|gpu| unsafe { gpu(client.server) } == 1);
 
-        command.env("PUFFIN_APP_GPU", if gpu { "1" } else { "0" });
-        command.env("PUFFIN_APP_XWAYLAND", if has_x11 { "1" } else { "0" });
-        command.env("PUFFIN_APP_TERMINAL", if client.launch.uses_terminal() { "1" } else { "0" });
-        command.env("PUFFIN_APP_DOCUMENT", if kind == "default_app" { "1" } else { "0" });
+        command.env("NOOKEN_APP_GPU", if gpu { "1" } else { "0" });
+        let previous_prefix = "puffin".to_ascii_uppercase();
+        if kind == "t3" {
+            // Older installed T3 wrappers still use the previous GPU flag.
+            command.env(format!("{previous_prefix}_APP_GPU"), if gpu { "1" } else { "0" });
+        }
+        command.env("NOOKEN_APP_XWAYLAND", if has_x11 { "1" } else { "0" });
+        command.env("NOOKEN_APP_TERMINAL", if client.launch.uses_terminal() { "1" } else { "0" });
+        command.env("NOOKEN_APP_DOCUMENT", if kind == "default_app" { "1" } else { "0" });
 
         if kind != "firefox" {
             command.env("MOZ_NO_REMOTE", "1");
@@ -608,15 +613,16 @@ impl Client {
             .env_remove("GALLIUM_DRIVER")
             .env_remove("MESA_LOADER_DRIVER_OVERRIDE")
             .env_remove("VK_DRIVER_FILES")
-            .env_remove("PUFFIN_DOZEN")
-            .env_remove("PUFFIN_DIRECT_WAYLAND")
-            .env_remove("PUFFIN_DZN_FAST_PRESENT")
-            .env_remove("PUFFIN_PACING_FEEDBACK")
-            .env_remove("PUFFIN_PACING_SAMPLE")
-            .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
-            .env_remove("PUFFIN_SHARE_HELPER")
-            .env_remove("PUFFIN_SERVE")
-            .env_remove("PUFFIN_RENDER_NODE")
+            .env_remove("NOOKEN_DOZEN")
+            .env_remove("NOOKEN_DIRECT_WAYLAND")
+            .env_remove("NOOKEN_DZN_FAST_PRESENT")
+            .env_remove(format!("{previous_prefix}_DZN_FAST_PRESENT"))
+            .env_remove("NOOKEN_PACING_FEEDBACK")
+            .env_remove("NOOKEN_PACING_SAMPLE")
+            .env_remove("NOOKEN_COMPOSITOR_LIBRARY")
+            .env_remove("NOOKEN_SHARE_HELPER")
+            .env_remove("NOOKEN_SERVE")
+            .env_remove("NOOKEN_RENDER_NODE")
             .env("GSK_RENDERER", "cairo")
             .env("GTK_CSD", "0")
             .env("NO_AT_BRIDGE", "1")
@@ -626,13 +632,13 @@ impl Client {
         if portal
             && private_browser
             && client.api.generation.is_some()
-            && let Some(helper) = std::env::var_os("PUFFIN_COMPOSITOR_LIBRARY")
+            && let Some(helper) = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
                 .map(PathBuf::from)
                 .filter(|p| p.is_absolute())
                 .map(|p| p.with_file_name("puffin-share"))
                 .filter(|p| p.is_file())
         {
-            command.env("PUFFIN_SHARE_HELPER", helper);
+            command.env("NOOKEN_SHARE_HELPER", helper);
         }
 
         if kind == "chrome" {
@@ -657,7 +663,7 @@ impl Client {
             files::environment(&mut command);
         }
 
-        let project = std::env::var_os("PUFFIN_PROJECT").map(PathBuf::from);
+        let project = std::env::var_os("NOOKEN_PROJECT").map(PathBuf::from);
         client
             .launch
             .configure(&mut command, args, &home, project.as_deref(), root)
@@ -688,7 +694,7 @@ impl Client {
 
         #[cfg(feature = "godot")]
         if let Some([action, provider]) = &client.launch.agent_lesson {
-            let script = std::env::var_os("PUFFIN_AGENT_TUTORIAL")
+            let script = std::env::var_os("NOOKEN_AGENT_TUTORIAL")
                 .map(PathBuf::from)
                 .filter(|p| p.is_absolute() && p.is_file())
                 .ok_or("The agent tutorial launcher is unavailable.")?;
@@ -727,8 +733,8 @@ impl Client {
 
         if supervise_browser {
             command
-                .env("PUFFIN_BROWSER_CONTROL", kind)
-                .env("PUFFIN_APP_PORTAL", if portal { "1" } else { "0" });
+                .env("NOOKEN_BROWSER_CONTROL", kind)
+                .env("NOOKEN_APP_PORTAL", if portal { "1" } else { "0" });
         }
 
         if portal || supervise_browser {
@@ -1725,13 +1731,13 @@ mod tests {
     }
 
     fn gtk_client(mode: &str, test_name: &str) -> Option<Client> {
-        if std::env::var_os("PUFFIN_GTK_LOOPBACK").is_none() {
+        if std::env::var_os("NOOKEN_GTK_LOOPBACK").is_none() {
 
             let root = tempfile::tempdir().unwrap();
             let status = Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", test_name, "--ignored"])
-                .env("PUFFIN_GTK_LOOPBACK", "1")
-                .env("PUFFIN_WORKSPACE_QA", root.path())
+                .env("NOOKEN_GTK_LOOPBACK", "1")
+                .env("NOOKEN_WORKSPACE_QA", root.path())
                 .env("HOME", root.path())
                 .env("XDG_RUNTIME_DIR", root.path())
                 .env("XDG_CONFIG_HOME", root.path().join("config"))
@@ -1781,7 +1787,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    #[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
     fn keypad_follows_host_on_independent_seats() {
         const TEST: &str = "desktop::tests::keypad_follows_host_on_independent_seats";
 
@@ -1872,7 +1878,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    #[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
     fn covered_client_keeps_events_without_pixel_transfers() {
         let Some(client) = gtk_client("--client", "desktop::tests::covered_client_keeps_events_without_pixel_transfers") else {
             return;
@@ -2004,7 +2010,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    #[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
     fn close_during_remap_and_expire_hidden_window() {
         let Some(mut client) = gtk_client("--tray-client", "desktop::tests::close_during_remap_and_expire_hidden_window") else {
             return;

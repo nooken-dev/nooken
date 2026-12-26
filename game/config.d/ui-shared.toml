@@ -19,7 +19,7 @@ world_hint = "$world_hint_tint"
 # Transparent paint used for clear controls and frames.
 clear = "$clear_fill"
 # Tint during the shared button press animation.
-button_down_modulate = "#e8f2ec"
+button_down_modulate = "#ededed"
 # Tint restored when a shared button is released.
 button_up_modulate = "$default_tint"
 # Tint blended with the normal fill of opaque buttons on hover.
@@ -167,11 +167,11 @@ outdoor_finish_5 = "#9b72b2"
 outdoor_finish_6 = "#f2b73d"
 
 [ui.palette.shared.chart]
-# Outer surf line on the Nooken map.
+# Outer surf line on the Island map.
 bay_outer_surf = "#80ced3"
-# Shallow surf line beside the beach on the Nooken map.
+# Shallow surf line beside the beach on the Island map.
 bay_inner_surf = "#b9e4e7"
-# Edge of the grass above the beach on the Nooken map.
+# Edge of the grass above the beach on the Island map.
 bay_land_edge = "#88b16a"
 # Outer surf line on the Coral Cove map.
 coral_outer_surf = "#7ad1cd"
@@ -221,9 +221,9 @@ draw_mark_6 = "#dd5541"
 draw_mark_7 = "#ed674e"
 # Drawn mark for chart draw.
 draw_mark_8 = "#ffffff48"
-# Water hue on the Nooken map card.
+# Water hue on the Island map card.
 bay_water = "#66c4ca"
-# Land hue on the Nooken map card.
+# Land hue on the Island map card.
 bay_land = "#9ac978"
 # Water hue on the Coral Cove map card.
 coral_water = "#5fc8c3"
@@ -244,7 +244,7 @@ mist_land = "#85b298"
 
 [ui.palette.shared.debug_console]
 # Ordinary log message text.
-message = "$launch_status_ink"
+message = "$debug_log_text"
 # Tint of the minimized log icon while no errors are present.
 badge_neutral = "$default_tint"
 
@@ -254,15 +254,15 @@ transition_texture_tint = "$default_tint"
 # Frame fill of the selected app window. The legacy desktop.windows.active_frame_color overrides this role when supplied.
 window_active_frame = "$window_title_surface"
 # Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied.
-window_inactive_frame = "$track_surface_dark"
+window_inactive_frame = "$inactive_window_frame"
 # Title text of the active app window.
-window_title_text = "$text_primary_on_dark"
+window_title_text = "$active_window_title_ink"
 # Title text of an unfocused app window.
-window_title_inactive_text = "$text_secondary_on_dark"
+window_title_inactive_text = "$inactive_window_title_ink"
 # Accent on the spatial-view control's icon.
-window_vr_text = "$heading_on_dark"
+window_vr_text = "$window_view_ink"
 # Line icons on app title bars. The legacy desktop.windows.button_icon_color overrides this role when supplied.
-window_icon = "$launch_status_ink"
+window_icon = "$window_glyph_ink"
 # Outline of app windows when desktop.windows.border_color is "palette".
 window_border = "$app_window_border"
 # Background of the title hint that appears on hover when the title bar is hidden.
@@ -282,13 +282,13 @@ window_status_accent = "$primary"
 # Line color of the resizing grip beside an app window.
 window_resize_handle = "$selected_surface"
 # Translucent fill of the app window resize preview.
-resize_preview = "#72e6ff22"
+resize_preview = "$resize_preview_tint"
 # Translucent fill showing where a window will snap or swap.
-snap_preview = "#72e6ff3a"
+snap_preview = "$snap_preview_tint"
 # Top-left color of the diagonal Work Focus background.
-focus_backdrop_start = "$primary_dark"
+focus_backdrop_start = "$work_focus_start"
 # Bottom-right color of the diagonal Work Focus background.
-focus_backdrop_end = "$launch_backdrop"
+focus_backdrop_end = "$work_focus_end"
 # Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear.
 screenshot_scrim = "#0000004d"
 # Outline and size label of the screenshot area being chosen.
@@ -296,19 +296,19 @@ screenshot_selection = "#ffffff"
 # Thin edge around the screenshot preview in the corner.
 screenshot_preview_edge = "#ffffff59"
 # Translucent scrim behind the desktop app launcher.
-launcher_shade = "#07122c88"
+launcher_shade = "$app_launcher_scrim"
 # Translucent scrim behind the desktop shortcut editor.
-shortcut_editor_shade = "#122345a6"
+shortcut_editor_shade = "$shortcut_editor_scrim"
 # Background of the window picker toolbar in the monitor view.
-monitor_dock = "#163365f7"
+monitor_dock = "$monitor_dock_fill"
 # Background of the 3D monitor gesture hint and rims of the resize handles.
-monitor_gesture_chip = "#163365f2"
+monitor_gesture_chip = "$monitor_gesture_fill"
 # Center of an idle monitor resize handle.
 monitor_handle = "$dialog_surface"
 # Center of the monitor resize handle under the pointer.
 monitor_handle_active = "$selection_accent"
 # Translucent scrim behind the screen and window sharing picker.
-sharing_shade = "#07122c9e"
+sharing_shade = "$sharing_picker_scrim"
 # Stop sharing button fill.
 sharing_stop = "#b13b3c"
 # Opaque background of the floating performance panel.
@@ -374,6 +374,11 @@ fps_background = "#183c3be0"
 # Surface fill for island view build.
 build_panel = "#143d3bed"
 
+[ui.palette.shared.accent_picker]
+# Labeled swatches in Settings → Appearance.
+yellow = "$accent_picker_yellow"
+blue = "$accent_picker_blue"
+
 [ui.palette.shared.loading]
 # Backdrop of the in-game loading screen.
 background = "$launch_backdrop"
@@ -382,31 +387,31 @@ message = "$launch_status_ink"
 # Unfilled loading bar.
 track = "$launch_track"
 # Filled portion of the loading bar.
-progress = "$selection_accent_dark"
+progress = "$launch_progress"
 # Loading failure Close button in its normal state.
-close_normal = "$primary"
+close_normal = "$launch_close_fill"
 # Loading failure Close button text in its normal state.
 close_normal_text = "$default_tint"
 # Loading failure Close button in its hover state.
-close_hover = "$primary_dark"
+close_hover = "$launch_close_hover_fill"
 # Loading failure Close button text in its hover state.
 close_hover_text = "$default_tint"
 # Loading failure Close button in its pressed state.
-close_pressed = "$readonly_surface_dark"
+close_pressed = "$launch_close_pressed_fill"
 # Loading failure Close button text in its pressed state.
 close_pressed_text = "$default_tint"
 # Loading failure Close button in its hover pressed state.
-close_hover_pressed = "$readonly_surface_dark"
+close_hover_pressed = "$launch_close_pressed_fill"
 # Loading failure Close button text in its hover pressed state.
 close_hover_pressed_text = "$default_tint"
 # Loading failure Close button in its disabled state.
-close_disabled = "$action_surface_dark"
+close_disabled = "$launch_close_disabled_fill"
 # Loading failure Close button in its focus state.
 close_focus = "$clear_fill"
 # Loading failure Close button text in its focus state.
 close_focus_text = "$default_tint"
 # Outline when the loading failure Close button holds keyboard focus.
-close_focus_border = "$focus_ring_dark"
+close_focus_border = "$launch_close_focus_ring"
 
 [ui.palette.shared.marquee]
 # Color behind the Builder selection rectangle.

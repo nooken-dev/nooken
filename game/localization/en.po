@@ -2293,9 +2293,6 @@ msgstr "Breeze fan"
 msgid "Brief flash over the viewport after a photo is taken."
 msgstr "Brief flash over the viewport after a photo is taken."
 
-msgid "Bright green accent for focused controls and sliders."
-msgstr "Bright green accent for focused controls and sliders."
-
 msgid "Bright inner border around the crop."
 msgstr "Bright inner border around the crop."
 
@@ -4670,9 +4667,6 @@ msgstr "Edge of the grass above the beach on the Coral Cove map."
 msgid "Edge of the grass above the beach on the Misty Inlet map."
 msgstr "Edge of the grass above the beach on the Misty Inlet map."
 
-msgid "Edge of the grass above the beach on the Nooken map."
-msgstr "Edge of the grass above the beach on the Nooken map."
-
 msgid "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 msgstr "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 
@@ -6569,9 +6563,6 @@ msgstr "Land hue on the Coral Cove map card."
 msgid "Land hue on the Misty Inlet map card."
 msgstr "Land hue on the Misty Inlet map card."
 
-msgid "Land hue on the Nooken map card."
-msgstr "Land hue on the Nooken map card."
-
 msgid "Landing beacon"
 msgstr "Landing beacon"
 
@@ -6734,14 +6725,8 @@ msgstr "Lift tiles"
 msgid "Light"
 msgstr "Light"
 
-msgid "Light blue-green fill for secondary panels and highlights."
-msgstr "Light blue-green fill for secondary panels and highlights."
-
 msgid "Light coral lettering for warnings on dark surfaces."
 msgstr "Light coral lettering for warnings on dark surfaces."
-
-msgid "Light green fill for selected cards and positive states."
-msgstr "Light green fill for selected cards and positive states."
 
 msgid "Light in the center of the model preview backdrop."
 msgstr "Light in the center of the model preview backdrop."
@@ -6977,9 +6962,6 @@ msgstr "Loading game resources…"
 msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 msgstr "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 
-msgid "Loading screen title size in UI pixels (22–64)."
-msgstr "Loading screen title size in UI pixels (22–64)."
-
 msgid "Loading time zones…"
 msgstr "Loading time zones…"
 
@@ -7102,9 +7084,6 @@ msgstr "Main brass color of the watch crown."
 
 msgid "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
 msgstr "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
-
-msgid "Main dark green accent used for controls, links, and line icons."
-msgstr "Main dark green accent used for controls, links, and line icons."
 
 msgid "Main fill of the Blueberry watch strap."
 msgstr "Main fill of the Blueberry watch strap."
@@ -7390,9 +7369,6 @@ msgstr "Minimum magnification of a photograph relative to fit, from 0.25 to 12. 
 
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
-
-msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
-msgstr "Minimum width reserved for status messages, in UI pixels (160–550)."
 
 msgid "Mirror"
 msgstr "Mirror"
@@ -8530,9 +8506,6 @@ msgstr "Outer surf line on the Coral Cove map."
 msgid "Outer surf line on the Misty Inlet map."
 msgstr "Outer surf line on the Misty Inlet map."
 
-msgid "Outer surf line on the Nooken map."
-msgstr "Outer surf line on the Nooken map."
-
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 
@@ -8833,9 +8806,6 @@ msgstr "Pin to research board"
 msgid "Pinboard"
 msgstr "Pinboard"
 
-msgid "Pine text and icons on light controls."
-msgstr "Pine text and icons on light controls."
-
 msgid "Pinned shortcuts"
 msgstr "Pinned shortcuts"
 
@@ -8937,9 +8907,6 @@ msgstr "Playing "
 
 msgid "Playing as "
 msgstr "Playing as "
-
-msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
-msgstr "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 
 msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
@@ -10657,9 +10624,6 @@ msgstr "Shallow surf line beside the beach on the Coral Cove map."
 
 msgid "Shallow surf line beside the beach on the Misty Inlet map."
 msgstr "Shallow surf line beside the beach on the Misty Inlet map."
-
-msgid "Shallow surf line beside the beach on the Nooken map."
-msgstr "Shallow surf line beside the beach on the Nooken map."
 
 msgid "Shape a room"
 msgstr "Shape a room"
@@ -12626,9 +12590,6 @@ msgstr "Title text of an unfocused app window."
 msgid "Title text of the active app window."
 msgstr "Title text of the active app window."
 
-msgid "Title text on the loading screen."
-msgstr "Title text on the loading screen."
-
 msgid "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
 msgstr "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
 
@@ -13640,9 +13601,6 @@ msgstr "Warm application surface with quieter navigation and cooler, clearly int
 msgid "Warm comic lettering, its outline, and the small marks on the glass."
 msgstr "Warm comic lettering, its outline, and the small marks on the glass."
 
-msgid "Warm highlight for selected items, alerts, and badges."
-msgstr "Warm highlight for selected items, alerts, and badges."
-
 msgid "Warm text surface used by the island palette."
 msgstr "Warm text surface used by the island palette."
 
@@ -13702,9 +13660,6 @@ msgstr "Water hue on the Coral Cove map card."
 
 msgid "Water hue on the Misty Inlet map card."
 msgstr "Water hue on the Misty Inlet map card."
-
-msgid "Water hue on the Nooken map card."
-msgstr "Water hue on the Nooken map card."
 
 msgid "Wave lines on the turntable record label."
 msgstr "Wave lines on the turntable record label."
@@ -15308,3 +15263,72 @@ msgstr "Outline and size label of the screenshot area being chosen."
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "Thin edge around the screenshot preview in the corner."
+
+msgid "Accent color"
+msgstr "Accent color"
+
+msgid "Accent for focused controls and sliders."
+msgstr "Accent for focused controls and sliders."
+
+msgid "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
+msgstr "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
+
+msgid "Accent text and icons on light controls."
+msgstr "Accent text and icons on light controls."
+
+msgid "Blue loading artwork accents, shared by both appearances and accent choices."
+msgstr "Blue loading artwork accents, shared by both appearances and accent choices."
+
+msgid "Control overlays and desktop chrome. Repaints on save."
+msgstr "Control overlays and desktop chrome. Repaints on save."
+
+msgid "Fill for secondary panels and highlights."
+msgstr "Fill for secondary panels and highlights."
+
+msgid "Fill for selected cards and positive states."
+msgstr "Fill for selected cards and positive states."
+
+msgid "Fill while a HUD shortcut is held down."
+msgstr "Fill while a HUD shortcut is held down."
+
+msgid "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
+msgstr "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
+
+msgid "Highlight for selected items."
+msgstr "Highlight for selected items."
+
+msgid "Labeled swatches in Settings → Appearance."
+msgstr "Labeled swatches in Settings → Appearance."
+
+msgid "Main accent used for controls, links, and line icons."
+msgstr "Main accent used for controls, links, and line icons."
+
+msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+
+msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+
+msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+msgstr "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+
+msgid "Variables for the optional Blue accent. Other variables use the defaults above."
+msgstr "Variables for the optional Blue accent. Other variables use the defaults above."
+
+msgid "Yellow"
+msgstr "Yellow"
+
+msgid "Edge of the grass above the beach on the Island map."
+msgstr "Edge of the grass above the beach on the Island map."
+
+msgid "Land hue on the Island map card."
+msgstr "Land hue on the Island map card."
+
+msgid "Outer surf line on the Island map."
+msgstr "Outer surf line on the Island map."
+
+msgid "Shallow surf line beside the beach on the Island map."
+msgstr "Shallow surf line beside the beach on the Island map."
+
+msgid "Water hue on the Island map card."
+msgstr "Water hue on the Island map card."

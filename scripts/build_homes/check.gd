@@ -3,7 +3,7 @@ extends "res://qa/ui_test.gd"
 ## scratch island is also supported when regenerating the artwork.
 
 func exercise():
-    if OS.get_environment("PUFFIN_QA_PROFILES").is_absolute_path():
+    if OS.get_environment("NOOKEN_QA_PROFILES").is_absolute_path():
         OUT+="homes_"
         await boot()
     else:

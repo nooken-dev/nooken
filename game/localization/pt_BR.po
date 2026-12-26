@@ -2293,9 +2293,6 @@ msgstr "Ventilador Breeze"
 msgid "Brief flash over the viewport after a photo is taken."
 msgstr "Um breve flash sobre a janela depois que uma foto é tirada."
 
-msgid "Bright green accent for focused controls and sliders."
-msgstr "Acento verde brilhante para controles focados e controles deslizantes."
-
 msgid "Bright inner border around the crop."
 msgstr "Brilhante fronteira interna ao redor da colheita."
 
@@ -4670,9 +4667,6 @@ msgstr "Borda da grama acima da praia no mapa de Coral Cove."
 msgid "Edge of the grass above the beach on the Misty Inlet map."
 msgstr "Borda da grama acima da praia no mapa de Misty Inlet."
 
-msgid "Edge of the grass above the beach on the Nooken map."
-msgstr "Borda da grama acima da praia no mapa Nooken."
-
 msgid "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 msgstr "A borda redimensiona o alvo em pixels de tela de 4 para 32. Pequenos monitores mantêm um centro de arrastar."
 
@@ -6569,9 +6563,6 @@ msgstr "Tonalidade de terra no mapa de Coral Cove."
 msgid "Land hue on the Misty Inlet map card."
 msgstr "Tonalidade de terra no cartão do mapa de Misty Inlet."
 
-msgid "Land hue on the Nooken map card."
-msgstr "Tonalidade de terra no cartão de mapa Nooken."
-
 msgid "Landing beacon"
 msgstr "Sinalizador de aterragem"
 
@@ -6734,14 +6725,8 @@ msgstr "Telhas de elevação"
 msgid "Light"
 msgstr "Claro"
 
-msgid "Light blue-green fill for secondary panels and highlights."
-msgstr "Luz azul-verde para painéis secundários e destaques."
-
 msgid "Light coral lettering for warnings on dark surfaces."
 msgstr "Letra de coral claro para avisos em superfícies escuras."
-
-msgid "Light green fill for selected cards and positive states."
-msgstr "Preenchimento verde claro para cartões selecionados e estados positivos."
 
 msgid "Light in the center of the model preview backdrop."
 msgstr "Luz no centro do cenário de pré-visualização do modelo."
@@ -6977,9 +6962,6 @@ msgstr "Carregando os recursos do jogo…"
 msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 msgstr "Tamanho do texto de status durante o carregamento, em pixels da interface (12 a 28, padrão 16). Entra em vigor ao abrir o jogo novamente."
 
-msgid "Loading screen title size in UI pixels (22–64)."
-msgstr "Tamanho do título da tela de carregamento, em pixels da interface (22–64)."
-
 msgid "Loading time zones…"
 msgstr "Carregando fusos horários..."
 
@@ -7102,9 +7084,6 @@ msgstr "Cor de bronze principal da coroa do relógio."
 
 msgid "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
 msgstr "O contraste de cor principal e a saturação são usados por Forward+ e Mobile."
-
-msgid "Main dark green accent used for controls, links, and line icons."
-msgstr "Acento verde escuro principal usado para controles, links e ícones de linha."
 
 msgid "Main fill of the Blueberry watch strap."
 msgstr "Preenchimento principal da pulseira de relógio Blueberry."
@@ -7390,9 +7369,6 @@ msgstr "A ampliação mínima de uma fotografia em relação ao ajuste, de 0,25 
 
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "Espaçamento mínimo de linhas visíveis no Modo de Construção e o espaçamento durante os arrastos de bolso. Em metros, de 0,05 a 2. Aplica-se ao save."
-
-msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
-msgstr "Largura mínima reservada às mensagens de status, em pixels da interface (160–550)."
 
 msgid "Mirror"
 msgstr "Espelho"
@@ -8530,9 +8506,6 @@ msgstr "Linha de surf no mapa de Coral Cove."
 msgid "Outer surf line on the Misty Inlet map."
 msgstr "Linha de surfe no mapa de Misty Inlet."
 
-msgid "Outer surf line on the Nooken map."
-msgstr "Linha de surf no mapa Nooken."
-
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "Margem de espaço de trabalho externo em pixels físicos, de 0 a 64. Reflui as janelas existentes ao salvar."
 
@@ -8833,9 +8806,6 @@ msgstr "Fixar no quadro de pesquisa"
 msgid "Pinboard"
 msgstr "Mural"
 
-msgid "Pine text and icons on light controls."
-msgstr "Texto de pinho e ícones em controles de luz."
-
 msgid "Pinned shortcuts"
 msgstr "Atalhos fixos"
 
@@ -8937,9 +8907,6 @@ msgstr "Jogando "
 
 msgid "Playing as "
 msgstr "Jogando como "
-
-msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
-msgstr "Indicador de reprodução de áudio no Dock. O padrão é verde-escuro (#126456). Use uma $variável, #RRGGBB ou #RRGGBBAA. A cor muda ao salvar."
 
 msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "Indicador de reprodução de áudio no Dock. O azul-celeste (#c4f6ff) mantém a onda visível quando o botão está pressionado. Use uma $variável, #RRGGBB ou #RRGGBBAA. A cor muda ao salvar."
@@ -10657,9 +10624,6 @@ msgstr "Linha de surf rasa ao lado da praia no mapa de Coral Cove."
 
 msgid "Shallow surf line beside the beach on the Misty Inlet map."
 msgstr "Linha de surf raso ao lado da praia no mapa Misty Inlet."
-
-msgid "Shallow surf line beside the beach on the Nooken map."
-msgstr "Linha de surf rasa ao lado da praia no mapa Nooken."
 
 msgid "Shape a room"
 msgstr "Formar um quarto"
@@ -12626,9 +12590,6 @@ msgstr "Texto de título de uma janela de aplicativo desfocada."
 msgid "Title text of the active app window."
 msgstr "Texto do título da janela do aplicativo ativo."
 
-msgid "Title text on the loading screen."
-msgstr "Texto do título na tela de carregamento."
-
 msgid "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
 msgstr "Título tamanho do texto em pixels físicos antes de encaixar em azulejos estreitos, de 10 a 22."
 
@@ -13640,9 +13601,6 @@ msgstr "Superfície de aplicação quente com navegação mais silenciosa e cont
 msgid "Warm comic lettering, its outline, and the small marks on the glass."
 msgstr "Letra cômica quente, seu contorno, e as pequenas marcas no vidro."
 
-msgid "Warm highlight for selected items, alerts, and badges."
-msgstr "Destaque quente para itens selecionados, alertas e emblemas."
-
 msgid "Warm text surface used by the island palette."
 msgstr "Superfície de texto quente usada pela paleta da ilha."
 
@@ -13702,9 +13660,6 @@ msgstr "Tonalidade de água no mapa de Coral Cove."
 
 msgid "Water hue on the Misty Inlet map card."
 msgstr "Tonalidade de água no cartão do mapa de Misty Inlet."
-
-msgid "Water hue on the Nooken map card."
-msgstr "Tonalidade de água no cartão Nooken."
 
 msgid "Wave lines on the turntable record label."
 msgstr "Linhas de onda na gravadora de mesa giratória."
@@ -15308,3 +15263,72 @@ msgstr "Contorno e rótulo de tamanho da área da captura sendo escolhida."
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "Borda fina ao redor da prévia da captura no canto."
+
+msgid "Accent color"
+msgstr "Cor de destaque"
+
+msgid "Accent for focused controls and sliders."
+msgstr "Cor de destaque de controles com foco e controles deslizantes."
+
+msgid "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
+msgstr "Cor de destaque das seleções do menu e das interações no HUD. Use \"yellow\" (padrão) ou \"blue\". A mudança é imediata."
+
+msgid "Accent text and icons on light controls."
+msgstr "Texto e ícones de destaque em controles claros."
+
+msgid "Blue loading artwork accents, shared by both appearances and accent choices."
+msgstr "Destaques azuis da arte de carregamento, compartilhados pelos modos de aparência e pelas cores de destaque."
+
+msgid "Control overlays and desktop chrome. Repaints on save."
+msgstr "Sobreposições de controles e elementos da área de trabalho. Atualiza ao salvar."
+
+msgid "Fill for secondary panels and highlights."
+msgstr "Preenchimento dos painéis secundários e realces."
+
+msgid "Fill for selected cards and positive states."
+msgstr "Preenchimento de cartões selecionados e estados positivos."
+
+msgid "Fill while a HUD shortcut is held down."
+msgstr "Preenchimento enquanto um atalho do HUD estiver pressionado."
+
+msgid "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
+msgstr "Cores do HUD ao passar o cursor e manter o botão pressionado, e as duas amostras de destaque. Atualiza ao salvar."
+
+msgid "Highlight for selected items."
+msgstr "Realce de itens selecionados."
+
+msgid "Labeled swatches in Settings → Appearance."
+msgstr "Amostras com nome em Configurações → Aparência."
+
+msgid "Main accent used for controls, links, and line icons."
+msgstr "Cor de destaque principal de controles, links e ícones de contorno."
+
+msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Largura máxima do logotipo do Nooken em pixels da interface (140–420, padrão 288). Entra em vigor na próxima abertura."
+
+msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Indicador de reprodução de áudio no dock. Use uma $variável, #RRGGBB ou #RRGGBBAA. Atualiza ao salvar."
+
+msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+msgstr "Largura preferida da mensagem de status em pixels da interface (160–550, padrão 280). Entra em vigor na próxima abertura."
+
+msgid "Variables for the optional Blue accent. Other variables use the defaults above."
+msgstr "Variáveis da cor de destaque opcional Azul. As demais variáveis usam os valores padrão acima."
+
+msgid "Yellow"
+msgstr "Amarelo"
+
+msgid "Edge of the grass above the beach on the Island map."
+msgstr "Borda da grama acima da praia no mapa da ilha."
+
+msgid "Land hue on the Island map card."
+msgstr "Tom da terra no cartão do mapa da ilha."
+
+msgid "Outer surf line on the Island map."
+msgstr "Linha externa da arrebentação no mapa da ilha."
+
+msgid "Shallow surf line beside the beach on the Island map."
+msgstr "Linha de arrebentação nas águas rasas ao lado da praia no mapa da ilha."
+
+msgid "Water hue on the Island map card."
+msgstr "Tom da água no cartão do mapa da ilha."

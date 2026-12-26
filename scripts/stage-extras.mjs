@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
-const source = process.env.PUFFIN_PLUGIN_SOURCE || join(root, 'plugins')
+const source = process.env.NOOKEN_PLUGIN_SOURCE || join(root, 'plugins')
 const project = join(root, 'game')
 const known = ['christmas', 'hermes', 'office', 'moon', 'snapmaker', 'tailscale']
 

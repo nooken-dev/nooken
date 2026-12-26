@@ -69,7 +69,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
                         + "and the documented host events and permissions.",
                     "required_fields": ["id", "name", "version", "api", "min_game_version"]},
                 "game_version": Release.current(),
-                "revision": OS.get_environment("PUFFIN_BUILD_REVISION")}
+                "revision": OS.get_environment("NOOKEN_BUILD_REVISION")}
         "puffin_import_collection":
             if not args.has_all(["collection", "ticket"]): return INVALID
             return game.publish_shared_objects(args.collection, args.ticket)

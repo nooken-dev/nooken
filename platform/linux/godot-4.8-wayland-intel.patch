@@ -8,7 +8,7 @@ diff --git a/platform/linuxbsd/wayland/display_server_wayland.cpp b/platform/lin
 +// use Godot's existing frame callbacks for the synchronized mode.
 +static bool use_intel_frame_callbacks(RenderingDevice *p_device) {
 +	return p_device && p_device->get_device_type() == RenderingDeviceEnums::DEVICE_TYPE_INTEGRATED_GPU &&
-+			p_device->get_device_vendor_name() == "Intel" && OS::get_singleton()->get_environment("PUFFIN_WSLG") != "1";
++			p_device->get_device_vendor_name() == "Intel" && OS::get_singleton()->get_environment("NOOKEN_WSLG") != "1";
 +}
 +#endif
 +

@@ -58,8 +58,8 @@ pub fn run(
     let arguments: Vec<_> = arguments.into_iter().collect();
     match Command::parse(&arguments) {
         Some(Command::Stdio) => {
-            let resources = env::var_os("PUFFIN_MCP_RESOURCES").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")), PathBuf::from);
-            Server::new(resources, env::var("PUFFIN_CLIENT_TOKEN").ok())?.serve(input, output)?;
+            let resources = env::var_os("NOOKEN_MCP_RESOURCES").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")), PathBuf::from);
+            Server::new(resources, env::var("NOOKEN_CLIENT_TOKEN").ok())?.serve(input, output)?;
             Ok(ExitCode::SUCCESS)
         }
         Some(Command::OneShot(action)) => {

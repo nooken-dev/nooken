@@ -6,7 +6,7 @@ compositor=../../../platform/linux/compositor
 if ! pkg-config --atleast-version=0.20.3 wlroots-0.20; then
     exec bash "$compositor/with-wlroots.sh" bash ./test_flat_shm.sh "$@"
 fi
-unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY PUFFIN_PACING_FEEDBACK PUFFIN_PACING_SAMPLE
+unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY NOOKEN_PACING_FEEDBACK NOOKEN_PACING_SAMPLE
 ulimit -c 0
 build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT

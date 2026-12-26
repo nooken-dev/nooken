@@ -78,7 +78,7 @@ static const struct wp_presentation_feedback_listener feedback_events = {
 };
 
 static void measure(struct flat_shm *p) {
-    if (!p->timing || !getenv("PUFFIN_PACING_SAMPLE")) return;
+    if (!p->timing || !getenv("NOOKEN_PACING_SAMPLE")) return;
     for (size_t i = 0; i < sizeof(p->listeners) / sizeof(*p->listeners); i++) {
         struct wp_presentation_feedback **entry = &p->listeners[i];
         if (*entry) continue;
@@ -93,7 +93,7 @@ static void global(void *data, struct wl_registry *registry, uint32_t id,
     struct flat_shm *p = data;
     if (!p->shm && version >= 1 && strcmp(name, "wl_shm") == 0)
         p->shm = wl_registry_bind(registry, id, &wl_shm_interface, 1);
-    if (!p->timing && getenv("PUFFIN_PACING_FEEDBACK") && version >= 1 &&
+    if (!p->timing && getenv("NOOKEN_PACING_FEEDBACK") && version >= 1 &&
         strcmp(name, "wp_presentation") == 0) {
         p->timing = wl_registry_bind(registry, id, &wp_presentation_interface, 1);
         if (p->timing) wp_presentation_add_listener(p->timing, &clock_events, p);

@@ -334,7 +334,7 @@ func exit_dialog() -> void:
 
 func _portable_trial() -> void:
     # A renderer retry has the temporary profile marker but no pending install choice.
-    OS.set_environment("PUFFIN_PORTABLE_TRIAL", "1")
+    OS.set_environment("NOOKEN_PORTABLE_TRIAL", "1")
     var warning := "Quitting this trial deletes your island and its saves."
     await press("QuitGame")
     await capture("quit-trial")
@@ -356,7 +356,7 @@ func _portable_trial() -> void:
     check(control("QuitDescription").text == "Your test save lasts until you quit this trial."
         and control("ApproveQuit").text == "Return to main save", "Returning from a test save preserves the trial limit")
     await press("CancelQuit")
-    OS.unset_environment("PUFFIN_PORTABLE_TRIAL")
+    OS.unset_environment("NOOKEN_PORTABLE_TRIAL")
 
 
 func restored() -> void:

@@ -110,8 +110,8 @@ if(!flags.has('--publish-only')){
         command('cargo',['clippy','--manifest-path','platform/bridge/Cargo.toml','--locked','--all-targets',...(offline?['--offline']:[]),'--','-D','warnings'])
     }
     compile(false)
-    const releasePlugins=process.env.PUFFIN_EXTERNAL_PLUGINS || 'none'
-    const developmentPlugins=process.env.PUFFIN_EXTERNAL_PLUGINS || 'all'
+    const releasePlugins=process.env.NOOKEN_EXTERNAL_PLUGINS || 'none'
+    const developmentPlugins=process.env.NOOKEN_EXTERNAL_PLUGINS || 'all'
     const warm=()=>godot('warmup',['--headless','--path','game','--import'])
     if(flags.has('--refresh-art')){
         const staged=stageExtras(developmentPlugins,true)
@@ -121,7 +121,7 @@ if(!flags.has('--publish-only')){
         for (const group of ['console','furniture']) godot(group+'-portraits',[...portraits,'--','--'+group])
         // The base pass also writes the printer strip. Only refresh plugin
         // sources when working from the bundled development collection.
-        if (!process.env.PUFFIN_PLUGIN_SOURCE) for (const plugin of ['christmas','office','moon']) {
+        if (!process.env.NOOKEN_PLUGIN_SOURCE) for (const plugin of ['christmas','office','moon']) {
             if (!staged.includes(plugin)) continue
             godot(plugin+'-portraits',[...portraits,'--','--'+plugin])
             copyFileSync(join(root,'game','plugins','external',plugin,'miniatures.png'),join(root,'plugins',plugin,'godot','miniatures.png'))

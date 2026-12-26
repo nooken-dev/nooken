@@ -430,8 +430,9 @@ content.addEventListener('scroll', () => {
   if (content.scrollTop !== tipScroll) hideTip()
 })
 addEventListener('resize',()=>{closeFlyout();hideTip()})
-const portrait = $('#menu-mark').cloneNode(true)
-portrait.removeAttribute('id')
+const portrait = new Image()
+portrait.src = gameData.nookenMark
+portrait.alt = ''
 sample('.portrait').append(portrait)
 function loadLetter(button) {
   const panel = sample('.mail-sample')

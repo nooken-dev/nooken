@@ -651,7 +651,7 @@ function pocketLocation(id){
   const parent=storedIn(id)
   if(parent==='bag'||parent==='unnumbered')return 'Pockets'
   if(parent)return pocketTitle(parent)+' · '+pocketLocation(parent)
-  return inventoryRecords.get(id)?.location||albumFile(id)?.[2]||'Nooken'
+  return inventoryRecords.get(id)?.location||albumFile(id)?.[2]||'Island'
 }
 const allPocketItems=()=>[...pockets.filter(Boolean),...unnumberedItems]
 let pocketCount=null,slotItem=''
@@ -1948,7 +1948,7 @@ commands.connectDelivery=(id='')=>{
   toast(id?'Connected · '+pocketTitle(id):'Disconnected','link')
 }
 register('route','Choose a delivery destination','send',()=>`<div class="sorter-list delivery-list">${sorterPlacesFor(sorterKind).sort(([a],[b])=>pocketTitle(a).localeCompare(pocketTitle(b))).map(([id])=>
-  `<div class="bay-card sorter-row">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(id==='trunk'?'Nooken':'The Bindery')}</div>${sorterCount(id)}${gameIcon('Connect to '+pocketTitle(id),`connectDelivery:${id}`,'send')}</div>`).join('')}</div>
+  `<div class="bay-card sorter-row">${pocketArt(id)}<div><strong>${esc(pocketTitle(id))}</strong>${hint(id==='trunk'?'Island':'The Bindery')}</div>${sorterCount(id)}${gameIcon('Connect to '+pocketTitle(id),`connectDelivery:${id}`,'send')}</div>`).join('')}</div>
   <div class="actions sorter-footer">${act('Disconnect','connectDelivery','close')}${act('Pick on island','swapDelivery:wire','pointer')}</div>`,'sorter compatible containers all places')
 register('wire','Pick a destination','link',null,'sorter connect delivery island')
 function wireWorld(){

@@ -9,19 +9,19 @@ case "${1:-}" in
     exec "$lock" --ready
     ;;
   move)
-    player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
     exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" move "$2"
     ;;
   apps)
-    player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
     exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" apps-focused ''
     ;;
   workspace)
-    player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
     exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" workspace-number "$2"
     ;;
   move-workspace|close-app)
-    player=${PUFFIN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
     exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" "$1" "${2:-}"
     ;;
   play)
@@ -37,7 +37,7 @@ case "${1:-}" in
         XDG_SESSION_DESKTOP XDG_SESSION_TYPE || true
     fi
     # Keep the game off screen until the compositor confirms the boot lock.
-    if [[ ${PUFFIN_BOOT_LOCK:-} == 1 ]]; then
+    if [[ ${NOOKEN_BOOT_LOCK:-} == 1 ]]; then
       "$lock" --boot-lock || { sleep 1; "$lock" --boot-lock; }
     fi
     hook='/etc/puffin-bay/desktop/session lock'
@@ -46,7 +46,7 @@ case "${1:-}" in
     # A forced restart or a crash after real use relaunches the game. Only
     # three quick failures in a row end the session at the text login, which
     # would close every app and ask for the password again.
-    window=${PUFFIN_RESTART_WINDOW:-60}
+    window=${NOOKEN_RESTART_WINDOW:-60}
     failures=0
     while true; do
       started=$SECONDS
@@ -66,9 +66,9 @@ case "${1:-}" in
   ''|boot)
     export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
     export XDG_CURRENT_DESKTOP=PuffinBay XDG_SESSION_DESKTOP=PuffinBay XDG_SESSION_TYPE=wayland
-    export PUFFIN_DEDICATED_DESKTOP=1
-    unset DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE PUFFIN_BOOT_LOCK
-    if [[ ${1:-} == boot ]]; then export PUFFIN_BOOT_LOCK=1; fi
+    export NOOKEN_DEDICATED_DESKTOP=1
+    unset DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE NOOKEN_BOOT_LOCK
+    if [[ ${1:-} == boot ]]; then export NOOKEN_BOOT_LOCK=1; fi
     sway_args=(-c /etc/puffin-bay/desktop/display.conf)
     if [[ -f /etc/puffin-bay/desktop/unsupported-gpu ]]; then sway_args+=(--unsupported-gpu); fi
     if [[ ! -S $XDG_RUNTIME_DIR/bus ]]; then

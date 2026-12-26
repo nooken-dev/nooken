@@ -1,5 +1,5 @@
 extends "res://qa/managed_windows.gd"
-## Run with a fresh PUFFIN_WORKSPACE_QA directory (see managed_windows.gd)
+## Run with a fresh NOOKEN_WORKSPACE_QA directory (see managed_windows.gd)
 ## and tests/linux/screen_share.html copied to its page.html. No external site,
 ## host desktop, real accounts, camera, microphone or automatic grants.
 

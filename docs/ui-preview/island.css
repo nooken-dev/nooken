@@ -189,7 +189,7 @@ body:is(.closed,[data-shortcut-island]) #resume{left:auto;top:var(--top-shortcut
 body:is(.closed,[data-shortcut-island]) #resume kbd,.hud-pill kbd,.hud-key kbd,.app-shortcut-badge{color:var(--key);background:var(--rim);border:var(--outline) solid var(--hud-keycap-outline);box-shadow:var(--button-shadow);border-radius:var(--chip-corner);padding:1px var(--library-tight);font:var(--weight-heavy,900) var(--library-name)/1.35 var(--body)}
 body:is(.closed,[data-shortcut-island]) #resume kbd{border:0;padding:3px 7px}
 body:is(.closed,[data-shortcut-island]) #resume:hover{background:var(--hud-shortcut-hover);border-color:var(--hud-shortcut-hover-outline)}
-body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
+body:is(.closed,[data-shortcut-island]) #resume:active{background:var(--hud-shortcut-pressed);box-shadow:none}
 .hud-key{--size:var(--key-size);width:var(--size);height:var(--size);min-height:0;flex:none;--art:calc(.76 * var(--size));padding:0 0 3px}
 .hud-key .sym{width:52%;height:52%}
 .hud-key[data-control-symbol]>.sym{width:min(var(--hud-control-icon),52%);height:min(var(--hud-control-icon),52%)}
@@ -208,6 +208,7 @@ body:is(.closed,[data-shortcut-island]) #resume:active{box-shadow:none}
 .reference-row .hud-pill,.held-slot .hud-pill,.fps-chip.hud-pill{--paint-fill:var(--ribbon);background:var(--paint-fill);border-color:var(--rim);color:var(--key);font-size:16px;gap:7px;padding:0 12px 2px;min-height:44px;border-radius:15px;box-shadow:inset 0 var(--button-bevel) var(--ribbon-edge),0 var(--shortcut-depth) var(--shade)}
 .reference-row .hud-pill:hover,.held-slot .hud-pill:hover{color:var(--active)}
 :is(.hud-key,.hud-pill):enabled:active{background:color-mix(in srgb,var(--paint-fill),var(--pressed-tint) var(--pressed-blend));box-shadow:none}
+.hud-key:enabled:not([aria-pressed=true]):active{background:var(--hud-shortcut-pressed)}
 .reference-row .sym{width:20px}
 .hud-corner{display:block;z-index:2;pointer-events:none}
 .hud-corner[hidden],.hud-corner .hud-key[hidden],.hud-overflow .hud-key[hidden],.hud-overflow footer[hidden]{display:none}

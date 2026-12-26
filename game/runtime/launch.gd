@@ -24,7 +24,7 @@ func _ready() -> void:
     Logs.start()
     var window := get_window()
     window.title = L10n.text("Nooken")
-    if DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_DEDICATED_DESKTOP") == "1":
+    if DisplayServer.get_name() == "Wayland" and OS.get_environment("NOOKEN_DEDICATED_DESKTOP") == "1":
         # The island is the tiled desktop. Floating apps must be able to draw above it.
         window.mode = Window.MODE_WINDOWED
         window.borderless = true
@@ -50,7 +50,7 @@ func _launch() -> void:
         var onboarding: bool = not profile.is_empty() and not FileAccess.file_exists(host_profile.path_join("island.json")) \
             and not FileAccess.file_exists(host_profile.path_join("island.last.json")) \
             and not StartupChoices.read(profile).get("onboarding", false)
-        var trial: bool = onboarding and Platform.portable_trial() and OS.has_environment("PUFFIN_PORTABLE_CHOICE_FILE") \
+        var trial: bool = onboarding and Platform.portable_trial() and OS.has_environment("NOOKEN_PORTABLE_CHOICE_FILE") \
             and Config.flag("game.session", "install_prompt_enabled", true)
         if onboarding and Config.flag("game.session", "tutorial_enabled", true):
             destination = profile

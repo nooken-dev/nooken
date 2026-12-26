@@ -168,7 +168,7 @@ func check_window_preview() -> void:
 
 
 func check_live_desktop_config(id: int) -> void:
-    var patch := OS.get_environment("PUFFIN_GAME_CONFIG")
+    var patch := OS.get_environment("NOOKEN_GAME_CONFIG")
     check(patch == output.path_join("game.local.toml"),"Layout configuration uses a scratch file")
     if patch != output.path_join("game.local.toml"): return
     var before: Rect2 = space.room()
@@ -293,7 +293,7 @@ func check_dock_customization(id: int) -> void:
     check(db.settings.dock_items.back() == "applications" and space.dock._tasks.keys() == window_ids,
         "The Show button restores all app buttons at the end of the dock")
     if not await tap_named(game.ui, "DoneDockSettings"): return
-    var patch := OS.get_environment("PUFFIN_GAME_CONFIG")
+    var patch := OS.get_environment("NOOKEN_GAME_CONFIG")
     if patch != output.path_join("game.local.toml"): return
     var docked_height: float = space.room().size.y
     var override := FileAccess.open(patch, FileAccess.WRITE)

@@ -15,7 +15,7 @@ For example, a Linux Codex client can use this server definition.
 ```toml
 [mcp_servers.puffin-bay]
 command = "/home/puffin/.local/bin/nooken-mcp"
-env_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN"]
+env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN"]
 ```
 
 For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. On the development machine the command is
@@ -164,7 +164,7 @@ Panel controls start allowed for each play session. Choose **Settings → Integr
 
 Send `puffin_activity` with `{"status":"search"}` while looking for files, then `{"status":"read"}` while reading them. Other valid values are `think`, `plan`, `carry`, `edit`, `command`, `web`, `tool`, `reply`, `needs_input`, `ready`, `failed` and `idle`. Report `needs_input` when you actually need the player. Report the next action when they respond. Keep active steps current with an update at least every 90 seconds. Use `ready` or `failed` for a result that should wait for review. Use `idle` to end a visit with no result.
 
-A client launched by Nooken can pass the inherited `PUFFIN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `puffin_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
+A client launched by Nooken can pass the inherited `NOOKEN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `puffin_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
 
 ### Show the work
 
@@ -188,7 +188,7 @@ The bridge omits native window titles and pixels, credential fields, private mes
 
 ```sh
 cargo test --locked --manifest-path platform/linux/mcp/Cargo.toml
-PUFFIN_STAGE_QA=1 bash scripts/launch/linux.sh --prepare
+NOOKEN_STAGE_QA=1 bash scripts/launch/linux.sh --prepare
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -v -s tests/linux/mcp
 bash scripts/launch/linux.sh --test-controls
 ```

@@ -2,7 +2,7 @@ group('Settings','settings')
 register('settings','Settings','settings',null,'options preferences')
 const terms={
   environment:'time day night sunset weather snow wildlife',
-  appearance:'light dark theme color motion',
+  appearance:'light dark theme color accent yellow blue motion',
   graphics:'resolution render vsync battery fps ultra cinematic effects displays monitors',
   audio:'volume mute directional sound effects ambience footsteps grass boards snow',
   desktop_hud:'window layout dock shortcuts screen sharing banner',
@@ -69,6 +69,7 @@ const settingsPages={
     settingsRule+set('wildlife','Wildlife','Show birds, fish and insects around the island.'),
   appearance:()=>block(preferenceChoices('theme',gameData.settingChoices.theme.choices.map(()=>themeTip))+
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
+    block(preferenceChoices('accent',[],['yellow','blue']))+
     settingsRule+set('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
   graphics:()=>rows(settingsLink('displays','Choose the game display and check connected monitors.'),
       set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')))+
@@ -448,7 +449,8 @@ function preferenceChoices(key,tips=[],symbols=[]){
 function settingsChoices(key,label,options,tips=[],symbols=[],locked=false){
   return `<div class="choices choices-text settings-choices" style="--n:${options.length}" role="group" aria-label="${esc(label)}">${options.map((option,i)=>{
     const selected=values[key]===i
-    const art=symbols[i]==='glove'?`<img class="sym" alt="" src="${gameData.gloveCursor.arrow}">`:symbols[i]?glyph(symbols[i]):''
+    const art=key==='accent'?`<span class="accent-swatch ${symbols[i]}" aria-hidden="true"></span>`:
+      symbols[i]==='glove'?`<img class="sym" alt="" src="${gameData.gloveCursor.arrow}">`:symbols[i]?glyph(symbols[i]):''
     return `<button class="choice paint-choice" type="button" data-key="${key}" data-val="${i}" aria-pressed="${selected}" ${tips[i]?tooltipAttr(tips[i]):''} ${locked?'disabled':''}>${art}<span class="choice-label">${esc(option)}</span>${selected?mark:''}</button>`
   }).join('')}</div>`
 }

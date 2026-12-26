@@ -237,7 +237,7 @@ def manage(sway, folder, wallpaper):
     last_display = None
     assigned = set()
     stopping = False
-    dedicated = os.environ.get("PUFFIN_DEDICATED_DESKTOP") == "1"
+    dedicated = os.environ.get("NOOKEN_DEDICATED_DESKTOP") == "1"
 
     def exit_soon(*_):
         nonlocal stopping

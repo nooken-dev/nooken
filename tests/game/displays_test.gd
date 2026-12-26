@@ -6,7 +6,7 @@ func exercise() -> void:
     var expected := ["HEADLESS-1", "HEADLESS-2"]
     var outputs: Variant = _sway(["-t", "get_outputs"])
     if not outputs is Array or outputs.map(func(output): return output.name).any(func(id): return id not in expected) \
-            or outputs.size() != expected.size() or OS.get_environment("PUFFIN_DISPLAYS_QA") != "1":
+            or outputs.size() != expected.size() or OS.get_environment("NOOKEN_DISPLAYS_QA") != "1":
         check(false, "Display QA needs a private two-output headless Sway session")
         quit(1)
         return

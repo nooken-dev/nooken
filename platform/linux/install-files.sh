@@ -16,9 +16,9 @@ for tool in apt-get apt-cache curl dbus-run-session dpkg-deb flock glib-compile-
 done
 /usr/bin/python3 -I -B -c 'from gi.repository import Gio, GLib' || fail 'Install python3-gi and gir1.2-glib-2.0 first.'
 [[ -r /usr/share/keyrings/ubuntu-archive-keyring.gpg ]] || fail 'Install ubuntu-keyring first.'
-if [[ -n ${PUFFIN_FILES_ARCHIVES:-} ]]; then
-  [[ $PUFFIN_FILES_ARCHIVES == /* && -d $PUFFIN_FILES_ARCHIVES ]] ||
-    fail 'Set PUFFIN_FILES_ARCHIVES to an absolute directory of Ubuntu archives.'
+if [[ -n ${NOOKEN_FILES_ARCHIVES:-} ]]; then
+  [[ $NOOKEN_FILES_ARCHIVES == /* && -d $NOOKEN_FILES_ARCHIVES ]] ||
+    fail 'Set NOOKEN_FILES_ARCHIVES to an absolute directory of Ubuntu archives.'
 fi
 
 assets=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/files

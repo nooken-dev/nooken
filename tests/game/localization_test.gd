@@ -59,7 +59,7 @@ func exercise() -> void:
     L10n.start(onboarding.path_join("Tutorial"), onboarding)
     check(TranslationServer.get_locale() == "pt_BR", "The first launch reads the onboarding language before showing a screen")
     var managed := _profile.path_join("language-qa.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG", managed)
+    OS.set_environment("NOOKEN_GAME_CONFIG", managed)
     await boot(_profile)
     game.open("settings", {"category":"system"})
     await process_frame

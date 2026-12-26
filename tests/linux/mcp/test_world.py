@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-RUNTIME = Path(os.environ.get("PUFFIN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
+RUNTIME = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
 
 
 class TestWorld(unittest.TestCase):
@@ -17,7 +17,7 @@ class TestWorld(unittest.TestCase):
         self.assertIsNotNone(godot, "Set GODOT to the Linux Godot binary.")
         with tempfile.TemporaryDirectory() as root:
             env = dict(HOME=root, PATH="/usr/bin:/bin", LANG="C.UTF-8",
-                       PUFFIN_QA_PROFILES=root, XDG_RUNTIME_DIR=root,
+                       NOOKEN_QA_PROFILES=root, XDG_RUNTIME_DIR=root,
                        XDG_CONFIG_HOME=root, XDG_CACHE_HOME=root, XDG_DATA_HOME=root)
             result = subprocess.run(
                 [godot, "--headless", "--audio-driver", "Dummy", "--path", str(RUNTIME),

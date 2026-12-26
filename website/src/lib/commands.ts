@@ -13,7 +13,7 @@ export const webBuild = `python3 scripts/ui_runtime_export.py \\
   --trial-site website/public/trial
 cd website
 npm ci
-PUBLIC_PUFFIN_TRIALS=1 npm run build
+PUBLIC_NOOKEN_TRIALS=1 npm run build
 npm run preview`
 
 export const hello = `rustup target add wasm32-unknown-unknown
@@ -23,7 +23,7 @@ python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hel
   target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm`
 
 export const qa = `qa=$(mktemp -d)
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1
+export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
 bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd`
@@ -45,5 +45,5 @@ export function pluginCommand(id: string, checkout = false) {
     const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/landside-mcp'
     return `${adapter} --install-plugin './${id}.zip'`
   }
-  return `PUFFIN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`
+  return `NOOKEN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`
 }

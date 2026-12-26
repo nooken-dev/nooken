@@ -105,7 +105,7 @@ func exercise() -> void:
     DirAccess.make_dir_recursive_absolute(folder)
     _config = folder.path_join("qa.toml")
     _write_config()
-    OS.set_environment("PUFFIN_GAME_CONFIG", _config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", _config)
     root.size = Vector2i(1920, 1080)
     await boot(folder.path_join("island"))
     game.force_input = true

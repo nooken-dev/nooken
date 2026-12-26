@@ -44,7 +44,7 @@ class Relaunch(unittest.TestCase):
             "HOME": str(self.home),
             "PATH": f"{tools}:/usr/bin:/bin",
             "XDG_RUNTIME_DIR": str(runtime),
-            "PUFFIN_RESTART_WINDOW": "1",
+            "NOOKEN_RESTART_WINDOW": "1",
         }
 
     def play(self, *plan):

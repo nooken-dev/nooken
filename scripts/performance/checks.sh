@@ -8,10 +8,10 @@ if [[ ${1:-} == --help ]]; then
 Usage: scripts/performance/checks.sh [suite ...]
 
 Pass names like footpath or placement to select headless suites.
-GODOT selects the executable. PUFFIN_CHECK_IMPORTS selects an imported Linux
+GODOT selects the executable. NOOKEN_CHECK_IMPORTS selects an imported Linux
 island runtime with a matching bridge build. The runner refreshes asset imports
 in its private copy. The default runtime is
-${XDG_CACHE_HOME:-$HOME/.cache}/puffin/island. PUFFIN_CHECK_TIMEOUT defaults to
+${XDG_CACHE_HOME:-$HOME/.cache}/puffin/island. NOOKEN_CHECK_TIMEOUT defaults to
 90 seconds per suite. The runner prints the directory that retains logs and
 the TSV result table. It removes its runtime and disposable saves on exit.
 
@@ -53,18 +53,18 @@ for suite in "${suites[@]}"; do
 done
 
 godot=${GODOT:-godot}
-imports=${PUFFIN_CHECK_IMPORTS:-${XDG_CACHE_HOME:-$HOME/.cache}/puffin/island}
-time_limit=${PUFFIN_CHECK_TIMEOUT:-90}
+imports=${NOOKEN_CHECK_IMPORTS:-${XDG_CACHE_HOME:-$HOME/.cache}/puffin/island}
+time_limit=${NOOKEN_CHECK_TIMEOUT:-90}
 if ! command -v "$godot" >/dev/null; then
   printf 'Set GODOT to a Godot 4.8 Linux executable.\n' >&2
   exit 2
 fi
 if [[ ! -f "$imports/.godot/extension_list.cfg" || ! -f "$imports/bin/libgameos_bridge.so" ]]; then
-  printf 'Set PUFFIN_CHECK_IMPORTS to an imported Linux island runtime. Checked %s\n' "$imports" >&2
+  printf 'Set NOOKEN_CHECK_IMPORTS to an imported Linux island runtime. Checked %s\n' "$imports" >&2
   exit 2
 fi
 if [[ ! $time_limit =~ ^[1-9][0-9]*$ ]]; then
-  printf 'Set PUFFIN_CHECK_TIMEOUT to a positive number of seconds.\n' >&2
+  printf 'Set NOOKEN_CHECK_TIMEOUT to a positive number of seconds.\n' >&2
   exit 2
 fi
 
@@ -77,13 +77,13 @@ mkdir -p "$project" "$scratch/runtime/target/godot"
 rsync -rt --exclude='/.godot/' --exclude='/bin/' --exclude='/game.local.toml' \
   --exclude='/config.d/*.local.toml' --exclude='/export_credentials.cfg' \
   --exclude='/export_presets.cfg' --exclude='/plugins/external/' --exclude='/qa/' "$repo/game/" "$project/"
-bash "$repo/scripts/stage-extras.sh" "$project" "${PUFFIN_EXTERNAL_PLUGINS:-all}" 1
+bash "$repo/scripts/stage-extras.sh" "$project" "${NOOKEN_EXTERNAL_PLUGINS:-all}" 1
 cp -a --reflink=auto "$imports/.godot" "$imports/bin" "$project/"
 printf '[game.session]\nagent_tools_enabled = false\n' > "$scratch/runtime/agent-tools.toml"
 
-export PUFFIN_GAME_CONFIG_SOURCE="$project/game.toml"
-export PUFFIN_CODEX_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_T3_EVENTS=0
-unset PUFFIN_TERMINAL_LOG PUFFIN_WAYLAND_QA PUFFIN_USERDIR
+export NOOKEN_GAME_CONFIG_SOURCE="$project/game.toml"
+export NOOKEN_CODEX_EVENTS=0 NOOKEN_OPENCODE_EVENTS=0 NOOKEN_T3_EVENTS=0
+unset NOOKEN_TERMINAL_LOG NOOKEN_WAYLAND_QA NOOKEN_USERDIR
 
 printf 'QA logs are in %s\n' "$scratch"
 
@@ -94,9 +94,9 @@ run_godot() {
   cp -- "$scratch/runtime/agent-tools.toml" "$profile/game.local.toml"
   env XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" \
     XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" \
-    XDG_RUNTIME_DIR="$profile/run" PUFFIN_QA_PROFILES="$profile/saves" \
-    PUFFIN_WORKSPACE_QA="$profile" PUFFIN_PROJECT="$profile/home" \
-    PUFFIN_GAME_CONFIG="$profile/game.local.toml" \
+    XDG_RUNTIME_DIR="$profile/run" NOOKEN_QA_PROFILES="$profile/saves" \
+    NOOKEN_WORKSPACE_QA="$profile" NOOKEN_PROJECT="$profile/home" \
+    NOOKEN_GAME_CONFIG="$profile/game.local.toml" \
     timeout --kill-after=5 "$time_limit" "$godot" --headless --audio-driver Dummy \
     --path "$project" "$@"
 }

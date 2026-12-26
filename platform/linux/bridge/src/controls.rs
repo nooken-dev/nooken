@@ -152,7 +152,7 @@ impl Controls<'_> {
 
     fn lock_program(&self) -> Option<String> {
         (self.root == Path::new("/"))
-            .then(|| std::env::var("PUFFIN_LOCK_PROGRAM").ok())
+            .then(|| std::env::var("NOOKEN_LOCK_PROGRAM").ok())
             .flatten()
             .filter(|path| Path::new(path).is_absolute() && Path::new(path).is_file())
     }

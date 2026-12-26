@@ -15,7 +15,7 @@ gold = "$badge_accent"
 ink = "$text_primary"
 # Border around shared single-line inputs.
 input_border = "$input_outline"
-# Blue fill for selected cards and positive states.
+# Fill for selected cards and positive states.
 mint = "$selected_surface"
 # Foreground on dark controls that use a pale mint accent.
 mint_text = "$mint_highlight_text"
@@ -23,9 +23,9 @@ mint_text = "$mint_highlight_text"
 night = "#1c363b"
 # General panel and dialog background.
 paper = "$dialog_surface"
-# Main blue accent used for controls, links, and line icons.
+# Main accent used for controls, links, and line icons.
 pine = "$primary"
-# Cobalt text and icons on light controls.
+# Accent text and icons on light controls.
 pine_text = "$primary_ink_on_light"
 # Outline on a focused button.
 button_focus = "$focus_ring"
@@ -36,24 +36,24 @@ button_disabled_text = "$text_secondary"
 quickbar_border = "$empty_pocket_outline"
 # Scrollbar handle fill, including its alpha channel.
 scroll_thumb = "$scroll_thumb_tint"
-# Blue fill for secondary panels and highlights.
+# Fill for secondary panels and highlights.
 sea = "$secondary"
 # HUD shortcut hover fill.
 shortcut_hover = "$shortcut_hover"
 # Secondary text and placeholder color.
 soft = "$text_secondary"
-# Cyan highlight for selected items.
+# Highlight for selected items.
 sun = "$selection_accent"
 # Orange accents in shared panels and labels.
 tangerine = "$warning_accent"
-# Blue accent for focused controls and sliders.
+# Accent for focused controls and sliders.
 teal = "$focus_accent"
 # Bright panel, input, and inverse text color.
 white = "$raised_surface"
 # Hover fill on a button with a transparent resting surface.
-button_hover_transparent = "#193f801d"
+button_hover_transparent = "$transparent_hover_tint"
 # Pressed fill on a button with a transparent resting surface.
-button_pressed_transparent = "#193f802d"
+button_pressed_transparent = "$transparent_pressed_tint"
 # Fraction of the hover tint blended with the resting fill, from 0 to 1.
 button_hover_blend = 0.105
 # Fraction of the accent blended into bright button surfaces on hover, from 0 to 1.
@@ -157,7 +157,7 @@ clear_confirm = "$danger_text"
 [ui.palette.light.desktop]
 # Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
 dock_background = "$raised_surface"
-# Playing sound indicator in the dock. Defaults to cobalt (#0343c2).
+# Playing sound indicator in the dock.
 # Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.
 dock_playing_ink = "$primary_ink_on_light"
 # Line separating groups of dock controls.
@@ -251,7 +251,9 @@ quickbar_hover_border = "$text_primary"
 # Add-file icon on empty pocket slots.
 quickbar_icon = "$primary_ink_on_light"
 # Fill of a pale island shortcut on hover.
-shortcut_hover = "$action_hover_accent"
+shortcut_hover = "$hud_hover_fill"
+# Fill while a HUD shortcut is held down.
+shortcut_pressed = "$hud_pressed_fill"
 # Fill of the active headset shortcut on hover.
 shortcut_active_hover = "$selection_accent"
 # Hover border of island shortcuts.

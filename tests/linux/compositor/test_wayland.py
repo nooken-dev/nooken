@@ -228,7 +228,7 @@ def main():
                 # A 160 Hz renderer should be able to advertise the matching
                 # mode to a real Wayland client. Reject malformed overrides.
                 for value, expected in [("160", "160.000"), ("240000", "60.000"), ("90x", "60.000")]:
-                    os.environ["PUFFIN_APP_HZ"] = value
+                    os.environ["NOOKEN_APP_HZ"] = value
                     display = lib.pb_create(320, 200)
                     assert display
                     displays.append(display)
@@ -239,7 +239,7 @@ def main():
                         description = info.communicate()[0].decode()
                         assert info.returncode == 0 and f"refresh: {expected} Hz" in description, value
                     lib.pb_destroy(displays.pop())
-                del os.environ["PUFFIN_APP_HZ"]
+                del os.environ["NOOKEN_APP_HZ"]
             for mode in ("--client", "--client", "--tray-client"):
                 server = lib.pb_create(320, 200)
                 assert server

@@ -24,9 +24,9 @@ const done=once(motion,'exit')
 try{
   const w=await windowOf('bench',label,motion.pid)
   const log=join(path,'shipping.log')
-  const env={...process.env,PUFFIN_EXPORT_CHECK:path,PUFFIN_MOTION_PID:String(w.pid)}
-  for(const key of ['PUFFIN_QA_PROFILES','PUFFIN_DESKTOP_QA','PUFFIN_QA_T3_PID'])delete env[key]
-  env.PUFFIN_TEST_CALCULATOR=calculator?'1':'0'
+  const env={...process.env,NOOKEN_EXPORT_CHECK:path,NOOKEN_MOTION_PID:String(w.pid)}
+  for(const key of ['NOOKEN_QA_PROFILES','NOOKEN_DESKTOP_QA','NOOKEN_QA_T3_PID'])delete env[key]
+  env.NOOKEN_TEST_CALCULATOR=calculator?'1':'0'
   const payload=['Nooken.exe','Nooken.pck','gameos_bridge.release.dll','puffin_desk.exe']
   for(const file of payload)await copyFile(join(base,staged?'target/godot/pack':'dist',file),join(path,file))
   // Release templates ignore --script. In this disposable copy only, load a

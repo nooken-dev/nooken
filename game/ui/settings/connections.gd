@@ -31,7 +31,7 @@ func setup(controller) -> void:
     app = controller
     # Test islands provide a fake transport. They must never touch host radios.
     if not app.service.qa:
-        _windows = OS.get_name()=="Windows" or OS.get_environment("PUFFIN_WSLG")=="1"
+        _windows = OS.get_name()=="Windows" or OS.get_environment("NOOKEN_WSLG")=="1"
         if OS.get_name()=="Linux" and not _windows:
             request = app.service.request
 

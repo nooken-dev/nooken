@@ -56,7 +56,7 @@ func setup(native) -> void:
     _can_drag = native.has_method("desktop_drag_image") and native.has_method("desktop_drag_to")
     can_drop_on_island = _can_drag and native.has_method("desktop_drag_over_island") and native.has_method("desktop_drop_on_island")
     enabled = true
-    _hardware = OS.get_environment("PUFFIN_CURSOR_FD_FIXED") == "1"
+    _hardware = OS.get_environment("NOOKEN_CURSOR_FD_FIXED") == "1"
     get_window().mouse_exited.connect(leave)
     get_window().focus_exited.connect(leave)
 

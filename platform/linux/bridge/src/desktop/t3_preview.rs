@@ -244,9 +244,9 @@ impl Preview {
         cmd.env("T3CODE_DESKTOP_LAUNCHER_PATH", binary);
 
         if self.stream.is_some() {
-            cmd.env("PUFFIN_T3_PREVIEW_SOCKET", self.dir.0.join("sock"));
+            cmd.env("NOOKEN_T3_PREVIEW_SOCKET", self.dir.0.join("sock"));
         } else {
-            cmd.env_remove("PUFFIN_T3_PREVIEW_SOCKET");
+            cmd.env_remove("NOOKEN_T3_PREVIEW_SOCKET");
         }
         Ok(cmd)
     }
@@ -308,7 +308,7 @@ mod tests {
         assert!(!preview.dir.0.join("sock").exists());
         assert!(!preview.select("qa"));
         assert!(command.get_envs().any(|(key, value)| {
-            key == "PUFFIN_T3_PREVIEW_SOCKET" && value.is_none()
+            key == "NOOKEN_T3_PREVIEW_SOCKET" && value.is_none()
         }));
         // Links have to work after this temporary folder is gone.
         assert!(

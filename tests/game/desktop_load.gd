@@ -25,7 +25,7 @@ func run_desks() -> void:
     check(await title_has(web, "Puffin Browser Typing", 5.), "Load the private input fixture")
     if not await place_test_view(web, Vector2(62, 68), BROWSER_SIZE): return
     await type_sample(web, "single")
-    var url := OS.get_environment("PUFFIN_PERF_BROWSER_URL")
+    var url := OS.get_environment("NOOKEN_PERF_BROWSER_URL")
     if not url.begins_with("http://127.0.0.1:"):
         check(false, "Mixed desktop requires a loopback workload")
         return

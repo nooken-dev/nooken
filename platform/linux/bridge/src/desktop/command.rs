@@ -79,9 +79,9 @@ impl<'argument> DesktopCommand<'argument> {
             #[cfg(feature = "godot")]
             "audio_action" if slot == -1 => SessionCommand::AudioAction(argument),
             #[cfg(feature = "typing-qa")]
-            "qa_letters" if std::env::var_os("PUFFIN_WORKSPACE_QA").is_some() => SessionCommand::ProbeLetters(slot),
+            "qa_letters" if std::env::var_os("NOOKEN_WORKSPACE_QA").is_some() => SessionCommand::ProbeLetters(slot),
             #[cfg(feature = "opencode-qa")]
-            "qa_draft" if std::env::var_os("PUFFIN_QA_OPENCODE_EXE").is_some() => SessionCommand::ProbeDraft(slot),
+            "qa_draft" if std::env::var_os("NOOKEN_QA_OPENCODE_EXE").is_some() => SessionCommand::ProbeDraft(slot),
             "picker_start" if slot == -1 => return Ok(Self::Picker(PickerCommand::Start(argument))),
             "picker_cancel" if slot == -1 => return Ok(Self::Picker(PickerCommand::Cancel)),
             "picker_dismiss" if slot == -1 => return Ok(Self::Picker(PickerCommand::Dismiss)),

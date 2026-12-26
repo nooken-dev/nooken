@@ -71,7 +71,7 @@ instances still require the application to support separate processes.
 
 `pb_destroy()` disconnects and reaps this monitor's Xwayland child and
 removes its authority file, even when cancelled during startup. Set
-`PUFFIN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.20.3,
+`NOOKEN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.20.3,
 rapid GTK window destruction can produce XCB BadWindow (code 3) messages
 while the window manager handles pending property updates.
 
@@ -84,8 +84,8 @@ each display opens a render node, composites its scene there and offers
 `linux-dmabuf` v4 and `wl_drm`. [gpu_frames.c](gpu_frames.c) selects an
 Intel (`i915`, `xe`) node first, then AMD, then NVIDIA, so a hybrid
 laptop's discrete GPU can stay asleep. Virtual and WSL nodes are skipped.
-Set `PUFFIN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
-`PUFFIN_RENDER_NODE=none` for Pixman. Any other failure also falls back
+Set `NOOKEN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
+`NOOKEN_RENDER_NODE=none` for Pixman. Any other failure also falls back
 to Pixman, so WSLg and virtual machines keep the original path.
 
 The GPU copies only the damaged rows into a pixel buffer object and signals
@@ -94,7 +94,7 @@ image without waiting. `pb_frame`, `pb_damage`, `pb_present` and cursor
 images keep their CPU contract. A printable key waits for its own readback,
 so the typing deadline below still applies. A driver without OpenGL ES 3
 reads back synchronously. `pb_gpu()` reports the mode. The Linux bridge sets
-`PUFFIN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
+`NOOKEN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
 a GPU display. The T3 launcher then drops `--disable-gpu`.
 
 EGL and the drivers keep some descriptors open for the life of the process
@@ -104,7 +104,7 @@ GLES2 renderer has no timeline support. Clients use implicit sync.
 
 ```sh
 /usr/bin/python3 tests/linux/compositor/test_gpu_buffers.py --require-gpu
-PUFFIN_RENDER_NODE=none /usr/bin/python3 tests/linux/compositor/test_wayland.py
+NOOKEN_RENDER_NODE=none /usr/bin/python3 tests/linux/compositor/test_wayland.py
 ```
 
 ## Keyboard and texture updates
@@ -130,12 +130,12 @@ most a quarter of the surface it copies only the affected rows to RGBA.
 and copies it into the persistent GPU texture. A full frame updates the
 storage directly. The game explicitly queues canvas redraws in Focus.
 Unsupported renderers and failed copies fall back to ImageTexture. Use
-`PUFFIN_WINDOW_DAMAGE=0` for comparison. These are CPU-composited
+`NOOKEN_WINDOW_DAMAGE=0` for comparison. These are CPU-composited
 Wayland buffers with GPU texture uploads. No desktop readback is needed.
 
 ## Visible and covered displays
 
-Each private output advertises `PUFFIN_APP_HZ` in the range 30–240 Hz.
+Each private output advertises `NOOKEN_APP_HZ` in the range 30–240 Hz.
 The game uses the current display's refresh at startup unless this variable
 is already set. The library falls back to 60 Hz for an absent or invalid
 value. A client decides how often to produce new content. A faster output
@@ -263,8 +263,8 @@ interval. The Rust test verifies input, title updates, skipped transfers,
 resize, restore, suspend, detach, rebind and close.
 
 ```sh
-export PUFFIN_COMPOSITOR_LIBRARY="$PWD/platform/linux/compositor/build/libpuffin_wayland.so"
-/usr/bin/python3 -B tests/linux/compositor/test_coverage.py "$PUFFIN_COMPOSITOR_LIBRARY"
+export NOOKEN_COMPOSITOR_LIBRARY="$PWD/platform/linux/compositor/build/libpuffin_wayland.so"
+/usr/bin/python3 -B tests/linux/compositor/test_coverage.py "$NOOKEN_COMPOSITOR_LIBRARY"
 cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib \
   desktop::tests::covered_client_keeps_events_without_pixel_transfers -- --ignored
 ```
@@ -312,7 +312,7 @@ The first Personal Firefox profile lives under
 `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default`. Its first
 launch can show Firefox's welcome and terms screen. Existing browser profiles
 are separate. The [launch service](../bridge/src/session.rs) sets
-`PUFFIN_FIREFOX_PROFILE` for each computer and extra instance. The profile
+`NOOKEN_FIREFOX_PROFILE` for each computer and extra instance. The profile
 root for physical computers is
 `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
 Portable and Personal use the original shared Firefox profile. Shared Chrome uses

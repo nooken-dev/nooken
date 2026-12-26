@@ -11,7 +11,7 @@ func title_has(slot: int, match_text: String, seconds: float = 10.) -> bool:
     return false
 
 func exercise():
-    output = OS.get_environment("PUFFIN_WORKSPACE_QA")
+    output = OS.get_environment("NOOKEN_WORKSPACE_QA")
     if not output.is_absolute_path() or not preload("res://desktop/platform.gd").wayland() or not OS.is_debug_build():
         quit(2)
         return
@@ -21,10 +21,10 @@ func exercise():
     desk.prepare_screens()
     var shell := await open_app(2, "terminal")
     check(shell, "Open a private terminal")
-    var live := OS.get_environment("PUFFIN_VERIFY_AGENTS") == "1"
+    var live := OS.get_environment("NOOKEN_VERIFY_AGENTS") == "1"
     if shell and live:
         await hit(desk.point_for(2, Vector2(155,145)))
-        for letter in "PUFFINCHECK".to_ascii_buffer():
+        for letter in "NOOKENCHECK".to_ascii_buffer():
             await keyboard(letter)
         await keyboard(KEY_ENTER)
         await pause(1.)
@@ -111,7 +111,7 @@ func exercise():
     feeds.toggle_stats()
     feeds.stats.hide()
     await measure("workspace")
-    if OS.get_environment("PUFFIN_DOZEN") == "1":
+    if OS.get_environment("NOOKEN_DOZEN") == "1":
         game.set_vsync(false)
         await measure("workspace_mailbox")
         game.set_vsync(true)

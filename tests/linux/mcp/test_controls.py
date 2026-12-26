@@ -176,7 +176,7 @@ def exercise(client, runtime):
 
 def main():
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
-    if (str(runtime) != os.environ.get("PUFFIN_MCP_TEST_ROOT")
+    if (str(runtime) != os.environ.get("NOOKEN_MCP_TEST_ROOT")
             or runtime.parent != Path("/tmp") or not runtime.name.startswith("puffin-ui.")
             or runtime.is_symlink() or runtime.stat().st_uid != os.getuid()
             or len(list(runtime.glob("puffin-mcp-*"))) != 1):

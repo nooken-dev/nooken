@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 
 func _exercise() -> void:
-    var profile := OS.get_environment("PUFFIN_QA_PROFILES")
+    var profile := OS.get_environment("NOOKEN_QA_PROFILES")
     if DisplayServer.get_name()=="headless" or not profile.is_absolute_path() \
             or OS.get_data_dir()!=profile.path_join("data"):
         printerr("Use an isolated graphical profile with XDG_DATA_HOME set to its data directory")

@@ -69,8 +69,8 @@ static func _same_path(a: String, b: String) -> bool:
 
 
 func _configure_paths() -> void:
-    var source := OS.get_environment("PUFFIN_GAME_CONFIG_SOURCE")
-    var selected := OS.get_environment("PUFFIN_GAME_CONFIG")
+    var source := OS.get_environment("NOOKEN_GAME_CONFIG_SOURCE")
+    var selected := OS.get_environment("NOOKEN_GAME_CONFIG")
     _masters = [source if source else MASTER]
     var folder := _masters[0].get_base_dir()
     if not source and OS.has_feature("template"):
@@ -307,11 +307,13 @@ static func resolve_color(value: Variant, variables: PackedStringArray, require_
         if visited.has(name): return null
         visited[name] = true
         value = null
-        for use_defaults: bool in ([true] if bundled_only else [false, true]):
+        # Local variables take priority over a bundled accent, including at the shared scope.
+        for source: String in (["bundled"] if bundled_only else ["local", "effective", "bundled"]):
             for table in variables:
-                var hex: Variant = _color_setting(table, name, use_defaults)
+                var local: Variant = local_value(table, name)
+                var hex: Variant = local if source == "local" else _color_setting(table, name, source == "bundled")
                 if not hex is String: continue
-                var needs_local := require_local_variable and (use_defaults or local_value(table, name) == null)
+                var needs_local := require_local_variable and (source == "bundled" or local == null)
                 if Color.html_is_valid(hex): return null if needs_local else Color.html(hex)
                 if hex.begins_with("$"):
                     require_local_variable = needs_local

@@ -354,12 +354,12 @@ func check_overflow_pages() -> void:
     layer.size = full
 
 func exercise() -> void:
-    var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
+    var folder := OS.get_environment("NOOKEN_WORKSPACE_QA")
     if not OS.is_debug_build() or not folder.is_absolute_path() or not folder.get_file().begins_with("workspace."):
         quit(2)
         return
     OUT = folder + "/"
-    OS.set_environment("PUFFIN_GAME_CONFIG",OUT + "managed-hud.toml")
+    OS.set_environment("NOOKEN_GAME_CONFIG",OUT + "managed-hud.toml")
     await boot(folder.path_join("hud-test"))
     if "--restore-hud" in OS.get_cmdline_user_args():
         await restore()

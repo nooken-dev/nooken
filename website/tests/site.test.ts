@@ -129,7 +129,7 @@ describe('content and the source repository', () => {
       expect(pluginCommand(id)).toBe(`~/.local/bin/landside-mcp --install-plugin './${id}.zip'`)
       expect(pluginCommand(id, true)).toBe(`bash platform/linux/mcp/launch.sh --install-plugin './${id}.zip'`)
     }
-    expect(plugin('office', 'en').command).toBe('PUFFIN_EXTERNAL_PLUGINS=office bash scripts/launch/linux.sh')
+    expect(plugin('office', 'en').command).toBe('NOOKEN_EXTERNAL_PLUGINS=office bash scripts/launch/linux.sh')
   })
 })
 

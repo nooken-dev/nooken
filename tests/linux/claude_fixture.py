@@ -7,7 +7,7 @@ import subprocess
 import time
 from pathlib import Path
 
-base = Path(os.environ["PUFFIN_WORKSPACE_QA"])
+base = Path(os.environ["NOOKEN_WORKSPACE_QA"])
 assert base.name.startswith("workspace.") and Path.home() == base / "home"
 assert Path(os.environ["CLAUDE_CONFIG_DIR"]) == base / "profile"
 assert (base / "profile/settings.json").read_bytes() == b"{}"

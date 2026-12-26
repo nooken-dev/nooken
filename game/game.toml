@@ -2,7 +2,7 @@
 # Save a change while the game is running to apply it within about a second.
 # Options that apply at startup, on opening a view or at the next transition say so below.
 # For local customization, put the sections and keys you want to change in game.local.toml
-# beside this file. You can also point PUFFIN_GAME_CONFIG at an absolute path to a TOML patch.
+# beside this file. You can also point NOOKEN_GAME_CONFIG at an absolute path to a TOML patch.
 # After this file, the game merges .toml files in config.d/ in filename order.
 # Stock settings edits belong to the active profile. The local patch applies last.
 # Explicit TOML overrides take precedence over shared colors and metrics from enabled theme ZIPs.
@@ -118,6 +118,8 @@ glove_cursor = false
 reduced_motion = false
 # Appearance of Nooken and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
+# Accent for menu selections and HUD feedback. Use "yellow" (default) or "blue". Applies immediately.
+accent_color = "yellow"
 
 [preferences.language]
 # Interface language: auto (default) uses the first supported system language, or English.

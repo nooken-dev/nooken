@@ -89,7 +89,7 @@ async function runtime(root, env) {
   try {
     await execute(uv, [...dependencies, '--offline'], options)
   } catch (e) {
-    if (process.env.PUFFIN_QA_QT_OFFLINE === '1') throw e
+    if (process.env.NOOKEN_QA_QT_OFFLINE === '1') throw e
     // First run only. Never use pip or uv's global package environment.
     await execute(uv, dependencies, options)
   }
@@ -164,10 +164,10 @@ export async function withQtFixture(run, { compact = false } = {}) {
     const privateEnv = isolated(root)
     const exe = await runtime(root, privateEnv)
     const env = {
-      PUFFIN_QA_APP: 'wechat',
-      PUFFIN_QA_T3_TOKEN: token,
-      PUFFIN_QA_T3_DIR: channel,
-      PUFFIN_QA_T3_EXE: exe,
+      NOOKEN_QA_APP: 'wechat',
+      NOOKEN_QA_T3_TOKEN: token,
+      NOOKEN_QA_T3_DIR: channel,
+      NOOKEN_QA_T3_EXE: exe,
     }
     const beat = () => writeFile(path.join(channel, 'lease'), 'active').catch(() => {})
     await beat()
@@ -177,13 +177,13 @@ export async function withQtFixture(run, { compact = false } = {}) {
       cwd: root,
       windowsHide: true,
       stdio: 'ignore',
-      env: { ...privateEnv, ...env, PUFFIN_QA_COMPACT: compact ? '1' : '0', QT_QPA_PLATFORM: 'windows' },
+      env: { ...privateEnv, ...env, NOOKEN_QA_COMPACT: compact ? '1' : '0', QT_QPA_PLATFORM: 'windows' },
     })
     exited = new Promise((resolve) => {
       child.once('exit', resolve)
       child.once('error', resolve)
     })
-    env.PUFFIN_QA_T3_PID = String(child.pid)
+    env.NOOKEN_QA_T3_PID = String(child.pid)
     const initial = await until(
       (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Puffin QA ' + token,
       20000
@@ -208,23 +208,23 @@ export async function withQtFixture(run, { compact = false } = {}) {
 }
 
 async function verify({ env, initial, command, state }) {
-  assert.equal(initial.pid, Number(env.PUFFIN_QA_T3_PID))
-  assert.equal(initial.title, 'Puffin QA ' + env.PUFFIN_QA_T3_TOKEN)
+  assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
+  assert.equal(initial.title, 'Puffin QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.visible && !initial.focused && !initial.closed && initial.resizable && initial.topLevel)
   assert.ok(initial.className.startsWith('Qt') && initial.bounds.x >= 10800)
   for (const p of [initial.draftPoint, initial.clickPoint]) {
     assert.ok(p.x > 0 && p.y > 0 && p.x < initial.client.width && p.y < initial.client.height)
   }
   await writeFile(
-    path.join(env.PUFFIN_QA_T3_DIR, 'request.json'),
+    path.join(env.NOOKEN_QA_T3_DIR, 'request.json'),
     JSON.stringify({ id: 1, token: randomUUID(), op: 'close' })
   )
   await delay(180)
   assert.equal((await state()).id, 0)
   // Match the integration child's direct file writes with low command IDs.
-  const request = path.join(env.PUFFIN_QA_T3_DIR, 'request.json')
+  const request = path.join(env.NOOKEN_QA_T3_DIR, 'request.json')
   const note = 'Tide pool · 北岸'
-  const msg = { id: 2, token: env.PUFFIN_QA_T3_TOKEN, op: 'type', text: note }
+  const msg = { id: 2, token: env.NOOKEN_QA_T3_TOKEN, op: 'type', text: note }
   await writeFile(request, JSON.stringify(msg))
   let typed = await state()
   for (let i = 0; i < 70 && typed.id !== 2; i++) {

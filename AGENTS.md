@@ -51,7 +51,7 @@ On Linux, install the [build prerequisites](docs/Linux.md#build-on-linux). In Ba
 export GODOT=/path/to/godot-4.8
 qa=$(mktemp -d)
 mkdir -p "$qa/profiles"
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1 PUFFIN_QA_PROFILES="$qa/profiles"
+export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1 NOOKEN_QA_PROFILES="$qa/profiles"
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
 bash scripts/launch/linux.sh --prepare
 "$GODOT" --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
@@ -61,7 +61,7 @@ Run the navigation and control test in a rendered Wayland session to exercise la
 
 ```bash
 mkdir -p "$qa/build/target/godot"
-PUFFIN_COMPOSITOR_LIBRARY="$qa/build/compositor/libpuffin_wayland.so" \
+NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libpuffin_wayland.so" \
   "$GODOT" --path "$qa/build/island" --display-driver wayland --audio-driver Dummy \
   --script res://qa/ui_reference_test.gd -- --capture-reference
 ```

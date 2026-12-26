@@ -46,7 +46,7 @@ field.oninput = () => {
 </script>"""
 
 func exercise():
-    output = OS.get_environment("PUFFIN_WORKSPACE_QA").replace("\\", "/")
+    output = OS.get_environment("NOOKEN_WORKSPACE_QA").replace("\\", "/")
     var page := output.path_join("page.html")
     var profile := output.path_join("island")
     if not OS.is_debug_build() or not preload("res://desktop/platform.gd").wayland() \

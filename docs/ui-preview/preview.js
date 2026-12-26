@@ -112,6 +112,7 @@ body.classList.toggle('night',time===2);body.classList.toggle('sunset',time===1)
 $('#sky').className='light '+['clear','rain','snow'][values.weather]
 const dark=values.theme===0||values.theme===2&&systemDark.matches
 body.classList.toggle('dark',dark);body.classList.toggle('reduce',values.motion)
+body.dataset.accent=values.accent===1?'blue':'yellow'
 syncInterface()
 $('#theme').innerHTML=icon(dark?'sun':'moon')+'<span>'+(dark?'Light':'Dark')+'</span>'
 $('#theme').setAttribute('aria-label',dark?'Switch to light appearance':'Switch to dark appearance')

@@ -217,7 +217,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
          t('For Codex, replace the example home directory with your own and add this server to the client configuration. Tool discovery works offline. Read puffin_scene after connecting to check the live session.',
            '以 Codex 为例，将示例主目录替换为自己的路径，把此服务添加到客户端配置。离线时可列出工具。连接后读取 puffin_scene 来检查实时会话。',
            'No Codex, substitua a pasta pessoal de exemplo pela sua e adicione o servidor à configuração do cliente. A lista de ferramentas funciona offline. Consulte puffin_scene após conectar para conferir a sessão.'),
-         '[mcp_servers.puffin-bay]\ncommand = "/home/puffin/.local/bin/landside-mcp"\nenv_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN"]'],
+         '[mcp_servers.puffin-bay]\ncommand = "/home/puffin/.local/bin/landside-mcp"\nenv_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN"]'],
         [t('Connect from Windows', '从 Windows 连接', 'Conecte pelo Windows'),
          t('Launch the adapter inside the WSL distribution that runs the game. Set WSL_UTF8=1 in the client environment. Substitute your distribution, account and home directory for the example values.',
            '在运行游戏的 WSL 发行版中启动适配器。在客户端环境设置 WSL_UTF8=1。请将示例中的发行版、账号和主目录换成实际值。',

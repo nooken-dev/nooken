@@ -149,7 +149,7 @@ const interfaceThemes = {
   "neutral-theme": {
     "id": "milewski.neutral-ui",
     "name": "Neutral UI",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark.",
     "min_game_version": "1.1.0",
     "layout": {
@@ -319,6 +319,7 @@ const interfaceThemes = {
         "hud.quickbar_hover_background": "#f5f5f5",
         "hud.quickbar_selected_background": "#f5f5f5",
         "hud.shortcut_hover": "#f5f5f5",
+        "hud.shortcut_pressed": "#e5e5e5",
         "hud.shortcut_active_hover": "#f5f5f5",
         "desktop.window_button_hover": "#f5f5f5",
         "desktop.window_status_badge": "#f5f5f5",
@@ -496,6 +497,7 @@ const interfaceThemes = {
         "hud.quickbar_hover_background": "#262626",
         "hud.quickbar_selected_background": "#262626",
         "hud.shortcut_hover": "#262626",
+        "hud.shortcut_pressed": "#383838",
         "hud.shortcut_active_hover": "#262626",
         "desktop.window_button_hover": "#262626",
         "desktop.window_status_badge": "#262626",

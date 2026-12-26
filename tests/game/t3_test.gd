@@ -168,10 +168,10 @@ func through_surface():
     await capture("app_input_"+desk.kind+suffix)
 
 func exercise():
-    channel=OS.get_environment("PUFFIN_QA_T3_DIR")
-    nonce=OS.get_environment("PUFFIN_QA_T3_TOKEN")
+    channel=OS.get_environment("NOOKEN_QA_T3_DIR")
+    nonce=OS.get_environment("NOOKEN_QA_T3_TOKEN")
     var flags:=OS.get_cmdline_user_args()
-    if "--t3-fixture" not in flags or not OS.is_debug_build() or not channel.is_absolute_path() or nonce.length()!=36 or not OS.get_environment("PUFFIN_QA_T3_PID").is_valid_int():
+    if "--t3-fixture" not in flags or not OS.is_debug_build() or not channel.is_absolute_path() or nonce.length()!=36 or not OS.get_environment("NOOKEN_QA_T3_PID").is_valid_int():
         printerr("FAIL This test requires the fresh Electron fixture.")
         quit(1)
         return
@@ -179,7 +179,7 @@ func exercise():
     if "--in-display" in flags:root.position=Vector2i(145,126)
     if "--again" in flags:sequence=2000
     first=await signal_fixture("ping")
-    if not first or int(first.pid)!=int(OS.get_environment("PUFFIN_QA_T3_PID")):
+    if not first or int(first.pid)!=int(OS.get_environment("NOOKEN_QA_T3_PID")):
         printerr("FAIL Could not check the fixture identity.")
         quit(1)
         return
@@ -188,7 +188,7 @@ func exercise():
     view=game.modules.island_view
     suffix="_compact" if root.size.x<1200 else ""
     check(not desk.state and not desk.joined,"No automatic attachment at startup")
-    var which:=OS.get_environment("PUFFIN_QA_APP")
+    var which:=OS.get_environment("NOOKEN_QA_APP")
     if which in ["edge","chrome","wechat"]:
         await another_app(which,flags)
         await done()

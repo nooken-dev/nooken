@@ -25,9 +25,11 @@ from zipfile import BadZipFile, ZipFile
 REPO = "https://api.github.com/repos/milewski/puffin-bay"
 ASSETS = {"client": "puffin-bay-source.zip", "github": "puffin-bay-linux-x86_64.zip"}
 HOME = Path.home()
-ROOT = Path(os.environ.get("PUFFIN_PLAYER_HOME", HOME / ".local/opt/puffin-bay/player")).resolve()
+_PREVIOUS_PREFIX = "puffin".upper() + "_"
+ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME",
+                          os.environ.get(_PREVIOUS_PREFIX + "PLAYER_HOME", HOME / ".local/opt/puffin-bay/player"))).resolve()
 SOURCE = Path(__file__).resolve().parents[2]
-LAUNCH_SOURCE = Path(os.environ.get("PUFFIN_LAUNCH_SOURCE", SOURCE))
+LAUNCH_SOURCE = Path(os.environ.get("NOOKEN_LAUNCH_SOURCE", os.environ.get(_PREVIOUS_PREFIX + "LAUNCH_SOURCE", SOURCE)))
 RESTART = 75
 
 
@@ -176,11 +178,11 @@ def set_selected(name, release):
 
 def runtime_env(release):
     env = os.environ.copy()
-    for name in ("PUFFIN_PLAYER_PREPARED", "PUFFIN_PLAYER_READY", "PUFFIN_UPDATE_SCRIPT",
-                 "PUFFIN_COMPOSITOR_BUILD", "GH_TOKEN", "GITHUB_TOKEN"):
+    for name in ("NOOKEN_PLAYER_PREPARED", "NOOKEN_PLAYER_READY", "NOOKEN_UPDATE_SCRIPT",
+                 "NOOKEN_COMPOSITOR_BUILD", "GH_TOKEN", "GITHUB_TOKEN"):
         env.pop(name, None)
-    env.update(PUFFIN_PLAYER_BUILD=str(release / "build"),
-               PUFFIN_BUILD_REVISION=(release / ".revision").read_text().strip())
+    env.update(NOOKEN_PLAYER_BUILD=str(release / "build"),
+               NOOKEN_BUILD_REVISION=(release / ".revision").read_text().strip())
     return env
 
 
@@ -189,12 +191,21 @@ def release_launcher(release):
     return current if current.is_file() else release / "linux/run.sh"
 
 
+def launcher_env(launcher, env):
+    # A rollback can boot a release whose launcher still expects the old prefix.
+    if "NOOKEN_PLAYER_BUILD" in launcher.read_text(encoding="utf-8"):
+        return env
+    return {**env, **{_PREVIOUS_PREFIX + key.removeprefix("NOOKEN_"): value
+                     for key, value in env.items() if key.startswith("NOOKEN_")}}
+
+
 def run_logged(release, mode, env, log, seconds):
+    launcher = release_launcher(release)
     with log.open("ab") as output:
         # Own the whole subprocess group so a failed import or build cannot
         # keep writing into a release after its staging folder is discarded.
-        process = subprocess.Popen(["/bin/bash", release_launcher(release), mode],
-                                   env=env, stdout=output, stderr=subprocess.STDOUT,
+        process = subprocess.Popen(["/bin/bash", launcher, mode],
+                                   env=launcher_env(launcher, env), stdout=output, stderr=subprocess.STDOUT,
                                    start_new_session=True)
         try:
             result = process.wait(timeout=seconds)
@@ -230,18 +241,18 @@ def build(release, log):
 
 def validate(release, log):
     env = runtime_env(release)
-    env["PUFFIN_PLAYER_PREPARED"] = "1"
+    env["NOOKEN_PLAYER_PREPARED"] = "1"
     # Smoke tests boot the actual main scene with isolated data and app
     # directories. Nothing inherits the player's save or live MCP inbox.
     with tempfile.TemporaryDirectory(dir=ROOT) as work:
         work = Path(work)
         for name in ("DATA", "CONFIG", "STATE"):
             env[f"XDG_{name}_HOME"] = str(work / name.lower())
-        env.pop("PUFFIN_GAME_CONFIG_SOURCE", None)
-        env.pop("PUFFIN_GAME_CONFIG", None)
+        env.pop("NOOKEN_GAME_CONFIG_SOURCE", None)
+        env.pop("NOOKEN_GAME_CONFIG", None)
         patch = work / "smoke.toml"
         patch.write_text("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n")
-        env["PUFFIN_GAME_CONFIG"] = str(patch)
+        env["NOOKEN_GAME_CONFIG"] = str(patch)
         run_logged(release, "--update-smoke", env, log, 150)
 
 
@@ -348,22 +359,23 @@ def launch_one(release, arguments, activate, recovered=False):
     update_script = release / "scripts/launch/player.py"
     if not update_script.is_file():
         update_script = Path(__file__).resolve()
-    env.update(PUFFIN_PLAYER_PREPARED="1", PUFFIN_UPDATE_SCRIPT=str(update_script),
-               PUFFIN_SOURCE_PROJECT=os.environ.get("PUFFIN_SOURCE_PROJECT", str(LAUNCH_SOURCE)))
-    if not env.get("PUFFIN_GAME_CONFIG"):
+    env.update(NOOKEN_PLAYER_PREPARED="1", NOOKEN_UPDATE_SCRIPT=str(update_script),
+               NOOKEN_SOURCE_PROJECT=os.environ.get("NOOKEN_SOURCE_PROJECT", str(LAUNCH_SOURCE)))
+    if not env.get("NOOKEN_GAME_CONFIG"):
         for path in ("game/game.local.toml", "island/game.local.toml"):
             local = LAUNCH_SOURCE / path
             if local.is_file():
-                env["PUFFIN_GAME_CONFIG"] = str(local)
+                env["NOOKEN_GAME_CONFIG"] = str(local)
                 break
     if recovered:
-        env["PUFFIN_UPDATE_RECOVERED"] = "1"
+        env["NOOKEN_UPDATE_RECOVERED"] = "1"
     with tempfile.TemporaryDirectory(prefix=".boot-", dir=ROOT) as work:
         ready = Path(work) / "ready"
         if activate:
-            env["PUFFIN_PLAYER_READY"] = str(ready)
-        process = subprocess.Popen(["/bin/bash", release_launcher(release), *arguments],
-                                   env=env, start_new_session=True)
+            env["NOOKEN_PLAYER_READY"] = str(ready)
+        launcher = release_launcher(release)
+        process = subprocess.Popen(["/bin/bash", launcher, *arguments],
+                                   env=launcher_env(launcher, env), start_new_session=True)
         try:
             if activate:
                 deadline = time.monotonic() + 120

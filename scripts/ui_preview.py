@@ -54,7 +54,8 @@ ROLES = {
     "desktop-snap-preview": "desktop.snap_preview", "desktop-snap-edge": "desktop.snap_preview_edge",
     "shortcut-shade": "desktop.shortcut_editor_shade",
     "hud-shortcut-outline": "hud.shortcut_border", "hud-shortcut-hover-outline": "hud.shortcut_hover_border",
-    "hud-shortcut-hover": "hud.shortcut_hover",
+    "hud-shortcut-hover": "hud.shortcut_hover", "hud-shortcut-pressed": "hud.shortcut_pressed",
+    "accent-swatch-yellow": "accent_picker.yellow", "accent-swatch-blue": "accent_picker.blue",
     "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
     "hud-pocket-hover": "hud.quickbar_hover_background", "hud-pocket-hover-outline": "hud.quickbar_hover_border",
     "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
@@ -153,7 +154,7 @@ METRICS = {
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
     "finish-art": "TILE_XL", "finish-label": "NORMAL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
-    "launch-close-width": "NORMAL",
+    "launch-close-width": "NORMAL", "accent-swatch-size": "ICON",
     "integration-compact": "DENSE", "integration-panel": "LIMIT", "integration-height": "TILE_XL",
     "toast-clearance": "XL", "toast-inset": "LG", "toast-pad": "MD", "toast-gap": "GAP",
     "toast-corner": "R_GROUP", "toast-width": "LIMIT", "toast-type": "BODY", "toast-icon": "ICON",
@@ -340,15 +341,19 @@ def stock_entries():
             comments = []
 
 
-def paint_colors(stock, mode, host_colors=None):
+def paint_colors(stock, mode, host_colors=None, accent="yellow"):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
     overrides = {**host_colors.get("shared", {}), **host_colors.get(mode, {})} if host_colors else {}
+    colors = stock["colors"]
+    variables = {**colors, **colors.get(accent, {}), **colors.get(mode, {})}
 
     def color(role, usage=""):
         key = role + "_" + usage if usage else role
         value = overrides.get(key, overrides.get(role, palette.get(key, palette.get(role))))
-        if isinstance(value, str) and value.startswith("$"):
-            value = stock["colors"].get(value[1:])
+        visited = set()
+        while isinstance(value, str) and value.startswith("$") and value not in visited:
+            visited.add(value)
+            value = variables.get(value[1:])
         if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
             return value
         return None
@@ -356,8 +361,8 @@ def paint_colors(stock, mode, host_colors=None):
     return palette, color
 
 
-def theme_variables(stock, mode, host_colors=None):
-    palette, color = paint_colors(stock, mode, host_colors)
+def theme_variables(stock, mode, host_colors=None, accent="yellow"):
+    palette, color = paint_colors(stock, mode, host_colors, accent)
     properties = []
     for name, role in ROLES.items():
         usage = ""
@@ -383,8 +388,8 @@ def theme_variables(stock, mode, host_colors=None):
     return "\n  ".join(properties)
 
 
-def component_variables(stock, mode, theme):
-    _, color = paint_colors(stock, mode, theme["colors"])
+def component_variables(stock, mode, theme, accent="yellow"):
+    _, color = paint_colors(stock, mode, theme["colors"], accent)
     metrics = {rule[0]: theme["metrics"].get(rule[0], rule[1]) for rule in stock["metrics"].values()}
     paints = {"fill": "surface", "border": "border", "ink": "text"}
     properties = []
@@ -491,6 +496,10 @@ def interface_sample(stock, font_url, id):
                   f"  {component_variables(stock, 'light', theme)}\n}}")
     styles.append(f"{selector}.dark{{\n  {theme_variables(stock, 'dark', theme['colors'])}\n"
                   f"  {component_variables(stock, 'dark', theme)}\n}}")
+    for mode, state in (("light", ""), ("dark", ".dark")):
+        styles.append(f'{selector}[data-accent="blue"]{state}{{\n'
+                      f"  {theme_variables(stock, mode, theme['colors'], 'blue')}\n"
+                      f"  {component_variables(stock, mode, theme, 'blue')}\n}}")
     return sample, "\n".join(styles), source(folder / "LICENSE.txt").strip()
 
 
@@ -626,6 +635,7 @@ def game_data(stock, asset, cursors):
         frame_limit=display["frame_limit"], vsync=display["vsync"] != "off", show_fps=display["fps"],
         cursor=int(display["glove_cursor"]), motion=display["reduced_motion"],
         theme=["dark", "light", "system"].index(display["app_theme"]),
+        accent=["yellow", "blue"].index(display["accent_color"]),
         language=language_modes.index(preferences["language"]["language"]),
         time=["Day", "Sunset", "Night", "Local time"].index(world["lighting"] if world["lighting"] != "saved" else "Day"),
         weather=["Clear", "Rain", "Snow"].index(world["weather"]), wildlife=world["wildlife"],
@@ -639,7 +649,8 @@ def game_data(stock, asset, cursors):
     settings_view = source(ISLAND / "ui/settings/settings_view.gd")
     setting_choices = {
         key: gd_literal(settings_view, name)
-        for key, name in (("theme", "COLOR_THEME"), ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"),
+        for key, name in (("theme", "COLOR_THEME"), ("accent", "ACCENT_COLOR"),
+                          ("quality", "GRAPHICS_QUALITY"), ("cursor", "MOUSE_POINTER"),
                           ("pockets", "POCKETS_POSITION"), ("sharing", "SHARING_POSITION"),
                           ("language", "INTERFACE_LANGUAGE"))
     }
@@ -846,6 +857,8 @@ def render(stock, standalone=False):
     paint_css = (
         f':root{{\n  {theme_variables(stock, "light")}\n  {sizes_and_motion(stock)}\n}}\n'
         f'body.dark{{\n  {theme_variables(stock, "dark")}\n}}\n'
+        f'body[data-accent="blue"]{{\n  {theme_variables(stock, "light", accent="blue")}\n}}\n'
+        f'body[data-accent="blue"].dark{{\n  {theme_variables(stock, "dark", accent="blue")}\n}}\n'
     )
     generated_styles = {
         GENERATED / "paint.css": f"/* {GENERATED_NOTICE} */\n{paint_css}",
@@ -895,7 +908,6 @@ def render(stock, standalone=False):
     template = source(SOURCE / "menu-preview.source.html")
     replacements = {
         "@@NOOKEN_MARK@@": data["nookenMark"],
-        "@@MENU_MARK@@": data["nookenMark"],
         "<!-- BAY_STYLES -->": css_tags,
         "<!-- BAY_SCRIPTS -->": script_tags,
         "<!-- BAY_KITCHEN -->": source(SOURCE / "kitchen-sink.html").rstrip(),

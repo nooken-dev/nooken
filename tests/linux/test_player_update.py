@@ -40,6 +40,19 @@ class PlayerUpdateTest(unittest.TestCase):
         (mcp / "launch.sh").write_text(commit)
         return folder
 
+    def test_rollback_translates_the_environment_for_older_launchers(self):
+        release = self.release(OLD)
+        launcher = release / "scripts/launch/linux.sh"
+        launcher.parent.mkdir(parents=True)
+        env = {"NOOKEN_PLAYER_BUILD": str(release / "build"), "NOOKEN_EXTERNAL_PLUGINS": "office"}
+        old_prefix = "puffin".upper() + "_"
+        launcher.write_text(f'echo "${old_prefix}PLAYER_BUILD"\n')
+        translated = player.launcher_env(launcher, env)
+        self.assertEqual(translated[old_prefix + "PLAYER_BUILD"], env["NOOKEN_PLAYER_BUILD"])
+        self.assertEqual(translated[old_prefix + "EXTERNAL_PLUGINS"], "office")
+        launcher.write_text('echo "$NOOKEN_PLAYER_BUILD"\n')
+        self.assertEqual(player.launcher_env(launcher, env), env)
+
     def test_zip_requires_the_published_sha256(self):
         data = b"one specific archive"
         asset = {"id": 1, "name": player.ASSETS["github"], "state": "uploaded",

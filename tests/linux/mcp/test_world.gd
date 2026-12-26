@@ -9,7 +9,7 @@ func tool(name_: String, args := {}) -> Dictionary:
 
 
 func exercise():
-    var scratch := OS.get_environment("PUFFIN_QA_PROFILES")
+    var scratch := OS.get_environment("NOOKEN_QA_PROFILES")
     if not scratch.is_absolute_path() or scratch != OS.get_environment("XDG_RUNTIME_DIR"):
         quit(2)
         return

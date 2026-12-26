@@ -129,7 +129,7 @@ func _initialize():
     call_deferred("boot")
 
 func boot():
-    var scratch := OS.get_environment("PUFFIN_MCP_TEST_ROOT")
+    var scratch := OS.get_environment("NOOKEN_MCP_TEST_ROOT")
     if not scratch.is_absolute_path() or scratch != OS.get_environment("XDG_RUNTIME_DIR"):
         quit(2)
         return
@@ -193,7 +193,7 @@ func boot():
         if not bridge._call_tool(invalid[0],invalid[1]).has("error"):
             quit(2)
             return
-    var weather_test := OS.get_environment("PUFFIN_MCP_WEATHER_TEST") == "1"
+    var weather_test := OS.get_environment("NOOKEN_MCP_WEATHER_TEST") == "1"
     if weather_test:
         # Start from a snowy night to require both changes from the harness.
         bridge._call_tool("puffin_set_weather",{"weather":"Snow","lighting":"Night"})

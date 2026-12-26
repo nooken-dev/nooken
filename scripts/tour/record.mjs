@@ -28,7 +28,7 @@ if (!process.argv.includes('--encode-only')) {
     '--quit-after', '6600', '--script', join(root, 'scripts/tour/play.gd'),
     '--log-file', join(dir, preview ? 'preview.log' : 'take.log'),
     ...(preview ? ['--audio-driver', 'Dummy', '--', '--stills'] : ['--write-movie', join(dir, 'take.avi')]),
-  ], { env: { ...process.env, PUFFIN_QA_PROFILES: profile.replaceAll('\\', '/') } })
+  ], { env: { ...process.env, NOOKEN_QA_PROFILES: profile.replaceAll('\\', '/') } })
   rmSync(profile, { recursive: true, force: true, maxRetries: 4 })
 }
 

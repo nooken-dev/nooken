@@ -105,6 +105,12 @@ fn owner_browser_page(page: &Path, runtime: &Path) -> bool {
     }) && fs::symlink_metadata(page).is_ok_and(|info| info.is_file() && private(&info))
 }
 
+fn firefox_profile(command: &mut Command, folder: &Path) {
+    command.env("NOOKEN_FIREFOX_PROFILE", folder);
+    // An installed browser wrapper can outlive the game release that created it.
+    command.env(format!("{}_FIREFOX_PROFILE", "puffin".to_ascii_uppercase()), folder);
+}
+
 impl Launch {
     pub(super) fn with_kind(kind: &str) -> Self {
         Self {
@@ -438,7 +444,7 @@ impl Launch {
                 .or_else(|| project.filter(|p| p.is_absolute() && p.is_dir()))
                 .unwrap_or(home);
 
-            command.current_dir(cwd).env("PWD", cwd).env("PUFFIN_PROJECT", cwd);
+            command.current_dir(cwd).env("PWD", cwd).env("NOOKEN_PROJECT", cwd);
 
         } else {
             command.current_dir(home);
@@ -523,7 +529,7 @@ impl Launch {
         let directory = |path: &Path| fs::DirBuilder::new().mode(0o700).recursive(true).create(path);
 
         // Only a player profile can opt in to the desktop keyring.
-        command.env("PUFFIN_APP_KEYRING", if qa.is_some() { "0" } else { "1" });
+        command.env("NOOKEN_APP_KEYRING", if qa.is_some() { "0" } else { "1" });
 
         if let Some(base) = qa {
 
@@ -554,7 +560,7 @@ impl Launch {
             }
 
             if self.kind == "firefox" {
-                command.env("PUFFIN_FIREFOX_PROFILE", base.join("firefox"));
+                firefox_profile(command, &base.join("firefox"));
             }
 
             if matches!(self.kind.as_str(), "editor" | "calculator" | "t3") {
@@ -629,7 +635,7 @@ impl Launch {
                     let mut prefs = fs::OpenOptions::new().append(true).open(target.join("prefs.js"))?;
                     writeln!(prefs, "\nuser_pref(\"browser.sessionstore.resume_session_once\", true);")?;
                 }
-                command.env("PUFFIN_FIREFOX_PROFILE", target);
+                firefox_profile(command, &target);
 
             }
 
@@ -1037,7 +1043,7 @@ mod tests {
         launch.configure(&mut cmd, &[], base.path(), None, base.path()).unwrap();
 
         assert!(cmd.get_args().eq(["-url", url]));
-        assert!(env(&cmd, "PUFFIN_FIREFOX_PROFILE").unwrap().ends_with("firefox-0/firefox"));
+        assert!(env(&cmd, "NOOKEN_FIREFOX_PROFILE").unwrap().ends_with("firefox-0/firefox"));
     }
 
     #[test]
@@ -1186,7 +1192,7 @@ mod tests {
 
         assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
         assert_eq!(env(&cmd, "PWD").as_ref(), Some(&folder));
-        assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
+        assert_eq!(env(&cmd, "NOOKEN_PROJECT").as_ref(), Some(&folder));
 
         assert!(cmd.get_args().eq(["--disable-server"]));
     }
@@ -1262,7 +1268,7 @@ mod tests {
 
             assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
             assert_eq!(env(&cmd, "PWD").as_ref(), Some(&folder));
-            assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
+            assert_eq!(env(&cmd, "NOOKEN_PROJECT").as_ref(), Some(&folder));
             assert!(env(&cmd, "HOME").unwrap().ends_with("environment/home"));
 
             assert_eq!(cmd.get_args().len(), 0, "{cmd:?}");
@@ -1323,12 +1329,12 @@ mod tests {
 
                 assert!(cmd.get_args().next().is_none());
 
-                assert_eq!(env(&cmd, "PUFFIN_PROJECT"), None);
+                assert_eq!(env(&cmd, "NOOKEN_PROJECT"), None);
 
             } else {
 
                 assert_eq!(env(&cmd, "PWD").as_deref(), Some(expected));
-                assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_deref(), Some(expected));
+                assert_eq!(env(&cmd, "NOOKEN_PROJECT").as_deref(), Some(expected));
 
             }
 
@@ -1399,7 +1405,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
 
         for (kind, key) in [
-            ("firefox", "PUFFIN_FIREFOX_PROFILE"),
+            ("firefox", "NOOKEN_FIREFOX_PROFILE"),
             ("t3", "T3CODE_HOME"),
             ("editor", "XDG_DATA_HOME"),
             ("calculator", "XDG_CONFIG_HOME"),
@@ -1485,7 +1491,7 @@ mod tests {
 
         scoped("firefox", "test", 0).set_profile(&mut cmd, &data, Some(base)).unwrap();
 
-        let profile = env(&cmd, "PUFFIN_FIREFOX_PROFILE").unwrap();
+        let profile = env(&cmd, "NOOKEN_FIREFOX_PROFILE").unwrap();
 
         assert!(profile.starts_with(&data));
 
@@ -1512,8 +1518,8 @@ mod tests {
             scoped(kind, "", 0).set_profile(&mut player, &data, None).unwrap();
             scoped(kind, "", 0).set_profile(&mut qa, &data, Some(dir.path())).unwrap();
 
-            assert_eq!(env(&player, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("1")), "{kind}");
-            assert_eq!(env(&qa, "PUFFIN_APP_KEYRING"), Some(PathBuf::from("0")), "{kind}");
+            assert_eq!(env(&player, "NOOKEN_APP_KEYRING"), Some(PathBuf::from("1")), "{kind}");
+            assert_eq!(env(&qa, "NOOKEN_APP_KEYRING"), Some(PathBuf::from("0")), "{kind}");
 
         }
     }

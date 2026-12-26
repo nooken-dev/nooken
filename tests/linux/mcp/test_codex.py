@@ -18,7 +18,7 @@ SERVER = HERE.parents[2] / "platform/linux/mcp/launch.sh"
 class TestCodex(unittest.TestCase):
     def test_weather(self):
         """Both programs run with disposable homes, no account and no network."""
-        runtime = Path(os.environ.get("PUFFIN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
+        runtime = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
         godot = shutil.which(os.environ.get("GODOT", "godot"))
         codex = shutil.which("codex")
         self.assertTrue(godot and codex and (runtime / "project.godot").is_file(),
@@ -33,7 +33,7 @@ class TestCodex(unittest.TestCase):
                 "XDG_RUNTIME_DIR": str(root / "runtime"), "XDG_CACHE_HOME": str(root / "cache"),
                 "GODOT": str(Path(godot).absolute()), "CLI": str(Path(codex).absolute()),
                 "ISLAND": str(runtime.resolve()), "PARENT_NS": os.readlink("/proc/self/ns/net"),
-                "PUFFIN_MCP_BINARY": str(runtime.resolve() / "bin/puffin-bay-mcp"),
+                "NOOKEN_MCP_BINARY": str(runtime.resolve() / "bin/puffin-bay-mcp"),
             }
             # A missing namespace capability fails the test. Never retry on the
             # host network. The PID namespace also bounds all child lifetimes.
@@ -53,7 +53,7 @@ def exercise():
 enabled = false
 [mcp_servers.puffin]
 command = {json.dumps(str(SERVER))}
-env_vars = ["XDG_RUNTIME_DIR", "PUFFIN_CLIENT_TOKEN", "PUFFIN_MCP_BINARY"]
+env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN", "NOOKEN_MCP_BINARY"]
 """)
     with subprocess.Popen([os.environ["CLI"], "app-server", "--stdio"], text=True,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as codex:
@@ -109,8 +109,8 @@ def isolated():
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     settings = runtime / "agent-tools.toml"
     settings.write_text("[game.session]\nagent_tools_enabled = true\n")
-    env = dict(os.environ, PUFFIN_GAME_CONFIG=str(settings), PUFFIN_MCP_TEST_ROOT=str(runtime),
-               PUFFIN_MCP_WEATHER_TEST="1", XDG_CONFIG_HOME=str(runtime), XDG_DATA_HOME=str(runtime))
+    env = dict(os.environ, NOOKEN_GAME_CONFIG=str(settings), NOOKEN_MCP_TEST_ROOT=str(runtime),
+               NOOKEN_MCP_WEATHER_TEST="1", XDG_CONFIG_HOME=str(runtime), XDG_DATA_HOME=str(runtime))
     with subprocess.Popen([env["GODOT"], "--headless", "--path", env["ISLAND"],
                            "--script", str(HERE / "fixture.gd")], env=env) as game:
         try:

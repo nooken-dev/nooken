@@ -93,7 +93,7 @@ pub(super) fn resolve(
     let bin = Path::new("/usr/bin");
     let private = || launcher(home.join(".local/opt/puffin/foot/launch"));
     let xfce = || launcher(bin.join("xfce4-terminal"));
-    let override_kind = (kind == "opencode").then(|| std::env::var("PUFFIN_OPENCODE_TERMINAL").ok()).flatten();
+    let override_kind = (kind == "opencode").then(|| std::env::var("NOOKEN_OPENCODE_TERMINAL").ok()).flatten();
     if override_kind.as_deref() == Some("xfce") && xfce().available(run_command) {
         return Some(xfce());
     }

@@ -12,13 +12,13 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANNEL = ROOT / "channel"
-TOKEN = os.environ.get("PUFFIN_QA_T3_TOKEN", "")
+TOKEN = os.environ.get("NOOKEN_QA_T3_TOKEN", "")
 TITLE = "Puffin QA " + TOKEN
 if (
     not re.fullmatch("[a-f0-9-]{36}", TOKEN)
     or Path(sys.executable) != ROOT / "runtime" / "pythonw.exe"
-    or Path(os.environ["PUFFIN_QA_T3_EXE"]) != Path(sys.executable)
-    or Path(os.environ["PUFFIN_QA_T3_DIR"]) != CHANNEL
+    or Path(os.environ["NOOKEN_QA_T3_EXE"]) != Path(sys.executable)
+    or Path(os.environ["NOOKEN_QA_T3_DIR"]) != CHANNEL
 ):
     raise SystemExit(2)
 
@@ -156,7 +156,7 @@ class Desk(QMainWindow):
     def place(self):
         edge = user32.GetSystemMetrics(76) + user32.GetSystemMetrics(78)
         x = max(edge + 768, 10800)
-        compact = os.environ.get("PUFFIN_QA_COMPACT") == "1"
+        compact = os.environ.get("NOOKEN_QA_COMPACT") == "1"
         self.setGeometry(x, 224, 746 if compact else 1092, 488 if compact else 682)
         self.hwnd = int(self.winId())
         check_owner(self.hwnd)

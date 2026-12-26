@@ -57,7 +57,6 @@ var _plain := false
 var _stock_plate: StyleBox
 var _plain_plate: StyleBox
 var _ribbon: PanelContainer
-var _mark: TextureRect
 var _menu_pad: MarginContainer
 var _spread: HBoxContainer
 var _column: VBoxContainer
@@ -479,24 +478,19 @@ func _build_perch() -> void:
     U.glyph(ribbon_row,"settings",U.ICON,U.KEYCAP)
     U.txt(ribbon_row,L10n.text("Settings"),U.TITLE,U.KEYCAP,U.HEAVY)
     _ribbon.rotation_degrees = -2.
-    _mark = U.texture(self,MARK,0.)
-    _mark.name = "MenuMark"
     _ribbon.minimum_size_changed.connect(_size_perch)
 
 
 func _size_perch() -> void:
     if size.x <= 0.: return
     var badge := _ribbon.get_combined_minimum_size().max(Vector2(0,U.px(U.HERO)))
-    var side := float(U.px(U.EMBLEM))
-    var gap := float(U.px(U.SM))
     var left := float(U.px(U.SECTION))
-    var ratio := clampf((size.x-left*2.) / (badge.x + gap + side),.1,1.)
+    var ratio := clampf((size.x-left*2.) / badge.x,.1,1.)
     _ribbon.size = badge
     _ribbon.scale = Vector2.ONE * ratio
     _ribbon.pivot_offset = badge * .5
     _ribbon.position = Vector2(left,badge.y * -.22) - badge * .5
     _ribbon.position.x += badge.x * ratio * .5
-    place_mark(_mark,left + (badge.x + gap)*ratio,side*ratio)
 
 
 static func place_mark(mark: TextureRect, left: float, side: float) -> void:
@@ -586,7 +580,6 @@ func _set_chrome(plain: bool) -> void:
         _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE,true,"dialog")
     sheet.add_theme_stylebox_override("panel",_plain_plate if plain else _stock_plate)
     _ribbon.visible = not plain
-    _mark.visible = not plain
 
 
 func _arrange_navigation(mode: String) -> void:
@@ -679,7 +672,7 @@ func _fit() -> void:
     var side := clampf(area.x * .055,U.px(U.GUTTER) + U.px(U.XL),U.px(U.TILE_MD))
     var bottom := gutter
     if _app.mode == "dock_settings":
-        # Keep the live dock clear of the Nooken mark and footer at either edge.
+        # Keep the live dock clear of the Settings ribbon and footer at either edge.
         # Use the same bounds for both choices so the editor never jumps.
         top += U.px(U.HERO)
         bottom += U.px(U.GUTTER)

@@ -3,6 +3,7 @@ extends RefCounted
 const Config := preload("res://config/game_config.gd")
 const Interface := preload("res://ui/interface_theme.gd")
 const MODES := ["dark", "light", "system"]
+const ACCENTS := ["yellow", "blue"]
 const PAPER := &"paper"
 const WHITE := &"white"
 const INK := &"ink"
@@ -34,6 +35,7 @@ const HOST_TEXT_PAIRS := [
 ]
 
 static var dark := false
+static var accent := "yellow"
 static var _plugin_defaults: Dictionary = {}
 static var _plugin_overrides: Dictionary = {}
 static var _theme_packages: Array = []
@@ -46,7 +48,10 @@ static func section() -> String:
 
 
 static func variable_tables() -> PackedStringArray:
-    return PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light", "ui.colors"])
+    var tables := PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light"])
+    if accent == "blue": tables.append("ui.colors.blue")
+    tables.append("ui.colors")
+    return tables
 
 
 static func resolve(paint: Variant, usage := "surface") -> Color:
@@ -227,8 +232,10 @@ static func _package_color(palette: Dictionary, keys: Array, mode: String, varia
     return null
 
 
-static func apply(mode: String) -> bool:
+static func apply(mode: String, color := "") -> bool:
     var enabled := mode == "dark" or (mode == "system" and DisplayServer.is_dark_mode())
-    if dark == enabled: return false
+    var next_accent := color if color in ACCENTS else accent
+    if dark == enabled and accent == next_accent: return false
     dark = enabled
+    accent = next_accent
     return true

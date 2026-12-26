@@ -28,7 +28,7 @@ class PowerProbe:
 func exercise() -> void:
     var profile := profile_root().path_join("battery-saver-%d" % Time.get_ticks_usec())
     var patch := profile.path_join("battery-test.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG", patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG", patch)
     await boot(profile)
     game.open("settings",{"category":"graphics"})
     check(not game.modules.options._switches.has("battery_saver"), "Settings hides Battery saver until a power source is supported")

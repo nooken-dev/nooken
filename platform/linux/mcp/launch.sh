@@ -7,11 +7,11 @@ if [[ -f "$repo/.revision" ]]; then
   adapter="$repo/build/island/bin/puffin-bay-mcp"
 else
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
-  adapter="${PUFFIN_MCP_BINARY:-${PUFFIN_PLAYER_BUILD:-$cache}/island/bin/puffin-bay-mcp}"
+  adapter="${NOOKEN_MCP_BINARY:-${NOOKEN_PLAYER_BUILD:-$cache}/island/bin/puffin-bay-mcp}"
 fi
 if [[ ! -x "$adapter" ]]; then
   echo "The Nooken MCP executable is missing. Run bash scripts/launch/linux.sh --prepare in the checkout or update the Linux player." >&2
   exit 1
 fi
-export PUFFIN_MCP_RESOURCES="$here"
+export NOOKEN_MCP_RESOURCES="$here"
 exec "$adapter" "$@"

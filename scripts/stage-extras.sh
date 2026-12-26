@@ -5,7 +5,7 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 project=$(cd -- "$1" && pwd -P)
 selection=$2
 qa=$3
-source=${PUFFIN_PLUGIN_SOURCE:-$repo/plugins}
+source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins}
 known=(christmas hermes office moon snapmaker tailscale)
 selected=()
 test -f "$project/project.godot"
@@ -24,10 +24,10 @@ case "$selection" in
     ;;
 esac
 # Trusted local extensions use `local.<name>` IDs. Core-only builds skip them, and QA
-# builds include them only when PUFFIN_LOCAL_PLUGINS names the folder explicitly.
-local_source=${PUFFIN_LOCAL_PLUGINS:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/extensions}
+# builds include them only when NOOKEN_LOCAL_PLUGINS names the folder explicitly.
+local_source=${NOOKEN_LOCAL_PLUGINS:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/extensions}
 local_names=()
-if [[ "$selection" != none && ( "$qa" != 1 || -n "${PUFFIN_LOCAL_PLUGINS:-}" ) && -d "$local_source" ]]; then
+if [[ "$selection" != none && ( "$qa" != 1 || -n "${NOOKEN_LOCAL_PLUGINS:-}" ) && -d "$local_source" ]]; then
   for folder in "$local_source"/*/; do
     [[ -d "$folder" ]] || continue
     name=$(basename -- "$folder")

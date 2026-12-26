@@ -36,7 +36,7 @@ func _run() -> void:
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n")
     file.close()
     await _initial_plugin_choices(folder)
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     var profile := folder.path_join("Island")
     await _boot(profile)
     var plugins = _app.plugins
@@ -730,7 +730,7 @@ func _initial_plugin_choices(folder: String) -> void:
     var file := FileAccess.open(config, FileAccess.WRITE)
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n[plugins]\nvisor_enabled = false\n")
     file.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     var profile := folder.path_join("SetupIsland")
     var selection := {"puffin.watch": false, VISOR: true, ID: true}
     _check(StartupChoices.save(profile, selection), "First-run setup can write plugin choices before the island exists")

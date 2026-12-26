@@ -7,7 +7,7 @@ var failures=0
 var checks=0
 func _initialize():call_deferred("exercise")
 func profile_root(other:="")->String:
-    var parent:=OS.get_environment("PUFFIN_QA_PROFILES")
+    var parent:=OS.get_environment("NOOKEN_QA_PROFILES")
     return parent if parent.is_absolute_path() else (other if other else OUT)
 
 func computer_profile(id: String) -> String:

@@ -9,9 +9,13 @@ const family=type=>Object.entries(metrics).filter(([,m])=>m[0].startsWith(type+'
 const role=(key,mode)=>activeInterface()?.colors[mode]?.[key]??activeInterface()?.colors.shared?.[key]??
   stock(`ui.palette.${mode}.${key}`)??stock('ui.palette.shared.'+key)
 function resolve(raw,mode){
-  if(typeof raw!=='string'||!raw.startsWith('$'))return raw
-  const key=raw.slice(1)
-  return stock(`ui.colors.${mode}.${key}`)??stock('ui.colors.'+key)
+  const seen=new Set()
+  while(typeof raw==='string'&&raw.startsWith('$')&&!seen.has(raw)){
+    seen.add(raw)
+    const key=raw.slice(1)
+    raw=stock(`ui.colors.${mode}.${key}`)??(values.accent===1?stock(`ui.colors.blue.${key}`):undefined)??stock('ui.colors.'+key)
+  }
+  return raw
 }
 const dot=value=>/^#[\da-f]{6}([\da-f]{2})?$/i.test(value)?chipColor(value):''
 const paintValue=value=>`<span class="paint-value">${dot(value)}${esc(value??'—')}</span>`
@@ -44,7 +48,8 @@ function materials(){
     ['ink','Ink'],['soft','Secondary text'],['sea','Headings & On'],['active','Selection'],['active-outline','Selected outline'],
     ['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],
     ['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],
-    ['hover-fill','Hover'],['fold-press','Accordion press'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
+    ['hover-fill','Hover'],['hud-shortcut-hover','HUD hover'],['hud-shortcut-pressed','HUD press'],['fold-press','Accordion press'],
+    ['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
   return actions(to('guide-composition','Screen patterns','tiled','primary'),to('kitchen','Kitchen sink','build'),find('Variables'),to('guide-plugins','Try a theme','paint'))+
     text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
       `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
@@ -52,7 +57,7 @@ function materials(){
     text('Paint roles','Switch appearance to see the same roles in the other theme. Use paper behind a dialog and white for raised surfaces.',
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
     text('Interactive controls','Pair button_face with control_outline and button_lip. A selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
-      actions(to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
+      actions(to('appearance','Accent color','paint'),to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
 }
 
 // Both pages share a grid cell. The taller one reserves the height and the

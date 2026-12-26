@@ -143,7 +143,7 @@ prepare_godot() {
 
 install -d -- "$root"
 root=$(realpath -- "$root")
-export PUFFIN_PLAYER_HOME="$root"
+export NOOKEN_PLAYER_HOME="$root"
 if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
   [[ -f "$source_tree/game/project.godot" && -e "$source_tree/.git" ]] ||
     fail "Start setup from a committed Nooken checkout."

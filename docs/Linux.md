@@ -14,7 +14,7 @@ On the configured Windows PC, open **Start** and search for **Nooken**. The shor
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/play.sh
 ```
 
-To recreate the shortcut on this PC, run [install-start-menu.ps1](../scripts/launch/windows/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/puffin-bay/player`. Put local overrides in `game/game.local.toml` or set `PUFFIN_GAME_CONFIG` to the path of a TOML patch. Use `bash scripts/launch/linux.sh` for uncommitted development.
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../scripts/launch/windows/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/puffin-bay/player`. Put local overrides in `game/game.local.toml` or set `NOOKEN_GAME_CONFIG` to the path of a TOML patch. Use `bash scripts/launch/linux.sh` for uncommitted development.
 
 On a configured Linux desktop, run `bash scripts/launch/linux.sh` inside the repository. [Live agent controls](../platform/linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../game/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
@@ -195,7 +195,7 @@ Terminal, Codex CLI, Claude Code and OpenCode start in the selected project dire
 
 **F8 → Claude Code** opens the interactive CLI. Configure it in the Linux account that runs the game, including inside WSL. Use the app’s own session picker to resume work.
 
-[Working agents](WorkingAgents.md) stay active when their Linux window is minimized. Click a worker or press **E** beside it to return to the right app. T3 Code and OpenCode automatically report work and input requests. Codex CLI reports a limited set of work states. Launch with `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` to disable the respective integration. Pip’s own Codex conversations work independently of these options.
+[Working agents](WorkingAgents.md) stay active when their Linux window is minimized. Click a worker or press **E** beside it to return to the right app. T3 Code and OpenCode automatically report work and input requests. Codex CLI reports a limited set of work states. Launch with `NOOKEN_T3_EVENTS=0`, `NOOKEN_OPENCODE_EVENTS=0` or `NOOKEN_CODEX_EVENTS=0` to disable the respective integration. Pip’s own Codex conversations work independently of these options.
 
 **M → Files** opens the project drawer. Select a supported text file and choose **Open in Mousepad** to edit the original. Copying to Pockets or USB creates a separate island item. Quick find can open a folder by project name without listing its contents.
 
@@ -213,7 +213,7 @@ Links in an app’s own scheme, such as `t3code://` after a browser sign-in, go 
 
 Open, save and folder requests show the Linux file picker inside Nooken, using the same frame as other app windows. The Linux portal selects the picker. In sessions without a file picker portal, including a standard PuffinBay WSL installation, the game displays the standard GTK chooser. Press **Esc** or use the window’s close button to cancel. Managed Firefox and Chrome use the same chooser for uploads, downloads and **Ctrl + O**.
 
-Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip that app integration.
+Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `NOOKEN_DISABLE_NAUTILUS=1` to skip that app integration.
 
 ## Build on Linux
 
@@ -248,9 +248,9 @@ For Chrome, install the [Google Chrome stable Linux package](https://www.google.
 
 Install your normal hardware Vulkan driver on native Linux. The optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261221.6559) runs with Electron's sandbox enabled. On Arch and Omarchy, the T3 installer can extract the package with `bsdtar` and `xz`. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
 
-[Foot](../platform/linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/puffin/foot` without changing PATH or the system terminal. Use `PUFFIN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `PUFFIN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. If Xfce Terminal is missing, the Terminal, Codex and OpenCode shortcuts automatically use an installed Foot. They still open in the selected project folder.
+[Foot](../platform/linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/puffin/foot` without changing PATH or the system terminal. Use `NOOKEN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `NOOKEN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. If Xfce Terminal is missing, the Terminal, Codex and OpenCode shortcuts automatically use an installed Foot. They still open in the selected project folder.
 
-Keep the checkout on the Linux filesystem. The launcher builds from `platform/linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `PUFFIN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
+Keep the checkout on the Linux filesystem. The launcher builds from `platform/linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `NOOKEN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
 
 ## Camera and microphone in WSLg
 
@@ -301,7 +301,7 @@ bash platform/linux/build-dzn.sh
 bash scripts/launch/linux.sh
 ```
 
-[Dozen](../platform/linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `PUFFIN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `PUFFIN_RENDERER=system` uses the system Vulkan loader. `PUFFIN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default.
+[Dozen](../platform/linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `NOOKEN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `NOOKEN_RENDERER=system` uses the system Vulkan loader. `NOOKEN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default.
 
 On the private Dozen path the console summarizes the experimental driver status once. The unabridged driver output, including the Windows graphics probe, is in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wslg-renderer.log`. Unexpected driver messages and errors still appear in the console.
 
@@ -330,7 +330,7 @@ The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.c
 
 ```sh
 cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
-PUFFIN_COMPOSITOR_LIBRARY=/path/to/libpuffin_wayland.so \
+NOOKEN_COMPOSITOR_LIBRARY=/path/to/libpuffin_wayland.so \
   cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib -- --ignored --test-threads=1 link_tests
 bash scripts/launch/linux.sh --verify-island --measure
 bash scripts/launch/linux.sh --test-wayland
@@ -386,7 +386,7 @@ The native **apps** suite needs Chrome stable, Firefox, Galculator, Xwayland and
 
 The cursor test uses Chrome and Firefox with disposable profiles and a local page. Use a Wayland session with a pointer. It checks both cursor protocols, hidden pointers, custom image hotspots, title controls, scrolling, focus across tiles and fullscreen transitions.
 
-The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. To compare world colors with a matching Windows capture, set `PUFFIN_WINDOWS_REFERENCE` to its absolute path before running `--test-wayland` at 1600 × 960. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux desktop tests use native Wayland windows.
+The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. To compare world colors with a matching Windows capture, set `NOOKEN_WINDOWS_REFERENCE` to its absolute path before running `--test-wayland` at 1600 × 960. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux desktop tests use native Wayland windows.
 
 The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset and verifies hidden screens cannot receive clicks. The screen layout check turns the camera, brings Firefox into view, gathers at a custom scale, tries each add button and places Calculator beside it. These checks use private test directories. The same suites run with `--high-refresh` before the test switch.
 

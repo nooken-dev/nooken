@@ -297,7 +297,7 @@ fn remember(path: &Path, layout: &Layout) -> std::io::Result<()> {
 
 /// Run one display request on the native job worker.
 pub(super) fn run(arguments: &Value) -> Result<Value, String> {
-    let dedicated = std::env::var("PUFFIN_DEDICATED_DESKTOP").as_deref() == Ok("1")
+    let dedicated = std::env::var("NOOKEN_DEDICATED_DESKTOP").as_deref() == Ok("1")
         || std::env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBayPortable");
     if !dedicated {
         return Err(UNAVAILABLE.into());
@@ -378,5 +378,5 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
     }
     Ok(json!({"outputs":sway.outputs()?,"game":sway.game()?.map(|(_, output)| output),
         "default_background":layout.default_background,"backgrounds":layout.backgrounds,
-        "companion_workspaces":std::env::var_os("PUFFIN_OUTPUTS_STATE").is_some()}))
+        "companion_workspaces":std::env::var_os("NOOKEN_OUTPUTS_STATE").is_some()}))
 }

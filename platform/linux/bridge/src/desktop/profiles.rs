@@ -11,7 +11,7 @@ use std::{
 use tempfile::TempDir;
 
 pub(super) fn qa_folder() -> Option<PathBuf> {
-    ["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA"].into_iter()
+    ["NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA"].into_iter()
         .find_map(|key| std::env::var_os(key).filter(|path| !path.is_empty()).map(PathBuf::from))
 }
 

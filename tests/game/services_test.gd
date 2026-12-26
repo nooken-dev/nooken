@@ -28,7 +28,7 @@ var checks:=0
 var failures:=0
 
 func _initialize():
-    var folder:=OS.get_environment("PUFFIN_QA_PROFILES")
+    var folder:=OS.get_environment("NOOKEN_QA_PROFILES")
     if not folder.is_absolute_path():folder=ProjectSettings.globalize_path("res://../target/services").simplify_path()
     var path:=folder.path_join("profile-%s-%s"%[Time.get_ticks_usec(),randi()])
     var issue:=db.setup(path)

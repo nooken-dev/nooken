@@ -1,5 +1,5 @@
-#ifndef PUFFIN_PRIVATE_VIEWS_H
-#define PUFFIN_PRIVATE_VIEWS_H
+#ifndef NOOKEN_PRIVATE_VIEWS_H
+#define NOOKEN_PRIVATE_VIEWS_H
 #include "puffin_wayland.h"
 #include "flat_shm.h"
 #include "private_cursor.h"

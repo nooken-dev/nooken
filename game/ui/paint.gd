@@ -82,8 +82,13 @@ static func theme_mode(settings: Dictionary) -> String:
     return mode if mode in Palette.MODES else "light"
 
 
-static func apply_theme(mode: String) -> void:
-    if Palette.apply(mode): _refresh_appearance()
+static func accent_mode(settings: Dictionary) -> String:
+    var accent: Variant = Config.preferred(settings,"preferences.display","accent_color","yellow",Palette.ACCENTS)
+    return accent if accent in Palette.ACCENTS else "yellow"
+
+
+static func apply_theme(mode: String, accent := "") -> void:
+    if Palette.apply(mode,accent): _refresh_appearance()
 
 
 static func set_plugin_appearance(id: String, defaults: Dictionary, overrides: Dictionary,

@@ -80,7 +80,7 @@ def resolve():
 
 
 def fetch():
-    cache = os.environ.get("PUFFIN_FILES_ARCHIVES")
+    cache = os.environ.get("NOOKEN_FILES_ARCHIVES")
     archives = Path("archives")
     archives.mkdir()
 

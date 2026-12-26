@@ -71,7 +71,7 @@ pub(crate) struct Observer {
 
 impl Observer {
     pub(crate) fn start() -> Option<Self> {
-        if std::env::var_os("PUFFIN_CLAUDE_EVENTS").is_some_and(|v| v == "0") || !Path::new("/usr/bin/python3").is_file() {
+        if std::env::var_os("NOOKEN_CLAUDE_EVENTS").is_some_and(|v| v == "0") || !Path::new("/usr/bin/python3").is_file() {
             return None;
         }
 

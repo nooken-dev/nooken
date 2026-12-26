@@ -298,7 +298,7 @@ impl Window {
 }
 
 fn test_session() -> bool {
-    ["PUFFIN_DESKTOP_QA", "PUFFIN_QA_PROFILES", "PUFFIN_QA_T3_PID"]
+    ["NOOKEN_DESKTOP_QA", "NOOKEN_QA_PROFILES", "NOOKEN_QA_T3_PID"]
         .iter()
         .any(|name| std::env::var_os(name).is_some())
         || std::env::args_os()
@@ -312,7 +312,7 @@ fn candidates(fixture: bool) -> Result<Vec<(HWND, Option<u32>)>, String> {
     if fixture {
 
         #[cfg(debug_assertions)]
-        if let Some(path) = std::env::var_os("PUFFIN_DESKTOP_QA") {
+        if let Some(path) = std::env::var_os("NOOKEN_DESKTOP_QA") {
 
             #[derive(serde::Deserialize)]
             struct Entry {
@@ -705,7 +705,7 @@ mod tests {
     #[test]
     fn helper_binaries_are_not_choices() {
         assert!(blocked_executable("Nooken.exe"));
-        assert!(blocked_executable("PUFFIN_DESK.exe"));
+        assert!(blocked_executable("Puffin_Desk.exe"));
         assert!(blocked_executable("ShellExperienceHost.exe"));
         assert!(!blocked_executable("explorer.exe"));
         assert!(!blocked_executable("CalculatorApp.exe"));

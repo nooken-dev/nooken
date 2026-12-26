@@ -58,16 +58,16 @@ impl Connection {
         let mut child = command
             .args([
                 "-d",
-                &setting("PUFFIN_DISTRO")?,
+                &setting("NOOKEN_DISTRO")?,
                 "-u",
-                &setting("PUFFIN_USER")?,
+                &setting("NOOKEN_USER")?,
                 "--cd",
                 "/",
                 "--exec",
                 "/bin/bash",
-                &setting("PUFFIN_BACKEND")?,
-                &setting("PUFFIN_SESSION")?,
-                &setting("PUFFIN_APP_HZ")?,
+                &setting("NOOKEN_BACKEND")?,
+                &setting("NOOKEN_SESSION")?,
+                &setting("NOOKEN_APP_HZ")?,
             ])
             .env("WSL_UTF8", "1")
             .stdin(Stdio::piped())

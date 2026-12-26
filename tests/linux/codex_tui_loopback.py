@@ -90,8 +90,8 @@ enabled = false
             "HOME": home, "CODEX_HOME": home / ".codex", "TMPDIR": base / "tmp",
             "PATH": f"{home}/.local/bin:/usr/bin:/bin", "LC_ALL": "C.UTF-8",
             "XDG_RUNTIME_DIR": base / "run", "XKB_DEFAULT_LAYOUT": "us",
-            "PUFFIN_CODEX_EVENTS": "1", "PUFFIN_CODEX_LOOPBACK": "1",
-            "PUFFIN_COMPOSITOR_LIBRARY": library,
+            "NOOKEN_CODEX_EVENTS": "1", "NOOKEN_CODEX_LOOPBACK": "1",
+            "NOOKEN_COMPOSITOR_LIBRARY": library,
         })
         server.shutdown()
         if not server.received or config.read_text() != settings:

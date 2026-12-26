@@ -205,7 +205,7 @@ class Session:
                 box.oninput = () => document.title =
                     box.value === '{SECOND}' ? 'received' : 'wrong';
                 </script>""")
-            env["PUFFIN_FIREFOX_PROFILE"] = str(profile)
+            env["NOOKEN_FIREFOX_PROFILE"] = str(profile)
             cmd = [Path.home() / ".local/bin/puffin-firefox", page.as_uri()]
             if kind == "chrome":
                 env["HOME"] = str(work)

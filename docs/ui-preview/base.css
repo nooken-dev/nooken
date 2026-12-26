@@ -50,7 +50,6 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 .sheet,dialog{background:var(--paper);border:var(--selected-outline) solid var(--rim);border-radius:36px 29px 36px var(--frame-corner);box-shadow:inset 0 -7px var(--edge),inset 0 4px #ffffff43,0 7px 0 var(--shade),0 13px 28px #142e3438}
 .sheet{height:100%;display:flex;flex-direction:column;padding:31px 0 22px;position:relative;z-index:1}
 .perch{position:absolute;top:-1.5px;left:32px;height:0;display:flex;align-items:flex-end;pointer-events:none;z-index:2}
-#menu-mark{width:var(--book-mark);height:auto;margin-left:var(--icon-gap);translate:0 20%}
 .ribbon{
   --bevel:4px;
   position:relative;top:20px;transform:rotate(-2deg);flex:none;

@@ -6,11 +6,11 @@ const Release := preload("res://runtime/release_version.gd")
 
 signal changed
 
-var revision := OS.get_environment("PUFFIN_BUILD_REVISION")
+var revision := OS.get_environment("NOOKEN_BUILD_REVISION")
 var target := ""
-var state := "error" if OS.get_environment("PUFFIN_UPDATE_RECOVERED") == "1" else ""
+var state := "error" if OS.get_environment("NOOKEN_UPDATE_RECOVERED") == "1" else ""
 var problem := "The update could not start. Nooken reopened the previous version." if state == "error" else ""
-var _script := OS.get_environment("PUFFIN_UPDATE_SCRIPT")
+var _script := OS.get_environment("NOOKEN_UPDATE_SCRIPT")
 var _child := {}
 var _output := ""
 var _finished := false

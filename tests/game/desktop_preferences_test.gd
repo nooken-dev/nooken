@@ -227,7 +227,7 @@ func exercise() -> void:
     var file := FileAccess.open(config, FileAccess.WRITE)
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n[plugins]\ntailscale_enabled = true\n")
     file.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     root.size = Vector2i(1920, 1080)
     await boot(folder.path_join("island"))
     game.force_input = true

@@ -1,5 +1,5 @@
-#ifndef PUFFIN_PRIVATE_X11_H
-#define PUFFIN_PRIVATE_X11_H
+#ifndef NOOKEN_PRIVATE_X11_H
+#define NOOKEN_PRIVATE_X11_H
 
 #include <wlr/config.h>
 #if WLR_HAS_XWAYLAND && defined(PB_X11)

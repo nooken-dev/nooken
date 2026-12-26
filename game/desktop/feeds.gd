@@ -51,11 +51,11 @@ func setup(controller):
     native=app.db.native
     _patches = (nested or OS.get_name()=="macOS") and is_instance_valid(native) and native.has_method("desktop_texture_frame") and WindowTexture.supported()
     _threaded_patches = _patches and not RenderingServer.is_on_render_thread()
-    if nested and OS.get_environment("PUFFIN_APP_HZ").is_empty():
+    if nested and OS.get_environment("NOOKEN_APP_HZ").is_empty():
         # Give each private Wayland output the display's actual cadence.
         var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
         if is_finite(hz) and hz >= 30.:
-            OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
+            OS.set_environment("NOOKEN_APP_HZ",str(clampi(roundi(hz),30,240)))
     host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
     add_child(stats)
     add_child(cursor)

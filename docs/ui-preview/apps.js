@@ -13,7 +13,7 @@ const localPrinters=()=>connections.filter(d=>d.kind==='printer')
 const worldPrinter=()=>localPrinters().find(d=>d.prop)
 const currentDevice=id=>connections.find(d=>d.id===id)
 const printerSubtitle='Moonraker  ·  Read only'
-const printerLocation='Nooken  (9.6, -1.7)'
+const printerLocation='Island  (9.6, -1.7)'
 const printerAddressNote='Use the printer’s local IPv4 address. The default port is 7125.'
 // Used only by the disposable preview context for the saved-printer captures.
 // Mirror the native fixture without contacting Moonraker or saving anything.
@@ -68,7 +68,7 @@ function deviceBody(d,standalone=false){
     ${temperatureTiles()}`}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>${waiting?'No reading yet':'Checked 10:24:00'}</span></span>${waiting?'':'<span>100% speed</span>'}</div>`:
     `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>${hint('Opens in your web browser.')}`
   return header+'<div class="device-toolbar">'+toolbar+'</div><div class="device-readings">'+reading+
-    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',!d.prop?'Available in Devices':printer?printerLocation:'Nooken  (3.5, -1.1)',
+    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',!d.prop?'Available in Devices':printer?printerLocation:'Island  (3.5, -1.1)',
       (d.prop&&!standalone?round('data-act="visitDevice:'+d.id+'" data-tooltip="Walk over"','Walk over','location'):'')+act(d.prop?'Manage links':'Link object','connection:link','link'))}</div></div>`
 }
 commands.visitDevice=id=>{go('hud');toast('Walk over · '+currentDevice(id).prop)}
@@ -79,7 +79,7 @@ function deviceLink(d,standalone=false){
   const label=d.prop?'Unlink':linked?'Replace link':'Link'
   return (standalone?'':deviceTitle(printer?'Link a printer':'Link a network console',d.label))+
     `<div class="device-link"><section class="bay-card device-target">${artTile(d.kind)}
-      <div><h3>${prop}</h3>${hint(printer?printerLocation:'Nooken')}${linked?hint('Linked to '+linked.label):''}</div>
+      <div><h3>${prop}</h3>${hint(printer?printerLocation:'Island')}${linked?hint('Linked to '+linked.label):''}</div>
       ${act(label,'toggleDeviceLink',d.prop?'minus':'link',d.prop?'':'device-attach')}</section></div>
     <footer class="actions device-link-actions">${act('Build another','buildDevice:'+d.kind,'build','device-build')}${act('Done','returnDevice','check')}</footer>`
 }

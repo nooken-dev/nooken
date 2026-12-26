@@ -56,7 +56,7 @@ class Godot:
             "windows" if self.windows_guest or os.name == "nt" else
             "macos" if os.uname().sysname == "Darwin" else "linux"
         )
-        self.env = {key:value for key, value in os.environ.items() if not key.upper().startswith("PUFFIN_")}
+        self.env = {key:value for key, value in os.environ.items() if not key.upper().startswith("NOOKEN_")}
         for address in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DBUS_SESSION_BUS_ADDRESS"):
             self.env.pop(address, None)
         isolation = {
@@ -74,9 +74,9 @@ class Godot:
             entries = [
                 item for item in self.env.get("WSLENV", "").split(":")
                 if item and item.split("/", 1)[0].upper() != "APPDATA"
-                and not item.split("/", 1)[0].upper().startswith("PUFFIN_")
+                and not item.split("/", 1)[0].upper().startswith("NOOKEN_")
             ]
-            self.env["WSLENV"] = ":".join(entries + ["APPDATA/p", "PUFFIN_GAME_CONFIG/p", "PUFFIN_GAME_CONFIG_SOURCE/p"])
+            self.env["WSLENV"] = ":".join(entries + ["APPDATA/p", "NOOKEN_GAME_CONFIG/p", "NOOKEN_GAME_CONFIG_SOURCE/p"])
         self.version = subprocess.check_output(
             [str(executable), "--version"], env=self.env, timeout=20, text=True
         ).strip()
@@ -148,8 +148,8 @@ def seed_island(godot: Godot, out: Path, project: Path, bridge: Path) -> dict:
     shutil.copyfile(SUPPORT / SEED, project / SEED)
     user_config = out / "seed-config.toml"
     user_config.write_text("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n", encoding="utf-8")
-    godot.env["PUFFIN_GAME_CONFIG_SOURCE"] = str(project / "game.toml")
-    godot.env["PUFFIN_GAME_CONFIG"] = str(user_config)
+    godot.env["NOOKEN_GAME_CONFIG_SOURCE"] = str(project / "game.toml")
+    godot.env["NOOKEN_GAME_CONFIG"] = str(user_config)
     godot.run(out / "seed-import.log", "--headless", "--path", project, "--editor", "--import")
     seed_log = out / "seed.log"
     godot.run(seed_log, "--headless", "--path", project, "--audio-driver", "Dummy",

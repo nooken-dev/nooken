@@ -36,7 +36,7 @@ For individual windows and tiling, choose **Allow layout** and enable **Accessib
 
 Use an Apple Silicon Mac with macOS 14 or newer, Xcode Command Line Tools, Rust 1.94 or newer, Godot 4.8 and matching macOS export templates. Set `GODOT` to the editor executable if Godot is installed outside the default Applications folder. The build uses the locked Rust manifest shared with Linux. All imports and the Mac export preset are isolated from the source project.
 
-The standard build targets Apple Silicon. For a universal app, add the Intel Rust target with `rustup target add x86_64-apple-darwin` and set `PUFFIN_MAC_ARCH=universal` for the build. The script verifies that the executable and bridge both contain the two architectures. The preview uses an ad hoc signature and has no Apple notarization.
+The standard build targets Apple Silicon. For a universal app, add the Intel Rust target with `rustup target add x86_64-apple-darwin` and set `NOOKEN_MAC_ARCH=universal` for the build. The script verifies that the executable and bridge both contain the two architectures. The preview uses an ad hoc signature and has no Apple notarization.
 
 ```sh
 mkdir -p "$HOME/Applications"

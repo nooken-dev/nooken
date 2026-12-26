@@ -308,7 +308,7 @@ static int node_rank(const char *name) {
 }
 
 static int open_node(void) {
-    const char *forced = getenv("PUFFIN_RENDER_NODE");
+    const char *forced = getenv("NOOKEN_RENDER_NODE");
     if (forced && *forced) {
         if (strncmp(forced, "/dev/dri/renderD", 16) != 0) return -1;
         return open(forced, O_RDWR | O_CLOEXEC);

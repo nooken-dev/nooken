@@ -13,7 +13,7 @@ func setup(app) -> void:
     _app = app
     _window = app.get_window()
     if DisplayServer.get_name() == "Wayland" and OS.has_environment("SWAYSOCK") and (
-            OS.get_environment("PUFFIN_DEDICATED_DESKTOP") == "1" or
+            OS.get_environment("NOOKEN_DEDICATED_DESKTOP") == "1" or
             OS.get_environment("XDG_CURRENT_DESKTOP") == "PuffinBayPortable"):
         request = app.service.request
 
@@ -23,7 +23,7 @@ func managed() -> bool:
 
 
 func has_companions() -> bool:
-    return managed() and OS.get_environment("PUFFIN_OUTPUTS_STATE").is_absolute_path()
+    return managed() and OS.get_environment("NOOKEN_OUTPUTS_STATE").is_absolute_path()
 
 
 func default_background() -> Dictionary:
@@ -39,7 +39,7 @@ func can_move() -> bool:
 
 
 func _wayland_fullscreen() -> bool:
-    return DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_WAYLAND_DISPLAYS") == "1"
+    return DisplayServer.get_name() == "Wayland" and OS.get_environment("NOOKEN_WAYLAND_DISPLAYS") == "1"
 
 
 func restore() -> void:

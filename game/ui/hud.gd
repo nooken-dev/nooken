@@ -192,6 +192,9 @@ func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &
     var hovered: StyleBoxFlat = c.get_theme_stylebox("hover")
     U.bind_color(hovered,^"bg_color",hover)
     U.bind_color(hovered,^"border_color",&"hud.shortcut_hover_border","border")
+    if hover == &"hud.shortcut_hover":
+        for state in ["pressed", "hover_pressed"]:
+            U.bind_color(c.get_theme_stylebox(state),^"bg_color",&"hud.shortcut_pressed")
 
 
 func shortcut_side(top := true, compact := false) -> int:

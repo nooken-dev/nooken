@@ -52,9 +52,9 @@ if [[ ! -x "$target/firefox" || ! -f "$target/.puffin-sha512" ]]; then
     awk -v key="$signer" '$2=="VALIDSIG" && $NF==key { ok=1 } END { exit !ok }' signature
     sha=$(awk -v file="$file" '$2==file { print $1 }' SHA512SUMS)
     [[ $sha =~ ^[0-9a-f]{128}$ ]] || { echo 'Could not identify the archive checksum.' >&2; exit 1; }
-    if [[ -n ${PUFFIN_FIREFOX_ARCHIVE:-} ]]; then
-      [[ $PUFFIN_FIREFOX_ARCHIVE == /* ]] || { echo 'Use an absolute archive path.' >&2; exit 1; }
-      cp -- "$PUFFIN_FIREFOX_ARCHIVE" firefox.tar.xz
+    if [[ -n ${NOOKEN_FIREFOX_ARCHIVE:-} ]]; then
+      [[ $NOOKEN_FIREFOX_ARCHIVE == /* ]] || { echo 'Use an absolute archive path.' >&2; exit 1; }
+      cp -- "$NOOKEN_FIREFOX_ARCHIVE" firefox.tar.xz
     else
       fetch "$release/$file" firefox.tar.xz
     fi
@@ -75,7 +75,7 @@ umask 077
   echo 'Open Firefox on an island monitor.' >&2
   exit 1
 }
-profile=${PUFFIN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
+profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
 [[ $profile == /* ]] || { echo 'Firefox requires an absolute profile directory.' >&2; exit 1; }
 if [[ ! -e $profile ]]; then
   mkdir -p "$profile"

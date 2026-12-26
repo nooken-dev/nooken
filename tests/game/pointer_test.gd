@@ -51,7 +51,7 @@ func bitmap_hash() -> int:
 
 func save_window_config(contents: String) -> bool:
     var path: String = output.path_join("game.local.toml")
-    if OS.get_environment("PUFFIN_GAME_CONFIG") != path:
+    if OS.get_environment("NOOKEN_GAME_CONFIG") != path:
         check(false,"Window appearance uses a disposable config patch")
         return false
     var error: Error

@@ -155,11 +155,11 @@ func set_vsync(enabled: bool) -> void:
     # WSLg's Dozen falls back to FIFO when asked for immediate presentation.
     # Our Wayland build uses MAILBOX for Intel iGPUs and gates it with
     # frame callbacks when synchronized. Both modes keep the same swapchain.
-    var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+    var intel := _wayland and OS.get_environment("NOOKEN_WSLG") != "1" and \
         RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
         RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
         RenderingServer.get_video_adapter_vendor() == "Intel"
-    var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+    var mailbox := intel or OS.get_environment("NOOKEN_DOZEN") == "1"
     var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
     var target := DisplayServer.VSYNC_ENABLED if enabled else fast
     if target != DisplayServer.window_get_vsync_mode():
@@ -225,7 +225,7 @@ func _switch_wayland() -> void:
             # On WSLg, leaving libdecor's shadow and title subsurfaces alive
             # with null buffers can leave the old window outline over the game.
             # Destroy both before requesting the new fullscreen geometry.
-            _restore_frame = OS.get_environment("PUFFIN_WSLG") == "1" and not main.borderless
+            _restore_frame = OS.get_environment("NOOKEN_WSLG") == "1" and not main.borderless
             if _restore_frame:
                 main.borderless = true
         main.mode = Window.MODE_FULLSCREEN if entering else Window.MODE_WINDOWED

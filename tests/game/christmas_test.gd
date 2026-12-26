@@ -143,7 +143,7 @@ func exercise():
     var config := FileAccess.open(patch, FileAccess.WRITE)
     config.store_string("[plugins]\nchristmas_enabled = false\n")
     config.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG", patch)
     await boot()
     check(not game.plugins.plugin(ID) and not db.build_collections.has(Kit.SECTION),
         "A new island respects the Christmas startup setting")

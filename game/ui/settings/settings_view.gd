@@ -16,6 +16,10 @@ const COLOR_THEME := {
     "label": "Color theme",
     "choices": ["Dark", "Light", "System"],
 }
+const ACCENT_COLOR := {
+    "label": "Accent color",
+    "choices": ["Yellow", "Blue"],
+}
 const GRAPHICS_QUALITY := {
     "label": "Graphics quality",
     "choices": ["Low", "Balanced", "High", "Ultra"],
@@ -157,6 +161,8 @@ func _appearance() -> void:
     var theme_group := MenuLayout.section(_body,L10n.text(COLOR_THEME.label))
     options._choices(theme_group,"app_theme",COLOR_THEME.choices,options.theme_index())
     MenuLayout.hint(theme_group,L10n.text("System follows the operating system’s light or dark appearance. Changes also apply to supported apps."))
+    var accent_group := MenuLayout.section(_body,L10n.text(ACCENT_COLOR.label))
+    options._choices(accent_group,"accent_color",ACCENT_COLOR.choices,options.accent_index())
     _rule()
     options._switch(_body,"reduced_motion",L10n.text("Reduce motion"),L10n.text("Limit animated decorations, launch indicators and flashes."))
 

@@ -47,9 +47,9 @@ jobs:
     permissions:
       contents: write
     env:
-      PUFFIN_PLAYER_BUILD: ${{ github.workspace }}/build
-      PUFFIN_BUILD_REVISION: ${{ github.sha }}
-      PUFFIN_EXTERNAL_PLUGINS: hermes,office,moon,snapmaker
+      NOOKEN_PLAYER_BUILD: ${{ github.workspace }}/build
+      NOOKEN_BUILD_REVISION: ${{ github.sha }}
+      NOOKEN_EXTERNAL_PLUGINS: hermes,office,moon,snapmaker
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,7 +78,7 @@ jobs:
           engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
           if [[ ! -x $engine ]]; then JOBS="$(nproc)" bash platform/linux/build-godot.sh; fi
           install -Dm755 "$engine" build/engine/godot
-          touch build/engine/godot{.cursor-fd-fixed,.wayland-displays,.wayland-companions}
+          touch build/engine/godot{.cursor-fd-fixed,.wayland-displays,.wayland-companions,.nooken-env}
       - name: Build and boot-test the Linux player
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"
@@ -87,7 +87,7 @@ jobs:
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n[plugins]\nsnapmaker_enabled = true\nhermes_enabled = true\n' > "$qa/smoke.toml"
           XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
-            PUFFIN_GAME_CONFIG="$qa/smoke.toml" PUFFIN_PLAYER_PREPARED=1 PUFFIN_QA_REQUIRE_SNAPMAKER=1 PUFFIN_QA_REQUIRE_OFFICE=1 PUFFIN_QA_REQUIRE_MOON=1 PUFFIN_QA_REQUIRE_HERMES=1 \
+            NOOKEN_GAME_CONFIG="$qa/smoke.toml" NOOKEN_PLAYER_PREPARED=1 NOOKEN_QA_REQUIRE_SNAPMAKER=1 NOOKEN_QA_REQUIRE_OFFICE=1 NOOKEN_QA_REQUIRE_MOON=1 NOOKEN_QA_REQUIRE_HERMES=1 \
             timeout 150 bash scripts/launch/linux.sh --update-smoke
       - name: Publish the Linux ZIP
         env:

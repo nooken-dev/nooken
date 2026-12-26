@@ -141,7 +141,7 @@ static bool spawn_xwayland(struct private_x11 *x, int wl, int wm, int ready) {
     }
     if (posix_spawn_file_actions_addclosefrom_np(&actions, 7)) goto done;
     // xkbcomp emits many non-fatal unsupported XF86 key warnings on WSLg.
-    if (!getenv("PUFFIN_XWAYLAND_DEBUG") &&
+    if (!getenv("NOOKEN_XWAYLAND_DEBUG") &&
         posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0))
         goto done;
     char *args[] = {XWAYLAND_PATH, x->server.display_name, "-rootless", "-shm", "-noreset",

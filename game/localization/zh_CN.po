@@ -2288,9 +2288,6 @@ msgstr "风扇"
 msgid "Brief flash over the viewport after a photo is taken."
 msgstr "照片拍完后,在屏幕上简单闪烁。"
 
-msgid "Bright green accent for focused controls and sliders."
-msgstr "聚焦控件和滑块的亮绿色口音。"
-
 msgid "Bright inner border around the crop."
 msgstr "庄稼周围的明亮内部边界。"
 
@@ -4665,9 +4662,6 @@ msgstr "珊瑚湾地图上海滩上的草地边缘"
 msgid "Edge of the grass above the beach on the Misty Inlet map."
 msgstr "边上的草海滩上的米丝蒂入口地图。"
 
-msgid "Edge of the grass above the beach on the Nooken map."
-msgstr "在Nooken地图上海边的草地边缘"
-
 msgid "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 msgstr "小显示器保留着一个可拖动的中心。"
 
@@ -6564,9 +6558,6 @@ msgstr "珊瑚湾地图卡上的陆地潮流"
 msgid "Land hue on the Misty Inlet map card."
 msgstr "迷雾口袋地图卡上的陆地图案"
 
-msgid "Land hue on the Nooken map card."
-msgstr "Nooken地图卡上的地壳"
-
 msgid "Landing beacon"
 msgstr "着陆信标"
 
@@ -6729,14 +6720,8 @@ msgstr "移除地块"
 msgid "Light"
 msgstr "浅色"
 
-msgid "Light blue-green fill for secondary panels and highlights."
-msgstr "用于第二面板和亮点的浅蓝色填充物。"
-
 msgid "Light coral lettering for warnings on dark surfaces."
 msgstr "浅珊瑚在暗面发出警告"
-
-msgid "Light green fill for selected cards and positive states."
-msgstr "用于选定牌和正态的浅绿色填充。"
 
 msgid "Light in the center of the model preview backdrop."
 msgstr "模型预览背景的中心是光。"
@@ -6972,9 +6957,6 @@ msgstr "正在加载游戏资源…"
 msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 msgstr "加载状态文字的大小，单位为界面像素（12 至 28，默认 16）。下次启动时生效。"
 
-msgid "Loading screen title size in UI pixels (22–64)."
-msgstr "以 UI 像素装入屏幕标题大小( 22- 64)。"
-
 msgid "Loading time zones…"
 msgstr "正在装入时区..."
 
@@ -7097,9 +7079,6 @@ msgstr "手表王冠的主要黄铜颜色"
 
 msgid "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
 msgstr "主色对比和饱和度由前方+和移动使用。对比乘数为0.2-3。"
-
-msgid "Main dark green accent used for controls, links, and line icons."
-msgstr "用于控件、链接和线条图标的主要暗绿色口音。"
 
 msgid "Main fill of the Blueberry watch strap."
 msgstr "蓝莓手表皮带的主要填料"
@@ -7385,9 +7364,6 @@ msgstr "相片的最小放大度,从0.25到12, 低于1的值可以缩放过去�
 
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "构建模式中可见线的最小间距和口袋拖曳时的间距。 以米计, 从 0.05 到 2 , 应用到保存。"
-
-msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
-msgstr "为状态信件保留最小宽度, 以 UI 像素( 160- 550) 表示。"
 
 msgid "Mirror"
 msgstr "镜像"
@@ -8524,9 +8500,6 @@ msgstr "珊瑚湾地图上的冲浪线"
 msgid "Outer surf line on the Misty Inlet map."
 msgstr "在Misty Inlet地图上的外部冲浪线。"
 
-msgid "Outer surf line on the Nooken map."
-msgstr "Nooken地图上的冲浪线"
-
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "外部工作空间间距,物理像素为0至64,将现有窗口在保存中回流。"
 
@@ -8827,9 +8800,6 @@ msgstr "固定到研究板"
 msgid "Pinboard"
 msgstr "软木板"
 
-msgid "Pine text and icons on light controls."
-msgstr "光控上的平面文字和图标。"
-
 msgid "Pinned shortcuts"
 msgstr "已固定的快捷方式"
 
@@ -8931,9 +8901,6 @@ msgstr "正在播放 "
 
 msgid "Playing as "
 msgstr "当前角色为 "
-
-msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
-msgstr "程序坞中的音频播放指示器。默认为深绿色 (#126456)。可使用 $变量、#RRGGBB 或 #RRGGBBAA。保存后立即重绘。"
 
 msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "程序坞中的音频播放指示器。天蓝色 (#c4f6ff) 让按下按钮时的波形保持清晰。可使用 $变量、#RRGGBB 或 #RRGGBBAA。保存后立即重绘。"
@@ -10649,9 +10616,6 @@ msgstr "珊瑚湾地图上海滩旁的浅滩冲浪线"
 
 msgid "Shallow surf line beside the beach on the Misty Inlet map."
 msgstr "浅色的冲浪线海滩边的Misty Inlet地图。"
-
-msgid "Shallow surf line beside the beach on the Nooken map."
-msgstr "Nooken地图上海滩旁的浅浪线"
 
 msgid "Shape a room"
 msgstr "布置房间"
@@ -12618,9 +12582,6 @@ msgstr "未聚焦程序窗口的标题文字。"
 msgid "Title text of the active app window."
 msgstr "活动应用程序窗口的标题文字。"
 
-msgid "Title text on the loading screen."
-msgstr "装入屏幕上的标题文字。"
-
 msgid "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
 msgstr "缩放砖块前用物理像素标出标题文本大小,从10到22。"
 
@@ -13632,9 +13593,6 @@ msgstr "温度应用表面导航更安静更冷却更清晰的互动控制"
 msgid "Warm comic lettering, its outline, and the small marks on the glass."
 msgstr "温暖的漫画字母,它的轮廓, 和玻璃上的小标记。"
 
-msgid "Warm highlight for selected items, alerts, and badges."
-msgstr "选定项目、警报和徽章的温度突出显示。"
-
 msgid "Warm text surface used by the island palette."
 msgstr "岛屿调色板使用的热文字表面。"
 
@@ -13694,9 +13652,6 @@ msgstr "珊瑚湾地图卡上的水沟"
 
 msgid "Water hue on the Misty Inlet map card."
 msgstr "迷雾口袋地图卡上的水泡"
-
-msgid "Water hue on the Nooken map card."
-msgstr "Nooken地图卡上的水泡"
 
 msgid "Wave lines on the turntable record label."
 msgstr "转盘记录标签上的波纹线。"
@@ -15299,3 +15254,72 @@ msgstr "正在选择的截图区域的轮廓和尺寸标签。"
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "角落中截图预览周围的细边框。"
+
+msgid "Accent color"
+msgstr "强调色"
+
+msgid "Accent for focused controls and sliders."
+msgstr "焦点控件和滑块的强调色。"
+
+msgid "Accent for menu selections and HUD feedback. Use \"yellow\" (default) or \"blue\". Applies immediately."
+msgstr "菜单选中项和 HUD 交互反馈的强调色。使用 \"yellow\"（默认）或 \"blue\"。立即生效。"
+
+msgid "Accent text and icons on light controls."
+msgstr "浅色控件上的强调文本和图标。"
+
+msgid "Blue loading artwork accents, shared by both appearances and accent choices."
+msgstr "载入画面的蓝色装饰，由各种外观和强调色共用。"
+
+msgid "Control overlays and desktop chrome. Repaints on save."
+msgstr "控件叠加层和桌面装饰。保存时更新。"
+
+msgid "Fill for secondary panels and highlights."
+msgstr "次要面板和高亮的填充色。"
+
+msgid "Fill for selected cards and positive states."
+msgstr "选中卡片和正向状态的填充色。"
+
+msgid "Fill while a HUD shortcut is held down."
+msgstr "按住 HUD 快捷按钮时的填充色。"
+
+msgid "HUD hover, held button fill and the two Accent color swatches. Repaints on save."
+msgstr "HUD 悬停和按住按钮时的填充色，以及两个强调色色块。保存时更新。"
+
+msgid "Highlight for selected items."
+msgstr "选中项目的高亮色。"
+
+msgid "Labeled swatches in Settings → Appearance."
+msgstr "设置 → 外观中的带标签色块。"
+
+msgid "Main accent used for controls, links, and line icons."
+msgstr "控件、链接和线条图标的主要强调色。"
+
+msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Nooken 标志的最大宽度，以界面像素为单位（140–420，默认 288）。下次启动时生效。"
+
+msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "程序坞中的声音播放指示。使用 $variable、#RRGGBB 或 #RRGGBBAA。保存时更新。"
+
+msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+msgstr "状态信息的首选宽度，以界面像素为单位（160–550，默认 280）。下次启动时生效。"
+
+msgid "Variables for the optional Blue accent. Other variables use the defaults above."
+msgstr "可选蓝色强调色的变量。其余变量使用上面的默认值。"
+
+msgid "Yellow"
+msgstr "黄色"
+
+msgid "Edge of the grass above the beach on the Island map."
+msgstr "岛屿地图上海滩上方的草地边缘。"
+
+msgid "Land hue on the Island map card."
+msgstr "岛屿地图卡片上的陆地颜色。"
+
+msgid "Outer surf line on the Island map."
+msgstr "岛屿地图上的外侧浪线。"
+
+msgid "Shallow surf line beside the beach on the Island map."
+msgstr "岛屿地图上海滩旁的浅水浪线。"
+
+msgid "Water hue on the Island map card."
+msgstr "岛屿地图卡片上的水色。"

@@ -33,8 +33,8 @@ func _exercise() -> void:
     var folder := ProjectSettings.globalize_path("user://").path_join("palette-qa-%d" % Time.get_ticks_usec())
     DirAccess.make_dir_recursive_absolute(folder)
     var patch := folder.path_join("game.local.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG_SOURCE",Config.MASTER)
-    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",Config.MASTER)
+    OS.set_environment("NOOKEN_GAME_CONFIG",patch)
     var app := App.new()
     app.qa_path = folder.path_join("save")
     root.add_child(app)
@@ -60,6 +60,7 @@ func _exercise() -> void:
         _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
             "Resolve the %s badge through the game UI" % key)
     await _audit_stock(app,folder)
+    await _accent_states(app,patch)
     var modes: Dictionary = defaults.ui.palette
     var variables: Dictionary = defaults.ui.colors
     var pink_variables := {}
@@ -302,6 +303,38 @@ control_scale = 0.8
     while badge.custom_minimum_size.x != metrics.button_compact and Time.get_ticks_msec() < deadline:
         await create_timer(.05,true,false,true).timeout
     sheet.queue_free()
+
+
+func _accent_states(app, patch: String) -> void:
+    var settings: Button = app.ui.settings_btn
+    var loading := U.background(&"loading.progress")
+    var choices := {"yellow": ["ffda68", "f7d485"], "blue": ["b6e8ff", "72e6ff"]}
+    for color: String in choices:
+        for mode: String in ["light", "dark"]:
+            U.apply_theme(mode,color)
+            var expected := Color(choices[color][int(mode == "dark")])
+            _check(U.background(U.ACTIVE).is_equal_approx(expected),"%s %s menu selection" % [mode,color])
+            _check(U.background(&"loading.progress") == loading,"The loading art keeps its brand colors")
+            var hover: StyleBoxFlat = settings.get_theme_stylebox("hover")
+            var down: StyleBoxFlat = settings.get_theme_stylebox("pressed")
+            _check(hover.bg_color == U.background(&"hud.shortcut_hover")
+                and down.bg_color == U.background(&"hud.shortcut_pressed")
+                and settings.get_theme_stylebox("hover_pressed").bg_color == down.bg_color
+                and hover.bg_color != down.bg_color,"%s %s HUD Settings hover and press use distinct accent colors" % [mode,color])
+            _assert_contrast(U.foreground(U.INK),hover.bg_color,4.5,"HUD Settings hover text")
+            _assert_contrast(U.foreground(U.INK) * U.color(&"button_down_modulate"),
+                down.bg_color * U.color(&"button_down_modulate"),4.5,"HUD Settings pressed text")
+    app.db.settings.accent_color = "blue"
+    app.db.settings.app_theme = "light"
+    U.apply_theme("light","blue")
+    var down: StyleBoxFlat = settings.get_theme_stylebox("pressed")
+    var original := down.bg_color
+    _check(_save_patch(patch,'[ui.colors]\nhud_pressed_fill = "#aabbcc"\n'),"Save a shared color override with Blue selected")
+    _check(await _await_paint(down,Color("aabbcc")),"A shared local color overrides the bundled Blue accent")
+    DirAccess.remove_absolute(patch)
+    _check(await _await_paint(down,original),"Removing the local override restores Blue")
+    app.db.settings.erase("accent_color")
+    U.apply_theme("light","yellow")
 
 
 func _variable_reload(app, patch: String) -> void:
