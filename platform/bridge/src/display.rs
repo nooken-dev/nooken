@@ -24,19 +24,24 @@ impl Display {
         let copy = stream.clone();
 
         let done = CapturePreviewCompletedHandler::create(Box::new(move |status| {
+
             if status.is_ok()
                 && let Some(bytes) = crate::web_native::stream_bytes(&copy, 48 * 1024 * 1024)
             {
                 let _ = tx.send(bytes);
             }
+
             Ok(())
+
         }));
+
         // SAFETY: Controller and handler are used only on the Windows UI thread.
         unsafe {
             view.webview()
                 .CapturePreview(COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG, &stream, &done)
         }
         .map_err(|e| e.to_string())?;
+
         self.pending = Some(rx);
         Ok(json!({"queued":true}))
     }

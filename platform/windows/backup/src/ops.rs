@@ -202,9 +202,8 @@ pub(crate) fn commit(
     rollback: &Path,
 ) -> Result<()> {
     if let Some(current) = old {
-        win::publish(current, rollback).context(
-            "Could not set the current island aside. Close Landside and other editors.",
-        )?;
+        win::publish(current, rollback)
+            .context("Could not set the current island aside. Close Landside and other editors.")?;
     }
     finish_commit(old, staged, root, rollback)
 }

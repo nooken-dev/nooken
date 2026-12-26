@@ -5,6 +5,7 @@ const Sample := preload("res://offline_sample.gd")
 const Platform := preload("res://desktop/platform.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const AddonSample := preload("res://offline_fixtures/sample_addons.gd")
+const WindowSample := preload("res://offline_fixtures/window_capture_sample.gd")
 const PrinterSample := preload("res://offline_fixtures/printer_capture_sample.gd")
 const ConferenceTvSample := preload("res://offline_fixtures/conference_tv_sample.gd")
 const ConnectionsSample := preload("res://ui/settings/connections_sample.gd")
@@ -162,6 +163,11 @@ func _browser_action(args: Array) -> void:
             if args.size() > 1:
                 var params: Variant = JSON.parse_string(String(args[2])) if args.size() > 2 else {}
                 if params is Dictionary: _open(String(args[1]), params)
+        "window_sample":
+            if not Sample.omarchy_enabled() or not _game.monitors.workspace:
+                _last_action.merge({"status":"error", "reason":"The window sample requires the Omarchy desktop."}, true)
+            else:
+                _game.feeds.native = WindowSample.new(_game.db.native)
         "back": _game.back()
         "tutorial": _start_tutorial(String(args[1]) if args.size() > 1 else "")
         "hud_width":
@@ -191,11 +197,20 @@ func _reset() -> void:
         workspace.palette.dismiss(false)
         workspace.dock.dismiss()
         _game.monitors.leave()
+        if _game.feeds.native is WindowSample:
+            for slot: int in _game.feeds.clients.keys():
+                workspace.forget(slot)
+                _game.feeds.release(slot)
+            _game.feeds.native = _game.db.native
     _game.close_all()
     _game.service.skipped_files.clear()
     _connections.reset()
     _tailnet.reset()
     _game.db.native.reset_system_fixture()
+    if Sample.omarchy_enabled():
+        # The fixture was reset between cases. Request fresh levels now,
+        # independently of the dock's periodic refresh.
+        _game.modules.options.system.request("controls", {"action":"summary"}, Callable())
     _game.modules.options.player_update.set_offline_state("idle")
     _game.ui.dismiss_toast()
     if _game.db.native.reset_shortcuts() and _game.modules.has("app_library"):
@@ -290,6 +305,8 @@ func _state() -> Dictionary:
         return result
     if not _options.get("capture", false): return result
     result.sample_fps = _game.world_rendering.sample_fps
+    if _game.feeds.native is WindowSample:
+        result.window_events = _game.feeds.native.events.duplicate()
     var routes: Array = _game.pages.keys()
     routes.append_array(["bag", "build", "launcher"])
     routes.sort()
@@ -344,10 +361,22 @@ func _layout_frame() -> Dictionary:
     var preview := get_tree().root.find_child("WindowPreview", true, false) as WindowPreview
     if not is_instance_valid(preview) or not _part_of_root(preview) or not WindowPreview.SCENES.has(preview.mode):
         return {}
-    var stable := not preview.is_processing()
-    var final_frame: Array = WindowPreview.SCENES[preview.mode].back()
-    return {"mode":"settled" if stable else "playing", "layout":preview.mode,
-        "active_animations":0 if stable else 1, "stable":stable, "windows_in_final_layout":final_frame.size()}
+    var layout: String = preview.mode
+    var active := int(preview.is_processing())
+    var count: int = WindowPreview.SCENES[layout].back().size()
+    var feeds := {}
+    if preview._feed:
+        layout = preview._feed._mode
+        var views: Dictionary = preview._feed._views
+        count = views.size()
+        active = 0
+        for view in views.values():
+            if view.in_transition(): active += 1
+        for id in [WindowPreview.Feed.MAP, WindowPreview.Feed.CAMERA]:
+            if views.has(id) and _part_of_root(views[id]):
+                feeds["map" if id == WindowPreview.Feed.MAP else "camera"] = _rect_data(_pixel_rect(views[id]))
+    return {"mode":"settled" if active == 0 else "playing", "layout":layout, "feeds":feeds,
+        "active_animations":active, "stable":active == 0, "windows_in_final_layout":count}
 
 
 func _part_of_root(control: Control) -> bool:

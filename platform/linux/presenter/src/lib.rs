@@ -7,6 +7,8 @@ mod game_config;
 mod wire;
 use godot::global::{bytes_to_var, var_to_bytes};
 use godot::prelude::*;
+// The host process owns the Godot workspace and registers its window classes.
+use landside_window_manager as _;
 use std::{
     collections::HashMap,
     env, io,

@@ -51,7 +51,7 @@ func run_desks() -> void:
     var browser: Button = game.ui.overlay.find_child("DeskBrowser", true, false)
     check(browser != null, "The desk offers its browser")
     if not browser: return
-    browser.pressed.emit()
+    if not await tap_named(game.ui, "DeskBrowser"): return
     var slot := await ready_slot("firefox", computer_profile("shore"))
     if slot < 0: return
     var token: String = feeds.info(slot).token

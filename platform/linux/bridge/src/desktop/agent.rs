@@ -73,10 +73,7 @@ fn identify(command: &mut Command, kind: &str, token: &str) {
 pub(super) fn configure(command: &mut Command, kind: &str, home: &Path, token: &str) -> Option<Activity> {
     identify(command, kind, token);
 
-    if kind != "opencode"
-        || std::env::var_os("OPENCODE_CONFIG_CONTENT").is_some()
-        || !managed(home, &std::env::var_os("PATH")?)
-    {
+    if kind != "opencode" || std::env::var_os("OPENCODE_CONFIG_CONTENT").is_some() || !managed(home, &std::env::var_os("PATH")?) {
         return None;
     }
 
@@ -103,9 +100,11 @@ fn attach_mcp(command: &mut Command, adapter: &Path) {
         .find_map(|(name, value)| (name == "OPENCODE_CONFIG_CONTENT").then_some(value).flatten())
         .and_then(|value| serde_json::from_str::<Value>(value.to_str()?).ok())
         .unwrap_or_else(|| json!({}));
+
     config["mcp"] = json!({
         "puffin-bay": {"type": "local", "command": ["/bin/bash", adapter], "enabled": true}
     });
+
     command.env("OPENCODE_CONFIG_CONTENT", config.to_string());
 }
 
@@ -244,11 +243,11 @@ impl Activity {
 
         if worker_id.to_string() != worker
             || request_id.to_string() != request
-            || !self
+            || self
                 .workers
                 .get(&worker_id)
                 .and_then(|w| w.permission.as_ref())
-                .is_some_and(|pending| pending.number == request_id)
+                .is_none_or(|pending| pending.number != request_id)
         {
             return false;
         }

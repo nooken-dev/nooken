@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "scripts/ui-runtime-export"
 ENGINE = "4.8.stable.official.6b1d9928d"
 WEB_TEMPLATE = "templates/web_nothreads_release.zip"
+PREVIEW_TEMPLATE = "templates/web_dlink_nothreads_release.zip"
+WEB_LIBRARY = "landside_window_preview.wasm"
 TRIAL_TEMPLATES = {
     "Windows Trial": "templates/windows_release_x86_64.exe",
     "Mac Trial": "templates/macos.zip",
@@ -31,7 +33,7 @@ SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
 HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
 EXTERNAL_PLUGINS = ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale")
 AUDIT_FIXTURES = ("sample_addons.gd", "printer_capture_sample.gd", "tailscale_preview_service.gd",
-                  "conference_tv_sample.gd")
+                  "conference_tv_sample.gd", "window_capture_sample.gd")
 ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
     "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "neutral-theme.zip",
 ))
@@ -39,7 +41,7 @@ RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_window_text
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"
            "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/external/*/areas.json,plugins/external/*/catalog.json,"
            "plugins/*.toml,plugins/**/*.toml")
-EXCLUDE = "qa/*,bin/*,*.gdextension,desktop/window_texture.gd"
+EXCLUDE = "qa/*,bin/*,desktop/window_texture.gd"
 
 
 def sha256(path: Path) -> str:
@@ -195,8 +197,45 @@ def add_compatibility(project: Path) -> None:
         shutil.copyfile(project / "qa/fixtures" / name, fixtures / name)
 
 
+def build_preview_extension(out: Path, commit: str) -> Path:
+    """Compile the same Rust sources as the selected native game, with no desktop services."""
+    source = out / "source"
+    source.mkdir()
+    with tempfile.TemporaryFile() as packed:
+        subprocess.run(["git", "archive", commit, "--", "platform/window-manager"], cwd=ROOT, stdout=packed, check=True)
+        packed.seek(0)
+        with tarfile.open(fileobj=packed) as archive:
+            archive.extractall(source, filter="data")
+    env = os.environ.copy()
+    env["CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS"] = (
+        "-C link-args=-sSIDE_MODULE=2 -C llvm-args=-enable-emscripten-cxx-exceptions=0 "
+        "-Z default-visibility=hidden -Z link-native-libraries=no -Z emscripten-wasm-eh=false"
+    )
+    target = out / "web-rust"
+    subprocess.run([
+        "cargo", "+nightly-2026-04-10", "build", "--locked", "--release", "-Zbuild-std",
+        "--target", "wasm32-unknown-emscripten", "--target-dir", str(target),
+    ], cwd=source / "platform/window-manager/web", env=env, check=True)
+    return target / "wasm32-unknown-emscripten/release" / WEB_LIBRARY
+
+
+def stage_preview_extension(godot: Godot, project: Path, bridge: Path, library: Path) -> None:
+    """Keep host imports native and ship only the window manager in the offline Web guide."""
+    native = project / "bin" / ("editor_bridge" + bridge.suffix)
+    shutil.copyfile(bridge, native)
+    shutil.copyfile(library, project / WEB_LIBRARY)
+    architecture = "" if godot.platform == "macos" else ".x86_64"
+    (project / "gameos.gdextension").write_text(
+        '[configuration]\nentry_symbol="gdext_rust_init"\ncompatibility_minimum="4.7"\n'
+        '[libraries]\n'
+        f'{godot.platform}.editor{architecture}="res://bin/{native.name}"\n'
+        f'web.wasm32="res://{WEB_LIBRARY}"\n',
+        encoding="utf-8",
+    )
+
+
 def read_templates(out: Path, templates: Path, trial: bool) -> dict[str, Path]:
-    names = {"Web": WEB_TEMPLATE}
+    names = {"Web": WEB_TEMPLATE if trial else PREVIEW_TEMPLATE}
     if trial:
         names.update(TRIAL_TEMPLATES)
     paths = {}
@@ -212,7 +251,8 @@ def read_templates(out: Path, templates: Path, trial: bool) -> dict[str, Path]:
     return paths
 
 
-def export_preset(godot: Godot, index: int, name: str, platform: str, template: Path, options: str) -> str:
+def export_preset(godot: Godot, index: int, name: str, platform: str, template: Path, options: str,
+                  *, window_manager: bool = False) -> str:
     path = godot.argument(template).replace("\\", "/")
     return f'''[preset.{index}]
 name={json.dumps(name)}
@@ -220,7 +260,7 @@ platform={json.dumps(platform)}
 runnable={"true" if index == 0 else "false"}
 export_filter="all_resources"
 include_filter="{INCLUDE}"
-exclude_filter="{EXCLUDE}"
+exclude_filter="{EXCLUDE if window_manager else EXCLUDE + ',*.gdextension'}"
 script_export_mode=2
 
 [preset.{index}.options]
@@ -240,12 +280,12 @@ def prepare_trial(project: Path) -> None:
 
 def export_games(godot: Godot, out: Path, project: Path, templates: dict[str, Path], trial: bool) -> Path:
     presets = export_preset(godot, 0, "Web", "Web", templates["Web"], f'''
-variant/extensions_support=false
+variant/extensions_support={"false" if trial else "true"}
 variant/thread_support=false
 html/canvas_resize_policy={2 if trial else 0}
 html/focus_canvas_on_start=true
 progressive_web_app/enabled=false
-''')
+''', window_manager=not trial)
     if trial:
         prepare_trial(project)
         presets += export_preset(godot, 1, "Windows Trial", "Windows Desktop", templates["Windows Trial"], '''
@@ -297,7 +337,8 @@ texture_format/etc2_astc=true
     return web
 
 
-def export(out: Path, executable: Path, templates: Path, bridge: Path, source: str, trial_site: Path | None = None) -> dict:
+def export(out: Path, executable: Path, templates: Path, bridge: Path, source: str,
+           trial_site: Path | None = None, web_library: Path | None = None) -> dict:
     commit = resolve_commit(source)
     if subprocess.run(["git", "cat-file", "-e", f"{commit}:game/project.godot"],
                       cwd=ROOT, timeout=15, capture_output=True).returncode:
@@ -314,9 +355,15 @@ def export(out: Path, executable: Path, templates: Path, bridge: Path, source: s
     archive_project(project, commit)
     seed = seed_island(godot, out, project, bridge)
     add_compatibility(project)
+    if trial_site is None:
+        stage_preview_extension(godot, project, bridge, web_library or build_preview_extension(out, commit))
     archive_templates = read_templates(out, templates, trial_site is not None)
     web = export_games(godot, out, project, archive_templates, trial_site is not None)
     names = ("island.html", "island.js", "island.wasm", "island.pck")
+    if trial_site is None:
+        names += ("island.side.wasm", WEB_LIBRARY)
+        if WEB_LIBRARY not in (web / "island.html").read_text(encoding="utf-8"):
+            raise RuntimeError("The offline export omitted the Rust window manager")
     result = {
         "source": commit,
         "island_tree": tree,
@@ -360,6 +407,7 @@ def main() -> None:
     parser.add_argument("--godot", required=True, type=Path, help=f"Console executable for Godot {ENGINE}")
     parser.add_argument("--templates", required=True, type=Path, help="Official Godot 4.8-stable export_templates.tpz")
     parser.add_argument("--native-bridge", required=True, type=Path, help="Built Landside Rust library for the host Godot")
+    parser.add_argument("--web-window-manager", type=Path, help="Prebuilt Rust preview .wasm for the selected commit")
     parser.add_argument("--source", default="HEAD", help="Git commit or ref to export (default HEAD)")
     parser.add_argument("--out", required=True, type=Path, help="New isolated output directory")
     parser.add_argument("--trial-site", type=Path, help="New website/public/trial directory for all three trial builds")
@@ -369,12 +417,15 @@ def main() -> None:
     site = args.trial_site.resolve() if args.trial_site else None
     if site and (site.exists() or site.is_relative_to(args.out.resolve())):
         parser.error("--trial-site must be a new directory outside --out")
+    library = args.web_window_manager.resolve() if args.web_window_manager else None
+    if library and (site or not library.is_file() or library.suffix != ".wasm"):
+        parser.error("--web-window-manager requires a readable .wasm and applies only to the offline guide")
     source_files = (args.godot.resolve(), args.templates.resolve(), args.native_bridge.resolve())
     for path in source_files:
         if not path.is_file():
             parser.error(f"Can't read {path}")
     try:
-        result = export(args.out.resolve(), *source_files, args.source, site)
+        result = export(args.out.resolve(), *source_files, args.source, site, library)
     except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
     print(f"Exported source {result['source']} to {(args.out / 'web').resolve()}")

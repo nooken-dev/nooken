@@ -204,7 +204,7 @@ impl Session {
 
         self.launch(request);
 
-        while self.log("start").len() == copies || !self.desktop.client(slot).is_some_and(|client| client.frames > 0) {
+        while self.log("start").len() == copies || self.desktop.client(slot).is_none_or(|client| client.frames == 0) {
 
             assert!(start.elapsed() < TIMEOUT, "The app did not open.");
 

@@ -450,6 +450,11 @@ class AppPortal(unittest.TestCase):
         self.proc = subprocess.Popen(helper, env=self.env, cwd=self.root, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
         self.addCleanup(self.close)
+        if not collision and not no_gio and Path(self.env["WAYLAND_DISPLAY"]).is_socket():
+            # The supervisor announces its private status tray bus before any application requests.
+            handshake = self.read()
+            self.assertEqual(set(handshake), {"tray_bus"})
+            self.assertRegex(handshake["tray_bus"], r"^unix:(path|abstract)=.+")
 
     def close(self):
         self.proc.stdin.close()

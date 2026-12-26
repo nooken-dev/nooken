@@ -1,5 +1,5 @@
 extends "res://qa/ui_test.gd"
-## Only run through scripts/test-t3.mjs. The source is a disposable renderer.
+## Only run through tests/desktop/test-t3.mjs. The source is a disposable renderer.
 ## No desktop capture, global input or connection to a live T3 session.
 const Paint=preload("res://ui/paint.gd")
 var channel:String
@@ -16,7 +16,7 @@ func signal_fixture(op:String,params:={})->Dictionary:
     request.merge(params)
     var file:=FileAccess.open(channel.path_join("request.json"),FileAccess.WRITE)
     if not file:
-        check(false,"Can write to the private Electron fixture")
+        check(false,"Can write to the private desktop fixture")
         return {}
     file.store_string(JSON.stringify(request))
     file.close()
@@ -30,7 +30,7 @@ func signal_fixture(op:String,params:={})->Dictionary:
         if s and s.get("id",-1)==sequence:
             if not s.ok:check(false,"Fixture "+op+" · "+s.error)
             return s
-    check(false,"No reply from Electron for "+op)
+    check(false,"No reply from the desktop fixture for "+op)
     return {}
 
 func until_state(goal:String,limit:=3500)->bool:
@@ -46,12 +46,21 @@ func button(name:String):
     return game.ui.overlay.find_child(name,true,false)
 
 func press(name:String):
-    var node=button(name)
-    if not node or not node.is_visible_in_tree():
-        check(false,"Find "+name)
-        return
-    await click(node)
-    await create_timer(.24).timeout
+    # A newly opened menu can have a valid tile before its first layout pass.
+    # Follow the rendered button through the entrance animation before clicking.
+    var deadline := Time.get_ticks_msec() + 3500
+    var previous := Rect2()
+    while Time.get_ticks_msec() < deadline:
+        await RenderingServer.frame_post_draw
+        var node: Control = button(name)
+        if not is_instance_valid(node) or not node.is_visible_in_tree(): continue
+        var rect := node.get_global_rect()
+        if rect.has_area() and rect == previous and root.get_visible_rect().has_point(rect.get_center()):
+            await click(node)
+            await create_timer(.24).timeout
+            return
+        previous = rect
+    check(false, "Find a visible, settled " + name)
 
 func bounds(s:Dictionary)->Rect2i:
     var a:Dictionary=s.bounds
@@ -79,10 +88,12 @@ func verify_window(label:String):
     while ready and (not desk.live_texture or desk.pixel_size!=desk.native_area().size) and Time.get_ticks_msec()<deadline:
         await create_timer(.055).timeout
     if not desk.live_texture:
-        print("No captured client at ",desk.state,". Status ",desk.headline.text)
-        for caption in desk.content.find_children("*","Label",true,false):print("Status ",caption.text)
+        print("No captured client at ", desk.state)
+        if is_instance_valid(desk.content):
+            for caption in desk.content.find_children("*", "Label", true, false):
+                print("Status ", caption.text)
     var s:=await signal_fixture("ping")
-    check(ready and desk.live_texture!=null and desk.surface.visible and s.hwnd==first.hwnd and fitted(s),label)
+    check(ready and desk.live_texture!=null and desk.surface.visible and s.get("hwnd")==first.hwnd and fitted(s),label)
 
 func remote_point(s:Dictionary,key:String)->Vector2:
     var scale:float=s.get("pixelRatio",1.)
@@ -167,12 +178,32 @@ func through_surface():
         check(desk.joined and desk.state=="docked" and fitted(await signal_fixture("ping")),"Dragging Electron chrome never detaches the view")
     await capture("app_input_"+desk.kind+suffix)
 
+func open_computer_app(which: String) -> void:
+    game.use("shore")
+    var browser := which in ["edge", "chrome"]
+    var tile := "DeskBrowser" if browser else ("DeskT3" if which == "t3" else "DeskWeChat")
+    check(game.mode == "computer" and button(tile), "The computer offers the selected desktop app")
+    if browser: check(button("DeskWeb") != null, "The computer also offers the built-in browser")
+    await press(tile)
+    if browser and desk.kind == "browser":
+        check(button("PickChrome") and button("PickEdge"), "Choose between native browsers")
+        await capture("app_browser_choice" + suffix)
+        await press("Pick" + which.capitalize())
+
+
+func check_session_choice(which: String) -> void:
+    var key: String = game.desktop_workspace() + "/" + which
+    check(desk.joined and not desk.selection.is_empty() and desk.remembered.get(key) == desk.selection,
+        "Remember the chosen window for this desktop session")
+    check(not JSON.stringify(db.project()).contains(desk.selection), "Keep the Windows token out of saved project data")
+
+
 func exercise():
     channel=OS.get_environment("PUFFIN_QA_T3_DIR")
     nonce=OS.get_environment("PUFFIN_QA_T3_TOKEN")
     var flags:=OS.get_cmdline_user_args()
     if "--t3-fixture" not in flags or not OS.is_debug_build() or not channel.is_absolute_path() or nonce.length()!=36 or not OS.get_environment("PUFFIN_QA_T3_PID").is_valid_int():
-        printerr("FAIL This test requires the fresh Electron fixture.")
+        printerr("FAIL This test requires a fresh desktop fixture.")
         quit(1)
         return
     if "--monitor-edge" in flags:root.position=Vector2i(48,82)-root.size
@@ -186,6 +217,8 @@ func exercise():
     await boot(profile_root().path_join("t3-user"))
     desk=game.modules.t3
     view=game.modules.island_view
+    var size := "%dx%d" % [root.size.x, root.size.y]
+    check("--expected-size=" + size in flags, "Game uses the requested window size (%s)" % size)
     suffix="_compact" if root.size.x<1200 else ""
     check(not desk.state and not desk.joined,"No automatic attachment at startup")
     var which:=OS.get_environment("PUFFIN_QA_APP")
@@ -196,10 +229,9 @@ func exercise():
     if "--again" in flags:
         check(db.objects.shore.get("open_t3",false) and game.stage.screen_source.has("shore"),"Dedicated computer and wallpaper survive a cold start")
         check(not desk.remembered and not desk.pending and not desk.choices,"Cold start retains no Windows session handles")
-        game.use("shore")
-        await create_timer(.43).timeout
+        await open_computer_app("t3")
         check(game.mode=="t3" and desk.state=="choose" and not desk.pending,"Confirm the real window again next time")
-        if "--close" in flags:check(button("StartT3")!=null and not desk.choices,"Closed app waits for explicit start")
+        if "--close" in flags:check(not desk.choices and not desk.joined,"Closed app waits for explicit start")
         else:
             check(desk.choices.size()==1 and (await signal_fixture("ping")).bounds==first.bounds,"No automatic attachment after restart")
             await press("JoinT30")
@@ -207,9 +239,10 @@ func exercise():
         await done()
         return
     check(game.ui.play.find_child("HudT3",true,false)!=null,"Island shortcut")
-    await keyboard(KEY_TAB)
-    await capture("t3_phone"+suffix)
-    check(game.mode=="phone" and not is_instance_valid(button("PhoneT3")),"Phone leaves apps on the desktop")
+    await keyboard(KEY_I)
+    await capture("t3_pockets"+suffix)
+    check(game.mode=="bag" and button("PocketSettings") and not button("DeskT3") and not desk.joined,
+        "Pockets leaves native windows on the desktop")
     if failures:await done();return
     game.close_all()
     await keyboard(KEY_T,true)
@@ -218,33 +251,35 @@ func exercise():
     if failures:await done();return
     check(desk.choices[0].label=="Test desk" and not desk.choices[0].has("title"),"No window content in picker")
     check((await signal_fixture("ping")).bounds==first.bounds and not desk.joined,"Inspecting the desk leaves the app untouched")
-    check(not db.project().get("resume",{}).get("page","")=="t3","Cancel needs no new resume entry")
+    check(desk.remembered.is_empty() and desk.selection.is_empty(),"Opening the chooser stores no selection")
     await keyboard(KEY_ESCAPE)
     check(game.mode.is_empty(),"Esc leaves the chooser without moving the app")
     game.close_all()
     game.use("shore")
     await capture("t3_computer"+suffix)
     check(game.mode=="computer" and button("DeskT3"),"T3 on a placed computer")
-    await press("PinDesktopT3")
-    check(db.objects.shore.get("open_t3",false) and game.label_for("shore").begins_with("T3 Code"),"Pin a direct shortcut to a real computer")
-    check(game.stage.screen_source.get("shore")==game.modules.screens.T3_SUNSET,"Illustrated monitor without a desktop capture")
     game.close_all()
-    check(not db.undo() and not game.stage.screen_source.has("shore"),"Undo the assignment")
-    check(not db.undo(false) and game.stage.screen_source.has("shore"),"Redo the assignment")
+    # Older saves still identify a computer's wallpaper with open_t3. Exercise
+    # migration through the database since current computer menus always show apps.
+    var legacy: Dictionary = db.objects.shore.duplicate(true)
+    legacy.open_t3 = true
+    check(db.change({"put":[legacy]}, true).is_empty(), "Load a computer saved with the original desktop shortcut")
+    check(game.modules.screens.is_t3("shore") and game.stage.screen_source.get("shore")==game.modules.screens.T3_SUNSET,
+        "A saved shortcut draws the illustrated wallpaper without attaching a window")
+    check(not db.undo() and not game.stage.screen_source.has("shore"),"Undo the legacy wallpaper assignment")
+    check(not db.undo(false) and game.stage.screen_source.has("shore"),"Redo the legacy wallpaper assignment")
     await capture("t3_workstation"+suffix)
     game.open("item",{"id":"shore"})
     await create_timer(.32).timeout
     await press("ComputerMenu")
-    check(game.mode=="computer" and button("PinDesktopT3"),"Computer menu remains accessible on a dedicated desk")
-    await press("PinDesktopT3")
-    check(not db.objects.shore.has("open_t3"),"Return to the computer menu as default")
-    await press("PinDesktopT3")
+    check(game.mode=="computer" and button("DeskT3"),"An older desktop shortcut still exposes the computer menu")
     game.close_all()
     game.equip("pocket_usb")
     game.use("shore")
-    await create_timer(.25).timeout
+    check(game.mode=="computer" and not desk.joined and button("DeskT3"),"A placed computer asks which app to use")
+    await press("DeskT3")
     check(db.objects.pocket_usb.holder=="bag","Opening the T3 desk leaves its held drive in Pockets")
-    check(game.mode=="t3" and desk.computer_id=="shore" and button("ComputerSettings"),"Using the 3D computer goes straight to its T3 desk")
+    check(game.mode=="t3" and desk.computer_id=="shore" and button("ComputerSettings"),"T3 keeps the selected computer and its menu")
     check(desk.choices.size()==1 and not desk.pending,"Explicit selection before attaching")
     if failures:await done();return
     await press("JoinT30")
@@ -255,7 +290,7 @@ func exercise():
         return
     await capture("t3_live"+suffix)
     await through_surface()
-    check(desk.joined and db.project().resume=={"page":"t3"},"Only surface type goes into saved project data")
+    check_session_choice("t3")
     check(game.sound.working,"T3 uses this corner’s work music settings")
     check(not game.modules.screens.mirroring(),"T3 opens without sharing onto a physical monitor")
     if suffix.is_empty():
@@ -295,8 +330,8 @@ func exercise():
     if out.bounds!=first.bounds:print("Original ",first.bounds," now ",out.bounds)
     check(game.mode=="" and out.visible and out.bounds==first.bounds,"Returning restores native window position and size")
     check(not view.showing and not desk.is_processing(),"No desk polling or camera after returning")
-    await keyboard(KEY_SPACE,true)
-    await verify_window("Ctrl+Space returns to the same selected window")
+    await keyboard(KEY_T,true)
+    await verify_window("Ctrl+T returns to the same selected window")
     check((await signal_fixture("ping")).text==typed.text,"Unsent text survives a round trip")
     await signal_fixture("secondary",{"open":true})
     await press("SwitchWindow")
@@ -328,16 +363,15 @@ func exercise():
 
 func extra():
     game.close_all()
-    game.open("projects",{"view":"paper"})
+    var chosen: String = desk.remembered.get(game.desktop_workspace() + "/t3", "")
+    game.open_project("paper", "t3")
+    await verify_window("Opening the same desktop in Field Notes reuses the chosen window")
+    check(db.active=="paper" and desk.selection==chosen, "Field Notes opens only the approved app")
     await capture("t3_corners"+suffix)
-    await press("DeskT3")
-    check(db.active=="paper" and desk.state=="choose" and not desk.joined,"A different corner requires a window choice")
-    await press("JoinT30")
-    await verify_window("Other corner can opt in to the same app")
     await press("ReturnToIsland")
-    check(game.work_corners().last_view("studio").get("page","")=="t3","T3 remains the most recent app in the first corner")
     game.open_project("studio","t3")
-    await verify_window("First corner keeps its T3 choice")
+    await verify_window("Return to the studio without changing the selected app")
+    check(db.active=="studio" and desk.selection==chosen, "The desktop choice follows the live session")
     if failures:return
     # The game now owns the bounds. A native move must change neither
     # app membership nor the chosen split.
@@ -355,7 +389,7 @@ func extra():
         var adjusted:float=view.width
         await press("ReturnToIsland")
         check((await signal_fixture("ping")).bounds==first.bounds,"Restore original desktop bounds after changing the split")
-        await keyboard(KEY_SPACE,true)
+        await keyboard(KEY_T,true)
         await verify_window("Resume T3 after a native resize")
         check(absf(view.width-adjusted)<2.,"Remember the changed width for this corner")
     await signal_fixture("minimize")
@@ -372,20 +406,21 @@ func extra():
     check(desk.joined and game.mode=="t3","Only Undock releases the app to Windows")
 
 func another_app(which:String,flags:PackedStringArray):
-    var browser:=which!="wechat"
     if "--again" in flags:
-        check(not desk.remembered and db.project().resume=={"page":"t3","native":which},"Cold start keeps the app kind only")
-        await keyboard(KEY_SPACE,true)
-        await create_timer(.33).timeout
-        check(desk.kind==which and desk.state=="choose" and not desk.pending,"Resume requests consent on next game launch")
+        check(not desk.remembered and not desk.selection, "Cold start retains no Windows session handles")
+        await open_computer_app(which)
+        check(desk.kind==which and desk.state=="choose" and not desk.pending,"A new game session asks before attaching")
         if "--close" in flags:check(not desk.choices,"Closed external window stays closed")
+        else:
+            var current := await signal_fixture("ping")
+            check(desk.choices.size() == 1, "The chooser still lists the original " + which + " window")
+            check(current.get("hwnd") == first.hwnd and current.get("bounds") == first.bounds,
+                "Restart leaves the original app undisturbed")
+            if failures:
+                print("Windows listed ", desk.choices.size(), " original ", first.bounds, " now ", current.get("bounds"),
+                    " visible ", current.get("visible"), " minimized ", current.get("minimized"))
         return
-    game.use("shore")
-    await press("DeskBrowser" if browser else "DeskWeChat")
-    if browser:
-        await capture("app_browser_choice"+suffix)
-        check(desk.kind=="browser" and button("PickChrome") and button("PickEdge") and button("PickIslandBrowser"),"Native and built-in browser choices")
-        await press("Pick"+which.capitalize())
+    await open_computer_app(which)
     await capture("app_chooser_"+which+suffix)
     check(game.mode=="t3" and desk.kind==which and desk.state=="choose" and desk.choices.size()==1,"Only the approved "+which+" test window appears")
     if failures:return
@@ -395,7 +430,7 @@ func another_app(which:String,flags:PackedStringArray):
     await verify_window("Godot gets a live "+which+" client view")
     await capture("app_live_"+which+suffix)
     if failures:return
-    check(desk.joined and db.project().resume=={"page":"t3","native":which},"Resume stores only an allowed launcher")
+    check_session_choice(which)
     await through_surface()
     var typed:=await signal_fixture("type",{"text":"Tide pool · 北岸"})
     check(typed.text=="Tide pool · 北岸","Real renderer preserves a Unicode draft")
@@ -417,7 +452,7 @@ func another_app(which:String,flags:PackedStringArray):
     var moved:=await signal_fixture("ping")
     check(moved.bounds==first.bounds and moved.text==typed.text,"Restore original window and keep the draft")
     check(not desk.live_texture and not desk.is_processing() and not desk.joined,"Drop the texture immediately on leaving")
-    await keyboard(KEY_SPACE,true)
+    await open_computer_app(which)
     await verify_window("Return to the chosen "+which+" window")
     check((await signal_fixture("ping")).text==typed.text,"App kept its state")
     if "--close" in flags:

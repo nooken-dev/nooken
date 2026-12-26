@@ -1,7 +1,10 @@
 extends Control
 ## A second view of the existing GPU feed. The geometry here is in physical
 ## game-window pixels, independent of both canvas stretch and the 3D camera.
+signal motion_finished
+
 const U = preload("res://ui/paint.gd")
+const HudMotion = preload("res://ui/hud_motion.gd")
 const Config = preload("res://config/game_config.gd")
 const Appearance = preload("res://desktop/window_appearance.gd")
 const Layout = preload("res://desktop/window_layout.gd")
@@ -14,9 +17,6 @@ const TITLE_ROW_INSET := 2.
 const BUTTON_PAINT_INSET := 2.
 const BUTTON_RADIUS := U.R_CHIP
 const SPATIAL_GAP := 4.
-# Keep the chrome on the pointer while limiting app reflow and buffer allocation.
-const LIVE_RESIZE_INTERVAL_MS := 33
-const SETTLE_SECONDS := .24
 
 var desk
 var window_space
@@ -57,38 +57,27 @@ var _outline := U.plate(&"desktop.resize_preview", U.R_CONTROL, 0, 0, 0, &"deskt
 var _resize_ok := false
 var _header := 28.
 var _bar_min := 28.
-var _bar_max := 32.
 var _grip := GRIP
 var _button_width := 30.
 var _button_inset := 4.
-var _corner_fraction := .8
 var _ink: Variant = U.config_color(Appearance.SECTION, "active_frame_color", &"desktop.window_active_frame")
 var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
 var _glyph: Variant = U.config_color(Appearance.SECTION, "button_icon_color", &"desktop.window_icon")
-var _drag := false
-var _drag_button := MOUSE_BUTTON_LEFT
+var _interaction = ClassDB.instantiate("LandsideWindowInteraction")
+var _drag: bool:
+    get: return _interaction.dragging()
+var _edge: Vector2:
+    get: return _interaction.edge()
+var _preview: Rect2:
+    get: return _interaction.preview()
 var _frameless := false
-var _edge := Vector2.ZERO
-var _start := Vector2.ZERO
-var _from := Rect2()
-var _preview := Rect2()
 var _button_down := false
 var _warn_until := 0
 var _warning := ""
-var _requested := Vector2i.ZERO
-var _waiting_until := 0
-# Mac windows resize in another process. Keep the local frame and pointer
-# mapping live even when the client is still rendering its previous size.
+var _requested: Vector2i:
+    get: return _interaction.requested()
 var _mac := OS.get_name() == "macOS"
-var _mac_size := Vector2i.ZERO
-var _mac_original := Vector2i.ZERO
-var _mac_sent := Vector2i.ZERO
-var _mac_next := 0
 var _resize_timer: Timer
-var _wayland_origin := Vector2i.ZERO
-var _wayland_inset := Vector2i.ZERO
-var _wayland_target := Vector2i.ZERO
-var _wayland_next := 0
 # In a workspace the layout owns the frame, the application owns its buffer.
 # A fixed-size client is fitted without distorting its aspect or its input.
 var allocated := Rect2()
@@ -97,15 +86,20 @@ var allocated := Rect2()
 var centered := false
 var _restore_float := {}
 var pending_place := {}
-var _last_target := Vector2i.ZERO
 var _selected := true
-var _grabbing_tile := false
-var _moved := false
-var _free_drag := Rect2()
-var _restore_on_drag := false
-var _settle: Tween
-var _settle_from := Rect2()
-var _settle_progress := 1.
+var _frame_motion = ClassDB.instantiate("LandsideWindowMotion")
+var _presented := Rect2()
+var _presented_client := Rect2()
+var _texture_rect := Rect2()
+
+func _ready() -> void:
+    set_process(false)
+
+static func transition_seconds(controller) -> float:
+    if U.reduced_motion: return 0.
+    var settings: Variant = controller.app.db.get("settings")
+    var preferences := HudMotion.preferences(settings.get("hud_animation") if settings is Dictionary else null)
+    return 0. if preferences.style == "instant" else U.seconds(HudMotion.seconds(preferences, true, false))
 
 func _set_action_hint(button: Button, hint: String) -> void:
     button.tooltip_text = hint
@@ -137,18 +131,25 @@ func setup_preview(controller) -> void:
     _status.hide()
 
 func present_preview(area: Rect2, image: Texture2D, region: Rect2i, title: String,
-        draft: Dictionary, actual_size := false) -> void:
+        draft: Dictionary, actual_size := false, animate := false) -> void:
     assert(_read_only)
+    var first := presented_frame()
+    var client := _presented_client
     _appearance = draft.duplicate()
     _apply_chrome()
     _caption.text = title
     _texture = image
     _has_frame = true
     source = region
+    _interaction.set_buffer(_full, source, false)
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
-    allocated = Rect2(area.position.round(),area.size.round())
+    var target := Rect2(area.position.round(), area.size.round())
+    var moved := target != allocated
+    if moved and not animate: _finish_settle()
+    allocated = target
     _fit_frame(allocated, false, false, actual_size)
     show()
+    if moved and animate: settle_from(first, client)
 
 func setup(controller, close_dialog := Callable()) -> void:
     desk = controller
@@ -163,6 +164,7 @@ func setup(controller, close_dialog := Callable()) -> void:
         _edge_actions = U.panel(_visual,_ink,U.R_CHIP)
         _edge_actions.name = "WindowEdgeActions"
         _edge_actions.hide()
+    _interaction.set_backend(_mac, not _read_only and desk.feeds.nested)
     if not _read_only and desk.feeds.nested:
         _resize_timer = Timer.new()
         _resize_timer.one_shot = true
@@ -215,11 +217,13 @@ func refresh_chrome() -> void:
 func _apply_chrome() -> void:
     # Size the decorations in physical pixels, like the client frame.
     _bar_min = _appearance.title_height_px
-    _bar_max = maxf(_bar_min, _appearance.max_title_height_px)
     _grip = _appearance.resize_grip_px
     _button_width = _appearance.button_width_px
     _button_inset = _appearance.button_inset_px
-    _corner_fraction = _appearance.corner_radius_fraction
+    # A modal picker needs its own Close button even when app titles are hidden.
+    var show_title: bool = _close_dialog.is_valid() or _appearance.show_title_bar
+    _interaction.set_style(_grip, Vector2(_bar_min, _appearance.max_title_height_px), show_title,
+        _appearance.border_width_px if _appearance.show_border else 0., _appearance.corner_radius_px, _appearance.corner_radius_fraction)
     _caption.add_theme_font_size_override("font_size", _appearance.title_text_px)
     _caption.horizontal_alignment = ["left", "center", "right"].find(_appearance.get("title_alignment", "left"))
     var icon_size: int = _appearance.button_icon_px
@@ -305,7 +309,7 @@ func forget(slot: int) -> void:
     _places.erase(slot)
     _restore.erase(slot)
     _restore_float.clear()
-    _last_target = Vector2i.ZERO
+    _interaction.invalidate()
     allocated = Rect2()
 
 func open(slot: int, screen, info: Dictionary) -> void:
@@ -316,17 +320,14 @@ func open(slot: int, screen, info: Dictionary) -> void:
 
 func show_feed(slot: int) -> void:
     id = slot
-    _mac_size = Vector2i.ZERO
-    _mac_sent = Vector2i.ZERO
+    _interaction.reset_client()
     _warn_until = 0
-    _requested = Vector2i.ZERO
-    _wayland_target = Vector2i.ZERO
     show()
 
 func move_to_canvas(canvas: Control, manager, at: Variant = null) -> void:
     hide_view()
     allocated = Rect2()
-    _last_target = Vector2i.ZERO
+    _interaction.invalidate()
     _restore_float.clear()
     pending_place.clear()
     centered = false
@@ -340,15 +341,15 @@ func move_to_canvas(canvas: Control, manager, at: Variant = null) -> void:
     refresh_keys()
 
 func resizing() -> bool:
-    return visible and _requested != Vector2i.ZERO and _requested != _full
+    var requested := _requested
+    return visible and requested != Vector2i.ZERO and requested != _full
 
 func hide_view() -> void:
     cancel()
     _finish_settle()
     # The client can change size while this view is hidden.
     if visible and _resize_ok and source.has_area() and not allocated.has_area() and pending_place.is_empty():
-        var pixels := _requested if _requested != Vector2i.ZERO else _full
-        pending_place = {"pixels": pixels}
+        pending_place = {"pixels": _saved_pixels()}
     hide()
 
 func clear() -> void:
@@ -364,6 +365,7 @@ func clear() -> void:
     _full = Vector2i.ZERO
     source = Rect2i()
     _resize_ok = false
+    _interaction.set_buffer(_full, source, false)
     _status.hide()
     _surface.queue_redraw()
 
@@ -395,15 +397,10 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
         _resize_ok = can_resize
         source = region
         _full = pixels
-        if source.has_area() and changed:
-            # An earlier configure can produce a frame after a newer one
-            # was sent. Keep tracking the newest requested size.
-            if _wayland_target == Vector2i.ZERO or _requested == _full:
-                _requested = Vector2i.ZERO
-            if _restore_float and _restore_float.pixels == Vector2i.ZERO:
-                _restore_float.pixels = _full
-                var area := _room()
-                _restore_float.at = ((area.size - Vector2(source.size) - _decoration_size()) * .5).max(Vector2.ZERO) + area.position
+        _interaction.set_buffer(_full, source, _resize_ok)
+        if source.has_area() and changed and _restore_float and _restore_float.pixels == Vector2i.ZERO:
+            _restore_float.pixels = _full
+            _restore_float.at = _interaction.restore_center(_room())
         refit(_drag and (_mac or _resize_timer != null))
     # Wait for a live buffer. Tiled and snapped windows keep their floating
     # placement for a later switch to Floating.
@@ -417,19 +414,10 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
             # Replace any resize that the client has yet to apply.
             if _resize_ok: _send_size(place.pixels, true)
             refit()
-    if _requested != Vector2i.ZERO and now > _waiting_until:
-        var applied := _requested == _full
-        # A tiled client can enforce its own minimum size. Its complete live
-        # surface already fits the tile, even when a dock change makes every
-        # tile a few pixels taller. Keep warnings for manual or failed resizes.
-        var fitted := _wayland_target == Vector2i.ZERO and _requested == _last_target \
-            and allocated.has_area() and _has_frame and display_rect.has_area() \
-            and content_area(allocated).encloses(display_rect)
-        _requested = Vector2i.ZERO
-        if _wayland_target != Vector2i.ZERO or not allocated.has_area():
-            _wayland_target = Vector2i.ZERO
-            refit(_drag)
-        if not applied and not fitted: warn(L10n.text("The app kept its previous size."))
+    var expired: Variant = _interaction.expire(now, _has_frame)
+    if expired:
+        if expired.refit: refit(_drag)
+        if expired.warn: warn(L10n.text("The app kept its previous size."))
     if now < _warn_until:
         _status.present("", _warning, null, 0., _has_frame)
         return
@@ -458,66 +446,38 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
 
 func _room() -> Rect2:
     if space: return space.room()
-    var margin := Vector2.ONE * Layout.margin()
-    return Rect2(margin, (Vector2(get_window().size) - margin * 2.).max(Vector2(160, 120)))
+    return _interaction.capture_room(get_window().size, Layout.margin())
 
 func refit(keep_drag := false, refresh_size := false) -> void:
     if id == -1:
         return
     if not keep_drag: cancel()
-    if refresh_size: _last_target = Vector2i.ZERO
+    if refresh_size: _interaction.invalidate()
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     _fit_frame(_room(), keep_drag, refresh_size)
 
 func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_size := false) -> void:
-    var live_drag := keep_drag and _wayland_drag()
-    var previous_position := bounds.position
-    var fixed := allocated.has_area() and not live_drag
-    var available := allocated.size if fixed else area.size
-    var bar_height := clampf(roundf(_bar_min * density.y), _bar_min, _bar_max)
     _frameless = not _read_only and _managed() and space.fullscreen_id == id
-    var decorated := space != null or _read_only
-    # Modal pickers have no app edge controls. Keep the title and Close
-    # reachable even when ordinary desktop windows hide their title bars.
-    var title_bar: bool = _close_dialog.is_valid() or not decorated or _appearance.show_title_bar
-    _header = minf(bar_height, maxf(0., available.y - 1.)) if title_bar and not _frameless else 0.
-    _border = 0.
-    if decorated and _appearance.show_border and not _frameless:
-        var limit := floorf((minf(available.x, available.y - _header) - 1.) * .5)
-        _border = clampf(roundf(_appearance.border_width_px), 0., maxf(0., limit))
-    var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
-    if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
-    if not fixed and resizing():
-        native = Vector2(_requested - (_full - source.size)).max(Vector2.ONE)
-    if live_drag: native = content_area(_preview).size.max(Vector2.ONE)
-    var room := (available - _decoration_size()).max(Vector2.ONE)
-    if actual_size:
-        # Inspect the top-left client pixels at 1:1 without reconfiguring it.
-        native = native.min(room.floor())
-        source.size = Vector2i(native)
-    var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
-    var extent := (native * ratio).round().max(Vector2.ONE)
-    _visual.texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
-    var frame := allocated.size if fixed else Vector2(extent.x if decorated else maxf(144., extent.x),extent.y) + _decoration_size()
-    var center := (area.get_center() - frame * .5).round()
-    bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
-    if centered: bounds.position = center
-    if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else previous_position
-    display_rect.size = extent
-    size = frame + Vector2.ONE * _grip * 2.
-    _place(bounds.position)
     var design_width := _title_design_width()
-    var unit := minf(1., frame.x / design_width)
-    var radius: float = _appearance.corner_radius_px if decorated else bar_height * _corner_fraction * unit
-    _radius = 0. if _frameless else minf(radius, minf(frame.x, frame.y) * .5)
-    _layout_effects(frame)
-    _layout_title_bar(frame.x,design_width)
-    _status.fit(content_area(Rect2(Vector2.ONE * _grip, frame)), _radius)
-    if fixed and _resize_ok and source.has_area():
-        var target := _client_size(allocated).clamp(Vector2i(64,64),Vector2i(8192,4320))
-        if target != _last_target:
-            _last_target = target
-            _send_size(target, refresh_size)
+    _interaction.set_output(allocated, density, space != null or _read_only, _frameless, design_width, centered)
+    var fit: Dictionary = _interaction.fit_frame(area, _places.get(id, Vector2.INF), keep_drag, actual_size, visible)
+    if fit.target != Vector2i.ZERO: _send_size(fit.target, refresh_size)
+    var client: Rect2 = _interaction.client_rect()
+    var new_buffer: bool = bounds == fit.bounds and display_rect.size != client.size
+    bounds = fit.bounds
+    display_rect = client
+    source = fit.source
+    _header = fit.header
+    _border = fit.border
+    _radius = fit.radius
+    _visual.texture_filter = TEXTURE_FILTER_NEAREST if display_rect.size == Vector2(source.size) else TEXTURE_FILTER_LINEAR
+    size = bounds.size + Vector2.ONE * _grip * 2.
+    if new_buffer and in_transition():
+        _frame_motion.begin_content(_presented_client, display_rect, desk.feeds.frame_time_usec())
+    _present_frame()
+    _layout_effects(bounds.size)
+    _layout_title_bar(bounds.size.x, design_width)
+    _status.fit(content_area(Rect2(Vector2.ONE * _grip, bounds.size)), _radius)
     _visual.queue_redraw()
 
 func _layout_effects(frame: Vector2) -> void:
@@ -542,11 +502,7 @@ func _title_design_width() -> float:
     return maxf(256.,controls_width + 64.) if space else maxf(180.,controls_width + 42.)
 
 func _layout_title_bar(width: float, design_width: float) -> void:
-    # Solve the frame's cubic corner at the top of the button row.
-    var inner_radius := maxf(0., _radius - _border)
-    var rise := maxf(0., inner_radius - TITLE_ROW_INSET)
-    var corner_inset := inner_radius - pow(pow(inner_radius,3.) - pow(rise,3.),1. / 3.)
-    var margin := _border + maxf(_button_inset,ceilf(corner_inset))
+    var margin: float = _interaction.title_margin(TITLE_ROW_INSET, _button_inset)
     var span := width - 2. * margin
     var visible_bar := _header >= 12. and span > 18.
     for item: Control in [_caption,_choose,_world,_minimize,_maximize,_close]: item.visible = visible_bar
@@ -606,15 +562,10 @@ func edge_actions_visible() -> bool:
     return is_instance_valid(_edge_actions) and _edge_actions.visible
 
 func hover_edge_actions(point: Vector2) -> void:
-    if not _edge_actions or _header > 0. or _settle_progress < 1. or not _selected:
+    if not _edge_actions or _header > 0. or in_transition() or not _selected:
         hide_edge_actions()
         return
-    var panel := _edge_actions.get_global_rect()
-    var pixel := point * density
-    # Reveal from the rim, keeping the app's own controls clickable farther down.
-    var edge := Rect2(Vector2(panel.position.x * density.x,bounds.position.y - _grip),
-        Vector2(panel.size.x * density.x,_grip + _border + U.px(U.XS) * 2.))
-    if edge.has_point(pixel) or edge_actions_visible() and panel.has_point(point):
+    if _interaction.show_actions(point, _edge_actions.get_global_rect(), U.px(U.XS), _edge_actions.visible):
         _edge_actions.show()
         _minimize.show()
         _maximize.show()
@@ -640,57 +591,94 @@ func _restore_position() -> Vector2:
 
 func remember_floating(at: Vector2) -> void:
     if not allocated.has_area():
-        _restore_float = {"at":at, "pixels":_requested if _requested != Vector2i.ZERO else _full}
+        _restore_float = {"at": at, "pixels": _saved_pixels()}
 
 func assign(frame: Rect2, animate := false) -> void:
     if frame == allocated: return
     var first := presented_frame()
-    _finish_settle()
+    var client := _presented_client
+    if not animate: _finish_settle()
     if not allocated.has_area() and frame.has_area() and _restore_float.is_empty():
         remember_floating(_restore_position())
     allocated = frame
-    _last_target = Vector2i.ZERO
+    _interaction.invalidate()
     if not frame.has_area() and _restore_float:
         _places[id] = _restore_float.at
         if _restore_float.pixels != Vector2i.ZERO: _send_size(_restore_float.pixels)
         _restore_float.clear()
     refit()
-    if animate: settle_from(first)
+    if animate: settle_from(first, client)
+
+func in_transition() -> bool:
+    return is_processing()
 
 func presented_frame() -> Rect2:
-    if _settle_progress >= 1.: return bounds
-    var start := _settle_from.position
-    if _drag and _edge == Vector2.ZERO: start += bounds.position - _from.position
-    return Rect2(start.lerp(bounds.position,_settle_progress),_settle_from.size.lerp(bounds.size,_settle_progress))
+    # Hit tests must read the last displayed frame even between display ticks.
+    return _presented if in_transition() else bounds
 
-func settle_from(first: Rect2) -> void:
-    var duration := U.seconds(SETTLE_SECONDS)
-    if U.reduced_motion or duration <= 0. or not visible or not _has_frame or not first.has_area() or first == bounds: return
-    _finish_settle()
-    _settle_from = first
-    _settle_frame(0.)
-    _settle = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-    _settle.tween_method(_settle_frame,0.,1.,duration)
+func settle_from(first: Rect2, client: Rect2) -> void:
+    if not is_visible_in_tree() or not _has_frame or first == bounds or not first.has_area():
+        _finish_settle()
+        return
+    var now: int = desk.feeds.frame_time_usec()
+    if not _frame_motion.begin_frame(first, bounds, now, transition_seconds(desk)):
+        _finish_settle()
+        return
+    _frame_motion.begin_content(client, display_rect, now)
+    hide_edge_actions()
+    set_process(true)
+    _apply_frame(first, client)
 
-func _settle_frame(progress: float) -> void:
-    _settle_progress = progress
+func _process(_delta: float) -> void:
     _present_frame()
+    # Companion canvases redraw on demand, including the final settled sample.
+    if is_instance_valid(window_space): window_space.request_frame()
 
 func _finish_settle() -> void:
-    if _settle: _settle.kill()
-    if _settle_progress < 1.: _settle_frame(1.)
+    if not in_transition(): return
+    _frame_motion.stop()
+    set_process(false)
+    _surface.texture_filter = TEXTURE_FILTER_PARENT_NODE
+    _apply_frame(bounds, display_rect)
+    motion_finished.emit()
 
 func _present_frame() -> void:
-    # Keep the client's configure and saved geometry at the destination.
-    var frame := presented_frame()
-    scale = Vector2.ONE / density if _settle_progress >= 1. else (frame.size / bounds.size) / density
+    if not in_transition():
+        _apply_frame(bounds, display_rect)
+        return
+    if not is_visible_in_tree() or not _has_frame or U.reduced_motion:
+        _finish_settle()
+        return
+    var now: int = desk.feeds.frame_time_usec()
+    var frame: Rect2 = _frame_motion.frame_at(now, bounds)
+    var client: Rect2 = _frame_motion.content_at(now, display_rect)
+    if frame == bounds and client == display_rect: _finish_settle()
+    else: _apply_frame(frame, client)
+
+func _apply_frame(frame: Rect2, client: Rect2) -> void:
+    # The window and the visible part of a letterboxed buffer can move by
+    # different amounts. Draw in frame-local pixels and route input in screen pixels.
+    _presented = frame
+    _presented_client = client
+    var stretch := frame.size / bounds.size if in_transition() else Vector2.ONE
+    var texture: Rect2 = _interaction.present(frame, client, stretch)
+    if _texture_rect != texture:
+        _texture_rect = texture
+        _surface.queue_redraw()
+    if in_transition():
+        _surface.texture_filter = TEXTURE_FILTER_NEAREST if client.size == Vector2(source.size) else TEXTURE_FILTER_LINEAR
+    scale = stretch / density
     position = frame.position / density - Vector2.ONE * _grip * scale
 
 # Moving an allocated tile only changes its screen position. Its native
 # buffer and the requested size stay the same throughout a scroll.
-func move_frame(at: Vector2) -> void:
+func move_frame(at: Vector2, animate := false) -> void:
+    if allocated.position == at: return
+    var first := presented_frame()
+    var client := _presented_client
     allocated.position = at
     _place(at)
+    if animate: settle_from(first, client)
 
 
 func needs_offset() -> bool:
@@ -702,19 +690,16 @@ func offset_initial(delta: Vector2) -> void:
         _places[id] = bounds.position
 
 func _place(at: Vector2) -> void:
-    bounds.position = at.round()
-    if not allocated.has_area():
-        var room := _room()
-        bounds.position = Vector2.ZERO if _frameless else bounds.position.clamp(room.position,room.end - bounds.size)
-    _present_frame()
-    var content := content_area(bounds)
-    display_rect.position = content.position + ((content.size - display_rect.size) * .5).floor()
+    _interaction.place(at, allocated)
+    _apply_position()
 
-func _decoration_size() -> Vector2:
-    return Vector2(2. * _border, 2. * _border + _header)
+func _apply_position() -> void:
+    bounds.position = _interaction.frame_position()
+    display_rect = _interaction.client_rect()
+    _present_frame()
 
 func content_area(frame: Rect2) -> Rect2:
-    return Rect2(frame.position + Vector2(_border,_border + _header),frame.size - _decoration_size())
+    return _interaction.content_area(frame)
 
 func viewport_bounds() -> Rect2:
     var frame := presented_frame()
@@ -750,7 +735,7 @@ func _draw_surface() -> void:
     var chrome := U.color(&"desktop.window_letterbox") if _frameless else _plate.bg_color
     if _has_frame:
         _surface.draw_rect(frame, chrome)
-        _surface.draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position, display_rect.size), Rect2(source))
+        _surface.draw_texture_rect_region(_texture, _texture_rect, Rect2(source))
         return
     # The same rounded mask clips the placeholder and title bar.
     var top := _header + _border
@@ -781,57 +766,36 @@ func _draw_frame_controls() -> void:
         for extra in [3., 6.]:
             _visual.draw_arc(panel.end - Vector2.ONE * r, r + extra, PI * .14, PI * .36, 12, U.color(&"desktop.window_resize_handle"), 1.6, true)
     if _drag and _edge != Vector2.ZERO and not _mac and not _wayland_drag():
-        var outline := Rect2(_preview.position - bounds.position + panel.position, _preview.size)
+        var preview := _preview
+        var outline := Rect2(preview.position - bounds.position + panel.position, preview.size)
         _visual.draw_style_box(_outline, outline)
-        var px := _client_size(_preview)
+        var px := _client_size(preview)
         var chip := Rect2((outline.get_center() - Vector2(69, 16)).round(), Vector2(138, 32))
         _visual.draw_style_box(_plate, chip)
         var ink := &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text"
         _visual.draw_string(U.font(U.STRONG), chip.position + Vector2(0, 22), L10n.text("%d × %d") % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, U.px(U.SMALL), U.foreground(ink))
 
-# Match window_corners.gdshader without changing the app's rectangular UVs.
 func _cut_corner(at: Vector2, border := 0.) -> bool:
-    var radius := _radius - border
-    if radius <= 0.: return false
-    var inset := (at - bounds.position).min(bounds.end - at) - Vector2.ONE * border
-    if inset.x >= radius or inset.y >= radius: return false
-    var q := Vector2.ONE - inset / radius
-    return (q * q).dot(q) > 1.
+    return _interaction.cut_corner(at, border)
+
+func _companion_grip() -> bool:
+    return _header == 0. and _border > 0. and _managed() and not _frameless and desk.app.displays.has_companions()
 
 func _on_bar(at: Vector2) -> bool:
-    var has_handle: bool = _header > 0. or (_border > 0. and _managed() and not _frameless and desk.app.displays.has_companions())
-    return has_handle and at.y < bounds.position.y + _border + _header and bounds.has_point(at) and not _cut_corner(at)
+    return _interaction.on_bar(at, _companion_grip())
 
 func _frame_point(point: Vector2) -> Vector2:
-    # Route through the frame the player sees while the motion is in progress.
-    var at := point * density
-    if _settle_progress >= 1.: return at
-    var frame := presented_frame()
-    return bounds.position + (at - frame.position) * bounds.size / frame.size
+    return _interaction.frame_point(point)
+
+func title_hover(point: Vector2, height: float) -> bool:
+    return _interaction.title_hover(point, height)
+
 
 func hit(point: Vector2, drag := false) -> Dictionary:
-    var at := _frame_point(point)
-    if not drag and not bounds.grow(0. if _locked() else _grip).has_point(at):
-        return {}
-    var clipped := not drag and _cut_corner(at)
-    if clipped and (not _resize_ok or _locked()): return {}
-    var uv := (at - display_rect.position) / display_rect.size
-    var inside := not clipped and display_rect.has_point(at) and (_border <= 0. or not _cut_corner(at,_border))
-    var pixel := Vector2i(-1, -1)
-    if source.has_area() and (inside or drag):
-        var relative := Vector2i((uv * Vector2(source.size)).floor())
-        if not drag or not desk.feeds.nested:
-            relative = relative.clamp(Vector2i.ZERO, source.size - Vector2i.ONE)
-        pixel = source.position + relative
-    return {"id":id, "uv":uv, "inside":inside, "pixel":pixel}
+    return _interaction.hit(id, point, drag, _locked())
 
 func point_for(pixel: Vector2) -> Vector2:
-    var uv := (pixel + Vector2(.5, .5) - Vector2(source.position)) / Vector2(source.size)
-    var point := display_rect.position + display_rect.size * uv
-    if _settle_progress < 1.:
-        var frame := presented_frame()
-        point = frame.position + (point - bounds.position) * frame.size / bounds.size
-    return point / density
+    return _interaction.point_for(pixel)
 
 func wants_gui(event: InputEventMouse) -> bool:
     if _drag:
@@ -859,71 +823,20 @@ func _can_resize_edges() -> bool:
     return not _locked() or space.can_restore_drag(id)
 
 func _edge_at(at: Vector2) -> Vector2:
-    if not _can_resize_edges() or not _resize_ok or not bounds.grow(_grip).has_point(at):
-        return Vector2.ZERO
-    if _cut_corner(at):
-        return (at - bounds.get_center()).sign()
-    var edge := Vector2.ZERO
-    # Do not steal the first or last row of actual app pixels.
-    if at.x < bounds.position.x + _border: edge.x = -1.
-    elif at.x >= bounds.end.x - _border: edge.x = 1.
-    # When the title is hidden, keep the actual top border available as a move handle.
-    if at.y < bounds.position.y + _border + minf(3., _header) and not (_header == 0. and _on_bar(at)): edge.y = -1.
-    elif at.y >= bounds.end.y - _border: edge.y = 1.
-    if edge.y and minf(absf(at.x - bounds.position.x), absf(at.x - bounds.end.x)) < 16.:
-        edge.x = signf(at.x - bounds.get_center().x)
-    if edge.x and minf(absf(at.y - bounds.position.y), absf(at.y - bounds.end.y)) < 16.:
-        edge.y = signf(at.y - bounds.get_center().y)
-    return edge
+    return _interaction.edge_at(at, _can_resize_edges(), _companion_grip())
 
-# Resolve in local pixels. Changing a Control's default cursor during
-# _input would recursively update hover, including on inactive windows.
+# Resolve in local pixels without recursively updating hover during input.
 func _get_cursor_shape(point: Vector2) -> Control.CursorShape:
-    var at := point + bounds.position - Vector2.ONE * _grip
-    var edge := _edge if _drag else _edge_at(at)
-    if edge.x and edge.y: return CURSOR_FDIAGSIZE if edge.x == edge.y else CURSOR_BDIAGSIZE
-    if edge.x: return CURSOR_HSIZE
-    if edge.y: return CURSOR_VSIZE
-    if _drag or _on_bar(at): return CURSOR_MOVE
-    return CURSOR_ARROW
+    return _interaction.cursor(point, _can_resize_edges(), _companion_grip())
 
 func handle(event: InputEventMouse) -> bool:
     var at := event.position * density
     if _drag:
         if event is InputEventMouseMotion:
             _motion(at)
-        if event is InputEventMouseButton and event.button_index == _drag_button and not event.pressed:
+        if event is InputEventMouseButton and not event.pressed and _interaction.release_matches(event.button_index):
             _motion(at)
-            var live := _wayland_drag()
-            if _edge == Vector2.ZERO and _settle_progress < 1.:
-                _settle_from.position += bounds.position - _from.position
-            _drag = false
-            if live: _resize_timer.stop()
-            if _edge == Vector2.ZERO:
-                var displays = desk.app.companions
-                displays.clear_app_drag()
-                if _managed() and _moved:
-                    var target := _app_drop(at)
-                    if not target.is_empty() and displays.move_app(id, target.output, target.at):
-                        return true
-                if not _grabbing_tile and (_moved or bounds.position != _from.position): centered = false
-                if _managed() and _moved:
-                    space.drop_title(id, at, _grabbing_tile, _from.position)
-                if not centered and not allocated.has_area(): _places[id] = bounds.position
-                if _managed() and _moved and not _grabbing_tile and not _locked():
-                    space.save_floating(id,bounds.position,_requested if _requested != Vector2i.ZERO else _full)
-            elif live and _preview == _from:
-                _restore_live_resize()
-            elif _preview != _from or (_mac and _mac_sent != Vector2i.ZERO):
-                centered = false
-                if _managed(): space.unsnap(id)
-                allocated = Rect2()
-                _restore_float.clear()
-                _restore.erase(id)
-                _request(_drag_client_size() if live else _client_size(_preview), _preview.position, live)
-                if _managed():
-                    space.save_floating(id,_places.get(id,bounds.position),_requested if _requested != Vector2i.ZERO else _full)
-            _visual.queue_redraw()
+            _release_drag(at)
         return true
     var frame_at := _frame_point(event.position)
     var edge := _edge_at(frame_at)
@@ -939,118 +852,104 @@ func handle(event: InputEventMouse) -> bool:
     return event is InputEventMouseButton
 
 func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
-    _restore_on_drag = _managed() and space.can_restore_drag(id)
-    var first := presented_frame()
-    _finish_settle()
-    _mac_original = _mac_size
-    _mac_sent = Vector2i.ZERO
-    _mac_next = 0
-    _drag = true
-    _drag_button = button
-    _edge = edge
-    _start = at
-    _grabbing_tile = _locked()
-    _moved = false
-    _free_drag = allocated
-    _from = first if _restore_on_drag else bounds
-    _preview = bounds
-    if _wayland_drag():
-        _resize_timer.stop()
-        _wayland_origin = _requested if _requested != Vector2i.ZERO else _full
-        _wayland_inset = _full - source.size
-        if _requested == Vector2i.ZERO: _wayland_target = Vector2i.ZERO
-        _wayland_next = 0
+    var restore: bool = _managed() and space.can_restore_drag(id)
+    var locked := _locked()
+    if edge != Vector2.ZERO:
+        _finish_settle()
+    elif in_transition() and not locked and not restore:
+        var first := presented_frame()
+        var client := _presented_client
+        _place(_interaction.anchored_position(at, first))
+        settle_from(first, client)
+    _interaction.begin_drag(at, edge, button, _managed(), locked, restore)
+    if _wayland_drag(): _resize_timer.stop()
 
-func _motion(at: Vector2) -> void:
-    var delta := (at - _start).round()
-    if _restore_on_drag:
-        if delta.length_squared() < 9.: return
-        # Map the press across the restored frame so the drag keeps its grip.
-        var previous := _from
-        var anchor := ((_start - _from.position) / _from.size.max(Vector2.ONE)).clamp(Vector2.ZERO,Vector2.ONE)
-        var start := _start
-        var edge := _edge
-        _drag = false
-        space.restore_drag(id)
-        if edge == Vector2.ZERO: _place(start - bounds.size * anchor)
-        begin_drag(start,edge,_drag_button)
-        if edge == Vector2.ZERO: settle_from(previous)
-    if _edge == Vector2.ZERO:
-        if _managed():
-            if not _moved and delta.length_squared() < 9.: return
-            _moved = true
-            var target := _app_drop(at)
-            desk.app.companions.preview_app_drag(self, target)
-            if target.is_empty(): space.preview_title(id,at,_grabbing_tile)
-            else: space.cancel_preview()
-        if not _grabbing_tile: _place(_from.position + delta)
-        return
-    var min_size := Vector2(160., 90.) + _decoration_size()
-    var room := _room()
-    var first := (_from.position + _edge.min(Vector2.ZERO).abs() * delta).clamp(room.position, _from.end - min_size)
-    var last := (_from.end + _edge.max(Vector2.ZERO) * delta).clamp(first + min_size, room.end)
-    var frame := Rect2(first, last - first)
-    if _wayland_drag():
-        if frame == _preview: return
-        _preview = frame
-        refit(true)
-        var delay := _wayland_next - Time.get_ticks_msec()
-        if delay <= 0: _flush_live_resize()
-        elif _resize_timer.is_stopped(): _resize_timer.start(delay * .001)
-        return
-    _preview = frame
-    if _mac and (_preview != _from or _mac_sent != Vector2i.ZERO):
-        _mac_size = _client_size(_preview)
-        refit(true)
-        var now := Time.get_ticks_msec()
-        if now >= _mac_next and _mac_size != _mac_sent:
-            _mac_next = now + 50
-            _send_size(_mac_size)
+func _release_drag(at: Vector2) -> void:
+    var result: Dictionary = _interaction.release()
+    if _resize_timer: _resize_timer.stop()
+    if result.has("title"):
+        var displays = desk.app.companions
+        displays.clear_app_drag()
+        if result.moved:
+            var target := _app_drop(at, result.anchor)
+            if not target.is_empty() and displays.move_app(id, target.output, target.at): return
+        if result.unpin: centered = false
+        if result.moved: space.drop_title(id, at, result.tile, result.origin)
+        if not centered and not allocated.has_area(): _places[id] = bounds.position
+        if result.moved and not result.tile and not _locked():
+            space.save_floating(id, bounds.position, _saved_pixels())
+    elif result.has("revert"):
+        if result.revert != Vector2i.ZERO: _send_size(result.revert, true, true)
+        refit()
+    elif result.has("pixels"):
+        centered = false
+        if _managed(): space.unsnap(id)
+        allocated = Rect2()
+        _restore_float.clear()
+        _restore.erase(id)
+        _request(result.pixels, result.at, result.live)
+        if _managed(): space.save_floating(id, _places.get(id, bounds.position), _saved_pixels())
     _visual.queue_redraw()
 
-func _app_drop(at: Vector2) -> Dictionary:
-    var anchor := ((_start - _from.position) / _from.size.max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2.ONE)
+func _motion(at: Vector2) -> void:
+    var step: String = _interaction.motion(at, Time.get_ticks_msec())
+    if step == "Restore":
+        # Detach before reflow so a synchronous refit cannot cancel the new grab.
+        var previous := presented_frame()
+        var client := _presented_client
+        var press: Dictionary = _interaction.detach()
+        space.restore_drag(id)
+        if press.edge == Vector2.ZERO: _place(_interaction.anchored_position(press.point, press.original))
+        begin_drag(press.point, press.edge, press.button)
+        if press.edge == Vector2.ZERO: settle_from(previous, client)
+        step = _interaction.motion(at, Time.get_ticks_msec())
+    match step:
+        "Move", "Swap":
+            if _managed():
+                var target := _app_drop(at, _interaction.anchor())
+                desk.app.companions.preview_app_drag(self, target)
+                if target.is_empty(): space.preview_title(id, at, step == "Swap")
+                else: space.cancel_preview()
+            if step == "Move": _apply_position()
+        "Live":
+            refit(true)
+            _flush_live_resize()
+        "Mac", "MacSend":
+            refit(true)
+            if step == "MacSend": _send_size(_interaction.local_size())
+            _visual.queue_redraw()
+        "Outline":
+            _visual.queue_redraw()
+
+func _app_drop(at: Vector2, anchor: Vector2) -> Dictionary:
     return desk.app.companions.app_drop_target(get_window(), at / density, anchor, bounds.size / density)
 
 func _wayland_drag() -> bool:
-    return _resize_timer != null and _drag and _edge != Vector2.ZERO and not _restore_on_drag
-
-func _drag_client_size() -> Vector2i:
-    return Vector2i(content_area(_preview).size) + _wayland_inset
+    return _interaction.live_drag()
 
 func _flush_live_resize() -> void:
-    if not _wayland_drag() or not _resize_ok: return
-    var now := Time.get_ticks_msec()
-    if now < _wayland_next:
-        _resize_timer.start((_wayland_next - now) * .001)
+    var delay: int = _interaction.resize_delay(Time.get_ticks_msec())
+    if delay < 0: return
+    if delay > 0:
+        if _resize_timer.is_stopped(): _resize_timer.start(delay * .001)
         return
     _resize_timer.stop()
-    _wayland_next = now + LIVE_RESIZE_INTERVAL_MS
-    _send_size(_drag_client_size(), false, true)
-
-func _restore_live_resize() -> void:
-    _resize_timer.stop()
-    if _wayland_target != Vector2i.ZERO and _wayland_target != _wayland_origin:
-        _send_size(_wayland_origin, true, true)
-    refit()
+    _send_size(_interaction.drag_pixels(), false, true)
 
 func cancel() -> bool:
     _button_down = false
     hide_edge_actions()
-    if not _drag:
-        return false
-    var live := _wayland_drag()
-    _drag = false
+    if not _drag: return false
+    var rollback: Dictionary = _interaction.cancel()
+    if is_instance_valid(window_space): window_space.frame_cancelled(id)
+    if _resize_timer: _resize_timer.stop()
     desk.app.companions.clear_app_drag()
     _finish_settle()
-    allocated = _free_drag
+    allocated = rollback.allocated
     if _managed(): space.cancel_preview()
-    if _mac and _edge != Vector2.ZERO:
-        _mac_size = _mac_original
-        if _mac_sent != Vector2i.ZERO: _send_size(_client_size(_from))
-        refit()
-    if live: _restore_live_resize()
-    _place(allocated.position if _restore_on_drag else _from.position)
+    if rollback.pixels != Vector2i.ZERO: _send_size(rollback.pixels, rollback.live, rollback.live)
+    if rollback.refit: refit()
+    _place(rollback.at)
     _visual.queue_redraw()
     return true
 
@@ -1061,56 +960,52 @@ func place_floating(at: Vector2, pixels: Vector2i, animate := false) -> bool:
     if pixels != Vector2i.ZERO and (not _resize_ok or not _send_size(pixels)): return false
     centered = false
     var first := presented_frame()
+    var client := _presented_client
     _places[id] = at
-    _place(at)
-    if animate: settle_from(first)
-    space.save_floating(id,at,_requested if _requested != Vector2i.ZERO else _full)
+    if not animate: _finish_settle()
+    if pixels != Vector2i.ZERO: refit()
+    else: _place(at)
+    if animate: settle_from(first, client)
+    space.save_floating(id, at, _saved_pixels())
     return true
 
+func _saved_pixels() -> Vector2i:
+    var requested := _requested
+    return requested if requested != Vector2i.ZERO else _full
+
 func _client_size(frame: Rect2) -> Vector2i:
-    return Vector2i(content_area(frame).size) + _full - source.size
+    return _interaction.client_size(frame)
 
 func _toggle_size() -> void:
     if _managed():
         space.zoom(id)
         return
+    var first := presented_frame()
+    var client := _presented_client
     if _restore.has(id):
         var old: Dictionary = _restore[id]
         _restore.erase(id)
         _request(old.pixels, old.at)
     else:
-        _restore[id] = {"pixels": _mac_size if _mac_size != Vector2i.ZERO else _full, "at": _restore_position()}
+        _restore[id] = {"pixels": _interaction.local_size(), "at": _restore_position()}
         var room := _room()
         _request(_client_size(room), room.position)
+    settle_from(first, client)
 
 func _request(pixels: Vector2i, at: Vector2, live := false) -> void:
     if not _send_size(pixels, false, live): return
-    if _mac: _mac_size = pixels
+    _interaction.set_local_size(pixels)
     if not centered: _places[id] = at
     refit()
 
 func _send_size(pixels: Vector2i, refresh_size := false, live := false) -> bool:
-    if _mac:
-        if pixels == _mac_sent: return true
-        var result: Dictionary = desk.feeds.resize_client(id,pixels)
-        if result.has("error"):
-            warn(result.error)
-            return false
-        _mac_sent = pixels
-        return true
-    if live and pixels == _wayland_target: return true
-    if not live: _wayland_target = Vector2i.ZERO
-    if refresh_size or pixels != _full or (_requested != Vector2i.ZERO and _requested != pixels):
-        var waiting := _requested != Vector2i.ZERO
-        var reply: Dictionary = desk.feeds.resize_client(id, pixels)
-        if reply.has("error"):
-            _restore.erase(id)
-            warn(reply.error)
-            return false
-        _requested = Vector2i(reply.get("width", pixels.x), reply.get("height", pixels.y))
-        if live: _wayland_target = _requested
-        if _requested == _full and not (live and waiting):
-            _requested = Vector2i.ZERO
-        _waiting_until = Time.get_ticks_msec() + 1800
-        if not space and not _close_dialog.is_valid(): desk.await_resize()
+    if not _interaction.needs_request(pixels, refresh_size, live): return true
+    var reply: Dictionary = desk.feeds.resize_client(id, pixels)
+    if reply.has("error"):
+        if not _mac: _restore.erase(id)
+        warn(reply.error)
+        return false
+    var target := pixels if _mac else Vector2i(reply.get("width", pixels.x), reply.get("height", pixels.y))
+    _interaction.accepted(target, live, Time.get_ticks_msec())
+    if not _mac and not space and not _close_dialog.is_valid(): desk.await_resize()
     return true

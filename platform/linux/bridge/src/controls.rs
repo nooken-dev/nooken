@@ -111,13 +111,17 @@ impl Controls<'_> {
             }
 
             LockProvider { value } => {
+
                 if !matches!(value, "system" | "puffin-bay" | "omarchy" | "swaylock" | "custom") {
                     return Err(INVALID.into());
                 }
+
                 let program = self.lock_program().filter(|_| self.session().is_some()).ok_or(UNAVAILABLE)?;
+
                 self.call(&program, &["--set-provider", value])
                     .map_err(|_| "This lock screen is unavailable. Check the desktop locker and PAM setup.")?;
                 return Ok(json!({"lock_screen":self.lock_status(&program)?, "can_suspend":self.allowed("CanSuspend")}));
+
             }
 
             Lock {} => {
@@ -128,8 +132,10 @@ impl Controls<'_> {
                     (self.command)(&program, &["--game-lock"], Some(b""), Duration::from_secs(5))
                         .map_err(|_| "The selected locker could not lock this session.")?;
                 } else {
-                    self.call(LOGIN, &["lock-session", &id]).map_err(|_| "Could not lock this session.")?;
+                    self.call(LOGIN, &["lock-session", &id])
+                        .map_err(|_| "Could not lock this session.")?;
                 }
+
                 return Ok(json!({"action":"lock", "success":true}));
 
             }
@@ -158,7 +164,10 @@ impl Controls<'_> {
     }
 
     fn lock_status(&self, program: &str) -> Result<Value, String> {
-        let data = self.call(program, &["--status"]).map_err(|_| "Could not read the desktop lock screen setting.")?;
+        let data = self
+            .call(program, &["--status"])
+            .map_err(|_| "Could not read the desktop lock screen setting.")?;
+
         serde_json::from_str(&data).map_err(|_| "Could not read the desktop lock screen setting.".into())
     }
 
@@ -221,6 +230,7 @@ impl Controls<'_> {
             status["can_suspend"] = json!(local && self.allowed("CanSuspend"));
             status["can_restart"] = json!(local && self.allowed("CanReboot"));
             status["can_shutdown"] = json!(local && self.allowed("CanPowerOff"));
+
             if local && let Some(program) = self.lock_program() {
                 status["lock_screen"] = self.lock_status(&program).unwrap_or(Value::Null);
             }
@@ -436,14 +446,19 @@ impl Controls<'_> {
         }
 
         if verb == "suspend" {
+
             // The selected locker must acknowledge the compositor lock before
             // we ask logind to suspend. Older players still ship with swaylock.
             let program = self.lock_program();
+
             let (program, args): (&str, &[&str]) = match &program {
                 Some(path) => (path, &["--ready"]),
                 None => (LOCKER, &["-f", "-c", "153f40"]),
             };
-            (self.command)(program, args, Some(b""), Duration::from_secs(5)).map_err(|_| "Could not lock the screen. Sleep was cancelled.")?;
+
+            (self.command)(program, args, Some(b""), Duration::from_secs(5))
+                .map_err(|_| "Could not lock the screen. Sleep was cancelled.")?;
+
         }
 
         self.call(SYSTEMCTL, &["--no-ask-password", "--check-inhibitors=yes", verb])

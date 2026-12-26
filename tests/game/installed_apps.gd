@@ -61,9 +61,9 @@ func launch_letter() -> bool:
     await keyboard(KEY_Z,true)
     var id := await ready_slot(kind,owner)
     if id < 0: return false
-    var task: Node = space.dock.find_child("Window"+str(id),true,false)
-    var badge: Node = task.find_child("AppShortcutBadge",true,false) if task else null
-    check(badge and badge.get_child(0).text == "⌃Z","The reassigned combination launches from the island and appears on the running app")
+    var task := space.dock.find_child("Window"+str(id),true,false) as Button
+    check(task and task.get_meta("app_key","") == "Ctrl + Z" and "Ctrl + Z" in task.accessibility_name
+        and "Ctrl + Z" in task.tooltip_text, "The dock exposes the reassigned launch shortcut to the pointer and screen readers")
     feeds.close_app(id)
     DirAccess.remove_absolute(desktops.path_join("letter-calculator.desktop"))
     await pause(.45)
@@ -256,10 +256,16 @@ func run_desks():
     await pause(.32)
     var browser: String = space.browser(space.sessions.for_desk("shore"))
     for entry in [["DeskBrowser",browser],["DeskT3","t3"],["DeskCode","editor"],["DeskTerminal","terminal"],
-            ["DeskCodex","codex"],["DeskOpenCode","opencode"]]:
+            ["DeskCodex","codex"],["DeskOpenCode","opencode"],["DeskClaude","claude"]]:
         var item := Apps.choice(entry[1])
         var button: Node = game.ui.find_child(entry[0],true,false)
-        var textures := button.find_children("*","TextureRect",true,false) if button else []
+        if not Apps.available(entry[1]):
+            check(button == null, "The computer hides the unavailable " + entry[1] + " shortcut")
+            continue
+        if not button:
+            check(false, "The computer offers the installed " + entry[1] + " shortcut")
+            continue
+        var textures := button.find_children("*","TextureRect",true,false)
         var expected: Texture2D = game.ui.badge(item[2])
         check(not textures.is_empty() and textures[0].texture==expected
             and desk.controls.window_icon({"kind":entry[1]})==expected,
@@ -316,8 +322,21 @@ func run_desks():
     await leave_hosted_app()
     await pause(.22)
     await keyboard(KEY_L,true)
+    var shared := await ready_slot("firefox","")
+    if shared < 0: return
+    check(shared != chrome and feeds.info(chrome).token == token,
+        "Ctrl + L uses the shared island browser without replacing the desk browser")
+    space.close_app(shared)
+    var deadline := Time.get_ticks_msec() + 6000
+    while feeds.info(shared).get("state","closed") != "closed" and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(feeds.info(shared).get("state","closed") == "closed", "The shared browser closes independently")
+    game.open("computer",{"id":"shore"})
     await pause(.3)
-    check(feeds.active==chrome and feeds.info(chrome).token==token and space.all_windows().size()==1,"Ctrl + L on the island reuses this desk's chosen browser")
+    if not await tap_named(game.ui,"DeskBrowser"): return
+    var resumed := await ready_slot("chrome",computer_profile("shore"))
+    check(resumed == chrome and feeds.info(chrome).token == token and space.all_windows().size() == 1,
+        "The computer resumes exactly its own preferred browser")
     game.open("launcher")
     await process_frame
     await type_query("firefox")
@@ -337,16 +356,19 @@ func run_desks():
     await shot("browsers")
     game.open("launcher")
     await process_frame
-    # A background worker can finish while the launcher is open. That
-    # refreshes the shelf, and should leave the current choice untouched.
+    # A background application scan can rebuild the dock while the launcher
+    # is open. The active search must keep the same input field and focus.
     var finder = game.modules.quick_find
     var query: LineEdit = finder.query
-    space.dock._unread += 1
+    var previous_revision := Apps.revision
+    fixture("qa-refresh","QA Refresh Calculator","/usr/bin/galculator")
+    library.refresh()
+    if not await finished_scan(): return
     space.dock.refresh()
     await pause(.12)
-    check(game.mode=="quick_find" and finder.query==query and query.has_focus(),"A background status change leaves the Launcher focused")
-    space.dock._unread -= 1
-    space.dock.refresh()
+    check(Apps.revision > previous_revision and not Apps.matches("QA Refresh Calculator").is_empty(),
+        "The application catalog changes while the launcher is open")
+    check(game.mode=="quick_find" and finder.query==query and query.has_focus(),"A background scan leaves the Launcher focused")
     if not await tap_named(game.ui,"LaunchGrid"):
         await shot("missing-new-apps")
         return
@@ -398,7 +420,7 @@ func run_desks():
     if not await tap_named(space,"Window"+str(dynamic)):return
     check(feeds.active==dynamic,"Discovered app restores from dock")
     await leave_hosted_app()
-    game.open("app_library")
+    game.open("app_library",{"computer":"shore"})
     if not await finished_scan():return
     await type_word("mussel")
     if library._results.size()!=1:
@@ -412,25 +434,32 @@ func run_desks():
     await keyboard(KEY_9)
     await pause(.4)
     await shot("x11")
-    feeds.close_app(dynamic)
-    await pause(.4)
-    game.open("app_library")
+    check(feeds.info(chrome).token==token and await title_has(chrome,"Puffin scrolled",2.),"The first browser session survived every switch")
+    # Park real programs while they are still installed, then simulate a
+    # removable volume going away between Save and close and Resume.
+    var owner := computer_profile("shore")
+    var parked: bool = await space.window_session.park([owner])
+    check(parked and space.windows_at(owner).is_empty(), "Saving the computer closes its Wayland and X11 clients")
+    if not parked: return
+    check(space.window_session.saved_app(owner,kind,0), "The computer remembers the installed calculator")
+    game.open("app_library",{"owner":owner})
     if not await finished_scan():return
     DirAccess.remove_absolute(desktops.path_join("puffin-launcha.desktop"))
     await keyboard(KEY_F5)
     if not await finished_scan():return
     check(not Apps.available(kind) and feeds.launch(kind,computer_profile("shore")).has("error"),"Refresh removes a deleted app and rejects a stale ID")
     check(feeds.launch("xdg-"+"a".repeat(32),computer_profile("shore")).has("error"),"No forged app ID")
-    check(feeds.info(chrome).token==token and await title_has(chrome,"Puffin scrolled",2.),"The first browser session survived every switch")
     game.close_all()
-    # Re-saving a layout must preserve installed-app references even when a
-    # program is temporarily missing (e.g. a removable development volume).
-    var project: String = game.db.projects.keys()[0]
-    game.db.projects[project].app_set = {"apps":["chrome",kind],"tiled":true}
-    game.open("corner_preset",{"key":project})
-    if not await finished_scan():return
-    if not await tap_named(game.ui,"PresetFloating"):return
-    if not await tap_named(game.ui,"SaveSet"):return
-    var saved: Dictionary = game.db.projects[project].app_set
-    check(saved.apps == ["chrome",kind] and not saved.tiled,"Re-saving a preset preserves references to missing programs")
-    game.close_all()
+    space.window_session.capture()
+    check(space.window_session.saved_app(owner,kind,0), "Refreshing a saved session preserves a temporarily missing program")
+    space.window_session.resume(owner)
+    var until := Time.get_ticks_msec() + 16000
+    while Time.get_ticks_msec() < until:
+        var live: Array = space.windows_at(owner).filter(func(info): return info.state == "live")
+        if live.any(func(info): return info.kind == reef): break
+        await process_frame
+    var restored: Array = space.windows_at(owner)
+    check(restored.any(func(info): return info.kind == reef and info.state == "live")
+        and not restored.any(func(info): return info.kind == kind),
+        "Resume skips the missing program and reopens the installed X11 calculator")
+    check(space.window_session.saved_app(owner,kind,0), "A successful resume preserves the missing entry for later")

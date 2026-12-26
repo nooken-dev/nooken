@@ -5,12 +5,30 @@ from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 
 from scripts import ui_pixels_report as report
-from scripts.ui_pixels import DEFAULT_CASES, read_cases
+from scripts.ui_pixels import DEFAULT_CASES, capture_environment, read_cases
+
+
+class CaptureEnvironmentTests(unittest.TestCase):
+    def test_last_window_uses_a_disposable_noninteractive_shell(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            config = work / "user" / "kitty.conf"
+            config.parent.mkdir()
+            config.write_text("confirm_os_window_close 1\n")
+            args = SimpleNamespace(project=work, compositor_library=None, vulkan_icd=None, drm_device=None)
+            with patch.dict("os.environ", {"KITTY_CONFIG_DIRECTORY": str(config.parent)}):
+                env = capture_environment(work, args)
+            self.assertEqual(config.read_text(), "confirm_os_window_close 1\n")
+            isolated = Path(env["KITTY_CONFIG_DIRECTORY"])
+            self.assertEqual(isolated, Path(env["XDG_CONFIG_HOME"]) / "kitty")
+            self.assertEqual((isolated / "kitty.conf").read_text(), "confirm_os_window_close 0\n")
 
 
 class PixelReportTests(unittest.TestCase):

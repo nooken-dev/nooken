@@ -446,6 +446,31 @@ impl Client {
     }
 }
 
+/// Test profiles share the player's WSL installation but must only transfer
+/// clipboard offers between their private Wayland clients.
+fn host_session(present: impl Fn(&str) -> bool) -> bool {
+    present("WSL_DISTRO_NAME")
+        && !["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA", "PUFFIN_QA_PROFILES"]
+            .into_iter()
+            .any(present)
+}
+
+/// Allow the Windows helper only in an interactive WSL player.
 pub(super) fn enabled() -> bool {
-    std::env::var_os("WSL_DISTRO_NAME").is_some() && Path::new(POWERSHELL).is_file()
+    host_session(|key| std::env::var_os(key).is_some()) && Path::new(POWERSHELL).is_file()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::host_session;
+
+    #[test]
+    fn disposable_profiles_never_read_or_write_the_windows_clipboard() {
+        assert!(!host_session(|_| false));
+        assert!(host_session(|key| key == "WSL_DISTRO_NAME"));
+
+        for profile in ["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA", "PUFFIN_QA_PROFILES"] {
+            assert!(!host_session(|key| key == "WSL_DISTRO_NAME" || key == profile));
+        }
+    }
 }

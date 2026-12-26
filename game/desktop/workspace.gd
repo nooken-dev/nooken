@@ -23,7 +23,6 @@ var sessions := Sessions.new()
 var places := preload("res://desktop/window_places.gd").new()
 var window_session := preload("res://desktop/window_session.gd").new()
 var native_windows := preload("res://desktop/native_windows.gd").new()
-var _starting: Dictionary[String,int] = {}
 var views := {}
 var showing := false
 var computer := ""
@@ -32,39 +31,51 @@ var follows_default := true
 var tiled: bool:
     get: return layout_name != "floating"
 var tiles := preload("res://desktop/window_tiles.gd").new()
-var fullscreen_id := -1
+# The scene keeps the native object's order and anchors by reference. A tile
+# command, restored preference and focus change all see the same state.
+var _desktop = ClassDB.instantiate(&"LandsideDesktop")
+var fullscreen_id: int:
+    get: return _desktop.fullscreen()
+    set(value): _desktop.set_fullscreen(value)
 var pages := preload("res://desktop/workspaces.gd").new()
 var keys = preload("res://desktop/desktop_keys.gd").new()
 var app_keys = preload("res://desktop/app_key_shortcuts.gd").new()
 var palette = preload("res://desktop/desktop_palette.gd").new()
 var _backdrop: CanvasLayer
 var ratio := .5
-var zoomed := -1
-var _agent_view := -1
-var _panel_view := -1
+var zoomed: int:
+    get: return _desktop.maximized()
+    set(value): _desktop.set_maximized(value)
+var _agent_view: int:
+    get: return _desktop.agent()
+var _panel_view: int:
+    get: return _desktop.panel()
 var _blank
-var _order: Array[int] = []
-var _front := {}
+var _order: Array[int] = _desktop.ordering()
+var _front: Dictionary[String, int] = _desktop.focus_history()
 # Store edges instead of pixel bounds so snaps survive DPI and display changes.
-var _snaps: Dictionary[int,Vector2] = {}
+var _snaps: Dictionary[int,Vector2] = _desktop.anchors()
 var _guide: Panel
 var _hovered_title: Label
 var _split := false
 var _next_check := 0
-var _membership := ""
-var _bound := {}
 var _scroll_strip: RefCounted
-var _scroll_tween: Tween
+var _scroll_motion = ClassDB.instantiate("LandsideScrollMotion")
+var _visible_tiles: Array[int] = []
+var _expansion := preload("res://desktop/window_expansion.gd").new()
 var _scroll_offset := 0.
 var _scroll_target := 0.
-var _pan_from := 0.
-var _pan_offset := 0.
-var _niri_drag := false
+var _niri_drag: bool:
+    get: return _scroll_strip != null and _scroll_strip.panning()
+
+func _ready() -> void:
+    set_process(false)
 
 func setup(controller) -> void:
     desk = controller
     feeds = desk.feeds
     _blank = desk.flat
+    _expansion.settled.connect(desk.app.sync_world_render)
     name = "Workspace"
     mouse_filter = MOUSE_FILTER_IGNORE
     U.fill(self)
@@ -108,12 +119,8 @@ func density() -> Vector2:
     return Vector2(get_window().size) / get_viewport().get_visible_rect().size
 
 func room() -> Rect2:
-    var margin := Vector2.ONE * Layout.margin()
-    var extent := Vector2(get_window().size) - margin * 2.
-    var reserved := ceilf(dock.reserved_height() * density().y)
-    extent.y -= reserved
-    if dock.edge == "top": margin.y += reserved
-    return Rect2(margin, extent.max(Vector2(160,120)))
+    return ClassDB.class_call_static(&"LandsideDesktop", &"work_area", Vector2(get_window().size),
+        Layout.margin(), dock.reserved_height() * density().y, dock.edge == "top")
 
 func set_dock_position(edge: String) -> void:
     set_dock_preference("position",edge)
@@ -129,7 +136,7 @@ func set_dock_preference(key: String, value: String) -> void:
     if value == dock.preference(key): return
     desk.app.db.settings["dock_"+key] = value
     dock.apply_config()
-    reflow()
+    reflow(false, true)
     desk.app.db.remember()
 
 func set_dock_items(entries: Variant) -> void:
@@ -138,7 +145,7 @@ func set_dock_items(entries: Variant) -> void:
     if entries == null: settings.erase("dock_items")
     else: settings.dock_items = Dock.Items.clean(entries)
     dock.apply_config()
-    reflow()
+    reflow(false, true)
     desk.app.db.remember()
 
 func tile_gap() -> float:
@@ -146,12 +153,6 @@ func tile_gap() -> float:
 
 func compact_agent(id: int) -> bool:
     return id >= 0 and _agent_view == id and fullscreen_id != id and Apps.AGENTS.has(feeds.info(id).get("kind",""))
-
-func _agent_frame() -> Rect2:
-    var area := room()
-    var fraction := Config.vector2("desktop.layout", "agent_window_fraction", AGENT_WINDOW_SCALE)
-    var extent := (area.size * fraction.clamp(Vector2(.3, .3), Vector2.ONE)).round()
-    return Rect2((area.get_center() - extent * .5).round(), extent)
 
 func default_layout() -> String:
     var value = Config.preferred(desk.app.db.settings, "desktop.layout", "default_window_layout", "dwindle", tiles.MODES)
@@ -236,30 +237,15 @@ func select_computer(owner: String) -> bool:
 
 func remember_focus(id: int) -> void:
     var info: Dictionary = feeds.info(id)
-    if info.get("state") == "starting":
-        _starting[info.token] = id
-        return
-    _starting.erase(info.get("token",""))
-    if info.get("state") != "live" or not belongs(info,computer): return
+    if not _desktop.track_start(id,info) or not belongs(info,computer): return
     if id != _agent_view and desk.app.modules.has("quick_find"):
         desk.app.modules.quick_find.usage.use_app(info.kind)
-    _front[computer] = id
+    _desktop.remember(computer, id)
     if sessions.remember(info): desk.app.db.remember(true)
+
 func all_windows() -> Array:
-    # Detached windows remain live on the compositor between screen bindings.
-    var clients: Array = feeds.windows().filter(func(info):
-        return Apps.running(info) and not info.get("picture", false) and sessions.available(info.get("computer","")))
-    # The compositor maps random process tokens. Preserve physical screen
-    # order in the picker and a stable order for windows with no screen.
-    var slots := {}
-    for id: int in feeds.clients:
-        slots[feeds.info(id).get("token","")] = id
-    clients.sort_custom(func(a,b):
-        var first: int = slots.get(a.token,-1)
-        var second: int = slots.get(b.token,-1)
-        if first != second: return first >= 0 and (second < 0 or first < second)
-        return sessions.profile_id(a) < sessions.profile_id(b))
-    return clients
+    var clients: Array = _desktop.list_windows(feeds.windows(),feeds.clients)
+    return clients.filter(func(info): return sessions.available(info.get("computer","")))
 
 func windows_at(owner: String) -> Array:
     return all_windows().filter(func(info): return belongs(info,owner))
@@ -277,16 +263,13 @@ func hidden(id: int) -> bool:
     return feeds.info(id).get("suspended",false)
 
 func ids(owner: String, include_minimized := true) -> Array[int]:
-    var result: Array[int] = []
+    var candidates: Array[int] = []
     for id: int in desk.screens:
         if desk.app.companions.has_app(id): continue
-        if belongs(feeds.info(id),owner) and (include_minimized or not hidden(id)):
-            if id not in _order: _order.append(id)
-    for id in _order:
-        if desk.app.companions.has_app(id): continue
-        if desk.screens.has(id) and belongs(feeds.info(id),owner) and (include_minimized or not hidden(id)):
-            result.append(id)
-    return result
+        var info: Dictionary = feeds.info(id)
+        if belongs(info,owner) and (include_minimized or not info.get("suspended",false)):
+            candidates.append(id)
+    return _desktop.ordered(candidates)
 
 func slot_for(token: String) -> int:
     for id: int in feeds.clients:
@@ -298,14 +281,16 @@ func _empty(id: int) -> bool:
 
 func _free(preferred := -1) -> int:
     desk.prepare_screens()
-    if _empty(preferred): return preferred
-    for id: int in desk._local_ids():
-        if id != desk.layout.pending and _empty(id): return id
+    var empty: Array[int] = []
     for id: int in desk.screens:
-        if id != desk.layout.pending and _empty(id):
-            desk.screens[id].area = desk.app.db.area
-            desk.screens[id].global_transform = desk._default_pose(id)
-            return id
+        if _empty(id): empty.append(id)
+    var local: Array[int] = desk._local_ids()
+    var next: int = ClassDB.class_call_static(&"LandsideDesktop", &"free_screen", empty, local, preferred, desk.layout.pending)
+    if next >= 0:
+        if next != preferred and next not in local:
+            desk.screens[next].area = desk.app.db.area
+            desk.screens[next].global_transform = desk._default_pose(next)
+        return next
     var before: int = desk.selected
     var free: int = desk.add_screen()
     desk.selected = before
@@ -313,8 +298,8 @@ func _free(preferred := -1) -> int:
 
 func pick(owner: String) -> void:
     var active := ids(owner)
-    var slot: int = desk.selected if desk.selected in active else _front.get(owner,-1)
-    if slot not in active: slot = active.front() if active else _free()
+    var slot: int = _desktop.choose(owner, active, desk.selected)
+    if slot < 0: slot = _free()
     if select_computer(owner): desk.pick_window(slot)
 
 func switch_to(owner: String) -> void:
@@ -327,8 +312,7 @@ func switch_to(owner: String) -> void:
             return
         pick(owner)
         return
-    var last: int = _front.get(owner,-1)
-    desk.focus_screen(last if last in choices else choices[0])
+    desk.focus_screen(_desktop.choose(owner, choices, -1))
 
 func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
     var kind := browser(owner)
@@ -433,44 +417,23 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if target.has("link"): args.link = target.link
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
-    var singleton := shared and browser_app
-    var fresh: bool = (extra and not singleton) or target.has("relative") or (not browser_app and args.has("url"))
-    var exact := 0 if singleton else int(target.get("instance",-1))
-    var used := {}
-    for item: Dictionary in windows_at(owner):
-        if item.get("kind") == kind:
-            var profile := int(item.get("instance",0))
-            if not used.has(profile) or not item.has("opener"): used[profile] = item.token
-    if not fresh:
-        # An explicit restore never opens a different profile, even if that
-        # would be the only other running window of the same application.
-        if exact < 0:
-            for recent: Dictionary in sessions.recent(session_owner):
-                if recent.kind == kind and used.has(int(recent.instance)):
-                    exact = int(recent.instance)
-                    break
-            if exact < 0 and used: exact = int(used.keys().min())
-            if exact < 0:
-                for recent: Dictionary in sessions.recent(session_owner):
-                    if recent.kind == kind and Apps.valid(recent):
-                        exact = int(recent.instance)
-                        break
-        if used.has(exact) and not (args.has("url") or args.has("link") or args.has("target") or args.has("new_window")):
-            # Opening an app set can collect its profiles in a single view.
-            if target.get("together",false):
-                var existing := slot_for(used[exact])
-                pages.place(existing,pages.at_desk(owner),owner)
-                tiles.retile(existing)
-            if target.get("background",false): return true
-            return select_computer(owner) and attach(used[exact],preferred)
-    var reused := not fresh and used.has(exact)
-    var slot: int = slot_for(used[exact]) if reused else -1
+    var plan: Dictionary = window_session.resolve_launch(kind,owner,int(target.get("instance",-1)),extra,args)
+    if not plan:
+        _warn(L10n.text("This app or computer is unavailable. Refresh All apps and try again."))
+        return false
+    if plan.has("focus"):
+        # Opening an app set can collect its profiles in a single view.
+        if target.get("together",false):
+            var existing := slot_for(plan.focus)
+            pages.place(existing,pages.at_desk(owner),owner)
+            tiles.retile(existing)
+        if target.get("background",false): return true
+        return select_computer(owner) and attach(plan.focus,preferred)
+    var slot := slot_for(plan.token) if plan.has("token") else -1
     if slot < 0: slot = _free(preferred)
-    var instance := maxi(exact,0)
-    if fresh:
-        while used.has(instance): instance += 1
+    var instance: int = plan.instance
     if browser_app and not shared and not args.has("url") and not args.has("target"):
-        args.restore_session = not fresh and window_session.saved_app(owner,kind,instance)
+        args.restore_session = not plan.fresh and window_session.saved_app(owner,kind,instance)
     # Keep the usual shared T3 profile in slot zero. Additional T3 instances
     # use the same numbered profiles as scoped desks so Electron can start them.
     if kind == "t3" and instance > 0: args.shared = false
@@ -479,7 +442,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         _warn(reply.error)
         return false
     if target.get("background",false):
-        if reused: return true
+        if plan.has("token"): return true
         var bound: Dictionary = desk.bind_window(slot,reply.token,false)
         if bound.has("error"):
             _warn(bound.error)
@@ -537,13 +500,9 @@ func forget(id: int) -> void:
     if views.has(id):
         views[id].clear()
         views[id].forget(id)
-    _bound.erase(id)
-    _snaps.erase(id)
-    _order.erase(id)
+    _desktop.forget(id)
     tiles.remove(id)
     pages.forget(id)
-    if zoomed == id: zoomed = -1
-    if _panel_view == id: _panel_view = -1
     _next_check = 0
 
 func _view(id: int):
@@ -555,10 +514,9 @@ func _view(id: int):
         views[id] = node
     var info: Dictionary = feeds.info(id)
     var window = views[id]
-    if _bound.get(id) != info.token:
+    if _desktop.bind_client(id, info.token):
         window.clear()
         window.forget(id)
-        _bound[id] = info.token
         window.pending_place = places.floating(id)
     if window.id != id: window.open(id,desk.screens[id],info)
     else: window.show()
@@ -569,15 +527,14 @@ func take_display_view(id: int) -> View:
     var view: View = _view(id)
     _removed(id)
     views.erase(id)
-    _bound.erase(id)
-    _snaps.erase(id)
+    _desktop.detach(id)
     tiles.remove(id)
     return view
 
 func accept_display_view(view: View, at: Variant, focus: bool) -> void:
     var id := view.id
     views[id] = view
-    _bound[id] = feeds.info(id).get("token", "")
+    _desktop.bind_client(id, feeds.info(id).get("token", ""))
     tiles.float_window(id)
     view.move_to_canvas(stack, null, at)
     if focus:
@@ -605,11 +562,11 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     if not sessions.available(owner): return
     if sessions.on_desktop(info,computer): owner = computer
     var minimized: bool = hidden(id) or info.get("minimized",false)
-    var same_layout: bool = showing and mode == OpenMode.DESK and owner == computer \
-        and not minimized and not from_palette and layout_name == "floating" \
-        and zoomed < 0 and _agent_view < 0 and _panel_view < 0 and fullscreen_id < 0 \
-        and pages.number(id) == pages.current() and views.has(id) and views[id].visible \
-        and _bound.get(id) == info.get("token") and not _split and not _niri_drag
+    var effect: String = _desktop.focus_effect(id, info.get("token", ""), mode, {
+        "showing": showing, "same_owner": owner == computer, "floating": not tiled,
+        "minimized": minimized, "palette": from_palette, "dragging": _split or _niri_drag,
+        "same_page": pages.number(id) == pages.current(), "visible": views.has(id) and views[id].visible,
+    })
     if minimized:
         var reply: Dictionary = feeds.suspend(id,false)
         if reply.has("error"):
@@ -629,22 +586,14 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     pages.reveal(id)
     # Temporary single-window views leave the other clients and their desk
     # layout intact. An agent conversation gets its own centered frame.
-    _panel_view = id if mode == OpenMode.PANEL else -1
     var restore_maximized := mode == OpenMode.DESK and pages.restore_maximized_window(id)
-    if mode == OpenMode.AGENT:
-        _agent_view = id
-        zoomed = id
-        fullscreen_id = -1
-    elif zoomed != id or mode == OpenMode.PANEL:
-        _agent_view = -1
-        zoomed = id if restore_maximized else -1
-    _front[computer] = id
+    _desktop.open_window(computer, id, mode, restore_maximized)
     remember_focus(id)
     desk.flat = _view(id)
     desk.flat.centered = mode == OpenMode.PANEL
     desk.flat.move_to_front()
     dock.dismiss()
-    if same_layout:
+    if effect == "Raise":
         # Raising an already visible floating window changes only its stack
         # order and focus. Keep the other app sizes and transforms intact.
         cancel_preview()
@@ -652,9 +601,9 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
         desk.flat.highlight(true)
         refresh_dock()
     else:
-        reflow(mode == OpenMode.AGENT)
-    desk._pending_focus = info.get("state") == "starting"
-    if info.get("state") == "live": desk._keyboard = feeds.focus(id)
+        reflow(mode == OpenMode.AGENT, effect == "Animate")
+    if info.get("state") in ["starting", "live"]:
+        desk.focus_client(id, info.state == "starting")
 
 func show_empty() -> void:
     desk.leave(true)
@@ -670,11 +619,9 @@ func hide_views() -> void:
     dock.dismiss()
     if not showing: return
     pages.remember_maximized_window()
+    _expansion.cancel()
     showing = false
-    _agent_view = -1
-    _panel_view = -1
-    fullscreen_id = -1
-    zoomed = -1
+    _desktop.show_layout()
     desk.app.sync_world_render()
     tiles.hide_dividers()
     _set_strip_clip(false)
@@ -712,50 +659,32 @@ func _removed(id: int, minimized := false) -> void:
         var remaining := pages.members(false)
         if remaining and showing:
             var owner := native_windows.restore_after(id,remaining)
-            if owner >= 0:
-                desk.focus_screen(owner)
-                return
-            if layout_name == "niri":
-                var adjacent := tiles.strip.nearest_visible(id,remaining)
-                if adjacent >= 0:
-                    desk.focus_screen(adjacent)
-                    return
-            var layers := stack.get_children()
-            layers.reverse()
-            for other in layers:
-                if other.id in remaining:
-                    desk.focus_screen(other.id)
-                    return
-            desk.focus_screen(remaining[0])
+            var adjacent: int = tiles.strip.nearest_visible(id,remaining) if layout_name == "niri" and owner < 0 else -1
+            var layers: Array[int] = []
+            for other in stack.get_children(): layers.append(other.id)
+            desk.focus_screen(ClassDB.class_call_static(&"LandsideDesktop", &"restore_focus", remaining, owner, adjacent, layers))
         elif minimized and desk.app.work_focus.active:
             desk.leave(true)
             if not palette.visible and not desk.app.mode: desk.app.open("launcher",{"owner":computer})
         else: desk.leave()
-    elif showing: reflow()
+    elif showing: reflow(false, true)
     refresh_dock()
 
 # An app set can start several clients before the first frame arrives. Record
 # each successful launch, including when the user is already in another app.
 # Background clients must never take focus or replace the Resume target.
 func _remember_starts() -> void:
-    var detached := {}
-    var checked := false
+    var windows := []
+    var reliable := true
+    if _desktop.needs_windows(feeds.clients):
+        windows = all_windows()
+        reliable = not feeds.get("last_problem")
+    var active: int = desk.selected if desk.mode == desk.Mode.USE else -1
     var changed := false
-    for token: String in _starting.keys():
-        var id := _starting[token]
-        var info: Dictionary = feeds.info(id)
-        var bound: bool = info.get("token") == token
-        if not bound:
-            if not checked:
-                for window: Dictionary in all_windows(): detached[window.token] = window
-                checked = true
-            info = detached.get(token,{})
-        if info.get("state") == "starting": continue
-        _starting.erase(token)
-        if info.get("state") != "live": continue
-        if bound and desk.mode == desk.Mode.USE and desk.selected == id and belongs(info,computer):
-            remember_focus(id)
-        elif sessions.remember(info,false): changed = true
+    for entry: Dictionary in _desktop.finish_starts(feeds.clients,windows,reliable,active):
+        if entry.focus and belongs(entry.window,computer):
+            remember_focus(active)
+        elif sessions.remember(entry.window,false): changed = true
     if changed: desk.app.db.remember(true)
 
 func poll() -> void:
@@ -763,23 +692,17 @@ func poll() -> void:
     if now < _next_check: return
     _next_check = now + 125
     native_windows.poll()
-    if _starting: _remember_starts()
-    var signature := str(desk.app.modules.crew.app_revision)
-    for id: int in feeds.clients:
-        var info: Dictionary = feeds.info(id)
-        var ended: bool = info.get("state") in ["closed", "error"]
-        if native_windows.pictures.has(id):
-            if ended: native_windows.forget(id)
-            continue
-        if ended:
-            var focused: bool = showing and desk.mode == desk.Mode.USE and desk.selected == id
-            if focused or (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
-                _removed(id)
-            continue
-        if info.get("minimized",false) and not hidden(id): minimize(id)
-        signature += str(id) + str(info.get("token","")) + str(hidden(id)) + str(info.get("title","")) + Apps.presentation_kind(info)
-    if signature != _membership:
-        _membership = signature
+    if _desktop.has_starts(): _remember_starts()
+    var effects: Dictionary = _desktop.poll_clients(feeds.clients,native_windows.pictures)
+    for id: int in effects:
+        match effects[id]:
+            "forget_picture": native_windows.forget(id)
+            "minimize": minimize(id)
+            "remove":
+                var focused: bool = showing and desk.mode == desk.Mode.USE and desk.selected == id
+                if focused or (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
+                    _removed(id)
+    if _desktop.changed(desk.app.modules.crew.app_revision):
         window_session.capture()
         dock.refresh()
 
@@ -798,40 +721,43 @@ func reflow(refresh_agent_size := false, animate := false) -> void:
         refresh_dock()
         return
     var slots := pages.members(false)
-    if zoomed not in slots:
-        zoomed = -1
-        fullscreen_id = -1
-    if zoomed != _agent_view: _agent_view = -1
-    if _panel_view not in slots: _panel_view = -1
-    if fullscreen_id != zoomed: fullscreen_id = -1
-    desk.app.sync_world_render()
-    # Lay out the entire desk first so snapped and tiled windows keep their
-    # size and split ratios even while only one panel is being presented.
+    var fraction := Vector2.ZERO
+    if compact_agent(_agent_view):
+        fraction = Config.vector2("desktop.layout", "agent_window_fraction", AGENT_WINDOW_SCALE)
+    _expansion.cancel()
+    var only: int = _desktop.begin_layout(slots, room(), Vector2(get_window().size), fraction, tile_gap(), Layout.tile_size())
+    # Project the whole layout before applying temporary fullscreen, zoom or panel visibility.
     var frames := tiles.calculate(slots)
-    var only := zoomed if zoomed >= 0 else _panel_view
-    if only >= 0:
-        slots = [only]
-        tiles.hide_dividers()
+    if only >= 0: tiles.hide_dividers()
     var scrolling := layout_name == "niri" and only < 0
     _set_strip_clip(scrolling)
+    var visible_frames: Dictionary[int, Rect2] = _desktop.project(slots, frames, scrolling, _visible_tiles)
+    for id: int in visible_frames:
+        if scrolling and frames.has(id): _place_scrolling_view(id, visible_frames[id], animate)
+        else: _place_view(id, visible_frames[id], refresh_agent_size, animate)
+    var retained: Array[int] = []
+    if visible_frames.has(only) and _expansion.begin(views[only]):
+        retained = _desktop.backdrop_slots(slots)
     for id: int in views:
-        if id not in slots: _hide_view(id)
-    for id in slots:
-        if scrolling and frames.has(id):
-            _place_scrolling_view(id,frames[id])
-            continue
-        var target: Rect2 = frames.get(id,_floating_frame(id))
-        if zoomed == id:
-            if compact_agent(id): target = _agent_frame()
-            else: target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
-        _place_view(id,target,refresh_agent_size,animate)
-    if tiled:
+        if visible_frames.has(id): continue
+        var view: View = views[id]
+        if view.visible and id in retained:
+            _expansion.retain(view, feeds.cursor)
+        else:
+            _hide_view(id)
+    if tiled and not _expansion.moving():
         # Preserve the z order of separate floating windows over the tiles.
         for view in stack.get_children():
             if view.visible and not tiles.is_tile(view.id): view.move_to_front()
         if not tiles.is_tile(desk.selected) and views.has(desk.selected): views[desk.selected].move_to_front()
+    desk.app.sync_world_render()
     tiles.draw_dividers()
     refresh_dock()
+
+
+func covers_world() -> bool:
+    return _desktop.covers_world(_expansion.moving())
+
 
 func _hide_view(id: int) -> void:
     if feeds.cursor.slot == id: feeds.cursor.leave()
@@ -839,24 +765,21 @@ func _hide_view(id: int) -> void:
 
 
 func _place_view(id: int, target: Rect2, refresh_agent_size: bool, animate: bool) -> void:
+    var was_shown: bool = views.has(id) and views[id].visible
     var view = _view(id)
     if id != _panel_view: view.centered = false
     view.highlight(id == desk.selected)
     if view.allocated != target:
         if feeds.cursor.slot == id: feeds.cursor.leave()
-        view.assign(target,animate)
+        view.assign(target, animate and was_shown)
     else:
         view.refit(false,refresh_agent_size and compact_agent(id))
 
 
-func _place_scrolling_view(id: int, frame: Rect2) -> void:
+func _place_scrolling_view(id: int, frame: Rect2, animate: bool) -> void:
     frame.position.x -= roundf(_scroll_offset)
-    var view = views.get(id)
-    if not frame.intersects(room()):
-        if view and view.visible: _hide_view(id)
-        return
-    var was_shown: bool = view != null and view.visible
-    view = _view(id)
+    var was_shown: bool = views.has(id) and views[id].visible
+    var view = _view(id)
     view.centered = false
     view.highlight(id == desk.selected)
     if not was_shown: stack.move_child(view,0)
@@ -864,18 +787,19 @@ func _place_scrolling_view(id: int, frame: Rect2) -> void:
     if view.allocated == frame and view.bounds == frame and not scale_changed: return
     if feeds.cursor.slot == id: feeds.cursor.leave()
     if was_shown and view.allocated.size == frame.size and not scale_changed:
-        view.move_frame(frame.position)
+        view.move_frame(frame.position, animate)
     elif view.allocated == frame:
         view.refit()
     else:
-        view.assign(frame)
+        view.assign(frame, animate and was_shown)
 
 
 func _set_strip_clip(active: bool) -> void:
     stack_clip.clip_contents = active
     if not active:
-        if _scroll_tween: _scroll_tween.kill()
+        _stop_scroll()
         _scroll_strip = null
+        _visible_tiles.clear()
         stack_clip.position = Vector2.ZERO
         stack_clip.size = size
         stack.position = Vector2.ZERO
@@ -886,21 +810,39 @@ func _set_strip_clip(active: bool) -> void:
     stack_clip.size = bounds.size / scale_factor
     stack.position = -stack_clip.position
     if _scroll_strip != tiles.strip:
-        if _scroll_tween: _scroll_tween.kill()
+        _stop_scroll()
         _scroll_strip = tiles.strip
         _scroll_offset = tiles.strip.offset
         _scroll_target = _scroll_offset
     _scroll_offset = tiles.strip.clamp_offset(_scroll_offset)
-    _animate_scroll(tiles.strip.offset)
+    _animate_scroll(tiles.strip.offset, true)
+    _visible_tiles = tiles.strip.visible_ids(roundf(_scroll_offset))
 
 
-func _animate_scroll(target: float) -> void:
-    if target == _scroll_target: return
-    if _scroll_tween: _scroll_tween.kill()
+func _stop_scroll() -> void:
+    if not is_processing(): return
+    _scroll_motion.stop()
+    set_process(false)
+
+
+func _animate_scroll(target: float, placing := false) -> void:
+    if target == _scroll_target and (is_processing() or _scroll_offset == target): return
     _scroll_target = target
-    if is_equal_approx(_scroll_offset,target): return
-    _scroll_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-    _scroll_tween.tween_method(_draw_strip,_scroll_offset,target,.22)
+    if _scroll_motion.begin_scroll(_scroll_offset, target, feeds.frame_time_usec(), View.transition_seconds(desk)):
+        set_process(true)
+        return
+    _stop_scroll()
+    if placing: _scroll_offset = target
+    else: _draw_strip(target)
+
+
+func _process(_delta: float) -> void:
+    if not showing or _scroll_strip != tiles.strip:
+        _stop_scroll()
+        return
+    var offset: float = _scroll_target if U.reduced_motion else _scroll_motion.offset_at(feeds.frame_time_usec())
+    if offset == _scroll_target: _stop_scroll()
+    _draw_strip(offset)
 
 
 func _draw_strip(value: float) -> void:
@@ -909,39 +851,37 @@ func _draw_strip(value: float) -> void:
     _scroll_offset = tiles.strip.clamp_offset(value)
     if roundf(_scroll_offset) == previous: return
     hide_title()
-    for id: int in tiles.frames:
-        _place_scrolling_view(id,tiles.frames[id])
+    var offset := roundf(_scroll_offset)
+    var shown := tiles.strip.visible_ids(offset)
+    for id in _visible_tiles:
+        if id not in shown and views.has(id) and views[id].visible: _hide_view(id)
+    # Only newly exposed tiles need a binding and a client configure. Translate
+    # the remaining textures without querying every app on the strip.
+    for id in shown:
+        var frame: Rect2 = tiles.frames[id]
+        if not views.has(id) or not views[id].visible:
+            _place_scrolling_view(id, frame, false)
+            continue
+        if feeds.cursor.slot == id: feeds.cursor.leave()
+        views[id].move_frame(frame.position - Vector2(offset, 0.))
+    _visible_tiles = shown
 
 
 func strip_input(event: InputEventMouse) -> bool:
-    if _niri_drag:
-        if event is InputEventMouseMotion:
-            tiles.strip.offset = tiles.strip.clamp_offset(_pan_offset + (_pan_from - event.position.x) * density().x)
-            _scroll_target = tiles.strip.offset
-            _draw_strip(_scroll_target)
-        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and not event.pressed:
-            _niri_drag = false
-            var next := tiles.strip.nearest_visible(desk.selected)
-            if next >= 0 and next != desk.selected: desk.focus_screen(next)
-            elif next >= 0: reflow()
+    if _scroll_strip == null: return false
+    if event is InputEventMouseMotion:
+        if not _niri_drag: return false
+        _scroll_target = _scroll_strip.pan_to(event.position.x, density().x)
+        _draw_strip(_scroll_target)
         return true
-    if not stack_clip.clip_contents or _split or not event is InputEventMouseButton:
-        return false
-    if not room().has_point(event.position * density()): return false
-    var modified: bool = keys.window_modifier(event)
-    if modified and event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
-        if _scroll_tween: _scroll_tween.kill()
-        _niri_drag = true
-        _pan_from = event.position.x
-        _pan_offset = _scroll_offset
-        return true
-    var horizontal: bool = event.button_index in [MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]
-    var shifted: bool = event.shift_pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
-    if not shifted and not (horizontal and (modified or event.shift_pressed or not hit(event.position))):
-        return false
-    if event.pressed:
-        var right: bool = event.button_index in [MOUSE_BUTTON_WHEEL_RIGHT,MOUSE_BUTTON_WHEEL_DOWN]
-        tiles.direction(Vector2.RIGHT if right else Vector2.LEFT,false)
+    if not event is InputEventMouseButton: return _niri_drag
+    if (_split or not stack_clip.clip_contents) and not _niri_drag: return false
+    var action: Dictionary = _scroll_strip.button(event, keys.window_modifier(event), density(), _scroll_offset, desk.selected)
+    if not action or (action.get("background_only", false) and hit(event.position)): return false
+    if action.has("capture"): _stop_scroll()
+    elif action.has("focus"): desk.focus_screen(action.focus)
+    elif action.has("reflow"): reflow()
+    elif action.has("direction"): tiles.direction(action.direction, false)
     return true
 
 
@@ -955,12 +895,11 @@ func set_layout(value: String, tidy := true) -> void:
     if value != "default" and value not in tiles.MODES: return
     follows_default = value == "default"
     layout_name = default_layout() if follows_default else value
-    zoomed = -1
-    _panel_view = -1
+    _desktop.show_layout()
     if tidy and layout_name!="floating": tiles.clear_exceptions()
     if layout_name == "dwindle": ratio = tiles.tree.root_ratio
     _save_layout()
-    reflow()
+    reflow(false, true)
 
 func set_tiled(value: bool) -> void:
     set_layout("tiled" if value else "floating")
@@ -969,41 +908,27 @@ func set_ratio(value: float) -> void:
     ratio = clampf(value,.2,.8)
     tiles.tree.root_ratio = ratio
     _save_layout()
-    reflow()
+    reflow(false, true)
 
 func toggle_fullscreen(id: int) -> void:
     feeds.direct.stop()
-    fullscreen_id = -1 if fullscreen_id == id else id
-    zoomed = id if compact_agent(id) else fullscreen_id
+    _desktop.toggle_fullscreen(id, Apps.AGENTS.has(feeds.info(id).get("kind","")))
     reflow(false,true)
 
 func zoom(id: int) -> void:
     var was_compact := compact_agent(id)
-    _agent_view = -1
     if not showing or id != desk.selected: desk.focus_screen(id)
-    zoomed = -1 if zoomed == id and not was_compact else id
+    _desktop.toggle_zoom(id, was_compact)
     reflow(false,true)
 
-func _floating_frame(id: int) -> Rect2:
-    if not _snaps.has(id): return Rect2()
-    var bounds := room()
-    return Layout.snap(bounds,bounds.position + bounds.size * _snaps[id],1.,tile_gap())
-
 func unsnap(id: int) -> void:
-    _snaps.erase(id)
+    _desktop.unsnap(id)
 
 func can_restore_drag(id: int) -> bool:
-    return not tiles.is_tile(id) and (_snaps.has(id) or zoomed == id and not compact_agent(id))
+    return _desktop.can_restore(id, tiles.is_tile(id), compact_agent(id))
 
 func restore_drag(id: int) -> void:
-    unsnap(id)
-    if fullscreen_id == id:
-        feeds.direct.stop()
-        fullscreen_id = -1
-    if zoomed == id:
-        zoomed = -1
-        _agent_view = -1
-    if _panel_view == id: _panel_view = -1
+    if _desktop.restore(id): feeds.direct.stop()
     reflow()
 
 func window_rects() -> Array[Rect2]:
@@ -1024,7 +949,7 @@ func hit(point: Vector2) -> Dictionary:
     if showing:
         for index in range(stack.get_child_count()-1,-1,-1):
             var view = stack.get_child(index)
-            if not view.visible: continue
+            if not view.visible or _expansion.retained(view): continue
             var found: Dictionary = view.hit(point)
             if found: return found
     return {}
@@ -1035,8 +960,7 @@ func hover_title(front: Dictionary, point: Vector2) -> void:
         return
     var view = views[front.id]
     var frame: Rect2 = view.bounds
-    var pixel: Vector2 = point * view.density
-    if view._settle_progress < 1. or view._header > 0. or not frame.has_point(pixel) or pixel.y >= frame.position.y + view._border + TITLE_HOVER_HEIGHT:
+    if view.in_transition() or not view.title_hover(point, TITLE_HOVER_HEIGHT):
         hide_title()
         return
     var title: String = sessions.window_title(feeds.info(front.id))
@@ -1062,28 +986,19 @@ func _guide_at(area: Rect2) -> void:
         _guide.size = area.size / density()
 
 func cancel_preview() -> bool:
-    var was_split := _split or _niri_drag
-    if _niri_drag:
-        _niri_drag = false
-        if tiles.frames.has(desk.selected):
-            tiles.strip.offset = tiles.strip.reveal(desk.selected)
-            _animate_scroll(tiles.strip.offset)
+    var panning := _niri_drag
+    var was_split := _split or panning
+    if panning and _scroll_strip.cancel_pan(desk.selected):
+        _animate_scroll(_scroll_strip.offset)
     tiles.cancel()
     _guide.hide()
     hide_title()
     return was_split
 
-func _target(id: int, point: Vector2) -> int:
-    if stack_clip.clip_contents and not room().has_point(point): return -1
-    for slot: int in views:
-        if slot != id and tiles.is_tile(slot) and views[slot].visible and views[slot].bounds.has_point(point):
-            return slot
-    return -1
-
 func preview_title(id: int, point: Vector2, locked: bool) -> void:
     if locked:
-        var other := _target(id,point)
-        var target: Rect2 = views[other].bounds if other != -1 else Rect2()
+        var other := tiles.drop_target(id,point)
+        var target: Rect2 = views[other].presented_frame() if other != -1 else Rect2()
         _guide_at(target.intersection(room()) if stack_clip.clip_contents else target)
     else: _guide_at(_snap_preview(point))
 
@@ -1091,13 +1006,12 @@ func _snap_preview(point: Vector2) -> Rect2:
     if not Config.flag("desktop.layout", "snap_windows", true): return Rect2()
     var frame := room()
     var distance := Config.number("desktop.layout", "snap_distance_px", 24., 4., 72.)
-    var radius := maxf(distance * 2. / 3., distance * density().x)
-    return Layout.snap(frame,point.clamp(frame.position,frame.end),radius,tile_gap())
+    return ClassDB.class_call_static(&"LandsideDesktop", &"snap_preview", frame, point, distance, density().x, tile_gap(), Layout.tile_size())
 
 func drop_title(id: int, point: Vector2, locked: bool, floating_origin: Vector2) -> void:
     cancel_preview()
     if locked:
-        var other := _target(id,point)
+        var other := tiles.drop_target(id,point)
         if other == -1: return
         tiles.swap(id,other)
     else:
@@ -1106,11 +1020,7 @@ func drop_title(id: int, point: Vector2, locked: bool, floating_origin: Vector2)
         if snap.has_area(): views[id].remember_floating(floating_origin)
         if snap == frame:
             zoom(id)
-        elif snap.has_area():
-            var anchor := Vector2(.5,.5)
-            if snap.size.x < frame.size.x: anchor.x = 0. if snap.position.x == frame.position.x else 1.
-            if snap.size.y < frame.size.y: anchor.y = 0. if snap.position.y == frame.position.y else 1.
-            _snaps[id] = anchor
+        elif _desktop.snap_window(id, frame, snap):
             views[id].assign(snap,true)
 
 func split_input(event: InputEventMouse) -> bool:
@@ -1138,26 +1048,26 @@ func _setup_backdrop() -> void:
 
 func set_focus(value: bool) -> void:
     var game = desk.app
+    var launch := false
     if value and not showing and not palette.visible and not game.mode:
         var choices := pages.members(false)
-        if choices:
-            var last: int = _front.get(computer,-1)
-            desk.focus_screen(last if last in choices else choices[0])
+        if choices: desk.focus_screen(_desktop.choose(computer, choices, -1))
+        else: launch = true
+    if value != game.work_focus.active:
+        if value:
+            game.carry.cancel()
+            game.moving_view = false
+            game.stage.footpath.cancel()
+            game.work_focus.enter()
+            game.ui.set_play_visible(false, not game.mode)
         else:
-            game.open("launcher",{"owner":computer})
-    if value == game.work_focus.active: return
-    if value:
-        game.carry.cancel()
-        game.moving_view = false
-        game.stage.footpath.cancel()
-        game.work_focus.enter()
-        game.ui.set_play_visible(false, not game.mode)
-    else:
-        game.work_focus.leave()
-        game.ui.set_play_visible(not desk.is_focused() and not game.mode, not game.mode)
-    _backdrop.visible = value
-    desk.refresh_surfaces()
-    refresh_dock()
+            game.work_focus.leave()
+            game.ui.set_play_visible(not desk.is_focused() and not game.mode, not game.mode)
+        _backdrop.visible = value
+        desk.refresh_surfaces()
+        refresh_dock()
+    # Open the empty workspace's launcher after the HUD has released input.
+    if launch: game.open("launcher",{"owner":computer})
 
 
 func check_focus() -> void:
@@ -1166,17 +1076,5 @@ func check_focus() -> void:
 
 
 func covered_slots() -> Array[int]:
-    # In flat mode the headset surfaces are already hidden. Avoid uploading
-    # other workspaces or windows underneath a fullscreen/zoomed client.
-    # Still deliver a first texture for new clients and keep seats responsive.
-    var covered: Array[int] = []
-    var cover_local: bool = showing or desk.app.work_focus.active
-    for id: int in feeds.clients:
-        if desk.app.companions.has_app(id):
-            if not desk.app.companions.app_visible(id): covered.append(id)
-            continue
-        if not cover_local or native_windows.pictures.has(id): continue
-        if not feeds.texture(id) and not desk.app.work_focus.active: continue
-        if not showing or not views.has(id) or not views[id].visible:
-            covered.append(id)
-    return covered
+    return ClassDB.class_call_static(&"LandsideDesktop", &"covered_slots", showing, desk.app.work_focus.active,
+        feeds.clients, views, native_windows.pictures, feeds.images, desk.app.companions.app_visibility())

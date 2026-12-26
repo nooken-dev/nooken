@@ -52,8 +52,11 @@ func exercise():
         await keyboard(KEY_COMMA, true)
         ctrl.pressed = false
         root.push_input(ctrl, true)
-        await pause(1.)
-        check(int(feeds.info(0).frames) > n, "T3 redraws after Ctrl and comma")
+        var redraw_by := Time.get_ticks_msec() + 5000
+        while int(feeds.info(0).get("frames", 0)) <= n and Time.get_ticks_msec() < redraw_by:
+            await process_frame
+        check(feeds.active == 0 and int(feeds.info(0).get("frames", 0)) > n,
+            "T3 redraws after Ctrl and comma")
     await leave_hosted_app()
     game.open("browser")
     var firefox := await title_has(1,"Puffin ready",20.)

@@ -5,15 +5,11 @@ const MAX_WORKSPACES := 10
 const MAX_NAME_LENGTH := 48
 
 var space
-var _by_slot := {}
-var _current := {}
-var _previous := {}
-var _last_focus := {}
-var _maximized_windows := {}
+var _workspaces = ClassDB.instantiate(&"LandsideWorkspaces")
 
 
 func at_desk(owner: String) -> int:
-    return _current.get(owner,1)
+    return _workspaces.at_desk(owner)
 
 
 func current() -> int:
@@ -27,23 +23,12 @@ func _names(owner: String) -> Array:
 
 
 func visible(ids: Array[int], include_current := true) -> Array[int]:
-    var used: Array[int] = []
-    if include_current: used.append(current())
-    for id in ids:
-        var page := number(id)
-        if page not in used: used.append(page)
-    used.sort()
-    return used
+    return _workspaces.visible(space.computer, ids, include_current)
 
 
 func prune(used: Array[int]) -> void:
-    var active := current()
-    for index in range(1,MAX_WORKSPACES+1):
-        if index == active or index in used: continue
-        var key := _page_key(space.computer,index)
-        space.tiles.discard_workspace(key)
-        _last_focus.erase(key)
-        _maximized_windows.erase(key)
+    for index: int in _workspaces.prune(space.computer, used):
+        space.tiles.discard_workspace(_page_key(space.computer, index))
 
 
 func custom_name(index: int) -> String:
@@ -94,7 +79,7 @@ func _window_desk(id: int) -> String:
 
 
 func number(id: int) -> int:
-    return _by_slot.get(id,{}).get(_window_desk(id),1)
+    return _workspaces.number(_window_desk(id), id)
 
 
 static func _page_key(owner: String, page: int) -> String:
@@ -111,33 +96,25 @@ func select() -> void:
 
 func bind(id: int, owner: String) -> void:
     if space.belongs(space.feeds.info(id),space.computer): owner = space.computer
-    _by_slot[id] = {owner:at_desk(owner)}
+    _workspaces.bind_window(owner, id)
 
 
 func forget(id: int) -> void:
-    _by_slot.erase(id)
-    for key in _last_focus.keys():
-        if _last_focus[key] == id: _last_focus.erase(key)
-    for key in _maximized_windows.keys():
-        if _maximized_windows[key] == id: _maximized_windows.erase(key)
+    _workspaces.forget(id)
 
 
 func members(include_minimized := true) -> Array[int]:
-    var ids: Array[int] = space.ids(space.computer,include_minimized)
-    return ids.filter(func(id): return number(id) == current())
+    return _workspaces.members(space.computer, space.ids(space.computer, include_minimized))
 
 
 func reveal(id: int) -> void:
-    if not _by_slot.has(id): bind(id,space.computer)
-    if number(id) != current(): _select(number(id))
-    _last_focus[_key()] = id
+    _select(_workspaces.reveal(space.computer, id))
 
 
 func _select(index: int) -> void:
     if current() == index: return
     remember_maximized_window()
-    _previous[space.computer] = current()
-    _current[space.computer] = index
+    if not _workspaces.select_page(space.computer, index): return
     space.fullscreen_id = -1
     space.zoomed = -1
     select()
@@ -145,51 +122,40 @@ func _select(index: int) -> void:
 
 func remember_maximized_window() -> void:
     var id: int = space.zoomed
-    if id>=0 and space.fullscreen_id<0 and not space.compact_agent(id) and number(id)==current() and not space.hidden(id):
-        _maximized_windows[_key()] = id
+    if id >= 0:
+        var hidden: bool = space.hidden(id) or space.feeds.info(id).get("minimized", false)
+        _workspaces.remember_maximized(space.computer, id, space.fullscreen_id, space.compact_agent(id), hidden)
 
 func restore_maximized_window(id: int) -> bool:
-    var key := _key()
-    var matches: bool = _maximized_windows.get(key,-1)==id
-    _maximized_windows.erase(key)
-    return matches
+    return _workspaces.restore_maximized(space.computer, id)
 
 
 func place(id: int, index: int, target_owner: Variant = null) -> void:
-    if id < 0 or index < 1 or index > MAX_WORKSPACES: return
     var owner: String = _window_desk(id) if target_owner == null else target_owner
-    var positions: Dictionary = _by_slot.get_or_add(id,{})
-    var before: int = positions.get(owner,1)
-    if before == index: return
-    space.tiles.unplace(id,_page_key(owner,before))
-    positions[owner] = index
+    var previous_page: int = _workspaces.place(owner, id, index)
+    if previous_page: space.tiles.unplace(id, _page_key(owner, previous_page))
 
 
 func go(index: int, move := false, follow := true) -> void:
-    if index < 1 or index > MAX_WORKSPACES: return
     var desk = space.desk
-    var selected: int = desk.selected
-    if move and (desk.mode!=desk.Mode.USE or number(selected) == index): return
-    if move:
-        place(selected,index)
-        if not follow: index = current()
+    var selected: int = desk.selected if desk.mode == desk.Mode.USE else -1
+    var visit: Dictionary = _workspaces.navigate(space.computer, index, selected, move, follow)
+    if visit.is_empty(): return
+    if visit.previous: space.tiles.unplace(selected, _page_key(space.computer, visit.previous))
     if space.palette.visible: space.palette.dismiss(false)
-    _select(index)
-    var ids := members(false)
-    if move and follow:
-        desk.focus_screen(selected)
-    elif ids:
-        var last: int = _last_focus.get(_key(),-1)
-        desk.focus_screen(last if last in ids else ids[0])
-    else:
-        space.show_empty()
+    _select(visit.page)
+    # Selection can change the available surfaces. Resolve focus from the new scene.
+    var target: int = _workspaces.focus_target(space.computer, space.ids(space.computer, false), visit.preferred)
+    if target >= 0: desk.focus_screen(target)
+    else: space.show_empty()
     space.refresh_dock()
 
 
 func cycle(step: int) -> void:
-    var used := visible(space.ids(space.computer))
-    if used.size() > 1: go(used[posmod(used.find(current())+step,used.size())])
+    var target: int = _workspaces.cycle(space.computer, space.ids(space.computer), step)
+    if target: go(target)
 
 
 func previous() -> void:
-    if _previous.has(space.computer): go(_previous[space.computer])
+    var target: int = _workspaces.previous(space.computer)
+    if target: go(target)

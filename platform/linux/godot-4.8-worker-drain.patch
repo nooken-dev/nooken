@@ -1,0 +1,18 @@
+diff --git a/core/object/worker_thread_pool.cpp b/core/object/worker_thread_pool.cpp
+--- a/core/object/worker_thread_pool.cpp
++++ b/core/object/worker_thread_pool.cpp
+@@ -591,2 +591,2 @@
+-			if (!p_thread_data->pre_exited_languages) {
+-				if (!task_queue.first() && !low_priority_task_queue.first()) {
++			if (!task_queue.first() && !low_priority_task_queue.first()) {
++				if (!p_thread_data->pre_exited_languages) {
+@@ -596,0 +597,9 @@
++				// Idle workers may have gone back to sleep while the final
++				// low-priority tasks waited for promotion. Ask those workers
++				// to acknowledge the empty queues before detaching scripts.
++				for (ThreadData &worker : threads) {
++					if (!worker.pre_exited_languages && !worker.signaled) {
++						worker.signaled = true;
++						worker.cond_var.notify_one();
++					}
++				}

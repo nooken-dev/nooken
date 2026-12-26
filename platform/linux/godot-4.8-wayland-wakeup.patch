@@ -1,0 +1,62 @@
+diff --git a/platform/linuxbsd/wayland/wayland_thread.cpp b/platform/linuxbsd/wayland/wayland_thread.cpp
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -3862,3 +3862,4 @@
+-	struct pollfd poll_fd = {};
+-	poll_fd.fd = wl_display_get_fd(data->wl_display);
+-	poll_fd.events = POLLIN;
++	struct pollfd inputs[] = {
++		{ wl_display_get_fd(data->wl_display), POLLIN, 0 },
++		{ data->shutdown_pipe[0], POLLIN, 0 },
++	};
+@@ -3894,8 +3895,4 @@
+-		// A shutdown roundtrip may have finished before prepare_read().
+-		// Once prepared, a reader must read or cancel before another can
+-		// finish the roundtrip. Never wait for an already consumed event.
+-		if (!data->thread_done.is_set()) {
+-			poll(&poll_fd, 1, -1);
+-		}
+-
+-		if (data->thread_done.is_set()) {
++		// A separate wakeup keeps the default Wayland queue on this thread.
++		// Every successful prepare_read must finish with a read or a cancel.
++		int ready = data->thread_done.is_set() ? 0 : poll(inputs, 2, -1);
++		if (data->thread_done.is_set() || (ready > 0 && inputs[1].revents)) {
+@@ -3906 +3903 @@
+-		if (poll_fd.revents | POLLIN) {
++		if (ready > 0 && (inputs[0].revents & (POLLIN | POLLERR | POLLHUP))) {
+@@ -5910,0 +5908,6 @@
++	initialized = true;
++	if (pipe2(thread_data.shutdown_pipe, O_CLOEXEC) < 0) {
++		destroy();
++		ERR_FAIL_V_MSG(ERR_CANT_CREATE, "Can't open the Wayland shutdown pipe.");
++	}
++	thread_data.thread_done.clear();
+@@ -5913 +5915,0 @@
+-	initialized = true;
+@@ -6509 +6511,4 @@
+-	if (wl_display && events_thread.is_started()) {
++	initialized = false;
++	if (thread_data.shutdown_pipe[1] >= 0) {
++		// Wake poll with POLLHUP. A roundtrip here can lose its callback
++		// to a concurrent dispatch on the event thread during teardown.
+@@ -6511,6 +6516,8 @@
+-
+-		// By sending a roundtrip message we're unblocking the polling thread so that
+-		// it can realize that it's done and also handle every event that's left.
+-		wl_display_roundtrip(wl_display);
+-
+-		events_thread.wait_to_finish();
++		::close(thread_data.shutdown_pipe[1]);
++		thread_data.shutdown_pipe[1] = -1;
++		if (events_thread.is_started()) {
++			events_thread.wait_to_finish();
++		}
++		::close(thread_data.shutdown_pipe[0]);
++		thread_data.shutdown_pipe[0] = -1;
++		wl_display_dispatch_pending(wl_display);
+diff --git a/platform/linuxbsd/wayland/wayland_thread.h b/platform/linuxbsd/wayland/wayland_thread.h
+--- a/platform/linuxbsd/wayland/wayland_thread.h
++++ b/platform/linuxbsd/wayland/wayland_thread.h
+@@ -665,0 +666 @@
++		int shutdown_pipe[2] = { -1, -1 };
