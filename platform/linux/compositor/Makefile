@@ -13,7 +13,7 @@ else
 # The Wayland-only build exposes the same ABI and returns NULL for X11.
 XWAYLAND ?= $(shell pkg-config --exists xau && test "$$(pkg-config --variable=have_xwayland wlroots-0.20)" = true && echo 1 || echo 0)
 ifeq ($(XWAYLAND),1)
-PKGS += xau
+PKGS += xau xcb
 CPPFLAGS += -DPB_X11
 endif
 # GPU buffers need wlroots' GLES2 renderer and GBM allocator. Without them

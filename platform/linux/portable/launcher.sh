@@ -135,6 +135,7 @@ extract_player() {
 }
 
 login_files=(.revision 'platform/linux/portable/*' platform/linux/portable_install.sh
+             platform/linux/desktop/graphical-session platform/linux/desktop/shortcuts.py
              build/island/assets/art/landside-mark.png)
 if [[ -n $login_action ]]; then
     extract_player "${login_files[@]}"

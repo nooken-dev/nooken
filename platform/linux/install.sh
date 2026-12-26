@@ -192,7 +192,9 @@ case "$mode" in
     if ! "$bindir/puffin-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
       fail "Update the installed Landside player, then retry boot setup."
     fi
-    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel)
+    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel
+                      xdg-desktop-portal xdg-desktop-portal-gtk wl-clipboard wtype)
+    if [[ $distro == ubuntu ]]; then desktop_packages+=(python3-dbus); else desktop_packages+=(python-dbus); fi
     # On Ubuntu the root helper preserves the display-manager alias when apt enables greetd.
     if [[ $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
     install_packages "${desktop_packages[@]}"

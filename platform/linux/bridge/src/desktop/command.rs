@@ -492,6 +492,9 @@ impl Desktop {
                 let client = self.input(slot).ok_or(GONE)?;
                 let copied = !text.is_empty() && client.api.clipboard.as_ref()
                     .is_some_and(|clipboard| clipboard.offer(client.server, false, text.as_bytes()));
+                if copied {
+                    self.host_clipboard.local_offer();
+                }
                 return Ok(json!({"copied": copied}));
             }
             #[cfg(feature = "godot")]
@@ -500,6 +503,9 @@ impl Desktop {
                 let client = self.input(slot).ok_or(GONE)?;
                 let copied = client.api.clipboard.as_ref()
                     .is_some_and(|clipboard| clipboard.offer(client.server, true, &png));
+                if copied {
+                    self.host_clipboard.local_offer();
+                }
                 return Ok(json!({"copied": copied}));
             }
             ScreenCommand::Resize(argument) => return self.client(slot).ok_or(GONE)?.resize(argument),
@@ -616,9 +622,7 @@ impl Desktop {
         let coverage = request.covered(covered);
 
         #[cfg(feature = "godot")]
-        if self.windows_clipboard_enabled {
-            self.pump_host_clipboard();
-        }
+        self.pump_host_clipboard();
 
         let opened = if request.take_events { self.take_windows() } else { Vec::new() };
 

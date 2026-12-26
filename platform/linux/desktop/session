@@ -25,21 +25,19 @@ case "${1:-}" in
     exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" "$1" "${2:-}"
     ;;
   play)
+    source "$(dirname -- "${BASH_SOURCE[0]}")/graphical-session"
     idle=
     cleanup() {
       if [[ -n $idle ]]; then kill "$idle" 2>/dev/null || true; fi
+      landside_session_stop
       swaymsg exit >/dev/null 2>&1 || true
     }
     trap cleanup EXIT
-    if [[ -S $XDG_RUNTIME_DIR/bus ]]; then
-      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
-      dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
-        XDG_SESSION_DESKTOP XDG_SESSION_TYPE || true
-    fi
     # Keep the game off screen until the compositor confirms the boot lock.
     if [[ ${PUFFIN_BOOT_LOCK:-} == 1 ]]; then
       "$lock" --boot-lock || { sleep 1; "$lock" --boot-lock; }
     fi
+    landside_session_start || echo 'Landside could not start graphical services.' >&2
     hook='/etc/puffin-bay/desktop/session lock'
     swayidle -w lock "$hook" before-sleep "$hook" timeout 600 "$hook" &
     idle=$!

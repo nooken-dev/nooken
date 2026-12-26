@@ -55,6 +55,8 @@ class PortableLogin(unittest.TestCase):
         self.assertEqual(entry["Desktop Entry"]["Exec"], "/usr/local/libexec/puffin-bay-portable/session")
         self.assertEqual(self.pointer.resolve(strict=True), self.player)
         self.assertTrue(os.access(self.session_dir / "session", os.X_OK))
+        for name in ("graphical-session", "shortcuts.py"):
+            self.assertEqual((self.session_dir / name).read_bytes(), (FILE.parents[1] / "desktop" / name).read_bytes())
         self.assertEqual(self.original.read_bytes(), original)
         self.assertEqual(self.gnome.read_bytes(), gnome)
 
@@ -65,6 +67,7 @@ class PortableLogin(unittest.TestCase):
         login.remove()
         self.assertEqual(self.calls, [("remove", False)])
         self.assertFalse(self.entry.exists())
+        self.assertFalse((self.session_dir / "shortcuts.py").exists())
         self.assertTrue(self.player.is_file())
         self.assertEqual(self.original.read_bytes(), original)
         self.assertEqual(self.gnome.read_bytes(), gnome)
@@ -91,6 +94,18 @@ class PortableLogin(unittest.TestCase):
             login.register(self.home, self.player, graphical=True)
         self.assertFalse(self.entry.exists())
         self.assertFalse(self.pointer.is_symlink())
+
+    def test_upgrade_replaces_only_a_known_session(self):
+        self.session_dir.mkdir(parents=True)
+        old = self.session_dir / "session"
+        old.write_text("local change")
+        with self.assertRaisesRegex(ValueError, "existing file"):
+            login.register(self.home, self.player)
+        self.assertEqual(self.calls, [])
+        with patch.dict(login.PREVIOUS, {"session": {login.hashlib.sha256(old.read_bytes()).hexdigest()}}):
+            login.register(self.home, self.player)
+        self.assertIn("landside_session_start", old.read_text())
+        self.assertEqual(self.calls, [("add", False)])
         self.assertTrue(self.player.is_file())
 
     def test_cachyos_x11_adds_a_distinct_fallback_and_removes_both_entries(self):

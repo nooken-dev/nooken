@@ -1,5 +1,7 @@
 # Install Landside on Linux
 
+For [voice typing in hosted apps](Linux.md#dictation-on-native-linux), install your dictation tool in the host account. The Wayland login setup installs the portal and paste helpers. To upgrade an older portable login, run the new executable with `--add-login-session` and sign in to Landside again. For a dedicated installation, rerun boot setup after updating the player.
+
 ## CachyOS portable player
 
 Open the CachyOS x86-64 `.run` from your Wayland or X11 desktop. Choose **Try without installing** and **Continue** to start fullscreen and begin the tutorial. Quitting clears the trial profile. The launcher lists your installed apps, and the Browser shortcut uses Firefox or Cachy Browser when available.
