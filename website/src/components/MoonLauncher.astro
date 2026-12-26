@@ -1,0 +1,92 @@
+---
+import { translate, url, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
+
+// Use the game's badges, rasterized once at 160px. Compiling their SVG
+// gradients when the palette first appeared stalled the camera.
+const badge = (id: string) => url('media/badge-' + id + '.webp')
+
+interface Props { locale: Locale }
+const t = translate(Astro.props.locale)
+const label = t('Launcher', '启动器', 'Inicializador')
+const search = t('Search apps', '搜索应用', 'Buscar apps')
+const apps = [
+  { id: 'chrome', name: 'Google Chrome', icon: badge('browser'), detail: t('Web browser', '浏览器', 'Navegador') },
+  { id: 'terminal', name: t('Terminal', '终端', 'Terminal'), icon: badge('terminal'), detail: 'coast' },
+  { id: 'build', name: t('Builder', '建造工具', 'Construtor'), icon: badge('build'), detail: t('Moon', '月球', 'Lua') },
+]
+---
+<div class="launcher" hidden>
+  <section class="palette" data-ui aria-label={label}>
+    <div class="launcher-head">
+      <img src={badge('launcher')} alt="" width="40" height="40" />
+      <strong>{label}</strong>
+      <button type="button" data-dismiss aria-label={t('Close launcher', '关闭启动器', 'Fechar inicializador')}><Icon name="close" /></button>
+    </div>
+    <div class="query">
+      <Icon name="search" />
+      <input type="text" role="combobox" aria-expanded="true" aria-controls="moon-apps" aria-label={search} placeholder={search}
+        autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button type="button" data-clear aria-label={t('Clear search', '清空搜索', 'Limpar busca')} hidden><Icon name="close" /></button>
+    </div>
+    <div id="moon-apps" role="listbox" aria-label={label}>
+      {apps.map(app => (
+        <button type="button" id={'open-' + app.id} role="option" aria-selected="false" data-app={app.id} tabindex="-1">
+          <img src={app.icon} alt="" width="44" height="44" />
+          <span><b>{app.name}</b><span>{app.detail}</span></span>
+          <Icon name="right" />
+        </button>
+      ))}
+    </div>
+    <p role="status" hidden>{t('No matching apps', '找不到此应用', 'Nenhum app encontrado')}</p>
+    <div class="launcher-foot">
+      <span>{t('This desktop', '当前桌面', 'Este desktop')}</span>
+      <button type="button" data-open>{t('Open', '打开', 'Abrir')}<Icon name="enter" /></button>
+    </div>
+  </section>
+</div>
+<style>
+  .launcher { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 33%; background: #04122070; z-index: 2; }
+  .palette[data-ui] {
+    width: min(84%, 72cqh, 680px); padding: 1em; color: var(--hud-ink); font-weight: 780;
+    border: .16em solid; border-radius: 1.48em;
+    font-size: clamp(15px, min(1.3cqw, 2.12cqh), 22px); line-height: 1.36;
+  }
+  .palette button { outline-offset: 2px; }
+  .palette :global(svg) { width: 1.2em; height: 1.2em; }
+  .launcher-head, .launcher-foot, .query, [data-app], [data-open] { display: flex; gap: .72em; align-items: center; }
+  .launcher-head img { width: 2.1em; }
+  .launcher-head button, .query button { display: grid; place-items: center; width: 2.15em; height: 2.15em; border-radius: 50%; margin-left: auto; flex: none; }
+  .launcher-head button { border: 2px solid; }
+  .launcher-head button:hover { --face: #ffeca3; }
+  .query button:hover { background: #ffeca3; }
+  .palette[data-ui] .query { background: var(--hud-face); border: 2px solid #65806b; border-radius: .7em; margin: .9em 0 .65em; padding: 0 .48em 0 .85em; height: 2.9em; color: #254b40; }
+  .palette[data-ui] .query:focus-within { border-color: #006f5d; outline: 1px solid #006f5d; }
+  .query input { flex: 1; width: 0; height: 100%; color: var(--hud-ink); cursor: text; }
+  .query input:focus-visible { outline: none; }
+  .query input::placeholder { color: #5d735f; }
+  #moon-apps { display: grid; gap: .28em; }
+  [data-app] { padding: .62em .9em; width: 100%; text-align: left; border-radius: .75em; }
+  [data-app] img { width: 2.1em; }
+  [data-app] b { display: block; font-weight: 890; }
+  [data-app] span span, .launcher-foot > span { color: #50655f; font-size: .84em; }
+  [data-app] :global(svg) { margin-left: auto; opacity: 0; }
+  [data-app][aria-selected=true] { background: #ffedab; outline: 2px solid #416553; outline-offset: -2px; }
+  [data-app][aria-selected=true] :global(svg) { opacity: 1; }
+  [data-app]:hover { background: #ffe68d; }
+  [data-app]:hover :global(svg) { transform: translateX(3px); }
+  [role=status] { padding: 1em; text-align: center; color: #50655f; }
+  .launcher-foot { margin-block: .9em .15em; justify-content: space-between; }
+  [data-open] { border: 2px solid; font-weight: 890; padding: .56em 1.1em; border-radius: .62em; }
+  .palette [data-open]:hover { --face: #ffe8af; }
+  [data-open]:disabled { opacity: .55; }
+  @media (width < 980px), (aspect-ratio < 6/5) {
+    .launcher { padding: 0; }
+    .palette[data-ui] { width: min(90%, 590px); font-size: clamp(13px, min(3.58cqw, 3.4cqh), 19px); margin-bottom: 5cqh; }
+    .query input { font-size: max(1em, 16px); }
+  }
+  @container (height < 430px) {
+    .palette[data-ui] { padding: .75em; font-size: 13px; }
+    [data-app] { padding-block: .38em; }
+  }
+</style>

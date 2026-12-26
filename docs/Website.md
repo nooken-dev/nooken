@@ -2,7 +2,7 @@
 
 For the local Astro build, environment variables and preview commands, follow the [website setup](../website/README.md).
 
-The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same nickname. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
+The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same demo GitHub username. The demo sign-in never contacts GitHub. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
 
 ## Build the three trials
 
@@ -16,11 +16,16 @@ python3 scripts/ui_runtime_export.py \
   --native-bridge platform/linux/bridge/target/release/libgameos_bridge.so \
   --out target/website-trials \
   --trial-site website/public/trial
+python3 website/scripts/export_moon.py \
+  --godot /path/to/godot \
+  --templates /path/to/Godot_v4.8-stable_export_templates.tpz
 cd website
 PUBLIC_PUFFIN_TRIALS=1 npm run build
 ```
 
-Both output paths must be new. The exporter stages the selected committed game and a disposable island, tests the game controls, then packages the three trials. It records the source revision and the file sizes and digests in `trial/build.json`. The website enables the trial links at build time. A website built without the game assets links to the installation guides instead.
+The trial exporter needs new output and staging directories. It stages the selected committed game and a disposable island, tests the game controls, then packages the three trials. It records the source revision and the file sizes and digests in `trial/build.json`. The website enables the trial links at build time. A website built without the game assets links to the installation guides instead.
+
+Export the homepage Moon scene after the trials so it can reuse the Web trial engine. Keep `moon/` and `trial/web/` in the same deployment. Without a Moon export the home page uses interactive stills.
 
 | Trial | Output | Requirements |
 | --- | --- | --- |

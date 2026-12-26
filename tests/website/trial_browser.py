@@ -1,4 +1,4 @@
-"""Boot the built Web trial in Chromium and exercise its real F8 shortcut."""
+"""Boot the Moon walkthrough and the Web trial in Chromium, then exercise F8."""
 
 import argparse
 from functools import partial
@@ -27,6 +27,98 @@ def wait_for_document(page, path):
                 raise
         sleep(.05)
     raise RuntimeError(f"The browser did not finish opening {path}.")
+
+
+def verify_moon(page):
+    """Require a live first frame in the full build, where the trial supplies the engine."""
+    page.call("Emulation.setEmulatedMedia", features=[
+        {"name": "prefers-reduced-motion", "value": "no-preference"},
+    ])
+    result = page.evaluate("""new Promise(resolve => {
+      const tour = document.getElementById('tour');
+      const canvas = tour?.querySelector('canvas[data-player]');
+      if (!canvas) return resolve('Missing Moon export');
+      tour.scrollIntoView({behavior:'instant', block:'start'});
+      const deadline = performance.now() + 90000;
+      function check() {
+        if (canvas.hasAttribute('data-ready') && !canvas.hidden &&
+            !tour.querySelector('[data-orbit]').hidden) return resolve('ready');
+        if (performance.now() > deadline) return resolve('Moon did not start: ' + window.trialConsole.join(' '));
+        setTimeout(check, 100);
+      }
+      check();
+    })""")
+    if result != "ready":
+        raise RuntimeError(result)
+    transition = page.evaluate("""new Promise(resolve => {
+      const selectors = ['.launcher', '.app-layer', '.build-tray', '.agent-result'];
+      const visible = [];
+      const observers = selectors.map(selector => {
+        const panel = document.querySelector(selector);
+        const changes = new MutationObserver(() => { if (!panel.hidden) visible.push(selector); });
+        changes.observe(panel, {attributes:true, attributeFilter:['hidden']});
+        return changes;
+      });
+      const play = document.querySelector('[data-play]');
+      const chapter = document.querySelector('[data-chapter="2"]');
+      const start = performance.now();
+      chapter.click();
+      // Wait for the bounded camera move and the fox's spell to finish.
+      // Software WebGL on CI can take longer than a hardware browser.
+      function check() {
+        const elapsed = performance.now() - start;
+        const running = play.dataset.state === 'pause';
+        if (running && elapsed < 60000) return requestAnimationFrame(check);
+        observers.forEach(observer => observer.disconnect());
+        resolve({visible, elapsed, finished: !running && chapter.getAttribute('aria-pressed') === 'true'});
+      }
+      requestAnimationFrame(check);
+    })""")
+    if not transition["finished"] or transition["elapsed"] < 1120 or transition["visible"] != [".agent-result"]:
+        raise RuntimeError(f"Expected a smooth move to Return without intermediate panels: {transition}")
+
+
+def verify_touch_scroll(page, desktop_viewport):
+    width, height = 390, 844
+    page.call("Emulation.setDeviceMetricsOverride", width=width, height=height,
+              deviceScaleFactor=1, mobile=True)
+    page.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=1)
+    try:
+        initial = page.evaluate("""new Promise(resolve => {
+          const tour = document.getElementById('tour');
+          const deadline = performance.now() + 6000;
+          function check() {
+            if (tour?.classList.contains('is-rest')) {
+              tour.scrollIntoView({block:'start', behavior:'instant'});
+              return requestAnimationFrame(() => resolve(scrollY));
+            }
+            if (performance.now() > deadline) return resolve(null);
+            requestAnimationFrame(check);
+          }
+          check();
+        })""")
+        if initial is None:
+            raise RuntimeError("The Moon walkthrough did not enter the page flow for touch input.")
+        point = {"x": 112, "y": 426}
+        page.call("Input.dispatchTouchEvent", type="touchStart", touchPoints=[point])
+        for step in range(1, 11):
+            point = {"x": 112 - step, "y": 426 - step * 24}
+            page.call("Input.dispatchTouchEvent", type="touchMove", touchPoints=[point])
+        page.call("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        scroll = page.evaluate(f"""new Promise(resolve => {{
+          const deadline = performance.now() + 1600;
+          function check() {{
+            if (scrollY > {initial} + 110 || performance.now() > deadline) return resolve(scrollY);
+            requestAnimationFrame(check);
+          }}
+          check();
+        }})""")
+        if scroll < initial + 110:
+            raise RuntimeError(f"A vertical swipe over the Moon moved the page only {scroll - initial:.0f}px.")
+    finally:
+        page.call("Emulation.setTouchEmulationEnabled", enabled=False)
+        page.call("Emulation.setDeviceMetricsOverride", width=desktop_viewport[0], height=desktop_viewport[1],
+                  deviceScaleFactor=1, mobile=False)
 
 
 def verify(site, executable, screenshot):
@@ -75,10 +167,29 @@ def verify(site, executable, screenshot):
                 ]
                 if links != expected:
                     raise RuntimeError(f"Unexpected links in Try it first: {links}")
+                verify_touch_scroll(page, viewport)
+                verify_moon(page)
                 navigation = page.call("Page.navigate", url=f"{base}/play/")
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the Web trial: {error}")
                 wait_for_document(page, "/play/")
+                started = page.evaluate("""new Promise(resolve => {
+                  const deadline = performance.now() + 6000;
+                  const frame = document.getElementById('trial-game');
+                  const start = document.querySelector('[data-start-trial]');
+                  if (!frame?.hidden || frame.hasAttribute('src') || !start) return resolve(false);
+                  function check() {
+                    if (start.hasAttribute('data-ready')) {
+                      start.click();
+                      return resolve(!frame.hidden && frame.hasAttribute('src'));
+                    }
+                    if (performance.now() > deadline) return resolve(false);
+                    requestAnimationFrame(check);
+                  }
+                  check();
+                })""")
+                if not started:
+                    raise RuntimeError("The Web trial did not wait for the visitor to start it.")
                 startup = page.evaluate("""new Promise(resolve => {
                   const deadline = performance.now() + 210000;
                   let positioned = false;
@@ -140,7 +251,7 @@ def main():
     if not args.browser:
         parser.error("Install Chrome, Chromium or Edge or pass --browser.")
     verify(args.site.resolve(), args.browser, args.screenshot)
-    print("Web trial booted the island and showed the Linux notice after F8.")
+    print("Touch scrolling and live Moon rendering passed. The Web trial showed the Linux notice after F8.")
 
 
 if __name__ == "__main__":
