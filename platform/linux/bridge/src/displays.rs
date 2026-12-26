@@ -1,18 +1,12 @@
 //! The outer Sway session owns the physical outputs and its window placement.
 
+use puffin_outputs::{Request, connector, exchange};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
 
-const IPC_MAGIC: &[u8; 6] = b"i3-ipc";
-const COMMAND: u32 = 0;
-const GET_OUTPUTS: u32 = 3;
-const GET_TREE: u32 = 4;
 const UNAVAILABLE: &str = "The desktop compositor is unavailable.";
 const DISCONNECTED: &str = "A display changed. Review the connected displays and try again.";
 const POSITION_LIMIT: i32 = 32768;
@@ -100,33 +94,8 @@ struct Sway {
 }
 
 impl Sway {
-    fn call(&self, kind: u32, payload: &str) -> Result<Value, String> {
-        self.exchange(kind, payload).map_err(|_| UNAVAILABLE.into())
-    }
-
-    fn exchange(&self, kind: u32, payload: &str) -> std::io::Result<Value> {
-        let mut socket = UnixStream::connect(&self.socket)?;
-        let timeout = Some(Duration::from_secs(2));
-        socket.set_read_timeout(timeout)?;
-        socket.set_write_timeout(timeout)?;
-        let mut header = [0; 14];
-        header[..6].copy_from_slice(IPC_MAGIC);
-        header[6..10].copy_from_slice(&(payload.len() as u32).to_le_bytes());
-        header[10..14].copy_from_slice(&kind.to_le_bytes());
-        socket.write_all(&header)?;
-        socket.write_all(payload.as_bytes())?;
-        socket.read_exact(&mut header)?;
-        let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
-        if &header[..6] != IPC_MAGIC || header[10..14] != kind.to_le_bytes() || length > 8 * 1024 * 1024 {
-            return Err(std::io::Error::other("Invalid Sway reply"));
-        }
-        let mut message = vec![0; length];
-        socket.read_exact(&mut message)?;
-        Ok(serde_json::from_slice(&message)?)
-    }
-
     fn outputs(&self) -> Result<Vec<Output>, String> {
-        let mut outputs: Vec<Output> = serde_json::from_value(self.call(GET_OUTPUTS, "")?).map_err(|_| UNAVAILABLE.to_string())?;
+        let mut outputs: Vec<Output> = exchange(&self.socket, Request::Outputs).map_err(|_| UNAVAILABLE)?;
         outputs.retain(|o| {
             o.active && o.power.or(o.dpms).unwrap_or(true) && o.rect.width > 0 && o.rect.height > 0 && connector(&o.name)
         });
@@ -151,7 +120,7 @@ impl Sway {
             }
         }
 
-        let tree = self.call(GET_TREE, "")?;
+        let tree: Value = exchange(&self.socket, Request::Tree).map_err(|_| UNAVAILABLE)?;
         let mut candidates = Vec::new();
         for output in tree["nodes"].as_array().into_iter().flatten() {
             if let Some(name) = output["name"].as_str().filter(|name| connector(name)) {
@@ -190,7 +159,7 @@ impl Sway {
     }
 
     fn command(&self, command: &str) -> Result<(), String> {
-        let result = self.call(COMMAND, command)?;
+        let result: Value = exchange(&self.socket, Request::Command(command)).map_err(|_| UNAVAILABLE)?;
         if result
             .as_array()
             .is_some_and(|results| !results.is_empty() && results.iter().all(|r| r["success"].as_bool() == Some(true)))
@@ -227,13 +196,6 @@ impl Sway {
         }
         Ok(())
     }
-}
-
-fn connector(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 80
-        && value != "__i3"
-        && value.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
 }
 
 fn positions(outputs: &[Output]) -> Positions {

@@ -4,10 +4,12 @@
 **/node_modules/
 /platform/bridge/target/
 /platform/window-manager/target/
+/platform/window-manager/web/target/
 /platform/linux/compositor/target/
 /platform/linux/compositor/share/target/
 /platform/linux/compositor/build/
 /platform/linux/bridge/target/
+/platform/linux/desktop/outputs/target/
 /platform/linux/mcp/target/
 /platform/linux/presenter/target/
 /game/.godot/

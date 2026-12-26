@@ -21,7 +21,7 @@ jobs:
         run: |
           python3 -m unittest tests.linux.test_player_update
           stage=$(mktemp -d)
-          git archive HEAD game platform/bridge platform/linux plugins/hermes plugins/office plugins/moon plugins/snapmaker \
+          git archive HEAD game platform/bridge platform/linux platform/window-manager plugins/hermes plugins/office plugins/moon plugins/snapmaker \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
           (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/puffin-bay-source.zip" .revision game platform plugins scripts tests)
@@ -57,18 +57,18 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config meson ninja-build bison scons python3-zstandard \
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config patch curl scons python3-zstandard \
             libffi-dev libexpat1-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev \
-            libxkbcommon-dev xkb-data libxau-dev xwayland libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev \
-            libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 libpulse0 rsync
+            libxkbcommon-dev xkb-data xwayland libegl-dev libgles-dev libgbm-dev libclang-dev \
+            libspa-0.2-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 libpulse0 rsync
           rustup toolchain install 1.94.0 --profile minimal
           echo 'RUSTUP_TOOLCHAIN=1.94.0' >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
-            ~/.cache/puffin/wlroots-0.20.3-*
-          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/with-wlroots.sh') }}
+            ~/.cache/puffin/smithay
+          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/**/Cargo.lock', 'platform/linux/compositor/prepare-smithay.sh', 'platform/linux/compositor/*.patch', 'platform/window-manager/Cargo.lock') }}
       - uses: actions/cache@v4
         with:
           path: ~/.cache/puffin/wayland-engine/godot-4.8*
@@ -83,6 +83,11 @@ jobs:
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"
           cargo test --locked --manifest-path platform/linux/mcp/Cargo.toml
+          cargo test --locked --manifest-path platform/window-manager/Cargo.toml
+          cargo test --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml
+          make -C platform/linux/compositor prepare
+          cargo test --locked --manifest-path platform/linux/compositor/Cargo.toml
+          cargo test --locked --manifest-path platform/linux/compositor/share/Cargo.toml
           bash scripts/launch/linux.sh --prepare
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n[plugins]\nsnapmaker_enabled = true\nhermes_enabled = true\n' > "$qa/smoke.toml"

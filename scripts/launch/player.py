@@ -293,7 +293,7 @@ def seed():
         candidate = work / "release"
         candidate.mkdir()
         subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit,
-                        "game", "platform/bridge", "platform/linux", "plugins",
+                        "game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
                         "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd"], check=True)
         subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
         (candidate / ".revision").write_text(commit + "\n")

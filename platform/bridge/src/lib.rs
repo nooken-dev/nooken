@@ -1,5 +1,9 @@
 //! Native services shared by Landside.
 
+// Link the window manager's GodotClass registrations into every native bridge.
+#[cfg(feature = "godot")]
+use landside_window_manager as _;
+
 #[cfg(not(feature = "godot"))]
 mod bookmarks;
 #[cfg(all(windows, debug_assertions, not(feature = "godot")))]

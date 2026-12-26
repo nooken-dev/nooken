@@ -117,6 +117,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "landside-window-manager"
+version = "1.0.0"
+dependencies = [
+ "glam",
+ "godot",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -151,6 +159,7 @@ name = "puffin_presenter"
 version = "0.1.0"
 dependencies = [
  "godot",
+ "landside-window-manager",
  "toml",
 ]
 

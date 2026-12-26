@@ -109,6 +109,8 @@ if [[ $prepared != 1 ]]; then
   mkdir -p "$game/bin"
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-lock" "$game/bin/puffin-lock"
+  cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml "${build_flags[@]}"
+  install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-outputs" "$game/bin/"
   cargo build --locked --manifest-path platform/linux/mcp/Cargo.toml --bins "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/puffin-bay-mcp" "$game/bin/"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
@@ -602,7 +604,7 @@ else
     if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${PUFFIN_DEDICATED_DESKTOP:-} == 1 ]]; then
       socket=${SWAYSOCK##*/}
       export PUFFIN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
-      /usr/bin/python3 -I "$repo/platform/linux/desktop/outputs.py" watch "$game/assets/art/samples/Pier.bin" 9>&- &
+      "$game/bin/puffin-outputs" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
     elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable &&
