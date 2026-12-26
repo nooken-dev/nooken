@@ -11,6 +11,7 @@ const cross = (a, b) => [
 ]
 const step = (a, v, t) => axes.map(k => a[k] + v[k] * t)
 const label = f => `primitive ${f.part} triangle ${f.triangle}`
+export { sub, dot, cross }
 
 // Smoothed normals can be tangent to a face. A flat morph basis has no
 // reliable orientation and is checked for collapse in its rest pose later.
@@ -189,10 +190,11 @@ function blocked(node, origin, direction, a, b) {
   return blocked(node.left, origin, direction, a, b) || blocked(node.right, origin, direction, a, b)
 }
 
-function checkSurface(faces, mesh) {
+function checkSurface(faces, mesh, crossNodes) {
   if (faces.length < 2) return
   const index = tree(faces)
   function inspect(a, b) {
+    if (crossNodes && a.node === b.node) return
     if (axes.every(k => a.min[k] === b.min[k] && a.max[k] === b.max[k]) &&
         a.points.every(p => b.points.some(q => axes.every(k => p[k] === q[k])))) {
       throw Error(`${mesh} duplicate faces at ${label(a)} and ${label(b)}`)
@@ -208,7 +210,7 @@ function checkSurface(faces, mesh) {
   for (const face of faces) visit(face, index, inspect)
 }
 
-export function checkFaces(faces, mesh) {
+export function checkFaces(faces, mesh, { crossNodes = false } = {}) {
   const groups = new Map()
   for (const [id, face] of faces.entries()) {
     const [a, b, c] = face.points
@@ -229,7 +231,8 @@ export function checkFaces(faces, mesh) {
     groups.get(face.motion).push(face)
   }
   for (const group of groups.values()) {
-    checkSurface(group, mesh)
-    checkShells(group, mesh)
+    checkSurface(group, mesh, crossNodes)
+    // Separately moving parts never form one closed shell.
+    if (!crossNodes) checkShells(group, mesh)
   }
 }

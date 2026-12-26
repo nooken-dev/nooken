@@ -12,7 +12,7 @@ function requireField(ok, message) {
 
 // Landside ships binary glTF 2.0 meshes with one embedded buffer. Read the
 // source attributes directly so Godot cannot repair a bad export for the test.
-function openGlb(data) {
+export function openGlb(data) {
   requireField(data.length >= 28 && data.toString('ascii', 0, 4) === 'glTF' &&
     data.readUInt32LE(4) === 2 && data.readUInt32LE(8) === data.length, 'invalid GLB header')
   const end = 20 + data.readUInt32LE(12)
