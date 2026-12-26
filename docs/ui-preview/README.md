@@ -1,6 +1,10 @@
 # Interactive UI reference
 
+Start with [Screen patterns](../ui-preview.html#guide-composition). Try **Show spacing**, follow the sample shortcut into Edit HUD, cancel removal and go Back. The example uses its own data. The [audit and design decisions](../UiAudit.md) describe how the rules apply to the game.
+
 Open [the offline preview](../ui-preview.html) from the checkout or jump directly to [settings](../ui-preview.html#settings), [stock settings](../ui-preview.html#config), [agent characters](../ui-preview.html#agents), [the kitchen sink](../ui-preview.html#kitchen-sink) or [motion and states](../ui-preview.html#motion-states). The HTML loads local styles, scripts, fonts and artwork directly from the repository. Choose **UI guide** on the island to open the [guide](../ui-preview.html#guide). Its chapter picker and side tabs share the game’s controls and theme.
+
+Open [Customize](../ui-preview.html#customize) and choose a different finish for the USB drive. The picture uses the same miniature sheets as the game. The check keeps its contrasting background on every color.
 
 Use [Color & materials](../ui-preview.html#guide) to compare light and dark roles. [Type & spacing](../ui-preview.html#guide-type), [Buttons & states](../ui-preview.html#guide-buttons), [Fields & choices](../ui-preview.html#guide-fields) and [Navigation](../ui-preview.html#guide-navigation) cover layout and input. [Symbols & lists](../ui-preview.html#guide-symbols) includes a searchable Ink gallery. [HUD & feedback](../ui-preview.html#guide-hud) and [Plugins](../ui-preview.html#guide-plugins) link to working examples. [Variables](../ui-preview.html#guide-variables) searches the bundled metrics, colors, roles and settings. Draft changes in Stock settings leave these defaults intact.
 
@@ -8,7 +12,11 @@ Click the dock’s location badge for the quick switcher. Choose **All locations
 
 Visit **Office** from an island to see your character summon a door. Click the door, press W or Up Arrow to enter sooner, or watch the character walk through automatically. Visit **Moon** from the island to see the rocket flight or from the Office to see the teleport pad. Reduced motion skips the travel clips and keeps the sky still. Use Q or R for a second view or click the habitat to go inside. **Build on the Moon** shows the eight pieces in all six finishes. The [test guide](../../tests/README.md) describes how to capture the scenes and trips.
 
+In [Settings](../ui-preview.html#settings), press **Ctrl + F**, type **Widgets** and press **Enter**. Back returns to **Island HUD** with **Edit HUD** focused. Open **Edit HUD** to try **Clear this corner** or **Restore defaults**. Each explains the effect before asking for confirmation. Press **Esc** to cancel and return to the same button. In **Desktop → Customize dock**, **Add separators** offers reusable dividers and splitters.
+
 Open [Devices](../ui-preview.html#devices) from **Settings → Integrations**. Search the installed devices on the left and choose one to see its controls on the right. Enter opens the first search result. On narrow screens use the Devices arrow or Esc to return to the filtered list. Pairing and editing in the preview use local sample data.
+
+In [Keyboard shortcuts](../ui-preview.html#keys), search for **Terminal** and choose its binding. A shortcut that’s already in use shows the action that would lose it. **Cancel** starts focused. Press **Tab** to reach **Replace**, or **Esc** to leave both shortcuts unchanged. While this choice is open, the recorder ignores other shortcuts.
 
 Open [Island controls](../ui-preview.html#help) from **Settings → Controls**. **F1** and Skipper lead to the same guide in the game. Open [Pockets](../ui-preview.html#bag) with **I** and the [Build catalog](../ui-preview.html#build) from Builder’s catalog action.
 
@@ -31,6 +39,8 @@ From the Moon landing site, select **Drive Lunar rover** to board. The movement 
 
 Open [First launch](../ui-preview.html#install_choice) and select a temporary trial or install for your account to register a Fedora or CachyOS sign-in session with administrator approval. Continue to the practice island. Use WASD or the arrow keys to walk and use + and − or two-finger scrolling to zoom. **Skip tutorial** opens agent setup. The [plugin chooser](../ui-preview.html#tour_plugins) comes next, followed by the furnished village. On a fresh profile, the chooser enables Landside Watch, VR Headset, Moon and Office. Try [Linux desktop setup](../ui-preview.html#desktop_setup) for the separate alongside or dedicated desktop flow.
 
+After **Try without installing**, open **F1 → Saves** or **Settings → System → Quit game…** to see what happens to the trial island on exit. Closing the game window also asks for confirmation during a portable trial. Choose **Stay here** to keep playing. To keep saves between sessions, choose **Install for this account** at first launch.
+
 The native player uses a black boot frame before showing the setup prompt or loading progress. The portable sign-in session starts its wallpaper once the island is ready. The [loading preview](../ui-preview.html#loading) begins at the progress screen.
 
 In the [tutorial](../ui-preview.html#tutorial), finish Settings to pick an agent by its app icon. Choose a missing agent to see the offline installation sample. Try **Finish sample sign-in**, copy the example prompt and use **Run sample build** to see how the live tutorial waits for a saved cottage.
@@ -43,7 +53,7 @@ In **Builder → Garden**, paint a **Stream** on the open ground. Try a **Potted
 
 Open [System](../ui-preview.html#system) to change **Language**. Auto follows the system language and falls back to English. Choose a language and confirm **Save and reload** to apply it in the game. The offline guide previews the picker and confirmation in English. System also shows the running development version. Both update choices use sample commits. Cancel the restart to return to System or choose **Save and restart** to see the newer version.
 
-The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. With the dock at the bottom, the numbered pockets move to the top. Choose **Pockets position** in **Settings → Desktop & HUD** to keep them at the top or bottom instead. On small screens, hover or focus an icon to read its name and scroll the dock to reach additional controls. Right-click a running window for actions such as Maximize and Close. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.
+The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop). Open **Work** to change computers or enter Work Focus. The plus opens the launcher. Use **Work → Customize dock** to change the edge, visibility or shortcut order. With the dock at the bottom, the numbered pockets move to the top. Choose **Pockets position** in **Settings → Island HUD** to keep them at the top or bottom instead. On small screens, hover or focus an icon to read its name and scroll the dock to reach additional controls. Right-click a running window for actions such as Maximize and Close. Layout offers Dwindle, Tiled, Floating and Niri. Window layout uses the game’s animated layout diagrams. The preview moves above the controls when space is tight.
 
 Click the location badge to choose a destination while walking. In an app view, click the badge to return to the world. Right-click the badge or focus it and press Shift + F10 to open the destinations from the app view.
 
@@ -53,19 +63,19 @@ With no running apps, the game shows the island map and camera together. The com
 
 The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, files and game actions. Use Tab or Shift + Tab to cycle filters and keep focus in Search. Enter on an **App** result opens a new window each time. Enter on a **Windows** result focuses that window. Press Shift + Enter on a window result to open another window of that app. The preview starts with sample usage and updates suggestions as you choose apps. Use **Agents** to find installed agent apps and their open windows. The preview’s sample history resets on reload.
 
-Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop & HUD → App shortcuts to manage entries for Linux programs that lack a launcher.
+Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop → App shortcuts to manage entries for Linux programs that lack a launcher.
 
 In the native player the launcher shows apps Landside can find on the system. Browser follows the system web association and Terminal follows the configured terminal when available. A shortcut for an unavailable app is hidden from the island dock. The practice lesson uses a second installed app for its window layout exercise.
 
 Right-click an app in All apps, the Launcher or the island HUD, or select one and press Shift + F10, to open its [App keyboard shortcut](../ui-preview.html#app_key_shortcut). Running apps offer the same editor in their dock menu. Type or record a letter with optional modifiers. Confirm **Replace shortcut** if the same keys already belong to an app or an island action. Look for the keycap at the top right of a grid tile or the right end of a list or search result. On the island HUD it stays at the lower right of the button. Removing or changing its shortcut restores the displaced game binding.
 
-Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.
+Use [Keyboard shortcuts](../ui-preview.html#keys) to search actions and try editing a shortcut. At compact sizes choose a **Shortcut group** and page through the results. Reset opens with **Cancel** focused. The Settings book uses the game’s logical canvas at supported game window sizes. At smaller browser sizes the title opens a compact picker with the same categories.
 
 Open [Performance](../ui-preview.html#stats) for sample game FPS, frame time, hardware readings and app capture. Use **F9** on the island or **Super + F9** on the desktop to show or hide the overlay. Drag its title bar to move it.
 
 Open [Displays](../ui-preview.html#displays) from Display & graphics. The dedicated Linux sample has two outputs. Select DP-1 and set **Horizontal (X)** to `-2560` to place it to the left of the built-in display. **Apply positions** saves the example. **Move game here** changes the selected game output. The Navigation chapter also shows the single-display state. In [the WSL preview](../ui-preview.html?platform=wsl#displays), physical arrangement belongs to Windows Settings.
 
-In the guide’s [Navigation](../ui-preview.html#guide-navigation) chapter, open sample Linux connectivity and computer settings states. The [WSL System preview](../ui-preview.html?platform=wsl#system) shows the game’s System category on WSL. [Screen sharing](../ui-preview.html#share_picker) shows consent, source selection and the banner with its Stop sharing action. App windows show the window title above the app name. The list grows to fit the available space and scrolls when it fills the dialog. While sharing, change **Sharing banner position** in **Settings → Desktop & HUD**. Auto uses the edge opposite the dock. The [Linux file chooser](../ui-preview.html#file_picker) shows the game window frame around an example chooser. Your installed portal and applications supply the live contents.
+In the guide’s [Navigation](../ui-preview.html#guide-navigation) chapter, open sample Linux connectivity and computer settings states. The [WSL System preview](../ui-preview.html?platform=wsl#system) shows the game’s System category on WSL. [Screen sharing](../ui-preview.html#share_picker) shows consent, source selection and the banner with its Stop sharing action. App windows show the window title above the app name. The list grows to fit the available space and scrolls when it fills the dialog. While sharing, change **Sharing banner position** in **Settings → Desktop**. Auto uses the edge opposite the dock. The [Linux file chooser](../ui-preview.html#file_picker) shows the game window frame around an example chooser. Your installed portal and applications supply the live contents.
 
 Right-click a sample worker for the [agent menu](../ui-preview.html#worker_menu) or a HUD shortcut or widget for its corresponding [Edit HUD](../ui-preview.html#hud_shortcuts) section. Hover or use keyboard focus to read the action tooltip.
 
@@ -109,6 +119,8 @@ python3 scripts/ui_guide.py --standalone target/ui-preview-standalone.html
 
 ## Capture game and guide pixels together
 
+Use `--sample-host` with the HTML preview to give the native test session offline Linux devices, computer settings, Tailscale responses and the same app listing as the Omarchy Web fixture. This keeps the app IDs in a hover index reproducible. Native app launch cases still use real local clients. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player uses Windows for these controls. Leave this flag off to exercise the host configuration.
+
 The [pixel audit](../../scripts/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. Live Web comparisons feed the desktop settings and radios the same fictional data on both sides. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
 
 On Linux, prepare an isolated copy of the playable game project with its imported assets and native extension. The combined audit also needs Sway, `swaymsg`, `dbus-run-session`, Chrome or Chromium, Python 3.11 or newer, and Pillow. Use the Godot executable and Wayland library from that build.
@@ -130,13 +142,19 @@ The [case inventory](../../scripts/ui_pixels_cases.json) declares the entry rout
 
 Set `native.isolate_profile` when a case saves a lasting change to the sample island. That case gets its own disposable game process and keeps its original capture index. For example, the Table copy case exercises Save a copy without adding a file to the attachment picker or archive in later cases.
 
+For a preview that needs an optional plugin, set `web.enable_plugin` to its settings route, such as `printer_settings`. The runner opens that page, turns on the plugin if necessary and checks the switch before opening the requested route. The choice lasts only for that case. Leave the field out when checking the initial installation state.
+
 Godot comparisons also measure the text and hints in visible fields. Repeated labels can be compared when their control type and physical bounds identify one counterpart on each side. Password values are redacted.
 
 The live comparison converts the manifest’s native wheel units to the browser’s pixel units. Both drivers send real wheel input with the same scroll factor.
 
-Edit HUD width samples replay the real Camera shortcut right-click. The audit holds the Paint width tween at its requested elapsed time while the panel entrance finishes. Its evidence records the tween phase, wall time, and physical bounds. The settled case lets both animations finish normally.
+Edit HUD width samples right-click the Browser shortcut. Both Godot and the offline guide hold their own width animation at the time specified by `native.hud_width_phase`. The independent panel entrance finishes before capture. Compare the recorded elapsed time and physical bounds at 0 ms and 65 ms with the settled case, which lets both animations finish normally. Opening Widgets through Settings search also waits for the width to settle. The hover generator includes these completed states and skips the partial frames.
 
-Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each enabled, fully visible button with a unique name. It records excluded controls and cases in `coverage.json`. Run the generated `cases.json` through the live Web audit for that configuration. Use `--hover-ms` when the interaction needs time to show a tooltip.
+Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each eligible button. Inspect `coverage.json` for unavailable cases, clipped or disabled buttons, repeated names and unstable control IDs. Fresh indexes also record when a focused modal shields controls on a lower layer or a preview disables input for its descendants. Ordinary overlaps still get a pointer test.
+
+For a broad first pass, use `--one-per-target` without a case filter or limit. Each size and appearance keeps the shortest eligible setup for each node name. The report counts other occurrences as `already_sampled`. A name can identify different actions on different pages. Repeat with a case filter and omit this flag to exercise every eligible occurrence on the pages you changed.
+
+Run the generated `cases.json` through the live Web audit for that configuration. The native and Web capture profiles both enable the bundled printer and Tailscale widgets when available, so the same controls appear in Edit HUD. Use `--hover-ms` when the interaction needs time to show a tooltip.
 
 ```sh
 python3 scripts/ui_hover_cases.py --manifest target/ui-pixels/run/cases.json \

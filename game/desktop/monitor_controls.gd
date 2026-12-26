@@ -313,20 +313,20 @@ func refresh_spatial() -> void:
 func _arrange_screens() -> void:
     if desk.wearing_visor() or desk.request_spatial_view(true): desk.edit()
 
-func _icon(key: String) -> Texture2D:
-    if nested and Apps.uses_native_icon(key): return desk.app.ui.badge(key)
+func _icon(key: String, glyph_paint: Variant = U.PINE) -> Texture2D:
+    if nested and Apps.uses_native_icon(key): return desk.app.ui.badge(key,glyph_paint)
     var resource := "res://assets/badges/" + key + ".svg"
-    return U.badge_texture(resource) if ResourceLoader.exists(resource) else U.glyph_texture(key, U.PINE)
+    return U.badge_texture(resource) if ResourceLoader.exists(resource) else U.glyph_texture(key,glyph_paint)
 
-func window_icon(item: Dictionary) -> Texture2D:
+func window_icon(item: Dictionary, glyph_paint: Variant = U.PINE) -> Texture2D:
     var kind := Apps.presentation_kind(item)
-    if nested: return _icon(Apps.choice(kind)[2])
+    if nested: return _icon(Apps.choice(kind)[2],glyph_paint)
     var exe := str(item.get("exe", "")).get_file().to_lower()
     for choice in shortcuts:
         var calculator: bool = choice[0] == "calculator" and ("calc" in exe or item.get("calculator", false))
         if choice[0] == kind or str(choice[0]) in exe or calculator:
-            return _icon(choice[2])
-    return _icon("laptop")
+            return _icon(choice[2],glyph_paint)
+    return _icon("laptop",glyph_paint)
 
 func _add() -> void:
     var id: int = desk.layout.free_slot(desk.selected)

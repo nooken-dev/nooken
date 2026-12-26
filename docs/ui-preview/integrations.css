@@ -1,10 +1,13 @@
-[data-view=tailscale] #book{width:min(784px,100%);height:auto;max-height:100%}
-[data-view=tailscale] #book>.sheet{height:auto;max-height:calc(100vh - var(--device-edge) * 2);background:var(--tailnet-surface);border:0;box-shadow:none}
+body:is([data-view=tailscale],[data-view=watch]) #book{
+  --panel-room:calc((100vh - var(--device-edge) * 2) / var(--native-canvas-scale,1));
+  zoom:var(--native-canvas-scale,1);height:auto;max-height:100%}
+[data-view=tailscale] #book{width:min(784px,100%)}
+[data-view=tailscale] #book>.sheet{height:auto;max-height:var(--panel-room);background:var(--tailnet-surface);border:0;box-shadow:none}
 [data-view=tailscale] #content{flex:0 1 auto;overflow:hidden}
 [data-view=tailscale] .head,[data-view=watch] .head{display:none}
 body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:clamp(var(--icon-gap),5vw,96px)}
-[data-view=watch] #book{width:min(518px,100%);height:auto;max-height:100%}
-[data-view=watch] #book>.sheet{height:auto;max-height:calc(100vh - var(--device-edge) * 2);padding:0;border:0;box-shadow:none;background:none}
+[data-view=watch] #book{width:min(518px,100%)}
+[data-view=watch] #book>.sheet{height:auto;max-height:var(--panel-room);padding:0;border:0;box-shadow:none;background:none}
 [data-view=watch] #content{border:0;mask:none}
 [data-view=meeting] #book{width:100%;height:100%}
 [data-view=meeting][data-meeting-full] main::before{background:color-mix(in srgb,var(--deep) 75%,transparent)}
@@ -21,7 +24,7 @@ body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:c
   --paint-fill:var(--tint);
   --paint-hover-tint:var(--hover-tint);
   --paint-hover-blend:var(--hover-blend);
-  min-height:var(--compact);border-radius:var(--compact-button-corner);border:0;box-shadow:none;
+  min-width:var(--addon-action-width);min-height:var(--compact);border-radius:var(--compact-button-corner);border:0;box-shadow:none;
   padding:0 var(--compact-button-inset);font-size:var(--compact-button-size);
 }
 .chunk.addon-action:where(:enabled:not([aria-disabled=true])){color:var(--pine-ink)}
@@ -30,18 +33,18 @@ body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:c
   pointer-events:none;font-size:var(--device-caption)}
 body[data-view=agent_access] #content{overflow:hidden;scrollbar-gutter:auto;min-height:0}
 body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
-.agent-access{display:flex;flex-direction:column;gap:var(--book-edge);height:100%;min-height:0}
+.agent-access{display:flex;flex-direction:column;gap:var(--icon-gap);height:100%;min-height:0}
+.agent-access .window-settings-scroll{gap:var(--book-edge)}
 .agent-access p{margin:0;font-size:var(--device-small);font-weight:var(--reading-weight);overflow-wrap:anywhere}
 .agent-access h3{margin:0;font-size:var(--settings-lead);font-weight:var(--button-weight);color:var(--sea)}
 .agent-access :is(p,h3,.sink-tag){line-height:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px))}
-.agent-access-subtitle,.agent-access-footer p{color:var(--soft)}
+.agent-permission p,.agent-access-footer p{color:var(--soft)}
 .agent-tools-status{display:flex;align-items:center;gap:var(--device-gap);padding:var(--device-gap) var(--book-edge);
   border-radius:var(--card-corner);background:var(--fog);color:var(--sea)}
 .agent-tools-status .badge{--art:var(--badge-size);flex:none}
 .agent-tools-status div{display:grid;gap:var(--button-depth);min-width:0}
-.agent-permissions{display:grid;align-content:start;flex:1;min-height:0;gap:calc(2 * var(--launcher-header-gap) + var(--menu-gap));
-  overflow:auto;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
-.agent-permission{display:grid;gap:var(--launcher-header-gap)}
+.agent-permissions{display:grid;align-content:start;gap:var(--launcher-inset)}
+.agent-permission{display:grid;gap:var(--icon-gap)}
 .agent-permission .row{justify-content:flex-start;flex-wrap:wrap;gap:var(--launcher-header-gap)}
 .agent-permission .chunk{margin-inline-start:auto}
 .agent-permission .sink-tag{padding:var(--device-small-gap) var(--device-gap);border-radius:var(--card-corner);
@@ -70,18 +73,24 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
 
 
 .tailnet-app,.tailnet-header,.tailnet-title,.tailnet-tabs,.tailnet-directory,.tailnet-inspect{display:grid;gap:var(--icon-gap);min-width:0}
-.tailnet-app{font-size:var(--device-small);grid-template-rows:auto auto minmax(var(--device-tool-height),1fr) auto;
-  max-height:min(530px,calc(100vh - var(--device-edge) * 2 - var(--action) * 2))}
-.tailnet-body{overflow:auto;padding-inline-end:var(--device-small-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+.tailnet-app{font-size:var(--device-small);gap:var(--device-gap);grid-template-rows:auto auto minmax(var(--device-tool-height),1fr) auto;
+  max-height:calc(var(--panel-room) - var(--launcher-inset) * 2)}
+/* The Tailscale panel caps the scrolling page at 364 canvas pixels. */
+.tailnet-body{min-height:0;max-height:364px;overflow:auto;padding-inline-end:var(--device-small-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+.tailnet-body>.bay-rows{gap:0}
+.tailnet-body>.bay-rows>.row{padding-block:var(--device-small-gap)}
+.tailnet-body>.bay-rows>.row:first-child{padding-block-start:0}
+.tailnet-body>.bay-rows>.row+.row{border-top:var(--rule) solid var(--tailnet-rule)}
+.tailnet-body>.bay-rows>.row h3{font-size:var(--device-small);font-weight:var(--reading-weight)}
 .tailnet-header{grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center}
 .tailnet-header .row{padding:0}
 .tailnet-header .row>div:first-child{display:none}
-.tailnet-header .round{width:var(--integration-compact);height:var(--integration-compact)}
+.tailnet-header .round{width:var(--integration-compact);height:var(--integration-compact);min-height:var(--integration-compact)}
 .tailnet-title{grid-template-columns:auto minmax(0,1fr);align-items:center}
 .tailnet-title h2,.tailnet-title p{margin:0}
-.tailnet-tabs{display:flex;align-items:center;flex-wrap:wrap;border-bottom:var(--outline) solid var(--tailnet-rule);padding-block-end:var(--device-small-gap)}
-.tailnet-tabs .chunk{box-shadow:none;background:transparent;border:0;border-radius:var(--small-corner);min-height:var(--integration-compact)}
-.tailnet-tabs .chunk[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 calc(-1 * var(--outline)) var(--tailnet-focus)}
+.tailnet-tabs{display:flex;align-items:center;flex-wrap:wrap;border-bottom:var(--rule) solid var(--tailnet-rule);padding-block-end:var(--device-gap)}
+.tailnet-tabs .chunk{box-shadow:none;--action-fill:transparent;border:0;border-radius:0;min-height:var(--integration-compact);font-size:var(--device-small)}
+.tailnet-tabs .chunk[aria-pressed=true]{color:var(--ink);--action-fill:var(--tailnet-selected);box-shadow:inset 0 calc(-1 * var(--outline)) var(--tailnet-focus)}
 .tailnet-tabs [role=status]{margin-inline-start:auto;color:var(--tailnet-idle)}
 .tailnet-device-layout{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:var(--device-gap)}
 .tailnet-directory{align-content:start;background:var(--tailnet-sidebar);padding:var(--icon-gap)}
@@ -110,7 +119,7 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
   color:var(--ink);border-color:var(--tailnet-control-edge);background:var(--tailnet-control)}
 .tailnet-method:hover{background:var(--tailnet-control-hover)}
 .tailnet-method b,.tailnet-method small{display:block}
-.tailnet-perk{display:flex;align-items:center;gap:var(--icon-gap);padding-block-start:var(--icon-gap);border-top:var(--outline) solid var(--tailnet-rule)}
+.tailnet-perk{display:flex;align-items:center;gap:var(--device-gap);padding-block-start:var(--device-gap);border-top:var(--rule) solid var(--tailnet-rule)}
 .tailnet-perk .bay-row{flex:1;min-width:0}
 .tailnet-name,.tailnet-settings-status{display:flex;flex-wrap:wrap;align-items:end;gap:var(--icon-gap)}
 .tailnet-name .sink-field,.tailnet-settings-status>.row{flex:1;min-width:0}
@@ -120,6 +129,10 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
 [data-strap=blueberry]{--strap:var(--watch-blueberry-body);--strap-swatch:var(--watch-blueberry-swatch);--strap-shadow:var(--watch-blueberry-shadow)}
 [data-strap=graphite]{--strap:var(--watch-graphite-body);--strap-swatch:var(--watch-graphite-swatch);--strap-shadow:var(--watch-graphite-shadow)}
 .wearable-watch{position:relative;isolation:isolate;padding:clamp(var(--icon-gap),8vh,68px) var(--device-small-gap);color:var(--watch-foreground)}
+/* Keep the strap and face in the proportions of WatchFace.EXTENT. */
+body:not([data-small-preview]) .wearable-watch{aspect-ratio:518/686;display:grid;width:100%;padding-block:68px}
+body:not([data-small-preview]) .watch-hardware{display:grid}
+body:not([data-small-preview]) .watch-screen{grid-template-rows:auto 1fr auto auto}
 .wearable-watch::before{content:"";position:absolute;z-index:-1;inset:0 24%;background:repeating-linear-gradient(90deg,transparent 0 3px,var(--watch-strap-weave) 3px 5px),var(--strap);
   border-radius:42px;border:var(--outline) solid var(--strap-shadow);box-shadow:inset 0 0 0 var(--device-small-gap) var(--strap-swatch)}
 .watch-hardware{padding:var(--icon-gap);border-radius:82px;background:var(--watch-case-wall);border:var(--selected-outline) solid var(--watch-case-highlight);
@@ -147,8 +160,9 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
 .watch-graph::after{content:"";position:absolute;inset:0;background:var(--watch-reading-accent);clip-path:polygon(0 76%,8% 76%,15% 68%,26% 71%,34% 37%,42% 65%,54% 59%,60% 71%,71% 31%,80% 24%,90% 55%,100% 44%,100% 51%,90% 63%,80% 32%,71% 39%,60% 79%,54% 67%,42% 73%,34% 45%,26% 79%,15% 76%,8% 84%,0 84%)}
 .watch-screen footer>div{display:grid;gap:var(--device-small-gap);min-width:0}
 .watch-screen footer>div+div{text-align:center}
+.watch-screen footer .chunk{min-height:var(--large);min-width:min(100%,var(--launcher-action-width));--action-fill:var(--tint);color:var(--ink)}
 .watch-swatches{display:flex;gap:var(--device-small-gap)}
-.watch-swatches .round{width:var(--integration-compact);height:var(--integration-compact);min-width:var(--integration-compact);aspect-ratio:1;padding:0;
+.watch-swatches .round{width:var(--integration-compact);height:var(--integration-compact);min-width:var(--integration-compact);min-height:var(--integration-compact);aspect-ratio:1;padding:0;
   background:var(--strap-swatch);color:var(--watch-screen);box-shadow:none;border-color:var(--strap-shadow)}
 .watch-swatches .round:hover,.watch-swatches .round[aria-pressed=true]{outline:var(--outline) solid var(--watch-foreground);outline-offset:var(--outline)}
 

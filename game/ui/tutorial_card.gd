@@ -161,7 +161,9 @@ func present(index: int, count: int, title: String, words: String, button: Strin
     _age = 0.
     _gesture.queue_redraw()
     set_process(_gesture.visible)
-    _layout()
+    # Progress and actions can restore the previous lesson's height in the
+    # same frame, so minimum_size_changed may never fire.
+    _layout.call_deferred()
     U.motion(self,func(value: float): modulate.a = value,.55,1.,.18)
 
 
@@ -193,7 +195,7 @@ func agent_controls(providers: Dictionary, select: Callable, check: Callable, co
         U.fill(content,U.XS)
         var icon := U.texture(content,load("res://assets/badges/agent_apps/" + providers[id][2]),U.BADGE)
         icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-        var caption := U.txt(content,providers[id][1],U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        var caption := U.txt(content,providers[id][1],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
         caption.name = "AgentCaption"
         _providers[id] = button
     _check_agent = U.button(_agent_tools,L10n.text("Check sign-in"),check,U.FACE,U.INK,"history",U.TOOL)

@@ -13,7 +13,17 @@ const localPrinters=()=>connections.filter(d=>d.kind==='printer')
 const worldPrinter=()=>localPrinters().find(d=>d.prop)
 const currentDevice=id=>connections.find(d=>d.id===id)
 const printerSubtitle='Moonraker  ·  Read only'
+const printerLocation='Landside  (9.6, -1.7)'
 const printerAddressNote='Use the printer’s local IPv4 address. The default port is 7125.'
+// Used only by the disposable preview context for the saved-printer captures.
+// Mirror the native fixture without contacting Moonraker or saving anything.
+function preparePrinterSample(){
+  connections.splice(0,connections.length,{
+    id:'ui-audit-printer',kind:'printer',label:'Harbor printer',reading:'Waiting',address:'127.0.0.1'
+  })
+  values.tailscalePlugin=true
+  resetDeviceList()
+}
 function resetDeviceList(){
   deviceId=deviceTask=deviceQuery=''
   deviceOpen=false;deviceOffset=0
@@ -25,8 +35,9 @@ function deviceList(){
   const list=deviceEntries()
   if(!list.some(d=>d.id===deviceId)){deviceId=list[0]?.id||'';deviceTask='';deviceOpen=false}
   return search('Find a device','devices')+'<div class="device-list directory-list" role="group" aria-label="Installed devices">'+
-    list.map(d=>`<button class="choice device-row" data-search="${esc(d.kind||d.key)}" data-act="selectDevice:${d.id}" aria-pressed="${d.id===deviceId}">
-      ${d.kind?artTile(d.kind):badge(d.ico)}<span><b>${esc(d.label)}</b><small>${esc(d.reading)}</small></span>
+    list.map(d=>`<button type="button" class="choice device-row" data-search="${esc(d.kind||d.key)}" data-act="selectDevice:${d.id}"
+      aria-label="${esc(d.label)}" aria-description="${esc(d.reading)}" aria-pressed="${d.id===deviceId}">
+      ${d.kind?artTile(d.kind):badge(d.art||d.ico)}<span><b>${esc(d.label)}</b><small>${esc(d.reading)}</small></span>
       ${icon('right')}${mark}</button>`).join('')+empty+'</div>'+
     (values.printerPlugin?`<div class="device-actions">${actions(act('Pair printer','connection:printer','plus'))}</div>`:'')
 }
@@ -39,23 +50,25 @@ function deviceBody(d,standalone=false){
   if(!standalone&&deviceTask)return deviceTask==='link'?deviceLink(d):deviceForm(d,deviceTask)
   if(!d)return '<h2>Device details</h2>'+hint('Choose a device or add a connection to get started.')
   if(d.plugin){
-    return `<header>${badge(d.ico)}<h2>${esc(d.label)}</h2></header><div class="device-readings">${d.plugin.options()}</div>`
+    return `<header>${badge(d.art||d.ico)}<h2>${esc(d.label)}</h2></header><div class="device-readings">${d.plugin.options()}</div>`
   }
   const printer=d.kind==='printer'
   const header=standalone?'':deviceTitle(d.label,printer?printerSubtitle:'Web dashboard')
   const toolbar=actions(printer?button('Camera',`data-act="openPrinterCamera:${d.id}" aria-label="View printer camera" data-tooltip="View printer camera"`,'video_camera'):'',
     printer?act('Refresh','refreshPrinter','reload'):'',act(printer?'Edit printer':'Edit dashboard','connection:edit','edit'))
+  const waiting=d.reading==='Waiting'
   const job=d.job?`<button class="device-thumbnail chunk" data-go="device_preview" aria-label="Enlarge slicer preview">${artTile('model')}</button>
     <div><div class="printer-readings-label"><span class="printer-status">Printing</span><b>68%</b></div>
     <h2 title="${esc(d.job)}">${esc(d.job)}</h2>${progress(68)}${hint('1 h 3 min elapsed  ·  ~33 min left')}${hint('Layer 582 of 811  ·  209.0 mm tall  ·  0.26 mm layers')}</div>`:
-    `${deviceArt('printer')}<div><span class="printer-status">Ready</span><h2>No active print</h2>${hint('Your next print will appear here once it starts.')}</div>`
+    `${deviceArt('printer')}<div><span class="printer-status">${waiting?'Waiting':'Ready'}</span><h2>${waiting?'Waiting for a reading':'No active print'}</h2>
+      ${hint(waiting?'Use Refresh to request printer status.':'Your next print will appear here once it starts.')}</div>`
   const reading=printer?
     `<section class="bay-card printer-job">${job}</section>
-    <div class="printer-readings-label"><b>Temperatures</b><span title="X 5.0 · Y 5.0 · Z 200.1 mm">X 5.0 · Y 5.0 · Z 200.1 mm</span></div>
-    ${temperatureTiles()}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>Checked 10:24:00</span></span><span>100% speed</span></div>`:
-    `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>`
+    ${waiting?'':`<div class="printer-readings-label"><b>Temperatures</b><span title="X 5.0 · Y 5.0 · Z 200.1 mm">X 5.0 · Y 5.0 · Z 200.1 mm</span></div>
+    ${temperatureTiles()}`}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>${waiting?'No reading yet':'Checked 10:24:00'}</span></span>${waiting?'':'<span>100% speed</span>'}</div>`:
+    `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>${hint('Opens in your web browser.')}`
   return header+'<div class="device-toolbar">'+toolbar+'</div><div class="device-readings">'+reading+
-    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',d.prop?'Landside  (3.5, -1.1)':'Available in Devices',
+    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',!d.prop?'Available in Devices':printer?printerLocation:'Landside  (3.5, -1.1)',
       (d.prop&&!standalone?round('data-act="visitDevice:'+d.id+'" data-tooltip="Walk over"','Walk over','location'):'')+act(d.prop?'Manage links':'Link object','connection:link','link'))}</div></div>`
 }
 commands.visitDevice=id=>{go('hud');toast('Walk over · '+currentDevice(id).prop)}
@@ -63,9 +76,18 @@ function deviceLink(d,standalone=false){
   if(!d)return ''
   const printer=d.kind==='printer', prop=printer?'3D printer':'Network console'
   const linked=d.prop?d:printer?worldPrinter():null
+  const label=d.prop?'Unlink':linked?'Replace link':'Link'
   return (standalone?'':deviceTitle(printer?'Link a printer':'Link a network console',d.label))+
-    card('',sub(prop,linked?'Linked to '+linked.label:'Landside',act(d.prop?'Unlink':linked?'Replace link':'Link','toggleDeviceLink',d.prop?'minus':'link')))+
-    actions(demo('Build another','build'),act('Done','returnDevice','check'))
+    `<div class="device-link"><section class="bay-card device-target">${artTile(d.kind)}
+      <div><h3>${prop}</h3>${hint(printer?printerLocation:'Landside')}${linked?hint('Linked to '+linked.label):''}</div>
+      ${act(label,'toggleDeviceLink',d.prop?'minus':'link',d.prop?'':'device-attach')}</section></div>
+    <footer class="actions device-link-actions">${act('Build another','buildDevice:'+d.kind,'build','device-build')}${act('Done','returnDevice','check')}</footer>`
+}
+commands.buildDevice=kind=>{
+  const piece=catalog.find(([id])=>id===kind)
+  if(piece)catalogGroup=piece[2]
+  catalogQuery=''
+  go('build')
 }
 const printerWidgetSettings=()=>card('Island HUD',set('printer','Show printer widget','Show your current print and filament on the HUD.'))
 function printerPluginOptions(){
@@ -109,6 +131,17 @@ commands.savePluginPrinter=()=>{
   issue.textContent='Connection saved. Checking status…'
   setTimeout(()=>{if(issue.isConnected)issue.textContent='Connection saved · Ready'},300)
 }
+function deviceField(label,key,initial,placeholder,maxLength){
+  const clear='Clear '+label
+  return `<div class="device-field">${input(label,key,initial,placeholder,false,maxLength)}
+    <button type="button" class="clear-field" data-act="clearDeviceField:${key}" aria-label="${clear}" ${tooltipAttr(clear)}>${icon('close')}</button></div>`
+}
+commands.clearDeviceField=key=>{
+  const field=deviceFormScope().querySelector(`[data-store="${key}"]`)
+  field.value=''
+  field.dispatchEvent(new Event('input',{bubbles:true}))
+  field.focus()
+}
 function deviceForm(d,task,standalone=false){
   const editing=task==='edit', printer=!editing||d?.kind==='printer'
   const book=printerPairBook()
@@ -118,8 +151,8 @@ function deviceForm(d,task,standalone=false){
     actions(act('Keep device','keepDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))):
     actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':'Pair','saveDevice','check','primary'))
   return (book?`<p class="device-pair-subtitle">${printerSubtitle}</p>`:standalone?'':deviceTitle(title,printer?printerSubtitle:'Web dashboard'))+
-    `<div class="device-form">${card('Connection',input('Device name','deviceName',d?.label||'',printer?'Workshop printer':'Home server',false,48),
-    `<div>${input(printer?'Printer address':'Dashboard URL','deviceHost',d?.address||'',printer?'Local IPv4 or IPv4:port':'https://device.local/dashboard',false,printer&&!editing?32:0)}${hint(note)}</div>`,
+    `<div class="device-form">${card('Connection',deviceField('Device name','deviceName',d?.label||'',printer?'Workshop printer':'Home server',48),
+    `<div>${deviceField(printer?'Printer address':'Dashboard URL','deviceHost',d?.address||'',printer?'Local IPv4 or IPv4:port':'https://device.local/dashboard',printer?32:0)}${hint(note)}</div>`,
       !editing?actions(act('Use saved printer from slicer','samplePrinter','download')):'',
       pairHere?hint('This will link to 3D printer on the island.'):'','<p class="device-issue" role="status" hidden></p>')}
       ${editing&&printer?printerWidgetSettings():''}${footer}</div>`
@@ -133,7 +166,9 @@ function unlinkedPrinter(){
 }
 function fitDevices(){
   if(!devicesPanel.isConnected)return
-  const compact=innerWidth-book.offsetLeft-book.offsetWidth-64<book.offsetWidth
+  const available=companionWidth()
+  const compact=available<paintMetric('LIMIT')+paintMetric('PICKER')
+  devicesPanel.style.width=compact?'':available+'px'
   const onlyList=compact&&!deviceOpen&&!deviceTask
   devicesPanel.classList.toggle('compact',compact)
   devicesPanel.hidden=onlyList
@@ -141,6 +176,14 @@ function fitDevices(){
 }
 function paintDevice(){
   const d=deviceEntries().find(item=>item.id===deviceId)
+  const actions=content.querySelector('.device-actions')
+  if(actions)actions.hidden=!!deviceTask
+  showTrail()
+  if(deviceTask){
+    const trail=$('#trail')
+    if(!history.length||history.at(-1).view==='hud')trail.hidden=true
+    else if(trail.querySelector('.parent-label'))trail.querySelector('.parent-label').textContent='Device details'
+  }
   devicesPanel.setAttribute('aria-label',d?.label||'Device details')
   devicesPanel.innerHTML=`<div class="device-back">${act('Devices','returnDevice','back')}${round('data-act="closeDevices"','Close menu','close')}</div>
     <div class="device-body bay-page">${deviceBody(d)}</div>`
@@ -166,8 +209,9 @@ function layoutDevices(){
   paintDevice()
 }
 commands.selectDevice=id=>{
-  deviceId=id;deviceOpen=true;deviceTask=''
+  deviceId=id;deviceOpen=true;deviceTask=formDevice='';confirmDeviceRemove=false
   paintDevice()
+  revealPage(devicesPanel.querySelector('.device-body'))
   if(book.classList.contains('device-only'))devicesPanel.querySelector('button')?.focus({preventScroll:true})
 }
 commands.closeDevices=()=>go('hud')
@@ -178,16 +222,21 @@ const printerPairBook=()=>view==='device_edit'&&deviceTask==='printer'&&history.
 commands.returnDevice=()=>{
   if(view!=='devices'){back();return}
   if(deviceTask){
-    deviceTask='';confirmDeviceRemove=false
+    const task=deviceTask
+    deviceTask=formDevice='';confirmDeviceRemove=false
+    delete values.deviceName;delete values.deviceHost
     paintDevice()
+    book.querySelector(`[data-act="connection:${task}"]`)?.focus()
     return
   }
   deviceOpen=false
   fitDevices()
+  revealPage()
   content.querySelector('.device-list').scrollTop=deviceOffset
   ;(content.querySelector('.device-row[aria-pressed=true]:not([hidden])')||content.querySelector('[data-filter]')).focus({preventScroll:true})
 }
 commands.connection=task=>{
+  const keyboard=document.activeElement?.matches(':focus-visible')
   const saved=task==='printer'?null:(view==='devices'?currentDevice(deviceId):worldPrinter())
   values.deviceName=saved?.label||''
   values.deviceHost=saved?.address||''
@@ -197,10 +246,15 @@ commands.connection=task=>{
   deviceTask=task
   if(view==='devices')paintDevice()
   else go(task==='link'?'device_link':'device_edit')
-  deviceFormScope().querySelector('[data-store=deviceName]')?.focus()
+  const name=deviceFormScope().querySelector('[data-store=deviceName]')
+  if(name){
+    name.focus()
+    if(saved)name.select()
+  }else if(keyboard)deviceFormScope().querySelector('[data-act=toggleDeviceLink]')?.focus()
 }
 commands.toggleDeviceLink=()=>{
-  const d=currentDevice(formDevice)||worldPrinter()
+  const d=currentDevice(formDevice)||worldPrinter()||localPrinters()[0]
+  if(!d)return
   const link=!d.prop
   if(d.kind==='printer'&&link&&worldPrinter())worldPrinter().prop=''
   d.prop=link?(d.kind==='printer'?'3D printer':'Network console'):''
@@ -220,7 +274,11 @@ commands.samplePrinter=()=>{
 commands.askForgetDevice=()=>{
   confirmDeviceRemove=true
   refreshDevicePanel()
-  deviceFormScope().querySelector('[data-act=keepDevice]')?.focus()
+  const keep=deviceFormScope().querySelector('[data-act=keepDevice]')
+  if(keep){
+    revealPage(keep.closest('.bay-card'))
+    keep.focus()
+  }
 }
 commands.keepDevice=()=>{
   confirmDeviceRemove=false
@@ -231,6 +289,7 @@ commands.forgetDevice=()=>{
   const index=connections.indexOf(editedDevice())
   if(index>=0)connections.splice(index,1)
   deviceOpen=false
+  confirmDeviceRemove=false
   if(view==='devices'){deviceTask='';confirmDeviceRemove=false;redraw()}
   else commands.returnDevice()
 }
@@ -458,7 +517,7 @@ register('watch','Landside Watch','watch',()=>{
       ${storage?progress(watchSamples.disk_free[1])+hint('Free to use on this volume'):`<div class="watch-graph" role="img" aria-label="${label} activity over the last minute"></div>`}</section>
     <footer><div><small>${watchStraps[band]} band</small><div class="watch-swatches">${watchStraps.map((name,i)=>
       `<button type="button" class="round" data-act="watchBand:${i}" data-strap="${name.toLowerCase()}" aria-pressed="${i===band}" aria-label="${name} band">${i===band?glyph('check'):''}</button>`).join('')}</div></div>
-      <div><small>${values.watch?'On your wrist':'Preview'}</small>${button(values.watch?'Take off':'Wear watch',`data-act="wearWatchFromFace" data-tooltip="${tip}"`,'','primary')}</div></footer>
+      <div><small>${values.watch?'On your wrist':'Preview'}</small>${button(values.watch?'Take off':'Wear watch',`data-act="wearWatchFromFace" data-tooltip="${tip}"`)}</div></footer>
   </div></div></div>`
 })
 commands.watchChart=index=>{watchChart=Number(index);redraw()}
@@ -675,7 +734,8 @@ commands.debugSession=mode=>{
   const [title,message,label]=debugSessionPrompts[mode]
   dialog('quit')
   modal.querySelector('#modalTitle').textContent=title
-  modal.querySelector('.quit-copy').textContent=message
+  modal.querySelector('.quit-copy').textContent=mode==='main'&&values.portableTrial?
+    'Your test save lasts until you quit this trial.':message
   const accept=modal.querySelector('.actions .danger')
   accept.textContent=label
   delete accept.dataset.do

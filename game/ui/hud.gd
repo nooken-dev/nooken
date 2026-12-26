@@ -45,6 +45,7 @@ var _launcher_overlay: Control
 var _launcher_canvas: CanvasLayer
 var _menu_host: CanvasLayer
 var _window_panel: Control
+var _previous_book_width := 0.
 var _window_entry: Tween
 var _leaving: Control
 var floating:Control
@@ -541,7 +542,10 @@ func _restyle_pocket_shapes() -> void:
     _control_pockets = control
     for index in quick.size():
         var button := quick_slot(index)
-        _style_pocket(button,_pocket_radius(int(button.custom_minimum_size.x)),quick[index] != "" and quick[index] == db.hand)
+        var radius: Variant = _pocket_radius(button.custom_minimum_size.x)
+        var selected: bool = quick[index] != "" and quick[index] == db.hand
+        U.style_shortcut(button,selected,radius)
+        _paint_pocket(button,radius,selected)
 
 
 func _pocket_radius(side: float) -> Variant:
@@ -789,7 +793,7 @@ func refresh_bar():
         var slot := play_motion.slot(quickbar)
         # A held pocket rises toward the island from either edge.
         slot.lift = (U.px(U.MD) if picked else 0) * (-1 if _pockets_top else 1)
-        var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,radius)
+        var dot=U.shortcut_tile(slot,app.hotkey.bind(i),0,picked,radius)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size = Vector2.ONE * dim
         if id and not reserved:dot.set_meta("carry_id",id)
@@ -810,7 +814,7 @@ func refresh_bar():
             U.fill(artwork,inset)
         else:
             U.fill(U.glyph(dot,"lock" if reserved else "plus",0,&"hud.quickbar_icon"),dim*.33)
-        _style_pocket(dot,radius,picked)
+        _paint_pocket(dot,radius,picked)
         if hint.length() in [1,2,3]: _hotkey(dot,hint)
     _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible
     if _held.visible:
@@ -831,10 +835,9 @@ func refresh_bar():
     _bar_moved.call_deferred()
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
-func _style_pocket(button: Button, radius: Variant, selected: bool) -> void:
+func _paint_pocket(button: Button, radius: Variant, selected: bool) -> void:
     var fill := &"hud.quickbar_selected_background" if selected else &"hud.quickbar_empty_background"
     var edge := &"hud.quickbar_selected_border" if selected else &"hud.quickbar_empty_border"
-    U.style_shortcut(button,selected,radius)
     for state in ["normal","hover","pressed","hover_pressed","disabled"]:
         var style: StyleBoxFlat = button.get_theme_stylebox(state)
         var resting: bool = state in ["normal","disabled"]
@@ -908,6 +911,12 @@ func toast(words:String,icon:="check"):
     var text=U.txt(content,words,U.BODY,U.WHITE)
     var chrome := glyph.get_combined_minimum_size().x + U.px(U.GAP) + 2. * U.px(U.LG)
     var line_width := minf(2. * U.px(U.LIMIT),notices.size.x - chrome - 2. * U.px(U.XL))
+    var book := menu_book()
+    if book:
+        var frame := book.get_global_rect()
+        var bounds := notices.get_global_rect()
+        var beside := maxf(frame.position.x-bounds.position.x,bounds.end.x-frame.end.x) - chrome - 2. * U.px(U.XL)
+        if beside >= U.px(U.PICKER): line_width = minf(line_width,beside)
     if text.get_minimum_size().x > line_width:
         text.custom_minimum_size.x = maxf(0.,floorf(line_width))
         U.wrap(text)
@@ -1032,6 +1041,7 @@ func move_menu_to(host: CanvasLayer) -> void:
 
 
 func wipe():
+    _previous_book_width = _window_panel.size.x if is_instance_valid(_window_panel) and _window_panel is Book else 0.
     if _window_entry: _window_entry.kill()
     _window_entry = null
     if is_instance_valid(_leaving):
@@ -1055,7 +1065,13 @@ func wipe():
 func set_window_panel(panel: Control) -> void:
     _window_panel = panel
 
+func menu_book() -> Book:
+    return _window_panel as Book if is_instance_valid(_window_panel) else null
+
 func animate_page(from_island: bool) -> void:
+    if _previous_book_width and _window_panel is Book and not from_island:
+        _window_entry = _window_panel.turn_page(_previous_book_width)
+        return
     if overlay.get_child_count() > 0:
         var surface := _window_panel if _window_panel and not from_island else overlay
         _window_entry = open_popup(surface,_window_panel)

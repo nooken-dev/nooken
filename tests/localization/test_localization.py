@@ -51,6 +51,26 @@ func build():
         tabs = {"tray": ["Tray", "grid", "taskbar"], "power": ["Power", "power", "powersleep"]}
         self.assertEqual(list(data_strings(tabs, "first")), ["Tray", "Power"])
 
+    def test_search_includes_the_visible_title_and_translated_choices_only(self):
+        items = {"appearance": [["theme", "Color theme", "colour", "", ["Dark", "Light"]]],
+                 "environment": [["weather0", "Weather", "sky", "", ["Clear"]]]}
+        self.assertEqual(list(data_strings(items, "destinations")), ["Color theme", "Dark", "Light", "Weather"])
+
+    def test_corrupt_repetition_in_button_labels_is_rejected(self):
+        key = Message("Pin")
+        errors = validate("pt_BR", {key: Entry("", ("Fixar " * 30,))}, {key: ["board.gd"]}, {key: ""})
+        self.assertTrue(any("repeated text" in error for error in errors))
+
+    def test_broken_character_substitutions_in_labels_are_rejected(self):
+        key = Message("Change shortcut")
+        for text in ("Alterar ⁇ atalho", "更改�快捷键"):
+            errors = validate("zh_CN", {key: Entry("", (text,))}, {key: ["keys.gd"]}, {key: ""})
+            self.assertTrue(any("replacement character" in error for error in errors))
+
+    def test_action_presets_check_the_display_label(self):
+        source = '\n'.join(f'U.{role}(bar, "Untranslated", run)' for role in ("primary", "secondary", "cancel", "danger"))
+        self.assertEqual([(k, text) for k, text, _ in scan_gd(source)], [(None, "Untranslated")] * 4)
+
     def test_layout_choice_arrays_are_catalogued(self):
         source = '_choices(body, "dock_visibility", ["Reserve space", "Auto-hide"], selected, pick)'
         self.assertEqual([key for key, _, _ in scan_gd(source)], [Message("Reserve space"), Message("Auto-hide")])

@@ -246,6 +246,9 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   printf '[game.session]\nagent_tools_enabled = false\n' > "$PUFFIN_QA_PROFILES/agent-tools.toml"
   export PUFFIN_GAME_CONFIG="$PUFFIN_QA_PROFILES/agent-tools.toml"
   if [[ $suite == --test-launch ]]; then
+    # Measure the permanent village, including the first room entry. The
+    # separate tutorial suite starts on the practice island without a house.
+    printf 'tutorial_enabled = false\n' >> "$PUFFIN_GAME_CONFIG"
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/launch_test.gd -- --desktop-lab --capture-launch 9>&-
     exit $?

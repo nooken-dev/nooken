@@ -45,10 +45,10 @@ function inspect(output) {
   }
   return results.reduce((n,k)=>n+k,0) || (output.match(/^PASS\b/gm)||[]).length
 }
-async function execute(name, file, args, cap=120000) {
+async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
   const start = Date.now()
   let log = ''
-  const child = spawn(file,args,{cwd:root,windowsHide:true,env,stdio:['ignore','pipe','pipe']})
+  const child = spawn(file,args,{cwd:root,windowsHide:true,env:childEnv,stdio:['ignore','pipe','pipe']})
   for (const stream of [child.stdout,child.stderr]){
     stream.setEncoding('utf-8')
     stream.on('data',data=>{log+=data})
@@ -59,6 +59,18 @@ async function execute(name, file, args, cap=120000) {
     exit=await new Promise((ok,fail)=>{child.on('error',fail);child.on('close',ok)})
   } finally {clearTimeout(timer)}
   const errors = log.split(/\r?\n/).filter(line=>/^(?:(?:SCRIPT |USER |SHADER )?ERROR:|FAIL(?:ED)?\b|TIMEOUT|WARNING:)/.test(line))
+  // These suites deliberately trigger a warning in the HUD log or break
+  // two TOML inputs. Retain the raw log and fail on any extra occurrence.
+  if (name==='debug_console_test') {
+    const probe=errors.indexOf('WARNING: Console QA warning message')
+    if (probe!==-1) errors.splice(probe,1)
+  } else if (name==='game_config_test') {
+    const prefix='WARNING: Landside config kept its previous settings. '+childEnv.PUFFIN_QA_PROFILES+'/appdata/GameOS/Puffin Bay/'
+    for (const file of [/^game-config-qa-\d+\/config\.d\/10-overrides\.toml$/, /^game-config-qa-\d+\/game\.local\.toml$/]) {
+      const probe=errors.findIndex(line=>line.startsWith(prefix) && file.test(line.slice(prefix.length)))
+      if (probe!==-1) errors.splice(probe,1)
+    }
+  }
   const count=inspect(log)
   const passed=exit===0 && !errors.length && (count>0 || name==='seed_test' && log.includes('Save revision 1'))
   const result={name,passed,seconds:((Date.now()-start)/1000),count,exit,errors:errors.slice(0,10)}
@@ -94,7 +106,12 @@ for (const name of nightly) {
     const args=['--path',project,'--disable-crash-handler','--audio-driver','Dummy','--position','4300,200',
         '--resolution',clear,'--script','res://qa/'+name+'.gd']
     if(headless.has(name))args.push('--headless')
-    const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task])
+    // These suites validate the workspace name before writing an island or
+    // managed settings. Only the restore pass shares the initial workspace.
+    const childEnv=['gust_test','hud_shortcuts_test'].includes(name)
+        ? {...env,PUFFIN_WORKSPACE_QA:mkdtempSync(join(profiles,'workspace.')).replaceAll('\\','/')}
+        : env
+    const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task],{childEnv})
     if(!await test(name,[]))continue
     if(name==='window_media_test'){
         const profile=readFileSync(join(report,name+'.log'),'utf8').split(/\r?\n/).find(line=>line.startsWith('WINDOW_MEDIA_PROFILE '))
@@ -102,6 +119,7 @@ for (const name of nightly) {
         await test(name+'-again',['--restore',profile.slice('WINDOW_MEDIA_PROFILE '.length)])
     }
     if(name==='options_test')await test(name+'-again',['restore'])
+    if(name==='hud_shortcuts_test')await test(name+'-again',['--restore-hud'])
     if(['archive_test','cinema_test','display_test','landing_test','project_home_test','islands_test','source_test'].includes(name))await test(name+'-again',['--restore'])
 }
 for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],['visitors','scripts/people/visitor_test.gd',true],['gestures','scripts/people/gestures/check.gd',true],['sound','scripts/audio/check.gd',true],['builder_probe','scripts/people/builder_probe/check.gd',true],['build_homes','scripts/build_homes/check.gd',false],['windows','scripts/views/check.gd',false],['rack_mesh','scripts/display_rack/check.gd',true],['cabinet','tests/game/archive_check.gd',false],['activity','scripts/activity/check.gd',false]]) {
@@ -110,7 +128,7 @@ for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],
         '--resolution',clear,...(headless?['--headless']:[]),'--script',join(root,file),'--log-file',join(report,name+'-godot.log')])
 }
 if((flags.has('--t3')||single.includes('t3'))&&picked('t3')){
-    await execute('t3',process.execPath,['tests/desktop/test-t3.mjs','--titlebar','--extended',...(flags.has('--compact')?['--compact','--close']:[])],145000)
+    await execute('t3',process.execPath,['tests/desktop/test-t3.mjs','--titlebar','--extended',...(flags.has('--compact')?['--compact','--close']:[])],{cap:145000})
 }
 const failed = runs.filter(r=>!r.passed)
 if(!runs.length)throw Error('No suites selected.')

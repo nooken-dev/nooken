@@ -15,7 +15,7 @@ Open your configured agent from a computer or the **Launcher**. Use a computer l
 
 T3 Code and OpenCode can give a conversation a different animal when they report its model. Look for the barn owl with a compass and field pockets, or the axolotl with a waterproof radio and a hydrophone. Hover over a worker’s label to see its full model and harness when available. Click a root agent to open its conversation. A subagent’s bubble opens its parent conversation when the app can confirm the destination.
 
-Open **Settings → Agent characters** to choose which animals represent your agents. Pick an app and a detected model or enter the full model ID. **Any model** sets a default for the app. Use **Runtime** to distinguish agents using different runtimes inside the same app. Right-click a worker and choose **Assign character…** to start with that worker’s details.
+Open **Settings → Agents** to choose which animals represent your agents. Pick an app and a detected model or enter the full model ID. **Any model** sets a default for the app. Use **Runtime** to distinguish agents using different runtimes inside the same app. Right-click a worker and choose **Assign character…** to start with that worker’s details.
 
 Select one character for a fixed appearance or several for a random pick when a worker arrives. The island prefers characters that are free for that rule. Exact model rules take priority over app defaults. Within either match, a specific runtime takes priority over **Any runtime**. The rules are saved with the island profile and each worker keeps its character for the visit.
 
@@ -86,7 +86,7 @@ Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` 
 
 ### Privacy and limits
 
-Local MCP panel controls start allowed each play session. Use **Settings → Integrations → Agent access** to turn them off for the current session. Engine log sharing is opt-in on the same panel.
+Local MCP panel controls start allowed each play session. Use **Settings → Agents → Agent access** to turn them off for the current session. Engine log sharing is opt-in on the same panel.
 
 The worker label shows the conversation title when available and a short action. Prompts, file paths, command arguments and replies stay in the app.
 

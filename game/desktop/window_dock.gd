@@ -129,20 +129,32 @@ func menu_has_focus() -> bool:
     return is_instance_valid(menu) and focused != null and menu.is_ancestor_of(focused)
 
 func close_focused_menu() -> void:
-    if menu and menu.name == "LocationMenu":
-        var trigger := bar.find_child(menu.get_meta("anchor"),true,false) as Button
-        dismiss()
-        if trigger: trigger.grab_focus()
-        return
+    if not is_instance_valid(menu): return
+    var trigger := bar.find_child(menu.get_meta("anchor"),true,false) as Button if menu.has_meta("anchor") else null
     dismiss()
-    _focus_switcher()
+    if trigger and trigger.is_visible_in_tree(): trigger.grab_focus()
+
+func _focus_menu(initial: Button = null) -> void:
+    var choices: Array[Button] = []
+    for button: Button in menu.find_children("*","Button",true,false):
+        if not button.disabled and button.is_visible_in_tree(): choices.append(button)
+    if choices.is_empty(): return
+    # Keep navigation local while the hosted app retains its keyboard seat.
+    for i in choices.size():
+        var button := choices[i]
+        button.focus_previous = button.get_path_to(choices[i - 1])
+        button.focus_next = button.get_path_to(choices[(i + 1) % choices.size()])
+        button.focus_neighbor_top = button.focus_previous
+        button.focus_neighbor_bottom = button.focus_next
+    if initial in choices: initial.grab_focus()
+    else: choices[0].grab_focus()
 
 func _choice(kind: String) -> Array:
     return Apps.choice(kind)
 
 func _place(panel: Control, at: Vector2) -> void:
     panel.size = panel.get_combined_minimum_size()
-    var margin := Vector2(8, 8)
+    var margin := Vector2.ONE * U.px(U.SM)
     panel.position = at.round().clamp(margin, (size - panel.size - margin).max(margin))
 
 func _resized() -> void:
@@ -239,8 +251,8 @@ func _set_present(present: bool) -> void:
     var values := Motion.preferences(space.desk.app.db.settings.get("hud_animation"))
     if bar.phase == 0. or bar.phase == 1.: bar.slides = values.style != "fade"
     var target := 0. if present else 1.
-    var duration := Motion.seconds(values, present, false) * absf(bar.phase - target)
-    if values.style == "instant" or is_zero_approx(duration):
+    var duration := U.seconds(Motion.seconds(values, present, false)) * absf(bar.phase - target)
+    if U.reduced_motion or values.style == "instant" or is_zero_approx(duration):
         _pose_shelf(target)
         _finish_transition()
         return
@@ -408,10 +420,18 @@ func launcher_button(row: Control, hint: String, action: Callable) -> Button:
 
 func workspace_button(row: Control, label: String, active: bool, jump := Callable()) -> Button:
     var button := U.button(row,label,jump,U.CLEAR,U.INK if active else U.SOFT,"",U.MINI,U.XS)
+    # Measure every chip with the heavier face and reserve the same menu
+    # affordance before switching workspaces or returning to the island.
+    var width := button.get_minimum_size().x
+    var arrow := 0 if companion else U.px(U.ICON_XS) + U.px(U.XS)
+    button.custom_minimum_size.x = maxf(U.px(U.MINI),minf(width,U.px(U.SHORT)) + arrow)
     U.bind_appearance(button,^"theme_override_fonts/font",U.font.bind(U.HEAVY if active else U.REGULAR))
-    if button.get_minimum_size().x > U.px(U.SHORT):
-        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-        U.min_width(button,U.SHORT)
+    if width > U.px(U.SHORT): button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    if active and not companion:
+        U.glyph_icon(button,"down" if edge == "top" else "up",U.INK)
+        U.icon_width(button,U.ICON_XS)
+        U.separation(button,U.XS,&"h_separation")
+        button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     return button
 
 func _add_item(row: Control, key: String, count: int) -> Button:
@@ -498,7 +518,9 @@ func _location_button(row: Control) -> Button:
         button.custom_minimum_size.x = U.px(U.LIMIT)
         U.inset_x(group,U.SM)
         U.trim(label)
-    if space.showing: hint = L10n.text("Return to ") + current.name + "    " + space.keys.hint("back",L10n.text("Esc"))
+    if space.showing:
+        var key: String = space.keys.prefix_hint("back","Shift + Esc")
+        hint = L10n.text("Return to ") + current.name + ("    " + key if key else "")
     if companion: hint = L10n.text("Play here")
     button.tooltip_text = hint
     button.accessibility_name = hint
@@ -512,12 +534,13 @@ func _location_context(event: InputEvent, button: Button) -> void:
     button.accept_event()
     _location_menu()
 
-func location_context_key(event: InputEventKey) -> bool:
+func context_key(event: InputEventKey) -> bool:
     if not space.app_keys.context_event(event): return false
-    var badge := get_viewport().gui_get_focus_owner() as Button
-    if not badge or badge.name != &"ReturnIsland" or not bar.is_ancestor_of(badge): return false
-    if companion: return false
-    _location_menu()
+    var button := get_viewport().gui_get_focus_owner() as Button
+    if not button or not bar.is_ancestor_of(button): return false
+    if button.name == &"ReturnIsland" and not companion: _location_menu()
+    elif button in _tasks.values(): _task_menu(event,_tasks.find_key(button))
+    else: return false
     return true
 
 func _location_menu() -> void:
@@ -567,8 +590,7 @@ func _location_menu() -> void:
         list.reparent(scroll,false)
         U.stretch(list)
     _position_menu(bar.find_child("ReturnIsland",true,false))
-    if selected: selected.grab_focus()
-    else: browse.grab_focus()
+    _focus_menu(selected if selected else browse)
 
 func _choose_location(id: String) -> void:
     dismiss()
@@ -616,8 +638,10 @@ func _highlight(button: Button, active: bool) -> void:
     var bg := U.RIBBON if active else U.CLEAR
     var fg := U.KEYCAP if active else U.INK
     U.style_button(button, bg, fg, U.R_CONTROL)
-    if active: U.bevel(button,button.get_theme_stylebox("normal"),U.RIBBON_EDGE,U.RULE)
-    button.add_theme_stylebox_override("hover", button.get_theme_stylebox("normal"))
+    if active:
+        for state in ["normal","hover"]:
+            U.bevel(button,button.get_theme_stylebox(state),U.RIBBON_EDGE,U.RULE)
+    if button.has_meta("update_glyph"): button.get_meta("update_glyph").call(fg)
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _workspace_strip(row: Control, numbers: Array[int]) -> void:
@@ -646,6 +670,7 @@ func _workspace_strip(row: Control, numbers: Array[int]) -> void:
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
     var list := U.col(menu,U.SNUG)
+    var current: Button
     if companion:
         _option(list,"DisplaySettings","desktop",L10n.text("Display settings"),"",func():
             dismiss()
@@ -655,7 +680,9 @@ func _options() -> void:
             companion.move_here())
     else:
         LayoutPicker.draw(list,space.layout_name,_select_layout)
+        current = list.get_node(LayoutPicker.CHOICES[space.layout_name][0])
     _position_menu(bar.find_child("WindowOptions",true,false))
+    _focus_menu(current)
 
 func _option(list: Control, key: String, icon: String, title: String, hint: String, action: Callable, active := false) -> Button:
     var button := U.button(list,"",action,U.FACE,U.INK,"",U.ACTION,0)
@@ -732,7 +759,7 @@ func _task_tip(button: Button, id: int) -> void:
     button.accessibility_name = _tip(id)
     var key: String = button.get_meta("app_key","")
     if key: button.accessibility_name += L10n.text("    ·    Launch shortcut ") + key
-    button.tooltip_text = button.accessibility_name + L10n.text("\nRight-click for window actions")
+    button.tooltip_text = button.accessibility_name + L10n.text("\nRight-click or Shift + F10 for window actions")
 
 func _label(info: Dictionary, ids: Array[int]) -> String:
     if companion and info.kind.is_empty(): return info.title
@@ -747,11 +774,14 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
     return str(_choice(Apps.presentation_kind(info))[1])
 
 
+func _task_icon(info: Dictionary, color: StringName) -> Texture2D:
+    if info.kind.is_empty(): return U.glyph_texture("grid",color)
+    return space.desk.controls.window_icon(info,color)
+
 func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var info := _task_info(id)
     var minimized: bool = companion.windows[id].get("hidden", false) if companion else space.hidden(id)
     var button := U.button(row,"",_press.bind(id),U.CLEAR,U.INK,"",item_size,0,U.R_CONTROL)
-    button.add_theme_stylebox_override("hover", button.get_theme_stylebox("normal"))
     button.name = "Window%d" % id
     var cell := U.control_size(item_size)
     button.custom_minimum_size.x = cell
@@ -763,8 +793,11 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     var named := app_titles == "show"
     var group := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,U.XS if named else 0)
-    var icon: Texture2D = U.glyph_texture("grid",U.INK) if info.kind.is_empty() else space.desk.controls.window_icon(info)
-    U.texture(group,icon,minf(_app_icon,U.control_size(item_size) - 4.))
+    var art := U.texture(group,null,minf(_app_icon,U.control_size(item_size) - 4.))
+    var update_glyph := func(color: StringName): U.bind_icon(art,_task_icon.bind(info,color))
+    update_glyph.call(U.INK)
+    # Only fallback symbols follow the selected task's text color.
+    if art.texture and art.texture.has_meta(U.Ink.LINE_GLYPH): button.set_meta("update_glyph",update_glyph)
     var instance := int(info.get("instance",0))
     if named:
         var label := U.txt(group,_label(info,ids),U.SMALL,U.INK,U.HEAVY)
@@ -795,7 +828,7 @@ func _task_menu(event: InputEvent, id: int) -> void:
     menu.set_meta("task_slot", id)
     menu.set_meta("task_state", state)
     var list := U.col(menu,U.XS)
-    list.custom_minimum_size.x = 224.
+    U.min_width(list,U.LIMIT)
     var keys = space.keys
     var restore: Callable = companion.task_action.bind(id,"focus") if companion else space.desk.focus_screen.bind(id)
     var maximize: Callable = companion.task_action.bind(id,"maximize") if companion else space.zoom.bind(id)
@@ -817,6 +850,7 @@ func _task_menu(event: InputEvent, id: int) -> void:
         _option(list,"EditAppShortcut","keyboard",L10n.text("App keyboard shortcut"),_tasks[id].get_meta("app_key",""),
             _window_action.bind(space.app_keys.edit.bind(kind)))
     _position_menu(_tasks[id])
+    _focus_menu()
 
 func _task_state(id: int) -> Dictionary:
     if companion:
@@ -887,7 +921,7 @@ func _computers() -> void:
         list.reparent(scroller,false)
         U.stretch(list)
     _position_menu(active_workspace_button())
-    rename.grab_focus()
+    _focus_menu(rename)
 
 func _at_reveal_edge() -> bool:
     if not get_global_rect().has_point(_pointer): return false

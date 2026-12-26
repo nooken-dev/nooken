@@ -72,10 +72,20 @@
 #preview-sources .source-heading b{font-size:19px;color:var(--sea)}
 #preview-sources .source-line>.sym{color:var(--sea)}
 #preview-sources [data-add-window]{margin-top:8px;width:100%}
-.inline.live-desktop{height:clamp(144px,29vh,210px)}
-@media(max-height:740px){.inline.live-desktop{height:clamp(108px,18vh,144px)}}
-.inline.live-desktop header{font-size:16px;gap:6px}
-.inline.live-desktop header .chunk{font-size:14px;padding-inline:8px}
+.inline.live-desktop{height:clamp(var(--library-min-tile),29vh,var(--device-tall-tile))}
+#desktop-stock-scroll>.inline.live-desktop{margin:0 0 var(--library-gap)}
+.inline.live-desktop header{font-size:var(--library-name);gap:var(--menu-gap)}
+.inline.live-desktop header .chunk{font-size:var(--compact-button-size);padding-inline:var(--icon-gap)}
+/* A shallow window has room for the controls beside the sample. Keep both
+   visible while adjusting a field, including with a single app selected. */
+@media(max-height:740px) and (min-width:500px){
+  .inline.live-desktop{flex-direction:row;height:clamp(var(--library-tile),20vh,var(--library-min-tile));padding:var(--icon-gap)}
+  .inline.live-desktop header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;flex:0 0 calc(var(--library-min-tile) + var(--library-gap));gap:var(--library-tight)}
+  .inline.live-desktop header:has([data-zoom-window]:not([hidden])){flex-basis:var(--device-tall-tile)}
+  .inline.live-desktop header>div,.inline.live-desktop header>.sym{display:none}
+  .inline.live-desktop header [data-preview-layout],.inline.live-desktop header:has([data-zoom-window][hidden]) [data-choose-window]{grid-column:1/-1}
+  .inline.live-desktop header .chunk{min-width:0;white-space:nowrap;justify-content:space-between}
+}
 @container (height < 110px){.live-window .region-north,.live-window .region-pin{display:none}}
 @media(max-width:650px){
   .inline.live-desktop header>div,.inline.live-desktop header>.sym{display:none}

@@ -109,8 +109,10 @@ func setup(book: Book) -> void:
 
 func _fit() -> void:
     var space := U.px(U.SECTION)
-    var available := _book.get_parent_control().size.x - _book.position.x - _book.size.x - 2.*space
-    var inline := available < _book.size.x
+    var available := _book.companion_width()
+    # The example only needs room for its canvas and a toolbar. The category
+    # sidebar is part of the book and should never be counted a second time.
+    var inline := available < U.px(U.LIMIT) + U.px(U.NORMAL)
     _caption.visible = not inline
     if _feed: _title.visible = not inline or _book.size.x>U.px(U.LIMIT)+U.px(U.PICKER)
     _slot.visible = inline
@@ -119,7 +121,7 @@ func _fit() -> void:
         _position_inline()
     else:
         card.position = Vector2(_book.size.x+space,0.)
-        card.size = _book.size
+        card.size = Vector2(available,_book.size.y)
 
 
 func _position_inline() -> void:

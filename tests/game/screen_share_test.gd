@@ -144,7 +144,7 @@ func _check_indicator() -> void:
     await pause(.35)
     var page := game.ui.overlay.find_child("OptionsPage",true,false) as Control
     check(page and not banner.get_global_rect().intersects(page.get_global_rect()),
-        "The active sharing banner clears Desktop & HUD settings")
+        "The active sharing banner clears Desktop settings")
     game.back()
     desk.focus_screen(caller)
     await pause(.25)

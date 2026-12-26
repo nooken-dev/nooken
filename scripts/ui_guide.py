@@ -83,6 +83,8 @@ def stock():
 # Zero clears a property. Positions, flags, column counts and artwork dimensions have other units.
 # These positions index only the arguments that define shared UI styling.
 METRIC_ARGS = {
+    "primary": (4,), "secondary": (4,), "cancel": (4,), "danger": (4,),
+    "shortcut_tile": (2, 4), "style_shortcut": (2,),
     "txt": (2, 4), "glyph": (2,), "badge": (4,), "button": (6, 7, 8, 9),
     "round_btn": (4,), "badge_button": (4,), "sheet": (2, 3, 4), "plate": (1, 2, 3, 6),
     "panel": (2,), "pad": (1, 2), "gap": (1, 2), "row": (1,), "col": (1,), "grid": (2,),

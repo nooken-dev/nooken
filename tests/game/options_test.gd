@@ -186,6 +186,8 @@ func guide() -> void:
             await _select_chapter(i)
         var title: String = chapters[i].name
         check(game.args.get("chapter", 0) == i and control("GuideTitle").text == chapters[i].title, "Switch to " + title)
+        if title == "Saves":
+            check(control("GuideTip").text.begins_with("Your island saves automatically."), "Installed islands keep their saves")
         await capture("help" + (str(i) if i > 0 else ""))
         _guide_layout(chapters[i])
     await keyboard(KEY_RIGHT)
@@ -304,8 +306,11 @@ func exit_dialog() -> void:
     await press("QuitGame")
     await capture("confirm_quit")
     check(game.mode == "confirm_quit" and not opts.has_pending_work(), "Settings offers a clean exit")
+    check(control("ApproveQuit").text == "Save and quit" and control("QuitDescription").text == "Your island saves automatically.",
+        "A permanent profile offers to save and quit")
     await press("CancelQuit")
     check(game.mode == "settings" and not game.quittable, "Cancel returns to the previous page")
+    await _portable_trial()
     var work = game.service
     work.set_process(false)
     work.delivering = true
@@ -325,6 +330,33 @@ func exit_dialog() -> void:
     print("QA checks ", checks, " issues ", failures)
     if failures:
         quit(1)
+
+
+func _portable_trial() -> void:
+    # A renderer retry has the temporary profile marker but no pending install choice.
+    OS.set_environment("PUFFIN_PORTABLE_TRIAL", "1")
+    var warning := "Quitting this trial deletes your island and its saves."
+    await press("QuitGame")
+    await capture("quit-trial")
+    check(control("QuitDescription").text == warning and control("ApproveQuit").text == "Quit trial",
+        "System explains that quitting removes the trial island")
+    await press("CancelQuit")
+    game.close_all()
+    await keyboard(KEY_F1)
+    await _select_chapter(opts.Guide.CHAPTERS.find_custom(func(topic): return topic.name == "Saves"))
+    check(control("GuideTip").text == warning, "The Saves guide explains the same trial limit")
+    game.close_all()
+    game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+    await process_frame
+    check(game.mode == "confirm_quit" and not opts.has_pending_work() and control("CancelQuit").has_focus()
+        and control("QuitDescription").text == warning, "Closing an idle trial window asks before losing the island")
+    await press("CancelQuit")
+    check(not game.mode and not game.quittable, "Cancelling the trial exit returns to the island")
+    game.open("confirm_quit", {"session_action": "main"})
+    check(control("QuitDescription").text == "Your test save lasts until you quit this trial."
+        and control("ApproveQuit").text == "Return to main save", "Returning from a test save preserves the trial limit")
+    await press("CancelQuit")
+    OS.unset_environment("PUFFIN_PORTABLE_TRIAL")
 
 
 func restored() -> void:

@@ -72,6 +72,8 @@ func _init() -> void:
     highlight = U.plate(U.CLEAR, U.R_CHIP, 0, 0, 0, &"board.selection_inner_border", U.SELECT)
     hover_outline = U.plate(U.CLEAR, U.R_CHIP, 0, 0, 0, &"board.hover_border", U.SELECT)
     mouse_exited.connect(func(): hovered = ""; queue_redraw())
+    focus_entered.connect(queue_redraw)
+    focus_exited.connect(queue_redraw)
 
 func _ready() -> void:
     U.watch_draw(self)
@@ -249,6 +251,8 @@ func _draw() -> void:
             _card(card)
     if front and prepared.has(front):
         _card(Data.find(board, front))
+    if not world and has_focus(true):
+        draw_style_box(U.focus_ring(U.R_CHIP, &"button_focus", U.FOCUS, true), Rect2(Vector2.ZERO, size))
 
 func _thread(p: Vector2, q: Vector2) -> void:
     var points := PackedVector2Array()

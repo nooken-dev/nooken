@@ -17,7 +17,15 @@ static func ready(test) -> bool:
             var picker = test.game.file_picker
             if picker._focused and picker._view.source.has_area(): return true
         await test.pause(.05)
-    test.check(false,"The system file picker received the request")
+    var dialog = test.game.file_picker
+    if not request(test):
+        test.check(false,"The system file picker received the request")
+    elif not dialog is Picker or not is_instance_valid(dialog._view) or not dialog._view.source.has_area():
+        test.check(false,"The file picker presented a frame for the pending request")
+    elif not dialog._foreground:
+        test.check(false,"The game window has focus on the Wayland seat")
+    else:
+        test.check(false,"The file picker took keyboard focus on its private seat")
     return false
 
 

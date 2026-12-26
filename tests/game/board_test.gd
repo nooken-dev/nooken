@@ -214,6 +214,23 @@ func scenarios() -> void:
         return
     check(board.canvas.paper_styles.all(func(style): return style.shadow_size == 0),
         "Every card color uses a flat surface")
+    board.canvas.grab_focus()
+    check(board.canvas.has_focus(true) and board.canvas.accessibility_name == "Research board" and
+        board.canvas.accessibility_description == "Sheet 1 / 1",
+        "A keyboard user reaches a named canvas with the current sheet")
+    var opener := button("New note")
+    opener.grab_focus()
+    await key(KEY_ENTER)
+    check(board.dialog == "edit" and board.form.title.has_focus(), "Open a note with keyboard focus in its title")
+    check(opener.get_focus_mode_with_override() == Control.FOCUS_NONE and
+        opener.get_mouse_filter_with_override() == Control.MOUSE_FILTER_IGNORE, "A note keeps the cork and toolbar inactive")
+    await key(KEY_TAB, false, true)
+    await key(KEY_TAB, false, true)
+    check(button("Pin note").has_focus(), "Shift+Tab wraps inside the note")
+    await key(KEY_TAB)
+    check(button("Close dialog").has_focus(), "Tab returns to the first dialog control")
+    await key(KEY_ESCAPE)
+    check(board.dialog == "" and opener.has_focus(), "Escape closes only the note and restores its opener")
     var desired := Vector2(315, 398)
     await hit(board.canvas.global_position + desired + Data.PAPER * 0.5, true)
     check(board.dialog == "edit", "Double-click blank cork to start a note at this spot")
@@ -295,8 +312,10 @@ func scenarios() -> void:
     check(Data.find(board.current, first).title == "First light" and Data.find(board.current, first).hue == 4,
         "Edit note and change its paper")
     await click("Unpin")
+    check(button("Cancel").has_focus(), "Unpin focuses the safe action")
     await click("Cancel")
     check(Data.find(board.current, first).size() > 0, "Cancelling keeps the card")
+    check(button("Unpin").has_focus(), "Cancel returns focus to Unpin")
     await click("Unpin")
     await click("Remove card")
     check(not Data.find(board.current, first) and board.current.threads.size() == 1,
@@ -307,6 +326,7 @@ func scenarios() -> void:
     board.form.address.text = "javascript:alert(1)"
     await click("Pin link")
     check(board.dialog == "edit" and board.form.problem.visible, "Address validation in web reference form")
+    check(board.form.address.has_focus(), "Invalid web links return focus to the address")
     board.form.address.text = "https://example.org/places"
     board.form.title.text = "Walking routes"
     board.form.quote.text = "Follow the footbridge to North Point."
@@ -365,6 +385,7 @@ func scenarios() -> void:
         await create_timer(.03).timeout
     var exported := markdown_item()
     check(not exported.is_empty() and board.dialog == "saved", "Real Markdown file saved to Pockets")
+    check(button("Done") != null and button("Done").has_focus(), "The Markdown receipt focuses Done")
     if exported:
         var text := item_text(exported)
         check(text.contains("First light") and text.contains("Garden plan.csv") and text.contains("North Point.jpg"),

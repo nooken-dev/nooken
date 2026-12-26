@@ -73,8 +73,8 @@ focus_ring_dark = "#f8c582"
 unavailable_surface = "#e7e2d4"
 unavailable_surface_dark = "#2a3e50"
 
-# Shared surfaces, accents, and text.
-# The category selection is separate from green on/off states.
+# Shared selection color for Settings categories. The bookmark uses
+# navigation_mark. Changes appear on save.
 navigation_selection = "#ffda68"
 navigation_selection_dark = "#f7d485"
 navigation_mark = "#273b3d"
@@ -82,15 +82,18 @@ navigation_mark_dark = "#1b3243"
 # Switch track when off. The thumb stays light in both appearances.
 switch_track_idle = "#657779"
 switch_track_idle_dark = "#637779"
+# Hovered On tracks keep the paper label legible in both appearances. Repaint on save.
+switch_on_hover = "#187566"
+switch_on_hover_dark = "#bfebff"
 # Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
 primary = "#126456"
 # Text and icons over Light surfaces, including when a button is pressed.
 primary_ink_on_light = "#126456"
 # Color used by pine, camera_overlay.tool_hover.
 primary_dark = "#274760"
-# Color used by sea, settings.switch_on_hover, and related roles.
+# Color used by sea and secondary surfaces.
 secondary = "#cdece9"
-# Color used by sea, settings.switch_on_hover, and related roles.
+# Color used by sea and secondary surfaces.
 secondary_dark = "#274760"
 # Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.
 primary_text_on_dark = "#a7d5f1"
@@ -170,8 +173,8 @@ tailnet_offline = "#697b78"
 tailnet_offline_dark = "#8ea4a0"
 # Color used by button_hover_accent, button_hover_accent_text.
 action_hover_accent = "#eae0cc"
-# Color used by button_hover_accent, watch.crown.
-action_hover_accent_dark = "#2c455b"
+# Hovered dark buttons, switches, camera tools and HUD shortcuts.
+action_hover_accent_dark = "#35536c"
 # Color used by ink.
 text_primary = "#293f42"
 # Color used by ink_text, ink_border.

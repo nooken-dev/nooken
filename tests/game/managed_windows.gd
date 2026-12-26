@@ -73,13 +73,30 @@ func choose_layout(button: String) -> bool:
 func check_dock(web: int) -> bool:
     var bar: Control = space.dock.bar
     var layout := bar.find_child("WindowOptions", true, false) as Button
+    var island := bar.find_child("ReturnIsland",true,false) as Button
+    check(island and island.accessibility_name.ends_with(space.keys.prefix_hint("back","Shift + Esc")),
+        "The island badge shows the full desktop return shortcut")
     check(bar.size.y <= DockPaint.px(DockPaint.ROW_MD) and bar.size.x <= root.get_visible_rect().size.x * space.dock.MAX_WIDTH_FRACTION
         and layout and layout.text.is_empty() and layout.accessibility_name.begins_with("Window layout") and not bar.find_child("TileWindows", true, false),
         "One app leaves room for more tasks and the Layout icon opens a menu")
     var task := bar.find_child("Window%d" % web, true, false) as Button
-    check(task and task.get_theme_stylebox("hover") == task.get_theme_stylebox("normal") and
+    check(task and task.get_theme_stylebox("hover") != task.get_theme_stylebox("normal") and
+        task.get_theme_stylebox("hover").get_minimum_size() == task.get_theme_stylebox("normal").get_minimum_size() and
         task.get_theme_stylebox("focus") != task.get_theme_stylebox("normal"),
-        "App tasks keep their surface on hover and their keyboard focus outline")
+        "App hover tints in place and keyboard focus retains its own outline")
+    if not await tap_named(space,"WindowOptions"): return false
+    check(space.dock.menu_has_focus() and root.gui_get_focus_owner().name == space.dock.LayoutPicker.CHOICES[space.layout_name][0],
+        "Layout opens with the current layout focused")
+    await keyboard(KEY_ESCAPE)
+    check(not space.dock.menu and layout.has_focus(),"Escape returns keyboard focus to Layout")
+    task.grab_focus()
+    await keyboard(KEY_F10,false,true)
+    check(space.dock.menu_has_focus() and space.dock.menu.has_meta("task_slot"),
+        "Shift + F10 on an app focuses its window actions")
+    await keyboard(KEY_ESCAPE)
+    check(not space.dock.menu and task.has_focus(),"Escape returns keyboard focus to the running app button")
+    var workspace := space.dock.active_workspace_button() as Button
+    check(workspace and workspace.icon,"The active workspace shows its options chevron")
     if not await tap_named(space,"WindowOptions"): return false
     await shot("window-layout")
     if not await tap_named(space,"FloatWindows"): return false

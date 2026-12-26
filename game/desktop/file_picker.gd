@@ -89,6 +89,7 @@ func open(game, action: int, title: String, callback: Callable, filename: String
     _game = game
     if get_window() != game.get_window(): game.feeds.cursor.use_viewport(get_window())
     _action = action
+    _title = title
     _callback = callback
     _portal = owner
     _return_control = get_viewport().gui_get_focus_owner()
@@ -123,7 +124,6 @@ func _open_linux(title: String, folder: String, leaf: String, filters: PackedStr
         _error(reply.get("error",L10n.text("Couldn’t open the Linux file picker.")))
         return
     _slot = int(reply.slot)
-    _title = title
     _pending = true
     _deadline = Time.get_ticks_msec() + START_TIMEOUT_MS
     _foreground = get_window().has_focus()

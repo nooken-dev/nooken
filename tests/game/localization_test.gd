@@ -155,6 +155,18 @@ func _audit_views(locale: String) -> void:
         await process_frame
         await process_frame
         check(game.mode == view.page, "Opened %s for the localization audit" % key)
+        if view.page == "settings" and view.args.get("category") == "appearance":
+            var toggle := _control("reduced_motion") as Button
+            var thumb := toggle.get_node_or_null("Thumb") as Panel if toggle else null
+            check(thumb != null,"Appearance shows its motion switch in " + locale)
+            if thumb:
+                var track := toggle.get_theme_stylebox("normal") as StyleBoxFlat
+                var room := toggle.size.x - thumb.size.x - U.px(U.SNUG) - track.content_margin_left
+                for label in [L10n.text("Off"), L10n.text("On")]:
+                    var width := toggle.get_theme_font("font").get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,
+                        toggle.get_theme_font_size("font_size")).x
+                    check(width + U.px(U.SM) <= room,
+                        "Switch label %s fits beside the thumb without resizing in %s" % [label,locale])
         if view.page == "window_settings":
             var picker := _control("DeskLayout") as OptionButton
             var caption := _control("DeskLayoutCaption") as Label
@@ -208,6 +220,8 @@ func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String
         var field: String = visible[value]
         if field == "InterfaceLanguage option" and value in ["English", "Português (Brasil)", "简体中文"]: continue
         if field == "FrameLimit option" and value.ends_with(" FPS") and value.trim_suffix(" FPS").is_valid_int(): continue
+        if field.begins_with("HudTiming_") and catalog.get_message("%d ms") == "%d ms" and \
+                value.ends_with(" ms") and value.trim_suffix(" ms").is_valid_int(): continue
         if value in ["Linux", "Windows", "Landside", "game.toml", "Seaside Studio"]: continue
         findings.append("%s (%s)" % [value, field])
     return findings

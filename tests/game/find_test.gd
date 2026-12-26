@@ -29,6 +29,14 @@ func top()->Dictionary:
 
 func exercise():
     await boot()
+    var index = preload("res://runtime/find_index.gd").new()
+    for name in ["KiCad Schematic Editor (Standalone)", "Visual Studio Code", "Firefox"]:
+        index.add({"type":"launcher", "tag":"App", "kind":name.to_lower(), "title":name, "detail":""}, "", 1)
+    check(index.find("tidal","All").is_empty(), "Scattered letters across unrelated words do not match a file query")
+    check(index.find("vsc","All").any(func(row): return row.title == "Visual Studio Code")
+        and index.find("ff","All").any(func(row): return row.title == "Firefox")
+        and index.find("schmtc","All").any(func(row): return row.title.begins_with("KiCad")),
+        "Keep app initials and abbreviations within a word")
     prepare_pockets() # Leave space for the project marker alongside the starter items.
     searcher=game.modules.quick_find
     suffix="_small" if root.size.x<1200 else ""
@@ -53,6 +61,9 @@ func exercise():
     check(game.mode=="quick_find" and searcher.query.has_focus(),"Ctrl Alt K opens focused local search")
     if failures:await done();return
     check(searcher.buttons.size()==18 and searcher.results.size()>18,"Render a bounded first page")
+    check(searcher.action.icon != null and searcher.action.text == top().action,
+        "Use an Enter icon and leave the action label free of shortcut characters")
+    var action_rect: Rect2 = searcher.action.get_global_rect()
     await capture("find_home"+suffix)
     await keyboard(KEY_DOWN)
     await keyboard(KEY_PAGEDOWN)
@@ -61,6 +72,8 @@ func exercise():
     await settle()
     check(searcher.selected==19 and searcher.buttons.size()==36 and searcher.scroll.scroll_vertical>0,"Paging extends the list and follows selection")
     await search("TIDAL")
+    check(searcher.action.get_global_rect().is_equal_approx(action_rect),
+        "The primary Launcher action stays put as the selected result changes")
     check(searcher.results.size()==4,"Search project files, island files and research cards")
     check(not game.pages.has("browser") and not game.pages.has("editor"),"Quick find leaves apps closed while searching")
     await capture("find_tide"+suffix)

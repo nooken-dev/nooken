@@ -134,12 +134,12 @@ modal.addEventListener('keydown',event=>{
 })
 
 const fileCases={
-  import:{title:'Bring files into Pockets',route:'bag',button:'Open'},
+  import:{title:'Import files into Pockets',route:'bag',button:'Open'},
   folder:{title:'Choose a folder',route:'file_picker',button:'Select'},
   upload:{title:'Open File',route:'desktop',button:'Open'},
 }
 register('file_picker','Linux file chooser','folder',()=>hint('Try the game’s window frame around a desktop file chooser. The example uses local sample names.')+
-  actions(act('Bring files into Pockets','previewFileMode:import','download','primary'),act('Choose a folder','previewFileMode:folder','folder'),
+  actions(act('Import files into Pockets','previewFileMode:import','download','primary'),act('Choose a folder','previewFileMode:folder','folder'),
     act('Choose a file in an app','previewFileMode:upload','file')),'GTK file chooser choose folder import upload')
 let fileMode='',fileFolder='home',fileSelection=''
 commands.previewFileMode=(kind,stay)=>{

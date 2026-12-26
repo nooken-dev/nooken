@@ -1,6 +1,7 @@
 extends RefCounted
 
 const U := preload("res://ui/paint.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const Config := preload("res://config/game_config.gd")
 const Items := preload("res://desktop/dock_items.gd")
 const Platform := preload("res://desktop/platform.gd")
@@ -50,20 +51,10 @@ func _column(parent: Control, title: String, shown: bool) -> void:
     if shown: card.size_flags_stretch_ratio = 1.3
     var column := U.col(card, U.SM)
     var header := U.row(column, U.SM)
-    U.stretch(U.txt(header, title, U.LEAD, U.INK, U.HEAVY))
+    U.stretch(U.wrap(U.txt(header, title, U.LEAD, U.INK, U.HEAVY)))
+    U.min_height(header, U.DENSE)
     if shown:
         U.txt(header, L10n.text("Left to right"), U.CAPTION, U.SOFT, U.REGULAR)
-        U.min_height(header, U.DENSE)
-    else:
-        for key: String in Items.SEPARATORS:
-            var label := L10n.text(Items.CONTROLS[key][0])
-            var button := U.button(header,label,func(): _move(key,true,_shown.size()),
-                U.FACE,U.INK,Items.CONTROLS[key][1],U.DENSE)
-            button.name = "AddDock" + key.capitalize()
-            button.tooltip_text = _hint(key) + L10n.text(" Drag to place it, or click to add it at the end.")
-            button.accessibility_name = L10n.text("Add %s") % label
-            button.set_drag_forwarding(_drag.bind(button,key),Callable(),Callable())
-            _add_separator[key] = button
     var scroll := U.scroll(column)
     U.min_height(scroll, U.TILE_LG)
     scroll.name = "ShownDockItems" if shown else "HiddenDockItems"
@@ -73,6 +64,20 @@ func _column(parent: Control, title: String, shown: bool) -> void:
     scroll.mouse_exited.connect(_leave_lane.bind(scroll))
     _scrolls.append(scroll)
     _lists.append(U.stretch(U.col(scroll, U.XS)) as VBoxContainer)
+    if not shown: _separators(column)
+
+func _separators(column: VBoxContainer) -> void:
+    # Separators are reusable tools, independent of the hidden dock items.
+    var tools := Layout.flow(Layout.section(column,L10n.text("Add separators"),U.SM))
+    tools.name = "DockSeparators"
+    for key: String in Items.SEPARATORS:
+        var label := L10n.text(Items.CONTROLS[key][0])
+        var button := U.secondary(tools,label,func(): _move(key,true,_shown.size()),Items.CONTROLS[key][1],U.DENSE)
+        button.name = "AddDock" + key.capitalize()
+        button.tooltip_text = _hint(key) + L10n.text(" Drag to place it, or click to add it at the end.")
+        button.accessibility_name = L10n.text("Add %s") % label
+        button.set_drag_forwarding(_drag.bind(button,key),Callable(),Callable())
+        _add_separator[key] = button
 
 func _managed() -> bool:
     return Config.prefers_file(_space.dock.SECTION, "items")
@@ -109,7 +114,15 @@ func refresh(focus_item := "", focus_action := "") -> void:
             if focus_action and keys[i] == focus_item:
                 var focus := row.find_child(focus_action, true, false) as Button
                 if not focus or focus.disabled: focus = row.find_child("ToggleDockItem", true, false) as Button
-                if not focus.disabled: focus.grab_focus.call_deferred()
+                if not focus.disabled: _focus_moved_item(_scrolls[index],row.get_parent(),focus)
+
+func _focus_moved_item(lane: ScrollContainer, slot: Control, action: Button) -> void:
+    action.grab_focus.call_deferred()
+    # Rebuilding both lists also changes their scrollbar ranges. Reveal the
+    # stationary slot, not the card as it animates in from the other list.
+    await lane.get_tree().process_frame
+    if is_instance_valid(action) and action.has_focus():
+        lane.ensure_control_visible(slot)
 
 func _item(list: VBoxContainer, key: String, shown: bool, index: int, count: int, managed: bool) -> Control:
     # The lane arranges the slot. Its card is free to animate to that position.

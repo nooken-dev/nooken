@@ -297,7 +297,7 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
 
 func _dropdown(where: Control, row: Control, field: Dictionary, current: Variant) -> void:
     var control := U.dropdown(where,_field_label(field))
-    control.name = "StockChoice"
+    control.name = "StockChoice_" + String(field.path).validate_node_name()
     U.interface_text(control)
     var indexed := Data.INDICES.has(field.path)
     var labels: Array = Data.INDICES.get(field.path,Data.CHOICES.get(field.path))

@@ -3,6 +3,7 @@ extends VBoxContainer
 signal editing_changed(enabled: bool)
 
 const U := preload("res://ui/paint.gd")
+const MenuLayout := preload("res://ui/menu_layout.gd")
 const Rules := preload("res://world/character_rules.gd")
 const Appearance := preload("res://world/worker_appearance.gd")
 const Config := preload("res://config/game_config.gd")
@@ -56,13 +57,6 @@ func _label(parent: Control, words: String, size := U.SMALL, role := U.INK) -> L
     return U.wrap(label)
 
 
-func _action(parent: Control, id: String, title: String, run: Callable, icon := "", fill := U.FACE,
-        ink := U.INK) -> Button:
-    var button := U.button(parent,title,run,fill,ink,icon,U.TOOL)
-    button.name = id
-    return button
-
-
 func _show_rules(focus := "") -> void:
     _editing = false
     editing_changed.emit(false)
@@ -78,13 +72,19 @@ func _show_rules(focus := "") -> void:
     var rules := Rules.active(_game.db.settings)
     if rules.is_empty(): _label(panel,L10n.text("Automatic appearance"),U.SMALL,U.SOFT)
     for i in rules.size(): _rule_row(panel,rules[i],i,locked)
-    var add := _action(panel,"AddCharacterRule",L10n.text("Add rule"),_edit.bind({},{},"AddCharacterRule"),"plus",U.ACTIVE,U.ACTIVE_INK)
+    var add := U.primary(panel,L10n.text("Add rule"),_edit.bind({},{},"AddCharacterRule"),"plus",U.TOOL)
+    add.name = "AddCharacterRule"
     add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
     add.disabled = locked
     if locked: _label(self,L10n.text("Character rules are managed in the game configuration."),U.SMALL,U.SOFT)
     _label(self,L10n.text("Rules with a matching model take priority over runtime-only rules. Changes apply when new workers arrive."),U.SMALL,U.SOFT)
-    var control := find_child(focus,true,false) as Control if focus else null
-    if control and not (control is Button and control.disabled): control.grab_focus.call_deferred()
+    if focus: _focus_button.call_deferred(focus)
+
+
+func _focus_button(id: String) -> void:
+    # A second input in the same frame can already have replaced the form.
+    var button := find_child(id,true,false) as Button
+    if button and button.is_visible_in_tree() and not button.disabled: button.grab_focus()
 
 
 func _portraits(parent: Control, kinds: Array, large := false) -> void:
@@ -123,7 +123,7 @@ func _rule_row(parent: VBoxContainer, rule: Dictionary, index: int, locked: bool
     var details := U.col(row,U.XXS)
     U.stretch(details)
     U.interface_text(_label(details,title,U.BODY))
-    var runtime := Appearance.harness_name(rule.runtime) if rule.runtime else "Any runtime"
+    var runtime := Appearance.harness_name(rule.runtime) if rule.runtime else L10n.text("Any runtime")
     _label(details,Rules.APPS[rule.app] + " · " + runtime,U.SMALL,U.SOFT)
     var names := PackedStringArray()
     for kind: String in rule.characters: names.append(Rules.CHARACTERS[kind])
@@ -177,24 +177,18 @@ func _edit(rule: Dictionary, target: Dictionary, return_focus: String) -> void:
     var sample_line := U.row(self,U.SM)
     _sample = U.row(sample_line,U.SM)
     U.stretch(_sample)
-    _preview = _action(sample_line,"PreviewCharacterPick",L10n.text("Preview pick"),_preview_pick,"eye")
+    _preview = U.secondary(sample_line,L10n.text("Preview pick"),_preview_pick,"eye",U.TOOL)
+    _preview.name = "PreviewCharacterPick"
     _error = _label(self,"",U.SMALL,&"settings.destructive_text")
-    var actions := _flow(self,U.SM)
-    _remove = _action(actions,"RemoveCharacterRule",L10n.text("Remove rule"),_commit.bind(true),"trash",U.DANGER_FILL,U.ACTIVE_INK)
+    var actions := MenuLayout.flow(self)
+    _remove = U.danger(actions,L10n.text("Remove rule"),_commit.bind(true),"trash",U.TOOL)
+    _remove.name = "RemoveCharacterRule"
     _remove.visible = not _original.is_empty()
-    _action(actions,"CancelCharacterRule",L10n.text("Cancel"),cancel_edit,"",U.CANCEL_FILL,U.INK)
-    _save = _action(actions,"SaveCharacterRule",L10n.text("Save rule"),_commit.bind(false),"check",U.ACTIVE,U.ACTIVE_INK)
+    U.cancel(actions,L10n.text("Cancel"),cancel_edit,"",U.TOOL).name = "CancelCharacterRule"
+    _save = U.primary(actions,L10n.text("Save rule"),_commit.bind(false),"check",U.TOOL)
+    _save.name = "SaveCharacterRule"
     _target_options(target.get("model"),rule.get("runtime",""))
-    _app.grab_focus.call_deferred()
-
-
-func _flow(parent: Control, gap: StringName) -> HFlowContainer:
-    var flow := HFlowContainer.new()
-    flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    U.separation(flow,gap,&"h_separation")
-    U.separation(flow,gap,&"v_separation")
-    parent.add_child(flow)
-    return flow
+    _focus_button.call_deferred("CharacterApp")
 
 
 func _picker(parent: Control, id: String, title: String) -> OptionButton:

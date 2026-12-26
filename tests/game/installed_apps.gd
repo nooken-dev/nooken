@@ -96,7 +96,7 @@ func manual_shortcut() -> bool:
     await shot("shortcut")
     if not await tap_named(game.ui,"AddShortcut"): return false
     if not await finished_scan():return false
-    check(game.mode == "settings" and game.args.category == "desktop","Add shortcut returns to Desktop & HUD")
+    check(game.mode == "settings" and game.args.category == "desktop","Add shortcut returns to Desktop")
     var custom := Apps.matches("my pocket calculator")
     if custom.size()!=1:
         check(false,"Manual shortcut joins All apps")
@@ -117,7 +117,7 @@ func manual_shortcut() -> bool:
     if not await tap_named(game.ui,"OpenAppShortcuts"): return false
     if not await tap_named(game.ui,"RemoveShortcut"): return false
     if not await tap_named(game.ui,"MenuBack"): return false
-    check(game.mode == "settings" and game.args.category == "desktop","Back keeps Desktop & HUD selected")
+    check(game.mode == "settings" and game.args.category == "desktop","Back keeps Desktop selected")
     if not await finished_scan(): return false
     check(not Apps.available(kind) and FileAccess.file_exists("/usr/bin/galculator"),"Removing a private shortcut leaves the installed program intact")
     game.close_all()

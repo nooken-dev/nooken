@@ -45,7 +45,7 @@ function materials(){
     ['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],
     ['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],
     ['hover-fill','Hover'],['fold-press','Accordion press'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
-  return actions(to('kitchen','Kitchen sink','build','primary'),find('Variables'),to('guide-plugins','Try a theme','paint'))+
+  return actions(to('guide-composition','Screen patterns','tiled','primary'),to('kitchen','Kitchen sink','build'),find('Variables'),to('guide-plugins','Try a theme','paint'))+
     text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
       `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
     inspector()+
@@ -53,6 +53,69 @@ function materials(){
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
     text('Interactive controls','Pair button_face with control_outline and button_lip. A selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
       actions(to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
+}
+
+// Both pages share a grid cell. The taller one reserves the height and the
+// inactive one is inert, so the example keeps both focus and its footprint.
+function composition(){
+  const gaps=['XXS','SM','MD','LG']
+  const styles=gaps.map(key=>'--pattern-'+key.toLowerCase()+':'+size(key)+'px').join(';')
+  const link=settingsLink('hud_shortcuts','Add or remove shortcuts on the island.','Edit HUD','grid')
+    .replace('data-go="hud_shortcuts"','data-act="patternPage:detail"')
+  const example=`<div class="pattern-example" style="${styles}">
+    <div class="pattern-tools">${title('One task per screen')}${button('Show spacing','data-act="patternMeasure" aria-pressed="false"','grid')}</div>
+    ${hint('Try Edit HUD, remove the sample shortcut, then go Back. The sample has its own settings.')}
+    <div class="pattern-pages">
+      <section data-pattern-list>${title('Island HUD')}${link}
+        ${sub('Travel shortcut','Only this example changes.', '<strong data-pattern-status role="status">Shown</strong>')}</section>
+      <section data-pattern-detail inert>
+        <div class="pattern-tools">${act('Back','patternPage:back','left')}${title('Edit HUD')}</div>
+        ${sub('Travel','Opens your list of places.',act('Remove shortcut','patternRemove','trash','danger'))}
+      </section>
+      <section data-pattern-decision class="settings-change" inert>
+        ${settingsDecisionCard('pattern-change','Remove Travel?','This removes the shortcut from the example. Your places stay saved.',
+          'patternPage:cancel','patternSet:off','Remove shortcut','trash')}
+      </section>
+    </div>
+    <div class="pattern-scale">${gaps.map((k,i)=>`<div><i style="width:${size(k)}px"></i><b>${k} · ${size(k)} px</b>
+      <small>${['Label to hint','Icon to text','Row gutter','Section gap'][i]}</small></div>`).join('')}</div>
+  </div>`
+  return example+
+    text('Choose the shortest path','Keep one setting and its feedback in the row. Group related rows under a short heading. Open a page for a separate task, a searchable list or a live preview. Inside Settings, MenuLayout.confirmation replaces the body while the player decides. Hide other actions and restore the original control on Cancel.',
+      actions(to('audio','Inline controls','volume'),to('plugins','List and details','group'),to('window_settings','Live preview','window')))+
+    text('Assign one home','Put preferences in Settings, items in Pockets and island actions in the HUD or the tool that performs them. Keep the same names, order and icons in the sidebar, compact picker and search. A second entry point opens the same destination. Back restores the previous selection, filter and scroll position in a list. When search opens a settings editor, Back shows the category that owns it and focuses the link. Close ends the task.')+
+    text('Build from the outside in','MenuBook holds the title, navigation and optional footer still. Give the body one scroll direction. MenuLayout.section groups related rows, hint explains a field and link opens a destination. The parent sets the gap once. Wrap descriptions and actions before reducing type.')+
+    text('Make actions predictable','Use one primary action for the next step. Use secondary for other actions, cancel for a safe exit and danger for destructive actions. Name the effect and focus Cancel first. A chevron opens a page. A launch arrow leaves the current surface. Pair an icon-only action with a name and a tooltip. Keep hints clear of nearby controls and the path between them.',
+      actions(to('guide-buttons','Button recipes','pointer'),to('guide-fields','Fields and choices','sliders')))+
+    text('Keep color choices legible','Use Paint.finish_swatch for item colors. Pair the check with its own contrasting surface. Give each swatch an accessible name, update the object preview and keep focus on the chosen finish.',actions(to('customize','Try a finish','paint')))+
+    text('Build a tile once','Use Paint.shortcut_tile for Pockets, app and catalog tiles. Set the accessible name, then add the artwork and caption. Let the badge fit beside the icon and keep the same space for a selected or unselected tile.',actions(to('bag','Pockets','bag'),to('build','Build catalog','build')))+
+    text('Offer a way forward','Say why a list is empty. Offer a related task for an empty folder, Clear filters when nothing matches, and Retry after a failed read. Keep the search and selection when retrying. In the sample below, the folder comes back on the next read.',
+      actions(act('Empty project','drawerExample:empty','folder'),act('Unavailable project','drawerExample:unavailable','reload')))+
+    text('Keep the target still','Hover changes the face in 120 ms. Press responds in 70 ms. A new page fades in over at most 160 ms. Only an editor that needs the width moves the far edge over 240 ms. These are stock timings. Respect Reduce motion and the interface speed setting.')+
+    text('Review the journey','Use a pointer, then repeat with Tab, arrows, Enter and Esc. Check both appearances, a short window, enlarged controls and translated labels. Look for a visible focus ring, one clear next action and a way back at every step.',
+      actions(to('guide-navigation','Navigation','list'),to('guide-type','Type and spacing','edit')))
+}
+commands.patternMeasure=()=>{
+  const button=$('[data-act=patternMeasure]')
+  const on=button.closest('.pattern-example').classList.toggle('measured')
+  button.setAttribute('aria-pressed',String(on))
+  button.innerHTML=icon('grid')+(on?'Hide spacing':'Show spacing')
+}
+commands.patternPage=where=>{
+  const page=where==='back'?$('[data-pattern-list]'):where==='remove'?$('[data-pattern-decision]'):$('[data-pattern-detail]')
+  for(const step of page.parentElement.children)step.inert=step!==page
+  revealPage(page)
+  page.querySelector(where==='cancel'?'.bay-row button':'button').focus({preventScroll:true})
+}
+commands.patternRemove=()=>commands.patternPage('remove')
+commands.patternSet=state=>{
+  const on=state==='on',button=$('[data-pattern-detail] .bay-row button')
+  button.className='chunk '+(on?'danger':'primary')
+  button.dataset.act=on?'patternRemove':'patternSet:on'
+  button.innerHTML=icon(on?'trash':'plus')+(on?'Remove shortcut':'Add shortcut')
+  $('[data-pattern-status]').textContent=on?'Shown':'Hidden'
+  if(!on)commands.patternPage('cancel')
+  else button.focus({preventScroll:true})
 }
 
 function typeAndSpacing(){
@@ -78,10 +141,10 @@ function buttonGuide(){
       <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
   }).join('')
   return text('Button states','Raised actions and round buttons use U.BUTTON_OUTLINE. Choice tiles and HUD shortcuts use U.BUTTON_TILE_OUTLINE. Rounded outlines and bevels use the shared Outline smoothing setting. The bottom bevel and shadow flatten while pressed. Keyboard focus has its own ring. Disabled labels stay readable.',
-      actions(action('Try a press','try','check','primary'),action('Quiet action','try'),round('data-do="try"','Try an icon action','check'),'<button class="chunk" disabled>Unavailable</button>'))+
+      actions(action('Try a press','try','check','primary'),action('Secondary','try'),round('data-do="try"','Try an icon action','check'),'<button class="chunk" disabled>Unavailable</button>'))+
     text('Motion & states','Replay the easing curves and compare enabled, focused, pressed, selected, blocked and busy controls.',
       actions(jump('Motion & states','motion','clock')))+
-    text('Button sizes','Start with U.button and U.ACTION. Use U.COMPACT inside a row and U.HERO for a featured action. Each example shows its inset, radius, type and icon size in pixels.')+
+    text('Button sizes','Choose U.primary, U.secondary, U.cancel or U.danger by intent. Start with U.ACTION for text actions, U.COMPACT in a dense row and U.HERO for a featured action. Keep controls on the same row the same height. For a text button with several states, pass all its translated labels to U.reserve_labels so the target stays in place. Dense, compact and toolbar actions share U.SMALL text. Reserve U.MINI for small nested tools. Each example shows its inset, radius, type and icon size in pixels.')+
     card('',`<div class="guide-recipes">${presets}</div>`)+
     text('Icon actions and confirmation',`U.round_btn uses the same label for the tooltip and accessible name. Keep round actions square. A standalone label prefers up to ${size('LIMIT')} px. Describe the consequence of a destructive action and focus its cancel button first.`,
       actions(action('Try confirmation','quit','power','danger'),action('Try with work open','quit_busy','clock'),find('Button widths','Metrics','width_')))
@@ -96,11 +159,13 @@ function fields(){
       actions(jump('Form examples','forms','edit'),find('Field sizes','Metrics','field_')))
 }
 function navigation(){
-  return text('Settings navigation',`Select a Settings category from the sidebar or the title. Scroll the list or use the arrow keys to reach categories when space is tight. The game sizes Settings to ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} logical canvas px when there is room. The title remains available as content scrolls. Use Q and E to switch chapters in this guide.`,
+  return text('Settings navigation',`Select a category from the sidebar or the title. Up and Down move focus, Home and End jump to either end and Enter opens the category. A full page is ${size('BOOK_WIDTH')} × ${size('BOOK_HEIGHT')} canvas px. The sidebar adds ${size('BOOK_NAV_WIDTH')+size('LG')} px when space permits. Use Q and E to switch chapters in this guide.`,
       actions(action('Open chapter list','chapters','list')))+
-    text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A submenu keeps its parent tab selected and shows Back above the title. Back returns to that category.',
-      actions(to('desktop_hud','Desktop & HUD','grid'),to('controls','Controls','keyboard')))+
-    text('Game windows','Open Pockets with I and use B to open Builder. Its catalog opens in a separate window. The field guide opens under Settings → Controls from F1 or Skipper.',
+    text('Find a setting','On a Settings category, use Search settings or Ctrl + F. Type a name, use the arrow keys to choose a result and press Enter. The Launcher can also find settings. Desktop owns layouts, app shortcuts and the dock. Island HUD owns shortcuts, pocket placement and animation. Agent access lives with character rules in Agents.',
+      actions(to('desktop_hud','Desktop','tiled'),to('island_hud','Island HUD','grid'),to('agents','Agents','agent')))+
+    text('Keep your place','Use U.category and U.set_category for destinations. U.set_choice marks one of two to four choices. A detail page keeps its parent selected. Back returns to the previous page with its filter and scroll position. Keyboard users return to the control that opened the page.',
+      actions(to('integrations','Integrations','group'),to('controls','Controls','keyboard')))+
+    text('Game windows','Open Pockets with I. Open a drive directly or use the details action, right-click or Shift + F10 to find item actions. Use B to open Builder. Its catalog opens in a separate window. Right-click or press Shift + F10 to pin a piece. F1 and Skipper open the field guide in Settings → Controls.',
       actions(to('bag','Open Pockets','bag'),to('build','Build catalog','build'),to('help','Island controls','help')))+
     text('Builder selection','Drag across open ground or Shift-click pieces to select them. Ctrl + A selects every placed piece in the area. Choose a finish for the selected pieces and their paintable attachments. Ctrl + Z restores the previous finishes.',
       actions(to('builder','Try Builder selection','build')))+
@@ -135,7 +200,7 @@ function navigation(){
       actions(act('Connect one sample drive','previewDriveSample:1','disk_drive'),act('Connect two sample drives','previewDriveSample:2','disk_drive'),
         act('Connect a busy sample drive','previewDriveSample:1:busy','disk_drive'),
         act('Disconnect sample drives','previewDriveSample:0','close')))+
-    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and register a Fedora or CachyOS sign-in session with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. After choosing plugins, enter the furnished village with a USB drive in the first pocket slot and your welcome items in Pockets.',
+    text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and register a Fedora or CachyOS sign-in session with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. Plugins are optional. The count includes choices below the visible rows. Scroll or press Tab to review them, then choose Enter island to reach the furnished village with a USB drive in the first pocket slot and your welcome items in Pockets.',
       actions(to('install_choice','First launch','play'),to('tutorial','Island tutorial','help'),to('tour_plugins','Choose plugins','group'),to('desktop_setup','Linux desktop setup','power')))+
     text('Linux lock screen','Choose a locker in Computer settings → Power. Enter your Linux account password to unlock. The game fades its audio and pauses until you return.',
       actions(act('Preview Landside lock screen','previewPuffinLock','lock')))+
@@ -143,9 +208,9 @@ function navigation(){
       actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:empty','folder')))+
     text('Game updates','System shows the game version and the running build revision. Restart stays behind a confirmation.',
       actions(to('system','Game updates','reload'),act('Checksum error','previewUpdateError','download')))+
-    text('Hosted desktop defaults','In a session without a live workspace, Desktop & HUD opens these scoped Stock settings editors.',
+    text('Hosted desktop defaults','In a session without a live workspace, Desktop opens these scoped Stock settings editors.',
       actions(to('window_settings_stock','Window layout defaults','tiled'),to('dock_settings_stock','Customize dock defaults','sliders')))+
-    text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
+    text('Leaving a screen','Use a chevron for a related page and a launch arrow for an external action. Keep Quit in System behind a confirmation. A temporary trial warns that quitting removes its island and saves. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
 }
 
 const art=keys=>`<div class="guide-badges">${keys.map(k=>badge(k,k)).join('')}</div>`
@@ -267,9 +332,9 @@ function attentionExample(){
   return text('Agent attention','Workers walk into view and repeat a cue while it fits. Use New request to alternate between knocking and releasing a fairy. The fairy calls “Hey, listen!” as it flies out of the bottle. Try rain for an umbrella, or leave sky open for a wave and SOS. Moving the window brings the worker straight down before another walk.',sample)
 }
 function hud(){
-  return text('Island shortcuts',`The top column starts at the outer edge below Settings. The bottom column grows upward. When a corner runs out of room, More opens a grid of all its shortcuts with the same HUD tiles. Hover or focus an icon to read its name. Use Tab or the arrow keys to move through the grid, Enter to open a shortcut, and Esc or a click outside to dismiss it. The grid opens and closes with the selected HUD motion.`,
+  return text('Island shortcuts',`The top column starts below Settings. The bottom column grows upward. When a corner runs out of room, More shows all its shortcuts with names below the icons. Click the name or icon to open a shortcut. Use Tab or the arrow keys to move, Home or End to jump to the first or last shortcut, and Enter to open it. Page Up and Page Down switch pages. Esc or a click outside closes the grid and returns focus to More.`,
     art(['bag','watch','launcher','editor','devices','find'])+actions(to('hud','Open island','island'),to('hud_shortcuts','Edit HUD','edit')))+
-    text('Edit shortcuts','Right-click a shortcut to open its corner. The editor widens to show pinned shortcuts beside the catalog and stacks the two sections on narrow screens. Icon size and Icon circles apply to both corners. Use search to add or move a shortcut, and the arrow buttons to change its order.')+
+    text('Edit shortcuts','Choose Settings → Island HUD → Edit HUD, or right-click a shortcut or More to edit that corner. With the keyboard, focus the button and press Shift + F10. On a Linux app shortcut this opens the app’s keyboard shortcut editor. Search the catalog to add or move a shortcut. Use the arrows to change its order. Icon size and Icon circles apply to both corners.')+
     text('Hover and focus','In stock Dark appearance, a shortcut lightens under the pointer and keeps its navy rim. Reach it with the keyboard to see the focus outline.')+
     text('HUD spacing','In System → Stock settings, search for “HUD spacing” to adjust the shortcuts, widgets, numbered pockets and dock. Where available, −1 follows the automatic layout. Zero removes the space. Choose Apply and return to the island to see the result.',
       actions(to('config','Stock settings','sliders'),find('Spacing defaults','Settings','HUD spacing')))+
@@ -277,7 +342,7 @@ function hud(){
       actions(to('bag','Open Pockets','bag')))+
     text('Place furniture along walls','In Builder, put a Panel wall on open ground. Pick Oak shelves and point at the ground on either side of the wall. The shelves line up with the wall and face away from it. Hold Alt for free placement or press R to choose the current piece’s angle.',
       actions(to('builder','Open Builder','build')))+
-    text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button and use the shortcut tile to bring the widgets back. Drag the edge to resize or use its arrow keys. Drag a widget to reorder it or use Alt + Up and Alt + Down. Right-click a widget or shortcut to edit its section.')+
+    text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button and use the shortcut tile to bring the widgets back. Drag the edge to resize or use its arrow keys. Drag a widget to reorder it or use Alt + Up and Alt + Down. Right-click a widget or press Shift + F10 while it has focus to edit the widget column.')+
     text('Printer readings','The Snapmaker U1 widget shows the current job, status and reported progress. Widen the column for the printer illustration and job details. Hover or focus the widget for filament colors, or open the camera with the camera button.')+
     text('Watch readings','Choose readings in the Watch plugin settings. The bars and gauge glide to each new reading. Reduce motion updates them instantly. The gauge follows up to four selected readings and moves out of the way on narrow cards.',
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
@@ -295,8 +360,10 @@ function hud(){
       actions(to('hud','Try the dock','location'),to('moon_settings','Moon settings','moon')))+
     text('Lunar rover','Click the rover or press E to board. Use W or Up Arrow to drive forward, S or Down Arrow to reverse, and A/D or Left/Right Arrow to steer. Press E or Esc to park and get off. Drive over rocks and slopes beyond the build belt. Press a movement key in the preview to watch a drive into the highlands. In the game, Reduced motion hides the dust and keeps the tracks.',
       actions(act('Try the rover','previewMoonRover','location')))+
-    text('Dock and windows','Workspaces with open apps show their saved names or numbers in the dock. Bold text marks the active workspace. Select it again to open its options. In Customize dock, drag a row to move it between lists or reorder it. The row follows the pointer and nearby items slide into place on drop. Move Applications to place every app window from the active workspace, including minimized windows. Move Applications to Hidden to remove their dock buttons. Choose whether app titles always show. A Divider shows one line between visible controls in the same group. A Splitter starts a separate outlined group. Super + Left and Super + Right cycle through windows in dock order. Right-click a running window for its actions.',
+    text('Dock and windows','The dock shows each workspace with open apps. The active workspace has a bold name or number and a chevron. Select it to rename the workspace, toggle Focus mode, review keyboard shortcuts or customize the dock and window layout. Super + Left and Super + Right cycle through windows in dock order. Right-click a running app or press Shift + F10 on its dock button for window actions. Esc closes a menu and returns focus to its button.',
       actions(to('desktop','Work Focus','desktop'),find('Dock sizes','Settings','desktop.dock')))+
+    text('Customize dock','Drag a row to reorder it or move it between lists. Applications places every window from the active workspace, including minimized windows. Move it to Hidden to remove their dock buttons. Choose whether to show app titles. A Divider separates visible controls in one group. A Splitter starts a separate outlined group.',
+      actions(to('dock_settings','Customize dock','sliders')))+
     text('Window appearance','App windows start titleless with a 4 px black border, 12 px rounded corners, and shadows off. Move to the upper corner to reveal Minimize, Maximize or Restore, and Close. Super + W also closes the focused app. Close the last visible window in a workspace to return to the game. Choose Windows and the Floating layout, then drag a window to an edge to see it settle into place. Drag it away to restore its previous size. Super + Shift + Esc restores a maximized window.',
       actions(to('window_appearance_stock','Window appearance','window_restore')))
 }
@@ -306,7 +373,7 @@ function pluginGuide(){
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
       to('settings','Settings','settings'),to('hud','Island HUD','island')))+
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
-  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Each plug-in lists its version and the earliest compatible game version. Landside blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plug-in controls with Paint.',
+  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Landside blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
     text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Landside restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
@@ -334,7 +401,7 @@ radius_control = 12
 pine = "$focus_accent_dark"</pre>`,
       hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host. A role ending in _pressed also applies while the pointer stays over the pressed button.'))+
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
-      actions(to('config','Stock settings','list'),to('agents','Agent characters','agent')))
+      actions(to('config','Stock settings','list'),to('agents','Agents','agent')))
 }
 commands.tryHarborRobot=()=>{
   installedSamples.add(robotPlugin.id)
@@ -423,7 +490,7 @@ content.addEventListener('input',event=>{
   }
 })
 const pages={
-  guide:materials,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
+  guide:materials,'guide-composition':composition,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
   'guide-plugins':pluginGuide,'guide-variables':variableIndex
 }

@@ -471,7 +471,9 @@ func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_s
     var bar_height := clampf(roundf(_bar_min * density.y), _bar_min, _bar_max)
     _frameless = not _read_only and _managed() and space.fullscreen_id == id
     var decorated := space != null or _read_only
-    var title_bar: bool = not decorated or _appearance.show_title_bar
+    # Modal pickers have no app edge controls. Keep the title and Close
+    # reachable even when ordinary desktop windows hide their title bars.
+    var title_bar: bool = _close_dialog.is_valid() or not decorated or _appearance.show_title_bar
     _header = minf(bar_height, maxf(0., available.y - 1.)) if title_bar and not _frameless else 0.
     _border = 0.
     if decorated and _appearance.show_border and not _frameless:

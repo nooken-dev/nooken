@@ -7,6 +7,9 @@ const Assets := preload("res://plugins/host/assets.gd")
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
     "characters": ["Character", "person"], "playable_characters": ["Playable character", "person"],
     "wearables": ["Wearable", "shirt"]}
+const ACTIONS := {"commands": ["Run"], "models": ["Place nearby", "Remove"],
+    "characters": ["Place nearby", "Remove"], "playable_characters": ["Preview"],
+    "wearables": ["Wear", "Take off"]}
 const MAX_PLACED := 12
 const MAX_ICONS := 96
 const MAX_MODEL_HEIGHT := 2.4
@@ -62,20 +65,21 @@ func _contribution(parent: Control, plugin: String, group: String, item: Diction
     else: U.glyph(row, GROUPS[group][1], U.ICON_MD, palette + "pine")
     var names := U.stretch(U.col(row, U.HAIR))
     U.trim(U.txt(names, item.name, U.SMALL, palette + "ink"))
-    U.txt(names, GROUPS[group][0], U.CAPTION, palette + "soft", U.REGULAR)
+    U.trim(U.txt(names, L10n.text(GROUPS[group][0]), U.CAPTION, palette + "soft", U.REGULAR))
     var action := _action_label(group, key)
     var button := U.button(row, action, Callable(), palette + "mint", palette + "pine", "", U.COMPACT)
+    var labels: Array[String] = []
+    for word: String in ACTIONS[group]: labels.append(L10n.text(word))
+    U.reserve_labels(button, labels)
     button.name = "AddonAction_" + key.validate_node_name()
     button.accessibility_name = action + " " + item.name
     button.pressed.connect(_perform.bind(plugin, group, item, button))
 
 
 func _action_label(group: String, key: String) -> String:
-    match group:
-        "commands": return "Run"
-        "playable_characters": return "Preview"
-        "wearables": return "Take off" if _wearing(key) else "Wear"
-        _: return "Remove" if _placed.has(key) else "Place nearby"
+    if ACTIONS[group].size() == 1: return L10n.text(ACTIONS[group][0])
+    var active := _wearing(key) if group == "wearables" else _placed.has(key)
+    return L10n.text(ACTIONS[group][1 if active else 0])
 
 
 func _key(plugin: String, contribution: String) -> String:

@@ -1,5 +1,20 @@
 /* The guide shares the menu sheet, cards, fields, tables and focus states. */
 .guide-page{overflow-wrap:anywhere;container-type:inline-size}
+.pattern-example,.pattern-pages>section{display:grid;align-content:start;gap:var(--pattern-lg);min-width:0}
+.pattern-tools,.pattern-pages .bay-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--pattern-md)}
+.pattern-tools .chunk{gap:var(--pattern-sm)}
+.pattern-tools [aria-pressed=true]{background:var(--active);color:var(--active-ink)}
+.pattern-pages{display:grid;grid-template-columns:minmax(0,1fr);border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner);background:var(--face)}
+.pattern-pages>section{grid-area:1/1;padding:var(--pattern-lg);align-self:start}
+.pattern-pages>section[inert]{visibility:hidden}
+.pattern-pages .bay-row>div{flex:1 1 var(--picker-width)}
+.pattern-pages .settings-link,.pattern-pages .bay-row{gap:var(--pattern-md)}
+.pattern-pages :is(.settings-link small,.bay-row p){margin-top:var(--pattern-xxs)}
+.pattern-scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--picker-height) * 3),1fr));gap:var(--pattern-sm)}
+.pattern-scale i{display:block;height:var(--pattern-sm);margin-bottom:var(--pattern-sm);background:var(--sea);border-radius:var(--pattern-xxs)}
+.pattern-example.measured .pattern-pages>section{background:color-mix(in srgb,var(--active) 18%,var(--face));border-radius:inherit}
+.pattern-example.measured .pattern-pages>section>:is(h2,.pattern-tools,.bay-row){background:var(--face);outline:var(--outline) dashed var(--card-outline)}
+.pattern-example.measured .pattern-pages .settings-link>span{outline:var(--outline) dashed var(--sea)}
 .guide-page .block>.actions,.guide-tiles,.guide-colors,.guide-ruler,.guide-badges{margin-top:14px}
 .guide-page small{display:block;font-size:14px;color:var(--soft);font-weight:750}
 .guide-page pre{margin:0;font:750 15px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
