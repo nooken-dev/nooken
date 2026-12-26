@@ -1,5 +1,7 @@
 # GLB geometry checks
 
+For the animated face channels, also run the [resident orientation and assembly checks](residents.md).
+
 Run both checks from the repository root with Node.js 18 or newer. They read
 source files directly and require no packages, Godot import or GPU.
 
