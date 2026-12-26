@@ -114,9 +114,18 @@ if(!flags.has('--publish-only')){
     const developmentPlugins=process.env.PUFFIN_EXTERNAL_PLUGINS || 'all'
     const warm=()=>godot('warmup',['--headless','--path','game','--import'])
     if(flags.has('--refresh-art')){
-        stageExtras(developmentPlugins,true)
+        const staged=stageExtras(developmentPlugins,true)
         warm()
-        godot('portraits',['--path','game','--position','4300,200','--audio-driver','Dummy','--script','res://qa/miniatures.gd'])
+        const portraits=['--path','game','--position','4300,200','--audio-driver','Dummy','--script','res://qa/miniatures.gd']
+        godot('portraits',portraits)
+        for (const group of ['console','furniture']) godot(group+'-portraits',[...portraits,'--','--'+group])
+        // The base pass also writes the printer strip. Only refresh plugin
+        // sources when working from the bundled development collection.
+        if (!process.env.PUFFIN_PLUGIN_SOURCE) for (const plugin of ['christmas','office','moon']) {
+            if (!staged.includes(plugin)) continue
+            godot(plugin+'-portraits',[...portraits,'--','--'+plugin])
+            copyFileSync(join(root,'game','plugins','external',plugin,'miniatures.png'),join(root,'plugins',plugin,'godot','miniatures.png'))
+        }
         godot('home-tiles',['--path','game','--position','4300,200','--audio-driver','Dummy','--script',join(root,'scripts','build_homes','bake.gd')])
         godot('floor-plans',['--path','game','--position','4300,200','--resolution','1440x906','--audio-driver','Dummy','--script','res://qa/home_art.gd','--','bake'])
     }

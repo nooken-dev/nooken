@@ -3,7 +3,6 @@ extends Node3D
 ## moves, so a save during the spell keeps the last valid walking position.
 signal finished
 
-const Craft := preload("res://plugins/external/office/solids.gd")
 const Kit := preload("res://plugins/external/office/kit.gd")
 const GOLD_LIGHT := preload("res://plugins/external/office/portal.gdshader")
 const WIDTH := 1.30
@@ -38,26 +37,10 @@ func _ready() -> void:
 
 
 func _build() -> void:
-    var frame := Craft.new()
-    for side: float in [-1., 1.]:
-        frame.box(side * .72, 1.10, 0., .14, 2.20, .23, Craft.OAK, .035)
-        frame.box(side * .655, 1.10, .13, .028, 2.17, .03, Craft.GOLD)
-        frame.box(side * .72, .10, 0., .21, .20, .27, Craft.GOLD)
-    frame.box(0., 2.22, 0., 1.60, .17, .25, Craft.OAK, .04)
-    frame.box(0., 2.309, .0, 1.69, .055, .27, Craft.GOLD)
-    frame.box(0., .031, 0., 1.47, .062, .40, Craft.HONEY)
-    add_child(_part(frame))
+    add_child(_part("Frame"))
     _leaf.position.x = -WIDTH * .5
     add_child(_leaf)
-    var door := Craft.new()
-    door.box(.5 * WIDTH, 1.112, -.045, WIDTH - .025, 2.12, .09, Craft.LEAF, .032)
-    for side: float in [-1., 1.]:
-        door.box(.5 * WIDTH, .57, side * .058 - .045, .97, .77, .035, Craft.LEAF)
-        door.box(.5 * WIDTH, 1.54, side * .058 - .045, .97, .85, .035, Craft.BLUE)
-        for x: float in [.345, .65, .955]:
-            door.box(x, 1.54, side * .08 - .045, .025, .84, .025, Craft.GOLD)
-        door.disc(1.177, 1.05, side * .115 - .045, .067, .05, Craft.GOLD)
-    _leaf.add_child(_part(door))
+    _leaf.add_child(_part("Leaf"))
     _light = MeshInstance3D.new()
     var quad := QuadMesh.new()
     quad.size = Vector2(WIDTH, HEIGHT)
@@ -70,10 +53,8 @@ func _build() -> void:
     add_child(_light)
 
 
-func _part(craft: Craft) -> MeshInstance3D:
-    var part := MeshInstance3D.new()
-    part.mesh = craft.finish()
-    part.material_override = Kit.material(0)
+func _part(key: String) -> MeshInstance3D:
+    var part := Kit.part("building", key, 0)
     part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     return part
 

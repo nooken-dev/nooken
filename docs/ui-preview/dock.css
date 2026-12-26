@@ -22,6 +22,11 @@
   transform:none;background:var(--launcher-hover)
 }
 .app-dock .dock-control:enabled:active{transform:none}
+.dock-control[data-dock=sound_sources]{color:var(--desktop-dock-playing-ink)}
+.app-dock .dock-control[data-dock=sound_sources]:enabled:active{
+  color:rgb(from var(--desktop-dock-playing-ink) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+  background:rgb(from var(--launcher-press) calc(r * var(--button-down-r)) calc(g * var(--button-down-g)) calc(b * var(--button-down-b)) / calc(alpha * var(--button-down-a)));
+}
 .app-dock .dock-control:focus-visible{outline-offset:calc(-1 * var(--outline))}
 .dock-control>.sym{width:var(--tool-size);height:var(--tool-size)}
 .dock-shortcut,.dock-task:has(.dock-label){padding-inline:var(--library-tight)}

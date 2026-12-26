@@ -91,10 +91,10 @@ export function plugin(id: PluginId, locale: Locale) {
   })
   const items: Record<PluginId, [string, string, Slide[]]> = {
     'harbor-notes': [
-      t('Place a simple harbor marker on the island.', '在岛上摆放一个简单的港口标记。', 'Coloque um marcador de porto na ilha.'),
-      t('Try this small model package first. After enabling it, open Pockets → Add-ons and place Harbor marker nearby. The marker is a temporary triangle used to test model placement.',
-        '这是一个小型模型示例包。启用后打开口袋 → 扩展，将港口标记放在附近。它是用于测试摆放功能的临时三角形。',
-        'Comece com este pequeno pacote. Após ativá-lo, abra Bolsos → Complementos e coloque o marcador por perto. Ele é um triângulo temporário usado para testar o posicionamento.'),
+      t('Place a letter buoy on the island.', '在岛上摆放一个信件浮标。', 'Coloque uma boia de correio na ilha.'),
+      t('Enable the sample, open Pockets → Add-ons and place Harbor marker nearby. Look for the sealed envelope below the lantern.',
+        '启用示例包后，打开口袋 → 扩展，将港口标记放在附近。浮标的灯下有一封带火漆印的信。',
+        'Ative o exemplo, abra Bolsos → Complementos e coloque o marcador de porto por perto. Procure o envelope com lacre sob a lanterna.'),
       [palette('light'), palette('dark')],
     ],
     'harbor-colors': [

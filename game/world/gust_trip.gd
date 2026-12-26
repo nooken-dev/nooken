@@ -196,7 +196,9 @@ func advance(dt: float) -> void:
     # Drive the painted lips, tongue and brows on the new face in sync.
     var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)
     var worry := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_worry).x)
-    _face.set_blend_shape_value(Courier.OOH,shock * (1.-worry))
+    var surprise := shock * (1. - worry)
+    _face.set_blend_shape_value(Courier.OOH, surprise)
+    _face.set_blend_shape_value(Courier.JAW, .32 * surprise)
     _face.set_blend_shape_value(Courier.WORRY,worry)
     _face.set_blend_shape_value(Courier.LIFT_L,.66 * maxf(shock,worry))
     _face.set_blend_shape_value(Courier.LIFT_R,.66 * maxf(shock,worry))

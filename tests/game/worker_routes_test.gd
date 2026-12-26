@@ -25,6 +25,7 @@ func exercise() -> void:
         await done()
         return
     stage.arrive(land,Vector2(0,2.75),0.)
+    side_passes()
     worker = await launch("studio")
     if not worker:
         check(false,"A worker can enter the new island")
@@ -47,6 +48,52 @@ func exercise() -> void:
     check(crew.by_visitor.is_empty() and not stage.visitors.otter.has("work"),"Closing an app during traversal removes its visitor")
     print("ROUTES samples=",steps," outer bend=",max_side," closest pass=",smallest_gap)
     await done()
+
+class CountedPassing extends "res://world/courtesy.gd":
+    var probes := 0
+
+    func _same_side(world, start: Vector2, at: Vector2) -> bool:
+        probes += 1
+        return super._same_side(world, start, at)
+
+func side_passes() -> void:
+    var resident: Dictionary = stage.add_visitor("crossing", "fox", db.player)
+    var passing := CountedPassing.new()
+    resident.passing = passing
+    var neighbors := CountedPassing.Crowd.new()
+    var start: Vector2 = db.player
+    var at := start + Vector2(1.2, .29)
+    var goal := start + Vector2.DOWN * .16
+    passing.place(stage, resident, at)
+    neighbors.begin([resident])
+    var result := passing.advance(stage, resident, start, goal, goal, .066, neighbors)
+    check(result == goal and resident.vel == Vector2.ZERO and passing.probes == 0,
+        "A bystander outside the walking lane leaves the path clear without a sightline sweep")
+    for speed in [5.3, 4.42]:
+        passing.place(stage, resident, at)
+        resident.vel = Vector2.LEFT * speed
+        neighbors.begin([resident])
+        result = passing.advance(stage, resident, start, goal, goal, .066, neighbors)
+        var current := position_of("crossing")
+        check(current.x < at.x - .16 and current.distance_to(start) > 1.023 and current.distance_to(result) > 1.023,
+            "A fast side approach keeps both ends of the player's step clear at %.2f m/s" % speed)
+    var held: String = db.hand
+    db.hand = "travel"
+    stage._hold()
+    passing.place(stage, resident, start + Vector2(1.2, .9))
+    neighbors.begin([resident])
+    passing.advance(stage, resident, start, goal, goal, .066, neighbors)
+    check(stage.hands != null and resident.vel.x > .0, "Carrying a chest widens the lane for a sidestep")
+    db.hand = held
+    stage._hold()
+    start = Vector2(0., .6)
+    goal = start + Vector2.UP * .16
+    passing.place(stage, resident, Vector2(0., -.6))
+    neighbors.begin([resident])
+    result = passing.advance(stage, resident, start, goal, goal, .066, neighbors)
+    check(result == goal and resident.vel == Vector2.ZERO, "A wall keeps the resident from yielding to the player")
+    stage.remove_visitor("crossing")
+
 
 func worker_action(runner, action: String) -> bool:
     check(runner.badge.is_visible_in_tree(), "The worker has a visible label")

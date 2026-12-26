@@ -28,15 +28,7 @@ func _ready() -> void:
     _lamp.omni_range = 2.8
     _lamp.light_specular = .4
     add_child(_lamp)
-    var tube := CylinderMesh.new()
-    tube.top_radius = .84
-    tube.bottom_radius = .84
-    tube.height = 3.
-    tube.rings = 24
-    tube.radial_segments = 64
-    tube.cap_top = false
-    tube.cap_bottom = false
-    _field.mesh = tube
+    _field.mesh = Kit.Models.mesh(&"conduit")
     _field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _column.shader = preload("res://plugins/external/moon/conduit.gdshader")
     _column.render_priority = 125

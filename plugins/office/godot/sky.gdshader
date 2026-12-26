@@ -7,10 +7,11 @@ shader_type sky;
 uniform float cloud_offset = 0.;
 float value_noise(vec2 p) {
     vec2 f=fract(p);
-    vec2 i=floor(p);
+    // Integer corner offsets keep adjacent cloud samples continuous.
+    ivec2 i=ivec2(floor(p));
     f=f*f*(3.-2.*f);
-    return mix(mix(hash_cell(i),hash_cell(i+vec2(1,0)),f.x),
-        mix(hash_cell(i+vec2(0,1)),hash_cell(i+vec2(1)),f.x), f.y);
+    return mix(mix(hash_cell(vec2(i)),hash_cell(vec2(i+ivec2(1,0))),f.x),
+        mix(hash_cell(vec2(i+ivec2(0,1))),hash_cell(vec2(i+ivec2(1))),f.x), f.y);
 }
 
 float bank(vec2 p) {

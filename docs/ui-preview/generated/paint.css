@@ -31,6 +31,7 @@
   --desktop-performance-surface:#fff7de;
   --desktop-dock-surface:#fffdf1;
   --desktop-dock-divider:#e1ddcf;
+  --desktop-dock-playing-ink:#126456;
   --dock-office:#584695;
   --dock-office-edge:#3c306c;
   --dock-moon:#596270;
@@ -478,6 +479,7 @@ body.dark{
   --desktop-performance-surface:#182635;
   --desktop-dock-surface:#273d50;
   --desktop-dock-divider:#34495c;
+  --desktop-dock-playing-ink:#c4f6ff;
   --dock-office:#554887;
   --dock-office-edge:#372d60;
   --dock-moon:#515a69;

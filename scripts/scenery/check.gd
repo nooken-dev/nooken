@@ -101,7 +101,7 @@ func _catalogue() -> void:
 		_check(bounds.position.y<.016 and bounds.end.y>0.,"Asset must touch the ground "+kind)
 		for style in 6:
 			var item := Pieces.make(kind,style) as MeshInstance3D
-			_check(item.mesh == shared and item.material_override == Pieces.material_for(style),"Expected shared resources "+kind)
+			_check(item.mesh == shared and item.material_override == Pieces.material_for(style,shared),"Expected shared resources "+kind)
 			if kind in ["house","shop"]:
 				_check(bounds.size.x < 5.81 and bounds.end.z < 2.25,"Building extends too far past its plot")
 				Pieces.set_open(item,.5)

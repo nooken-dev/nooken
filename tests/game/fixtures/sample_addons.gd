@@ -10,7 +10,7 @@ const NEUTRAL_UI := "milewski.neutral-ui"
 const ROBOT := "example.harbor-robot"
 const ARCHIVES := {
     NOTES: {"path": "res://assets/art/samples/addons/harbor-notes.zip", "title": "Harbor Notes", "button": "InstallHarborNotesZip",
-        "digest": "8f89923bacdfbf21f4f7184bebe338e29597b091141b28f885f7772157249dbb"},
+        "digest": "1dc14962cd85dd4ca0906dbf051d1a4baf3a5ce782cda4b353dde3d682952c60"},
     COLORS: {"path": "res://assets/art/samples/addons/harbor-colors.zip", "title": "Harbor Colors", "button": "InstallHarborColorsZip",
         "digest": "8650aa0ee07a337e6bc58dbdda403ebcfb200eed4965e573a26c22d208440f8e"},
     PAINT: {"path": "res://assets/art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
@@ -18,7 +18,7 @@ const ARCHIVES := {
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "d700e60ba95929aafce618899ef31e8f2e03fbe50f1dc925fd17f6b416388de4"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
-        "digest": "323303eb65e76091a0795b9d65c3833ffc852149f3727df4e35c324b73bfc955"},
+        "digest": "d743c9283eeb4759319f6a091a598be71dadac7ec9fc698b1e46469ff4f32851"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"

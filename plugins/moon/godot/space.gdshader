@@ -22,22 +22,23 @@ void vertex() {
     }
 }
 
-vec3 random_cell(vec2 p) {
-    vec3 q = fract(p.xyx*vec3(.1031,.1030,.0973));
+// Shared lattice corners must hash identically from either neighbouring cell.
+vec3 random_cell(ivec2 p) {
+    vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
     q += dot(q,q.yxz+33.33);
     return fract((q.xxy+q.yzz)*q.zyx);
 }
 
 float noise(vec2 p) {
-    vec2 id = floor(p);
+    ivec2 id = ivec2(floor(p));
     vec2 f = fract(p);
     f = f*f*(3.-2.*f);
-    return mix(mix(random_cell(id).x,random_cell(id+vec2(1,0)).x,f.x),
-               mix(random_cell(id+vec2(0,1)).x,random_cell(id+vec2(1)).x,f.x),f.y);
+    return mix(mix(random_cell(id).x,random_cell(id+ivec2(1,0)).x,f.x),
+               mix(random_cell(id+ivec2(0,1)).x,random_cell(id+ivec2(1)).x,f.x),f.y);
 }
 
 vec3 stars(vec2 p, float density, float power) {
-    vec3 key = random_cell(floor(p));
+    vec3 key = random_cell(ivec2(floor(p)));
     vec2 local = (fract(p)-.15-.7*key.xy)/max(fwidth(p),vec2(.00001));
     float rare = smoothstep(.955,.998,key.z);
     float size = .65+rare*1.3;

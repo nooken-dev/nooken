@@ -4,7 +4,7 @@ render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
 uniform float evening : hint_range(0.,1.) = 0.;
 varying float opacity;
 
-// Each sphere grows, curls away from the flue and dissolves into the breeze.
+// Each puff grows, curls away from the flue and dissolves into the breeze.
 void vertex() {
 	float seed = float(INSTANCE_ID)*.125;
 	float phase = dot(MODEL_MATRIX[3].xz,vec2(.818,.36));

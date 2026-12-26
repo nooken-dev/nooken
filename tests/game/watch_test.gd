@@ -63,6 +63,7 @@ func run_desks():
     if not watch: return
     var actor = game.stage.player
     check(watch.supported and not watch.worn and watch._timer.is_stopped(),"Unequipped watch has no background sampler")
+    game.modules.options.set_theme_index(0)
     game.open("devices")
     await pause(.3)
     var launch: Control = game.ui.find_child("DeviceWatch",true,false)
@@ -100,6 +101,8 @@ func run_desks():
     if game.mode == "devices":
         await keyboard(KEY_ESCAPE)
         await pause(.3)
+    if game.mode == "settings" and not await tap_named(game.ui,"CloseOptions"): return
+    check(game.mode == "", "Return to the island after fitting the watch in Devices")
     var device: Node3D = actor.get_accessory(ID)
     check(device and device.is_visible_in_tree() and watch._widget.visible and game.ui.clock.visible
         and watch._widget.size.x == game.ui.clock.size.x, "Wear the watch alongside the full-width island clock")

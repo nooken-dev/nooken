@@ -1,14 +1,14 @@
 extends RefCounted
-## One shaded sphere and a single instanced field of basalt fragments.
+## Artist-painted terrain and a single instanced field of basalt fragments.
+const Models := preload("res://plugins/external/moon/models.gd")
 const SURFACE := preload("res://plugins/external/moon/regolith.gdshader")
 const ROCK_CELL := 2.
-static var _sphere: SphereMesh
 static var _stones: MultiMesh
 static var _rock_cells: Dictionary[Vector3i, Array] = {}
 
 
-# Match the vertex displacement in regolith.gdshader. Nothing rises
-# within the construction belt, where the native planner measures in metres.
+# Reference survey for the Blender relief, wheel travel and scattered rocks.
+# The construction belt stays level, where the planner measures in metres.
 static func elevation(n: Vector3) -> float:
     if absf(n.z) <= .69: return 0.
     var h := smoothstep(.69,.85,absf(n.z)) * (.52 + .22*sin(19.*n.x)*cos(26.*n.y) + .12*sin(41.*(n.x+n.y)))
@@ -20,7 +20,7 @@ static func wheel_height(normal: Vector3, radius: float) -> float:
     var ground := normal*(radius+altitude)
     var cell := Vector3i((normal*radius/ROCK_CELL).floor())
     var lift := 0.
-    # In each rock's local frame the rendered ellipsoid is a unit sphere.
+    # The basalt mesh fits inside a unit sphere in each rock's local frame.
     # Trace outward from the soil to find its exposed top at this wheel.
     for inverse: Transform3D in _rock_cells.get(cell,[]):
         var start := inverse*ground
@@ -35,13 +35,7 @@ static func wheel_height(normal: Vector3, radius: float) -> float:
 static func build(parent: Node3D, radius: float, belt: Vector2) -> ShaderMaterial:
     var soil := MeshInstance3D.new()
     soil.name = "Regolith"
-    if not _sphere:
-        _sphere = SphereMesh.new()
-        _sphere.radius = radius
-        _sphere.height = 2.*radius
-        _sphere.radial_segments = 320
-        _sphere.rings = 159
-    soil.mesh = _sphere
+    soil.mesh = Models.mesh(&"regolith")
     var dust := ShaderMaterial.new()
     dust.shader = SURFACE
     dust.set_shader_parameter("radius",radius)
@@ -63,15 +57,11 @@ static func _scatter(radius: float) -> MultiMesh:
     var field := MultiMesh.new()
     field.transform_format = MultiMesh.TRANSFORM_3D
     field.use_colors = true
-    var stone := SphereMesh.new()
-    stone.radius = 1.
-    stone.height = 2.
-    stone.radial_segments = 7
-    stone.rings = 4
+    var stone := Models.mesh(&"basalt")
     var mat := StandardMaterial3D.new()
     mat.vertex_color_use_as_albedo = true
     mat.roughness = .96
-    stone.material = mat
+    stone.surface_set_material(0, mat)
     field.mesh = stone
     field.instance_count = 1750
     var n := Vector3.UP

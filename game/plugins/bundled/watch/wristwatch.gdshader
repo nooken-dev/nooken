@@ -43,7 +43,7 @@ void fragment() {
 		light += gauge(UV,.436,meters.y,vec3(.052,.91,.62),aa);
 		light += gauge(UV,.26,meters.z,vec3(1.,.69,.107),aa);
 	}
-	ALBEDO = color;
+	ALBEDO = color * UV2.y;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	EMISSION = light;

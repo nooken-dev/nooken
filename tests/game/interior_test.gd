@@ -2,18 +2,28 @@ extends "res://qa/ui_test.gd"
 var stage
 var b
 
+func use_chair(id:String):
+    game.use(id)
+    # Linked chairs open a menu before the player finishes moving into place.
+    if game.mode=="computer":game.close_all()
+    var deadline:=Time.get_ticks_msec()+5000
+    while stage._seating.moving and Time.get_ticks_msec()<deadline:await process_frame
+    check(not stage._seating.moving,"Finish the seating transition for "+id)
+
 func exercise():
     await boot()
     prepare_pockets(["gift_letter"])
     stage=game.stage
     b=game.builder
-    var trapped=Vector2(2.25,4.03)
-    check(not db.native.can_stand("bay",trapped,stage.RADIUS),"Desk and chair do not count as free space")
-    stage.arrive("bay",trapped,.0)
-    check(db.player.distance_to(trapped)>.25 and db.native.can_stand("bay",db.player,stage.RADIUS),"Arrive only on clear ground")
+    for id in ["shore_desk","shore_seat"]:
+        var trapped=Vector2(db.objects[id].x,db.objects[id].z)
+        check(not db.native.can_stand("bay",trapped,stage.RADIUS),"Cannot stand inside "+id)
+        stage.arrive("bay",trapped,.0)
+        check(db.player.distance_to(trapped)>.25 and db.native.can_stand("bay",db.player,stage.RADIUS),"Arrive only on clear ground beside "+id)
     check(not db.change({"put":[db.at_slot(db.objects.gift_snap,"bag")]}),"Files can move at the desk")
-    game.use("shore_seat")
-    game.use("shore_seat")
+    await use_chair("shore_seat")
+    check(stage.sit=="shore_seat" and not game.mode,"Closing the desk menu leaves the player seated")
+    await use_chair("shore_seat")
     check(not stage.sit and db.native.can_stand("bay",db.player,stage.RADIUS),"Stand beside the selected chair")
     stage.arrive("printshop",Vector2(3.98,-3.39),PI)
     stage.zoom=6.7
@@ -35,6 +45,10 @@ func exercise():
     game.close_all()
     await create_timer(.45).timeout
     check(stage.nodes.writing_desk.get_instance_shader_parameter("drawer")<.01,"Close the drawer")
+    # Recreate the fifth tabletop item from older saves before moving the desk.
+    var pad:Dictionary=db.create("keypad","writing_pad",Vector2(-.956,.267))
+    pad.merge({"on":"writing_desk","y":db.spec("writing_desk").size[2],"computer":"writing"},true)
+    check(not db.change({"put":[pad]}) and db.mounted("writing_desk").size()==5,"Mount the legacy keypad beside the keyboard")
     var desk=db.objects.writing_desk.duplicate(true)
     desk.z+=.21
     var blocked:String=db.change({"put":[desk]},false,true)
@@ -113,9 +127,9 @@ func exercise():
     stage.zoom=7.5
     stage.snap_view()
     await capture("maker")
-    game.use("cove_seat")
-    check(stage.sit=="cove_seat","Sit in swivel chair")
+    await use_chair("cove_seat")
+    check(stage.sit=="cove_seat" and not game.mode,"Sit in swivel chair with the work surface visible")
     await capture("working")
-    game.use("cove_seat")
-    check(db.native.can_stand("cottage",db.player,stage.RADIUS),"Clear of the desk on standing")
+    await use_chair("cove_seat")
+    check(not stage.sit and db.native.can_stand("cottage",db.player,stage.RADIUS),"Clear of the desk on standing")
     await done()

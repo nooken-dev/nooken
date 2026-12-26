@@ -7,11 +7,13 @@ const MESH_FORMATS := ["stl", "obj", "3mf"]
 const GLAZES = ["Lagoon", "Papaya", "Marigold", "Periwinkle", "Orchid", "Porcelain"]
 const U := preload("res://ui/paint.gd")
 const Colors := preload("res://plugins/external/snapmaker/colors.gd")
+const BED_MODEL := preload("res://plugins/external/snapmaker/print_bed.glb")
 
 static var listener: WeakRef
 static var cache: Dictionary = {}
 static var finishes: Dictionary = {}
-static var bed: CylinderMesh
+static var bed: Mesh
+static var bed_finish: ShaderMaterial
 var _app
 var _reading := ""
 var _job := 0
@@ -148,20 +150,16 @@ static func _mount(node: Node3D, mesh: ArrayMesh, look: Dictionary) -> void:
             return
         boat.visible = false
         if not bed:
-            bed = CylinderMesh.new()
-            bed.height = 1.0
-            bed.top_radius = 0.5
-            bed.bottom_radius = 0.5
-            bed.radial_segments = 48
-            bed.rings = 4
-            var surface := ShaderMaterial.new()
-            surface.shader = preload("res://plugins/external/snapmaker/bed.gdshader")
-            bed.material = surface
+            # The shared plate sits at 64 mm with 1 mm of clearance below the print.
+            var model := BED_MODEL.instantiate()
+            bed = (model.get_node(^"PrintBed") as MeshInstance3D).mesh
+            model.free()
+            bed_finish = ShaderMaterial.new()
+            bed_finish.shader = preload("res://plugins/external/snapmaker/bed.gdshader")
         var platform := MeshInstance3D.new()
         platform.name = "PrintBed"
         platform.mesh = bed
-        platform.scale = Vector3(0.54, 0.064, 0.37)
-        platform.position.y = 0.032
+        platform.material_override = bed_finish
         platform.transparency = boat.transparency
         node.add_child(platform)
         sculpture = MeshInstance3D.new()
