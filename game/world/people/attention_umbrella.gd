@@ -21,7 +21,6 @@ const PANELS := 8
 const SKY_HEIGHT := 8.2
 const HOUSING := AABB(Vector3(-.72, -.17, -.72), Vector3(1.44, 1.45, 1.44))
 
-static var _cloth_mesh: ArrayMesh
 var reduced_motion := false
 var hand := 0
 var delay := .0
@@ -59,29 +58,16 @@ func _init() -> void:
     _crown.position = TIP
     _umbrella.add_child(_crown)
     var handle := Art.paint(&"attention_umbrella.trim")
-    Art.rod(_umbrella, "Shaft", Vector3.DOWN * .08, TIP, .021, _frame)
-    Art.rod(_umbrella, "Grip", Vector3.DOWN * .079, Vector3.UP * .105, .044, handle)
-    Art.rod(_umbrella, "Ferrule", TIP - Vector3.UP * .10, TIP, .037, _frame)
-    Art.rod(_umbrella, "Runner", Vector3.UP * .59, Vector3.UP * .71, .037, _frame)
-    for segment in 7:
-        var a := float(segment) * PI / 7.
-        var b := float(segment + 1) * PI / 7.
-        var center := Vector3(.0, -.056, .084)
-        Art.rod(_umbrella, "Hook", center + Vector3(0., -sin(a), -cos(a)) * .084,
-            center + Vector3(0., -sin(b), -cos(b)) * .084, .033, handle)
-    for i in PANELS:
-        var angle := TAU * i / PANELS
-        var apex := _fabric(angle, .0)
-        var shoulder := _fabric(angle, .62)
-        var edge := _fabric(angle, 1.)
-        Art.rod(_crown, "Rib", apex, shoulder, .014, _frame)
-        Art.rod(_crown, "Rib", shoulder, edge, .014, _frame)
-        Art.rod(_crown, "Brace", Vector3.DOWN * .53, shoulder, .011, _frame)
-        Art.rod(_crown, "RibCap", edge, edge + (edge - shoulder).normalized() * .045, .021, _frame)
+    Art.mount(_umbrella, &"Shaft", _frame)
+    Art.mount(_umbrella, &"Grip", handle)
+    Art.mount(_crown, &"Ribs", _frame)
     _cloth.shader = CANOPY
     for role: String in ["cloth", "panel", "trim", "ember", "frame", "spark"]:
         U.bind_color(_cloth, NodePath("shader_parameter/" + role), StringName("attention_umbrella." + role))
-    _canopy = Art.piece(_crown, "Fabric", _canopy_mesh(), _cloth)
+    # The eight panels share a single centre vertex. UV.x counts panels
+    # and UV.y tracks the burn radius used by _fabric and the shader.
+    _canopy = Art.piece(_crown, "Fabric", Art.model_mesh(&"Canopy"), _cloth)
+    _canopy.lod_bias = 3.
 
     _bolt_paint.shader = LIGHTNING
     U.bind_color(_bolt_paint, ^"shader_parameter/core", &"attention_umbrella.bolt_core")
@@ -113,13 +99,8 @@ func _init() -> void:
     var tongue := QuadMesh.new()
     tongue.size = Vector2(.72, 1.03)
     var spark := Art.paint(&"attention_umbrella.ember", .94)
-    var cinder := PrismMesh.new()
-    cinder.size = Vector3(.030, .083, .030)
-    var drop := SphereMesh.new()
-    drop.radius = .041
-    drop.height = .15
-    drop.radial_segments = 10
-    drop.rings = 6
+    var cinder := Art.model_mesh(&"Cinder")
+    var drop := Art.model_mesh(&"SweatDrop")
     var water := Art.paint(&"attention_umbrella.droplet", .32)
     for i in 3: _drops.append(Art.piece(self, "SweatDrop", drop, water))
     for i in PANELS:
@@ -143,22 +124,6 @@ static func _fabric(angle: float, reach: float) -> Vector3:
     var scallop := .072 * absf(sin(angle * PANELS * .5)) * pow(reach, 4.)
     return Vector3(sin(angle) * RADIUS * reach, -.065 - .32 * pow(reach, 2.25) + scallop,
         cos(angle) * RADIUS * reach)
-
-static func _canopy_mesh() -> ArrayMesh:
-    if _cloth_mesh: return _cloth_mesh
-    var mesh := SurfaceTool.new()
-    mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for i in PANELS:
-        for sector in 6:
-            for j in 6:
-                for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE,
-                        Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
-                    var uv := Vector2(i, 0.) + (Vector2(sector, j) + corner) / 6.
-                    mesh.set_uv(uv)
-                    mesh.add_vertex(_fabric(TAU * uv.x / PANELS, uv.y))
-    mesh.generate_normals()
-    _cloth_mesh = mesh.commit()
-    return _cloth_mesh
 
 # Displace midpoints in successively smaller steps. The endpoints of each
 # fork remain joined to their parent, including the final point on the cap.

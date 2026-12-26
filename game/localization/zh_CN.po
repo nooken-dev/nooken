@@ -2051,9 +2051,6 @@ msgstr "凸窗"
 msgid "Bed"
 msgstr "热床"
 
-msgid "Bell"
-msgstr "铃铛"
-
 msgid "Bell reindeer"
 msgstr "铃铛驯鹿"
 
@@ -2536,9 +2533,6 @@ msgstr "携带物品和文件"
 
 msgid "Carved inset behind the drawer handle."
 msgstr "抽屉把手后面的雕刻"
-
-msgid "Catchlight"
-msgstr "闪光灯"
 
 msgid "Center crop"
 msgstr "中间作物"
@@ -4920,9 +4914,6 @@ msgstr "在设置一个监视器时,以画布像素形式额外进行水平和�
 msgid "Extra lighting and lens effects require Ultra and Forward+."
 msgstr "额外的光照和镜头效果需要极高画质和 Forward+ 渲染器。"
 
-msgid "Eye"
-msgstr "眼睛"
-
 msgid "F11 covers the whole display and hides the Dock and menu bar"
 msgstr "F11 覆盖整个显示并隐藏停靠和菜单栏"
 
@@ -4937,9 +4928,6 @@ msgstr "F11 恢复窗口和系统控制"
 
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "按 F8 打开应用。按 V 戴上或摘下 VR 头显。"
-
-msgid "Face"
-msgstr "脸部"
 
 msgid "Face and storage bar background of the watch."
 msgstr "手表的脸和存储栏背景。"
@@ -5474,9 +5462,6 @@ msgstr "周遭的电话屏幕。"
 
 msgid "Framed "
 msgstr "框架 "
-
-msgid "Freckle"
-msgstr "雀斑"
 
 msgid "Free hands"
 msgstr "腾出双手"
@@ -6660,9 +6645,6 @@ msgstr "启动器( 备用快捷键)"
 msgid "Layouts"
 msgstr "布局"
 
-msgid "Leaf"
-msgstr "叶子"
-
 msgid "Leather, oak, and the rims of brass fittings."
 msgstr "皮革橡树和铜饰的边缘"
 
@@ -7419,9 +7401,6 @@ msgstr "找不到项目"
 msgid "Missing destination"
 msgstr "缺少目的地"
 
-msgid "Mitten"
-msgstr "米滕"
-
 msgid "Mix keycaps"
 msgstr "搭配键帽"
 
@@ -7472,9 +7451,6 @@ msgstr "鼠标轮滚动光标上选定的 Mac 窗口"
 
 msgid "Mousepad"
 msgstr "Mousepad"
-
-msgid "Mouth"
-msgstr "嘴唇"
 
 msgid "Move"
 msgstr "移动"
@@ -8773,9 +8749,6 @@ msgstr "更改仅适用于本次游戏会话。"
 msgid "Personal"
 msgstr "个人资料"
 
-msgid "Petal"
-msgstr "花瓣"
-
 msgid "Petal sconce"
 msgstr "花瓣壁灯"
 
@@ -8959,6 +8932,12 @@ msgstr "正在播放 "
 msgid "Playing as "
 msgstr "当前角色为 "
 
+msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "程序坞中的音频播放指示器。默认为深绿色 (#126456)。可使用 $变量、#RRGGBB 或 #RRGGBBAA。保存后立即重绘。"
+
+msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "程序坞中的音频播放指示器。天蓝色 (#c4f6ff) 让按下按钮时的波形保持清晰。可使用 $变量、#RRGGBB 或 #RRGGBBAA。保存后立即重绘。"
+
 msgid "Plugged in"
 msgstr "已接通电源"
 
@@ -9024,9 +9003,6 @@ msgstr "指针旅行需要开始拖动一个像素的显示器,从1到24。"
 
 msgid "Pointer, ground marker and highlighted mouse button in the tutorial."
 msgstr "在教义中指针、地标和突出显示鼠标按钮。"
-
-msgid "Pollen"
-msgstr "花粉类"
 
 msgid "Position monitors with the group camera"
 msgstr "带组相机的位置监视器"
@@ -11229,17 +11205,11 @@ msgstr "跳过窗口练习"
 msgid "Skipped files"
 msgstr "已跳过的文件"
 
-msgid "Sleeve"
-msgstr "袖子"
-
 msgid "Sleigh sofa"
 msgstr "雪橇沙发"
 
 msgid "Slicer "
 msgstr "剪刀 "
-
-msgid "Slipper"
-msgstr "滑动器"
 
 msgid "Slot %d, %s"
 msgstr "第 %d 格，%s"

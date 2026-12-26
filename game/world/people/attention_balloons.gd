@@ -23,7 +23,6 @@ const ENVELOPES := [
 const SKINS := [&"attention_balloons.lagoon", &"attention_balloons.sun", &"attention_balloons.berry"]
 enum Phase { EQUIP, RISE, HOVER, DESCEND, STOW, DONE }
 
-static var _envelope_mesh: ArrayMesh
 var camera: Camera3D
 var phase := Phase.DONE
 var time := .0
@@ -38,7 +37,6 @@ var _cluster := Node3D.new()
 var _torch := Node3D.new()
 var _envelopes: Array[Node3D] = []
 var _tethers: Array[MeshInstance3D] = []
-var _clip: MeshInstance3D
 var _glass := Art.paint(&"attention_balloons.light", .18)
 var _beam_paint := ShaderMaterial.new()
 var _beam: MeshInstance3D
@@ -55,24 +53,10 @@ func _init() -> void:
     metal.metallic = .45
     metal.roughness = .29
     var housing := Art.paint(&"attention_balloons.housing")
-    for side: float in [-1., 1.]:
-        var hip := Vector3(side * .235, .13, .21)
-        var shoulder := Vector3(side * .217, .44, .14)
-        _strap(hip, shoulder, webbing)
-        _strap(shoulder, Vector3(side * .174, .42, -.19), webbing)
-        _strap(Vector3(side * .174, .42, -.19), Vector3(.0, .16, -.245), webbing)
-    _strap(Vector3(-.24, .21, .224), Vector3(.24, .21, .224), webbing)
-    var latch := BoxMesh.new()
-    latch.size = Vector3(.12, .074, .027)
-    Art.piece(_harness, "Buckle", latch, metal).position = Vector3(.0, .216, .242)
-    var spool := SphereMesh.new()
-    spool.radius = .11
-    spool.height = .35
-    var pack := Art.piece(_harness, "HarnessPack", spool, housing)
-    pack.position = Vector3(.0, .21, -.215)
-    pack.scale = Vector3(1.2, 1., .46)
-
-    _clip = Art.rod(_cluster, "TetherClip", Vector3.DOWN * .045, Vector3.UP * .046, .037, metal)
+    Art.mount(_harness, &"Webbing", webbing)
+    Art.mount(_harness, &"Buckle", metal)
+    Art.mount(_harness, &"HarnessPack", housing)
+    Art.mount(_cluster, &"TetherClip", metal)
     var line := Art.paint(&"attention_balloons.cord")
     for i in ENVELOPES.size():
         var mount := Node3D.new()
@@ -82,33 +66,19 @@ func _init() -> void:
         skin.roughness = .29
         skin.rim_enabled = true
         skin.rim = .37
-        Art.piece(mount, "HeliumEnvelope", _balloon_mesh(), skin)
-        Art.rod(mount, "TiedNeck", Vector3.DOWN * .414, Vector3.DOWN * .334, .041, skin)
-        Art.rod(mount, "TwistTie", Vector3.DOWN * .422, Vector3.DOWN * .401, .046, line)
+        Art.mount(mount, &"HeliumEnvelope", skin)
+        Art.mount(mount, &"TwistTie", line)
         _envelopes.append(mount)
-        var tether := Art.rod(_cluster, "TwistedCord", Vector3.ZERO, Vector3.UP, .009, line)
+        # A unit-length cord centred at the origin stretches between the
+        # moving knot and clip without rebuilding geometry during flight.
+        var tether := Art.mount(_cluster, &"TwistedCord", line)
         tether.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         _tethers.append(tether)
 
-    Art.rod(_torch, "RubberGrip", Vector3.DOWN * .18, Vector3.UP * .054, .066, webbing)
-    for y: float in [-.148, -.117, -.086]:
-        Art.rod(_torch, "GripRing", Vector3.UP * y, Vector3.UP * (y + .013), .070, housing)
-    Art.rod(_torch, "LampCase", Vector3.BACK * -.133, Vector3.BACK * .135, .116, housing).position.y = .066
-    Art.rod(_torch, "RearCap", Vector3.BACK * -.153, Vector3.BACK * -.117, .113, metal).position.y = .066
-    Art.rod(_torch, "ReflectorHousing", Vector3.BACK * .108, Vector3.BACK * .236, .153, housing).position.y = .066
-    Art.rod(_torch, "Bezel", Vector3.BACK * .196, Vector3.BACK * LENS, .151, metal).position.y = .066
-    for i in 8:
-        var angle := TAU * i / 8.
-        var edge := Vector3(sin(angle) * .141, .066 + cos(angle) * .141, .207)
-        Art.rod(_torch, "BezelStud", edge, edge + Vector3.BACK * .021, .013, housing)
-    Art.rod(_torch, "LensGasket", Vector3.BACK * .253, Vector3.BACK * .260, .128, webbing).position.y = .066
-    Art.rod(_torch, "GlassLens", Vector3.BACK * .259, Vector3.BACK * .267, .107, _glass).position.y = .066
-    Art.rod(_torch, "Reflector", Vector3.BACK * .266, Vector3.BACK * .269, .067, metal).position.y = .066
-    Art.rod(_torch, "Bulb", Vector3.BACK * .268, Vector3.BACK * .281, .040, _glass).position.y = .066
-    for part in _torch.get_children():
-        if part.mesh.top_radius >= .065: part.mesh.radial_segments = 32
-    var trigger := Art.rod(_torch, "Trigger", Vector3.ZERO, Vector3.UP * .034, .027, metal)
-    trigger.position = Vector3(.056, .036, .050)
+    Art.mount(_torch, &"RubberGrip", webbing)
+    Art.mount(_torch, &"LampCase", housing)
+    Art.mount(_torch, &"LanternTrim", metal)
+    Art.mount(_torch, &"GlassLens", _glass)
 
     var beam := QuadMesh.new()
     beam.size = Vector2(1.52, 1.52)
@@ -122,33 +92,6 @@ func _init() -> void:
     _spill.omni_attenuation = 1.14
     U.bind_color(_spill, ^"light_color", &"attention_balloons.light")
     _torch.add_child(_spill)
-
-func _strap(start: Vector3, end: Vector3, material: Material) -> void:
-    var strip := BoxMesh.new()
-    strip.size = Vector3(.065, start.distance_to(end), .023)
-    var strap := Art.piece(_harness, "Webbing", strip, material)
-    strap.position = (start + end) * .5
-    strap.quaternion = Quaternion(Vector3.UP, (end - start).normalized())
-
-static func _balloon_mesh() -> ArrayMesh:
-    if _envelope_mesh: return _envelope_mesh
-    var sphere := SphereMesh.new()
-    sphere.radius = .274
-    sphere.height = .744
-    sphere.radial_segments = 28
-    sphere.rings = 16
-    var arrays := sphere.get_mesh_arrays()
-    var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-    for i in points.size():
-        var point := points[i]
-        # The widest part sits above the pinched neck.
-        var fullness := lerpf(.68, 1.13, (point.y + .372) / .744)
-        points[i] = point * Vector3(fullness, 1., fullness)
-    arrays[Mesh.ARRAY_VERTEX] = points
-    _envelope_mesh = ArrayMesh.new()
-    _envelope_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-    return _envelope_mesh
-
 
 static func sweep_bounds(view: Camera3D, feet: Vector3) -> Rect2:
     var shape := AABB(Vector3(-.86, -.10, -.72), Vector3(1.72, HEIGHT + .24, 1.83))
@@ -251,11 +194,14 @@ func hold(facing: Basis, feet: Vector3, torso: Transform3D, grip: Vector3, other
         center.y += .031 * sway * inflation
         mount.transform = Transform3D(Basis(Vector3.BACK, (.12 * (1. - i) + .032 * sway) * inflation)
             .scaled_local(Vector3.ONE * volume), center)
-        var knot := mount.transform * Vector3.DOWN * .413
+        var knot := mount.transform * (Vector3.DOWN * .413)
         var root := Vector3.UP * .025
         var cord := _tethers[i]
         var axis := knot - root
-        if axis.length_squared() > .0001:
+        # The knot can pass through the clip during inflation and stow.
+        # Hide the slack cord until its endpoints separate again.
+        cord.visible = axis.length_squared() > .0001
+        if cord.visible:
             cord.transform = Transform3D(Basis(Quaternion(Vector3.UP, axis.normalized()))
                 .scaled_local(Vector3(1., axis.length(), 1.)), (knot + root) * .5)
     var toward := (camera.global_position - grip).normalized()

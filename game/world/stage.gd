@@ -296,11 +296,6 @@ func prepare_travel() -> Node3D:
     piece.position=Vector3(.24,.16,0.)
     rack.add_child(piece)
     vanish.warmup(rack,piece)
-    if db.outdoors(db.area):
-        # The untextured foundation uses a separate pipeline from the props.
-        var floor_sample := _foundation(Vector3.ONE*.032)
-        rack.add_child(floor_sample)
-        floor_sample.position=Vector3(.27,.16,0.)
     return rack
 
 func add_visitor(id:String,kind:String,start:Vector2,outfit:=0,actor:Actor=null) -> Dictionary:
@@ -510,12 +505,8 @@ func _locate_visitors():
 
 func _foundation(size:Vector3) -> MeshInstance3D:
     var outside:=MeshInstance3D.new()
-    var block=BoxMesh.new()
-    block.size=size
-    outside.mesh=block
-    var oak=StandardMaterial3D.new()
-    oak.albedo_color=Color("ae603b")
-    outside.material_override=oak
+    outside.mesh=Props.Kit.shared_mesh(preload("res://world/props/foundation.glb"))
+    outside.scale=size
     return outside
 
 func _interior():

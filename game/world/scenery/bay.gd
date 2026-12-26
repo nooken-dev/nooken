@@ -1,6 +1,6 @@
 extends Node3D
 ## Permanent, unfurnished terrain. The buildable rectangle is level at Y=0.
-## UV.x is distance in metres from the surf, UV.y locates the grass/sand seam.
+## UV.x is distance in metres from the surf, vertex alpha locates the grass/sand seam.
 
 const Config := preload("res://config/game_config.gd")
 const Pieces := preload("res://world/scenery/pieces.gd")
@@ -24,7 +24,6 @@ const POST_CLEARANCE := BODY_RADIUS+.163
 const FIRST_POST_Z := 20.523
 const RAIL_X := 1.34
 const LAND_Y := [0.,0.,0.,-.016,-.064,-.136,-.236,-.281,-.312,-.411,-.592,TIDE,TIDE-.43,TIDE-1.22]
-const LAND_SAND := [0.,0.,0.,.05,.08,.25,.46,.73,1.,1.,1.,1.,1.,1.]
 const FLAT := Vector2(19.,15.)
 const AXES := Vector2(22.65,18.85)
 var _seascape := Archipelago.new()
@@ -33,6 +32,7 @@ var region := "bay"
 var _surfaces: Array[ShaderMaterial] = []
 var _built := false
 var _evening := 0.
+var _shore := PackedVector3Array()
 var _directions := PackedVector2Array()
 var _radii: Array[PackedFloat32Array] = []
 
@@ -41,8 +41,8 @@ func setup() -> void:
 	if _built:
 		return
 	_built = true
-	_make_coast(false)
-	_make_coast(true)
+	_read_shore(_surface("Meadow",MEADOW))
+	_surface("Tide",WATER)
 	var pier := Pieces.make("pier")
 	add_child(pier)
 	pier.position.y = PIER_LEVEL
@@ -111,27 +111,45 @@ func set_weather(amount: Vector2, cover: Texture2D) -> void:
 	_region.set_weather(amount)
 
 
+## Build a lookup once from the actual bank contours. Godot may reorder
+## vertices at import. The outermost level point at each angle is the lip.
+func _read_shore(meadow: Mesh) -> void:
+	var levels := PackedFloat32Array(LAND_Y)
+	_directions.resize(SLICES)
+	_radii.resize(SLICES)
+	for i in SLICES:
+		_radii[i] = PackedFloat32Array()
+		_radii[i].resize(levels.size())
+	var points: PackedVector3Array = meadow.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex in points:
+		var point := Vector2(vertex.x,vertex.z)
+		var i := posmod(roundi((point / AXES).angle() * SLICES/TAU),SLICES)
+		var row := levels.rfind(vertex.y)
+		_radii[i][row] = maxf(_radii[i][row],point.length())
+		if row == 5:
+			_directions[i] = point.normalized()
+	# Edge XZ and beach width for the map, wildlife and decoration.
+	for i in SLICES:
+		var edge := _directions[i]*_radii[i][5]
+		_shore.append(Vector3(edge.x,edge.y,_radii[i][11]-_radii[i][5]))
+
+
+func _shore_sample(angle: float) -> Vector3:
+	# Keep the shoreline tangent continuous for animals following the surf.
+	var station := angle*SLICES/TAU
+	var start := floori(station)
+	var i := posmod(start,SLICES)
+	return _shore[i].cubic_interpolate(_shore[(i+1)%SLICES],
+			_shore[posmod(i-1,SLICES)],_shore[(i+2)%SLICES],station-start)
+
+
 func _coast(angle: float) -> Vector2:
-	# The superellipse leaves a margin even at (19,15).
-	var v := Vector2.from_angle(angle)
-	var radius := 1. / pow(pow(absf(v.x),8.) + pow(absf(v.y),8.),.125)
-	var edge := v * AXES * radius
-	var ripple := .52*sin(angle*7.) + .49*sin(angle*4.+.2) + .21*sin(angle*13.)
-	edge += edge.normalized()*ripple
-	if edge.y > 0.:
-		var weight := 1.-smoothstep(1.68,4.65,absf(edge.x))
-		edge *= lerpf(1.,18.62/maxf(.001,edge.y),weight)
-	return edge
+	var sample := _shore_sample(angle)
+	return Vector2(sample.x,sample.y)
 
 
 func _beach_width(angle: float) -> float:
-	var sand := 2.61 + .53*sin(angle*3.) + .36*cos(angle*8.+.33)
-	return lerpf(sand,3.15,1.-smoothstep(.083,.294,absf(wrapf(angle-PI*.5,-PI,PI))))
-
-
-func _offsets(radius: float, sand: float) -> Array:
-	return [-radius,-.86,-.32,-.214,-.094,.026,.184,.286,.402,
-			sand*.45,sand*.78,sand,sand+.71,sand+1.3]
+	return _shore_sample(angle).z
 
 
 ## Point arguments are world XZ. The island is a rounded rectangle with an
@@ -164,8 +182,7 @@ func ground_height(point: Vector2) -> float:
 func _land_height(point: Vector2) -> float:
 	if absf(point.x) <= FLAT.x and absf(point.y) <= FLAT.y:
 		return 0.
-	# Resolve the same two triangles used by _make_coast rather than fitting a
-	# second analytic surface, which can move feet through the curved bank.
+	# Follow the bank diagonals from the Blender mesh so feet stay on the sand.
 	var sector := posmod(floori((point / AXES).angle() * SLICES/TAU),SLICES)
 	var next := (sector+1)%SLICES
 	var u := _directions[sector]
@@ -188,68 +205,17 @@ func _land_height(point: Vector2) -> float:
 	return LAND_Y.back()
 
 
-func _make_coast(ocean: bool) -> void:
-	var points := PackedVector3Array()
-	var tex := PackedVector2Array()
-	var normals := PackedVector3Array()
-	var indices := PackedInt32Array()
-	var ring_count := 0
-	for i in SLICES:
-		var a := TAU*float(i)/SLICES
-		var edge := _coast(a)
-		var outward := edge.normalized()
-		var radius := edge.length()
-		var sand := _beach_width(a)
-		# Relative radial offset, height, sand factor.
-		var rings := []
-		if not ocean:
-			var offsets := _offsets(radius,sand)
-			var distances := PackedFloat32Array()
-			_directions.append(outward)
-			for n in LAND_Y.size():
-				distances.append(radius+offsets[n])
-				rings.append([offsets[n],LAND_Y[n],LAND_SAND[n]])
-			_radii.append(distances)
-		if ocean:
-			for distance in [-.64,0.,.46,1.,2.,3.5,5.3,7.7,11.,15.,21.,30.,44.,68.,120.,240.]:
-				rings.append([sand+distance,TIDE,1.])
-		ring_count = rings.size()
-		for j in ring_count:
-			var offset: float = rings[j][0]
-			var pos := outward*(radius+offset)
-			points.append(Vector3(pos.x,rings[j][1],pos.y))
-			tex.append(Vector2(offset-sand,rings[j][2]))
-			if j+1 < ring_count:
-				var p := i*ring_count+j
-				var q := ((i+1)%SLICES)*ring_count+j
-				indices.append_array(PackedInt32Array([p,p+1,q+1]))
-				if ocean or j != 0:
-					indices.append_array(PackedInt32Array([p,q+1,q]))
-	for i in SLICES:
-		for j in ring_count:
-			if ocean or j == 0:
-				normals.append(Vector3.UP)
-			else:
-				var across := points[((i+1)%SLICES)*ring_count+j] - points[posmod(i-1,SLICES)*ring_count+j]
-				var out := points[i*ring_count+mini(ring_count-1,j+1)] - points[i*ring_count+j-1]
-				normals.append(across.cross(out).normalized())
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = tex
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+func _surface(label: String, shader: Shader) -> Mesh:
 	var skin := ShaderMaterial.new()
-	skin.shader = WATER if ocean else MEADOW
-	if ocean:
+	skin.shader = shader
+	if shader == WATER:
 		skin.set_shader_parameter("harbour_map",REFLECTIONS)
 		skin.set_shader_parameter("berths",PackedVector4Array(Archipelago.MOORINGS))
 	_surfaces.append(skin)
 	var item := MeshInstance3D.new()
-	item.mesh = mesh
-	item.name = "Tide" if ocean else "Meadow"
+	item.mesh = Pieces.mesh_for("coast/"+label.to_lower())
+	item.name = label
 	item.material_override = skin
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(item)
+	return item.mesh

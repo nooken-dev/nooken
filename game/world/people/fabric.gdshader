@@ -6,11 +6,29 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // on each patch without stretching its hue into a neighbouring patch.
 uniform sampler2D swatches : source_color, filter_nearest, repeat_disable;
 
+// The same material serves every resident. Only the moving facial surfaces
+// carry a displacement and an expression weight in the colour stream.
+instance uniform vec4 expression = vec4(0.0);
+
 varying vec3 object_point;
 varying vec4 response;
 varying vec3 dye;
 
 void vertex() {
+	if (expression.x > 0.0) {
+		vec3 travel = (COLOR.rgb * 255.0 - 128.0) * vec3(0.0005, 0.0008, 0.0005);
+		if (expression.x < 2.5) {
+			VERTEX += travel * expression.y;
+			VERTEX.y += COLOR.a * expression.z;
+		} else {
+			VERTEX += travel * mix(expression.y, expression.z, COLOR.a);
+			// Keep the jaw open while drawing in the lip corners for surprise.
+			float lips = clamp((fract(UV2.x * 64.0) - 0.5) / 0.375, 0.0, 1.0);
+			float purse = lips * abs(expression.w);
+			VERTEX.y -= 0.35 * abs(VERTEX.x) * purse;
+			VERTEX.x *= 1.0 - 0.51 * purse;
+		}
+	}
 	float slot = floor(UV2.x * 64.0);
 	vec3 pigment = textureLod(swatches, vec2(UV2.x, 0.5), 0.0).rgb;
 	dye = pigment * UV2.y * 1.5;
@@ -44,5 +62,10 @@ void fragment() {
 	SPECULAR = .21 + .21 * response.y + .16 * response.x;
 	ROUGHNESS = .71 + .105 * response.z - .4 * response.x - .36 * response.y;
 	EMISSION = dye * (.028 + .32 * response.w);
+	if (expression.x == 1.0) {
+		SPECULAR = 0.94 * (1.0 - expression.y);
+		ROUGHNESS = 0.24 + 0.32 * expression.y;
+		RADIANCE = vec4(dye * 0.28, 0.91);
+	}
 }
 

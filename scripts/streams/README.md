@@ -23,14 +23,14 @@ The eleven Blender models share one material. The renderer groups repeated props
 
 ## Rebuild and verify
 
-The baked assets ship with the game. To change them, run the generator from the repository root using an isolated background Blender 5.2 process.
+The GLBs ship with the game. Edit the [Blender masters](../../assets/regions/README.md) and export the affected models from the repository root. The earlier procedural `bake.py` predates the artist edits and would overwrite them.
 
 ```powershell
 $blender = "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
-& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/streams/bake.py
+& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python assets/regions/export.py -- deck steps
 ```
 
-Append `-- deck steps` to rebuild only those models. Use `-- --scratch` to write to the isolated project after copying it. The fixture requires the Rust extension in `game/bin`.
+Replace `deck steps` with the names you edited. Use `-- --check` in place of the model list to verify every region and stream export without writing files. The fixture requires the Rust extension in `game/bin`.
 
 ```powershell
 $godot = "$env:LOCALAPPDATA/GameOSTools/Godot_v4.8-stable_win64_console.exe"

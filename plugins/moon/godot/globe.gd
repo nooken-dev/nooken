@@ -147,18 +147,7 @@ static func _wheel_contact(frame_on_ground: Transform3D, side: float) -> Transfo
 func rover_treads(at: Vector2, yaw: float) -> void:
     var base := _ground_frame(at,yaw)
     for side in [-1.,1.]:
-        var contact := _wheel_contact(base,side)
-        var radial := contact.basis.y*RADIUS
-        var across := _slope(radial,contact.basis.x)
-        var along := _slope(radial,contact.basis.z)
-        var normal := Vector3(-across,1.,-along).normalized()
-        contact.basis *= Basis(Quaternion(Vector3.UP,normal))
-        _rover_tracks.stamp(contact)
-
-
-static func _slope(radial: Vector3, direction: Vector3) -> float:
-    var step := direction*.15
-    return (Terrain.elevation((radial+step).normalized())-Terrain.elevation((radial-step).normalized()))/.30
+        _rover_tracks.stamp(_wheel_contact(base,side))
 
 
 func rover_spray(at: Vector2, yaw: float, speed: float) -> void:

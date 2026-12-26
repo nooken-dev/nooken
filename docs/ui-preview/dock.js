@@ -235,6 +235,9 @@ function showMoreDockItems(trigger){
 
 function dockButton(id,title='',art='',kind=''){
   const menu=['projects','window_settings','more'].includes(id)
+  // One playing source, sampled from SoundSources._wave at the start of its cycle.
+  if(id==='sound_sources')art=`<svg class="sym" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.65">
+    <path d="M3 7.4v9.2M7.5 4.8v14.4M12 8.4v7.2M16.5 4.5v15M21 7.7v8.6"/></svg>`
   const label={projects:'Desktop options · '+desktopTitle(),
     window_settings:'Window layout · '+layouts[deskLayout()]+' · '+desktopKeyLabel('layout'),
     launcher:'Launcher · '+desktopKeyLabel('launcher'),

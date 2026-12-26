@@ -2827,6 +2827,8 @@ window.setInterval = (callback, delay, ...args) => {
 }
 const realTimeout = window.setTimeout
 window.setTimeout = (callback, delay, ...args) => {
+  // Exercise each launch stage and the fade without twelve tours of real-time pauses.
+  if (delay === 600 && document.body?.dataset.view === 'loading') delay = 0
   if (callback.name === 'advanceGameUpdate') {
     window.tickGameUpdateSample = callback
     return 0

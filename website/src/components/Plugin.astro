@@ -1,60 +1,87 @@
 ---
-import { labels, href, translate, url, type Locale } from '../lib/site'
+import { labels, href, url, translate, type Locale } from '../lib/site'
 import { marketText, type plugin } from '../lib/catalog'
 import { pluginCommand } from '../lib/commands'
-import Slide from './Slide.astro'
-import Controls from './Controls.astro'
-import Lightbox from './Lightbox.astro'
-import Command from './Command.astro'
+import Code from './Code.astro'
 import Icon from './Icon.astro'
-import '../styles/market.css'
 interface Props { locale: Locale; item: ReturnType<typeof plugin> }
 const { item, locale } = Astro.props
 const m = marketText(locale)
 const c = labels(locale)
 const t = translate(locale)
+const captionOf = (slide: (typeof item.slides)[number]) => slide.type === 'description' ? slide.title : slide.caption
 ---
-<div class="market">
-  <div class="wrap">
-    <a class="back" href={href(locale, 'marketplace')}><Icon name="left" />{c.marketplace}</a>
-    <div class="shop-top">
-      <h1>{item.name}</h1>
-      {item.kind === 'zip' && <a class="button" download href={url('samples/' + item.id + '.zip')}><Icon name="download" />{item.id}.zip</a>}
-    </div>
-    <p>{item.intro}</p>
-    <div class="product-grid">
-      <div data-gallery>
-        <div class="track" data-track tabindex="0" role="region" aria-label={m.details}>
-          {item.slides.map(slide => <figure><Slide {slide} {locale} /></figure>)}
-        </div>
-        <div class="flex justify-between items-center gap-4 mt-4">
-          <span>{m[item.kind]} · v{item.version}</span>
-          <Controls {locale} />
-        </div>
-        <p class="mt-5">{item.detail}</p>
-        <dl>
-          <dt>{m.permissions}</dt><dd>{item.permissions.join(', ') || m.none}</dd>
-          <dt>ID</dt><dd>{item.manifest}</dd>
-        </dl>
+<header class="page-head frame" data-rise>
+  <a class="link back" href={href(locale, 'marketplace')}><Icon name="left" />{c.marketplace}</a>
+  <h1>{item.name}</h1>
+  <p class="lead">{item.intro}</p>
+</header>
+<div class="product frame">
+  <div>
+    <div class="slides" data-slides role="region" aria-roledescription="carousel" aria-label={m.details}>
+      <div class="stage" tabindex="0" data-stage>
+        {item.slides.map((slide, i) => (
+          <figure data-slide data-caption={captionOf(slide)} aria-roledescription="slide" aria-label={`${i + 1} / ${item.slides.length}`} hidden={i !== 0} class:list={[slide.type === 'video' && 'cover']}>
+            {slide.type === 'description' ? (
+              <div class="say">
+                <strong>{slide.title}</strong>
+                {slide.colors && <div class="palette">{slide.colors.map(color => <i style={{ backgroundColor: color }} title={color} />)}</div>}
+                <p>{slide.caption}</p>
+              </div>
+            ) : slide.type === 'video' ? (
+              <video controls muted loop playsinline preload="none" poster={url('media/' + slide.image + '.webp')} aria-label={slide.caption}>
+                <source src={url('media/' + slide.video + '.mp4')} type="video/mp4" />
+              </video>
+            ) : (
+              <img src={url('media/' + slide.image + '.webp')} alt={slide.caption} loading={i ? 'lazy' : 'eager'} data-enlarge />
+            )}
+          </figure>
+        ))}
       </div>
-      <section class="sheet">
-        <h2>{m.install}</h2>
-        <p>{item.how}</p>
-        <Command {locale} code={item.command} />
-        {item.kind === 'zip' && (
-          <details>
-            <summary>{t('Use a source checkout', '使用源码工作副本', 'Usar uma cópia do projeto')}</summary>
-            <p>{t('Put the ZIP in the repository root and run this command there instead.', '将 ZIP 放在仓库根目录下，在该目录执行下列替代命令。', 'Coloque o ZIP na raiz do projeto e use este comando alternativo lá.')}</p>
-            <Command {locale} code={pluginCommand(item.id, true)} />
-          </details>
+      <div class="bar2">
+        <p data-slide-caption aria-live="polite">{captionOf(item.slides[0])}</p>
+        {item.slides.length > 1 && (
+          <>
+            <div class="dots" hidden data-dots>
+              {item.slides.map((slide, i) => <button type="button" aria-label={captionOf(slide)} aria-current={i === 0 ? 'true' : 'false'} data-dot={i}></button>)}
+            </div>
+            <button type="button" class="round" hidden data-step="-1" aria-label={c.previous}><Icon name="left" /></button>
+            <button type="button" class="round" hidden data-step="1" aria-label={c.next}><Icon name="right" /></button>
+          </>
         )}
-        <div class="flex flex-wrap gap-5 mt-7">
-          <a class="back" href={item.source}>{c.github}<Icon name="diagonal" /></a>
-          <a class="back" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
-        </div>
-        <p>{c.private}</p>
-      </section>
+      </div>
     </div>
+    <p class="detail">{item.detail}</p>
   </div>
+  <section class="install" data-rise>
+    <h2>{m.install}</h2>
+    <p>{item.how}</p>
+    <Code {locale} code={item.command} />
+    {item.kind === 'zip' && (
+      <details>
+        <summary>{t('Use a source checkout', '使用源码工作副本', 'Usar uma cópia do projeto')}</summary>
+        <p>{t('Put the ZIP in the repository root and run this command there instead.', '将 ZIP 放在仓库根目录下，在该目录执行下列替代命令。', 'Coloque o ZIP na raiz do projeto e use este comando alternativo lá.')}</p>
+        <Code {locale} code={pluginCommand(item.id, true)} />
+      </details>
+    )}
+    <dl>
+      <dt>{m.type}</dt><dd>{m[item.kind]} · v{item.version}</dd>
+      <dt>{m.permissions}</dt><dd>{item.permissions.join(', ') || m.none}</dd>
+      <dt>ID</dt><dd>{item.manifest}</dd>
+    </dl>
+    <div class="links">
+      {item.kind === 'zip' && <a class="btn" download href={url('samples/' + item.id + '.zip')}><Icon name="download" />{item.id}.zip</a>}
+      <a class="link" href={item.source}><Icon name="github" />{c.github}</a>
+      <a class="link" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
+    </div>
+    <p class="private">{c.private}</p>
+  </section>
 </div>
-<Lightbox {locale} />
+<dialog class="box" data-box>
+  <form method="dialog"><button class="round" aria-label={c.close}><Icon name="close" /></button></form>
+  <div></div>
+</dialog>
+<script>
+  import { setupSlides } from '../scripts/slides'
+  document.querySelectorAll<HTMLElement>('[data-slides]').forEach(setupSlides)
+</script>

@@ -2,9 +2,11 @@ shader_type spatial;
 #include "res://assets/shaders/scenery_lighting.gdshaderinc"
 render_mode diffuse_burley, specular_schlick_ggx;
 
-// UV is a pair of discrete material selectors. COLOR contains the linear
-// underpaint and per-vertex contact shading baked on each moving assembly.
+// The integer UV cells select materials. Their fractional coordinates can
+// carry cable travel, winding position or the printed board's cork grain.
+// COLOR holds linear underpaint and contact shading on each moving assembly.
 uniform vec4 dyes[21];
+uniform sampler2D board_cork : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform float underpaint_floor = 0.;
 instance uniform vec3 printer_tether_shift = vec3(0.);
 instance uniform int printer_filament_bands = 0;
@@ -49,6 +51,15 @@ float timber(vec3 p, int direction) {
 		- .17 * exp(-knot * 125.0);
 }
 
+// Integrate a periodic stripe over the pixel instead of widening a single
+// thread at a distance. Once the repeat is subpixel, retain its mean colour.
+vec2 stripe(vec2 cell, vec2 footprint, float radius) {
+	vec2 half_pixel = max(.5 * footprint, vec2(.005));
+	vec2 coverage = clamp((radius + half_pixel - cell) / (2. * half_pixel),
+		vec2(0.), min(vec2(1.), radius / half_pixel));
+	return mix(coverage, vec2(2. * radius), smoothstep(vec2(.48), vec2(.95), footprint));
+}
+
 void fragment() {
 	vec3 ink = pigment;
 	if (underpaint_floor > 0.) {
@@ -74,21 +85,28 @@ void fragment() {
 		if (finish == 15) {
 			// A dobby check with a narrow pick-stitch running through each band.
 			vec2 squares = vec2(local.x, local.z-.272)*3.18;
+			vec2 footprint = fwidth(squares);
 			vec2 cell = abs(fract(squares+.5)-.5);
-			vec2 bands = 1. - smoothstep(vec2(.132),vec2(.142),cell);
-			vec2 lines = 1. - smoothstep(vec2(.012),vec2(.025),cell);
-			float check = (bands.x+bands.y)*.144 + .193*max(lines.x,lines.y);
+			vec2 bands = stripe(cell,footprint,.137);
+			vec2 lines = stripe(cell,footprint,.0185);
+			float check = (bands.x+bands.y)*.144 + .193*(lines.x+lines.y-lines.x*lines.y);
 			ink = mix(ink,dyes[12].rgb * COLOR.rgb,check);
 		}
 		if (finish == 16) {
 			// The rug is jacquard-woven in a repeated petal and lozenge motif.
 			vec2 q = vec2(local.x+local.z, local.x-local.z)*2.08;
+			vec2 footprint = fwidth(q);
+			float pixel = max(footprint.x, footprint.y);
 			vec2 cell = abs(fract(q+.5)-.5);
-			float border = smoothstep(.435,.463,max(cell.x,cell.y));
-			float petal = 1. - smoothstep(.084,.109,length((cell-vec2(.149,.132))*vec2(1.,1.46)));
-			float knot = 1. - smoothstep(.048,.075,length(cell));
-			float panel = 1. - smoothstep(.008,.018, max(abs(local.x)-1.195,abs(local.z)-.819));
-			float motif = mix(.063,.16*border+.23*petal+.65*knot,panel);
+			float aa = max(.013, .39 * pixel);
+			vec2 band = max(vec2(.014), .47 * footprint);
+			vec2 bars = smoothstep(.449-band,.449+band,cell);
+			float border = max(bars.x,bars.y);
+			float petal = 1. - smoothstep(.0965-aa,.0965+aa,length((cell-vec2(.149,.132))*vec2(1.,1.46)));
+			float knot = 1. - smoothstep(.0615-aa,.0615+aa,length(cell));
+			float hem = max(.005, .25 * pixel);
+			float panel = 1. - smoothstep(.013-hem,.013+hem, max(abs(local.x)-1.195,abs(local.z)-.819));
+			float motif = mix(.063,.16*border+.23*petal+.65*knot,panel*(1.-smoothstep(.21,.5,pixel)));
 			ink = mix(ink,dyes[12].rgb * COLOR.rgb,motif);
 		}
 		if (finish == 3 || finish == 15 || finish == 16) {
@@ -124,7 +142,8 @@ void fragment() {
 	} else if (finish == 17) {
 		// Chalk and sand render. World-size flecks soften at a distance.
 		vec2 chips = local.xy * vec2(119.0,137.0);
-		float visibility = 1. - smoothstep(.72,2.9,fwidth(chips.y));
+		vec2 footprint = fwidth(chips);
+		float visibility = 1. - smoothstep(.72,2.9,max(footprint.x,footprint.y));
 		float grain = sin(chips.x + sin(3.21*chips.y)) * sin(chips.y + .74*sin(chips.x*2.19));
 		ink = mix(ink,dyes[5].rgb * COLOR.rgb,.086);
 		ink *= 1. + .014 * sin(9.8*local.x+sin(local.y*6.)) + .042*grain*visibility;
@@ -142,6 +161,12 @@ void fragment() {
 	} else if (finish == 9) {
 		shine = .86;
 		polish = .17;
+	} else if (finish == 21) {
+		// The cork uses the fractional coordinates of its finish tile. Keep
+		// that same grain when the board is empty and the live canvas sleeps.
+		ink *= texture(board_cork, UV - vec2(0., 21.)).rgb;
+		shine = .94;
+		polish = .12;
 	} else if (finish == 20) {
 		// This finish uses UV.x for the position across the winding.
 		shine = .435;

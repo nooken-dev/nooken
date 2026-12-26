@@ -6,14 +6,14 @@ A single walkable coast serves all five landscapes. `res://world/scenery/bay.gd`
 
 ## Rebuild the scenery
 
-The game loads the supplied GLB files directly. To change a landscape, run its generator from the repository root in Blender 5.2.
+The game loads the supplied GLB files directly. Edit the [Blender masters](../../assets/regions/README.md) and export the affected models from the repository root. The earlier procedural `bake.py` predates the artist edits and would overwrite them.
 
 ```powershell
 $blender = "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
-& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/regions/bake.py
+& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python assets/regions/export.py -- coral coral_cay coral_foam
 ```
 
-Append `-- coral coral_cay` for a single landmark and its distant island variant. Each main island bake also traces its waterline and writes a matching foam mesh. The original lighthouse and boats come from `scripts/scenery/bake.py`.
+Each main island has a separate foam mesh. Fit that strip to its waterline when changing the coast. Review the distant island variant alongside the landmark. Use `-- --check` in place of the model list to verify every region and stream export without writing files.
 
 ## Isolated captures and tests
 
@@ -23,7 +23,7 @@ Use a working copy with the Rust extension built and present in `game/bin`. The 
 $godot = "$env:LOCALAPPDATA/GameOSTools/Godot_v4.8-stable_win64_console.exe"
 $scratch = "target/regions/island"
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
-& robocopy island $scratch /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+& robocopy game $scratch /E /XD .godot /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -gt 7) { throw "Copy failed with exit code $LASTEXITCODE" }
 Copy-Item -Path scripts/regions/*.gd -Destination $scratch
 & $godot --path $scratch --headless --import
@@ -43,7 +43,7 @@ After changing a reflected mesh, regenerate the atlas against the imported scrat
 
 ```powershell
 & $godot --path $scratch --headless --script res://reflections.gd
-Copy-Item target/regions/reflection_atlas.res "$scratch/regions/"
+Copy-Item target/regions/reflection_atlas.res "$scratch/world/regions/"
 & $godot @render --resolution 960x576 --script res://water_test.gd -- gallery
 & $godot @render --resolution 420x260 --script res://cards.gd
 ```

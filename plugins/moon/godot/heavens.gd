@@ -4,7 +4,7 @@ const Motes := preload("res://plugins/external/moon/motes.gd")
 const DUST := preload("res://plugins/external/moon/comet_dust.gdshader")
 const LAND := preload("res://plugins/external/moon/earth.svg")
 const EARTH := Vector3(.315,.124,-1.)
-static var _sphere: SphereMesh
+const Models := preload("res://plugins/external/moon/models.gd")
 static var _sequence := 0
 
 # The view selects a patch of sky only when a pass starts. After that
@@ -62,12 +62,7 @@ static func material() -> ShaderMaterial:
 static func firmament() -> MeshInstance3D:
     var sky := MeshInstance3D.new()
     sky.name = "Firmament"
-    if not _sphere:
-        _sphere = SphereMesh.new()
-        _sphere.radius = 115.
-        _sphere.height = 230.
-        _sphere.flip_faces = true
-    sky.mesh = _sphere
+    sky.mesh = Models.mesh(&"firmament")
     sky.material_override = material()
     sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     return sky

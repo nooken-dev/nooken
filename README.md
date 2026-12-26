@@ -16,7 +16,7 @@ Landside is a third-person workspace for Linux and Windows. A computer opens a w
 | [scripts/](scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |
 | [website/](website/) | Localized Astro site, documentation, marketplace preview, and trial links |
-| [docs/](docs/) and [assets/](assets/) | Guides, offline preview, and editable source artwork |
+| [docs/](docs/) and [assets/](assets/README.md) | Guides, offline preview, and editable source artwork |
 
 Build the site and its Mac, Windows and Web trials with the [website guide](docs/Website.md).
 

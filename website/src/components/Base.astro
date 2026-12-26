@@ -1,0 +1,156 @@
+---
+import { labels, href, url, githubStars, langCode, languages, locales, siteOrigin, social, translate, type Locale } from '../lib/site'
+import { guideIds, type GuideId } from '../lib/guides'
+import { guidePath } from '../lib/markdown'
+import { getImage } from 'astro:assets'
+import markSource from '../../../game/assets/art/landside-mark.png'
+import display from '@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2?url'
+import Icon from './Icon.astro'
+import '../styles/site.css'
+
+interface Props { locale: Locale; route: string; title?: string; description?: string }
+const { locale, route, title } = Astro.props
+const mark = (await getImage({ src: markSource, width: 80, height: 80, format: 'png' })).src
+const c = labels(locale)
+const t = translate(locale)
+const home = href(locale)
+const stars = githubStars(import.meta.env.PUBLIC_GITHUB_STARS)
+const github = stars ? t('GitHub, ' + stars.number + (stars.number === 1 ? ' star' : ' stars'), 'GitHub，' + stars.number + ' 颗星', 'GitHub, ' + stars.number + (stars.number === 1 ? ' estrela' : ' estrelas')) : 'GitHub'
+const guide = route.startsWith('guides/') ? route.slice(7) as GuideId : undefined
+const description = Astro.props.description ?? t(
+  'Landside is a Wayland window manager for Linux. Launch your apps, tile windows and move between workspaces on a playable 3D island.',
+  'Landside 是一款 Linux Wayland 窗口管理器。在可自由探索的 3D 小岛上启动应用、平铺窗口，切换工作区。',
+  'Landside é um gerenciador de janelas Wayland para Linux. Abra aplicativos, organize janelas e troque de área de trabalho em uma ilha 3D jogável.',
+)
+const nav = [
+  [c.tour, home + '#tour'],
+  [c.layouts, home + '#layouts'],
+  [c.guides, href(locale, 'guides')],
+  [c.marketplace, href(locale, 'marketplace')],
+]
+const current = (dest: string) => href(locale, route).startsWith(dest) ? 'page' : undefined
+const origin = siteOrigin()
+const canonical = origin && new URL(href(locale, route), origin).href
+const image = origin && new URL(url('media/intro.webp'), origin).href
+const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
+  'A playable Linux window manager', '可以玩的 Linux 窗口管理器', 'Um gerenciador de janelas jogável para Linux',
+)
+---
+<!doctype html>
+<html lang={langCode(locale)} data-theme="light" id="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {!route && <link rel="preload" as="image" href={url('media/intro-compact.webp')} media="(max-width: 680px)" fetchpriority="high" />}
+    <meta name="description" content={description} />
+    <title>{pageTitle}</title>
+    {canonical && <link rel="canonical" href={canonical} />}
+    {origin && locales.map(lang => <link rel="alternate" hreflang={langCode(lang)} href={new URL(href(lang, route), origin).href} />)}
+    {origin && <link rel="alternate" hreflang="x-default" href={new URL(href('en', route), origin).href} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Landside" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <link rel="icon" href={mark} type="image/png" />
+    <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
+    {guide && guideIds.includes(guide) && <link rel="alternate" type="text/markdown" href={guidePath(guide, locale)} />}
+    <link rel="help" type="text/plain" href={url('llms.txt')} />
+    <meta name="theme-color" content="#f3f4f1" />
+    <script is:inline>
+      // Read the preference before first paint, including the previous site's selection.
+      (() => {
+        const key = 'puffin-bay:theme'
+        const system = matchMedia('(prefers-color-scheme: dark)')
+        const root = document.documentElement
+        let chosen
+        try { chosen = localStorage.getItem(key) } catch {}
+        const apply = () => {
+          const theme = chosen === 'dark' || chosen === 'light' ? chosen : system.matches ? 'dark' : 'light'
+          root.dataset.theme = theme
+          document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#141616' : '#f3f4f1'
+          document.dispatchEvent(new Event('landside:theme'))
+        }
+        apply()
+        system.addEventListener('change', apply)
+        document.addEventListener('landside:toggle', () => {
+          chosen = root.dataset.theme === 'dark' ? 'light' : 'dark'
+          try { localStorage.setItem(key, chosen) } catch {}
+          apply()
+        })
+      })()
+    </script>
+  </head>
+  <body class:list={{ landing: !route }}>
+    <a class="skip" href="#content">{c.skip}</a>
+    <header class="bar frame">
+      <a class="wordmark" href={home}><img src={mark} width="40" height="40" alt="" />Landside</a>
+      <nav aria-label={c.menu}>
+        {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
+      </nav>
+      <div class="actions">
+        <button hidden type="button" class="toggle" data-theme-toggle data-dark={c.toDark} data-light={c.toLight} aria-label={c.toDark}>
+          <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
+        </button>
+        <a class="repo" href={social.GitHub} target="_blank" rel="noopener" aria-label={github} title={github}>
+          <Icon name="github" /><span>{stars?.label ?? 'GitHub'}</span>
+        </a>
+        <a class="btn install" href={href(locale, 'guides/linux')} aria-label={c.linux}>
+          <Icon name="terminal" /><span>{c.linux}</span><span>{t('Install', '安装', 'Instalar')}</span>
+        </a>
+        <details class="menu">
+          <summary aria-label={c.menu}><Icon name="menu" /></summary>
+          <nav aria-label={c.menu}>
+            {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
+            <a href={home + '#try'}>{c.try}</a>
+            <div class="langs">{locales.map(lang => <a data-language lang={langCode(lang)} hreflang={langCode(lang)} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}</div>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main id="content">
+      <slot />
+    </main>
+    <footer class="close frame">
+      <div class="directory" data-rise>
+        <nav aria-label="Landside">
+          <strong>Landside</strong>
+          <a href={home + '#tour'}>{c.tour}</a>
+          <a href={home + '#layouts'}>{c.layouts}</a>
+          <a href={href(locale, 'guides/linux')}>{c.linux}</a>
+          <a href={home + '#try'}>{c.try}</a>
+        </nav>
+        <nav aria-label={c.guides}>
+          <strong>{c.guides}</strong>
+          <a href={href(locale, 'guides')}>{c.docs}</a>
+          <a href={href(locale, 'guides/plugins')}>{c.plugins}</a>
+          <a href={href(locale, 'guides/mcp')}>{c.mcp}</a>
+          <a href={url('llms.txt')} type="text/plain">{c.agentDocs}</a>
+        </nav>
+        <nav aria-label={c.links}>
+          <strong>{c.links}</strong>
+          <a href={href(locale, 'marketplace')}>{c.marketplace}</a>
+          {Object.entries(social).map(([label, dest]) => dest && <a href={dest} rel="noopener">{label}<Icon name="out" /></a>)}
+        </nav>
+        <nav aria-label={c.language}>
+          <strong>{c.language}</strong>
+          {locales.map(lang => <a data-language lang={langCode(lang)} hreflang={langCode(lang)} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}
+        </nav>
+        <a class="back-top" href="#top" aria-label={c.backTop}><Icon name="up" /></a>
+      </div>
+      <span class="name" aria-hidden="true" data-name>Landside</span>
+      <div class="legal" data-rise>
+        <span>© {new Date().getFullYear()} Landside</span>
+        <nav aria-label={c.legal}>
+          <a href={href(locale, 'privacy')}>{c.privacy}</a>
+          <a href={href(locale, 'terms')}>{c.terms}</a>
+        </nav>
+      </div>
+    </footer>
+    <script>
+      import '../scripts/chrome'
+    </script>
+  </body>
+</html>

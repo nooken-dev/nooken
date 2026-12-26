@@ -5,6 +5,7 @@ const Config := preload("res://config/game_config.gd")
 const RADIUS := .315
 const SPACE := 1.024
 const FRIEND := .90
+const SHOULDER := .16
 
 # The stage moves visitors in order. Share their footprints across the pass,
 # updating each one before the next visitor checks it. Hidden actors don't
@@ -198,7 +199,7 @@ func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2
 	var offset := relative.dot(ahead.orthogonal())
 	var along := relative.dot(ahead)
 	var pace := step.length() / maxf(dt, .0001)
-	var lane := gap + .16
+	var lane := gap + SHOULDER
 	var closing := gap > .0 and along > .0 and along < 1.82 + pace * .36 and absf(offset) < lane
 	var dest: Vector2 = guest.target - at
 	var wish := Vector2.ZERO
@@ -304,10 +305,18 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 		return goal
 	var gap := .0
 	var relative := at - start
+	var defer_probe := false
 	if relative.length_squared() < 15.:
 		gap = _space(world, actor, relative)
 		var buffer := .43 if guest.has("work") else .1
-		if (relative.length() > gap + buffer and relative.dot(intended - start) <= .0) or not _same_side(world, start, at):
+		if relative.length() > gap + buffer:
+			var step := intended - start
+			if relative.dot(step) <= .0:
+				gap = .0
+			elif world.sliding.is_empty():
+				# Outside the lane, steering is independent of the wall between us.
+				defer_probe = absf(relative.dot(step.normalized().orthogonal())) >= gap + SHOULDER
+		if gap > .0 and not defer_probe and not _same_side(world, start, at):
 			gap = .0
 	if (gap > .0 and start.distance_to(at) < .66) or not crowd.clear_at(at, .65):
 		# Arriving at a destination already occupied by a resident.
@@ -321,6 +330,12 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 		guest.timer = randf_range(3.84, 9.25) * Config.number("world.crew","resident_pause_scale",1.,.25,4.)
 	guest.vel = _steer(world, guest, at, start, intended, gap, dt, crowd)
 	var arrived: Vector2 = world._try_move(at, guest.vel * dt, RADIUS)
+	if defer_probe:
+		# The crowd can only shorten this step. Check the wall if the two
+		# actual steps could bring the player and resident into contact.
+		var reach := at.distance_to(arrived) + start.distance_to(goal)
+		if relative.length() > gap + reach + .001 or not _same_side(world, start, at):
+			gap = .0
 	var point := _round_player(world, at, arrived, start, gap)
 	point = _clip_crowd(at, point, crowd)
 	point = _shorten(at, point, start, gap)

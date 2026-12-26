@@ -1,0 +1,196 @@
+/* The native scene and stills have the same lens and share the HTML controls. */
+.walk { position: relative; }
+/* Share the hero's exact last colour. This veil moves with the section
+   boundary, leaving the pinned scene at full width and full contrast. */
+.sky-fade {
+  position: absolute; inset: -1px 0 auto; height: min(38svh, 480px);
+  background: linear-gradient(var(--twilight) 2px, color-mix(in srgb, var(--twilight) 79%, transparent) 21%, transparent);
+  z-index: 1; pointer-events: none; transform-origin: top; will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-fade { display: none; }
+}
+.walk:not(.enhanced) .sky-fade { display: none; }
+.walk:not(.enhanced) .scene-stage { display: grid; grid-template-columns: minmax(0, 1fr); }
+.walk:not(.enhanced) .tour-player { grid-row: 1; }
+.walk:not(.enhanced) .tour-copy { grid-row: 2; padding: clamp(24px, 4vw, 64px) var(--pad); }
+.walk:not(.enhanced) .chapter p { color: var(--soft); }
+.walk:not(.enhanced) .chapter + .chapter { margin-top: 56px; }
+/* Let the final camera shot stay behind the interactive layouts. The outer
+   sticky element stops at the end of the tour, the inner one pins its lens. */
+.lunar { isolation: isolate; position: relative; }
+.lunar:has(.is-live) { background: #080d18; }
+.walk.is-live { --travel: 365svh; height: var(--travel); position: sticky; top: calc(100svh - var(--travel)); }
+.is-live .tour-copy, .is-live .tour-player figcaption, .is-live .game-hud,
+.is-live .agent-result, .is-live .open-desk { opacity: min(var(--tour-entry, 1), var(--tour-ui, 1)); }
+.is-live .scene-stage[inert] :is(.tour-copy, .tour-player figcaption, .game-hud, .agent-result, .open-desk) {
+  visibility: hidden;
+}
+.is-live .scene-stage::after {
+  content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  background: #080f1fc2;
+  opacity: var(--overlap, 0);
+}
+.enhanced .scene-stage {
+  display: grid; align-items: center; position: relative; isolation: isolate;
+  min-height: 590px; height: 100svh; padding: 0;
+  grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+  background: #080c12;
+}
+.is-live .scene-stage { position: sticky; top: 0; }
+.enhanced .tour-copy, .enhanced .tour-player { grid-area: 1 / 1; }
+.enhanced .tour-copy {
+  position: relative; z-index: 4; width: 29%; margin-left: 7%; color: white;
+  --soft: #c3cbd5;
+}
+.enhanced .chapters { display: grid; align-items: center; }
+.enhanced .chapter { grid-area: 1 / 1; }
+.enhanced .chapter[aria-hidden=true] { visibility: hidden; }
+.chapter h2 { font-size: clamp(44px, min(4.3vw, 7.6svh), 104px); max-width: 12ch; }
+.chapter p { font-size: clamp(17px, 1.27vw, 25px); color: #f0f1f2; line-height: 1.48; margin-top: 24px; max-width: 38ch; }
+.chapter-switch { display: flex; margin-top: clamp(30px, 3.3vw, 62px); gap: 6px; max-width: 470px; }
+.chapter-switch button {
+  position: relative; flex: 1; min-height: 48px; text-align: left;
+  font-size: clamp(15px, 1vw, 20px); font-weight: 590; color: var(--soft);
+}
+.chapter-switch button:is([aria-pressed=true], :hover) { color: white; }
+.chapter-switch button::before, .chapter-switch button::after { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: #ffffff52; }
+.chapter-switch button::after { transform-origin: left; transform: scaleX(var(--progress, 0)); background: var(--ink); }
+.chapter-switch button[aria-pressed=true]::after { background: #acf0cf; }
+.tour-player { position: relative; min-width: 0; }
+.enhanced .tour-player { height: 100%; min-height: 0; }
+.moon-stage { --center: 65.5%; container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 8 / 5; background: #090d16; }
+.walk:not(.enhanced) .moon-stage { height: max(590px, 100svh); aspect-ratio: auto; }
+.enhanced .moon-stage { height: 100%; aspect-ratio: auto; container-type: size; }
+.moon-stage picture img, .moon-stage canvas, .app-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.moon-stage picture img { object-fit: cover; }
+.moon-stage canvas { pointer-events: none; opacity: 0; }
+.moon-stage canvas[data-ready] { opacity: 1; }
+.enhanced .moon-stage::after {
+  position: absolute; content: ""; inset: 0; pointer-events: none;
+  /* The left and lower fades share a small alpha texture. Painting both
+     gradients at viewport size stalled Chrome on the first scroll. */
+  background: url("../assets/moon-shade.webp") center / 100% 100% no-repeat;
+}
+.tour-player figcaption {
+  display: flex; align-items: center; gap: 24px; color: white;
+  min-height: 44px; font-size: var(--s-small);
+}
+.enhanced .tour-player figcaption { position: absolute; inset: auto 5% 3% 7%; }
+.tour-player figcaption > span:not(.orbit-info, [data-loading]) { margin-inline-start: auto; }
+.tour-player [data-loading] { color: #c3cbd5; }
+.tour-player .link { color: white; min-height: 44px; font-size: inherit; }
+.tour-player .link:hover { color: #acf0cf; }
+[data-play]:not([data-state="play"]) svg:first-child,
+[data-play]:not([data-state="pause"]) svg:nth-child(2),
+[data-play]:not([data-state="replay"]) svg:nth-child(3) { display: none; }
+
+[data-orbit] { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; cursor: grab; }
+[data-orbit]:active { cursor: grabbing; }
+[data-orbit]:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
+.orbit-info { display: inline-flex; align-items: center; gap: .6em; }
+.orbit-info svg { width: 1.3em; height: 1.3em; }
+
+/* Match the native dock, shortcuts, worker tag and builder miniatures. */
+.agent-result, .open-desk {
+  position: absolute; z-index: 2; transform: translate(-50%, -100%); border-radius: 24px;
+}
+.agent-result { left: var(--fox-x, calc(50% + max(9.6cqw, 17.07cqh))); top: var(--fox-y, calc(50% - max(3.55cqw, 6.3cqh))); width: clamp(146px, 14cqw, 240px); }
+.agent-result:active, .open-desk:active { transform: translate(-50%, -100%); }
+.agent-result img { width: 100%; height: auto; }
+.agent-result img + img { position: absolute; inset: 0; opacity: 0; }
+.agent-result:is(:hover, :focus-visible) img:first-child { opacity: 0; }
+.agent-result:is(:hover, :focus-visible) img + img { opacity: 1; }
+.agent-result::after { content: ""; position: absolute; inset: 92% 12% auto; height: min(22svh, 17cqw); }
+.open-desk {
+  display: grid; place-items: center; left: var(--desk-x); top: var(--desk-y);
+  width: 46px; height: 46px; border-radius: 50%; background: #0b141ded; color: white;
+}
+.open-desk:hover { background: #acf0cf; color: #102827; }
+.open-desk::after { content: ""; position: absolute; inset: 80% -60% auto; height: 9cqw; }
+.moon-dock, .moon-tools { display: flex; align-items: center; position: absolute; z-index: 2; }
+.moon-dock {
+  left: var(--center); top: 3.3%; translate: -50% 0;
+  --unit: clamp(.82px, .054vw, 1.13px);
+  width: calc(var(--dock-width) * var(--unit)); height: calc(79 * var(--unit));
+  padding-inline: calc(14 * var(--unit)); overflow: clip;
+}
+/* The four rows are rendered by Landside itself. Switch frames without
+   painting a second, differently shaped button over the game artwork. */
+.moon-dock img, .moon-tools img { position: absolute; inset: 0; width: 100%; max-width: none; pointer-events: none; }
+.moon-dock img { height: 400%; }
+.moon-dock > :is(a, button) { position: relative; height: 62%; border-radius: calc(19 * var(--unit)); }
+.moon-dock > [data-launch] { width: calc(51 * var(--unit)); }
+.moon-dock > a { width: calc(52 * var(--unit)); }
+.moon-dock:has([data-launch]:is(:hover, :focus-visible)) img { transform: translateY(-25%); }
+.moon-dock:has(a:is(:hover, :focus-visible)) img { transform: translateY(-50%); }
+.moon-tools { bottom: max(12%, 86px); right: 4.7%; gap: 2px; }
+.moon-tools button { position: relative; width: clamp(52px, 4.3vw, 80px); aspect-ratio: 1; overflow: clip; border-radius: 25%; }
+.moon-tools img { height: 200%; }
+.moon-tools button:is(:hover, :focus-visible) img { transform: translateY(-50%); }
+.moon-dock :is(a, button):focus-visible, .moon-tools button:focus-visible { outline-color: #fff; outline-offset: 0; }
+
+/* These faces belong to the game's controls only. */
+@font-face {
+  font-family: "Landside control"; font-weight: 200 1000; font-display: swap;
+  src: url("../../../game/assets/art/fonts/Nunito.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Landside title"; font-weight: 400; font-display: swap;
+  src: url("../../../game/assets/art/fonts/LilitaOne-Regular.ttf") format("truetype");
+}
+.moon-stage :is(.build-tray, .palette) {
+  font-family: "Landside control", var(--display);
+  letter-spacing: 0; color-scheme: light;
+  --hud-paper: #fff8e0; --hud-face: #fffdf0; --hud-ink: #203a42; --hud-active: #ffdc72;
+  --hud-cast: #d8b778;
+}
+.moon-stage :is(.build-tray, .palette) strong {
+  font: 400 1.28em/1.2 "Landside title", var(--display); color: #106758; letter-spacing: 0;
+}
+.moon-stage :is(.build-tray, .palette) :focus-visible { outline-color: #15836d; }
+
+/* Two solid faces keep the native raised edge without rasterizing a set
+   of inset shadows on the first frame of each panel. */
+.moon-stage :where(.palette, .builder-head, .builder-shelf, .build-tray button,
+    .build-tray .category, .launcher-head button, .launcher-foot button) {
+  position: relative; isolation: isolate;
+  --face: var(--hud-face); --depth: .14em; background: var(--hud-cast);
+  &::before {
+    position: absolute; content: ""; inset: 0 0 var(--depth); z-index: -1;
+    pointer-events: none; border-radius: inherit; background: var(--face);
+  }
+}
+.moon-stage :is(.palette, .builder-head, .builder-shelf) {
+  --face: var(--hud-paper); --depth: .3em;
+}
+.moon-stage :is(.build-tray [data-done], .build-tray .category, .build-tray [aria-pressed=true], .palette [data-open]) {
+  --face: var(--hud-active); --depth: .2em; background: #d59940;
+}
+
+@media (width < 980px), (aspect-ratio < 6/5) {
+  .walk .scene-stage {
+    display: grid; grid-template: auto auto / minmax(0, 1fr);
+    gap: 0; min-height: 0; height: auto; padding: 0;
+  }
+  .walk .tour-player { position: relative; grid-area: 1 / 1; height: auto; }
+  .walk .tour-copy { grid-area: 2 / 1; }
+  .walk:not(.enhanced) .moon-stage, .enhanced .moon-stage {
+    --center: 50%; height: clamp(375px, 64svh, 690px); aspect-ratio: auto;
+  }
+  .enhanced .moon-stage::after { background: linear-gradient(transparent 74%, #080c12 100%); }
+  .enhanced .tour-copy { align-self: end; width: min(89%, 61svh); margin: clamp(6px, 2.2svh, 24px) auto max(3svh, 19px); }
+  .chapter h2 { font-size: clamp(32px, min(6.2svh, 9vw), 56px); max-width: none; }
+  .chapter p { font-size: clamp(16px, 2.02svh, 20px); max-width: 49ch; margin-top: 1.6svh; }
+  .chapter-switch { max-width: none; margin-top: 3.3svh; }
+  .enhanced .tour-player figcaption { position: absolute; inset: auto 5.5% 1%; gap: 12px; }
+  .tour-player figcaption > span:not(.orbit-info, [data-loading]) { display: none; }
+  .tour-player [data-play] { margin-left: auto; }
+  .moon-tools { bottom: 15%; right: 4.6%; }
+  .moon-dock { top: 2%; --unit: .78px; }
+  .agent-result { left: var(--fox-x, calc(50% - max(10cqw, 10.76cqh))); top: var(--fox-y, calc(50% - max(5.86cqw, 6.3cqh))); }
+}
+@media (max-height: 800px) and (max-width: 560px) {
+  .chapter p { line-height: 1.4; }
+  .chapter-switch { margin-top: 20px; }
+}

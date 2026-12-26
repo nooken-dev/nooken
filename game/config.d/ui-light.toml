@@ -157,6 +157,9 @@ clear_confirm = "$danger_text"
 [ui.palette.light.desktop]
 # Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
 dock_background = "$raised_surface"
+# Playing sound indicator in the dock. Defaults to deep green (#126456).
+# Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.
+dock_playing_ink = "$primary_ink_on_light"
 # Line separating groups of dock controls.
 dock_divider = "$section_rule"
 # Office ribbon in the dock and location list. Repaints on save.

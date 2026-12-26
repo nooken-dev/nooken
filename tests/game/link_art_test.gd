@@ -28,8 +28,13 @@ func exercise() -> void:
     game.open("item", {"id": item.id})
     await process_frame
     _respond(Fixture.SITE)
-    check(glaze.visible and glaze.mesh is SphereMesh and glaze.material_override is ShaderMaterial,
+    check(glaze.visible and glaze.mesh is ArrayMesh and glaze.material_override is ShaderMaterial,
         "The favicon prints onto the curved globe")
+    var enamel: PackedVector3Array = glaze.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var fitted := enamel.size() > 100
+    for point in enamel:
+        fitted = fitted and absf(point.length() - .182) < .001
+    check(fitted, "The enamel follows the globe between the raised land and the brass meridian")
     var native_art: Texture2D = glaze.material_override.get_shader_parameter("favicon")
     var fresh_cache := Icons.new()
     fresh_cache.directory = db.link_icons.directory

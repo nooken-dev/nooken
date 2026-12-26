@@ -2056,9 +2056,6 @@ msgstr "Janela da baía"
 msgid "Bed"
 msgstr "Mesa"
 
-msgid "Bell"
-msgstr "Sino"
-
 msgid "Bell reindeer"
 msgstr "Renas de sino"
 
@@ -2541,9 +2538,6 @@ msgstr "Carregar itens e arquivos"
 
 msgid "Carved inset behind the drawer handle."
 msgstr "Esculpido atrás da alça da gaveta."
-
-msgid "Catchlight"
-msgstr "Luz de captura"
 
 msgid "Center crop"
 msgstr "Crop central"
@@ -4925,9 +4919,6 @@ msgstr "Depuração de tela horizontal e vertical extra em pixels de tela ao enq
 msgid "Extra lighting and lens effects require Ultra and Forward+."
 msgstr "Iluminação extra e efeitos de lente requerem Ultra e Forward+."
 
-msgid "Eye"
-msgstr "Olho"
-
 msgid "F11 covers the whole display and hides the Dock and menu bar"
 msgstr "F11 cobre toda a tela e esconde o Dock e a barra de menu"
 
@@ -4942,9 +4933,6 @@ msgstr "F11 restaura a janela e os controles do sistema"
 
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 abre os aplicativos. Pressione V para colocar ou tirar os óculos de RV."
-
-msgid "Face"
-msgstr "Rosto"
 
 msgid "Face and storage bar background of the watch."
 msgstr "Fundo da barra de rosto e armazenamento do relógio."
@@ -5479,9 +5467,6 @@ msgstr "Moldura em torno da tela do telefone."
 
 msgid "Framed "
 msgstr "Emoldurado "
-
-msgid "Freckle"
-msgstr "Sarda"
 
 msgid "Free hands"
 msgstr "Liberar as mãos"
@@ -6665,9 +6650,6 @@ msgstr "Inicializador (atalho alternativo)"
 msgid "Layouts"
 msgstr "Layouts"
 
-msgid "Leaf"
-msgstr "Folha"
-
 msgid "Leather, oak, and the rims of brass fittings."
 msgstr "Couro, carvalho, e as bordas de acessórios de latão."
 
@@ -7424,9 +7406,6 @@ msgstr "Canto de trabalho não encontrado"
 msgid "Missing destination"
 msgstr "Destino perdido"
 
-msgid "Mitten"
-msgstr "Luva"
-
 msgid "Mix keycaps"
 msgstr "Combinar capas das teclas"
 
@@ -7477,9 +7456,6 @@ msgstr "Roda do mouse percorre a janela Mac selecionada no cursor"
 
 msgid "Mousepad"
 msgstr "Mousepad"
-
-msgid "Mouth"
-msgstr "Boca."
 
 msgid "Move"
 msgstr "Mover"
@@ -8779,9 +8755,6 @@ msgstr "As alterações valem para esta sessão de jogo."
 msgid "Personal"
 msgstr "Pessoal."
 
-msgid "Petal"
-msgstr "Pétala"
-
 msgid "Petal sconce"
 msgstr "Ancela de pétala"
 
@@ -8965,6 +8938,12 @@ msgstr "Jogando "
 msgid "Playing as "
 msgstr "Jogando como "
 
+msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Indicador de reprodução de áudio no Dock. O padrão é verde-escuro (#126456). Use uma $variável, #RRGGBB ou #RRGGBBAA. A cor muda ao salvar."
+
+msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Indicador de reprodução de áudio no Dock. O azul-celeste (#c4f6ff) mantém a onda visível quando o botão está pressionado. Use uma $variável, #RRGGBB ou #RRGGBBAA. A cor muda ao salvar."
+
 msgid "Plugged in"
 msgstr "Conectado à energia"
 
@@ -9030,9 +9009,6 @@ msgstr "A viagem do ponteiro precisava começar a arrastar um monitor em pixels 
 
 msgid "Pointer, ground marker and highlighted mouse button in the tutorial."
 msgstr "Apontador, marcador de solo e botão do mouse destacado no tutorial."
-
-msgid "Pollen"
-msgstr "Pólen"
 
 msgid "Position monitors with the group camera"
 msgstr "Monitores de posição com a câmera de grupo"
@@ -11237,17 +11213,11 @@ msgstr "Pular janelas"
 msgid "Skipped files"
 msgstr "Arquivos ignorados"
 
-msgid "Sleeve"
-msgstr "Manga"
-
 msgid "Sleigh sofa"
 msgstr "Sofá de trenó"
 
 msgid "Slicer "
 msgstr "Fatiador "
-
-msgid "Slipper"
-msgstr "Chinelo"
 
 msgid "Slot %d, %s"
 msgstr "Espaço %d, %s"

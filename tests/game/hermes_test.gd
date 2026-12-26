@@ -28,6 +28,8 @@ func exercise() -> void:
     OS.set_environment("HERMES_HOME", home)
     _publish("reply", "An earlier reply", 30.)
     await boot(profile.path_join("Island"), func(app): app.force_input = true)
+    # Enable the optional visitor against this suite's private event feed.
+    check(game.plugins.set_enabled(ID, true).is_empty(), "Enable Hermes for this island")
     var plugin = game.plugins.plugin(ID)
     if not plugin:
         check(false, "The staged Hermes plugin loads")

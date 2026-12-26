@@ -3,7 +3,7 @@ extends Node3D
 ## the host keeps its own sky, fog budget and default camera environment.
 const Config := preload("res://config/game_config.gd")
 const U := preload("res://ui/paint.gd")
-const Waterfront := preload("res://plugins/external/office/waterfront.gd")
+const Kit := preload("res://plugins/external/office/kit.gd")
 const MAX_DROPS := 11200
 static var _drop_buffer := PackedFloat32Array()
 
@@ -66,7 +66,7 @@ func prepare_view(shafts: bool, upstairs: bool) -> void:
     _skybox.radiance_size = Sky.RADIANCE_SIZE_128
     _skybox.process_mode = Sky.PROCESS_MODE_INCREMENTAL
     _district.name = "Waterfront"
-    _district.mesh = Waterfront.new().district()
+    _district.mesh = Kit.mesh("waterfront", "Waterfront")
     _district.material_override = _city
     _district.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _district.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -114,17 +114,16 @@ func _exit_tree() -> void:
 func dress_window(pane: MeshInstance3D, width: float, pose: Transform3D) -> void:
     _panes.append(pane)
     var frame := pane.get_parent()
-    var panel := QuadMesh.new()
-    panel.size = Vector2(1.,2.26)
-    panel.subdivide_width = int(width*11.)
-    panel.subdivide_depth = 5
-    panel.material = _cloth
+    var panel := Kit.mesh("curtains", "Curtain" + str(int(width)))
     for side: int in [-1,1]:
         var cloth := MeshInstance3D.new()
         cloth.name = "LeftCurtain" if side < 0 else "RightCurtain"
         cloth.mesh = panel
-        cloth.scale.x = -side*width*.5
-        cloth.position = Vector3(side*width*.25,1.49,.185)
+        cloth.material_override = _cloth
+        # Mirror about the jamb. The left facing laps 8 mm in front of the right.
+        cloth.scale.x = -side
+        cloth.position = Vector3(side*width*.5,0.,-side*.004)
+        cloth.extra_cull_margin = .09
         cloth.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
         frame.add_child(cloth)
     if not _shafts.shader: return
@@ -151,20 +150,21 @@ func _update_openings() -> void:
     var runs := PackedVector4Array()
     for pane in _panes:
         if not pane.is_visible_in_tree(): continue
-        var center := pane.global_position
-        var side := absf(pane.global_basis.z.x) > .5
-        var mid := center.z if side else center.x
-        var half_width := (pane.mesh as QuadMesh).size.x * .5
-        runs.append(Vector4(center.x if side else 0., 0. if side else center.z,
-            mid-half_width, mid+half_width))
+        var pose := pane.global_transform
+        var span := pose * pane.get_aabb()
+        if span.size.x < span.size.z:
+            runs.append(Vector4(pose.origin.x, 0., span.position.z, span.end.z))
+        else:
+            runs.append(Vector4(0., pose.origin.z, span.position.x, span.end.x))
     var count := runs.size()
     runs.resize(_panes.size())
-    var glass_center := _panes[0].global_position.y
-    var half_height := (_panes[0].mesh as QuadMesh).size.y * .5
+    # All three widths share the same sill and head.
+    var bounds := _panes[0].global_transform * _panes[0].get_aabb()
+    var height := Vector2(bounds.position.y, bounds.end.y)
     for paint in [_city, _sky, _fall]:
         paint.set_shader_parameter("pane_count",count)
         paint.set_shader_parameter("panes",runs)
-        paint.set_shader_parameter("glass_height",Vector2(glass_center-half_height,glass_center+half_height))
+        paint.set_shader_parameter("glass_height",height)
 
 
 func set_curtains(opened: bool, animate: bool) -> void:

@@ -1,19 +1,12 @@
 # Landside exterior
 
-The island uses 24 original binary glTF meshes. The Godot project loads the baked assets directly. Blender is only needed to change or regenerate them.
+The [25 editable Blender masters and exporter](../../assets/scenery/README.md)
+supersede the procedural bakers in this folder. Running `bake.py` would overwrite
+the current GLBs with the older generated models. Use the masters for all edits,
+including the waterline. Godot loads the exported GLBs directly.
 
-## Regenerating the models
-
-Run the baker from the repository root in a fresh background Blender process.
-
-```powershell
-$blender = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe'
-& $blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/scenery/bake.py
-```
-
-Append `-- house shop` to bake just those models. Append `-- --list` for all available targets. The headland also produces the foam mesh by ray casting its shoreline at tide height. Each model has its own random seed. A bake leaves unchanged binary files untouched.
-
-The generator uses metres with +Y up and +Z facing the front. Blender rounds edges, triangulates the surfaces and bakes short-range ambient occlusion into linear vertex colors. Each object uses one draw surface. The first UV coordinate carries the material number divided by 32. Positive values in the second coordinate describe wind flex. A negative value marks the entrance door and all hardware that moves with it.
+Edit the [island coast and spring](../../assets/coast/README.md) in Blender.
+The meadow mesh supplies the height samples for walking and shore placement.
 
 ## Runtime contract
 

@@ -13,23 +13,11 @@ uniform vec3 foam_color = vec3(.85,.971,.876);
 #include "res://world/regions/lagoon.gdshaderinc"
 #include "res://world/regions/reflections.gdshaderinc"
 varying vec2 world;
-float seed(vec2 p) {
-	vec3 q = fract(p.xyx*vec3(.1031,.1030,.0973));
-	q += dot(q,q.yzx+33.33);
-	return fract((q.x+q.y)*q.z);
-}
-
-float swell(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f*f*(3.-2.*f);
-	return mix(mix(seed(i),seed(i+vec2(1.,0.)),f.x),
-		mix(seed(i+vec2(0.,1.)),seed(i+vec2(1.)),f.x),f.y);
-}
+#include "res://assets/shaders/paint_noise.gdshaderinc"
 
 float sparkle(vec2 p, float t) {
 	vec2 id = floor(p);
-	float k = seed(id);
+	float k = paint_seed(id);
 	vec2 delta = abs(fract(p)-.5 + .51*(fract(k*vec2(43.17,139.33))-.5));
 	float pulse = smoothstep(.77,1.,sin(t*1.32 + k*31.));
 	float shape = delta.x * delta.y * 87. + length(delta)*3.23;
@@ -38,7 +26,7 @@ float sparkle(vec2 p, float t) {
 
 float droplets(vec2 p) {
 	vec2 cell = floor(p);
-	float id = seed(cell);
+	float id = paint_seed(cell);
 	float age = fract(TIME*(.887+.513*id)+id*72.612);
 	float radius = .032+.328*sqrt(age);
 	vec2 q = fract(p)-.5 + .158*(fract(id*vec2(4.72,37.1))-.5);
@@ -56,9 +44,9 @@ void vertex() {
 void fragment() {
 	vec2 water = world;
 	float t = TIME*wave_speed*.81;
-	float wide = swell(water*.33 + t*vec2(.043,-.08));
-	float fringe = swell(water*vec2(1.21,1.61)+ t*vec2(.091,.124));
-	float wave = swell(water*vec2(1.62,9.1)+t*vec2(.23,.3)+wide*.68);
+	float wide = paint_noise(water*.33 + t*vec2(.043,-.08));
+	float fringe = paint_noise(water*vec2(1.21,1.61)+ t*vec2(.091,.124));
+	float wave = paint_noise(water*vec2(1.62,9.1)+t*vec2(.23,.3)+wide*.68);
 	float glint = smoothstep(.716,.89,wave) * smoothstep(.31,.64,fringe);
 	float crest = .34*wide + .66*fringe;
 	float distance_out = UV.x + .31*(crest-.5);

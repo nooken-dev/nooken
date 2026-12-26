@@ -92,7 +92,7 @@ func _update_button() -> void:
         lines.append(item.name+"  ·  "+_status(item))
     _button.tooltip_text = "\n".join(lines)
     _button.accessibility_name = _button.tooltip_text
-    U.style_button(_button,U.CLEAR,U.PINE if _playing>0 else U.INK,U.R_SMALL)
+    U.style_button(_button,U.CLEAR,&"desktop.dock_playing_ink" if _playing>0 else U.INK,U.R_SMALL)
     _button.queue_redraw()
 
 func _wave(target: Button) -> void:

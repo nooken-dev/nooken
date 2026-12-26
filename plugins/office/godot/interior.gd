@@ -2,7 +2,6 @@ extends RefCounted
 ## The shell is architecture. Partitions, doors and all movable fittings are
 ## regular saved objects, so signs travel with their doors in Builder.
 
-const Solids := preload("res://plugins/external/office/solids.gd")
 const Kit := preload("res://plugins/external/office/kit.gd")
 const Props := preload("res://world/props.gd")
 const FLOOR_SHADER := preload("res://plugins/external/office/floor.gdshader")
@@ -16,7 +15,6 @@ const NORTH := [-16, -14, -8, -6, 6, 8, 14, 16]
 const SIDES := [-12, -10, -6, -4, 2, 12]
 const LOBBY := [-16, -1, 1, 16]
 const SHARED_FURNISHINGS := ["wall", "arch", "window", "door", "desk", "table", "chair", "sofa"]
-static var _meshes := {}
 
 
 static func warm_graphics(rack: Node3D, light, furnishings: Dictionary) -> void:
@@ -73,22 +71,14 @@ static func _walls(shell: Node3D, style: int, view: Outlook) -> void:
 
 
 static func _deck(style: int, upstairs: bool) -> MeshInstance3D:
-    if not _meshes.has("deck"):
-        var s := Solids.new()
-        s.box(0., -.24, 0., 32.35, .43, 24.35, s.INK, .06)
-        s.box(0., -.20, 0., 32.37, .055, 24.37, s.GOLD)
-        s.box(0., -.074, 0., 32.36, .14, 24.36, s.SHADE)
-        _meshes.deck = s.finish()
-    var deck := _model("deck", style)
+    var deck := Kit.part("building", "deck", style)
     deck.name = "OfficeSlab"
     var mat := ShaderMaterial.new()
     mat.shader = FLOOR_SHADER
     mat.set_shader_parameter("upstairs", upstairs)
     var flooring := MeshInstance3D.new()
-    var plane := PlaneMesh.new()
     # Keep the finish below the host's removable floor tiles at 8 mm.
-    plane.size = Vector2(32.19, 24.19)
-    flooring.mesh = plane
+    flooring.mesh = Kit.mesh("building", "FloorFinish")
     flooring.name = "FloorFinish"
     flooring.material_override = mat
     flooring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -114,9 +104,7 @@ static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, v
         section.scale.x = width * .5
         shell.add_child(section)
         var key := role + str(int(width))
-        if not _meshes.has(key):
-            _meshes[key] = _panel(role, width)
-        var part := _model(key, style)
+        var part := Kit.part("building", key, style)
         part.name = "Panel"
         part.scale.x = 2. / width
         part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -124,77 +112,14 @@ static func _facade(shell: Node3D, inward: Vector2, breaks: Array, style: int, v
         view.cast_facade(part.mesh, section.transform * part.transform)
         if role == "window":
             var pane := MeshInstance3D.new()
-            var quad := QuadMesh.new()
-            quad.size = Vector2(width - .1, 2.28)
             pane.name = "WindowGlass"
-            pane.mesh = quad
+            pane.mesh = Kit.mesh("building", "glass" + str(int(width)))
             pane.material_override = view.glass
             pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            pane.position.y = 1.51
             part.add_child(pane)
             view.dress_window(pane, width, section.transform * part.transform)
         elif role == "arch":
             _letters(part, L10n.text("EXIT"), Vector3(0., 2.54, .138), 1.07, .3)
-
-
-static func _panel(role: String, width: float) -> ArrayMesh:
-    var s := Solids.new()
-    # Shared perimeter cornice with recessed linear lighting.
-    s.box(0., 2.83, 0., width, .34, .17, s.SHADE)
-    s.box(0., 2.99, 0., width, .09, .211, s.HONEY)
-    s.box(0., 2.72, .037, width, .056, .161, s.GOLD)
-    for x in range(1, int(width), 2):
-        s.box(x - width * .5, 2.84, .082, 1.64, .073, .054, s.GLOW)
-    if role == "window":
-        s.box(0.,2.597,.148,width+.18,.08,.117,s.GOLD)
-        s.box(0., .18, 0., width, .38, .176, s.SHADE)
-        s.box(0., .056, .021, width, .114, .157, s.INK)
-        s.box(0., .362, 0., width, .089, .245, s.HONEY)
-        s.box(0., .411, 0., width, .035, .18, s.STEEL)
-        s.box(0., 2.61, 0., width, .121, .18, s.INK)
-        s.box(0., 2.26, .048, width, .047, .059, s.INK)
-        s.box(0., 2.245, .081, width, .018, .019, s.STEEL)
-        for i in range(0, int(width) + 1, 2):
-            var x := i - width * .5
-            s.box(x, 1.49, 0., .098, 2.18, .171, s.INK)
-            s.box(x, 1.49, .085, .046, 2.17, .027, s.STEEL)
-            s.box(x, .497, .051, .133, .142, .12, s.GOLD)
-    elif role == "wall":
-        s.box(0., 1.34, 0., width, 2.67, .141, s.SHELL, .006)
-        s.box(0., .333, .058, width, .65, .045, s.BARK)
-        # Oak battens below a brass picture rail.
-        for i in range(int(width * 5.)):
-            s.box((i + .5) * .2 - width * .5, .352, .078, .186, .50, .038, s.HONEY, .008)
-        s.box(0., .639, .072, width, .097, .091, s.OAK)
-        s.box(0., .679, .118, width, .022, .016, s.GOLD)
-        s.box(0., .066, .061, width, .132, .105, s.SHADE)
-    else:
-        _exit(s)
-    return s.finish()
-
-
-static func _exit(s: Solids) -> void:
-    s.box(0., 1.34, 0., 2., 2.67, .139, s.INK)
-    s.box(0., 2.54, .08, 1.46, .348, .103, s.SHADE)
-    s.box(0., 2.372, .09, 1.41, .029, .09, s.AQUA)
-    for side: int in [-1, 1]:
-        var x := .431 * side
-        s.box(side * .935, 1.18, .035, .117, 2.36, .141, s.HONEY)
-        s.box(x, 1.163, .07, .849, 2.31, .044, s.MAIN)
-        s.box(x, 1.745, .095, .70, .933, .025, s.INK)
-        s.box(x, 1.745, .110, .638, .87, .016, s.BLUE)
-        for y in [1.49, 1.56]:
-            s.box(x, y, .12, .63, .028, .008, s.CHINA)
-        s.box(x, 1.083, .11, .694, .13, .059, s.INK)
-        s.box(x, 1.083, .15, .66, .072, .055, s.STEEL)
-        s.box(x, .152, .094, .816, .242, .024, s.STEEL)
-
-
-static func _model(key: String, style: int) -> MeshInstance3D:
-    var node := MeshInstance3D.new()
-    node.mesh = _meshes[key]
-    node.material_override = Kit.material(style)
-    return node
 
 
 static func _letters(parent: Node3D, caption: String, at: Vector3, width: float, height: float) -> void:
@@ -221,14 +146,7 @@ static func decorate(obj: Node3D, o: Dictionary) -> void:
             if part is MeshInstance3D and part.material_override is ShaderMaterial and part.material_override.shader == Kit.Host.GLAZE:
                 part.material_override = Kit.material(int(o.style))
     if o.kind != "office_elevator" and (o.kind != "door" or not o.name): return
-    if not _meshes.has("sign"):
-        var s := Solids.new()
-        s.box(0., 0., 0., 1.54, .34, .052, s.GOLD)
-        s.box(0., 0., .024, 1.49, .304, .027, s.SHADE)
-        for side: int in [-1, 1]:
-            s.disc(.68 * side, 0., .038, .019, .006, s.GOLD)
-        _meshes.sign = s.finish()
-    var plaque := _model("sign", int(o.style))
+    var plaque := Kit.part("building", "sign", int(o.style))
     if o.kind == "office_elevator":
         # The default walking camera looks over the back of the lift bank.
         # Identify the cabs even before the player turns to face their doors.
