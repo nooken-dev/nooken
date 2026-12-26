@@ -4,9 +4,22 @@ use godot::builtin::math::ApproxEq;
 use godot::builtin::{Basis, EulerOrder, Rect2, Transform3D, Vector2, Vector3};
 use godot::global::MouseButton;
 
-use super::geometry::{corners, edge_at, nudge, place};
+use super::geometry::{corners, depth_step, edge_at, nudge, place};
 use super::{ButtonAction, Completion, Operation, Press, Ray, Resize, Sensitivity, Slot};
 use crate::surface::{MAX_TILT, RIM, SIZE};
+
+#[test]
+fn editor_depth_follows_the_view_ray_and_clamps_both_ends() {
+    let eye = Vector3::new(7.0, 1.0, -3.0);
+    let ray = Vector3::new(0.6, 0.0, -0.8);
+    let center = eye + ray * 3.0;
+    let closer = depth_step(center, eye, true);
+    assert!(closer.approx_eq(&(eye + ray * 2.62)));
+    assert!(depth_step(closer, eye, false).approx_eq(&center));
+    assert!(depth_step(eye + ray, eye, true).approx_eq(&(eye + ray * 0.9)));
+    assert!(depth_step(eye + ray * 59.9, eye, false).approx_eq(&(eye + ray * 60.0)));
+    assert_eq!(depth_step(eye, eye, true), eye);
+}
 
 /// Stock input values from the spatial settings, with fractional angular speeds.
 const RATES: Sensitivity = Sensitivity {

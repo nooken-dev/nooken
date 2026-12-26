@@ -3,47 +3,13 @@
 use std::collections::BTreeSet;
 
 use godot::builtin::{GString, Vector2, Vector2i};
-use godot::global::{Key, MouseButton, MouseButtonMask};
-use godot::obj::{EngineBitfield, EngineEnum};
+use godot::global::{Key, MouseButton};
+use godot::obj::EngineEnum;
 use godot::prelude::GodotConvert;
 
 use super::Slot;
 
-/// Wheel notches are instantaneous. Only persistent buttons can capture the pointer.
-const BUTTONS: [(MouseButton, MouseButtonMask); 5] = [
-    (MouseButton::LEFT, MouseButtonMask::LEFT),
-    (MouseButton::RIGHT, MouseButtonMask::RIGHT),
-    (MouseButton::MIDDLE, MouseButtonMask::MIDDLE),
-    (MouseButton::XBUTTON1, MouseButtonMask::MB_XBUTTON1),
-    (MouseButton::XBUTTON2, MouseButtonMask::MB_XBUTTON2),
-];
-
-/// An ongoing client grab can continue outside the visible frame.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Capture {
-    /// Owner of all subsequent button and motion events.
-    pub(super) slot: Slot,
-    /// Last delivered client coordinate, used when leaving the visible image.
-    pub(super) pixel: Vector2i,
-    /// Original left-button press in the logical output viewport.
-    pub(super) press: Vector2,
-    /// Native button bits until the last release.
-    buttons: u64,
-}
-
-impl Capture {
-    /// A client-initiated title drag can only take over a single left-button press.
-    fn movable(self) -> bool {
-        self.buttons == MouseButtonMask::LEFT.ord()
-    }
-
-    /// A canceled client receives one release for every press still outstanding.
-    pub(super) fn outstanding(self) -> impl Iterator<Item = MouseButton> {
-        BUTTONS
-            .into_iter()
-            .filter_map(move |(button, mask)| (self.buttons & mask.ord() != 0).then_some(button))
-    }
-}
+use crate::input::capture::Capture;
 
 /// Exactly one pointer destination can own an ongoing gesture.
 #[derive(Default)]
@@ -135,32 +101,10 @@ impl Seat {
 
     /// Update capture only after a client accepts a press. Releases always clear their own bit.
     pub(super) fn delivered(&mut self, slot: Slot, button: MouseButton, pressed: bool, sent: bool, point: Vector2, pixel: Vector2i) {
-        let mut capture = match self.pointer {
-            Pointer::Client(capture) if capture.slot == slot => capture,
-            Pointer::Free if pressed && sent => Capture {
-                slot,
-                pixel,
-                press: point,
-                buttons: 0,
-            },
-            _ => return,
-        };
-        capture.pixel = pixel;
-        if let Some((_, mask)) = BUTTONS.into_iter().find(|(candidate, _)| *candidate == button) {
-            if pressed && sent {
-                capture.buttons |= mask.ord();
-                if button == MouseButton::LEFT {
-                    capture.press = point;
-                }
-            } else if !pressed {
-                capture.buttons &= !mask.ord();
-            }
+        if !matches!(self.pointer, Pointer::Frame(_)) {
+            self.pointer =
+                Capture::delivered(self.client(), slot, button, pressed, sent, point, pixel).map_or(Pointer::Free, Pointer::Client);
         }
-        self.pointer = if capture.buttons == 0 {
-            Pointer::Free
-        } else {
-            Pointer::Client(capture)
-        };
     }
 
     /// Expose the latest sample without transferring ownership.

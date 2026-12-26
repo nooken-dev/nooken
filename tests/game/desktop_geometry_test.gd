@@ -207,6 +207,84 @@ func settled():
     await create_timer(.31).timeout
     await process_frame
 
+func check_window_lifetimes() -> void:
+    var desktop = ClassDB.instantiate(&"LandsideDesktop")
+    var first := {"kind":"editor", "instance":1, "state":"starting", "token":"first"}
+    var second := {"kind":"editor", "instance":2, "state":"starting", "token":"second"}
+    var other := {"kind":"editor", "instance":10.0, "state":"live", "token":"other"}
+    var picture := {"kind":"browser", "state":"live", "token":"overlay", "picture":true}
+    var clients := {2:first, 5:second}
+    var list: Array = desktop.list_windows([other, second, first, picture, {"state":"closed", "token":"gone"}], clients)
+    check(list == [first,second,other], "Order the picker by bound screen and include detached applications once")
+    check(desktop.list_windows([other,second,first], {}) == [first,second,other],
+        "Detached numbered profiles keep numeric order without using random process tokens")
+    check(not desktop.track_start(2,first) and not desktop.track_start(5,second) and desktop.has_starts(),
+        "Concurrent starts are tracked until a client becomes live")
+    check(not desktop.needs_windows(clients) and desktop.finish_starts(clients,[],true,2).is_empty(),
+        "Bound starts need no second broker listing")
+    clients[2] = other
+    second.state = "live"
+    check(desktop.needs_windows(clients) and desktop.finish_starts(clients,[],false,5)
+        == [{"window":second, "focus":true}] and desktop.has_starts(),
+        "A failed enumeration retains displaced starts while the active client can finish")
+    first.state = "live"
+    check(desktop.finish_starts(clients,[first],true,2) == [{"window":first, "focus":false}] and not desktop.has_starts(),
+        "A detached start can update recents without taking focus from the new slot occupant")
+    first.state = "starting"
+    desktop.track_start(1,first)
+    desktop.track_start(5,first)
+    first.state = "live"
+    check(desktop.finish_starts({5:first},[],true,5) == [{"window":first, "focus":true}],
+        "Rebinding a starting token produces one completion on the new slot")
+    var closed := {"state":"closed", "token":"gone"}
+    var pictures := {8:picture, 9:closed}
+    clients.merge({7:closed, 8:picture, 9:closed})
+    check(desktop.poll_clients(clients,pictures) == {7:"remove", 9:"forget_picture"} and desktop.changed(1),
+        "Picture overlays close separately and never count as dock windows")
+    clients.erase(7)
+    clients.erase(9)
+    picture.title = "Changed overlay"
+    check(desktop.poll_clients(clients,pictures).is_empty() and not desktop.changed(1),
+        "An unchanged set of normal clients leaves the dock alone")
+    second.minimized = true
+    check(desktop.poll_clients(clients,pictures) == {5:"minimize"} and desktop.changed(1),
+        "A minimize request suspends once and updates the dock")
+    second.suspended = true
+    check(desktop.poll_clients(clients,pictures).is_empty() and not desktop.changed(1),
+        "An acknowledged suspension needs no duplicate request or repaint")
+    second.app_kind = "terminal"
+    desktop.poll_clients(clients,pictures)
+    check(desktop.changed(1), "A presentation change refreshes the dock even when the title is unchanged")
+    clients.clear()
+    desktop.poll_clients(clients,pictures)
+    check(desktop.changed(1) and not desktop.changed(1) and desktop.changed(2),
+        "Removing the last client and changing the crew catalog each refresh exactly once")
+
+func check_launch_plans() -> void:
+    var session = ClassDB.instantiate(&"LandsideWindowSession")
+    var windows := [
+        {"kind":"firefox", "instance":0, "token":"default"},
+        {"kind":"firefox", "instance":1, "token":"second"},
+        {"kind":"firefox", "instance":1, "token":"child", "opener":"second"},
+        {"kind":"editor", "instance":1, "token":"document"},
+    ]
+    var recent := [{"kind":"firefox", "instance":7}, {"kind":"firefox", "instance":1.0}]
+    check(session.resolve_launch("firefox", -1, false, {}, windows, recent) == {"focus":"second"},
+        "Scoped browser activation prefers a live recent root over a newer closed profile or child")
+    check(session.resolve_launch("firefox", 7, false, {}, windows, recent) == {"instance":7, "fresh":false},
+        "Restoring a named profile never selects a different window")
+    check(session.resolve_launch("firefox", 1, true, {"shared":true, "new_window":true}, windows, recent)
+        == {"token":"default", "instance":0, "fresh":false}, "Shared browser forwards a new window to profile zero")
+    check(session.resolve_launch("firefox", -1, true, {"new_window":true}, windows, recent)
+        == {"instance":2, "fresh":true}, "Scoped extra browser windows use independent profiles")
+    check(session.resolve_launch("editor", 1, false, {"relative":"file.md"}, windows, recent)
+        == {"instance":2, "fresh":true}, "Opening another document allocates a separate profile")
+    check(session.resolve_launch("editor", -1, false, {"link":"example"}, windows, recent)
+        == {"token":"document", "instance":1, "fresh":false}, "A link still reaches a running application")
+    check(session.resolve_launch("firefox", -1, false, {}, [], [{"kind":"firefox", "instance":-3},
+        {"kind":"firefox", "instance":2.5}, {"kind":"firefox", "instance":4.0}]) == {"instance":4, "fresh":false},
+        "Invalid JSON profile numbers cannot redirect a launch")
+
 func numbered_profiles():
     var apps=preload("res://desktop/linux_apps.gd")
     var finder=preload("res://runtime/find_index.gd").new()
@@ -276,6 +354,9 @@ func check_case_logos():
     screen.free()
 
 func run():
+    if "--reference" not in OS.get_cmdline_user_args():
+        check_window_lifetimes()
+        check_launch_plans()
     numbered_profiles()
     # The dummy display starts at 64 x 64, regardless of project overrides.
     root.size = Vector2i(1600, 960)

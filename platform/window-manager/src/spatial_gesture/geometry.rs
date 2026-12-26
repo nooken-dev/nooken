@@ -123,6 +123,18 @@ impl Resize {
     }
 }
 
+/// The editor moves along the eye-to-screen ray in 38 cm steps. A held
+/// monitor instead uses proportional depth changes along the camera axis.
+pub(super) fn depth_step(center: Vector3, eye: Vector3, closer: bool) -> Vector3 {
+    let arm = center - eye;
+    let distance = arm.length();
+    if !distance.is_finite() || distance == 0.0 {
+        return center;
+    }
+    let delta = if closer { -0.38 } else { 0.38 };
+    eye + (arm / distance) * (distance + delta).clamp(0.9, 60.0)
+}
+
 /// Keyboard nudges stay in camera axes, keeping the center inside the viewport.
 pub(super) fn nudge(center: Vector2, direction: Vector2, distance: real, area: Rect2) -> Vector2 {
     let inset = Vector2::ONE * 32.0;

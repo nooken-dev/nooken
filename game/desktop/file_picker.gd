@@ -283,7 +283,7 @@ func _deliver(status: String, paths: PackedStringArray, current_filter: int) -> 
     if is_instance_valid(_return_control) and _return_control.is_visible_in_tree():
         _return_control.grab_focus()
     if _return_token:
-        _game.monitors._return_token = _return_token
+        _game.monitors.remember_client(_return_token)
         if get_window().has_focus(): _game.monitors._focus_in()
     if status == "ok" and _callback.is_valid():
         if _action == FileDialog.FILE_MODE_OPEN_FILES: _callback.call(paths)

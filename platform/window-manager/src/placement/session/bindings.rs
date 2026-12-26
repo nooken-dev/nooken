@@ -7,6 +7,7 @@ use godot::meta::ToGodot;
 use godot::prelude::{Gd, GodotClass, godot_api};
 
 use super::super::bindings::{instance, integer};
+use super::launch::{Intent, Launch, Running};
 use super::{CloseStatus, Observation, Page, Profile, Resume, Sessions, Target, Window};
 
 /// Host identifiers are nonempty strings. Display labels may change between sessions.
@@ -142,6 +143,56 @@ struct LandsideWindowSession {
 
 #[godot_api]
 impl LandsideWindowSession {
+    /// Plan one launch using windows already restricted to the destination computer.
+    #[func]
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "Godot #[func] receives owned array, dictionary and string handles"
+    )]
+    fn resolve_launch(
+        kind: GString,
+        requested: i64,
+        extra: bool,
+        args: VarDictionary,
+        windows: AnyArray,
+        recent: AnyArray,
+    ) -> VarDictionary {
+        let browser = kind == "chrome" || kind == "firefox";
+        let singleton = browser && flag(&args, "shared");
+        let requested = if singleton {
+            Some(0)
+        } else {
+            (requested >= 0).then_some(requested)
+        };
+        let intent = if (extra && !singleton) || args.contains_key("relative") || (!browser && args.contains_key("url")) {
+            Intent::Separate
+        } else if ["url", "link", "target", "new_window"].iter().any(|key| args.contains_key(*key)) {
+            Intent::Deliver
+        } else {
+            Intent::Activate
+        };
+        let mut running = Running::default();
+        for entry in windows.iter_shared() {
+            let Ok(window) = entry.try_to::<VarDictionary>() else { continue };
+            if let Some(client) = profile(&window)
+                && kind == client.kind.as_str()
+                && let Some(token) = identifier(&window, "token")
+            {
+                running.observe(client.instance, token, window.contains_key("opener"));
+            }
+        }
+        let recent = recent
+            .iter_shared()
+            .filter_map(|entry| profile(&entry.try_to::<VarDictionary>().ok()?))
+            .filter(|candidate| kind == candidate.kind.as_str());
+        match running.resolve(intent, requested, recent) {
+            Some(Launch::Focus(token)) => vdict! { "focus" => token },
+            Some(Launch::Forward(token, instance)) => vdict! { "token" => token, "instance" => instance, "fresh" => false },
+            Some(Launch::Start(instance)) => vdict! { "instance" => instance, "fresh" => intent == Intent::Separate },
+            None => VarDictionary::new(),
+        }
+    }
+
     /// Check the exact application profile for browser session restoration.
     #[func]
     #[expect(

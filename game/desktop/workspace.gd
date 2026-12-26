@@ -23,7 +23,6 @@ var sessions := Sessions.new()
 var places := preload("res://desktop/window_places.gd").new()
 var window_session := preload("res://desktop/window_session.gd").new()
 var native_windows := preload("res://desktop/native_windows.gd").new()
-var _starting: Dictionary[String,int] = {}
 var views := {}
 var showing := false
 var computer := ""
@@ -240,31 +239,15 @@ func select_computer(owner: String) -> bool:
 
 func remember_focus(id: int) -> void:
     var info: Dictionary = feeds.info(id)
-    if info.get("state") == "starting":
-        _starting[info.token] = id
-        return
-    _starting.erase(info.get("token",""))
-    if info.get("state") != "live" or not belongs(info,computer): return
+    if not _desktop.track_start(id,info) or not belongs(info,computer): return
     if id != _agent_view and desk.app.modules.has("quick_find"):
         desk.app.modules.quick_find.usage.use_app(info.kind)
     _desktop.remember(computer, id)
     if sessions.remember(info): desk.app.db.remember(true)
 
 func all_windows() -> Array:
-    # Detached windows remain live on the compositor between screen bindings.
-    var clients: Array = feeds.windows().filter(func(info):
-        return Apps.running(info) and not info.get("picture", false) and sessions.available(info.get("computer","")))
-    # The compositor maps random process tokens. Preserve physical screen
-    # order in the picker and a stable order for windows with no screen.
-    var slots := {}
-    for id: int in feeds.clients:
-        slots[feeds.info(id).get("token","")] = id
-    clients.sort_custom(func(a,b):
-        var first: int = slots.get(a.token,-1)
-        var second: int = slots.get(b.token,-1)
-        if first != second: return first >= 0 and (second < 0 or first < second)
-        return sessions.profile_id(a) < sessions.profile_id(b))
-    return clients
+    var clients: Array = _desktop.list_windows(feeds.windows(),feeds.clients)
+    return clients.filter(func(info): return sessions.available(info.get("computer","")))
 
 func windows_at(owner: String) -> Array:
     return all_windows().filter(func(info): return belongs(info,owner))
@@ -436,44 +419,23 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if target.has("link"): args.link = target.link
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
-    var singleton := shared and browser_app
-    var fresh: bool = (extra and not singleton) or target.has("relative") or (not browser_app and args.has("url"))
-    var exact := 0 if singleton else int(target.get("instance",-1))
-    var used := {}
-    for item: Dictionary in windows_at(owner):
-        if item.get("kind") == kind:
-            var profile := int(item.get("instance",0))
-            if not used.has(profile) or not item.has("opener"): used[profile] = item.token
-    if not fresh:
-        # An explicit restore never opens a different profile, even if that
-        # would be the only other running window of the same application.
-        if exact < 0:
-            for recent: Dictionary in sessions.recent(session_owner):
-                if recent.kind == kind and used.has(int(recent.instance)):
-                    exact = int(recent.instance)
-                    break
-            if exact < 0 and used: exact = int(used.keys().min())
-            if exact < 0:
-                for recent: Dictionary in sessions.recent(session_owner):
-                    if recent.kind == kind and Apps.valid(recent):
-                        exact = int(recent.instance)
-                        break
-        if used.has(exact) and not (args.has("url") or args.has("link") or args.has("target") or args.has("new_window")):
-            # Opening an app set can collect its profiles in a single view.
-            if target.get("together",false):
-                var existing := slot_for(used[exact])
-                pages.place(existing,pages.at_desk(owner),owner)
-                tiles.retile(existing)
-            if target.get("background",false): return true
-            return select_computer(owner) and attach(used[exact],preferred)
-    var reused := not fresh and used.has(exact)
-    var slot: int = slot_for(used[exact]) if reused else -1
+    var plan: Dictionary = window_session.resolve_launch(kind,owner,int(target.get("instance",-1)),extra,args)
+    if not plan:
+        _warn(L10n.text("This app or computer is unavailable. Refresh All apps and try again."))
+        return false
+    if plan.has("focus"):
+        # Opening an app set can collect its profiles in a single view.
+        if target.get("together",false):
+            var existing := slot_for(plan.focus)
+            pages.place(existing,pages.at_desk(owner),owner)
+            tiles.retile(existing)
+        if target.get("background",false): return true
+        return select_computer(owner) and attach(plan.focus,preferred)
+    var slot := slot_for(plan.token) if plan.has("token") else -1
     if slot < 0: slot = _free(preferred)
-    var instance := maxi(exact,0)
-    if fresh:
-        while used.has(instance): instance += 1
+    var instance: int = plan.instance
     if browser_app and not shared and not args.has("url") and not args.has("target"):
-        args.restore_session = not fresh and window_session.saved_app(owner,kind,instance)
+        args.restore_session = not plan.fresh and window_session.saved_app(owner,kind,instance)
     # Keep the usual shared T3 profile in slot zero. Additional T3 instances
     # use the same numbered profiles as scoped desks so Electron can start them.
     if kind == "t3" and instance > 0: args.shared = false
@@ -482,7 +444,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         _warn(reply.error)
         return false
     if target.get("background",false):
-        if reused: return true
+        if plan.has("token"): return true
         var bound: Dictionary = desk.bind_window(slot,reply.token,false)
         if bound.has("error"):
             _warn(bound.error)
@@ -642,8 +604,8 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
         refresh_dock()
     else:
         reflow(mode == OpenMode.AGENT, effect == "Animate")
-    desk._pending_focus = info.get("state") == "starting"
-    if info.get("state") == "live": desk._keyboard = feeds.focus(id)
+    if info.get("state") in ["starting", "live"]:
+        desk.focus_client(id, info.state == "starting")
 
 func show_empty() -> void:
     desk.leave(true)
@@ -713,24 +675,17 @@ func _removed(id: int, minimized := false) -> void:
 # each successful launch, including when the user is already in another app.
 # Background clients must never take focus or replace the Resume target.
 func _remember_starts() -> void:
-    var detached := {}
-    var checked := false
+    var windows := []
+    var reliable := true
+    if _desktop.needs_windows(feeds.clients):
+        windows = all_windows()
+        reliable = not feeds.get("last_problem")
+    var active: int = desk.selected if desk.mode == desk.Mode.USE else -1
     var changed := false
-    for token: String in _starting.keys():
-        var id := _starting[token]
-        var info: Dictionary = feeds.info(id)
-        var bound: bool = info.get("token") == token
-        if not bound:
-            if not checked:
-                for window: Dictionary in all_windows(): detached[window.token] = window
-                checked = true
-            info = detached.get(token,{})
-        if info.get("state") == "starting": continue
-        _starting.erase(token)
-        if info.get("state") != "live": continue
-        if bound and desk.mode == desk.Mode.USE and desk.selected == id and belongs(info,computer):
-            remember_focus(id)
-        elif sessions.remember(info,false): changed = true
+    for entry: Dictionary in _desktop.finish_starts(feeds.clients,windows,reliable,active):
+        if entry.focus and belongs(entry.window,computer):
+            remember_focus(active)
+        elif sessions.remember(entry.window,false): changed = true
     if changed: desk.app.db.remember(true)
 
 func poll() -> void:
@@ -738,21 +693,16 @@ func poll() -> void:
     if now < _next_check: return
     _next_check = now + 125
     native_windows.poll()
-    if _starting: _remember_starts()
-    for id: int in feeds.clients:
-        var info: Dictionary = feeds.info(id)
-        var ended: bool = info.get("state") in ["closed", "error"]
-        if native_windows.pictures.has(id):
-            if ended: native_windows.forget(id)
-            continue
-        if ended:
-            var focused: bool = showing and desk.mode == desk.Mode.USE and desk.selected == id
-            if focused or (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
-                _removed(id)
-            continue
-        if info.get("minimized",false) and not hidden(id): minimize(id)
-        _desktop.observe(id, info.get("token",""), info.get("suspended", false),
-            info.get("title",""), Apps.presentation_kind(info))
+    if _desktop.has_starts(): _remember_starts()
+    var effects: Dictionary = _desktop.poll_clients(feeds.clients,native_windows.pictures)
+    for id: int in effects:
+        match effects[id]:
+            "forget_picture": native_windows.forget(id)
+            "minimize": minimize(id)
+            "remove":
+                var focused: bool = showing and desk.mode == desk.Mode.USE and desk.selected == id
+                if focused or (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
+                    _removed(id)
     if _desktop.changed(desk.app.modules.crew.app_revision):
         window_session.capture()
         dock.refresh()

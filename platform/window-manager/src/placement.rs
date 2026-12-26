@@ -10,6 +10,8 @@ use super::workspaces::Page;
 mod bindings;
 mod session;
 
+pub(super) use bindings::instance;
+
 #[cfg(test)]
 mod tests;
 

@@ -402,13 +402,12 @@ func _client_fullscreen(id: int) -> void:
     if desk.feeds.active != id: return
     # A modifier already sent to this app must not turn F11 into Ctrl+F11.
     desk._blur()
-    desk._keyboard = desk.feeds.focus(id)
-    if not desk._keyboard: return
+    if not desk.focus_client(id): return
     _send_app_key(id,KEY_F11)
 
 
 func _send_app_key(id: int, code: Key) -> void:
-    var modifiers := [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META].filter(func(mod): return desk._pressed_keys.has(mod))
+    var modifiers := [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META].filter(func(mod): return desk.client_key_down(mod))
     var key := InputEventKey.new()
     for mod in modifiers:
         key.keycode = mod

@@ -3,10 +3,59 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
+use super::launch::{Intent, Launch, Running};
 use super::{CloseStatus, Observation, Page, Profile, Resume, Sessions, Target, Window};
 
 fn app(instance: i64) -> Profile {
     Profile::new("editor".into(), instance).unwrap()
+}
+
+#[test]
+fn exact_launch_never_substitutes_a_live_profile_or_reuses_a_child_before_its_root() {
+    let mut live = Running::default();
+    live.observe(2, "first-child".into(), true);
+    live.observe(2, "second-child".into(), true);
+    let activate = |windows: &Running| windows.resolve(Intent::Activate, Some(2), [app(3)].into_iter());
+    assert_eq!(activate(&live), Some(Launch::Focus("first-child".into())));
+    live.observe(2, "root".into(), false);
+    live.observe(2, "last-child".into(), true);
+    assert_eq!(activate(&live), Some(Launch::Focus("root".into())));
+    assert_eq!(
+        live.resolve(Intent::Deliver, Some(2), std::iter::empty()),
+        Some(Launch::Forward("root".into(), 2))
+    );
+    assert_eq!(
+        live.resolve(Intent::Activate, Some(1), [app(2)].into_iter()),
+        Some(Launch::Start(1))
+    );
+}
+
+#[test]
+fn recent_launch_prefers_open_profiles_before_restoring_an_absent_one() {
+    let mut live = Running::default();
+    let recent = || [app(5), app(2), app(3)].into_iter();
+    assert_eq!(live.resolve(Intent::Activate, None, std::iter::empty()), Some(Launch::Start(0)));
+    assert_eq!(live.resolve(Intent::Activate, None, recent()), Some(Launch::Start(5)));
+    live.observe(1, "unlisted".into(), false);
+    assert_eq!(
+        live.resolve(Intent::Activate, None, recent()),
+        Some(Launch::Focus("unlisted".into()))
+    );
+    live.observe(3, "older".into(), false);
+    live.observe(2, "newer".into(), false);
+    assert_eq!(live.resolve(Intent::Activate, None, recent()), Some(Launch::Focus("newer".into())));
+}
+
+#[test]
+fn separate_launch_fills_holes_without_wrapping_occupied_profiles() {
+    let mut live = Running::default();
+    for number in [0, 1, 3, 4, i64::MAX] {
+        live.observe(number, number.to_string(), false);
+    }
+    let separate = |start| live.resolve(Intent::Separate, start, [app(3)].into_iter());
+    assert_eq!(separate(None), Some(Launch::Start(2)));
+    assert_eq!(separate(Some(3)), Some(Launch::Start(5)));
+    assert_eq!(separate(Some(i64::MAX)), None);
 }
 
 fn window(instance: i64, page: i64) -> Window {

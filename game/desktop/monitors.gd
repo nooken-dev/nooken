@@ -26,16 +26,19 @@ var panel_transition := PanelTransition.new()
 var layout := preload("res://desktop/monitor_layout.gd").new()
 var close_up := true
 
-var _keyboard := false
-var _pending_focus := false
-var _return_token := ""
+# The public island trial has no desktop seat. No input state is simulated there.
+var _client_input = ClassDB.instantiate(&"LandsideAppInput") if ClassDB.class_exists(&"LandsideAppInput") else null
+var _keyboard: bool:
+    get: return _client_input != null and _client_input.keyboard()
+var _pending_focus: bool:
+    get: return _client_input != null and _client_input.pending()
 var _settings_screen := ""
-var _held := 0
-var _pressed_keys := {}
-var _last_pixel := Vector2i.ZERO
-var _left_press_at := Vector2.ZERO
-var _last_app_pointer := Vector2.ZERO
+var _held: int:
+    get: return _client_input.held() if _client_input else 0
+var _last_pixel: Vector2i:
+    get: return _client_input.pixel() if _client_input else Vector2i.ZERO
 var _mac_hover := -1
+var _picker
 var _saved := {}
 var _spatial_equipment: Callable
 var _spatial_view := false
@@ -102,9 +105,23 @@ func is_focused() -> bool:
 func app_has_keyboard() -> bool:
     return mode == Mode.USE and _keyboard and feeds.active == selected
 
+func focus_client(id: int, starting := false, resizing := false) -> bool:
+    if not _client_input.request(starting, resizing): return false
+    var accepted: bool = feeds.focus(id)
+    _client_input.focused(accepted)
+    return accepted
+
 func restore_launcher_input() -> void:
-    _pending_focus = feeds.info(selected).get("state") == "starting" or flat.resizing()
-    if not _pending_focus: _keyboard = feeds.focus(selected)
+    focus_client(selected, feeds.info(selected).get("state") == "starting", flat.resizing())
+
+func remember_client(token: String) -> void:
+    if _client_input: _client_input.remember(token)
+
+func client_key_down(code: int) -> bool:
+    return _client_input != null and _client_input.key_down(code)
+
+func has_client_keys() -> bool:
+    return _client_input != null and _client_input.any_key()
 
 func cancel_workspace_input() -> bool:
     return workspace.dock.dismiss() or workspace.cancel_preview() or (flat.visible and flat.cancel())
@@ -139,20 +156,21 @@ func _focus_out() -> void:
         token = feeds.info(selected).get("token","")
     if panel_transition.returning(): panel_transition.complete()
     _blur()
-    _return_token = token
+    remember_client(token)
 
 func _focus_in() -> void:
-    var token := _return_token
-    _return_token = ""
-    if not token or mode != Mode.USE or app.mode: return
+    if not _client_input: return
+    if mode != Mode.USE or app.mode:
+        remember_client("")
+        return
     var info: Dictionary = feeds.info(selected)
-    if info.get("token") != token or info.get("minimized",false): return
-    if workspace and (workspace.palette.visible or workspace.hidden(selected) or not workspace.belongs(info,workspace.computer)): return
-    _pending_focus = info.state == "starting" or flat.resizing()
-    if not _pending_focus: _keyboard = feeds.focus(selected)
+    var available: bool = not info.get("minimized", false)
+    if workspace:
+        available = available and not workspace.palette.visible and not workspace.hidden(selected) and workspace.belongs(info, workspace.computer)
+    if _client_input.restore(info.get("token", ""), available):
+        focus_client(selected, info.get("state") == "starting", flat.resizing())
 
 func _blur(keep_transition := false) -> void:
-    _return_token = ""
     if not keep_transition: panel_transition.finish()
     spatial.clear()
     if workspace:
@@ -160,12 +178,8 @@ func _blur(keep_transition := false) -> void:
         workspace.cancel_preview()
         workspace.dock.dismiss()
     flat.cancel()
-    if _keyboard or _held:
+    if _client_input and _client_input.blur():
         feeds.blur()
-    _keyboard = false
-    _pending_focus = false
-    _held = 0
-    _pressed_keys.clear()
     lens.hold(false)
 
 func wearing_visor() -> bool:
@@ -345,8 +359,7 @@ func _process(dt: float) -> void:
             if close_up and not workspace:
                 flat.refresh(screen, info)
             if _pending_focus and screen.state == "live" and not flat.resizing():
-                _pending_focus = false
-                _keyboard = feeds.focus(selected)
+                focus_client(selected)
             elif (_keyboard and feeds.active != selected) or screen.state not in ["starting", "live"]:
                 _blur()
         controls.tick(dt, info, _keyboard)
@@ -618,24 +631,20 @@ func _focus_screen(id: int, near_view: bool, from_panel: bool) -> void:
         refresh_surfaces()
     else:
         controls.focus_bar(info)
-    _pending_focus = info.get("state") == "starting"
-    if info.get("state") == "live":
-        _keyboard = feeds.focus(id)
+    if info.get("state") in ["starting", "live"]:
+        focus_client(id, info.state == "starting")
 
 func await_resize() -> void:
     var resume := _keyboard or _pending_focus
     _blur()
-    _pending_focus = resume
+    if resume: _client_input.request(false, true)
 
 func point_for(id: int, pixel: Vector2) -> Vector2:
     if workspace and workspace.showing and workspace.views.has(id) and workspace.views[id].visible:
         return workspace.views[id].point_for(pixel)
     if flat.id == id:
         return flat.point_for(pixel)
-    var screen := screens[id]
-    var uv := (pixel + Vector2(.5, .5) - Vector2(screen.region.position)) / Vector2(screen.region.size)
-    var xy := (uv - Vector2(.5, .5)) * screen.content
-    return get_viewport().get_camera_3d().unproject_position(screen.to_global(Vector3(xy.x, -xy.y, 0.)))
+    return get_viewport().get_camera_3d().unproject_position(screens[id].point_for(pixel))
 
 func ray_at(point: Vector2) -> Dictionary:
     if workspace and workspace.showing: return workspace.hit(point)
@@ -647,18 +656,12 @@ func ray_at(point: Vector2) -> Dictionary:
     var camera := get_viewport().get_camera_3d()
     var origin := camera.project_ray_origin(point)
     var direction := camera.project_ray_normal(point)
-    var best := {}
-    var distance := camera.far
-    var front := false
+    if not _picker: _picker = ClassDB.instantiate(&"LandsideMonitorPicker")
+    _picker.begin(origin, direction, camera.near, camera.far, mode in [Mode.WALK, Mode.EDIT])
     for screen: Surface in screens.values():
-        if not screen.visible or screen.area != app.db.area:
-            continue
-        var hit := screen.ray(origin, direction, false, mode in [Mode.WALK, Mode.EDIT])
-        if not hit or hit.distance < camera.near or hit.distance >= camera.far: continue
-        if not best or (screen.foreground and not front) or (screen.foreground == front and hit.distance < distance):
-            best = hit
-            distance = hit.distance
-            front = screen.foreground
+        if screen.visible and screen.area == app.db.area:
+            screen.consider(_picker)
+    var best: Dictionary = _picker.finish()
     if best and not lens.current and not screens[best.id].foreground:
         # The island uses transformed prop bounds instead of physics bodies.
         # An occluding desk or wall must receive the ordinary game click.
@@ -666,7 +669,7 @@ func ray_at(point: Vector2) -> Dictionary:
         if app.stage.boxes.has(prop):
             var box: Dictionary = app.stage.boxes[prop]
             var inv: Transform3D = box.inv
-            if box.box.intersects_segment(inv * origin, inv * (origin + direction * distance)) != null:
+            if box.box.intersects_segment(inv * origin, inv * (origin + direction * best.distance)) != null:
                 return {}
     return best
 
@@ -755,10 +758,10 @@ func _handle(event: InputEvent) -> bool:
         if mode == Mode.USE:
             # E and Enter can open a screen. Their unmatched releases, and
             # releases after a focus change, must stay out of the new window.
-            if _keyboard and (event.pressed or _pressed_keys.erase(code)):
+            if _client_input.allows_key(code, event.pressed):
                 if feeds.key(selected, event):
                     if event.pressed:
-                        _pressed_keys[code] = true
+                        _client_input.pressed(code)
                 elif event.pressed:
                     controls.warning("This shortcut is unavailable inside the screen.")
             return true
@@ -826,7 +829,7 @@ func _handle(event: InputEvent) -> bool:
     return false
 
 func take_client_window_move() -> void:
-    if (_held != MOUSE_BUTTON_MASK_LEFT or not app_has_keyboard()
+    if (not app_has_keyboard() or not _client_input.movable(selected)
         or not flat.is_visible_in_tree() or flat.id != selected or panel_transition.visible):
         return
     if flat._frameless and (not workspace or not workspace.can_restore_drag(selected)):
@@ -837,85 +840,75 @@ func take_client_window_move() -> void:
     var release := InputEventMouseButton.new()
     release.button_index = MOUSE_BUTTON_LEFT
     if not feeds.pointer(selected, release, _last_pixel): return
+    var transfer: Dictionary = _client_input.take_move(selected)
+    if not transfer: return
     feeds.cursor.leave()
-    _held = 0
     lens.hold(false)
-    flat.begin_drag(_left_press_at * flat.density, Vector2.ZERO, MOUSE_BUTTON_LEFT)
-    flat._motion(_last_app_pointer * flat.density)
+    flat.begin_drag(transfer.press * flat.density, Vector2.ZERO, MOUSE_BUTTON_LEFT)
+    flat._motion(transfer.point * flat.density)
 
 func _app_input(event: InputEventMouse, hit := {}, projected := false) -> bool:
-    var grabbed: bool = _held != 0 and flat.visible and feeds.nested
-    if _held:
-        if not projected:
-            if flat.visible:
-                hit = flat.hit(event.position, true)
-            else:
-                var camera := get_viewport().get_camera_3d()
-                hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
-        if hit.is_empty() or (hit.pixel.x < 0 and not grabbed):
-            hit = {"id":selected, "pixel":_last_pixel}
-    elif not projected:
-        hit = ray_at(event.position)
+    var held := _held
+    var grabbed: bool = held != 0 and flat.visible and feeds.nested
+    if not projected:
+        if not held:
+            hit = ray_at(event.position)
+        elif flat.visible:
+            hit = flat.hit(event.position, true)
+        else:
+            var camera := get_viewport().get_camera_3d()
+            hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
     var button := event as InputEventMouseButton
     var pressed := button != null and button.pressed
-    if not hit or hit.id != selected:
-        if pressed:
-            if hit:
-                focus_screen(hit.id, close_up)
-            elif not app.work_focus.active:
-                _return_to_island()
-        return button != null
-    if (hit.pixel.x < 0 and not grabbed) or screens[selected].state != "live":
-        return button != null
-    var bit := 0
-    if button:
-        if button.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2]:
-            bit = 1 << (button.button_index - 1)
-        if not pressed and not (_held & bit):
+    var index := button.button_index if button else MOUSE_BUTTON_NONE
+    var pixel: Vector2i = hit.get("pixel", Vector2i(-1, -1))
+    var action: String = _client_input.pointer(selected, hit.get("id", -1), pixel, index, pressed,
+        screens.has(selected) and screens[selected].state == "live", grabbed)
+    match action:
+        "Ignore": return false
+        "Consume": return true
+        "Select":
+            focus_screen(hit.id, close_up)
             return true
-        if pressed and not _keyboard:
-            _keyboard = feeds.focus(selected)
-            if not _keyboard:
+        "Outside":
+            if not app.work_focus.active: _return_to_island()
+            return true
+        "Captured": pixel = _last_pixel
+        "Activate":
+            if not focus_client(selected):
                 controls.warning(feeds.last_problem if feeds.last_problem else "Can’t focus this window. Choose the app again with F8.")
                 return true
-    if _keyboard:
-        _last_pixel = hit.pixel
-        _last_app_pointer = event.position
-        var sent := false
-        var left_drag: bool = not projected and feeds.nested and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
-        var copying := false
-        if left_drag and workspace and (not button or (not pressed and button.button_index == MOUSE_BUTTON_LEFT)):
-            var other: Dictionary = ray_at(event.position)
-            if other and other.id != selected and other.get("inside",true) and other.pixel.x>=0:
-                var result: int = feeds.native.desktop_drag_to(selected,other.id,other.pixel,button != null)
-                sent = result != 0
-                if sent: feeds.cursor.track(selected)
-                if result == 2 and button:
-                    workspace.native_windows.focus_drop.call_deferred(selected,other.id,feeds.info(other.id).token)
-            elif not other and feeds.cursor.can_drop_on_island and not workspace.dock.accepts(event) and not controls.accepts(event):
-                copying = app.app_content_drag(selected,event.position,button != null)
-                sent = copying
-                if sent: feeds.cursor.track(selected)
-        if not sent: sent = feeds.pointer(selected, event, _last_pixel)
-        if sent and not button and OS.get_name() == "macOS":
-            _mac_hover = selected
-        if sent and left_drag and not button: feeds.cursor.drag_motion(event.position,copying)
-        if pressed and sent:
-            _held |= bit
-            if bit == MOUSE_BUTTON_MASK_LEFT: _left_press_at = event.position
-        elif button and not pressed:
-            if left_drag and button.button_index == MOUSE_BUTTON_LEFT and workspace:
-                if grabbed and feeds.cursor._drag_revision and not copying:
-                    workspace.native_windows.released(selected,event.position)
-                feeds.cursor.end_drag()
-            _held &= ~bit
-        if button:
-            lens.hold(_held != 0)
-            # Keep the projected hit target still through a click or drag.
-            if projected: panel_transition.hold(_held != 0)
-        if not sent and pressed:
-            controls.warning("Can’t send input to this window.")
-    return button != null or _held != 0
+
+    var sent := false
+    var left_drag: bool = not projected and feeds.nested and held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
+    var copying := false
+    if left_drag and workspace and (not button or (not pressed and index == MOUSE_BUTTON_LEFT)):
+        var other: Dictionary = ray_at(event.position)
+        if other and other.id != selected and other.get("inside",true) and other.pixel.x>=0:
+            var result: int = feeds.native.desktop_drag_to(selected,other.id,other.pixel,button != null)
+            sent = result != 0
+            if sent: feeds.cursor.track(selected)
+            if result == 2 and button:
+                workspace.native_windows.focus_drop.call_deferred(selected,other.id,feeds.info(other.id).token)
+        elif not other and feeds.cursor.can_drop_on_island and not workspace.dock.accepts(event) and not controls.accepts(event):
+            copying = app.app_content_drag(selected,event.position,button != null)
+            sent = copying
+            if sent: feeds.cursor.track(selected)
+    if not sent: sent = feeds.pointer(selected, event, pixel)
+    if sent and not button and OS.get_name() == "macOS":
+        _mac_hover = selected
+    if sent and left_drag and not button: feeds.cursor.drag_motion(event.position,copying)
+    if left_drag and not pressed and index == MOUSE_BUTTON_LEFT and workspace:
+        if grabbed and feeds.cursor._drag_revision and not copying:
+            workspace.native_windows.released(selected,event.position)
+        feeds.cursor.end_drag()
+    held = _client_input.delivered(selected, index, pressed, sent, event.position, pixel)
+    if button:
+        lens.hold(held != 0)
+        if projected: panel_transition.hold(held != 0)
+    if not sent and pressed:
+        controls.warning("Can’t send input to this window.")
+    return button != null or held != 0
 
 func edit() -> void:
     if not wearing_visor() or not screens.has(selected): return
@@ -971,8 +964,8 @@ func _edit_input(event: InputEventMouse) -> bool:
         var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
         if event.shift_pressed:
             var screen := screens[selected]
-            var arm := screen.global_position - lens.global_position
-            screen.global_position = lens.global_position + arm.normalized() * clampf(arm.length() - direction * .38, .9, 60.)
+            screen.global_position = ClassDB.class_call_static(&"LandsideSpatialGesture", &"depth_step",
+                screen.global_position, lens.global_position, direction > 0.)
         else:
             layout.resize(direction)
     elif hit:

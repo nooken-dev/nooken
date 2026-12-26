@@ -171,6 +171,12 @@ func _fit() -> void:
     content = _surface.content()
     panel.mesh.size = content
 
+func point_for(pixel: Vector2) -> Vector3:
+    return to_global(_surface.local_point(pixel))
+
+func consider(picker) -> void:
+    picker.consider(id, _surface, global_transform, foreground)
+
 func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:
     return _surface.ray(id, global_transform, origin, direction, drag, two_sided)
 

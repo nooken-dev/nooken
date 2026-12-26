@@ -1,5 +1,6 @@
 //! Godot boundary for the desktop. Operations mutate only data or return scene instructions.
 
+mod clients;
 mod exposure;
 mod layout;
 mod roster;
@@ -29,6 +30,8 @@ struct LandsideDesktop {
     projection: Option<Projection>,
     /// Compare typed window records without serializing them into a string every poll.
     membership: Membership,
+    /// Pending starts follow the launch token if a screen is recycled.
+    starts: Vec<clients::Start>,
 }
 
 /// Convert a missing internal selection to Godot's conventional negative slot.

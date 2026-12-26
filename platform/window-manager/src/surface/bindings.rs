@@ -4,8 +4,10 @@ use godot::builtin::{Array, Basis, PackedVector2Array, Rect2i, Transform3D, VarD
 use godot::prelude::{GodotClass, ToGodot, Variant, godot_api};
 
 use super::camera::{Flight, Lens};
-use super::hit::Hit;
+use super::hit::{Hit, Picker};
 use super::{MAX_SCALE, MAX_TILT, MIN_SCALE, PIXELS_PER_METRE, RIM, SIZE, Screen, limited_scale, source_rect, upright_angles};
+use crate::geometry::Slot;
+use godot::prelude::Gd;
 
 /// Physical opening and active crop of one in-world monitor.
 #[derive(GodotClass)]
@@ -77,24 +79,73 @@ impl LandsideMonitorSurface {
             .map_or_else(Variant::nil, |pose| pose.to_variant())
     }
 
+    /// Recover the local center of a client pixel for programmatic pointer input.
+    #[func]
+    fn local_point(&self, pixel: Vector2) -> Vector3 {
+        self.screen.local_point(pixel)
+    }
+
     /// Map a world ray to the original image or an inert part of the case.
     #[func]
     fn ray(&self, identifier: i64, pose: Transform3D, origin: Vector3, direction: Vector3, drag: bool, two_sided: bool) -> VarDictionary {
-        let missing = Vector2i::new(-1, -1);
-        match self.screen.ray(pose, origin, direction, drag, two_sided) {
-            None => VarDictionary::new(),
-            Some(Hit::Case { distance }) => vdict! {
-                "id" => identifier, "distance" => distance, "uv" => Vector2::ZERO, "pixel" => missing, "inside" => false, "case" => true,
-            },
-            Some(Hit::Front {
-                distance,
-                uv,
-                inside,
-                pixel,
-            }) => vdict! {
-                "id" => identifier, "distance" => distance, "uv" => uv, "pixel" => pixel.unwrap_or(missing), "inside" => inside,
-            },
+        describe(identifier, self.screen.ray(pose, origin, direction, drag, two_sided))
+    }
+}
+
+/// Reuse the same result schema for captured drags and normal picks.
+fn describe(identifier: i64, hit: Option<Hit>) -> VarDictionary {
+    let missing = Vector2i::new(-1, -1);
+    match hit {
+        None => VarDictionary::new(),
+        Some(Hit::Case { distance }) => vdict! {
+            "id" => identifier, "distance" => distance, "uv" => Vector2::ZERO, "pixel" => missing, "inside" => false, "case" => true,
+        },
+        Some(Hit::Front {
+            distance,
+            uv,
+            inside,
+            pixel,
+        }) => vdict! {
+            "id" => identifier, "distance" => distance, "uv" => uv, "pixel" => pixel.unwrap_or(missing), "inside" => inside,
+        },
+    }
+}
+
+/// Pick one winner before crossing back to Godot.
+#[derive(GodotClass)]
+#[class(init, base = RefCounted)]
+struct LandsideMonitorPicker {
+    /// Empty outside the synchronous ray query.
+    query: Option<Picker>,
+}
+
+#[godot_api]
+impl LandsideMonitorPicker {
+    /// Use camera bounds for every candidate.
+    #[func]
+    fn begin(&mut self, origin: Vector3, direction: Vector3, near: real, far: real, two_sided: bool) {
+        self.query = Some(Picker::new(origin, direction, near, far, two_sided));
+    }
+
+    /// A visible case and its physical transform. No reference persists beyond this call.
+    #[func]
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "Godot #[func] supplies an owned handle to the monitor state"
+    )]
+    fn consider(&mut self, identifier: i64, monitor: Gd<LandsideMonitorSurface>, pose: Transform3D, foreground: bool) {
+        if let (Some(query), Some(slot)) = (self.query.as_mut(), Slot::new(identifier)) {
+            query.consider(slot, &monitor.bind().screen, pose, foreground);
         }
+    }
+
+    /// Allocate a result only after selection.
+    #[func]
+    fn finish(&mut self) -> VarDictionary {
+        self.query
+            .take()
+            .and_then(|query| query.closest())
+            .map_or_else(VarDictionary::new, |(slot, hit)| describe(slot.number(), Some(hit)))
     }
 }
 

@@ -28,7 +28,7 @@ pub(super) fn integer(value: &Variant) -> Option<i64> {
 }
 
 /// Missing instance numbers in older profiles refer to the primary application.
-pub(super) fn instance(info: &VarDictionary) -> Option<i64> {
+pub(crate) fn instance(info: &VarDictionary) -> Option<i64> {
     info.get("instance")
         .map_or(Some(0), |value| integer(&value))
         .filter(|instance| *instance >= 0)

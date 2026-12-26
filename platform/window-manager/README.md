@@ -12,8 +12,8 @@ The same Rust crate runs inside the [Linux bridge](../linux/bridge/), [native Wi
 | Physical work area, gaps and minimums | [geometry](src/geometry.rs), [grid](src/grid.rs), [tiles](src/tiles.rs) |
 | Persistent splits, divider edits and directional neighbors | [dwindle](src/dwindle.rs), [tree](src/dwindle/tree.rs) |
 | Column widths, stacks, scrolling and pan gestures | [scrolling](src/scrolling.rs) |
-| Saved placement and session identity | [placement](src/placement.rs), [session](src/placement/session.rs) |
-| Desktop keyboard and pointer commands | [commands](src/commands.rs) |
+| Saved placement and session identity | [placement](src/placement.rs), [session](src/placement/session.rs), [launch selection](src/placement/session/launch.rs) |
+| Desktop commands and focus, drag and button ownership | [commands](src/commands.rs), [input](src/input.rs), [capture](src/input/capture.rs) |
 | Frame geometry, grabs, input coordinates and chrome | [interaction](src/interaction.rs) |
 | Window and column motion | [motion](src/motion.rs) |
 | Real outputs, companion windows and presentation | [companion](src/companion.rs), [direct](src/direct.rs), [Sway output service](../linux/desktop/outputs/) |

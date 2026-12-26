@@ -3,7 +3,8 @@
 use godot::builtin::math::ApproxEq;
 use godot::builtin::{Basis, EulerOrder, Rect2i, Transform3D, Vector2, Vector2i, Vector3};
 
-use super::hit::Hit;
+use super::hit::{Hit, Picker};
+use crate::geometry::Slot;
 use super::{MAX_TILT, RIM, SIZE, Screen, limited_scale, source_rect, upright_angles};
 
 /// Simulate a captured desktop app whose top rows contain a native caption.
@@ -164,4 +165,37 @@ fn projection_preserves_every_view_ray_and_ends_on_departure() {
     assert!(screen.recall.is_some());
     assert_eq!(screen.projection(pose, camera, 0.05, false), None);
     assert_eq!(screen.projection(pose, Transform3D::IDENTITY, 0.05, false), None);
+}
+
+#[test]
+fn native_pixels_roundtrip_through_the_screen_plane_even_when_letterboxed() {
+    let mut screen = client();
+    screen.fit(screen.source, Vector2::new(1.7, 3.9), false);
+    for x in [3, 4, 320, 641, 642] {
+        for y in [32, 33, 180, 390, 391] {
+            let expected = Vector2i::new(x, y);
+            let local = screen.local_point(expected.to_vector2());
+            let hit = screen.ray(Transform3D::IDENTITY, local + Vector3::BACK, Vector3::FORWARD, false, false);
+            assert!(matches!(hit, Some(Hit::Front { inside:true, pixel:Some(pixel), .. }) if expected == pixel));
+        }
+    }
+}
+
+#[test]
+fn picking_respects_clips_and_draw_order_and_favors_the_nearest_foreground_screen() {
+    let screen = client();
+    let pose = |distance| Transform3D::new(Basis::IDENTITY, Vector3::FORWARD * distance);
+    let slot = |number| Slot::new(number).unwrap();
+    let mut query = Picker::new(Vector3::ZERO, Vector3::FORWARD, 0.05, 10.0, false);
+    query.consider(slot(1), &screen, pose(0.04), false);
+    query.consider(slot(2), &screen, pose(10.0), true);
+    assert!(query.closest().is_none());
+    query.consider(slot(3), &screen, pose(0.05), false);
+    query.consider(slot(4), &screen, pose(0.05), false);
+    assert_eq!(query.closest().unwrap().0, slot(3));
+    query.consider(slot(5), &screen, pose(9.0), true);
+    query.consider(slot(6), &screen, pose(4.0), true);
+    query.consider(slot(7), &screen, pose(0.1), false);
+    query.consider(slot(8), &screen, pose(4.0), true);
+    assert_eq!(query.closest().unwrap().0, slot(6));
 }

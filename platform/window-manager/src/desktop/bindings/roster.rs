@@ -1,8 +1,9 @@
 //! Connection order, per-computer preferences and the dock's change detector.
 
-use godot::builtin::{Array, Dictionary, GString};
+use godot::builtin::{Array, Dictionary, GString, VarDictionary};
 use godot::prelude::godot_api;
 
+use super::clients::{flag, text};
 use super::{LandsideDesktop, Slot, number};
 use crate::desktop::{available, preferred};
 
@@ -165,16 +166,40 @@ impl LandsideDesktop {
         }
     }
 
-    /// Compare one live application with the corresponding entry from the last poll.
+    /// Inspect all clients in a single crossing. Only changes that require
+    /// scene or broker effects are returned to Godot. Pictures have no dock row.
     #[func]
-    fn observe(&mut self, identifier: i64, token: GString, suspended: bool, title: GString, kind: GString) {
-        self.membership.observe(Entry {
-            identifier,
-            token,
-            suspended,
-            title,
-            kind,
-        });
+    #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives owned dictionary handles")]
+    fn poll_clients(&mut self, clients: VarDictionary, pictures: VarDictionary) -> VarDictionary {
+        let mut effects = VarDictionary::new();
+        for (key, entry) in clients.iter_shared() {
+            let Some(slot) = key.try_to::<i64>().ok().and_then(Slot::new) else {
+                continue;
+            };
+            let Ok(info) = entry.try_to::<VarDictionary>() else { continue };
+            let identifier = slot.number();
+            let picture = pictures.contains_key(identifier);
+            if text(&info, "state").is_some_and(|state| state == "closed" || state == "error") {
+                effects.set(identifier, if picture { "forget_picture" } else { "remove" });
+                continue;
+            }
+            if picture {
+                continue;
+            }
+            let suspended = flag(&info, "suspended");
+            let minimized = flag(&info, "minimized");
+            if minimized && !suspended {
+                effects.set(identifier, "minimize");
+            }
+            self.membership.observe(Entry {
+                identifier,
+                token: text(&info, "token").unwrap_or_default(),
+                suspended: suspended || minimized,
+                title: text(&info, "title").unwrap_or_default(),
+                kind: text(&info, "app_kind").or_else(|| text(&info, "kind")).unwrap_or_default(),
+            });
+        }
+        effects
     }
 
     /// Only the end of a complete poll can detect removal of the last client.

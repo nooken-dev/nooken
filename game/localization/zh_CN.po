@@ -790,8 +790,8 @@ msgstr "瞄准地面"
 msgid "Aim at the table."
 msgstr "瞄准桌边"
 
-msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
-msgstr "控制 HUD、快捷方式网格、应用程序坞和游戏内窗口的动画。可选 \"slide\"、\"center\"、\"edges\"、\"fade\" 或 \"instant\"。\"center\" 和 \"edges\" 使 HUD 图标依次出现。前三种模式会让窗口以轻微缩放动画进入。\"instant\" 还会跳过设置页面切换、宽度变化和 VR 窗口过渡动画。从下次过渡或打开窗口时生效。"
+msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
+msgstr "控制 HUD、快捷方式网格、应用程序坞和游戏内窗口的动画。可选 \"slide\"、\"center\"、\"edges\"、\"fade\" 或 \"instant\"。\"center\" 和 \"edges\" 使 HUD 图标依次出现。前三种模式会让窗口以轻微缩放动画进入。\"instant\" 还会跳过设置页面切换、宽度变化、桌面布局调整、列间滚动和 VR 窗口过渡动画。从下次过渡或打开窗口时生效。"
 
 msgid "Apricot"
 msgstr "杏色"
@@ -886,8 +886,8 @@ msgstr "拖动或按 Alt + ↑ 或 Alt + ↓ 调整顺序。右键点击或按 S
 msgid "Duplicate selection"
 msgstr "复制选中物件"
 
-msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "调整弹窗、菜单翻页和宽度变化、悬停、按下、开关、HUD 显示、小组件切换、手表仪表、程序坞排序、桌面与 VR 窗口过渡、应用启动指示、加载与通知淡入淡出以及打印机线轴转动的时长倍数（0–4）。设为 0 跳过这些动画。倍数为 1.0 时，线轴每三秒转一圈。保存时生效。"
+msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+msgstr "调整弹窗、菜单翻页和宽度变化、悬停、按下、开关、HUD 显示、小组件切换、手表仪表、程序坞排序、桌面布局调整、列间滚动、VR 窗口过渡、应用启动指示、加载与通知淡入淡出以及打印机线轴转动的时长倍数（0–4）。设为 0 跳过这些动画。倍数为 1.0 时，线轴每三秒转一圈。保存时生效。"
 
 msgid "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately."
 msgstr "编号口袋和手持物品所在的屏幕边缘。可选 \"auto\"、\"top\" 或 \"bottom\"。默认值 \"auto\" 将口袋放在程序坞的对侧。程序坞在底部时口袋在顶部，其他情况下口袋在底部。程序坞自动隐藏时仍按其所在位置计算。可在“设置 › 岛屿 HUD”中更改，立即生效。"
@@ -1241,8 +1241,8 @@ msgstr "选择当前建造区域中所有已摆放的物件。可设置组合键
 msgid "Shortcut group"
 msgstr "快捷键分组"
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新，打印机小组件的线轴停止转动。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新，打印机小组件的线轴停止转动。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
 
 msgid "Sunflower"
 msgstr "向日葵"
@@ -2384,8 +2384,8 @@ msgstr "当用特定项目打开“构建器”时,摄像头距离为米, 夹紧
 msgid "Camera distance in meters when opening or resetting the Builder view, clamped to this camera’s zoom limits."
 msgstr "打开或重设构建器视图时的摄像头距离, 被夹在摄像头的缩放限度上。"
 
-msgid "Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately."
-msgstr "摄像头在秒内转换到监视器或安排视图,从0到3,立即为零开关。"
+msgid "Seconds to focus a screen or frame the desk, from 0 to 3, before ui.motion.duration_scale. Applies to the next move. Set to zero to switch the camera immediately. Reduce motion and Instant skip both camera and panel animations."
+msgstr "镜头对准屏幕或取景整个桌面所需的秒数，范围为 0 到 3，之后再应用 ui.motion.duration_scale。下次移动时生效。设为 0 时镜头立即切换。启用“减少动态效果”或“即时”模式会跳过镜头和面板动画。"
 
 msgid "Cancel"
 msgstr "取消"
@@ -7272,8 +7272,8 @@ msgstr "交错时第一个和最后一个 HUD 图标之间的毫秒, 从 0 到 3
 msgid "Milliseconds for the HUD and dock to leave, from 60 to 600 in 10 ms increments."
 msgstr "10米内60到600秒内加薪"
 
-msgid "Milliseconds for the HUD and dock to return or an in-game window to open, from 60 to 600 in 10 ms increments. Game windows also use ui.motion.duration_scale. Changes apply to the next entrance."
-msgstr "HUD 的毫秒, 并停靠以返回或打开一个游戏窗口, 从 10 毫秒递增中 60 到 600 秒。 游戏窗口也使用 ui. move. dudule_ scale。 修改适用于下一个入口。"
+msgid "Milliseconds for the HUD and dock to return, windows to open or settle, and columns to scroll. Default 220, from 60 to 600 in 10 ms increments. Changes apply to the next transition. Game windows also use ui.motion.duration_scale. Direct manipulation follows the pointer."
+msgstr "HUD 和程序坞返回、窗口打开或就位以及列间滚动的时长，单位为毫秒。默认值为 220，范围为 60 到 600，步长为 10 毫秒。下次过渡时生效。游戏窗口也会应用 ui.motion.duration_scale。直接拖动时窗口会跟随指针。"
 
 msgid "Minimize"
 msgstr "最小化"

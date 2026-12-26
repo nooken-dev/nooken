@@ -7,6 +7,7 @@ mod direct;
 mod dwindle;
 mod geometry;
 mod grid;
+mod input;
 mod interaction;
 mod motion;
 mod placement;

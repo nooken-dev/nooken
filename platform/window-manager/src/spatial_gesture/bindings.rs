@@ -217,6 +217,12 @@ impl LandsideSpatialGesture {
         geometry::edge_at(points.as_slice(), at, handle)
     }
 
+    /// Shift-wheel depth adjustment outside a captured pointer drag.
+    #[func]
+    fn depth_step(center: Vector3, eye: Vector3, closer: bool) -> Vector3 {
+        geometry::depth_step(center, eye, closer)
+    }
+
     /// Pixel position to reproject at the current center depth.
     #[func]
     fn nudge(center: Vector2, direction: Vector2, distance: f64, viewport: Rect2) -> Vector2 {

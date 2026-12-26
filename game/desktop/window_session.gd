@@ -6,6 +6,11 @@ var space
 var _session = ClassDB.instantiate(&"LandsideWindowSession")
 
 
+func resolve_launch(kind: String, owner: String, requested: int, extra: bool, args: Dictionary) -> Dictionary:
+    return _session.resolve_launch(kind, requested, extra, args, space.windows_at(owner),
+        space.sessions.recent(space.sessions.app_owner(kind, owner)))
+
+
 func saved_app(owner: String, kind: String, instance: int) -> bool:
     return _session.saved_app(space.sessions.records, owner, kind, instance)
 

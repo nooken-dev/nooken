@@ -6,6 +6,7 @@ use std::time::Duration;
 use super::Page;
 
 mod bindings;
+mod launch;
 
 #[cfg(test)]
 mod tests;

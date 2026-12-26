@@ -795,8 +795,8 @@ msgstr "Apontar para o chão"
 msgid "Aim at the table."
 msgstr "Aponte para a mesa."
 
-msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening."
-msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das janelas do jogo. Use \"slide\", \"center\", \"edges\", \"fade\" ou \"instant\". Em \"center\" e \"edges\", os ícones do HUD aparecem em sequência. Nos três primeiros modos, as janelas entram com uma leve mudança de escala. \"instant\" também pula as transições entre páginas e mudanças de largura das Configurações e a transição das janelas de RV. Vale a partir da próxima transição ou abertura de janela."
+msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
+msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das janelas do jogo. Use \"slide\", \"center\", \"edges\", \"fade\" ou \"instant\". Em \"center\" e \"edges\", os ícones do HUD aparecem em sequência. Nos três primeiros modos, as janelas entram com uma leve mudança de escala. \"instant\" também pula as transições entre páginas e as mudanças de largura das Configurações, as animações de layout da área de trabalho, a rolagem entre colunas e as transições das janelas de RV. Vale a partir da próxima transição ou abertura de janela."
 
 msgid "Apricot"
 msgstr "Damasco"
@@ -891,8 +891,8 @@ msgstr "Arraste ou pressione Alt + ↑ ou Alt + ↓ para reordenar. Clique com o
 msgid "Duplicate selection"
 msgstr "Duplicar seleção"
 
-msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "Multiplicador de duração (0–4) para pop-ups, páginas e larguras dos menus, realce ao passar o cursor, cliques, interruptores, entrada do HUD, transições de widgets, medidores do relógio, reordenação do dock, janelas da área de trabalho e de RV, indicadores de abertura de apps, transições de carregamento e avisos, e giros do carretel da impressora. Zero desativa essas animações. Com 1.0, uma volta leva três segundos. As alterações entram em vigor ao salvar."
+msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
+msgstr "Multiplicador de duração (0–4) para pop-ups, páginas e larguras dos menus, realce ao passar o cursor, cliques, interruptores, entrada do HUD, transições de widgets, medidores do relógio, reordenação do dock, mudanças de layout da área de trabalho, rolagem entre colunas, transições das janelas de RV, indicadores de abertura de apps, transições de carregamento e avisos, e giros do carretel da impressora. Zero desativa essas animações. Com 1.0, uma volta leva três segundos. As alterações entram em vigor ao salvar."
 
 msgid "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately."
 msgstr "Posição dos bolsos numerados e do item na mão. Use \"auto\", \"top\" ou \"bottom\". O padrão \"auto\" usa o lado oposto ao dock. Os bolsos ficam no topo quando o dock está embaixo e, nos outros casos, ficam embaixo. A posição do dock conta mesmo quando ele está oculto. Ajuste em Configurações › HUD da ilha. A mudança é imediata."
@@ -1246,8 +1246,8 @@ msgstr "Seleciona todas as peças colocadas na área de construção atual. Use 
 msgid "Shortcut group"
 msgstr "Grupo de atalhos"
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação e para o carretel da impressora. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação e para o carretel da impressora. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
 
 msgid "Sunflower"
 msgstr "Girassol"
@@ -2389,8 +2389,8 @@ msgstr "Distância da câmera em metros ao abrir o Builder com um item específi
 msgid "Camera distance in meters when opening or resetting the Builder view, clamped to this camera’s zoom limits."
 msgstr "Distância da câmera em metros ao abrir ou redefinir a visão do Construtor, presa aos limites de zoom dessa câmera."
 
-msgid "Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately."
-msgstr "Transição da câmera para uma visualização de monitor ou arranjo em segundos, de 0 a 3. Zero switches imediatamente."
+msgid "Seconds to focus a screen or frame the desk, from 0 to 3, before ui.motion.duration_scale. Applies to the next move. Set to zero to switch the camera immediately. Reduce motion and Instant skip both camera and panel animations."
+msgstr "Tempo em segundos para focar uma tela ou enquadrar a mesa, de 0 a 3, antes de aplicar ui.motion.duration_scale. Vale a partir do próximo movimento. Use zero para mover a câmera imediatamente. Reduzir movimento e Instantâneo desativam as animações da câmera e do painel."
 
 msgid "Cancel"
 msgstr "Cancelar"
@@ -7277,8 +7277,8 @@ msgstr "Milissegundos entre o primeiro e o último ícones HUD quando escalonado
 msgid "Milliseconds for the HUD and dock to leave, from 60 to 600 in 10 ms increments."
 msgstr "Milissegundos para o HUD e doca para sair, de 60 a 600 em incrementos de 10 ms."
 
-msgid "Milliseconds for the HUD and dock to return or an in-game window to open, from 60 to 600 in 10 ms increments. Game windows also use ui.motion.duration_scale. Changes apply to the next entrance."
-msgstr "Milissegundos para o HUD e doca para voltar ou uma janela no jogo para abrir, de 60 a 600 em incrementos de 10 ms. Janelas de jogo também usam ui.motion.duration_scale. As mudanças se aplicam à próxima entrada."
+msgid "Milliseconds for the HUD and dock to return, windows to open or settle, and columns to scroll. Default 220, from 60 to 600 in 10 ms increments. Changes apply to the next transition. Game windows also use ui.motion.duration_scale. Direct manipulation follows the pointer."
+msgstr "Tempo em milissegundos para o HUD e o dock voltarem, as janelas abrirem ou se acomodarem e as colunas rolarem. O padrão é 220, de 60 a 600 em incrementos de 10 ms. Vale a partir da próxima transição. As janelas do jogo também usam ui.motion.duration_scale. Ao arrastar, a janela acompanha o ponteiro."
 
 msgid "Minimize"
 msgstr "Minimizar"
