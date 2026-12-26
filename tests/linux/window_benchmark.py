@@ -82,6 +82,8 @@ def game_run(options, variant, screen, label, hashes):
         sys.executable, "-B", HERE / "window_management.py", "--godot", options.godot,
         "--build", getattr(options, variant), "--out", folder, "--fullscreen", "--screen", str(screen),
     ]
+    if options.cycle_displays:
+        command.append("--cycle-displays")
     if variant == "before":
         command.append("--reference")
     subprocess.run(command, check=True)
@@ -95,7 +97,32 @@ def game_run(options, variant, screen, label, hashes):
         **report["interactive"], "dimensions": report["size"], "checks": report["checks"],
         "configuration": [report[field] for field in ("renderer", "method", "vsync", "quality", "refresh_hz")],
         "transitions": {name: trace["movement"] for name, trace in report["transitions"].items()},
+        "displays": report["displays"], "close_ms": report["close_ms"],
     }
+
+
+def display_times(samples):
+    """Reject any change in direction, monitor size or refresh rate within the comparison."""
+    routes = {
+        tuple((visit["screen"], tuple(visit["size"]), visit["refresh_hz"]) for visit in run["displays"])
+        for pair in samples for run in pair.values()
+    }
+    if len(routes) != 1:
+        raise ValueError("Display route or monitor configuration changed between runs")
+    route = routes.pop()
+    if len(route) < 2 or len({item[0] for item in route}) != len(route):
+        raise ValueError("A complete display cycle must visit each output once")
+    targets = []
+    for index, (screen, size, hz) in enumerate(route):
+        target = {"screen": screen, "size": size, "refresh_hz": hz}
+        for variant in VARIANTS:
+            moves = [pair[variant]["displays"][index] for pair in samples]
+            target[variant] = {
+                **stats(moves, ["move_us"]),
+                "windowed_draws": sum(move["windowed_draws"] for move in moves),
+            }
+        targets.append(target)
+    return targets
 
 
 def pairs(runs):
@@ -125,7 +152,13 @@ def compare(options, builds):
                                       ["intervals", "elapsed_ms", "frame_ms_p95"]) for variant in VARIANTS}
                 for name in samples[0]["after"]["transitions"]
             }
-            report["cases"].append({"screen": screen, "samples": samples, "summary": result, "transitions": movements})
+            case = {"screen": screen, "samples": samples, "transitions": movements}
+            if options.cycle_displays:
+                # Different refresh rates make a single FPS across outputs misleading.
+                case["transfers"] = display_times(samples)
+            else:
+                case["summary"] = result
+            report["cases"].append(case)
     else:
         report.update(mode="compositor", seconds=options.seconds, render_node=options.render_node, runner=digest(BENCHMARK))
         for hz in options.hz:
@@ -157,6 +190,7 @@ def main():
     parser.add_argument("--render-node", default="auto", help="auto, none, or an explicit render node")
     parser.add_argument("--screens", type=int, nargs="+", help="Benchmark the rendered game on these displays instead")
     parser.add_argument("--godot", type=Path, help="Patched Wayland engine when using --screens")
+    parser.add_argument("--cycle-displays", action="store_true", help="Compare transfer times from each selected starting display")
     options = parser.parse_args()
     for group in (options.counts, options.hz, options.screens or []):
         if len(group) != len(set(group)):
@@ -165,6 +199,8 @@ def main():
         parser.error("Use a positive number of runs and at least one second per sample")
     if not all(1 <= count <= 10 for count in options.counts) or not all(30 <= hz <= 240 for hz in options.hz):
         parser.error("Use 1–10 clients and 30–240 Hz")
+    if options.cycle_displays and not options.screens:
+        parser.error("--cycle-displays requires --screens")
     if bool(options.godot) != bool(options.screens) or any(index < 0 for index in options.screens or []):
         parser.error("Supply --godot with one or more nonnegative --screens")
     builds = {variant: identify(getattr(options, variant), variant == "before") for variant in VARIANTS}

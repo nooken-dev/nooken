@@ -60,9 +60,12 @@ On a native Linux machine, install Sway, swaymsg and wtype. The display runner s
 
 ```bash
 python3 tests/linux/window_displays.py "${player[@]}" --measure --out "$qa/outputs"
+python3 tests/linux/window_displays.py "${player[@]}" --video --out "$qa/companion-video"
 python3 tests/linux/window_management.py "${player[@]}" --fullscreen --cycle-displays --out "$qa/crossing"
 python3 tests/linux/window_management.py "${player[@]}" --fullscreen --cycle-displays --video --out "$qa/evidence"
 ```
+
+The first command measures one and two displays at the same game resolution. The second uses grim and FFmpeg to record both private outputs in `window-displays.mp4`. Watch two real clients share a companion, expand and restore, then follow the original client back to the game when the companion disconnects. A black region shows the unavailable output until it reconnects.
 
 The last two commands move only the game across the physical outputs and back. The report includes each transfer's time to the new screen and resolution, the number of intermediate windowed frames, and the pixel the client received. Use `--require-direct-move` with `--cycle-displays` on a host that supports moving fullscreen surfaces directly. Use the default mode to test the older engine path. The video pass produces `window-management.mp4` from game viewport images. It never captures the login desktop. Keep the recording separate from timing runs because frame readback costs time.
 
@@ -75,6 +78,7 @@ pair=(--before "$before" --after "$qa/build")
 python3 tests/linux/window_layout_benchmark.py "${pair[@]}" --godot "$GODOT" --out "$qa/layouts"
 python3 tests/linux/window_benchmark.py "${pair[@]}" --counts 1 3 10 --hz 60 144 --runs 6 --seconds 8 --out "$qa/gtk"
 python3 tests/linux/window_benchmark.py "${pair[@]}" --godot "$GODOT" --screens 0 1 --runs 4 --out "$qa/fullscreen"
+python3 tests/linux/window_benchmark.py "${pair[@]}" --godot "$GODOT" --screens 0 --cycle-displays --runs 4 --out "$qa/transfers"
 ```
 
 Compare median values and ranges across alternating pairs. CPU percentages measure compositor process time relative to one core. Changed-poll durations measure the host call that produced a new client frame. Game intervals measure draws and include animation work. Neither measurement establishes physical scanout or input-to-photon latency. Retain the raw samples and hashes in the output directories when investigating an outlier.

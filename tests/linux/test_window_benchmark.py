@@ -98,9 +98,27 @@ class Measurements(unittest.TestCase):
             folder = Path(directory)
             report = {"screen": 0, "capture": False, "motion": "normal", "sha256": {"bridge": "other"}}
             (folder / "metrics.json").write_text(json.dumps(report))
-            options = argparse.Namespace(out=folder.parent, godot=folder, before=folder)
+            options = argparse.Namespace(out=folder.parent, godot=folder, before=folder, cycle_displays=False)
             with patch.object(subprocess, "run"), self.assertRaisesRegex(ValueError, "bridge changed"):
                 benchmark.game_run(options, "before", 0, folder.name, {"bridge": "expected"})
+
+    def test_monitor_transfers_are_grouped_by_direction_and_reject_changed_outputs(self):
+        def run():
+            return {"displays": [
+                {"screen": 1, "size": [2560, 1440], "refresh_hz": 60, "move_us": 25000, "windowed_draws": 0},
+                {"screen": 0, "size": [1920, 1080], "refresh_hz": 144, "move_us": 51000, "windowed_draws": 1},
+            ]}
+
+        pairs = [{"before": run(), "after": run()} for _ in range(2)]
+        pairs[1]["after"]["displays"][0]["move_us"] = 27000
+        outbound, inbound = benchmark.display_times(pairs)
+        self.assertEqual(outbound["after"]["move_us"]["median"], 26000)
+        self.assertEqual(inbound["before"]["windowed_draws"], 2)
+        pairs[1]["after"]["displays"][1]["refresh_hz"] = 60
+        with self.assertRaisesRegex(ValueError, "route"):
+            benchmark.display_times(pairs)
+        with self.assertRaisesRegex(ValueError, "complete display cycle"):
+            benchmark.display_times([{"before": {"displays": []}, "after": {"displays": []}}])
 
     def test_display_comparison_requires_the_same_game_surface_and_both_samples(self):
         def line(label, width=1440):
@@ -164,6 +182,35 @@ class SuiteRunner(unittest.TestCase):
 
 
 class Isolation(unittest.TestCase):
+    def test_recording_geometry_is_limited_to_the_private_outputs(self):
+        views = [
+            {"name": name, "active": True, "scale": 1,
+             "rect": {"width": width, "height": height, "x": -width if offset else 0, "y": 0}}
+            for name, (width, height, offset) in displays.OUTPUTS.items()
+        ]
+        main, left = views
+        self.assertEqual(displays.capture_region(views), "-1280,0 2720x900")
+        for wrong in (
+            [main], [left, left], [main, left | {"name": "DP-1"}], [left, main | {"active": False}],
+            [left, main | {"scale": 2}], [left, main | {"rect": main["rect"] | {"width": 1441}}],
+            [left, main | {"rect": main["rect"] | {"x": 1}}], [left, main | {"rect": main["rect"] | {"y": 1}}],
+        ):
+            with self.subTest(outputs=wrong), self.assertRaises(ValueError):
+                displays.capture_region(wrong)
+
+    def test_evidence_recorder_rejects_inherited_and_foreign_sockets_before_capture(self):
+        with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX) as server:
+            root = Path(directory)
+            (root / "run").mkdir()
+            foreign = root / "real-seat"
+            server.bind(str(foreign))
+            (root / "run/alias").symlink_to(foreign)
+            with patch.object(displays.subprocess, "check_output") as query:
+                for extra in ({"WAYLAND_SOCKET": "2"}, {"WAYLAND_DISPLAY": foreign}, {"WAYLAND_DISPLAY": root / "run/alias"}):
+                    with self.subTest(env=extra), self.assertRaisesRegex(ValueError, "Refusing"):
+                        displays.record_outputs(root, extra, None)
+                query.assert_not_called()
+
     def test_inherited_display_fd_and_host_integration_do_not_follow_the_private_seat(self):
         with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX) as server:
             root = Path(directory)

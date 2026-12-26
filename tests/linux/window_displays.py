@@ -6,6 +6,7 @@ outputs. All desktop services use a fresh runtime directory and home.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
 import math
@@ -15,9 +16,10 @@ import re
 import signal
 import subprocess
 import tempfile
+from threading import Event
 import time
 
-from window_management import backend, digest, environment, install_viewers, run_game
+from window_management import backend, digest, encode_video, environment, install_viewers, run_game, timing
 
 
 OUTPUTS = {"HEADLESS-1": (1440, 900, 0), "HEADLESS-2": (1280, 800, 1440)}
@@ -113,13 +115,86 @@ def pacing(transcript):
     return samples
 
 
+def capture_region(outputs):
+    """Only record the two disposable scale-one outputs the game just arranged."""
+    if len(outputs) != len(OUTPUTS) or {item["name"] for item in outputs} != set(OUTPUTS):
+        raise ValueError("Unexpected outputs on the private recording seat")
+    for item in outputs:
+        width, height, _ = OUTPUTS[item["name"]]
+        rect = item["rect"]
+        if not item["active"] or item["scale"] != 1 or (rect["width"], rect["height"]) != (width, height):
+            raise ValueError("The private recording geometry changed")
+    left = min(item["rect"]["x"] for item in outputs)
+    top = min(item["rect"]["y"] for item in outputs)
+    right = max(item["rect"]["x"] + item["rect"]["width"] for item in outputs)
+    bottom = max(item["rect"]["y"] + item["rect"]["height"] for item in outputs)
+    if right - left != sum(size[0] for size in OUTPUTS.values()) or bottom - top != max(size[1] for size in OUTPUTS.values()):
+        raise ValueError("Arrange the private displays side by side before recording")
+    return f"{left},{top} {right - left}x{bottom - top}"
+
+
+def record_outputs(workspace, env, finished):
+    """Read the fixed desktop region while the game moves and recovers a client."""
+    runtime = (workspace / "run").resolve(strict=True)
+    if "WAYLAND_SOCKET" in env or runtime.parent != workspace.resolve():
+        raise ValueError("Refusing a redirected Wayland connection")
+    for key in ("WAYLAND_DISPLAY", "SWAYSOCK"):
+        path = Path(env[key]).resolve(strict=True)
+        if path.parent != runtime or not path.is_socket():
+            raise ValueError("Refusing to record outside the disposable seat")
+    marker = workspace / "capture-outputs"
+    while not marker.is_dir():
+        if finished.wait(0.02):
+            return []
+    outputs = subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], env=env, timeout=5)
+    region = capture_region(json.loads(outputs))
+    frames = workspace / "frames"
+    frames.mkdir()
+    times = []
+    while marker.is_dir() and not finished.is_set():
+        path = frames / f"{len(times)}.jpg"
+        # The inactive portion stays black during disconnect. Do not reframe
+        # around the remaining monitor or change the pace of live gestures.
+        result = subprocess.run(
+            ["grim", "-t", "jpeg", "-q", "94", "-s", "1", "-g", region, path],
+            env=env, capture_output=True, timeout=5,
+        )
+        now = time.monotonic_ns() // 1000
+        if result.returncode:
+            # A disable can invalidate a pending screencopy frame. Bound the
+            # retry to the short interval during which that output disappears.
+            if times and now - times[-1] < 400_000:
+                continue
+            raise RuntimeError(f"Cannot capture the private displays: {result.stderr.decode(errors='replace')}")
+        times.append(now)
+    return times
+
+
+def film(command, workspace, env, destination):
+    """Stop recording before encoding. A failed game must never leave the recorder running."""
+    finished = Event()
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        capture = worker.submit(record_outputs, workspace, env, finished)
+        try:
+            transcript = run_game([*command, "--record-outputs"], env, destination / "game.log", timeout=180)
+        finally:
+            finished.set()
+        times = capture.result()
+    if len(times) < 60:
+        raise RuntimeError("Incomplete recording of the private outputs")
+    encode_video(workspace / "frames", times, destination / "window-displays.mp4")
+    return transcript, timing(times)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", required=True, type=Path, help="Linux --prepare build with PUFFIN_STAGE_QA=1")
     parser.add_argument("--godot", required=True, type=Path, help="Godot 4.8 built with the companion and keyboard focus patches")
     parser.add_argument("--out", required=True, type=Path, help="New results directory")
     parser.add_argument("--drm-device", type=Path, help="Use this GLES2 render node for Sway instead of the default Pixman renderer")
-    parser.add_argument("--measure", action="store_true", help="Report one- and two-output draw cadence")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--measure", action="store_true", help="Report one- and two-output draw cadence")
+    mode.add_argument("--video", action="store_true", help="Use grim and FFmpeg to record both private outputs during a transfer")
     options = parser.parse_args()
     godot = options.godot.resolve(strict=True)
     island = (options.build / "island").resolve(strict=True)
@@ -151,7 +226,10 @@ def main():
                 ]
                 if options.measure:
                     command.append("--measure-displays")
-                transcript = run_game(command, env, options.out / "game.log", timeout=180)
+                if options.video:
+                    transcript, report["capture"] = film(command, workspace, env, options.out)
+                else:
+                    transcript = run_game(command, env, options.out / "game.log", timeout=180)
                 report["checks"] = int(re.search(r"QA checks (\d+) issues 0", transcript)[1])
                 if options.measure:
                     report["pacing"] = pacing(transcript)
