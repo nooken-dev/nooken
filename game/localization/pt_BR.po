@@ -5924,8 +5924,8 @@ msgstr "Nome do host"
 msgid "Hot cocoa"
 msgstr "Cacau quente"
 
-msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Puffin reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
-msgstr "Redes Wi-Fi de hotéis, cafés e escritórios que exigem login em uma página antes de liberar o acesso à internet. Disponível apenas no Linux com NetworkManager. O Puffin consulta a verificação de internet do perfil de Wi-Fi ativo e nunca digita nem armazena dados de login. Intervalo entre verificações de internet, em segundos (2–300). A alteração vale a partir da próxima verificação. Ao entrar em uma rede em Configurações › Conectividade, a verificação também ocorre imediatamente."
+msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgstr "Redes Wi-Fi de hotéis, cafés e escritórios que exigem login em uma página antes de liberar o acesso à internet. Disponível apenas no Linux com NetworkManager. O Landside consulta a verificação de internet do perfil de Wi-Fi ativo e nunca digita nem armazena dados de login. Intervalo entre verificações de internet, em segundos (2–300). A alteração vale a partir da próxima verificação. Ao entrar em uma rede em Configurações › Conectividade, a verificação também ocorre imediatamente."
 
 msgid "Hover and pressed fills on controls that rest on a transparent surface."
 msgstr "Passe o cursor e pressione os controles que repousam em uma superfície transparente."
@@ -11450,8 +11450,8 @@ msgstr "Cria um grupo separado com contorno no dock."
 msgid "Stay here"
 msgstr "Ficar aqui"
 
-msgid "Steel, smoked glass and puffin feathers."
-msgstr "Aço, vidro fumado e penas inchadas."
+msgid "Steel, smoked glass and the Landside gateway."
+msgstr "Aço, vidro fumê e o portal do Landside."
 
 msgid "Step outside"
 msgstr "Sair"

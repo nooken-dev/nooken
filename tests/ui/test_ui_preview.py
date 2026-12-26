@@ -124,6 +124,7 @@ app.pages[dynamic_id] = _plugin
             self.assertIn(ui_preview.theme_variables(self.stock, mode), html)
         self.assertIn(ui_preview.sizes_and_motion(self.stock), html)
         self.assertIn(ui_preview.embedded_asset(ui_preview.ISLAND / "assets/badges/game.svg"), html)
+        self.assertIn(ui_preview.embedded_asset(ui_preview.ISLAND / "assets/art/launch-island.png"), html)
         self.assertNotRegex(html, r"@@[A-Z_]+@@|<!-- BAY_[A-Z_]+ -->")
         self.assertNotRegex(html, r'<script[^>]+src=|<link rel="stylesheet"')
         self.assertNotRegex(html, r"""(?:src=|url\()["']?(?:https?://|\.\./|ui-preview/)""")
@@ -142,6 +143,8 @@ app.pages[dynamic_id] = _plugin
         data = outputs[ui_preview.GENERATED / "game-data.js"]
         self.assertIn('"game": "../game/assets/badges/game.svg"', data)
         self.assertIn('"comets": "ui-preview/assets/moon-comets.webm"', data)
+        self.assertIn('"launchIllustration": "../game/assets/art/launch-island.png"', data)
+        self.assertIn("Warming graphics", data)
         self.assertNotRegex(data, r"data:[^;]+;base64,")
         self.assertIn("data:image/jpeg;base64,", outputs[ui_preview.GENERATED / "sample-photos.js"])
         self.assertIn('<template id="sink-template">', html)

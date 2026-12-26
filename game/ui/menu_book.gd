@@ -6,7 +6,7 @@ signal width_expansion_started(tween: Tween)
 const U := preload("res://ui/paint.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
 const Motion := preload("res://ui/hud_motion.gd")
-const PUFFIN := preload("res://assets/art/menu_puffin.svg")
+const MARK := preload("res://assets/art/landside-mark.png")
 const SETTINGS := {
     "environment": ["Environment", "island"],
     "appearance": ["Appearance", "paint"],
@@ -57,7 +57,7 @@ var _plain := false
 var _stock_plate: StyleBox
 var _plain_plate: StyleBox
 var _ribbon: PanelContainer
-var _puffin: TextureRect
+var _mark: TextureRect
 var _menu_pad: MarginContainer
 var _spread: HBoxContainer
 var _column: VBoxContainer
@@ -479,29 +479,30 @@ func _build_perch() -> void:
     U.glyph(ribbon_row,"settings",U.ICON,U.KEYCAP)
     U.txt(ribbon_row,L10n.text("Settings"),U.TITLE,U.KEYCAP,U.HEAVY)
     _ribbon.rotation_degrees = -2.
-    _puffin = U.texture(self,PUFFIN,0.)
-    _puffin.name = "MenuPuffin"
+    _mark = U.texture(self,MARK,0.)
+    _mark.name = "MenuMark"
     _ribbon.minimum_size_changed.connect(_size_perch)
 
 
 func _size_perch() -> void:
     if size.x <= 0.: return
     var badge := _ribbon.get_combined_minimum_size().max(Vector2(0,U.px(U.HERO)))
-    var bird_width := float(U.px(U.TILE_SM))
+    var side := float(U.px(U.EMBLEM))
+    var gap := float(U.px(U.SM))
     var left := float(U.px(U.SECTION))
-    var ratio := clampf((size.x-left*2.) / (badge.x + bird_width),.1,1.)
+    var ratio := clampf((size.x-left*2.) / (badge.x + gap + side),.1,1.)
     _ribbon.size = badge
     _ribbon.scale = Vector2.ONE * ratio
     _ribbon.pivot_offset = badge * .5
     _ribbon.position = Vector2(left,badge.y * -.22) - badge * .5
     _ribbon.position.x += badge.x * ratio * .5
-    perch_puffin(_puffin,left + badge.x*ratio - bird_width*ratio*.11,bird_width*ratio)
+    place_mark(_mark,left + (badge.x + gap)*ratio,side*ratio)
 
 
-static func perch_puffin(bird: TextureRect, left: float, bird_width: float) -> void:
-    # The wing roots meet the sheet rim at y=66 in the artwork's 118 × 90 viewBox.
-    bird.size = Vector2(118.,90.) * (bird_width/118.)
-    bird.position = Vector2(left, U.px(U.SELECT)*.5 - 66.*bird_width/118.)
+static func place_mark(mark: TextureRect, left: float, side: float) -> void:
+    # Anchor the lower platform of the Landside mark on the sheet rim.
+    mark.size = Vector2.ONE * side
+    mark.position = Vector2(left, U.px(U.SELECT)*.5 - side*.8)
 
 
 func select(key: String, title := "") -> void:
@@ -585,7 +586,7 @@ func _set_chrome(plain: bool) -> void:
         _plain_plate = U.plate(U.PAPER,U.R_GROUP,0,0,0,U.CARD_OUTLINE,U.RULE,true,"dialog")
     sheet.add_theme_stylebox_override("panel",_plain_plate if plain else _stock_plate)
     _ribbon.visible = not plain
-    _puffin.visible = not plain
+    _mark.visible = not plain
 
 
 func _arrange_navigation(mode: String) -> void:

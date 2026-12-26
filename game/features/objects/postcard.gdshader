@@ -5,6 +5,8 @@ shader_type spatial;
 uniform float aspect;
 uniform int scene;
 uniform bool paper;
+// Postcards are composed in sRGB before the shared output conversion.
+uniform sampler2D island : filter_linear_mipmap, repeat_disable;
 
 float fill(float d, float stroke) {
 	return 1.0 - smoothstep(-stroke, stroke, d);
@@ -72,58 +74,6 @@ vec3 lighthouse(vec2 p, float edge, float t) {
 		picture = mix(picture,vec3(.19,.25,.31),fill(max(abs(bird.x)-.043,line),edge));
 	}
 	return picture;
-}
-
-float oval(vec2 p, vec2 centre, vec2 radii, float angle) {
-	vec2 a = p - centre;
-	vec2 q = vec2(a.x*cos(angle)+a.y*sin(angle),a.y*cos(angle)-a.x*sin(angle));
-	return (length(q/radii)-1.)*min(radii.x,radii.y);
-}
-
-vec3 puffin(vec2 uv, float edge) {
-	vec2 p = (uv-.5)*vec2(aspect,1.)+.5;
-	vec3 red = vec3(.968,.307,.19);
-	vec3 saffron = vec3(1.,.679,.212);
-	vec3 navy = vec3(.124,.203,.273);
-	vec3 cream = vec3(1.,.969,.826);
-	vec3 pic = mix(vec3(.375,.784,.862),vec3(.955,.925,.761),smoothstep(-.13,.616,p.y));
-	pic = mix(pic,vec3(1.,.854,.439),fill(length(p-vec2(.826,.213))-.124,edge));
-	pic = mix(pic,cream,fill(cloud((p-vec2(.113,.265))*.68),edge));
-	float shore = .552 + .041*sin(8.3*p.x) + .027*sin(14.*p.x);
-	pic = mix(pic,vec3(.361,.689,.678),fill(shore-p.y,edge));
-	pic = mix(pic,vec3(.168,.611,.754),fill(.641-p.y,edge));
-	float wake = pane(p-vec2(.844,.707),vec2(.11,.011),.009);
-	wake = min(wake,pane(p-vec2(.896,.759),vec2(.062,.01),.009));
-	wake = min(wake,pane(p-vec2(.06,.727),vec2(.049,.011),.01));
-	pic = mix(pic,cream,fill(wake,edge)*.8);
-	// A puffin at the lookout. Dark mantle, cream cheek and two-tone bill.
-	float rock = .943+.035*sin(p.x*8.6)-.068*sin(p.x*3.7);
-	pic = mix(pic,vec3(.219,.421,.372),fill(rock-p.y,edge));
-	float feet = min(oval(p,vec2(.378,.912),vec2(.122,.038),-.04),
-					 oval(p,vec2(.593,.897),vec2(.104,.033),.11));
-	pic = mix(pic,red,fill(feet,edge));
-	float back = oval(p,vec2(.431,.665),vec2(.249,.264),.058);
-	float head = length(p-vec2(.436,.375))-.247;
-	pic = mix(pic,navy,fill(min(back,head),edge));
-	float bib = oval(p,vec2(.496,.654),vec2(.181,.241),-.154);
-	float cheek = oval(p,vec2(.49,.421),vec2(.177,.179),-.15);
-	pic = mix(pic,cream,fill(min(bib,cheek),edge));
-	float wing = oval(p,vec2(.265,.694),vec2(.122,.213),.493);
-	pic = mix(pic,vec3(.183,.286,.359),fill(wing,edge));
-	float feather = oval(p,vec2(.212,.719),vec2(.014,.075),.46);
-	feather = min(feather,oval(p,vec2(.269,.692),vec2(.015,.088),.46));
-	pic = mix(pic,vec3(.274,.408,.465),fill(feather,edge));
-	float bill = oval(p,vec2(.593,.544),vec2(.271,.165),.031);
-	bill = max(bill,max(.59-p.x,p.y-.533+(p.x-.61)*.057));
-	float band = p.x+.06*sin((p.y-.379)*15.);
-	vec3 beak = mix(navy,saffron,smoothstep(.67-edge,.67+edge,band));
-	beak = mix(beak,red,smoothstep(.715-edge,.715+edge,band));
-	pic = mix(pic,beak,fill(bill,edge));
-	pic = mix(pic,saffron,fill(length(p-vec2(.61,.511))-.046,edge));
-	pic = mix(pic,navy,fill(length(p-vec2(.51,.371))-.048,edge));
-	pic = mix(pic,vec3(1.),fill(length(p-vec2(.523,.355))-.014,edge));
-	pic = mix(pic,vec3(1.,.629,.506),fill(oval(p,vec2(.406,.464),vec2(.046,.022),-.01),edge));
-	return pic;
 }
 
 float pine(vec2 p, vec2 foot, float h) {
@@ -197,7 +147,9 @@ void fragment() {
 		picture = mix(picture,vec3(.725,.995,.832),fill(icon,edge));
 	}
 	else if (scene == 4) {
-		picture = puffin(p, edge);
+		vec2 uv = (p - .5) * vec2(aspect, 1.5) + .5;
+		vec4 art = texture(island, uv);
+		picture = mix(vec3(.07,.20,.20), art.rgb, art.a);
 	}
 	else if (scene == 5 || scene == 6) {
 		picture = mountain_lake(p, edge, scene == 6);

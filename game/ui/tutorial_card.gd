@@ -22,7 +22,7 @@ var _meter: ProgressBar
 var _reading: Label
 var _status: HBoxContainer
 var _picture: TextureRect
-var _puffin: TextureRect
+var _mark: TextureRect
 var artwork := preload("res://ui/tutorial_art.gd").new()
 var _gesture: Control
 var _strip: Control
@@ -115,8 +115,8 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     _key = U.key(actions,"",U.FRAME_RIM,U.KEYCAP)
     _action = U.button(actions,"",action,U.ACTIVE,U.ACTIVE_INK,"",U.ACTION)
     _action.name = "TutorialAction"
-    _puffin = U.texture(U.layer(self),Book.PUFFIN,0.)
-    _puffin.name = "TourPuffin"
+    _mark = U.texture(U.layer(self),Book.MARK,0.)
+    _mark.name = "TourMark"
     get_parent().resized.connect(_layout)
     minimum_size_changed.connect(_layout)
     U.watch_palette(self,_layout)
@@ -175,7 +175,7 @@ func _layout() -> void:
     if _side: width = minf(U.px(U.LIMIT)+U.px(U.LARGE), (area.x-U.px(U.BOOK_WIDTH))*.5-margin*2.)
     size = Vector2(minf(width,area.x-margin*2.),0.)
     position = Vector2(area.x-margin-size.x,(area.y-size.y)*.5) if _side else Vector2((area.x-size.x)*.5,area.y-size.y-margin)
-    Book.perch_puffin(_puffin,U.px(U.SECTION),U.px(U.TILE_SM))
+    Book.place_mark(_mark,U.px(U.SECTION), U.px(U.EMBLEM))
 
 
 func action_label(words: String) -> void:

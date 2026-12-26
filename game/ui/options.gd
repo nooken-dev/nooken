@@ -941,7 +941,7 @@ func confirm_quit(params: Dictionary) -> void:
     fit.call()
     var box := U.col(panel, U.LG)
     var title := U.row(box)
-    U.texture(title, U.Art.icon("puffin"), U.EMBLEM)
+    U.texture(title, Book.MARK, U.EMBLEM)
     var text := U.stretch(U.col(title, U.TIGHT))
     var message := L10n.text("Quitting this trial deletes your island and its saves.") if trial else \
         L10n.text("Your island saves automatically.")

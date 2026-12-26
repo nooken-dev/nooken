@@ -2676,14 +2676,26 @@
     {
       "id": "native-startup-progress",
       "category": "Onboarding",
-      "web": {"route": "loading"},
-      "boundary": "The startup view exists during initialization before normal game navigation. The isolated capture session opens after the native launch view has closed."
+      "native": {
+        "page": "", "setup": "loading",
+        "assertions": [
+          {"target": "LaunchIllustration", "expect": {"fully_visible": true}},
+          {"target": "LoadingStage", "expect": {"text": "Loading game resources…"}}
+        ]
+      },
+      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-sample progress"]}}
     },
     {
       "id": "native-startup-failure",
       "category": "Onboarding",
-      "web": {"route": "loading_failed"},
-      "boundary": "The offline error is a sample. The native launch view shows failure only if the initial profile cannot start."
+      "native": {
+        "page": "", "setup": "loading_failed",
+        "assertions": [
+          {"target": "LaunchIllustration", "expect": {"fully_visible": true}},
+          {"target": "text:Close", "expect": {"fully_visible": true, "focused": true}}
+        ]
+      },
+      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-sample button:focus"]}}
     },
     {
       "id": "addon-installed-settings",

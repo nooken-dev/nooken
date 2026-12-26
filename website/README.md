@@ -41,5 +41,5 @@ The static build reads source manifests in [plugins](../plugins/) and serves unm
 All images and footage come from this repository.
 
 - The website uses the [Landside mark](../game/assets/art/landside-mark.png) from the game and bundles the [Lilita One and Nunito fonts](../game/assets/art/fonts/) with their licenses.
-- The day, sunset, night, arrival, app picker, Builder, display rack, and Office stills were captured on the Razer at 2560 × 1440. The isolated game session used Ultra, Cinematic effects, and Forward+ on the RTX 2080 Max-Q. The site serves those frames as WebP.
+- The day, sunset, night, app picker, Builder, display rack, and Office stills were captured on the Razer at 2560 × 1440. The isolated game session used Ultra, Cinematic effects, and Forward+ on the RTX 2080 Max-Q. The arrival still comes from a separate 4K Forward+ capture on PuffinBay WSL, scaled to 2560 × 1440. The site serves those frames as WebP.
 - The Hermes poses come from the [UI guide assets](../docs/ui-preview/assets/), and the catalog serves the printer images directly from that directory at build time. The Christmas image contains the first three rows of the [Builder miniature atlas](../plugins/christmas/godot/miniatures.png).

@@ -49,10 +49,8 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 #book{position:relative;isolation:isolate;width:min(var(--book-width),100%);height:min(var(--book-height),100%);flex:none}
 .sheet,dialog{background:var(--paper);border:var(--selected-outline) solid var(--rim);border-radius:36px 29px 36px var(--frame-corner);box-shadow:inset 0 -7px var(--edge),inset 0 4px #ffffff43,0 7px 0 var(--shade),0 13px 28px #142e3438}
 .sheet{height:100%;display:flex;flex-direction:column;padding:31px 0 22px;position:relative;z-index:1}
-/* The bottom of the bird's viewBox sits on the center of the sheet's 3px rim.
-   Its wings extend onto the paper. The badge width determines where it perches. */
 .perch{position:absolute;top:-1.5px;left:32px;height:0;display:flex;align-items:flex-end;pointer-events:none;z-index:2}
-#puff{--size:94px;position:relative;width:var(--size);height:auto;overflow:visible;margin-left:calc(-.11 * var(--size))}
+#menu-mark{width:var(--book-mark);height:auto;margin-left:var(--icon-gap);translate:0 20%}
 .ribbon{
   --bevel:4px;
   position:relative;top:20px;transform:rotate(-2deg);flex:none;
@@ -226,7 +224,6 @@ output{font-weight:1000;text-align:right;min-width:52px}
 #resume{top:43%;left:50%;transform:translateX(-50%);white-space:nowrap}
 @media(max-height:718px){
 main{padding-top:58px;padding-bottom:74px}
-#puff{--size:84px}
 #dock,#hints{bottom:12px}
 .block+.block{margin-top:16px}
 #heading{font-size:32px}
@@ -260,7 +257,6 @@ main{justify-content:center;align-items:flex-end;padding:100px 12px 83px}
 #dock,#hints{bottom:16px}
 #dock{gap:8px}
 .perch{left:20px}
-#puff{--size:76px}
 .ribbon,.guide .ribbon{font-size:24px;height:46px;padding-inline:16px;top:15px}
 .sheet{border-radius:26px;padding:26px 0 16px}
 #heading{font-size:29px}
@@ -307,7 +303,6 @@ p{font-size:14px}
 @media(max-height:600px){
 main{padding-top:42px;padding-bottom:68px}
 #brand{display:none}
-#puff{--size:60px}
 .ribbon,.guide .ribbon{top:12px;font-size:22px;height:42px}
 .sheet{padding:20px 0 14px}
 .head{padding-block:0 4px}
@@ -526,7 +521,7 @@ dialog.finder { width:min(486px,94vw); }
 .placeholder i:nth-child(2) { align-self:end;width:30%;max-width:88px; }
 .placeholder i:last-child { align-self:start;width:88%;max-width:245px; }
 .portrait { display:grid;place-items:center;background:var(--active);overflow:hidden;border:2px solid var(--rim); }
-.portrait svg { width:100%;transform:translateY(5px); }
+.portrait img { width:85%; }
 .spinner { display:inline-block;flex:none;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;width:20px;height:20px; }
 .sink .sink-surface:has(>.mail-sample) { gap:11px; }
 .state-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:18px 20px;padding:8px 2px; }

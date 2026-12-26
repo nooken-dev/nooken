@@ -426,7 +426,7 @@ body:has(.game-quit[open]) :is(#book,#brand,#dock,#hints){visibility:hidden}
 .game-quit .strip>div{flex:1;min-width:0}
 .game-quit .strip h2{margin:0;font-size:var(--book-badge-type)}
 .game-quit .quit-copy{font-size:var(--library-body);font-weight:var(--reading-weight);margin-top:calc(-1 * var(--button-depth))}
-.game-quit .quit-puffin{--art:var(--device-art-size);flex:none}
+.game-quit .quit-mark{width:var(--book-mark);flex:none}
 .game-quit .actions{margin:0;display:flex;flex-wrap:wrap;gap:var(--icon-gap) var(--library-gap)}
 .game-quit .actions .chunk{flex:1 1 auto;min-height:var(--large)}
 .game-quit .actions .chunk:focus{outline:var(--outline) solid var(--ring);outline-offset:0}
