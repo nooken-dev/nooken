@@ -119,8 +119,11 @@ def run_game(command, environment, log, *, timeout=150, expected_summary=" issue
                 process.wait()
             raise
     transcript = log.read_text(errors="replace")
-    failed = any(line.startswith("FAIL ") for line in transcript.splitlines())
-    if status or failed or "ERROR:" in transcript or "ObjectDB instances leaked" in transcript or expected_summary not in transcript:
+    failed = any(
+        line.startswith("FAIL ") or ("ObjectDB instance" in line and "leaked" in line)
+        for line in transcript.splitlines()
+    )
+    if status or failed or "ERROR:" in transcript or expected_summary not in transcript:
         raise RuntimeError(f"Window checks failed (exit {status}). See {log}\n{transcript[-2500:]}")
     return transcript
 
@@ -235,6 +238,7 @@ def main():
     parser.add_argument("--cycle-displays", action="store_true", help="Move the running game and all clients to every output and back")
     parser.add_argument("--require-direct-move", action="store_true", help="Reject windowed frames during an output change")
     parser.add_argument("--video", action="store_true", help="Capture a separate, non-benchmark MP4 pass")
+    parser.add_argument("--verbose", action="store_true", help="Include Godot resource and shutdown diagnostics in game.log")
     parser.add_argument("--reference", action="store_true", help="Require the previous wlroots build with instant split flips")
     parser.add_argument("--motion", choices=("normal", "reduced", "instant", "zero"), default="normal",
                         help="Check animations or instant placement via one of the three motion settings")
@@ -258,6 +262,8 @@ def main():
         "--audio-driver", "Dummy", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
         "--script", SCENARIO,
     ]
+    if options.verbose:
+        command.append("--verbose")
     if options.fullscreen:
         command.append("--fullscreen")
     elif not options.host_size:

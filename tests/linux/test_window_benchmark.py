@@ -263,7 +263,11 @@ class Isolation(unittest.TestCase):
     def test_error_or_leaked_instance_invalidates_a_successful_exit(self):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "game.log"
-            for failure in ("FAIL lost focus", "SCRIPT ERROR: invalid geometry", "WARNING: ObjectDB instances leaked at exit", "missing summary"):
+            for failure in (
+                "FAIL lost focus", "SCRIPT ERROR: invalid geometry", "WARNING: ObjectDB instances leaked at exit",
+                "WARNING: 4 ObjectDB instances were leaked at exit (run with --verbose for details).",
+                "WARNING: 1 ObjectDB instance was leaked at exit", "missing summary",
+            ):
                 result = failure if failure == "missing summary" else failure + "\nQA checks 4 issues 0"
                 command = [sys.executable, "-c", f"print({result!r})"]
                 with self.assertRaises(RuntimeError):
