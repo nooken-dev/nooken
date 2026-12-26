@@ -151,6 +151,7 @@ fn browser_link(bytes: &[u8]) -> Result<Value, String> {
 
         let decode: fn([u8; 2]) -> u16 = if little_endian { u16::from_le_bytes } else { u16::from_be_bytes };
         let units: Vec<_> = words.iter().copied().map(decode).collect();
+
         decoded = String::from_utf16(&units).map_err(|_| invalid)?;
         &decoded
 

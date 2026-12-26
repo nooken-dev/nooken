@@ -153,4 +153,6 @@ node tests/run-windows.mjs --compact
 
 The game and UI live under [island](game/). [bridge](platform/bridge/) contains native services for persistence, desktop windows, playback, coding and hardware. [backup](platform/windows/backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
 
-Format the shared, Windows, Linux and macOS bridge sources with `node scripts/format-bridge.mjs --fix`. The script uses [rustfmt's 140-column configuration](platform/bridge/rustfmt.toml) and then applies the pinned [bclippy](https://github.com/milewski/bclippy) formatter. `node scripts/format-bridge.mjs --check` and Windows Setup `--check` verify the combined output. The first run installs bclippy into `target/bridge-format` as a development tool.
+Run `node scripts/format-bridge.mjs --check` from the checkout to check Rust names in the window manager, compositor, screen sharing helper and output service. The same command checks the shared, Windows, Linux and macOS bridges with [rustfmt at 140 columns](platform/bridge/rustfmt.toml) followed by [bclippy](https://github.com/milewski/bclippy) block padding. Use `--fix` to apply bridge whitespace changes. Rename flagged declarations and their uses together. Windows Setup `--check` runs the same checks.
+
+The [Rust checker](scripts/rust-checks/Cargo.toml) pins bclippy as a development tool with its own Cargo lockfile. The first run fetches its dependencies. Add `--offline` to the Node command to reuse the Cargo cache. Player builds have no dependency on the checker.

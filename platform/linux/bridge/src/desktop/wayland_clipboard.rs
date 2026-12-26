@@ -3,6 +3,7 @@
 //! Superwhisper uses the password-manager hint to suppress history. We can
 //! paste it, but must not persist it or relay it to any other seat.
 use std::{io::ErrorKind, os::fd::AsFd, os::unix::net::UnixStream};
+
 use wayland_client::{
     Connection, Dispatch, EventQueue, QueueHandle,
     backend::WaylandError,
@@ -10,10 +11,11 @@ use wayland_client::{
     globals::{GlobalListContents, registry_queue_init},
     protocol::{wl_registry, wl_seat::WlSeat},
 };
+
 use wayland_protocols::ext::data_control::v1::client::{
-    ext_data_control_device_v1 as ext_device, ext_data_control_manager_v1::ExtDataControlManagerV1,
-    ext_data_control_offer_v1 as ext_offer,
+    ext_data_control_device_v1 as ext_device, ext_data_control_manager_v1::ExtDataControlManagerV1, ext_data_control_offer_v1 as ext_offer,
 };
+
 use wayland_protocols_wlr::data_control::v1::client::{
     zwlr_data_control_device_v1 as wlr_device, zwlr_data_control_manager_v1::ZwlrDataControlManagerV1,
     zwlr_data_control_offer_v1 as wlr_offer,
@@ -27,26 +29,31 @@ pub(super) struct WaylandClipboard {
 
 impl WaylandClipboard {
     pub(super) fn connect() -> Option<Self> {
-        // A WAYLAND_SOCKET fd belongs to the engine. Never take it over.
-        if std::env::var_os("WAYLAND_DISPLAY").is_none()
-            || std::env::var_os("WAYLAND_SOCKET").is_some()
-            || std::env::var_os("WSL_DISTRO_NAME").is_some()
-        {
+        if !super::host_clipboard::wayland_session(|key| std::env::var_os(key).is_some()) {
             return None;
         }
+
         let connection = Connection::connect_to_env().ok()?;
         let (globals, queue) = registry_queue_init::<Selection>(&connection).ok()?;
         let handle = queue.handle();
         let seat: WlSeat = globals.bind(&handle, 1..=1, ()).ok()?;
+
         if let Ok(manager) = globals.bind::<ExtDataControlManagerV1, _, _>(&handle, 1..=1, ()) {
+
             manager.get_data_device(&seat, &handle, ());
             manager.destroy();
+
         } else {
+
             let manager: ZwlrDataControlManagerV1 = globals.bind(&handle, 1..=1, ()).ok()?;
+
             manager.get_data_device(&seat, &handle, ());
             manager.destroy();
+
         }
+
         queue.flush().ok()?;
+
         Some(Self {
             queue,
             selection: Selection::default(),
@@ -61,18 +68,25 @@ impl WaylandClipboard {
             && let Err(error) = guard.read()
             && !matches!(error, WaylandError::Io(ref e) if e.kind() == ErrorKind::WouldBlock)
         {
+
             self.selection.current = None;
             return;
+
         }
+
         if self.queue.dispatch_pending(&mut self.selection).is_err() {
             self.selection.current = None;
         }
+
         // A new private copy wins until the outer compositor announces a
         // new selection, even if the two texts happen to be identical.
         if generation != 0 && generation != self.generation {
+
             self.generation = generation;
             self.selection.clear();
+
         }
+
         let _ = self.queue.flush();
     }
 
@@ -83,12 +97,15 @@ impl WaylandClipboard {
 
     pub(super) fn request(&mut self, generation: u64) -> Option<UnixStream> {
         self.dispatch(generation);
+
         let (offer, mime) = self.selection.current.as_ref()?;
         let (reader, writer) = UnixStream::pair().ok()?;
+
         match offer {
             Offer::Ext(id) => id.receive(mime.clone(), writer.as_fd()),
             Offer::Wlr(id) => id.receive(mime.clone(), writer.as_fd()),
         }
+
         self.queue.flush().ok()?;
         Some(reader)
     }
@@ -197,15 +214,21 @@ mod tests {
     #[test]
     fn only_plain_text_is_eligible_and_utf8_wins() {
         let mut selection = Selection::default();
+
         for mime in ["image/png", "text/html", "text/uri-list", "x-kde-passwordManagerHint"] {
             selection.advertise(mime.into());
         }
+
         assert!(selection.pending.is_none());
+
         selection.advertise("UTF8_STRING".into());
+
         assert_eq!(selection.pending.as_deref(), Some("UTF8_STRING"));
+
         selection.advertise("text/plain; charset=UTF-8".into());
         selection.advertise("text/plain".into());
         selection.advertise("x-kde-passwordManagerHint".into());
+
         assert_eq!(selection.pending.as_deref(), Some("text/plain; charset=UTF-8"));
     }
 }

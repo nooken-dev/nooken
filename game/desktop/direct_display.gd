@@ -3,16 +3,32 @@ extends RefCounted
 ## owns input throughout. Any ambiguity about size, UI or ownership returns
 ## to normal texture composition. Never forward native handles through RPC.
 
-var slot := -1
-var submitted := 0
-var _available := false
-var _retry := 0
 var _feeds
-var _enabled := true
-var _saved_limit := 0
-var _active_limit := 0
-var _typing_until := 0
-var _restore_sync := false
+var _display
+var _available: bool:
+    get: return _display != null
+    set(value):
+        if value and not _display:
+            _display = ClassDB.instantiate(&"LandsideDirectDisplay")
+        elif not value and _display:
+            stop()
+            _display = null
+
+var slot: int:
+    get: return _display.slot() if _display else -1
+var submitted: int:
+    get: return _display.submitted() if _display else 0
+var _retry: int:
+    get: return _display.retry() if _display else 0
+var _saved_limit: int:
+    get: return _display.saved_limit() if _display else 0
+var _active_limit: int:
+    get: return _display.active_limit() if _display else 0
+var _typing_until: int:
+    get: return _display.typing_until() if _display else 0
+var _restore_sync: bool:
+    get: return _display != null and _display.restore_sync()
+
 
 func setup(feeds) -> void:
     _feeds = feeds
@@ -24,93 +40,96 @@ func setup(feeds) -> void:
         and not "--render-thread" in OS.get_cmdline_args() \
         and int(ProjectSettings.get_setting("rendering/driver/threads/thread_model",1))!=2
 
+
 func _eligible(id: int) -> bool:
-    if not _available or id<0 or _feeds.stats.visible or _feeds.cursor.needs_canvas(): return false
+    if not _display: return false
     var app = _feeds.app
-    var root: Window = app.get_window()
-    if root.mode!=Window.MODE_FULLSCREEN or not root.visible or not app.initialized: return false
-    if app.ui.play.is_visible_in_tree() or app.ui.instruction.is_visible_in_tree() or app.modules.media.pip_visible: return false
-    if app.mode or app.busy or app.checking_quit or is_instance_valid(app.file_picker) or is_instance_valid(app.share_picker): return false
-    if is_instance_valid(app.ui.toast_node) and app.ui.toast_node.is_visible_in_tree(): return false
+    if not app.initialized: return false
     var space = app.monitors.workspace
-    if not space or not space.showing or space.fullscreen_id!=id or space.palette.visible or space.dock.visible: return false
-    if not space.native_windows.pictures.is_empty(): return false
-    if not space.views.has(id): return false
-    var view = space.views[id]
-    var frame := Rect2i(Vector2i.ZERO,root.size)
-    if not view.is_visible_in_tree() or view.resizing() or view._status.visible or view.edge_actions_visible() or view._settle_progress < 1.: return false
-    if view.source!=frame or view.display_rect!=Rect2(frame): return false
-    var info: Dictionary = _feeds.info(id)
-    return info.get("state")=="live" and not info.get("suspended",false) \
-        and Vector2i(info.width,info.height)==root.size
+    if not space: return false
+    var root: Window = app.get_window()
+    var visible: bool = root.visible and space.showing
+    var overlay: bool = space.palette.visible or space.dock.visible or not space.native_windows.pictures.is_empty()
+    if not _display.fullscreen(id, space.fullscreen_id, root.mode == Window.MODE_FULLSCREEN, visible, overlay):
+        return false
+    var view = space.views.get(id)
+    var info = _feeds.clients.get(id)
+    if not view or not info: return false
+    var drawing: bool = view.in_transition() or view.resizing() or not view.is_visible_in_tree() \
+        or view._status.visible or view.edge_actions_visible() or _needs_canvas(app)
+    var pixels := Vector2i(info.get("width", 0), info.get("height", 0))
+    return _display.eligible(root.size, view.source, view.display_rect, pixels,
+        info.get("state") == "live", info.get("suspended", false), drawing)
 
-# Focus only changes the clock. Releasing and reacquiring the same surface
-# would force a Vulkan redraw while its final Wayland buffer is still busy.
+
+func _needs_canvas(app) -> bool:
+    return _feeds.stats.visible or _feeds.cursor.needs_canvas() or app.mode or app.busy or app.checking_quit \
+        or app.ui.play.is_visible_in_tree() or app.ui.instruction.is_visible_in_tree() or app.modules.media.pip_visible \
+        or is_instance_valid(app.file_picker) or is_instance_valid(app.share_picker) \
+        or (is_instance_valid(app.ui.toast_node) and app.ui.toast_node.is_visible_in_tree())
+
+
+func _refresh_rate() -> float:
+    return DisplayServer.screen_get_refresh_rate(_feeds.get_window().current_screen)
+
+
+# Changing pace on the same surface must leave the last busy Wayland buffer alive.
 func focus_changed(quiet: bool) -> void:
-    _typing_until = 0
-    if slot<0: return
-    if Engine.max_fps!=_active_limit: _saved_limit = Engine.max_fps
-    var hz := DisplayServer.screen_get_refresh_rate(_feeds.get_window().current_screen)
-    var cap := roundi(hz) if is_finite(hz) and hz>=30. else 60
-    _active_limit = mini(_saved_limit,cap) if _saved_limit>0 else cap
-    # Quiet mode already paces the loop on its own refresh clock.
-    if quiet: _active_limit = _saved_limit
-    Engine.max_fps = _active_limit
+    if slot < 0: return
+    var limit: int = _display.focus_changed(Engine.max_fps, _refresh_rate(), quiet)
+    if limit >= 0: Engine.max_fps = limit
 
-# While Direct owns the surface there is no GPU render loop. Sample the
-# seat sooner between letters, respecting any user-specified frame limit.
+
 func typing_burst(until: int) -> void:
-    if slot<0 or Engine.max_fps!=_active_limit or _saved_limit>0: return
-    _typing_until = until
-    _active_limit = 660
+    if not _display: return
+    var limit: int = _display.typing_burst(Engine.max_fps, until)
+    if limit >= 0: Engine.max_fps = limit
+
+
+func _acquire(id: int) -> bool:
+    var synchronized := DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED
+    if not _display.acquire(id, RenderingServer.render_loop_enabled, synchronized,
+            Engine.max_fps, _refresh_rate(), _feeds.app.work_focus.active):
+        return false
+    # Legacy Wayland hosts may wait for a GPU frame that a static software client never submits.
+    if _restore_sync: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)
     Engine.max_fps = _active_limit
+    RenderingServer.render_loop_enabled = false
+    return true
 
 
 func stop() -> void:
-    _typing_until = 0
-    if slot<0: return
-    var last := slot
-    slot = -1
-    RenderingServer.render_loop_enabled = _enabled
-    if Engine.max_fps == _active_limit: Engine.max_fps = _saved_limit
-    _feeds.native.desktop_present(last,Vector2i.ZERO)
-    if _restore_sync and DisplayServer.window_get_vsync_mode()==DisplayServer.VSYNC_MAILBOX:
+    if slot < 0: return
+    var release: Dictionary = _display.release(Engine.max_fps)
+    RenderingServer.render_loop_enabled = true
+    if release.has("limit"): Engine.max_fps = release.limit
+    _feeds.native.desktop_present(release.slot, Vector2i.ZERO)
+    if release.sync and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_MAILBOX:
         DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
-    _restore_sync = false
+
 
 func update(covered: Dictionary) -> int:
-    if not _available: return -1
-    if _typing_until and Time.get_ticks_usec() >= _typing_until:
-        focus_changed(_feeds.app.work_focus.active)
+    if not _display: return -1
     var id: int = _feeds.active
-    if slot>=0 and slot!=id: stop()
-    if Time.get_ticks_msec()<_retry or not _eligible(id) or covered.has(id):
+    var step: int = _display.poll(id, covered.has(id), Time.get_ticks_usec())
+    if step == _display.IDLE: return -1
+    if step == _display.REPLACE: stop()
+    if step == _display.RELEASE or not _eligible(id):
         stop()
         return -1
-    if slot<0:
-        _enabled = RenderingServer.render_loop_enabled
-        if not _enabled: return -1
-        # Supersede VSync only while there is no swapchain present. Keep
-        # the original game simulation and audio running outside Focus.
-        # Godot emulates VSync on legacy Wayland hosts by waiting for the
-        # previous GPU frame. A static SHM client has no GPU frame to wait for.
-        _restore_sync = DisplayServer.window_get_vsync_mode()==DisplayServer.VSYNC_ENABLED
-        if _restore_sync: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)
-        _saved_limit = Engine.max_fps
-        _active_limit = _saved_limit
-        slot = id
+    if step == _display.ACQUIRE or step == _display.REPLACE:
+        if not _acquire(id): return -1
+    elif step == _display.REFRESH:
         focus_changed(_feeds.app.work_focus.active)
-        RenderingServer.render_loop_enabled = false
+
     var begin := Time.get_ticks_usec()
     var size: Vector2i = _feeds.get_window().size
-    var serial: int = _feeds.native.desktop_present(id,size)
-    if serial<0:
+    var serial: int = _feeds.native.desktop_present(id, size)
+    if serial == 0: return id
+    if not _display.complete(serial, Time.get_ticks_msec()):
         stop()
-        _retry = Time.get_ticks_msec()+1500
         return -1
-    if serial>0:
-        _feeds.clients[id].frames = serial
-        submitted += 1
-        if _feeds.stats.enabled:
-            _feeds.stats.received(id,size,-2000000,begin,Time.get_ticks_usec()-begin)
+    _feeds.clients[id].frames = serial
+    if _feeds.stats.enabled:
+        _feeds.stats.received(id, size, -2000000, begin, Time.get_ticks_usec() - begin)
     return id

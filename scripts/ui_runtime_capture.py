@@ -3,6 +3,7 @@
 
 import argparse
 from hashlib import file_digest
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -86,6 +87,24 @@ class GameInput(Input):
                 return
             time.sleep(0.05)
         raise ValueError(f"The desktop sample did not answer {', '.join(sorted(missing))}")
+
+    def wait_for_window(self, *, closed):
+        """Synchronize a single shortcut with both the sample client and the island HUD."""
+        expected = ["launch", "frame", "close"] if closed else ["launch", "frame"]
+        # A cold WebGL startup can block the first read across several seconds of paints.
+        deadline = time.monotonic() + 45
+        while True:
+            state = self.state()
+            events = state.get("window_events")
+            if not isinstance(events, list) or events != expected[:len(events)]:
+                raise ValueError(f"Unexpected window events {events!r}, expected {expected!r}")
+            hud = self.control(state, "HudPockets")
+            visible = bool(hud and hud.get("visible", True))
+            if events == expected and visible == closed:
+                return state
+            if time.monotonic() >= deadline:
+                raise ValueError(f"Timed out waiting for {expected!r}, saw {events!r} with HUD visible {visible}")
+            self.settle()
 
     def activate_canvas(self, viewport):
         if self.command("focus_canvas") is not False:
@@ -208,6 +227,28 @@ class GameInput(Input):
                 raise ValueError(f"{target or 'Game'} {key} is {actual!r}, expected {expected!r}")
 
 
+def check_window_feeds(png, feeds):
+    """Inspect the composited screenshot. A populated viewport can still draw a blank tile."""
+    try:
+        from PIL import Image
+    except ImportError as error:
+        raise ValueError("Install Pillow to check the live window preview") from error
+
+    with Image.open(BytesIO(png)) as image:
+        for name in ("map", "camera"):
+            rect = feeds.get(name, [])
+            if len(rect) != 4:
+                raise ValueError(f"Missing {name} tile bounds")
+            x, y, width, height = rect
+            # Omit borders, rounded corners and the resize handles around each client.
+            left, top = round(x + width / 4), round(y + height / 4)
+            right, bottom = round(x + width * 3 / 4), round(y + height * 3 / 4)
+            if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
+                raise ValueError(f"Invalid {name} tile bounds {rect}")
+            if image.crop((left, top, right, bottom)).getcolors(1):
+                raise ValueError(f"The island {name} tile is blank")
+
+
 def capture_case(driver, case, viewport, appearance, output, routes):
     spec = case.get("native")
     identifier = case["id"]
@@ -227,6 +268,11 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         reset = driver.state().get("last_action", {})
         if reset.get("status") == "error":
             raise ValueError(reset["reason"])
+        if case.get("web_window_sample"):
+            driver.command("window_sample")
+            result = driver.state().get("last_action", {})
+            if result.get("action") != "window_sample" or result.get("status") != "complete":
+                raise ValueError(result.get("reason", "The browser did not install the window sample"))
         if "update_state" in spec:
             update_state = spec["update_state"]
             if not isinstance(update_state, str):
@@ -267,15 +313,18 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             driver.wait_for_host(step.get("host_wait", []))
             driver.settle()
             if "expect" in step:
-                driver.assert_state(driver.state(), step)
+                state = driver.wait_for_window(closed=False) if case.get("web_window_sample") else driver.state()
+                driver.assert_state(state, step)
         if spec.get("steps"):
             driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
-            state = driver.state()
+            state = driver.wait_for_window(closed=True) if case.get("web_window_sample") else driver.state()
         if "hud_width_phase" in spec:
             state = driver.hud_width_phase(spec["hud_width_phase"])
         expected_mode = spec.get("expected_page", mode)
         if state["mode"] != expected_mode:
             raise ValueError(f"Final game mode is {state['mode']!r}, expected {expected_mode!r}")
+        if case.get("web_window_sample") and state.get("window_events") != ["launch", "frame", "close"]:
+            raise ValueError(f"The game did not open, render and close the sample window: {state.get('window_events')}")
         for assertion in spec.get("assertions", []):
             driver.assert_state(state, assertion)
         if layout := spec.get("settled_layout"):
@@ -286,7 +335,10 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         if state["appearance"] != appearance:
             raise ValueError(f"Game appearance is {state['appearance']!r}, expected {appearance!r}")
         name = identifier + ".png"
-        (output / name).write_bytes(driver.page.capture(viewport))
+        png = driver.page.capture(viewport)
+        (output / name).write_bytes(png)
+        if case.get("web_window_feeds"):
+            check_window_feeds(png, state.get("frame", {}).get("feeds", {}))
         return {"id": identifier, "status": "captured", "path": name, "details": evidence(state, spec)}
     except (ValueError, RuntimeError, KeyError, Unavailable) as error:
         return {"id": identifier, "status": "error", "reason": str(error)}

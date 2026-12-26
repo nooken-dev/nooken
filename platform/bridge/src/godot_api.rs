@@ -421,7 +421,8 @@ impl IslandBridge {
     #[cfg(target_os = "linux")]
     #[func]
     fn desktop_scroll(&mut self, slot: i64, at: Vector2i, delta: Vector2i, mods: i32) -> bool {
-        self.spatial_desktop.scroll(slot, at.x, at.y, delta.x as f64, delta.y as f64, mods & 16 != 0)
+        self.spatial_desktop
+            .scroll(slot, at.x, at.y, delta.x as f64, delta.y as f64, mods & 16 != 0)
     }
 
     #[func]

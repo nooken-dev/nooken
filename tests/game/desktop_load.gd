@@ -173,25 +173,33 @@ func editor_sample(editor: int, web: int) -> void:
     await keyboard(KEY_BACKSPACE)
 
 
-func motion(at: Vector2, down: bool, previous := Vector2.ZERO) -> void:
+func motion(at: Vector2, down: bool, previous := Vector2.ZERO, with_super := false) -> void:
     var e := InputEventMouseMotion.new()
     e.position = at
     e.global_position = at
     e.relative = at - previous
+    e.meta_pressed = with_super
     if down: e.button_mask = MOUSE_BUTTON_MASK_LEFT
     root.push_input(e, true)
 
 
 func window_gesture(web: int, resize: bool, label: String) -> void:
     var view = space.views[web]
-    var start: Vector2 = (view.bounds.end - Vector2(1, 1)) / view.density if resize else title_point(view)
+    # Super-drag works with either title bar setting. A client-drawn title can
+    # request an asynchronous Wayland move after the press has returned.
+    var point: Vector2 = view.bounds.end - Vector2.ONE if resize else view.bounds.get_center()
+    var start: Vector2 = point / view.density
     var offset := Vector2(-188, -120) if resize else Vector2(214, 62)
     var original: Vector2i = view.source.size
     var frame: Rect2 = view.bounds
     motion(start, false)
-    await _button(start, MOUSE_BUTTON_LEFT, true)
-    check(view._drag and (view._edge != Vector2.ZERO) == resize, "Pointer begins the intended window gesture")
-    if not view._drag: return
+    await _button(start, MOUSE_BUTTON_LEFT, true, not resize)
+    var edge := Vector2.ONE if resize else Vector2.ZERO
+    var started: bool = view._drag and view._edge == edge
+    check(started, "Pointer grabs the lower right corner" if resize else "Super-drag grabs the window")
+    if not started:
+        await _button(start, MOUSE_BUTTON_LEFT, false)
+        return
     var response := []
     var drawn := []
     var changed := 0
@@ -202,7 +210,7 @@ func window_gesture(web: int, resize: bool, label: String) -> void:
         var at := start + offset * float(i) / MOVES
         var before: Rect2 = view._preview if resize else view.bounds
         var sent := Time.get_ticks_usec()
-        motion(at, true, previous)
+        motion(at, true, previous, not resize)
         await RenderingServer.frame_post_draw
         var after: Rect2 = view._preview if resize else view.bounds
         drawn.append((Time.get_ticks_usec() - sent) * .001)
@@ -233,8 +241,11 @@ func window_gesture(web: int, resize: bool, label: String) -> void:
         "release_dispatch_ms": release_dispatch,
         "release_to_final_buffer_ms": (Time.get_ticks_usec() - released) * .001 if resize and actual == expected else -1.}
     report(label, result)
-    check(view.bounds.position != frame.position if not resize else actual == expected and expected != original,
-        "Requested native move or final resize arrived")
+    check(response.size() == MOVES, "Each pointer step changes the visible window geometry")
+    if resize:
+        check(actual == expected and expected != original, "Final native resize arrives at the previewed size")
+    else:
+        check(view.bounds.position != frame.position and actual == original, "Moving preserves the native buffer size")
 
 
 func spatial_sample(web: int) -> void:

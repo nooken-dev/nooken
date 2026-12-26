@@ -315,7 +315,7 @@ func _dismiss() -> void:
     _buttons.clear()
     _selected = null
     if _game.feeds.active in [-1,_owner.slot] and Files._present(_game,_owner):
-        _game.monitors._return_token = _owner.token
+        _game.monitors.remember_client(_owner.token)
         if get_window().has_focus() or _game.force_input: _game.monitors._focus_in()
 
 

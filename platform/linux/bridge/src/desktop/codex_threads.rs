@@ -11,6 +11,7 @@ use std::{
     fs::{self, File},
     os::fd::AsRawFd,
     path::{Path, PathBuf},
+    process::Command,
     sync::{Arc, Mutex, mpsc},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -171,7 +172,7 @@ impl Roster {
 }
 
 // Hold the actual proc directory, so PID reuse cannot retarget the observer.
-fn cli(children: &File, binary: &Path) -> Option<File> {
+fn child_process(children: &File, binary: &Path) -> Option<(u32, File)> {
     use std::os::unix::fs::FileExt;
 
     let mut ids = [0; 1024];
@@ -192,12 +193,25 @@ fn cli(children: &File, binary: &Path) -> Option<File> {
         };
 
         if proc_path(&process).join("exe").read_link().is_ok_and(|exe| exe == binary) {
-            return Some(process);
+            return Some((pid, process));
         }
 
     }
 
     None
+}
+
+/// The private D-Bus launcher starts both a bus and the selected terminal.
+/// Follow only the terminal branch, and only one level below it.
+fn cli(children: &File, terminal: Option<&Path>, binary: &Path) -> Option<File> {
+    if let Some((_, process)) = child_process(children, binary) {
+        return Some(process);
+    }
+
+    let (pid, process) = child_process(children, terminal?)?;
+    let nested = File::open(proc_path(&process).join(format!("task/{pid}/children"))).ok()?;
+
+    child_process(&nested, binary).map(|(_, process)| process)
 }
 
 fn proc_path(process: &File) -> PathBuf {
@@ -378,6 +392,37 @@ impl Watch {
     }
 }
 
+/// The CLI binary belongs to the installation. Its writer locks and database
+/// follow the launched computer, even after its window leaves the desktop.
+struct ThreadStorage {
+    /// Directory containing the running profile's per-thread locks.
+    locks: PathBuf,
+    /// Directory containing the running profile's SQLite database.
+    database: PathBuf,
+}
+
+impl ThreadStorage {
+    /// Honor explicit removals as well as overrides on the actual terminal command.
+    fn for_command(command: &Command, home: &Path) -> Option<Self> {
+        let directory = |key: &str| match command.get_envs().find(|(name, _)| *name == key) {
+            Some((_, value)) => value.map(PathBuf::from),
+            None => std::env::var_os(key).map(PathBuf::from),
+        };
+
+        let profile = directory("CODEX_HOME").unwrap_or_else(|| directory("HOME").as_deref().unwrap_or(home).join(".codex"));
+        let database = directory("CODEX_SQLITE_HOME").unwrap_or_else(|| profile.clone());
+
+        if !profile.is_absolute() || !database.is_absolute() {
+            return None;
+        }
+
+        Some(Self {
+            locks: profile.join("thread-writer-locks"),
+            database,
+        })
+    }
+}
+
 pub(super) struct Monitor {
     output: Arc<Mutex<Option<Vec<Row>>>>,
     stop: mpsc::Sender<()>,
@@ -385,20 +430,12 @@ pub(super) struct Monitor {
 }
 
 impl Monitor {
-    pub(super) fn start(home: &Path, terminal: u32) -> Option<Self> {
+    pub(super) fn start(home: &Path, launcher: u32, command: &Command, terminal: &Path) -> Option<Self> {
         let binary = home.join(super::MANAGED);
-        let profile = std::env::var_os("CODEX_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".codex"));
-        let db = std::env::var_os("CODEX_SQLITE_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| profile.clone());
+        let terminal = terminal.canonicalize().ok();
+        let storage = ThreadStorage::for_command(command, home)?;
 
-        if !profile.is_absolute() || !db.is_absolute() {
-            return None;
-        }
-
-        let children = File::open(format!("/proc/{terminal}/task/{terminal}/children")).ok()?;
+        let children = File::open(format!("/proc/{launcher}/task/{launcher}/children")).ok()?;
         let (stop, quit) = mpsc::channel();
         let output = Arc::new(Mutex::new(None));
         let shared = output.clone();
@@ -411,18 +448,17 @@ impl Monitor {
                 let mut watch = Watch { since, ..Watch::default() };
                 let mut process = None;
                 let mut last_read = Instant::now();
-                let locks = profile.join("thread-writer-locks");
 
                 loop {
 
                     if process.is_none() {
-                        process = cli(&children, &binary);
+                        process = cli(&children, terminal.as_deref(), &binary);
                     }
 
                     let rows = process
                         .as_ref()
-                        .and_then(|p| owned(p, &locks))
-                        .and_then(|ids| watch.read(&db, &ids));
+                        .and_then(|p| owned(p, &storage.locks))
+                        .and_then(|ids| watch.read(&storage.database, &ids));
 
                     if let Some(changed) = rows {
 
@@ -479,6 +515,76 @@ mod tests {
     const ROOT: &str = "01a2884f-927f-7ea3-a078-8624389a7f8d";
     const CHILD: &str = "01a2884f-927f-7ea3-a078-8624389a7f8e";
     const OTHER: &str = "01a2884f-927f-7ea3-a078-9000079a7f8e";
+
+    #[test]
+    fn only_follow_the_configured_terminal_below_the_bus_launcher() {
+        use std::{io::Write, process::Stdio};
+
+        let terminal = fs::canonicalize("/bin/sh").unwrap();
+        let binary = fs::canonicalize("/bin/cat").unwrap();
+        let other = std::env::current_exe().unwrap();
+        let mut children = tempfile::tempfile().unwrap();
+        // Keep the terminal alive until wait() closes the private input pipe.
+        let mut process = Command::new(&terminal)
+            .args(["-c", "/bin/cat; :"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+
+        writeln!(children, "{}", process.id()).unwrap();
+
+        let started = Instant::now();
+
+        while cli(&children, Some(&terminal), &binary).is_none() {
+
+            assert!(started.elapsed() < Duration::from_secs(3), "nested client did not start");
+
+            thread::sleep(Duration::from_millis(10));
+
+        }
+
+        assert!(cli(&children, None, &terminal).is_some());
+        assert!(cli(&children, None, &binary).is_none());
+        assert!(cli(&children, Some(&other), &binary).is_none());
+        assert!(process.wait().unwrap().success());
+        assert!(cli(&children, Some(&terminal), &binary).is_none());
+    }
+
+    #[test]
+    fn terminal_storage_tracks_the_launched_profile_and_its_database_override() {
+        let mut command = Command::new("terminal");
+        let home = Path::new("/installation");
+
+        command
+            .env("HOME", "/computer")
+            .env_remove("CODEX_HOME")
+            .env_remove("CODEX_SQLITE_HOME");
+
+        let settings = ThreadStorage::for_command(&command, home).unwrap();
+
+        assert_eq!(settings.locks, Path::new("/computer/.codex/thread-writer-locks"));
+        assert_eq!(settings.database, Path::new("/computer/.codex"));
+
+        command.env("CODEX_HOME", "/profile").env("CODEX_SQLITE_HOME", "/separate");
+
+        let settings = ThreadStorage::for_command(&command, home).unwrap();
+
+        assert_eq!(settings.locks, Path::new("/profile/thread-writer-locks"));
+        assert_eq!(settings.database, Path::new("/separate"));
+
+        command.env_remove("CODEX_SQLITE_HOME");
+
+        assert_eq!(ThreadStorage::for_command(&command, home).unwrap().database, Path::new("/profile"));
+
+        command.env("CODEX_HOME", "relative");
+
+        assert!(ThreadStorage::for_command(&command, home).is_none());
+
+        command.env("CODEX_HOME", "/profile").env("CODEX_SQLITE_HOME", "relative");
+
+        assert!(ThreadStorage::for_command(&command, home).is_none());
+    }
 
     #[test]
     fn only_this_process_and_profile_can_supply_thread_ids() {

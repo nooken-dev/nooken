@@ -4,7 +4,7 @@
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).
 - [Game](game/) contains Godot suites and fixtures. Launchers stage them at `res://qa` in a QA project.
 - [Linux](linux/) contains tests for Wayland, the compositor, the managed player and MCP.
-- [Desktop](desktop/) and [macOS](macos/) contain platform fixtures and window integration tests.
+- [Windows desktop](desktop/README.md) and [macOS](macos/) contain platform fixtures and window integration tests.
 - [UI](ui/) contains tests for the offline reference preview and its capture tools.
 - [Plugin fixtures](plugins/fixtures/) contain sample code for exercising the installed ZIP format.
 
@@ -25,7 +25,8 @@ Run the game suites against a freshly prepared project with a disposable profile
 
 ```sh
 qa=$(mktemp -d)
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1
+export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1 PUFFIN_QA_PROFILES="$qa/profiles"
+mkdir -p "$PUFFIN_QA_PROFILES"
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
 bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
@@ -33,7 +34,7 @@ godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://q
 
 Run `res://qa/plugin_versions_test.gd` with a rendered window to verify version checks in Settings, ZIP installation, terminal inspection, and profile reopen after game upgrades and rollbacks. The suite uses the packaged base version and simulates other base versions in its isolated process.
 
-On native Linux, `res://qa/displays_test.gd` exercises the actual Sway display controls. Use a private Sway session with `WLR_BACKENDS=headless`, `WLR_HEADLESS_OUTPUTS=2`, disposable XDG directories, `PUFFIN_DEDICATED_DESKTOP=1`, and `PUFFIN_DISPLAYS_QA=1`. Arrange `HEADLESS-1` and `HEADLESS-2` at adjacent positions and give them different resolutions. The suite moves the game, restores the saved arrangement and simulates a disconnect. Use `-- --measure-displays` to compare draw cadence on the same active output with the spare output disabled and enabled.
+Use the [window management test guide](linux/window_management/README.md) for the Rust and Smithay checks, ten core game suites, the extended application tests, the four-app scenario, multi-monitor testing, evidence capture and paired comparisons. The [display runner](linux/window_displays.py) creates a private Sway session for `res://qa/displays_test.gd`. It moves a live client between outputs, checks keyboard focus with the pointer on the other monitor and simulates a disconnect.
 
 Run `res://qa/neutral_ui_test.gd` to install Neutral UI through the ZIP picker, exercise routes in both appearances, check Paint control states and contrast, and verify approval and removal. For PNG captures at 1920 × 1080 and 1000 × 654, run with a rendered display and set `PUFFIN_NEUTRAL_CAPTURES` to an existing absolute output directory.
 

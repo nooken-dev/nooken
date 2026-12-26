@@ -34,4 +34,19 @@ func exercise():
             check(notices.count(Platform.TRIAL_LINUX_NOTICE) == 2 and game.mode == "computer","The app control preserves the current panel")
     game.open("browser")
     check(notices.count(Platform.TRIAL_LINUX_NOTICE) == 3 and game.mode != "browser","The Browser route shows the Linux notice")
+    game.open("settings",{"category":"desktop"})
+    await process_frame
+    var layout: Button = game.ui.overlay.find_child("OpenWindowSettings",true,false)
+    check(layout != null and not layout.disabled,"Desktop settings keep the window layout control")
+    if layout:
+        layout.pressed.emit()
+        await process_frame
+        var preview: Control = game.ui.overlay.find_child("WindowPreview",true,false)
+        var picker: OptionButton = game.ui.overlay.find_child("StockChoice_*default_window_layout",true,false)
+        check(preview != null and preview.is_visible_in_tree() and picker != null and picker.item_count > 1,
+            "The trial previews window layouts without host apps")
+        if preview and picker and picker.item_count > 1:
+            picker.select((picker.selected + 1) % picker.item_count)
+            picker.item_selected.emit(picker.selected)
+            check(preview.get("mode") == picker.get_item_metadata(picker.selected),"The preview follows the selected layout")
     await done()

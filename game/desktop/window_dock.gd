@@ -267,9 +267,10 @@ func _slide_to_edge(previous_y: float) -> void:
 
 func _reserve_hud_space() -> void:
     var top := edge == "top"
-    # Retain the shelf's footprint during a flight. Releasing it forces
-    # every pinned shortcut to be built again on the landing frame.
-    var reserved: bool = _shown or space.desk.app.stage.travel_director != null
+    # A fullscreen app and a flight both cover the island. Keep the shelf's
+    # resting area so hiding it does not rebuild every shortcut twice.
+    var covered: bool = space.fullscreen_id >= 0 and _has_items and visibility_mode != "auto_hide"
+    var reserved: bool = _shown or covered or space.desk.app.stage.travel_director != null
     var bounds := resting_rect() if reserved else Rect2()
     # An auto-hidden dock still owns its edge, so Auto pockets don't jump while it slides.
     space.desk.app.ui.reserve_dock(bounds,top,_has_items)

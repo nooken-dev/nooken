@@ -63,7 +63,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ${{ runner.temp }}/puffin-bridge
-          key: website-bridge-1.94-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/bridge/**', 'plugins/*/catalog.json') }}
+          key: website-bridge-1.94-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/**', 'platform/bridge/**', 'platform/window-manager/**', 'plugins/*/catalog.json') }}
           restore-keys: website-bridge-1.94-
       - name: Build the disposable seed bridge
         run: |

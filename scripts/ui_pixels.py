@@ -52,12 +52,18 @@ def capture_environment(work, args):
     folders = ("runtime", "config", "data", "cache", "state", "profiles")
     for folder in folders:
         (work / folder).mkdir(mode=0o700)
+    # Super+W must close the empty test shell, even while Kitty is starting.
+    # A client confirmation would leave an app on the dock for later cases.
+    kitty = work / "config" / "kitty"
+    kitty.mkdir(mode=0o700)
+    (kitty / "kitty.conf").write_text("confirm_os_window_close 0\n", encoding="utf-8")
     patch = work / "audit.toml"
     patch.write_text("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n", encoding="utf-8")
     env = {key: val for key, val in os.environ.items() if not key.startswith("PUFFIN_")}
     for key in ("WAYLAND_DISPLAY", "SWAYSOCK", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS"):
         env.pop(key, None)
     env.update(
+        KITTY_CONFIG_DIRECTORY=str(kitty),
         XDG_RUNTIME_DIR=str(work / "runtime"), XDG_CONFIG_HOME=str(work / "config"),
         XDG_DATA_HOME=str(work / "data"), XDG_CACHE_HOME=str(work / "cache"), XDG_STATE_HOME=str(work / "state"),
         XDG_SESSION_TYPE="wayland", XDG_CURRENT_DESKTOP="sway", XDG_SESSION_DESKTOP="sway",

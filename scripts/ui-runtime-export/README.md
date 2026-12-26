@@ -8,6 +8,17 @@ The Project drawer in the bundled game uses an empty project and the bundled isl
 
 Use Python 3.11 or later with Git, the Godot `4.8.stable.official.6b1d9928d` console executable, the official 4.8-stable export templates, and a built Landside Rust bridge for the native executable. A Windows executable and library can also run from WSL using Windows interop. Use a new output directory.
 
+The offline interactive guide uses Godot’s dynamic-linking template and the [same Rust window manager](../../platform/window-manager/) as the desktop game. Activate Emscripten 6.0.12 and install the pinned Rust toolchain before building the guide.
+
+```sh
+./emsdk install 6.0.12
+./emsdk activate 6.0.12
+source ./emsdk_env.sh
+rustup toolchain install nightly-2026-04-10 --profile minimal --component rust-src --target wasm32-unknown-emscripten
+```
+
+Run the Emscripten commands from your emsdk directory, then return to the game checkout for the export. Use `--web-window-manager /path/to/library.wasm` to supply a previously built side module from the same revision. The `--trial-site` build uses the regular Web template and omits native desktop functionality.
+
 ```sh
 python3 scripts/ui_runtime_export.py \
   --godot /path/to/godot-4.8 \
@@ -43,6 +54,10 @@ The Pip activity, Conversation name and Attachment preview Guide pages open the 
 A direct engine page can opt into the audit with `?capture`. The standalone guide's isolated game frame sets `window.puffinPreview.capture = true` for the same mode. It can also supply `appearance` and an initial `route`. Capture mode suppresses the outer 3D camera and its vignette, while preserving in-panel art, overlays and the game state used by layout. The browser broker reads `window.puffinGameState` after `window.puffinReadState()`. It uses `open` and `back` for the game lifecycle, `reset` for startup preferences, and `focus` and `reveal` for named control preparation. Pointer and keyboard interactions use Chromium input.
 
 **Game UI** opens the current guide destination when the manifest defines an initial sample. Use the Game UI button with Enter or its browser access key G. Game UI starts the Omarchy fixture. Add `?platform=portable` to use the hosted settings routes. The direct engine export starts in portable mode and accepts `?platform=omarchy`. The Omarchy fixture uses the original workspace, key editor, dock and Window layout. All apps, Launcher, and App set use the same catalog as the native pixel audit. App shortcuts adds entries to that catalog for the session. Tray, Sound, Power, Date & time, and Accounts use fictional desktop data. Host applications, system clipboard access, and screen sharing require the installed game. Both modes record their platform in capture metadata.
+
+The last-window check on Web installs a read-only window sample for that capture alone. The game's shortcut handlers must open the window, display a frame and close it before the island can return. The capture records these three events. The native check runs the installed terminal. Neither the regular guide nor the trial opens a terminal.
+
+The Window appearance and Window layout checks use Pillow to inspect the island map and camera in the final browser screenshot. They sample the middle of each displayed tile so a window border cannot hide an empty frame. Run `scripts/ui_runtime_capture.py` with `--case settings-window-appearance` or `--case hosted-window-layout-defaults` separately to exercise each page as the first preview in a fresh WebGL session.
 
 In **Settings → Connectivity**, Wi-Fi and Bluetooth use sample networks and accessories. Scan, power, connect, pair, disconnect and forget affect this guide session. Harbor landing accepts the demo password `puffin-demo`, and Bay controller demonstrates a pairing failure. The same snapshots drive native and Web pixel captures. Each capture starts with the original sample connections.
 

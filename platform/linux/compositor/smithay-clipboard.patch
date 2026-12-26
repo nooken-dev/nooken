@@ -1,0 +1,58 @@
+--- a/src/wayland/selection/data_device/mod.rs
++++ b/src/wayland/selection/data_device/mod.rs
+@@ -123,4 +123,16 @@
+     /// [DataDeviceState] getter
+     fn data_device_state(&mut self) -> &mut DataDeviceState;
++
++    /// Authorize a clipboard change before installing the client's source.
++    /// The default policy requires the requesting client to have keyboard focus.
++    fn allow_selection(
++        &mut self,
++        client: &Client,
++        source: Option<&WlDataSource>,
++        serial: Serial,
++        focused: bool,
++    ) -> bool {
++        focused
++    }
+
+     /// Action chooser for DnD negotiation
+--- a/src/wayland/selection/data_device/device.rs
++++ b/src/wayland/selection/data_device/device.rs
+@@ -145,18 +145,16 @@
+                 debug!(serial = ?serial, client = ?client, "denying drag from client without implicit grab");
+             }
+-            wl_data_device::Request::SetSelection { source, .. } => {
+-                let seat_data = match seat.get_keyboard() {
+-                    Some(keyboard) if keyboard.client_of_object_has_focus(&resource.id()) => seat
+-                        .user_data()
+-                        .get::<RefCell<SeatData<D::SelectionUserData>>>()
+-                        .unwrap(),
+-                    _ => {
+-                        debug!(
+-                            client = ?client,
+-                            "denying setting selection by a non-focused client"
+-                        );
+-                        return;
+-                    }
+-                };
++            wl_data_device::Request::SetSelection { source, serial } => {
++                let focused = seat
++                    .get_keyboard()
++                    .is_some_and(|keyboard| keyboard.client_of_object_has_focus(&resource.id()));
++                if !handler.allow_selection(client, source.as_ref(), serial.into(), focused) {
++                    debug!(client = ?client, "denying clipboard change");
++                    return;
++                }
++                let seat_data = seat
++                    .user_data()
++                    .get::<RefCell<SeatData<D::SelectionUserData>>>()
++                    .unwrap();
+
+                 // NOTE: While protocol states that selection shouldn't be used more than once,
+@@ -178,5 +176,4 @@
+                 );
+
+-                // The client has kbd focus, it can set the selection
+                 seat_data
+                     .borrow_mut()

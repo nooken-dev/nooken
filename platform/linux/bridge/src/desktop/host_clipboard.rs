@@ -235,6 +235,7 @@ pub(super) struct AppClipboard {
 impl AppClipboard {
     pub(super) fn local_offer(&mut self) {
         self.transient = None;
+
         if let Some(wayland) = &mut self.wayland {
             wayland.local_offer();
         }
@@ -377,22 +378,30 @@ impl Desktop {
         };
 
         if let Some(wayland) = &mut self.host_clipboard.wayland {
+
             let Some(shift) = native_paste_shift(key, control, shift, terminal) else {
                 return false;
             };
+
             if !clipboard.can_import() {
                 return false;
             }
+
             let Some(reader) = wayland.request(clipboard.generation()) else {
                 return false;
             };
+
             let (send, reply) = mpsc::channel();
+
             thread::spawn(move || {
+
                 let start = Instant::now();
                 let result = read_offer(reader, MAX_TEXT, || start.elapsed() > Duration::from_secs(1))
                     .and_then(|bytes| Payload::decode(TEXT, bytes));
                 let _ = send.send(result);
+
             });
+
             self.host_clipboard.paste = Some(Paste {
                 slot,
                 key: 86,
@@ -401,7 +410,9 @@ impl Desktop {
                 keys: Vec::new(),
                 reply,
             });
+
             return true;
+
         }
 
         if control && (key == 45 && !shift || matches!(key, 67 | 88) && (!terminal || shift)) {
@@ -433,9 +444,14 @@ impl Desktop {
     }
 
     pub(super) fn pump_host_clipboard(&mut self) {
-        if self.host_clipboard.transient.is_some_and(|(_, start)| start.elapsed() >= Duration::from_secs(2)) {
+        if self
+            .host_clipboard
+            .transient
+            .is_some_and(|(_, start)| start.elapsed() >= Duration::from_secs(2))
+        {
             self.clear_host_text();
         }
+
         let Some(clipboard) = self.api.as_ref().and_then(|api| api.clipboard.as_ref()) else {
             return;
         };
@@ -475,10 +491,13 @@ impl Desktop {
             };
 
             if offered {
+
                 client.paste_key(&paste);
+
                 if self.host_clipboard.wayland.is_some() {
                     self.host_clipboard.transient = Some((paste.slot, Instant::now()));
                 }
+
             }
 
         }
@@ -518,23 +537,65 @@ impl Client {
     }
 }
 
+/// Disposable profiles must only transfer offers between their private clients.
+fn qa_profile(present: impl Fn(&str) -> bool) -> bool {
+    ["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA", "PUFFIN_QA_PROFILES"]
+        .into_iter()
+        .any(present)
+}
+
+fn windows_session(present: impl Fn(&str) -> bool) -> bool {
+    present("WSL_DISTRO_NAME") && !qa_profile(present)
+}
+
+pub(super) fn wayland_session(present: impl Fn(&str) -> bool) -> bool {
+    // A WAYLAND_SOCKET fd belongs to the engine. Never take it over.
+    present("WAYLAND_DISPLAY") && !present("WAYLAND_SOCKET") && !present("WSL_DISTRO_NAME") && !qa_profile(present)
+}
+
+/// Allow the Windows helper only in an interactive WSL player.
 pub(super) fn enabled() -> bool {
-    std::env::var_os("WSL_DISTRO_NAME").is_some() && Path::new(POWERSHELL).is_file()
+    windows_session(|key| std::env::var_os(key).is_some()) && Path::new(POWERSHELL).is_file()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::native_paste_shift;
+    use super::{native_paste_shift, wayland_session, windows_session};
+
+    #[test]
+    fn only_interactive_sessions_use_their_host_clipboard() {
+        assert!(!windows_session(|_| false));
+        assert!(windows_session(|key| key == "WSL_DISTRO_NAME"));
+        assert!(wayland_session(|key| key == "WAYLAND_DISPLAY"));
+        assert!(!wayland_session(|key| matches!(key, "WAYLAND_DISPLAY" | "WSL_DISTRO_NAME")));
+        assert!(!wayland_session(|key| matches!(key, "WAYLAND_DISPLAY" | "WAYLAND_SOCKET")));
+
+        for profile in ["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA", "PUFFIN_QA_PROFILES"] {
+
+            assert!(!windows_session(|key| key == "WSL_DISTRO_NAME" || key == profile));
+            assert!(!wayland_session(|key| key == "WAYLAND_DISPLAY" || key == profile));
+
+        }
+    }
 
     #[test]
     fn native_paste_uses_the_focused_app_chord() {
         for terminal in [false, true] {
+
             assert_eq!(native_paste_shift(86, true, false, terminal), Some(terminal));
             assert_eq!(native_paste_shift(45, false, true, terminal), Some(terminal));
             assert_eq!(native_paste_shift(86, true, true, terminal), Some(true));
-            for (key, ctrl, shift) in [(86, false, false), (86, false, true), (45, true, false), (67, true, false), (88, true, false)] {
+
+            for (key, ctrl, shift) in [
+                (86, false, false),
+                (86, false, true),
+                (45, true, false),
+                (67, true, false),
+                (88, true, false),
+            ] {
                 assert_eq!(native_paste_shift(key, ctrl, shift, terminal), None);
             }
+
         }
     }
 }
