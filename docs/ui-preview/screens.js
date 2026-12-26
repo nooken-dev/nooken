@@ -19,13 +19,25 @@ function resetCharacterPreview(){
   portraitTurn=0
   portraitZoom=false
 }
+// Characters that bring their own body, such as those in the Gideon Bay ZIP. The other one waits where you left it.
+const bayPeople=['Kitt','Moss']
+function castChoices(){
+  if(!values.bayCast)return ''
+  const other=bayPeople[1-(values.bayCharacter||0)]
+  return choices('bayCharacter','Characters',bayPeople)+hint('Call to where you are')+
+    actions(act('Call '+other,'callCharacter:'+other,'location'))+
+    (values.bayCharacter?choices('bayOutfit','Outfit',['Everyday','Rain']):'')
+}
+commands.showBayCast=()=>{Object.assign(values,{bayCast:true,bayCharacter:0,bayOutfit:0});go('player_characters')}
+commands.callCharacter=name=>toast(name+' is beside you')
 register('player_characters','Playable characters','person',()=>{
+  if(values.bayCast&&values.bayCharacter)return hint('Choose a character to play on this island.')+castChoices()
   const robot=robotActive()&&values.previewCharacter===1
   const name=robot?robotPlugin.label:'Kitt'
   const portrait=robot?gameData.harborRobot.portrait:gameData.kittPortrait
   const picker=robotActive()?pickField('previewCharacter','Character',['Kitt',robotPlugin.label]):'<strong>Kitt</strong>'
   const zoomLabel=portraitZoom?'Show full character':'Look closer'
-  return hint('Choose a character to play on this island.')+
+  return hint('Choose a character to play on this island.')+castChoices()+
     '<div class="character-choice"><strong>Character</strong>'+picker+'</div>'+
     '<div class="character-portrait" style="--portrait-backdrop:'+gameplayColor('character_preview.background')+
       ';--portrait-turn:'+portraitTurn+'deg;--portrait-zoom:'+(portraitZoom?1.6:1)+'">'+

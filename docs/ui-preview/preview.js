@@ -26,6 +26,7 @@ const guidePages={
   'guide-symbols':['Symbols & lists','grid'],
   'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
+  'guide-gideon-bay':['Gideon Bay','travel'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }

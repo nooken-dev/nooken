@@ -387,6 +387,8 @@ function pluginGuide(){
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
     text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Nooken restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
+    text('Gideon Bay','A bundled place plugin set for the Gideon Bay ZIP: a seaside town with the Atrium office, a park, vehicles, a piano and screens that take apps and photos. Read its chapter for the town map, the office screens and the garage.',
+      actions(to('guide-gideon-bay','Gideon Bay chapter','travel'),to('atrium_map','Town map','location')))+
     text('Hermes Agent','The plugin starts Hermes in the background. Hermes shares the other island agents’ walk, work poses, and status bubbles. Each delegated subagent appears and leaves with the same spell. Hermes walks over for setup or a reply and can signal you beside an open app. Click her or press E when Set up Hermes or Respond to Hermes appears to open the official Hermes Webapp in the hosted browser.',
       actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
@@ -412,6 +414,23 @@ pine = "$focus_accent_dark"</pre>`,
       hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host. A role ending in _pressed also applies while the pointer stays over the pressed button.'))+
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
       actions(to('config','Stock settings','list'),to('agents','Agents','agent')))
+}
+// Gideon Bay: the bundled Atrium plugins that run while the Gideon Bay ZIP's place is open.
+function gideonBayGuide(){
+  return text('Gideon Bay','Install the Gideon Bay ZIP in Settings → Integrations → Plugins and enable it. It adds one buildable place, its playable characters and Builder collections. Choose Gideon Bay in the dock’s location badge or in Travel. The bundled Atrium plugins below only act there, and each can be turned off in Plugins.',
+      actions(to('plugins','Plugins','group','primary'),to('islands','Travel','location')))+
+    text('Town map','Press N, or choose Town map in the HUD, to open the map. Search for a place or plot, then choose Walk or Go there to set a route. A small travel card shows the next turn while a route is set; it hides indoors. Below 900 px wide the chart stacks over the list. Esc closes the map and keeps the route.',
+      actions(to('atrium_map','Town map','location','primary')))+
+    text('Office screens','The office board, the lounge projector and the studio display show an open app window or a photo from the island. Click a screen, or press E beside it, to choose what it shows. You can also drag a window by its title, or a photo from the island, onto a screen. Empty state: the chooser says Off and lists the open windows and photos. A window stops showing when its app closes. Nothing is read from outside Nooken.',
+      actions(to('atrium_office_screen','Lounge projector','video_camera','primary'),to('atrium_board_screen','Office board','board')))+
+    text('Vehicles and the garage','Walk to a car, helicopter or plane and press E to get in or out. W A S D drive or steer; Space climbs in an aircraft, and E in the air flies home and lands. The banner shows each vehicle’s controls. People step aside, and vehicles stop at the place’s buildings, rocks and water.',
+      actions(to('garage','Garage','travel','primary')))+
+    text('Piano, park and characters','P walks to the piano and sits; A to K play notes, T plays the tune and Esc stands up. In the park, sit on benches, use the swings and slides, and the toilets. Z switches to the next character you can play; the others stay where you left them. Playable characters in Settings lists them, calls one over and changes outfits. K draws or sheathes the practice sword for the character who carries it.',
+      actions(act('Playable characters','showBayCast','person')))+
+    text('Keyboard','N town map · P piano · K sword · Z next character · E use, get in or out · W A S D walk or drive · Shift run · Space climb in an aircraft · Esc close. These keys only act in Gideon Bay, and only when no app has the keyboard. Keyboard shortcuts in Settings lists Z, P and K.',
+      actions(to('keys','Keyboard shortcuts','keyboard')))+
+    text('Gideon floor','The read-only Gideon floor and station pages are hidden in the game: G does nothing and the button stays off until a separate plugin supplies the data. Their pages here document the layout only.',
+      actions(to('atrium_floor','Gideon floor','board'),to('atrium_station','Station','list')))
 }
 commands.tryHarborRobot=()=>{
   installedSamples.add(robotPlugin.id)
@@ -502,7 +521,7 @@ content.addEventListener('input',event=>{
 const pages={
   guide:materials,'guide-composition':composition,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
-  'guide-plugins':pluginGuide,'guide-variables':variableIndex
+  'guide-plugins':pluginGuide,'guide-gideon-bay':gideonBayGuide,'guide-variables':variableIndex
 }
 return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
   <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>
