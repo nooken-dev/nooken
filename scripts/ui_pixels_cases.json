@@ -4748,6 +4748,38 @@
       "boundary": "The offline HUD supplies an open app task. Native app task hover is exercised with a live hosted window on Wayland."
     },
     {
+      "id": "dock-sound-playing",
+      "title": "Playing source on the desktop dock",
+      "category": "Interaction",
+      "web": {
+        "route": "desktop",
+        "expect": {"view": "desktop", "visible": [".dock-control[data-dock='sound_sources'][aria-label='Sound sources'] svg"]}
+      },
+      "boundary": "The preview shows a sample waveform. The Wayland sound sources test starts a real record on a disposable island."
+    },
+    {
+      "id": "dock-sound-hover",
+      "title": "Playing source hovered on the desktop dock",
+      "category": "Interaction",
+      "web": {
+        "route": "desktop",
+        "steps": [{"action": "hover", "target": "[data-dock='sound_sources']", "ms": 170}],
+        "expect": {"view": "desktop", "visible": [".dock-control[data-dock='sound_sources']:hover"]}
+      },
+      "boundary": "The native hover check needs live playback and runs with the Wayland sound sources test."
+    },
+    {
+      "id": "dock-sound-pressed",
+      "title": "Playing source pressed on the desktop dock",
+      "category": "Interaction",
+      "web": {
+        "route": "desktop",
+        "steps": [{"action": "press", "target": "[data-dock='sound_sources']", "ms": 170}],
+        "expect": {"view": "desktop", "visible": [".dock-control[data-dock='sound_sources']:active"]}
+      },
+      "boundary": "The native press contrast check needs live playback and runs with the Wayland sound sources test."
+    },
+    {
       "id": "dock-layout-picker",
       "title": "Layout menu open on the island dock",
       "category": "Interaction",

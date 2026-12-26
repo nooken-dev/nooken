@@ -785,43 +785,43 @@ const gameData = {
   "gameVersion": "1.2.0",
   "buildPluginReleases": {
     "watch": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "min_game_version": "1.1.0",
       "id": "puffin.watch"
     },
     "visor": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "min_game_version": "1.1.0",
       "id": "puffin.visor"
     },
     "christmas": {
       "id": "puffin.christmas",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "min_game_version": "1.1.0"
     },
     "hermes": {
       "id": "puffin.hermes",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "min_game_version": "1.1.0"
     },
     "moon": {
       "id": "puffin.moon",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "min_game_version": "1.1.0"
     },
     "office": {
       "id": "puffin.office",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "min_game_version": "1.1.0"
     },
     "snapmaker": {
       "id": "puffin.snapmaker",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "min_game_version": "1.1.0"
     },
     "tailscale": {
       "id": "puffin.tailscale",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "min_game_version": "1.1.0"
     }
   },
@@ -2575,7 +2575,7 @@ const gameData = {
   "hermes": {
     "id": "puffin.hermes",
     "name": "Hermes Agent",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "build_api": 2,
     "min_game_version": "1.1.0",
     "description": "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works.",
@@ -14136,6 +14136,13 @@ const gameData = {
     ],
     [
       "ui.palette.dark.desktop",
+      "dock_playing_ink",
+      "\"$native_icon_sky\"",
+      "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.",
+      "config.d/ui-dark.toml"
+    ],
+    [
+      "ui.palette.dark.desktop",
       "dock_divider",
       "\"$section_rule_dark\"",
       "Line separating groups of dock controls.",
@@ -16533,6 +16540,13 @@ const gameData = {
       "dock_background",
       "\"$raised_surface\"",
       "Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.",
+      "config.d/ui-light.toml"
+    ],
+    [
+      "ui.palette.light.desktop",
+      "dock_playing_ink",
+      "\"$primary_ink_on_light\"",
+      "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.",
       "config.d/ui-light.toml"
     ],
     [
@@ -22782,7 +22796,7 @@ const gameData = {
   "harborRobot": {
     "id": "example.harbor-robot",
     "name": "Harbor Robot",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "api": 2,
     "min_game_version": "1.1.0",
     "description": "Play as a small harbor maintenance robot with its own animation clips.",
@@ -26016,7 +26030,7 @@ const gameData = {
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "build_api": 2,
     "min_game_version": "1.1.0",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
@@ -26049,7 +26063,7 @@ const gameData = {
   "office": {
     "id": "puffin.office",
     "name": "Office",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "build_api": 2,
     "min_game_version": "1.1.0",
     "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",

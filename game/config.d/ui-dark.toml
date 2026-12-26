@@ -272,6 +272,9 @@ clear_confirm = "#9f4637"
 performance_panel = "$dialog_surface_dark"
 # Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
 dock_background = "$action_surface_dark"
+# Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed
+# waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save.
+dock_playing_ink = "$native_icon_sky"
 # Line separating groups of dock controls.
 dock_divider = "$section_rule_dark"
 # Office ribbon in the dock and location list. Repaints on save.
