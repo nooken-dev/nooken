@@ -18,6 +18,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   vite: {
     plugins: [tailwindcss()],
-    server: { fs: { allow: ['.', '../game/assets/art/landside-mark.png', '../game/assets/badges', '../game/assets/art/fonts', '../game/ui/settings/window_preview.gd'] } },
+    server: { fs: { allow: ['.', '../game/assets/badges', '../game/assets/art/fonts', '../game/ui/settings/window_preview.gd'] } },
   },
 })

@@ -1,4 +1,4 @@
-import { animate, cancelFrame, frame, inView, scroll } from 'motion'
+import { cancelFrame, frame, inView, scroll } from 'motion'
 import { advanceTour, chapterFrame, highlights, launcherTime, tourFrame, type TourMode } from '../lib/tour'
 import { builder as setupBuilder } from './builder'
 import { tideBrowser } from './tide-browser'
@@ -210,12 +210,9 @@ export function walkthrough(root: HTMLElement) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop() })
 
   whenMatched('(prefers-reduced-motion: no-preference)', () => {
-    const sky = root.querySelector<HTMLElement>('.sky-fade')!
-    const fade = scroll(animate(sky, { scaleY: [1, 0] }, { ease: 'linear' }),
-      { target: root.parentElement!, offset: ['start 42%', 'start start'] })
     play.hidden = false
     label()
-    return () => { fade(); stop(); play.hidden = true }
+    return () => { stop(); play.hidden = true }
   })
 
   // Keep the interactive scene in the page flow on touch screens. Chapter

@@ -2,15 +2,15 @@
 import { labels, href, url, githubStars, langCode, languages, locales, siteOrigin, social, translate, type Locale } from '../lib/site'
 import { guideIds, type GuideId } from '../lib/guides'
 import { guidePath } from '../lib/markdown'
-import { getImage } from 'astro:assets'
-import markSource from '../../../game/assets/art/landside-mark.png'
+import Wordmark from './Wordmark.astro'
+import GuideSearch from './GuideSearch.astro'
 import display from '@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2?url'
 import Icon from './Icon.astro'
 import '../styles/site.css'
 
 interface Props { locale: Locale; route: string; title?: string; description?: string }
 const { locale, route, title } = Astro.props
-const mark = (await getImage({ src: markSource, width: 80, height: 80, format: 'png' })).src
+const mark = url('brand/nooken-symbol.svg')
 const c = labels(locale)
 const t = translate(locale)
 const home = href(locale)
@@ -18,9 +18,9 @@ const stars = githubStars(import.meta.env.PUBLIC_GITHUB_STARS)
 const github = stars ? t('GitHub, ' + stars.number + (stars.number === 1 ? ' star' : ' stars'), 'GitHub，' + stars.number + ' 颗星', 'GitHub, ' + stars.number + (stars.number === 1 ? ' estrela' : ' estrelas')) : 'GitHub'
 const guide = route.startsWith('guides/') ? route.slice(7) as GuideId : undefined
 const description = Astro.props.description ?? t(
-  'Landside is a Wayland window manager for Linux. Launch your apps, tile windows and move between workspaces on a playable 3D island.',
-  'Landside 是一款 Linux Wayland 窗口管理器。在可自由探索的 3D 小岛上启动应用、平铺窗口，切换工作区。',
-  'Landside é um gerenciador de janelas Wayland para Linux. Abra aplicativos, organize janelas e troque de área de trabalho em uma ilha 3D jogável.',
+  'Nooken is a Wayland window manager for Linux. Launch your apps, tile windows and move between workspaces on a playable 3D island.',
+  'Nooken 是一款 Linux Wayland 窗口管理器。在可自由探索的 3D 小岛上启动应用、平铺窗口，切换工作区。',
+  'Nooken é um gerenciador de janelas Wayland para Linux. Abra aplicativos, organize janelas e troque de área de trabalho em uma ilha 3D jogável.',
 )
 const nav = [
   [c.tour, home + '#tour'],
@@ -28,11 +28,18 @@ const nav = [
   [c.guides, href(locale, 'guides')],
   [c.marketplace, href(locale, 'marketplace')],
 ]
+if (!route) nav.push([t('Open source', '开源', 'Código aberto'), home + '#open-source'])
+const weather = [
+  ['light', 'sun', t('Day', '白天', 'Dia')],
+  ['dark', 'moon', t('Night', '夜晚', 'Noite')],
+  ['rain', 'rain', t('Rain', '下雨', 'Chuva')],
+  ['snow', 'snow', t('Snow', '下雪', 'Neve')],
+] as const
 const current = (dest: string) => href(locale, route).startsWith(dest) ? 'page' : undefined
 const origin = siteOrigin()
 const canonical = origin && new URL(href(locale, route), origin).href
-const image = origin && new URL(url('media/intro.webp'), origin).href
-const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
+const image = origin && new URL(url('brand/nooken-share.png'), origin).href
+const pageTitle = title ? title + ' · Nooken' : 'Nooken · ' + t(
   'A playable Linux window manager', '可以玩的 Linux 窗口管理器', 'Um gerenciador de janelas jogável para Linux',
 )
 ---
@@ -41,24 +48,23 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {!route && <link rel="preload" as="image" href={url('media/intro-compact.webp')} media="(max-width: 680px)" fetchpriority="high" />}
     <meta name="description" content={description} />
     <title>{pageTitle}</title>
     {canonical && <link rel="canonical" href={canonical} />}
     {origin && locales.map(lang => <link rel="alternate" hreflang={langCode(lang)} href={new URL(href(lang, route), origin).href} />)}
     {origin && <link rel="alternate" hreflang="x-default" href={new URL(href('en', route), origin).href} />}
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Landside" />
+    <meta property="og:site_name" content="Nooken" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
     {image && <meta property="og:image" content={image} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
-    <link rel="icon" href={mark} type="image/png" />
+    <link rel="icon" href={mark} type="image/svg+xml" />
     <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
     {guide && guideIds.includes(guide) && <link rel="alternate" type="text/markdown" href={guidePath(guide, locale)} />}
     <link rel="help" type="text/plain" href={url('llms.txt')} />
-    <meta name="theme-color" content="#f3f4f1" />
+    <meta name="theme-color" content="#0343c2" />
     <script is:inline>
       // Read the preference before first paint, including the previous site's selection.
       (() => {
@@ -68,43 +74,74 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
         let chosen
         try { chosen = localStorage.getItem(key) } catch {}
         const apply = () => {
-          const theme = chosen === 'dark' || chosen === 'light' ? chosen : system.matches ? 'dark' : 'light'
+          const dark = chosen === 'auto-dark' || (chosen !== 'auto-light' && system.matches)
+          const pair = dark ? ['dark', 'rain'] : ['light', 'snow']
+          const scene = ['light', 'dark', 'rain', 'snow'].includes(chosen) ? chosen : pair[Math.floor(Math.random() * 2)]
+          const theme = scene === 'dark' || scene === 'rain' ? 'dark' : 'light'
+          root.dataset.weather = scene
           root.dataset.theme = theme
-          document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#141616' : '#f3f4f1'
-          document.dispatchEvent(new Event('landside:theme'))
+          document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#081630' : '#0343c2'
+          document.dispatchEvent(new Event('nooken:theme'))
         }
         apply()
         system.addEventListener('change', apply)
-        document.addEventListener('landside:toggle', () => {
-          chosen = root.dataset.theme === 'dark' ? 'light' : 'dark'
+        document.addEventListener('nooken:toggle', event => {
+          chosen = event.detail ?? (root.dataset.theme === 'dark' ? 'auto-light' : 'auto-dark')
           try { localStorage.setItem(key, chosen) } catch {}
           apply()
         })
       })()
     </script>
+    {!route && <script is:inline>
+      // Decide before the headline is painted. A restored page may have left mid-animation.
+      try {
+        const key = 'nooken:intro'
+        if (!sessionStorage.getItem(key) && !location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+          document.documentElement.dataset.intro = ''
+          addEventListener('pagehide', () => { delete document.documentElement.dataset.intro }, { once: true })
+        }
+        sessionStorage.setItem(key, 'seen')
+      } catch {}
+    </script>}
   </head>
-  <body class:list={{ landing: !route }}>
+  <body class:list={{ landing: !route, 'reading-guides': route === 'guides' || guide, 'market-page': route.startsWith('marketplace') }}>
     <a class="skip" href="#content">{c.skip}</a>
     <header class="bar frame">
-      <a class="wordmark" href={home}><img src={mark} width="40" height="40" alt="" />Landside</a>
+      <a class="wordmark" href={home} aria-label="Nooken"><img src={mark} width="40" height="40" alt="" /><Wordmark /></a>
       <nav aria-label={c.menu}>
         {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
       </nav>
       <div class="actions">
-        <button hidden type="button" class="toggle" data-theme-toggle data-dark={c.toDark} data-light={c.toLight} aria-label={c.toDark}>
-          <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
-        </button>
+        {(route === 'guides' || guide) && <GuideSearch {locale} />}
+        {route ? (
+          <button hidden type="button" class="toggle" data-theme-toggle data-dark={c.toDark} data-light={c.toLight} aria-label={c.toDark}>
+            <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
+          </button>
+        ) : (
+          <details class="weather" hidden>
+            <summary class="toggle" title={t('Island weather', '小岛天气', 'Clima da ilha')}></summary>
+            <div class="weather-options">
+              {weather.map(([value, icon, label]) => (
+                <button type="button" value={value} aria-pressed="false">
+                  <Icon name={icon} />{label}<Icon name="check" />
+                </button>
+              ))}
+            </div>
+          </details>
+        )}
         <a class="repo" href={social.GitHub} target="_blank" rel="noopener" aria-label={github} title={github}>
           <Icon name="github" /><span>{stars?.label ?? 'GitHub'}</span>
         </a>
-        <a class="btn install" href={href(locale, 'guides/linux')} aria-label={c.linux}>
+        {route && route !== 'guides' && !guide && <a class="btn install" href={href(locale, 'guides/linux')} aria-label={c.linux}>
           <Icon name="terminal" /><span>{c.linux}</span><span>{t('Install', '安装', 'Instalar')}</span>
-        </a>
+        </a>}
         <details class="menu">
           <summary aria-label={c.menu}><Icon name="menu" /></summary>
           <nav aria-label={c.menu}>
             {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
+            {(!route || route === 'guides' || guide || route.startsWith('marketplace')) && <a href={href(locale, 'guides/linux')}>{c.linux}</a>}
             <a href={home + '#try'}>{c.try}</a>
+            {!route && <a class="menu-repo" href={social.GitHub} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>}
             <div class="langs">{locales.map(lang => <a data-language lang={langCode(lang)} hreflang={langCode(lang)} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}</div>
           </nav>
         </details>
@@ -115,8 +152,8 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
     </main>
     <footer class="close frame">
       <div class="directory" data-rise>
-        <nav aria-label="Landside">
-          <strong>Landside</strong>
+        <nav aria-label="Nooken">
+          <strong>Nooken</strong>
           <a href={home + '#tour'}>{c.tour}</a>
           <a href={home + '#layouts'}>{c.layouts}</a>
           <a href={href(locale, 'guides/linux')}>{c.linux}</a>
@@ -140,9 +177,9 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
         </nav>
         <a class="back-top" href="#top" aria-label={c.backTop}><Icon name="up" /></a>
       </div>
-      <span class="name" aria-hidden="true" data-name>Landside</span>
+      <span class="name" aria-hidden="true" data-name><Wordmark /></span>
       <div class="legal" data-rise>
-        <span>© {new Date().getFullYear()} Landside</span>
+        <span>© {new Date().getFullYear()} Nooken</span>
         <nav aria-label={c.legal}>
           <a href={href(locale, 'privacy')}>{c.privacy}</a>
           <a href={href(locale, 'terms')}>{c.terms}</a>

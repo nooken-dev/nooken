@@ -99,21 +99,21 @@ export function tourCopy(locale: Locale) {
     steps: [
       {
         label: t('Work', '工作', 'Trabalhar'),
-        title: t('A desk on the Moon.', '月球上的办公桌。', 'Uma mesa na Lua.'),
+        title: t('A desk on the Moon', '月球上的办公桌', 'Uma mesa na Lua'),
         body: t('Every desk holds your Linux apps. Here, a coding agent is testing a tide forecast in your browser.',
           '每张桌子都是一个 Linux 工作区。现在，编程智能体正在浏览器里测试潮汐预报。',
           'Cada mesa guarda seus apps Linux. Aqui, um agente de código testa a previsão de marés no seu navegador.'),
       },
       {
         label: t('Build', '建造', 'Construir'),
-        title: t('Build while you wait.', '等的时候，动手建造。', 'Construa enquanto espera.'),
+        title: t('Build while you wait', '等的时候，动手建造', 'Amplie a base'),
         body: t('Your browser stays open and the tests keep running. What would you add to your Moon base?',
           '浏览器仍然开着，测试也在继续。你想给月球基地添点什么？',
           'O navegador fica aberto e os testes continuam. O que você acrescentaria à sua base lunar?'),
       },
       {
         label: t('Return', '返回', 'Voltar'),
-        title: t('Your agent finds you.', '智能体会来找你。', 'Seu agente vem até você.'),
+        title: t('Your agent finds you', '智能体会来找你', 'Seu agente vem até você'),
         body: t('When the tests finish, the fox brings you the results. One click takes you back to the same window.',
           '测试完成后，狐狸会把结果带给你。点一下就能回到刚才的窗口。',
           'Quando os testes terminam, a raposa traz os resultados. Um clique leva você de volta à mesma janela.'),

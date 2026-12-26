@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { artifacts, externalLink, githubStars, href, locales, trialUrl, url } from '../src/lib/site'
-import { plugin, pluginIds } from '../src/lib/catalog'
+import { communityPlugins, plugin, pluginIds } from '../src/lib/catalog'
 import { guideIds, guides } from '../src/lib/guides'
 import { pluginCommand } from '../src/lib/commands'
 import { tourCopy, posters, tourFrame, highlights, buildings, launcherTime, stops } from '../src/lib/tour'
@@ -56,6 +56,7 @@ describe('content and the source repository', () => {
   it('keeps subtitles in every language in sync with the English narration', () => {
     const tracks = locales.map(locale => {
       const text = readFileSync('public/media/intro-' + locale + '.vtt', 'utf8')
+      expect(text.match(/Nooken/g)).toHaveLength(2)
       const [header, ...cues] = text.trim().split(/\r?\n\r?\n/)
       expect(header).toBe('WEBVTT')
       let previous = '00:00:00.000'
@@ -76,6 +77,13 @@ describe('content and the source repository', () => {
     }
   })
 
+  it('credits repository owners and falls back to English for community listings', () => {
+    const item = { name: 'Ferry', repository: 'https://github.com/harbor/ferry', category: 'places' as const, description: { en: 'Ferry', zh: '渡轮' } }
+    expect(communityPlugins('pt', [item])[0]).toMatchObject({ publisher: 'harbor', intro: 'Ferry', url: item.repository })
+    expect(communityPlugins('zh', [item])[0].intro).toBe('渡轮')
+    expect(() => communityPlugins('en', [{ ...item, repository: 'https://example.org/wrong' }])).toThrow()
+  })
+
   it.each(locales)('has guides, media and manifest-backed details in %s', locale => {
     const pages = guides(locale)
     for (const id of guideIds) {
@@ -94,7 +102,7 @@ describe('content and the source repository', () => {
       expect(item.source).toMatch(/^https:\/\/github\.com\/milewski\/puffin-bay\/tree\/main\//)
     }
     const { hero, features } = landing(locale)
-    for (const video of ['intro', 'intro-small', 'preview', 'preview-4k']) {
+    for (const video of ['intro', 'intro-small', 'preview', 'preview-4k', 'film-hover']) {
       checkMedia({ type: 'video', image: 'intro', video, caption: hero.photo })
     }
     const tour = tourCopy(locale)

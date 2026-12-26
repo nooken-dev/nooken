@@ -1,7 +1,7 @@
 import { repository, translate, type Locale } from './site'
 
-export const clone = `git clone ${repository}.git landside
-cd landside`
+export const clone = `git clone ${repository}.git nooken
+cd nooken`
 
 export const installLinux = clone + '\nbash platform/linux/install.sh'
 

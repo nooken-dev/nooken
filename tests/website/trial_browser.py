@@ -29,6 +29,96 @@ def wait_for_document(page, path):
     raise RuntimeError(f"The browser did not finish opening {path}.")
 
 
+def verify_island(page):
+    """Check the four paintings, the fold and the on-demand film."""
+    result = page.evaluate("""(async () => {
+      if (document.readyState !== 'complete') await new Promise(resolve => addEventListener('load', resolve));
+      await document.fonts.ready;
+      const hero = document.querySelector('.hero');
+      const picker = document.querySelector('.weather');
+      const initial = picker?.querySelector('button[aria-pressed=true]');
+      if (!initial || picker.hidden) return 'Missing island weather controls';
+      const toggle = picker.querySelector('summary');
+      if (picker.open || toggle.querySelectorAll('svg').length !== 1) return 'Expected one weather icon';
+      const paintings = new Set();
+      for (const [mode, theme] of Object.entries({light:'light', dark:'dark', rain:'dark', snow:'light'})) {
+        toggle.click();
+        if (!picker.open) return 'Weather dropdown did not open';
+        const option = picker.querySelector('button[value=' + mode + ']');
+        option.click();
+        const {weather, theme:palette} = document.documentElement.dataset;
+        if (picker.open || option.getAttribute('aria-pressed') !== 'true' ||
+            weather !== mode || palette !== theme) return 'Wrong island appearance for ' + mode;
+        paintings.add(getComputedStyle(hero).backgroundImage);
+      }
+      // This runner already needs WebGL2 for the Moon. Catch a broken shader
+      // even if the static painting still looks correct.
+      const effects = hero.querySelector('.island-effects');
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const deadline = performance.now() + 6000;
+        while (effects.hidden && performance.now() < deadline)
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        const gl = effects.getContext('webgl2');
+        if (effects.hidden || !gl?.getParameter(gl.CURRENT_PROGRAM) || gl.getError() !== gl.NO_ERROR)
+          return 'Island shader did not start';
+      }
+      toggle.click();
+      initial.click();
+      if (paintings.size !== 4 || paintings.has('none')) return 'Missing weather painting';
+      const box = hero.getBoundingClientRect();
+      const moon = document.querySelector('.lunar').getBoundingClientRect();
+      if (Math.abs(box.height - innerHeight) > 1 || Math.abs(moon.top - box.bottom) > 1)
+        return 'The hero must fill the window and lead directly into the Moon';
+      const painting = hero.querySelector('.island-painting').getBoundingClientRect();
+      const portrait = matchMedia('(max-aspect-ratio: 9/10)').matches;
+      const cap = painting.bottom - painting.height * (portrait ? .285 : .38);
+      const actions = hero.querySelector('.hero-actions').getBoundingClientRect();
+      if (actions.bottom > cap) return 'Hero controls cover the desk at ' + innerWidth + 'px';
+      const film = hero.querySelector('[data-film]');
+      const trigger = hero.querySelector('[data-watch]');
+      const viewer = document.querySelector('[data-viewer]');
+      if (film.getClientRects().length || !trigger?.getClientRects().length)
+        return 'Expected a visible film link and a hidden player';
+      trigger.click();
+      if (!viewer.open || !viewer.contains(film)) return 'Film did not open in the viewer';
+      const closed = new Promise(resolve => viewer.addEventListener('close', resolve, {once:true}));
+      viewer.close();
+      await closed;
+      if (!film.paused || !hero.contains(film) || document.activeElement !== trigger)
+        return 'Closing the film should pause playback and return focus';
+      return 'ready';
+    })()""")
+    if result != "ready":
+        raise RuntimeError(result)
+
+
+def verify_landing(page):
+    """Keep the film and Moon together and check both sets of platform links."""
+    verify_island(page)
+    if not page.evaluate("""!!document.querySelector('.hero video[data-film]') &&
+                             !!document.querySelector('.hero + .lunar > #tour:first-child')"""):
+        raise RuntimeError("The hero film must lead directly into the Moon walkthrough.")
+    links = page.evaluate("""(() => {
+      const menu = document.querySelector('.hero .downloads');
+      menu.querySelector('summary').click();
+      const read = selector => [...document.querySelectorAll(selector)].map(link => ({
+        url:link.getAttribute('href'), download:link.hasAttribute('download')
+      }));
+      const hero = menu.open ? read('.hero .downloads a') : [];
+      menu.open = false;
+      return {hero, section:read('#try a')};
+    })()""")
+    expected = [
+        {"url": "/guides/linux/", "download": False},
+        {"url": "/trial/mac/Landside-Trial.zip", "download": True},
+        {"url": "/trial/windows/Landside-Trial.exe", "download": True},
+        {"url": "/play/", "download": False},
+    ]
+    for source, destinations in links.items():
+        if destinations != expected:
+            raise RuntimeError(f"Unexpected links in download {source}: {destinations}")
+
+
 def verify_moon(page):
     """Require a live first frame in the full build, where the trial supplies the engine."""
     page.call("Emulation.setEmulatedMedia", features=[
@@ -84,6 +174,7 @@ def verify_touch_scroll(page, desktop_viewport):
               deviceScaleFactor=1, mobile=True)
     page.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=1)
     try:
+        verify_island(page)
         initial = page.evaluate("""new Promise(resolve => {
           const tour = document.getElementById('tour');
           const deadline = performance.now() + 6000;
@@ -104,7 +195,8 @@ def verify_touch_scroll(page, desktop_viewport):
         for step in range(1, 11):
             point = {"x": 112 - step, "y": 426 - step * 24}
             page.call("Input.dispatchTouchEvent", type="touchMove", touchPoints=[point])
-        page.call("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        # End the drag without starting a fling that carries over to the desktop tour.
+        page.call("Input.dispatchTouchEvent", type="touchCancel", touchPoints=[])
         scroll = page.evaluate(f"""new Promise(resolve => {{
           const deadline = performance.now() + 1600;
           function check() {{
@@ -157,16 +249,7 @@ def verify(site, executable, screenshot):
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the website: {error}")
                 wait_for_document(page, "/")
-                links = page.evaluate("""[...document.querySelectorAll('#try .pass a')].map(link => ({
-                  url:link.getAttribute('href'),download:link.hasAttribute('download')
-                }))""")
-                expected = [
-                    {"url":"/trial/mac/Landside-Trial.zip","download":True},
-                    {"url":"/trial/windows/Landside-Trial.exe","download":True},
-                    {"url":"/play/","download":False},
-                ]
-                if links != expected:
-                    raise RuntimeError(f"Unexpected links in Try it first: {links}")
+                verify_landing(page)
                 verify_touch_scroll(page, viewport)
                 verify_moon(page)
                 navigation = page.call("Page.navigate", url=f"{base}/play/")
