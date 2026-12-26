@@ -167,6 +167,19 @@ watch_band = 0
 # Changes apply to the next worker arrival, including edits made while the game is running.
 agent_characters = []
 
+[preferences.agents.come_to_me]
+# Which agent moments bring a worker over to find you. Settings › Agents › Come and find me changes them.
+# Saved choices take precedence unless profile.override_saved_preferences is true. Each applies within a second.
+# While you are in Flat desktop, editing or using the free camera, finish, fail and start visits wait and then come.
+# An agent asks a question and needs your answer (default true).
+question = true
+# An agent finishes; it brings the result to review and leaves once you have read it (default false).
+finishes = false
+# An agent fails; it shows what went wrong and stays until dismissed or work resumes (default true).
+fails = true
+# An agent starts a task; it stops by briefly (default false).
+starts = false
+
 [preferences.hud]
 # Edge for the numbered pockets and the held item. Use "auto", "top" or "bottom".
 # "auto" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom.

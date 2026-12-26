@@ -1,0 +1,238 @@
+# Bar HUD: the island interface used when the active interface recipe sets
+# [layout.hud] style = "bars" (the Clearline skin does). Stock Puffin keeps its own HUD.
+# Sizes are reference pixels on a 1920 × 1200 screen. The game scales them with the
+# window (see reference_width_px and reference_height_px), so the bars keep the same
+# physical size on a 1920-wide laptop and grow on larger screens.
+# Saving repaints and re-lays out the bars within about a second.
+
+[ui.bars]
+# Width of the screen the sizes below were drawn for (1280 to 3840).
+reference_width_px = 1920
+# Height of the screen the sizes below were drawn for (720 to 2400).
+reference_height_px = 1080
+# Gap between every bar and the screen edge (8 to 48).
+edge_px = 20
+# Gap between bars and widgets that share an edge or column (4 to 32).
+gap_px = 12
+# Gap between the context bar and a dock placed next to it (4 to 32).
+dock_gap_px = 16
+# Height of a toolbar such as the context, status and Focus bars (36 to 64).
+bar_height_px = 52
+# Corner radius of a toolbar (0 to 24).
+bar_radius_px = 14
+# Inner padding at both ends of a toolbar (0 to 16).
+bar_padding_px = 8
+# Gap between controls in a toolbar (0 to 12).
+bar_spacing_px = 4
+# Height of the dock and the Pockets bar (48 to 96).
+dock_height_px = 64
+# Corner radius of the dock and the Pockets bar (0 to 32).
+dock_radius_px = 18
+# Inner padding of the dock and the Pockets bar (0 to 16).
+dock_padding_px = 8
+# Gap between groups in the dock (0 to 16). A divider adds its own breathing space.
+dock_spacing_px = 4
+# Side of an app or pocket cell in the dock and Pockets bar (36 to 64).
+cell_px = 48
+# Gap between app or pocket cells (0 to 8). Cells already leave 8 px between their tiles.
+cell_gap_px = 0
+# Side of an app or item icon tile inside a cell (24 to 56).
+cell_tile_px = 40
+# Height of a standard control (button, field, dropdown) (28 to 48).
+control_px = 36
+# Height of a small control (24 to 40).
+small_control_px = 30
+# Corner radius of a standard control (0 to 16).
+control_radius_px = 10
+# Corner radius of a small control (0 to 16).
+small_control_radius_px = 8
+# Side of a line icon inside a control (14 to 28).
+icon_px = 20
+# Side of a small line icon (12 to 24).
+icon_small_px = 16
+# Stroke width of line icons, on their 24 grid (1 to 3).
+icon_stroke = 1.75
+# Width of a divider line's breathing space either side (0 to 12). With the bar
+# spacing this makes the 12 px gap between groups.
+divider_margin_px = 8
+# Height of a divider line inside a bar (12 to 40).
+divider_px = 24
+# Width of the right-hand widget column (240 to 480).
+widget_width_px = 320
+# Corner radius of a widget, popover or toast (0 to 24).
+card_radius_px = 12
+# Height of a list row inside a popover (32 to 64).
+row_px = 44
+# Height of an agent row in the Agents widget (40 to 72).
+agent_row_px = 52
+# Width of the Place, Character and Project switcher (280 to 520).
+switcher_width_px = 380
+# Width of a toast (280 to 640).
+toast_width_px = 420
+# Seconds a toast stays before it leaves (1 to 30).
+toast_seconds = 6.0
+# Menu and Settings window width (960 to 1600).
+window_width_px = 1280
+# Menu and Settings window height (600 to 1000).
+window_height_px = 800
+# Corner radius of a window (0 to 24).
+window_radius_px = 16
+# Width of a window's sidebar (180 to 320).
+sidebar_px = 248
+# Padding inside a window's content (12 to 48).
+content_padding_px = 28
+# Below this screen width (physical pixels), bars drop their small second lines (1024 to 2560).
+narrow_width_px = 1600
+
+# Edit layout. A dragged bar snaps to the screen edges and centre lines and to the
+# other bars' edges and centres when it comes this close (0 to 48; 0 turns snapping
+# off). Hold Shift while dragging to place a bar without snapping.
+snap_px = 12
+# How far an arrow key moves the picked bar, and Alt with an arrow resizes it (1 to 32).
+nudge_px = 8
+# The same step with Shift held (8 to 128).
+nudge_fast_px = 32
+# Side of the round resize grip on each bar's corner (10 to 32).
+grip_px = 16
+# The widget column can be resized no narrower and no shorter than this
+# (width 160 to 480, height 60 to 600). Other bars never shrink below their contents.
+widget_min_width_px = 240
+widget_min_height_px = 120
+
+# Type, in reference pixels and font weights.
+# Page title (18 to 32).
+type_title_px = 24
+# Window name in a sidebar (16 to 26).
+type_window_px = 20
+# Controls and row names (12 to 18).
+type_control_px = 15
+# Secondary text (11 to 16).
+type_secondary_px = 13
+# Group labels and second lines in bars (10 to 15).
+type_label_px = 12.5
+# Keycaps and counts (9 to 14). No bar text draws under 12 screen pixels.
+type_key_px = 12
+# Weight of body text (300 to 700).
+weight_body = 500
+# Weight of secondary body text in the soft ink: second lines, dates, captions (400 to 700).
+# Sits between body and control so it reads firmly on screen and stays lighter than the names above it.
+weight_secondary = 550
+# Weight of control labels (400 to 800).
+weight_control = 600
+# Weight of titles and group labels (500 to 900).
+weight_title = 700
+
+[ui.palette.light.bars]
+# Bars, popovers, widgets and windows.
+surface = "#ffffff"
+# Sidebars, keycaps and the desk switcher well.
+surface_alt = "#f5f7fa"
+# Main text and line icons.
+ink = "#17293b"
+# Secondary text. At least 4.5:1 on every bar surface (6.2:1 on selected rows).
+soft = "#4b5767"
+# Placeholders and unfocused window titles.
+faint = "#8a96a5"
+# Row dividers and progress tracks.
+line = "#e3e8ee"
+# Outlines of secondary buttons, fields and empty pocket slots.
+outline = "#cfd7e0"
+# Selected rows, buttons and sidebar items. Never navy.
+selected = "#e7ecf2"
+# Fill of the chosen option in a choice row (Clearline's choice.selected recipe), with an ink outline.
+# Must stand apart from an unchosen option without relying on the tick alone.
+choice = "#e7ecf2"
+# Hovered rows and buttons.
+hover = "#f0f3f7"
+# The one main action on each screen.
+primary = "#17293b"
+# Text and icons on the main action.
+on_primary = "#ffffff"
+# Destructive actions and the hovered window close button.
+danger = "#c7372f"
+# Notification dot and count.
+sun = "#f3c64b"
+# "Here", "You" and "Needs you" pills.
+sun_pill = "#fbe6a6"
+# Text on sun pills and counts.
+sun_ink = "#5c4300"
+# Soft outer shadow of bars and widgets. The last two digits are alpha.
+float_shadow = "#0a192824"
+# Deep shadow of windows and popovers.
+window_shadow = "#0a19284d"
+# Hairline ring around surfaces.
+ring = "#17293b12"
+# Scrim behind a window, before the blur.
+scrim = "#0f1b2761"
+# Tooltip background and text.
+tooltip = "#17293b"
+tooltip_ink = "#ffffff"
+# Running agent, asking agent and finished agent dots.
+status_running = "#2f9e5b"
+status_asking = "#f3c64b"
+status_done = "#9aa6b4"
+# Icon tiles. Colour is for state, so every tile is the same neutral tile:
+# world, work, make, people and agents, system. A skin may tint them again.
+tile_world = "#eef2f6"
+tile_world_ink = "#17293b"
+tile_work = "#eef2f6"
+tile_work_ink = "#17293b"
+tile_make = "#eef2f6"
+tile_make_ink = "#17293b"
+tile_people = "#eef2f6"
+tile_people_ink = "#17293b"
+tile_system = "#eef2f6"
+tile_system_ink = "#17293b"
+# Hairline around an icon tile.
+tile_line = "#e3e8ee"
+# Layout editor drop places and the active one.
+zone = "#ffffffbf"
+zone_fill = "#ffffff14"
+zone_hot = "#f3c64b"
+zone_hot_fill = "#f3c64b47"
+zone_label = "#0f1b27b3"
+zone_hot_ink = "#3a2a00"
+
+[ui.palette.dark.bars]
+surface = "#16222f"
+surface_alt = "#111b26"
+ink = "#e9eef4"
+soft = "#b4c0cc"
+faint = "#7d8b9b"
+line = "#263749"
+outline = "#3a4d62"
+selected = "#26384b"
+choice = "#2f4863"
+hover = "#1d2b3a"
+primary = "#e9eef4"
+on_primary = "#0f1b27"
+danger = "#f0857d"
+sun = "#f3c64b"
+sun_pill = "#fbe6a6"
+sun_ink = "#5c4300"
+float_shadow = "#00000073"
+window_shadow = "#00000099"
+ring = "#ffffff0f"
+scrim = "#0f1b2761"
+tooltip = "#e9eef4"
+tooltip_ink = "#0f1b27"
+status_running = "#2f9e5b"
+status_asking = "#f3c64b"
+status_done = "#9aa6b4"
+tile_world = "#223142"
+tile_world_ink = "#e9eef4"
+tile_work = "#223142"
+tile_work_ink = "#e9eef4"
+tile_make = "#223142"
+tile_make_ink = "#e9eef4"
+tile_people = "#223142"
+tile_people_ink = "#e9eef4"
+tile_system = "#223142"
+tile_system_ink = "#e9eef4"
+tile_line = "#2c3e52"
+zone = "#ffffffbf"
+zone_fill = "#ffffff14"
+zone_hot = "#f3c64b"
+zone_hot_fill = "#f3c64b47"
+zone_label = "#0f1b27b3"
+zone_hot_ink = "#3a2a00"

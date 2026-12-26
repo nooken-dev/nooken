@@ -1,0 +1,168 @@
+/* The bar HUD (bars.js). Sizes are --b-* pixels from [ui.bars], scaled like kit.gd;
+   colors are --bars-* roles from the bars palette, resolved through the active package. */
+.bars-hud{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:var(--body);font-weight:var(--b-weight-body)}
+.bars-bar{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:var(--b-spacing);
+  height:var(--b-bar);padding:0 var(--b-pad);border-radius:var(--b-radius);white-space:nowrap;pointer-events:auto;
+  background:var(--bars-surface);color:var(--bars-ink);
+  box-shadow:0 0 0 1px var(--bars-ring),0 var(--b-lift) calc(2 * var(--b-shadow)) var(--bars-float-shadow)}
+.bars-bar.dock{height:var(--b-dock);padding:0 var(--b-dock-pad);gap:var(--b-dock-spacing);border-radius:var(--b-dock-radius)}
+.bars-cells{display:flex;align-items:center;gap:var(--b-cell-gap)}
+.bars-divider{flex:none;width:1px;height:var(--b-divider);margin:0 var(--b-divider-margin);background:var(--bars-line)}
+
+/* kit.gd button() and content(): plain, primary, keycaps, second lines. */
+.bars-button{position:relative;flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  gap:var(--b-unit8);height:var(--b-control);min-width:var(--b-control);padding:0 var(--b-unit12);margin:0;border:0;
+  border-radius:var(--b-control-radius);background:transparent;color:var(--bars-ink);cursor:pointer;
+  font:inherit;font-size:var(--b-type-control);font-weight:var(--b-weight-control);line-height:1.2}
+.bars-button.square{width:var(--b-control);padding:0}
+.bars-button[data-bars-switch]{padding:0 var(--b-unit10) 0 var(--b-unit6)}
+/* Phone-width previews only: the game's window never gets this narrow, so the context bar
+   keeps inside the screen by shortening the project title. */
+.bars-bar[data-bar=context]{max-width:calc(100vw - 2 * var(--b-edge))}
+.bars-bar[data-bar=context] .bars-button[data-bars-switch]:last-child{flex:0 1 auto;min-width:0}
+.bars-button[data-bars-switch] b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars-button:hover{background:var(--bars-hover)}
+.bars-button:active{background:var(--bars-selected)}
+.bars-button.primary{background:var(--bars-primary);color:var(--bars-on-primary)}
+.bars-button.primary:hover{background:color-mix(in srgb,var(--bars-primary) 88%,var(--bars-on-primary))}
+.bars-button.primary:active{background:color-mix(in srgb,var(--bars-primary) 88%,#000)}
+:is(.bars-button,.bars-cell):focus-visible{outline:var(--b-unit2) solid var(--bars-ink);outline-offset:var(--b-unit3)}
+.bars-button b,.bars-lines b{font-weight:var(--b-weight-control)}
+.bars-lines{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+/* Centred like Kit.two_lines: Hanken has as much room above its capitals as below its baseline, so no lift. */
+.bars-clock .bars-lines{align-items:center}
+.bars-lines small{font-size:var(--b-type-label);font-weight:var(--b-weight-secondary);color:var(--bars-soft)}
+.bars-key{box-sizing:border-box;padding:var(--b-unit4) var(--b-unit6);border:1px solid var(--bars-outline);border-radius:var(--b-unit5);
+  background:var(--bars-surface-alt);color:var(--bars-soft);font:inherit;font-size:var(--b-type-key);font-weight:var(--b-weight-title);line-height:1}
+
+/* kit.gd icon() and tile(): line symbols at their pixel size, tiles in the spec's tones. */
+.bars-glyph{flex:none;width:var(--b-icon);height:var(--b-icon);fill:none;stroke:currentColor;stroke-width:var(--b-stroke);
+  stroke-linecap:round;stroke-linejoin:round}
+.bars-glyph.small{width:var(--b-icon-small);height:var(--b-icon-small)}
+.bars-tile{--side:var(--b-tile);position:relative;flex:none;box-sizing:border-box;display:inline-grid;place-items:center;overflow:hidden;
+  width:var(--side);height:var(--side);border-radius:var(--b-tile-radius);
+  background:var(--tile,var(--bars-tile-system));color:var(--tile-ink,var(--bars-tile-system-ink));box-shadow:inset 0 0 0 1px var(--bars-tile-line)}
+.bars-bar[data-bar=context] .bars-tile{--side:var(--b-unit32);border-radius:calc(var(--b-unit32) * .29)}
+.bars-tile>.bars-glyph{width:62%;height:62%}
+.bars-tile.numbered>.bars-glyph{width:55%;height:55%;translate:calc(var(--side) * -.05) calc(var(--side) * -.05)}
+.bars-tile.art>*{--art:calc(var(--side) * .84);width:84%;height:84%;object-fit:contain}
+.bars-tile.empty{opacity:.45}
+
+/* dock_view.gd cell(). */
+.bars-cell{position:relative;flex:none;display:grid;place-items:center;width:var(--b-cell);height:var(--b-cell);padding:0;border:0;
+  border-radius:var(--b-unit12);background:transparent;color:var(--bars-ink);cursor:pointer}
+.bars-cell:hover:enabled{background:var(--bars-hover)}
+.bars-cell:active:enabled,.bars-cell[aria-pressed=true]{background:var(--bars-selected)}
+.bars-cell[aria-pressed=true]{box-shadow:inset 0 0 0 var(--b-unit2) var(--bars-ink)}
+.bars-cell:disabled{cursor:default}
+.bars-number{position:absolute;right:calc((var(--b-cell) - var(--b-tile)) / 2 + var(--b-unit4));bottom:calc((var(--b-cell) - var(--b-tile)) / 2 + var(--b-unit2));
+  font-size:var(--b-type-key);font-weight:var(--b-weight-title);color:var(--bars-soft);line-height:1}
+.bars-cell.empty .bars-number{inset:0;display:grid;place-items:center}
+
+/* The bars replace the stock HUD corners, pockets, dock and Settings button. The preview's
+   own links and the widget column move clear of the bar bands. */
+body[data-hud-style=bars] #world-hud>:is(.hud-home,.hud-corner,.held-slot,.inventory-row,.app-dock,.fps-chip){display:none}
+body[data-hud-style=bars] #resume{display:none}
+body[data-hud-style=bars] #brand{top:var(--bars-top-clearance);right:var(--bars-edge);left:auto}
+body[data-hud-style=bars] #world-hud .reference-row{top:var(--bars-top-clearance);left:var(--bars-edge)}
+body[data-hud-style=bars] #book[data-bars-window]:not([data-native-book]){position:fixed;left:var(--bars-window-x);top:var(--bars-window-y);
+  width:var(--bars-window-width);height:var(--bars-window-height);margin:0}
+body[data-hud-style=bars] #book[data-native-book][data-bars-window]{width:var(--bars-window-width);height:var(--bars-window-height)}
+/* layout.gd's default preset keeps widgets in a right-hand column under the status bar. */
+body[data-hud-style=bars] #world-hud .widget-column.hud-left{left:auto;right:var(--bars-edge);top:var(--bars-top-clearance);bottom:auto;
+  --widget-width:var(--bars-widget-width)!important;--widget-space:calc(100dvh - var(--bars-top-clearance) - var(--bars-bottom-clearance))!important}
+body[data-hud-style=bars] #world-hud .widget-column .widget-edge{display:none}
+/* The preview's own Back, appearance and skin buttons sit above the bottom bars. */
+body[data-hud-style=bars] :is(#hints,#dock){bottom:var(--bars-bottom-clearance)}
+body[data-hud-style=bars] #world-hud .addon-status{top:var(--bars-top-clearance)}
+/* The bars window is narrower than the stock book: keep the selected check, which overhangs its card corner, inside the page. */
+#book[data-bars-window] .region-options{padding-inline-end:6px}
+
+/* menu_window.gd and menu_book.gd _bars_shell(): every island Menu page sits in the Menu
+   window's shell, a sidebar and a header drawn by the bars kit at screen pixels. */
+#book[data-bars-shell] :is(.rail,.perch,#trail,#find-controls){display:none}
+@media(min-width:901px){#book[data-bars-shell] #heading{display:none}}
+#book[data-bars-shell]>.sheet{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  padding:0;background:var(--bars-surface);color:var(--bars-ink);border-radius:var(--bk-window-radius);
+  box-shadow:0 0 0 1px var(--bars-ring),0 calc(var(--b-unit12) * 2) calc(var(--b-unit32) * 2) var(--bars-window-shadow);overflow:hidden}
+#book[data-bars-shell] .bars-shell-side{grid-row:1/-1}
+#book[data-bars-shell]>.sheet>.head{grid-column:2;padding:var(--bk-content-padding) var(--bk-content-padding) 0;margin:0;gap:var(--b-unit12)}
+@media(min-width:901px){
+  #book[data-bars-shell] #close{width:var(--bk-control);height:var(--bk-control);min-width:0;border-radius:var(--bk-control-radius);
+    background:var(--bars-surface);color:var(--bars-ink);box-shadow:inset 0 0 0 1px var(--bars-outline);border:0}
+  #book[data-bars-shell] #close .sym{width:var(--bk-icon);height:var(--bk-icon)}
+}
+#book[data-bars-shell] #content{grid-column:2}
+.bars-shell-side{box-sizing:border-box;width:var(--bk-sidebar);display:flex;flex-direction:column;gap:var(--b-unit2);
+  padding:calc(var(--b-unit10) * 2) var(--b-unit12) var(--b-unit12);background:var(--bars-surface-alt);border-right:1px solid var(--bars-line);
+  font-family:var(--body);overflow:auto}
+.bars-shell-top{display:flex;align-items:center;justify-content:space-between;padding:0 var(--b-unit8);margin-bottom:var(--b-unit12)}
+.bars-shell-top b{font-size:var(--bk-type-window);font-weight:var(--b-weight-title)}
+.bars-shell-side h4{margin:var(--b-unit10) 0 var(--b-unit4);padding-left:var(--b-unit10);font-size:var(--bk-type-label);font-weight:var(--b-weight-control);color:var(--bars-soft)}
+:is(.bars-shell-nav,.bars-shell-search,.bars-shell-find,.bars-menu-button,.bars-menu-tile,.bars-menu-jump,.bars-menu-app){
+  box-sizing:border-box;display:flex;align-items:center;gap:var(--b-unit8);margin:0;border:0;background:transparent;color:var(--bars-ink);
+  font:inherit;font-family:var(--body);font-size:var(--bk-type-control);font-weight:var(--b-weight-control);cursor:pointer;text-align:start}
+.bars-shell-nav{height:calc(var(--b-unit32) + var(--b-unit6));padding:0 var(--b-unit10);border-radius:var(--bk-control-radius);min-height:0}
+.bars-shell-nav span{flex:1}
+.bars-shell-nav small{font-size:var(--bk-type-secondary);color:var(--bars-soft)}
+.bars-shell-nav[aria-current]{background:var(--bars-selected)}
+:is(.bars-shell-nav,.bars-shell-search,.bars-shell-find,.bars-menu-tile,.bars-menu-jump,.bars-menu-app):hover{background:var(--bars-hover)}
+.bars-shell-search,.bars-shell-find{height:var(--bk-small-control);padding:0 var(--b-unit12);border-radius:var(--bk-control-radius);
+  box-shadow:inset 0 0 0 1px var(--bars-outline);background:var(--bars-surface);margin-bottom:var(--b-unit12);font-weight:var(--b-weight-body)}
+.bars-shell-search span,.bars-shell-find span{color:var(--bars-faint)}
+.bars-shell-search,.bars-shell-find,.bars-shell-nav{justify-content:flex-start}
+.bars-shell-rule{flex:1;border-bottom:1px solid var(--bars-line);margin-bottom:var(--b-unit8)}
+.bars-shell-side .bars-key,.bars-shell-find .bars-key{margin-left:auto}
+.bars-shell-head{flex:1;min-width:0;display:flex;align-items:center;gap:var(--b-unit12)}
+.bars-shell-head h2{flex:1;min-width:0;margin:0;font-family:var(--body);font-size:var(--bk-type-title);font-weight:var(--b-weight-title);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars-shell-find{min-width:calc(var(--b-unit32) * 10.625);margin:0;height:var(--bk-control)}
+
+/* The Menu's own pages: Home's tiles, Places, Characters, Apps and Pockets. */
+.bars-menu-page{display:flex;flex-direction:column;gap:calc(var(--b-unit10) * 2);font-family:var(--body);
+  color:var(--bars-ink);padding:var(--b-unit4) var(--bk-content-padding) var(--bk-content-padding)}
+.bars-menu-grid{display:grid;gap:var(--b-unit12)}
+.bars-menu-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bars-menu-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bars-menu-grid.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bars-menu-page .bars-tile{--side:calc(var(--b-unit12) * 4);border-radius:var(--b-unit12)}
+.bars-menu-tile{flex-direction:column;align-items:flex-start;gap:var(--b-unit2);min-height:calc(var(--b-unit12) * 11);padding:var(--b-unit12) calc(var(--b-unit8) * 2);
+  border-radius:var(--bk-card-radius);box-shadow:inset 0 0 0 1px var(--bars-line)}
+.bars-menu-tile .bars-tile{margin-bottom:var(--b-unit10)}
+:is(.bars-menu-tile,.bars-menu-jump,.bars-menu-card) small{display:block;font-size:var(--bk-type-secondary);font-weight:var(--b-weight-secondary);color:var(--bars-soft)}
+.bars-menu-label{margin:0;font-size:var(--bk-type-secondary);color:var(--bars-soft)}
+.bars-menu-jump{min-height:calc(var(--b-unit32) * 2);padding:0 var(--b-unit12);gap:var(--b-unit12);border-radius:var(--bk-card-radius);box-shadow:inset 0 0 0 1px var(--bars-line)}
+.bars-menu-jump>span:not(.bars-tile){flex:1;min-width:0}
+.bars-menu-jump .bars-tile{--side:calc(var(--b-unit10) * 4)}
+.bars-menu-heading{display:flex;align-items:center;gap:var(--b-unit12)}
+.bars-menu-heading>div{flex:1}
+.bars-menu-heading h3{margin:0 0 var(--b-unit4);font-size:var(--bk-type-window);font-weight:var(--b-weight-title)}
+.bars-menu-heading p{margin:0;font-size:var(--bk-type-secondary);color:var(--bars-soft)}
+.bars-menu-button{height:var(--bk-control);padding:0 var(--b-unit12);border-radius:var(--bk-control-radius);background:var(--bars-surface);box-shadow:inset 0 0 0 1px var(--bars-outline)}
+.bars-menu-button.primary{background:var(--bars-primary);color:var(--bars-on-primary);box-shadow:none}
+.bars-menu-button.wide{align-self:flex-start}
+.bars-menu-card{display:flex;flex-direction:column;gap:var(--b-unit10);padding:var(--b-unit12);border-radius:var(--bk-card-radius);box-shadow:inset 0 0 0 1px var(--bars-line)}
+.bars-menu-card[data-current]{box-shadow:inset 0 0 0 var(--b-unit2) var(--bars-ink)}
+.bars-menu-art{display:grid;place-items:center;height:calc(var(--b-unit10) * 12);border-radius:calc(var(--bk-card-radius) - var(--b-unit4));background:var(--bars-surface-alt);overflow:hidden}
+.bars-menu-art.face img{height:100%;object-fit:contain}
+.bars-menu-line{display:flex;align-items:center;gap:var(--b-unit8)}
+.bars-menu-line>span:first-child{flex:1;min-width:0}
+.bars-menu-pill{padding:var(--b-unit4) var(--b-unit10);border-radius:999px;background:var(--bars-sun-pill);color:var(--bars-sun-ink);font-size:var(--bk-type-label);font-weight:var(--b-weight-control)}
+.bars-menu-app{flex-direction:column;justify-content:center;gap:var(--b-unit8);min-height:calc(var(--b-unit32) * 3.5);border-radius:var(--bk-card-radius);text-align:center}
+.bars-menu-app small{font-size:var(--bk-type-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.bars-menu-pockets>.bars-bar{position:static;display:inline-flex;box-shadow:0 0 0 1px var(--bars-ring)}
+/* Phone-width previews only: the game's window never gets this narrow, so the page keeps the
+   book's own header and the Menu's sidebar folds away. */
+@media(max-width:900px){
+  .bars-shell-side,.bars-shell-head{display:none}
+  #book[data-bars-shell]>.sheet{grid-template-columns:minmax(0,1fr)}
+  #book[data-bars-shell]>.sheet>.head,#book[data-bars-shell] #content{grid-column:1}
+  .bars-menu-grid:is(.three,.four){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bars-menu-grid.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* The game draws its window over everything but the bars. Where the preview's own buttons
+   cannot fit beside the window (1366 × 768 and smaller), the window covers them; Esc closes it. */
+body[data-hud-style=bars] #book[data-bars-window]{z-index:2}
+#book[data-bars-shell] #content:has(.bars-menu-page){padding:0;scrollbar-gutter:auto}
+/* The All screens pill draws its symbol in its words' color, so it stays visible on the navy pill. */
+body[data-hud-style=bars] #brand .sym{color:var(--key)}

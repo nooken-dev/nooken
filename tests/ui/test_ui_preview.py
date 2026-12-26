@@ -146,6 +146,21 @@ app.pages[dynamic_id] = _plugin
         self.assertNotIn("<iframe", html)
         self.assertNotIn("<select", ui_preview.source(ui_preview.SOURCE / "guide.js"))
 
+    def test_clearline_brings_the_bar_hud_from_its_own_manifest(self):
+        font_url = lambda path: path.name
+        sample, styles, license_text = ui_preview.interface_sample(self.stock, font_url, "clearline")
+        manifest = json.loads(ui_preview.source(ui_preview.ROOT / "plugins/plugins/clearline/plugin.json"))
+        self.assertEqual(manifest["id"], "qvmarketing.clearline")
+        self.assertEqual(sample["name"], "Clearline")
+        self.assertEqual(sample["colors"], manifest["host_theme"]["colors"])
+        self.assertEqual(sample["layout"]["hud"]["style"], "bars")
+        self.assertIn('body[data-interface-theme="clearline"]{', styles)
+        self.assertIn('body[data-interface-theme="clearline"].dark{', styles)
+        self.assertIn("--bars-surface:", styles)
+        self.assertIn("Hanken Grotesk", license_text)
+        bars = ui_preview.bars_data(self.stock)
+        self.assertEqual(bars["sizes"], self.stock["bars"])
+        self.assertTrue(bars["titles"] and bars["apps"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -28,9 +28,11 @@ Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share scree
 
 The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-rendered [commands and items](../ui-preview.html#hello_settings), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Open the installed plugin and enable it to find its actions next to its settings. Use **Remove plugin** to try the confirmation and return to the Plugins list.
 
-Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
+Choose **Preview Neutral UI** or **Preview Clearline** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
-In Nooken, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI. Enable it from its settings to try its palette, font, symbols, and layout.
+The [Clearline chapter](../ui-preview.html#guide-clearline) shows the bar HUD it brings. Under Clearline, the island HUD becomes pill bars sized by `[ui.bars]` in [ui-bars.toml](../../game/config.d/ui-bars.toml), and Menu and Settings open in one window between the bars. [bars.js](bars.js) ports the game's `BarsKit` sizing rule and [scripts/ui_preview.py](../../scripts/ui_preview.py) fails the build if `kit.gd` `SIZES` and `[ui.bars]` disagree. The generator writes the `--bars-*` colors from the stock `bars.*` roles, resolved through the theme's colors in both appearances.
+
+In Nooken, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI or Clearline. Enable it from its settings to try its palette, font, symbols, and layout.
 
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.

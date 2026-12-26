@@ -4,6 +4,9 @@ extends RefCounted
 const U = preload("res://ui/paint.gd")
 const Layout = preload("res://ui/menu_layout.gd")
 const PER_PAGE = 9
+const Kit = preload("res://ui/bars/kit.gd")
+## Drawn in the bar HUD's style: neutral tiles, bars type, compact buttons.
+var bars := false
 var owner
 var state: Dictionary
 var inside: bool
@@ -29,11 +32,30 @@ func render(app, split: BoxContainer, items: Array, on_left: bool, searchable: b
     var opts: Dictionary = owner.app.args
     if not opts.has(prefix):opts[prefix] = {}
     state = opts[prefix]
-    var panel := U.col(split, U.SM)
+    var panel := Kit.vbox(split, Kit.of(8)) if bars else U.col(split, U.SM)
+    if bars: panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     U.stretch(panel, true)
     var heading := L10n.text("Stored here") if inside else L10n.text("In your pockets")
-    U.txt(panel, heading, U.LEAD, U.INK, U.HEAVY)
-    if searchable:
+    if bars: Kit.label(panel, heading, "type_control_px", "title")
+    else: U.txt(panel, heading, U.LEAD, U.INK, U.HEAVY)
+    if bars and searchable:
+        var tools := Kit.hbox(panel, Kit.of(8), BoxContainer.ALIGNMENT_CENTER)
+        search = owner.app.ui.bars.menu._search_box(tools, prefix + "Filter", L10n.text("Find an item."))
+        search.accessibility_name = L10n.text("Find in %s") % heading
+        search.text = state.get("query", "")
+        search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        search.text_changed.connect(_filter)
+        previous = Kit.button(tools, "sec", _turn.bind(-1), true, L10n.text("Previous page"))
+        previous.name = prefix + "Previous"
+        Kit.content(previous, "left")
+        counter = Kit.label(tools, "", "type_secondary_px", "control", "soft")
+        counter.name = prefix + "Count"
+        counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        counter.custom_minimum_size.x = Kit.of(48)
+        next = Kit.button(tools, "sec", _turn.bind(1), true, L10n.text("Next page"))
+        next.name = prefix + "Next"
+        Kit.content(next, "right")
+    elif searchable:
         var tools := U.row(panel, U.SM)
         search = U.input(tools, L10n.text("Find an item."), state.get("query", ""), U.TOOL)
         search.accessibility_name = L10n.text("Find in %s") % heading
@@ -51,7 +73,7 @@ func render(app, split: BoxContainer, items: Array, on_left: bool, searchable: b
     U.min_height(scroll, U.TILE_LG)
     var inset := U.pad(scroll, U.XS, U.SNUG)
     U.stretch(inset)
-    rows = U.col(inset, U.SM)
+    rows = Kit.vbox(inset, Kit.of(8)) if bars else U.col(inset, U.SM)
     U.stretch(rows)
     rows.name = prefix + "Grid"
     _filter(state.get("query", ""), true)
@@ -126,6 +148,14 @@ func _draw():
         _item_row(item)
         showing.append(item.id)
     if matches:return
+    if bars:
+        var words := L10n.text("No matches") if contents or state.query else (L10n.text("Nothing stored here yet.") if inside else L10n.text("No compatible items in your pockets."))
+        Kit.label(rows, words, "type_secondary_px", "body", "soft")
+        if not (contents or state.query) and not inside and owner.db.objects[owner.holder].kind=="computer":
+            var build := Kit.button(rows, "sec", owner.app.open.bind("build", {"kind":"usb"}), false, L10n.text("Build a drive"))
+            Kit.content(build, "ham", L10n.text("Build a drive"))
+            build.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+        return
     if contents or state.query:
         U.txt(rows, L10n.text("No matches"), U.SMALL, U.SOFT, U.REGULAR)
     elif inside:
@@ -137,6 +167,9 @@ func _draw():
 
 
 func _item_row(item:Dictionary):
+    if bars:
+        _bars_row(item)
+        return
     var db=owner.db
     var app=owner.app
     var id:String=item.id
@@ -184,3 +217,50 @@ func _item_row(item:Dictionary):
     move.disabled=not problem.is_empty()
     move.tooltip_text=problem if problem else (L10n.text("Move this item here and return the current item to Pockets.") if swap else label)
 
+
+
+## A row as the bar HUD draws one: a neutral tile and the name, then the move button.
+func _bars_row(item:Dictionary):
+    var db=owner.db
+    var app=owner.app
+    var id:String=item.id
+    var title:String=db.title(id)
+    var row:=Kit.hbox(rows,Kit.of(8),BoxContainer.ALIGNMENT_CENTER)
+    var details:Button=app.ui.bars._row_button(Kit.of(56))
+    details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    details.add_theme_stylebox_override("normal",Kit.box("surface",Kit.of(10),"",false,"line"))
+    details.add_theme_stylebox_override("hover",Kit.box("hover",Kit.of(10),"",false,"outline"))
+    details.accessibility_name=title
+    details.tooltip_text=title+L10n.text(" · View details")
+    details.pressed.connect(app.open.bind("item",{"id":id}))
+    if app.carry.portable(id):
+        details.set_meta("carry_id",id)
+        details.tooltip_text+=L10n.text("\nDrag to place")
+    row.add_child(details)
+    var inner:=Kit.hbox(details,Kit.of(10),BoxContainer.ALIGNMENT_CENTER)
+    inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    inner.offset_left=Kit.of(8)
+    inner.offset_right=-Kit.of(12)
+    inner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    var icon:Array=app.ui.bars._item_icon(item)
+    var texture:Texture2D=U.Art.item(db,item)
+    if str(item.get("kind",""))=="photo" and item.has("asset"):
+        Kit.picture(inner,Kit.thumbnail(texture,Kit.of(40),Kit.tile_radius(Kit.of(40))),Kit.of(40))
+    elif icon: Kit.picture(inner,Kit.tile(icon[0],icon[1],Kit.of(40)),Kit.of(40))
+    else: Kit.tile_with(inner,texture,Kit.of(40),Kit.of(28))
+    var name:=Kit.trim(Kit.label(inner,title,"type_control_px","control"))
+    name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    name.name="FileTitle"
+    owner.item_buttons[id]=details
+    var destination:String="bag" if inside else owner.holder
+    var plan:Dictionary=db.transfer_plan(id,destination,not inside)
+    var problem:String=plan.get("error","")
+    var swap:bool=plan.get("put",[]).size()>1
+    var label:String=L10n.text("Move to Pockets") if inside else (L10n.text("Swap") if swap else L10n.text("Store here"))
+    var invoke:Callable=owner._take.bind(id,false) if inside else owner._insert.bind(id,destination)
+    var move:=Kit.button(row,"sec",invoke,false,label)
+    Kit.content(move,"",L10n.text("Move to Pockets") if inside else label)
+    move.name=("MoveToPockets_" if inside else "StoreHere_")+id
+    move.accessibility_name=label+" · "+title
+    move.disabled=not problem.is_empty()
+    move.tooltip_text=problem if problem else (L10n.text("Move this item here and return the current item to Pockets.") if swap else label)

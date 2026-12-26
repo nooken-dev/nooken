@@ -6,6 +6,8 @@ const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Motion = preload("res://ui/hud_motion.gd")
 const Config = preload("res://config/game_config.gd")
 const Items = preload("res://desktop/dock_items.gd")
+const Kit = preload("res://ui/bars/kit.gd")
+const DockView = preload("res://ui/bars/dock_view.gd")
 const Fit = preload("res://desktop/dock_layout.gd")
 const Status = preload("res://desktop/dock_status.gd")
 const SECTION := "desktop.dock"
@@ -140,6 +142,10 @@ func apply_config() -> void:
 
 func reserved_height() -> float:
     if visibility_mode != "reserved" or not _has_items: return 0.
+    if _bars_mode():
+        # Bars on a side keep the full height for windows.
+        if _bars().dock_vertical(): return 0.
+        return (bar.get_combined_minimum_size().y * bar.scale.y + 2. * Kit.n("edge_px")) / Kit.density
     var spacing := Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
     var cell_height := U.control_size(item_size) + 2. * _pad * spacing
     return maxf(cell_height, bar.get_combined_minimum_size().y) + _app_margin + _edge_reserve
@@ -220,7 +226,21 @@ func _resized() -> void:
     _arrange()
     if _shown: refresh.call_deferred()
 
+## The bar HUD from the interface recipe places this dock among its bars.
+func _bars() -> Object:
+    return space.desk.app.ui.get("bars")
+
+func _bars_mode() -> bool:
+    # Docks on other displays keep the stock shelf; the bars belong to the main screen.
+    if companion: return false
+    var bars = _bars()
+    return bars != null and bars.enabled
+
 func _arrange() -> void:
+    if _bars_mode():
+        _arrange_bars()
+        return
+    bar.scale = Vector2.ONE
     var extent := bar.get_combined_minimum_size()
     var top := edge == "top"
     var app_edge: bool = not companion.windows.is_empty() if companion else space.showing
@@ -251,6 +271,27 @@ func shelf_inset(height: float, app_edge: bool) -> float:
     var top := edge == "top"
     var hud = space.desk.app.ui
     return maxf(0., hud.shortcut_margin(top).y + (U.control_size(hud.shortcut_side(top)) - height) * .5)
+
+func _arrange_bars() -> void:
+    var bars = _bars()
+    if not bars.placed.is_connected(_arrange): bars.placed.connect(_arrange)
+    bar.scale = Vector2.ONE / Kit.density
+    var extent := bar.get_combined_minimum_size()
+    var rect: Rect2 = bars.dock_rect(extent)
+    edge = "top" if rect.get_center().y < Kit.screen.y * .5 else "bottom"
+    bar.size = extent
+    # The dock and the HUD share one canvas; the root offsets by the play area.
+    var origin := get_global_rect().position
+    bar.resting = (rect.position / Kit.density - origin).round()
+    _at_app_edge = space.showing
+    _edge_offset = 0.
+    _pose_shelf(bar.phase)
+    space.desk.app.ui.reserve_dock(Rect2(),edge == "top",false)
+    _align_menu()
+    var height := reserved_height()
+    if not is_equal_approx(_reserved,height):
+        _reserved = height
+        if space.showing: space.reflow.call_deferred()
 
 func _slide_to_edge(previous_y: float) -> void:
     if _edge_tween: _edge_tween.kill()
@@ -289,7 +330,7 @@ func resting_rect() -> Rect2:
 func _pose_shelf(phase: float) -> void:
     bar.phase = phase
     var offset := phase * phase
-    var travel := -bar.resting.y - bar.size.y - 8. if edge == "top" else size.y - bar.resting.y + 8.
+    var travel := -bar.resting.y - bar.size.y * bar.scale.y - 8. if edge == "top" else size.y - bar.resting.y + 8.
     bar.position = bar.resting + Vector2(0.,_edge_offset + (travel * offset if bar.slides else 0.))
     bar.modulate.a = 1. - offset
     if companion: companion.request_frame()
@@ -355,7 +396,9 @@ func refresh() -> void:
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
-        _previewing, audio.sources.is_empty()])
+        ids,
+        _previewing, audio.sources.is_empty(), _bars_mode(), Kit.screen if _bars_mode() else Vector2.ZERO,
+        [_bars().layout.bars, _bars().layout.options] if _bars_mode() else [], str(desk.app.ui.shortcuts.pins) if _bars_mode() else "", Kit.Palette.dark])
     var clients := {}
     var minimized: Array[int] = []
     for id in ids:
@@ -501,7 +544,7 @@ func _refresh_display() -> void:
     companion._repaint()
 
 func window_order() -> Array[int]:
-    if Items.APPLICATIONS not in items: return []
+    if Items.APPLICATIONS not in items and not _bars_mode(): return []
     return space.pages.members()
 
 func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
@@ -520,6 +563,10 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     var pointer_focus := focused != null and not focused.has_focus(true)
     _tasks.clear()
     status.begin()
+    if _bars_mode():
+        _build_bars(ids, pages)
+        return
+    bar.scale = Vector2.ONE
     U.clear(bar)
     _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
     var row := _dock_group()
@@ -551,6 +598,66 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
         var next := bar.find_child(restore,true,false) as Button
         if next and not next.visible: next = layout.more
         if next and next.is_visible_in_tree(): next.grab_focus(pointer_focus)
+    if is_instance_valid(menu) and menu.has_meta("anchor") and not bar.find_child(menu.get_meta("anchor"), true, false):
+        dismiss()
+
+## The spec dock: desks, the desk's apps and the Apps button on one 64 px bar.
+func _build_bars(ids: Array[int], pages: Array[int]) -> void:
+    layout.reset()
+    U.clear(bar)
+    var bars = _bars()
+    var vertical: bool = bars.dock_vertical()
+    _groups = HBoxContainer.new()
+    _groups.name = "BarsDockHost"
+    _groups.mouse_filter = MOUSE_FILTER_IGNORE
+    bar.add_child(_groups)
+    var desks := []
+    var current: int = space.pages.current()
+    var numbers: Array[int] = pages.duplicate()
+    if current not in numbers: numbers.append(current)
+    numbers.sort()
+    for number in numbers:
+        var title: String = space.pages.title(number)
+        var key: String = space.keys.prefix_hint("page%d" % number, str(number % 10))
+        desks.append({"number": number, "label": str(number), "current": number == current,
+            "tip": title + ("    " + key if key else ""), "action": _jump.bind(number)})
+    # Pinned apps first, as on the island; an open window lights its pin.
+    var apps: Array = bars.pinned_apps()
+    var pinned := {}
+    for i in apps.size(): pinned[str(apps[i].pin)] = i
+    var keys: Dictionary = space.app_keys.assignments()
+    var windows := {}
+    for id in ids:
+        var info: Dictionary = space.feeds.info(id)
+        var kind := Apps.presentation_kind(info)
+        var entry := {"running": not space.hidden(id), "tip": _tip(id), "action": _press.bind(id), "context": _task_menu.bind(id),
+            "held": space.showing and id == space.desk.selected and space.desk.mode == space.desk.Mode.USE}
+        var slot: int = pinned.get(kind, pinned.get("app_" + kind, -1))
+        if slot >= 0 and not apps[slot].has("window"):
+            apps[slot].merge(entry, true)
+            apps[slot].window = id
+            continue
+        var art := DockView.app_icon(kind)
+        if art: entry.merge({"icon": art[0], "tone": art[1]})
+        else: entry.texture = space.desk.controls.window_icon(info, U.INK)
+        entry.window = id
+        apps.append(entry)
+    var view := DockView.dock(_groups, {"desks": desks, "apps": apps, "options": bars.layout.options,
+        "apps_action": space.desk.app.open.bind("launcher"), "apps_key": space.keys.prefix_hint("launcher", "Space"),
+        "lines": bars.dock_lines(apps.size())}, vertical)
+    # Window buttons keep their ids for selection, menus and tests.
+    var cells := view.find_child("DockApps", true, false)
+    if cells:
+        for index in apps.size():
+            if not apps[index].has("window"): continue
+            var id: int = apps[index].window
+            var button: Button = cells.get_child(index)
+            button.name = "Window%d" % id
+            button.set_meta("app_key", keys.get(space.feeds.info(id).kind, ""))
+            _tasks[id] = button
+    _has_items = bars.dock_shown()
+    _groups.visible = _has_items
+    if _previewing: _groups.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     if is_instance_valid(menu) and menu.has_meta("anchor") and not bar.find_child(menu.get_meta("anchor"), true, false):
         dismiss()
 
@@ -807,6 +914,7 @@ func _sync_selection(rebuilt: bool, minimized_changed := false) -> void:
 
 func _highlight(button: Button, active: bool, animate := true) -> void:
     if not is_instance_valid(button): return
+    if _bars_mode(): return
     if compact:
         # Leave the artwork and its hover tint intact. Only keyboard focus
         # gets an outline inside this small target.
@@ -928,7 +1036,7 @@ func _focus_switcher() -> void:
 
 func active_workspace_button() -> Button:
     var current: int = companion.active_workspace if companion else space.pages.current()
-    return bar.find_child("Workspace%d" % current,true,false) as Button
+    return bar.find_child(("Desk%d" if _bars_mode() else "Workspace%d") % current,true,false) as Button
 
 func _jump(index: int) -> void:
     if companion:
@@ -1129,7 +1237,7 @@ func _position_menu(parent: Control) -> void:
     var center := get_global_transform().affine_inverse() * parent.get_global_rect().get_center()
     var extent := menu.get_combined_minimum_size()
     var gap := U.px(U.MD)
-    var y := bar.resting.y + bar.size.y + gap if edge == "top" else bar.resting.y - extent.y - gap
+    var y := bar.resting.y + bar.size.y * bar.scale.y + gap if edge == "top" else bar.resting.y - extent.y - gap
     _place(menu, Vector2(center.x - extent.x * .5, y))
 
 func _computers() -> void:
@@ -1173,8 +1281,8 @@ func _keeps_dock_open() -> bool:
     # Use the resting bounds so the pointer can cross the space between
     # the window edge and the shelf while it slides into view.
     var at := get_global_transform().affine_inverse() * _pointer
-    if at.x < bar.resting.x or at.x >= bar.resting.x + bar.size.x: return false
-    if edge == "top": return at.y >= 0. and at.y < bar.resting.y + bar.size.y
+    if at.x < bar.resting.x or at.x >= bar.resting.x + bar.size.x * bar.scale.x: return false
+    if edge == "top": return at.y >= 0. and at.y < bar.resting.y + bar.size.y * bar.scale.y
     return at.y >= bar.resting.y and at.y < size.y
 
 func _schedule_hide() -> void:

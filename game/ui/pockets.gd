@@ -5,6 +5,7 @@ const U=preload("res://ui/paint.gd")
 const Layout=preload("res://ui/menu_layout.gd")
 const AppKeys=preload("res://desktop/app_key_shortcuts.gd")
 const Props=preload("res://world/props.gd")
+const BarsKit=preload("res://ui/bars/kit.gd")
 const STORAGE_KINDS=["usb","shelf","basket","case","tea_table","workbench","book_divider"]
 const POCKET_CONTAINERS=["usb","case","basket","shelf"]
 const INVENTORY_WINDOWS=["bag","storage","pocket_slots","import_issues","send_to"]
@@ -156,6 +157,10 @@ func _tile(target:Control,o:Dictionary,special:="",height:=U.NORMAL,art_size:=U.
 
 func bag(params:Dictionary):
     var here:bool=params.get("deliver",false)
+    # The bar HUD draws Pockets in its own window, like the Menu.
+    if not here and ui.bars.enabled:
+        ui.bars.menu.pockets(params)
+        return
     var frame=_inventory_window("Deliveries" if here else "Pockets","PocketsWindow")
     U.wrap(U.txt(frame,L10n.text("Numbered slots match the shortcuts on the island."),U.SMALL,U.SOFT,U.REGULAR))
     var tools=Layout.flow(frame)
@@ -537,6 +542,9 @@ func storage(params:Dictionary):
         "usb":
             sub=L10n.text("Keep island files together or export them as a ZIP.")
             if contents.any(func(item):return item.kind=="code_pin"):sub="Source pins stay here. ZIP export includes only files and bookmarks."
+    if ui.bars.enabled:
+        _bars_storage(o,contents,cap,sub,import_target)
+        return
     var frame=_inventory_window(db.title(holder),"StorageWindow",true)
     var body:=U.scroll(frame)
     var shell:=U.stretch(U.col(body,U.MD),true)
@@ -605,6 +613,34 @@ func _after_transfer(id:String,side:int):
     if focused and pane.rows.is_ancestor_of(focused):
         app.args.transfer_focus={"side":side,"index":pane.showing.find(id),"id":id}
     app.redraw()
+
+# The same actions as the stock storage page, drawn by the bar HUD's window.
+func _bars_storage(o:Dictionary,contents:Array,cap:int,sub:String,import_target:String):
+    var caption:=sub
+    if import_target:caption=(caption+" "+L10n.text("Choose Import files to copy from your computer. Files that don’t fit go to Pockets.")).strip_edges()
+    var actions:=[["more",L10n.text("Details"),_open_inventory.bind("item",holder),"StorageOptions"]]
+    var primary:=[]
+    if o.kind=="usb":
+        if db.objects.has(o.holder) and db.objects[o.holder].kind=="computer":actions.append(["eject",L10n.text("Eject"),_take.bind(holder,true),"EjectDrive"])
+        actions.append(["fold",L10n.text("Open ZIP"),app.import_files.bind(holder,true),"OpenZip"])
+        actions.append(["ext",L10n.text("Export ZIP"),_export.bind(holder),"ExportZip",contents.all(func(item):return item.kind=="code_pin")])
+        if app.pages.has("drawer"):actions.append(["fold",L10n.text("Project files"),app.open.bind("drawer",{"id":holder}),"ProjectFiles"])
+    if cap>1:actions.append(["layers",L10n.text("Organize"),app.open.bind("organize",{"from":holder}),"StorageOrganize"])
+    if o.kind in ["sorter","nas","plotter"]:actions.append(["sl",L10n.text("Controls"),app.open.bind("machine",{"id":holder}),"MachineControls"])
+    if o.holder=="bag":
+        var held:bool=db.hand==holder
+        actions.append(["bag",L10n.text("Free hands") if held else L10n.text("Hold"),app.equip.bind("" if held else holder),"HoldStorage"])
+    if cap==1 and contents:
+        if o.kind in db.PLAYERS and contents[0].kind!="photo":primary=["play",L10n.text("Play"),_play.bind(holder),"PlayStored"]
+        if o.kind in db.PHOTO_FRAMES and contents[0].kind=="photo":primary=["eye",L10n.text("View"),app.open.bind("photo",{"id":contents[0].id,"frame":holder}),"ViewStored"]
+        if o.kind=="computer":primary=["fold",L10n.text("Open drive"),_open_inventory.bind("storage",contents[0].id),"OpenDrive"]
+    if import_target:
+        if primary:actions.append(primary)
+        primary=["dl",L10n.text("Import files"),app.import_files.bind(import_target),"ImportFiles"]
+    var eligible:Array=[]
+    for obj in db.pocket_items():
+        if db.accepts(holder,obj) and db.item_available(obj.id):eligible.append(obj)
+    ui.bars.menu.storage(holder,{"contents":contents,"eligible":eligible,"cap":cap,"caption":caption,"actions":actions,"primary":primary})
 
 func _play(target:String):
     app.modules.media.play(target,true)
@@ -712,6 +748,8 @@ func send_to(params:Dictionary):
         move.disabled=not problem.is_empty()
         move.accessibility_name=label+" · "+db.title(target.id)
         move.tooltip_text=problem if problem else move.accessibility_name+"\n"+summary
+        # Under the bar HUD the whole row is the choice, not only its button.
+        if ui.bars.enabled and not problem:_clickable_row(panel,_insert.bind(id,target.id))
         entry.panel=panel
         entry.row=row
         entry.terms=(db.title(target.id)+" "+db.spec(target.id).name+" "+location).to_lower()
@@ -737,6 +775,19 @@ func send_to(params:Dictionary):
     U.cancel(actions,L10n.text("Cancel"),app.back)
     U.secondary(actions,L10n.text("Open builder"),app.open.bind("build"),"build")
     _focus_popup(frame,filter if filter.visible else null)
+
+func _clickable_row(panel:PanelContainer,action:Callable):
+    var rest:StyleBox=panel.get_theme_stylebox("panel")
+    var lit:StyleBox=rest.duplicate()
+    if lit is StyleBoxFlat:lit.bg_color=BarsKit.c("hover")
+    panel.mouse_filter=Control.MOUSE_FILTER_STOP
+    panel.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+    panel.mouse_entered.connect(func():panel.add_theme_stylebox_override("panel",lit))
+    panel.mouse_exited.connect(func():panel.add_theme_stylebox_override("panel",rest))
+    panel.gui_input.connect(func(event:InputEvent):
+        if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+            panel.accept_event()
+            action.call())
 
 func _hold(id:String):
     app.approach(id,_equip.bind(id))
@@ -882,6 +933,7 @@ func item(params:Dictionary):
     if not file and not spec.get("room",false):U.secondary(buttons,L10n.text("Customize") if o.kind!="keyboard" else L10n.text("Mix keycaps"),_on_arrival(id,app.open.bind("customize",{"id":id})),"paint")
     if on_island and o.area==db.area and not o.holder and spec.get("seat",false):U.secondary(buttons,L10n.text("Sit here"),_use.bind(id),"right")
     if travel_label and not spec.get("room",false):U.secondary(buttons,travel_label,visit.bind(id),"location").name="GoThere"
+    if ui.bars.enabled:_bars_menu_list(buttons)
     var foot=Layout.flow(shell)
     U.secondary(foot,L10n.text("Rename") if o.kind!="link" else L10n.text("Edit link"),_on_arrival(id,app.open.bind("rename",{"id":id})),"edit",U.LARGE)
     if db.file_or_link(o) and not o.group:
@@ -907,6 +959,52 @@ func _item_action(parent:Control, actions:Control, title:String, invoke:Callable
         if action.get_meta(&"paint_component","")=="button.primary":
             return U.secondary(parent,title,invoke,icon,U.LARGE)
     return U.primary(parent,title,invoke,icon,U.LARGE)
+
+## The item's actions as the bar HUD's menu list: a leading primary keeps its
+## button, the rest become flat rows with the icon and a left-aligned label.
+func _bars_menu_list(column:Control):
+    for child in column.get_children():
+        if child is Container and not child is Button:
+            var at:=child.get_index()
+            for b in child.get_children():
+                child.remove_child(b)
+                column.add_child(b)
+                column.move_child(b,at)
+                at+=1
+                b.size_flags_horizontal=Control.SIZE_FILL
+            child.queue_free()
+    var density:=maxf(.01,column.get_viewport().get_final_transform().get_scale().y) if column.is_inside_tree() else 1.
+    column.add_theme_constant_override(&"separation",0)
+    var first:=true
+    for b in column.get_children():
+        if not b is Button:
+            first=false
+            continue
+        if first and b.get_meta(&"paint_component","")=="button.primary":
+            first=false
+            var gap:=Control.new()
+            gap.custom_minimum_size.y=BarsKit.of(8)/density
+            gap.mouse_filter=Control.MOUSE_FILTER_IGNORE
+            column.add_child(gap)
+            column.move_child(gap,b.get_index()+1)
+            continue
+        first=false
+        for state in ["normal","disabled"]:b.add_theme_stylebox_override(state,_row_face(Color.TRANSPARENT,density))
+        for state in ["hover","focus"]:b.add_theme_stylebox_override(state,_row_face(BarsKit.c("hover"),density))
+        for state in ["pressed","hover_pressed"]:b.add_theme_stylebox_override(state,_row_face(BarsKit.c("selected"),density))
+        b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+        b.custom_minimum_size=Vector2(0,BarsKit.of(40)/density)
+        b.add_theme_font_size_override(&"font_size",roundi(BarsKit.type(14)/density))
+        for key:StringName in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_focus_color",&"font_hover_pressed_color"]:
+            b.add_theme_color_override(key,BarsKit.c("ink"))
+
+func _row_face(fill:Color,density:float)->StyleBoxFlat:
+    var face:=StyleBoxFlat.new()
+    face.bg_color=fill
+    face.set_corner_radius_all(int(BarsKit.of(8)/density))
+    face.content_margin_left=BarsKit.of(12)/density
+    face.content_margin_right=face.content_margin_left
+    return face
 
 func rename_item(params:Dictionary):
     var id:String=params.id

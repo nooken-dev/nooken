@@ -533,6 +533,7 @@ function equip(i){
   const heldChip=world.querySelector('.held-slot')
   if(heldChip)heldChip.innerHTML=inHand()
   fitHudShortcuts()
+  syncBars()
 }
 commands.equip=i=>equip(+i)
 function inHand(){
@@ -839,7 +840,7 @@ function islandHUD(showReference=true){
     ${corner('top')}${corner('bottom')}
     ${widgetColumn()}
     <div class="held-slot">${inHand()}</div>${pocketsRow()}
-    ${values.show_fps?'<button data-go="stats" class="fps-chip hud-pill">60 FPS</button>':''}`
+    ${values.show_fps?'<button data-go="stats" class="fps-chip hud-pill">60 FPS</button>':''}${barsActive()?barsHUD():''}`
 }
 const buildHint=(label,id,separator='   ')=>[label,desktopKeyHint('build_'+id)].filter(Boolean).join(separator)
 const builderModes=()=>[['select','pointer','Select'],['move','move',buildHint('Move a selected piece','move',' · ')],['paint','paint','Paint furniture and buildings'],['lift','bag','Put objects in your pockets'],['scrub','grid','Lift a path or floor'],['erase','trash','Remove scenery and empty furniture']]

@@ -16,6 +16,9 @@ var _last := []
 var _offset := .0
 var _armed := -1
 var _job := 0
+## The bar HUD's top row ({rect, gap, grid}) a tag beside it lines up with; empty without bars.
+var bar_row := {}
+var _side_tip := false
 # Invisible input surfaces. The FieldKit meshes are the only visible controls.
 # Project the rim into an ellipse, including the tilt and current key travel.
 class KeyHit extends Button:
@@ -122,6 +125,10 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     if finished:
         _action.text = L10n.text("Done · Question") if work.prompt else Work.label(work.live)
         glyph = Work.glyph(work.live)
+        # A finished agent that came to find you brings its result: E opens it to read.
+        if work.seeking and can_open and not failed and not work.prompt:
+            _action.text = L10n.text("See result")
+            glyph = "file"
     elif attention and can_open:
         if work.interaction_label:
             _action.text = work.interaction_label
@@ -151,6 +158,7 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     if chat_title: accessibility_name += "   ·   "+chat_title
     accessibility_name += "   ·   "+Work.label(work.status())
     if attention and can_open and not finished: accessibility_name += "   ·   "+_action.text
+    elif finished and _action.text == "See result": accessibility_name += "   ·   See result"
     if following: accessibility_name += "   ·   Following"
     var identity := Appearance.details(work)
     tooltip_text = accessibility_name+(("\n"+identity) if identity else "")
@@ -166,7 +174,23 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     var down := U.plate(pressed,U.R_GROUP,0,0,0,edge if attention else accent,U.FOCUS)
     add_theme_stylebox_override("pressed",down)
     add_theme_stylebox_override("hover_pressed",down)
+    _hug()
     _match_tip()
+
+## Under the bar HUD the tag is as wide as its words, with even padding, rather
+## than a fixed 228 wide; the stock HUD keeps its fixed tag.
+func _hug() -> void:
+    if not preload("res://ui/bars/kit.gd").active():
+        size.x = 228.
+        return
+    var text := 0.
+    for label: Label in [_title,_action]:
+        if not label.visible or label.text.is_empty(): continue
+        var font := label.get_theme_font(&"font")
+        text = maxf(text,font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size(&"font_size")).x)
+    var lead: Control = _talk_key if _talk_key.visible else _badge
+    var gap := float(U.px(U.GAP))
+    size.x = clampf(ceilf(gap*2.+lead.get_combined_minimum_size().x+U.px(U.SM)+text+2.),120.,228.)
 
 func _disarm() -> void:
     _pressed_ticket = ""
@@ -265,6 +289,7 @@ func _above(at: Vector2, blocked: Array, bounds: Vector2) -> Vector2:
         if low>high: return Vector2.INF
         pos.x = clampf(pos.x,low,high)
     _tip.position = Vector2(roundf(at.x-pos.x-6.5),size.y-9.5)
+    _side_tip = false
     return pos
 
 func _beside(face: Rect2, blocked: Array, bounds: Vector2) -> Vector2:
@@ -278,8 +303,37 @@ func _beside(face: Rect2, blocked: Array, bounds: Vector2) -> Vector2:
         var space := Rect2(pos,size).grow(8.)
         if blocked.any(func(box: Rect2): return space.intersects(box)): continue
         _tip.position = Vector2(-3.5 if after else size.x-9.5,roundf(size.y*.64-6.5))
+        _side_tip = true
         return pos
     return Vector2.INF
+
+## A tag that reaches into the top bar row sits level with the bars, on their grid.
+func _in_row(pos: Vector2) -> bool:
+    if bar_row.is_empty(): return false
+    var row: Rect2 = bar_row.rect
+    return pos.y < row.end.y + float(bar_row.gap)
+
+func _line_up(pos: Vector2, at: Vector2) -> Vector2:
+    if not _in_row(pos): return pos
+    var row: Rect2 = bar_row.rect
+    var grid: float = maxf(1., float(bar_row.grid))
+    # Beside the bars only: a tag under a bar stays where it is.
+    var nearest := Rect2()
+    for bar: Rect2 in bar_row.get("bars", []):
+        if pos.x < bar.end.x and pos.x + size.x > bar.position.x: return pos
+        var away := minf(absf(bar.position.x - pos.x - size.x), absf(pos.x - bar.end.x))
+        if not nearest.has_area() or away < minf(absf(nearest.position.x - pos.x - size.x), absf(pos.x - nearest.end.x)): nearest = bar
+    # Snap away from the nearest bar, so the bars' gap never shrinks.
+    var left := nearest.has_area() and nearest.position.x >= pos.x + size.x
+    pos.x = (floorf(pos.x/grid) if left else ceilf(pos.x/grid))*grid
+    var rise := pos.y - row.position.y
+    pos.y = row.position.y
+    if _side_tip:
+        # The pointer on the tag's side keeps aiming at the face as the tag rises.
+        _tip.position.y = roundf(clampf(_tip.position.y + rise, 6., size.y - 19.))
+    else:
+        _tip.position.x = roundf(clampf(at.x-pos.x-6.5,6.,size.x-19.))
+    return pos
 
 func project(at: Vector2, face: Rect2, blocked: Array, bounds: Vector2, seconds: float) -> void:
     if not face.has_area() or not Rect2(Vector2.ZERO,bounds).has_point(face.get_center()):
@@ -291,10 +345,13 @@ func project(at: Vector2, face: Rect2, blocked: Array, bounds: Vector2, seconds:
     if not pos.is_finite():
         hide()
         return
+    pos = _line_up(pos,at)
     blocked.append(Rect2(pos,size))
-    _offset = sin(seconds*3.7)*2.7 if _last[2] else 0.
+    # A tag level with the bars holds still, so it stays level.
+    _offset = 0. if _in_row(pos) else (sin(seconds*3.7)*2.7 if _last[2] else 0.)
     if not visible:
         modulate.a = 0.
         show()
     modulate.a = minf(1.,modulate.a+.13)
-    position = (pos+Vector2(0.,_offset)).round()
+    # Level with the bars it is already on their pixel grid; rounding canvas units would leave it.
+    position = pos if _in_row(pos) else (pos+Vector2(0.,_offset)).round()

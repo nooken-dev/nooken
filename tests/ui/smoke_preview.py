@@ -452,6 +452,52 @@ frame.onload = async () => {
       get('[data-act="previewInterface:neutral-theme"]').click()
       check(!doc.body.dataset.interfaceTheme,'The guide can return to stock presentation')
     }
+    function clearlinePackage() {
+      const style = (node,key) => win.getComputedStyle(node).getPropertyValue(key).trim()
+      const enable = '#content [data-key=clearlinePlugin]'
+      bay.go('plugins',true)
+      get('[data-act=chooseSampleZip]').click()
+      get('dialog[open] [data-act="installSamplePlugin:clearline_settings"]').click()
+      get('#content [data-go=clearline_settings]').click()
+      check(!doc.body.dataset.interfaceTheme && get(enable).getAttribute('aria-checked') === 'false', 'Clearline installs disabled')
+      get(enable).click()
+      for (const [width,height] of [[1920,1080],[1366,768],[1000,654],[390,844]]) {
+        frame.width = width
+        frame.height = height
+        frame.getBoundingClientRect()
+        for (const dark of [false,true]) {
+          appearance(dark)
+          bay.go('hud',true)
+          const note = ` at ${width}×${height} in ${dark?'dark':'light'}`
+          check(doc.body.dataset.interfaceTheme === 'clearline' && doc.body.dataset.hudStyle === 'bars' &&
+                style(doc.body,'font-family').includes('ClearlineBody'), 'Clearline applies its typeface and the bar HUD'+note)
+          const bars = [...doc.querySelectorAll('.bars-hud [data-bar]')]
+          check(bars.length >= 4, 'The bar HUD draws its bars'+note)
+          for (const bar of bars) {
+            const r = bar.getBoundingClientRect()
+            if (r.width) check(r.left >= -1 && r.top >= -1 && r.right <= width + 1 && r.bottom <= height + 1,
+                               `The ${bar.dataset.bar} bar stays on screen`+note)
+          }
+          check(style(doc.body,'--bars-surface') !== '', 'Clearline colors the bars from its palette roles'+note)
+          bay.go('environment',true)
+          const book = get('#book').getBoundingClientRect()
+          check(book.left >= -1 && book.right <= width + 1, 'Settings fits beside the bars'+note)
+          check(get('.bars-hud [data-bar=context]'), 'The bars stay on screen around Settings'+note)
+        }
+      }
+      bay.go('clearline_settings',true)
+      get(enable).click()
+      check(!doc.body.dataset.interfaceTheme && !doc.body.dataset.hudStyle && !doc.querySelector('.bars-hud'),
+            'Disabling Clearline restores the stock HUD')
+      get('[data-act=askSamplePluginRemoval]').click()
+      get('[data-act=removeSamplePlugin]').click()
+      bay.go('guide-clearline',true)
+      check(doc.querySelectorAll('#content table.bay-grid').length === 2, 'The Clearline chapter lists its bar colors and sizes')
+      get('[data-act="previewInterface:clearline"]').click()
+      check(doc.body.dataset.interfaceTheme === 'clearline','The Clearline chapter can apply Clearline directly')
+      get('[data-act="previewInterface:clearline"]').click()
+      check(!doc.body.dataset.interfaceTheme,'The Clearline chapter can return to stock presentation')
+    }
     const tabs = new Map(Object.entries(win.eval('nativeTabs')))
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
@@ -2832,6 +2878,7 @@ frame.onload = async () => {
     tutorial()
     hudOverflow()
     neutralUiPackage()
+    clearlinePackage()
     placementTags()
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})
   } catch (error) {

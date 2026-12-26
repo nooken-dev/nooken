@@ -27,6 +27,7 @@ const guidePages={
   'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
   'guide-hermes':['Hermes Agent','agent'],
+  'guide-clearline':['Clearline','paint'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }
@@ -41,7 +42,7 @@ for (const slot of kitchen.querySelectorAll('[data-stamp]')) slot.outerHTML = st
 sample('.bookmark').textContent = (kitchenChapter + 1) + ' / ' + chapters.length
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches,quality:2,render:90,fps:2,vsync:true,volume:80,effects:65,ambience:50,hud:true,side:1,cursor:1,wifi:true,bluetooth:false,watch:true,visor:false,backup:true,directional:true}
-const activeInterfaceId=()=>values.neutralUiPlugin?'neutral-theme':null
+const activeInterfaceId=()=>values.neutralUiPlugin?'neutral-theme':values.clearlinePlugin?'clearline':null
 const activeInterface=()=>interfaceThemes[activeInterfaceId()]??null
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const previewWsl=new URLSearchParams(location.search).get('platform')==='wsl'
@@ -89,11 +90,13 @@ const systemDark=matchMedia('(prefers-color-scheme: dark)')
 function syncInterface(){
   const layout=activeInterface()?.layout
   const menu={...layout?.menu,...layout?.pages[bay.currentView()]},chrome=layout?.window
-  const attrs={interfaceTheme:activeInterfaceId(),menuAnchor:menu.anchor,menuAlign:menu.align,
+  const attrs={interfaceTheme:activeInterfaceId(),hudStyle:layout?.hud?.style,menuAnchor:menu.anchor,menuAlign:menu.align,
     menuNavigation:menu.navigation,menuChrome:menu.chrome,menuWidth:menu.width,hudTop:layout?.hud?.top_anchor,
     hudBottom:layout?.hud?.bottom_anchor,hudLabels:layout?.hud?.labels,pocketShape:layout?.hud?.pocket_shape,
-    controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,
+    controlBevels:layout?.controls?.bevels,controlShadows:layout?.controls?.shadows,iconCorners:layout?.controls?.icon_corners,controlBadges:layout?.controls?.badges,
     windowActions:chrome?.action_side,windowTitle:chrome?.title_alignment,windowShadows:chrome?.show_shadow}
+  // Under the bar HUD, Settings categories take the bar labels (menu_book.gd BARS_SETTINGS).
+  Object.keys(nativeTabs).forEach((id,i)=>categories[i]=(layout?.hud?.style==='bars'&&barsSettings[id]||nativeTabs[id])[0])
   for(const [key,value] of Object.entries(attrs)){
     if(value==null)delete body.dataset[key]
     else body.dataset[key]=value

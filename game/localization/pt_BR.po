@@ -6821,9 +6821,6 @@ msgstr "Listar itens com obras de arte (64 a 80)."
 msgid "List one animation for each named character clip."
 msgstr "Liste uma animação para cada clipe de personagem nomeado."
 
-msgid "List up to 192 interface icon paths by symbol."
-msgstr "Liste até 192 caminhos de ícones de interface por símbolo."
-
 msgid "List up to 20 contributions per plugin."
 msgstr "Liste até 20 contribuições por plugin."
 
@@ -15019,6 +15016,709 @@ msgstr "Usar"
 
 msgid "Run"
 msgstr "Executar"
+
+msgid "Desks"
+msgstr "Mesas"
+
+msgid "Drag to move %s. Hold Shift to place it without snapping."
+msgstr "Arraste para mover %s. Segure Shift para posicionar sem encaixe."
+
+msgid "Move %s"
+msgstr "Mover %s"
+
+msgid "Arrow keys move it, Shift moves further, Alt with arrows resizes it."
+msgstr "As setas movem o item, Shift move mais longe e Alt com as setas redimensiona."
+
+msgid "Drag to resize %s"
+msgstr "Arraste para redimensionar %s"
+
+msgid "Resize %s"
+msgstr "Redimensionar %s"
+
+msgid "Edit layout"
+msgstr "Editar layout"
+
+msgid "Every bar, its place and direction"
+msgstr "Todas as barras, com posição e direção"
+
+msgid "All settings"
+msgstr "Todas as configurações"
+
+msgid "Reset to the default layout"
+msgstr "Voltar ao layout padrão"
+
+msgid "Cancel: put the layout back"
+msgstr "Cancelar: restaurar o layout anterior"
+
+msgid "Done: keep this layout"
+msgstr "Concluir: manter este layout"
+
+msgid "Start from"
+msgstr "Começar com"
+
+msgid "Name this layout"
+msgstr "Dê um nome a este layout"
+
+msgid "Preset name"
+msgstr "Nome da predefinição"
+
+msgid "Save this layout as a preset"
+msgstr "Salvar este layout como predefinição"
+
+msgid "Keep this layout as a preset of your own"
+msgstr "Guardar este layout como uma predefinição sua"
+
+msgid "Save as preset…"
+msgstr "Salvar como predefinição…"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgctxt "location"
+msgid "Place"
+msgstr "Lugar"
+
+msgid "Project"
+msgstr "Projeto"
+
+msgid "Notifications"
+msgstr "Notificações"
+
+msgid "Time and weather"
+msgstr "Hora e clima"
+
+msgid "Notifications · %d new"
+msgstr "Notificações · %d novas"
+
+msgid "Focus: hide the island and keep work on screen"
+msgstr "Foco: ocultar a ilha e manter o trabalho na tela"
+
+msgctxt "mode"
+msgid "Focus"
+msgstr "Foco"
+
+msgid "Pocket %d is empty · drop a file or item here"
+msgstr "O bolso %d está vazio · solte um arquivo ou item aqui"
+
+msgid "Pocket %d · reserved in another place"
+msgstr "Bolso %d · reservado em outro lugar"
+
+msgid " · in hand"
+msgstr " · na mão"
+
+msgid "Everything in your pockets"
+msgstr "Tudo o que está nos seus bolsos"
+
+msgid "Waiting for a task"
+msgstr "Aguardando uma tarefa"
+
+msgid "%d working"
+msgstr "%d trabalhando"
+
+msgid "%d needs you"
+msgid_plural "%d need you"
+msgstr[0] "%d precisa de você"
+msgstr[1] "%d precisam de você"
+
+msgid "%d agent"
+msgid_plural "%d agents"
+msgstr[0] "%d agente"
+msgstr[1] "%d agentes"
+
+msgid "No agents yet"
+msgstr "Nenhum agente ainda"
+
+msgid "Agents you start show here, wherever they work."
+msgstr "Os agentes que você iniciar aparecem aqui, onde quer que trabalhem."
+
+msgid "Agent settings"
+msgstr "Configurações de agentes"
+
+msgid "Needs you"
+msgstr "Precisa de você"
+
+msgctxt "state"
+msgid "Done"
+msgstr "Concluído"
+
+msgid "Working"
+msgstr "Trabalhando"
+
+msgid "Click to go to it · double-click to open its window"
+msgstr "Clique para ir até ele · clique duas vezes para abrir a janela"
+
+msgid "Working in %s"
+msgstr "Trabalhando em %s"
+
+msgid "Talk"
+msgstr "Conversar"
+
+msgid "Answer"
+msgstr "Responder"
+
+msgid "Finished"
+msgstr "Concluídos"
+
+msgid "You’re all caught up"
+msgstr "Está tudo em dia"
+
+msgid "Agent replies and island news show here."
+msgstr "As respostas dos agentes e as novidades da ilha aparecem aqui."
+
+msgid "Settings › Agents"
+msgstr "Configurações › Agentes"
+
+msgid "Just now"
+msgstr "Agora mesmo"
+
+msgid "%d min ago"
+msgstr "Há %d min"
+
+msgid "%d h ago"
+msgstr "Há %d h"
+
+msgid "%d d ago"
+msgstr "Há %d d"
+
+msgid "Places"
+msgstr "Lugares"
+
+msgid "Go"
+msgstr "Ir"
+
+msgid "Menu › Places"
+msgstr "Menu › Lugares"
+
+msgid "You"
+msgstr "Você"
+
+msgid "Play as"
+msgstr "Jogar com"
+
+msgid "All characters"
+msgstr "Todos os personagens"
+
+msgid "Menu › Characters"
+msgstr "Menu › Personagens"
+
+msgid "Your character"
+msgstr "Seu personagem"
+
+msgid "Plugin character"
+msgstr "Personagem de plugin"
+
+msgid "Projects"
+msgstr "Projetos"
+
+msgid "Open now"
+msgstr "Aberto agora"
+
+msgctxt "state"
+msgid "Open"
+msgstr "Aberto"
+
+msgid "All projects"
+msgstr "Todos os projetos"
+
+msgid "Menu › Projects"
+msgstr "Menu › Projetos"
+
+msgid "Dismiss"
+msgstr "Dispensar"
+
+msgid "Drag a bar anywhere. Drag the corner dot on the dock, Pockets, Focus or widgets to change their shape. Bars snap to edges, centres and each other; hold Shift to place freely. Tab picks a bar, arrows move it, Alt and arrows reshape it."
+msgstr "Arraste uma barra para qualquer lugar. Arraste o ponto no canto do dock, dos Bolsos, do Foco ou dos widgets para mudar o formato. As barras se encaixam nas bordas, nos centros e umas nas outras; segure Shift para posicionar livremente. Tab escolhe uma barra, as setas a movem e Alt com as setas muda o formato."
+
+msgid "Drag to move, corner dot to reshape. Shift: no snap. Tab, arrows, Alt+arrows."
+msgstr "Arraste para mover; use o ponto no canto para mudar o formato. Shift: sem encaixe. Tab, setas, Alt+setas."
+
+msgid "Top centre"
+msgstr "Superior central"
+
+msgid "Left side"
+msgstr "Lado esquerdo"
+
+msgid "Right side"
+msgstr "Lado direito"
+
+msgid "Bottom centre"
+msgstr "Inferior central"
+
+msgid "Context bar"
+msgstr "Barra de contexto"
+
+msgid "Menu, place and character"
+msgstr "Menu, lugar e personagem"
+
+msgid "Status bar"
+msgstr "Barra de status"
+
+msgid "Search, alerts, clock, Settings"
+msgstr "Busca, alertas, relógio e Configurações"
+
+msgid "Dock"
+msgstr "Dock"
+
+msgid "Desks and apps"
+msgstr "Mesas e aplicativos"
+
+msgid "One-click items on number keys"
+msgstr "Itens a um clique nas teclas numéricas"
+
+msgid "Focus bar"
+msgstr "Barra de foco"
+
+msgid "Hide the island"
+msgstr "Ocultar a ilha"
+
+msgid "Agents, printer and plugin cards"
+msgstr "Cartões de agentes, impressora e plugins"
+
+msgid "Dock on top"
+msgstr "Dock no topo"
+
+msgid "Dock on the left"
+msgstr "Dock à esquerda"
+
+msgid "Minimal"
+msgstr "Mínimo"
+
+msgid "Running dots under open apps"
+msgstr "Pontos sob os aplicativos abertos"
+
+msgid "Show names on hover"
+msgstr "Mostrar nomes ao passar o ponteiro"
+
+msgid "Numbered slots match the shortcuts on the island. Drag an item onto the island to place it, or into a slot to move it."
+msgstr "Os espaços numerados correspondem aos atalhos da ilha. Arraste um item até a ilha para colocá-lo ou até um espaço para movê-lo."
+
+msgid "Your pockets are empty. Choose Import files to copy files from your computer."
+msgstr "Seus bolsos estão vazios. Escolha Importar arquivos para copiar arquivos do seu computador."
+
+msgid "Search apps, places, settings"
+msgstr "Buscar aplicativos, lugares e configurações"
+
+msgid "Good evening, %s"
+msgstr "Boa noite, %s"
+
+msgid "Good morning, %s"
+msgstr "Bom dia, %s"
+
+msgid "Good afternoon, %s"
+msgstr "Boa tarde, %s"
+
+msgid "Here: %s"
+msgstr "Aqui: %s"
+
+msgid "Playing as %s"
+msgstr "Jogando com %s"
+
+msgid "Open: %s"
+msgstr "Aberto: %s"
+
+msgid "%d installed"
+msgstr "%d instalados"
+
+msgid "%d in pockets"
+msgstr "%d nos bolsos"
+
+msgid "Pieces and saved layouts"
+msgstr "Peças e layouts salvos"
+
+msgid "Printers, watch and more"
+msgstr "Impressoras, relógio e mais"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgid "Keys and how things work"
+msgstr "Teclas e como tudo funciona"
+
+msgid "Jump back in"
+msgstr "Continuar de onde parou"
+
+msgid "Your desks and apps"
+msgstr "Suas mesas e aplicativos"
+
+msgid "%s needs you"
+msgstr "%s precisa de você"
+
+msgid "%s finished"
+msgstr "%s terminou"
+
+msgid "Every place you can go"
+msgstr "Todos os lugares aonde você pode ir"
+
+msgid "Recent photos"
+msgstr "Fotos recentes"
+
+msgid "Every place you can go. Add more in Travel or with a plugin."
+msgstr "Todos os lugares aonde você pode ir. Adicione outros em Viajar ou com um plugin."
+
+msgid "Play as Kitt or a character from a plugin."
+msgstr "Jogue com Kitt ou com um personagem de um plugin."
+
+msgid "Each project keeps its own desks, apps and agents."
+msgstr "Cada projeto mantém suas próprias mesas, aplicativos e agentes."
+
+msgid "Every app and tool. Pin one to the dock from its right-click menu."
+msgstr "Todos os aplicativos e ferramentas. Fixe um no dock pelo menu do botão direito."
+
+msgid "One-click items on number keys 1 to %d."
+msgstr "Itens a um clique nas teclas numéricas de 1 a %d."
+
+msgid "Everything you carry"
+msgstr "Tudo o que você leva"
+
+msgid "Items beyond the numbered slots stay in Pockets too."
+msgstr "Os itens além dos espaços numerados também ficam nos Bolsos."
+
+msgid "Dock and HUD"
+msgstr "Dock e HUD"
+
+msgid "Edit layout on screen"
+msgstr "Editar layout na tela"
+
+msgid "Bars"
+msgstr "Barras"
+
+msgid "In the dock"
+msgstr "No dock"
+
+msgid "%s place"
+msgstr "Posição: %s"
+
+msgid "Across"
+msgstr "Horizontal"
+
+msgid "Down"
+msgstr "Vertical"
+
+msgid "Show %s"
+msgstr "Mostrar %s"
+
+msgid "Home"
+msgstr "Início"
+
+msgid "Where, who, what"
+msgstr "Onde, quem, o quê"
+
+msgid "Your things"
+msgstr "Suas coisas"
+
+msgid "Make"
+msgstr "Criar"
+
+msgid "General"
+msgstr "Geral"
+
+msgid "Island and weather"
+msgstr "Ilha e clima"
+
+msgid "Extensions"
+msgstr "Extensões"
+
+msgid "Connections and system"
+msgstr "Conexões e sistema"
+
+msgid "List up to %d interface icon paths by symbol."
+msgstr "Liste até %d caminhos de ícones de interface por símbolo."
+
+msgid "Choose where each bar sits, which way it runs and what it shows."
+msgstr "Escolha onde cada barra fica, em que direção ela segue e o que mostra."
+
+msgid "Drag bars into place on the island."
+msgstr "Arraste as barras até a posição desejada na ilha."
+
+msgid "Come and find me when an agent…"
+msgstr "Venha me procurar quando um agente…"
+
+msgid "Other moments show in the Agents card and the bell. Visits wait while you are in Flat desktop."
+msgstr "Os outros momentos aparecem no cartão Agentes e no sino. As visitas esperam enquanto você está na área de trabalho plana."
+
+msgid "See result"
+msgstr "Ver resultado"
+
+msgid "Has a question"
+msgstr "Tem uma pergunta"
+
+msgid "Walks over and waits until you answer."
+msgstr "Vem até você e espera pela resposta."
+
+msgid "Finishes"
+msgstr "Termina"
+
+msgid "Brings the result to review, then heads off once you have read it."
+msgstr "Traz o resultado para você revisar e vai embora depois da leitura."
+
+msgid "Fails"
+msgstr "Falha"
+
+msgid "Comes to show what went wrong. It stays until you dismiss it or work resumes."
+msgstr "Vem mostrar o que deu errado. Fica até você dispensá-lo ou o trabalho continuar."
+
+msgid "Starts"
+msgstr "Começa"
+
+msgid "Stops by briefly when it picks up a task."
+msgstr "Passa rapidamente quando assume uma tarefa."
+
+msgctxt "qvmarketing.clearline"
+msgid "Clearline"
+msgstr "Clearline"
+
+msgctxt "qvmarketing.clearline"
+msgid "Clearline: a calm, clear interface for Nooken. White pill toolbars, navy ink, hairlines, line symbols, and butter only for what needs you."
+msgstr "Clearline: uma interface calma e clara para o Nooken. Barras brancas em forma de pílula, tinta azul-marinho, linhas finas, símbolos em traço e amarelo-manteiga só para o que precisa de você."
+
+msgid "Which agent moments bring a worker over to find you. Settings › Agents › Come and find me changes them. Saved choices take precedence unless profile.override_saved_preferences is true. Each applies within a second. While you are in Flat desktop, editing or using the free camera, finish, fail and start visits wait and then come. An agent asks a question and needs your answer (default true)."
+msgstr "Quais momentos dos agentes trazem um trabalhador até você. Altere-os em Configurações › Agentes › Venha me procurar. As escolhas salvas têm prioridade, a menos que profile.override_saved_preferences seja true. Cada mudança se aplica em até um segundo. Enquanto você estiver na área de trabalho plana, editando ou usando a câmera livre, as visitas de término, falha e início esperam e acontecem depois. Um agente faz uma pergunta e precisa da sua resposta (padrão: true)."
+
+msgid "An agent finishes; it brings the result to review and leaves once you have read it (default false)."
+msgstr "Um agente termina; ele traz o resultado para revisão e vai embora depois da leitura (padrão: false)."
+
+msgid "An agent fails; it shows what went wrong and stays until dismissed or work resumes (default true)."
+msgstr "Um agente falha; ele mostra o que deu errado e fica até ser dispensado ou o trabalho continuar (padrão: true)."
+
+msgid "An agent starts a task; it stops by briefly (default false)."
+msgstr "Um agente começa uma tarefa; ele passa rapidamente (padrão: false)."
+
+msgid "Width of the screen the sizes below were drawn for (1280 to 3840)."
+msgstr "Largura da tela para a qual os tamanhos abaixo foram desenhados (1280 a 3840)."
+
+msgid "Height of the screen the sizes below were drawn for (720 to 2400)."
+msgstr "Altura da tela para a qual os tamanhos abaixo foram desenhados (720 a 2400)."
+
+msgid "Gap between every bar and the screen edge (8 to 48)."
+msgstr "Espaço entre cada barra e a borda da tela (8 a 48)."
+
+msgid "Gap between bars and widgets that share an edge or column (4 to 32)."
+msgstr "Espaço entre barras e widgets que dividem uma borda ou coluna (4 a 32)."
+
+msgid "Gap between the context bar and a dock placed next to it (4 to 32)."
+msgstr "Espaço entre a barra de contexto e um dock ao lado dela (4 a 32)."
+
+msgid "Height of a toolbar such as the context, status and Focus bars (36 to 64)."
+msgstr "Altura de uma barra de ferramentas, como as de contexto, status e foco (36 a 64)."
+
+msgid "Corner radius of a toolbar (0 to 24)."
+msgstr "Raio dos cantos de uma barra de ferramentas (0 a 24)."
+
+msgid "Inner padding at both ends of a toolbar (0 to 16)."
+msgstr "Margem interna nas duas pontas de uma barra de ferramentas (0 a 16)."
+
+msgid "Gap between controls in a toolbar (0 to 12)."
+msgstr "Espaço entre os controles de uma barra de ferramentas (0 a 12)."
+
+msgid "Height of the dock and the Pockets bar (48 to 96)."
+msgstr "Altura do dock e da barra de Bolsos (48 a 96)."
+
+msgid "Corner radius of the dock and the Pockets bar (0 to 32)."
+msgstr "Raio dos cantos do dock e da barra de Bolsos (0 a 32)."
+
+msgid "Inner padding of the dock and the Pockets bar (0 to 16)."
+msgstr "Margem interna do dock e da barra de Bolsos (0 a 16)."
+
+msgid "Gap between groups in the dock (0 to 16). A divider adds its own breathing space."
+msgstr "Espaço entre os grupos do dock (0 a 16). Um divisor acrescenta seu próprio respiro."
+
+msgid "Side of an app or pocket cell in the dock and Pockets bar (36 to 64)."
+msgstr "Lado de uma célula de aplicativo ou bolso no dock e na barra de Bolsos (36 a 64)."
+
+msgid "Gap between app or pocket cells (0 to 8). Cells already leave 8 px between their tiles."
+msgstr "Espaço entre células de aplicativos ou bolsos (0 a 8). As células já deixam 8 px entre os blocos."
+
+msgid "Side of an app or item icon tile inside a cell (24 to 56)."
+msgstr "Lado do bloco de ícone de um aplicativo ou item dentro da célula (24 a 56)."
+
+msgid "Height of a standard control (button, field, dropdown) (28 to 48)."
+msgstr "Altura de um controle padrão (botão, campo, lista) (28 a 48)."
+
+msgid "Height of a small control (24 to 40)."
+msgstr "Altura de um controle pequeno (24 a 40)."
+
+msgid "Corner radius of a standard control (0 to 16)."
+msgstr "Raio dos cantos de um controle padrão (0 a 16)."
+
+msgid "Corner radius of a small control (0 to 16)."
+msgstr "Raio dos cantos de um controle pequeno (0 a 16)."
+
+msgid "Side of a line icon inside a control (14 to 28)."
+msgstr "Lado de um ícone de traço dentro de um controle (14 a 28)."
+
+msgid "Side of a small line icon (12 to 24)."
+msgstr "Lado de um ícone de traço pequeno (12 a 24)."
+
+msgid "Stroke width of line icons, on their 24 grid (1 to 3)."
+msgstr "Espessura do traço dos ícones, em sua grade de 24 (1 a 3)."
+
+msgid "Width of a divider line's breathing space either side (0 to 12). With the bar spacing this makes the 12 px gap between groups."
+msgstr "Largura do respiro de cada lado de um divisor (0 a 12). Com o espaçamento da barra, isso forma os 12 px entre os grupos."
+
+msgid "Height of a divider line inside a bar (12 to 40)."
+msgstr "Altura de um divisor dentro de uma barra (12 a 40)."
+
+msgid "Width of the right-hand widget column (240 to 480)."
+msgstr "Largura da coluna de widgets à direita (240 a 480)."
+
+msgid "Corner radius of a widget, popover or toast (0 to 24)."
+msgstr "Raio dos cantos de um widget, painel ou aviso (0 a 24)."
+
+msgid "Height of a list row inside a popover (32 to 64)."
+msgstr "Altura de uma linha de lista dentro de um painel (32 a 64)."
+
+msgid "Height of an agent row in the Agents widget (40 to 72)."
+msgstr "Altura da linha de um agente no widget Agentes (40 a 72)."
+
+msgid "Width of the Place, Character and Project switcher (280 to 520)."
+msgstr "Largura do seletor de Lugar, Personagem e Projeto (280 a 520)."
+
+msgid "Width of a toast (280 to 640)."
+msgstr "Largura de um aviso (280 a 640)."
+
+msgid "Seconds a toast stays before it leaves (1 to 30)."
+msgstr "Segundos que um aviso permanece antes de sair (1 a 30)."
+
+msgid "Menu and Settings window width (960 to 1600)."
+msgstr "Largura da janela do Menu e das Configurações (960 a 1600)."
+
+msgid "Menu and Settings window height (600 to 1000)."
+msgstr "Altura da janela do Menu e das Configurações (600 a 1000)."
+
+msgid "Corner radius of a window (0 to 24)."
+msgstr "Raio dos cantos de uma janela (0 a 24)."
+
+msgid "Width of a window's sidebar (180 to 320)."
+msgstr "Largura da barra lateral de uma janela (180 a 320)."
+
+msgid "Padding inside a window's content (12 to 48)."
+msgstr "Margem interna do conteúdo de uma janela (12 a 48)."
+
+msgid "Below this screen width (physical pixels), bars drop their small second lines (1024 to 2560)."
+msgstr "Abaixo desta largura de tela (pixels físicos), as barras escondem as segundas linhas menores (1024 a 2560)."
+
+msgid "Edit layout. A dragged bar snaps to the screen edges and centre lines and to the other bars' edges and centres when it comes this close (0 to 48; 0 turns snapping off). Hold Shift while dragging to place a bar without snapping."
+msgstr "Editar layout. Uma barra arrastada se encaixa nas bordas e linhas centrais da tela e nas bordas e centros das outras barras quando chega a esta distância (0 a 48; 0 desativa o encaixe). Segure Shift ao arrastar para posicionar sem encaixe."
+
+msgid "How far an arrow key moves the picked bar, and Alt with an arrow resizes it (1 to 32)."
+msgstr "Quanto uma seta move a barra escolhida e Alt com uma seta a redimensiona (1 a 32)."
+
+msgid "The same step with Shift held (8 to 128)."
+msgstr "O mesmo passo com Shift pressionado (8 a 128)."
+
+msgid "Side of the round resize grip on each bar's corner (10 to 32)."
+msgstr "Lado da alça redonda de redimensionamento no canto de cada barra (10 a 32)."
+
+msgid "The widget column can be resized no narrower and no shorter than this (width 160 to 480, height 60 to 600). Other bars never shrink below their contents."
+msgstr "A coluna de widgets não pode ficar mais estreita nem mais baixa que isto (largura de 160 a 480, altura de 60 a 600). As outras barras nunca ficam menores que o conteúdo."
+
+msgid "Type, in reference pixels and font weights. Page title (18 to 32)."
+msgstr "Texto, em pixels de referência e pesos de fonte. Título da página (18 a 32)."
+
+msgid "Window name in a sidebar (16 to 26)."
+msgstr "Nome da janela na barra lateral (16 a 26)."
+
+msgid "Controls and row names (12 to 18)."
+msgstr "Controles e nomes de linhas (12 a 18)."
+
+msgid "Secondary text (11 to 16)."
+msgstr "Texto secundário (11 a 16)."
+
+msgid "Group labels and second lines in bars (10 to 15)."
+msgstr "Rótulos de grupos e segundas linhas nas barras (10 a 15)."
+
+msgid "Keycaps and counts (9 to 14). No bar text draws under 12 screen pixels."
+msgstr "Teclas e contadores (9 a 14). Nenhum texto das barras fica abaixo de 12 pixels de tela."
+
+msgid "Weight of body text (300 to 700)."
+msgstr "Peso do texto comum (300 a 700)."
+
+msgid "Weight of secondary body text in the soft ink: second lines, dates, captions (400 to 700). Sits between body and control so it reads firmly on screen and stays lighter than the names above it."
+msgstr "Peso do texto secundário na tinta suave: segundas linhas, datas e legendas (400 a 700). Fica entre o texto comum e o dos controles, para ser firme na tela e mais leve que os nomes acima."
+
+msgid "Weight of control labels (400 to 800)."
+msgstr "Peso dos rótulos de controles (400 a 800)."
+
+msgid "Weight of titles and group labels (500 to 900)."
+msgstr "Peso dos títulos e rótulos de grupos (500 a 900)."
+
+msgid "Bars, popovers, widgets and windows."
+msgstr "Barras, painéis, widgets e janelas."
+
+msgid "Sidebars, keycaps and the desk switcher well."
+msgstr "Barras laterais, teclas e o fundo do seletor de mesas."
+
+msgid "Main text and line icons."
+msgstr "Texto principal e ícones de traço."
+
+msgid "Secondary text. At least 4.5:1 on every bar surface (6.2:1 on selected rows)."
+msgstr "Texto secundário. Contraste mínimo de 4.5:1 em todas as superfícies das barras (6.2:1 nas linhas selecionadas)."
+
+msgid "Placeholders and unfocused window titles."
+msgstr "Textos de exemplo e títulos de janelas sem foco."
+
+msgid "Row dividers and progress tracks."
+msgstr "Divisores de linhas e trilhos de progresso."
+
+msgid "Outlines of secondary buttons, fields and empty pocket slots."
+msgstr "Contornos de botões secundários, campos e espaços vazios dos bolsos."
+
+msgid "Selected rows, buttons and sidebar items. Never navy."
+msgstr "Linhas, botões e itens da barra lateral selecionados. Nunca azul-marinho."
+
+msgid "Fill of the chosen option in a choice row (Clearline's choice.selected recipe), with an ink outline. Must stand apart from an unchosen option without relying on the tick alone."
+msgstr "Preenchimento da opção escolhida em uma linha de opções (receita choice.selected do Clearline), com contorno em tinta. Deve se distinguir de uma opção não escolhida sem depender só da marca."
+
+msgid "Hovered rows and buttons."
+msgstr "Linhas e botões sob o ponteiro."
+
+msgid "The one main action on each screen."
+msgstr "A única ação principal de cada tela."
+
+msgid "Text and icons on the main action."
+msgstr "Texto e ícones da ação principal."
+
+msgid "Destructive actions and the hovered window close button."
+msgstr "Ações destrutivas e o botão de fechar janela sob o ponteiro."
+
+msgid "Notification dot and count."
+msgstr "Ponto e contador de notificações."
+
+msgid "\"Here\", \"You\" and \"Needs you\" pills."
+msgstr "Etiquetas \"Aqui\", \"Você\" e \"Precisa de você\"."
+
+msgid "Text on sun pills and counts."
+msgstr "Texto nas etiquetas e contadores amarelos."
+
+msgid "Soft outer shadow of bars and widgets. The last two digits are alpha."
+msgstr "Sombra externa suave de barras e widgets. Os dois últimos dígitos são o alfa."
+
+msgid "Deep shadow of windows and popovers."
+msgstr "Sombra profunda de janelas e painéis."
+
+msgid "Hairline ring around surfaces."
+msgstr "Linha fina ao redor das superfícies."
+
+msgid "Scrim behind a window, before the blur."
+msgstr "Véu atrás de uma janela, antes do desfoque."
+
+msgid "Tooltip background and text."
+msgstr "Fundo e texto das dicas."
+
+msgid "Running agent, asking agent and finished agent dots."
+msgstr "Pontos de agente em execução, com pergunta e concluído."
+
+msgid "Icon tiles. Colour is for state, so every tile is the same neutral tile: world, work, make, people and agents, system. A skin may tint them again."
+msgstr "Blocos de ícones. A cor indica estado, então todos usam o mesmo bloco neutro: mundo, trabalho, criação, pessoas e agentes, sistema. Um tema pode voltar a colori-los."
+
+msgid "Hairline around an icon tile."
+msgstr "Linha fina ao redor de um bloco de ícone."
+
+msgid "Layout editor drop places and the active one."
+msgstr "Posições de encaixe do editor de layout e a posição ativa."
+
+msgid "Lettering of the interaction hint over an island object."
+msgstr "Texto da dica de interação sobre um objeto da ilha."
 
 msgid "Take a screenshot"
 msgstr "Fazer uma captura de tela"

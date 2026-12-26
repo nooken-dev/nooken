@@ -8,9 +8,9 @@ const MAX_FONT_BYTES := 1024 * 1024
 const FONT_ROLES := ["body", "heading"]
 const LAYOUT_KEYS := {
     "menu": ["anchor", "align", "navigation", "chrome", "slots", "width"],
-    "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape"],
+    "hud": ["top_anchor", "bottom_anchor", "labels", "pocket_shape", "style"],
     "menus": ["settings", "island", "hud_top", "hud_bottom"],
-    "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "motion_scale"],
+    "controls": ["bevels", "shadows", "icon_stroke", "icon_corners", "motion_scale", "badges"],
     "window": ["title_height_px", "max_title_height_px", "resize_grip_px", "button_width_px",
         "button_inset_px", "corner_radius_fraction", "title_text_px", "button_icon_px", "show_title_bar",
         "show_border", "border_width_px", "corner_radius_px", "show_shadow", "shadow_quality",
@@ -28,6 +28,8 @@ const WINDOW_GEOMETRY := {
     "border_width_px": [4., 1., 12.], "corner_radius_px": [12., 0., 64.],
     "shadow_size_px": [14., 0., 40.], "shadow_opacity": [.42, 0., 1.],
 }
+# Room for the stock symbols plus a full bar-HUD icon set.
+const MAX_ICONS := 320
 const PATH_STEPS := {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6,
     "s": 4, "q": 4, "t": 2, "a": 7, "z": 0}
 
@@ -49,8 +51,8 @@ static func read(value: Variant, files: Dictionary, full: bool) -> Dictionary:
         if role not in FONT_ROLES or not path is String or not font_path.search(path) or (full and not files.has(path)):
             return {"error": L10n.text("Use body or heading with a .ttf or .otf file in the ZIP's fonts folder.")}
     var icons: Variant = value.get("icons", {})
-    if not icons is Dictionary or icons.size() > 192:
-        return {"error": L10n.text("List up to 192 interface icon paths by symbol.")}
+    if not icons is Dictionary or icons.size() > MAX_ICONS:
+        return {"error": L10n.text("List up to %d interface icon paths by symbol.") % MAX_ICONS}
     var commands := RegEx.create_from_string("[MmLlHhVvCcSsQqTtAaZz][^MmLlHhVvCcSsQqTtAaZz]*")
     var numbers := RegEx.create_from_string("[-+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)")
     var whitespace := RegEx.create_from_string("^[ ,\\t\\n\\r]*$")
@@ -93,8 +95,10 @@ static func valid_layout_value(slot: String, field: String, value: Variant) -> b
         "hud.top_anchor": return value in ["top_left", "top_center", "top_right"]
         "hud.bottom_anchor": return value in ["bottom_left", "bottom_center", "bottom_right"]
         "hud.pocket_shape": return value in ["round", "control"]
+        "hud.style": return value in ["stock", "bars"]
         "hud.labels", "controls.bevels", "controls.shadows": return value is bool
         "controls.icon_corners": return value in ["round", "square"]
+        "controls.badges": return value in ["illustrated", "symbol", "tiles"]
         "controls.icon_stroke": return _in_range(value, 1., 3.)
         "controls.motion_scale": return _in_range(value, 0., 4.)
         "window.shadow_quality": return value in SHADOW_QUALITIES

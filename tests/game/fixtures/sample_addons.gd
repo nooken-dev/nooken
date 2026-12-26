@@ -3,9 +3,12 @@ extends RefCounted
 
 const U := preload("res://ui/paint.gd")
 const NEUTRAL_UI := "milewski.neutral-ui"
+const CLEARLINE := "qvmarketing.clearline"
 const ARCHIVES := {
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "f0e15259695d1843544569458b96c409cac7b29df82d2eaf3eeacc97645fd8cf"},
+    CLEARLINE: {"path": "res://assets/art/samples/addons/clearline.zip", "title": "Clearline", "button": "InstallClearlineZip",
+        "digest": "f20f65137e8f1c2edd3b753bddd5b50e5c9cd4b5379242f0a77e918a78359a24"},
 }
 const PICKER := "addon_demo_packages"
 

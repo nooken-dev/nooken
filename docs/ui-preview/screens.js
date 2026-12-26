@@ -18,6 +18,30 @@ function resetCharacterPreview(){
   portraitTurn=0
   portraitZoom=false
 }
+// Bar HUD (interface recipe `layout.hud.style = "bars"`): Tab opens the Menu window.
+register('menu','Menu','menu',()=>barsActive()?barsMenuContent():
+  hint('The Menu window comes with the bar HUD. Turn on Clearline to use it.')+actions(to('plugins','Plugins','group','primary'),to('islands','Travel','location')),
+  'places characters projects apps pockets build devices tab')
+register('bars_layout','Edit layout','sliders',()=>card('Start from',miniChoices('bars_preset',['Default','Dock on top','Dock on the left','Minimal','Desk'])
+  +actions(button('Save as preset…','data-act="barsSavePreset"','plus'),button('Reset','data-act="barsReset"','undo'))
+  +hint('Drag a bar anywhere. Drag the corner dot on the dock, Pockets, Focus or widgets to change their shape: the dock and Pockets run their tiles in rows or columns, Focus turns into its icon, widgets get wider. Every bar hugs its content. Bars snap to the screen edges, centre lines and each other, with a guide line; hold Shift to place freely. A bar dropped on another pushes it aside, and this panel moves away from the bar you pick. The panel always stays fully on screen; where it would not fit clear of the bars, this help shrinks to one line.'))
+  +card('Keyboard',rows(
+    sub('Tab, Shift+Tab','Pick the next or previous bar'),
+    sub('Arrows','Move the picked bar 8 px; with Shift, 32 px'),
+    sub('Alt+Arrows','Reshape the picked bar'),
+    sub('Enter or Done','Keep the layout'),
+    sub('Esc or Cancel','Put every bar back as it was')))
+  +card('Bars',rows(
+    sub('Context bar','Menu, place and character, plus project once there are several · Top left'),
+    sub('Status bar','Search, alerts, clock, Settings · Top right'),
+    sub('Dock','Pinned apps and Apps · Centre, two rows'),
+    sub('Pockets','Your numbered pockets · Left side, two columns'),
+    sub('Focus','Hide the island · Bottom right'),
+    sub('Widgets','Agents, printer and plugin cards · Right side')))
+  +actions(to('hud','Cancel','close'),to('hud','Done','check','primary')),'dock hud layout bars presets snap drag resize free guides shift tab arrows alt esc save preset')
+commands.barsSavePreset=()=>{values.bars_preset=4;redraw()}
+commands.barsReset=()=>{values.bars_preset=0;redraw()}
+values.bars_preset??=0
 register('player_characters','Playable characters','person',()=>{
   const zoomLabel=portraitZoom?'Show full character':'Look closer'
   return hint('Choose a character to play on this island.')+

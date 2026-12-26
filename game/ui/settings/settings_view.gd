@@ -3,6 +3,8 @@ extends Node
 ## effects stay in Options so pages, shortcuts and agents use the same paths.
 const U := preload("res://ui/paint.gd")
 const AgentCharacters := preload("res://ui/settings/agent_characters.gd")
+const ComeToMe := preload("res://world/come_to_me.gd")
+const WorkerWalk := preload("res://world/worker_walk.gd")
 const Book := preload("res://ui/menu_book.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
 const SettingsSearch := preload("res://ui/settings/settings_search.gd")
@@ -316,8 +318,15 @@ func _desktop() -> void:
 
 func _hud() -> void:
     var tools := U.col(_body,U.SM)
+    var animation := func(): MenuLayout.link(tools,"OpenHudAnimation",L10n.text("HUD animation"),L10n.text("Preview transitions for the HUD, dock and windows."),"play",app.open.bind("hud_animation"))
+    if app.ui.bars.enabled:
+        # A skin with bars replaces the shortcut HUD; its own page places every bar.
+        MenuLayout.link(tools,"OpenBarsLayout",L10n.text("Dock and HUD"),L10n.text("Choose where each bar sits, which way it runs and what it shows."),"grid",app.open.bind("bars_layout"))
+        MenuLayout.link(tools,"EditBarsOnScreen",L10n.text("Edit layout on screen"),L10n.text("Drag bars into place on the island."),"move",app.ui.bars.edit_layout)
+        animation.call()
+        return
     MenuLayout.link(tools,"EditHud",L10n.text("Edit HUD"),L10n.text("Arrange shortcuts and widgets on the island."),"grid",_open_hud_editor)
-    MenuLayout.link(tools,"OpenHudAnimation",L10n.text("HUD animation"),L10n.text("Preview transitions for the HUD, dock and windows."),"play",app.open.bind("hud_animation"))
+    animation.call()
     var pockets := MenuLayout.section(_body,L10n.text(POCKETS_POSITION.label))
     options._choices(pockets,"pockets_position",POCKETS_POSITION.choices,options.pockets_index(),options._pick_pockets_position)
     MenuLayout.hint(pockets,L10n.text(POCKETS_POSITION.hint))
@@ -357,6 +366,9 @@ func _agents() -> void:
     var access := U.col(_body,U.SM)
     if app.pages.has("agent_access"):
         MenuLayout.link(access,"AgentAccess",L10n.text("Agent access"),L10n.text("Manage permissions for connected agents."),"agent",app.open.bind("agent_access"))
+    var come := _come_to_me()
+    _rule()
+    var divider := _body.get_child(-1)
     _characters = AgentCharacters.new()
     _body.add_child(_characters)
     var target: Dictionary = app.args.get("agent_target",{})
@@ -364,10 +376,40 @@ func _agents() -> void:
     _characters.editing_changed.connect(func(editing: bool):
         _search.set_enabled(not editing)
         access.visible = not editing and access.get_child_count() > 0
+        # A character rule is its own sub-page; the visit choices belong to the list view.
+        come.visible = not editing
+        divider.visible = not editing
         _book.local_parent(L10n.text(CATEGORIES.agents[0]) if editing else "",cancel_agent_rule if editing else Callable())
         _book.select("agents","Character rule" if editing else "")
         _scroll.scroll_vertical = 0)
     _characters.setup(app,target)
+
+
+## Settings › Agents › Come and find me: which moments bring a worker over.
+func _come_to_me() -> Control:
+    var section := MenuLayout.section(_body,L10n.text("Come and find me when an agent…"))
+    section.name = "ComeToMe"
+    MenuLayout.hint(section,L10n.text("Other moments show in the Agents card and the bell. Visits wait while you are in Flat desktop."))
+    var current := ComeToMe.read(app.db.settings)
+    for key: String in ComeToMe.DEFAULTS:
+        var managed := ComeToMe.managed(key)
+        var row := U.row(section,U.MD)
+        row.name = "ComeToMe_" + key
+        var text := U.stretch(U.col(row,U.XS))
+        var words: String = L10n.text(ComeToMe.LABELS[key][0])
+        U.wrap(U.txt(text,words,U.BODY,U.INK,U.HEAVY))
+        var note: String = L10n.text(ComeToMe.LABELS[key][1])
+        if managed: note += " " + L10n.text("Managed by your configuration file.")
+        MenuLayout.hint(text,note)
+        var toggle := U.toggle(row,words,current[key],Callable())
+        toggle.accessibility_description = note
+        toggle.disabled = managed
+        toggle.pressed.connect(func():
+            U.set_toggle(toggle,ComeToMe.store(app.db.settings,key,not ComeToMe.read(app.db.settings)[key]))
+            # Workers follow the new choice now, not at the crew's next refresh.
+            WorkerWalk.come_to_me = ComeToMe.read(app.db.settings)
+            app.db.remember())
+    return section
 
 
 func cancel_agent_rule() -> bool:

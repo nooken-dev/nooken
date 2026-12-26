@@ -204,6 +204,28 @@ func _hud(saved_pins: Dictionary) -> void:
         game.close_all()
     check(db.settings.hud_shortcuts == saved_pins, "Applying the theme does not rewrite the profile's pinned shortcuts")
     await _settle()
+    var group := _find("HudBottom") as Panel
+    var plate: StyleBox = group.get_theme_stylebox("panel") if group else null
+    var pockets: Button = game.ui.shortcuts.button_for("bag")
+    check(plate and plate.get("part") == "toolbar" and pockets
+        and pockets.get_meta(&"paint_component", "") == "toolbar_button"
+        and U.Interface.component("toolbar_button", "hover", "border") == "button_focus",
+        "Labeled HUD groups name their toolbar parts, and the shortcuts keep Breakwater's button recipe")
+    await _badges()
+
+
+func _badges() -> void:
+    var camera := "res://assets/badges/camera.svg"
+    var brand := "res://assets/badges/claude.svg"
+    check(not U.badge_texture(camera).has_meta(U.Ink.LINE_GLYPH), "Breakwater keeps the illustrated badges")
+    if not _write_config("\n[ui.interface.controls]\nbadges = \"symbol\"\n"):
+        check(false, "Write the local symbol badge override")
+        return
+    await _wait_for_control("badges", "symbol")
+    check(U.badge_texture(camera).has_meta(U.Ink.LINE_GLYPH) and not U.badge_texture(brand).has_meta(U.Ink.LINE_GLYPH),
+        "A symbol interface draws generic badges as line symbols and keeps brand marks")
+    if _write_config(): await _wait_for_control("badges", null)
+    check(not U.badge_texture(camera).has_meta(U.Ink.LINE_GLYPH), "Removing the override restores the illustrated badges")
 
 
 func _shared_controls(folder: String) -> void:
@@ -452,6 +474,12 @@ func _wait_for_paint(button: Button, width: int, fill: Color) -> void:
     var deadline := Time.get_ticks_msec() + 6000
     while is_instance_valid(button) and (_focus_width(button) != width or _button_fill(button) != fill) \
             and Time.get_ticks_msec() < deadline:
+        await create_timer(.05).timeout
+
+
+func _wait_for_control(key: String, value: Variant) -> void:
+    var deadline := Time.get_ticks_msec() + 6000
+    while U.Interface.control(key, null) != value and Time.get_ticks_msec() < deadline:
         await create_timer(.05).timeout
 
 

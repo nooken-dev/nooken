@@ -261,6 +261,8 @@ shortcut_hover_border = "$text_primary"
 # HUD tooltips and notices use the menu rim behind pale lettering.
 toast_background = "$menu_rim"
 hint_background = "$menu_rim"
+# Lettering of the interaction hint over an island object.
+hint_text = "$keycap_legend"
 
 [ui.palette.light.loading]
 # Loading failure Close button text in its disabled state.

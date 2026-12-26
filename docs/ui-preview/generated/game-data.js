@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "0.1.0-beta",
+  "gameVersion": "0.1.1-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -3202,6 +3202,34 @@ const gameData = {
       "agent_characters",
       "[]",
       "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
+      "game.toml"
+    ],
+    [
+      "preferences.agents.come_to_me",
+      "question",
+      "true",
+      "Which agent moments bring a worker over to find you. Settings › Agents › Come and find me changes them. Saved choices take precedence unless profile.override_saved_preferences is true. Each applies within a second. While you are in Flat desktop, editing or using the free camera, finish, fail and start visits wait and then come. An agent asks a question and needs your answer (default true).",
+      "game.toml"
+    ],
+    [
+      "preferences.agents.come_to_me",
+      "finishes",
+      "false",
+      "An agent finishes; it brings the result to review and leaves once you have read it (default false).",
+      "game.toml"
+    ],
+    [
+      "preferences.agents.come_to_me",
+      "fails",
+      "true",
+      "An agent fails; it shows what went wrong and stays until dismissed or work resumes (default true).",
+      "game.toml"
+    ],
+    [
+      "preferences.agents.come_to_me",
+      "starts",
+      "false",
+      "An agent starts a task; it stops by briefly (default false).",
       "game.toml"
     ],
     [
@@ -10737,6 +10765,972 @@ const gameData = {
       "config.d/ui-badges.toml"
     ],
     [
+      "ui.bars",
+      "reference_width_px",
+      "1920",
+      "Width of the screen the sizes below were drawn for (1280 to 3840).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "reference_height_px",
+      "1080",
+      "Height of the screen the sizes below were drawn for (720 to 2400).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "edge_px",
+      "20",
+      "Gap between every bar and the screen edge (8 to 48).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "gap_px",
+      "12",
+      "Gap between bars and widgets that share an edge or column (4 to 32).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "dock_gap_px",
+      "16",
+      "Gap between the context bar and a dock placed next to it (4 to 32).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "bar_height_px",
+      "52",
+      "Height of a toolbar such as the context, status and Focus bars (36 to 64).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "bar_radius_px",
+      "14",
+      "Corner radius of a toolbar (0 to 24).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "bar_padding_px",
+      "8",
+      "Inner padding at both ends of a toolbar (0 to 16).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "bar_spacing_px",
+      "4",
+      "Gap between controls in a toolbar (0 to 12).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "dock_height_px",
+      "64",
+      "Height of the dock and the Pockets bar (48 to 96).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "dock_radius_px",
+      "18",
+      "Corner radius of the dock and the Pockets bar (0 to 32).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "dock_padding_px",
+      "8",
+      "Inner padding of the dock and the Pockets bar (0 to 16).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "dock_spacing_px",
+      "4",
+      "Gap between groups in the dock (0 to 16). A divider adds its own breathing space.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "cell_px",
+      "48",
+      "Side of an app or pocket cell in the dock and Pockets bar (36 to 64).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "cell_gap_px",
+      "0",
+      "Gap between app or pocket cells (0 to 8). Cells already leave 8 px between their tiles.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "cell_tile_px",
+      "40",
+      "Side of an app or item icon tile inside a cell (24 to 56).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "control_px",
+      "36",
+      "Height of a standard control (button, field, dropdown) (28 to 48).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "small_control_px",
+      "30",
+      "Height of a small control (24 to 40).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "control_radius_px",
+      "10",
+      "Corner radius of a standard control (0 to 16).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "small_control_radius_px",
+      "8",
+      "Corner radius of a small control (0 to 16).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "icon_px",
+      "20",
+      "Side of a line icon inside a control (14 to 28).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "icon_small_px",
+      "16",
+      "Side of a small line icon (12 to 24).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "icon_stroke",
+      "1.75",
+      "Stroke width of line icons, on their 24 grid (1 to 3).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "divider_margin_px",
+      "8",
+      "Width of a divider line's breathing space either side (0 to 12). With the bar spacing this makes the 12 px gap between groups.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "divider_px",
+      "24",
+      "Height of a divider line inside a bar (12 to 40).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "widget_width_px",
+      "320",
+      "Width of the right-hand widget column (240 to 480).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "card_radius_px",
+      "12",
+      "Corner radius of a widget, popover or toast (0 to 24).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "row_px",
+      "44",
+      "Height of a list row inside a popover (32 to 64).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "agent_row_px",
+      "52",
+      "Height of an agent row in the Agents widget (40 to 72).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "switcher_width_px",
+      "380",
+      "Width of the Place, Character and Project switcher (280 to 520).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "toast_width_px",
+      "420",
+      "Width of a toast (280 to 640).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "toast_seconds",
+      "6.0",
+      "Seconds a toast stays before it leaves (1 to 30).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "window_width_px",
+      "1280",
+      "Menu and Settings window width (960 to 1600).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "window_height_px",
+      "800",
+      "Menu and Settings window height (600 to 1000).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "window_radius_px",
+      "16",
+      "Corner radius of a window (0 to 24).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "sidebar_px",
+      "248",
+      "Width of a window's sidebar (180 to 320).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "content_padding_px",
+      "28",
+      "Padding inside a window's content (12 to 48).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "narrow_width_px",
+      "1600",
+      "Below this screen width (physical pixels), bars drop their small second lines (1024 to 2560).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "snap_px",
+      "12",
+      "Edit layout. A dragged bar snaps to the screen edges and centre lines and to the other bars' edges and centres when it comes this close (0 to 48; 0 turns snapping off). Hold Shift while dragging to place a bar without snapping.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "nudge_px",
+      "8",
+      "How far an arrow key moves the picked bar, and Alt with an arrow resizes it (1 to 32).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "nudge_fast_px",
+      "32",
+      "The same step with Shift held (8 to 128).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "grip_px",
+      "16",
+      "Side of the round resize grip on each bar's corner (10 to 32).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "widget_min_width_px",
+      "240",
+      "The widget column can be resized no narrower and no shorter than this (width 160 to 480, height 60 to 600). Other bars never shrink below their contents.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "widget_min_height_px",
+      "120",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "type_title_px",
+      "24",
+      "Type, in reference pixels and font weights. Page title (18 to 32).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "type_window_px",
+      "20",
+      "Window name in a sidebar (16 to 26).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "type_control_px",
+      "15",
+      "Controls and row names (12 to 18).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "type_secondary_px",
+      "13",
+      "Secondary text (11 to 16).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "type_label_px",
+      "12.5",
+      "Group labels and second lines in bars (10 to 15).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "type_key_px",
+      "12",
+      "Keycaps and counts (9 to 14). No bar text draws under 12 screen pixels.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "weight_body",
+      "500",
+      "Weight of body text (300 to 700).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "weight_secondary",
+      "550",
+      "Weight of secondary body text in the soft ink: second lines, dates, captions (400 to 700). Sits between body and control so it reads firmly on screen and stays lighter than the names above it.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "weight_control",
+      "600",
+      "Weight of control labels (400 to 800).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.bars",
+      "weight_title",
+      "700",
+      "Weight of titles and group labels (500 to 900).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "surface",
+      "\"#ffffff\"",
+      "Bars, popovers, widgets and windows.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "surface_alt",
+      "\"#f5f7fa\"",
+      "Sidebars, keycaps and the desk switcher well.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "ink",
+      "\"#17293b\"",
+      "Main text and line icons.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "soft",
+      "\"#4b5767\"",
+      "Secondary text. At least 4.5:1 on every bar surface (6.2:1 on selected rows).",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "faint",
+      "\"#8a96a5\"",
+      "Placeholders and unfocused window titles.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "line",
+      "\"#e3e8ee\"",
+      "Row dividers and progress tracks.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "outline",
+      "\"#cfd7e0\"",
+      "Outlines of secondary buttons, fields and empty pocket slots.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "selected",
+      "\"#e7ecf2\"",
+      "Selected rows, buttons and sidebar items. Never navy.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "choice",
+      "\"#e7ecf2\"",
+      "Fill of the chosen option in a choice row (Clearline's choice.selected recipe), with an ink outline. Must stand apart from an unchosen option without relying on the tick alone.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "hover",
+      "\"#f0f3f7\"",
+      "Hovered rows and buttons.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "primary",
+      "\"#17293b\"",
+      "The one main action on each screen.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "on_primary",
+      "\"#ffffff\"",
+      "Text and icons on the main action.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "danger",
+      "\"#c7372f\"",
+      "Destructive actions and the hovered window close button.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "sun",
+      "\"#f3c64b\"",
+      "Notification dot and count.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "sun_pill",
+      "\"#fbe6a6\"",
+      "\"Here\", \"You\" and \"Needs you\" pills.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "sun_ink",
+      "\"#5c4300\"",
+      "Text on sun pills and counts.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "float_shadow",
+      "\"#0a192824\"",
+      "Soft outer shadow of bars and widgets. The last two digits are alpha.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "window_shadow",
+      "\"#0a19284d\"",
+      "Deep shadow of windows and popovers.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "ring",
+      "\"#17293b12\"",
+      "Hairline ring around surfaces.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "scrim",
+      "\"#0f1b2761\"",
+      "Scrim behind a window, before the blur.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tooltip",
+      "\"#17293b\"",
+      "Tooltip background and text.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tooltip_ink",
+      "\"#ffffff\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "status_running",
+      "\"#2f9e5b\"",
+      "Running agent, asking agent and finished agent dots.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "status_asking",
+      "\"#f3c64b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "status_done",
+      "\"#9aa6b4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_world",
+      "\"#eef2f6\"",
+      "Icon tiles. Colour is for state, so every tile is the same neutral tile: world, work, make, people and agents, system. A skin may tint them again.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_world_ink",
+      "\"#17293b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_work",
+      "\"#eef2f6\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_work_ink",
+      "\"#17293b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_make",
+      "\"#eef2f6\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_make_ink",
+      "\"#17293b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_people",
+      "\"#eef2f6\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_people_ink",
+      "\"#17293b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_system",
+      "\"#eef2f6\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_system_ink",
+      "\"#17293b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "tile_line",
+      "\"#e3e8ee\"",
+      "Hairline around an icon tile.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "zone",
+      "\"#ffffffbf\"",
+      "Layout editor drop places and the active one.",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "zone_fill",
+      "\"#ffffff14\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "zone_hot",
+      "\"#f3c64b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "zone_hot_fill",
+      "\"#f3c64b47\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "zone_label",
+      "\"#0f1b27b3\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.light.bars",
+      "zone_hot_ink",
+      "\"#3a2a00\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "surface",
+      "\"#16222f\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "surface_alt",
+      "\"#111b26\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "ink",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "soft",
+      "\"#b4c0cc\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "faint",
+      "\"#7d8b9b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "line",
+      "\"#263749\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "outline",
+      "\"#3a4d62\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "selected",
+      "\"#26384b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "choice",
+      "\"#2f4863\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "hover",
+      "\"#1d2b3a\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "primary",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "on_primary",
+      "\"#0f1b27\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "danger",
+      "\"#f0857d\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "sun",
+      "\"#f3c64b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "sun_pill",
+      "\"#fbe6a6\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "sun_ink",
+      "\"#5c4300\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "float_shadow",
+      "\"#00000073\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "window_shadow",
+      "\"#00000099\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "ring",
+      "\"#ffffff0f\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "scrim",
+      "\"#0f1b2761\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tooltip",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tooltip_ink",
+      "\"#0f1b27\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "status_running",
+      "\"#2f9e5b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "status_asking",
+      "\"#f3c64b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "status_done",
+      "\"#9aa6b4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_world",
+      "\"#223142\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_world_ink",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_work",
+      "\"#223142\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_work_ink",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_make",
+      "\"#223142\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_make_ink",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_people",
+      "\"#223142\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_people_ink",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_system",
+      "\"#223142\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_system_ink",
+      "\"#e9eef4\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "tile_line",
+      "\"#2c3e52\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "zone",
+      "\"#ffffffbf\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "zone_fill",
+      "\"#ffffff14\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "zone_hot",
+      "\"#f3c64b\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "zone_hot_fill",
+      "\"#f3c64b47\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "zone_label",
+      "\"#0f1b27b3\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
+      "ui.palette.dark.bars",
+      "zone_hot_ink",
+      "\"#3a2a00\"",
+      "",
+      "config.d/ui-bars.toml"
+    ],
+    [
       "ui.colors",
       "hud_hover_fill",
       "\"$action_hover_accent\"",
@@ -15861,6 +16855,13 @@ const gameData = {
       "config.d/ui-dark.toml"
     ],
     [
+      "ui.palette.dark.hud",
+      "hint_text",
+      "\"$keycap_legend_dark\"",
+      "Lettering of the interaction hint over an island object.",
+      "config.d/ui-dark.toml"
+    ],
+    [
       "ui.palette.dark.island_view",
       "build_panel_text",
       "\"$build_outline\"",
@@ -18210,6 +19211,13 @@ const gameData = {
       "hint_background",
       "\"$menu_rim\"",
       "",
+      "config.d/ui-light.toml"
+    ],
+    [
+      "ui.palette.light.hud",
+      "hint_text",
+      "\"$keycap_legend\"",
+      "Lettering of the interaction hint over an island object.",
       "config.d/ui-light.toml"
     ],
     [
@@ -27386,6 +28394,41 @@ const gameData = {
     "sliders": "sliders",
     "more": "more"
   },
+  "badgeSymbols": {
+    "agent": "agent",
+    "agent_apps": "grid",
+    "album": "photos",
+    "all_apps": "grid",
+    "bag": "bag",
+    "board": "board",
+    "browser": "browser",
+    "build": "build",
+    "calculator": "keyboard",
+    "camera": "camera",
+    "christmas": "spark",
+    "close": "close",
+    "desktop_browser": "browser",
+    "devices": "desktop",
+    "drawer": "folder",
+    "editor": "file",
+    "find": "find",
+    "game": "island",
+    "help": "help",
+    "keypad": "keyboard",
+    "launcher": "launcher",
+    "mousepad": "file",
+    "phone": "phone",
+    "radio": "note",
+    "settings": "settings",
+    "star_chime": "spark",
+    "style": "shirt",
+    "terminal": "terminal",
+    "transfers": "download",
+    "travel": "location",
+    "visor": "visor",
+    "watch": "clock",
+    "work": "work"
+  },
   "moon": {
     "id": "nooken.moon",
     "name": "Moon",
@@ -27465,6 +28508,492 @@ const gameData = {
       "office_supplies"
     ]
   },
+  "bars": {
+    "sizes": {
+      "reference_width_px": 1920,
+      "reference_height_px": 1080,
+      "edge_px": 20,
+      "gap_px": 12,
+      "dock_gap_px": 16,
+      "bar_height_px": 52,
+      "bar_radius_px": 14,
+      "bar_padding_px": 8,
+      "bar_spacing_px": 4,
+      "dock_height_px": 64,
+      "dock_radius_px": 18,
+      "dock_padding_px": 8,
+      "dock_spacing_px": 4,
+      "cell_px": 48,
+      "cell_gap_px": 0,
+      "cell_tile_px": 40,
+      "control_px": 36,
+      "small_control_px": 30,
+      "control_radius_px": 10,
+      "small_control_radius_px": 8,
+      "icon_px": 20,
+      "icon_small_px": 16,
+      "icon_stroke": 1.75,
+      "divider_margin_px": 8,
+      "divider_px": 24,
+      "widget_width_px": 320,
+      "card_radius_px": 12,
+      "row_px": 44,
+      "agent_row_px": 52,
+      "switcher_width_px": 380,
+      "toast_width_px": 420,
+      "toast_seconds": 6.0,
+      "window_width_px": 1280,
+      "window_height_px": 800,
+      "window_radius_px": 16,
+      "sidebar_px": 248,
+      "content_padding_px": 28,
+      "narrow_width_px": 1600,
+      "snap_px": 12,
+      "nudge_px": 8,
+      "nudge_fast_px": 32,
+      "grip_px": 16,
+      "widget_min_width_px": 240,
+      "widget_min_height_px": 120,
+      "type_title_px": 24,
+      "type_window_px": 20,
+      "type_control_px": 15,
+      "type_secondary_px": 13,
+      "type_label_px": 12.5,
+      "type_key_px": 12,
+      "weight_body": 500,
+      "weight_secondary": 550,
+      "weight_control": 600,
+      "weight_title": 700
+    },
+    "scale": [
+      0.5,
+      3.0
+    ],
+    "typeFloor": 12,
+    "windowBands": [
+      52,
+      8,
+      64,
+      8
+    ],
+    "window": [
+      1280,
+      800
+    ],
+    "fallback": {
+      "menu": "list",
+      "pin": "location",
+      "dn": "down",
+      "up": "up",
+      "gear": "settings",
+      "bell": "bell",
+      "srch": "find",
+      "plus": "plus",
+      "x": "close",
+      "grid": "grid",
+      "user": "person",
+      "brief": "work",
+      "bag": "bag",
+      "img": "photos",
+      "ham": "build",
+      "mon": "desktop",
+      "help": "help",
+      "right": "right",
+      "left": "left",
+      "check": "check",
+      "eye": "eye",
+      "archive": "bag",
+      "map": "location",
+      "shirt": "shirt",
+      "palm": "island",
+      "moon": "moon",
+      "sun": "sun",
+      "term": "terminal",
+      "code": "terminal",
+      "spark": "spark",
+      "net": "browser",
+      "radio": "note",
+      "cam": "camera",
+      "phone": "phone",
+      "watch": "clock",
+      "vr": "visor",
+      "lantern": "sun",
+      "move": "move",
+      "undo": "undo",
+      "redo": "redo",
+      "trash": "trash",
+      "copy": "copy",
+      "more": "more",
+      "lock": "lock",
+      "min": "minus",
+      "max": "window_maximize",
+      "ext": "launch",
+      "chat": "send",
+      "doc": "file",
+      "fold": "folder",
+      "side": "corner",
+      "key": "keyboard",
+      "vol": "volume",
+      "wifi": "wifi",
+      "batt": "battery",
+      "sl": "sliders",
+      "printer": "cube",
+      "bot": "agent",
+      "puz": "group",
+      "pal": "paint",
+      "info": "help",
+      "star": "spark",
+      "dl": "download",
+      "layers": "group",
+      "rot": "rotate"
+    },
+    "tones": {
+      "w": "tile_world",
+      "k": "tile_work",
+      "m": "tile_make",
+      "r": "tile_people",
+      "n": "tile_system"
+    },
+    "apps": {
+      "t3": [
+        "code",
+        "k"
+      ],
+      "terminal": [
+        "term",
+        "n"
+      ],
+      "claude": [
+        "spark",
+        "r"
+      ],
+      "claude_chat": [
+        "chat",
+        "r"
+      ],
+      "codex": [
+        "cloudterm",
+        "k"
+      ],
+      "chrome": [
+        "net",
+        "k"
+      ],
+      "firefox": [
+        "net",
+        "k"
+      ],
+      "browser": [
+        "net",
+        "k"
+      ],
+      "tuner": [
+        "radio",
+        "r"
+      ],
+      "opencode": [
+        "braces",
+        "n"
+      ],
+      "nautilus": [
+        "fold",
+        "n"
+      ],
+      "drawer": [
+        "fold",
+        "n"
+      ],
+      "editor": [
+        "doc",
+        "n"
+      ],
+      "mousepad": [
+        "doc",
+        "n"
+      ],
+      "calculator": [
+        "calc",
+        "n"
+      ],
+      "archive": [
+        "archive",
+        "n"
+      ],
+      "camera": [
+        "cam",
+        "w"
+      ],
+      "album": [
+        "img",
+        "w"
+      ],
+      "phone": [
+        "phone",
+        "w"
+      ],
+      "watch": [
+        "watch",
+        "m"
+      ],
+      "visor": [
+        "vr",
+        "m"
+      ],
+      "devices": [
+        "mon",
+        "m"
+      ],
+      "bag": [
+        "bag",
+        "w"
+      ],
+      "launcher": [
+        "srch",
+        "n"
+      ],
+      "quick_find": [
+        "srch",
+        "n"
+      ],
+      "app_library": [
+        "grid",
+        "k"
+      ],
+      "system_panel": [
+        "sl",
+        "n"
+      ],
+      "build": [
+        "ham",
+        "m"
+      ],
+      "board": [
+        "tile",
+        "k"
+      ],
+      "browser_app": [
+        "net",
+        "k"
+      ],
+      "pip_chat": [
+        "chat",
+        "k"
+      ],
+      "snapmaker": [
+        "printer",
+        "m"
+      ],
+      "tailscale": [
+        "nodes",
+        "n"
+      ],
+      "hermes": [
+        "bot",
+        "r"
+      ],
+      "style": [
+        "shirt",
+        "n"
+      ],
+      "outfits": [
+        "shirt",
+        "n"
+      ],
+      "settings": [
+        "gear",
+        "n"
+      ],
+      "help": [
+        "help",
+        "n"
+      ]
+    },
+    "titles": {
+      "context": [
+        "Context bar",
+        "Menu, place and character",
+        "menu",
+        "k"
+      ],
+      "status": [
+        "Status bar",
+        "Search, alerts, clock, Settings",
+        "bell",
+        "n"
+      ],
+      "dock": [
+        "Dock",
+        "Desks and apps",
+        "grid",
+        "k"
+      ],
+      "pockets": [
+        "Pockets",
+        "One-click items on number keys",
+        "bag",
+        "w"
+      ],
+      "focus": [
+        "Focus bar",
+        "Hide the island",
+        "eye",
+        "n"
+      ],
+      "widgets": [
+        "Widgets",
+        "Agents, printer and plugin cards",
+        "printer",
+        "m"
+      ]
+    }
+  },
+  "menuShell": {
+    "pages": [
+      [
+        "home",
+        "Home",
+        "grid",
+        ""
+      ],
+      [
+        "places",
+        "Places",
+        "pin",
+        "Where, who, what"
+      ],
+      [
+        "characters",
+        "Characters",
+        "user",
+        ""
+      ],
+      [
+        "apps",
+        "Apps",
+        "grid",
+        "Your things"
+      ],
+      [
+        "pockets",
+        "Pockets",
+        "bag",
+        ""
+      ],
+      [
+        "build",
+        "Build",
+        "ham",
+        "Make"
+      ],
+      [
+        "devices",
+        "Devices",
+        "mon",
+        ""
+      ]
+    ],
+    "footer": [
+      [
+        "help",
+        "Help",
+        "help",
+        ""
+      ],
+      [
+        "settings",
+        "Settings",
+        "gear",
+        "Esc"
+      ]
+    ],
+    "routes": {
+      "home": "menu",
+      "places": "menu",
+      "characters": "menu",
+      "apps": "menu",
+      "pockets": "menu",
+      "build": "build",
+      "devices": "devices",
+      "help": "help",
+      "settings": "settings"
+    },
+    "window": [
+      1280,
+      800
+    ],
+    "tiles": [
+      [
+        "pin",
+        "w",
+        "Places",
+        "places"
+      ],
+      [
+        "user",
+        "r",
+        "Characters",
+        "characters"
+      ],
+      [
+        "grid",
+        "n",
+        "Apps",
+        "apps"
+      ],
+      [
+        "bag",
+        "n",
+        "Pockets",
+        "pockets"
+      ],
+      [
+        "pad",
+        "m",
+        "Build",
+        "build"
+      ],
+      [
+        "mon",
+        "m",
+        "Devices",
+        "devices"
+      ]
+    ],
+    "headings": {
+      "apps": [
+        "",
+        "Every app and tool. Pin one to the dock from its right-click menu.",
+        "",
+        "",
+        ""
+      ],
+      "characters": [
+        "",
+        "Play as Kitt or a character from a plugin.",
+        "eye",
+        "Preview",
+        "player_characters"
+      ],
+      "places": [
+        "",
+        "Every place you can go. Add more in Travel or with a plugin.",
+        "map",
+        "Travel",
+        "islands"
+      ],
+      "pockets": [
+        "Pockets",
+        "One-click items on number keys 1 to %d.",
+        "",
+        "",
+        ""
+      ]
+    },
+    "search": [
+      "Search apps, places, settings",
+      "/"
+    ]
+  },
   "native": {
     "agent_access": "agent access",
     "app_key_shortcut": "app key shortcuts",
@@ -27479,6 +29008,8 @@ const gameData = {
     "photo": "playback",
     "archive": "archive",
     "shelve": "archive",
+    "bars_layout": "menu window",
+    "menu": "menu window",
     "board": "board",
     "build": "catalog",
     "computer": "computer",

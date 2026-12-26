@@ -6821,9 +6821,6 @@ msgstr "List items with artwork (64 to 80)."
 msgid "List one animation for each named character clip."
 msgstr "List one animation for each named character clip."
 
-msgid "List up to 192 interface icon paths by symbol."
-msgstr "List up to 192 interface icon paths by symbol."
-
 msgid "List up to 20 contributions per plugin."
 msgstr "List up to 20 contributions per plugin."
 
@@ -15019,6 +15016,709 @@ msgstr "Wear"
 
 msgid "Run"
 msgstr "Run"
+
+msgid "Desks"
+msgstr "Desks"
+
+msgid "Drag to move %s. Hold Shift to place it without snapping."
+msgstr "Drag to move %s. Hold Shift to place it without snapping."
+
+msgid "Move %s"
+msgstr "Move %s"
+
+msgid "Arrow keys move it, Shift moves further, Alt with arrows resizes it."
+msgstr "Arrow keys move it, Shift moves further, Alt with arrows resizes it."
+
+msgid "Drag to resize %s"
+msgstr "Drag to resize %s"
+
+msgid "Resize %s"
+msgstr "Resize %s"
+
+msgid "Edit layout"
+msgstr "Edit layout"
+
+msgid "Every bar, its place and direction"
+msgstr "Every bar, its place and direction"
+
+msgid "All settings"
+msgstr "All settings"
+
+msgid "Reset to the default layout"
+msgstr "Reset to the default layout"
+
+msgid "Cancel: put the layout back"
+msgstr "Cancel: put the layout back"
+
+msgid "Done: keep this layout"
+msgstr "Done: keep this layout"
+
+msgid "Start from"
+msgstr "Start from"
+
+msgid "Name this layout"
+msgstr "Name this layout"
+
+msgid "Preset name"
+msgstr "Preset name"
+
+msgid "Save this layout as a preset"
+msgstr "Save this layout as a preset"
+
+msgid "Keep this layout as a preset of your own"
+msgstr "Keep this layout as a preset of your own"
+
+msgid "Save as preset…"
+msgstr "Save as preset…"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgctxt "location"
+msgid "Place"
+msgstr "Place"
+
+msgid "Project"
+msgstr "Project"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Time and weather"
+msgstr "Time and weather"
+
+msgid "Notifications · %d new"
+msgstr "Notifications · %d new"
+
+msgid "Focus: hide the island and keep work on screen"
+msgstr "Focus: hide the island and keep work on screen"
+
+msgctxt "mode"
+msgid "Focus"
+msgstr "Focus"
+
+msgid "Pocket %d is empty · drop a file or item here"
+msgstr "Pocket %d is empty · drop a file or item here"
+
+msgid "Pocket %d · reserved in another place"
+msgstr "Pocket %d · reserved in another place"
+
+msgid " · in hand"
+msgstr " · in hand"
+
+msgid "Everything in your pockets"
+msgstr "Everything in your pockets"
+
+msgid "Waiting for a task"
+msgstr "Waiting for a task"
+
+msgid "%d working"
+msgstr "%d working"
+
+msgid "%d needs you"
+msgid_plural "%d need you"
+msgstr[0] "%d needs you"
+msgstr[1] "%d need you"
+
+msgid "%d agent"
+msgid_plural "%d agents"
+msgstr[0] "%d agent"
+msgstr[1] "%d agents"
+
+msgid "No agents yet"
+msgstr "No agents yet"
+
+msgid "Agents you start show here, wherever they work."
+msgstr "Agents you start show here, wherever they work."
+
+msgid "Agent settings"
+msgstr "Agent settings"
+
+msgid "Needs you"
+msgstr "Needs you"
+
+msgctxt "state"
+msgid "Done"
+msgstr "Done"
+
+msgid "Working"
+msgstr "Working"
+
+msgid "Click to go to it · double-click to open its window"
+msgstr "Click to go to it · double-click to open its window"
+
+msgid "Working in %s"
+msgstr "Working in %s"
+
+msgid "Talk"
+msgstr "Talk"
+
+msgid "Answer"
+msgstr "Answer"
+
+msgid "Finished"
+msgstr "Finished"
+
+msgid "You’re all caught up"
+msgstr "You’re all caught up"
+
+msgid "Agent replies and island news show here."
+msgstr "Agent replies and island news show here."
+
+msgid "Settings › Agents"
+msgstr "Settings › Agents"
+
+msgid "Just now"
+msgstr "Just now"
+
+msgid "%d min ago"
+msgstr "%d min ago"
+
+msgid "%d h ago"
+msgstr "%d h ago"
+
+msgid "%d d ago"
+msgstr "%d d ago"
+
+msgid "Places"
+msgstr "Places"
+
+msgid "Go"
+msgstr "Go"
+
+msgid "Menu › Places"
+msgstr "Menu › Places"
+
+msgid "You"
+msgstr "You"
+
+msgid "Play as"
+msgstr "Play as"
+
+msgid "All characters"
+msgstr "All characters"
+
+msgid "Menu › Characters"
+msgstr "Menu › Characters"
+
+msgid "Your character"
+msgstr "Your character"
+
+msgid "Plugin character"
+msgstr "Plugin character"
+
+msgid "Projects"
+msgstr "Projects"
+
+msgid "Open now"
+msgstr "Open now"
+
+msgctxt "state"
+msgid "Open"
+msgstr "Open"
+
+msgid "All projects"
+msgstr "All projects"
+
+msgid "Menu › Projects"
+msgstr "Menu › Projects"
+
+msgid "Dismiss"
+msgstr "Dismiss"
+
+msgid "Drag a bar anywhere. Drag the corner dot on the dock, Pockets, Focus or widgets to change their shape. Bars snap to edges, centres and each other; hold Shift to place freely. Tab picks a bar, arrows move it, Alt and arrows reshape it."
+msgstr "Drag a bar anywhere. Drag the corner dot on the dock, Pockets, Focus or widgets to change their shape. Bars snap to edges, centres and each other; hold Shift to place freely. Tab picks a bar, arrows move it, Alt and arrows reshape it."
+
+msgid "Drag to move, corner dot to reshape. Shift: no snap. Tab, arrows, Alt+arrows."
+msgstr "Drag to move, corner dot to reshape. Shift: no snap. Tab, arrows, Alt+arrows."
+
+msgid "Top centre"
+msgstr "Top centre"
+
+msgid "Left side"
+msgstr "Left side"
+
+msgid "Right side"
+msgstr "Right side"
+
+msgid "Bottom centre"
+msgstr "Bottom centre"
+
+msgid "Context bar"
+msgstr "Context bar"
+
+msgid "Menu, place and character"
+msgstr "Menu, place and character"
+
+msgid "Status bar"
+msgstr "Status bar"
+
+msgid "Search, alerts, clock, Settings"
+msgstr "Search, alerts, clock, Settings"
+
+msgid "Dock"
+msgstr "Dock"
+
+msgid "Desks and apps"
+msgstr "Desks and apps"
+
+msgid "One-click items on number keys"
+msgstr "One-click items on number keys"
+
+msgid "Focus bar"
+msgstr "Focus bar"
+
+msgid "Hide the island"
+msgstr "Hide the island"
+
+msgid "Agents, printer and plugin cards"
+msgstr "Agents, printer and plugin cards"
+
+msgid "Dock on top"
+msgstr "Dock on top"
+
+msgid "Dock on the left"
+msgstr "Dock on the left"
+
+msgid "Minimal"
+msgstr "Minimal"
+
+msgid "Running dots under open apps"
+msgstr "Running dots under open apps"
+
+msgid "Show names on hover"
+msgstr "Show names on hover"
+
+msgid "Numbered slots match the shortcuts on the island. Drag an item onto the island to place it, or into a slot to move it."
+msgstr "Numbered slots match the shortcuts on the island. Drag an item onto the island to place it, or into a slot to move it."
+
+msgid "Your pockets are empty. Choose Import files to copy files from your computer."
+msgstr "Your pockets are empty. Choose Import files to copy files from your computer."
+
+msgid "Search apps, places, settings"
+msgstr "Search apps, places, settings"
+
+msgid "Good evening, %s"
+msgstr "Good evening, %s"
+
+msgid "Good morning, %s"
+msgstr "Good morning, %s"
+
+msgid "Good afternoon, %s"
+msgstr "Good afternoon, %s"
+
+msgid "Here: %s"
+msgstr "Here: %s"
+
+msgid "Playing as %s"
+msgstr "Playing as %s"
+
+msgid "Open: %s"
+msgstr "Open: %s"
+
+msgid "%d installed"
+msgstr "%d installed"
+
+msgid "%d in pockets"
+msgstr "%d in pockets"
+
+msgid "Pieces and saved layouts"
+msgstr "Pieces and saved layouts"
+
+msgid "Printers, watch and more"
+msgstr "Printers, watch and more"
+
+msgid "Help"
+msgstr "Help"
+
+msgid "Keys and how things work"
+msgstr "Keys and how things work"
+
+msgid "Jump back in"
+msgstr "Jump back in"
+
+msgid "Your desks and apps"
+msgstr "Your desks and apps"
+
+msgid "%s needs you"
+msgstr "%s needs you"
+
+msgid "%s finished"
+msgstr "%s finished"
+
+msgid "Every place you can go"
+msgstr "Every place you can go"
+
+msgid "Recent photos"
+msgstr "Recent photos"
+
+msgid "Every place you can go. Add more in Travel or with a plugin."
+msgstr "Every place you can go. Add more in Travel or with a plugin."
+
+msgid "Play as Kitt or a character from a plugin."
+msgstr "Play as Kitt or a character from a plugin."
+
+msgid "Each project keeps its own desks, apps and agents."
+msgstr "Each project keeps its own desks, apps and agents."
+
+msgid "Every app and tool. Pin one to the dock from its right-click menu."
+msgstr "Every app and tool. Pin one to the dock from its right-click menu."
+
+msgid "One-click items on number keys 1 to %d."
+msgstr "One-click items on number keys 1 to %d."
+
+msgid "Everything you carry"
+msgstr "Everything you carry"
+
+msgid "Items beyond the numbered slots stay in Pockets too."
+msgstr "Items beyond the numbered slots stay in Pockets too."
+
+msgid "Dock and HUD"
+msgstr "Dock and HUD"
+
+msgid "Edit layout on screen"
+msgstr "Edit layout on screen"
+
+msgid "Bars"
+msgstr "Bars"
+
+msgid "In the dock"
+msgstr "In the dock"
+
+msgid "%s place"
+msgstr "%s place"
+
+msgid "Across"
+msgstr "Across"
+
+msgid "Down"
+msgstr "Down"
+
+msgid "Show %s"
+msgstr "Show %s"
+
+msgid "Home"
+msgstr "Home"
+
+msgid "Where, who, what"
+msgstr "Where, who, what"
+
+msgid "Your things"
+msgstr "Your things"
+
+msgid "Make"
+msgstr "Make"
+
+msgid "General"
+msgstr "General"
+
+msgid "Island and weather"
+msgstr "Island and weather"
+
+msgid "Extensions"
+msgstr "Extensions"
+
+msgid "Connections and system"
+msgstr "Connections and system"
+
+msgid "List up to %d interface icon paths by symbol."
+msgstr "List up to %d interface icon paths by symbol."
+
+msgid "Choose where each bar sits, which way it runs and what it shows."
+msgstr "Choose where each bar sits, which way it runs and what it shows."
+
+msgid "Drag bars into place on the island."
+msgstr "Drag bars into place on the island."
+
+msgid "Come and find me when an agent…"
+msgstr "Come and find me when an agent…"
+
+msgid "Other moments show in the Agents card and the bell. Visits wait while you are in Flat desktop."
+msgstr "Other moments show in the Agents card and the bell. Visits wait while you are in Flat desktop."
+
+msgid "See result"
+msgstr "See result"
+
+msgid "Has a question"
+msgstr "Has a question"
+
+msgid "Walks over and waits until you answer."
+msgstr "Walks over and waits until you answer."
+
+msgid "Finishes"
+msgstr "Finishes"
+
+msgid "Brings the result to review, then heads off once you have read it."
+msgstr "Brings the result to review, then heads off once you have read it."
+
+msgid "Fails"
+msgstr "Fails"
+
+msgid "Comes to show what went wrong. It stays until you dismiss it or work resumes."
+msgstr "Comes to show what went wrong. It stays until you dismiss it or work resumes."
+
+msgid "Starts"
+msgstr "Starts"
+
+msgid "Stops by briefly when it picks up a task."
+msgstr "Stops by briefly when it picks up a task."
+
+msgctxt "qvmarketing.clearline"
+msgid "Clearline"
+msgstr "Clearline"
+
+msgctxt "qvmarketing.clearline"
+msgid "Clearline: a calm, clear interface for Nooken. White pill toolbars, navy ink, hairlines, line symbols, and butter only for what needs you."
+msgstr "Clearline: a calm, clear interface for Nooken. White pill toolbars, navy ink, hairlines, line symbols, and butter only for what needs you."
+
+msgid "Which agent moments bring a worker over to find you. Settings › Agents › Come and find me changes them. Saved choices take precedence unless profile.override_saved_preferences is true. Each applies within a second. While you are in Flat desktop, editing or using the free camera, finish, fail and start visits wait and then come. An agent asks a question and needs your answer (default true)."
+msgstr "Which agent moments bring a worker over to find you. Settings › Agents › Come and find me changes them. Saved choices take precedence unless profile.override_saved_preferences is true. Each applies within a second. While you are in Flat desktop, editing or using the free camera, finish, fail and start visits wait and then come. An agent asks a question and needs your answer (default true)."
+
+msgid "An agent finishes; it brings the result to review and leaves once you have read it (default false)."
+msgstr "An agent finishes; it brings the result to review and leaves once you have read it (default false)."
+
+msgid "An agent fails; it shows what went wrong and stays until dismissed or work resumes (default true)."
+msgstr "An agent fails; it shows what went wrong and stays until dismissed or work resumes (default true)."
+
+msgid "An agent starts a task; it stops by briefly (default false)."
+msgstr "An agent starts a task; it stops by briefly (default false)."
+
+msgid "Width of the screen the sizes below were drawn for (1280 to 3840)."
+msgstr "Width of the screen the sizes below were drawn for (1280 to 3840)."
+
+msgid "Height of the screen the sizes below were drawn for (720 to 2400)."
+msgstr "Height of the screen the sizes below were drawn for (720 to 2400)."
+
+msgid "Gap between every bar and the screen edge (8 to 48)."
+msgstr "Gap between every bar and the screen edge (8 to 48)."
+
+msgid "Gap between bars and widgets that share an edge or column (4 to 32)."
+msgstr "Gap between bars and widgets that share an edge or column (4 to 32)."
+
+msgid "Gap between the context bar and a dock placed next to it (4 to 32)."
+msgstr "Gap between the context bar and a dock placed next to it (4 to 32)."
+
+msgid "Height of a toolbar such as the context, status and Focus bars (36 to 64)."
+msgstr "Height of a toolbar such as the context, status and Focus bars (36 to 64)."
+
+msgid "Corner radius of a toolbar (0 to 24)."
+msgstr "Corner radius of a toolbar (0 to 24)."
+
+msgid "Inner padding at both ends of a toolbar (0 to 16)."
+msgstr "Inner padding at both ends of a toolbar (0 to 16)."
+
+msgid "Gap between controls in a toolbar (0 to 12)."
+msgstr "Gap between controls in a toolbar (0 to 12)."
+
+msgid "Height of the dock and the Pockets bar (48 to 96)."
+msgstr "Height of the dock and the Pockets bar (48 to 96)."
+
+msgid "Corner radius of the dock and the Pockets bar (0 to 32)."
+msgstr "Corner radius of the dock and the Pockets bar (0 to 32)."
+
+msgid "Inner padding of the dock and the Pockets bar (0 to 16)."
+msgstr "Inner padding of the dock and the Pockets bar (0 to 16)."
+
+msgid "Gap between groups in the dock (0 to 16). A divider adds its own breathing space."
+msgstr "Gap between groups in the dock (0 to 16). A divider adds its own breathing space."
+
+msgid "Side of an app or pocket cell in the dock and Pockets bar (36 to 64)."
+msgstr "Side of an app or pocket cell in the dock and Pockets bar (36 to 64)."
+
+msgid "Gap between app or pocket cells (0 to 8). Cells already leave 8 px between their tiles."
+msgstr "Gap between app or pocket cells (0 to 8). Cells already leave 8 px between their tiles."
+
+msgid "Side of an app or item icon tile inside a cell (24 to 56)."
+msgstr "Side of an app or item icon tile inside a cell (24 to 56)."
+
+msgid "Height of a standard control (button, field, dropdown) (28 to 48)."
+msgstr "Height of a standard control (button, field, dropdown) (28 to 48)."
+
+msgid "Height of a small control (24 to 40)."
+msgstr "Height of a small control (24 to 40)."
+
+msgid "Corner radius of a standard control (0 to 16)."
+msgstr "Corner radius of a standard control (0 to 16)."
+
+msgid "Corner radius of a small control (0 to 16)."
+msgstr "Corner radius of a small control (0 to 16)."
+
+msgid "Side of a line icon inside a control (14 to 28)."
+msgstr "Side of a line icon inside a control (14 to 28)."
+
+msgid "Side of a small line icon (12 to 24)."
+msgstr "Side of a small line icon (12 to 24)."
+
+msgid "Stroke width of line icons, on their 24 grid (1 to 3)."
+msgstr "Stroke width of line icons, on their 24 grid (1 to 3)."
+
+msgid "Width of a divider line's breathing space either side (0 to 12). With the bar spacing this makes the 12 px gap between groups."
+msgstr "Width of a divider line's breathing space either side (0 to 12). With the bar spacing this makes the 12 px gap between groups."
+
+msgid "Height of a divider line inside a bar (12 to 40)."
+msgstr "Height of a divider line inside a bar (12 to 40)."
+
+msgid "Width of the right-hand widget column (240 to 480)."
+msgstr "Width of the right-hand widget column (240 to 480)."
+
+msgid "Corner radius of a widget, popover or toast (0 to 24)."
+msgstr "Corner radius of a widget, popover or toast (0 to 24)."
+
+msgid "Height of a list row inside a popover (32 to 64)."
+msgstr "Height of a list row inside a popover (32 to 64)."
+
+msgid "Height of an agent row in the Agents widget (40 to 72)."
+msgstr "Height of an agent row in the Agents widget (40 to 72)."
+
+msgid "Width of the Place, Character and Project switcher (280 to 520)."
+msgstr "Width of the Place, Character and Project switcher (280 to 520)."
+
+msgid "Width of a toast (280 to 640)."
+msgstr "Width of a toast (280 to 640)."
+
+msgid "Seconds a toast stays before it leaves (1 to 30)."
+msgstr "Seconds a toast stays before it leaves (1 to 30)."
+
+msgid "Menu and Settings window width (960 to 1600)."
+msgstr "Menu and Settings window width (960 to 1600)."
+
+msgid "Menu and Settings window height (600 to 1000)."
+msgstr "Menu and Settings window height (600 to 1000)."
+
+msgid "Corner radius of a window (0 to 24)."
+msgstr "Corner radius of a window (0 to 24)."
+
+msgid "Width of a window's sidebar (180 to 320)."
+msgstr "Width of a window's sidebar (180 to 320)."
+
+msgid "Padding inside a window's content (12 to 48)."
+msgstr "Padding inside a window's content (12 to 48)."
+
+msgid "Below this screen width (physical pixels), bars drop their small second lines (1024 to 2560)."
+msgstr "Below this screen width (physical pixels), bars drop their small second lines (1024 to 2560)."
+
+msgid "Edit layout. A dragged bar snaps to the screen edges and centre lines and to the other bars' edges and centres when it comes this close (0 to 48; 0 turns snapping off). Hold Shift while dragging to place a bar without snapping."
+msgstr "Edit layout. A dragged bar snaps to the screen edges and centre lines and to the other bars' edges and centres when it comes this close (0 to 48; 0 turns snapping off). Hold Shift while dragging to place a bar without snapping."
+
+msgid "How far an arrow key moves the picked bar, and Alt with an arrow resizes it (1 to 32)."
+msgstr "How far an arrow key moves the picked bar, and Alt with an arrow resizes it (1 to 32)."
+
+msgid "The same step with Shift held (8 to 128)."
+msgstr "The same step with Shift held (8 to 128)."
+
+msgid "Side of the round resize grip on each bar's corner (10 to 32)."
+msgstr "Side of the round resize grip on each bar's corner (10 to 32)."
+
+msgid "The widget column can be resized no narrower and no shorter than this (width 160 to 480, height 60 to 600). Other bars never shrink below their contents."
+msgstr "The widget column can be resized no narrower and no shorter than this (width 160 to 480, height 60 to 600). Other bars never shrink below their contents."
+
+msgid "Type, in reference pixels and font weights. Page title (18 to 32)."
+msgstr "Type, in reference pixels and font weights. Page title (18 to 32)."
+
+msgid "Window name in a sidebar (16 to 26)."
+msgstr "Window name in a sidebar (16 to 26)."
+
+msgid "Controls and row names (12 to 18)."
+msgstr "Controls and row names (12 to 18)."
+
+msgid "Secondary text (11 to 16)."
+msgstr "Secondary text (11 to 16)."
+
+msgid "Group labels and second lines in bars (10 to 15)."
+msgstr "Group labels and second lines in bars (10 to 15)."
+
+msgid "Keycaps and counts (9 to 14). No bar text draws under 12 screen pixels."
+msgstr "Keycaps and counts (9 to 14). No bar text draws under 12 screen pixels."
+
+msgid "Weight of body text (300 to 700)."
+msgstr "Weight of body text (300 to 700)."
+
+msgid "Weight of secondary body text in the soft ink: second lines, dates, captions (400 to 700). Sits between body and control so it reads firmly on screen and stays lighter than the names above it."
+msgstr "Weight of secondary body text in the soft ink: second lines, dates, captions (400 to 700). Sits between body and control so it reads firmly on screen and stays lighter than the names above it."
+
+msgid "Weight of control labels (400 to 800)."
+msgstr "Weight of control labels (400 to 800)."
+
+msgid "Weight of titles and group labels (500 to 900)."
+msgstr "Weight of titles and group labels (500 to 900)."
+
+msgid "Bars, popovers, widgets and windows."
+msgstr "Bars, popovers, widgets and windows."
+
+msgid "Sidebars, keycaps and the desk switcher well."
+msgstr "Sidebars, keycaps and the desk switcher well."
+
+msgid "Main text and line icons."
+msgstr "Main text and line icons."
+
+msgid "Secondary text. At least 4.5:1 on every bar surface (6.2:1 on selected rows)."
+msgstr "Secondary text. At least 4.5:1 on every bar surface (6.2:1 on selected rows)."
+
+msgid "Placeholders and unfocused window titles."
+msgstr "Placeholders and unfocused window titles."
+
+msgid "Row dividers and progress tracks."
+msgstr "Row dividers and progress tracks."
+
+msgid "Outlines of secondary buttons, fields and empty pocket slots."
+msgstr "Outlines of secondary buttons, fields and empty pocket slots."
+
+msgid "Selected rows, buttons and sidebar items. Never navy."
+msgstr "Selected rows, buttons and sidebar items. Never navy."
+
+msgid "Fill of the chosen option in a choice row (Clearline's choice.selected recipe), with an ink outline. Must stand apart from an unchosen option without relying on the tick alone."
+msgstr "Fill of the chosen option in a choice row (Clearline's choice.selected recipe), with an ink outline. Must stand apart from an unchosen option without relying on the tick alone."
+
+msgid "Hovered rows and buttons."
+msgstr "Hovered rows and buttons."
+
+msgid "The one main action on each screen."
+msgstr "The one main action on each screen."
+
+msgid "Text and icons on the main action."
+msgstr "Text and icons on the main action."
+
+msgid "Destructive actions and the hovered window close button."
+msgstr "Destructive actions and the hovered window close button."
+
+msgid "Notification dot and count."
+msgstr "Notification dot and count."
+
+msgid "\"Here\", \"You\" and \"Needs you\" pills."
+msgstr "\"Here\", \"You\" and \"Needs you\" pills."
+
+msgid "Text on sun pills and counts."
+msgstr "Text on sun pills and counts."
+
+msgid "Soft outer shadow of bars and widgets. The last two digits are alpha."
+msgstr "Soft outer shadow of bars and widgets. The last two digits are alpha."
+
+msgid "Deep shadow of windows and popovers."
+msgstr "Deep shadow of windows and popovers."
+
+msgid "Hairline ring around surfaces."
+msgstr "Hairline ring around surfaces."
+
+msgid "Scrim behind a window, before the blur."
+msgstr "Scrim behind a window, before the blur."
+
+msgid "Tooltip background and text."
+msgstr "Tooltip background and text."
+
+msgid "Running agent, asking agent and finished agent dots."
+msgstr "Running agent, asking agent and finished agent dots."
+
+msgid "Icon tiles. Colour is for state, so every tile is the same neutral tile: world, work, make, people and agents, system. A skin may tint them again."
+msgstr "Icon tiles. Colour is for state, so every tile is the same neutral tile: world, work, make, people and agents, system. A skin may tint them again."
+
+msgid "Hairline around an icon tile."
+msgstr "Hairline around an icon tile."
+
+msgid "Layout editor drop places and the active one."
+msgstr "Layout editor drop places and the active one."
+
+msgid "Lettering of the interaction hint over an island object."
+msgstr "Lettering of the interaction hint over an island object."
 
 msgid "Take a screenshot"
 msgstr "Take a screenshot"

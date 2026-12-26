@@ -1,5 +1,6 @@
 extends Node
 ## Shared device directory. Providers own their network, UI, and props.
+const BarsKit := preload("res://ui/bars/kit.gd")
 const U = preload("res://ui/paint.gd")
 const Book := preload("res://ui/menu_book.gd")
 const DeviceBook := preload("res://ui/device_book.gd")
@@ -217,14 +218,16 @@ func _update_rows() -> void:
             var summary: Array = providers[card.kind].summary(links.entry(uid))
             card.caption.text = summary[0]
             color = summary[1]
+        # Under the bar HUD a selected row is a light fill, so its text stays ink.
+        var lit: StringName = U.INK if BarsKit.active() else U.ACTIVE_INK
         if card.get("selected") != on:
             card.selected = on
             U.set_choice(card.tile, on)
-            U.font_color(card.title, U.ACTIVE_INK if on else U.INK)
-            U.glyph_icon(card.arrow, "right", U.ACTIVE_INK if on else U.PINE)
+            U.font_color(card.title, lit if on else U.INK)
+            U.glyph_icon(card.arrow, "right", lit if on else U.PINE)
             card.tile.accessibility_name = card.title.text + (L10n.text(", selected") if on else "")
         card.tile.accessibility_description = card.caption.text
-        U.font_color(card.caption, U.ACTIVE_INK if on else color)
+        U.font_color(card.caption, (U.SOFT if BarsKit.active() else U.ACTIVE_INK) if on else color)
 
 
 func _show() -> void:

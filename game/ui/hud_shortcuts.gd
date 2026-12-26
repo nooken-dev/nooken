@@ -182,6 +182,7 @@ func _theme_changed() -> void:
 func _shortcut_layout() -> Dictionary:
     var layout := U.Interface.layout("hud")
     layout.erase("pocket_shape")
+    layout.erase("style")
     return layout
 
 
@@ -275,7 +276,7 @@ func _group(frame: Panel, corner: String) -> void:
     U.clear(frame)
     ui._reveal(frame,not ids.is_empty())
     if ids.is_empty(): return
-    var panel: StyleBox = U.plate(U.PAPER,U.R_CONTROL,U.SM,U.XS,0,U.CONTROL_OUTLINE,U.RULE) if labeled else StyleBoxEmpty.new()
+    var panel: StyleBox = U.plate(U.PAPER,U.R_CONTROL,U.SM,U.XS,0,U.CONTROL_OUTLINE,U.RULE,true,"toolbar") if labeled else StyleBoxEmpty.new()
     frame.add_theme_stylebox_override("panel",panel)
     var padding := Vector2(panel.get_margin(SIDE_LEFT),panel.get_margin(SIDE_TOP))
     var gap := top_gap() if top else U.scaled(Config.integer("ui.hud","bottom_shortcut_gap_px",14,0,24),"spacing")
@@ -472,7 +473,8 @@ func _build_button(parent: Control, corner: String, id: String, label_width := 0
 
 func _label_button(slot: Control, icon: String, title: String, action: Callable, width: float) -> Button:
     var bare: bool = Apps.uses_native_icon(icon) and Apps.custom_icon(icon) != null and not appearance.custom_icon_circles
-    var button := U.button(slot,title,action,U.CLEAR if bare else U.FACE,U.INK,"",U.TOOL)
+    var button := U.button(slot,title,action,U.CLEAR if bare else U.FACE,U.INK,"",U.TOOL,null,null,null,true,
+        "" if bare else "toolbar_button")
     button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     U.bind_icon(button,ui.shortcut_texture.bind(icon))
     U.bind_appearance(button,^"theme_override_constants/icon_max_width",func(): return roundi(U.px(U.ICON_MD) * icon_scale()))

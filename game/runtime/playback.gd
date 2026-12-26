@@ -804,11 +804,15 @@ func photo(params:Dictionary):
     U.fill(panel)
     var layout=U.col(panel,U.LG)
     var header=U.row(layout)
-    U.round_btn(header,"back",L10n.text("Back"),app.back,U.LARGE,U.GHOST,U.WHITE)
+    # The bar skin draws the close button as an outlined control, so every
+    # header button uses its outlined face and ink to match.
+    var chip: StringName = U.FACE if app.ui.bars.enabled else U.GHOST
+    var ink: StringName = U.INK if app.ui.bars.enabled else U.WHITE
+    U.round_btn(header,"back",L10n.text("Back"),app.back,U.LARGE,chip,ink)
     U.trim(U.txt(header,db.title(id),U.TITLE,U.WHITE,U.HEAVY))
-    U.round_btn(header,"minus",L10n.text("Zoom out"),_zoom_step.bind(false,false),U.LARGE,U.GHOST,U.WHITE)
-    U.round_btn(header,"plus",L10n.text("Zoom in"),_zoom_step.bind(true,false),U.LARGE,U.GHOST,U.WHITE)
-    U.round_btn(header,"close",L10n.text("Return to island"),app.close_all,U.LARGE,U.GHOST,U.WHITE)
+    U.round_btn(header,"minus",L10n.text("Zoom out"),_zoom_step.bind(false,false),U.LARGE,chip,ink)
+    U.round_btn(header,"plus",L10n.text("Zoom in"),_zoom_step.bind(true,false),U.LARGE,chip,ink)
+    U.round_btn(header,"close",L10n.text("Return to island"),app.close_all,U.LARGE,chip,ink)
     photo_clip=Control.new()
     photo_clip.clip_contents=true
     U.stretch(photo_clip,true)

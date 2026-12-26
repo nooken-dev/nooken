@@ -76,6 +76,8 @@ signal pockets_moved
 var tutorial: Tutorial
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var widgets := preload("res://ui/hud_widgets.gd").new()
+## The bar HUD from the interface recipe (`layout.hud.style = "bars"`).
+var bars := preload("res://ui/bars/hud_bars.gd").new()
 var _keycaps := {}
 var clipboard:Control
 var _ticks:=0.
@@ -153,6 +155,8 @@ func setup(controller):
     _restyle_pocket_shapes()
     play.resized.connect(_queue_hud_layout)
     refresh_bar()
+    add_child(bars)
+    bars.setup.call_deferred(self)
 
 func _sample_interface() -> void:
     var viewport := get_viewport()
@@ -417,6 +421,7 @@ func _stack_above_pockets(edge: float) -> bool:
 
 
 func widget_space() -> Rect2:
+    if bars.enabled: return bars.widget_space()
     var edge := hud_margin("widget_margin_left_px")
     var gap := U.px(U.MD)
     var x_limit := play.size.x * .5 - gap
@@ -591,8 +596,9 @@ func _hud():
     info=U.sheet(_play_hints,&"hud.hint_background",U.R_SMALL,U.MD,U.SM)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,U.SM)
-    _keycaps.interact=U.key(panel,"E",U.PAPER,U.INK)
-    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,U.KEYCAP,U.HEAVY)
+    # Same cap as the other HUD keys: the hint sits on a dark tint in both appearances.
+    _keycaps.interact=U.key(panel,"E",U.FRAME_RIM,U.KEYCAP,&"hud.keycap_border")
+    info_text=U.txt(panel,L10n.text("Use"),U.SMALL,&"hud.hint_text",U.HEAVY)
     info_text.name="WorldInteractionLabel"
     info.visible=false
     caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
@@ -730,6 +736,9 @@ func reveal_hud() -> void:
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])
     widgets.reflow()
     arrange_hud()
+    # The bar HUD hides during the tour; bring it back as soon as the tour ends or is skipped.
+    if is_instance_valid(bars.top_root): bars.queue()
+    bars.enforce()
 
 func widgets_unlocked() -> bool:
     return not teaching()
@@ -774,6 +783,7 @@ func refresh_location_pockets() -> void:
 
 func refresh_bar(reuse_slots := false):
     var was_top := _pockets_top
+    if bars.enabled: bars.queue()
     _place_pockets_band()
     quick=db.pocket_bar()
     _refresh_slots(reuse_slots and not _layout_queued and was_top == _pockets_top)
@@ -945,6 +955,7 @@ func tick(dt:float):
     instruction.visible=not transfer.is_empty()
 
 func toast(words:String,icon:="check"):
+    if bars.toast(words, icon): return
     if is_instance_valid(toast_node):
         toast_node.free()
     toast_node=U.sheet(notices,&"hud.toast_background",U.R_GROUP,U.LG,U.MD)

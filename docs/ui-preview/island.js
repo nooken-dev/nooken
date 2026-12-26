@@ -27,7 +27,9 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').repl
 const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const categoryBookmark=()=>`<span class="category-bookmark" aria-hidden="true">${glyph('bookmark')}</span>`
-const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
+// A symbol interface draws generic badges with its own line symbols, as Paint.badge_texture does.
+const symbolBadge=k=>activeInterface()?.layout.controls?.badges==='symbol'&&gameData.badgeSymbols[k]
+const badge=(k,alt='')=>symbolBadge(k)?glyph(gameData.badgeSymbols[k]):badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>key==='selected_agent'?(chosenIslandAgent?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':glyph('terminal')):
   gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
@@ -343,7 +345,7 @@ function menuItems(kind,ids){
 }
 const categoryItems=()=>guide?chapterIds:menuItems('settings',cats)
 const categoryIds=()=>guide?chapterIds:cats
-const categoryInfo=id=>(guide?guidePages:nativeTabs)[id]
+const categoryInfo=id=>guide?guidePages[id]:(barsActive()&&barsSettings[id]||nativeTabs[id])
 function stepCategory(current,dir){
   const items=categoryItems(),ids=categoryIds()
   return ids.indexOf(items[(items.indexOf(ids[current])+dir+items.length)%items.length])
@@ -398,13 +400,17 @@ function layout(){
   const shortcutIsland=id==='keys'&&!desktop
   const dockPreview=id==='dock_settings'
   body.toggleAttribute('data-shortcut-island',shortcutIsland)
-  world.hidden=!closed&&!desktop&&!dockPreview&&!shortcutIsland
+  // Under the bar HUD the bars stay on screen around Menu and Settings windows.
+  const barsBehind=!closed&&!guide&&barsActive()&&!desktop&&!dockPreview&&!shortcutIsland
+  world.hidden=!closed&&!desktop&&!dockPreview&&!shortcutIsland&&!barsBehind
   world.inert=desktop||dockPreview||shortcutIsland
   if(closed)world.innerHTML=workerRoutes.includes(id)?workerMenu(id):worldView()
   else if(desktop)world.innerHTML=launcherDesktop(behind)
   else if(shortcutIsland)world.innerHTML=islandHUD(false)
   else if(dockPreview)world.innerHTML=appDock(true)
+  else if(barsBehind)world.innerHTML=barsHUD()
   else world.replaceChildren()
+  fitBars()
   syncSharingIndicator()
   syncDriveIndicator()
   refreshGameplay()
@@ -515,6 +521,7 @@ function layout(){
   if(id==='app_library')setupAppLibrary()
   if(['hud','hud_shortcuts'].includes(id)||shortcutIsland)refreshClock()
   fitHUD()
+  syncBarsShell()
   fitNativeBook()
   syncPerformance()
   fitEditHud(previous)
@@ -562,6 +569,17 @@ function fitNativeBook(){
     innerWidth/scale>=paintMetric('BOOK_WIDTH')+paintMetric('BOOK_NAV_WIDTH')+3*paintMetric('LG')
   book.toggleAttribute('data-sidebar',sidebar)
   if(!guide&&!$('.rail').hidden)heading.disabled=sidebar&&!isSettings()
+  // Under the bar HUD, pages open in kit.gd's window frame between the bar bands.
+  const framed=barsActive()&&!closed&&!guide
+  book.toggleAttribute('data-bars-window',framed)
+  if(framed){
+    const frame=barsWindowRect(),zoom=native?scale:1
+    for(const [key,value] of Object.entries({x:frame.x,y:frame.y,width:frame.w,height:frame.h}))
+      book.style.setProperty('--bars-window-'+key,value/zoom+'px')
+    if(native)for(const [key,value] of Object.entries({'--native-book-scale':scale,'--native-book-x':frame.x/zoom+'px',
+      '--native-book-y':frame.y/zoom+'px','--native-book-height-fitted':frame.h/zoom+'px'}))book.style.setProperty(key,value)
+    return
+  }
   if(!native)return
   const pixels=paintMetric
   const width=innerWidth/scale,height=innerHeight/scale
@@ -583,7 +601,8 @@ function fitNativeBook(){
 }
 function fitLeadingRail(){
   const rail=$('.rail')
-  const leading=body.dataset.menuNavigation==='leading'&&!rail.hidden&&!closed
+  // Under the bar HUD the Menu shell's sidebar replaces the rail.
+  const leading=body.dataset.menuNavigation==='leading'&&!rail.hidden&&!closed&&!book.hasAttribute('data-bars-shell')
   const availableWidth=book.clientWidth-2*(paintMetric('LG')+paintMetric('SELECT'))
   const width=paintMetric('BOOK_NAV_WIDTH')+paintMetric('LIMIT')+paintMetric('MD')
   const height=paintMetric('ROW_MD')+paintMetric('TOOL')
@@ -598,6 +617,7 @@ function fitLeadingRail(){
   }
 }
 function fitHUD(){
+  fitBars()
   if(view==='dock_settings'&&!guide){fitDock();return}
   if(!closed&&!['hud_shortcuts','keys'].includes(view))return
   if(view==='hud'||body.hasAttribute('data-shortcut-island')){

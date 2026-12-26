@@ -6,6 +6,7 @@ signal width_expansion_started(tween: Tween)
 const U := preload("res://ui/paint.gd")
 const MenuLayout := preload("res://ui/menu_layout.gd")
 const Motion := preload("res://ui/hud_motion.gd")
+const BarsKit := preload("res://ui/bars/kit.gd")
 const MARK := preload("res://assets/art/nooken-mark.png")
 const SETTINGS := {
     "environment": ["Environment", "island"],
@@ -20,6 +21,25 @@ const SETTINGS := {
     "agents": ["Agents", "agent"],
     "system": ["System", "sliders"],
 }
+# Under the bar HUD, Settings uses the bar Settings' names and order, so the
+# two Settings windows read as one.
+const BARS_SETTINGS := {
+    "appearance": ["Appearance", "paint"],
+    "environment": ["Island and weather", "island"],
+    "graphics": ["Display", "desktop"],
+    "audio": ["Sound", "volume"],
+    "desktop": ["Desktop", "tiled"],
+    "hud": ["Dock and HUD", "grid"],
+    "controls": ["Keyboard", "keyboard"],
+    "integrations": ["Plugins", "group"],
+    "agents": ["Agents", "agent"],
+    "connectivity": ["Network", "wifi"],
+    "system": ["System", "sliders"],
+}
+# Bar HUD Settings text: body and navigation in screen pixels at the reference size.
+const BARS_BODY_PX := 14.
+# Side of a navigation icon under the bar HUD, in screen pixels at the reference size.
+const BARS_NAV_ICON_PX := 16.
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"hud", "dock_settings":"desktop", "hud_shortcuts":"hud",
     "app_shortcuts":"desktop", "displays":"graphics", "help":"controls", "player_characters":"appearance",
@@ -80,6 +100,9 @@ var _sidebar_width := 0
 var _expanded_width: StringName
 var _expansion := 0.
 var _return_width := 0.
+## Whether the bar HUD draws this window: its names, size and type scale.
+var _bars := false
+var _tabs: Dictionary = SETTINGS
 var _tip: PanelContainer
 var _tip_label: Label
 var _tip_key := ""
@@ -96,12 +119,21 @@ var _positioning := false
 func setup(app, title: String, subtitle := "", selected := "", navigate := Callable()) -> VBoxContainer:
     _app = app
     if name.is_empty(): name = "MenuBook"
-    _tab_keys = SETTINGS.keys()
+    _bars = BarsKit.active()
+    _tabs = tabs()
+    _tab_keys = _tabs.keys()
     _navigate = navigate if navigate.is_valid() else _switch_page
     if not selected: selected = _origin()
+    if _bars and title == L10n.text(SETTINGS.get(selected,[""])[0]): title = L10n.text(_tabs[selected][0])
     mouse_filter = MOUSE_FILTER_IGNORE
-    app.ui.dim(0.)
+    # Under the bar HUD this window shares the Menu's frame, so it also shares its backdrop:
+    # without it the island shows bright behind and the same frame reads as another tint.
+    app.ui.dim(-1. if _bars else 0.)
     app.ui.overlay.add_child(self)
+    if _bars:
+        # Dropdown lists open as their own popups, outside this window's scale.
+        get_tree().node_added.connect(_shrink_list)
+        tree_exiting.connect(get_tree().node_added.disconnect.bind(_shrink_list),CONNECT_ONE_SHOT)
     app.ui.set_window_panel(self)
     _build_rail()
     sheet = U.sheet(self,U.PAPER,U.R_DIALOG,0,0)
@@ -171,7 +203,7 @@ func show_footer(shown: bool) -> void:
 # A preview or inspector shares the book's top and bottom edges. Count
 # navigation only once and keep a gutter on both sides of the companion.
 func companion_width() -> float:
-    var available := get_parent_control().size.x - position.x - size.x - 2. * U.px(U.SECTION)
+    var available := get_parent_control().size.x - position.x - size.x*scale.x - 2. * U.px(U.SECTION)
     return clampf(available,0.,U.px(U.BOOK_WIDTH))
 
 
@@ -333,7 +365,7 @@ func _build_navigation(parent: Control) -> void:
     _navigation_parent = parent
     var icon_only := parent == rail
     for key: String in _tab_keys:
-        var data: Array = SETTINGS[key]
+        var data: Array = _tabs[key]
         var label := L10n.text(data[0])
         var button := U.category(parent,label,data[1],_navigate.bind(key),icon_only)
         button.name = "Settings" + key.capitalize()
@@ -387,11 +419,11 @@ func _build_trail(parent: Control) -> void:
         var last: Array = _app.trail.back()
         var id: String = last[0]
         if id == "settings":
-            _base_parent = L10n.text(SETTINGS.get(last[1].get("category","environment"),SETTINGS.environment)[0])
+            _base_parent = L10n.text(_tabs.get(last[1].get("category","environment"),_tabs.environment)[0])
         else:
             _base_parent = last[1].get("title", L10n.text(TITLES.get(id,id.capitalize())))
     elif OWNERS.has(_app.mode) and not _has_desktop_return():
-        _base_parent = L10n.text(SETTINGS[category_for(_app.mode,_app.args)][0])
+        _base_parent = L10n.text(_tabs[category_for(_app.mode,_app.args)][0])
     local_parent()
 
 
@@ -454,7 +486,7 @@ func _build_header(parent: Control) -> void:
 func _fill_picker() -> void:
     var title := picker.text
     picker.clear()
-    for key: String in _tab_keys: picker.add_item(L10n.text(SETTINGS[key][0]))
+    for key: String in _tab_keys: picker.add_item(L10n.text(_tabs[key][0]))
     if _current:
         picker.select(_tab_keys.find(_current))
         picker.text = title
@@ -508,7 +540,7 @@ func select(key: String, title := "") -> void:
     _current = key
     _tip.hide()
     picker.select(_tab_keys.find(key))
-    picker.text = title if title else L10n.text(SETTINGS[key][0])
+    picker.text = title if title else L10n.text(_tabs[key][0])
     set_searching(false)
     if _side_view: _reveal_category.call_deferred()
     size_title()
@@ -554,7 +586,7 @@ func size_title() -> void:
 
 func _refresh_layout() -> void:
     var layout := U.Interface.layout("menu",_app.mode)
-    var order := U.Interface.ordered("settings", SETTINGS.keys())
+    var order := U.Interface.ordered("settings", _tabs.keys())
     if _navigation_mode and layout == _layout and order == _tab_keys:
         _fit()
         return
@@ -610,6 +642,14 @@ func _arrange_navigation(mode: String) -> void:
                 _side_pad = U.pad(_side_view,U.XXS,U.SM)
                 U.stretch(_side_pad)
                 _side_buttons = U.col(_side_pad,U.XXS)
+                if _bars:
+                    # A flat tinted sidebar, as the bar Settings and Menu windows have.
+                    var flat := StyleBoxFlat.new()
+                    U.watch_palette(_side_view,func(): flat.bg_color = BarsKit.c("surface_alt"))
+                    flat.bg_color = BarsKit.c("surface_alt")
+                    flat.set_corner_radius_all(U.px(U.R_SMALL))
+                    flat.corner_detail = 12
+                    _side_view.add_theme_stylebox_override("panel",flat)
             elif _side.get_parent() != row:
                 _side.reparent(row,false)
             U.separation(_side_buttons,U.SM if mode == "sidebar" else U.XXS)
@@ -666,7 +706,11 @@ func _fit() -> void:
     var focus := get_viewport().gui_get_focus_owner()
     var focused_key: Variant = navigation.find_key(focus)
     var keyboard_focus := is_instance_valid(focus) and focus.has_focus(true)
-    var area: Vector2 = _app.ui.overlay.size
+    # Under the bar HUD the window keeps its size on screen but draws its contents
+    # at the bars' type scale, so it lays out in a larger logical area.
+    var zoom := _zoom()
+    scale = Vector2.ONE * zoom
+    var area: Vector2 = _app.ui.overlay.size / zoom
     var width_token: StringName = _layout.get("width",U.BOOK_WIDTH)
     var target := Vector2(U.px(width_token),U.px(U.BOOK_HEIGHT))
     var gutter := float(U.px(U.LG))
@@ -711,6 +755,14 @@ func _fit() -> void:
         "center": y = maxf(top,(area.y-size.y)*.5)
         "bottom": y = maxf(top,area.y-size.y-bottom)
     position = Vector2(x,y)
+    if _bars:
+        # The Menu window's rect, so moving between the Menu and Settings keeps the frame
+        # still. The open animation scales about the centre; keep the drawn frame in place.
+        var frame := shell_rect(get_viewport())
+        size = frame.size / zoom
+        pivot_offset_ratio = Vector2(.5,.5)
+        position = frame.position - (pivot_offset + size * pivot_offset_ratio) * (1. - zoom)
+        _size_navigation_icons(zoom)
     var compact := size.x - _sidebar_width < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
     _side_inset = U.px(U.LG) if _plain else U.px(U.LG if compact else U.SECTION) + U.px(U.SNUG) - U.px(U.SELECT)
     _set_side_insets(_trail_pad)
@@ -726,6 +778,50 @@ func _fit() -> void:
     size_title()
     _positioning = false
     _restore_navigation_focus(focused_key,keyboard_focus)
+
+
+## The Settings categories, by the names the current HUD uses.
+static func tabs() -> Dictionary:
+    return BARS_SETTINGS if BarsKit.active() else SETTINGS
+
+
+## The bar Menu window's frame, in overlay units (see BarsKit.window_rect).
+static func shell_rect(viewport: Viewport) -> Rect2:
+    BarsKit.measure(viewport)
+    var px := BarsKit.window_rect(Vector2(1280, 800))
+    return Rect2(px.position / BarsKit.density, px.size / BarsKit.density)
+
+
+## How much smaller than the canvas this window draws: 1 except under the bar
+## HUD, where body text matches the bars' (14 px at the reference size, never
+## under 13) and the window keeps the same size on screen.
+func _zoom() -> float:
+    if not _bars or not is_inside_tree(): return 1.
+    var density := maxf(.01,get_viewport().get_final_transform().get_scale().y)
+    var body_px := U.px(U.BODY) * density
+    var target := maxf(13.,BARS_BODY_PX * BarsKit.scale)
+    # Captions are the smallest common text: keep them at the bars' 12 px floor too.
+    var caption := U.scaled(U.CAPTION, "font") * density
+    return clampf(maxf(target / maxf(1.,body_px), float(BarsKit.TYPE_FLOOR) / maxf(1.,caption)),.5,1.5)
+
+
+## Draw an option list from this window at the bars' type size.
+func _shrink_list(node: Node) -> void:
+    if not node is OptionButton or not is_ancestor_of(node): return
+    var density := maxf(.01,get_viewport().get_final_transform().get_scale().y)
+    var popup: PopupMenu = node.get_popup()
+    popup.add_theme_font_size_override(&"font_size",roundi(maxf(13.,BARS_BODY_PX * BarsKit.scale) / density))
+    popup.add_theme_constant_override(&"v_separation",roundi(BarsKit.of(10) / density))
+    popup.add_theme_constant_override(&"item_start_padding",roundi(BarsKit.of(10) / density))
+    popup.add_theme_constant_override(&"item_end_padding",roundi(BarsKit.of(10) / density))
+
+
+func _size_navigation_icons(zoom: float) -> void:
+    var density := maxf(.01,get_viewport().get_final_transform().get_scale().y)
+    var side := roundi(maxf(12.,BARS_NAV_ICON_PX * BarsKit.scale) / (density * zoom))
+    for button: Button in navigation.values():
+        if button.has_meta(&"tab_title"): continue
+        button.add_theme_constant_override(&"icon_max_width",side)
 
 
 func _fit_rail(gutter: float) -> void:
@@ -795,7 +891,7 @@ func _enter(key: String, focus := false) -> void:
     if focus and _hover: return
     var button: Button = navigation[key]
     _tip_key = key
-    _tip_label.text = L10n.text(SETTINGS[key][0])
+    _tip_label.text = L10n.text(_tabs[key][0])
     _tip.reset_size()
     _tip.position = Vector2(U.px(U.MD),rail.position.y + button.position.y + (button.size.y - _tip.size.y)*.5)
     _tip.show()
