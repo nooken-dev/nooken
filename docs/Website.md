@@ -1,4 +1,4 @@
-# Landside website trials and deployment
+# Nooken website trials and deployment
 
 For the local Astro build, environment variables and preview commands, follow the [website setup](../website/README.md).
 
@@ -37,6 +37,6 @@ The trials open the same sample island. Walk with WASD or the arrow keys, click 
 
 ## Cloud build and verification
 
-The [Landside website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `landside-site` artifact from a passing run to preview or deploy it. Repository access is required.
+The [Nooken website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `landside-site` artifact from a passing run to preview or deploy it. Repository access is required.
 
 Serve the extracted artifact as one directory. Keep the `trial/` paths intact. The threadless Web build uses ordinary static hosting with `application/wasm` for the engine binary. The workflow supplies Godot and font notices in `trial/notices/`. For local browser verification, run `python3 -m tests.website.trial_browser website/dist` from the repository root with Chromium, Chrome or Edge installed.
