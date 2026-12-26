@@ -1,10 +1,10 @@
-# Animate a playable character for Landside
+# Animate a playable character for Nooken
 
 Build all 26 required clips on one character rig. Use the exact lowercase names below for the animations **inside the GLB**. Each clip needs a transform track and a positive duration. The five seated variants are optional. Use the [Harbor Robot builder](https://github.com/milewski/puffin-bay/blob/main/plugins/harbor-robot/build.py) as a reference for a rigid rig, separate actions, attachment markers, and a reproducible export.
 
 ## Set up the rig and actions
 
-1. Author in metres with +Y up and +Z forward in the exported GLB. Stand the character on the ground with a centered origin. Landside grounds and centers the resting mesh and scales it down to fit 1.6 m in height and a 0.5 m horizontal radius.
+1. Author in metres with +Y up and +Z forward in the exported GLB. Stand the character on the ground with a centered origin. Nooken grounds and centers the resting mesh and scales it down to fit 1.6 m in height and a 0.5 m horizontal radius.
 2. Create a neutral standing pose, a seated pose with grounded feet, and a two-handed carry pose before making the clips. Reuse those poses to align entrances and exits. Use chair, desk, phone, watch, and box proxies to lay out contacts. Exclude those proxies from the export so the player sees the game's equipment.
 3. Keep X/Z motion and heading centered on the rig. Animate moves with the limbs, hips, torso, and head while the game moves and turns the player, supplies the furniture and props, and sets the camera and action timing. Use vertical movement for weight shifts, sitting, and lift-off.
 4. Make one separate action or exported NLA strip per clip. Bake constraints and IK to node or bone translation, rotation, and positive scale. Use linear or step interpolation, begin each clip at time zero, and key the final pose. For loops, match the first and last pose and keep the motion moving in the same direction across the seam. For one-shots, use the full clip for one action and settle before the end. Percentages below are suggested poses within a clip. The game maps the full clip to its current gait or action progress.
@@ -57,7 +57,7 @@ Build all 26 required clips on one character rig. Use the exact lowercase names 
 
 ## Optional seated variants
 
-Give every seated loop the same base as `sit`, with the hips supported and feet grounded. When a variant is absent, Landside plays the model's `sit` clip for that action.
+Give every seated loop the same base as `sit`, with the hips supported and feet grounded. When a variant is absent, Nooken plays the model's `sit` clip for that action.
 
 | Optional clip | Pose and timing |
 | --- | --- |
@@ -73,4 +73,4 @@ Give every seated loop the same base as `sit`, with the hips supported and feet 
 - Place `HeadSocket` at the base of the head facing forward, `BodySocket` on the torso for the pendant, and `LeftWristSocket` and `RightWristSocket` on their forearms. Use Harbor Robot's orientations as a reference and check the left watch face in `inspect_wrist`. The game supplies its standard attachment point wherever a marker is absent.
 - Export one self-contained binary glTF 2.0 scene with embedded PNG textures, using a rigid hierarchy or one skin. Keep the file within 8 MiB, 128 nodes, 96 skin joints with up to four weights per vertex, 24 meshes, 40 surfaces, 30,000 triangles, and 90,000 vertices. Each PNG can be up to 1,024 pixels per side, with 2,097,152 pixels total. The animation budget is 4,096 tracks, 180,000 keys in total, and 12 seconds per clip. Exclude external files, extensions, custom properties, cameras, and morph targets.
 - Open the exported GLB and scrub the exact animation names, contact poses, loop seams, and attachment orientations. Add its path as the `asset` in a `playable_characters` entry, then place `plugin.json` and the GLB in the ZIP.
-- Stage the ZIP in the Incoming directory returned by `puffin_authoring`. Call `puffin_install_plugin` with the filename to inspect it. If validation reports missing clips, fix the named GLB and re-export the ZIP before asking for installation. Install with the returned digest, enable the package, then choose the character in **Pockets → Add-ons → Preview** and exercise the actions in game.
+- Stage the ZIP in the Incoming directory returned by `nooken_authoring`. Call `nooken_install_plugin` with the filename to inspect it. If validation reports missing clips, fix the named GLB and re-export the ZIP before asking for installation. Install with the returned digest, enable the package, then choose the character in **Pockets → Add-ons → Preview** and exercise the actions in game.

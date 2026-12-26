@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3018yu8wmffb"
-path="res://.godot/imported/landside-mark.png-bd5a058f2cf905902ab8156cff41d3c5.ctex"
+uid="uid://b3nnkwypf37qi"
+path="res://.godot/imported/nooken-coast.png-43bdb2e42179a7d079c84d2d08d4b6b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/landside-mark.png"
-dest_files=["res://.godot/imported/landside-mark.png-bd5a058f2cf905902ab8156cff41d3c5.ctex"]
+source_file="res://assets/art/nooken-coast.png"
+dest_files=["res://.godot/imported/nooken-coast.png-43bdb2e42179a7d079c84d2d08d4b6b0.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

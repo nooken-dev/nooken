@@ -132,7 +132,7 @@ func _draw() -> void:
     if not _watch: return
     var d: Data = _watch.readings
     _hardware()
-    Art.text(self,Vector2(65,139),"Landside Watch",U.HEADING,Art.foreground(),U.HEAVY)
+    Art.text(self,Vector2(65,139),"Nooken Watch",U.HEADING,Art.foreground(),U.HEAVY)
     var system: String = d.system if d.system else OS.get_name()
     var resources := "%s  ·  GPU %s" % [system, d.gpu_value()]
     Art.text(self,Vector2(234,136),resources,U.SMALL,Art.secondary(),U.STRONG,161,HORIZONTAL_ALIGNMENT_RIGHT)

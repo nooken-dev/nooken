@@ -133,7 +133,7 @@ static func _read(child: Dictionary) -> Dictionary:
 
 
 static func _find_executable() -> String:
-    var override := OS.get_environment("PUFFIN_HERMES_EXECUTABLE")
+    var override := OS.get_environment("NOOKEN_HERMES_EXECUTABLE")
     if override.is_absolute_path() and FileAccess.file_exists(override): return override
     var paths := OS.get_environment("PATH").split(":", false)
     paths.append(OS.get_environment("HOME").path_join(".local/bin"))

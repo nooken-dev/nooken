@@ -6,7 +6,7 @@ const Guide = preload("res://ui/settings/guide.gd")
 
 
 func exercise() -> void:
-    output = OS.get_environment("PUFFIN_WORKSPACE_QA")
+    output = OS.get_environment("NOOKEN_WORKSPACE_QA")
     var restore := "--restore-keybindings" in OS.get_cmdline_user_args()
     if not OS.is_debug_build() or not output.is_absolute_path() or not output.get_file().begins_with("workspace.") \
             or DirAccess.dir_exists_absolute(output.path_join("island")) != restore:

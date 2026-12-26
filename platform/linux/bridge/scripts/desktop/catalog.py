@@ -22,7 +22,7 @@ mode = sys.argv[1] if len(sys.argv) == 3 else ""
 # with the app's own profile (--deliver) or a disposable one (--isolate).
 opening = mode in ("--open", "--deliver", "--isolate")
 checking = mode == "--chrome-handler"
-relayed_keyring = os.environ.pop("PUFFIN_APP_KEYRING", "") == "1"
+relayed_keyring = os.environ.pop("NOOKEN_APP_KEYRING", "") == "1"
 regular = os.environ.copy()
 profile_data = regular.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
 LINK_LIMIT = 32 * 1024
@@ -30,7 +30,7 @@ if opening:
     # Resolve choices from the user's regular desktop configuration even
     # when the requesting application has a separate profile.
     for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME"):
-        original = os.environ.get(f"PUFFIN_ASSOCIATIONS_{key}")
+        original = os.environ.get(f"NOOKEN_ASSOCIATIONS_{key}")
         if original:
             os.environ[key] = original
         else:
@@ -48,9 +48,9 @@ if not os.environ.get("XDG_DATA_DIRS"):
 
 # The portable profile has its own writable home. Read the host desktop
 # associations and launchers without using that home for application state.
-if host_config := os.environ.get("PUFFIN_DESKTOP_CONFIG_HOME"):
+if host_config := os.environ.get("NOOKEN_DESKTOP_CONFIG_HOME"):
     os.environ["XDG_CONFIG_HOME"] = host_config
-if host_data := os.environ.get("PUFFIN_DESKTOP_DATA_HOME"):
+if host_data := os.environ.get("NOOKEN_DESKTOP_DATA_HOME"):
     os.environ["XDG_DATA_DIRS"] = host_data + ":" + ":".join([
         os.path.join(host_data, "flatpak/exports/share"), os.environ["XDG_DATA_DIRS"]
     ])
@@ -384,14 +384,14 @@ def open_default(value):
         if chrome:
             print("chrome")
         return
-    if chrome and (inbox := os.environ.get("PUFFIN_WEB_LINK_SOCKET")):
+    if chrome and (inbox := os.environ.get("NOOKEN_WEB_LINK_SOCKET")):
         # Give the game a document request so it can use its managed Chrome
         # profile and display, including for opens initiated by hosted apps.
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
             channel.setblocking(False)
             channel.sendto(b"chrome\0" + path.encode("utf-8"), inbox)
         return
-    if not path and mode == "--open" and (inbox := os.environ.get("PUFFIN_WEB_LINK_SOCKET")):
+    if not path and mode == "--open" and (inbox := os.environ.get("NOOKEN_WEB_LINK_SOCKET")):
         # Only the game knows which copies of the app are open. The link can
         # hold a sign-in code, so it never goes into a log or an error.
         name = app.get_id() or os.path.basename(app.get_filename())
@@ -403,7 +403,7 @@ def open_default(value):
             channel.sendto(b"link\0" + request, inbox)
         return
 
-    runtime = os.environ.get("PUFFIN_APP_LAUNCH_DIR")
+    runtime = os.environ.get("NOOKEN_APP_LAUNCH_DIR")
     if not runtime:
         raise ValueError
     folder = app.get_string("Path")
@@ -443,7 +443,7 @@ if opening or checking:
     try:
         open_default(sys.argv[2])
     except (OSError, GLib.Error, ValueError, KeyError):
-        sys.exit("No compatible Linux default app could open this item inside Landside.")
+        sys.exit("No compatible Linux default app could open this item inside Nooken.")
     sys.exit(0)
 
 

@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Landside (Portable, X11)
-Comment=Start Landside fullscreen with an X11 login manager
+Name=Nooken (Portable, X11)
+Comment=Start Nooken fullscreen with an X11 login manager
 Exec=/usr/local/libexec/puffin-bay-portable/x11-session
 TryExec=/usr/local/libexec/puffin-bay-portable/x11-session
 Type=Application

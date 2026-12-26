@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
-"""Exercise puffin-outputs on two private headless Sway outputs.
+"""Exercise nooken-outputs on two private headless Sway outputs.
 
-Run /usr/bin/python3 -I tests/linux/test_sway_outputs.py /path/to/puffin-outputs.
+Run /usr/bin/python3 -I tests/linux/test_sway_outputs.py /path/to/nooken-outputs.
 Requires Sway with the pixman renderer, swaymsg, swaybg and GTK 3 introspection.
 The test launches all clients on its own socket and creates a disposable HOME.
 """
@@ -157,7 +157,7 @@ class Session:
         return [json.loads(path.read_text()) for path in paths]
 
     def watch(self, dedicated=True):
-        process = self.launch(self.binary, "watch", WALLPAPER, PUFFIN_DEDICATED_DESKTOP=str(int(dedicated)))
+        process = self.launch(self.binary, "watch", WALLPAPER, NOOKEN_DEDICATED_DESKTOP=str(int(dedicated)))
         wait_for("first topology snapshot", self.state.is_file)
         assert stat.S_IMODE(self.folder.stat().st_mode) == 0o700
         assert stat.S_IMODE(self.state.stat().st_mode) == 0o600
@@ -211,7 +211,7 @@ def exercise(session):
     session.hotkey("close-app")
     assert not session.pending()
     session.command(f"focus output {LEFT}")
-    game = session.surface("GameOS", "Landside test game")
+    game = session.surface("GameOS", "Nooken test game")
     current = session.snapshot(game=LEFT, game_visible=True)
     assert current["panels"][LEFT]["game_here"] and not current["panels"][LEFT]["visible"]
     assert current["game_rect"]["width"] > 0
@@ -283,7 +283,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     options = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="puffin-outputs-", dir="/tmp") as scratch:
+    with tempfile.TemporaryDirectory(prefix="nooken-outputs-", dir="/tmp") as scratch:
         root = Path(scratch)
         try:
             with ExitStack() as cleanup:

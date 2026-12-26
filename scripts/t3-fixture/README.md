@@ -2,7 +2,7 @@
 
 Run `node tests/desktop/test-t3-fixture.mjs` from the project root on Windows x64. Add `--compact` for the smaller window and `--titlebar` for the custom Electron toolbar. The options work together. All runs exercise only a synthetic app offscreen. They leave display focus alone and make no calls to a T3 installation or external site.
 
-The driver looks for the cached official `electron-v45.3.2-win32-x64.zip` under `%LOCALAPPDATA%\electron\Cache`. Set `PUFFIN_QA_ELECTRON_ZIP` to an existing copy if needed. The runner checks the archive's SHA-256, extracts it inside a new `target/t3-fixture/<uuid>` directory and uses a fresh profile and in-memory browser session. It never downloads or installs a runtime. Normal completion and exceptions both remove the disposable directory. If the driver is forcibly terminated, the fixture exits on lease expiry and its run directory can remain in `target`.
+The driver looks for the cached official `electron-v45.3.2-win32-x64.zip` under `%LOCALAPPDATA%\electron\Cache`. Set `NOOKEN_QA_ELECTRON_ZIP` to an existing copy if needed. The runner checks the archive's SHA-256, extracts it inside a new `target/t3-fixture/<uuid>` directory and uses a fresh profile and in-memory browser session. It never downloads or installs a runtime. Normal completion and exceptions both remove the disposable directory. If the driver is forcibly terminated, the fixture exits on lease expiry and its run directory can remain in `target`.
 
 ## Integration
 
@@ -23,7 +23,7 @@ await withFixture(
 )
 ```
 
-The four identity keys are `PUFFIN_QA_T3_PID`, `PUFFIN_QA_T3_EXE`, `PUFFIN_QA_T3_TOKEN` and `PUFFIN_QA_T3_DIR`. `PUFFIN_QA_TITLEBAR` is `1` for the custom toolbar and `0` for native framing. The primary title is `Puffin QA <token>`. The second window appends ` Two`. Environment values and test text belong only to the local test run.
+The four identity keys are `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE`, `NOOKEN_QA_T3_TOKEN` and `NOOKEN_QA_T3_DIR`. `NOOKEN_QA_TITLEBAR` is `1` for the custom toolbar and `0` for native framing. The primary title is `Nooken QA <token>`. The second window appends ` Two`. Environment values and test text belong only to the local test run.
 
 ## Custom toolbar
 
@@ -35,10 +35,10 @@ The `titleClick` command exercises the renderer directly. To test host input, us
 
 ## File commands
 
-Write one UTF-8 JSON object at a time to `request.json` under `PUFFIN_QA_T3_DIR`. Wait for a matching `id` in `state.json` before issuing the next command, including from the Node driver. Use positive integer IDs below one million for the integration child. Supply the current token in each request. Partial writes and requests for another run are ignored.
+Write one UTF-8 JSON object at a time to `request.json` under `NOOKEN_QA_T3_DIR`. Wait for a matching `id` in `state.json` before issuing the next command, including from the Node driver. Use positive integer IDs below one million for the integration child. Supply the current token in each request. Partial writes and requests for another run are ignored.
 
 ```json
-{ "token": "<PUFFIN_QA_T3_TOKEN>", "id": 1, "op": "type", "text": "Pier notes" }
+{ "token": "<NOOKEN_QA_T3_TOKEN>", "id": 1, "op": "type", "text": "Pier notes" }
 ```
 
 | Operation                                  | Parameters and effect                                                                                                                                            |

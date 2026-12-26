@@ -28,7 +28,7 @@ if (!process.argv.includes('--encode-only')) {
     '--quit-after', '6600', '--script', join(root, 'scripts/tour/play.gd'),
     '--log-file', join(dir, preview ? 'preview.log' : 'take.log'),
     ...(preview ? ['--audio-driver', 'Dummy', '--', '--stills'] : ['--write-movie', join(dir, 'take.avi')]),
-  ], { env: { ...process.env, PUFFIN_QA_PROFILES: profile.replaceAll('\\', '/') } })
+  ], { env: { ...process.env, NOOKEN_QA_PROFILES: profile.replaceAll('\\', '/') } })
   rmSync(profile, { recursive: true, force: true, maxRetries: 4 })
 }
 
@@ -51,7 +51,7 @@ if (!preview) {
     '-c:v', 'libx264', '-preset', 'fast', '-threads', '10', '-crf', '17',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
-    '-metadata', 'title=A morning in Landside', join(dir, film),
+    '-metadata', 'title=A morning in Nooken', join(dir, film),
   ])
   console.log(join(dir, film), total.toFixed(2), 'seconds')
 }

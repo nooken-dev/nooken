@@ -117,7 +117,7 @@ impl Transition<4> {
 /// Presentation of one client, independent of the renderer and resize protocol.
 #[derive(Default, GodotClass)]
 #[class(base=RefCounted, init)]
-pub(super) struct LandsideWindowMotion {
+pub(super) struct NookenWindowMotion {
     /// Outer frame, including title and border.
     movement: Option<Transition<4>>,
     /// Visible client texture, accounting for letterboxing and late buffer changes.
@@ -125,7 +125,7 @@ pub(super) struct LandsideWindowMotion {
 }
 
 #[godot_api]
-impl LandsideWindowMotion {
+impl NookenWindowMotion {
     /// Start or interrupt a frame transition. False means present the destination immediately.
     #[func]
     fn begin_frame(&mut self, first: Rect2, target: Rect2, now: i64, seconds: f64) -> bool {
@@ -209,7 +209,7 @@ impl LandsideWindowMotion {
 /// One horizontal strip. The layout and saved workspace always own the final offset.
 #[derive(Default, GodotClass)]
 #[class(base=RefCounted, init)]
-struct LandsideScrollMotion {
+struct NookenScrollMotion {
     /// Resting offset of the focused column.
     destination: f64,
     /// Signed distance from the displayed strip to its resting offset.
@@ -217,7 +217,7 @@ struct LandsideScrollMotion {
 }
 
 #[godot_api]
-impl LandsideScrollMotion {
+impl NookenScrollMotion {
     /// Begin from the current drawing offset, including during a rapid focus change.
     #[func]
     fn begin_scroll(&mut self, current: f64, target: f64, now: i64, seconds: f64) -> bool {

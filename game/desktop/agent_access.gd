@@ -45,7 +45,7 @@ func present(_params: Dictionary) -> void:
         var label: String = TutorialAgents.PROVIDERS[provider][0]
         U.stretch(U.txt(connected,label,U.LEAD,U.DARK,U.HEAVY))
         U.secondary(connected,L10n.text("Open ")+label,launcher.open_saved,"terminal",U.TOOL).name = "OpenTutorialAgent"
-        MenuLayout.hint(details,L10n.text("Open a conversation with access to Landside’s tools."))
+        MenuLayout.hint(details,L10n.text("Open a conversation with access to Nooken’s tools."))
     _permission(body,"TogglePanelAccess",L10n.text("Panel controls"),enabled,L10n.text("Allowed"),
         L10n.text("Allow for this session"),L10n.text("Turn off panel controls"),_toggle,"check",
         L10n.text("Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private."))
@@ -129,7 +129,7 @@ func inspect(args: Dictionary) -> Dictionary:
         result.hint = "Ask the player to enable Settings > Agents > Agent access > Allow for this session. Direct game tools still work."
         return result
     if app.mode not in PANELS:
-        result.hint = "Choose a game panel with puffin_open_panel."
+        result.hint = "Choose a game panel with nooken_open_panel."
         result.panels = PANELS
         return result
     var items := _choices()
@@ -161,4 +161,4 @@ func operate(args: Dictionary) -> Dictionary:
                 widget.caret_column = args.search.length()
                 widget.text_changed.emit(args.search)
         return {"operated":entry.kind,"panel":app.mode if app.mode else "island"}
-    return {"error":"That control is no longer available. Call puffin_ui again."}
+    return {"error":"That control is no longer available. Call nooken_ui again."}

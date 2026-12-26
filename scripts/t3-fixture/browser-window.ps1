@@ -1,11 +1,11 @@
 # Read only our new process's own window. Retain its handle after docking.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$child = [Diagnostics.Process]::GetProcessById([int]$env:PUFFIN_QA_T3_PID)
+$child = [Diagnostics.Process]::GetProcessById([int]$env:NOOKEN_QA_T3_PID)
 $null = $child.Handle
-if ($child.HasExited -or $child.MainModule.FileName -ne $env:PUFFIN_QA_T3_EXE) { throw 'Unexpected fixture PID' }
-if ($env:PUFFIN_QA_T3_TOKEN -notmatch '^[0-9a-f-]{36}$') { throw 'Missing fixture token' }
-$prefix = 'Puffin QA ' + $env:PUFFIN_QA_T3_TOKEN
+if ($child.HasExited -or $child.MainModule.FileName -ne $env:NOOKEN_QA_T3_EXE) { throw 'Unexpected fixture PID' }
+if ($env:NOOKEN_QA_T3_TOKEN -notmatch '^[0-9a-f-]{36}$') { throw 'Missing fixture token' }
+$prefix = 'Nooken QA ' + $env:NOOKEN_QA_T3_TOKEN
 Add-Type -TypeDefinition @"
 using System;
 using System.Diagnostics;

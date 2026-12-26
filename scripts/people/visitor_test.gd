@@ -31,7 +31,7 @@ func fixture() -> bool:
 	var tmp := OS.get_environment("TEMP")
 	if not tmp.is_absolute_path():
 		return false
-	db.root = tmp.path_join("PuffinBayVisitors").path_join(db.native.uid())
+	db.root = tmp.path_join("NookenBayVisitors").path_join(db.native.uid())
 	print("Visitor profile ", db.root)
 	if DirAccess.make_dir_recursive_absolute(db.root) != OK:
 		return false

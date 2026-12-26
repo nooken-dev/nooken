@@ -178,19 +178,19 @@ fn suitable(hwnd: HWND, kind: App) -> bool {
 // profile. No test override, arbitrary executable or input path in releases.
 #[cfg(debug_assertions)]
 fn fixture_label(hwnd: HWND, path: &Path, pid: u32, kind: App) -> Option<String> {
-    let token = std::env::var("PUFFIN_QA_T3_TOKEN").ok()?;
-    let exe = PathBuf::from(std::env::var_os("PUFFIN_QA_T3_EXE")?);
+    let token = std::env::var("NOOKEN_QA_T3_TOKEN").ok()?;
+    let exe = PathBuf::from(std::env::var_os("NOOKEN_QA_T3_EXE")?);
 
     if token.len() < 16
-        || Some(pid) != std::env::var("PUFFIN_QA_T3_PID").ok()?.parse().ok()
-        || std::env::var("PUFFIN_QA_APP").unwrap_or_else(|_| "t3".into()) != kind.key()
+        || Some(pid) != std::env::var("NOOKEN_QA_T3_PID").ok()?.parse().ok()
+        || std::env::var("NOOKEN_QA_APP").unwrap_or_else(|_| "t3".into()) != kind.key()
         || match kind {
             App::T3 => path.file_name()?.to_str()? != "electron.exe",
             App::Chrome | App::Edge => kind.identify(path).is_none(),
 
             App::WeChat => {
 
-                let dir = PathBuf::from(std::env::var_os("PUFFIN_QA_T3_DIR")?);
+                let dir = PathBuf::from(std::env::var_os("NOOKEN_QA_T3_DIR")?);
                 let root = dir.parent()?;
 
                 if root.parent()?.file_name()? != "qt-fixture" {
@@ -214,14 +214,14 @@ fn fixture_label(hwnd: HWND, path: &Path, pid: u32, kind: App) -> Option<String>
 
     if matches!(kind, App::Chrome | App::Edge) {
         return title
-            .starts_with(&format!("Puffin QA {token} - "))
+            .starts_with(&format!("Nooken QA {token} - "))
             .then(|| kind.identify(path))
             .flatten();
     }
 
-    if title == format!("Puffin QA {token}") {
+    if title == format!("Nooken QA {token}") {
         Some(if kind == App::WeChat { "Qt desk" } else { "Test desk" }.into())
-    } else if title == format!("Puffin QA {token} Two") {
+    } else if title == format!("Nooken QA {token} Two") {
         Some("Second test desk".into())
     } else {
         None
@@ -229,8 +229,8 @@ fn fixture_label(hwnd: HWND, path: &Path, pid: u32, kind: App) -> Option<String>
 }
 
 fn test_session() -> bool {
-    std::env::var_os("PUFFIN_QA_PROFILES").is_some()
-        || std::env::var_os("PUFFIN_QA_T3_PID").is_some()
+    std::env::var_os("NOOKEN_QA_PROFILES").is_some()
+        || std::env::var_os("NOOKEN_QA_T3_PID").is_some()
         || std::env::args_os().any(|s| s == "--verify-island")
 }
 
@@ -244,7 +244,7 @@ impl Candidate {
         }
 
         #[cfg(debug_assertions)]
-        if test && Some(pid) != std::env::var("PUFFIN_QA_T3_PID").ok()?.parse().ok() {
+        if test && Some(pid) != std::env::var("NOOKEN_QA_T3_PID").ok()?.parse().ok() {
             return None;
         }
 
@@ -640,7 +640,7 @@ impl Session {
             let active = GetForegroundWindow();
 
             #[cfg(debug_assertions)]
-            if std::env::var_os("PUFFIN_QA_T3_PID").is_some() {
+            if std::env::var_os("NOOKEN_QA_T3_PID").is_some() {
                 println!(
                     "Surface focus request game={} stage={} other_child={}",
                     active == self.host,
@@ -658,7 +658,7 @@ impl Session {
                 let accepted = SetForegroundWindow(viewport).as_bool();
 
                 #[cfg(debug_assertions)]
-                if std::env::var_os("PUFFIN_QA_T3_PID").is_some() {
+                if std::env::var_os("NOOKEN_QA_T3_PID").is_some() {
                     println!(
                         "Surface activated={} immediately active={} game={}",
                         accepted,
@@ -893,7 +893,7 @@ impl Dock {
             value["title_area"] = json!(s.title_area);
 
             #[cfg(debug_assertions)]
-            if std::env::var_os("PUFFIN_QA_T3_PID").is_some()
+            if std::env::var_os("NOOKEN_QA_T3_PID").is_some()
                 && let Some(view) = s.peer.window
             {
                 // SAFETY: disclose only boolean checks on fixture identities.

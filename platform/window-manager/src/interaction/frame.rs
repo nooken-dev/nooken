@@ -2,7 +2,7 @@
 
 use godot::builtin::{RealConv, Rect2, Vector2, Vector2i, real};
 
-use super::super::motion::LandsideWindowMotion;
+use super::super::motion::NookenWindowMotion;
 use super::resize::Client;
 
 /// Live appearance settings expressed in physical pixels.
@@ -211,7 +211,7 @@ impl Frame {
         } else if self.output.chrome == Chrome::Fullscreen {
             Vector2::ZERO
         } else {
-            LandsideWindowMotion::clamp_position(at, self.bounds.size, self.room)
+            NookenWindowMotion::clamp_position(at, self.bounds.size, self.room)
         };
         let content = self.content(self.bounds);
         self.display.position = content.position + ((content.size - self.display.size) * 0.5).floor();

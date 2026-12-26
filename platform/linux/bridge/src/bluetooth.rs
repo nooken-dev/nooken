@@ -1,6 +1,6 @@
 //! `BlueZ` on the default controller. All commands run in a background job.
 //!
-//! A small helper on the system bus registers Landside as the default
+//! A small helper on the system bus registers Nooken as the default
 //! `org.bluez.Agent1`. It answers only for the device the player chose to pair,
 //! and every code or PIN is shown or typed in the game.
 use serde_json::{Value, json};

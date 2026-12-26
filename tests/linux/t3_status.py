@@ -9,7 +9,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-root = Path(os.environ["PUFFIN_WORKSPACE_QA"])
+root = Path(os.environ["NOOKEN_WORKSPACE_QA"])
 step = sys.argv[1]
 if (not root.is_absolute() or root != root.resolve() or not root.name.startswith("workspace.")
         or not (root / "t3-crew.fixture").is_file() or Path(os.environ["XDG_DATA_HOME"]) != root / "data"):

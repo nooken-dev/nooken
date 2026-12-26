@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smithay normally binds a filesystem socket and owns the Xwayland child.
-# WSLg's /tmp/.X11-unix is read-only. Landside reserves an abstract socket,
+# WSLg's /tmp/.X11-unix is read-only. Nooken reserves an abstract socket,
 # launches on the first connection, and reaps the child before returning.
 set -euo pipefail
 cd "$(dirname "$0")"

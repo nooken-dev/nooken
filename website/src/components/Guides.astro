@@ -74,7 +74,7 @@ const summaries = {
         <section id={sections[i].anchor}>
           <h2><a href={'#' + sections[i].anchor}>{heading}<Icon name="link" /></a></h2>
           <p>{text}</p>
-          {code?.startsWith('~/.local/bin/landside-mcp --install-plugin') &&
+          {code?.startsWith('~/.local/bin/nooken-mcp --install-plugin') &&
             <p><a class="link" href={url('samples/harbor-notes.zip')} download><Icon name="download" />harbor-notes.zip</a></p>}
           {code && <Code {code} {locale} {syntax} />}
         </section>

@@ -10,9 +10,9 @@ func _ready():
     call_deferred("run")
 
 func run():
-    var dir:=OS.get_environment("PUFFIN_EXPORT_CHECK").replace("\\","/")
+    var dir:=OS.get_environment("NOOKEN_EXPORT_CHECK").replace("\\","/")
     label="Puffin-"+dir.get_file()
-    owner_pid=int(OS.get_environment("PUFFIN_MOTION_PID"))
+    owner_pid=int(OS.get_environment("NOOKEN_MOTION_PID"))
     if not dir.is_absolute_path() or not dir.get_file().begins_with("shipping-") or owner_pid<=0 or OS.is_debug_build():
         get_tree().quit(2)
         return
@@ -49,7 +49,7 @@ func exercise()->String:
         if int(w.pid)==owner_pid and str(w.exe).to_lower()=="desktopmotion.exe" and w.title==label+" View 01":
             token=w.token
     if not token:return "Missing test surface."
-    var gate:=OS.get_environment("PUFFIN_EXPORT_CHECK").replace("\\","/")
+    var gate:=OS.get_environment("NOOKEN_EXPORT_CHECK").replace("\\","/")
     var ready:=FileAccess.open(gate.path_join("ready.txt"),FileAccess.WRITE)
     ready.store_string(str(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)))
     ready.close()
@@ -101,7 +101,7 @@ func exercise()->String:
     if screens.is_focused() or feeds.active!=-1:return "Escape did not restore walking."
     feeds.release(0)
     print("RELEASE CHECK native key confirmed and focus returned to game")
-    if OS.get_environment("PUFFIN_TEST_CALCULATOR")=="1":return await calculator(gate)
+    if OS.get_environment("NOOKEN_TEST_CALCULATOR")=="1":return await calculator(gate)
     return ""
 
 func click(at:Vector2,to:Vector2=Vector2.INF):

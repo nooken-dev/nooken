@@ -1,4 +1,4 @@
-"""Export the Landside character masters with Blender 5.2. Run from the project root."""
+"""Export the Nooken character masters with Blender 5.2. Run from the project root."""
 import argparse
 import base64
 from copy import deepcopy
@@ -292,6 +292,9 @@ def _reserved_views(doc):
 def build(scene, relative, doc, bindings):
     # Shape edits can resize sparse views. Keep the source layout reusable.
     doc = deepcopy(doc)
+    for model_scene in doc.get("scenes", ()):
+        if model_scene.get("name") == "Kitt • Puffin Bay":
+            model_scene["name"] = "Kitt • Nooken"
     used = _reserved_views(doc)
     buffers = {int(k): zlib.decompress(base64.b64decode(v)) for k, v in bindings.items()}
     meshes = [o for o in scene.objects if o.get("landside_file") == relative]

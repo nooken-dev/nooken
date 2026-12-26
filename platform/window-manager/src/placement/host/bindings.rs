@@ -52,7 +52,7 @@ impl Placement {
 /// One controller per game window. Static helpers also apply to separate media windows.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideHostWindow {
+struct NookenHostWindow {
     /// Current configure sequence, independent of the Godot process-frame waiter.
     switch: Switch,
     /// Output moves may await several frames but must never issue competing commands.
@@ -60,7 +60,7 @@ struct LandsideHostWindow {
 }
 
 #[godot_api]
-impl LandsideHostWindow {
+impl NookenHostWindow {
     /// Check all six fields before accepting an existing preference.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives an owned Variant")]

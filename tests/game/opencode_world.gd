@@ -3,9 +3,9 @@ extends "res://qa/ui_test.gd"
 ## network, credentials or user data and a temporary OpenCode installation.
 
 func exercise() -> void:
-    var folder := OS.get_environment("PUFFIN_OPENCODE_QA")
+    var folder := OS.get_environment("NOOKEN_OPENCODE_QA")
     var home := OS.get_environment("HOME")
-    if not OS.is_debug_build() or OS.get_environment("PUFFIN_OPENCODE_LOOPBACK")!="1" or not folder.is_absolute_path() or folder!=home.get_base_dir().path_join("project") or FileAccess.get_file_as_string(folder.path_join("local.txt"))!="Blue wave\n":
+    if not OS.is_debug_build() or OS.get_environment("NOOKEN_OPENCODE_LOOPBACK")!="1" or not folder.is_absolute_path() or folder!=home.get_base_dir().path_join("project") or FileAccess.get_file_as_string(folder.path_join("local.txt"))!="Blue wave\n":
         quit(2)
         return
     await boot(home.path_join("fixture"))
@@ -27,12 +27,12 @@ func exercise() -> void:
     var token: String = feeds.info(slot).token
     await create_timer(3.).timeout
     check(not crew.for_app(token),"An idle terminal does not create an assignment")
-    if OS.get_environment("PUFFIN_OPENCODE_TABS")=="1":
+    if OS.get_environment("NOOKEN_OPENCODE_TABS")=="1":
         await _tabs(slot,token,folder)
         feeds.close_app(slot)
         await done()
         return
-    if OS.get_environment("PUFFIN_OPENCODE_PERMISSION")=="1":
+    if OS.get_environment("NOOKEN_OPENCODE_PERMISSION")=="1":
         await _permissions(slot,token,folder)
         feeds.close_app(slot)
         await done()

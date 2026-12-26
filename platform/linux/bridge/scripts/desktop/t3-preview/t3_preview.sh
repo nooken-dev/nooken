@@ -4,7 +4,7 @@ set -u
 launcher=$1
 shift
 ordinary_launch() {
-    unset PUFFIN_T3_PREVIEW_SOCKET
+    unset NOOKEN_T3_PREVIEW_SOCKET
     exec "$launcher" "$@"
 }
 
@@ -24,8 +24,8 @@ work=${BASH_SOURCE[0]%/*}
    $(sha256sum -- "$resolved") == "$wrapper "* &&
    -f $app/resources/app.asar && -x $app/t3code &&
    -f $work/t3_preview.cjs && -f $work/t3_keyring.cjs ]] || ordinary_launch "$@"
-if [[ ! -S ${PUFFIN_T3_PREVIEW_SOCKET:-} ]]; then
-    unset PUFFIN_T3_PREVIEW_SOCKET
+if [[ ! -S ${NOOKEN_T3_PREVIEW_SOCKET:-} ]]; then
+    unset NOOKEN_T3_PREVIEW_SOCKET
 fi
 
 # Electron resolves resources beside its executable. A hard link gives this

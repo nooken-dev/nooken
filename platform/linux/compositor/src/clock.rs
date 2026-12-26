@@ -14,7 +14,7 @@ pub(super) struct Refresh(u32);
 impl Refresh {
     /// Read an optional host override. Invalid values use the normal 60 Hz output.
     pub(super) fn from_environment() -> Self {
-        Self::parse(std::env::var("PUFFIN_APP_HZ").ok().as_deref())
+        Self::parse(std::env::var("NOOKEN_APP_HZ").ok().as_deref())
     }
 
     /// Validate an untrusted setting before deriving frame intervals or output modes.

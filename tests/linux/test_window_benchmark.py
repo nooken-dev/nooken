@@ -171,13 +171,13 @@ class SuiteRunner(unittest.TestCase):
                 options = argparse.Namespace(godot=root / "godot", build=root / "build")
                 config = root / "game.toml"
                 config.write_text("[game.session]\n")
-                env = {"HOME": str(root), "PUFFIN_GAME_CONFIG": str(config), "PUFFIN_PROJECT": str(root / "empty")}
+                env = {"HOME": str(root), "NOOKEN_GAME_CONFIG": str(config), "NOOKEN_PROJECT": str(root / "empty")}
                 with patch.object(Path, "home", return_value=root), patch.object(suites, "run_game") as run:
                     suites.application_suite(suite, options, env, root / "game.log")
                 command, session, _ = run.call_args.args
                 self.assertEqual(command[-1], "--test-" + launcher)
-                self.assertEqual(session["PUFFIN_TYPING_BROWSER"], browser)
-                self.assertEqual(session["PUFFIN_STAGE_QA"], "1")
+                self.assertEqual(session["NOOKEN_TYPING_BROWSER"], browser)
+                self.assertEqual(session["NOOKEN_STAGE_QA"], "1")
                 self.assertEqual(suites.APPLICATIONS[suite], "typing_test" if launcher == "typing" else "desktop_load")
 
     def test_direct_pacing_is_requested_only_on_dozen_under_wslg(self):
@@ -188,9 +188,9 @@ class SuiteRunner(unittest.TestCase):
                 config = root / "game.toml"
                 config.write_text("[game.session]\n")
                 env = {
-                    "HOME": str(root), "PUFFIN_WSLG": wsl, "PUFFIN_DOZEN": driver,
-                    "PUFFIN_GAME_CONFIG": str(config), "PUFFIN_PROJECT": str(root / "empty"),
-                    "PUFFIN_DIRECT_WAYLAND": "0",
+                    "HOME": str(root), "NOOKEN_WSLG": wsl, "NOOKEN_DOZEN": driver,
+                    "NOOKEN_GAME_CONFIG": str(config), "NOOKEN_PROJECT": str(root / "empty"),
+                    "NOOKEN_DIRECT_WAYLAND": "0",
                 }
                 with patch.object(Path, "home", return_value=root), patch.object(suites, "run_game") as run:
                     suites.application_suite("pacing", options, env, root / "game.log")
@@ -198,9 +198,9 @@ class SuiteRunner(unittest.TestCase):
                 command, session, _ = run.call_args.args
                 self.assertEqual(command[:2], ["dbus-run-session", "--"])
                 self.assertEqual(command[-1], "--test-pacing")
-                self.assertEqual(session.get("PUFFIN_PACING_CHECK") == "1", wsl == driver == "1")
-                self.assertEqual(session["PUFFIN_DIRECT_WAYLAND"] == "1", wsl == driver == "1")
-                self.assertEqual(session["PUFFIN_PLAYER_BUILD"], str(root / "build"))
+                self.assertEqual(session.get("NOOKEN_PACING_CHECK") == "1", wsl == driver == "1")
+                self.assertEqual(session["NOOKEN_DIRECT_WAYLAND"] == "1", wsl == driver == "1")
+                self.assertEqual(session["NOOKEN_PLAYER_BUILD"], str(root / "build"))
 
 
 class PhysicalMonitors(unittest.TestCase):
@@ -399,14 +399,14 @@ class Isolation(unittest.TestCase):
             session = {
                 "WSL_INTEROP": "unused", "WSL_DISTRO_NAME": "unused", "WAYLAND_SOCKET": "5",
                 "SSH_AUTH_SOCK": "unused", "DISPLAY": ":42", "DBUS_SESSION_BUS_ADDRESS": "unused",
-                "PUFFIN_GAME_CONFIG": "unused", "HOME": "unused", "SWAYSOCK": "unused",
+                "NOOKEN_GAME_CONFIG": "unused", "HOME": "unused", "SWAYSOCK": "unused",
             }
             env = scenario.environment(root, root / "bridge", root / "godot", "reduced", display=display, session=session)
-            for key in session.keys() - {"HOME", "PUFFIN_GAME_CONFIG"}:
+            for key in session.keys() - {"HOME", "NOOKEN_GAME_CONFIG"}:
                 self.assertNotIn(key, env)
             self.assertEqual(Path(env["HOME"]), root / "home")
             self.assertEqual(Path(env["WAYLAND_DISPLAY"]), display)
-            self.assertIn("reduced_motion = true", Path(env["PUFFIN_GAME_CONFIG"]).read_text())
+            self.assertIn("reduced_motion = true", Path(env["NOOKEN_GAME_CONFIG"]).read_text())
 
     def test_success_summary_does_not_hide_a_hung_shutdown(self):
         with tempfile.TemporaryDirectory() as directory:

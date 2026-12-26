@@ -4,7 +4,7 @@ use godot::builtin::{Array, GString, VarDictionary};
 use godot::classes::CanvasItem;
 use godot::prelude::{Gd, godot_api};
 
-use super::LandsideDesktop;
+use super::NookenDesktop;
 use crate::desktop::exposure::{Client, Destination, FocusEffect};
 
 /// Borrow the current scene handles for exactly one compositor pump.
@@ -52,7 +52,7 @@ fn observed(state: &VarDictionary, key: &str) -> bool {
 }
 
 #[godot_api(secondary)]
-impl LandsideDesktop {
+impl NookenDesktop {
     /// The client map retains insertion order. Hidden clients still receive input and frame callbacks.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot passes shared dictionary handles by value")]

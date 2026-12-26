@@ -32,7 +32,7 @@ func exercise() -> void:
     check(version != null and base in version.text, "System Settings shows the release version")
     check(plugins.list_plugins().all(func(entry): return not Release.components(entry.min_game_version).is_empty()),
         "Every included plugin declares its minimum game version")
-    var authoring := Authoring.call_tool(game, "puffin_authoring", {})
+    var authoring := Authoring.call_tool(game, "nooken_authoring", {})
     check(authoring.get("game_version") == base and "min_game_version" in authoring.plugins.required_fields,
         "MCP authoring advertises the base release and required manifest field")
 

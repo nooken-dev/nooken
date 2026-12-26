@@ -86,11 +86,11 @@ here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 : "${WAYLAND_DISPLAY:?Open T3 Code in a Wayland session}"
 export PATH="$HOME/.local/bin:$PATH" GDK_BACKEND=wayland
 unset DISPLAY ELECTRON_RUN_AS_NODE
-# A Puffin display with GPU buffers (PUFFIN_APP_GPU=1) accepts Chromium's
+# A Nooken display with GPU buffers (NOOKEN_APP_GPU=1) accepts Chromium's
 # DMA-BUFs. Otherwise Chromium submits software-rasterized SHM buffers.
 # Its normal unprivileged user namespace sandbox stays enabled.
 gpu=(--disable-gpu)
-if [[ ${PUFFIN_APP_GPU-} == 1 ]]; then gpu=(); fi
+if [[ ${NOOKEN_APP_GPU-} == 1 ]]; then gpu=(); fi
 exec "$here/t3code" --ozone-platform=wayland "${gpu[@]}" "$@"
 LAUNCH
 chmod 755 "$stage/launch"

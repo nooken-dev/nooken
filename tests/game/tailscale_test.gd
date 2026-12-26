@@ -5,7 +5,7 @@ const U := preload("res://ui/paint.gd")
 const ID := &"puffin.tailscale"
 const CLI := """#!/bin/sh
 set -eu
-fixture="$PUFFIN_TAILSCALE_FIXTURE"
+fixture="$NOOKEN_TAILSCALE_FIXTURE"
 case "$1" in
   status)
     printf '{"BackendState":"%s","Self":{"ID":"local","HostName":"Harbor","OS":"linux","DNSName":"harbor.example.ts.net.","TailscaleIPs":["fd7a:115c:a1e0::5","100.64.0.5"]},"Peer":{"k1":{"ID":"one","HostName":"Boathouse","DNSName":"boathouse.example.ts.net.","OS":"linux","Online":true,"ExitNodeOption":true,"TaildropTarget":1,"TailscaleIPs":["fd7a:115c:a1e0::6"]},"k2":{"ID":"two","HostName":"Lighthouse","OS":"ios","Online":false,"TaildropTarget":5,"TailscaleIPs":["100.64.0.7"]}}}' "$(cat "$fixture/state")"
@@ -56,7 +56,7 @@ func _run() -> void:
             return
         _write(_folder.path_join("state"), "Running")
         _write(_folder.path_join("dns"), "true")
-        OS.set_environment("PUFFIN_TAILSCALE_FIXTURE", _folder)
+        OS.set_environment("NOOKEN_TAILSCALE_FIXTURE", _folder)
         OS.set_environment("PATH", _folder + ":" + OS.get_environment("PATH"))
     _app = App.new()
     _app.qa_path = _folder.path_join("island")
@@ -282,7 +282,7 @@ func _drag(from: Vector2, to: Vector2) -> void:
 
 func _visuals(view: String) -> void:
     if DisplayServer.get_name() == "headless": return
-    var output := OS.get_environment("PUFFIN_TAILSCALE_QA_SHOTS")
+    var output := OS.get_environment("NOOKEN_TAILSCALE_QA_SHOTS")
     if not output: return
     DirAccess.make_dir_recursive_absolute(output)
     for mode in ["dark", "light"]:

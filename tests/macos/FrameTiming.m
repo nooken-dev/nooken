@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
         window = [[NSWindow alloc] initWithContentRect:NSMakeRect(30,90,840,540)
             styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-        window.title = @"Landside capture timing";
+        window.title = @"Nooken capture timing";
         Patch *view = [[Patch alloc] initWithFrame:window.contentView.bounds];
         window.contentView = view;
         [window orderFront:nil];

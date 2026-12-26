@@ -348,7 +348,7 @@ func _copy() -> void:
 
 func _choose_export() -> void:
     _app.file_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Save matching log messages",
-        _export.bind(_matching_text()), "puffin-bay.log", PackedStringArray(["*.log ; Log file", "*.txt ; Text file"]))
+        _export.bind(_matching_text()), "nooken.log", PackedStringArray(["*.log ; Log file", "*.txt ; Text file"]))
 
 
 func _export(path: String, contents: String) -> void:

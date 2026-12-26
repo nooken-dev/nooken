@@ -27,7 +27,7 @@ export async function game(path, initial = [], options = {}) {
     '--path',join(base,'game'),'--position',options.position||'4380,196','--disable-crash-handler',
     '--audio-driver','Dummy','--rendering-driver',options.driver||'d3d12','--resolution',options.resolution||'1600x960',
     '--log-file',join(path,'godot.log'),'--script','res://qa/desktop_lab.gd','--','--puffin-monitor-test'
-  ],{cwd:base,env:{...process.env,PUFFIN_QA_PROFILES:path.replaceAll('\\','/'),PUFFIN_DESKTOP_QA:allow},
+  ],{cwd:base,env:{...process.env,NOOKEN_QA_PROFILES:path.replaceAll('\\','/'),NOOKEN_DESKTOP_QA:allow},
       windowsHide:true,stdio:['ignore','pipe','pipe']})
   let log='',seq=0
   for(const stream of [child.stdout,child.stderr]) stream.on('data',chunk=>{log+=chunk.toString('utf8')})

@@ -56,10 +56,10 @@ async function runGame(env, restart) {
 
 await mkdir(output, { recursive: true })
 await fixture(async ({ env, initial, command }) => {
-  const profiles = join(env.PUFFIN_QA_T3_DIR, 'islands')
+  const profiles = join(env.NOOKEN_QA_T3_DIR, 'islands')
   const appdata = join(profiles, 'appdata')
   await mkdir(appdata, { recursive: true })
-  const game = { ...process.env, ...env, APPDATA: appdata, PUFFIN_QA_PROFILES: profiles.replaceAll('\\', '/') }
+  const game = { ...process.env, ...env, APPDATA: appdata, NOOKEN_QA_PROFILES: profiles.replaceAll('\\', '/') }
   for (const restart of extended ? [false, true] : [false]) {
     await runGame(game, restart)
     const last = await command('ping')

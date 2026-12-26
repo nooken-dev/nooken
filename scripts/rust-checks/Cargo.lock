@@ -52,7 +52,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "landside-rust-checks"
+name = "nooken-rust-checks"
 version = "1.0.0"
 dependencies = [
  "bclippy",

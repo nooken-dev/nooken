@@ -1,4 +1,4 @@
-## Landside's physical objects. Models are grounded at y=0 and face local +Z.
+## Nooken's physical objects. Models are grounded at y=0 and face local +Z.
 ## Each moving assembly gets its own mesh. Static detail shares one material
 ## and draw call per assembly, including the keys, lettering and hardware.
 extends RefCounted
@@ -81,7 +81,7 @@ static func make(kind: String, style: int = 0) -> Node3D:
 			art.set_shader_parameter("aspect", aperture.size.x / aperture.size.y)
 			art.set_shader_parameter("scene", SCREENS[kind][2])
 			if kind == "photo":
-				art.set_shader_parameter("island", preload("res://assets/art/launch-island.png"))
+				art.set_shader_parameter("island", preload("res://assets/art/nooken-coast.png"))
 			art.set_shader_parameter("paper", kind in ["frame", "wall_frame", "photo"])
 			aperture.material = art
 			_screens[kind] = aperture

@@ -2,7 +2,7 @@ extends "res://qa/desktop_shortcuts.gd"
 ## Drive the app picker, native pixels and drag handles in a disposable game.
 
 func exercise() -> void:
-    output = OS.get_environment("PUFFIN_WORKSPACE_QA")
+    output = OS.get_environment("NOOKEN_WORKSPACE_QA")
     if not OS.is_debug_build() or not preload("res://desktop/platform.gd").wayland() \
             or not output.is_absolute_path() or not FileAccess.file_exists(output.path_join("wechat-resize.fixture")) \
             or DirAccess.dir_exists_absolute(output.path_join("island")):

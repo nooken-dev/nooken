@@ -23,7 +23,7 @@ impl Corners {
         let available = enabled && unsafe { GetWindowRgnBox(host, &mut bounds) == RGN_ERROR };
 
         #[cfg(debug_assertions)]
-        if std::env::var_os("PUFFIN_QA_T3_PID").is_some() {
+        if std::env::var_os("NOOKEN_QA_T3_PID").is_some() {
             println!("Game frame available {:?}", available);
         }
 
@@ -63,7 +63,7 @@ impl Corners {
                 self.size = Some(size);
 
                 #[cfg(debug_assertions)]
-                if std::env::var_os("PUFFIN_QA_T3_PID").is_some() {
+                if std::env::var_os("NOOKEN_QA_T3_PID").is_some() {
                     println!(
                         "Set game shape to {:?} {:?}",
                         size,

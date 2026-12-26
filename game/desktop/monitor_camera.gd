@@ -28,7 +28,7 @@ func setup(stage, settings: Callable) -> void:
         neutral.adjustment_enabled = false
 
 func _aim(pose: Transform3D, animate: bool) -> void:
-    if not _flight: _flight = ClassDB.instantiate(&"LandsideMonitorCamera")
+    if not _flight: _flight = ClassDB.instantiate(&"NookenMonitorCamera")
     var seconds := 0.
     if animate and not U.reduced_motion and Motion.preferences(_settings.call()).style != "instant":
         seconds = U.seconds(Config.number("desktop.spatial", "camera_transition_seconds", .24, 0., 3.))
@@ -54,7 +54,7 @@ func _process(dt: float) -> void:
 func frame_screen(screen: Surface, sidebar: float, animate := true) -> void:
     var rect := get_viewport().get_visible_rect().size
     var padding := Config.vector2("desktop.spatial", "focus_padding_px", Vector2(92, 64))
-    var pose = ClassDB.class_call_static(&"LandsideMonitorCamera", &"focus",
+    var pose = ClassDB.class_call_static(&"NookenMonitorCamera", &"focus",
         rect, fov, screen.global_transform, screen.aperture, padding, sidebar)
     if pose == null: return
     environment = neutral
@@ -78,7 +78,7 @@ func _compose(frames: Array, editing: bool, animate: bool) -> void:
     for screen: Surface in frames:
         poses.append(screen.global_transform)
         openings.append(screen.aperture)
-    var group: Dictionary = ClassDB.class_call_static(&"LandsideMonitorCamera", &"overview",
+    var group: Dictionary = ClassDB.class_call_static(&"NookenMonitorCamera", &"overview",
         get_viewport().get_visible_rect().size, fov, _stage.player.global_position, angle, pitch, margin, poses, openings)
     if not group: return
     if not editing:

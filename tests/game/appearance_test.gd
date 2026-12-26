@@ -44,13 +44,13 @@ func _check_config(patch: String) -> void:
 
 
 func exercise() -> void:
-    var directory := OS.get_environment("PUFFIN_QA_PROFILES")
+    var directory := OS.get_environment("NOOKEN_QA_PROFILES")
     if not directory.is_absolute_path():
         quit(2)
         return
     OUT = directory + "/"
     var patch := directory.path_join("appearance.local.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG",patch)
     await boot(directory.path_join("appearance"))
     var restored := "--verify-light" in OS.get_cmdline_user_args()
     var hud: Button = game.ui.settings_btn
@@ -93,7 +93,7 @@ func exercise() -> void:
     system.pressed.emit()
     check(U.Palette.dark == DisplayServer.is_dark_mode() and db.settings.get("app_theme") == "system",
         "Default uses the desktop preference")
-    var result := Actions.call_tool(game,"puffin_set_graphics",{"app_theme":"Light"})
+    var result := Actions.call_tool(game,"nooken_set_graphics",{"app_theme":"Light"})
     check(result.get("app_theme") == "Light" and not U.Palette.dark and db.prefs("settings").get("app_theme") == "light",
         "The existing graphics command applies and saves the same theme")
     check(game.wall_clock_mode == island_light,"Appearance switches independently of island lighting")

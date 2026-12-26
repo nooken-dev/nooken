@@ -3,7 +3,7 @@ extends Control
 ## drive the 3D stage. Objects remain the source of truth when the map is open.
 const U=preload("res://ui/paint.gd")
 const STYLES={
-    "bay":["Landside",&"chart.bay_water",&"chart.bay_land","cherry_tree","A sunny harbour with sandy beaches"],
+    "bay":["Island",&"chart.bay_water",&"chart.bay_land","cherry_tree","A sunny harbour with sandy beaches"],
     "coral":["Coral Cove",&"chart.coral_water",&"chart.coral_land","parasol","Warm water and a tropical shoreline"],
     "alpine":["Alpine Lake",&"chart.alpine_water",&"chart.alpine_land","fir","A green valley ringed by peaks"],
     "autumn":["Autumn Headland",&"chart.autumn_water",&"chart.autumn_land","pear_tree","Amber leaves and golden grass"],

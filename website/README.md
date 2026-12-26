@@ -64,7 +64,7 @@ Copy [.env.example](.env.example) to `.env` to configure deployment.
 
 - `PUBLIC_SITE_BASE` is the mount path, such as `/puffin-bay/`. Set `PUBLIC_SITE_URL` to the public HTTPS origin to generate canonical URLs, language alternates, a sitemap, social preview images and absolute links in `llms.txt`. The workflow reads it from the repository variable of the same name.
 - `PUBLIC_GITHUB_URL`, `PUBLIC_X_URL` and `PUBLIC_DISCORD_URL` take HTTPS links. GitHub defaults to the repository, and missing social links stay hidden. The website workflow supplies `PUBLIC_GITHUB_STARS` at build time. If the lookup fails, the link still works without a count.
-- Set `PUBLIC_PUFFIN_TRIALS=1` after staging real downloads, or point `PUBLIC_TRIAL_DOWNLOAD_BASE` at their HTTPS host. Otherwise visitors get the platform guides and Web trial information. See [the trial build and verification guide](../docs/Website.md). Keep generated trials, local settings and build output outside Git.
+- Set `PUBLIC_NOOKEN_TRIALS=1` after staging real downloads, or point `PUBLIC_TRIAL_DOWNLOAD_BASE` at their HTTPS host. Otherwise visitors get the platform guides and Web trial information. See [the trial build and verification guide](../docs/Website.md). Keep generated trials, local settings and build output outside Git.
 
 ## Sources and licenses
 

@@ -26,7 +26,7 @@
         if (dialog.open) return;
         bundle ||= JSON.parse(entry.textContent);
         frame = document.createElement('iframe');
-        frame.title = 'Landside game UI';
+        frame.title = 'Nooken game UI';
         frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
         frame.allow = 'fullscreen';
         frame.srcdoc = bundle.document;
@@ -49,7 +49,7 @@
         port.onmessage = ({data}) => {
             const {id, asset, status, state, message, command, result, error, diagnostic} = data;
             if (diagnostic) {
-                if (window.puffinRuntimeDiagnostics.length < 200) window.puffinRuntimeDiagnostics.push(diagnostic);
+                if (window.nookenRuntimeDiagnostics.length < 200) window.nookenRuntimeDiagnostics.push(diagnostic);
                 return;
             }
             if (commands.has(command)) {
@@ -65,7 +65,7 @@
             }
             if (status) {
                 dialog.dataset.status = status;
-                if (state) window.puffinRuntimeState = state;
+                if (state) window.nookenRuntimeState = state;
                 if (message) dialog.dataset.error = message;
                 return;
             }
@@ -83,20 +83,20 @@
             }
         };
         destination.addEventListener('load', () => {
-            destination.contentWindow.postMessage({type: 'puffin-preview', settings: bundle.settings, options}, '*', [channel.port2]);
+            destination.contentWindow.postMessage({type: 'nooken-preview', settings: bundle.settings, options}, '*', [channel.port2]);
         }, {once: true});
         dialog.toggleAttribute('data-capture', capture);
         dialog.dataset.status = 'loading';
         dialog.removeAttribute('data-error');
-        delete window.puffinRuntimeState;
-        window.puffinRuntimeDiagnostics = [];
+        delete window.nookenRuntimeState;
+        window.nookenRuntimeDiagnostics = [];
         dialog.append(destination);
         dialog.showModal();
         destination.focus();
     }
 
     if (capture) {
-        window.puffinRuntimeCommand = (...args) => {
+        window.nookenRuntimeCommand = (...args) => {
             if (!channel || dialog.dataset.status !== 'running') return Promise.reject(new Error('The game is loading'));
             return new Promise((resolve, reject) => {
                 const command = nextCommand++;

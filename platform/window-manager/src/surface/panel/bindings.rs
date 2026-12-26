@@ -10,13 +10,13 @@ use super::{Destination, Panel, Quad};
 /// Transition state for the single active visor panel.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideWindowPanel {
+struct NookenWindowPanel {
     /// Absent when there is no live capture.
     active: Option<Panel>,
 }
 
 #[godot_api]
-impl LandsideWindowPanel {
+impl NookenWindowPanel {
     /// Snapshot the physical corners once, before reparenting the live client.
     #[func]
     fn project(

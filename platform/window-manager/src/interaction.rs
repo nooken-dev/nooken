@@ -19,7 +19,7 @@ use godot::obj::EngineEnum;
 use godot::prelude::{GodotClass, ToGodot, godot_api};
 
 use super::geometry::Slot;
-use super::motion::LandsideWindowMotion;
+use super::motion::NookenWindowMotion;
 use frame::{Chrome, Fit, Frame, Output, Retain, Style};
 use grab::{Cancellation, Grab, Press, Release, Route, Step};
 use pointer::Presentation;
@@ -28,7 +28,7 @@ use resize::{Backend, Client};
 /// Physical window state shared by the frame renderer, resize timer and input adapter.
 #[derive(Default, GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideWindowInteraction {
+struct NookenWindowInteraction {
     /// Last buffer and native configure state.
     client: Client,
     /// Final layout, including letterboxing and the fitted frame mask.
@@ -74,7 +74,7 @@ impl Cancellation {
 }
 
 #[godot_api]
-impl LandsideWindowInteraction {
+impl NookenWindowInteraction {
     /// Select the backend once when the scene attaches this view to its controller.
     #[func]
     fn set_backend(&mut self, mac: bool, nested: bool) {
@@ -298,7 +298,7 @@ impl LandsideWindowInteraction {
     /// Translate an interrupted transition under the original pointer anchor.
     #[func]
     fn anchored_position(&self, point: Vector2, original: Rect2) -> Vector2 {
-        point - self.frame.bounds.size * LandsideWindowMotion::anchor(original, point)
+        point - self.frame.bounds.size * NookenWindowMotion::anchor(original, point)
     }
 
     /// Only a matching button release should end a client-initiated grab.

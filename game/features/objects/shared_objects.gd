@@ -165,7 +165,7 @@ func status(id: String) -> Dictionary:
         objects.append({"kind": kind, "name": spec.name, "size": spec.size, "type": spec.type})
     var result := {"id": id, "name": record.get("name", id), "section": PREFIX + id,
         "loaded": not objects.is_empty(), "objects": objects}
-    var problem: String = record.get("error", L10n.text("Import models with puffin_import_collection first."))
+    var problem: String = record.get("error", L10n.text("Import models with nooken_import_collection first."))
     if problem: result.error = problem
     return result
 

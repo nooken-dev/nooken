@@ -270,7 +270,7 @@ class Agent:
             GLib.source_remove(self.prompt_timer)
             self.prompt_timer = 0
         if self.invocation and error:
-            self.invocation.return_dbus_error(error, "Pairing was not confirmed in Landside.")
+            self.invocation.return_dbus_error(error, "Pairing was not confirmed in Nooken.")
         self.invocation = None
         self.prompt = None
 
@@ -298,7 +298,7 @@ class Agent:
         args = params.unpack()
         address = address_of(args[0])
         if not address or address != self.armed:
-            invocation.return_dbus_error(REJECTED, "Pairing was not started in Landside.")
+            invocation.return_dbus_error(REJECTED, "Pairing was not started in Nooken.")
             return
         if method == "RequestConfirmation":
             self.open_prompt("confirm", address, "%06d" % args[1], invocation)

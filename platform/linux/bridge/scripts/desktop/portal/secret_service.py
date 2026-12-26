@@ -17,8 +17,8 @@ STARTUP_GRACE_US = 2_000_000
 
 def host_keyring_address(environ):
     # Only the player's own session bus. Never follow a forwarded address.
-    if environ.pop("PUFFIN_APP_KEYRING", "0") != "1" or any(
-            environ.get(key) for key in ("PUFFIN_QA_PROFILES", "PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA")):
+    if environ.pop("NOOKEN_APP_KEYRING", "0") != "1" or any(
+            environ.get(key) for key in ("NOOKEN_QA_PROFILES", "NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA")):
         return None
     runtime = environ.get("XDG_RUNTIME_DIR", "")
     if not os.path.isabs(runtime):

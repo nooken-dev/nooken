@@ -125,6 +125,6 @@ static func migrate(values: Dictionary) -> void:
 static func _rename_entries(colors: Dictionary) -> void:
     for old: String in colors.keys():
         var name := current(old)
-        if name == old: continue
+        if name == old or colors[old] is Dictionary: continue
         if not colors.has(name): colors[name] = colors[old]
         colors.erase(old)

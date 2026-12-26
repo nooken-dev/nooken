@@ -13,24 +13,24 @@ export const webBuild = `python3 scripts/ui_runtime_export.py \\
   --trial-site website/public/trial
 cd website
 npm ci
-PUBLIC_PUFFIN_TRIALS=1 npm run build
+PUBLIC_NOOKEN_TRIALS=1 npm run build
 npm run preview`
 
 export const hello = `rustup target add wasm32-unknown-unknown
 cargo build --locked --release --manifest-path tests/plugins/fixtures/hello/Cargo.toml \\
   --target wasm32-unknown-unknown --target-dir target/plugins/hello
 python3 -m zipfile -c target/plugins/hello-island.zip tests/plugins/fixtures/hello/plugin.json \\
-  target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm`
+  target/plugins/hello/wasm32-unknown-unknown/release/nooken_hello.wasm`
 
 export const qa = `qa=$(mktemp -d)
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1
+export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
 bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd`
 
 export const mcpTest = `GODOT="$(command -v godot)" /usr/bin/python3 -I -B -m unittest discover -v -s tests/linux/mcp`
 
-export const wslAdapter = 'wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/landside-mcp'
+export const wslAdapter = 'wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/nooken-mcp'
 
 export function zipInstructions(locale: Locale) {
   return translate(locale)(
@@ -42,8 +42,8 @@ export function zipInstructions(locale: Locale) {
 
 export function pluginCommand(id: string, checkout = false) {
   if (id.startsWith('harbor-')) {
-    const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/landside-mcp'
+    const adapter = checkout ? 'bash platform/linux/mcp/launch.sh' : '~/.local/bin/nooken-mcp'
     return `${adapter} --install-plugin './${id}.zip'`
   }
-  return `PUFFIN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`
+  return `NOOKEN_EXTERNAL_PLUGINS=${id} bash scripts/launch/linux.sh`
 }

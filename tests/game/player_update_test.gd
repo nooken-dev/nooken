@@ -1,8 +1,8 @@
 extends "res://qa/settings_test.gd"
 ## Run through scripts/launch/play.sh with isolated XDG directories and an update on main.
 
-var _expected := OS.get_environment("PUFFIN_EXPECTED_REVISION")
-var _method := OS.get_environment("PUFFIN_TEST_UPDATE_METHOD")
+var _expected := OS.get_environment("NOOKEN_EXPECTED_REVISION")
+var _method := OS.get_environment("NOOKEN_TEST_UPDATE_METHOD")
 
 
 func _wait_for_state(state: String, seconds: float) -> bool:
@@ -23,7 +23,7 @@ func exercise() -> void:
     await boot(profile)
     game.open("settings",{"category":"system"})
     await create_timer(.5).timeout
-    var running := OS.get_environment("PUFFIN_BUILD_REVISION")
+    var running := OS.get_environment("NOOKEN_BUILD_REVISION")
     check(_control("GameVersion").text.ends_with(running.left(7) + "/dev"),"Settings displays the running commit")
     if running == _expected:
         check(db.settings.lighting == "Night","The player reopened the same island after restarting")

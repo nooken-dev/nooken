@@ -25,13 +25,13 @@ def wait_for(predicate):
 
 class Shortcuts(unittest.TestCase):
     def setUp(self):
-        if os.environ.get("PUFFIN_SHORTCUTS_QA") != "1":
+        if os.environ.get("NOOKEN_SHORTCUTS_QA") != "1":
             self.skipTest("Use a private Sway display and D-Bus session.")
         DBusGMainLoop(set_as_default=True)
         self.bus = dbus.SessionBus(private=True)
         self.addCleanup(self.bus.close)
         desktop = self.bus.get_object(NAME, PATH)
-        dbus.Interface(desktop, "org.freedesktop.host.portal.Registry").Register("io.puffinbay.ShortcutsQA", {})
+        dbus.Interface(desktop, "org.freedesktop.host.portal.Registry").Register("io.nooken.ShortcutsQA", {})
         self.api = dbus.Interface(desktop, API)
         self.responses = {}
         self.edges = []

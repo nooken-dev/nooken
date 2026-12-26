@@ -24,7 +24,7 @@ func exercise() -> void:
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n" +
         "\n[plugins.hermes]\ndashboard_url = \"http://127.0.0.1:39129\"\n")
     file.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     OS.set_environment("HERMES_HOME", home)
     _publish("reply", "An earlier reply", 30.)
     await boot(profile.path_join("Island"), func(app): app.force_input = true)
@@ -125,7 +125,7 @@ func exercise() -> void:
     _publish("reply", "The morning ferry is on time. 🌿")
     _publish("ended")
     check(await _wait(func(): return observer.activity == "speaking"), "A Hermes reply updates the visitor")
-    check(_notices.size() == 2 and _notices.back() == "Hermes · The morning ferry is on time. 🌿", "The reply preview goes to Landside's existing notices")
+    check(_notices.size() == 2 and _notices.back() == "Hermes · The morning ferry is on time. 🌿", "The reply preview goes to Nooken's existing notices")
     check(await _wait(func(): return observer.activity == "idle"), "The visitor returns to idle after delivering the update")
     _publish("reply", "Shall I paint the sail blue?", 0., {"question": true})
     _publish("ended")

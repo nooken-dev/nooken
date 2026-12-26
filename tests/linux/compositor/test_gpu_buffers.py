@@ -3,7 +3,7 @@
 
 With a usable render node, Chrome runs with GPU compositing and must submit
 DMA-BUFs. The test reads back a full frame, then a partial repaint, and
-checks that the rest of the image keeps its colour. PUFFIN_RENDER_NODE=none
+checks that the rest of the image keeps its colour. NOOKEN_RENDER_NODE=none
 must give a wl_shm-only display. Without a render node the GPU half is
 skipped, unless --require-gpu is given.
 """
@@ -18,7 +18,7 @@ import sys
 import tempfile
 import time
 
-DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "platform/linux/compositor/build/libpuffin_wayland.so"
+DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "platform/linux/compositor/build/libnooken_wayland.so"
 CHROME = "/usr/bin/google-chrome-stable"
 BASE = (50, 120, 148)
 PATCH = (162, 75, 25)
@@ -46,9 +46,9 @@ def bind(path):
 
 def gpu_display(lib, node):
     if node is None:
-        os.environ.pop("PUFFIN_RENDER_NODE", None)
+        os.environ.pop("NOOKEN_RENDER_NODE", None)
     else:
-        os.environ["PUFFIN_RENDER_NODE"] = node
+        os.environ["NOOKEN_RENDER_NODE"] = node
     d = lib.pb_create(960, 640)
     assert d
     return d, lib.pb_gpu(d) == 1
@@ -65,8 +65,8 @@ def near(a, b):
 def exercise(lib, root, executable=CHROME, render_node=None):
     d, gpu = gpu_display(lib, "none")
     lib.pb_destroy(d)
-    assert not gpu, "PUFFIN_RENDER_NODE=none must keep the Pixman display"
-    print("PASS PUFFIN_RENDER_NODE=none keeps wl_shm only", flush=True)
+    assert not gpu, "NOOKEN_RENDER_NODE=none must keep the Pixman display"
+    print("PASS NOOKEN_RENDER_NODE=none keeps wl_shm only", flush=True)
 
     d, gpu = gpu_display(lib, render_node)
     if not gpu:
@@ -79,7 +79,7 @@ def exercise(lib, root, executable=CHROME, render_node=None):
     env = dict(os.environ, WAYLAND_DISPLAY=lib.pb_socket(d).decode(), HOME=str(root),
                WAYLAND_DEBUG="client", XDG_CONFIG_HOME=str(root / "config"),
                XDG_CACHE_HOME=str(root / "cache"))
-    for key in ("DISPLAY", "WAYLAND_SOCKET", "LIBGL_ALWAYS_SOFTWARE", "PUFFIN_RENDER_NODE"):
+    for key in ("DISPLAY", "WAYLAND_SOCKET", "LIBGL_ALWAYS_SOFTWARE", "NOOKEN_RENDER_NODE"):
         env.pop(key, None)
     command = [executable, "--ozone-platform=wayland", "--no-first-run", "--no-default-browser-check",
                "--disable-background-networking", "--proxy-server=127.0.0.1:9",

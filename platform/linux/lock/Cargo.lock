@@ -303,7 +303,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "puffin-lock"
+name = "nooken-lock"
 version = "1.0.0"
 dependencies = [
  "libc",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Embed a Landside Godot Web export in one offline copy of the UI guide."""
+"""Embed a Nooken Godot Web export in one offline copy of the UI guide."""
 
 import argparse
 import base64
@@ -22,7 +22,7 @@ RUNTIME_SOURCE = ui_preview.SOURCE
 ENTRY_CASES = ui_preview.ROOT / "scripts/ui_pixels_cases.json"
 ENTRY_ID = re.compile(r"[a-z][a-z0-9_-]*")
 ENGINE_NOTICES = ("Godot-LICENSE.txt", "Godot-COPYRIGHT.txt")
-FONT_NOTICES = ("Nunito-OFL.txt", "LilitaOne-OFL.txt", "PuffinArrows-OFL.txt", "PuffinReturn-OFL.txt")
+FONT_NOTICES = ("Nunito-OFL.txt", "LilitaOne-OFL.txt", "NookenArrows-OFL.txt", "NookenReturn-OFL.txt")
 MEDIA_TYPES = {
     ".wasm": "application/wasm",
     ".pck": "application/octet-stream",
@@ -98,15 +98,15 @@ def runtime_document(engine):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none';
   script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:;
   media-src blob:; worker-src blob:">
-<title>Landside game UI</title>
+<title>Nooken game UI</title>
 <style>
 html,body{{height:100%;margin:0;overflow:hidden;background:#35424a;color:#fff}}
 canvas{{display:block;width:100%;height:100%;outline:none}}
 #status{{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:1rem;font:1rem system-ui,sans-serif}}
 #status[hidden]{{display:none}}
 </style>
-<canvas id="canvas" aria-label="Landside game UI" tabindex="0"></canvas>
-<p id="status" role="status">Loading Landside</p>
+<canvas id="canvas" aria-label="Nooken game UI" tabindex="0"></canvas>
+<p id="status" role="status">Loading Nooken</p>
 <script>{script}</script><script>{frame}</script></html>"""
 
 
@@ -167,7 +167,7 @@ def write_preview(output, guide, shell, notices):
 #live-game[data-capture] #live-game-toolbar{display:none}
 </style>
 <button type="button" id="live-game-open" class="floating" accesskey="g" disabled>Game UI</button>
-<dialog id="live-game" aria-label="Landside game UI">
+<dialog id="live-game" aria-label="Nooken game UI">
   <header id="live-game-toolbar" aria-label="Preview controls">
     <button type="button" id="live-game-back" class="chunk">UI guide</button>
     <details id="live-game-notices"><summary>License notices</summary><pre>""")

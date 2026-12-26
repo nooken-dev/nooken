@@ -180,7 +180,7 @@ func vsync_enabled() -> bool:
     if settings.has(key) and (mode == "auto" or not Config.prefers_file("preferences.display",key)):
         return settings[key]
     if mode != "auto": return mode == "on"
-    return hosted or OS.get_environment("PUFFIN_WSLG") != "1" or RenderingServer.get_current_rendering_method() != "gl_compatibility"
+    return hosted or OS.get_environment("NOOKEN_WSLG") != "1" or RenderingServer.get_current_rendering_method() != "gl_compatibility"
 
 func store_vsync(value: bool) -> void:
     settings["host_vsync" if preload("res://desktop/platform.gd").hosted() else "vsync"] = value
@@ -342,7 +342,7 @@ func lookup_item(id:String)->Dictionary:
 
 func title(id: String) -> String:
     if id in ["bag",UNNUMBERED_POCKETS]:return L10n.text("Pockets")
-    if id=="bay":return "Landside"
+    if id=="bay":return L10n.text("Island")
     if location_areas.has(id):return L10n.text(location_areas[id].name)
     if islands.has(id):return islands[id].name
     var item:Dictionary=lookup_item(id)

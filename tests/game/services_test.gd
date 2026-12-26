@@ -28,7 +28,7 @@ var checks:=0
 var failures:=0
 
 func _initialize():
-    var folder:=OS.get_environment("PUFFIN_QA_PROFILES")
+    var folder:=OS.get_environment("NOOKEN_QA_PROFILES")
     if not folder.is_absolute_path():folder=ProjectSettings.globalize_path("res://../target/services").simplify_path()
     var path:=folder.path_join("profile-%s-%s"%[Time.get_ticks_usec(),randi()])
     var issue:=db.setup(path)
@@ -169,7 +169,7 @@ func deliveries():
 
 func locations():
     check(db.location("fixed_gift")=="USB drive in pockets","A directly carried drive stays concise")
-    check(not db.transfer("pocket_usb","trunk") and db.location("fixed_gift")=="USB drive · Travel chest · Landside",
+    check(not db.transfer("pocket_usb","trunk") and db.location("fixed_gift")=="USB drive · Travel chest · Nooken",
         "A nested file names both the drive and the case to visit")
     check(not db.transfer("trunk","bag") and db.location("fixed_gift")=="USB drive · Travel chest in pockets",
         "Moving the case carries the full location with it")

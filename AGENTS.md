@@ -1,4 +1,4 @@
-# Landside
+# Nooken
 
 Keep production Godot code under `game/`, first-party optional extensions under `plugins/`, native integrations under `platform/`, and automated QA under `tests/`. [The repository layout](README.md#repository-layout) and [test guide](tests/README.md) list the entry points.
 
@@ -26,11 +26,11 @@ The owner currently wants completed project changes committed and pushed directl
 
 Every pull request must include a video recording attached directly to its GitHub description showing the change in action. Upload the video and any supporting screenshots with `gh pr edit <number> --attach <file>`. Keep local PR evidence files in ignored QA output or outside the checkout. Verify the attachments appear in the pull request before merging.
 
-After each completed game change, update and restart Landside on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. The owner has authorized automatic PuffinBay WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
+After each completed game change, update and restart Nooken on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. The owner has authorized automatic PuffinBay WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
 
 ## Feature map
 
-Update the [Landside feature map](https://puffin-bay-feature-map.rafael250098.chatgpt.site) whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
+Update the [Nooken feature map](https://puffin-bay-feature-map.rafael250098.chatgpt.site) whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
 
 Use the atlas authoring files in `target/puffin-bay-atlas/work/` when available. To access the hosted source, open the existing GPT Site through Sites using project ID `appgprj_6b2ca7060d74819187aa34de2dc338b3`. Publish the map update to that Site when the game change reaches `main` or the plugin release ships, then verify the updated entries, connections, and media on the live map.
 
@@ -51,7 +51,7 @@ On Linux, install the [build prerequisites](docs/Linux.md#build-on-linux). In Ba
 export GODOT=/path/to/godot-4.8
 qa=$(mktemp -d)
 mkdir -p "$qa/profiles"
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1 PUFFIN_QA_PROFILES="$qa/profiles"
+export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1 NOOKEN_QA_PROFILES="$qa/profiles"
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
 bash scripts/launch/linux.sh --prepare
 "$GODOT" --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
@@ -61,7 +61,7 @@ Run the navigation and control test in a rendered Wayland session to exercise la
 
 ```bash
 mkdir -p "$qa/build/target/godot"
-PUFFIN_COMPOSITOR_LIBRARY="$qa/build/compositor/libpuffin_wayland.so" \
+NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libnooken_wayland.so" \
   "$GODOT" --path "$qa/build/island" --display-driver wayland --audio-driver Dummy \
   --script res://qa/ui_reference_test.gd -- --capture-reference
 ```
@@ -77,7 +77,7 @@ Use the prepared Linux QA project and its compositor library. Install Sway, `swa
 ```bash
 python3 scripts/ui_guide.py
 python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
-  --compositor-library "$qa/build/compositor/libpuffin_wayland.so" \
+  --compositor-library "$qa/build/compositor/libnooken_wayland.so" \
   --out "$qa/ui-pixels"
 ```
 
@@ -95,7 +95,7 @@ Inspect `1000x654/dark/coverage.json` under the hover output for skipped control
 
 ```bash
 python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
-  --compositor-library "$qa/build/compositor/libpuffin_wayland.so" \
+  --compositor-library "$qa/build/compositor/libnooken_wayland.so" \
   --cases "$qa/settings-hover/1000x654/dark/cases.json" --viewport 1000x654 \
   --live-web --preview /path/to/bundled/ui-preview.html --out "$qa/ui-pixels-hover"
 ```

@@ -18,7 +18,7 @@ const BRIGHTNESS: &str = "/usr/bin/brightnessctl";
 const LOGIN: &str = "/usr/bin/loginctl";
 const LOCKER: &str = "/usr/bin/swaylock";
 const SYSTEMCTL: &str = "/usr/bin/systemctl";
-const UNAVAILABLE: &str = "Open Landside in a local Linux desktop to use system controls.";
+const UNAVAILABLE: &str = "Open Nooken in a local Linux desktop to use system controls.";
 const CHANGED: &str = "The audio device changed. Refresh and choose it again.";
 const INVALID: &str = "Invalid system control request.";
 const POWER_FAILED: &str = "The system blocked this action. Check permissions and active apps.";
@@ -158,7 +158,7 @@ impl Controls<'_> {
 
     fn lock_program(&self) -> Option<String> {
         (self.root == Path::new("/"))
-            .then(|| std::env::var("PUFFIN_LOCK_PROGRAM").ok())
+            .then(|| std::env::var("NOOKEN_LOCK_PROGRAM").ok())
             .flatten()
             .filter(|path| Path::new(path).is_absolute() && Path::new(path).is_file())
     }

@@ -41,13 +41,13 @@ var _dpi := 96.
 # The island also warms the case shader in the desktop-free public trial.
 var _surface:
     get:
-        if not _surface: _surface = ClassDB.instantiate(&"LandsideMonitorSurface")
+        if not _surface: _surface = ClassDB.instantiate(&"NookenMonitorSurface")
         return _surface
 
 # Godot's YXZ order turns around world up, then tilts around the screen's
 # own horizontal edge. Old free-rotation layouts can contain a third angle.
 static func upright_angles(axes: Basis) -> Vector3:
-    return ClassDB.class_call_static(&"LandsideMonitorSurface", &"upright_angles", axes)
+    return ClassDB.class_call_static(&"NookenMonitorSurface", &"upright_angles", axes)
 
 func setup(slot: int, room: String, window_icon: Callable) -> void:
     id = slot
@@ -146,7 +146,7 @@ func _update_logo(info: Dictionary) -> void:
     _enamel.set_shader_parameter("logo_rect", rect)
 
 static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
-    return ClassDB.class_call_static(&"LandsideMonitorSurface", &"source_rect", full,
+    return ClassDB.class_call_static(&"NookenMonitorSurface", &"source_rect", full,
         info.get("calculator", false), float(info.get("dpi", 96)))
 
 func set_frame(extent: Vector2, stretch := false) -> void:

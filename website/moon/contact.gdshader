@@ -1,4 +1,4 @@
-// WebGL version of Landside's contact shading. Compatibility has no
+// WebGL version of Nooken's contact shading. Compatibility has no
 // normal/roughness buffer, so recover the surface orientation from depth.
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;

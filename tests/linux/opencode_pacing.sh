@@ -3,8 +3,8 @@
 # terminal and its PTY. Never resolve another command through the test PATH.
 set -euo pipefail
 umask 077
-base=$PUFFIN_WORKSPACE_QA
-exe=$PUFFIN_QA_OPENCODE_EXE
+base=$NOOKEN_WORKSPACE_QA
+exe=$NOOKEN_QA_OPENCODE_EXE
 [[ $# == 0 && -t 0 && -t 1 && $base == /*/workspace.?????? && -O $base &&
    $0 == "$base/bin/opencode" && $HOME == "$base/home" &&
    $exe == /* && -x $exe && -f $exe && ! $exe -ef $0 ]] || exit 2

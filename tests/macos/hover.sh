@@ -1,9 +1,9 @@
 #!/bin/bash
 # The macOS Chrome launch path uses a disposable profile for this test.
 set -euo pipefail
-app=${1:-"$HOME/Applications/Landside Preview.app"}
+app=${1:-"$HOME/Applications/Nooken Preview.app"}
 codesign --verify --deep --strict "$app"
-if pgrep -x 'Landside Preview' >/dev/null; then echo "Quit the preview before testing."; exit 1; fi
+if pgrep -x 'Nooken Preview' >/dev/null; then echo "Quit the preview before testing."; exit 1; fi
 stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-hover.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 open -n -W --stderr "$stage/diagnostic.log" "$app" --args --windowed --resolution 1600x960 \

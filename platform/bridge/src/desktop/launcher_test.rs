@@ -44,7 +44,7 @@ fn create(host: bool) -> OwnedWindow {
 
         let class = WNDCLASSW {
             lpfnWndProc: Some(procedure),
-            lpszClassName: w!("PuffinLauncherFixture"),
+            lpszClassName: w!("NookenLauncherFixture"),
             hbrBackground: GetSysColorBrush(COLOR_WINDOW),
             ..Default::default()
         };
@@ -114,7 +114,7 @@ fn wait_for(description: &str, mut check: impl FnMut() -> bool) {
 #[test]
 #[ignore = "private child for the two-window launcher test"]
 fn client() {
-    let Some(path) = std::env::var_os("PUFFIN_LAUNCHER_CHILD") else {
+    let Some(path) = std::env::var_os("NOOKEN_LAUNCHER_CHILD") else {
         return;
     };
 
@@ -159,7 +159,7 @@ fn open(game: HWND, desk: &mut Desktop, slot: i64) -> Source {
 
     command
         .args(["--ignored", "--exact", "desktop::windows_app::library::live::client"])
-        .env("PUFFIN_LAUNCHER_CHILD", &path);
+        .env("NOOKEN_LAUNCHER_CHILD", &path);
 
     let mut opening = Opening::spawn(game, "self-test", &exe, command, HashSet::new(), None).unwrap();
     let mut handle = None;

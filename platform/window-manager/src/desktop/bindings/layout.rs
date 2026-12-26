@@ -3,7 +3,7 @@
 use godot::builtin::{Array, Dictionary, RealConv, Rect2, VarDictionary, Vector2, real};
 use godot::prelude::godot_api;
 
-use super::{LandsideDesktop, Slot};
+use super::{NookenDesktop, Slot};
 use crate::desktop::{projection, room};
 use crate::geometry::WorkArea;
 
@@ -18,7 +18,7 @@ pub(super) struct Projection {
 }
 
 #[godot_api(secondary)]
-impl LandsideDesktop {
+impl NookenDesktop {
     /// Translate the dock reservation into the same physical coordinates as tile placement.
     #[func]
     fn work_area(viewport: Vector2, margin: f64, dock: f64, top: bool) -> Rect2 {

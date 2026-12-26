@@ -246,7 +246,7 @@ pub fn drop_samples(view: &WebView, root: &std::path::Path, files: &str) -> std:
         || url.path() != "/drop"
         || !root.parent().is_some_and(|p| {
             p.ends_with("target/godot/web")
-                || (std::env::var_os("PUFFIN_QA_PROFILES").is_some_and(|dir| p == std::path::Path::new(&dir))
+                || (std::env::var_os("NOOKEN_QA_PROFILES").is_some_and(|dir| p == std::path::Path::new(&dir))
                     && p.file_name().is_some_and(|name| name.to_string_lossy().starts_with("profiles-"))
                     && p.ancestors().nth(2).is_some_and(|base| base.ends_with("target/godot/checks")))
         })

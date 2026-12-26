@@ -126,9 +126,9 @@ class Relay(unittest.TestCase):
         source = "\n".join((PORTAL / name).read_text() for name in ("secret_service.py",))
         env = dict(self.env)
         if keyring is not None:
-            env["PUFFIN_APP_KEYRING"] = "1" if keyring else "0"
+            env["NOOKEN_APP_KEYRING"] = "1" if keyring else "0"
         if qa:
-            env["PUFFIN_QA_PROFILES"] = str(self.runtime / "qa")
+            env["NOOKEN_QA_PROFILES"] = str(self.runtime / "qa")
         relay = subprocess.Popen([sys.executable, "-I", "-B", "-c", RELAY.format(source=source), address],
                                  env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.stack.callback(lambda: (relay.stdin.close(), relay.wait(timeout=3), relay.stdout.close()))

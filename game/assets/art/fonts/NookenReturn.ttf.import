@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bo5nyi8d5a3io"
-path="res://.godot/imported/PuffinReturn.ttf-01e52ed3f5fa1ac2711082f5db35f0c4.fontdata"
+uid="uid://dgqk8axm65ggo"
+path="res://.godot/imported/NookenReturn.ttf-7d3d899949c89a32fa169177c71c6339.fontdata"
 
 [deps]
 
-source_file="res://assets/art/fonts/PuffinReturn.ttf"
-dest_files=["res://.godot/imported/PuffinReturn.ttf-01e52ed3f5fa1ac2711082f5db35f0c4.fontdata"]
+source_file="res://assets/art/fonts/NookenReturn.ttf"
+dest_files=["res://.godot/imported/NookenReturn.ttf-7d3d899949c89a32fa169177c71c6339.fontdata"]
 
 [params]
 

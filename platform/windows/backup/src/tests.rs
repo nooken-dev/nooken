@@ -73,7 +73,7 @@ impl Rig {
             .filter(|e| {
                 e.file_name()
                     .to_string_lossy()
-                    .starts_with("Landside.stage ")
+                    .starts_with("Nooken.stage ")
             })
             .count())
     }
@@ -213,7 +213,7 @@ fn explicit_approval_and_same_profile_are_required_before_staging() -> Result<()
     for reply in ["", "restore", "RESTORE", "yes", "RESTORE NO"] {
         assert!(selected.restore(&rig.root, reply).is_err());
     }
-    let different = rig.dir.path().join("Elsewhere/Landside");
+    let different = rig.dir.path().join("Elsewhere/Nooken");
     assert!(selected.restore(&different, &selected.confirm()).is_err());
     assert!(!different.exists());
     assert_eq!(rig.stage_count()?, 0);

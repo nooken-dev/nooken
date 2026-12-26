@@ -1,4 +1,4 @@
-//! Desktop window management shared by the Landside Godot bridges.
+//! Desktop window management shared by the Nooken Godot bridges.
 
 mod commands;
 mod companion;

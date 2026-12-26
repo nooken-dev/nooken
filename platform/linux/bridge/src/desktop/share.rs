@@ -329,7 +329,7 @@ impl Desktop {
         let (frames, rx) = sync_channel(1);
 
         let worker = thread::Builder::new()
-            .name("puffin-share".into())
+            .name("nooken-share".into())
             .spawn(move || {
                 let _ = serve(dir, listener, secret, size, recycle, rx);
             })

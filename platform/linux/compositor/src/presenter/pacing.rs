@@ -25,7 +25,7 @@ pub(super) struct Pacing {
 impl Pacing {
     /// Normal gameplay never binds the timing protocol or requests per-frame feedback.
     pub(super) fn bind(globals: &GlobalList, queue: &QueueHandle<Events>) -> Option<Self> {
-        env::var_os("PUFFIN_PACING_FEEDBACK")?;
+        env::var_os("NOOKEN_PACING_FEEDBACK")?;
         let clock = globals.bind(queue, 1..=1, ()).ok()?;
         Some(Self {
             clock,
@@ -58,7 +58,7 @@ impl Events {
         if let Some(pacing) = &mut self.pacing {
             pacing.damaged += u64::from((area.size.w * area.size.h).cast_unsigned());
             pacing.total += u64::from((full.size.w * full.size.h).cast_unsigned());
-            if pacing.pending < MAX_FEEDBACK && env::var_os("PUFFIN_PACING_SAMPLE").is_some() {
+            if pacing.pending < MAX_FEEDBACK && env::var_os("NOOKEN_PACING_SAMPLE").is_some() {
                 pacing.clock.feedback(surface, queue, ());
                 pacing.pending += 1;
             }

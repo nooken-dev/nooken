@@ -8,8 +8,8 @@ use godot::global::MouseButton;
 use godot::obj::EngineEnum;
 use godot::prelude::{Gd, GodotClass, ToGodot, godot_api};
 
-use super::super::dwindle::bindings::LandsideDwindle;
-use super::super::scrolling::bindings::LandsideScrolling;
+use super::super::dwindle::bindings::NookenDwindle;
+use super::super::scrolling::bindings::NookenScrolling;
 use super::commands::ClientSize;
 use super::pointer::{Boundary, Button, Input};
 use super::{Action, Frames, Mode, Request, Slot, Tiles, Workspace};
@@ -17,22 +17,22 @@ use super::{Action, Frames, Mode, Request, Slot, Tiles, Workspace};
 /// Strong references keep both native models alive until the next workspace selection.
 struct Models {
     /// Same tree that the desktop shortcuts use to arm a split.
-    tree: Gd<LandsideDwindle>,
+    tree: Gd<NookenDwindle>,
     /// Same strip that the scrolling animation reads for each viewport sample.
-    strip: Gd<LandsideScrolling>,
+    strip: Gd<NookenScrolling>,
 }
 
 /// Window policy for a single desktop session.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideTiles {
+struct NookenTiles {
     /// No layout operation is possible until the scene selects the initial desk.
     models: Option<Models>,
     /// State shared across workspace changes.
     state: Tiles,
 }
 
-impl LandsideTiles {
+impl NookenTiles {
     /// Borrow the active models without replacing either Godot object or copying its projection.
     fn active<Output: Default>(&mut self, operation: impl FnOnce(&mut Workspace<'_>) -> Output) -> Output {
         let Some(models) = &mut self.models else {
@@ -109,7 +109,7 @@ fn input(button: MouseButton, pressed: bool, double_click: bool) -> Input {
 }
 
 #[godot_api]
-impl LandsideTiles {
+impl NookenTiles {
     /// Decode the current layout key, legacy tiled flag, or the caller's inherited default.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] requires an owned Dictionary handle")]
@@ -124,7 +124,7 @@ impl LandsideTiles {
 
     /// Switch to the existing workspace objects, invalidating any old pointer capture.
     #[func]
-    fn select(&mut self, tree: Gd<LandsideDwindle>, strip: Gd<LandsideScrolling>) {
+    fn select(&mut self, tree: Gd<NookenDwindle>, strip: Gd<NookenScrolling>) {
         self.state.hide_dividers();
         self.models = Some(Models { tree, strip });
     }

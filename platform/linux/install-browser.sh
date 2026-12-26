@@ -22,7 +22,7 @@ work=$(mktemp -d "$base/.download.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 launcher="$bin/puffin-firefox"
 if [[ -L "$launcher" || ( -e "$launcher" && ! -f "$launcher" ) ]] ||
-    { [[ -f "$launcher" ]] && ! grep -q '^# Landside private Wayland Firefox$' "$launcher"; }; then
+    { [[ -f "$launcher" ]] && ! grep -Eq '^# (Nooken|Nooken) private Wayland Firefox$' "$launcher"; }; then
   echo "An unrelated file already exists at $launcher." >&2
   exit 1
 fi
@@ -52,9 +52,9 @@ if [[ ! -x "$target/firefox" || ! -f "$target/.puffin-sha512" ]]; then
     awk -v key="$signer" '$2=="VALIDSIG" && $NF==key { ok=1 } END { exit !ok }' signature
     sha=$(awk -v file="$file" '$2==file { print $1 }' SHA512SUMS)
     [[ $sha =~ ^[0-9a-f]{128}$ ]] || { echo 'Could not identify the archive checksum.' >&2; exit 1; }
-    if [[ -n ${PUFFIN_FIREFOX_ARCHIVE:-} ]]; then
-      [[ $PUFFIN_FIREFOX_ARCHIVE == /* ]] || { echo 'Use an absolute archive path.' >&2; exit 1; }
-      cp -- "$PUFFIN_FIREFOX_ARCHIVE" firefox.tar.xz
+    if [[ -n ${NOOKEN_FIREFOX_ARCHIVE:-} ]]; then
+      [[ $NOOKEN_FIREFOX_ARCHIVE == /* ]] || { echo 'Use an absolute archive path.' >&2; exit 1; }
+      cp -- "$NOOKEN_FIREFOX_ARCHIVE" firefox.tar.xz
     else
       fetch "$release/$file" firefox.tar.xz
     fi
@@ -68,14 +68,14 @@ fi
 
 cat > "$work/launcher" <<'LAUNCH'
 #!/usr/bin/env bash
-# Landside private Wayland Firefox
+# Nooken private Wayland Firefox
 set -euo pipefail
 umask 077
 [[ ${WAYLAND_DISPLAY:-} == /*/puffin-??????/wayland && -S $WAYLAND_DISPLAY && -O $WAYLAND_DISPLAY ]] || {
   echo 'Open Firefox on an island monitor.' >&2
   exit 1
 }
-profile=${PUFFIN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
+profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
 [[ $profile == /* ]] || { echo 'Firefox requires an absolute profile directory.' >&2; exit 1; }
 if [[ ! -e $profile ]]; then
   mkdir -p "$profile"
@@ -101,4 +101,4 @@ if [[ -f "$target/$icon" && ( ! -e "$base/icon.png" || -L "$base/icon.png" ) ]];
   mv -T "$work/icon.png" "$base/icon.png"
 fi
 mv -T "$work/launcher" "$launcher"
-printf 'Landside Firefox %s installed at %s\n' "$version" "$launcher"
+printf 'Nooken Firefox %s installed at %s\n' "$version" "$launcher"

@@ -12,7 +12,7 @@ import time
 
 from test_wayland import DEFAULT_LIBRARY, bind
 
-TEXT = "Landside 🐧\n复制 & paste.\nStraße"
+TEXT = "Nooken 🐧\n复制 & paste.\nStraße"
 SECOND = "A second selection — 42"
 WEB = "Browser → Linux\nこんにちは"
 LARGE = "Ω" * 150_000
@@ -205,7 +205,7 @@ class Session:
                 box.oninput = () => document.title =
                     box.value === '{SECOND}' ? 'received' : 'wrong';
                 </script>""")
-            env["PUFFIN_FIREFOX_PROFILE"] = str(profile)
+            env["NOOKEN_FIREFOX_PROFILE"] = str(profile)
             cmd = [Path.home() / ".local/bin/puffin-firefox", page.as_uri()]
             if kind == "chrome":
                 env["HOME"] = str(work)

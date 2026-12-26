@@ -1,6 +1,6 @@
 # Harbor Robot
 
-Harbor Robot is a playable maintenance robot for Landside 1.1.0 and later.
+Harbor Robot is a playable maintenance robot for Nooken 1.1.0 and later.
 [Install the sample ZIP](../../game/assets/art/samples/addons/harbor-robot.zip)
 from Settings → Integrations → Plugins. Enable it, open Harbor Robot and
 choose Preview → Play as character.

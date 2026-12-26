@@ -1,4 +1,4 @@
-# Landside exterior
+# Nooken exterior
 
 The [25 editable Blender masters and exporter](../../assets/scenery/README.md)
 supersede the procedural bakers in this folder. Running `bake.py` would overwrite

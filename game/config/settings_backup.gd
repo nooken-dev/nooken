@@ -19,7 +19,7 @@ const PREFERENCES := {
         "tape_rate", "volume", "watch_band",
     ],
     TYPE_STRING: [
-        "app_theme", "default_window_layout", "dock_position", "dock_visibility", "dock_density",
+        "app_theme", "accent_color", "default_window_layout", "dock_position", "dock_visibility", "dock_density",
         "dock_width", "dock_app_titles", "launcher_view",
         "lighting", "pockets_position", "sharing_position", "station", "weather",
     ],
@@ -45,13 +45,13 @@ static func create(db, config: Config) -> Dictionary:
 
 static func read(path: String, config: Config) -> Dictionary:
     if path.get_extension().to_lower() != EXTENSION:
-        return {"error": L10n.text("Choose a Landside .baysettings backup.")}
+        return {"error": L10n.text("Choose a Nooken .baysettings backup.")}
     var source := _read_text(path)
     if source.has("error"): return source
     var data: Variant = JSON.parse_string(source.text)
     if not data is Dictionary or data.get("format") != FORMAT or data.get("version") != VERSION \
             or not data.get("preferences") is Dictionary or not data.get("stock_settings") is String:
-        return {"error": L10n.text("This file isn’t a supported Landside settings backup.")}
+        return {"error": L10n.text("This file isn’t a supported Nooken settings backup.")}
     for key: String in ["outfit", "hat", "hair", "skin", "key_level"]:
         data.preferences.erase(key)
     if _portable(data.preferences) != data.preferences:

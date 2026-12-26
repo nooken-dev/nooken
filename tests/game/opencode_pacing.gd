@@ -31,7 +31,7 @@ func _no_messages() -> bool:
     var probe := """
 import os, sqlite3, sys
 from pathlib import Path
-base = Path(os.environ['PUFFIN_WORKSPACE_QA']).resolve(strict=True)
+base = Path(os.environ['NOOKEN_WORKSPACE_QA']).resolve(strict=True)
 db = base / 'offline-opencode/data/opencode/opencode.db'
 if not db.resolve(strict=True).is_relative_to(base):
     sys.exit(2)
@@ -161,9 +161,9 @@ func _type_trial(slot: int, label: String, expected: int) -> bool:
 
 func run_desks() -> void:
     if OS.get_environment("HOME")!=output.path_join("home") \
-            or OS.get_environment("PUFFIN_PROJECT")!=output.path_join("empty") \
+            or OS.get_environment("NOOKEN_PROJECT")!=output.path_join("empty") \
             or not FileAccess.file_exists(output.path_join("bin/opencode")) \
-            or not OS.get_environment("PUFFIN_QA_OPENCODE_EXE").is_absolute_path() \
+            or not OS.get_environment("NOOKEN_QA_OPENCODE_EXE").is_absolute_path() \
             or DirAccess.dir_exists_absolute(output.path_join("offline-opencode")):
         check(false,"Disposable offline OpenCode launcher")
         return
@@ -197,7 +197,7 @@ func run_desks() -> void:
     feeds.stats.hide()
     if await _type_trial(slot,"island",ANCHOR+TRIALS):
         space.set_focus(true)
-        var hz := OS.get_environment("PUFFIN_PACING_HZ").to_int()
+        var hz := OS.get_environment("NOOKEN_PACING_HZ").to_int()
         if hz in range(30,241):
             OS.low_processor_usage_mode_sleep_usec = floori(1000000. / hz)
         check(game.work_focus.active,"Focus keeps the terminal on the same seat")

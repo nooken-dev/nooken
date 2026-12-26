@@ -13,7 +13,7 @@ case "$target" in
     *) exit 2 ;;
 esac
 if [[ ${ID:-} != "$distro" || $(uname -m) != x86_64 || ( -n $version && ${VERSION_ID:-} != "$version" ) ]]; then
-    printf 'This Landside build requires %s on x86-64.\n' "$distribution" >&2
+    printf 'This Nooken build requires %s on x86-64.\n' "$distribution" >&2
     exit 1
 fi
 login_action=
@@ -66,9 +66,9 @@ if [[ -z $login_action && ( ! -S $wayland || ( $distro == cachyos && -z ${WAYLAN
         display_socket=
     else
         if [[ $distro == cachyos ]]; then
-            echo 'Open Landside from your local desktop or an active Linux console.' >&2
+            echo 'Open Nooken from your local desktop or an active Linux console.' >&2
         else
-            echo 'Open Landside from your Wayland desktop.' >&2
+            echo 'Open Nooken from your Wayland desktop.' >&2
         fi
         exit 1
     fi
@@ -76,7 +76,7 @@ fi
 
 notify() {
     if command -v notify-send >/dev/null; then
-        timeout 4s notify-send 'Landside' "$1" || true
+        timeout 4s notify-send 'Nooken' "$1" || true
     fi
     printf '%s\n' "$1"
 }
@@ -97,7 +97,7 @@ if (($# == 0)); then
     if [[ -n $display_socket ]]; then desktop_socket=$(stat -Lc '%d:%i' -- "$display_socket"); fi
     exec {launch_lock}>>"$game_lock"
     if ! flock -n "$launch_lock"; then
-        notify 'Landside (Portable) is already running in this account.' >&2
+        notify 'Nooken (Portable) is already running in this account.' >&2
         exit 1
     fi
     normal_launch=true
@@ -136,7 +136,7 @@ extract_player() {
 
 login_files=(.revision 'platform/linux/portable/*' platform/linux/portable_install.sh
              platform/linux/desktop/graphical-session platform/linux/desktop/shortcuts.py
-             build/island/assets/art/landside-mark.png)
+             build/island/assets/art/nooken-mark.png)
 if [[ -n $login_action ]]; then
     extract_player "${login_files[@]}"
     if [[ $login_action == add ]]; then
@@ -148,7 +148,7 @@ if [[ -n $login_action ]]; then
     exit
 fi
 
-printf 'Preparing Landside %.8s for this session.\n' "$revision"
+printf 'Preparing Nooken %.8s for this session.\n' "$revision"
 mkdir -- "$session"/{config,player,project,run,runtime,tmp}
 mkdir -p -- "$profile"/{cache,config,data,home,state}
 extract_player
@@ -164,7 +164,7 @@ if [[ -z $sandbox && -x $session/runtime/bin/bwrap ]]; then
     sandbox="$session/runtime/bin/bwrap"
 fi
 if [[ -z $sandbox ]]; then
-    echo 'Landside needs Bubblewrap to start a temporary session.' >&2
+    echo 'Nooken needs Bubblewrap to start a temporary session.' >&2
     exit 1
 fi
 overlay=()
@@ -172,10 +172,10 @@ if [[ -d $session/runtime/usr ]]; then
     overlay=(--overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr)
 fi
 if [[ $backend != wayland && ! -x $session/runtime/usr/bin/weston ]]; then
-    echo 'This Landside build is missing its local Wayland compositor.' >&2
+    echo 'This Nooken build is missing its local Wayland compositor.' >&2
     exit 1
 fi
-unset PUFFIN_PORTABLE_FIREFOX_MISSING
+unset NOOKEN_PORTABLE_FIREFOX_MISSING
 if [[ $distro == fedora ]]; then
     install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
     schemas="$session/runtime/usr/share/glib-2.0/schemas"
@@ -195,7 +195,7 @@ set -euo pipefail
 unset DISPLAY WAYLAND_SOCKET
 export MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland
 # The Personal desktop uses the default profile when no separate one was requested.
-profile=${PUFFIN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
+profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
 if [[ ! -d $profile ]]; then
     mkdir -p -- "$profile"
     cat > "$profile/prefs.js" <<'PREFS'
@@ -209,7 +209,7 @@ FIREFOX
         } > "$shim"
         chmod 755 -- "$shim"
     else
-        export PUFFIN_PORTABLE_FIREFOX_MISSING=1
+        export NOOKEN_PORTABLE_FIREFOX_MISSING=1
     fi
 fi
 printf '[display.window]\nfullscreen_at_start = "on"\n' > "$session/config/portable.toml"
@@ -218,7 +218,7 @@ run_player() {
     (
         if [[ -n ${launch_lock:-} ]]; then exec {launch_lock}>&-; fi
         export WAYLAND_DISPLAY="$wayland" XDG_RUNTIME_DIR="$session/run"
-        export PUFFIN_DESKTOP_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" PUFFIN_DESKTOP_DATA_HOME="$host_data"
+        export NOOKEN_DESKTOP_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" NOOKEN_DESKTOP_DATA_HOME="$host_data"
         export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config"
         export XDG_CACHE_HOME="$profile/cache" XDG_STATE_HOME="$profile/state" TMPDIR="$session/tmp"
         export XDG_SESSION_TYPE=wayland PIPEWIRE_RUNTIME_DIR="$desktop_runtime"
@@ -226,22 +226,22 @@ run_player() {
             export PULSE_SERVER="unix:$desktop_runtime/pulse/native"
         fi
         unset WAYLAND_SOCKET
-        unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
-        unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL PUFFIN_PORTABLE_CHOICE_FILE
+        unset NOOKEN_GAME_CONFIG_SOURCE NOOKEN_UPDATE_SCRIPT NOOKEN_PLAYER_HOME
+        unset NOOKEN_COMPOSITOR_BUILD NOOKEN_USERDIR GSETTINGS_SCHEMA_DIR NOOKEN_PORTABLE_TRIAL NOOKEN_PORTABLE_CHOICE_FILE
         # Every profile inside the session is disposable, even on a renderer
         # retry after the first-launch choice or a launch with explicit flags.
-        if [[ $profile == "$session" ]]; then export PUFFIN_PORTABLE_TRIAL=1; fi
+        if [[ $profile == "$session" ]]; then export NOOKEN_PORTABLE_TRIAL=1; fi
         if $try_player && [[ ! -f $choice_file ]]; then
-            export PUFFIN_PORTABLE_CHOICE_FILE="$choice_file"
+            export NOOKEN_PORTABLE_CHOICE_FILE="$choice_file"
         fi
-        export PUFFIN_GAME_CONFIG="$session/config/portable.toml"
-        export PUFFIN_PLAYER_BUILD="$session/player/build" PUFFIN_PLAYER_PREPARED=1
-        export PUFFIN_PLAYER_READY="$ready_file"
-        export PUFFIN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
-        export PUFFIN_SOURCE_PROJECT="$session/project"
-        if [[ $distro == cachyos && ${PUFFIN_RENDERER:-auto} == gl ]]; then
+        export NOOKEN_GAME_CONFIG="$session/config/portable.toml"
+        export NOOKEN_PLAYER_BUILD="$session/player/build" NOOKEN_PLAYER_PREPARED=1
+        export NOOKEN_PLAYER_READY="$ready_file"
+        export NOOKEN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
+        export NOOKEN_SOURCE_PROJECT="$session/project"
+        if [[ $distro == cachyos && ${NOOKEN_RENDERER:-auto} == gl ]]; then
             # Keep the nested compositor on shared memory while Godot uses OpenGL.
-            export PUFFIN_RENDER_NODE="${PUFFIN_RENDER_NODE:-none}"
+            export NOOKEN_RENDER_NODE="${NOOKEN_RENDER_NODE:-none}"
         fi
 
         writable=(--bind "$session" "$session")
@@ -290,10 +290,10 @@ run_player() {
 
 choice=
 run_player "$@"
-if $normal_launch && [[ ${PUFFIN_RENDERER:-auto} == auto && $choice != install && ! -f $ready_file ]] \
+if $normal_launch && [[ ${NOOKEN_RENDERER:-auto} == auto && $choice != install && ! -f $ready_file ]] \
         && ((status == 134 || status == 139)); then
     printf 'Vulkan stopped during startup. Retrying with OpenGL.\n' >&2
-    PUFFIN_RENDERER=gl run_player "$@"
+    NOOKEN_RENDERER=gl run_player "$@"
 fi
 if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
     # Run setup from a verified extraction that was never writable by the game.
@@ -308,14 +308,14 @@ if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == 
     flock -n "$registration_lock" || registration_status=$?
     exec {launch_lock}>&-
     if ((registration_status == 0)); then
-        notify 'Setting up Landside sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
+        notify 'Setting up Nooken sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
         setup=add-graphical
         if [[ $backend == drm ]]; then setup=add; fi
         if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" \
                 "$setup" "$login_installed" {registration_lock}>&-; then
-            message='Sign out and choose Landside (Portable) from the sign-in session menu.'
+            message='Sign out and choose Nooken (Portable) from the sign-in session menu.'
         else
-            message='Landside is in your app menu. Open the downloaded file again to retry sign-in setup.'
+            message='Nooken is in your app menu. Open the downloaded file again to retry sign-in setup.'
         fi
         notify "$message" {registration_lock}>&-
     fi

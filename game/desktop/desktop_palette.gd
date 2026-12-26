@@ -14,7 +14,7 @@ const KEYS := [
     ["Move a window","Left drag"],["Resize a window","Right drag"],
     ["Pan the Niri layout","Middle drag"],["Scroll Niri columns","Shift + wheel",true],
     ["Move the focused 3D screen","Shift + arrows"],
-    ["Full screen inside Landside","F"],["Maximize with dock","Alt + F"],
+    ["Full screen inside Nooken","F"],["Maximize with dock","Alt + F"],
     ["Minimize to dock","M"],
     ["Request window close","W   /   Q"],["Switch workspace","1 – 9   /   0"],
     ["Move window to workspace","Shift + 1 – 9   /   0"],["Send window and stay","Shift + Alt + 1 – 9   /   0"],
@@ -26,7 +26,7 @@ const KEYS := [
     ["Switch apps","Alt + Tab   /   Ctrl + F8",true],
     ["Launcher (alternate shortcut)","Ctrl + Alt + K",true],
     ["Open All apps","Ctrl + Alt + A",true],["Switch project from the island","Ctrl + Shift + 1 – 6",true],
-    ["Apps and screen layout","F8"],["Desktop statistics","F9"],["Full screen · Landside","F11"],
+    ["Apps and screen layout","F8"],["Desktop statistics","F9"],["Full screen · Nooken","F11"],
     ["Back to island","Shift + Esc"],["Escape inside the app","Esc",true]
 ]
 var space

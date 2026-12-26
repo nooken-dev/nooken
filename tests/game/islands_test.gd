@@ -75,7 +75,7 @@ func exercise():
     check(travel.name_box.text=="Alpine Lake" and travel.starter==2,"Name follows selected landscape")
     travel.name_box.text="Jetty"
     await capture("region_form")
-    travel.name_box.text="Landside"
+    travel.name_box.text="Island"
     await click(travel.save_button)
     check(game.mode=="region_form" and not db.islands,"Cannot duplicate home name")
     travel.name_box.text="Jetty"

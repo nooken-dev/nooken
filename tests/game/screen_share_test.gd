@@ -1,5 +1,5 @@
 extends "res://qa/managed_windows.gd"
-## Run with a fresh PUFFIN_WORKSPACE_QA directory (see managed_windows.gd)
+## Run with a fresh NOOKEN_WORKSPACE_QA directory (see managed_windows.gd)
 ## and tests/linux/screen_share.html copied to its page.html. No external site,
 ## host desktop, real accounts, camera, microphone or automatic grants.
 
@@ -65,7 +65,7 @@ func _open_picker(window: bool) -> bool:
                 "Only the source type requested in Chrome is offered")
             return true
         await pause(.1)
-    check(false,"Chrome opened Landside's sharing picker")
+    check(false,"Chrome opened Nooken's sharing picker")
     await shot("share-no-picker")
     return false
 
@@ -78,7 +78,7 @@ func _share(window: bool) -> bool:
         var row := picker.find_child("ShareWindow"+str(source),true,false) as Button
         check(list and row and list.get_global_rect().encloses(row.get_global_rect())
             and not list.get_v_scroll_bar().visible,"A single shareable window fits without a scrollbar")
-        check(row and row.accessibility_name == "Puffin share source. Chrome",
+        check(row and row.accessibility_name == "Nooken share source. Chrome",
             "The window caption identifies the share choice before its app name")
     await shot("share-picker-" + label)
     if not await tap_named(game.share_picker,"ShareWindow"+str(source) if window else "ShareScreen"): return false

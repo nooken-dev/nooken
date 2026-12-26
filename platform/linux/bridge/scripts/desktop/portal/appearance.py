@@ -21,7 +21,7 @@ SETTINGS_XML = f"""<node>
 class Appearance:
     def __init__(self, bus):
         self.bus = bus
-        self.settings = self.values(os.environ.get("PUFFIN_APP_THEME", "system"))
+        self.settings = self.values(os.environ.get("NOOKEN_APP_THEME", "system"))
         self.info = Gio.DBusNodeInfo.new_for_xml(SETTINGS_XML)
         bus.register_object(PORTAL, self.info.lookup_interface(SETTINGS), self.read,
                             lambda *_: GLib.Variant("u", 2))

@@ -3,7 +3,7 @@ extends RefCounted
 const Apps = preload("res://desktop/linux_apps.gd")
 
 var space
-var _session = ClassDB.instantiate(&"LandsideWindowSession")
+var _session = ClassDB.instantiate(&"NookenWindowSession")
 
 
 func resolve_launch(kind: String, owner: String, requested: int, extra: bool, args: Dictionary) -> Dictionary:

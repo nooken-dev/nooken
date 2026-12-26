@@ -4,7 +4,7 @@
      ),
      generate_from_xml("wayland-drm", "#thirdparty/wayland-protocols/mesa/wayland-drm.xml"),
      generate_from_xml("godot_embedding_compositor", "godot-embedding-compositor.xml"),
-+    generate_from_xml("puffin_layer_shell", "wlr-layer-shell-unstable-v1.xml"),
++    generate_from_xml("nooken_layer_shell", "wlr-layer-shell-unstable-v1.xml"),
  ]
  
  source_files = generated_sources + [
@@ -14,7 +14,7 @@
  #include "wayland/protocol/xdg_decoration.gen.h"
  #include "wayland/protocol/xdg_foreign_v2.gen.h"
  #include "wayland/protocol/xdg_shell.gen.h"
-+#include "wayland/protocol/puffin_layer_shell.gen.h"
++#include "wayland/protocol/nooken_layer_shell.gen.h"
  #include "wayland/protocol/xdg_system_bell.gen.h"
  #include "wayland/protocol/xdg_toplevel_icon.gen.h"
  
@@ -219,12 +219,12 @@
  			DEBUG_LOG_WAYLAND(vformat("Creating regular window of size %s", wd.rect.size));
 -			wayland_thread.window_create(p_window_id, wd.rect.size, wd.parent_id);
 +			Object *owner = ObjectDB::get_instance(wd.instance_id);
-+			struct wl_output *output = owner ? wayland_thread.layer_output(owner->get_meta(SNAME("_puffin_layer_output"), String())) : nullptr;
-+			const bool overlay = output && bool(owner->get_meta(SNAME("_puffin_layer_overlay"), false));
++			struct wl_output *output = owner ? wayland_thread.layer_output(owner->get_meta(SNAME("_nooken_layer_output"), String())) : nullptr;
++			const bool overlay = output && bool(owner->get_meta(SNAME("_nooken_layer_overlay"), false));
 +			const bool keyboard = overlay && !window_get_flag(DisplayServerEnums::WINDOW_FLAG_NO_FOCUS, p_window_id);
 +			if (output) {
 +				wd.vsync_mode = DisplayServerEnums::VSYNC_DISABLED;
-+				owner->set_meta(SNAME("_puffin_layer_ready"), true);
++				owner->set_meta(SNAME("_nooken_layer_ready"), true);
 +			}
 +			wayland_thread.window_create(p_window_id, wd.rect.size, wd.parent_id, output, overlay, keyboard);
 +			if (output) {

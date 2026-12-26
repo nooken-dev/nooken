@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run as the account that will play Landside. Only OS setup uses sudo.
+# Run as the account that will play Nooken. Only OS setup uses sudo.
 set -euo pipefail
 
 help() {
@@ -8,14 +8,14 @@ Usage: bash platform/linux/install.sh [--mode alongside|dedicated] [--allow-unsu
        bash platform/linux/install.sh --restore-desktop
 
 With no mode, prepare and open the game for its first-run choice.
-Alongside adds the Landside launcher to the existing desktop.
-Dedicated sets the next boot to start a locked Landside session.
+Alongside adds the Nooken launcher to the existing desktop.
+Dedicated sets the next boot to start a locked Nooken session.
 Explicit modes prepare the installation and return to the terminal.
 Restore selects the previous boot target for the next boot.
 HELP
 }
 
-fail() { printf 'Landside setup: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'Nooken setup: %s\n' "$*" >&2; exit 1; }
 mode=prompt
 gpu=()
 while (($#)); do
@@ -143,10 +143,10 @@ prepare_godot() {
 
 install -d -- "$root"
 root=$(realpath -- "$root")
-export PUFFIN_PLAYER_HOME="$root"
-if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
+export NOOKEN_PLAYER_HOME="$root"
+if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
   [[ -f "$source_tree/game/project.godot" && -e "$source_tree/.git" ]] ||
-    fail "Start setup from a committed Landside checkout."
+    fail "Start setup from a committed Nooken checkout."
   build_packages
   scratch=$(mktemp -d)
   trap 'rm -rf -- "$scratch"' EXIT
@@ -168,15 +168,17 @@ if [[ ! -x "$root/current/build/island/bin/puffin-lock" ]]; then
 fi
 
 install -d -- "$bindir" "$apps"
-install -m 755 -- "$here/desktop/start-player" "$bindir/landside"
-if [[ ! -e "$bindir/puffin-bay" && ! -L "$bindir/puffin-bay" ]]; then
-  ln -s -- landside "$bindir/puffin-bay"
-fi
-mark="$source_tree/game/assets/art/landside-mark.png"
-if [[ ! -f "$mark" ]]; then mark="$source_tree/build/island/assets/art/landside-mark.png"; fi
-install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/landside.png"
-bash "$here/lock/install-command.sh" "$root/current/build/island/bin/puffin-lock"
-python3 -I - "$bindir/landside" "$apps/puffin-bay.desktop" <<'PY'
+install -m 755 -- "$here/desktop/start-player" "$bindir/nooken"
+for previous in nooken puffin-bay; do
+  if [[ ! -e "$bindir/$previous" && ! -L "$bindir/$previous" ]]; then
+    ln -s -- nooken "$bindir/$previous"
+  fi
+done
+mark="$source_tree/game/assets/art/nooken-mark.png"
+if [[ ! -f "$mark" ]]; then mark="$source_tree/build/island/assets/art/nooken-mark.png"; fi
+install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/nooken.png"
+bash "$here/lock/install-command.sh" "$root/current/build/island/bin/nooken-lock"
+python3 -I - "$bindir/nooken" "$apps/puffin-bay.desktop" <<'PY'
 from pathlib import Path
 import sys
 
@@ -184,15 +186,15 @@ program = sys.argv[1]
 quoted = ''.join('\\' + char if char in '\\"$`' else char for char in program)
 command = '"' + quoted.replace('\\', '\\\\').replace('%', '%%') + '"'
 Path(sys.argv[2]).write_text(
-    f"[Desktop Entry]\nType=Application\nName=Landside\nExec={command}\n"
-    "Icon=landside\nTerminal=false\nCategories=Game;\n", encoding="utf-8")
+    f"[Desktop Entry]\nType=Application\nName=Nooken\nExec={command}\n"
+    "Icon=nooken\nTerminal=false\nCategories=Game;\n", encoding="utf-8")
 PY
 
 case "$mode" in
   dedicated)
     # The compositor starts the branded locker before it displays the game.
-    if ! "$bindir/puffin-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
-      fail "Update the installed Landside player, then retry boot setup."
+    if ! "$bindir/nooken-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
+      fail "Update the installed Nooken player, then retry boot setup."
     fi
     desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel
                       xdg-desktop-portal xdg-desktop-portal-gtk wl-clipboard wtype)
@@ -203,20 +205,20 @@ case "$mode" in
     if [[ -d /sys/module/nvidia ]]; then gpu=(--allow-unsupported-gpu); fi
     sudo /usr/bin/python3 -I "$here/desktop/configure.py" install "$(id -un)" "$distro" "${gpu[@]}"
     record_mode dedicated
-    printf 'Landside will open at the next boot. Use your Linux account password to unlock.\n'
+    printf 'Nooken will open at the next boot. Use your Linux account password to unlock.\n'
     ;;
   alongside)
     if [[ $(/usr/bin/systemctl get-default 2>/dev/null || true) == puffin-bay-desktop.target ]]; then
       sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
     fi
     record_mode alongside
-    printf 'Open Landside from your apps menu or run %s/landside.\n' "$bindir"
+    printf 'Open Nooken from your apps menu or run %s/nooken.\n' "$bindir"
     ;;
   prompt)
     if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
-      printf 'Open Landside from your apps menu once signed in to a Wayland desktop.\n'
+      printf 'Open Nooken from your apps menu once signed in to a Wayland desktop.\n'
     else
-      "$bindir/landside"
+      "$bindir/nooken"
     fi
     ;;
 esac

@@ -72,7 +72,7 @@ func exercise() -> void:
         logs._terminal.path = original_terminal
     check("Rain" in messages and "Use  ·  Debug Console" in messages and "View  ·  Island" in messages,
         "Settings, item use and navigation produce live events")
-    check("Landside" in messages and "Route started" in messages and "Route cancelled" in messages
+    check("Nooken" in messages and "Route started" in messages and "Route cancelled" in messages
         and "Route blocked" in messages, "Movement events include route and area context")
     check("Firefox #1" in messages and "Closed" in messages and "Reading a file" in messages
         and "qa-confidential" not in messages, "App and worker changes omit native titles and file or chat contents")

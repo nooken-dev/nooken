@@ -4,7 +4,7 @@ const Apps = preload("res://desktop/linux_apps.gd")
 const Surface = preload("res://desktop/monitor_surface.gd")
 var space
 var db
-var _places = ClassDB.instantiate(&"LandsideWindowPlaces")
+var _places = ClassDB.instantiate(&"NookenWindowPlaces")
 
 
 func setup(manager) -> void:

@@ -1,4 +1,4 @@
-"""Select and verify Landside's private Files runtime from Ubuntu main."""
+"""Select and verify Nooken's private Files runtime from Ubuntu main."""
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -80,7 +80,7 @@ def resolve():
 
 
 def fetch():
-    cache = os.environ.get("PUFFIN_FILES_ARCHIVES")
+    cache = os.environ.get("NOOKEN_FILES_ARCHIVES")
     archives = Path("archives")
     archives.mkdir()
 

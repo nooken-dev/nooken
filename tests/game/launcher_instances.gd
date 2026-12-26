@@ -64,7 +64,7 @@ func _launch(kind: String, query: String, count: int, pointer := false) -> Array
 
 
 func exercise() -> void:
-    var sandbox := OS.get_environment("PUFFIN_WORKSPACE_QA")
+    var sandbox := OS.get_environment("NOOKEN_WORKSPACE_QA")
     if not OS.is_debug_build() or OS.get_name() != "Linux" or not sandbox.is_absolute_path() \
             or not FileAccess.file_exists(sandbox.path_join("page.html")) \
             or DirAccess.dir_exists_absolute(sandbox.path_join("island")):

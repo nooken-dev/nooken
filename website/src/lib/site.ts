@@ -26,8 +26,8 @@ export function githubStars(count?: string) {
 export const docsUrl = (path: string) => repository + '/blob/main/' + path
 
 export const artifacts = {
-  windows: 'trial/windows/Landside-Trial.exe',
-  mac: 'trial/mac/Landside-Trial.zip',
+  windows: 'trial/windows/Nooken-Trial.exe',
+  mac: 'trial/mac/Nooken-Trial.zip',
   web: 'trial/web/island.html',
 } as const
 export type Platform = keyof typeof artifacts
@@ -35,7 +35,7 @@ export type Platform = keyof typeof artifacts
 // PUBLIC_TRIAL_DOWNLOAD_BASE is set (for example a release bucket). Without either the
 // buttons lead to the build guides, so the site never links to a file that is not there.
 export const trialHost = externalLink(import.meta.env.PUBLIC_TRIAL_DOWNLOAD_BASE)
-export const trials = import.meta.env.PUBLIC_PUFFIN_TRIALS === '1' || !!trialHost
+export const trials = import.meta.env.PUBLIC_NOOKEN_TRIALS === '1' || !!trialHost
 export function trialFile(path: string, host = trialHost) {
   return host ? new URL(path, host.endsWith('/') ? host : host + '/').href : url(path)
 }

@@ -102,16 +102,16 @@ impl Shell {
         ViewporterState::new::<Self>(&display);
         OutputManagerState::new_with_xdg_output::<Self>(&display);
         let mut seats = SeatState::new();
-        let mut seat = seats.new_wl_seat(&display, "landside");
+        let mut seat = seats.new_wl_seat(&display, "nooken");
         seat.add_keyboard(XkbConfig::default(), 440, 30)
             .map_err(|error| io::Error::other(error.to_string()))?;
         seat.add_pointer();
         let output = Output::new(
-            "Landside-1".into(),
+            "Nooken-1".into(),
             PhysicalProperties {
                 size: (0, 0).into(),
                 subpixel: Subpixel::Unknown,
-                make: "Landside".into(),
+                make: "Nooken".into(),
                 model: "Private monitor".into(),
                 serial_number: String::new(),
             },
@@ -192,7 +192,7 @@ impl CompositorHandler for Shell {
         }
         // Only Guest and Smithay's Xwayland client can connect. Preserve the
         // callback's lifetime contract even if a future backend adds another type.
-        eprintln!("Landside compositor received an unregistered client type");
+        eprintln!("Nooken compositor received an unregistered client type");
         &UNKNOWN
     }
 

@@ -45,7 +45,7 @@ class Relaunch(unittest.TestCase):
             "HOME": str(self.home),
             "PATH": f"{tools}:/usr/bin:/bin",
             "XDG_RUNTIME_DIR": str(runtime),
-            "PUFFIN_RESTART_WINDOW": "1",
+            "NOOKEN_RESTART_WINDOW": "1",
         }
 
     def play(self, *plan):
@@ -86,8 +86,8 @@ class Relaunch(unittest.TestCase):
                 echo "$*" >> "$HOME/actions"
                 if [[ $2 == is-active ]]; then exit {int(not active)}; fi
                 if [[ $2 == start ]]; then
-                    cp "$XDG_RUNTIME_DIR/systemd/user/landside-session.target" "$HOME/target"
-                    cp "$XDG_RUNTIME_DIR/landside-portals/portals.conf" "$HOME/portals"
+                    cp "$XDG_RUNTIME_DIR/systemd/user/nooken-session.target" "$HOME/target"
+                    cp "$XDG_RUNTIME_DIR/nooken-portals/portals.conf" "$HOME/portals"
                 fi""",
             "dbus-update-activation-environment": 'echo "$*" >> "$HOME/actions"',
             "swaymsg": 'echo "$*" >> "$HOME/actions"',
@@ -100,14 +100,14 @@ class Relaunch(unittest.TestCase):
     def test_starts_and_cleans_up_its_own_graphical_session(self):
         (self.home / ".local/bin/voxtype").touch(mode=0o755)
         actions = self.graphical_session()
-        self.assertLess(actions.index("WAYLAND_DISPLAY SWAYSOCK"), actions.index("start landside-session.target"))
+        self.assertLess(actions.index("WAYLAND_DISPLAY SWAYSOCK"), actions.index("start nooken-session.target"))
         self.assertIn("BindsTo=graphical-session.target", (self.home / "target").read_text())
-        self.assertIn("GlobalShortcuts=landside", (self.home / "portals").read_text())
+        self.assertIn("GlobalShortcuts=nooken", (self.home / "portals").read_text())
         self.assertIn("voxtype record toggle", actions)
-        self.assertIn("stop landside-session.target", actions)
+        self.assertIn("stop nooken-session.target", actions)
         runtime = Path(self.env["XDG_RUNTIME_DIR"])
-        self.assertFalse((runtime / "landside-portals").exists())
-        self.assertFalse(list((runtime / "systemd/user").rglob("landside*")))
+        self.assertFalse((runtime / "nooken-portals").exists())
+        self.assertFalse(list((runtime / "systemd/user").rglob("nooken*")))
 
     def test_leaves_an_existing_graphical_session_alone(self):
         actions = self.graphical_session(active=True)

@@ -1,5 +1,5 @@
-#ifndef PUFFIN_WAYLAND_H
-#define PUFFIN_WAYLAND_H
+#ifndef NOOKEN_WAYLAND_H
+#define NOOKEN_WAYLAND_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -22,7 +22,7 @@ void *pb_create_bgra(int width, int height);
 const char *pb_socket(void *server);
 /* 1 when clients can submit GPU (linux-dmabuf) buffers. The scene is then
  * composited on a render node and read back, so pb_frame() is unchanged.
- * 0 means wl_shm only: no usable render node or PUFFIN_RENDER_NODE=none. */
+ * 0 means wl_shm only: no usable render node or NOOKEN_RENDER_NODE=none. */
 int pb_gpu(void *server);
 
 /* Opt into individual windows before launching a client. The original

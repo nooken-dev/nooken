@@ -14,7 +14,7 @@ const SESSION := {
     "restart": ["Restart", "reload", "can_restart"], "shutdown": ["Shut down", "power", "can_shutdown"]
 }
 const LOCKERS := {
-    "system": "System default", "puffin-bay": "Landside", "omarchy": "Omarchy",
+    "system": "System default", "puffin-bay": "Nooken", "omarchy": "Omarchy",
     "swaylock": "Swaylock", "custom": "Custom locker"
 }
 
@@ -528,6 +528,6 @@ func _sync_locker() -> void:
     elif providers.is_empty():
         _lock_hint.text = L10n.text("Lock screen choices require a local Linux Wayland session.")
     elif "puffin-bay" not in providers:
-        _lock_hint.text = L10n.text("Landside requires Wayland session locking and a Linux password policy.")
+        _lock_hint.text = L10n.text("Nooken requires Wayland session locking and a Linux password policy.")
     else:
-        _lock_hint.text = L10n.text("Used by the game and by Linux shortcuts and lid actions connected to Landside.")
+        _lock_hint.text = L10n.text("Used by the game and by Linux shortcuts and lid actions connected to Nooken.")

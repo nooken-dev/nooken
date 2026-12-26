@@ -106,7 +106,7 @@ func _walk(label: String):
         check(animated, "GTK animation updates on the second 3D monitor during the walk")
 
 func exercise():
-    output = OS.get_environment("PUFFIN_WAYLAND_QA")
+    output = OS.get_environment("NOOKEN_WAYLAND_QA")
     if not output.is_absolute_path() or not OS.is_debug_build() or DisplayServer.get_name() == "headless":
         quit(2)
         return

@@ -63,7 +63,7 @@ var _button_inset := 4.
 var _ink: Variant = U.config_color(Appearance.SECTION, "active_frame_color", &"desktop.window_active_frame")
 var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
 var _glyph: Variant = U.config_color(Appearance.SECTION, "button_icon_color", &"desktop.window_icon")
-var _interaction = ClassDB.instantiate("LandsideWindowInteraction")
+var _interaction = ClassDB.instantiate("NookenWindowInteraction")
 var _drag: bool:
     get: return _interaction.dragging()
 var _edge: Vector2:
@@ -87,7 +87,7 @@ var centered := false
 var _restore_float := {}
 var pending_place := {}
 var _selected := true
-var _frame_motion = ClassDB.instantiate("LandsideWindowMotion")
+var _frame_motion = ClassDB.instantiate("NookenWindowMotion")
 var _presented := Rect2()
 var _presented_client := Rect2()
 var _texture_rect := Rect2()

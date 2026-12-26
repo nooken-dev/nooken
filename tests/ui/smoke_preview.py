@@ -709,7 +709,7 @@ frame.onload = async () => {
       quit.focus()
       quit.click()
       const stay = get('dialog[open] .actions .cancel')
-      check(get('#modalTitle').textContent === 'Leave Landside?' && stay.textContent.trim() === 'Stay here' &&
+      check(get('#modalTitle').textContent === 'Leave Nooken?' && stay.textContent.trim() === 'Stay here' &&
             get('dialog[open] .actions').textContent.includes('Save and quit') && doc.activeElement === stay,
             'System opens the quit confirmation with Stay here focused')
       stay.click()
@@ -737,14 +737,14 @@ frame.onload = async () => {
       bay.go('system_panel',true)
       get('[data-act="systemTab:2"]').click()
       get('[data-pick=lockProvider]').click()
-      Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Landside').click()
-      check(get('[data-pick=lockProvider]').textContent.trim()==='Landside', 'Power selects the Landside locker')
+      Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Nooken').click()
+      check(get('[data-pick=lockProvider]').textContent.trim()==='Nooken', 'Power selects the Nooken locker')
       get('[data-act="previewSession:lock"]').click()
       check(offlineAsset(get('dialog[open] .native-lock-preview img').src) &&
             get('dialog[open] .native-lock-field').getAttribute('aria-label')==='Password field' &&
             !get('dialog[open] .native-lock-preview').textContent.trim() &&
             !doc.querySelector('dialog[open] input'), 'The offline lock preview shows only the illustration and blank password field')
-      get('[data-act=closePuffinLockPreview]').click()
+      get('[data-act=closeNookenLockPreview]').click()
       bay.go('guide-hud',true)
       get('#content [data-do="trial_apps"]').click()
       check(get('#notice').textContent.includes('For the full version, run on Linux.'), 'Trial app action shows the Linux notice')
@@ -769,7 +769,7 @@ frame.onload = async () => {
       check(get('.game-update [role=status]').textContent.includes('temporary island'), 'The candidate boots with a temporary island')
       win.tickGameUpdateSample()
       get('[data-act=restartGameUpdate]').click()
-      check(get('#modalTitle').textContent === 'Restart Landside?', 'An update asks before restarting')
+      check(get('#modalTitle').textContent === 'Restart Nooken?', 'An update asks before restarting')
       keydown(doc.activeElement, 'Escape')
       check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0],
             'Esc returns to the ready update')
@@ -995,7 +995,7 @@ frame.onload = async () => {
         const bootBounds=install.getBoundingClientRect()
         const perch=get('.setup-mark').getBoundingClientRect()
         check(perch.top >= 0 && perch.top<bootBounds.top && perch.bottom>bootBounds.top && perch.left>bootBounds.left,
-              'The Landside mark sits on the top rim of the setup frame')
+              'The Nooken mark sits on the top rim of the setup frame')
         check(doc.activeElement === get('[data-install-mode=alongside]') && bootBounds.left >= 0 &&
               bootBounds.right <= width && bootBounds.bottom <= height, 'Linux setup fits and focuses Alongside at '+width)
         const firstMode=get('[data-install-mode=alongside]').getBoundingClientRect()
@@ -1009,6 +1009,9 @@ frame.onload = async () => {
         get('[data-act=installContinue]').click()
         async function waitForSetupTour(){
           check(doc.body.dataset.view==='loading' && get('.launch-sample'), 'Setup shows loading before the tutorial')
+          const logo=get('.launch-logo[alt="Nooken"]')
+          await logo.decode()
+          check(logo.naturalWidth>0,'The offline loading view renders the Nooken wordmark')
           const until=Date.now()+10000
           while(doc.body.dataset.view==='loading'&&Date.now()<until)
             await new Promise(resolve=>setTimeout(resolve,50))
@@ -2203,7 +2206,7 @@ frame.onload = async () => {
           'The island action stays at the trailing edge outside the form scroll area')
     press('clearTravelName')
     check(doc.activeElement === regionName && !regionName.value, 'Clear island name returns focus to the empty input')
-    input(field,'  Landside  ')
+    input(field,'  Nooken  ')
     press('saveRegion')
     check(get(field).getAttribute('aria-invalid') === 'true' && !get('#travel-error').hidden, 'Reject duplicate island names inline')
     input(field,'Driftwood & Moss')
@@ -2339,7 +2342,7 @@ frame.onload = async () => {
         const watchRow=get('[data-go="watch_settings"].plugin-row')
         const fullWidth=watchRow.getBoundingClientRect().width
         check(alignedWithSearch(pluginSearch,watchRow), 'Plugin rows align with the search field at '+width)
-        input(pluginSearch,'Landside Watch')
+        input(pluginSearch,'Nooken Watch')
         check(alignedWithSearch(pluginSearch,watchRow) && Math.abs(fullWidth-watchRow.getBoundingClientRect().width)<1,
               'Filtering plugins preserves row alignment at '+width)
         for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
@@ -2603,7 +2606,7 @@ frame.onload = async () => {
         }
         if (!doc.querySelector('.held-slot button')) get('.inventory-row [data-act^="equip:"]').click()
         const notice = get('#notice')
-        win.toast('package.json   ·   Landside   ·   Ctrl + Z')
+        win.toast('package.json   ·   Nooken   ·   Ctrl + Z')
         const placed = notice.getBoundingClientRect()
         const held = get('.held-slot button').getBoundingClientRect()
         const pockets = get('.inventory-row').getBoundingClientRect()

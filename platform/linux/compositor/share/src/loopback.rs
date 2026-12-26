@@ -231,7 +231,7 @@ fn consume(socket: OwnedFd, node: u32, mut input: UnixStream) -> Vec<Sample> {
 #[test]
 fn reject_invalid_requests_before_trying_to_reach_a_server() {
     let root = tempfile::tempdir().unwrap();
-    let helper = env!("CARGO_BIN_EXE_puffin-share");
+    let helper = env!("CARGO_BIN_EXE_nooken-share");
     for arguments in [&["1"][..], &["1", "1", "1"], &["-1", "1"], &["large", "1"], &["8192", "2049"]] {
         let result = private(helper, root.path()).args(arguments).output().unwrap();
         assert_eq!(result.status.code(), Some(2));
@@ -252,7 +252,7 @@ fn start_producer(root: &Path) -> (Process, UnixStream, u32) {
     let (reply, output) = UnixStream::pair().unwrap();
     reply.set_read_timeout(Some(DEADLINE)).unwrap();
     let producer = Process(
-        private(env!("CARGO_BIN_EXE_puffin-share"), root)
+        private(env!("CARGO_BIN_EXE_nooken-share"), root)
             .args([SIZE.width.to_string(), SIZE.height.to_string()])
             .stdin(Stdio::from(OwnedFd::from(frames)))
             .stdout(Stdio::from(OwnedFd::from(output)))

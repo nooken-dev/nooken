@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch the provider's own sign-in and give the tutorial chat Landside tools."""
+"""Launch the provider's own sign-in and give the tutorial chat Nooken tools."""
 import argparse
 import importlib.util
 import json
@@ -128,7 +128,7 @@ def sign_in_status(binary, provider):
 def chat_args(provider, work):
     server = str(Path(__file__).resolve().parents[1] / "mcp/launch.sh")
     command = ["/bin/bash", server]
-    name = "puffin_lesson"
+    name = "nooken_lesson"
     if provider == "codex":
         return [
             "-c", f"mcp_servers.{name}.command={json.dumps(command[0])}",
@@ -202,17 +202,17 @@ def main():
         report(sign_in_status(binary, options.provider) if binary else "install_failed")
         return
     if not binary:
-        print("Install this agent for your Linux user, then check again in Landside.")
+        print("Install this agent for your Linux user, then check again in Nooken.")
         return
     # The first chat only needs the island. Keep it away from project files
     # and bring in the game connector for this one launch.
     with tempfile.TemporaryDirectory(prefix="puffin-lesson-") as folder:
         work = Path(folder)
         if options.action == "signin":
-            print("Follow your provider’s sign-in instructions, then return to Landside.", flush=True)
+            print("Follow your provider’s sign-in instructions, then return to Nooken.", flush=True)
             subprocess.run([binary, *SIGN_IN[options.provider]], cwd=work, check=False)
             return
-        print("Landside’s tools are connected here. Type or paste a request and send it.", flush=True)
+        print("Nooken’s tools are connected here. Type or paste a request and send it.", flush=True)
         subprocess.run([binary, *chat_args(options.provider, work)], cwd=work, check=False)
 
 

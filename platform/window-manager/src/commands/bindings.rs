@@ -11,7 +11,7 @@ use super::{Chord, Commands, KeyLocation, Mask, MouseButton, Slot, order, pointe
 /// One keyboard and mouse seat per main desktop.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideDesktopCommands {
+struct NookenDesktopCommands {
     /// Physical input state survives window changes, but never a seat reset.
     seat: Commands,
 }
@@ -82,7 +82,7 @@ impl Command {
 }
 
 #[godot_api]
-impl LandsideDesktopCommands {
+impl NookenDesktopCommands {
     /// File and screen pickers explicitly abandon all active input claims.
     #[func]
     fn reset(&mut self) {

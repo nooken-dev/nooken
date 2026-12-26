@@ -35,7 +35,7 @@ func _run() -> void:
 		if failures.is_empty():
 			await _benchmark()
 	bay.free()
-	print("Landside scenery failures = ",failures.size())
+	print("Nooken scenery failures = ",failures.size())
 	quit(1 if failures else 0)
 
 

@@ -3,11 +3,11 @@
 use std::io;
 use std::path::Path;
 
-use puffin_outputs::{Request, connector, exchange};
+use nooken_outputs::{Request, connector, exchange};
 use serde::{Deserialize, Serialize};
 
 /// The installed dedicated desktop rules and companion windows share this prefix.
-const DOCK_TITLE: &str = "Puffin Bay workspace · ";
+const DOCK_TITLE: &str = "Nooken workspace · ";
 
 /// Absolute position and dimensions reported by Sway, including negative monitor origins.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -221,7 +221,9 @@ impl Node {
             .as_deref()
             .filter(|name| !name.is_empty())
             .or_else(|| self.window_properties.as_ref()?.class.as_deref().filter(|name| !name.is_empty()))?;
-        let companion = self.name.as_deref().is_some_and(|title| title.starts_with(DOCK_TITLE));
+        let companion = self.name.as_deref().is_some_and(|title| {
+            title.starts_with(DOCK_TITLE) || title.starts_with("Puffin Bay workspace · ")
+        });
         let owner = match (application, companion) {
             ("GameOS", true) => Owner::Companion,
             ("GameOS", false) => Owner::Game,

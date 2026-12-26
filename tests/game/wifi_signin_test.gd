@@ -4,7 +4,7 @@ extends "res://qa/ui_test.gd"
 const PROBE := "http://neverssl.com"
 const WIFI := {"available":true, "powered":true, "networks":[
     {"id":"hotel", "name":"Harbor Hotel Guest", "connected":true, "signal":88},
-    {"id":"home", "name":"Landside", "saved":true, "secure":true, "security":"WPA2", "signal":71},
+    {"id":"home", "name":"Nooken", "saved":true, "secure":true, "security":"WPA2", "signal":71},
 ]}
 var signin
 var answer_to := Callable()

@@ -14,16 +14,16 @@ static func tile_size() -> Vector2:
 
 
 static func split_axis(room: Rect2, count: int) -> int:
-    return ClassDB.class_call_static(&"LandsideGrid", &"split_axis", room, count)
+    return ClassDB.class_call_static(&"NookenGrid", &"split_axis", room, count)
 
 
 static func split_ratio(room: Rect2, count: int, point: Vector2, gap: float = 10.) -> float:
-    return ClassDB.class_call_static(&"LandsideGrid", &"split_ratio", room, count, point, gap, tile_size())
+    return ClassDB.class_call_static(&"NookenGrid", &"split_ratio", room, count, point, gap, tile_size())
 
 
 static func tiles(room: Rect2, ids: Array[int], gap: float = 10., ratio: float = .5) -> Dictionary:
-    return ClassDB.class_call_static(&"LandsideGrid", &"tiles", room, ids, gap, ratio, tile_size())
+    return ClassDB.class_call_static(&"NookenGrid", &"tiles", room, ids, gap, ratio, tile_size())
 
 
 static func snap(room: Rect2, point: Vector2, distance: float = 24., gap: float = 10.) -> Rect2:
-    return ClassDB.class_call_static(&"LandsideGrid", &"snap", room, point, distance, gap, tile_size())
+    return ClassDB.class_call_static(&"NookenGrid", &"snap", room, point, distance, gap, tile_size())

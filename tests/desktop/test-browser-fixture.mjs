@@ -211,7 +211,7 @@ export async function withBrowserFixture(run, { browser = 'chrome', compact = fa
   const root = path.join(output, randomUUID())
   await mkdir(root)
   const token = randomUUID()
-  const title = 'Puffin QA ' + token
+  const title = 'Nooken QA ' + token
   const testFile = path.join(root, 'desk.html')
   const url = pathToFileURL(testFile).href
   const channel = path.join(root, 'channel')
@@ -250,11 +250,11 @@ export async function withBrowserFixture(run, { browser = 'chrome', compact = fa
       throw Error('Unexpected browser profile.')
     verified = true
     const env = Object.freeze({
-      PUFFIN_QA_T3_PID: String(child.pid),
-      PUFFIN_QA_T3_EXE: exe,
-      PUFFIN_QA_T3_DIR: channel,
-      PUFFIN_QA_T3_TOKEN: token,
-      PUFFIN_QA_APP: browser,
+      NOOKEN_QA_T3_PID: String(child.pid),
+      NOOKEN_QA_T3_EXE: exe,
+      NOOKEN_QA_T3_DIR: channel,
+      NOOKEN_QA_T3_TOKEN: token,
+      NOOKEN_QA_APP: browser,
     })
     native = probe(root, {
       ...environment,
@@ -466,8 +466,8 @@ async function makeDriver({ channel, token, title, url, call, native, child, cdp
   }
 }
 async function verify({ env, initial, command, state }) {
-  assert.equal(initial.pid, Number(env.PUFFIN_QA_T3_PID))
-  assert.equal(initial.title, 'Puffin QA ' + env.PUFFIN_QA_T3_TOKEN)
+  assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
+  assert.equal(initial.title, 'Nooken QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.hwnd > 0 && initial.visible && !initial.minimized && !initial.maximized)
   assert.ok(initial.bounds.x >= 10800 && initial.client.width > 300 && initial.client.height > 240)
   assert.ok(initial.offline && !initial.focused)
@@ -477,13 +477,13 @@ async function verify({ env, initial, command, state }) {
     assert.ok(Number.isInteger(point.y) && point.y > 0 && point.y < initial.client.height)
   }
   assert.ok(initial.clickPoint.y > initial.draftPoint.y)
-  const request = path.join(env.PUFFIN_QA_T3_DIR, 'request.json')
+  const request = path.join(env.NOOKEN_QA_T3_DIR, 'request.json')
   await writeFile(request, JSON.stringify({ id: 1, op: 'close', token: randomUUID() }))
   await delay(160)
   assert.equal((await state()).id, 0)
   await writeFile(
     request,
-    JSON.stringify({ id: 2, op: 'type', text: 'Tide pool', token: env.PUFFIN_QA_T3_TOKEN })
+    JSON.stringify({ id: 2, op: 'type', text: 'Tide pool', token: env.NOOKEN_QA_T3_TOKEN })
   )
   await waitFor(async () => (await state()).id === 2, 'the file protocol')
   const note = 'Tide pool · 北岸'

@@ -90,13 +90,13 @@ fn observe(entry: &VarDictionary) -> Option<Observation> {
 /// A separate plan allows launch callbacks to query saved profiles or capture a new list.
 #[derive(GodotClass)]
 #[class(no_init, base = RefCounted)]
-struct LandsideWindowResume {
+struct NookenWindowResume {
     /// Private to this resume invocation and released after its final focus decision.
     plan: Resume,
 }
 
 #[godot_api]
-impl LandsideWindowResume {
+impl NookenWindowResume {
     /// Launch exact instances in the background without activating their pages individually.
     #[func]
     fn next_launch(&mut self) -> VarDictionary {
@@ -136,13 +136,13 @@ impl LandsideWindowResume {
 /// Live session history shared by capture, resume and save-and-close commands.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideWindowSession {
+struct NookenWindowSession {
     /// Tracks only prior observations and outstanding close requests.
     state: Sessions,
 }
 
 #[godot_api]
-impl LandsideWindowSession {
+impl NookenWindowSession {
     /// Plan one launch using windows already restricted to the destination computer.
     #[func]
     #[expect(
@@ -235,9 +235,9 @@ impl LandsideWindowSession {
         clippy::needless_pass_by_value,
         reason = "Godot #[func] receives owned Dictionary and String handles"
     )]
-    fn resume(records: VarDictionary, owner: GString) -> Gd<LandsideWindowResume> {
+    fn resume(records: VarDictionary, owner: GString) -> Gd<NookenWindowResume> {
         let windows = saved(&records, &owner.to_string()).unwrap_or_default();
-        Gd::from_object(LandsideWindowResume {
+        Gd::from_object(NookenWindowResume {
             plan: Resume::new(windows),
         })
     }

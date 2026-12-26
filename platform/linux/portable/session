@@ -3,28 +3,28 @@
 set -euo pipefail
 
 player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable-login/login-player") || {
-    echo 'Run Landside with --add-login-session from this account first.' >&2
+    echo 'Run Nooken with --add-login-session from this account first.' >&2
     exit 1
 }
 [[ $EUID != 0 && $player == */puffin-bay-portable-login/Puffin-Bay.run && -x $player ]]
 export XDG_DATA_HOME="${player%/puffin-bay-portable-login/Puffin-Bay.run}"
 
 if [[ ${1:-} == play ]]; then
-    [[ ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable && -S ${SWAYSOCK:-} ]]
+    [[ ( ${XDG_CURRENT_DESKTOP:-} == NookenPortable || ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ) && -S ${SWAYSOCK:-} ]]
     source "$(dirname -- "${BASH_SOURCE[0]}")/graphical-session"
     lock='/usr/bin/swaylock -f --color 123031'
     /usr/bin/swayidle -w lock "$lock" before-sleep "$lock" timeout 600 "$lock" &
     idle=$!
     cleanup() {
         kill "$idle" 2>/dev/null || true
-        landside_session_stop
+        nooken_session_stop
         /usr/bin/swaymsg -s "$SWAYSOCK" exit >/dev/null 2>&1 || true
     }
     trap cleanup EXIT
-    landside_session_start || echo 'Landside could not start graphical services.' >&2
+    nooken_session_start || echo 'Nooken could not start graphical services.' >&2
     "$player"
 else
-    export XDG_CURRENT_DESKTOP=PuffinBayPortable XDG_SESSION_DESKTOP=PuffinBayPortable
+    export XDG_CURRENT_DESKTOP=NookenPortable XDG_SESSION_DESKTOP=NookenPortable
     export XDG_SESSION_TYPE=wayland
     unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
     args=(-c /usr/local/libexec/puffin-bay-portable/sway.conf)

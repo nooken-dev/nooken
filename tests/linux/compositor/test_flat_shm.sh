@@ -2,7 +2,7 @@
 # Exercise both sides of a private Wayland socketpair without a desktop or graphics device.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../../platform/linux/compositor"
-unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY PUFFIN_PACING_FEEDBACK PUFFIN_PACING_SAMPLE
+unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY NOOKEN_PACING_FEEDBACK NOOKEN_PACING_SAMPLE
 ulimit -c 0
 
 toolchain=()
@@ -23,7 +23,7 @@ executable=$(cargo "${toolchain[@]}" test --locked --lib --no-default-features -
     --message-format=json-render-diagnostics "${target[@]}" | python3 -c '
 import json, sys
 tests = [event["executable"] for event in map(json.loads, sys.stdin)
-         if event.get("executable") and event["target"]["name"] == "puffin_wayland"]
+         if event.get("executable") and event["target"]["name"] == "nooken_wayland"]
 if len(tests) != 1:
     sys.exit("expected one compositor test executable")
 print(tests[0])
@@ -41,7 +41,7 @@ timeout 20s "$executable" presenter::
 
 # Drive both presentation feedback outcomes without changing another test's environment.
 case_name=presenter::tests::the_private_queue_never_dispatches_the_engine_and_retries_static_cursor_writes
-feedback=$(PUFFIN_PACING_FEEDBACK=1 PUFFIN_PACING_SAMPLE=1 timeout 20s "$executable" --exact "$case_name" --nocapture 2>&1)
+feedback=$(NOOKEN_PACING_FEEDBACK=1 NOOKEN_PACING_SAMPLE=1 timeout 20s "$executable" --exact "$case_name" --nocapture 2>&1)
 for record in 'APP_CLOCK 1' 'APP_PRESENT 1000000002 1' 'APP_PRESENT 0 0' 'APP_DAMAGE 787 1406'; do
     if ! grep -Fxq "$record" <<<"$feedback"; then
         printf 'Missing host timing record %s\n%s\n' "$record" "$feedback" >&2

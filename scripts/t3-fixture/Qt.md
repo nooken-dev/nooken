@@ -6,7 +6,7 @@ Run `node tests/desktop/test-qt-fixture.mjs` on Windows x64, then repeat with `-
 
 The driver needs Node.js, `uv.exe` on PATH and an existing uv-managed x64 CPython 3.13. It asks uv for that interpreter offline. It copies the actual GUI executable and runtime libraries into `target/qt-fixture/<uuid>/runtime` so the child PID and window owner match. Python runs isolated with user site packages and bytecode writes disabled.
 
-Each run stages the two pinned official PySide6 Essentials and Shiboken6 wheels into a private package directory. The driver tries the private `target/qt-fixture/uv-cache` offline first. A cold cache can take several minutes to fill from PyPI. The wheel hashes are checked against [qt-requirements.txt](qt-requirements.txt). Set `PUFFIN_QA_QT_OFFLINE=1` to prohibit downloads altogether. The window itself has no networking functionality.
+Each run stages the two pinned official PySide6 Essentials and Shiboken6 wheels into a private package directory. The driver tries the private `target/qt-fixture/uv-cache` offline first. A cold cache can take several minutes to fill from PyPI. The wheel hashes are checked against [qt-requirements.txt](qt-requirements.txt). Set `NOOKEN_QA_QT_OFFLINE=1` to prohibit downloads altogether. The window itself has no networking functionality.
 
 Normal exits and exceptions remove the per-run directory and keep the dependency cache. If the driver is forcibly terminated, the Qt fixture exits on lease expiry. Its disposable files may remain in `target`.
 
@@ -27,14 +27,14 @@ await withQtFixture(
 )
 ```
 
-`PUFFIN_QA_APP=wechat` selects the debug compatibility route. Match the exact process and window with `PUFFIN_QA_T3_PID`, `PUFFIN_QA_T3_EXE` and title `Puffin QA <PUFFIN_QA_T3_TOKEN>`. The executable lives at `target/qt-fixture/<uuid>/runtime/pythonw.exe`. The snapshot also includes the actual `qt` version, `className`, `topLevel` and `resizable`.
+`NOOKEN_QA_APP=wechat` selects the debug compatibility route. Match the exact process and window with `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE` and title `Nooken QA <NOOKEN_QA_T3_TOKEN>`. The executable lives at `target/qt-fixture/<uuid>/runtime/pythonw.exe`. The snapshot also includes the actual `qt` version, `className`, `topLevel` and `resizable`.
 
 ## Commands
 
-Use one command at a time across both drivers. The integration child follows the [Electron file protocol](README.md#file-commands). Write UTF-8 `request.json` inside `PUFFIN_QA_T3_DIR`. Include the token and a fresh positive integer `id` below one million. Wait for `state.json` with that ID and check `ok` and `error`.
+Use one command at a time across both drivers. The integration child follows the [Electron file protocol](README.md#file-commands). Write UTF-8 `request.json` inside `NOOKEN_QA_T3_DIR`. Include the token and a fresh positive integer `id` below one million. Wait for `state.json` with that ID and check `ok` and `error`.
 
 ```json
-{ "token": "<PUFFIN_QA_T3_TOKEN>", "id": 1, "op": "type", "text": "Pier notes" }
+{ "token": "<NOOKEN_QA_T3_TOKEN>", "id": 1, "op": "type", "text": "Pier notes" }
 ```
 
 - `ping` refreshes state.

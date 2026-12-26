@@ -10,14 +10,14 @@ func settle(mode: int) -> void:
     check(root.mode == mode, "Compositor accepted mode %d" % mode)
 
 func exercise() -> void:
-    var path := OS.get_environment("PUFFIN_WAYLAND_QA")
+    var path := OS.get_environment("NOOKEN_WAYLAND_QA")
     if not OS.is_debug_build() or not path.is_absolute_path() or not path.get_file().begins_with("wayland-check.") \
             or DisplayServer.get_name() != "Wayland" or DirAccess.dir_exists_absolute(path.path_join("island")):
         quit(2)
         return
     await boot(path.path_join("island"))
     var options = game.modules.options
-    var wslg := OS.get_environment("PUFFIN_WSLG") == "1"
+    var wslg := OS.get_environment("NOOKEN_WSLG") == "1"
     # Tiling compositors can report maximized for a window they manage.
     var initial := root.mode
     check(initial in [Window.MODE_MAXIMIZED,Window.MODE_WINDOWED], "Start with a managed window")

@@ -34,17 +34,17 @@ class WaylandEngine(unittest.TestCase):
         ).stdout.rstrip()
 
     def package(self):
-        self.shell('landside_package_engine "$2" "$3"')
+        self.shell('nooken_package_engine "$2" "$3"')
 
     def choose(self, **variables):
-        return self.shell('landside_choose_engine "$2" "$3"', **variables)
+        return self.shell('nooken_choose_engine "$2" "$3"', **variables)
 
     def features(self, engine):
         # A parent process may still have the flags of a previous launch.
         return self.shell("""
-            export PUFFIN_CURSOR_FD_FIXED=1 PUFFIN_WAYLAND_DISPLAYS=1 PUFFIN_WAYLAND_RETARGET=1
-            landside_export_engine_features "$GODOT"
-            echo "${PUFFIN_CURSOR_FD_FIXED-0}${PUFFIN_WAYLAND_DISPLAYS-0}${PUFFIN_WAYLAND_RETARGET-0}"
+            export NOOKEN_CURSOR_FD_FIXED=1 NOOKEN_WAYLAND_DISPLAYS=1 NOOKEN_WAYLAND_RETARGET=1
+            nooken_export_engine_features "$GODOT"
+            echo "${NOOKEN_CURSOR_FD_FIXED-0}${NOOKEN_WAYLAND_DISPLAYS-0}${NOOKEN_WAYLAND_RETARGET-0}"
         """, GODOT=engine)
 
     def test_release_includes_verified_markers_and_installed_symlinks_find_them(self):
@@ -107,7 +107,7 @@ class WaylandEngine(unittest.TestCase):
         fallback.parent.mkdir()
         fallback.symlink_to(self.cached)
         wrapper = HELPER.parents[2] / "platform/linux/desktop/start-player"
-        environment = {"PUFFIN_PLAYER_HOME": self.root, "HOME": self.root, "PATH": os.defpath}
+        environment = {"NOOKEN_PLAYER_HOME": self.root, "HOME": self.root, "PATH": os.defpath}
         result = subprocess.check_output(["bash", wrapper], env=environment, text=True)
         self.assertEqual(result, f" {fallback}\n")
         result = subprocess.check_output(["bash", wrapper], env=environment | {"GODOT": "/chosen"}, text=True)

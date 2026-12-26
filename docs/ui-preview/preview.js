@@ -78,7 +78,7 @@ const limits=['Automatic','30 FPS','60 FPS','90 FPS','120 FPS','144 FPS','165 FP
 const fps=()=>'<div class="row"><h3>Frame rate limit</h3><button class="field" aria-label="Frame rate limit, '+limits[values.fps]+'" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox" data-do="fps">'+limits[values.fps]+icon('down')+'</button></div>'
 const mock=t=>note(t||'These example settings only last until you reload the preview.')
 function connectionStatus(key) {
-  if (key === 'wifi') return values.wifi ? title('Landside') + '<p>Connected · Sample network</p>' : '<p>Wi-Fi is off.</p>'
+  if (key === 'wifi') return values.wifi ? title('Nooken') + '<p>Connected · Sample network</p>' : '<p>Wi-Fi is off.</p>'
   return values.bluetooth ? title('Cove headphones') + '<p>Paired · Sample device</p>' : '<p>Bluetooth is off.</p>'
 }
 const connectionExample=(key,label,help)=>block(toggle(key,label,help))+
@@ -112,6 +112,7 @@ body.classList.toggle('night',time===2);body.classList.toggle('sunset',time===1)
 $('#sky').className='light '+['clear','rain','snow'][values.weather]
 const dark=values.theme===0||values.theme===2&&systemDark.matches
 body.classList.toggle('dark',dark);body.classList.toggle('reduce',values.motion)
+body.dataset.accent=gameData.settingChoices.accent.ids[values.accent]??'yellow'
 syncInterface()
 $('#theme').innerHTML=icon(dark?'sun':'moon')+'<span>'+(dark?'Light':'Dark')+'</span>'
 $('#theme').setAttribute('aria-label',dark?'Switch to light appearance':'Switch to dark appearance')
@@ -225,15 +226,15 @@ function dialog(type, release){
   const accept=language?act('Save and reload','applyLanguage:'+release,'','primary'):
     update?action('Save and restart','restart_game','','primary'):action(quitLabel,'island','','danger')
   const choices=action('Stay here','cancel','','cancel')+accept
-  const message=update?'Landside will save your island and open '+release.version+'. Save any work in your open apps first.':
-    language?'Landside will save and reload your island to apply the language. Save any work in your open apps first.':
+  const message=update?'Nooken will save your island and open '+release.version+'. Save any work in your open apps first.':
+    language?'Nooken will save and reload your island to apply the language. Save any work in your open apps first.':
     values.portableTrial?portableTrialWarning:'Your island saves automatically.'
-  const title=language?'Change language?':update?'Restart Landside?':'Leave Landside?'
+  const title=language?'Change language?':update?'Restart Nooken?':'Leave Nooken?'
   openDialog(title,'<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
   const header=modal.querySelector('.strip'),copy=document.createElement('div')
   copy.append(header.querySelector('#modalTitle'),modal.querySelector('.quit-copy'))
-  header.innerHTML='<img class="quit-mark" alt="" src="'+gameData.landsideMark+'">'
+  header.innerHTML='<img class="quit-mark" alt="" src="'+gameData.nookenMark+'">'
   header.append(copy)
   modal.style.zoom=bay.nativeCanvasScale()||1
   if(update)modal.querySelector('[data-do=restart_game]').onclick=()=>{

@@ -12,9 +12,9 @@ SELECTION := --no-default-features --features "$(FEATURES)"
 XDG_SHELL := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml
 
 .PHONY: all prepare force check check-clipboard check-resize check-scroll check-windows
-all: $(OUT)/libpuffin_wayland.so
+all: $(OUT)/libnooken_wayland.so
 ifeq ($(SHARE),1)
-all: $(OUT)/puffin-share
+all: $(OUT)/nooken-share
 endif
 
 prepare:
@@ -31,14 +31,14 @@ define publish
 	fi
 endef
 
-$(OUT)/libpuffin_wayland.so: prepare
+$(OUT)/libnooken_wayland.so: prepare
 	$(BUILD) $(SELECTION)
 	# Borrowed engine handles must go through the same shared Wayland client.
 	nm -D --undefined-only "$(ARTIFACTS)/release/$(@F)" | grep -Eq ' U wl_proxy_create_wrapper(@|$$)'
 	$(publish)
 
 # Keep PipeWire and its build dependencies out of the compositor library.
-$(OUT)/puffin-share: force
+$(OUT)/nooken-share: force
 	$(BUILD) --manifest-path share/Cargo.toml
 	$(publish)
 
@@ -61,15 +61,15 @@ ifeq ($(SHARE),1)
 	$(CARGO) test --locked --target-dir "$(ARTIFACTS)" --manifest-path share/Cargo.toml
 endif
 
-check-clipboard: $(OUT)/libpuffin_wayland.so
+check-clipboard: $(OUT)/libnooken_wayland.so
 	$(CARGO) test --locked --target-dir "$(ARTIFACTS)" $(SELECTION) --lib clipboard::
 	/usr/bin/python3 -B $(TESTS)/test_clipboard.py "$<" $(CLIPBOARD_TEST_ARGS)
 
-check-resize: $(OUT)/libpuffin_wayland.so $(OUT)/test_resize_client
+check-resize: $(OUT)/libnooken_wayland.so $(OUT)/test_resize_client
 	/usr/bin/python3 -B $(TESTS)/test_wayland.py --resize-client "$<" "$(OUT)/test_resize_client"
 
 check-windows: check-resize
-	/usr/bin/python3 -B $(TESTS)/test_windows.py "$(OUT)/libpuffin_wayland.so" $(WINDOW_TEST_ARGS)
+	/usr/bin/python3 -B $(TESTS)/test_windows.py "$(OUT)/libnooken_wayland.so" $(WINDOW_TEST_ARGS)
 
-check-scroll: $(OUT)/libpuffin_wayland.so
+check-scroll: $(OUT)/libnooken_wayland.so
 	/usr/bin/python3 -B $(TESTS)/test_scroll.py "$<"

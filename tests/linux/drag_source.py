@@ -9,7 +9,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gtk
 
-root = Path(os.environ["PUFFIN_WORKSPACE_QA"])
+root = Path(os.environ["NOOKEN_WORKSPACE_QA"])
 assert root.is_absolute() and root.name.startswith("workspace.")
 files = [root / "Bay + snow #1 雪.mp4", root / "Pier.md"]
 assert files[0].is_file()

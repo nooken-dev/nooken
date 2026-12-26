@@ -129,7 +129,7 @@ fn format_html(items: &[Value]) -> Result<String, String> {
 
     rows.sort_by_key(|r| r.0);
 
-    let mut doc="<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Landside</TITLE>\n<H1>Landside</H1>\n<DL><p>\n".to_owned();
+    let mut doc="<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Nooken</TITLE>\n<H1>Nooken</H1>\n<DL><p>\n".to_owned();
     let mut opened: Vec<&str> = vec![];
 
     for (collection, title, link) in rows {

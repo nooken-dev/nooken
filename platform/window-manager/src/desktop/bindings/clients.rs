@@ -9,7 +9,7 @@ use godot::builtin::{AnyArray, GString, VarArray, VarDictionary, vdict};
 use godot::meta::ToGodot;
 use godot::prelude::godot_api;
 
-use super::{LandsideDesktop, Slot};
+use super::{NookenDesktop, Slot};
 use crate::placement::instance;
 
 /// Read optional broker metadata without coercing numbers into process tokens.
@@ -53,7 +53,7 @@ impl Start {
 }
 
 #[godot_api(secondary)]
-impl LandsideDesktop {
+impl NookenDesktop {
     /// Include detached clients and exclude picture-in-picture overlays from normal launch targets.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives owned container handles")]

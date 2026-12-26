@@ -34,7 +34,7 @@ from window_management import digest, run_game
 SCENARIO = Path(__file__).resolve().parents[1] / "game/window_layout_benchmark.gd"
 ADAPTERS = ("desktop/window_layout.gd", "desktop/dwindle.gd", "desktop/scrolling_tiles.gd")
 MODES = ("grid", "dwindle", "scrolling")
-NATIVE = ["LandsideGrid", "LandsideDwindle", "LandsideScrolling"]
+NATIVE = ["NookenGrid", "NookenDwindle", "NookenScrolling"]
 
 
 def project(path):
@@ -54,16 +54,16 @@ def prepare(source, workspace):
     shutil.copytree(source, island, ignore=shutil.ignore_patterns("game.local.toml"))
     (island / "qa").mkdir(exist_ok=True)
     shutil.copyfile(SCENARIO, island / "qa" / SCENARIO.name)
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("PUFFIN_")}
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("NOOKEN_")}
     for key, folder in (
         ("HOME", "home"), ("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"),
         ("XDG_CACHE_HOME", "cache"), ("XDG_STATE_HOME", "state"), ("XDG_RUNTIME_DIR", "run"),
-        ("PUFFIN_QA_PROFILES", "profiles"),
+        ("NOOKEN_QA_PROFILES", "profiles"),
     ):
         directory = workspace / folder
         directory.mkdir(mode=0o700)
         environment[key] = str(directory)
-    environment.update(LANG="C.UTF-8", LC_ALL="C.UTF-8", PUFFIN_GAME_CONFIG=str(workspace / "game.local.toml"))
+    environment.update(LANG="C.UTF-8", LC_ALL="C.UTF-8", NOOKEN_GAME_CONFIG=str(workspace / "game.local.toml"))
     return island, environment
 
 

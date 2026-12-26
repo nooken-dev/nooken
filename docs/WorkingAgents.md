@@ -21,9 +21,9 @@ Select one character for a fixed appearance or several for a random pick when a 
 
 ## Claude Code
 
-Choose **Claude Code** in the Linux launcher or select it from **F8** on Linux or macOS. It opens an interactive terminal using the installed CLI and the selected project's folder. Use Claude Code's own session picker to resume work. Configure and sign in to Claude Code under the OS account that runs Landside. In WSL, use the Linux account.
+Choose **Claude Code** in the Linux launcher or select it from **F8** on Linux or macOS. It opens an interactive terminal using the installed CLI and the selected project's folder. Use Claude Code's own session picker to resume work. Configure and sign in to Claude Code under the OS account that runs Nooken. In WSL, use the Linux account.
 
-Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/docs/en/hooks) for the current launch. They report activity names and short-lived worker identifiers. Prompts, tool arguments, file paths and replies stay out of the island’s activity feed. Set `PUFFIN_CLAUDE_EVENTS=0` before starting the game to disable these hooks. The CLI also runs if Python 3 is unavailable or a policy blocks hooks, with no visitor updates. On Mac, the native desktop option opens Terminal directly, without tracking its activity.
+Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/docs/en/hooks) for the current launch. They report activity names and short-lived worker identifiers. Prompts, tool arguments, file paths and replies stay out of the island’s activity feed. Set `NOOKEN_CLAUDE_EVENTS=0` before starting the game to disable these hooks. The CLI also runs if Python 3 is unavailable or a policy blocks hooks, with no visitor updates. On Mac, the native desktop option opens Terminal directly, without tracking its activity.
 
 ## Manage a visit
 
@@ -35,7 +35,7 @@ When you go inside, a visitor following you knocks and rings the bell. Choose **
 
 Click a visitor or their label to see just that agent’s window. It opens centered at up to 80% of the workspace width. The title-bar maximize button expands it when you need more room. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
 
-Subagents leave automatically when their turns end. A finished root agent waits with **Done** on its bubble. Landside counts a reply as seen after you view its conversation for about half a second. Root agents say goodbye when you leave the conversation after reading. A follow-up keeps the same visitor, even if the goodbye has started.
+Subagents leave automatically when their turns end. A finished root agent waits with **Done** on its bubble. Nooken counts a reply as seen after you view its conversation for about half a second. Root agents say goodbye when you leave the conversation after reading. A follow-up keeps the same visitor, even if the goodbye has started.
 
 Right-click a visitor or their label for these controls.
 
@@ -50,7 +50,7 @@ Right-click a visitor or their label for these controls.
 
 To watch T3 Code research something, ask it to **use its built-in preview browser**. Minimize T3 Code or press **Esc** to return to the island. The rabbit sits down and raises a paw when the first live page arrives. The glass follows the controlled page, including scrolling and video. A small pointer and a pulsing ring mark moves and clicks reported by T3. The paw gestures are animation only. A search that returns text alone keeps the worker typing with the chair packed.
 
-Everyone looking at the island can see the projected page. The managed Linux T3 app shares only the agent-controlled browser guest of a matching live thread. Switching away from the guest, taking manual control, a pending question or the end of the turn clears the image. To keep the rabbit but disable this automatic projection, set `PUFFIN_T3_PREVIEW=0` before starting the game.
+Everyone looking at the island can see the projected page. The managed Linux T3 app shares only the agent-controlled browser guest of a matching live thread. Switching away from the guest, taking manual control, a pending question or the end of the turn clears the image. To keep the rabbit but disable this automatic projection, set `NOOKEN_T3_PREVIEW=0` before starting the game.
 
 Other agents can [link a dedicated Chrome or Firefox window](../platform/linux/mcp/README.md#report-a-job) on their Linux desk. The linked window stays visible on the hologram when you switch focus. Minimizing or closing that browser, unlinking it or ending the job clears the image. The glass is view-only. Interact with the page in its browser.
 
@@ -61,7 +61,7 @@ Automatic capture is specific to the local Electron build pinned by `platform/li
 A worker runs over only for pending input. A gold label identifies the worker without taking over the keyboard.
 
 - Click the gold label or select the worker to reopen its app window. Answer questions and review detailed permission requests inside the app.
-- A supported app can show a quick accept or decline choice in a worker's paws. Hover over a button to read the request and release on it to choose. A managed agent can also ask for a decision using `puffin_confirm`.
+- A supported app can show a quick accept or decline choice in a worker's paws. Hover over a button to read the request and release on it to choose. A managed agent can also ask for a decision using `nooken_confirm`.
 
 ## Which activities reach the island
 
@@ -82,7 +82,7 @@ You can archive an individual visit. Empty launch screens, saved chat history an
 
 The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses chat titles, run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../platform/linux/mcp/README.md#report-a-job).
 
-Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `platform/linux/install-agents.sh`. The optional MCP server follows `game.session.agent_tools_enabled` in [game.toml](../game/game.toml).
+Set `NOOKEN_T3_EVENTS=0`, `NOOKEN_OPENCODE_EVENTS=0` or `NOOKEN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `platform/linux/install-agents.sh`. The optional MCP server follows `game.session.agent_tools_enabled` in [game.toml](../game/game.toml).
 
 ### Privacy and limits
 

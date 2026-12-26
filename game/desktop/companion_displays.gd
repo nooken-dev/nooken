@@ -30,7 +30,7 @@ var _drag_output := ""
 func setup(app) -> void:
     _app = app
     if not app.displays.has_companions(): return
-    _folder = OS.get_environment("PUFFIN_OUTPUTS_STATE")
+    _folder = OS.get_environment("NOOKEN_OUTPUTS_STATE")
     _viewpoint_save = Timer.new()
     _viewpoint_save.one_shot = true
     _viewpoint_save.wait_time = .4
@@ -196,7 +196,7 @@ func app_drop_target(window: Window, point: Vector2, anchor: Vector2, size: Vect
         var destination: Window = _docks[connector]
         if is_instance_valid(destination) and destination.visible:
             canvases[connector] = destination.get_visible_rect()
-    return ClassDB.class_call_static(&"LandsideCompanionWindows", &"drop_target",
+    return ClassDB.class_call_static(&"NookenCompanionWindows", &"drop_target",
         _state, canvases, source, viewport, point, anchor, size)
 
 

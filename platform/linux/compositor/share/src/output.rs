@@ -31,7 +31,7 @@ impl Image {
         if plane.type_ & MEMORY_FILE == 0 {
             return Err(Error::UnsupportedMemory);
         }
-        let file = memfd_create(c"puffin-share", MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING)?;
+        let file = memfd_create(c"nooken-share", MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING)?;
         ftruncate(&file, u64::from(bytes))?;
         fcntl_add_seals(&file, SealFlags::GROW | SealFlags::SHRINK | SealFlags::SEAL)?;
         let memory = MmapRaw::map_raw(&file)?;

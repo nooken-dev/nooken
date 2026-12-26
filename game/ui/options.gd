@@ -47,7 +47,7 @@ const DETAIL := [
 ]
 const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1.}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
-    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
+    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],"accent_color":[DISPLAY,"accent_color"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
     "dock_density":["desktop.dock","density"],"dock_width":["desktop.dock","width"],
     "dock_app_titles":["desktop.dock","app_titles"],"pockets_position":["preferences.hud","pockets_position"],
@@ -196,6 +196,10 @@ func theme_index() -> int:
     return APP_MODES.find(U.theme_mode(db.settings))
 
 
+func accent_index() -> int:
+    return U.Palette.ACCENTS.find(U.accent_mode(db.settings))
+
+
 func set_theme_index(index: int) -> bool:
     if index < 0 or index >= APP_MODES.size() or Config.prefers_file(DISPLAY,"app_theme"): return false
     db.settings.app_theme = APP_MODES[index]
@@ -204,11 +208,11 @@ func set_theme_index(index: int) -> bool:
 
 
 func _refresh_system_theme() -> void:
-    U.apply_theme(U.theme_mode(db.settings))
+    U.apply_theme(U.theme_mode(db.settings),U.accent_mode(db.settings))
 
 
 func _apply_theme(mode: String) -> void:
-    U.apply_theme(mode)
+    U.apply_theme(mode,U.accent_mode(db.settings))
     if mode == _active_theme: return
     _active_theme = mode
     if not db.native.has_method("set_app_theme"): return
@@ -449,6 +453,9 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
             var cell := maxi(U.px(U.NORMAL),U.px(U.SMALL)*8)
             if key == "weather": cell = maxi(cell,U.px(U.ICON_FEATURE) + U.px(U.SMALL)*6)
             var room := target.size.x - (U.px(U.TILE_LG)+U.px(U.MD) if app.mode=="dock_settings" else 0)
+            if key == "accent_color":
+                strip.columns = 3 if room >= cell * 3 + U.px(U.GAP) * 2 else 2
+                return
             strip.columns = names.size()
             if names.size() == 4 and room < cell * 4: strip.columns = 2
             elif names.size() == 3 and room < cell * 3: strip.columns = 1
@@ -460,8 +467,10 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var action := select.bind(index) if select.is_valid() else _choose.bind(key, index)
         var stamp := in_settings and key == "lighting"
         var weather := in_settings and key == "weather"
-        var pair := weather or key == "cursor"
+        var swatch := key == "accent_color"
+        var pair := weather or key == "cursor" or swatch
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
+        if swatch: height = U.ACTION
         if app.mode == "dock_settings": height = U.TOOL
         var label := L10n.weather(names[index]) if weather else L10n.text(names[index])
         var button := U.button(strip,"" if stamp or pair else label,action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
@@ -470,8 +479,18 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         elif pair:
             var copy := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
             U.fill(copy)
-            var art := U.texture(copy,WEATHER_ART[index] if weather else null,U.ICON_FEATURE if weather else U.ICON_LG)
-            art.name = "ChoiceArt"
+            if swatch:
+                var chip := Panel.new()
+                chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+                chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                copy.add_child(chip)
+                U.min_width(chip,U.ICON)
+                U.min_height(chip,U.ICON)
+                chip.add_theme_stylebox_override("panel",U.plate("accent_picker." + U.Palette.ACCENTS[index],
+                    U.R_SMALL,0,0,0,U.CONTROL_OUTLINE,U.RULE))
+            else:
+                var art := U.texture(copy,WEATHER_ART[index] if weather else null,U.ICON_FEATURE if weather else U.ICON_LG)
+                art.name = "ChoiceArt"
             U.txt(copy,label,U.SMALL,U.INK,U.HEAVY).name = "ChoiceLabel"
         if in_settings: U.type_size(button,U.SMALL)
         button.name = key + str(index)
@@ -509,7 +528,7 @@ func _paint_choices(key: String, selected: int) -> void:
                 c.tooltip_text = L10n.text("Managed by the game configuration") if c.disabled else ""
         if key == "app_theme":
             c.tooltip_text = L10n.text("Appearance is managed by the game configuration.") if c.disabled else \
-                L10n.text("Sets the theme for Landside and supported apps. System follows the operating system’s appearance.")
+                L10n.text("Sets the theme for Nooken and supported apps. System follows the operating system’s appearance.")
         if DOCK_LABELS.has(key):
             c.tooltip_text = L10n.text("Managed by the game configuration") if c.disabled else _dock_hint(key,i)
             c.accessibility_description = c.tooltip_text
@@ -548,6 +567,13 @@ func _choose(key: String, index: int) -> void:
         return
     if key == "app_theme":
         if not set_theme_index(index): return
+        _paint_choices(key,index)
+        db.remember()
+        return
+    if key == "accent_color":
+        if index < 0 or index >= U.Palette.ACCENTS.size() or _managed(DISPLAY,key): return
+        db.settings.accent_color = U.Palette.ACCENTS[index]
+        _refresh_system_theme()
         _paint_choices(key,index)
         db.remember()
         return
@@ -779,6 +805,7 @@ func _refresh_preferences() -> void:
         if _banks.has("weather"): _paint_choices("weather",WEATHER.find(_weather()))
         if _banks.has("cursor"): _paint_choices("cursor",int(glove.enabled))
         if _banks.has("app_theme"): _paint_choices("app_theme",theme_index())
+        if _banks.has("accent_color"): _paint_choices("accent_color",accent_index())
     for key: String in _switches: _paint_switch(key)
     for key: String in _levels:
         if not is_instance_valid(_levels[key][0]): continue
@@ -832,7 +859,7 @@ func _create_settings_backup() -> void:
 
 func _import_settings_backup() -> void:
     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Import settings backup", _confirm_settings_restore,
-        "", PackedStringArray(["*.baysettings ; Landside settings"]), SettingsBackup.folder(db.root))
+        "", PackedStringArray(["*.baysettings ; Nooken settings"]), SettingsBackup.folder(db.root))
 
 
 func _confirm_settings_restore(path: String) -> void:
@@ -928,12 +955,12 @@ func confirm_quit(params: Dictionary) -> void:
     var trial := Platform.portable_trial()
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), []).map(func(words): return L10n.text(words))
     if params.has("settings_restore"):
-        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
+        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
     elif params.get("update_restart", false):
-        session = [L10n.text("Restart Landside?"), L10n.text("Landside will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
+        session = [L10n.text("Restart Nooken?"), L10n.text("Nooken will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
     elif params.has("language_choice"):
         session = [L10n.text("Change language?"),
-            L10n.text("Landside will save and reload your island to apply the language. Save any work in your open apps first."),
+            L10n.text("Nooken will save and reload your island to apply the language. Save any work in your open apps first."),
             L10n.text("Save and reload")]
     elif trial and params.get("session_action") == "main":
         session[1] = L10n.text("Your test save lasts until you quit this trial.")
@@ -954,7 +981,7 @@ func confirm_quit(params: Dictionary) -> void:
     var text := U.stretch(U.col(title, U.TIGHT))
     var message := L10n.text("Quitting this trial deletes your island and its saves.") if trial else \
         L10n.text("Your island saves automatically.")
-    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Landside?"), U.TITLE, U.INK, U.HEAVY))
+    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Nooken?"), U.TITLE, U.INK, U.HEAVY))
     U.wrap(U.txt(text, session[1] if session else message, U.BODY, U.SOFT, U.REGULAR)).name = "QuitDescription"
     if params.has("settings_restore"):
         var file := U.trim(U.txt(text, params.backup_name, U.SMALL, U.INK, U.HEAVY))

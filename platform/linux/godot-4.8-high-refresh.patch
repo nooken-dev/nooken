@@ -2,7 +2,7 @@
 +++ b/platform/linuxbsd/wayland/display_server_wayland.cpp
 @@ -1504 +1504,2 @@
 -		wd.emulate_vsync = (!wayland_thread.is_fifo_available() && rendering_context->window_get_vsync_mode(p_window_id) == DisplayServerEnums::VSYNC_ENABLED);
-+		const bool native_fifo = OS::get_singleton()->get_environment("PUFFIN_WAYLAND_NATIVE_FIFO") == "1";
++		const bool native_fifo = OS::get_singleton()->get_environment("NOOKEN_WAYLAND_NATIVE_FIFO") == "1";
 +		wd.emulate_vsync = (!native_fifo && !wayland_thread.is_fifo_available() && rendering_context->window_get_vsync_mode(p_window_id) == DisplayServerEnums::VSYNC_ENABLED);
 --- a/servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl
 +++ b/servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl

@@ -15,7 +15,7 @@ from test_wayland import DEFAULT_LIBRARY, bind
 def check(lib, refresh=160):
     # Drive the display at a fixed game cadence. A sleep after every paint
     # would hide the headless backend's delay from the end of each commit.
-    os.environ["PUFFIN_APP_HZ"] = str(refresh)
+    os.environ["NOOKEN_APP_HZ"] = str(refresh)
     server = lib.pb_create(960, 540)
     assert server
     args = c.c_int(), c.c_int(), c.c_ulonglong()

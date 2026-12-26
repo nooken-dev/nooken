@@ -33,7 +33,7 @@ var tiled: bool:
 var tiles := preload("res://desktop/window_tiles.gd").new()
 # The scene keeps the native object's order and anchors by reference. A tile
 # command, restored preference and focus change all see the same state.
-var _desktop = ClassDB.instantiate(&"LandsideDesktop")
+var _desktop = ClassDB.instantiate(&"NookenDesktop")
 var fullscreen_id: int:
     get: return _desktop.fullscreen()
     set(value): _desktop.set_fullscreen(value)
@@ -60,7 +60,7 @@ var _hovered_title: Label
 var _split := false
 var _next_check := 0
 var _scroll_strip: RefCounted
-var _scroll_motion = ClassDB.instantiate("LandsideScrollMotion")
+var _scroll_motion = ClassDB.instantiate("NookenScrollMotion")
 var _visible_tiles: Array[int] = []
 var _expansion := preload("res://desktop/window_expansion.gd").new()
 var _scroll_offset := 0.
@@ -119,7 +119,7 @@ func density() -> Vector2:
     return Vector2(get_window().size) / get_viewport().get_visible_rect().size
 
 func room() -> Rect2:
-    return ClassDB.class_call_static(&"LandsideDesktop", &"work_area", Vector2(get_window().size),
+    return ClassDB.class_call_static(&"NookenDesktop", &"work_area", Vector2(get_window().size),
         Layout.margin(), dock.reserved_height() * density().y, dock.edge == "top")
 
 func set_dock_position(edge: String) -> void:
@@ -285,7 +285,7 @@ func _free(preferred := -1) -> int:
     for id: int in desk.screens:
         if _empty(id): empty.append(id)
     var local: Array[int] = desk._local_ids()
-    var next: int = ClassDB.class_call_static(&"LandsideDesktop", &"free_screen", empty, local, preferred, desk.layout.pending)
+    var next: int = ClassDB.class_call_static(&"NookenDesktop", &"free_screen", empty, local, preferred, desk.layout.pending)
     if next >= 0:
         if next != preferred and next not in local:
             desk.screens[next].area = desk.app.db.area
@@ -662,7 +662,7 @@ func _removed(id: int, minimized := false) -> void:
             var adjacent: int = tiles.strip.nearest_visible(id,remaining) if layout_name == "niri" and owner < 0 else -1
             var layers: Array[int] = []
             for other in stack.get_children(): layers.append(other.id)
-            desk.focus_screen(ClassDB.class_call_static(&"LandsideDesktop", &"restore_focus", remaining, owner, adjacent, layers))
+            desk.focus_screen(ClassDB.class_call_static(&"NookenDesktop", &"restore_focus", remaining, owner, adjacent, layers))
         elif minimized and desk.app.work_focus.active:
             desk.leave(true)
             if not palette.visible and not desk.app.mode: desk.app.open("launcher",{"owner":computer})
@@ -1006,7 +1006,7 @@ func _snap_preview(point: Vector2) -> Rect2:
     if not Config.flag("desktop.layout", "snap_windows", true): return Rect2()
     var frame := room()
     var distance := Config.number("desktop.layout", "snap_distance_px", 24., 4., 72.)
-    return ClassDB.class_call_static(&"LandsideDesktop", &"snap_preview", frame, point, distance, density().x, tile_gap(), Layout.tile_size())
+    return ClassDB.class_call_static(&"NookenDesktop", &"snap_preview", frame, point, distance, density().x, tile_gap(), Layout.tile_size())
 
 func drop_title(id: int, point: Vector2, locked: bool, floating_origin: Vector2) -> void:
     cancel_preview()
@@ -1076,5 +1076,5 @@ func check_focus() -> void:
 
 
 func covered_slots() -> Array[int]:
-    return ClassDB.class_call_static(&"LandsideDesktop", &"covered_slots", showing, desk.app.work_focus.active,
+    return ClassDB.class_call_static(&"NookenDesktop", &"covered_slots", showing, desk.app.work_focus.active,
         feeds.clients, views, native_windows.pictures, feeds.images, desk.app.companions.app_visibility())

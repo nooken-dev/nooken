@@ -14,7 +14,7 @@ func _write(name:String,data:Dictionary):
     DirAccess.rename_absolute(channel.path_join(name+".tmp"),channel.path_join(name+".json"))
 
 func exercise():
-    var allowed:=OS.get_environment("PUFFIN_DESKTOP_QA").replace("\\","/")
+    var allowed:=OS.get_environment("NOOKEN_DESKTOP_QA").replace("\\","/")
     var scope:=profile_root().replace("\\","/")
     if not OS.is_debug_build() or "--puffin-monitor-test" not in OS.get_cmdline_user_args() or not scope.is_absolute_path() or allowed!=scope.path_join("allowed.json"):
         printerr("A private monitor fixture and isolated profile are required.")

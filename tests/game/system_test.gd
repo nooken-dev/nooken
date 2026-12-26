@@ -55,11 +55,11 @@ func submit(id: String, job: String, args: Dictionary, result: Dictionary) -> vo
 
 func exercise() -> void:
     if "--test-system-wsl" in OS.get_cmdline_user_args():
-        OS.set_environment("PUFFIN_WSLG", "1")
+        OS.set_environment("NOOKEN_WSLG", "1")
     await boot()
     var system = game.modules.options.system
     check(not system.transport.is_valid(), "QA starts with the native transport disabled")
-    if OS.get_name() == "Linux" and (OS.get_environment("PUFFIN_WSLG") == "1"
+    if OS.get_name() == "Linux" and (OS.get_environment("NOOKEN_WSLG") == "1"
             or OS.has_environment("WSL_DISTRO_NAME") or OS.has_environment("WSL_INTEROP")):
         await wsl()
         await done()
@@ -207,7 +207,7 @@ func power() -> void:
         pending = {}
         status.controls.lock_screen.provider = "puffin-bay"
         reply.call({"lock_screen":status.controls.lock_screen.duplicate()})
-    check(locker.get_item_text(locker.selected) == "Landside", "Power displays the saved lock provider")
+    check(locker.get_item_text(locker.selected) == "Nooken", "Power displays the saved lock provider")
     check(control("SystemPowerSource").text == "AC power" and control("SystemBattery").text.is_empty(),
         "A laptop without a battery shows AC power and no percentage")
     await capture("system-ac")

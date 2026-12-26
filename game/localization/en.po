@@ -1,7 +1,7 @@
-# Landside interface
+# Nooken interface
 msgid ""
 msgstr ""
-"Project-Id-Version: Landside\n"
+"Project-Id-Version: Nooken\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -408,8 +408,8 @@ msgstr "%s   ·   %s of %s"
 msgid "%s %d m"
 msgstr "%s %d m"
 
-msgid "%s can only see what you choose in Landside. Your computer’s desktop stays private."
-msgstr "%s can only see what you choose in Landside. Your computer’s desktop stays private."
+msgid "%s can only see what you choose in Nooken. Your computer’s desktop stays private."
+msgstr "%s can only see what you choose in Nooken. Your computer’s desktop stays private."
 
 msgid "%s changed during import. Try again."
 msgstr "%s changed during import. Try again."
@@ -1420,8 +1420,8 @@ msgstr "Allow for this session"
 msgid "Allow layout"
 msgstr "Allow layout"
 
-msgid "Allow Screen Recording and reopen Landside."
-msgstr "Allow Screen Recording and reopen Landside."
+msgid "Allow Screen Recording and reopen Nooken."
+msgstr "Allow Screen Recording and reopen Nooken."
 
 msgid "Allow viewing"
 msgstr "Allow viewing"
@@ -1564,8 +1564,8 @@ msgstr "Appearance"
 msgid "Appearance is managed by the game configuration."
 msgstr "Appearance is managed by the game configuration."
 
-msgid "Appearance of Landside and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
-msgstr "Appearance of Landside and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
+msgid "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
+msgstr "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
 
 msgid "Appears during Pip activity or when replies are waiting."
 msgstr "Appears during Pip activity or when replies are waiting."
@@ -1579,8 +1579,8 @@ msgstr "Appears when an app has a sound source."
 msgid "Appears when this computer has no open apps."
 msgstr "Appears when this computer has no open apps."
 
-msgid "Appears while wearing the Landside Watch."
-msgstr "Appears while wearing the Landside Watch."
+msgid "Appears while wearing the Nooken Watch."
+msgstr "Appears while wearing the Nooken Watch."
 
 msgid "Application"
 msgstr "Application"
@@ -2095,8 +2095,8 @@ msgstr "Boardroom"
 msgid "Bookmark this page in your browser."
 msgstr "Bookmark this page in your browser."
 
-msgid "Boot into Landside"
-msgstr "Boot into Landside"
+msgid "Boot into Nooken"
+msgstr "Boot into Nooken"
 
 msgid "Border around a filament color swatch."
 msgstr "Border around a filament color swatch."
@@ -2293,9 +2293,6 @@ msgstr "Breeze fan"
 msgid "Brief flash over the viewport after a photo is taken."
 msgstr "Brief flash over the viewport after a photo is taken."
 
-msgid "Bright green accent for focused controls and sliders."
-msgstr "Bright green accent for focused controls and sliders."
-
 msgid "Bright inner border around the crop."
 msgstr "Bright inner border around the crop."
 
@@ -2419,8 +2416,8 @@ msgstr "Build."
 msgid "Builder"
 msgstr "Builder"
 
-msgid "Building Landside on this device…"
-msgstr "Building Landside on this device…"
+msgid "Building Nooken on this device…"
+msgstr "Building Nooken on this device…"
 
 msgid "Building the island…"
 msgstr "Building the island…"
@@ -2716,8 +2713,8 @@ msgstr "Cherry tree"
 msgid "Choose"
 msgstr "Choose"
 
-msgid "Check Landside Watch for CPU, memory and disk space."
-msgstr "Check Landside Watch for CPU, memory and disk space."
+msgid "Check Nooken Watch for CPU, memory and disk space."
+msgstr "Check Nooken Watch for CPU, memory and disk space."
 
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "Choose 30 FPS to save power on the desktop."
@@ -2803,8 +2800,8 @@ msgstr "Choose a photograph and make a new print."
 msgid "Choose a pocket slot."
 msgstr "Choose a pocket slot."
 
-msgid "Choose a Landside .baysettings backup."
-msgstr "Choose a Landside .baysettings backup."
+msgid "Choose a Nooken .baysettings backup."
+msgstr "Choose a Nooken .baysettings backup."
 
 msgid "Choose a readable plugin ZIP of at most 16 MiB."
 msgstr "Choose a readable plugin ZIP of at most 16 MiB."
@@ -2995,8 +2992,8 @@ msgstr "Choose window"
 msgid "Christmas"
 msgstr "Christmas"
 
-msgid "Christmas in Landside"
-msgstr "Christmas in Landside"
+msgid "Christmas in Nooken"
+msgstr "Christmas in Nooken"
 
 msgid "Chrome keeps playing video behind a full-screen game"
 msgstr "Chrome keeps playing video behind a full-screen game"
@@ -3536,8 +3533,8 @@ msgstr "Connect devices to objects on the island."
 msgid "Connect speakers or headphones, then refresh."
 msgstr "Connect speakers or headphones, then refresh."
 
-msgid "Connect to my Landside island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect "
-msgstr "Connect to my Landside island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect "
+msgid "Connect to my Nooken island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
+msgstr "Connect to my Nooken island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
 
 msgid "Connect to Tailscale"
 msgstr "Connect to Tailscale"
@@ -3944,8 +3941,8 @@ msgstr "Couldn’t save your device settings."
 msgid "Couldn’t start sharing. Try again."
 msgstr "Couldn’t start sharing. Try again."
 
-msgid "Couldn’t start the Landside updater."
-msgstr "Couldn’t start the Landside updater."
+msgid "Couldn’t start the Nooken updater."
+msgstr "Couldn’t start the Nooken updater."
 
 msgid "Couldn’t store %s. Import the collection again."
 msgstr "Couldn’t store %s. Import the collection again."
@@ -4235,8 +4232,8 @@ msgstr "Default distance outside, in metres, clamped to this camera’s zoom lim
 msgid "Default filament colors when a slicer supplies no swatches."
 msgstr "Default filament colors when a slicer supplies no swatches."
 
-msgid "Default for the bundled Landside Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
-msgstr "Default for the bundled Landside Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
+msgid "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
+msgstr "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 
 msgid "Default for the bundled VR Headset on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 msgstr "Default for the bundled VR Headset on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
@@ -4670,9 +4667,6 @@ msgstr "Edge of the grass above the beach on the Coral Cove map."
 msgid "Edge of the grass above the beach on the Misty Inlet map."
 msgstr "Edge of the grass above the beach on the Misty Inlet map."
 
-msgid "Edge of the grass above the beach on the Landside map."
-msgstr "Edge of the grass above the beach on the Landside map."
-
 msgid "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 msgstr "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 
@@ -4814,8 +4808,8 @@ msgstr "Enter the PIN from the accessory or its manual. Many headsets use 0000."
 msgid "Enter the Wi-Fi password. Your system manages saved passwords."
 msgstr "Enter the Wi-Fi password. Your system manages saved passwords."
 
-msgid "Entire Landside screen"
-msgstr "Entire Landside screen"
+msgid "Entire Nooken screen"
+msgstr "Entire Nooken screen"
 
 msgid "Environment"
 msgstr "Environment"
@@ -5510,8 +5504,8 @@ msgstr "Full screen when the game owns the keyboard."
 msgid "Full screen · island"
 msgstr "Full screen · island"
 
-msgid "Full screen · Landside"
-msgstr "Full screen · Landside"
+msgid "Full screen · Nooken"
+msgstr "Full screen · Nooken"
 
 msgid "Full screen · window"
 msgstr "Full screen · window"
@@ -5588,8 +5582,8 @@ msgstr "Game tools are off"
 msgid "Game updates"
 msgstr "Game updates"
 
-msgid "Landside · "
-msgstr "Landside · "
+msgid "Nooken · "
+msgstr "Nooken · "
 
 msgid "Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save."
 msgstr "Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save."
@@ -5984,8 +5978,8 @@ msgstr "Hostname"
 msgid "Hot cocoa"
 msgstr "Hot cocoa"
 
-msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
-msgstr "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgstr "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
 
 msgid "Hover and pressed fills on controls that rest on a transparent surface."
 msgstr "Hover and pressed fills on controls that rest on a transparent surface."
@@ -6140,8 +6134,8 @@ msgstr "Import files."
 msgid "Import into slot %d"
 msgstr "Import into slot %d"
 
-msgid "Import models with puffin_import_collection first."
-msgstr "Import models with puffin_import_collection first."
+msgid "Import models with nooken_import_collection first."
+msgstr "Import models with nooken_import_collection first."
 
 msgid "In hand"
 msgstr "In hand"
@@ -6392,8 +6386,8 @@ msgstr "Items keep their slot numbers."
 msgid "Press 0 to use slot 10."
 msgstr "Press 0 to use slot 10."
 
-msgid "Ivory enamel, linework and reflections on Landside's illustrated tiles."
-msgstr "Ivory enamel, linework and reflections on Landside's illustrated tiles."
+msgid "Ivory enamel, linework and reflections on Nooken's illustrated tiles."
+msgstr "Ivory enamel, linework and reflections on Nooken's illustrated tiles."
 
 msgid "Jan"
 msgstr "Jan"
@@ -6491,8 +6485,8 @@ msgstr "Keep this note within %d characters."
 msgid "Keep your backups private."
 msgstr "Keep your backups private."
 
-msgid "Keep your saves. Register Landside as a sign-in session with administrator approval."
-msgstr "Keep your saves. Register Landside as a sign-in session with administrator approval."
+msgid "Keep your saves. Register Nooken as a sign-in session with administrator approval."
+msgstr "Keep your saves. Register Nooken as a sign-in session with administrator approval."
 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
@@ -6568,9 +6562,6 @@ msgstr "Land hue on the Coral Cove map card."
 
 msgid "Land hue on the Misty Inlet map card."
 msgstr "Land hue on the Misty Inlet map card."
-
-msgid "Land hue on the Landside map card."
-msgstr "Land hue on the Landside map card."
 
 msgid "Landing beacon"
 msgstr "Landing beacon"
@@ -6662,8 +6653,8 @@ msgstr "Leave app fullscreen or return to the island from a focused window."
 msgid "Leave fullscreen or return to the island."
 msgstr "Leave fullscreen or return to the island."
 
-msgid "Leave Landside?"
-msgstr "Leave Landside?"
+msgid "Leave Nooken?"
+msgstr "Leave Nooken?"
 
 msgid "Leave the contents on the floor. Ctrl + Z to undo."
 msgstr "Leave the contents on the floor. Ctrl + Z to undo."
@@ -6734,14 +6725,8 @@ msgstr "Lift tiles"
 msgid "Light"
 msgstr "Light"
 
-msgid "Light blue-green fill for secondary panels and highlights."
-msgstr "Light blue-green fill for secondary panels and highlights."
-
 msgid "Light coral lettering for warnings on dark surfaces."
 msgstr "Light coral lettering for warnings on dark surfaces."
-
-msgid "Light green fill for selected cards and positive states."
-msgstr "Light green fill for selected cards and positive states."
 
 msgid "Light in the center of the model preview backdrop."
 msgstr "Light in the center of the model preview backdrop."
@@ -6803,8 +6788,8 @@ msgstr "Linear RGB in the 0–1 range for near-shore water in Coral Cove."
 msgid "Linear RGB in the 0–1 range for near-shore water in Misty Inlet."
 msgstr "Linear RGB in the 0–1 range for near-shore water in Misty Inlet."
 
-msgid "Linear RGB in the 0–1 range for near-shore water in Landside."
-msgstr "Linear RGB in the 0–1 range for near-shore water in Landside."
+msgid "Linear RGB in the 0–1 range for near-shore water in Nooken."
+msgstr "Linear RGB in the 0–1 range for near-shore water in Nooken."
 
 msgid "Linear RGB in the 0–1 range for the ocean's foam."
 msgstr "Linear RGB in the 0–1 range for the ocean's foam."
@@ -6821,8 +6806,8 @@ msgstr "Linear RGB in the 0–1 range for the water immediately beside Coral Cov
 msgid "Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach."
 msgstr "Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach."
 
-msgid "Linear RGB in the 0–1 range for the water immediately beside the beach in Landside."
-msgstr "Linear RGB in the 0–1 range for the water immediately beside the beach in Landside."
+msgid "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken."
+msgstr "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken."
 
 msgid "Linear RGB in the 0–1 range for water farther from the Alpine Lake shore."
 msgstr "Linear RGB in the 0–1 range for water farther from the Alpine Lake shore."
@@ -6836,8 +6821,8 @@ msgstr "Linear RGB in the 0–1 range for water farther from the Coral Cove shor
 msgid "Linear RGB in the 0–1 range for water farther from the Misty Inlet shore."
 msgstr "Linear RGB in the 0–1 range for water farther from the Misty Inlet shore."
 
-msgid "Linear RGB in the 0–1 range for water farther from the Landside shore."
-msgstr "Linear RGB in the 0–1 range for water farther from the Landside shore."
+msgid "Linear RGB in the 0–1 range for water farther from the Nooken shore."
+msgstr "Linear RGB in the 0–1 range for water farther from the Nooken shore."
 
 msgid "Linear RGB in the 0–1 range for water near the horizon in every region."
 msgstr "Linear RGB in the 0–1 range for water near the horizon in every region."
@@ -6977,9 +6962,6 @@ msgstr "Loading game resources…"
 msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 msgstr "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 
-msgid "Loading screen title size in UI pixels (22–64)."
-msgstr "Loading screen title size in UI pixels (22–64)."
-
 msgid "Loading time zones…"
 msgstr "Loading time zones…"
 
@@ -7102,9 +7084,6 @@ msgstr "Main brass color of the watch crown."
 
 msgid "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
 msgstr "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
-
-msgid "Main dark green accent used for controls, links, and line icons."
-msgstr "Main dark green accent used for controls, links, and line icons."
 
 msgid "Main fill of the Blueberry watch strap."
 msgstr "Main fill of the Blueberry watch strap."
@@ -7390,9 +7369,6 @@ msgstr "Minimum magnification of a photograph relative to fit, from 0.25 to 12. 
 
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
-
-msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
-msgstr "Minimum width reserved for status messages, in UI pixels (160–550)."
 
 msgid "Mirror"
 msgstr "Mirror"
@@ -8137,8 +8113,8 @@ msgstr "Open %s on this screen"
 msgid "Open a card, or click twice on blank cork to write."
 msgstr "Open a card, or click twice on blank cork to write."
 
-msgid "Open a conversation with access to Landside’s tools."
-msgstr "Open a conversation with access to Landside’s tools."
+msgid "Open a conversation with access to Nooken’s tools."
+msgstr "Open a conversation with access to Nooken’s tools."
 
 msgid "Open a file with the default app for its type."
 msgstr "Open a file with the default app for its type."
@@ -8206,8 +8182,8 @@ msgstr "Open Builder and place a plant on a patch of open ground."
 msgid "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled."
 msgstr "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled."
 
-msgid "Open Chrome with the separate Landside profile. Choose a regular window from the list above."
-msgstr "Open Chrome with the separate Landside profile. Choose a regular window from the list above."
+msgid "Open Chrome with the separate Nooken profile. Choose a regular window from the list above."
+msgstr "Open Chrome with the separate Nooken profile. Choose a regular window from the list above."
 
 msgid "Open Claude Code in "
 msgstr "Open Claude Code in "
@@ -8530,9 +8506,6 @@ msgstr "Outer surf line on the Coral Cove map."
 msgid "Outer surf line on the Misty Inlet map."
 msgstr "Outer surf line on the Misty Inlet map."
 
-msgid "Outer surf line on the Landside map."
-msgstr "Outer surf line on the Landside map."
-
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 
@@ -8833,9 +8806,6 @@ msgstr "Pin to research board"
 msgid "Pinboard"
 msgstr "Pinboard"
 
-msgid "Pine text and icons on light controls."
-msgstr "Pine text and icons on light controls."
-
 msgid "Pinned shortcuts"
 msgstr "Pinned shortcuts"
 
@@ -8937,9 +8907,6 @@ msgstr "Playing "
 
 msgid "Playing as "
 msgstr "Playing as "
-
-msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
-msgstr "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 
 msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
@@ -9265,41 +9232,41 @@ msgstr "Project the same window onto a 3D screen with keyboard focus"
 msgid "Prompt copied. Paste it into your agent and send it."
 msgstr "Prompt copied. Paste it into your agent and send it."
 
-msgid "Landside"
-msgstr "Landside"
+msgid "Nooken"
+msgstr "Nooken"
 
-msgid "Landside couldn’t find "
-msgstr "Landside couldn’t find "
+msgid "Nooken couldn’t find "
+msgstr "Nooken couldn’t find "
 
-msgid "Landside couldn’t load its game resources."
-msgstr "Landside couldn’t load its game resources."
+msgid "Nooken couldn’t load its game resources."
+msgstr "Nooken couldn’t load its game resources."
 
-msgid "Landside couldn’t save your choice. Check that your home directory is writable."
-msgstr "Landside couldn’t save your choice. Check that your home directory is writable."
+msgid "Nooken couldn’t save your choice. Check that your home directory is writable."
+msgstr "Nooken couldn’t save your choice. Check that your home directory is writable."
 
-msgid "Landside opens at its lock screen. Unlock with your Linux account password."
-msgstr "Landside opens at its lock screen. Unlock with your Linux account password."
+msgid "Nooken opens at its lock screen. Unlock with your Linux account password."
+msgstr "Nooken opens at its lock screen. Unlock with your Linux account password."
 
-msgid "Landside requires Wayland session locking and a Linux password policy."
-msgstr "Landside requires Wayland session locking and a Linux password policy."
+msgid "Nooken requires Wayland session locking and a Linux password policy."
+msgstr "Nooken requires Wayland session locking and a Linux password policy."
 
-msgid "Landside Trial"
-msgstr "Landside Trial"
+msgid "Nooken Trial"
+msgstr "Nooken Trial"
 
-msgid "Landside will open the app here and display its live window until you leave the desk."
-msgstr "Landside will open the app here and display its live window until you leave the desk."
+msgid "Nooken will open the app here and display its live window until you leave the desk."
+msgstr "Nooken will open the app here and display its live window until you leave the desk."
 
-msgid "Landside will open when this PC restarts."
-msgstr "Landside will open when this PC restarts."
+msgid "Nooken will open when this PC restarts."
+msgstr "Nooken will open when this PC restarts."
 
-msgid "Landside will save and reload your island to apply the language. Save any work in your open apps first."
-msgstr "Landside will save and reload your island to apply the language. Save any work in your open apps first."
+msgid "Nooken will save and reload your island to apply the language. Save any work in your open apps first."
+msgstr "Nooken will save and reload your island to apply the language. Save any work in your open apps first."
 
-msgid "Landside will save your island and open %s. Save any work in your open apps first."
-msgstr "Landside will save your island and open %s. Save any work in your open apps first."
+msgid "Nooken will save your island and open %s. Save any work in your open apps first."
+msgstr "Nooken will save your island and open %s. Save any work in your open apps first."
 
-msgid "Landside Watch"
-msgstr "Landside Watch"
+msgid "Nooken Watch"
+msgstr "Nooken Watch"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
@@ -9754,8 +9721,8 @@ msgstr "Response of the camera target to the player in inverse seconds, 1–80."
 msgid "Restart"
 msgstr "Restart"
 
-msgid "Restart Landside?"
-msgstr "Restart Landside?"
+msgid "Restart Nooken?"
+msgstr "Restart Nooken?"
 
 msgid "Restart to update…"
 msgstr "Restart to update…"
@@ -10145,8 +10112,8 @@ msgstr "Screen %d   ·   %s"
 msgid "Screen brightness"
 msgstr "Screen brightness"
 
-msgid "Screen Recording lets Landside show windows you select."
-msgstr "Screen Recording lets Landside show windows you select."
+msgid "Screen Recording lets Nooken show windows you select."
+msgstr "Screen Recording lets Nooken show windows you select."
 
 msgid "Screen sharing is unavailable."
 msgstr "Screen sharing is unavailable."
@@ -10586,8 +10553,8 @@ msgstr "Set up this network in your system settings first."
 msgid "Sets"
 msgstr "Sets"
 
-msgid "Sets the theme for Landside and supported apps. System follows the operating system’s appearance."
-msgstr "Sets the theme for Landside and supported apps. System follows the operating system’s appearance."
+msgid "Sets the theme for Nooken and supported apps. System follows the operating system’s appearance."
+msgstr "Sets the theme for Nooken and supported apps. System follows the operating system’s appearance."
 
 msgid "Settings"
 msgstr "Settings"
@@ -10619,8 +10586,8 @@ msgstr "Setup opens a Linux terminal for administrator approval."
 msgid "Several conversations are working in this window."
 msgstr "Several conversations are working in this window."
 
-msgid "Several windows match. Use a window ID from puffin_workspace."
-msgstr "Several windows match. Use a window ID from puffin_workspace."
+msgid "Several windows match. Use a window ID from nooken_workspace."
+msgstr "Several windows match. Use a window ID from nooken_workspace."
 
 msgid "Shadow behind the side button on the watch."
 msgstr "Shadow behind the side button on the watch."
@@ -10657,9 +10624,6 @@ msgstr "Shallow surf line beside the beach on the Coral Cove map."
 
 msgid "Shallow surf line beside the beach on the Misty Inlet map."
 msgstr "Shallow surf line beside the beach on the Misty Inlet map."
-
-msgid "Shallow surf line beside the beach on the Landside map."
-msgstr "Shallow surf line beside the beach on the Landside map."
 
 msgid "Shape a room"
 msgstr "Shape a room"
@@ -11462,8 +11426,8 @@ msgstr "Start fresh?"
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 
-msgid "Start this PC at the Landside lock screen."
-msgstr "Start this PC at the Landside lock screen."
+msgid "Start this PC at the Nooken lock screen."
+msgstr "Start this PC at the Nooken lock screen."
 
 msgid "Start with"
 msgstr "Start with"
@@ -11492,8 +11456,8 @@ msgstr "Starts a separate outlined dock group."
 msgid "Stay here"
 msgstr "Stay here"
 
-msgid "Steel, smoked glass and the Landside gateway."
-msgstr "Steel, smoked glass and the Landside gateway."
+msgid "Steel, smoked glass and the Nooken gateway."
+msgstr "Steel, smoked glass and the Nooken gateway."
 
 msgid "Step outside"
 msgstr "Step outside"
@@ -12197,8 +12161,8 @@ msgstr "The GLB needs one character animation player."
 msgid "The GLB needs one JSON chunk and one embedded binary chunk."
 msgstr "The GLB needs one JSON chunk and one embedded binary chunk."
 
-msgid "The Hermes dashboard opens in Landside's hosted browser. Use the Linux or WSL desktop player."
-msgstr "The Hermes dashboard opens in Landside's hosted browser. Use the Linux or WSL desktop player."
+msgid "The Hermes dashboard opens in Nooken's hosted browser. Use the Linux or WSL desktop player."
+msgstr "The Hermes dashboard opens in Nooken's hosted browser. Use the Linux or WSL desktop player."
 
 msgid "The highlight shows the resize area around a floating window."
 msgstr "The highlight shows the resize area around a floating window."
@@ -12425,8 +12389,8 @@ msgstr "This drive needs more space. Select fewer files or switch to Pockets."
 msgid "This entrance is unavailable."
 msgstr "This entrance is unavailable."
 
-msgid "This file isn’t a supported Landside settings backup."
-msgstr "This file isn’t a supported Landside settings backup."
+msgid "This file isn’t a supported Nooken settings backup."
+msgstr "This file isn’t a supported Nooken settings backup."
 
 msgid "This folder isn’t available."
 msgstr "This folder isn’t available."
@@ -12473,8 +12437,8 @@ msgstr "This plugin has no such command."
 msgid "This plugin is no longer installed."
 msgstr "This plugin is no longer installed."
 
-msgid "This plugin requires a different Landside plugin API."
-msgstr "This plugin requires a different Landside plugin API."
+msgid "This plugin requires a different Nooken plugin API."
+msgstr "This plugin requires a different Nooken plugin API."
 
 msgid "This plugin returned no preview."
 msgstr "This plugin returned no preview."
@@ -12491,8 +12455,8 @@ msgstr "This replaces any existing password. Confirm as an administrator in Term
 msgid "This replaces the selected computer’s active profile. Close its apps before copying."
 msgstr "This replaces the selected computer’s active profile. Close its apps before copying."
 
-msgid "This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
-msgstr "This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
+msgid "This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
+msgstr "This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
 
 msgid "This save’s settings changed elsewhere. Reload them before editing."
 msgstr "This save’s settings changed elsewhere. Reload them before editing."
@@ -12625,9 +12589,6 @@ msgstr "Title text of an unfocused app window."
 
 msgid "Title text of the active app window."
 msgstr "Title text of the active app window."
-
-msgid "Title text on the loading screen."
-msgstr "Title text on the loading screen."
 
 msgid "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
 msgstr "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
@@ -12803,8 +12764,8 @@ msgstr "Try scanning again closer to your router."
 msgid "Try the gold key. "
 msgstr "Try the gold key. "
 
-msgid "Try the sample Wi-Fi password puffin-demo."
-msgstr "Try the sample Wi-Fi password puffin-demo."
+msgid "Try the sample Wi-Fi password nooken-demo."
+msgstr "Try the sample Wi-Fi password nooken-demo."
 
 msgid "Try virtual screens"
 msgstr "Try virtual screens"
@@ -12992,8 +12953,8 @@ msgstr "Ungroup the pieces before separating them."
 msgid "Unknown or repeated character clip: %s."
 msgstr "Unknown or repeated character clip: %s."
 
-msgid "Unknown watch band. Read puffin_settings for the available names."
-msgstr "Unknown watch band. Read puffin_settings for the available names."
+msgid "Unknown watch band. Read nooken_settings for the available names."
+msgstr "Unknown watch band. Read nooken_settings for the available names."
 
 msgid "Unlink"
 msgstr "Unlink"
@@ -13286,8 +13247,8 @@ msgstr "Use ↑ ↓ to choose a window, then press Enter."
 msgid "Use ↑ ↓ to select a window, then Enter to show it."
 msgstr "Use ↑ ↓ to select a window, then Enter to show it."
 
-msgid "Used by the game and by Linux shortcuts and lid actions connected to Landside."
-msgstr "Used by the game and by Linux shortcuts and lid actions connected to Landside."
+msgid "Used by the game and by Linux shortcuts and lid actions connected to Nooken."
+msgstr "Used by the game and by Linux shortcuts and lid actions connected to Nooken."
 
 msgid "Username"
 msgstr "Username"
@@ -13640,9 +13601,6 @@ msgstr "Warm application surface with quieter navigation and cooler, clearly int
 msgid "Warm comic lettering, its outline, and the small marks on the glass."
 msgstr "Warm comic lettering, its outline, and the small marks on the glass."
 
-msgid "Warm highlight for selected items, alerts, and badges."
-msgstr "Warm highlight for selected items, alerts, and badges."
-
 msgid "Warm text surface used by the island palette."
 msgstr "Warm text surface used by the island palette."
 
@@ -13703,9 +13661,6 @@ msgstr "Water hue on the Coral Cove map card."
 msgid "Water hue on the Misty Inlet map card."
 msgstr "Water hue on the Misty Inlet map card."
 
-msgid "Water hue on the Landside map card."
-msgstr "Water hue on the Landside map card."
-
 msgid "Wave lines on the turntable record label."
 msgstr "Wave lines on the turntable record label."
 
@@ -13733,8 +13688,8 @@ msgstr "Wear the headset and arrange 3D screens"
 msgid "Wear the headset to see, use, and arrange live app screens on the island."
 msgstr "Wear the headset to see, use, and arrange live app screens on the island."
 
-msgid "Wear the Landside Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
-msgstr "Wear the Landside Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
+msgid "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
+msgstr "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 
 msgid "Wear the VR headset to see 3D apps"
 msgstr "Wear the VR headset to see 3D apps"
@@ -13820,8 +13775,8 @@ msgstr "Wednesday"
 msgid "Weight Neutral system text and technical readouts (300 to 500)."
 msgstr "Weight Neutral system text and technical readouts (300 to 500)."
 
-msgid "Welcome to Landside"
-msgstr "Welcome to Landside"
+msgid "Welcome to Nooken"
+msgstr "Welcome to Nooken"
 
 msgid "West pod 1"
 msgstr "West pod 1"
@@ -13913,8 +13868,8 @@ msgstr "Window control hover and pressed fills in Light."
 msgid "Window control pressed fill in Dark."
 msgstr "Window control pressed fill in Dark."
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
-msgstr "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
+msgstr "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
 
 msgid "Window layout"
 msgstr "Window layout"
@@ -14078,8 +14033,8 @@ msgstr "Your pin"
 msgid "Your real apps"
 msgstr "Your real apps"
 
-msgid "Your T3 Code agent is connected to Landside."
-msgstr "Your T3 Code agent is connected to Landside."
+msgid "Your T3 Code agent is connected to Nooken."
+msgstr "Your T3 Code agent is connected to Nooken."
 
 msgid "Your test save lasts until you quit this trial."
 msgstr "Your test save lasts until you quit this trial."
@@ -14344,8 +14299,8 @@ msgstr "Neutral UI"
 msgid "Omarchy"
 msgstr "Omarchy"
 
-msgid "Open Landside Watch"
-msgstr "Open Landside Watch"
+msgid "Open Nooken Watch"
+msgstr "Open Nooken Watch"
 
 msgid "Open Tailscale"
 msgstr "Open Tailscale"
@@ -14842,8 +14797,8 @@ msgstr "Use Niri"
 msgid "Use Tiled"
 msgstr "Use Tiled"
 
-msgid "Use the shortcut or click Open browser. This opens your real browser inside Landside."
-msgstr "Use the shortcut or click Open browser. This opens your real browser inside Landside."
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Nooken."
+msgstr "Use the shortcut or click Open browser. This opens your real browser inside Nooken."
 
 msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
 msgstr "Use the shortcut to put the other window in focus. Watch which title bar lights up."
@@ -15013,8 +14968,8 @@ msgstr "Open apps here"
 msgid "Apply color"
 msgstr "Apply color"
 
-msgid "Drag an app by its title bar or top border to another display. Its window stays in Landside. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
-msgstr "Drag an app by its title bar or top border to another display. Its window stays in Landside. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgid "Drag an app by its title bar or top border to another display. Its window stays in Nooken. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgstr "Drag an app by its title bar or top border to another display. Its window stays in Nooken. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
 
 msgid "Select another connected display to open its Launcher."
 msgstr "Select another connected display to open its Launcher."
@@ -15234,26 +15189,26 @@ msgstr "Use a build extension with build_api 2 and a declared min_game_version."
 msgid "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
 msgstr "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
 
-msgid "Declare min_game_version as a Landside version such as 1.1.0."
-msgstr "Declare min_game_version as a Landside version such as 1.1.0."
+msgid "Declare min_game_version as a Nooken version such as 1.1.0."
+msgstr "Declare min_game_version as a Nooken version such as 1.1.0."
 
-msgid "This build has no valid Landside version for checking plugin requirements."
-msgstr "This build has no valid Landside version for checking plugin requirements."
+msgid "This build has no valid Nooken version for checking plugin requirements."
+msgstr "This build has no valid Nooken version for checking plugin requirements."
 
-msgid "This plugin requires Landside %s or later. This game is %s."
-msgstr "This plugin requires Landside %s or later. This game is %s."
+msgid "This plugin requires Nooken %s or later. This game is %s."
+msgstr "This plugin requires Nooken %s or later. This game is %s."
 
 msgid "Incompatible"
 msgstr "Incompatible"
 
-msgid "Requires Landside %s or later"
-msgstr "Requires Landside %s or later"
+msgid "Requires Nooken %s or later"
+msgstr "Requires Nooken %s or later"
 
-msgid "Choose a Landside plugin package"
-msgstr "Choose a Landside plugin package"
+msgid "Choose a Nooken plugin package"
+msgstr "Choose a Nooken plugin package"
 
-msgid "Landside plugin package"
-msgstr "Landside plugin package"
+msgid "Nooken plugin package"
+msgstr "Nooken plugin package"
 
 msgid "Plugin package installed."
 msgstr "Plugin package installed."
@@ -15308,3 +15263,117 @@ msgstr "Outline and size label of the screenshot area being chosen."
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "Thin edge around the screenshot preview in the corner."
+
+msgid "Accent color"
+msgstr "Accent color"
+
+msgid "Accent for focused controls and sliders."
+msgstr "Accent for focused controls and sliders."
+
+msgid "Accent text and icons on light controls."
+msgstr "Accent text and icons on light controls."
+
+msgid "Blue loading artwork accents, shared by both appearances and accent choices."
+msgstr "Blue loading artwork accents, shared by both appearances and accent choices."
+
+msgid "Control overlays and desktop chrome. Repaints on save."
+msgstr "Control overlays and desktop chrome. Repaints on save."
+
+msgid "Fill for secondary panels and highlights."
+msgstr "Fill for secondary panels and highlights."
+
+msgid "Fill for selected cards and positive states."
+msgstr "Fill for selected cards and positive states."
+
+msgid "Fill while a HUD shortcut is held down."
+msgstr "Fill while a HUD shortcut is held down."
+
+msgid "Highlight for selected items."
+msgstr "Highlight for selected items."
+
+msgid "Labeled swatches in Settings → Appearance."
+msgstr "Labeled swatches in Settings → Appearance."
+
+msgid "Main accent used for controls, links, and line icons."
+msgstr "Main accent used for controls, links, and line icons."
+
+msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+
+msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+
+msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+msgstr "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+
+msgid "Yellow"
+msgstr "Yellow"
+
+msgid "Edge of the grass above the beach on the Island map."
+msgstr "Edge of the grass above the beach on the Island map."
+
+msgid "Land hue on the Island map card."
+msgstr "Land hue on the Island map card."
+
+msgid "Outer surf line on the Island map."
+msgstr "Outer surf line on the Island map."
+
+msgid "Shallow surf line beside the beach on the Island map."
+msgstr "Shallow surf line beside the beach on the Island map."
+
+msgid "Water hue on the Island map card."
+msgstr "Water hue on the Island map card."
+
+msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgstr "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+
+msgid "Coral"
+msgstr "Coral"
+
+msgid "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+msgstr "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Original Yellow swatch in Settings → Appearance. Repaints on save."
+msgstr "Original Yellow swatch in Settings → Appearance. Repaints on save."
+
+msgid "Pink"
+msgstr "Pink"
+
+msgid "Selection shades for the Blue accent. Repaints on save."
+msgstr "Selection shades for the Blue accent. Repaints on save."
+
+msgid "Selection shades for the Coral accent. Repaints on save."
+msgstr "Selection shades for the Coral accent. Repaints on save."
+
+msgid "Selection shades for the Green accent. Repaints on save."
+msgstr "Selection shades for the Green accent. Repaints on save."
+
+msgid "Selection shades for the Orange accent. Repaints on save."
+msgstr "Selection shades for the Orange accent. Repaints on save."
+
+msgid "Selection shades for the Pink accent. Repaints on save."
+msgstr "Selection shades for the Pink accent. Repaints on save."
+
+msgid "Selection shades for the Slate accent. Repaints on save."
+msgstr "Selection shades for the Slate accent. Repaints on save."
+
+msgid "Selection shades for the Teal accent. Repaints on save."
+msgstr "Selection shades for the Teal accent. Repaints on save."
+
+msgid "Selection shades for the Violet accent. Repaints on save."
+msgstr "Selection shades for the Violet accent. Repaints on save."
+
+msgid "Slate"
+msgstr "Slate"
+
+msgid "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+msgstr "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+
+msgid "Teal"
+msgstr "Teal"
+
+msgid "Violet"
+msgstr "Violet"

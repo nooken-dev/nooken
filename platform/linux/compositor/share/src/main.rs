@@ -87,7 +87,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            let _ = writeln!(std::io::stderr(), "puffin-share: {error}");
+            let _ = writeln!(std::io::stderr(), "nooken-share: {error}");
             ExitCode::FAILURE
         }
     }

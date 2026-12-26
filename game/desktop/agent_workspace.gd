@@ -6,16 +6,16 @@ const Tiles = preload("res://desktop/window_tiles.gd")
 const DIRECTIONS := {"left":Vector2.LEFT,"right":Vector2.RIGHT,"up":Vector2.UP,"down":Vector2.DOWN}
 const PAGE := ["offset","limit"]
 const FIELDS := {
-    "puffin_workspace":PAGE,
-    "puffin_list_apps":PAGE+["query","refresh"],
-    "puffin_open_app":["app","desk","new_window","url","background"],
-    "puffin_set_workspace":["desk","browser","layout","ratio","workspace","focus_mode"],
-    "puffin_window":["window","action","workspace","follow"],
-    "puffin_position_window":["window","x","y","width","height"],
-    "puffin_close_window":["window"],
-    "puffin_open_panel":["panel"],
-    "puffin_ui":PAGE,
-    "puffin_control":["id","value","search"]
+    "nooken_workspace":PAGE,
+    "nooken_list_apps":PAGE+["query","refresh"],
+    "nooken_open_app":["app","desk","new_window","url","background"],
+    "nooken_set_workspace":["desk","browser","layout","ratio","workspace","focus_mode"],
+    "nooken_window":["window","action","workspace","follow"],
+    "nooken_position_window":["window","x","y","width","height"],
+    "nooken_close_window":["window"],
+    "nooken_open_panel":["panel"],
+    "nooken_ui":PAGE,
+    "nooken_control":["id","value","search"]
 }
 const PANELS := ["island","back","apps","windows","quick_find","launcher","shortcuts","settings",
     "sound_detail","bag","build","islands","devices","media",
@@ -59,34 +59,34 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if not game.modules.has("app_library"): return {"error":"Open the Linux island to use the app library."}
     var desk = game.monitors
     var space = desk.workspace
-    if tool == "puffin_workspace": return _workspace(game,space,args)
-    if tool == "puffin_list_apps": return _apps(game,space,args)
-    if (space.palette.visible or game.mode=="quick_find") and tool in ["puffin_ui","puffin_control"]:
-        return {"error":"Dismiss the launcher or shortcuts panel with puffin_open_panel back first."}
-    if tool == "puffin_ui": return game.modules.agent_access.inspect(args)
+    if tool == "nooken_workspace": return _workspace(game,space,args)
+    if tool == "nooken_list_apps": return _apps(game,space,args)
+    if (space.palette.visible or game.mode=="quick_find") and tool in ["nooken_ui","nooken_control"]:
+        return {"error":"Dismiss the launcher or shortcuts panel with nooken_open_panel back first."}
+    if tool == "nooken_ui": return game.modules.agent_access.inspect(args)
     if game._choosing_file(): return {"error":"Finish choosing a file first."}
     if (game.mode == "build" and game.builder.has_gesture()) or desk.has_client_keys():
         return {"error":"Finish the current gesture or key press first."}
     if game.carry.source or desk.spatial.busy() or desk.mode == desk.Mode.EDIT or space._split or desk._held or desk.flat._drag or desk.flat._button_down:
         return {"error":"Finish dragging, editing screens or clicking first."}
-    if tool == "puffin_control": return game.modules.agent_access.operate(args)
+    if tool == "nooken_control": return game.modules.agent_access.operate(args)
     if game.mode and game.mode not in ["app_library","computer"] and not _allows_panel(game,game.mode):
         return {"error":"Finish the current island action first."}
-    if game.mode in ["build","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
+    if game.mode in ["build","board"] and not (tool=="nooken_open_panel" and args.get("panel") in ["island","back"]):
         return {"error":"Return from the editor first."}
-    if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
+    if tool == "nooken_open_panel": return _panel(game,args.get("panel",""))
     if game.mode=="quick_find" and not game.modules.quick_find.query.text.is_empty():
-        return {"error":"Finish searching or dismiss the launcher with puffin_open_panel back first."}
-    if tool in ["puffin_window","puffin_close_window","puffin_position_window"]:
+        return {"error":"Finish searching or dismiss the launcher with nooken_open_panel back first."}
+    if tool in ["nooken_window","nooken_close_window","nooken_position_window"]:
         return _window(game,space,args,tool)
     var owner: String = space.computer
     var id: String = args.get("desk","current")
     if id != "current":
         var owners := _desks(space)
         var index := owners.find_custom(func(d):return _desk_id(game,d)==id)
-        if index < 0: return {"error":"Choose a desk ID from puffin_workspace."}
+        if index < 0: return {"error":"Choose a desk ID from nooken_workspace."}
         owner = owners[index]
-    if tool == "puffin_open_app": return _launch(game,space,owner,args)
+    if tool == "nooken_open_app": return _launch(game,space,owner,args)
     return _set_workspace(game,space,owner,args)
 
 static func _desks(space) -> Array[String]:
@@ -168,7 +168,7 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
     var kind := name
     if not Apps.available(kind):
         var hits := Apps.entries().filter(func(a):return Apps.display_name(a[0]).to_lower()==name)
-        if hits.size()!=1: return {"error":"Choose a unique app ID from puffin_list_apps."}
+        if hits.size()!=1: return {"error":"Choose a unique app ID from nooken_list_apps."}
         kind = hits[0][0]
     var options := {}
     if args.has("url"):
@@ -180,14 +180,14 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
         slot = space._free()
         options.background = true
     if not space.launch(kind,owner,args.get("new_window",false),slot,options):
-        return {"error":"Launch unavailable. Check the app, address and computer in puffin_workspace."}
+        return {"error":"Launch unavailable. Check the app, address and computer in nooken_workspace."}
     var info: Dictionary = game.feeds.info(slot if slot>=0 else game.monitors.selected)
     if options.get("background",false) and not space.belongs(info,owner):
         for candidate: Dictionary in space.windows_at(owner):
             if candidate.kind == kind:
                 info = candidate
                 break
-    if info.get("kind")!=kind or not space.belongs(info,owner): return {"error":"Check the computer in puffin_workspace."}
+    if info.get("kind")!=kind or not space.belongs(info,owner): return {"error":"Check the computer in nooken_workspace."}
     return _item(game,space,info)
 
 static func _set_workspace(game,space,owner: String,args: Dictionary) -> Dictionary:
@@ -213,8 +213,8 @@ static func _set_workspace(game,space,owner: String,args: Dictionary) -> Diction
 
 static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
     var action: String = args.get("action","")
-    if tool == "puffin_close_window": action = "close"
-    elif tool == "puffin_position_window":
+    if tool == "nooken_close_window": action = "close"
+    elif tool == "nooken_position_window":
         if not args.has("x") or not args.has("y") or args.has("width")!=args.has("height"): return INVALID
         if not space.room().has_point(Vector2(args.x,args.y)): return {"error":"Choose a point inside work_area."}
         action = "position"
@@ -240,7 +240,7 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
             if info.computer!=space.computer: return {"error":"Switch to that desk first."}
             space.minimize(id)
             return {"minimized":space.hidden(id)}
-        if not space.attach(info.token): return {"error":"No free screen. Check puffin_workspace."}
+        if not space.attach(info.token): return {"error":"No free screen. Check nooken_workspace."}
         id = space.slot_for(info.token)
         if id<0 or desk.selected!=id: return {"error":"Window unavailable."}
         match action:
@@ -281,7 +281,7 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
                 space.drop_title(id,room.position+room.size*EDGES[action],false,space.views[id].bounds.position)
                 space.places.save_flat(id,space.views[id].bounds.position,desk.screens[id].pixels)
         return _item(game,space,game.feeds.info(id))
-    return {"error":"Choose an open window ID from puffin_workspace."}
+    return {"error":"Choose an open window ID from nooken_workspace."}
 
 static func _allows_panel(game, panel: String) -> bool:
     if panel in PANELS: return true

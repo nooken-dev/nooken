@@ -142,10 +142,10 @@ mod tests {
     #[test]
     fn retired_features_are_not_discoverable() {
         let catalog = Catalog::new();
-        for name in ["puffin_upload_artwork", "puffin_radio", "puffin_app_set"] {
+        for name in ["nooken_upload_artwork", "nooken_radio", "nooken_app_set"] {
             assert!(catalog.find(name).is_none());
         }
-        let open = catalog.find("puffin_open_panel").unwrap();
+        let open = catalog.find("nooken_open_panel").unwrap();
         for panel in ["phone", "projects", "meetings", "album", "tuner", "camera"] {
             assert!(!open.accepts(json!({"panel": panel}).as_object().unwrap()));
         }

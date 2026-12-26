@@ -4,7 +4,7 @@ extends RefCounted
 ## No monitor name, absolute desktop position or content goes in the save.
 signal fullscreen_settled
 
-const HOST := &"LandsideHostWindow"
+const HOST := &"NookenHostWindow"
 const MAIN = "island"
 const FILM = "film"
 const MIN_MAIN = Vector2i(1000, 654)
@@ -119,11 +119,11 @@ func set_vsync(enabled: bool) -> void:
     # WSLg's Dozen falls back to FIFO when asked for immediate presentation.
     # Our Wayland build uses MAILBOX for Intel iGPUs and gates it with
     # frame callbacks when synchronized. Both modes keep the same swapchain.
-    var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+    var intel := _wayland and OS.get_environment("NOOKEN_WSLG") != "1" and \
         RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
         RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
         RenderingServer.get_video_adapter_vendor() == "Intel"
-    var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+    var mailbox := intel or OS.get_environment("NOOKEN_DOZEN") == "1"
     var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
     var target := DisplayServer.VSYNC_ENABLED if enabled else fast
     if target != DisplayServer.window_get_vsync_mode():
@@ -178,7 +178,7 @@ func _mac_fullscreen(value: bool) -> void:
 # Only request a new fullscreen output when the private engine supports it.
 # Each host operation returns before Rust inspects the live outputs again.
 func move_wayland(screen: int) -> bool:
-    if not _switch.begin_transfer(screen, OS.get_environment("PUFFIN_WAYLAND_RETARGET") == "1"): return false
+    if not _switch.begin_transfer(screen, OS.get_environment("NOOKEN_WAYLAND_RETARGET") == "1"): return false
     while true:
         var action: String = _switch.transfer_action(main.current_screen, DisplayServer.get_screen_count(),
             is_fullscreen(), Time.get_ticks_msec())
@@ -202,7 +202,7 @@ func move_wayland(screen: int) -> bool:
 func _switch_wayland() -> void:
     while true:
         var client := main.size if main.mode == Window.MODE_WINDOWED else Vector2i.ZERO
-        var remove_frame := OS.get_environment("PUFFIN_WSLG") == "1" and not main.borderless
+        var remove_frame := OS.get_environment("NOOKEN_WSLG") == "1" and not main.borderless
         var entering: Variant = _switch.begin(_actual_fullscreen(), client, main.mode == Window.MODE_MAXIMIZED, remove_frame)
         if entering == null: break
         if entering and remove_frame: main.borderless = true

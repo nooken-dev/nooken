@@ -11,7 +11,7 @@ func title_has(slot: int, match_text: String, seconds: float = 10.) -> bool:
     return false
 
 func exercise():
-    output = OS.get_environment("PUFFIN_WORKSPACE_QA")
+    output = OS.get_environment("NOOKEN_WORKSPACE_QA")
     if not output.is_absolute_path() or not preload("res://desktop/platform.gd").wayland() or not OS.is_debug_build():
         quit(2)
         return
@@ -21,10 +21,10 @@ func exercise():
     desk.prepare_screens()
     var shell := await open_app(2, "terminal")
     check(shell, "Open a private terminal")
-    var live := OS.get_environment("PUFFIN_VERIFY_AGENTS") == "1"
+    var live := OS.get_environment("NOOKEN_VERIFY_AGENTS") == "1"
     if shell and live:
         await hit(desk.point_for(2, Vector2(155,145)))
-        for letter in "PUFFINCHECK".to_ascii_buffer():
+        for letter in "NOOKENCHECK".to_ascii_buffer():
             await keyboard(letter)
         await keyboard(KEY_ENTER)
         await pause(1.)
@@ -114,7 +114,7 @@ func exercise():
     feeds.toggle_stats()
     feeds.stats.hide()
     await measure("workspace")
-    if OS.get_environment("PUFFIN_DOZEN") == "1":
+    if OS.get_environment("NOOKEN_DOZEN") == "1":
         game.set_vsync(false)
         await measure("workspace_mailbox")
         game.set_vsync(true)
@@ -141,7 +141,7 @@ func _app_reports(token: String) -> void:
     var crew = game.modules.crew
     var space = desk.workspace
     check(not crew.for_app(token),"An idle T3 Code window does not invent any activity")
-    var tool := "puffin_activity"
+    var tool := "nooken_activity"
     check(bridge._call_tool(tool,{"status":"command","screen":2}).has("error"),"A browser cannot pose as the worker")
     check(bridge._call_tool(tool,{"status":"search","screen":1}).get("sent",false),"MCP activity reaches the real T3 window")
     if desk.is_focused(): desk.leave()
@@ -200,12 +200,12 @@ func _app_reports(token: String) -> void:
 
 func _worker_tools(bridge, token: String, work) -> void:
     var args := {"_client":token,"status":"web","browser":token.sha256_text().left(24)}
-    check(bridge._call_tool("puffin_activity",args).has("error"),"Cannot project the worker's own IDE")
-    check(bridge._call_tool("puffin_activity",{"_client":token,"status":"web"}).get("sent",false),"Report a search with no window")
+    check(bridge._call_tool("nooken_activity",args).has("error"),"Cannot project the worker's own IDE")
+    check(bridge._call_tool("nooken_activity",{"_client":token,"status":"web"}).get("sent",false),"Report a search with no window")
     await pause(.8)
     check(not work.props.unfolded and not work.props._feed,"A search never borrows the open Firefox window")
     args.browser = str(feeds.info(1).token).sha256_text().left(24)
-    check(bridge._call_tool("puffin_activity",args).get("sent",false),"Bind the browser by window ID")
+    check(bridge._call_tool("nooken_activity",args).get("sent",false),"Bind the browser by window ID")
     var until := Time.get_ticks_msec()+6400
     while Time.get_ticks_msec()<until and (not work.props._feed or not work.props.screen.visible): await process_frame
     check(work.props.seated and work.props._feed and work.props._feed==feeds.texture(1),"Hologram uses the live Firefox texture")
@@ -225,22 +225,22 @@ func _worker_tools(bridge, token: String, work) -> void:
     await keyboard(KEY_S)
     await leave_hosted_app()
     var ask := {"_client":token,"prompt":"Use teal paint?"}
-    var receipt: Dictionary = bridge._call_tool("puffin_confirm",ask)
-    check(receipt.get("state")=="pending" and bridge._call_tool("puffin_confirm",ask).has("error"),"Only one pending choice per app")
+    var receipt: Dictionary = bridge._call_tool("nooken_confirm",ask)
+    check(receipt.get("state")=="pending" and bridge._call_tool("nooken_confirm",ask).has("error"),"Only one pending choice per app")
     if not receipt.has("request"): return
     var poll := {"_client":token,"request":receipt.request}
-    check(bridge._call_tool("puffin_confirm",{"screen":2,"request":receipt.request}).has("error"),"Another window cannot collect the agent's answer")
+    check(bridge._call_tool("nooken_confirm",{"screen":2,"request":receipt.request}).has("error"),"Another window cannot collect the agent's answer")
     until = Time.get_ticks_msec()+8400
     while Time.get_ticks_msec()<until and (not work.badge.accept or not work.badge.accept.is_visible_in_tree()): await process_frame
     check(not work.props.unfolded and work.seeking and work.badge.accept and work.badge.accept.is_visible_in_tree(),
         "Pack away the workstation and approach to ask")
     if work.badge.accept: await click(work.badge.accept)
     await pause(.28)
-    check(bridge._call_tool("puffin_confirm",poll).get("state")=="accepted" and not work.seeking,"A physical click replies to the requesting app")
-    var second: Dictionary = bridge._call_tool("puffin_confirm",ask)
-    check(bridge._call_tool("puffin_confirm",poll).has("error"),"A stale receipt cannot be reused")
+    check(bridge._call_tool("nooken_confirm",poll).get("state")=="accepted" and not work.seeking,"A physical click replies to the requesting app")
+    var second: Dictionary = bridge._call_tool("nooken_confirm",ask)
+    check(bridge._call_tool("nooken_confirm",poll).has("error"),"A stale receipt cannot be reused")
     if not second.has("request"): return
     await pause(.84)
     if work.badge.decline: await click(work.badge.decline)
     poll.request = second.request
-    check(bridge._call_tool("puffin_confirm",poll).get("state")=="declined","The secondary control explicitly declines a request")
+    check(bridge._call_tool("nooken_confirm",poll).get("state")=="declined","The secondary control explicitly declines a request")

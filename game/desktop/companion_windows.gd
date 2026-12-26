@@ -8,7 +8,7 @@ const Layout := preload("res://desktop/window_layout.gd")
 const View := preload("res://desktop/flat_window.gd")
 
 var views := {}
-var _windows = ClassDB.instantiate(&"LandsideCompanionWindows")
+var _windows = ClassDB.instantiate(&"NookenCompanionWindows")
 var _expansion := preload("res://desktop/window_expansion.gd").new()
 var zoomed: int:
     get: return _windows.zoomed()

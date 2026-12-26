@@ -38,7 +38,7 @@ fn checkout() -> TempDir {
 
 /// Run the actual binary with a private working directory per test.
 fn run(root: &TempDir, arguments: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_landside-rust-checks"))
+    Command::new(env!("CARGO_BIN_EXE_nooken-rust-checks"))
         .current_dir(root.path())
         .args(arguments)
         .output()

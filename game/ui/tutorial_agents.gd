@@ -11,15 +11,15 @@ const PROVIDERS := {
     "cursor": ["Cursor Agent","Cursor","cursor.png"],
     "t3": ["T3 Code","T3 Code","t3.png"],
 }
-const REQUEST := "Please build my starter village in Landside. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed."
-const T3_REQUEST := "Please build my starter village in Landside. Run ~/.local/bin/puffin-bay-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed."
+const REQUEST := "Please build my starter village in Nooken. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed."
+const T3_REQUEST := "Please build my starter village in Nooken. Run ~/.local/bin/nooken-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed."
 const T3_SIGNIN := "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat."
 
 var provider := ""
 var status := ""
 var message := ""
 var _app
-var _helper := OS.get_environment("PUFFIN_AGENT_TUTORIAL")
+var _helper := OS.get_environment("NOOKEN_AGENT_TUTORIAL")
 var _probe := {}
 var _output := ""
 var _installing := false
@@ -133,7 +133,7 @@ func confirm_t3(code: String) -> bool:
         return false
     _connection_code = ""
     status = "ready"
-    message = L10n.text("Your T3 Code agent is connected to Landside.")
+    message = L10n.text("Your T3 Code agent is connected to Nooken.")
     return true
 
 
@@ -146,7 +146,7 @@ func open_agent(signin: bool, copy_prompt := true) -> bool:
         if signin:
             if _connection_code.is_empty():
                 _connection_code = Crypto.new().generate_random_bytes(12).hex_encode()
-            copy_prompt(L10n.text("Connect to my Landside island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect ")
+            copy_prompt(L10n.text("Connect to my Nooken island. Run ~/.local/bin/nooken-mcp --tutorial-connect ")
                 + _connection_code + L10n.text(" on this machine."))
             message = L10n.text("Connection message copied. Send it to a signed-in agent in T3 Code.")
         elif copy_prompt:

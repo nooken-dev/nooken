@@ -64,7 +64,10 @@ fn custom_command() -> Option<PathBuf> {
 }
 
 fn default_provider() -> Provider {
-    if env::var("PUFFIN_DEDICATED_DESKTOP").as_deref() == Ok("1") {
+    let dedicated = env::var("NOOKEN_DEDICATED_DESKTOP")
+        .map(|setting| setting == "1")
+        .unwrap_or_else(|_| matches!(env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("Nooken" | "PuffinBay")));
+    if dedicated {
         Provider::PuffinBay
     } else {
         Provider::System
@@ -180,7 +183,11 @@ pub fn lock(from_game: bool, boot: bool) -> Result<(), Box<dyn Error>> {
     if auth::user().is_none() {
         return Err("The lock screen requires an unprivileged desktop account.".into());
     }
-    let chosen = if boot { Provider::PuffinBay } else { configured()? };
+    let chosen = if boot {
+        Provider::PuffinBay
+    } else {
+        configured()?
+    };
     let provider = if chosen == Provider::System {
         stock_provider()
     } else {

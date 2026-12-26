@@ -50,10 +50,10 @@ fn numbers<const LENGTH: usize>(record: &VarDictionary, key: &str) -> Option<[f6
 /// Placement policy independent of the scene's screen nodes and persistent database.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideWindowPlaces;
+struct NookenWindowPlaces;
 
 #[godot_api]
-impl LandsideWindowPlaces {
+impl NookenWindowPlaces {
     /// A transient or closed slot must never read or overwrite the original profile's geometry.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives an owned Dictionary handle")]

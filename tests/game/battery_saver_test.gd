@@ -30,7 +30,7 @@ class PowerProbe:
 func exercise() -> void:
     var profile := profile_root().path_join("battery-saver-%d" % Time.get_ticks_usec())
     var patch := profile.path_join("battery-test.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG", patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG", patch)
     DirAccess.make_dir_recursive_absolute(profile)
     var initial := FileAccess.open(patch, FileAccess.WRITE)
     check(initial != null, "Set up a private active viewport before testing battery limits")

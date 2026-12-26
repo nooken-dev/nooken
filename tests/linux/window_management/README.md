@@ -1,4 +1,4 @@
-# Testing Landside windows
+# Testing Nooken windows
 
 Start in the repository root. The [Rust crate](../../../platform/window-manager/README.md) owns layout, input and motion. The [Linux compositor](../../../platform/linux/compositor/README.md) hosts the Wayland and X11 applications. The tests below cover both boundaries and the rendered game.
 
@@ -26,8 +26,8 @@ Use the patched [Godot 4.8 engine](../../../platform/linux/build-godot.sh), a Wa
 ```bash
 export GODOT="$HOME/.cache/puffin/wayland-engine/godot-4.8"
 qa=$(mktemp -d)
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1 PUFFIN_QA_PROFILES="$qa/profiles"
-mkdir -p "$PUFFIN_QA_PROFILES"
+export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1 NOOKEN_QA_PROFILES="$qa/profiles"
+mkdir -p "$NOOKEN_QA_PROFILES"
 XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
   bash scripts/launch/linux.sh --prepare
 
@@ -64,7 +64,7 @@ Install the player packages for the selected suites, including Firefox, Foot and
 Use a separate build with the test-only glyph counter. Install Google Chrome, Firefox, Mousepad and FFmpeg for the three cases below. These optional workloads run on private 1920 × 1080 outputs. Select them explicitly even when using `--with-apps`.
 
 ```bash
-PUFFIN_PLAYER_BUILD="$qa/input" XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" \
+NOOKEN_PLAYER_BUILD="$qa/input" XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" \
   XDG_STATE_HOME="$qa/state" bash scripts/launch/linux.sh --prepare --with-typing
 python3 tests/linux/window_management_suites.py --build "$qa/input" --godot "$GODOT" \
   --suite typing-chrome --suite typing-firefox --suite desktop-load --out "$qa/typing"

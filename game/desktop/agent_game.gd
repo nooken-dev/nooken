@@ -12,14 +12,14 @@ const DISPLAY_FLAGS := ["focus","cinematic","vsync","fullscreen","fps","wildlife
 
 static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     match tool:
-        "puffin_settings":
+        "nooken_settings":
             if not args.is_empty(): return {"error":"Settings takes no arguments."}
             return _settings(game)
-        "puffin_set_weather", "puffin_set_lighting":
-            return _set_sky(game, args, tool == "puffin_set_weather")
-        "puffin_set_graphics": return _set_graphics(game, args)
-        "puffin_set_sound": return _set_sound(game, args)
-        "puffin_set_wearables": return _set_wearables(game, args)
+        "nooken_set_weather", "nooken_set_lighting":
+            return _set_sky(game, args, tool == "nooken_set_weather")
+        "nooken_set_graphics": return _set_graphics(game, args)
+        "nooken_set_sound": return _set_sound(game, args)
+        "nooken_set_wearables": return _set_wearables(game, args)
     return {}
 
 static func _name(value) -> String:

@@ -36,7 +36,7 @@ func fixture() -> bool:
 	if not tmp.is_absolute_path():
 		printerr("Set TEMP to an isolated temporary folder.")
 		return false
-	qa_path = tmp.path_join("PuffinBayBuilderProbe").path_join(db.native.uid())
+	qa_path = tmp.path_join("NookenBayBuilderProbe").path_join(db.native.uid())
 	print("Probe profile ", qa_path)
 	if DirAccess.make_dir_recursive_absolute(qa_path) != OK:
 		return false

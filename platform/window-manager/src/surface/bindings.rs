@@ -12,13 +12,13 @@ use godot::prelude::Gd;
 /// Physical opening and active crop of one in-world monitor.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideMonitorSurface {
+struct NookenMonitorSurface {
     /// Updated only on a client configure or a manual change of frame shape.
     screen: Screen,
 }
 
 #[godot_api]
-impl LandsideMonitorSurface {
+impl NookenMonitorSurface {
     /// Dimensions shared with the renderer, mesh authoring and saved placement adapters.
     #[func]
     fn dimensions() -> VarDictionary {
@@ -114,13 +114,13 @@ fn describe(identifier: i64, hit: Option<Hit>) -> VarDictionary {
 /// Pick one winner before crossing back to Godot.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideMonitorPicker {
+struct NookenMonitorPicker {
     /// Empty outside the synchronous ray query.
     query: Option<Picker>,
 }
 
 #[godot_api]
-impl LandsideMonitorPicker {
+impl NookenMonitorPicker {
     /// Use camera bounds for every candidate.
     #[func]
     fn begin(&mut self, origin: Vector3, direction: Vector3, near: real, far: real, two_sided: bool) {
@@ -133,7 +133,7 @@ impl LandsideMonitorPicker {
         clippy::needless_pass_by_value,
         reason = "Godot #[func] supplies an owned handle to the monitor state"
     )]
-    fn consider(&mut self, identifier: i64, monitor: Gd<LandsideMonitorSurface>, pose: Transform3D, foreground: bool) {
+    fn consider(&mut self, identifier: i64, monitor: Gd<NookenMonitorSurface>, pose: Transform3D, foreground: bool) {
         if let (Some(query), Some(slot)) = (self.query.as_mut(), Slot::new(identifier)) {
             query.consider(slot, &monitor.bind().screen, pose, foreground);
         }
@@ -152,13 +152,13 @@ impl LandsideMonitorPicker {
 /// The host owns the two camera nodes. Framing and interpolation live here.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideMonitorCamera {
+struct NookenMonitorCamera {
     /// One flight can be retargeted at any time from the actual displayed pose.
     flight: Flight,
 }
 
 #[godot_api]
-impl LandsideMonitorCamera {
+impl NookenMonitorCamera {
     /// Begin a new flight or replace an interrupted one.
     #[func]
     fn aim(&mut self, from: Transform3D, target: Transform3D, seconds: f64) {

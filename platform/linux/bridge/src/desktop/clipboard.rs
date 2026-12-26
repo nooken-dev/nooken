@@ -29,7 +29,7 @@ pub(super) struct Clipboard {
 
 impl Clipboard {
     pub(super) fn load(lib: &Library) -> Result<Option<Self>, String> {
-        // SAFETY: matches puffin_wayland.h. The enclosing Api owns the library
+        // SAFETY: matches nooken_wayland.h. The enclosing Api owns the library
         // and every Client holds an Rc<Api> until its display is destroyed.
         unsafe {
 

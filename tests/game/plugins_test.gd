@@ -36,7 +36,7 @@ func _run() -> void:
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n")
     file.close()
     await _initial_plugin_choices(folder)
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     var profile := folder.path_join("Island")
     await _boot(profile)
     var plugins = _app.plugins
@@ -46,7 +46,7 @@ func _run() -> void:
     for id in ["puffin.moon", "puffin.office"]:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
-    _check(defaults == expected, "Fresh profiles enable only Landside Watch, VR Headset and the included Moon and Office plugins")
+    _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")
     if not _entry("puffin.snapmaker").is_empty():
         _check(plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker for the printer fixture")
     _stock_furniture()
@@ -72,7 +72,7 @@ func _run() -> void:
         and not _app.stage.player.get_accessory(&"puffin.visor") and _app.db.settings.visor
         and not _app.stage.player._walls._attachments.has(&"puffin.visor"), "Disabling removes the headset and preserves the wear choice")
     _check(not _app.ui.shortcuts.button_for("visor") and not _app.set_visor(true), "The disabled headset has no HUD toggle or equip action")
-    var wearable := Actions.call_tool(_app, "puffin_set_wearables", {"visor": true})
+    var wearable := Actions.call_tool(_app, "nooken_set_wearables", {"visor": true})
     _check(wearable.has("error") and not _app.monitors.wearing_visor(), "The wearables tool cannot equip a disabled headset")
     _check(not _app.pages.has("style"), "The outfit editor is absent")
     _check(not _app.pages.has("plugin_content"), "There is no standalone plugin content route")
@@ -730,7 +730,7 @@ func _initial_plugin_choices(folder: String) -> void:
     var file := FileAccess.open(config, FileAccess.WRITE)
     file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n[plugins]\nvisor_enabled = false\n")
     file.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", config)
+    OS.set_environment("NOOKEN_GAME_CONFIG", config)
     var profile := folder.path_join("SetupIsland")
     var selection := {"puffin.watch": false, VISOR: true, ID: true}
     _check(StartupChoices.save(profile, selection), "First-run setup can write plugin choices before the island exists")

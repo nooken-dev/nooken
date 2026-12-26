@@ -104,13 +104,17 @@ fn process_name(process: HANDLE) -> Option<String> {
 fn blocked_executable(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "landside.exe"
+        "nooken.exe"
+            | "nooken-trial.exe"
+            | "nookenbackup.exe"
+            | "landside.exe"
             | "landside-trial.exe"
             | "landsidebackup.exe"
             | "gameos.exe"
             | "puffinbay.exe"
             | "puffinbay-win64-shipping.exe"
             | "puffin_desk.exe"
+            | "nooken_desk.exe"
             | "puffinbaybackup.exe"
             | "shellexperiencehost.exe"
             | "shellhost.exe"
@@ -295,7 +299,7 @@ impl Window {
 }
 
 fn test_session() -> bool {
-    ["PUFFIN_DESKTOP_QA", "PUFFIN_QA_PROFILES", "PUFFIN_QA_T3_PID"]
+    ["NOOKEN_DESKTOP_QA", "NOOKEN_QA_PROFILES", "NOOKEN_QA_T3_PID"]
         .iter()
         .any(|name| std::env::var_os(name).is_some())
         || std::env::args_os()
@@ -309,7 +313,7 @@ fn candidates(fixture: bool) -> Result<Vec<(HWND, Option<u32>)>, String> {
     if fixture {
 
         #[cfg(debug_assertions)]
-        if let Some(path) = std::env::var_os("PUFFIN_DESKTOP_QA") {
+        if let Some(path) = std::env::var_os("NOOKEN_DESKTOP_QA") {
 
             #[derive(serde::Deserialize)]
             struct Entry {
@@ -648,7 +652,7 @@ impl CalculatorLaunch {
                     return Ok(None);
                 }
 
-                return Err("Windows kept Calculator in front. Return to Landside and select Calculator.".into());
+                return Err("Windows kept Calculator in front. Return to Nooken and select Calculator.".into());
 
             }
 
@@ -701,8 +705,8 @@ mod tests {
 
     #[test]
     fn helper_binaries_are_not_choices() {
-        assert!(blocked_executable("Landside.exe"));
-        assert!(blocked_executable("PUFFIN_DESK.exe"));
+        assert!(blocked_executable("Nooken.exe"));
+        assert!(blocked_executable("Puffin_Desk.exe"));
         assert!(blocked_executable("ShellExperienceHost.exe"));
         assert!(!blocked_executable("explorer.exe"));
         assert!(!blocked_executable("CalculatorApp.exe"));

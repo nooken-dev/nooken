@@ -27,11 +27,11 @@ func run_desks() -> void:
         check(false, "The gallery and app catalog belong to this test")
         return
     for component: String in [
-        "LandsideAppInput", "LandsideDesktop", "LandsideDesktopCommands", "LandsideDirectDisplay", "LandsideDwindle", "LandsideGrid", "LandsideScrolling",
-        "LandsideScrollMotion", "LandsideTiles", "LandsideWindowInteraction", "LandsideWindowMotion",
-        "LandsideCompanionWindows", "LandsideNativeWindows", "LandsideWorkspaces", "LandsideMonitorSurface", "LandsideMonitorPicker",
-        "LandsideMonitorCamera", "LandsideWindowPanel", "LandsideSpatialGesture", "LandsideSpatialLayout",
-        "LandsideHostWindow", "LandsideWindowPlaces", "LandsideWindowResume", "LandsideWindowSession",
+        "NookenAppInput", "NookenDesktop", "NookenDesktopCommands", "NookenDirectDisplay", "NookenDwindle", "NookenGrid", "NookenScrolling",
+        "NookenScrollMotion", "NookenTiles", "NookenWindowInteraction", "NookenWindowMotion",
+        "NookenCompanionWindows", "NookenNativeWindows", "NookenWorkspaces", "NookenMonitorSurface", "NookenMonitorPicker",
+        "NookenMonitorCamera", "NookenWindowPanel", "NookenSpatialGesture", "NookenSpatialLayout",
+        "NookenHostWindow", "NookenWindowPlaces", "NookenWindowResume", "NookenWindowSession",
     ]:
         check(ClassDB.class_exists(component) != reference, "Expected bridge implementation for " + component)
     if failures: return
@@ -91,7 +91,7 @@ func _loaded_libraries() -> Array[String]:
     if not maps: return libraries
     while not maps.eof_reached():
         var line := maps.get_line()
-        if line.get_file() in ["libgameos_bridge.so", "libpuffin_wayland.so"]:
+        if line.get_file() in ["libgameos_bridge.so", "libnooken_wayland.so"]:
             var path := line.substr(line.find("/"))
             if path not in libraries: libraries.append(path)
     return libraries

@@ -20,12 +20,12 @@ const CACHED_MODULES: usize = 8;
 
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct PuffinPluginRuntime {
+struct NookenPluginRuntime {
     worker: Option<Worker>,
 }
 
 #[godot_api]
-impl PuffinPluginRuntime {
+impl NookenPluginRuntime {
     #[func]
     fn submit(&mut self, request_id: i64, module: PackedByteArray, event_json: GString) -> bool {
         if module.len() > MODULE_BYTES || event_json.len() > MESSAGE_BYTES {
@@ -257,11 +257,13 @@ impl Runtime {
         let instance = Instance::new(&mut store, &module, &[]).map_err(|_| "The plugin could not start within its resource limits.")?;
         let memory = instance.get_memory(&store, "memory").ok_or("The plugin must export memory.")?;
         let alloc = instance
-            .get_typed_func::<i32, i32>(&store, "puffin_alloc")
-            .map_err(|_| "The plugin must export puffin_alloc(i32) -> i32.")?;
+            .get_typed_func::<i32, i32>(&store, "nooken_alloc")
+            .or_else(|_| instance.get_typed_func::<i32, i32>(&store, "puffin_alloc"))
+            .map_err(|_| "The plugin must export nooken_alloc(i32) -> i32.")?;
         let handle = instance
-            .get_typed_func::<(i32, i32), i64>(&store, "puffin_event")
-            .map_err(|_| "The plugin must export puffin_event(i32, i32) -> i64.")?;
+            .get_typed_func::<(i32, i32), i64>(&store, "nooken_event")
+            .or_else(|_| instance.get_typed_func::<(i32, i32), i64>(&store, "puffin_event"))
+            .map_err(|_| "The plugin must export nooken_event(i32, i32) -> i64.")?;
         let len = event.len() as i32;
         let ptr = alloc.call(&mut store, len).map_err(trap_message)?;
 

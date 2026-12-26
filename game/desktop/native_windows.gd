@@ -3,7 +3,7 @@ extends RefCounted
 ## and the worker process belong to the session that opened it.
 const Picture = preload("res://desktop/browser_picture.gd")
 var space
-var _windows = ClassDB.instantiate(&"LandsideNativeWindows")
+var _windows = ClassDB.instantiate(&"NookenNativeWindows")
 var pictures := {}
 
 

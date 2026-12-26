@@ -3,7 +3,7 @@ extends RefCounted
 ## and forwards pointer, keyboard and saved preference changes in physical pixels.
 const Layout = preload("res://desktop/window_layout.gd")
 
-var _tree = ClassDB.instantiate(&"LandsideDwindle")
+var _tree = ClassDB.instantiate(&"NookenDwindle")
 var dividers: Array[Dictionary]:
     get: return _tree.dividers()
 var next_axis: int:
@@ -63,4 +63,4 @@ func neighbor(slot: int, direction: Vector2) -> int:
 
 
 func neighbor_in(frames: Dictionary, slot: int, direction: Vector2) -> int:
-    return ClassDB.class_call_static(&"LandsideDwindle", &"neighbor_in", frames, slot, direction)
+    return ClassDB.class_call_static(&"NookenDwindle", &"neighbor_in", frames, slot, direction)

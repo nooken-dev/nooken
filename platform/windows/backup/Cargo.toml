@@ -1,12 +1,12 @@
 [package]
-name = "puffin_bay_backup"
+name = "nooken_bay_backup"
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.94"
 publish = false
 
 [[bin]]
-name = "LandsideBackup"
+name = "NookenBackup"
 path = "src/main.rs"
 
 [dependencies]

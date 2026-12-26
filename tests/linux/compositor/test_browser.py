@@ -204,7 +204,7 @@ def exercise(lib, path, chrome=False):
     args = c.c_int(), c.c_int(), c.c_ulonglong()
     refs = tuple(map(c.byref, args))
     env = dict(os.environ, WAYLAND_DISPLAY=lib.pb_socket(d).decode(),
-               PUFFIN_FIREFOX_PROFILE=str(profile), GTK_CSD="0", NO_AT_BRIDGE="1",
+               NOOKEN_FIREFOX_PROFILE=str(profile), GTK_CSD="0", NO_AT_BRIDGE="1",
                XDG_CONFIG_HOME=str(path / "config"), XDG_DATA_HOME=str(path / "data"),
                XDG_CACHE_HOME=str(path / "cache"), GSETTINGS_BACKEND="memory",
                MOZ_CRASHREPORTER_DISABLE="1", LIBGL_ALWAYS_SOFTWARE="1")

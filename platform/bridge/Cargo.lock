@@ -704,7 +704,7 @@ dependencies = [
  "ignore",
  "image",
  "include_dir",
- "landside-window-manager",
+ "nooken-window-manager",
  "libloading",
  "portable-pty",
  "quick-xml",
@@ -1195,7 +1195,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "landside-window-manager"
+name = "nooken-window-manager"
 version = "1.0.0"
 dependencies = [
  "glam",

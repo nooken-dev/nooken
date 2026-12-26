@@ -62,9 +62,9 @@ fn identify(command: &mut Command, kind: &str, token: &str) {
     if matches!(kind, "codex" | "opencode" | "t3" | "claude") {
         // The MCP helper can identify its own live window without guessing
         // from a title or a screen slot. This is an identifier, not a secret.
-        command.env("PUFFIN_CLIENT_TOKEN", token);
+        command.env("NOOKEN_CLIENT_TOKEN", token);
     } else {
-        command.env_remove("PUFFIN_CLIENT_TOKEN");
+        command.env_remove("NOOKEN_CLIENT_TOKEN");
     }
 }
 
@@ -77,13 +77,13 @@ pub(super) fn configure(command: &mut Command, kind: &str, home: &Path, token: &
         return None;
     }
 
-    let activity = if std::env::var_os("PUFFIN_OPENCODE_EVENTS").is_some_and(|value| value == "1") {
+    let activity = if std::env::var_os("NOOKEN_OPENCODE_EVENTS").is_some_and(|value| value == "1") {
         dirs::runtime_dir().and_then(|runtime| Activity::install(command, &runtime).ok())
     } else {
         None
     };
 
-    if let Some(path) = std::env::var_os("PUFFIN_MCP_COMMAND") {
+    if let Some(path) = std::env::var_os("NOOKEN_MCP_COMMAND") {
         attach_mcp(command, Path::new(&path));
     }
 
@@ -102,7 +102,7 @@ fn attach_mcp(command: &mut Command, adapter: &Path) {
         .unwrap_or_else(|| json!({}));
 
     config["mcp"] = json!({
-        "puffin-bay": {"type": "local", "command": ["/bin/bash", adapter], "enabled": true}
+        "nooken": {"type": "local", "command": ["/bin/bash", adapter], "enabled": true}
     });
 
     command.env("OPENCODE_CONFIG_CONTENT", config.to_string());
@@ -192,7 +192,7 @@ impl Activity {
 
         fs::create_dir(&plugin)?;
         // OpenCode 2.5.1 discovers the TUI entry through its server plugin.
-        fs::write(plugin.join("server.js"), b"export default {id:'puffin-bay', setup(){}}\n")?;
+        fs::write(plugin.join("server.js"), b"export default {id:'nooken', setup(){}}\n")?;
         fs::write(plugin.join("tui.js"), include_bytes!("../../scripts/desktop/opencode.js"))?;
 
         let fifo = files.0.join("events");

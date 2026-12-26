@@ -47,7 +47,7 @@ func exercise():
     check(light.daylight.shadow_enabled, "The sun still casts shadows on Light")
     var scenery := preload("res://assets/shaders/scenery_lighting.gdshaderinc")
     check(scenery.code.contains("vertex_lighting")==integrated,"Only integrated hardware switches scenery lighting on Light")
-    var walking_preset := 1 if OS.get_environment("PUFFIN_BENCH_BALANCED")=="1" else 0
+    var walking_preset := 1 if OS.get_environment("NOOKEN_BENCH_BALANCED")=="1" else 0
     if walking_preset:
         db.settings.quality = walking_preset
         game.apply_settings()

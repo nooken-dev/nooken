@@ -539,7 +539,7 @@ impl Client {
 
 /// Disposable profiles must only transfer offers between their private clients.
 fn qa_profile(present: impl Fn(&str) -> bool) -> bool {
-    ["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA", "PUFFIN_QA_PROFILES"]
+    ["NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA", "NOOKEN_QA_PROFILES"]
         .into_iter()
         .any(present)
 }
@@ -570,7 +570,7 @@ mod tests {
         assert!(!wayland_session(|key| matches!(key, "WAYLAND_DISPLAY" | "WSL_DISTRO_NAME")));
         assert!(!wayland_session(|key| matches!(key, "WAYLAND_DISPLAY" | "WAYLAND_SOCKET")));
 
-        for profile in ["PUFFIN_WORKSPACE_QA", "PUFFIN_WAYLAND_QA", "PUFFIN_QA_PROFILES"] {
+        for profile in ["NOOKEN_WORKSPACE_QA", "NOOKEN_WAYLAND_QA", "NOOKEN_QA_PROFILES"] {
 
             assert!(!windows_session(|key| key == "WSL_DISTRO_NAME" || key == profile));
             assert!(!wayland_session(|key| key == "WAYLAND_DISPLAY" || key == profile));

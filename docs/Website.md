@@ -20,7 +20,7 @@ python3 website/scripts/export_moon.py \
   --godot /path/to/godot \
   --templates /path/to/Godot_v4.8-stable_export_templates.tpz
 cd website
-PUBLIC_PUFFIN_TRIALS=1 npm run build
+PUBLIC_NOOKEN_TRIALS=1 npm run build
 ```
 
 The trial exporter needs new output and staging directories. It stages the selected committed game and a disposable island, tests the game controls, then packages the three trials. It records the source revision and the file sizes and digests in `trial/build.json`. The website enables the trial links at build time. A website built without the game assets links to the installation guides instead.
@@ -29,14 +29,14 @@ Export the homepage Moon scene after the trials so it can reuse the Web trial en
 
 | Trial | Output | Requirements |
 | --- | --- | --- |
-| Windows | `trial/windows/Landside-Trial.exe` | Windows x64 and a compatible OpenGL driver. The game assets are embedded in the executable. |
-| Mac | `trial/mac/Landside-Trial.zip` | macOS 13 or newer on Apple Silicon, or macOS 12 or newer on Intel. Extract the ZIP and open the app. The app has an ad hoc signature and has no notarization. |
+| Windows | `trial/windows/Nooken-Trial.exe` | Windows x64 and a compatible OpenGL driver. The game assets are embedded in the executable. |
+| Mac | `trial/mac/Nooken-Trial.zip` | macOS 13 or newer on Apple Silicon, or macOS 12 or newer on Intel. Extract the ZIP and open Nooken Trial. The app has an ad hoc signature and has no notarization. |
 | Web | `trial/web/island.html` | A desktop browser with WebGL 2 and WebAssembly. Serve the directory over HTTP(S) and keep the Godot files together. |
 
 The trials open the same sample island. Walk with WASD or the arrow keys, click open ground, and use the phone and Pockets to explore the sample. Choose **Apps and windows** on a computer or press **F8** for “For the full version, run on Linux.” Trial changes are confined to the sample session. The full Linux player provides host apps, live tools, persistent island construction and your own files.
 
 ## Cloud build and verification
 
-The [Nooken website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `landside-site` artifact from a passing run to preview or deploy it. Repository access is required.
+The [Nooken website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `nooken-site` artifact from a passing run to preview or deploy it. Repository access is required.
 
 Serve the extracted artifact as one directory. Keep the `trial/` paths intact. The threadless Web build uses ordinary static hosting with `application/wasm` for the engine binary. The workflow supplies Godot and font notices in `trial/notices/`. For local browser verification, run `python3 -m tests.website.trial_browser website/dist` from the repository root with Chromium, Chrome or Edge installed.

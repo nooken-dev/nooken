@@ -10,13 +10,13 @@ use super::{Focus, Input, Pointer, Route, Slot};
 /// Client input across the primary game window, including a moving panel.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideAppInput {
+struct NookenAppInput {
     /// No scene node or client handles survive in the seat.
     seat: Input,
 }
 
 #[godot_api]
-impl LandsideAppInput {
+impl NookenAppInput {
     /// True once the bridge confirms delivery of keyboard focus.
     #[func]
     fn keyboard(&self) -> bool {

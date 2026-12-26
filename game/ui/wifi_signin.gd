@@ -33,7 +33,7 @@ var _notice: PanelContainer
 func setup(controller, parent: Control) -> void:
     app = controller
     opener = _open_browser
-    if not app.service.qa and OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1":
+    if not app.service.qa and OS.get_name() == "Linux" and OS.get_environment("NOOKEN_WSLG") != "1":
         request = app.service.request
     _build(parent)
 
