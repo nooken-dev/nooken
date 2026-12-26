@@ -55,7 +55,13 @@ APPLICATIONS = {
     "apps": "installed_apps",
     "share": "screen_share_test",
     "pacing": "app_pacing",
+    "typing-chrome": "typing_test",
+    "typing-firefox": "typing_test",
+    "desktop-load": "desktop_load",
 }
+
+# These cases require the optional native glyph probe in a QA build.
+TYPING_BROWSERS = {"typing-chrome": "chrome", "typing-firefox": "firefox", "desktop-load": "chrome"}
 
 
 BROWSER = ("bin/puffin-firefox", "opt/puffin-firefox")
@@ -89,6 +95,10 @@ def application_suite(suite, options, env, log):
         PUFFIN_CODEX_EVENTS="0", PUFFIN_OPENCODE_EVENTS="0",
         PATH=f"{home}/.local/bin:/usr/local/bin:/usr/bin:/bin",
     )
+    if suite in TYPING_BROWSERS:
+        env["PUFFIN_TYPING_BROWSER"] = TYPING_BROWSERS[suite]
+        if suite.startswith("typing-"):
+            suite = "typing"
     if suite == "pacing":
         env["PUFFIN_PACING_SECONDS"] = "3"
         # Direct presentation needs the WSLg Dozen bridge. Native Linux
@@ -151,8 +161,10 @@ def exercise(suite, script, options, compositor, log):
             seat.mkdir(mode=0o700)
             logs = log.parent / suite
             logs.mkdir(exist_ok=True)
+            # Mixed load places two browsers side by side and the editor below.
+            output = (1920, 1080, 0) if suite in TYPING_BROWSERS else (1600, 960, 0)
             display, _, _ = services.enter_context(private_outputs(
-                seat, logs, drm_device=options.drm_device, layout={"HEADLESS-1": (1600, 960, 0)},
+                seat, logs, drm_device=options.drm_device, layout={"HEADLESS-1": output},
             ))
         session = environment(workspace, compositor, options.godot, "normal", display=display)
         session["PUFFIN_VERIFY_AGENTS"] = "0"
@@ -232,7 +244,8 @@ def main():
         requested.extend(DESKTOP_SUITES)
         # The launcher explicitly requires a native Linux desktop for the key editor.
         wslg = Path("/dev/dxg").exists() and Path("/mnt/wslg").is_dir()
-        requested.extend(name for name in APPLICATIONS if name != "keybindings" or not wslg)
+        requested.extend(name for name in APPLICATIONS
+                         if name not in TYPING_BROWSERS and (name != "keybindings" or not wslg))
     for suite in dict.fromkeys(requested):
         started = time.monotonic()
         log = options.out / f"{suite}.log"

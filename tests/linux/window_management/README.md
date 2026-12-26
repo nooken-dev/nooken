@@ -54,6 +54,19 @@ The extended run adds battery and dock checks, workers, visitor attention, Work 
 
 Install the player packages for the selected suites, including Firefox, Foot and T3 Code for workspace and profile checks. The runner exposes the package launchers to temporary homes and disables live coding-agent calls. The launcher uses staged QA scripts, so rerun `--prepare` when those scripts change. The runner rejects a stale staged script. Use the base revision’s own launcher and scripts to run application suites against an earlier build, or select individual core suites with `--reference` for wlroots.
 
+### Typing and desktop load
+
+Use a separate build with the test-only glyph counter. Install Google Chrome, Firefox, Mousepad and FFmpeg for the three cases below. These optional workloads run on private 1920 × 1080 outputs. Select them explicitly even when using `--with-apps`.
+
+```bash
+PUFFIN_PLAYER_BUILD="$qa/input" XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" \
+  XDG_STATE_HOME="$qa/state" bash scripts/launch/linux.sh --prepare --with-typing
+python3 tests/linux/window_management_suites.py --build "$qa/input" --godot "$GODOT" \
+  --suite typing-chrome --suite typing-firefox --suite desktop-load --out "$qa/typing"
+```
+
+Both browser checks count the glyphs painted after injected input. The [mixed workload](../../../docs/LinuxPerformance.md#mixed-desktop-latency) also checks focus, clipboard transfers, Super-drag, corner resizing and switching from the visor to the desktop. Inspect the `DESKTOP_LOAD` records in `desktop-load.log` for timing samples and the expected and delivered buffer sizes.
+
 ## Multiple monitors and evidence
 
 On a native Linux machine, install Sway, swaymsg and wtype. The display runner starts private headless outputs with different sizes and its own keyboard. It checks the game and companion windows, negative coordinates, output removal, keyboard focus across monitors and recovery. Pass `--drm-device /dev/dri/renderD128` to use GLES2 for Sway on a suitable device. The game renders with Vulkan in either case.

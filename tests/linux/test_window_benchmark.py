@@ -158,6 +158,26 @@ class SuiteRunner(unittest.TestCase):
             self.assertFalse((home / ".mozilla").exists())
             self.assertFalse((home / ".local").is_symlink())
 
+    def test_browser_workloads_run_on_separate_private_sessions(self):
+        for suite, launcher, browser in (
+            ("typing-chrome", "typing", "chrome"),
+            ("typing-firefox", "typing", "firefox"),
+            ("desktop-load", "desktop-load", "chrome"),
+        ):
+            with self.subTest(suite=suite), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                options = argparse.Namespace(godot=root / "godot", build=root / "build")
+                config = root / "game.toml"
+                config.write_text("[game.session]\n")
+                env = {"HOME": str(root), "PUFFIN_GAME_CONFIG": str(config), "PUFFIN_PROJECT": str(root / "empty")}
+                with patch.object(Path, "home", return_value=root), patch.object(suites, "run_game") as run:
+                    suites.application_suite(suite, options, env, root / "game.log")
+                command, session, _ = run.call_args.args
+                self.assertEqual(command[-1], "--test-" + launcher)
+                self.assertEqual(session["PUFFIN_TYPING_BROWSER"], browser)
+                self.assertEqual(session["PUFFIN_STAGE_QA"], "1")
+                self.assertEqual(suites.APPLICATIONS[suite], "typing_test" if launcher == "typing" else "desktop_load")
+
     def test_direct_pacing_is_requested_only_on_dozen_under_wslg(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
