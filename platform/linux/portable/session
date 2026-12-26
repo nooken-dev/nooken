@@ -11,14 +11,17 @@ export XDG_DATA_HOME="${player%/puffin-bay-portable-login/Puffin-Bay.run}"
 
 if [[ ${1:-} == play ]]; then
     [[ ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable && -S ${SWAYSOCK:-} ]]
+    source "$(dirname -- "${BASH_SOURCE[0]}")/graphical-session"
     lock='/usr/bin/swaylock -f --color 123031'
     /usr/bin/swayidle -w lock "$lock" before-sleep "$lock" timeout 600 "$lock" &
     idle=$!
     cleanup() {
         kill "$idle" 2>/dev/null || true
+        landside_session_stop
         /usr/bin/swaymsg -s "$SWAYSOCK" exit >/dev/null 2>&1 || true
     }
     trap cleanup EXIT
+    landside_session_start || echo 'Landside could not start graphical services.' >&2
     "$player"
 else
     export XDG_CURRENT_DESKTOP=PuffinBayPortable XDG_SESSION_DESKTOP=PuffinBayPortable
