@@ -23,7 +23,25 @@ import time
 from window_management import backend, digest, encode_video, environment, install_viewers, run_game, timing
 
 
-OUTPUTS = {"HEADLESS-1": (1440, 900, 0), "HEADLESS-2": (1280, 800, 1440)}
+def output_size(value):
+    """Parse the same pixel dimensions used by the native UI capture runner."""
+    match = re.fullmatch(r"([1-9][0-9]{2,3})x([1-9][0-9]{2,3})", value)
+    if not match:
+        raise argparse.ArgumentTypeError("Use WIDTHxHEIGHT in pixels, for example 1920x1080")
+    return int(match[1]), int(match[2])
+
+
+def output_pair(first, second):
+    """Start the two private displays side by side at their requested pixel sizes."""
+    return {"HEADLESS-1": (*first, 0), "HEADLESS-2": (*second, first[0])}
+
+
+def output_span(layout):
+    """Bounding size of the two top-aligned, side-by-side displays."""
+    return sum(width for width, _, _ in layout.values()), max(height for _, height, _ in layout.values())
+
+
+OUTPUTS = output_pair((1440, 900), (1280, 800))
 SCRIPT = "res://qa/displays_test.gd"
 
 
@@ -116,12 +134,13 @@ def pacing(transcript):
     return samples
 
 
-def capture_region(outputs):
+def capture_region(outputs, layout=OUTPUTS):
     """Only record the two disposable scale-one outputs the game just arranged."""
-    if len(outputs) != len(OUTPUTS) or {item["name"] for item in outputs} != set(OUTPUTS):
+    expected = set(OUTPUTS)
+    if len(outputs) != len(expected) or set(layout) != expected or {item["name"] for item in outputs} != expected:
         raise ValueError("Unexpected outputs on the private recording seat")
     for item in outputs:
-        width, height, _ = OUTPUTS[item["name"]]
+        width, height, _ = layout[item["name"]]
         rect = item["rect"]
         if not item["active"] or item["scale"] != 1 or (rect["width"], rect["height"]) != (width, height):
             raise ValueError("The private recording geometry changed")
@@ -129,7 +148,7 @@ def capture_region(outputs):
     top = min(item["rect"]["y"] for item in outputs)
     right = max(item["rect"]["x"] + item["rect"]["width"] for item in outputs)
     bottom = max(item["rect"]["y"] + item["rect"]["height"] for item in outputs)
-    if right - left != sum(size[0] for size in OUTPUTS.values()) or bottom - top != max(size[1] for size in OUTPUTS.values()):
+    if (right - left, bottom - top) != output_span(layout):
         raise ValueError("Arrange the private displays side by side before recording")
     return f"{left},{top} {right - left}x{bottom - top}"
 
@@ -160,7 +179,7 @@ def request_frames(frames, region, marker, finished, env):
         yield from pending
 
 
-def record_outputs(workspace, env, finished):
+def record_outputs(workspace, env, finished, layout=OUTPUTS):
     """Read the fixed desktop region while the game moves and recovers a client."""
     runtime = (workspace / "run").resolve(strict=True)
     if "WAYLAND_SOCKET" in env or runtime.parent != workspace.resolve():
@@ -174,7 +193,7 @@ def record_outputs(workspace, env, finished):
         if finished.wait(0.02):
             return []
     outputs = subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], env=env, timeout=5)
-    region = capture_region(json.loads(outputs))
+    region = capture_region(json.loads(outputs), layout)
     frames = workspace / "frames"
     frames.mkdir()
     times = []
@@ -192,11 +211,11 @@ def record_outputs(workspace, env, finished):
     return times
 
 
-def film(command, workspace, env, destination):
+def film(command, workspace, env, destination, layout):
     """Stop recording before encoding. A failed game must never leave the recorder running."""
     finished = Event()
     with ThreadPoolExecutor(max_workers=1) as worker:
-        capture = worker.submit(record_outputs, workspace, env, finished)
+        capture = worker.submit(record_outputs, workspace, env, finished, layout)
         try:
             transcript = run_game([*command, "--record-outputs"], env, destination / "game.log", timeout=180)
         finally:
@@ -214,10 +233,15 @@ def main():
     parser.add_argument("--godot", required=True, type=Path, help="Godot 4.8 built with the companion and keyboard focus patches")
     parser.add_argument("--out", required=True, type=Path, help="New results directory")
     parser.add_argument("--drm-device", type=Path, help="Use this GLES2 render node for Sway instead of the default Pixman renderer")
+    parser.add_argument("--sizes", nargs=2, type=output_size, metavar=("FIRST", "SECOND"),
+                        help="Two private output sizes in pixels, for example 1920x1080 2560x1440")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--measure", action="store_true", help="Report one- and two-output draw cadence")
     mode.add_argument("--video", action="store_true", help="Use grim and FFmpeg to record both private outputs during a transfer")
     options = parser.parse_args()
+    layout = output_pair(*options.sizes) if options.sizes else OUTPUTS
+    if options.video and any(length % 2 for length in output_span(layout)):
+        parser.error("The combined video width and height must both be even for H.264")
     godot = options.godot.resolve(strict=True)
     island = (options.build / "island").resolve(strict=True)
     compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
@@ -226,12 +250,12 @@ def main():
         parser.error("Stage the game QA scripts before running display checks")
     options.out.mkdir(parents=True, exist_ok=False)
     report = {
-        "backend": backend(compositor, False), "outputs": OUTPUTS, "bridge": digest(island / "bin/libgameos_bridge.so"),
+        "backend": backend(compositor, False), "outputs": layout, "bridge": digest(island / "bin/libgameos_bridge.so"),
         "compositor": digest(compositor), "watcher": digest(helper), "godot": digest(godot),
     }
     with tempfile.TemporaryDirectory(prefix="landside-outputs-", dir="/tmp") as folder:
         workspace = Path(folder)
-        with private_outputs(workspace, options.out, drm_device=options.drm_device) as (display, socket, session):
+        with private_outputs(workspace, options.out, drm_device=options.drm_device, layout=layout) as (display, socket, session):
             # This session belongs to the private compositor. A remote shell's
             # desktop variables, bus and credentials must never reach the game.
             env = environment(workspace, compositor, godot, "normal", display=display, session=session)
@@ -249,7 +273,7 @@ def main():
                 if options.measure:
                     command.append("--measure-displays")
                 if options.video:
-                    transcript, report["capture"] = film(command, workspace, env, options.out)
+                    transcript, report["capture"] = film(command, workspace, env, options.out, layout)
                 else:
                     transcript = run_game(command, env, options.out / "game.log", timeout=180)
                 report["checks"] = int(re.search(r"QA checks (\d+) issues 0", transcript)[1])

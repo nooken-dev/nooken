@@ -74,11 +74,14 @@ On a native Linux machine, install Sway, swaymsg and wtype. The display runner s
 ```bash
 python3 tests/linux/window_displays.py "${player[@]}" --measure --out "$qa/outputs"
 python3 tests/linux/window_displays.py "${player[@]}" --video --out "$qa/companion-video"
+python3 tests/linux/window_displays.py "${player[@]}" --sizes 1920x1080 2560x1440 --out "$qa/native-sizes"
 python3 tests/linux/window_management.py "${player[@]}" --fullscreen --cycle-displays --out "$qa/crossing"
 python3 tests/linux/window_management.py "${player[@]}" --fullscreen --cycle-displays --video --out "$qa/evidence"
 ```
 
 The first command measures one and two displays at the same game resolution. The second uses grim and FFmpeg to record both private outputs in `window-displays.mp4`. Watch two real clients share a companion. The scenario drives a modifier resize and two snap gestures, switches focus and workspaces, expands and restores a window and drags it onto the main display. It sends the same client back to the companion and verifies that it recovers when the companion disconnects. A black region shows the unavailable output until it reconnects.
+
+The third command repeats the disconnect and recovery checks using two private outputs at the requested pixel sizes. Reverse the sizes to exercise the opposite resolution change. The default sizes are 1440 × 900 and 1280 × 800. The recordings need an even combined width and height.
 
 The last two commands move only the game across the physical outputs and back. The report includes each transfer's time to the new screen and resolution, the number of intermediate windowed frames, and the pixel the client received. Use `--require-direct-move` with `--cycle-displays` on a host that supports moving fullscreen surfaces directly. Use the default mode to test the older engine path. The video pass produces `window-management.mp4` from game viewport images. It never captures the login desktop. Keep the recording separate from timing runs because frame readback costs time.
 

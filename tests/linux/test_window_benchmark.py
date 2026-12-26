@@ -202,6 +202,29 @@ class SuiteRunner(unittest.TestCase):
 
 
 class Isolation(unittest.TestCase):
+    def test_physical_sizes_only_change_the_private_output_rectangles(self):
+        for first, second in [((1920, 1080), (2560, 1440)), ((2560, 1440), (1920, 1080))]:
+            with self.subTest(first=first):
+                layout = displays.output_pair(first, second)
+                self.assertEqual(layout, {"HEADLESS-1": (*first, 0), "HEADLESS-2": (*second, first[0])})
+                views = [
+                    {"name": name, "active": True, "scale": 1,
+                     "rect": {"width": width, "height": height, "x": -width if offset else 0, "y": 0}}
+                    for name, (width, height, offset) in layout.items()
+                ]
+                self.assertEqual(displays.capture_region(views, layout), f"-{second[0]},0 4480x1440")
+                with self.assertRaises(ValueError):
+                    displays.capture_region(views)
+                views[1]["name"] = "DP-1"
+                with self.assertRaises(ValueError):
+                    displays.capture_region(views, layout)
+
+    def test_display_arguments_are_dimensions_only(self):
+        self.assertEqual(displays.output_size("1920x1080"), (1920, 1080))
+        for invalid in ("", "0x1080", "1920x0", "-1x1080", "1920x1080 scale 2", "1920x1080\n", "DP-1"):
+            with self.subTest(invalid=invalid), self.assertRaises(argparse.ArgumentTypeError):
+                displays.output_size(invalid)
+
     def test_recording_geometry_is_limited_to_the_private_outputs(self):
         views = [
             {"name": name, "active": True, "scale": 1,
