@@ -50,6 +50,10 @@ watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 visor_enabled = true
+# Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office)
+# on profiles that haven't made a Plugins choice. Off by default.
+# Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins.
+gideon_bay_enabled = false
 # If the Christmas extension is included, show its Builder collection and animate its decorations. Off by default.
 # Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
 christmas_enabled = false

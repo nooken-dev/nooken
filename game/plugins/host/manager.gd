@@ -8,6 +8,13 @@ const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
+const AtriumPiano := preload("res://plugins/bundled/atrium_piano.gd")
+const AtriumGideon := preload("res://plugins/bundled/atrium_gideon/atrium_gideon.gd")
+const AtriumUI := preload("res://plugins/bundled/atrium_ui/atrium_ui.gd")
+const AtriumWorld := preload("res://plugins/bundled/atrium_world.gd")
+const AtriumPark := preload("res://plugins/bundled/atrium_park.gd")
+const AtriumOffice := preload("res://plugins/bundled/atrium_office.gd")
+const GIDEON_BAY: Array[GDScript] = [AtriumPiano, AtriumGideon, AtriumUI, AtriumWorld, AtriumPark, AtriumOffice]
 const Optional := preload("res://plugins/host/optional.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Release := preload("res://runtime/release_version.gd")
@@ -69,6 +76,12 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
         var record := Optional.definition(name)
         if record.is_empty(): continue
         records[record.manifest.id] = record
+    # The Gideon Bay behaviour plugins share one opt-in default (game.toml [plugins] gideon_bay_enabled).
+    for entry: GDScript in GIDEON_BAY:
+        records[entry.ID] = {"manifest": entry.MANIFEST, "bundled": true,
+            "script": entry, "badge": entry.BADGE, "default_enabled": U.Config.flag("plugins", "gideon_bay_enabled", false)}
+        records[entry.ID].error = Release.minimum_error(entry.MANIFEST.min_game_version)
+        records[entry.ID].blocked = not records[entry.ID].error.is_empty()
     return records
 
 
