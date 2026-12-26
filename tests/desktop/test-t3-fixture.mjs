@@ -19,7 +19,7 @@ const archiveName = 'electron-v45.3.2-win32-x64.zip'
 const archiveHash = 'cd1ab0d49c2f76838c0c9ff75afefb4d9d85ca59036691932bf35be8eceba98b'
 
 async function archive() {
-  const supplied = process.env.PUFFIN_QA_ELECTRON_ZIP
+  const supplied = process.env.NOOKEN_QA_ELECTRON_ZIP
   const candidates = []
   if (supplied) candidates.push(path.resolve(supplied))
   else {
@@ -33,7 +33,7 @@ async function archive() {
     for await (const block of createReadStream(file)) hash.update(block)
     if (hash.digest('hex') === archiveHash) return file
   }
-  throw Error('Set PUFFIN_QA_ELECTRON_ZIP to a verified local copy of ' + archiveName + '.')
+  throw Error('Set NOOKEN_QA_ELECTRON_ZIP to a verified local copy of ' + archiveName + '.')
 }
 
 async function prepare(root, zip) {
@@ -145,10 +145,10 @@ export async function withFixture(run, { compact = false, titlebar = false } = {
   try {
     const exe = await prepare(root, zip)
     const env = {
-      PUFFIN_QA_T3_TOKEN: token,
-      PUFFIN_QA_T3_EXE: exe,
-      PUFFIN_QA_T3_DIR: channel,
-      PUFFIN_QA_TITLEBAR: titlebar ? '1' : '0',
+      NOOKEN_QA_T3_TOKEN: token,
+      NOOKEN_QA_T3_EXE: exe,
+      NOOKEN_QA_T3_DIR: channel,
+      NOOKEN_QA_TITLEBAR: titlebar ? '1' : '0',
     }
     const heartbeat = () => writeFile(path.join(channel, 'lease'), 'active').catch(() => {})
     await heartbeat()
@@ -163,7 +163,7 @@ export async function withFixture(run, { compact = false, titlebar = false } = {
         '--disable-sync',
       ],
       {
-        env: environment(root, { ...env, PUFFIN_QA_COMPACT: compact ? '1' : '0' }),
+        env: environment(root, { ...env, NOOKEN_QA_COMPACT: compact ? '1' : '0' }),
         cwd: root,
         windowsHide: true,
         stdio: 'ignore',
@@ -176,9 +176,9 @@ export async function withFixture(run, { compact = false, titlebar = false } = {
       })
       child.once('exit', resolve)
     })
-    env.PUFFIN_QA_T3_PID = String(child.pid)
+    env.NOOKEN_QA_T3_PID = String(child.pid)
     const initial = await waitFor(
-      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Puffin QA ' + token,
+      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Nooken QA ' + token,
       25000
     )
     started = true
@@ -203,12 +203,12 @@ export async function withFixture(run, { compact = false, titlebar = false } = {
 }
 
 async function selfTest({ initial, command, state, env }) {
-  assert.equal(initial.pid, Number(env.PUFFIN_QA_T3_PID))
-  assert.equal(initial.title, 'Puffin QA ' + env.PUFFIN_QA_T3_TOKEN)
+  assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
+  assert.equal(initial.title, 'Nooken QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.visible && !initial.focused && !initial.closed)
   assert.ok(initial.client.width > 0 && initial.client.height > 0)
   assert.equal((await state()).hwnd, initial.hwnd)
-  assert.equal(initial.titlebar, env.PUFFIN_QA_TITLEBAR === '1')
+  assert.equal(initial.titlebar, env.NOOKEN_QA_TITLEBAR === '1')
   assert.equal(initial.titleClicks, 0)
   assert.equal(initial.titleHeight, initial.titlebar ? 52 : 0)
   if (initial.titlebar) {
@@ -222,11 +222,11 @@ async function selfTest({ initial, command, state, env }) {
   }
 
   // Exercise the same direct file protocol as the integration client.
-  const request = path.join(env.PUFFIN_QA_T3_DIR, 'request.json')
+  const request = path.join(env.NOOKEN_QA_T3_DIR, 'request.json')
   await writeFile(request, JSON.stringify({ token: randomUUID(), id: 1, op: 'close' }))
   await delay(200)
   assert.equal((await state()).id, 0)
-  const payload = JSON.stringify({ token: env.PUFFIN_QA_T3_TOKEN, id: 2, op: 'type', text: 'Morning' })
+  const payload = JSON.stringify({ token: env.NOOKEN_QA_T3_TOKEN, id: 2, op: 'type', text: 'Morning' })
   await writeFile(request, payload.slice(0, -1))
   await delay(150)
   assert.equal((await state()).id, 0)

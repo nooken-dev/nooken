@@ -8,7 +8,7 @@ mod wire;
 use godot::global::{bytes_to_var, var_to_bytes};
 use godot::prelude::*;
 // The host process owns the Godot workspace and registers its window classes.
-use landside_window_manager as _;
+use nooken_window_manager as _;
 use std::{
     collections::HashMap,
     env, io,
@@ -60,16 +60,16 @@ impl Connection {
         let mut child = command
             .args([
                 "-d",
-                &setting("PUFFIN_DISTRO")?,
+                &setting("NOOKEN_DISTRO")?,
                 "-u",
-                &setting("PUFFIN_USER")?,
+                &setting("NOOKEN_USER")?,
                 "--cd",
                 "/",
                 "--exec",
                 "/bin/bash",
-                &setting("PUFFIN_BACKEND")?,
-                &setting("PUFFIN_SESSION")?,
-                &setting("PUFFIN_APP_HZ")?,
+                &setting("NOOKEN_BACKEND")?,
+                &setting("NOOKEN_SESSION")?,
+                &setting("NOOKEN_APP_HZ")?,
             ])
             .env("WSL_UTF8", "1")
             .stdin(Stdio::piped())
@@ -92,7 +92,7 @@ impl Connection {
         };
         session.workers.push(
             thread::Builder::new()
-                .name("Puffin commands".into())
+                .name("Nooken commands".into())
                 .spawn(move || {
                     while let Ok(data) = outgoing.recv() {
                         if write_message(&mut input, &data).is_err() {
@@ -105,7 +105,7 @@ impl Connection {
             .workers
             .push(
                 thread::Builder::new()
-                    .name("Puffin replies".into())
+                    .name("Nooken replies".into())
                     .spawn(move || {
                         while let Ok(message) = read_message(&mut replies) {
                             if incoming.try_send(message).is_err() {
@@ -117,7 +117,7 @@ impl Connection {
         let latest = surfaces;
         session.workers.push(
             thread::Builder::new()
-                .name("Puffin surfaces".into())
+                .name("Nooken surfaces".into())
                 .spawn(move || {
                     while let Ok(frame) = Frame::read(&mut pixels) {
                         latest.lock().unwrap().push(frame);
@@ -190,14 +190,14 @@ impl Drop for Connection {
 
 #[derive(GodotClass)]
 #[class(base=RefCounted,init)]
-struct PuffinLink {
+struct NookenLink {
     base: Base<RefCounted>,
     channel: Option<Connection>,
     lost: bool,
 }
 
 #[godot_api]
-impl PuffinLink {
+impl NookenLink {
     #[func]
     fn exchange(&mut self, name: GString, args: VarArray) -> Variant {
         let method = name.to_string();
@@ -208,7 +208,7 @@ impl PuffinLink {
             match Connection::start() {
                 Ok(connection) => self.channel = Some(connection),
                 Err(err) => {
-                    godot_error!("Could not start the Landside Linux backend: {err}");
+                    godot_error!("Could not start the Nooken Linux backend: {err}");
                     self.lost = true;
                     return Variant::nil();
                 }
@@ -219,7 +219,7 @@ impl PuffinLink {
         }
         self.channel = None;
         self.lost = true;
-        godot_error!("The Landside Linux backend stopped responding during {method}.");
+        godot_error!("The Nooken Linux backend stopped responding during {method}.");
         Variant::nil()
     }
 

@@ -16,14 +16,14 @@ describe('agent documentation', () => {
 
   it('labels configuration examples and Windows commands with the correct syntax', () => {
     for (const locale of locales) {
-      expect(guideMarkdown('mcp', locale)).toContain('```toml\n[mcp_servers.puffin-bay]')
+      expect(guideMarkdown('mcp', locale)).toContain('```toml\n[mcp_servers.nooken]')
       expect(guideMarkdown('mcp', locale)).toContain('```powershell\nwsl.exe')
-      expect(guideMarkdown('windows', locale)).toContain('```powershell\n.\\Landside-Trial.exe')
+      expect(guideMarkdown('windows', locale)).toContain('```powershell\n.\\Nooken-Trial.exe')
       expect(guideMarkdown('wsl', locale)).toContain('```powershell\nwsl --install')
-      expect(guideMarkdown('utm', locale)).toContain('PUFFIN_RENDERER=gl')
+      expect(guideMarkdown('utm', locale)).toContain('NOOKEN_RENDERER=gl')
       for (const id of ['wsl', 'utm'] as const) {
         expect(guideMarkdown(id, locale)).toContain('install.sh --mode alongside')
-        expect(guideMarkdown(id, locale)).not.toContain('Landside-Trial.exe')
+        expect(guideMarkdown(id, locale)).not.toContain('Nooken-Trial.exe')
       }
       expect(guideMarkdown('assets', locale).match(/```json\n/g)).toHaveLength(2)
     }
@@ -67,8 +67,8 @@ describe('agent documentation', () => {
 
 describe('trial downloads', () => {
   it('serves files from a separate download host when configured', () => {
-    expect(trialFile('trial/mac/Landside-Trial.zip', 'https://dl.example.com/builds')).toBe('https://dl.example.com/builds/trial/mac/Landside-Trial.zip')
-    expect(trialUrl('en', 'windows', true, 'https://dl.example.com/')).toBe('https://dl.example.com/trial/windows/Landside-Trial.exe')
+    expect(trialFile('trial/mac/Nooken-Trial.zip', 'https://dl.example.com/builds')).toBe('https://dl.example.com/builds/trial/mac/Nooken-Trial.zip')
+    expect(trialUrl('en', 'windows', true, 'https://dl.example.com/')).toBe('https://dl.example.com/trial/windows/Nooken-Trial.exe')
     expect(trialUrl('en', 'web', true, 'https://dl.example.com/')).toBe('/play/')
   })
 })

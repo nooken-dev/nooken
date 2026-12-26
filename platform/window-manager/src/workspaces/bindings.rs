@@ -8,12 +8,12 @@ use super::{Desktop, Navigation, Page, Slot, Workspaces};
 /// A single state store for all computers in a game session.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideWorkspaces {
+struct NookenWorkspaces {
     /// Godot's shared string handles avoid copying owner names during focus checks.
     state: Workspaces<GString>,
 }
 
-impl LandsideWorkspaces {
+impl NookenWorkspaces {
     /// Lazily initialize only the desktops encountered during this session.
     fn desktop(&mut self, owner: GString) -> &mut Desktop {
         self.state.desktops.entry(owner).or_default()
@@ -21,7 +21,7 @@ impl LandsideWorkspaces {
 }
 
 #[godot_api]
-impl LandsideWorkspaces {
+impl NookenWorkspaces {
     /// Return the one-based page active on a computer.
     #[func]
     fn at_desk(&mut self, owner: GString) -> i64 {

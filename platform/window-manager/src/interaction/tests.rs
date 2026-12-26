@@ -3,7 +3,7 @@
 use godot::builtin::{Rect2, Rect2i, Vector2, Vector2i};
 use godot::classes::input::CursorShape;
 
-use super::LandsideWindowInteraction;
+use super::NookenWindowInteraction;
 use super::frame::{Chrome, Fit, Frame, Output, Retain, Style};
 use super::pointer::Presentation;
 use super::resize::{Backend, Client};
@@ -255,7 +255,7 @@ fn standalone_capture_retains_a_minimum_title_width_and_preserves_pixel_aspect()
     assert_eq!(frame.display.position - frame.bounds.position, Vector2::new(46.0, 28.0));
     assert!(frame.title_margin(2.0, 4.0) >= 4.0);
     assert_eq!(
-        LandsideWindowInteraction::capture_room(Vector2i::new(40, 10), 5.0),
+        NookenWindowInteraction::capture_room(Vector2i::new(40, 10), 5.0),
         Rect2::from_components(5.0, 5.0, 160.0, 120.0)
     );
 }

@@ -44,7 +44,7 @@ func sample_displays(app: Node, count: int, background := "") -> void:
 
 func prepare_apps(app: Node) -> void:
     if not app.qa_path or not app.feeds.nested: return
-    match OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG"):
+    match OS.get_environment("NOOKEN_UI_PIXELS_APP_CATALOG"):
         "1":
             app.feeds.desktop_command_override = _sample_command
         "catalog":
@@ -66,7 +66,7 @@ func setup(app: Node) -> void:
     _display_request = app.displays.request
     app.modules.options.connections.request = _connections.request
     # Injected UI input cannot claim a selection from a physical Wayland seat.
-    if OS.get_environment("PUFFIN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
+    if OS.get_environment("NOOKEN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
         _system = SystemSample.new()
         app.plugins.set_qa_metrics_source(_system)
         _tailnet = TailnetPreview.new()

@@ -4,29 +4,29 @@ const TRIAL_LINUX_NOTICE := "For the full version, run on Linux."
 
 
 static func trial() -> bool:
-    return bool(ProjectSettings.get_setting("application/config/puffin_trial", false))
+    return bool(ProjectSettings.get_setting("application/config/nooken_trial", false))
 
 
 ## Only the portable launcher discards its temporary profile on exit.
 static func portable_trial() -> bool:
-    return OS.get_environment("PUFFIN_PORTABLE_TRIAL") == "1"
+    return OS.get_environment("NOOKEN_PORTABLE_TRIAL") == "1"
 
 
 static func hosted() -> bool:
-    return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
+    return OS.get_name() == "Windows" and ClassDB.class_exists("NookenLink")
 
 static func wayland() -> bool:
     return OS.get_name() == "Linux" or hosted()
 
 static func computer_settings() -> bool:
     return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
-        and OS.get_environment("PUFFIN_WSLG") != "1"
+        and OS.get_environment("NOOKEN_WSLG") != "1"
         and not OS.has_environment("WSL_DISTRO_NAME")
         and not OS.has_environment("WSL_INTEROP"))
 
 static func profile() -> String:
     if hosted():
-        return OS.get_environment("PUFFIN_USERDIR").replace("\\","/")
+        return OS.get_environment("NOOKEN_USERDIR").replace("\\","/")
     return OS.get_user_data_dir()
 
 
@@ -35,7 +35,7 @@ static func host_path(path: String) -> String:
     if path.begins_with("/mnt/") and path.length() >= 7 and path[6] == "/" and path[5] in "abcdefghijklmnopqrstuvwxyz":
         return path[5].to_upper()+":"+path.substr(6)
     if path.begins_with("/") and not path.begins_with("//"):
-        return "//wsl.localhost/" + OS.get_environment("PUFFIN_DISTRO") + path
+        return "//wsl.localhost/" + OS.get_environment("NOOKEN_DISTRO") + path
     return path
 
 

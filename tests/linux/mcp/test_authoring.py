@@ -39,7 +39,7 @@ def glb(width):
 class TestAuthoring(unittest.TestCase):
     def call(self, tool, **arguments):
         request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                   "params": {"name": "puffin_" + tool, "arguments": arguments}}
+                   "params": {"name": "nooken_" + tool, "arguments": arguments}}
         self.rpc.stdin.write(json.dumps(request) + "\n")
         self.rpc.stdin.flush()
         reply = json.loads(self.rpc.stdout.readline())["result"]
@@ -65,8 +65,8 @@ class TestAuthoring(unittest.TestCase):
         config.write_text("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = true\n")
         env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime), XDG_DATA_HOME=str(root / "data"),
                    XDG_CONFIG_HOME=str(root / "config"), XDG_STATE_HOME=str(root / "state"),
-                   PUFFIN_GAME_CONFIG=str(config), PUFFIN_BUILD_REVISION="authoring-qa")
-        env.setdefault("PUFFIN_MCP_BINARY", str(Path(project) / "bin/puffin-bay-mcp"))
+                   NOOKEN_GAME_CONFIG=str(config), NOOKEN_BUILD_REVISION="authoring-qa")
+        env.setdefault("NOOKEN_MCP_BINARY", str(Path(project) / "bin/nooken-mcp"))
         self.game_env = env
         self.log = root / "game.log"
         with self.log.open("w") as log, subprocess.Popen(
@@ -96,7 +96,7 @@ class TestAuthoring(unittest.TestCase):
         pending.replace(folder / "collection.json")
 
     def test_live_authoring_and_reopen(self):
-        project = os.environ.get("PUFFIN_TEST_PROJECT", str(Path.home() / ".cache/puffin/island"))
+        project = os.environ.get("NOOKEN_TEST_PROJECT", str(Path.home() / ".cache/puffin/island"))
         with tempfile.TemporaryDirectory(prefix="puffin-authoring-qa-") as temp:
             root = Path(temp)
             with self.game(root, project) as info:

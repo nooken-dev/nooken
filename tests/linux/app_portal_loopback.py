@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Private D-Bus browser loopback. The Wayland endpoint never serves a GUI.
 
-Run with PUFFIN_SHARE_HELPER=/path/to/puffin-share to test a custom build.
+Run with NOOKEN_SHARE_HELPER=/path/to/nooken-share to test a custom build.
 """
 
 import json
@@ -21,8 +21,8 @@ SCRIPT = LINUX / "bridge/scripts/desktop/portal/app_portal.py"
 SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
                    for name in ("appearance.py", "screencast.py", "chrome_tabs.py",
                                 "secret_service.py", "app_portal.py"))
-SHARE_HELPER = Path(os.environ.get("PUFFIN_SHARE_HELPER",
-                                   LINUX / "compositor/build/puffin-share")).resolve()
+SHARE_HELPER = Path(os.environ.get("NOOKEN_SHARE_HELPER",
+                                   LINUX / "compositor/build/nooken-share")).resolve()
 NAME = "org.freedesktop.portal.Desktop"
 ROOT = "/org/freedesktop/portal/desktop"
 CHOOSER = "org.freedesktop.portal.FileChooser"
@@ -30,7 +30,7 @@ REQUEST = "org.freedesktop.portal.Request"
 SETTINGS = "org.freedesktop.portal.Settings"
 CAST = "org.freedesktop.portal.ScreenCast"
 SESSION = "org.freedesktop.portal.Session"
-NOISY_SERVICE = "org.example.PuffinNoisyService"
+NOISY_SERVICE = "org.example.NookenNoisyService"
 
 
 def connect():
@@ -63,7 +63,7 @@ def noisy_service():
 
 def screencast(scenario, conn, call, choose, wait, replies):
     from gi.repository import GLib, Gio
-    assert "PUFFIN_SHARE_HELPER" not in os.environ
+    assert "NOOKEN_SHARE_HELPER" not in os.environ
     try:
         props, = call("org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (CAST,)))
     except GLib.Error:
@@ -239,7 +239,7 @@ def browser(scenario):
     print("browser diagnostics are private", file=sys.stderr)
     Path("pid").write_text(str(os.getpid()))
     if scenario == "fallback":
-        assert "PUFFIN_APP_THEME" not in os.environ
+        assert "NOOKEN_APP_THEME" not in os.environ
         assert os.environ.get("GTK_THEME") == "Adwaita:dark"
         assert os.environ["GTK_USE_PORTAL"] == "0"
         assert os.environ["NO_CHROME_XDG_PORTAL_FILE_DIALOG"] == "1"
@@ -261,7 +261,7 @@ def browser(scenario):
 
     version = call("org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (CHOOSER, "version")))
     assert version == (4,)
-    assert "PUFFIN_APP_THEME" not in os.environ
+    assert "NOOKEN_APP_THEME" not in os.environ
     appearance = "org.freedesktop.appearance"
     desktop = "org.gnome.desktop.interface"
     scheme = "color-scheme"
@@ -436,7 +436,7 @@ class AppPortal(unittest.TestCase):
 
     def start(self, scenario, collision=False, no_gio=False):
         if scenario == "fallback":
-            self.env["PUFFIN_APP_THEME"] = "dark"
+            self.env["NOOKEN_APP_THEME"] = "dark"
         script = str(Path(__file__).resolve())
         helper = [*self.python, "-c", SOURCE]
         if no_gio:
@@ -497,7 +497,7 @@ class AppPortal(unittest.TestCase):
         self.finished()
 
     def test_live_appearance_during_dialog(self):
-        self.env["PUFFIN_APP_THEME"] = "dark"
+        self.env["NOOKEN_APP_THEME"] = "dark"
         self.start("theme")
         for name in ("light", "system"):
             request = self.read()
@@ -623,13 +623,13 @@ class AppPortal(unittest.TestCase):
         self.finished()
 
     def test_screencast_unavailable(self):
-        self.env["PUFFIN_SHARE_HELPER"] = str(self.root / "missing")
+        self.env["NOOKEN_SHARE_HELPER"] = str(self.root / "missing")
         self.start("cast_disabled")
         self.finished()
 
     @unittest.skipUnless(os.access("/usr/bin/pipewire", os.X_OK), "PipeWire unavailable")
     def test_screencast_consent(self):
-        self.env["PUFFIN_SHARE_HELPER"] = "/usr/bin/false"
+        self.env["NOOKEN_SHARE_HELPER"] = "/usr/bin/false"
         self.start("cast_consent")
         for number in range(1, 6):
             self.assertEqual(self.read(), dict(id=number, mode="screencast", types=3 if number == 1 else 2))
@@ -666,9 +666,9 @@ class AppPortal(unittest.TestCase):
 
     def run_screencast(self, scenario):
         if not os.access("/usr/bin/pipewire", os.X_OK) or not os.access(SHARE_HELPER, os.X_OK):
-            self.skipTest("Requires PipeWire and a built puffin-share")
+            self.skipTest("Requires PipeWire and a built nooken-share")
         kind = 1 if scenario == "cast_probe" else 2
-        self.env["PUFFIN_SHARE_HELPER"] = str(SHARE_HELPER)
+        self.env["NOOKEN_SHARE_HELPER"] = str(SHARE_HELPER)
         addr = str(self.root / "frames")
         with socket.socket(socket.AF_UNIX) as server:
             server.bind(addr)

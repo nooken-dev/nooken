@@ -146,10 +146,10 @@ impl WorkArea {
 /// Stateless Godot entry points shared by desktop interaction and settings previews.
 #[derive(GodotClass)]
 #[class(no_init, base = RefCounted)]
-struct LandsideGrid;
+struct NookenGrid;
 
 #[godot_api]
-impl LandsideGrid {
+impl NookenGrid {
     /// Return the Godot axis ordinal or -1 for a grid without a draggable divider.
     #[func]
     fn split_axis(room: Rect2, count: i64) -> i32 {

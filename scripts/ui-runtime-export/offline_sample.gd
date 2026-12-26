@@ -28,7 +28,7 @@ var _navigation: Navigation
 
 
 static func enabled() -> bool:
-    return Platform.trial() or OS.has_feature("web") or OS.get_environment("PUFFIN_OFFLINE_WEB_FIXTURE") == "1"
+    return Platform.trial() or OS.has_feature("web") or OS.get_environment("NOOKEN_OFFLINE_WEB_FIXTURE") == "1"
 
 
 static func browser_options() -> Dictionary:
@@ -38,7 +38,7 @@ static func browser_options() -> Dictionary:
             (() => {
                 const query = new URLSearchParams(location.search);
                 const hash = new URLSearchParams(location.hash.slice(1));
-                const supplied = window.puffinPreview || {};
+                const supplied = window.nookenPreview || {};
                 const platform = supplied.platform || query.get("platform") || hash.get("platform");
                 return JSON.stringify({
                     appearance: supplied.appearance || hash.get("appearance") || "",

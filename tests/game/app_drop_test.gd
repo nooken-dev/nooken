@@ -94,7 +94,7 @@ func run_desks():
     check(not db.undo() and db.objects[movie.id].holder=="bag" and FileAccess.get_sha256(stored)==hash,"Undo retrieves the copy without losing bytes")
     check(not db.undo(false) and db.objects[movie.id]==movie,"Redo restores the same file and pose")
     if not FileAccess.file_exists(output.path_join("Pier.md")):
-        check(OS.get_environment("PUFFIN_SINGLE_DRAG_FIXTURE")=="1","The multi-file fixture is available")
+        check(OS.get_environment("NOOKEN_SINGLE_DRAG_FIXTURE")=="1","The multi-file fixture is available")
         return
     check(FileAccess.file_exists(output.path_join("ended")),"The client saw its drag finish")
     FileAccess.open(output.path_join("multiple"),FileAccess.WRITE).close()

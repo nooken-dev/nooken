@@ -112,6 +112,7 @@ body[data-interface-theme="neutral-theme"]{
   --hud-shortcut-outline:#858585;
   --hud-shortcut-hover-outline:#737373;
   --hud-shortcut-hover:#f5f5f5;
+  --hud-shortcut-pressed:#e5e5e5;
   --hud-keycap-outline:#e5e5e5;
   --hud-pocket-outline:#858585;
   --hud-pocket-hover:#f5f5f5;
@@ -220,15 +221,14 @@ body[data-interface-theme="neutral-theme"]{
   --agent-action-ink:#0a0a0a;
   --agent-menu-shade:#091f24;
   --launch-background:#0a0a0a;
-  --launch-title:#f4efe1;
-  --launch-message:#a8c1b9;
+  --launch-message:#d6eaff;
   --launch-track:#262626;
   --launch-progress:#fafafa;
-  --launch-close-normal:#282a2e;
+  --launch-close-normal:#0343c2;
   --launch-close-normal-text:#ffffff;
-  --launch-close-hover:#3b3e42;
-  --launch-close-pressed:#181a1d;
-  --launch-close-focus-border:#5d94cc;
+  --launch-close-hover:#214484;
+  --launch-close-pressed:#192c50;
+  --launch-close-focus-border:#72e6ff;
   --watch-clock-background:#10363bf5;
   --watch-foreground:#273b3d;
   --watch-secondary:#4c6564;
@@ -282,6 +282,15 @@ body[data-interface-theme="neutral-theme"]{
   --scroll-track:#00000000;
   --divider:#e5e5e5;
   --card-outline:#e5e5e5;
+  --accent-swatch-yellow:#ffda68;
+  --accent-swatch-orange:#ff8650;
+  --accent-swatch-coral:#f37f69;
+  --accent-swatch-blue:#73b7dd;
+  --accent-swatch-teal:#42b7a7;
+  --accent-swatch-green:#77a454;
+  --accent-swatch-pink:#ef769c;
+  --accent-swatch-violet:#ae8cc8;
+  --accent-swatch-slate:#525971;
   --button-down-r:1;
   --button-down-g:1;
   --button-down-b:1;
@@ -479,6 +488,7 @@ body[data-interface-theme="neutral-theme"].dark{
   --hud-shortcut-outline:#737373;
   --hud-shortcut-hover-outline:#a3a3a3;
   --hud-shortcut-hover:#262626;
+  --hud-shortcut-pressed:#383838;
   --hud-keycap-outline:#323232;
   --hud-pocket-outline:#737373;
   --hud-pocket-hover:#262626;
@@ -587,15 +597,14 @@ body[data-interface-theme="neutral-theme"].dark{
   --agent-action-ink:#fafafa;
   --agent-menu-shade:#091f24;
   --launch-background:#0a0a0a;
-  --launch-title:#f4efe1;
-  --launch-message:#a8c1b9;
+  --launch-message:#d6eaff;
   --launch-track:#262626;
   --launch-progress:#fafafa;
-  --launch-close-normal:#282a2e;
+  --launch-close-normal:#0343c2;
   --launch-close-normal-text:#ffffff;
-  --launch-close-hover:#3b3e42;
-  --launch-close-pressed:#181a1d;
-  --launch-close-focus-border:#5d94cc;
+  --launch-close-hover:#214484;
+  --launch-close-pressed:#192c50;
+  --launch-close-focus-border:#72e6ff;
   --watch-clock-background:#10363bf5;
   --watch-foreground:#fff9eb;
   --watch-secondary:#adc9c6;
@@ -649,6 +658,15 @@ body[data-interface-theme="neutral-theme"].dark{
   --scroll-track:#00000000;
   --divider:#323232;
   --card-outline:#323232;
+  --accent-swatch-yellow:#ffda68;
+  --accent-swatch-orange:#ff8650;
+  --accent-swatch-coral:#f37f69;
+  --accent-swatch-blue:#73b7dd;
+  --accent-swatch-teal:#42b7a7;
+  --accent-swatch-green:#77a454;
+  --accent-swatch-pink:#ef769c;
+  --accent-swatch-violet:#ae8cc8;
+  --accent-swatch-slate:#525971;
   --button-down-r:1;
   --button-down-g:1;
   --button-down-b:1;
@@ -796,4 +814,29 @@ body[data-interface-theme="neutral-theme"].dark{
   --part-tooltip-radius:6px;
   --part-tooltip-normal-fill:#e5e5e5;
   --part-tooltip-normal-ink:#171717;
+}
+
+body[data-interface-theme="neutral-theme"].dark[data-accent="orange"]{
+  --slider-handle:#ffbb89;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="coral"]{
+  --slider-handle:#f7a897;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="blue"]{
+  --slider-handle:#72e6ff;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="teal"]{
+  --slider-handle:#8bd5c7;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="green"]{
+  --slider-handle:#aed395;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="pink"]{
+  --slider-handle:#f0a4bf;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="violet"]{
+  --slider-handle:#c9afe2;
+}
+body[data-interface-theme="neutral-theme"].dark[data-accent="slate"]{
+  --slider-handle:#b9c4d6;
 }

@@ -5,7 +5,7 @@ const MAX_WORKSPACES := 10
 const MAX_NAME_LENGTH := 48
 
 var space
-var _workspaces = ClassDB.instantiate(&"LandsideWorkspaces")
+var _workspaces = ClassDB.instantiate(&"NookenWorkspaces")
 
 
 func at_desk(owner: String) -> int:

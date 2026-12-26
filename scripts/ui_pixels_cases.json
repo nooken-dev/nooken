@@ -9,6 +9,34 @@
       "web": {"route": "hud"}
     },
     {
+      "id": "hud-settings-hover",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [{"action": "hover", "target": "HudSettings", "ms": 350}],
+        "assertions": [{"target": "HudSettings", "expect": {"hovered": true, "pressed": false}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "hover", "target": "#resume", "ms": 350}],
+        "expect": {"visible": ["#resume:hover"]}
+      }
+    },
+    {
+      "id": "hud-settings-pressed",
+      "category": "Island",
+      "native": {
+        "page": "",
+        "steps": [{"action": "press", "target": "HudSettings", "ms": 350}],
+        "assertions": [{"target": "HudSettings", "expect": {"hovered": true, "pressed": true}}]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [{"action": "press", "target": "#resume", "ms": 350}],
+        "expect": {"visible": ["#resume:active"]}
+      }
+    },
+    {
       "id": "hud-widget-controls",
       "title": "Hover the clock to reveal the widget controls",
       "category": "Island",
@@ -122,8 +150,43 @@
     {
       "id": "settings-appearance",
       "category": "Settings",
-      "native": {"page": "settings", "args": {"category": "appearance"}},
-      "web": {"route": "appearance", "entry_args": ["category"]}
+      "native": {"page": "settings", "args": {"category": "appearance"}, "assertions": [
+        {"target": "accent_color0", "expect": {"selected": true}},
+        {"target": "MenuMark", "expect": {"visible": false}}
+      ]},
+      "web": {"route": "appearance", "entry_args": ["category"], "expect": {
+        "visible": ["[data-key='accent'][data-val='0'][aria-pressed='true']"], "hidden": ["#menu-mark"]
+      }}
+    },
+    {
+      "id": "settings-appearance-blue-accent",
+      "category": "Settings",
+      "native": {
+        "page": "settings", "args": {"category": "appearance"},
+        "steps": [{"action": "click", "target": "accent_color3"}, {"action": "focus", "target": "accent_color3"}],
+        "assertions": [{"target": "accent_color3", "expect": {"selected": true, "focused": true}}]
+      },
+      "web": {
+        "route": "appearance", "entry_args": ["category"],
+        "steps": [{"action": "click", "target": "[data-key='accent'][data-val='3']"},
+          {"action": "focus", "target": "[data-key='accent'][data-val='3']"}],
+        "expect": {"visible": ["body[data-accent='blue'] [data-key='accent'][data-val='3'][aria-pressed='true']:focus"]}
+      }
+    },
+    {
+      "id": "settings-appearance-violet-accent",
+      "category": "Settings",
+      "native": {
+        "page": "settings", "args": {"category": "appearance"},
+        "steps": [{"action": "click", "target": "accent_color7"}, {"action": "focus", "target": "accent_color7"}],
+        "assertions": [{"target": "accent_color7", "expect": {"selected": true, "focused": true}}]
+      },
+      "web": {
+        "route": "appearance", "entry_args": ["category"],
+        "steps": [{"action": "click", "target": "[data-key='accent'][data-val='7']"},
+          {"action": "focus", "target": "[data-key='accent'][data-val='7']"}],
+        "expect": {"visible": ["body[data-accent='violet'] [data-key='accent'][data-val='7'][aria-pressed='true']:focus"]}
+      }
     },
     {
       "id": "settings-graphics",
@@ -681,7 +744,7 @@
       "native": {
         "page": "plugins",
         "steps": [
-          {"action": "type", "target": "DirectorySearch", "value": "Landside Watch"},
+          {"action": "type", "target": "DirectorySearch", "value": "Nooken Watch"},
           {"action": "focus", "target": "Plugin_puffin_watch"}
         ],
         "assertions": [{"target": "Plugin_puffin_watch", "expect": {"visible": true, "focused": true}}]
@@ -689,7 +752,7 @@
       "web": {
         "route": "plugins",
         "steps": [
-          {"action": "type", "target": "#content .bay-search input", "value": "Landside Watch"},
+          {"action": "type", "target": "#content .bay-search input", "value": "Nooken Watch"},
           {"action": "focus", "target": ".plugin-row[data-go='watch_settings']"}
         ],
         "expect": {"visible": [".plugin-row[data-go='watch_settings']:focus"]}
@@ -1933,10 +1996,10 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Landside Watch settings"},
+        "args": {"plugin": "puffin.watch", "title": "Nooken Watch settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}},
-          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Landside 1.1.0 or later"}}
+          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Nooken 1.1.0 or later"}}
         ]
       },
       "web": {"route": "watch_settings", "expect": {"visible": [".plugin-minimum-version"]}}
@@ -1982,7 +2045,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.christmas", "title": "Christmas in Landside settings"},
+        "args": {"plugin": "puffin.christmas", "title": "Christmas in Nooken settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -2708,10 +2771,11 @@
         "page": "", "setup": "loading",
         "assertions": [
           {"target": "LaunchIllustration", "expect": {"fully_visible": true}},
+          {"target": "LaunchLogo", "expect": {"fully_visible": true}},
           {"target": "LoadingStage", "expect": {"text": "Loading game resources…"}}
         ]
       },
-      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-sample progress"]}}
+      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooken']", ".launch-sample progress"]}}
     },
     {
       "id": "native-startup-failure",
@@ -2720,10 +2784,11 @@
         "page": "", "setup": "loading_failed",
         "assertions": [
           {"target": "LaunchIllustration", "expect": {"fully_visible": true}},
+          {"target": "LaunchLogo", "expect": {"fully_visible": true}},
           {"target": "text:Close", "expect": {"fully_visible": true, "focused": true}}
         ]
       },
-      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-sample button:focus"]}}
+      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooken']", ".launch-sample button:focus"]}}
     },
     {
       "id": "addon-installed-settings",
@@ -4586,7 +4651,7 @@
     },
     {
       "id": "watch-storage-chart",
-      "title": "Landside Watch storage selected",
+      "title": "Nooken Watch storage selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -4601,7 +4666,7 @@
     },
     {
       "id": "watch-memory-chart",
-      "title": "Landside Watch memory activity selected",
+      "title": "Nooken Watch memory activity selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -5120,7 +5185,7 @@
       "category": "Interaction",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Landside Watch settings"},
+        "args": {"plugin": "puffin.watch", "title": "Nooken Watch settings"},
         "steps": [
           {"action": "click", "target": "TogglePlugin"}
         ],

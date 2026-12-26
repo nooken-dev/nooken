@@ -27,7 +27,7 @@ await withBrowserFixture(
 )
 ```
 
-`env` includes `PUFFIN_QA_T3_PID`, `PUFFIN_QA_T3_EXE`, `PUFFIN_QA_T3_TOKEN`, `PUFFIN_QA_T3_DIR` and `PUFFIN_QA_APP` (`edge` or `chrome`). The document title is `Puffin QA <token>`. The native title usually adds the browser name and may include a temporary profile label. Use the exact process identity and token together.
+`env` includes `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE`, `NOOKEN_QA_T3_TOKEN`, `NOOKEN_QA_T3_DIR` and `NOOKEN_QA_APP` (`edge` or `chrome`). The document title is `Nooken QA <token>`. The native title usually adds the browser name and may include a temporary profile label. Use the exact process identity and token together.
 
 As in the [Electron fixture](README.md), write one request at a time to `request.json` under the channel directory. Supply the current token, a unique positive integer `id` below one million and an `op`. Wait for a matching `id` in `state.json`, then check `ok` and `error`. The Node caller can use `command(op, params)` or `state()` for the last acknowledged snapshot.
 

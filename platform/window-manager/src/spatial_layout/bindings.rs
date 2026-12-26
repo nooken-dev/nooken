@@ -12,7 +12,7 @@ use super::{Occupancy, Preview, Screen, Slot, markers};
 /// Camera probes and input never retain references to scene nodes.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideSpatialLayout {
+struct NookenSpatialLayout {
     /// No live or saved screen is replaced until the picker confirms.
     preview: Option<Preview>,
     /// Reuse the allocation when gathering screens repeatedly in Arrange.
@@ -25,7 +25,7 @@ fn marker(position: Option<Vector2>) -> Vector2 {
 }
 
 #[godot_api]
-impl LandsideSpatialLayout {
+impl NookenSpatialLayout {
     /// The capture slot awaiting a client or the existing negative sentinel.
     #[func]
     fn pending(&self) -> i64 {

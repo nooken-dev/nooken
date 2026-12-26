@@ -5,7 +5,7 @@ use godot::global::MouseButton;
 
 use super::super::grab::{Grab, Press, Release, Request, Route, Step};
 use super::super::resize::{Backend, Expired};
-use super::{Fit, LandsideWindowInteraction, layout, window};
+use super::{Fit, NookenWindowInteraction, layout, window};
 
 /// A secondary-button gesture can start inside the client with a keyboard modifier.
 fn press(at: Vector2, edge: Vector2) -> Press {
@@ -231,7 +231,7 @@ fn configure_deadline_handles_replies_to_cancelled_requests() {
 
 #[test]
 fn only_the_initiating_button_can_finish_a_grab_and_an_idle_timer_never_fires() {
-    let mut view = LandsideWindowInteraction::default();
+    let mut view = NookenWindowInteraction::default();
     view.set_backend(false, true);
     view.set_buffer(Vector2i::new(320, 200), Rect2i::from_components(0, 0, 320, 200), true);
     assert_eq!(view.resize_delay(0), -1);

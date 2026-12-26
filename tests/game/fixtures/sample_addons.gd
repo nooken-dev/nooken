@@ -16,7 +16,7 @@ const ARCHIVES := {
     PAINT: {"path": "res://assets/art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
         "digest": "61c48ff773521775dc0b9961212b4b97a70d598ad1ea18480704db5797a2a8dd"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
-        "digest": "d700e60ba95929aafce618899ef31e8f2e03fbe50f1dc925fd17f6b416388de4"},
+        "digest": "68b18a57c64706f4557fba26ac9102156a14b3b1d2fc04f139d216e3690c9f2c"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
         "digest": "d743c9283eeb4759319f6a091a598be71dadac7ec9fc698b1e46469ff4f32851"},
 }

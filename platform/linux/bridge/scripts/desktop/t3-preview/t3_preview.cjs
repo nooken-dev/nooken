@@ -20,7 +20,7 @@ const desktopDigests = new Set([
   '12eb8ce6df0523c6e8942125fd28314250e3f56ec8e26eb71b19957f61e59abc',
   'd2ecc8c7edd6ebb4a052667c0d0ecd9083e3bcd9483f3e0b00ffeaad3a3fd8fe',
 ])
-const socketPath = process.env.PUFFIN_T3_PREVIEW_SOCKET
+const socketPath = process.env.NOOKEN_T3_PREVIEW_SOCKET
 const pointers = new WeakMap()
 
 // Only T3's agent pointer channel reaches here. Keep the latest viewport
@@ -330,7 +330,7 @@ function selection(contents, directory = dirname(socketPath)) {
 }
 
 function start() {
-  delete process.env.PUFFIN_T3_PREVIEW_SOCKET
+  delete process.env.NOOKEN_T3_PREVIEW_SOCKET
   const resources = realpathSync(join(process.resourcesPath, 'original'))
   const archive = join(resources, 'app.asar')
   // Keep desktop entries, backend children and resources on their original paths.
@@ -348,7 +348,7 @@ function start() {
       try {
         source = patchCredentialStorage(source, join(__dirname, 't3_keyring.cjs'))
       } catch {
-        console.error('Landside could not adapt the pinned T3 credential store')
+        console.error('Nooken could not adapt the pinned T3 credential store')
       }
       if (!socketPath) return { ...result, source }
       const anchor = 'return DesktopBrowserHost.of({'

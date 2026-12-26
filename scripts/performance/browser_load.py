@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a disposable Chromium workload beside Landside on Linux."""
+"""Run a disposable Chromium workload beside Nooken on Linux."""
 
 import argparse
 import contextlib

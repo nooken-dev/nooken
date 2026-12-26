@@ -423,7 +423,7 @@ func _toasts() -> void:
     if workspace: workspace.set_dock_position("bottom")
     await create_timer(.32).timeout
     var held := _find("HudHeldItem")
-    var message := "package.json   ·   Landside   ·   Ctrl + Z"
+    var message := "package.json   ·   Nooken   ·   Ctrl + Z"
     for appearance in ["light","dark"]:
         U.apply_theme(appearance)
         game.toast(message)
@@ -846,13 +846,11 @@ func _hover() -> void:
     var sheet := _find("OptionsPage")
     var sidebar := _find("MenuSidebar")
     var ribbon := _find("MenuRibbon")
-    var mark := _find("MenuMark")
     var tip := _find("MenuTabHint")
-    check(sidebar and sidebar.is_visible_in_tree() and ribbon and mark,
-        "Settings has a labeled sidebar, title badge and Landside mark")
-    if not sidebar or not ribbon or not mark: return
-    check(ribbon.get_global_rect().intersects(_sheet_rect) and mark.get_global_rect().intersects(_sheet_rect),
-        "The badge and mark touch the sheet")
+    check(sidebar and sidebar.is_visible_in_tree() and ribbon,"Settings has a labeled sidebar and title badge")
+    if not sidebar or not ribbon: return
+    check(_find("MenuMark") == null and ribbon.get_global_rect().intersects(_sheet_rect),
+        "The Settings badge sits by itself on the sheet")
     var bottom := sidebar.get_global_rect().position.y
     for key in Settings.CATEGORIES:
         var button := _find("Settings" + key.capitalize()) as Button
@@ -1010,7 +1008,7 @@ func _submenus() -> void:
         if not await _category(key): return
     if not await _press("OpenPlugins"): return
     check(game.mode == "plugins" and _find("InstallPlugin"),"Integrations opens the installed plugins")
-    if not await _press("Plugin_puffin_watch"): return
+    if not await _press("Plugin_" + "puffin.watch".validate_node_name()): return
     check(game.mode == "plugin_details" and game.args.get("plugin") == "puffin.watch" and _find("TogglePlugin"),
         "The Plugins list opens the selected plugin's controls")
     if not await _press("MenuBack"): return
@@ -1126,7 +1124,7 @@ func _compact() -> void:
 
 func exercise() -> void:
     var path := profile_root().path_join("reference-%d-%d" % [Time.get_ticks_usec(),randi()])
-    OS.set_environment("PUFFIN_GAME_CONFIG",path.path_join("game.local.toml"))
+    OS.set_environment("NOOKEN_GAME_CONFIG",path.path_join("game.local.toml"))
     root.size = DESKTOP
     await boot(path)
     game.force_input = true

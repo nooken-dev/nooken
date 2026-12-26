@@ -41,7 +41,7 @@ fn forced_node(value: &str) -> Option<PathBuf> {
 
 /// Probe in preference order, so a driver that cannot initialize does not mask another usable node.
 fn candidates() -> Vec<PathBuf> {
-    if let Ok(value) = std::env::var("PUFFIN_RENDER_NODE")
+    if let Ok(value) = std::env::var("NOOKEN_RENDER_NODE")
         && !value.is_empty()
     {
         return forced_node(&value).into_iter().collect();

@@ -35,10 +35,10 @@ fn pump() {
 #[test]
 #[ignore = "requires an isolated desktop fixture"]
 fn paint() {
-    assert!(std::env::var_os("PUFFIN_QA_T3_PID").is_some());
+    assert!(std::env::var_os("NOOKEN_QA_T3_PID").is_some());
     assert!(test_session());
 
-    let kind = App::parse(&std::env::var("PUFFIN_QA_APP").unwrap_or_default()).unwrap();
+    let kind = App::parse(&std::env::var("NOOKEN_QA_APP").unwrap_or_default()).unwrap();
     let mut apps = enumerate(kind).unwrap();
 
     assert_eq!(apps.len(), 1);
@@ -47,11 +47,11 @@ fn paint() {
 
     assert!(target.live());
 
-    let inside = kind == App::WeChat && std::env::var_os("PUFFIN_QA_OFFSCREEN").is_none();
+    let inside = kind == App::WeChat && std::env::var_os("NOOKEN_QA_OFFSCREEN").is_none();
 
     let end = if inside {
         999
-    } else if std::env::var_os("PUFFIN_QA_OFFSCREEN").is_some() {
+    } else if std::env::var_os("NOOKEN_QA_OFFSCREEN").is_some() {
         -300
     } else {
         24
@@ -67,7 +67,7 @@ fn paint() {
             CreateWindowExW(
                 WS_EX_NOACTIVATE,
                 w!("STATIC"),
-                w!("Puffin QA"),
+                w!("Nooken QA"),
                 WS_POPUP,
                 end - w,
                 end - h,
@@ -177,7 +177,7 @@ fn paint() {
 
     }
 
-    if std::env::var_os("PUFFIN_QA_PARENT_EXIT").is_some() {
+    if std::env::var_os("NOOKEN_QA_PARENT_EXIT").is_some() {
 
         assert_eq!(valid, 3);
 
@@ -204,9 +204,9 @@ fn keyboard() {
 
     assert_eq!(isolated_focus::private_name(), desk);
 
-    assert!(std::env::var_os("PUFFIN_QA_T3_PID").is_some());
+    assert!(std::env::var_os("NOOKEN_QA_T3_PID").is_some());
 
-    let kind = App::parse(&std::env::var("PUFFIN_QA_APP").unwrap_or_default()).unwrap();
+    let kind = App::parse(&std::env::var("NOOKEN_QA_APP").unwrap_or_default()).unwrap();
     let mut apps = enumerate(kind).unwrap();
 
     assert_eq!(apps.len(), 1);

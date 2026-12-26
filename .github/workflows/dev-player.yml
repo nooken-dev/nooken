@@ -1,4 +1,4 @@
-name: Landside development player
+name: Nooken development player
 on:
   push:
     branches: [main]
@@ -47,9 +47,9 @@ jobs:
     permissions:
       contents: write
     env:
-      PUFFIN_PLAYER_BUILD: ${{ github.workspace }}/build
-      PUFFIN_BUILD_REVISION: ${{ github.sha }}
-      PUFFIN_EXTERNAL_PLUGINS: hermes,office,moon,snapmaker
+      NOOKEN_PLAYER_BUILD: ${{ github.workspace }}/build
+      NOOKEN_BUILD_REVISION: ${{ github.sha }}
+      NOOKEN_EXTERNAL_PLUGINS: hermes,office,moon,snapmaker
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,10 +77,11 @@ jobs:
         run: |
           engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
           source scripts/launch/wayland-engine.sh
-          if ! landside_direct_moves "$engine" || ! landside_engine_has "$engine" wayland-wakeup; then
+          if ! nooken_direct_moves "$engine" || ! nooken_engine_has "$engine" wayland-wakeup ||
+             ! nooken_engine_has "$engine" nooken-env; then
             JOBS="$(nproc)" bash platform/linux/build-godot.sh
           fi
-          landside_package_engine "$engine" build/engine/godot
+          nooken_package_engine "$engine" build/engine/godot
       - name: Exercise engine shutdown during output changes and background work
         run: |
           python3 -B tests/linux/wayland_shutdown.py --godot build/engine/godot \
@@ -98,7 +99,7 @@ jobs:
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n[plugins]\nsnapmaker_enabled = true\nhermes_enabled = true\n' > "$qa/smoke.toml"
           XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
-            PUFFIN_GAME_CONFIG="$qa/smoke.toml" PUFFIN_PLAYER_PREPARED=1 PUFFIN_QA_REQUIRE_SNAPMAKER=1 PUFFIN_QA_REQUIRE_OFFICE=1 PUFFIN_QA_REQUIRE_MOON=1 PUFFIN_QA_REQUIRE_HERMES=1 \
+            NOOKEN_GAME_CONFIG="$qa/smoke.toml" NOOKEN_PLAYER_PREPARED=1 NOOKEN_QA_REQUIRE_SNAPMAKER=1 NOOKEN_QA_REQUIRE_OFFICE=1 NOOKEN_QA_REQUIRE_MOON=1 NOOKEN_QA_REQUIRE_HERMES=1 \
             timeout 150 bash scripts/launch/linux.sh --update-smoke
       - name: Publish the Linux ZIP
         env:

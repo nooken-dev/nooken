@@ -59,7 +59,7 @@ func exercise() -> void:
     L10n.start(onboarding.path_join("Tutorial"), onboarding)
     check(TranslationServer.get_locale() == "pt_BR", "The first launch reads the onboarding language before showing a screen")
     var managed := _profile.path_join("language-qa.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG", managed)
+    OS.set_environment("NOOKEN_GAME_CONFIG", managed)
     await boot(_profile)
     game.open("settings", {"category":"system"})
     await process_frame
@@ -222,7 +222,7 @@ func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String
         if field == "FrameLimit option" and value.ends_with(" FPS") and value.trim_suffix(" FPS").is_valid_int(): continue
         if field.begins_with("HudTiming_") and catalog.get_message("%d ms") == "%d ms" and \
                 value.ends_with(" ms") and value.trim_suffix(" ms").is_valid_int(): continue
-        if value in ["Linux", "Windows", "Landside", "game.toml", "Seaside Studio"]: continue
+        if value in ["Linux", "Windows", "Nooken", "game.toml", "Seaside Studio"]: continue
         findings.append("%s (%s)" % [value, field])
     return findings
 
@@ -270,7 +270,7 @@ func _choose(locale: String) -> bool:
 func _reloaded(previous) -> bool:
     var deadline := Time.get_ticks_msec() + 30000
     while Time.get_ticks_msec() < deadline:
-        var next := root.get_node_or_null("Landside")
+        var next := root.get_node_or_null("Nooken")
         if next != null and next != previous and next.initialized and next.mode == "settings":
             game = next
             db = game.db

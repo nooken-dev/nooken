@@ -54,7 +54,7 @@ func weather(night:float, mode:String) -> void:
 
 func exercise() -> void:
     DirAccess.make_dir_recursive_absolute(output)
-    var profiles := OS.get_environment("PUFFIN_QA_PROFILES")
+    var profiles := OS.get_environment("NOOKEN_QA_PROFILES")
     if not profiles.is_absolute_path():profiles=output.path_join("profiles")
     var issue := db.setup(profiles.path_join("windows-%d-%d" % [Time.get_ticks_usec(),randi()]))
     if issue:

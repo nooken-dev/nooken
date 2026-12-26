@@ -4,7 +4,7 @@ extends RefCounted
 
 const INITIAL := {
     "wifi": {"available":true, "powered":true, "message":"Sample networks and saved connections", "networks":[
-        {"id":"puffin-bay", "name":"Landside", "connected":true, "saved":true,
+        {"id":"puffin-bay", "name":"Nooken", "connected":true, "saved":true,
             "secure":true, "security":"WPA2", "signal":91},
         {"id":"harbor-landing", "name":"Harbor landing", "secure":true, "security":"WPA2", "signal":82},
         {"id":"lighthouse", "name":"Lighthouse", "signal":58},
@@ -75,8 +75,8 @@ func _change_entry(kind: String, entries: Array, args: Dictionary) -> String:
         "connect":
             if wifi:
                 if not entry.get("in_range", true): return L10n.text("That sample network is out of range.")
-                if entry.get("secure", false) and not entry.get("saved", false) and args.get("password") != "puffin-demo":
-                    return L10n.text("Try the sample Wi-Fi password puffin-demo.")
+                if entry.get("secure", false) and not entry.get("saved", false) and args.get("password") != "nooken-demo":
+                    return L10n.text("Try the sample Wi-Fi password nooken-demo.")
                 for row: Dictionary in entries: row.connected = false
             elif not entry.get("paired", false):
                 return L10n.text("Pair with this sample accessory before connecting.")

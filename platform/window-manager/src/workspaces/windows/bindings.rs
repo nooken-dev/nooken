@@ -62,13 +62,13 @@ fn interaction(context: &VarDictionary) -> Interaction {
 /// Native window queue and drop state for this gameplay session.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideNativeWindows {
+struct NookenNativeWindows {
     /// Use shared Godot strings for identifiers, retaining no mutable dictionaries between calls.
     state: NativeWindows<GString>,
 }
 
 #[godot_api]
-impl LandsideNativeWindows {
+impl NookenNativeWindows {
     /// Queue only additional toplevels with a valid host token and opener.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives an owned Array handle")]

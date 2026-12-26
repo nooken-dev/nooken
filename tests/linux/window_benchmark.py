@@ -14,7 +14,7 @@ from window_management import SCENARIO, VIEWER, backend, digest
 
 HERE = Path(__file__).resolve().parent
 BENCHMARK = HERE / "compositor/benchmark.py"
-COMPOSITOR = "compositor/libpuffin_wayland.so"
+COMPOSITOR = "compositor/libnooken_wayland.so"
 BRIDGE = "island/bin/libgameos_bridge.so"
 VARIANTS = ("before", "after")
 
@@ -59,10 +59,10 @@ def compositor_runs(options, variant, hz):
         sys.executable, "-B", BENCHMARK, getattr(options, variant) / COMPOSITOR,
         "--seconds", str(options.seconds), "--counts", *map(str, options.counts),
     ]
-    env = dict(os.environ, PUFFIN_APP_HZ=str(hz))
-    env.pop("PUFFIN_RENDER_NODE", None)
+    env = dict(os.environ, NOOKEN_APP_HZ=str(hz))
+    env.pop("NOOKEN_RENDER_NODE", None)
     if options.render_node != "auto":
-        env["PUFFIN_RENDER_NODE"] = options.render_node
+        env["NOOKEN_RENDER_NODE"] = options.render_node
     output = subprocess.check_output(command, env=env, text=True, timeout=len(options.counts) * (options.seconds + 30))
     rows = list(map(json.loads, output.splitlines()))
     if [row["clients"] for row in rows] != options.counts:

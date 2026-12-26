@@ -1,11 +1,11 @@
-name: Landside website
+name: Website
 
 on:
   push:
     branches: [main]
     paths:
       - "website/**"
-      - "game/assets/art/landside-mark.png"
+      - "game/assets/art/nooken-mark.png"
       - "game/assets/badges/*.svg"
       - "game/assets/art/fonts/**"
       - "game/assets/art/samples/addons/*.zip"
@@ -103,7 +103,7 @@ jobs:
       - name: Assemble the static site
         working-directory: website
         env:
-          PUBLIC_PUFFIN_TRIALS: "1"
+          PUBLIC_NOOKEN_TRIALS: "1"
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
           PUBLIC_GITHUB_URL: ${{ vars.PUBLIC_GITHUB_URL }}
           PUBLIC_DISCORD_URL: ${{ vars.PUBLIC_DISCORD_URL }}
@@ -123,7 +123,7 @@ jobs:
             ${{ runner.temp }}/trial.png
       - uses: actions/upload-artifact@v4
         with:
-          name: landside-site
+          name: nooken-site
           path: website/dist
           retention-days: 5
 
@@ -134,7 +134,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: landside-site
+          name: nooken-site
           path: site
       - name: Boot the self-contained Windows download
         shell: pwsh
@@ -142,19 +142,19 @@ jobs:
           $trialLog = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.log'
           $stdout = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stdout'
           $stderr = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stderr'
-          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/Landside-Trial.exe' `
+          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/Nooken-Trial.exe' `
             -ArgumentList @('--headless','--audio-driver','Dummy','--log-file',('"' + $trialLog + '"')) `
             -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             for ($check = 0; $check -lt 60; $check++) {
               if ((Test-Path -LiteralPath $trialLog) -and
-                  (Select-String -Quiet -LiteralPath $trialLog -Pattern 'Landside island ready')) { break }
+                  (Select-String -Quiet -LiteralPath $trialLog -Pattern 'Nooken island ready')) { break }
               if ($process.HasExited) { break }
               Start-Sleep -Seconds 1
             }
             $log = Get-Content -LiteralPath $trialLog,$stdout,$stderr -Raw
             Write-Output $log
-            if (($log -join "`n") -notmatch 'Landside island ready' -or $log -match 'SCRIPT ERROR') {
+            if (($log -join "`n") -notmatch 'Nooken island ready' -or $log -match 'SCRIPT ERROR') {
               throw 'The standalone trial did not boot cleanly.'
             }
           } finally {
@@ -168,12 +168,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: landside-site
+          name: nooken-site
           path: site
       - name: Verify and boot the Mac download
         run: |
-          ditto -x -k site/trial/mac/Landside-Trial.zip "$RUNNER_TEMP/puffin-app"
-          app="$RUNNER_TEMP/puffin-app/Landside Trial.app"
+          ditto -x -k site/trial/mac/Nooken-Trial.zip "$RUNNER_TEMP/puffin-app"
+          app="$RUNNER_TEMP/puffin-app/Nooken Trial.app"
           executable="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
           codesign --verify --deep --strict "$app"
           lipo "$executable" -verify_arch arm64 x86_64
@@ -185,5 +185,5 @@ jobs:
             --log-file "$log" >"$output" 2>&1 || status=$?
           cat "$output"
           test "$status" -eq 0
-          grep -q 'Landside island ready' "$log"
+          grep -q 'Nooken island ready' "$log"
           ! grep -q 'SCRIPT ERROR' "$log" "$output"

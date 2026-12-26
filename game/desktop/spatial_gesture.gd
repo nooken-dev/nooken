@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Walking-view gestures never send a native click. A tap opens the app,
 ## a drag changes its world pose, and both paths own the original release.
-const MODEL := &"LandsideSpatialGesture"
+const MODEL := &"NookenSpatialGesture"
 const Platform = preload("res://desktop/platform.gd")
 const U = preload("res://ui/paint.gd")
 const Surface = preload("res://desktop/monitor_surface.gd")

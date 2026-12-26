@@ -25,7 +25,7 @@ pub(super) struct Api {
 
 impl Api {
     pub(super) fn load(lib: &Library) -> Option<Self> {
-        // SAFETY: signatures and lifetimes match puffin_wayland.h.
+        // SAFETY: signatures and lifetimes match nooken_wayland.h.
         unsafe {
             Some(Self {
                 types: *lib.get(b"pb_drag_types\0").ok()?,

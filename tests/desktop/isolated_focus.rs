@@ -48,7 +48,7 @@ pub(super) fn private_name() -> String {
     }
     let end = name.iter().position(|&unit| unit == 0).unwrap();
     let name = String::from_utf16(&name[..end]).unwrap();
-    let id = name.strip_prefix("PuffinLab").expect("Refusing to use an interactive desktop");
+    let id = name.strip_prefix("NookenLab").expect("Refusing to use an interactive desktop");
     assert!(id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()));
     name
 }
@@ -84,7 +84,7 @@ fn fixture_job() -> Owned<HANDLE> {
 #[test]
 #[ignore = "requires Node, Electron, Chrome, Edge and the Qt fixture on Windows"]
 fn launch() {
-    let name = format!("PuffinLab{}", Uuid::new_v4().simple());
+    let name = format!("NookenLab{}", Uuid::new_v4().simple());
     let log = report(&name);
     fs::create_dir_all(log.parent().unwrap()).unwrap();
     let exe = HSTRING::from(env::current_exe().unwrap().as_os_str());
@@ -156,7 +156,7 @@ fn probes() {
             .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
             .args(["tests/desktop/test-presentation.mjs", "--keys", flag])
             .env("CHILD_LAB_NAME", &name)
-            .env("PUFFIN_QA_TEST_EXE", env::current_exe().unwrap())
+            .env("NOOKEN_QA_TEST_EXE", env::current_exe().unwrap())
             .stdin(Stdio::null())
             .stdout(log.try_clone().unwrap())
             .stderr(log.try_clone().unwrap())

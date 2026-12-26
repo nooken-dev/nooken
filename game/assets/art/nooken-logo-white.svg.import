@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqdkwy7ir6kld"
-path="res://.godot/imported/launch-island.png-6038f25a56bebbff03cfb355f0e86402.ctex"
+uid="uid://drqm53y2mi2vt"
+path="res://.godot/imported/nooken-logo-white.svg-1892a122342f30767cdb9a0409b5d31b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/launch-island.png"
-dest_files=["res://.godot/imported/launch-island.png-6038f25a56bebbff03cfb355f0e86402.ctex"]
+source_file="res://assets/art/nooken-logo-white.svg"
+dest_files=["res://.godot/imported/nooken-logo-white.svg-1892a122342f30767cdb9a0409b5d31b.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,7 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

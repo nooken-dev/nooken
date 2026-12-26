@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Landside private Wayland Files
+# Nooken private Wayland Files
 set -euo pipefail
 umask 077
 

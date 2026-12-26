@@ -40,7 +40,7 @@
         if (!spec || !settings || !modeClass || !displayClass) return nil;
         unsigned width = 1440, height = 960;
         spec.queue = dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE,0);
-        spec.name = @"Landside Apps";
+        spec.name = @"Nooken Apps";
         spec.vendorID = 0x5055;
         spec.productID = 0x4241;
         spec.serialNum = spec.serialNumber = 0x50424631;
@@ -63,7 +63,7 @@
         if (!host.identifier || host.identifier == main || CGMainDisplayID() != main) return nil;
         return host;
     } @catch (NSException *exception) {
-        NSLog(@"Landside could not create the app display (%@)",exception.name);
+        NSLog(@"Nooken could not create the app display (%@)",exception.name);
         return nil;
     }
 }

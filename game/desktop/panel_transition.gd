@@ -6,7 +6,7 @@ const U := preload("res://ui/paint.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const Surface := preload("res://desktop/monitor_surface.gd")
 const View := preload("res://desktop/flat_window.gd")
-const MODEL := &"LandsideWindowPanel"
+const MODEL := &"NookenWindowPanel"
 
 var _view: View
 var _capture: SubViewport

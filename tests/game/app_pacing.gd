@@ -29,7 +29,7 @@ func _measure(label: String, slot: int, seconds: float) -> Dictionary:
     RenderingServer.frame_post_draw.connect(_draw_finished)
     var start := _usage()
     stats.begin_measurement(feeds.clients)
-    if label=="filled": OS.set_environment("PUFFIN_PACING_SAMPLE","1")
+    if label=="filled": OS.set_environment("NOOKEN_PACING_SAMPLE","1")
     var t := Time.get_ticks_usec()
     while Time.get_ticks_usec()-t < 1000000.*seconds:
         # A direct presentation does not generate a Godot post-draw event.
@@ -42,7 +42,7 @@ func _measure(label: String, slot: int, seconds: float) -> Dictionary:
         if last_update: intervals.append((now-last_update)*.001)
         last_update = now
         serial = frame
-    if label=="filled": OS.unset_environment("PUFFIN_PACING_SAMPLE")
+    if label=="filled": OS.unset_environment("NOOKEN_PACING_SAMPLE")
     var end: Dictionary = stats.finish_measurement(feeds.clients)
     RenderingServer.frame_post_draw.disconnect(_draw_finished)
     var client: Dictionary = feeds.info(slot)
@@ -90,13 +90,13 @@ func _probe(slot: int, label: String) -> void:
 
 func run_desks() -> void:
     var owner: String = space.computer
-    var current := OS.get_environment("PUFFIN_PACING_SECONDS").to_float()
+    var current := OS.get_environment("NOOKEN_PACING_SECONDS").to_float()
     if current>0.: duration = clampf(current,.5,30.)
     db.settings.quality = 0
     game.apply_settings()
-    var sync := OS.get_environment("PUFFIN_PACING_VSYNC")=="1"
+    var sync := OS.get_environment("NOOKEN_PACING_VSYNC")=="1"
     game.set_vsync(sync)
-    var windowed := OS.get_environment("PUFFIN_PACING_WINDOWED")=="1"
+    var windowed := OS.get_environment("NOOKEN_PACING_WINDOWED")=="1"
     if not windowed: game.windows.fullscreen(true)
     await pause(.65)
     _viewport = root.get_viewport_rid()
@@ -138,7 +138,7 @@ func run_desks() -> void:
     var live := await _measure("island",web,duration)
     check(live.updates>5,"Firefox delivers changing frames to the island")
     space.set_focus(true)
-    var test_hz := OS.get_environment("PUFFIN_PACING_HZ").to_int()
+    var test_hz := OS.get_environment("NOOKEN_PACING_HZ").to_int()
     if test_hz in range(30,241):
         # For private headless Wayland tests whose virtual clock differs from
         # the target monitor. Leave real fullscreen measurements unchanged.
@@ -152,7 +152,7 @@ func run_desks() -> void:
     await pause(.28)
     await _probe(web,"filled")
     feeds.stats.stop()
-    if OS.get_environment("PUFFIN_PACING_CHECK")=="1":
+    if OS.get_environment("NOOKEN_PACING_CHECK")=="1":
         await _check_return(web)
     space.toggle_fullscreen(web)
     await pause(.25)

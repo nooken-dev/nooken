@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bwul13os01u6k"
-path="res://.godot/imported/PuffinArrows.ttf-56b71d3d08617b8bc25c1cf27050c929.fontdata"
+uid="uid://bd30a4pe0ba63"
+path="res://.godot/imported/NookenArrows.ttf-7e006ed67306a4f58dd5782ed0742982.fontdata"
 
 [deps]
 
-source_file="res://assets/art/fonts/PuffinArrows.ttf"
-dest_files=["res://.godot/imported/PuffinArrows.ttf-56b71d3d08617b8bc25c1cf27050c929.fontdata"]
+source_file="res://assets/art/fonts/NookenArrows.ttf"
+dest_files=["res://.godot/imported/NookenArrows.ttf-7e006ed67306a4f58dd5782ed0742982.fontdata"]
 
 [params]
 

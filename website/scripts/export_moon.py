@@ -144,7 +144,7 @@ def main() -> None:
     parser.add_argument("--templates", required=True, type=Path, help="4.8 .tpz or web_nothreads_release.zip")
     parser.add_argument("--out", type=Path, default=SITE / "public/moon")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="landside-moon-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-moon-") as directory:
         export(args.godot, args.templates, args.out, Path(directory))
 
 

@@ -51,7 +51,7 @@ func bitmap_hash() -> int:
 
 func save_window_config(contents: String) -> bool:
     var path: String = output.path_join("game.local.toml")
-    if OS.get_environment("PUFFIN_GAME_CONFIG") != path:
+    if OS.get_environment("NOOKEN_GAME_CONFIG") != path:
         check(false,"Window appearance uses a disposable config patch")
         return false
     var error: Error
@@ -313,7 +313,7 @@ func run_desks():
     var tab_strip: Vector2 = b.point_for(Vector2(b.source.position) + Vector2(b.source.size.x * .7, 17.))
     await drag(tab_strip, tab_strip + offset)
     check(b._header == 0. and b.bounds.position == chrome_origin + delta,
-        "Chrome moves from its empty tab strip with Landside's title bar hidden")
+        "Chrome moves from its empty tab strip with Nooken's title bar hidden")
     check(not b._drag and desk._held == 0, "Releasing the pointer ends the client-requested move")
     await check_snap_restore(b)
     game.windows.fullscreen(true)

@@ -63,7 +63,7 @@ func open_dashboard() -> void:
     if now - _last_launch < 1200: return
     _last_launch = now
     if not _hosted():
-        app.toast(L10n.text("The Hermes dashboard opens in Landside's hosted browser. Use the Linux or WSL desktop player."), "agent")
+        app.toast(L10n.text("The Hermes dashboard opens in Nooken's hosted browser. Use the Linux or WSL desktop player."), "agent")
         return
     var address := _address()
     if address.is_empty():

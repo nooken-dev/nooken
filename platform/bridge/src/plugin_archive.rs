@@ -10,10 +10,10 @@ const MAX_ENTRIES: usize = 64;
 
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct PuffinPluginArchive;
+struct NookenPluginArchive;
 
 #[godot_api]
-impl PuffinPluginArchive {
+impl NookenPluginArchive {
     #[func]
     fn read_package(&self, data: PackedByteArray, manifest_only: bool) -> VarDictionary {
         let mut result = VarDictionary::new();

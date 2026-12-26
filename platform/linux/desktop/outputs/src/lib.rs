@@ -18,7 +18,7 @@ const TIMEOUT: Duration = Duration::from_secs(2);
 /// Read-only requests cannot carry a command string.
 ///
 /// ```compile_fail
-/// use puffin_outputs::Request;
+/// use nooken_outputs::Request;
 /// let request = Request::Outputs("focus");
 /// ```
 #[derive(Clone, Copy, Debug)]
@@ -77,7 +77,7 @@ fn receive<Reply: DeserializeOwned>(channel: &mut UnixStream, kind: [u8; 4]) -> 
 ///
 /// ```no_run
 /// use std::path::Path;
-/// use puffin_outputs::{Request, exchange};
+/// use nooken_outputs::{Request, exchange};
 /// # fn main() -> std::io::Result<()> {
 /// let socket = std::env::var_os("SWAYSOCK").ok_or_else(|| std::io::Error::other("no seat"))?;
 /// let outputs: Vec<serde_json::Value> = exchange(Path::new(&socket), Request::Outputs)?;
@@ -104,7 +104,7 @@ pub fn exchange<Reply: DeserializeOwned>(socket: &Path, request: Request<'_>) ->
 /// Accept only literal connector names safe to include in a Sway output command.
 ///
 /// ```
-/// use puffin_outputs::connector;
+/// use nooken_outputs::connector;
 /// assert!(connector("eDP-1.2"));
 /// assert!(!connector("__i3"));
 /// assert!(!connector("DP-1, focus"));

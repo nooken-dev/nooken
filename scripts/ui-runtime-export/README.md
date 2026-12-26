@@ -1,4 +1,4 @@
-# Export the live Landside interface for the offline guide
+# Export the live Nooken interface for the offline guide
 
 This exporter builds `game/world.tscn` and the game UI from a committed Git revision, defaulting to `HEAD`. It stages the selected revision's first-party plugins and test fixtures in a scratch project. The release uses Godot 4.8 WebGL Compatibility and the threadless Web template. Pointer and keyboard input go through the game's normal Controls and route lifecycle.
 
@@ -6,7 +6,7 @@ The Project drawer in the bundled game uses an empty project and the bundled isl
 
 ## Build
 
-Use Python 3.11 or later with Git, the Godot `4.8.stable.official.6b1d9928d` console executable, the official 4.8-stable export templates, and a built Landside Rust bridge for the native executable. A Windows executable and library can also run from WSL using Windows interop. Use a new output directory.
+Use Python 3.11 or later with Git, the Godot `4.8.stable.official.6b1d9928d` console executable, the official 4.8-stable export templates, and a built Nooken Rust bridge for the native executable. A Windows executable and library can also run from WSL using Windows interop. Use a new output directory.
 
 The offline interactive guide uses Godot’s dynamic-linking template and the [same Rust window manager](../../platform/window-manager/) as the desktop game. Activate Emscripten 6.0.12 and install the pinned Rust toolchain before building the guide.
 
@@ -51,7 +51,7 @@ The Codex model picker lists two fictional models with selectable reasoning effo
 The Pip activity, Conversation name and Attachment preview Guide pages open the actual game with sample data. The conversation and its excerpt can be edited for this session. Stop finishes the simulated task through the game’s ordinary activity callback.
 
 
-A direct engine page can opt into the audit with `?capture`. The standalone guide's isolated game frame sets `window.puffinPreview.capture = true` for the same mode. It can also supply `appearance` and an initial `route`. Capture mode suppresses the outer 3D camera and its vignette, while preserving in-panel art, overlays and the game state used by layout. The browser broker reads `window.puffinGameState` after `window.puffinReadState()`. It uses `open` and `back` for the game lifecycle, `reset` for startup preferences, and `focus` and `reveal` for named control preparation. Pointer and keyboard interactions use Chromium input.
+A direct engine page can opt into the audit with `?capture`. The standalone guide's isolated game frame sets `window.nookenPreview.capture = true` for the same mode. It can also supply `appearance` and an initial `route`. Capture mode suppresses the outer 3D camera and its vignette, while preserving in-panel art, overlays and the game state used by layout. The browser broker reads `window.nookenGameState` after `window.nookenReadState()`. It uses `open` and `back` for the game lifecycle, `reset` for startup preferences, and `focus` and `reveal` for named control preparation. Pointer and keyboard interactions use Chromium input.
 
 **Game UI** opens the current guide destination when the manifest defines an initial sample. Use the Game UI button with Enter or its browser access key G. Game UI starts the Omarchy fixture. Add `?platform=portable` to use the hosted settings routes. The direct engine export starts in portable mode and accepts `?platform=omarchy`. The Omarchy fixture uses the original workspace, key editor, dock and Window layout. All apps, Launcher, and App set use the same catalog as the native pixel audit. App shortcuts adds entries to that catalog for the session. Tray, Sound, Power, Date & time, and Accounts use fictional desktop data. Host applications, system clipboard access, and screen sharing require the installed game. Both modes record their platform in capture metadata.
 
@@ -59,7 +59,7 @@ The last-window check on Web installs a read-only window sample for that capture
 
 The Window appearance and Window layout checks use Pillow to inspect the island map and camera in the final browser screenshot. They sample the middle of each displayed tile so a window border cannot hide an empty frame. Run `scripts/ui_runtime_capture.py` with `--case settings-window-appearance` or `--case hosted-window-layout-defaults` separately to exercise each page as the first preview in a fresh WebGL session.
 
-In **Settings → Connectivity**, Wi-Fi and Bluetooth use sample networks and accessories. Scan, power, connect, pair, disconnect and forget affect this guide session. Harbor landing accepts the demo password `puffin-demo`, and Bay controller demonstrates a pairing failure. The same snapshots drive native and Web pixel captures. Each capture starts with the original sample connections.
+In **Settings → Connectivity**, Wi-Fi and Bluetooth use sample networks and accessories. Scan, power, connect, pair, disconnect and forget affect this guide session. Harbor landing accepts the demo password `nooken-demo`, and Bay controller demonstrates a pairing failure. The same snapshots drive native and Web pixel captures. Each capture starts with the original sample connections.
 
 Meeting sources can share the bundled Garden plan.csv from its sample shelf for this preview session. Agent Access exposes the session permissions with the agent service off. Capture reset clears sample shortcuts, permissions and desktop changes. The audit supplies the manifest’s sampled frame rate to the regular Paint labels and HUD without changing how the renderers run.
 
@@ -67,7 +67,7 @@ Tailscale uses a fictional local device and two peers. Connect, disconnect, sear
 
 The two saved-printer captures start in Devices with the same fictional printer. Both use the stock edit and island object link panels. The fixture suspends printer polling until reset and uses the local loopback address. Camera and print preview captures still require a device feed.
 
-Landside Watch and System display readings from a fictional computer in the native and Web audit. The installed game reads the current computer during regular use.
+Nooken Watch and System display readings from a fictional computer in the native and Web audit. The installed game reads the current computer during regular use.
 
 Stock settings use a catalog generated by the native editor, including field types, bounds, help text and color names. Apply updates supported Paint colors, metrics, and desktop window and layout settings in the current offline session. Capture reset restores the original values.
 

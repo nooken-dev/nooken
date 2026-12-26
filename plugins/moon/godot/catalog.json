@@ -49,7 +49,7 @@
     "plugin": "puffin.moon",
     "locations": ["moon"],
     "name": "Expedition flag",
-    "search": "landside pennant banner pole",
+    "search": "nooken pennant banner pole",
     "placement": {"allow": ["dry"]},
     "section": "Moon",
     "size": [1.6, 0.6, 2.65]

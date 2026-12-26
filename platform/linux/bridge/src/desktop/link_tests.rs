@@ -17,7 +17,7 @@ struct Session {
 
 /// Run a test again in a process with a disposable home and session.
 fn private(name: &str) -> Option<Session> {
-    if let Some(root) = std::env::var_os("PUFFIN_LINK_TEST") {
+    if let Some(root) = std::env::var_os("NOOKEN_LINK_TEST") {
         return Some(Session::new(PathBuf::from(root)));
     }
 
@@ -25,7 +25,7 @@ fn private(name: &str) -> Option<Session> {
     let root = temp.path();
     let status = Command::new(std::env::current_exe().unwrap())
         .args(["--ignored", "--exact", "--nocapture", &format!("desktop::link_tests::{name}")])
-        .env("PUFFIN_LINK_TEST", root)
+        .env("NOOKEN_LINK_TEST", root)
         .env("HOME", root)
         .env("XDG_DATA_HOME", root.join("data"))
         .env("XDG_CONFIG_HOME", root.join("config"))
@@ -33,8 +33,8 @@ fn private(name: &str) -> Option<Session> {
         .env("XDG_STATE_HOME", root.join("state"))
         .env("XDG_RUNTIME_DIR", root)
         .env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
-        .env("PUFFIN_T3_EVENTS", "0")
-        .env_remove("PUFFIN_WORKSPACE_QA")
+        .env("NOOKEN_T3_EVENTS", "0")
+        .env_remove("NOOKEN_WORKSPACE_QA")
         .status()
         .unwrap();
 
@@ -120,7 +120,7 @@ impl Session {
                 .success()
         );
 
-        // Stand in for the T3 that Landside installs.
+        // Stand in for the T3 that Nooken installs.
         let bin = root.join(".local/bin");
         let launcher = bin.join("puffin-t3");
 
@@ -318,7 +318,7 @@ fn t3(instance: u64) -> Value {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
 fn a_link_reaches_the_copy_already_open() {
     let Some(mut session) = private("a_link_reaches_the_copy_already_open") else {
         return;
@@ -358,7 +358,7 @@ fn a_link_reaches_the_copy_already_open() {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
 fn an_app_can_open_another_window_for_a_link() {
     let Some(mut session) = private("an_app_can_open_another_window_for_a_link") else {
         return;
@@ -381,7 +381,7 @@ fn an_app_can_open_another_window_for_a_link() {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
 fn a_link_returns_to_the_copy_that_opened_the_browser() {
     let Some(mut session) = private("a_link_returns_to_the_copy_that_opened_the_browser") else {
         return;
@@ -425,7 +425,7 @@ fn a_link_returns_to_the_copy_that_opened_the_browser() {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
 fn a_link_starts_its_app_with_the_usual_profile() {
     let Some(mut session) = private("a_link_starts_its_app_with_the_usual_profile") else {
         return;
@@ -485,7 +485,7 @@ fn a_link_starts_its_app_with_the_usual_profile() {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
 fn a_copy_outside_the_game_never_gets_a_link() {
     let Some(mut session) = private("a_copy_outside_the_game_never_gets_a_link") else {
         return;
@@ -508,7 +508,7 @@ fn a_copy_outside_the_game_never_gets_a_link() {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY, GTK 3 and dbus-daemon"]
 fn web_links_and_files_keep_their_routes() {
     let Some(mut session) = private("web_links_and_files_keep_their_routes") else {
         return;

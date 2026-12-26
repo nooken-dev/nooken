@@ -1,4 +1,4 @@
-//! Windows owns the app as a real child of a borderless Landside viewport.
+//! Windows owns the app as a real child of a borderless Nooken viewport.
 //! The viewport lives in a tiny companion with its own message pump. If
 //! Godot disappears, the command pipe closes and the companion still has
 //! time to return the original HWND, frame and desktop placement.
@@ -66,7 +66,7 @@ fn peer_binary() -> Result<PathBuf, String> {
             base
         };
 
-        let binary = base.join("puffin_desk.exe");
+        let binary = base.join("nooken_desk.exe");
 
         if !binary.is_file() {
             return Err(UNAVAILABLE.into());

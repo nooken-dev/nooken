@@ -21,7 +21,7 @@ def main():
     godot = options.godot.resolve(strict=True)
     options.out.mkdir(parents=True, exist_ok=False)
     probe = Path(__file__).with_name("window_management") / "exit_probe.gd"
-    with tempfile.TemporaryDirectory(prefix="landside-exit-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-exit-", dir="/tmp") as directory:
         workspace = Path(directory)
         (workspace / "project.godot").write_text(
             'config_version=5\n[application]\nconfig/name="Shutdown test"\n[threading]\nworker_pool/max_threads=6\n'

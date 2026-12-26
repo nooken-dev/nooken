@@ -484,7 +484,7 @@ impl Opening {
     fn start(game: HWND, key: &str, path: &Path) -> Result<Self, String> {
         // SAFETY: only start an explicit user action from our foreground HWND.
         if owner(game).0 != std::process::id() || unsafe { GetForegroundWindow() } != game {
-            return Err("Return to Landside first.".into());
+            return Err("Return to Nooken first.".into());
         }
 
         let before = candidates(false)?.into_iter().map(|(h, _)| h.0 as usize).collect();
@@ -694,7 +694,7 @@ impl Opening {
                 .as_ref()
                 .is_some_and(|h| h.started.elapsed() > Duration::from_millis(1000))
             {
-                return Err(format!("Return to Landside. {CHOOSE}"));
+                return Err(format!("Return to Nooken. {CHOOSE}"));
             }
 
             return Ok(None);

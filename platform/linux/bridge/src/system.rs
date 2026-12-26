@@ -26,7 +26,7 @@ pub(crate) use lock_watch::LockWatch;
 fn local() -> Result<(), String> {
     if env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
         && env::var_os("XDG_RUNTIME_DIR").is_some_and(|directory| !directory.is_empty())
-        && ["PUFFIN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP", "SSH_CONNECTION"]
+        && ["NOOKEN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP", "SSH_CONNECTION"]
             .iter()
             .all(|key| env::var_os(key).is_none())
         && !std::fs::read_to_string("/proc/sys/kernel/osrelease")

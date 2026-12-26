@@ -19,14 +19,15 @@ SUPPORT = ROOT / "scripts/ui-runtime-export"
 ENGINE = "4.8.stable.official.6b1d9928d"
 WEB_TEMPLATE = "templates/web_nothreads_release.zip"
 PREVIEW_TEMPLATE = "templates/web_dlink_nothreads_release.zip"
-WEB_LIBRARY = "landside_window_preview.wasm"
+WEB_LIBRARY = "nooken_window_preview.wasm"
 TRIAL_TEMPLATES = {
     "Windows Trial": "templates/windows_release_x86_64.exe",
     "Mac Trial": "templates/macos.zip",
 }
 TRIAL_DOWNLOADS = {
-    "Windows Trial": Path("windows/Landside-Trial.exe"),
-    "Mac Trial": Path("mac/Landside-Trial.zip"),
+    # Keep the website's download URLs stable while rebranding the player inside.
+    "Windows Trial": Path("windows/Nooken-Trial.exe"),
+    "Mac Trial": Path("mac/Nooken-Trial.zip"),
 }
 SEED = "offline_seed_capture.gd"
 SYSTEM_SAMPLE = Path("qa/ui_pixel_system_fixture.gd")
@@ -57,7 +58,7 @@ class Godot:
             "windows" if self.windows_guest or os.name == "nt" else
             "macos" if os.uname().sysname == "Darwin" else "linux"
         )
-        self.env = {key:value for key, value in os.environ.items() if not key.upper().startswith("PUFFIN_")}
+        self.env = {key:value for key, value in os.environ.items() if not key.upper().startswith("NOOKEN_")}
         for address in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DBUS_SESSION_BUS_ADDRESS"):
             self.env.pop(address, None)
         isolation = {
@@ -75,9 +76,9 @@ class Godot:
             entries = [
                 item for item in self.env.get("WSLENV", "").split(":")
                 if item and item.split("/", 1)[0].upper() != "APPDATA"
-                and not item.split("/", 1)[0].upper().startswith("PUFFIN_")
+                and not item.split("/", 1)[0].upper().startswith("NOOKEN_")
             ]
-            self.env["WSLENV"] = ":".join(entries + ["APPDATA/p", "PUFFIN_GAME_CONFIG/p", "PUFFIN_GAME_CONFIG_SOURCE/p"])
+            self.env["WSLENV"] = ":".join(entries + ["APPDATA/p", "NOOKEN_GAME_CONFIG/p", "NOOKEN_GAME_CONFIG_SOURCE/p"])
         self.version = subprocess.check_output(
             [str(executable), "--version"], env=self.env, timeout=20, text=True
         ).strip()
@@ -149,8 +150,8 @@ def seed_island(godot: Godot, out: Path, project: Path, bridge: Path) -> dict:
     shutil.copyfile(SUPPORT / SEED, project / SEED)
     user_config = out / "seed-config.toml"
     user_config.write_text("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n", encoding="utf-8")
-    godot.env["PUFFIN_GAME_CONFIG_SOURCE"] = str(project / "game.toml")
-    godot.env["PUFFIN_GAME_CONFIG"] = str(user_config)
+    godot.env["NOOKEN_GAME_CONFIG_SOURCE"] = str(project / "game.toml")
+    godot.env["NOOKEN_GAME_CONFIG"] = str(user_config)
     godot.run(out / "seed-import.log", "--headless", "--path", project, "--editor", "--import")
     seed_log = out / "seed.log"
     godot.run(seed_log, "--headless", "--path", project, "--audio-driver", "Dummy",
@@ -272,7 +273,7 @@ custom_template/release={json.dumps(path, ensure_ascii=False)}
 def prepare_trial(project: Path) -> None:
     path = project / "project.godot"
     text = path.read_text(encoding="utf-8")
-    text = text.replace('config/name="Landside"', 'config/name="Landside Trial"\nconfig/puffin_trial=true')
+    text = text.replace('config/name="Nooken"', 'config/name="Nooken Trial"\nconfig/nooken_trial=true')
     text = text.replace('config/custom_user_dir_name="GameOS/Puffin Bay"',
                         'config/custom_user_dir_name="GameOS/Puffin Bay Trial"')
     path.write_text(text, encoding="utf-8")
@@ -294,9 +295,9 @@ binary_format/architecture="x86_64"
 debug/export_console_wrapper=0
 texture_format/s3tc_bptc=true
 application/modify_resources=true
-application/icon="res://assets/art/landside-mark.png"
-application/product_name="Landside Trial"
-application/file_description="Landside Trial"
+application/icon="res://assets/art/nooken-mark.png"
+application/product_name="Nooken Trial"
+application/file_description="Nooken Trial"
 application/export_angle=2
 application/export_d3d12=2
 codesign/enable=false
@@ -304,7 +305,7 @@ codesign/enable=false
         presets += export_preset(godot, 2, "Mac Trial", "macOS", templates["Mac Trial"], '''
 export/distribution_type=0
 binary_format/architecture="universal"
-application/icon="res://assets/art/landside-mark.png"
+application/icon="res://assets/art/nooken-mark.png"
 application/bundle_identifier="local.puffinbay.trial"
 application/app_category="public.app-category.games"
 application/min_macos_version_arm64="13.0"
@@ -406,7 +407,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, type=Path, help=f"Console executable for Godot {ENGINE}")
     parser.add_argument("--templates", required=True, type=Path, help="Official Godot 4.8-stable export_templates.tpz")
-    parser.add_argument("--native-bridge", required=True, type=Path, help="Built Landside Rust library for the host Godot")
+    parser.add_argument("--native-bridge", required=True, type=Path, help="Built Nooken Rust library for the host Godot")
     parser.add_argument("--web-window-manager", type=Path, help="Prebuilt Rust preview .wasm for the selected commit")
     parser.add_argument("--source", default="HEAD", help="Git commit or ref to export (default HEAD)")
     parser.add_argument("--out", required=True, type=Path, help="New isolated output directory")

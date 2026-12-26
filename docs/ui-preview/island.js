@@ -468,7 +468,7 @@ function layout(){
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
     if(!$('.perch').hidden){
-      const label=id==='index'?'Landside':'Settings'
+      const label=id==='index'?'Nooken':'Settings'
       $('.ribbon').innerHTML=glyph(id==='index'?'island':'settings')+'<span>'+label+'</span>'
     }
     const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
@@ -526,7 +526,7 @@ function layout(){
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   layoutTutorial()
   setupSettingsSearch()
-  document.title='Landside · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
+  document.title='Nooken · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
 function nativeCanvasScale(){
   const {canvas,minimumWindow}=gameData.menu

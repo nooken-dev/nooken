@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Open links and documents in the current Landside session."""
+"""Open links and documents in the current Nooken session."""
 import os
 import re
 import socket
@@ -9,7 +9,7 @@ import sys
 
 def command(value):
     if value.lower().startswith(("https://", "http://")):
-        target = os.environ.get("PUFFIN_WEB_LINK_SOCKET")
+        target = os.environ.get("NOOKEN_WEB_LINK_SOCKET")
         if not target:
             raise ValueError
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:

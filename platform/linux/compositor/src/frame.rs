@@ -25,13 +25,13 @@ use crate::windows::Layer;
 /// Physical output size validated before allocation, configuration and stride calculations.
 ///
 /// ```
-/// use puffin_wayland::Dimensions;
+/// use nooken_wayland::Dimensions;
 /// assert_eq!(Dimensions::new(1920, 1080).unwrap().stride(), 7680);
 /// assert!(Dimensions::new(8192, 8192).is_none());
 /// ```
 ///
 /// ```compile_fail
-/// use puffin_wayland::Dimensions;
+/// use nooken_wayland::Dimensions;
 /// let invalid = Dimensions { width: 0, height: 10 };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,7 +107,7 @@ pub(super) struct Pixels {
 impl Pixels {
     /// Allocate private storage. Fail cleanly on resource exhaustion or allocation failure.
     pub(super) fn allocate(dimensions: Dimensions, order: PixelOrder) -> io::Result<Self> {
-        let file = memfd_create(c"landside-frame", MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING)?;
+        let file = memfd_create(c"nooken-frame", MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING)?;
         ftruncate(&file, u64::from(dimensions.length().cast_unsigned()))?;
         rustix::fs::fcntl_add_seals(
             &file,

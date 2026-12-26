@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install and supervise the Landside Linux player."""
+"""Install and supervise the Nooken Linux player."""
 
 from contextlib import contextmanager
 import fcntl
@@ -25,9 +25,11 @@ from zipfile import BadZipFile, ZipFile
 REPO = "https://api.github.com/repos/milewski/puffin-bay"
 ASSETS = {"client": "puffin-bay-source.zip", "github": "puffin-bay-linux-x86_64.zip"}
 HOME = Path.home()
-ROOT = Path(os.environ.get("PUFFIN_PLAYER_HOME", HOME / ".local/opt/puffin-bay/player")).resolve()
+_PREVIOUS_PREFIX = "puffin".upper() + "_"
+ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME",
+                          os.environ.get(_PREVIOUS_PREFIX + "PLAYER_HOME", HOME / ".local/opt/puffin-bay/player"))).resolve()
 SOURCE = Path(__file__).resolve().parents[2]
-LAUNCH_SOURCE = Path(os.environ.get("PUFFIN_LAUNCH_SOURCE", SOURCE))
+LAUNCH_SOURCE = Path(os.environ.get("NOOKEN_LAUNCH_SOURCE", os.environ.get(_PREVIOUS_PREFIX + "LAUNCH_SOURCE", SOURCE)))
 RESTART = 75
 
 
@@ -37,7 +39,7 @@ class UpdateError(Exception):
 
 def revision(value):
     if not re.fullmatch(r"[a-f0-9]{40}", value):
-        raise UpdateError("Invalid Landside commit.")
+        raise UpdateError("Invalid Nooken commit.")
     return value
 
 
@@ -49,7 +51,7 @@ def github_token():
     token_file = HOME / ".config/puffin-bay/github-token"
     if token_file.exists():
         if token_file.stat().st_mode & 0o077:
-            raise UpdateError("Limit access to the Landside GitHub token file to your account.")
+            raise UpdateError("Limit access to the Nooken GitHub token file to your account.")
         return token_file.read_text().strip()
     for name in ("gh", "gh.exe") if os.environ.get("WSL_DISTRO_NAME") else ("gh",):
         gh = shutil.which(name)
@@ -58,7 +60,7 @@ def github_token():
                                     capture_output=True, text=True, timeout=10)
             if result.returncode == 0:
                 return result.stdout.strip()
-    raise UpdateError("Connect GitHub with gh auth login or install a Landside read-only token.")
+    raise UpdateError("Connect GitHub with gh auth login or install a Nooken read-only token.")
 
 
 class AssetRedirect(HTTPRedirectHandler):
@@ -68,13 +70,13 @@ class AssetRedirect(HTTPRedirectHandler):
                 "release-assets.githubusercontent.com", "objects.githubusercontent.com"):
             raise UpdateError("GitHub redirected the download to an unexpected address.")
         # The signed asset URL carries its own authorization.
-        return Request(newurl, headers={"User-Agent": "Landside player"})
+        return Request(newurl, headers={"User-Agent": "Nooken player"})
 
 
 def github(path, token, accept="application/vnd.github+json"):
     request = Request(REPO + path, headers={
         "Accept": accept, "Authorization": "Bearer " + token,
-        "User-Agent": "Landside player", "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Nooken player", "X-GitHub-Api-Version": "2022-11-28",
     })
     return build_opener(AssetRedirect()).open(request, timeout=25)
 
@@ -150,7 +152,7 @@ def lock(name):
         try:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise UpdateError("Another Landside player operation is in progress.") from None
+            raise UpdateError("Another Nooken player operation is in progress.") from None
         yield
 
 
@@ -158,7 +160,7 @@ def installed(commit):
     path = ROOT / "releases" / revision(commit)
     stamp = path / ".revision"
     if not stamp.is_file() or stamp.read_text().strip() != commit:
-        raise UpdateError("The installed Landside revision could not be found.")
+        raise UpdateError("The installed Nooken revision could not be found.")
     return path
 
 
@@ -178,11 +180,11 @@ def set_selected(name, release):
 
 def runtime_env(release):
     env = os.environ.copy()
-    for name in ("PUFFIN_PLAYER_PREPARED", "PUFFIN_PLAYER_READY", "PUFFIN_UPDATE_SCRIPT",
-                 "PUFFIN_COMPOSITOR_BUILD", "GH_TOKEN", "GITHUB_TOKEN"):
+    for name in ("NOOKEN_PLAYER_PREPARED", "NOOKEN_PLAYER_READY", "NOOKEN_UPDATE_SCRIPT",
+                 "NOOKEN_COMPOSITOR_BUILD", "GH_TOKEN", "GITHUB_TOKEN"):
         env.pop(name, None)
-    env.update(PUFFIN_PLAYER_BUILD=str(release / "build"),
-               PUFFIN_BUILD_REVISION=(release / ".revision").read_text().strip())
+    env.update(NOOKEN_PLAYER_BUILD=str(release / "build"),
+               NOOKEN_BUILD_REVISION=(release / ".revision").read_text().strip())
     return env
 
 
@@ -191,12 +193,21 @@ def release_launcher(release):
     return current if current.is_file() else release / "linux/run.sh"
 
 
+def launcher_env(launcher, env):
+    # A rollback can boot a release whose launcher still expects the old prefix.
+    if "NOOKEN_PLAYER_BUILD" in launcher.read_text(encoding="utf-8"):
+        return env
+    return {**env, **{_PREVIOUS_PREFIX + key.removeprefix("NOOKEN_"): value
+                     for key, value in env.items() if key.startswith("NOOKEN_")}}
+
+
 def run_logged(release, mode, env, log, seconds):
+    launcher = release_launcher(release)
     with log.open("ab") as output:
         # Own the whole subprocess group so a failed import or build cannot
         # keep writing into a release after its staging folder is discarded.
-        process = subprocess.Popen(["/bin/bash", release_launcher(release), mode],
-                                   env=env, stdout=output, stderr=subprocess.STDOUT,
+        process = subprocess.Popen(["/bin/bash", launcher, mode],
+                                   env=launcher_env(launcher, env), stdout=output, stderr=subprocess.STDOUT,
                                    start_new_session=True)
         try:
             result = process.wait(timeout=seconds)
@@ -204,7 +215,7 @@ def run_logged(release, mode, env, log, seconds):
             stop(process)
             raise
     if result:
-        raise UpdateError(f"Landside {mode.removeprefix('--')} failed. See {log}.")
+        raise UpdateError(f"Nooken {mode.removeprefix('--')} failed. See {log}.")
 
 
 def stop(process):
@@ -232,18 +243,18 @@ def build(release, log):
 
 def validate(release, log):
     env = runtime_env(release)
-    env["PUFFIN_PLAYER_PREPARED"] = "1"
+    env["NOOKEN_PLAYER_PREPARED"] = "1"
     # Smoke tests boot the actual main scene with isolated data and app
     # directories. Nothing inherits the player's save or live MCP inbox.
     with tempfile.TemporaryDirectory(dir=ROOT) as work:
         work = Path(work)
         for name in ("DATA", "CONFIG", "STATE"):
             env[f"XDG_{name}_HOME"] = str(work / name.lower())
-        env.pop("PUFFIN_GAME_CONFIG_SOURCE", None)
-        env.pop("PUFFIN_GAME_CONFIG", None)
+        env.pop("NOOKEN_GAME_CONFIG_SOURCE", None)
+        env.pop("NOOKEN_GAME_CONFIG", None)
         patch = work / "smoke.toml"
         patch.write_text("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n")
-        env["PUFFIN_GAME_CONFIG"] = str(patch)
+        env["NOOKEN_GAME_CONFIG"] = str(patch)
         run_logged(release, "--update-smoke", env, log, 150)
 
 
@@ -285,7 +296,7 @@ def seed():
         commit = revision(subprocess.check_output(
             ["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip())
     except subprocess.CalledProcessError:
-        raise UpdateError("Start Landside from a committed checkout for its first installation.") from None
+        raise UpdateError("Start Nooken from a committed checkout for its first installation.") from None
     log = ROOT / "update.log"
     with lock("install.lock"), tempfile.TemporaryDirectory(prefix=".setup-", dir=ROOT) as work:
         if (ROOT / "releases" / commit).exists():
@@ -312,16 +323,25 @@ def install_agent_links(release):
     mcp = Path("platform/linux/mcp")
     if not (release / mcp).is_dir():
         mcp = previous_mcp
-    skill = Path("skills/puffin-bay")
+    previous_skill = Path("skills/puffin-bay")
+    nooken_skill = Path("skills/nooken")
+    skill = nooken_skill if (release / mcp / nooken_skill).is_dir() else previous_skill
     config = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
     roots = {HOME / ".agents/skills", HOME / ".codex/skills", HOME / ".claude/skills",
              HOME / ".config/opencode/skills", config / "opencode/skills"}
     for name in ("CODEX_HOME", "CLAUDE_CONFIG_DIR"):
         if os.environ.get(name):
             roots.add(Path(os.environ[name]) / "skills")
-    links = [(folder / "puffin-bay", skill) for folder in sorted(roots)]
+    links = [(folder / "nooken", skill) for folder in sorted(roots)]
+    for folder in sorted(roots):
+        legacy_link = folder / previous_skill.name
+        if legacy_link.is_symlink() and Path(os.readlink(legacy_link)) in {
+            ROOT / "current" / mcp / previous_skill, ROOT / "current" / previous_mcp / previous_skill,
+            ROOT / "current" / mcp / nooken_skill,
+        }:
+            links.append((legacy_link, skill))
     links.extend((HOME / ".local/bin" / command, Path("launch.sh"))
-                 for command in ("landside-mcp", "puffin-bay-mcp"))
+                 for command in ("nooken-mcp", "landside-mcp", "puffin-bay-mcp"))
     for dest, relative in links:
         if not (release / mcp / relative).exists():
             raise UpdateError(f"The release is missing {mcp / relative}.")
@@ -334,7 +354,11 @@ def install_agent_links(release):
             existing = Path(os.readlink(dest)) if dest.is_symlink() else None
             if existing == target:
                 continue
-            if mcp != previous_mcp and existing == ROOT / "current" / previous_mcp / relative:
+            known = {ROOT / "current" / previous_mcp / relative}
+            if relative in (previous_skill, nooken_skill):
+                known.update(ROOT / "current" / directory / candidate
+                             for directory in (mcp, previous_mcp) for candidate in (previous_skill, nooken_skill))
+            if existing in known:
                 with tempfile.TemporaryDirectory(dir=dest.parent) as work:
                     replacement = Path(work) / dest.name
                     replacement.symlink_to(target)
@@ -345,27 +369,28 @@ def install_agent_links(release):
 
 def launch_one(release, arguments, activate, recovered=False):
     commit = release.name
-    print(f"Landside {commit[:7]}/dev", flush=True)
+    print(f"Nooken {commit[:7]}/dev", flush=True)
     env = runtime_env(release)
     update_script = release / "scripts/launch/player.py"
     if not update_script.is_file():
         update_script = Path(__file__).resolve()
-    env.update(PUFFIN_PLAYER_PREPARED="1", PUFFIN_UPDATE_SCRIPT=str(update_script),
-               PUFFIN_SOURCE_PROJECT=os.environ.get("PUFFIN_SOURCE_PROJECT", str(LAUNCH_SOURCE)))
-    if not env.get("PUFFIN_GAME_CONFIG"):
+    env.update(NOOKEN_PLAYER_PREPARED="1", NOOKEN_UPDATE_SCRIPT=str(update_script),
+               NOOKEN_SOURCE_PROJECT=os.environ.get("NOOKEN_SOURCE_PROJECT", str(LAUNCH_SOURCE)))
+    if not env.get("NOOKEN_GAME_CONFIG"):
         for path in ("game/game.local.toml", "island/game.local.toml"):
             local = LAUNCH_SOURCE / path
             if local.is_file():
-                env["PUFFIN_GAME_CONFIG"] = str(local)
+                env["NOOKEN_GAME_CONFIG"] = str(local)
                 break
     if recovered:
-        env["PUFFIN_UPDATE_RECOVERED"] = "1"
+        env["NOOKEN_UPDATE_RECOVERED"] = "1"
     with tempfile.TemporaryDirectory(prefix=".boot-", dir=ROOT) as work:
         ready = Path(work) / "ready"
         if activate:
-            env["PUFFIN_PLAYER_READY"] = str(ready)
-        process = subprocess.Popen(["/bin/bash", release_launcher(release), *arguments],
-                                   env=env, start_new_session=True)
+            env["NOOKEN_PLAYER_READY"] = str(ready)
+        launcher = release_launcher(release)
+        process = subprocess.Popen(["/bin/bash", launcher, *arguments],
+                                   env=launcher_env(launcher, env), start_new_session=True)
         try:
             if activate:
                 deadline = time.monotonic() + 120
@@ -444,7 +469,7 @@ def main(args):
     if len(args) == 3 and args[0] == "bootstrap" and args[1] in ASSETS and not selected("current"):
         stage(args[1], "", revision(args[2]))
         return 0
-    raise UpdateError("Unknown Landside player action.")
+    raise UpdateError("Unknown Nooken player action.")
 
 
 if __name__ == "__main__":

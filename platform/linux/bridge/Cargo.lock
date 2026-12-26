@@ -520,9 +520,9 @@ dependencies = [
  "godot",
  "ignore",
  "image",
- "landside-window-manager",
+ "nooken-window-manager",
  "libloading",
- "puffin-outputs",
+ "nooken-outputs",
  "quick-xml 0.38.4",
  "regex",
  "resvg",
@@ -975,7 +975,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "landside-window-manager"
+name = "nooken-window-manager"
 version = "1.0.0"
 dependencies = [
  "glam",
@@ -1213,7 +1213,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "puffin-outputs"
+name = "nooken-outputs"
 version = "1.0.0"
 dependencies = [
  "rustix",

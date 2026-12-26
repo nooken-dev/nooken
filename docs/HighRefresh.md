@@ -2,7 +2,7 @@
 
 For a Linux desktop, start with [the Linux player](LinuxPerformance.md). It runs the island and applications together, including during WSLg development.
 
-This launcher presents Landside directly on the Windows display while the island save, file services, agents, Wayland compositor and applications run in Linux. This is a development option for WSL2. On a Linux desktop, use [the native Wayland player](Linux.md).
+This launcher presents Nooken directly on the Windows display while the island save, file services, agents, Wayland compositor and applications run in Linux. This is a development option for WSL2. On a Linux desktop, use [the native Wayland player](Linux.md).
 
 ## Play on the configured PC
 
@@ -41,9 +41,9 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/launch/linux.sh --high-refresh --prepare
 ```
 
-The launcher expects Windows Godot 4.8 at `%LOCALAPPDATA%\GameOSTools\Godot_v4.8-stable_win64_console.exe`. Set `PUFFIN_HOST_GODOT` to its `/mnt/c/...` path for other installations. Set `GODOT` separately for the Linux executable. WSL interop must be enabled.
+The launcher expects Windows Godot 4.8 at `%LOCALAPPDATA%\GameOSTools\Godot_v4.8-stable_win64_console.exe`. Set `NOOKEN_HOST_GODOT` to its `/mnt/c/...` path for other installations. Set `GODOT` separately for the Linux executable. WSL interop must be enabled.
 
-All source, Cargo targets, imports and packing stay on the Linux filesystem. The presenter has its own disposable cache at `~/.cache/puffin-fast/puffin`. Godot generates a local developer pack with the current distribution's DLL path. The launcher stages one temporary copy of that pack on Windows to avoid thousands of slow cross-filesystem reads and unlinks it on exit. Set `PUFFIN_STAGE_PACK=0` to read it directly from Linux. Saves and app profiles are outside the pack. Launch logs stay in the per-session directory printed by the launcher. The renderer has a separate Godot cache from the original Windows player.
+All source, Cargo targets, imports and packing stay on the Linux filesystem. The presenter has its own disposable cache at `~/.cache/puffin-fast/puffin`. Godot generates a local developer pack with the current distribution's DLL path. The launcher stages one temporary copy of that pack on Windows to avoid thousands of slow cross-filesystem reads and unlinks it on exit. Set `NOOKEN_STAGE_PACK=0` to read it directly from Linux. Saves and app profiles are outside the pack. Launch logs stay in the per-session directory printed by the launcher. The renderer has a separate Godot cache from the original Windows player.
 
 ## Repeat the checks
 
@@ -63,4 +63,4 @@ cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib
 cargo test --locked --manifest-path platform/linux/presenter/Cargo.toml
 ```
 
-The exclusive test briefly fills the monitor to measure its exact resolution. Set `PUFFIN_APP_HZ` to an integer from 30 to 240 to override the virtual displays' target. By default the Windows view uses the display refresh at startup and the native player requests 60 Hz.
+The exclusive test briefly fills the monitor to measure its exact resolution. Set `NOOKEN_APP_HZ` to an integer from 30 to 240 to override the virtual displays' target. By default the Windows view uses the display refresh at startup and the native player requests 60 Hz.

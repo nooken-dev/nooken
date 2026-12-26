@@ -17,11 +17,11 @@ func _verify() -> void:
             await process_frame
             var label := app.ui.overlay.find_child("GameVersion",true,false) as Label
             if label == null or not label.text.contains(Release.current()) \
-                    or not label.text.contains(OS.get_environment("PUFFIN_BUILD_REVISION").left(7) + "/dev"):
+                    or not label.text.contains(OS.get_environment("NOOKEN_BUILD_REVISION").left(7) + "/dev"):
                 push_error("The installed version did not open System settings.")
                 quit(1)
                 return
-            if OS.get_environment("PUFFIN_QA_REQUIRE_SNAPMAKER") == "1":
+            if OS.get_environment("NOOKEN_QA_REQUIRE_SNAPMAKER") == "1":
                 app.open("plugins")
                 await process_frame
                 var plugin_id := "puffin.snapmaker"
@@ -31,7 +31,7 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Snapmaker U1 is enabled and visible in the Plugins list.")
-            if OS.get_environment("PUFFIN_QA_REQUIRE_OFFICE") == "1":
+            if OS.get_environment("NOOKEN_QA_REQUIRE_OFFICE") == "1":
                 var office = app.plugins.plugin("puffin.office")
                 if not office or app.locations.current() != "island" or app.db.build_kind_enabled("office_desk"):
                     push_error("Office is missing or its furniture leaked into Island.")
@@ -48,7 +48,7 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Office and return to Island verified.")
-            if OS.get_environment("PUFFIN_QA_REQUIRE_MOON") == "1":
+            if OS.get_environment("NOOKEN_QA_REQUIRE_MOON") == "1":
                 if not app.plugins.plugin("puffin.moon") or app.db.build_kind_enabled("moon_habitat"):
                     push_error("Moon is missing or its habitat leaked into Island.")
                     quit(1)
@@ -64,7 +64,7 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Moon and return to Island verified.")
-            if OS.get_environment("PUFFIN_QA_REQUIRE_HERMES") == "1":
+            if OS.get_environment("NOOKEN_QA_REQUIRE_HERMES") == "1":
                 var hermes = app.plugins.plugin("puffin.hermes")
                 if not hermes or not app.stage.visitors.has("hermes"):
                     push_error("The Hermes plugin or its visitor is missing.")
@@ -76,9 +76,9 @@ func _verify() -> void:
                     return
                 print("Hermes Agent and its visitor are available.")
             await app.shutdown()
-            print("Landside update boot verified.")
+            print("Nooken update boot verified.")
             quit()
             return
         await process_frame
-    push_error("Landside did not finish starting.")
+    push_error("Nooken did not finish starting.")
     quit(1)

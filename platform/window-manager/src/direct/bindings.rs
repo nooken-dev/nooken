@@ -10,13 +10,13 @@ use super::{Clock, Desktop, Direct, Frame, Poll, Slot};
 /// The main viewport has one exclusive presenter, independent of companion outputs.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideDirectDisplay {
+struct NookenDirectDisplay {
     /// Authoritative clock and surface ownership.
     direct: Direct,
 }
 
 #[godot_api]
-impl LandsideDirectDisplay {
+impl NookenDirectDisplay {
     /// Native fallback remains active.
     #[constant]
     const IDLE: i64 = Poll::Idle as i64;

@@ -46,7 +46,17 @@ fi
 if git diff --quiet HEAD -- "$display"; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-intel.patch"
 fi
-if [[ $(sha256sum "$display" | cut -d' ' -f1) == e20ee2a6c1fe242e8d87b967fc4b20b78abb39ac20df33bf53ffc9af71888759 ]]; then
+display_hash=$(sha256sum "$display" | cut -d' ' -f1)
+case "$display_hash" in
+  e20ee2a6c1fe242e8d87b967fc4b20b78abb39ac20df33bf53ffc9af71888759|0e140ed3d29586c76a382c55676d5da862df1e7b47769f608595cb5525f2bf9c|8cc932d908d01acef8ba52b98cbedf26a2c4ddd65677428badbbff31a13b9869)
+    # Reuse the exact previous patch set in an existing source cache.
+    previous_brand=puffin
+    sed -i -e "s/${previous_brand^^}_WSLG/NOOKEN_WSLG/g" \
+      -e "s/${previous_brand^^}_WAYLAND_NATIVE_FIFO/NOOKEN_WAYLAND_NATIVE_FIFO/g" "$display"
+    display_hash=$(sha256sum "$display" | cut -d' ' -f1)
+    ;;
+esac
+if [[ $display_hash == 01d5312aea06649db4ffdba4d88ec7f2bcbeb56df6b40bf25325d8b3bef2439d ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-high-refresh.patch"
 fi
 if git diff --quiet HEAD -- "$render_server"; then
@@ -74,7 +84,7 @@ sha256sum -c - <<CHECKS
 e67c0ad2bbca96af47b42dea417b945bda6a92a723365890194c651413a5f2d8  $worker_pool
 88e0eeb365b07942607fbfacda6aa0868f2226286e535af52801b410fbb6870d  $thread
 e415a3ab2f6df0fcf5df24df0fc991ebd372ff7422969ab172f68d20fed85029  $thread_header
-8cc932d908d01acef8ba52b98cbedf26a2c4ddd65677428badbbff31a13b9869  $display
+3b99a0c146bfde0cf8a4f8dc6a00e41f2e7421a71cb9a4f4aa53d88658b26e47  $display
 94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4  $wayland_build
 ff55841751f18319b4352d6bd783a1fefc246ea01bd33ce798f0b88799fc37e5  $layer_protocol
 26fecc84a93a3257aedea9ebb2bd2e0ea563eb9e30c58ed608cd3484eb22403a  $bokeh
@@ -102,7 +112,8 @@ mv -fT -- "$root/godot-4.8.new" "$root/godot-4.8"
 touch "$root/godot-4.8.cursor-fd-fixed"
 touch "$root/godot-4.8.wayland-displays"
 touch "$root/godot-4.8.wayland-companions"
+touch "$root/godot-4.8.nooken-env"
 touch "$root/godot-4.8.wayland-focus"
 touch "$root/godot-4.8.wayland-retarget"
 touch "$root/godot-4.8.wayland-wakeup"
-echo "Ready for the next Landside launch at $root/godot-4.8"
+echo "Ready for the next Nooken launch at $root/godot-4.8"

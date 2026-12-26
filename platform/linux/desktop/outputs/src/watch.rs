@@ -88,7 +88,7 @@ impl Watcher {
             None => PathBuf::from(required("HOME")?).join(".config"),
         }
         .join("puffin-bay/displays.json");
-        let dedicated = env::var_os("PUFFIN_DEDICATED_DESKTOP").is_some_and(|value| value == "1");
+        let dedicated = env::var_os("NOOKEN_DEDICATED_DESKTOP").is_some_and(|value| value == "1");
         let mut backdrop: Option<Backdrop> = None;
         let mut previous: Option<Snapshot> = None;
         while !stopping.load(Ordering::Relaxed) {

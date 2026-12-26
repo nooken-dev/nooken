@@ -4,7 +4,7 @@ use godot::builtin::{GString, Rect2, Vector2, Vector2i};
 use godot::global::MouseButton;
 use godot::prelude::GodotConvert;
 
-use super::super::motion::LandsideWindowMotion;
+use super::super::motion::NookenWindowMotion;
 use super::frame::{Frame, Retain};
 use super::resize::{Backend, Client};
 
@@ -180,7 +180,7 @@ impl Grab {
 
     /// The grab point stays attached to the same relative position when the frame changes size.
     pub(super) fn anchor(&self) -> Vector2 {
-        LandsideWindowMotion::anchor(self.from, self.press.at)
+        NookenWindowMotion::anchor(self.from, self.press.at)
     }
 
     /// Retain the last proposed size during asynchronous buffer and monitor updates.
@@ -218,7 +218,7 @@ impl Grab {
             return Step::Move;
         };
         let minimum = Vector2::new(160.0, 90.0) + frame.decoration();
-        let proposed = LandsideWindowMotion::resize_frame(self.from, self.press.edge, delta, frame.room, minimum);
+        let proposed = NookenWindowMotion::resize_frame(self.from, self.press.edge, delta, frame.room, minimum);
         let changed = proposed != self.preview;
         self.preview = proposed;
         match resize {

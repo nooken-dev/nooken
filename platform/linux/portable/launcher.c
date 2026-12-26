@@ -22,7 +22,7 @@ static int write_payload(const unsigned char *start, const unsigned char *end)
         if (count <= 0) {
             if (count == 0)
                 errno = EIO;
-            perror("Writing Landside payload");
+            perror("Writing Nooken payload");
             return 1;
         }
         start += count;
@@ -41,14 +41,14 @@ int main(int argc, char **argv)
         return 2;
     }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
-#if PUFFIN_CACHYOS
-        puts("Landside " PUFFIN_REVISION " for CachyOS x86-64\n"
+#if NOOKEN_CACHYOS
+        puts("Nooken " NOOKEN_REVISION " for CachyOS x86-64\n"
              "Run from a Wayland or X11 desktop, or the active Linux console.\n"
              "Choose a fullscreen trial or install and add a sign-in session.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
 #else
-        puts("Landside " PUFFIN_REVISION " for Fedora 45 x86-64\n"
+        puts("Nooken " NOOKEN_REVISION " for Fedora 45 x86-64\n"
              "Run from a Wayland desktop. Choose Install for this account to add a Fedora sign-in option.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
@@ -59,14 +59,14 @@ int main(int argc, char **argv)
     char executable[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
     if (length < 0 || (size_t)length >= sizeof(executable) - 1) {
-        fputs("Could not locate the Landside executable.\n", stderr);
+        fputs("Could not locate the Nooken executable.\n", stderr);
         return 1;
     }
     executable[length] = '\0';
 
     char **arguments = calloc((size_t)argc + 4, sizeof(*arguments));
     if (arguments == NULL) {
-        perror("Preparing Landside launcher");
+        perror("Preparing Nooken launcher");
         return 1;
     }
     arguments[0] = "bash";
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
     unsetenv("BASH_ENV");
     execv("/bin/bash", arguments);
-    perror("Starting Landside launcher");
+    perror("Starting Nooken launcher");
     free(arguments);
     return 1;
 }

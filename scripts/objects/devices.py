@@ -133,7 +133,7 @@ def tv():
     for side in [-1,1]:
         for i in range(11):
             small((side*.495,.486+.054*i,-.332),(.38,.021,.006),INK,.009,.003)
-    label((0,.762,-.333),"LANDSIDE",.068,HONEY,.365,ry(pi))
+    label((0,.762,-.333),"NOOKEN",.068,HONEY,.365,ry(pi))
     # Main display. A layered rim leaves a real visible border around live video.
     box((-.151,.797,.29),(1.486,.886,.052),INK,.074,.014,n=7)
     box((-.151,.797,.311),(1.446,.844,.027),SHELL,.053,.009,n=6)

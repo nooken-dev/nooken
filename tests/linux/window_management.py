@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the same real Wayland window gestures against any staged Landside build.
+"""Run the same real Wayland window gestures against any staged Nooken build.
 
 Run once without --video for timings and again with --video to record the
 viewport. The runner uses the current test script even on a pre-change build.
@@ -36,7 +36,7 @@ def install_viewers(workspace, island):
             "-frames:v", "1", "-q:v", "2", workspace / f"{title}.jpg",
         ], check=True)
     for name in ("Harbor", "Lighthouse", "Village", "Twilight"):
-        (applications / f"landside-{name}.desktop").write_text(
+        (applications / f"nooken-{name}.desktop").write_text(
             f"[Desktop Entry]\nType=Application\nName={name}\nIcon=image-x-generic\n"
             f'Exec=/usr/bin/python3 "{workspace}/gallery.py" {name}\n'
         )
@@ -45,7 +45,7 @@ def install_viewers(workspace, island):
 def environment(workspace, compositor, godot, motion, *, display=None, session=None):
     """Keep saves, settings, the application catalog and the session bus disposable."""
     source = os.environ if session is None else session
-    environment = {key: value for key, value in source.items() if not key.startswith("PUFFIN_")}
+    environment = {key: value for key, value in source.items() if not key.startswith("NOOKEN_")}
     # Clipboard gestures must stay on the private Wayland seats, even when
     # exercising older bridges that enable Windows clipboard sync on WSL.
     for name in (
@@ -59,18 +59,18 @@ def environment(workspace, compositor, godot, motion, *, display=None, session=N
         raise RuntimeError(f"Wayland display unavailable at {display}")
     environment.update(
         WAYLAND_DISPLAY=str(display),
-        PUFFIN_WORKSPACE_QA=str(workspace),
-        PUFFIN_COMPOSITOR_LIBRARY=str(compositor),
-        PUFFIN_APP_HZ="60",
-        PUFFIN_GAME_CONFIG=str(workspace / "game.local.toml"),
-        PUFFIN_DIRECT_WAYLAND="0",
+        NOOKEN_WORKSPACE_QA=str(workspace),
+        NOOKEN_COMPOSITOR_LIBRARY=str(compositor),
+        NOOKEN_APP_HZ="60",
+        NOOKEN_GAME_CONFIG=str(workspace / "game.local.toml"),
+        NOOKEN_DIRECT_WAYLAND="0",
         LANG="C.UTF-8",
         LC_ALL="C.UTF-8",
     )
     for key, folder in (
         ("HOME", "home"), ("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"),
         ("XDG_CACHE_HOME", "cache"), ("XDG_STATE_HOME", "state"), ("XDG_RUNTIME_DIR", "run"),
-        ("PUFFIN_QA_PROFILES", "profiles"), ("PUFFIN_PROJECT", "project"), ("PUFFIN_FIREFOX_PROFILE", "firefox"),
+        ("NOOKEN_QA_PROFILES", "profiles"), ("NOOKEN_PROJECT", "project"), ("NOOKEN_FIREFOX_PROFILE", "firefox"),
     ):
         directory = workspace / folder
         directory.mkdir(mode=0o700, exist_ok=True)
@@ -89,16 +89,16 @@ def environment(workspace, compositor, godot, motion, *, display=None, session=N
         return marker.is_file() and marker.stat().st_mtime_ns >= executable.stat().st_mtime_ns
 
     if supports("wayland-displays"):
-        environment["PUFFIN_WAYLAND_DISPLAYS"] = "1"
+        environment["NOOKEN_WAYLAND_DISPLAYS"] = "1"
         if supports("wayland-retarget"):
-            environment["PUFFIN_WAYLAND_RETARGET"] = "1"
+            environment["NOOKEN_WAYLAND_RETARGET"] = "1"
     if supports("cursor-fd-fixed"):
-        environment["PUFFIN_CURSOR_FD_FIXED"] = "1"
+        environment["NOOKEN_CURSOR_FD_FIXED"] = "1"
     if Path("/dev/dxg").exists() and Path("/mnt/wslg").is_dir():
-        environment["PUFFIN_WSLG"] = "1"
+        environment["NOOKEN_WSLG"] = "1"
         driver = Path.home() / ".cache/puffin/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
         if driver.is_file() and "VK_DRIVER_FILES" not in environment:
-            environment.update(VK_DRIVER_FILES=str(driver), PUFFIN_DOZEN="1", PUFFIN_DZN_FAST_PRESENT="1")
+            environment.update(VK_DRIVER_FILES=str(driver), NOOKEN_DOZEN="1", NOOKEN_DZN_FAST_PRESENT="1")
     return environment
 
 
@@ -227,7 +227,7 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--build", type=Path, required=True, help="Linux --prepare output with PUFFIN_STAGE_QA=1")
+    parser.add_argument("--build", type=Path, required=True, help="Linux --prepare output with NOOKEN_STAGE_QA=1")
     parser.add_argument("--godot", type=Path, required=True, help="Path to the Godot 4.8 debug-capable engine")
     parser.add_argument("--out", type=Path, required=True, help="New output directory for metrics and evidence")
     display = parser.add_mutually_exclusive_group()
@@ -251,10 +251,10 @@ def main():
         parser.error("--screen must be a nonnegative display index")
     island = options.build.resolve() / "island"
     bridge = (island / "bin/libgameos_bridge.so").resolve(strict=True)
-    compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
+    compositor = (options.build / "compositor/libnooken_wayland.so").resolve(strict=True)
     godot = options.godot.resolve(strict=True)
     if not (island / "qa/desktop_shortcuts.gd").is_file():
-        parser.error("Prepare the project with PUFFIN_STAGE_QA=1")
+        parser.error("Prepare the project with NOOKEN_STAGE_QA=1")
     implementation = backend(compositor, options.reference)
     options.out.mkdir(parents=True)
     command = [

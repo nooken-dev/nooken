@@ -78,7 +78,7 @@ fn main() -> io::Result<ExitCode> {
     let mode = match (arguments.next().as_deref(), arguments.next()) {
         (None | Some("--check"), None) => Mode::Check,
         (Some("--fix"), None) => Mode::Fix,
-        _ => return Err(io::Error::other("Usage: landside-rust-checks [--check | --fix]")),
+        _ => return Err(io::Error::other("Usage: nooken-rust-checks [--check | --fix]")),
     };
 
     let mut windows = vec![PathBuf::from("platform/linux/compositor/build.rs")];

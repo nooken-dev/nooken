@@ -2,8 +2,8 @@ extends "res://qa/managed_windows.gd"
 ## Run the real stdio adapter alongside the entire Linux game. The running
 ## player's session cannot be selected: tests have a fresh private runtime.
 func run_desks():
-    var runtime := OS.get_environment("PUFFIN_MCP_TEST_ROOT")
-    var driver := OS.get_environment("PUFFIN_MCP_TEST_SCRIPT")
+    var runtime := OS.get_environment("NOOKEN_MCP_TEST_ROOT")
+    var driver := OS.get_environment("NOOKEN_MCP_TEST_SCRIPT")
     if not runtime.begins_with("/tmp/puffin-ui.") or runtime.get_base_dir()!="/tmp" or not FileAccess.file_exists(driver):
         check(false,"Only run via --test-controls")
         return

@@ -147,7 +147,7 @@ func ready_slot(kind: String, computer: String) -> int:
     return -1
 
 func exercise():
-    output = OS.get_environment("PUFFIN_WORKSPACE_QA").replace("\\","/")
+    output = OS.get_environment("NOOKEN_WORKSPACE_QA").replace("\\","/")
     if not OS.is_debug_build() or not preload("res://desktop/platform.gd").wayland() \
             or not output.is_absolute_path() or not output.get_file().begins_with("workspace.") \
             or not FileAccess.file_exists(output.path_join("firefox/user.js")) or DirAccess.dir_exists_absolute(output.path_join("island")):

@@ -1,6 +1,6 @@
 //! Deterministic samples of the same geometry and clock entry points called by Godot.
 
-use super::{LandsideScrollMotion, LandsideWindowMotion, Transition};
+use super::{NookenScrollMotion, NookenWindowMotion, Transition};
 use godot::prelude::{Rect2, Vector2};
 
 fn frame(left: f32, top: f32, width: f32, height: f32) -> Rect2 {
@@ -11,7 +11,7 @@ fn frame(left: f32, top: f32, width: f32, height: f32) -> Rect2 {
 fn display_time_is_independent_of_frame_rate_and_dropped_frames() {
     let first = frame(8.0, 16.0, 640.0, 480.0);
     let target = frame(408.0, 400.0, 320.0, 240.0);
-    let mut motion = LandsideWindowMotion::default();
+    let mut motion = NookenWindowMotion::default();
     assert!(motion.begin_frame(first, target, 2_000_000, 0.2));
     assert_eq!(motion.frame_at(1_999_999, target), first);
     assert_eq!(motion.frame_at(2_000_000, target), first);
@@ -32,7 +32,7 @@ fn display_time_is_independent_of_frame_rate_and_dropped_frames() {
 fn no_motion_for_instant_invalid_or_unmapped_frames() {
     let first = frame(4.0, 8.0, 400.0, 200.0);
     let target = frame(12.0, 16.0, 200.0, 100.0);
-    let mut motion = LandsideWindowMotion::default();
+    let mut motion = NookenWindowMotion::default();
     for seconds in [0.0, -0.1, f64::NAN, f64::INFINITY] {
         assert!(motion.begin_frame(first, target, 0, 0.22));
         assert!(!motion.begin_frame(first, target, 50_000, seconds));
@@ -48,7 +48,7 @@ fn no_motion_for_instant_invalid_or_unmapped_frames() {
 fn panning_moves_an_in_flight_animation_without_resetting_its_clock() {
     let first = frame(650.0, 24.0, 640.0, 480.0);
     let target = frame(960.0, 56.0, 960.0, 800.0);
-    let mut motion = LandsideWindowMotion::default();
+    let mut motion = NookenWindowMotion::default();
     assert!(motion.begin_frame(first, target, 0, 0.2));
     let delta = Vector2::new(-480.0, 15.0);
     let translated = Rect2::new(target.position + delta, target.size);
@@ -67,7 +67,7 @@ fn late_client_buffers_and_interrupted_letterboxing_share_the_outer_deadline() {
     let target = frame(0.0, 0.0, 1920.0, 1080.0);
     let initial_texture = frame(8.0, 40.0, 640.0, 332.0);
     let letterbox = frame(640.0, 374.0, 640.0, 332.0);
-    let mut motion = LandsideWindowMotion::default();
+    let mut motion = NookenWindowMotion::default();
     assert!(motion.begin_frame(first, target, 0, 0.2));
     motion.begin_content(initial_texture, letterbox, 0);
     assert_eq!(motion.content_at(0, letterbox), initial_texture);
@@ -91,7 +91,7 @@ fn late_client_buffers_and_interrupted_letterboxing_share_the_outer_deadline() {
 fn reversing_fullscreen_starts_at_the_presented_frame_and_cannot_overshoot() {
     let floating = frame(240.0, 96.0, 800.0, 500.0);
     let fullscreen = frame(0.0, 0.0, 1920.0, 1080.0);
-    let mut motion = LandsideWindowMotion::default();
+    let mut motion = NookenWindowMotion::default();
     assert!(motion.begin_frame(floating, fullscreen, 0, 0.2));
     let visible = motion.frame_at(50_000, fullscreen);
     assert!(motion.begin_frame(visible, floating, 50_000, 0.2));
@@ -120,7 +120,7 @@ fn retarget_preserves_current_velocity_with_a_different_duration() {
 
 #[test]
 fn rapid_scrolling_converges_after_reversals_and_stops_for_direct_gestures() {
-    let mut motion = LandsideScrollMotion::default();
+    let mut motion = NookenScrollMotion::default();
     let mut visible = 0.0;
     let mut now = 0;
     for target in [800.0, 1600.0, 1601.0, 801.0, 0.0, 2400.0] {
@@ -145,18 +145,18 @@ fn input_round_trips_during_motion_and_preserves_outside_grabs() {
     let actual = frame(500.0, 16.0, 1000.0, 800.0);
     let visible = frame(250.0, 4.0, 500.0, 200.0);
     for point in [actual.position, actual.end(), Vector2::new(-200.0, 900.0)] {
-        let drawn = LandsideWindowMotion::map_point(actual, visible, point);
-        assert_eq!(LandsideWindowMotion::map_point(visible, actual, drawn), point);
+        let drawn = NookenWindowMotion::map_point(actual, visible, point);
+        assert_eq!(NookenWindowMotion::map_point(visible, actual, drawn), point);
     }
     assert_eq!(
-        LandsideWindowMotion::anchor(visible, Vector2::new(500.0, 104.0)),
+        NookenWindowMotion::anchor(visible, Vector2::new(500.0, 104.0)),
         Vector2::splat(0.5)
     );
     assert_eq!(
-        LandsideWindowMotion::anchor(visible, Vector2::new(0.0, 500.0)),
+        NookenWindowMotion::anchor(visible, Vector2::new(0.0, 500.0)),
         Vector2::new(0.0, 1.0)
     );
-    assert_eq!(LandsideWindowMotion::anchor(Rect2::default(), Vector2::ONE), Vector2::ZERO);
+    assert_eq!(NookenWindowMotion::anchor(Rect2::default(), Vector2::ONE), Vector2::ZERO);
 }
 
 #[test]
@@ -164,11 +164,11 @@ fn floating_windows_stay_in_the_room_and_align_to_physical_pixels() {
     let room = frame(8.0, 80.0, 800.0, 480.0);
     let size = Vector2::new(640.0, 400.0);
     assert_eq!(
-        LandsideWindowMotion::clamp_position(Vector2::new(7.0, 150.6), size, room),
+        NookenWindowMotion::clamp_position(Vector2::new(7.0, 150.6), size, room),
         Vector2::new(8.0, 151.0)
     );
-    assert_eq!(LandsideWindowMotion::clamp_position(room.end(), size, room), room.end() - size);
-    assert_eq!(LandsideWindowMotion::clamp_position(room.end(), size * 2.0, room), room.position);
+    assert_eq!(NookenWindowMotion::clamp_position(room.end(), size, room), room.end() - size);
+    assert_eq!(NookenWindowMotion::clamp_position(room.end(), size * 2.0, room), room.position);
 }
 
 #[test]
@@ -180,7 +180,7 @@ fn resize_respects_every_edge_and_the_client_minimum_even_in_a_tiny_room() {
         for vertical in [-1.0, 0.0, 1.0] {
             let edge = Vector2::new(horizontal, vertical);
             for distance in [-2000.0, -16.0, 0.0, 16.0, 2000.0] {
-                let resized = LandsideWindowMotion::resize_frame(original, edge, edge * distance, room, minimum);
+                let resized = NookenWindowMotion::resize_frame(original, edge, edge * distance, room, minimum);
                 assert_eq!(resized.size.coord_max(minimum), resized.size);
                 assert_eq!(resized.position.coord_max(room.position), resized.position);
                 assert_eq!(resized.end().coord_min(room.end()), resized.end());
@@ -200,15 +200,15 @@ fn resize_respects_every_edge_and_the_client_minimum_even_in_a_tiny_room() {
         }
     }
     let tiny = frame(20.0, 40.0, 80.0, 40.0);
-    let resized = LandsideWindowMotion::resize_frame(original, Vector2::ONE, Vector2::ZERO, tiny, minimum);
+    let resized = NookenWindowMotion::resize_frame(original, Vector2::ONE, Vector2::ZERO, tiny, minimum);
     assert_eq!(resized, tiny);
     let invalid = frame(f32::NAN, 0.0, 100.0, 100.0);
     assert_eq!(
-        LandsideWindowMotion::resize_frame(original, Vector2::ONE, Vector2::ONE, invalid, minimum),
+        NookenWindowMotion::resize_frame(original, Vector2::ONE, Vector2::ONE, invalid, minimum),
         original
     );
     assert_eq!(
-        LandsideWindowMotion::clamp_position(original.position, original.size, invalid),
+        NookenWindowMotion::clamp_position(original.position, original.size, invalid),
         original.position
     );
 }

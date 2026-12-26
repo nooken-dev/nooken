@@ -339,7 +339,7 @@ mod tests {
         use smithay::reexports::x11rb::rust_connection::{DefaultStream, Stream};
         use std::{env, io, os::unix::net::UnixStream, process::Command};
 
-        const CHILD: &str = "LANDSIDE_X11_DISCONNECT_CHILD";
+        const CHILD: &str = "NOOKEN_X11_DISCONNECT_CHILD";
         if env::var_os(CHILD).is_none() {
             let status = Command::new(env::current_exe()?)
                 .args(["--exact", "x11::tests::xwayland_disconnect_returns_broken_pipe"])

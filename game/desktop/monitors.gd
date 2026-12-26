@@ -27,7 +27,7 @@ var layout := preload("res://desktop/monitor_layout.gd").new()
 var close_up := true
 
 # The public island trial has no desktop seat. No input state is simulated there.
-var _client_input = ClassDB.instantiate(&"LandsideAppInput") if ClassDB.class_exists(&"LandsideAppInput") else null
+var _client_input = ClassDB.instantiate(&"NookenAppInput") if ClassDB.class_exists(&"NookenAppInput") else null
 var _keyboard: bool:
     get: return _client_input != null and _client_input.keyboard()
 var _pending_focus: bool:
@@ -426,7 +426,7 @@ func cycle_app(direction: int) -> void:
     if order.is_empty():
         var ids: Array[int] = workspace.pages.members() if workspace else _local_ids()
         order = ids.filter(func(id: int) -> bool: return feeds.info(id).get("state") == "live")
-    var target: int = ClassDB.class_call_static(&"LandsideDesktopCommands", &"cycle", order, selected, direction)
+    var target: int = ClassDB.class_call_static(&"NookenDesktopCommands", &"cycle", order, selected, direction)
     if target < 0:
         open_desktop()
         return
@@ -656,7 +656,7 @@ func ray_at(point: Vector2) -> Dictionary:
     var camera := get_viewport().get_camera_3d()
     var origin := camera.project_ray_origin(point)
     var direction := camera.project_ray_normal(point)
-    if not _picker: _picker = ClassDB.instantiate(&"LandsideMonitorPicker")
+    if not _picker: _picker = ClassDB.instantiate(&"NookenMonitorPicker")
     _picker.begin(origin, direction, camera.near, camera.far, mode in [Mode.WALK, Mode.EDIT])
     for screen: Surface in screens.values():
         if screen.visible and screen.area == app.db.area:
@@ -964,7 +964,7 @@ func _edit_input(event: InputEventMouse) -> bool:
         var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
         if event.shift_pressed:
             var screen := screens[selected]
-            screen.global_position = ClassDB.class_call_static(&"LandsideSpatialGesture", &"depth_step",
+            screen.global_position = ClassDB.class_call_static(&"NookenSpatialGesture", &"depth_step",
                 screen.global_position, lens.global_position, direction > 0.)
         else:
             layout.resize(direction)

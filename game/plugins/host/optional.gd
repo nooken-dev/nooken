@@ -25,7 +25,9 @@ static func script(relative_path: String) -> GDScript:
 static func names() -> Array[String]:
     var result: Array[String] = []
     result.assign(NAMES)
-    for name: String in DirAccess.get_directories_at(ROOT):
+    var directory := DirAccess.open(ROOT)
+    if not directory: return result
+    for name: String in directory.get_directories():
         if name != "phone" and name not in result and name.is_valid_ascii_identifier(): result.append(name)
     return result
 

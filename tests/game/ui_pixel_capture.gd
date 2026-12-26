@@ -40,19 +40,19 @@ var _update
 
 
 func exercise() -> void:
-    OUT = OS.get_environment("PUFFIN_UI_PIXELS_OUT").replace("\\", "/")
-    var input := OS.get_environment("PUFFIN_UI_PIXELS_CASES").replace("\\", "/")
-    var resolution := OS.get_environment("PUFFIN_UI_PIXELS_RESOLUTION").to_lower().split("x")
-    _appearance = OS.get_environment("PUFFIN_UI_PIXELS_APPEARANCE")
+    OUT = OS.get_environment("NOOKEN_UI_PIXELS_OUT").replace("\\", "/")
+    var input := OS.get_environment("NOOKEN_UI_PIXELS_CASES").replace("\\", "/")
+    var resolution := OS.get_environment("NOOKEN_UI_PIXELS_RESOLUTION").to_lower().split("x")
+    _appearance = OS.get_environment("NOOKEN_UI_PIXELS_APPEARANCE")
     if not _absolute(OUT) or not _absolute(input):
-        await _fail("Set absolute paths in PUFFIN_UI_PIXELS_OUT and PUFFIN_UI_PIXELS_CASES.")
+        await _fail("Set absolute paths in NOOKEN_UI_PIXELS_OUT and NOOKEN_UI_PIXELS_CASES.")
         return
     if DirAccess.make_dir_recursive_absolute(OUT) != OK:
         await _fail("Could not create the capture directory.")
         return
     _report = {"viewport": [], "appearance": _appearance, "matte": null, "cases": []}
     if resolution.size() != 2 or not resolution[0].is_valid_int() or not resolution[1].is_valid_int():
-        await _fail("Use WxH for PUFFIN_UI_PIXELS_RESOLUTION.")
+        await _fail("Use WxH for NOOKEN_UI_PIXELS_RESOLUTION.")
         return
     _size = Vector2i(int(resolution[0]), int(resolution[1]))
     _report.viewport = [_size.x, _size.y]
@@ -88,14 +88,14 @@ func exercise() -> void:
     if DirAccess.make_dir_recursive_absolute(profile) != OK:
         await _fail("Could not create the disposable capture profile.")
         return
-    if not OS.has_environment("PUFFIN_GAME_CONFIG"):
+    if not OS.has_environment("NOOKEN_GAME_CONFIG"):
         var patch := profile.path_join("audit.toml")
         var config := FileAccess.open(patch, FileAccess.WRITE)
         if not config or not config.store_string("[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n"):
             await _fail("Could not write the disposable capture configuration.")
             return
         config.close()
-        OS.set_environment("PUFFIN_GAME_CONFIG", patch)
+        OS.set_environment("NOOKEN_GAME_CONFIG", patch)
     root.size = _size
     _add_matte()
     await process_frame
@@ -137,7 +137,7 @@ func exercise() -> void:
         await _fail("A game configuration override prevents the requested appearance.")
         return
     _settings = db.settings.duplicate(true)
-    if OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG") == "1":
+    if OS.get_environment("NOOKEN_UI_PIXELS_APP_CATALOG") == "1":
         var shelf := AssetSample.named_table_shelf(db.objects)
         if not shelf.is_empty():
             var issue: String = db.change({"put": [shelf]})
@@ -320,7 +320,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         _setup = launch
         game.add_child(launch)
         if native.setup == "loading_failed":
-            launch.failed(L10n.text("Landside couldn’t load its game resources."))
+            launch.failed(L10n.text("Nooken couldn’t load its game resources."))
     elif native.get("setup", ""):
         var choice := InstallChoice.new()
         choice.appearance = _appearance

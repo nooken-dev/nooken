@@ -3,7 +3,7 @@ extends "res://qa/ui_test.gd"
 ## scratch island is also supported when regenerating the artwork.
 
 func exercise():
-    if OS.get_environment("PUFFIN_QA_PROFILES").is_absolute_path():
+    if OS.get_environment("NOOKEN_QA_PROFILES").is_absolute_path():
         OUT=OUT.path_join("build_homes")
         if DirAccess.make_dir_recursive_absolute(OUT) != OK:
             push_error("Cannot create the build homes capture directory")

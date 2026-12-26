@@ -36,8 +36,8 @@ func exercise() -> void:
         check(false, "Create the isolated QA configuration")
         quit(1)
         return
-    OS.set_environment("PUFFIN_GAME_CONFIG_SOURCE", U.Config.MASTER)
-    OS.set_environment("PUFFIN_GAME_CONFIG", _config_path)
+    OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE", U.Config.MASTER)
+    OS.set_environment("NOOKEN_GAME_CONFIG", _config_path)
     root.size = DESKTOP
     var profile := folder.path_join("Island")
     await boot(profile)
@@ -79,6 +79,10 @@ func exercise() -> void:
         "Replace the game interface layout, fonts, and icons"], "The test theme discloses its interface changes before approval")
     await _press("TogglePlugin")
     check(_entry(THEME).active and U.Interface.active_id() == THEME, "The Plugins toggle approves and applies the test theme")
+    var mode := "dark" if U.Palette.dark else "light"
+    var press: StyleBoxFlat = game.ui.settings_btn.get_theme_stylebox("pressed")
+    check(press.bg_color == Color(_manifest.host_theme.colors[mode]["hud.shortcut_pressed"]),
+        "The theme package supplies its own HUD Settings pressed paint")
     var window: Dictionary = _manifest.host_theme.interface.layout.get("window", {})
     check(not window.is_empty() and _window_matches(window), "Game-owned windows resolve the approved decoration recipe")
     await _press("MenuBack")

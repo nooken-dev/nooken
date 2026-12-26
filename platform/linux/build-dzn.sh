@@ -11,7 +11,7 @@ if [[ ! -e /dev/dxg || ! -d /mnt/wslg || "$(uname -m)" != x86_64 ]]; then
     exit 1
 fi
 patch_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# PUFFIN_DZN_FAST_PRESENT=1 opts into the large-frame SHM copy at run time.
+# NOOKEN_DZN_FAST_PRESENT=1 opts into the large-frame SHM copy at run time.
 patches=("$patch_dir/dzn-wsl-nvidia.patch" "$patch_dir/dzn-wsl-uploads.patch"
          "$patch_dir/dzn-wsl-present.patch")
 revision=$(cat "${patches[@]}" | sha256sum | cut -d' ' -f1)
@@ -82,3 +82,4 @@ ninja -C build -j"${JOBS:-$(nproc)}"
 meson install -C build --no-rebuild
 probe
 printf '%s\n' "$revision" > "$prefix/.puffin-revision"
+touch "$prefix/.nooken-env"

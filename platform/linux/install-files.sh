@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a private GNOME Files runtime for Landside on Ubuntu 24.04.
+# Install a private GNOME Files runtime for Nooken on Ubuntu 24.04.
 # Only the signed archive indexes and explicitly selected package data are used.
 set -euo pipefail
 umask 077
@@ -16,9 +16,9 @@ for tool in apt-get apt-cache curl dbus-run-session dpkg-deb flock glib-compile-
 done
 /usr/bin/python3 -I -B -c 'from gi.repository import Gio, GLib' || fail 'Install python3-gi and gir1.2-glib-2.0 first.'
 [[ -r /usr/share/keyrings/ubuntu-archive-keyring.gpg ]] || fail 'Install ubuntu-keyring first.'
-if [[ -n ${PUFFIN_FILES_ARCHIVES:-} ]]; then
-  [[ $PUFFIN_FILES_ARCHIVES == /* && -d $PUFFIN_FILES_ARCHIVES ]] ||
-    fail 'Set PUFFIN_FILES_ARCHIVES to an absolute directory of Ubuntu archives.'
+if [[ -n ${NOOKEN_FILES_ARCHIVES:-} ]]; then
+  [[ $NOOKEN_FILES_ARCHIVES == /* && -d $NOOKEN_FILES_ARCHIVES ]] ||
+    fail 'Set NOOKEN_FILES_ARCHIVES to an absolute directory of Ubuntu archives.'
 fi
 
 assets=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/files
@@ -35,7 +35,7 @@ if [[ -e $launcher || -L $launcher ]]; then
   old=$(dirname "$previous")
   [[ $previous == "$old/nautilus" && $(dirname "$old") == "$base" &&
      ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.puffin-sha256 &&
-     -f $previous && ! -L $previous ]] && grep -q '^# Landside private Wayland Files$' "$previous" ||
+     -f $previous && ! -L $previous ]] && grep -Eq '^# (Nooken|Nooken) private Wayland Files$' "$previous" ||
     fail "Preserving unrelated launcher $launcher."
 fi
 
@@ -87,4 +87,4 @@ elif [[ $previous != "$target/nautilus" ]]; then
   ln -s -- "$target/nautilus" "$work/link"
   mv -T -- "$work/link" "$launcher"
 fi
-printf 'Landside Files (%s) installed at %s\n' "$version" "$launcher"
+printf 'Nooken Files (%s) installed at %s\n' "$version" "$launcher"

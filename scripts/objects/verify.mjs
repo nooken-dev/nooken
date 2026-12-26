@@ -28,7 +28,7 @@ copyFileSync(join(input, 'assets', 'printer.glb'), join(runtime, 'assets', 'prin
 copyFileSync(join(input, 'assets', 'enamel.glb'), join(runtime, 'assets', 'enamel.glb'));
 const artwork = join('assets', 'art');
 mkdirSync(join(scratch, artwork), { recursive: true });
-copyFileSync(join(root, 'game', artwork, 'launch-island.png'), join(scratch, artwork, 'launch-island.png'));
+copyFileSync(join(root, 'game', artwork, 'nooken-coast.png'), join(scratch, artwork, 'nooken-coast.png'));
 const shaders = join('assets', 'shaders');
 mkdirSync(join(scratch, shaders), { recursive: true });
 copyFileSync(join(root, 'game', shaders, 'scenery_lighting.gdshaderinc'),

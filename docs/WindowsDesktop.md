@@ -1,12 +1,12 @@
 # Windows apps on the island
 
-Landside has an experimental Windows desktop mode in the existing Godot game. The island, player and desktop monitors share the same 3D scene. The source application is a real running Windows process. The pixels on the quad come from its selected window. Edits, navigation and saves take effect in that process.
+Nooken has an experimental Windows desktop mode in the existing Godot game. The island, player and desktop monitors share the same 3D scene. The source application is a real running Windows process. The pixels on the quad come from its selected window. Edits, navigation and saves take effect in that process.
 
 Windows capture depends on Windows focus and window placement. For applications hosted in a private Wayland session, use the [Linux player](Linux.md).
 
 ## Try it
 
-1. Start [scripts/launch/windows/Desktop.cmd](../scripts/launch/windows/Desktop.cmd) on Windows x64. With a built checkout this runs `dist\Landside.exe --rendering-driver d3d12 -- --desktop-lab`. The regular [scripts/launch/windows/Play.cmd](../scripts/launch/windows/Play.cmd) still starts the usual island. F8 also works there, with the slower Vulkan compatibility path.
+1. Start [scripts/launch/windows/Desktop.cmd](../scripts/launch/windows/Desktop.cmd) on Windows x64. With a built checkout this runs `dist\Nooken.exe --rendering-driver d3d12 -- --desktop-lab`. The regular [scripts/launch/windows/Play.cmd](../scripts/launch/windows/Play.cmd) still starts the usual island. F8 also works there, with the slower Vulkan compatibility path.
 2. Press **F8** to open the picker. Press **V** while walking to wear or remove the VR headset. Only the headset reveals virtual screens. Your flat windows work either way.
 3. Pick a screen number, then select a running window by caption or executable. Arrow keys and Enter work in the search field. The **Calculator** tile launches Windows Calculator and connects the newly verified window. To use an existing Calculator, choose it in the list. Other launch tiles open an app on the PC. Select the desired **New** window after it opens.
 4. Choose **VR** in a flat window to wear the headset and see that app on the island. Drag a screen in the world to move it. Scroll while holding the center to move nearer or farther away. Drag an edge or corner to scale. Right-drag left or right to turn through 360°. Hold **Shift** and right-drag up or down to tilt up to 20° either way. Screens stay level. Esc during a drag cancels that edit. Right-click opens the picker. **Shift + E** on a connected screen lets you use the app from the walking camera.

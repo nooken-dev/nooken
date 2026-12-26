@@ -46,8 +46,8 @@ func _ready() -> void:
         _action = JavaScriptBridge.create_callback(_browser_action)
         _read = JavaScriptBridge.create_callback(_browser_read)
         var window := JavaScriptBridge.get_interface("window")
-        window.puffinGameAction = _action
-        window.puffinReadState = _read
+        window.nookenGameAction = _action
+        window.nookenReadState = _read
     _publish()
     for child in get_tree().root.get_children(): _entered(child)
 
@@ -290,7 +290,7 @@ func _browser_read(_args: Array) -> void:
 
 func _publish() -> void:
     if OS.has_feature("web"):
-        JavaScriptBridge.eval("window.puffinGameState=" + JSON.stringify(_state()))
+        JavaScriptBridge.eval("window.nookenGameState=" + JSON.stringify(_state()))
 
 
 func _state() -> Dictionary:

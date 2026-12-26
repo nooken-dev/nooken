@@ -85,27 +85,27 @@ def application_suite(suite, options, env, log):
     if suite in ("workspace", "profiles"):
         link_packages(home, ("bin/puffin-t3",))
     driver = Path.home() / ".cache/puffin/dzn"
-    if env.get("PUFFIN_DOZEN") == "1" and driver.is_dir():
+    if env.get("NOOKEN_DOZEN") == "1" and driver.is_dir():
         cache = Path(env["XDG_CACHE_HOME"]) / "puffin"
         cache.mkdir(exist_ok=True)
         (cache / "dzn").symlink_to(driver, target_is_directory=True)
     env.update(
-        GODOT=str(options.godot), PUFFIN_PLAYER_BUILD=str(options.build), PUFFIN_PLAYER_PREPARED="1",
-        PUFFIN_STAGE_QA="1", PUFFIN_SOURCE_PROJECT=env["PUFFIN_PROJECT"], PUFFIN_T3_EVENTS="0",
-        PUFFIN_CODEX_EVENTS="0", PUFFIN_OPENCODE_EVENTS="0",
+        GODOT=str(options.godot), NOOKEN_PLAYER_BUILD=str(options.build), NOOKEN_PLAYER_PREPARED="1",
+        NOOKEN_STAGE_QA="1", NOOKEN_SOURCE_PROJECT=env["NOOKEN_PROJECT"], NOOKEN_T3_EVENTS="0",
+        NOOKEN_CODEX_EVENTS="0", NOOKEN_OPENCODE_EVENTS="0",
         PATH=f"{home}/.local/bin:/usr/local/bin:/usr/bin:/bin",
     )
     if suite in TYPING_BROWSERS:
-        env["PUFFIN_TYPING_BROWSER"] = TYPING_BROWSERS[suite]
+        env["NOOKEN_TYPING_BROWSER"] = TYPING_BROWSERS[suite]
         if suite.startswith("typing-"):
             suite = "typing"
     if suite == "pacing":
-        env["PUFFIN_PACING_SECONDS"] = "3"
+        env["NOOKEN_PACING_SECONDS"] = "3"
         # Direct presentation needs the WSLg Dozen bridge. Native Linux
         # exercises the texture path with the same scrolling fixture.
-        if env.get("PUFFIN_WSLG") == env.get("PUFFIN_DOZEN") == "1":
-            env.update(PUFFIN_PACING_CHECK="1", PUFFIN_DIRECT_WAYLAND="1")
-    with Path(env["PUFFIN_GAME_CONFIG"]).open("a") as config:
+        if env.get("NOOKEN_WSLG") == env.get("NOOKEN_DOZEN") == "1":
+            env.update(NOOKEN_PACING_CHECK="1", NOOKEN_DIRECT_WAYLAND="1")
+    with Path(env["NOOKEN_GAME_CONFIG"]).open("a") as config:
         config.write('tutorial_enabled = false\n[desktop.layout]\ndefault_browser = "firefox"\n')
     launcher = TESTS.parent / "scripts/launch/linux.sh"
     return run_game(["dbus-run-session", "--", "bash", launcher, "--test-" + suite], env, log, timeout=360)
@@ -167,7 +167,7 @@ def exercise(suite, script, options, compositor, log):
                 seat, logs, drm_device=options.drm_device, layout={"HEADLESS-1": output},
             ))
         session = environment(workspace, compositor, options.godot, "normal", display=display)
-        session["PUFFIN_VERIFY_AGENTS"] = "0"
+        session["NOOKEN_VERIFY_AGENTS"] = "0"
         if suite in APPLICATIONS:
             return application_suite(suite, options, session, log)
         if suite in ("desktop_shortcuts", "managed_windows", *HEADSET_SUITES):
@@ -181,7 +181,7 @@ def exercise(suite, script, options, compositor, log):
             # coding assistant a player chooses for their normal Wayland HUD.
             with (workspace / "game.local.toml").open("a") as config:
                 config.write('[preferences.hud_shortcuts]\nbottom_wayland = ["browser", "launcher", "build"]\n')
-                if not options.reference and session.get("PUFFIN_WSLG") != "1":
+                if not options.reference and session.get("NOOKEN_WSLG") != "1":
                     config.write(f'[desktop.screenshots]\nfolder = "{workspace}/captures"\n')
                     command.extend(["--", "--screenshot-paste"])
         elif suite == "managed_windows" or suite in HEADSET_SUITES:
@@ -215,7 +215,7 @@ def counts(suite, transcript):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--build", type=Path, required=True, help="Linux --prepare output with PUFFIN_STAGE_QA=1")
+    parser.add_argument("--build", type=Path, required=True, help="Linux --prepare output with NOOKEN_STAGE_QA=1")
     parser.add_argument("--godot", type=Path, required=True, help="Godot 4.8 debug-capable engine")
     parser.add_argument("--out", type=Path, required=True, help="New directory for logs and results.json")
     parser.add_argument("--screenshots", action="store_true", help="Retain game viewport PNGs from the disposable QA scene")
@@ -232,8 +232,8 @@ def main():
     options.build = options.build.resolve(strict=True)
     options.godot = options.godot.resolve(strict=True)
     if not (options.build / "island/qa/desktop_shortcuts.gd").is_file():
-        parser.error("Prepare the project with PUFFIN_STAGE_QA=1")
-    compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
+        parser.error("Prepare the project with NOOKEN_STAGE_QA=1")
+    compositor = (options.build / "compositor/libnooken_wayland.so").resolve(strict=True)
     bridge = (options.build / "island/bin/libgameos_bridge.so").resolve(strict=True)
     report = {
         "backend": backend(compositor, options.reference),

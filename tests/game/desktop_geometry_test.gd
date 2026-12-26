@@ -212,7 +212,7 @@ func settled():
     await process_frame
 
 func check_window_lifetimes() -> void:
-    var desktop = ClassDB.instantiate(&"LandsideDesktop")
+    var desktop = ClassDB.instantiate(&"NookenDesktop")
     var first := {"kind":"editor", "instance":1, "state":"starting", "token":"first"}
     var second := {"kind":"editor", "instance":2, "state":"starting", "token":"second"}
     var other := {"kind":"editor", "instance":10.0, "state":"live", "token":"other"}
@@ -265,7 +265,7 @@ func check_window_lifetimes() -> void:
         "Removing the last client and changing the crew catalog each refresh exactly once")
 
 func check_launch_plans() -> void:
-    var session = ClassDB.instantiate(&"LandsideWindowSession")
+    var session = ClassDB.instantiate(&"NookenWindowSession")
     var windows := [
         {"kind":"firefox", "instance":0, "token":"default"},
         {"kind":"firefox", "instance":1, "token":"second"},
@@ -307,8 +307,8 @@ func numbered_profiles():
     check(finder.find("profile 2026","Windows").is_empty(),"An explicit profile query stays separate from the title")
 
 func check_case_logos():
-    if ClassDB.class_exists(&"LandsideMonitorSurface"):
-        var dimensions: Dictionary = ClassDB.class_call_static(&"LandsideMonitorSurface", &"dimensions")
+    if ClassDB.class_exists(&"NookenMonitorSurface"):
+        var dimensions: Dictionary = ClassDB.class_call_static(&"NookenMonitorSurface", &"dimensions")
         check(dimensions.size == Monitors.Surface.SIZE and is_equal_approx(dimensions.rim, Monitors.Surface.RIM)
             and is_equal_approx(dimensions.minimum, Monitors.Surface.MIN_SCALE) and is_equal_approx(dimensions.maximum, Monitors.Surface.MAX_SCALE)
             and is_equal_approx(dimensions.pixels_per_metre, Monitors.Surface.PIXELS_PER_METRE)
@@ -638,7 +638,7 @@ func check_launch_status():
     flat.refresh_feed("live", pixels, region, GradientTexture2D.new(), info)
     check(not status.visible and not status.is_processing(), "The first frame removes the indicator and stops animation")
     if "--reference" in OS.get_cmdline_user_args():
-        check(not ClassDB.class_exists("LandsideWindowMotion") and not flat.has_method("in_transition"),
+        check(not ClassDB.class_exists("NookenWindowMotion") and not flat.has_method("in_transition"),
             "Only the original desktop omits the new transition contract")
     else:
         await check_window_motion()

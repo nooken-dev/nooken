@@ -6,7 +6,7 @@ const Scrolling = preload("res://desktop/scrolling_tiles.gd")
 const ROOM := Rect2(10., 10., 1900., 1060.)
 const GAP := 10.
 const WARMUP := 100
-const NATIVE_CLASSES := ["LandsideGrid", "LandsideDwindle", "LandsideScrolling"]
+const NATIVE_CLASSES := ["NookenGrid", "NookenDwindle", "NookenScrolling"]
 
 var slots: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 var hidden: Array[int] = []

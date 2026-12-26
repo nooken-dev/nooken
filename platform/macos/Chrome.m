@@ -31,7 +31,11 @@ typedef void (^Reply)(NSDictionary *);
     NSFileManager *fm = NSFileManager.defaultManager;
     NSURL *root = [fm URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
                    appropriateForURL:nil create:YES error:nil];
-    NSURL *directory = [root URLByAppendingPathComponent:@"Landside Chrome" isDirectory:YES];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Nooken Chrome" isDirectory:YES];
+    NSURL *previous = [root URLByAppendingPathComponent:@"Landside Chrome" isDirectory:YES];
+    if (![fm fileExistsAtPath:directory.path] && [fm fileExistsAtPath:previous.path]) {
+        directory = previous;
+    }
     if (!directory || ![fm createDirectoryAtURL:directory withIntermediateDirectories:YES
             attributes:@{NSFilePosixPermissions:@0700} error:nil]) return nil;
     NSNumber *link = nil;

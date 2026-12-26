@@ -50,11 +50,11 @@ pub(super) struct Api {
 impl Api {
     pub(super) fn load(lib: &Library) -> Option<Self> {
         // The older Windows front end expects one view per application.
-        if std::env::var("PUFFIN_SERVE").as_deref() == Ok("1") {
+        if std::env::var("NOOKEN_SERVE").as_deref() == Ok("1") {
             return None;
         }
 
-        // SAFETY: loaded together from puffin_wayland.h. All are optional
+        // SAFETY: loaded together from nooken_wayland.h. All are optional
         // as a group. super::Api keeps the library alive.
         unsafe {
             Some(Self {

@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 FILE = Path(__file__).resolve().parents[2] / "platform/linux/desktop/configure.py"
-SPEC = importlib.util.spec_from_file_location("puffin_desktop", FILE)
+SPEC = importlib.util.spec_from_file_location("nooken_desktop", FILE)
 desktop = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(desktop)
 

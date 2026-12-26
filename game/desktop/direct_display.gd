@@ -9,7 +9,7 @@ var _available: bool:
     get: return _display != null
     set(value):
         if value and not _display:
-            _display = ClassDB.instantiate(&"LandsideDirectDisplay")
+            _display = ClassDB.instantiate(&"NookenDirectDisplay")
         elif not value and _display:
             stop()
             _display = null
@@ -33,10 +33,10 @@ var _restore_sync: bool:
 func setup(feeds) -> void:
     _feeds = feeds
     _available = OS.get_name()=="Linux" and DisplayServer.get_name()=="Wayland" \
-        and OS.get_environment("PUFFIN_DOZEN")=="1" and OS.get_environment("PUFFIN_WSLG")=="1" \
+        and OS.get_environment("NOOKEN_DOZEN")=="1" and OS.get_environment("NOOKEN_WSLG")=="1" \
         and RenderingServer.get_current_rendering_driver_name().to_lower()=="vulkan" \
-        and OS.get_environment("PUFFIN_DIRECT_WAYLAND")=="1" \
-        and OS.get_environment("PUFFIN_SERVE")!="1" and _feeds.native.has_method("desktop_present") \
+        and OS.get_environment("NOOKEN_DIRECT_WAYLAND")=="1" \
+        and OS.get_environment("NOOKEN_SERVE")!="1" and _feeds.native.has_method("desktop_present") \
         and not "--render-thread" in OS.get_cmdline_args() \
         and int(ProjectSettings.get_setting("rendering/driver/threads/thread_model",1))!=2
 

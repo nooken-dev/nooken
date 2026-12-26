@@ -28,7 +28,7 @@ class PortableLogin(unittest.TestCase):
         self.gnome = self.entry.with_name("gnome.desktop")
         self.gnome.write_text("[Desktop Entry]\nName=GNOME\nExec=/usr/bin/gnome-session\n")
         self.original = self.entry.with_name("puffin-bay.desktop")
-        self.original.write_text("[Desktop Entry]\nName=Landside\nExec=/usr/local/bin/puffin-bay\n")
+        self.original.write_text("[Desktop Entry]\nName=Nooken\nExec=/usr/local/bin/puffin-bay\n")
         self.player = self.home / ".custom share/puffin-bay-portable-login/Puffin-Bay.run"
         self.player.parent.mkdir(parents=True)
         self.player.touch(mode=0o755)
@@ -51,7 +51,7 @@ class PortableLogin(unittest.TestCase):
         self.assertEqual(self.calls, [("add", True)])
         entry = configparser.ConfigParser(interpolation=None)
         entry.read(self.entry)
-        self.assertEqual(entry["Desktop Entry"]["Name"], "Landside (Portable)")
+        self.assertEqual(entry["Desktop Entry"]["Name"], "Nooken (Portable)")
         self.assertEqual(entry["Desktop Entry"]["Exec"], "/usr/local/libexec/puffin-bay-portable/session")
         self.assertEqual(self.pointer.resolve(strict=True), self.player)
         self.assertTrue(os.access(self.session_dir / "session", os.X_OK))
@@ -104,7 +104,7 @@ class PortableLogin(unittest.TestCase):
         self.assertEqual(self.calls, [])
         with patch.dict(login.PREVIOUS, {"session": {login.hashlib.sha256(old.read_bytes()).hexdigest()}}):
             login.register(self.home, self.player)
-        self.assertIn("landside_session_start", old.read_text())
+        self.assertIn("nooken_session_start", old.read_text())
         self.assertEqual(self.calls, [("add", False)])
         self.assertTrue(self.player.is_file())
 
@@ -116,7 +116,7 @@ class PortableLogin(unittest.TestCase):
         with patch.dict(os.environ, XDG_SESSION_TYPE="x11"):
             login.register(self.home, self.player, graphical=True)
         self.assertTrue(self.entry.is_file())
-        self.assertIn("Name=Landside (Portable, X11)\n", self.x11_entry.read_text())
+        self.assertIn("Name=Nooken (Portable, X11)\n", self.x11_entry.read_text())
         self.assertIn("Exec=/usr/local/libexec/puffin-bay-portable/x11-session\n", self.x11_entry.read_text())
         self.assertTrue(os.access(self.session_dir / "x11-session", os.X_OK))
         with patch.dict(os.environ, XDG_SESSION_TYPE="wayland"):
@@ -137,14 +137,14 @@ class PortableLogin(unittest.TestCase):
     def test_cachyos_uses_a_terminal_when_the_graphical_agent_is_missing(self):
         self.distribution.return_value = "cachyos"
         with (
-            patch.object(login, "TERMINALS", (("/usr/bin/kitty", "--title=Landside sign-in setup"),)),
+            patch.object(login, "TERMINALS", (("/usr/bin/kitty", "--title=Nooken sign-in setup"),)),
             patch.object(login.os, "access", return_value=True),
             patch.object(login.subprocess, "run", side_effect=[subprocess.CalledProcessError(127, "pkexec"), None]) as run,
         ):
             AUTHORIZE("add", {}, True)
         self.assertEqual(run.call_args_list[0].args[0][:2], ["/usr/bin/pkexec", "--disable-internal-agent"])
         self.assertEqual(run.call_args_list[1].args[0][:4],
-                         ["/usr/bin/kitty", "--title=Landside sign-in setup", "/usr/bin/sudo", "--"])
+                         ["/usr/bin/kitty", "--title=Nooken sign-in setup", "/usr/bin/sudo", "--"])
 
     def test_cachyos_canceled_approval_does_not_prompt_again(self):
         self.distribution.return_value = "cachyos"

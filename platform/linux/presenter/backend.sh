@@ -10,17 +10,17 @@ exec </dev/null >>"$session/backend.log" 2>&1
 backend=$(cd "$(dirname "$0")" && pwd)
 cache=$(dirname "$session")
 cd "$backend/../../.."
-export PUFFIN_SERVE=1 PUFFIN_PROJECT="$PWD" PUFFIN_APP_HZ="${2:-60}"
+export NOOKEN_SERVE=1 NOOKEN_PROJECT="$PWD" NOOKEN_APP_HZ="${2:-60}"
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-export PUFFIN_COMPOSITOR_LIBRARY="$cache/compositor/libpuffin_wayland.so"
+export NOOKEN_COMPOSITOR_LIBRARY="$cache/compositor/libnooken_wayland.so"
 case $(basename "$session") in
     workspace.*)
-        export PUFFIN_WORKSPACE_QA="$session" PUFFIN_FIREFOX_PROFILE="$session/firefox"
+        export NOOKEN_WORKSPACE_QA="$session" NOOKEN_FIREFOX_PROFILE="$session/firefox"
         if [[ -f "$session/crew.fixture" ]]; then
-            PUFFIN_QA_CODEX_EXE=$(type -P codex) || exit 2
-            export PUFFIN_QA_CODEX_EXE
+            NOOKEN_QA_CODEX_EXE=$(type -P codex) || exit 2
+            export NOOKEN_QA_CODEX_EXE
         fi
-        export PUFFIN_PROJECT="$session/empty" PATH="$session/bin:$PATH"
+        export NOOKEN_PROJECT="$session/empty" PATH="$session/bin:$PATH"
         hash -r
         if [[ -d "$session/qa-codex" ]]; then
             [[ $(type -P codex) == "$session/bin/codex" ]] || exit 2
@@ -35,4 +35,4 @@ case $(basename "$session") in
     play.*) ;;
     *) exit 2 ;;
 esac
-exec "${PUFFIN_LINUX_GODOT:-godot}" --headless --path "$cache/island" --log-file "$session/linux-godot-$$.log" --script res://desktop/linux_backend.gd
+exec "${NOOKEN_LINUX_GODOT:-godot}" --headless --path "$cache/island" --log-file "$session/linux-godot-$$.log" --script res://desktop/linux_backend.gd

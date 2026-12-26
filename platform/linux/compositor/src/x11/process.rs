@@ -204,7 +204,7 @@ impl Startup {
             .arg(descriptors[3].to_string())
             .arg("-auth")
             .arg(OsStr::from_bytes(authority.to_bytes()));
-        if std::env::var_os("PUFFIN_XWAYLAND_DEBUG").is_none() {
+        if std::env::var_os("NOOKEN_XWAYLAND_DEBUG").is_none() {
             command.stderr(Stdio::null());
         }
         // SAFETY: Runs in the forked child and performs only async-signal-safe

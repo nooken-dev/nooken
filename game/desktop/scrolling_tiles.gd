@@ -3,7 +3,7 @@ extends RefCounted
 ## Frame coordinates are in work-area pixels before the animated viewport shift.
 const Layout = preload("res://desktop/window_layout.gd")
 
-var _strip = ClassDB.instantiate(&"LandsideScrolling")
+var _strip = ClassDB.instantiate(&"NookenScrolling")
 var columns: Array[Dictionary]:
     get: return _strip.columns()
 var frames: Dictionary:

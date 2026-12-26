@@ -17,15 +17,15 @@ use crate::session::{CommunicationError, Island, Reply, RequestOptions, error_re
 
 /// Authoring workflow included in the MCP initialization reply.
 pub(crate) const INSTRUCTIONS: &str = "When asked to create a new 3D asset such as furniture or a character figure, \
-    make the static GLBs and call puffin_import_collection with their local paths and names. \
+    make the static GLBs and call nooken_import_collection with their local paths and names. \
     It creates a Builder collection or adds and updates selected models in it. \
-    Verify with puffin_shared_objects and puffin_build_catalog, \
-    then preview and place with puffin_build if requested. No game restart is needed. \
-    For a playable character, follow the playable_character_guide from puffin_authoring \
+    Verify with nooken_shared_objects and nooken_build_catalog, \
+    then preview and place with nooken_build if requested. No game restart is needed. \
+    For a playable character, follow the playable_character_guide from nooken_authoring \
     and package the animated GLB under playable_characters. \
     For new behavior, use the documented plugin API. Build a ZIP, stage it in the \
-    directory from puffin_authoring, inspect and install it with puffin_install_plugin, \
-    then check puffin_plugins. Plugin permissions still use the game's review.";
+    directory from nooken_authoring, inspect and install it with nooken_install_plugin, \
+    then check nooken_plugins. Plugin permissions still use the game's review.";
 
 /// User-facing diagnostic for invalid collection slugs or repeated object slugs.
 const INVALID_SLUGS: &str = "Choose a collection ID and unique object IDs with up to 20 lowercase characters.";
@@ -357,7 +357,7 @@ pub(crate) fn import_collection(island: Option<&Island>, arguments: Map<String, 
     let Some(island) = island else {
         return Ok(no_session_reply());
     };
-    let profile = island.submit("puffin_authoring", &Map::new())?;
+    let profile = island.submit("nooken_authoring", &Map::new())?;
     if profile.contains_key("error") {
         return Ok(profile);
     }
@@ -375,7 +375,7 @@ pub(crate) fn import_collection(island: Option<&Island>, arguments: Map<String, 
         ("collection".to_owned(), Value::String(import.collection.0)),
         ("ticket".to_owned(), Value::String(staging.ticket())),
     ]);
-    island.submit_with("puffin_import_collection", &arguments, RequestOptions::ASSET_IMPORT)
+    island.submit_with("nooken_import_collection", &arguments, RequestOptions::ASSET_IMPORT)
 }
 
 /// Writes a ZIP to an owner-only Incoming file that is removed after the last request.
@@ -409,7 +409,7 @@ pub(crate) fn install_plugin(island: Option<&Island>, path: &Path) -> Result<Rep
     let Some(island) = island else {
         return Ok(no_session_reply());
     };
-    let profile = island.submit("puffin_authoring", &Map::new())?;
+    let profile = island.submit("nooken_authoring", &Map::new())?;
     if profile.contains_key("error") {
         return Ok(profile);
     }
@@ -423,7 +423,7 @@ pub(crate) fn install_plugin(island: Option<&Island>, path: &Path) -> Result<Rep
         return Ok(error_reply(PLUGIN_STAGING_FAILURE));
     };
     let mut arguments = Map::from_iter([("filename".to_owned(), Value::from(filename))]);
-    let mut preview = island.submit("puffin_install_plugin", &arguments)?;
+    let mut preview = island.submit("nooken_install_plugin", &arguments)?;
     if preview.contains_key("error") {
         return Ok(preview);
     }
@@ -444,7 +444,7 @@ pub(crate) fn install_plugin(island: Option<&Island>, path: &Path) -> Result<Rep
     }
     arguments.insert("digest".to_owned(), Value::from(digest));
     arguments.insert("enable".to_owned(), Value::Bool(false));
-    let mut result = island.submit("puffin_install_plugin", &arguments)?;
+    let mut result = island.submit("nooken_install_plugin", &arguments)?;
     if !result.contains_key("error") {
         result.insert(
             "message".to_owned(),

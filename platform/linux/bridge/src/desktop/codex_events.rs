@@ -40,7 +40,7 @@ pub(super) fn configure(kind: &str, home: &Path, args: &mut Cow<'_, [&'static st
         return None;
     }
 
-    configure_terminal(args, home, &std::env::var_os("PATH")?, &std::env::var_os("PUFFIN_CODEX_EVENTS")?)
+    configure_terminal(args, home, &std::env::var_os("PATH")?, &std::env::var_os("NOOKEN_CODEX_EVENTS")?)
 }
 
 fn configure_terminal(args: &mut Cow<'_, [&'static str]>, home: &Path, search: &OsStr, enabled: &OsStr) -> Option<Events> {
@@ -264,14 +264,14 @@ mod tests {
             time::{Duration, Instant},
         };
 
-        if std::env::var_os("PUFFIN_CODEX_LOOPBACK").is_none() {
+        if std::env::var_os("NOOKEN_CODEX_LOOPBACK").is_none() {
 
             let temp = tempfile::tempdir().unwrap();
             let home = dirs::home_dir().unwrap();
             let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/linux/codex_tui_loopback.py");
-            let library = std::env::var_os("PUFFIN_COMPOSITOR_LIBRARY")
+            let library = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| home.join(".cache/puffin/compositor/libpuffin_wayland.so"));
+                .unwrap_or_else(|| home.join(".cache/puffin/compositor/libnooken_wayland.so"));
             let status = Command::new("/usr/bin/unshare")
                 .args([
                     "--user",

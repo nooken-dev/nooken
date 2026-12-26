@@ -71,11 +71,11 @@ fn installed_launch_requires_a_registry_match_and_accepts_no_commands() {
 }
 
 #[test]
-#[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY with Xwayland, Chrome, GTK 3 and dbus-run-session"]
+#[ignore = "Requires NOOKEN_COMPOSITOR_LIBRARY with Xwayland, Chrome, GTK 3 and dbus-run-session"]
 fn chrome_and_installed_windows() {
     // Keep the process environment private even when the rest of the test
     // binary runs in parallel. The parent also owns all disposable profiles.
-    if std::env::var_os("PUFFIN_LAUNCH_LOOPBACK").is_none() {
+    if std::env::var_os("NOOKEN_LAUNCH_LOOPBACK").is_none() {
 
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
@@ -99,7 +99,7 @@ update();
             root.join("open.py"),
             format!(
                 r#"import os, subprocess
-assert os.getcwd() == os.environ["PUFFIN_WORKSPACE_QA"]
+assert os.getcwd() == os.environ["NOOKEN_WORKSPACE_QA"]
 assert os.environ["DBUS_SESSION_BUS_ADDRESS"].startswith("unix:")
 subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
 "#,
@@ -126,8 +126,8 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
                 "desktop::launch_tests::chrome_and_installed_windows",
                 "--nocapture",
             ])
-            .env("PUFFIN_LAUNCH_LOOPBACK", "1")
-            .env("PUFFIN_WORKSPACE_QA", root)
+            .env("NOOKEN_LAUNCH_LOOPBACK", "1")
+            .env("NOOKEN_WORKSPACE_QA", root)
             .env("HOME", root)
             .env("XDG_DATA_HOME", root.join("data"))
             .env("XDG_CONFIG_HOME", root.join("config"))

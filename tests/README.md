@@ -1,4 +1,4 @@
-# Landside tests
+# Nooken tests
 
 - [Art gym](art-gym/README.md) is a standalone Three.js debugger for characters, animation and objects. Run `npm ci --prefix tests/art-gym` and `npm run build --prefix tests/art-gym`, then open `target/art-gym/index.html` offline.
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).
@@ -8,16 +8,16 @@
 - [UI](ui/) contains tests for the offline reference preview and its capture tools.
 - [Plugin fixtures](plugins/fixtures/) contain sample code for exercising the installed ZIP format.
 
-To verify the [Linux dictation shortcuts](linux/shortcuts_portal.py), use a disposable user with a Landside Sway login, `wtype` and a running desktop portal. Stop any dictation tools in that test account so their shortcuts are free. Register a temporary application ID for the portal, then test binding, press, release and cleanup.
+To verify the [Linux dictation shortcuts](linux/shortcuts_portal.py), use a disposable user with a Nooken Sway login, `wtype` and a running desktop portal. Stop any dictation tools in that test account so their shortcuts are free. Register a temporary application ID for the portal, then test binding, press, release and cleanup.
 
 ```sh
 (
   set -euC
-  file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.puffinbay.ShortcutsQA.desktop"
+  file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.nooken.ShortcutsQA.desktop"
   mkdir -p "$(dirname "$file")"
-  printf '[Desktop Entry]\nName=Landside QA\nType=Application\nExec=/bin/true\n' > "$file"
+  printf '[Desktop Entry]\nName=Nooken QA\nType=Application\nExec=/bin/true\n' > "$file"
   trap 'rm -f -- "$file"' EXIT
-  PUFFIN_SHORTCUTS_QA=1 python3 tests/linux/shortcuts_portal.py
+  NOOKEN_SHORTCUTS_QA=1 python3 tests/linux/shortcuts_portal.py
 )
 ```
 
@@ -25,8 +25,8 @@ Run the game suites against a freshly prepared project with a disposable profile
 
 ```sh
 qa=$(mktemp -d)
-export PUFFIN_PLAYER_BUILD="$qa/build" PUFFIN_STAGE_QA=1 PUFFIN_QA_PROFILES="$qa/profiles"
-mkdir -p "$PUFFIN_QA_PROFILES"
+export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1 NOOKEN_QA_PROFILES="$qa/profiles"
+mkdir -p "$NOOKEN_QA_PROFILES"
 export XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
 bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
@@ -36,7 +36,7 @@ Run `res://qa/plugin_versions_test.gd` with a rendered window to verify version 
 
 Use the [window management test guide](linux/window_management/README.md) for the Rust and Smithay checks, ten core game suites, the extended application tests, the four-app scenario, multi-monitor testing, evidence capture and paired comparisons. The [display runner](linux/window_displays.py) creates a private Sway session for `res://qa/displays_test.gd`. It moves a live client between outputs, checks keyboard focus with the pointer on the other monitor and simulates a disconnect.
 
-Run `res://qa/neutral_ui_test.gd` to install Neutral UI through the ZIP picker, exercise routes in both appearances, check Paint control states and contrast, and verify approval and removal. For PNG captures at 1920 × 1080 and 1000 × 654, run with a rendered display and set `PUFFIN_NEUTRAL_CAPTURES` to an existing absolute output directory.
+Run `res://qa/neutral_ui_test.gd` to install Neutral UI through the ZIP picker, exercise routes in both appearances, check Paint control states and contrast, and verify approval and removal. For PNG captures at 1920 × 1080 and 1000 × 654, run with a rendered display and set `NOOKEN_NEUTRAL_CAPTURES` to an existing absolute output directory.
 
 With Moon staged, run `res://qa/moon_test.gd`. It checks rocket travel, two-way teleportation when Office is installed, lunar focus, comet directions, great circles, picking, dust, building, a cabin save and reload, reduced motion and disabling the extension. Use `-- --desktop-lab --capture-moon` for GPU captures, High and Cinematic orbits, and both appearances at 1920 × 1080 and 1000 × 654. Add `--bench` for flight timings and draw pipeline compilation counts without per-frame image capture. For the offline preview, run separately with `--fixed-fps 60` before the script and `-- --capture-moon --film` after it. The two JPEG sequences in `target/godot/` are the source for the outbound and return WebM clips. With Office staged, add `--office` after `--film` to record `moon-office-moon-*.jpg` and `moon-moon-office-*.jpg` for the two teleport clips. For the landing site loop, use `--fixed-fps 30` and `-- --capture-moon --film --comets`. The `moon-comets-*.jpg` sequence covers two passes.
 
@@ -50,7 +50,7 @@ Run `res://qa/travel_test.gd` in a rendered window with Office and Moon staged t
 
 With Hermes staged, run `res://qa/hermes_test.gd` for the visitor, official dashboard action, and local event handling. Add `-- --capture-hermes` to a rendered run for island captures. Run `python3 -m unittest tests.plugins.test_hermes_observer` to check the companion Hermes event writer.
 
-On Linux, run `PUFFIN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot python3 -B tests/linux/mcp/test_authoring.py` against the prepared project. It boots an isolated island and exercises live asset import, placement, a malformed update, saved footprints across reopen, and ZIP replacement and permission review through MCP.
+On Linux, run `NOOKEN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot python3 -B tests/linux/mcp/test_authoring.py` against the prepared project. It boots an isolated island and exercises live asset import, placement, a malformed update, saved footprints across reopen, and ZIP replacement and permission review through MCP.
 
 Run `python3 -m unittest tests.linux.test_desktop_install` on Linux to check dedicated boot setup and restoration with disposable system paths.
 

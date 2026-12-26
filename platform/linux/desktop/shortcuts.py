@@ -1,4 +1,4 @@
-"""GlobalShortcuts v1 backend for the outer Landside Sway session."""
+"""GlobalShortcuts v1 backend for the outer Nooken Sway session."""
 
 import json
 import signal
@@ -13,7 +13,7 @@ from gi.repository import GLib
 
 
 FRONTEND = "org.freedesktop.portal.Desktop"
-BACKEND = "org.freedesktop.impl.portal.desktop.landside"
+BACKEND = "org.freedesktop.impl.portal.desktop.nooken"
 PATH = "/org/freedesktop/portal/desktop"
 SHORTCUTS = "org.freedesktop.impl.portal.GlobalShortcuts"
 SESSION = "org.freedesktop.impl.portal.Session"
@@ -54,7 +54,7 @@ def sway(command):
 def binding(key, enable):
     for edge, flag in (("down", "--no-repeat"), ("up", "--release")):
         if enable:
-            if not sway(f"bindsym {flag} {KEYS[key]} nop landside-{edge} {key}"):
+            if not sway(f"bindsym {flag} {KEYS[key]} nop nooken-{edge} {key}"):
                 binding(key, False)
                 return False
         else:
@@ -150,7 +150,7 @@ class Portal(dbus.service.Object):
     def dispatch(self, command):
         parts = command.split()
         if len(parts) == 3 and parts[0] == "nop" and parts[2] in self.owners:
-            callback = {"landside-down": self.Activated, "landside-up": self.Deactivated}.get(parts[1])
+            callback = {"nooken-down": self.Activated, "nooken-up": self.Deactivated}.get(parts[1])
             if callback:
                 callback(*self.owners[parts[2]], time.monotonic_ns() // 1_000_000, {})
 
@@ -159,7 +159,7 @@ def listen(portal, loop, events):
     try:
         for line in events:
             command = json.loads(line).get("binding", {}).get("command", "")
-            if command.startswith("nop landside-"):
+            if command.startswith("nop nooken-"):
                 GLib.idle_add(portal.dispatch, command)
     finally:
         GLib.idle_add(loop.quit)

@@ -187,11 +187,11 @@ pub(super) fn command(entry: &Entry, portal: bool, link: Option<&str>) -> Result
 
         let mut cmd = super::files::app_command(binary)?;
 
-        cmd.env("PUFFIN_APP_INSTALLED", "1").args(args);
+        cmd.env("NOOKEN_APP_INSTALLED", "1").args(args);
 
         if deliver.is_some() {
             // Only the script knows which app opens, so it picks the keyring.
-            cmd.env("PUFFIN_APP_KEYRING", "1");
+            cmd.env("NOOKEN_APP_KEYRING", "1");
         }
 
         return Ok(cmd);
@@ -266,7 +266,7 @@ mod tests {
         let linked = command(&entry, true, Some("notes://open")).unwrap();
 
         assert!(!launch_args(&linked).iter().any(|arg| arg == ELECTRON_KEYRING));
-        assert!(linked.get_envs().any(|(key, value)| key == "PUFFIN_APP_KEYRING" && value.is_some()));
+        assert!(linked.get_envs().any(|(key, value)| key == "NOOKEN_APP_KEYRING" && value.is_some()));
 
         // A store chosen in the desktop entry wins.
         entry.args = vec!["--password-store=basic".into()];

@@ -12,7 +12,7 @@ const path=await directory('shipping')
 const label='Puffin-'+basename(path)
 const staged=process.argv.includes('--staged')
 const calculator=process.argv.includes('--calculator')
-if(!staged)await guard('Landside')
+if(!staged)await guard('Nooken')
 await buildProbe()
 console.log('Release check',path)
 // No user window is a test target. Only inspect and close a new Calculator
@@ -24,10 +24,10 @@ const done=once(motion,'exit')
 try{
   const w=await windowOf('bench',label,motion.pid)
   const log=join(path,'shipping.log')
-  const env={...process.env,PUFFIN_EXPORT_CHECK:path,PUFFIN_MOTION_PID:String(w.pid)}
-  for(const key of ['PUFFIN_QA_PROFILES','PUFFIN_DESKTOP_QA','PUFFIN_QA_T3_PID'])delete env[key]
-  env.PUFFIN_TEST_CALCULATOR=calculator?'1':'0'
-  const payload=['Landside.exe','Landside.pck','gameos_bridge.release.dll','puffin_desk.exe']
+  const env={...process.env,NOOKEN_EXPORT_CHECK:path,NOOKEN_MOTION_PID:String(w.pid)}
+  for(const key of ['NOOKEN_QA_PROFILES','NOOKEN_DESKTOP_QA','NOOKEN_QA_T3_PID'])delete env[key]
+  env.NOOKEN_TEST_CALCULATOR=calculator?'1':'0'
+  const payload=['Nooken.exe','Nooken.pck','gameos_bridge.release.dll','nooken_desk.exe']
   for(const file of payload)await copyFile(join(base,staged?'target/godot/pack':'dist',file),join(path,file))
   // Release templates ignore --script. In this disposable copy only, load a
   // different main scene via the documented project overrides mechanism.
@@ -35,7 +35,7 @@ try{
   const script=join(base,'scripts','desktop','release-check.gd').replaceAll('\\','/')
   await writeFile(scene,'[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="'+script+'" id="1"]\n[node name="ExportCheck" type="Node"]\nscript = ExtResource("1")\n')
   await writeFile(join(path,'override.cfg'),'[application]\nconfig/custom_user_dir_name="GameOS/Tests/'+label+'"\nrun/main_scene="'+scene+'"\n')
-  const app=spawn(join(path,'Landside.exe'),['--position',calculator?'840,420':'3620,1340','--audio-driver','Dummy',
+  const app=spawn(join(path,'Nooken.exe'),['--position',calculator?'840,420':'3620,1340','--audio-driver','Dummy',
     '--rendering-driver','d3d12','--log-file',log,'--quit-after',calculator?'5400':'2300'],{cwd:path,env,stdio:'ignore'})
   const ended=once(app,'exit')
   let host

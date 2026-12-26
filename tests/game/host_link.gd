@@ -12,19 +12,19 @@ func inbox_round_trip(db, qa: String) -> bool:
     var path := dir.path_join("abc1234567890abc1234567890abc123")
     var f := FileAccess.open(path+".req",FileAccess.WRITE)
     if not f: return false
-    f.store_string(JSON.stringify({"expiry":Time.get_unix_time_from_system()+3, "name":"puffin_scene","arguments":{}}))
+    f.store_string(JSON.stringify({"expiry":Time.get_unix_time_from_system()+3, "name":"nooken_scene","arguments":{}}))
     f.close()
     var request = db.native.take_request()
-    if not request is Dictionary or request.get("name")!="puffin_scene": return false
+    if not request is Dictionary or request.get("name")!="nooken_scene": return false
     db.native.send_result({"player":[1,2]})
     var result = JSON.parse_string(FileAccess.get_file_as_string(path+".res"))
     db.native.close_inbox()
     return result is Dictionary and result.get("player",[]).size()==2 and not DirAccess.dir_exists_absolute(dir)
 
 func exercise():
-    var qa := OS.get_environment("PUFFIN_WAYLAND_QA").replace("\\","/")
+    var qa := OS.get_environment("NOOKEN_WAYLAND_QA").replace("\\","/")
     var directory := qa.path_join("island")
-    if not OS.is_debug_build() or not ClassDB.class_exists("PuffinLink") or not qa.is_absolute_path() or DirAccess.dir_exists_absolute(directory):
+    if not OS.is_debug_build() or not ClassDB.class_exists("NookenLink") or not qa.is_absolute_path() or DirAccess.dir_exists_absolute(directory):
         printerr("Use scripts/launch/linux.sh --high-refresh --test-link with a new temporary directory.")
         quit(2)
         return
@@ -55,7 +55,7 @@ func exercise():
     var mcp := inbox_round_trip(db,qa)
     print("WSL private agent mailbox ",mcp)
     var rejected: Dictionary = JSON.parse_string(db.native.start("import",JSON.stringify({"path":"//unavailable/drive/doc.txt"})))
-    var alias := "//wsl$/"+OS.get_environment("PUFFIN_DISTRO").to_upper()+"/home/test/File.txt"
+    var alias := "//wsl$/"+OS.get_environment("NOOKEN_DISTRO").to_upper()+"/home/test/File.txt"
     var paths: bool = rejected.has("error") and db.native._linux(alias)=="/home/test/File.txt" and db.native._linux("D:\\x\\y")=="/mnt/d/x/y"
     db.settings.vsync = false
     var sync: bool = db.has_method("vsync_enabled") and db.vsync_enabled()

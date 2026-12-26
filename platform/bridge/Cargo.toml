@@ -10,10 +10,10 @@ crate-type = ["cdylib","rlib"]
 
 [features]
 default = ["godot"]
-godot = ["dep:godot", "dep:toml", "dep:wasmi", "dep:landside-window-manager"]
+godot = ["dep:godot", "dep:toml", "dep:wasmi", "dep:nooken-window-manager"]
 
 [dependencies]
-landside-window-manager = { path = "../window-manager", optional = true }
+nooken-window-manager = { path = "../window-manager", optional = true }
 godot = { version = "=0.5.6", optional = true, default-features = false, features = ["api-4-7"] }
 toml = { version = "1.1", optional = true, default-features = false, features = ["parse", "serde", "std"] }
 wasmi = { version = "=2.0.6", optional = true, default-features = false, features = ["stable", "std", "validate", "auto-dispatch"] }

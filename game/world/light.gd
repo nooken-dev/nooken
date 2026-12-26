@@ -115,7 +115,7 @@ func setup(camera: Camera3D) -> void:
     env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode=Environment.TONE_MAPPER_ACES
     env.tonemap_white=5.
-    if not compatibility and OS.get_environment("PUFFIN_DOZEN") == "1":
+    if not compatibility and OS.get_environment("NOOKEN_DOZEN") == "1":
         _setup_contact(camera)
     env.ssao_enabled=not compatibility and not contact
     env.ssao_radius=.70

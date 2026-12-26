@@ -228,7 +228,7 @@ fn publish(dimensions: Dimensions, socket: UnixStream, main_loop: &MainLoopRc) -
         *keys::MEDIA_ROLE => "Screen",
         *keys::NODE_NAME => "puffin.share",
     };
-    let stream = StreamRc::new(core.clone(), "Landside", properties)?;
+    let stream = StreamRc::new(core.clone(), "Nooken", properties)?;
     let session = Session {
         dimensions,
         core,

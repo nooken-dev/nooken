@@ -15,7 +15,7 @@ use roster::Membership;
 /// One live desktop manages all its computers, with at most one displayed page.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideDesktop {
+struct NookenDesktop {
     /// A single mode keeps panel, zoom and fullscreen identities consistent.
     mode: Presentation,
     /// Shared with the tile adapter for explicit reorder commands.
@@ -40,7 +40,7 @@ fn number(slot: Option<Slot>) -> i64 {
 }
 
 #[godot_api]
-impl LandsideDesktop {
+impl NookenDesktop {
     /// A single panel or maximized view temporarily covers the normal layout.
     #[func]
     fn exclusive(&self) -> i64 {

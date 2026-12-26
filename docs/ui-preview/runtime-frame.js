@@ -10,7 +10,7 @@
         port.onmessage = ({data}) => {
             if (Number.isSafeInteger(data.command)) {
                 try {
-                    if (!options.capture || typeof window.puffinGameAction !== 'function') {
+                    if (!options.capture || typeof window.nookenGameAction !== 'function') {
                         throw new Error('This export does not expose the capture controls');
                     }
                     if (data.args[0] === 'focus_canvas') {
@@ -19,11 +19,11 @@
                         return;
                     }
                     if (data.args[0] === 'read') {
-                        window.puffinReadState();
-                        port.postMessage({command:data.command, result:window.puffinGameState});
+                        window.nookenReadState();
+                        port.postMessage({command:data.command, result:window.nookenGameState});
                         return;
                     }
-                    const value = window.puffinGameAction(...data.args);
+                    const value = window.nookenGameAction(...data.args);
                     port.postMessage({command:data.command, result:typeof value === 'object' ? null : value});
                 } catch (error) {
                     port.postMessage({command:data.command, error:error.message});
@@ -63,7 +63,7 @@
                 return loadModule.call(this, await worklets.get(name), settings);
             };
         }
-        Object.defineProperty(window, 'puffinPreview', {value: Object.freeze(options)});
+        Object.defineProperty(window, 'nookenPreview', {value: Object.freeze(options)});
         const unavailable = Engine.getMissingFeatures({threads: false});
         if (unavailable.length) throw new Error(unavailable.join('. '));
         const args = [...settings.args];
@@ -82,7 +82,7 @@
         port.postMessage({status: 'running'});
         let previous;
         setInterval(() => {
-            const state = window.puffinGameState;
+            const state = window.nookenGameState;
             if (!state) return;
             const current = JSON.stringify(state);
             if (previous === current) return;
@@ -92,7 +92,7 @@
     }
 
     function connect(event) {
-        if (event.source !== window.parent || event.data?.type !== 'puffin-preview' || !event.ports[0]) return;
+        if (event.source !== window.parent || event.data?.type !== 'nooken-preview' || !event.ports[0]) return;
         window.removeEventListener('message', connect);
         const port = event.ports[0];
         start(event.data.settings, event.data.options, port).catch(error => {

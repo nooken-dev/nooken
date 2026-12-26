@@ -2,7 +2,7 @@
 
 ## Connect an agent
 
-Open your configured harness from the **Launcher** or a computer. Use the app to sign in, select a model, send prompts and resume conversations. On Linux, you can connect the [Landside MCP server](../platform/linux/mcp/README.md) from your harness to use island tools. See the [working agents guide](WorkingAgents.md) for app shortcuts and activity indicators.
+Open your configured harness from the **Launcher** or a computer. Use the app to sign in, select a model, send prompts and resume conversations. On Linux, you can connect the [Nooken MCP server](../platform/linux/mcp/README.md) from your harness to use island tools. See the [working agents guide](WorkingAgents.md) for app shortcuts and activity indicators.
 
 Earlier versions stored Pip conversations in `projects.json` and replies in `tasks.json` inside the island profile. Updating keeps these files and existing conversation records.
 
@@ -16,7 +16,7 @@ Hover for the filename, layer count, spool numbers, materials and colors. Colors
 
 Select the 3D printer in the world to open its own panel. On an unlinked printer, choose a saved printer and select **Link printer**, or use **Pair printer** to enter a new address. **Manage links** opens the list of island printers where you can move or remove the link.
 
-Select **Camera** in the printer panel, or use the camera icon on the widget. The viewer checks for new images five times a second by default and displays each fresh frame the printer supplies. If the image stops updating, the viewer clears it and offers **Retry**. Closing the viewer stops monitoring. Landside keeps camera images in memory.
+Select **Camera** in the printer panel, or use the camera icon on the widget. The viewer checks for new images five times a second by default and displays each fresh frame the printer supplies. If the image stops updating, the viewer clears it and offers **Retry**. Closing the viewer stops monitoring. Nooken keeps camera images in memory.
 
 The pairing form can suggest addresses already configured in OrcaSlicer or Snapmaker Orca. Choose **Use saved printer from slicer** to fill in an address, review the device, then select **Pair** to request status. The game does not scan the network. A manual refresh checks only the selected printer. Previously paired devices, including printers imported in older builds, retain their saved refresh settings. The printer integration is read-only. It cannot start, pause or cancel a print. An inaccessible or authenticated endpoint may have no readings. Previously saved dashboards still open from Devices in the current corner’s browser.
 

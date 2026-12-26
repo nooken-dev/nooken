@@ -1,11 +1,11 @@
 # Sourced only by the two outer Sway login sessions, never by the game or
 # its private application buses. The user manager refuses a manual start of
 # graphical-session.target, so give this login a target which binds to it.
-landside_units="$XDG_RUNTIME_DIR/systemd/user"
-landside_portals="$XDG_RUNTIME_DIR/landside-portals"
-landside_session_owned=
+nooken_units="$XDG_RUNTIME_DIR/systemd/user"
+nooken_portals="$XDG_RUNTIME_DIR/nooken-portals"
+nooken_session_owned=
 
-landside_session_start() {
+nooken_session_start() {
     local helper
     helper=$(dirname -- "${BASH_SOURCE[0]}")/shortcuts.py
     [[ -S $XDG_RUNTIME_DIR/bus && -S ${SWAYSOCK:-} ]] || return 0
@@ -16,42 +16,42 @@ landside_session_start() {
 
     # Keep backend selection local to this login's portal process. Preserve
     # installed backends and leave the user's normal desktop config alone.
-    mkdir -p "$landside_units/xdg-desktop-portal.service.d" "$landside_portals" || return 1
-    landside_session_owned=1
+    mkdir -p "$nooken_units/xdg-desktop-portal.service.d" "$nooken_portals" || return 1
+    nooken_session_owned=1
     local file
     for file in /usr/share/xdg-desktop-portal/portals/*.portal; do
-        if [[ -f $file ]]; then ln -sfn -- "$file" "$landside_portals/"; fi
+        if [[ -f $file ]]; then ln -sfn -- "$file" "$nooken_portals/"; fi
     done
-    cat >"$landside_portals/landside.portal" <<'EOF'
+    cat >"$nooken_portals/nooken.portal" <<'EOF'
 [portal]
-DBusName=org.freedesktop.impl.portal.desktop.landside
+DBusName=org.freedesktop.impl.portal.desktop.nooken
 Interfaces=org.freedesktop.impl.portal.GlobalShortcuts;
-UseIn=PuffinBay;PuffinBayPortable;
+UseIn=Nooken;NookenPortable;PuffinBay;PuffinBayPortable;
 EOF
-    cat >"$landside_portals/portals.conf" <<'EOF'
+    cat >"$nooken_portals/portals.conf" <<'EOF'
 [preferred]
 default=gtk
-org.freedesktop.impl.portal.GlobalShortcuts=landside
+org.freedesktop.impl.portal.GlobalShortcuts=nooken
 EOF
-    cat >"$landside_units/xdg-desktop-portal.service.d/landside.conf" <<'EOF'
+    cat >"$nooken_units/xdg-desktop-portal.service.d/nooken.conf" <<'EOF'
 [Service]
-Environment=XDG_DESKTOP_PORTAL_DIR=%t/landside-portals
+Environment=XDG_DESKTOP_PORTAL_DIR=%t/nooken-portals
 EOF
-    cat >"$landside_units/landside-shortcuts.service" <<EOF
+    cat >"$nooken_units/nooken-shortcuts.service" <<EOF
 [Unit]
-Description=Landside Sway shortcuts
+Description=Nooken Sway shortcuts
 Before=xdg-desktop-portal.service
-PartOf=landside-session.target
+PartOf=nooken-session.target
 [Service]
 Type=dbus
-BusName=org.freedesktop.impl.portal.desktop.landside
+BusName=org.freedesktop.impl.portal.desktop.nooken
 ExecStart=/usr/bin/python3 -I "$helper"
 EOF
-    cat >"$landside_units/landside-session.target" <<'EOF'
+    cat >"$nooken_units/nooken-session.target" <<'EOF'
 [Unit]
-Description=Landside graphical session
+Description=Nooken graphical session
 BindsTo=graphical-session.target
-Wants=graphical-session-pre.target landside-shortcuts.service xdg-desktop-portal.service
+Wants=graphical-session-pre.target nooken-shortcuts.service xdg-desktop-portal.service
 After=graphical-session-pre.target
 EOF
     systemctl --user daemon-reload || return 1
@@ -60,7 +60,7 @@ EOF
     if systemctl --user is-active --quiet xdg-desktop-portal.service; then
         systemctl --user stop xdg-desktop-portal.service || return 1
     fi
-    systemctl --user start landside-session.target || return 1
+    systemctl --user start nooken-session.target || return 1
     # Voxtype exposes a CLI instead of registering with GlobalShortcuts.
     # Never take the chord on systems without the tool.
     if [[ -x $HOME/.local/bin/voxtype ]] || command -v voxtype >/dev/null; then
@@ -68,12 +68,12 @@ EOF
     fi
 }
 
-landside_session_stop() {
-    [[ -n $landside_session_owned ]] || return 0
-    systemctl --user stop landside-session.target || true
-    rm -f -- "$landside_units/landside-session.target" "$landside_units/landside-shortcuts.service" \
-        "$landside_units/xdg-desktop-portal.service.d/landside.conf"
-    rm -f -- "$landside_portals/"*.portal "$landside_portals/portals.conf"
-    rmdir "$landside_portals" 2>/dev/null || true
+nooken_session_stop() {
+    [[ -n $nooken_session_owned ]] || return 0
+    systemctl --user stop nooken-session.target || true
+    rm -f -- "$nooken_units/nooken-session.target" "$nooken_units/nooken-shortcuts.service" \
+        "$nooken_units/xdg-desktop-portal.service.d/nooken.conf"
+    rm -f -- "$nooken_portals/"*.portal "$nooken_portals/portals.conf"
+    rmdir "$nooken_portals" 2>/dev/null || true
     systemctl --user daemon-reload || true
 }

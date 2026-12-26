@@ -150,7 +150,7 @@ func _display_arrangement() -> void:
 func exercise() -> void:
     var profile := profile_root().path_join("settings-%d" % Time.get_ticks_usec())
     _patch = profile.path_join("settings-qa.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG",_patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG",_patch)
     await boot(profile)
     # The private inbox can belong to another running game. Exercise the same
     # local settings panel without opening an inbox for the QA profile.
@@ -363,6 +363,11 @@ func exercise() -> void:
     await _page("appearance")
     check(not _control("QuitGame"), "Leaving System removes the session action")
     await _press("app_theme1")
+    check(U.Palette.accent == "yellow" and _control("accent_color0").accessibility_name.contains("selected"),
+        "Appearance starts with Yellow selected")
+    await _press("accent_color%d" % U.Palette.ACCENTS.find("blue"))
+    check(db.settings.get("accent_color") == "blue" and U.Palette.accent == "blue",
+        "The Blue choice repaints the running game and updates the profile")
     await _page("environment")
     await _shot("light")
     await _character_rules()
@@ -391,6 +396,7 @@ func exercise() -> void:
         "The frame limit, 3D scale and VSync survive a fresh profile load")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.81) and not U.Palette.dark,
         "The master level and appearance survive a fresh profile load")
+    check(U.Palette.accent == "blue", "The accent survives a fresh profile load")
     if OS.get_name() == "Linux":
         check(game.ui.sharing_position() == "bottom","Sharing banner position survives a fresh profile load")
     var rules := Rules.active(db.settings)
@@ -454,7 +460,7 @@ func _character_rules() -> void:
 
 func _managed_preferences() -> void:
     var file := FileAccess.open(_patch, FileAccess.WRITE)
-    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\naccent_color = \"yellow\"\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
     file.close()
     for i in 120:
         if not _control("master").editable: break
@@ -471,6 +477,11 @@ func _managed_preferences() -> void:
     check(_control("FrameLimit").tooltip_text.contains("configuration") and
         _control("render_percent").accessibility_description.contains("configuration"),
         "Explain managed graphics values on their controls")
+    await _page("appearance")
+    var blue := _control("accent_color%d" % U.Palette.ACCENTS.find("blue")) as Button
+    check(U.Palette.accent == "yellow" and blue.disabled
+        and blue.accessibility_description.contains("configuration"),
+        "A managed accent repaints the game and explains its locked choices")
     if OS.get_name() == "Linux":
         await _page("desktop")
         var sharing := _control("sharing_position1") as Button

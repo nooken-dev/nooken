@@ -1,4 +1,4 @@
-# Landside interface audit
+# Nooken interface audit
 
 Open **Settings** on the island and press **Ctrl + F** or **⌘ + F**. Find **widgets** and press Enter. In **Edit HUD**, search for a shortcut under **Top right**, visit **Bottom right**, then go back to **Top right**. The first search should still be there. Try **Clear both corners** and cancel. Back returns you to **Island HUD**. Press Escape to return to the island.
 
@@ -62,7 +62,7 @@ The two review columns are judgments, equally weighted and rounded to one decima
 
 ### 1. Give the task one home
 
-Keep choices that change how Landside behaves in Settings. Keep playable objects, destinations and game actions in Pockets, the HUD or the tool that acts on them. Give the same destination the same name, icon and owner everywhere. Add search terms for concepts players already know. Keep the sidebar, compact picker and search in agreement about which destinations are available.
+Keep choices that change how Nooken behaves in Settings. Keep playable objects, destinations and game actions in Pockets, the HUD or the tool that acts on them. Give the same destination the same name, icon and owner everywhere. Add search terms for concepts players already know. Keep the sidebar, compact picker and search in agreement about which destinations are available.
 
 | What the player needs | Use | Example |
 | --- | --- | --- |
@@ -72,7 +72,9 @@ Keep choices that change how Landside behaves in Settings. Keep playable objects
 | A separate task, a list to search, or a preview | A named link to a page in the same flow | Edit HUD, Plugins, Window layout |
 | A decision before continuing | One focused confirmation with a safe exit | Clear this corner or Quit trial |
 
-[MenuBook](../game/ui/menu_book.gd) holds the frame, navigation, title and footer. [MenuLayout](../game/ui/menu_layout.gd) supplies sections, hints, links, wrapping rows and decisions. Keep the categories on the same sheet as the editor. Use the gold selection and the small bookmark at the end of the current row. Reserve check marks for saved choices. Avoid vertical accent bars and extra frames around the index. Give a page one main scroll area. Keep global actions in the footer and local actions by their target. Reserve a second pane for a genuine second task such as choosing where to send files.
+[MenuBook](../game/ui/menu_book.gd) holds the frame, navigation, title and footer. [MenuLayout](../game/ui/menu_layout.gd) supplies sections, hints, links, wrapping rows and decisions. Keep the categories on the same sheet as the editor. Use the selected accent and the small bookmark at the end of the current row. Settings → Appearance offers nine accents from the stock palette, with Yellow selected by default. Reserve check marks for saved choices. Avoid vertical accent bars and extra frames around the index. Give a page one main scroll area. Keep global actions in the footer and local actions by their target. Reserve a second pane for a genuine second task such as choosing where to send files.
+
+Shade ordinary HUD buttons slightly darker in Light and slightly lighter in Dark on hover. Strengthen the same shade change on press and keep the keyboard focus outline separate. Check the label against each button fill at 4.5:1 or higher, and the focus outline against its adjacent fill at 3:1 or higher. [Button states](https://www.nngroup.com/articles/button-states-communicate-interaction/) · [IBM Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/color/overview#interaction-states) · [WCAG text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [WCAG non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 
 A chevron opens a page. A launch arrow leaves the current surface. Back restores the previous list, selection, filter, scroll and focus where applicable. Following a search link into a settings editor makes Back return to its owning category and focus the link. In Customize dock, Done returns to the page that opened it, either Desktop or Window layout. Close exits Settings. When a desktop window opens its own editor, Close returns to that window. Use `MenuLayout.confirmation` inside a Settings editor. Keep the frame still, replace the body with the question and the consequence, and let Cancel, Back and Escape restore the control that opened it. While Back cancels a decision inside the current editor, keep Back in place and hide the outer destination until the editor returns. A modal in a work tool handles Escape before the underlying page does.
 
@@ -142,7 +144,7 @@ For regression coverage, run [the game suites](../tests/README.md), [the offline
 
 ## Evidence and limits
 
-The scores above describe the journeys. The following measurements check specific failure modes. They do not measure how long a new player takes to learn Landside.
+The scores above describe the journeys. The following measurements check specific failure modes. They do not measure how long a new player takes to learn Nooken.
 
 | Check | What we found |
 | --- | --- |

@@ -2,7 +2,7 @@ extends RefCounted
 ## The scene owns monitor nodes, live client sizes and the projection camera.
 ## The native layout owns placement, fit, clipping and the pending neighbour.
 const Surface = preload("res://desktop/monitor_surface.gd")
-const Layout := &"LandsideSpatialLayout"
+const Layout := &"NookenSpatialLayout"
 var desk
 var _manager
 var pending: int:

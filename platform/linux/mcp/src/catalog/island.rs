@@ -7,7 +7,7 @@ use super::{Effect, Tool};
 pub(super) fn tools() -> Vec<Tool> {
     vec![
         Tool::new(
-            "puffin_scene",
+            "nooken_scene",
             "Read island weather, lighting, area bounds, player location, visible screen poses and up to 128 floor \
              decorations. Coordinates are world metres, Y points up. Angles are degrees. No filenames, window titles \
              or pixels.",
@@ -15,11 +15,11 @@ pub(super) fn tools() -> Vec<Tool> {
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_activity",
+            "nooken_activity",
             "Show what your live agent is doing on the island. Use one status per meaningful change. Report \
              needs_input to approach the player, ready on completion, idle to leave. Omit screen from a game-launched \
              agent. Otherwise choose the game screen hosting T3 Code, Codex or OpenCode. With web, pass browser to \
-             project your own live same-desk browser window ID from puffin_workspace. Omit browser for text searches. \
+             project your own live same-desk browser window ID from nooken_workspace. Omit browser for text searches. \
              The managed T3 preview follows agent control automatically. With read or search, source can identify a \
              file shared through an enabled plugin. Never include paths, commands or message text.",
             vec![
@@ -49,7 +49,7 @@ pub(super) fn tools() -> Vec<Tool> {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_confirm",
+            "nooken_confirm",
             "Ask the player one ordinary yes/no question with an in-world button. Send prompt once. Poll every few \
              seconds with the returned request ID instead of prompt. Use the same agent screen or omit it in a \
              managed app. Only accepted means yes. Pending expires after 90 seconds. A declined, expired or missing \
@@ -62,7 +62,7 @@ pub(super) fn tools() -> Vec<Tool> {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_notify",
+            "nooken_notify",
             "Show a short in-game status when an agent task finishes or needs input. This does not focus an app. \
              Optionally identify an existing screen.",
             vec![
@@ -72,8 +72,8 @@ pub(super) fn tools() -> Vec<Tool> {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_move_screen",
-            "Move one visible, unfocused monitor in this session. Read puffin_scene first. Keep its center in view \
+            "nooken_move_screen",
+            "Move one visible, unfocused monitor in this session. Read nooken_scene first. Keep its center in view \
              and face the camera. Tilt up or down by at most 20 degrees. Positive pitch faces down. Omitted angles \
              and scale are preserved.",
             vec![
@@ -89,7 +89,7 @@ pub(super) fn tools() -> Vec<Tool> {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_place_decor",
+            "nooken_place_decor",
             "Add one saved decoration in the current area. Requires a free spot. Use Ctrl+Z in the world to undo.",
             vec![
                 Field::required(

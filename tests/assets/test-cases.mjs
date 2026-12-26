@@ -205,7 +205,7 @@ test('allows distinct particle trajectories only in the shaders that displace th
 })
 
 test('finds optional bundled assets and skips staged external plugin copies', t => {
-  const root = mkdtempSync(join(tmpdir(), 'landside-glb-'))
+  const root = mkdtempSync(join(tmpdir(), 'nooken-glb-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const add = (dir, data) => {
     mkdirSync(join(root, dir), { recursive: true })

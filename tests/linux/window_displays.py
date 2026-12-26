@@ -90,8 +90,8 @@ def private_outputs(workspace, logs, *, drm_device=None, layout=OUTPUTS, host=No
         placement.append(f"output {name} {mode}pos {left} 0 scale 1\n")
     config.write_text(
         "xwayland disable\nswaybg_command -\ndefault_border none\nfocus_follows_mouse no\n"
-        'for_window [app_id="GameOS" title="^Puffin Bay workspace"] floating enable, border none, sticky enable\n'
-        'no_focus [app_id="GameOS" title="^Puffin Bay workspace"]\n'
+        'for_window [app_id="GameOS" title="^Nooken workspace"] floating enable, border none, sticky enable\n'
+        'no_focus [app_id="GameOS" title="^Nooken workspace"]\n'
         + "".join(placement)
     )
     env = {
@@ -245,7 +245,7 @@ def film(command, workspace, env, destination, layout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--build", required=True, type=Path, help="Linux --prepare build with PUFFIN_STAGE_QA=1")
+    parser.add_argument("--build", required=True, type=Path, help="Linux --prepare build with NOOKEN_STAGE_QA=1")
     parser.add_argument("--godot", required=True, type=Path, help="Godot 4.8 built with the companion and keyboard focus patches")
     parser.add_argument("--out", required=True, type=Path, help="New results directory")
     parser.add_argument("--drm-device", type=Path, help="Use this GLES2 render node for Sway instead of the default Pixman renderer")
@@ -273,8 +273,8 @@ def main():
         parser.error("The combined video width and height must both be even for H.264")
     godot = options.godot.resolve(strict=True)
     island = (options.build / "island").resolve(strict=True)
-    compositor = (options.build / "compositor/libpuffin_wayland.so").resolve(strict=True)
-    helper = (island / "bin/puffin-outputs").resolve(strict=True)
+    compositor = (options.build / "compositor/libnooken_wayland.so").resolve(strict=True)
+    helper = (island / "bin/nooken-outputs").resolve(strict=True)
     if not (island / SCRIPT.removeprefix("res://")).is_file():
         parser.error("Stage the game QA scripts before running display checks")
     options.out.mkdir(parents=True, exist_ok=False)
@@ -282,7 +282,7 @@ def main():
         "backend": backend(compositor, False), "outputs": layout, "bridge": digest(island / "bin/libgameos_bridge.so"),
         "compositor": digest(compositor), "watcher": digest(helper), "godot": digest(godot),
     }
-    with tempfile.TemporaryDirectory(prefix="landside-outputs-", dir="/tmp") as folder:
+    with tempfile.TemporaryDirectory(prefix="nooken-outputs-", dir="/tmp") as folder:
         workspace = Path(folder)
         outputs = private_outputs(workspace, options.out, drm_device=options.drm_device, layout=layout, host=host)
         with outputs as (display, socket, session):
@@ -290,8 +290,8 @@ def main():
             # desktop variables, bus and credentials must never reach the game.
             env = environment(workspace, compositor, godot, "normal", display=display, session=session)
             state = socket.parent / ("puffin-bay-" + socket.stem)
-            env.update(SWAYSOCK=str(socket), PUFFIN_OUTPUTS_STATE=str(state), PUFFIN_DEDICATED_DESKTOP="1",
-                       PUFFIN_DISPLAYS_QA="1", XDG_CURRENT_DESKTOP="PuffinBay", XDG_SESSION_TYPE="wayland")
+            env.update(SWAYSOCK=str(socket), NOOKEN_OUTPUTS_STATE=str(state), NOOKEN_DEDICATED_DESKTOP="1",
+                       NOOKEN_DISPLAYS_QA="1", XDG_CURRENT_DESKTOP="PuffinBay", XDG_SESSION_TYPE="wayland")
             install_viewers(workspace, island)
             with service([helper, "watch", island / "assets/art/samples/Pier.bin"], env, options.out / "watcher.log") as watcher:
                 wait_for(watcher, (state / "outputs.json").is_file, "the first display snapshot")

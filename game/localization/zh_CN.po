@@ -1,7 +1,7 @@
-# Landside interface
+# Nooken interface
 msgid ""
 msgstr ""
-"Project-Id-Version: Landside\n"
+"Project-Id-Version: Nooken\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -403,8 +403,8 @@ msgstr "%s   ·   %s / %s"
 msgid "%s %d m"
 msgstr "%s %d 米"
 
-msgid "%s can only see what you choose in Landside. Your computer’s desktop stays private."
-msgstr "%s 只能看到您选择的内容 Landside。您的计算机桌面是私有的。"
+msgid "%s can only see what you choose in Nooken. Your computer’s desktop stays private."
+msgstr "%s 只能看到您选择的内容 Nooken。您的计算机桌面是私有的。"
 
 msgid "%s changed during import. Try again."
 msgstr "%s 在导入时更改。 再试一次。"
@@ -1415,8 +1415,8 @@ msgstr "仅本次会话允许"
 msgid "Allow layout"
 msgstr "允许布局"
 
-msgid "Allow Screen Recording and reopen Landside."
-msgstr "允许屏幕记录并重新打开 Landside。"
+msgid "Allow Screen Recording and reopen Nooken."
+msgstr "允许屏幕记录并重新打开 Nooken。"
 
 msgid "Allow viewing"
 msgstr "允许查看"
@@ -1559,8 +1559,8 @@ msgstr "外观"
 msgid "Appearance is managed by the game configuration."
 msgstr "外观由游戏配置管理。"
 
-msgid "Appearance of Landside and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
-msgstr "显示 Landside 并支持主机应用程序。 使用“ 亮度” (默认 )、 “ 暗度” 或“ 系统 ”。"
+msgid "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
+msgstr "显示 Nooken 并支持主机应用程序。 使用“ 亮度” (默认 )、 “ 暗度” 或“ 系统 ”。"
 
 msgid "Appears during Pip activity or when replies are waiting."
 msgstr "在Pip活动期间或在等待答复时出现。"
@@ -1574,8 +1574,8 @@ msgstr "当应用程序有声音源时显示。"
 msgid "Appears when this computer has no open apps."
 msgstr "当该计算机没有打开的应用程序时, 就会出现。"
 
-msgid "Appears while wearing the Landside Watch."
-msgstr "佩戴 Landside 手表时显示。"
+msgid "Appears while wearing the Nooken Watch."
+msgstr "佩戴 Nooken 手表时显示。"
 
 msgid "Application"
 msgstr "应用"
@@ -2090,8 +2090,8 @@ msgstr "会议室"
 msgid "Bookmark this page in your browser."
 msgstr "在您的浏览器中将此页面标记为书签。"
 
-msgid "Boot into Landside"
-msgstr "开机进入 Landside"
+msgid "Boot into Nooken"
+msgstr "开机进入 Nooken"
 
 msgid "Border around a filament color swatch."
 msgstr "丝色表的边框。"
@@ -2288,9 +2288,6 @@ msgstr "风扇"
 msgid "Brief flash over the viewport after a photo is taken."
 msgstr "照片拍完后,在屏幕上简单闪烁。"
 
-msgid "Bright green accent for focused controls and sliders."
-msgstr "聚焦控件和滑块的亮绿色口音。"
-
 msgid "Bright inner border around the crop."
 msgstr "庄稼周围的明亮内部边界。"
 
@@ -2414,8 +2411,8 @@ msgstr "建起来"
 msgid "Builder"
 msgstr "建造工具"
 
-msgid "Building Landside on this device…"
-msgstr "正在本机编译 Landside…"
+msgid "Building Nooken on this device…"
+msgstr "正在本机编译 Nooken…"
 
 msgid "Building the island…"
 msgstr "正在构建岛屿…"
@@ -2711,8 +2708,8 @@ msgstr "樱桃树"
 msgid "Choose"
 msgstr "选择"
 
-msgid "Check Landside Watch for CPU, memory and disk space."
-msgstr "在 Landside Watch 上查看 CPU、内存和磁盘空间。"
+msgid "Check Nooken Watch for CPU, memory and disk space."
+msgstr "在 Nooken Watch 上查看 CPU、内存和磁盘空间。"
 
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "选择 30 FPS 可在使用桌面时节省电量。"
@@ -2798,8 +2795,8 @@ msgstr "选择一张照片, 并制作新的打印。"
 msgid "Choose a pocket slot."
 msgstr "请选择口袋格。"
 
-msgid "Choose a Landside .baysettings backup."
-msgstr "请选择 Landside 的 .baysettings 备份文件。"
+msgid "Choose a Nooken .baysettings backup."
+msgstr "请选择 Nooken 的 .baysettings 备份文件。"
 
 msgid "Choose a readable plugin ZIP of at most 16 MiB."
 msgstr "选择最多为 16 MiB 的可读插件 ZIP。"
@@ -2990,8 +2987,8 @@ msgstr "选择窗口"
 msgid "Christmas"
 msgstr "圣诞节"
 
-msgid "Christmas in Landside"
-msgstr "Landside 圣诞节"
+msgid "Christmas in Nooken"
+msgstr "Nooken 圣诞节"
 
 msgid "Chrome keeps playing video behind a full-screen game"
 msgstr "铬一直在全屏游戏背后播放视频"
@@ -3531,8 +3528,8 @@ msgstr "将设备关联到岛上的物件。"
 msgid "Connect speakers or headphones, then refresh."
 msgstr "连接扬声器或耳机,然后刷新。"
 
-msgid "Connect to my Landside island. Run ~/.local/bin/puffin-bay-mcp --tutorial-connect "
-msgstr "请连接到我的 Landside 岛屿。请运行 ~/.local/bin/puffin-bay-mcp --tutorial-connect "
+msgid "Connect to my Nooken island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
+msgstr "请连接到我的 Nooken 岛屿。请运行 ~/.local/bin/nooken-mcp --tutorial-connect "
 
 msgid "Connect to Tailscale"
 msgstr "连接到 Tailscale"
@@ -3939,8 +3936,8 @@ msgstr "无法保存您的设备设置。"
 msgid "Couldn’t start sharing. Try again."
 msgstr "无法开始共享。请重试。"
 
-msgid "Couldn’t start the Landside updater."
-msgstr "无法启动Landside更新器。"
+msgid "Couldn’t start the Nooken updater."
+msgstr "无法启动Nooken更新器。"
 
 msgid "Couldn’t store %s. Import the collection again."
 msgstr "无法存储 %s。 再次导入收藏。"
@@ -4230,8 +4227,8 @@ msgstr "离相机的缩放限制有一定的距离。 对摄像头重置或到�
 msgid "Default filament colors when a slicer supplies no swatches."
 msgstr "当切片机不提供显示器时, 默认的丝状颜色。"
 
-msgid "Default for the bundled Landside Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
-msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 Landside 手表，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用手表会立即生效。"
+msgid "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
+msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 Nooken 手表，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用手表会立即生效。"
 
 msgid "Default for the bundled VR Headset on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 VR 头显，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用头显会立即生效。"
@@ -4665,9 +4662,6 @@ msgstr "珊瑚湾地图上海滩上的草地边缘"
 msgid "Edge of the grass above the beach on the Misty Inlet map."
 msgstr "边上的草海滩上的米丝蒂入口地图。"
 
-msgid "Edge of the grass above the beach on the Landside map."
-msgstr "在Landside地图上海边的草地边缘"
-
 msgid "Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center."
 msgstr "小显示器保留着一个可拖动的中心。"
 
@@ -4809,8 +4803,8 @@ msgstr "请输入设备或说明书上提供的 PIN。许多耳机使用 0000。
 msgid "Enter the Wi-Fi password. Your system manages saved passwords."
 msgstr "输入 Wi-Fi 密码。 您的系统管理保存的密码。"
 
-msgid "Entire Landside screen"
-msgstr "整个Landside屏幕"
+msgid "Entire Nooken screen"
+msgstr "整个Nooken屏幕"
 
 msgid "Environment"
 msgstr "环境"
@@ -5505,8 +5499,8 @@ msgstr "当游戏拥有键盘时, 全屏。"
 msgid "Full screen · island"
 msgstr "全屏 · 岛屿"
 
-msgid "Full screen · Landside"
-msgstr "全屏 · Landside"
+msgid "Full screen · Nooken"
+msgstr "全屏 · Nooken"
 
 msgid "Full screen · window"
 msgstr "全屏 · 窗口"
@@ -5583,8 +5577,8 @@ msgstr "游戏工具关闭"
 msgid "Game updates"
 msgstr "游戏更新"
 
-msgid "Landside · "
-msgstr "Landside · "
+msgid "Nooken · "
+msgstr "Nooken · "
 
 msgid "Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save."
 msgstr "包括Niri 柱子在内的平铺式窗口之间在物理像素上的缺口从0到48之间。"
@@ -5979,8 +5973,8 @@ msgstr "主机名"
 msgid "Hot cocoa"
 msgstr "热可可"
 
-msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
-msgstr "适用于酒店、咖啡馆和办公室中需要先登录才能上网的 Wi-Fi。仅在使用 NetworkManager 的 Linux 上可用。Landside 会读取当前 Wi-Fi 配置的联网检查结果，绝不会输入或保存登录信息。联网检查间隔为 2–300 秒，于下次检查时生效。在设置 › 连接中加入网络也会立即触发检查。"
+msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgstr "适用于酒店、咖啡馆和办公室中需要先登录才能上网的 Wi-Fi。仅在使用 NetworkManager 的 Linux 上可用。Nooken 会读取当前 Wi-Fi 配置的联网检查结果，绝不会输入或保存登录信息。联网检查间隔为 2–300 秒，于下次检查时生效。在设置 › 连接中加入网络也会立即触发检查。"
 
 msgid "Hover and pressed fills on controls that rest on a transparent surface."
 msgstr "堵车,并按下填充控制在透明表面。"
@@ -6135,7 +6129,7 @@ msgstr "导入文件。"
 msgid "Import into slot %d"
 msgstr "导入到第 %d 格"
 
-msgid "Import models with puffin_import_collection first."
+msgid "Import models with nooken_import_collection first."
 msgstr "导入带有 fipin_ import_ counting 的模型。"
 
 msgid "In hand"
@@ -6387,8 +6381,8 @@ msgstr "物品会保留原来的口袋格编号。"
 msgid "Press 0 to use slot 10."
 msgstr "按 0 可使用第 10 格。"
 
-msgid "Ivory enamel, linework and reflections on Landside's illustrated tiles."
-msgstr "Ivory enamel, 线条和对Landside 张插图中的瓷砖的反省。"
+msgid "Ivory enamel, linework and reflections on Nooken's illustrated tiles."
+msgstr "Ivory enamel, 线条和对Nooken 张插图中的瓷砖的反省。"
 
 msgid "Jan"
 msgstr "1月"
@@ -6486,8 +6480,8 @@ msgstr "将此便条保持在 %d 个字符内。"
 msgid "Keep your backups private."
 msgstr "保持备份的隐私。"
 
-msgid "Keep your saves. Register Landside as a sign-in session with administrator approval."
-msgstr "保留游戏存档。经管理员授权后，将 Landside 注册为登录会话。"
+msgid "Keep your saves. Register Nooken as a sign-in session with administrator approval."
+msgstr "保留游戏存档。经管理员授权后，将 Nooken 注册为登录会话。"
 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "保存房间、瓷砖、文件、控制台、占用和保护家具及其支持。"
@@ -6563,9 +6557,6 @@ msgstr "珊瑚湾地图卡上的陆地潮流"
 
 msgid "Land hue on the Misty Inlet map card."
 msgstr "迷雾口袋地图卡上的陆地图案"
-
-msgid "Land hue on the Landside map card."
-msgstr "Landside地图卡上的地壳"
 
 msgid "Landing beacon"
 msgstr "着陆信标"
@@ -6657,8 +6648,8 @@ msgstr "离开程序全屏或从焦点窗口返回岛上。"
 msgid "Leave fullscreen or return to the island."
 msgstr "离开全屏或返回岛上。"
 
-msgid "Leave Landside?"
-msgstr "退出 Landside？"
+msgid "Leave Nooken?"
+msgstr "退出 Nooken？"
 
 msgid "Leave the contents on the floor. Ctrl + Z to undo."
 msgstr "移除后，里面的物品会留在地上。按 Ctrl + Z 撤销。"
@@ -6729,14 +6720,8 @@ msgstr "移除地块"
 msgid "Light"
 msgstr "浅色"
 
-msgid "Light blue-green fill for secondary panels and highlights."
-msgstr "用于第二面板和亮点的浅蓝色填充物。"
-
 msgid "Light coral lettering for warnings on dark surfaces."
 msgstr "浅珊瑚在暗面发出警告"
-
-msgid "Light green fill for selected cards and positive states."
-msgstr "用于选定牌和正态的浅绿色填充。"
 
 msgid "Light in the center of the model preview backdrop."
 msgstr "模型预览背景的中心是光。"
@@ -6798,8 +6783,8 @@ msgstr "珊瑚湾近岸水位在0-1范围内的线性RGB。"
 msgid "Linear RGB in the 0–1 range for near-shore water in Misty Inlet."
 msgstr "Misty 插口的近岸水在0-1范围内的线性RGB。"
 
-msgid "Linear RGB in the 0–1 range for near-shore water in Landside."
-msgstr "Landside年,近岸水域在0-1范围内的线性RGB。"
+msgid "Linear RGB in the 0–1 range for near-shore water in Nooken."
+msgstr "Nooken年,近岸水域在0-1范围内的线性RGB。"
 
 msgid "Linear RGB in the 0–1 range for the ocean's foam."
 msgstr "海洋泡沫的线性RGB值在 0 - 1 范围。"
@@ -6816,8 +6801,8 @@ msgstr "离珊瑚湾海滩不远的水线RGB在0-1范围。"
 msgid "Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach."
 msgstr "离Misty Inlet海滩不远处的水线RGB在0-1范围。"
 
-msgid "Linear RGB in the 0–1 range for the water immediately beside the beach in Landside."
-msgstr "Landside年沙滩旁的水位在0-1范围内。"
+msgid "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken."
+msgstr "Nooken年沙滩旁的水位在0-1范围内。"
 
 msgid "Linear RGB in the 0–1 range for water farther from the Alpine Lake shore."
 msgstr "离阿尔卑斯湖岸更远的水在0-1范围内的线性RGB。"
@@ -6831,8 +6816,8 @@ msgstr "离珊瑚湾海岸更远的水在0-1范围内的线性RGB。"
 msgid "Linear RGB in the 0–1 range for water farther from the Misty Inlet shore."
 msgstr "离Misty 插口岸更远的水在0-1范围内的线性RGB。"
 
-msgid "Linear RGB in the 0–1 range for water farther from the Landside shore."
-msgstr "离Landside海岸更远的水在0-1范围内的线性RGB。"
+msgid "Linear RGB in the 0–1 range for water farther from the Nooken shore."
+msgstr "离Nooken海岸更远的水在0-1范围内的线性RGB。"
 
 msgid "Linear RGB in the 0–1 range for water near the horizon in every region."
 msgstr "每一区域地平线附近的水在0-1范围内的RGB线性。"
@@ -6972,9 +6957,6 @@ msgstr "正在加载游戏资源…"
 msgid "Loading status text in UI pixels (12–28, default 16). Applies on the next launch."
 msgstr "加载状态文字的大小，单位为界面像素（12 至 28，默认 16）。下次启动时生效。"
 
-msgid "Loading screen title size in UI pixels (22–64)."
-msgstr "以 UI 像素装入屏幕标题大小( 22- 64)。"
-
 msgid "Loading time zones…"
 msgstr "正在装入时区..."
 
@@ -7097,9 +7079,6 @@ msgstr "手表王冠的主要黄铜颜色"
 
 msgid "Main color contrast and saturation are used by Forward+ and Mobile. Contrast multiplier, 0.2–3."
 msgstr "主色对比和饱和度由前方+和移动使用。对比乘数为0.2-3。"
-
-msgid "Main dark green accent used for controls, links, and line icons."
-msgstr "用于控件、链接和线条图标的主要暗绿色口音。"
 
 msgid "Main fill of the Blueberry watch strap."
 msgstr "蓝莓手表皮带的主要填料"
@@ -7385,9 +7364,6 @@ msgstr "相片的最小放大度,从0.25到12, 低于1的值可以缩放过去�
 
 msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
 msgstr "构建模式中可见线的最小间距和口袋拖曳时的间距。 以米计, 从 0.05 到 2 , 应用到保存。"
-
-msgid "Minimum width reserved for status messages, in UI pixels (160–550)."
-msgstr "为状态信件保留最小宽度, 以 UI 像素( 160- 550) 表示。"
 
 msgid "Mirror"
 msgstr "镜像"
@@ -8131,8 +8107,8 @@ msgstr "在此屏幕上打开 %s"
 msgid "Open a card, or click twice on blank cork to write."
 msgstr "打开卡片，或双击软木板空白处开始书写。"
 
-msgid "Open a conversation with access to Landside’s tools."
-msgstr "打开可使用 Landside 工具的对话。"
+msgid "Open a conversation with access to Nooken’s tools."
+msgstr "打开可使用 Nooken 工具的对话。"
 
 msgid "Open a file with the default app for its type."
 msgstr "用该文件类型的默认应用打开文件。"
@@ -8200,8 +8176,8 @@ msgstr "打开建造工具，在空地上摆放一株植物。"
 msgid "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled."
 msgstr "在Builder为冬季村庄开放圣诞节、节日家具和新年烟花。当残废时放置碎片。"
 
-msgid "Open Chrome with the separate Landside profile. Choose a regular window from the list above."
-msgstr "使用独立的 Landside 配置打开 Chrome。请从上方列表中选择普通窗口。"
+msgid "Open Chrome with the separate Nooken profile. Choose a regular window from the list above."
+msgstr "使用独立的 Nooken 配置打开 Chrome。请从上方列表中选择普通窗口。"
 
 msgid "Open Claude Code in "
 msgstr "打开 Claude Code 英寸 "
@@ -8524,9 +8500,6 @@ msgstr "珊瑚湾地图上的冲浪线"
 msgid "Outer surf line on the Misty Inlet map."
 msgstr "在Misty Inlet地图上的外部冲浪线。"
 
-msgid "Outer surf line on the Landside map."
-msgstr "Landside地图上的冲浪线"
-
 msgid "Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save."
 msgstr "外部工作空间间距,物理像素为0至64,将现有窗口在保存中回流。"
 
@@ -8827,9 +8800,6 @@ msgstr "固定到研究板"
 msgid "Pinboard"
 msgstr "软木板"
 
-msgid "Pine text and icons on light controls."
-msgstr "光控上的平面文字和图标。"
-
 msgid "Pinned shortcuts"
 msgstr "已固定的快捷方式"
 
@@ -8931,9 +8901,6 @@ msgstr "正在播放 "
 
 msgid "Playing as "
 msgstr "当前角色为 "
-
-msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
-msgstr "程序坞中的音频播放指示器。默认为深绿色 (#126456)。可使用 $变量、#RRGGBB 或 #RRGGBBAA。保存后立即重绘。"
 
 msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "程序坞中的音频播放指示器。天蓝色 (#c4f6ff) 让按下按钮时的波形保持清晰。可使用 $变量、#RRGGBB 或 #RRGGBBAA。保存后立即重绘。"
@@ -9259,41 +9226,41 @@ msgstr "将同一个窗口投放到三维屏幕上, 并以键盘为焦点"
 msgid "Prompt copied. Paste it into your agent and send it."
 msgstr "已复制提示词。请粘贴到智能体对话中并发送。"
 
-msgid "Landside"
-msgstr "Landside"
+msgid "Nooken"
+msgstr "Nooken"
 
-msgid "Landside couldn’t find "
-msgstr "Landside 找不到 "
+msgid "Nooken couldn’t find "
+msgstr "Nooken 找不到 "
 
-msgid "Landside couldn’t load its game resources."
-msgstr "Landside无法装载游戏资源。"
+msgid "Nooken couldn’t load its game resources."
+msgstr "Nooken无法装载游戏资源。"
 
-msgid "Landside couldn’t save your choice. Check that your home directory is writable."
-msgstr "Landside 无法保存您的选择。 请检查您的主目录是否可写。"
+msgid "Nooken couldn’t save your choice. Check that your home directory is writable."
+msgstr "Nooken 无法保存您的选择。 请检查您的主目录是否可写。"
 
-msgid "Landside opens at its lock screen. Unlock with your Linux account password."
-msgstr "开机后将显示 Landside 锁屏。请使用 Linux 账号密码解锁。"
+msgid "Nooken opens at its lock screen. Unlock with your Linux account password."
+msgstr "开机后将显示 Nooken 锁屏。请使用 Linux 账号密码解锁。"
 
-msgid "Landside requires Wayland session locking and a Linux password policy."
-msgstr "Landside需要Wayland会话锁定和Linux密码政策。"
+msgid "Nooken requires Wayland session locking and a Linux password policy."
+msgstr "Nooken需要Wayland会话锁定和Linux密码政策。"
 
-msgid "Landside Trial"
-msgstr "Landside 试玩版"
+msgid "Nooken Trial"
+msgstr "Nooken 试玩版"
 
-msgid "Landside will open the app here and display its live window until you leave the desk."
-msgstr "Landside将在这里打开应用程序并显示其实时窗口,直到您离开办公桌。"
+msgid "Nooken will open the app here and display its live window until you leave the desk."
+msgstr "Nooken将在这里打开应用程序并显示其实时窗口,直到您离开办公桌。"
 
-msgid "Landside will open when this PC restarts."
-msgstr "Landside 将在此 PC 重新启动时打开。"
+msgid "Nooken will open when this PC restarts."
+msgstr "Nooken 将在此 PC 重新启动时打开。"
 
-msgid "Landside will save and reload your island to apply the language. Save any work in your open apps first."
-msgstr "Landside 将保存并重新加载岛屿以应用语言。请先保存已打开应用中的工作。"
+msgid "Nooken will save and reload your island to apply the language. Save any work in your open apps first."
+msgstr "Nooken 将保存并重新加载岛屿以应用语言。请先保存已打开应用中的工作。"
 
-msgid "Landside will save your island and open %s. Save any work in your open apps first."
-msgstr "Landside 将保存当前岛屿并打开 %s。请先保存已打开应用中的工作。"
+msgid "Nooken will save your island and open %s. Save any work in your open apps first."
+msgstr "Nooken 将保存当前岛屿并打开 %s。请先保存已打开应用中的工作。"
 
-msgid "Landside Watch"
-msgstr "Landside 手表"
+msgid "Nooken Watch"
+msgstr "Nooken 手表"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "在配置文件的插件/ 收件人文件夹中设置常规 ZIP 文件。"
@@ -9748,8 +9715,8 @@ msgstr "摄像头目标对播放器反向反应 1 -80秒"
 msgid "Restart"
 msgstr "重启"
 
-msgid "Restart Landside?"
-msgstr "要重启 Landside 吗？"
+msgid "Restart Nooken?"
+msgstr "要重启 Nooken 吗？"
 
 msgid "Restart to update…"
 msgstr "重启以更新…"
@@ -10137,8 +10104,8 @@ msgstr "屏幕 %d - %s"
 msgid "Screen brightness"
 msgstr "屏幕亮度"
 
-msgid "Screen Recording lets Landside show windows you select."
-msgstr "屏幕记录让 Landside 显示您选择的窗口。"
+msgid "Screen Recording lets Nooken show windows you select."
+msgstr "屏幕记录让 Nooken 显示您选择的窗口。"
 
 msgid "Screen sharing is unavailable."
 msgstr "无法共享屏幕。"
@@ -10578,8 +10545,8 @@ msgstr "首先在您的系统设置中设置此网络。"
 msgid "Sets"
 msgstr "套装"
 
-msgid "Sets the theme for Landside and supported apps. System follows the operating system’s appearance."
-msgstr "设置 Landside 及受支持应用的主题。选择“系统”时跟随操作系统的外观。"
+msgid "Sets the theme for Nooken and supported apps. System follows the operating system’s appearance."
+msgstr "设置 Nooken 及受支持应用的主题。选择“系统”时跟随操作系统的外观。"
 
 msgid "Settings"
 msgstr "设置"
@@ -10611,8 +10578,8 @@ msgstr "设置程序将打开 Linux 终端，请在其中授予管理员权限�
 msgid "Several conversations are working in this window."
 msgstr "此窗口中有多个进行中的对话。"
 
-msgid "Several windows match. Use a window ID from puffin_workspace."
-msgstr "多个窗口匹配。请使用 puffin_workspace 返回的窗口 ID。"
+msgid "Several windows match. Use a window ID from nooken_workspace."
+msgstr "多个窗口匹配。请使用 nooken_workspace 返回的窗口 ID。"
 
 msgid "Shadow behind the side button on the watch."
 msgstr "手表边按钮后面的阴影"
@@ -10649,9 +10616,6 @@ msgstr "珊瑚湾地图上海滩旁的浅滩冲浪线"
 
 msgid "Shallow surf line beside the beach on the Misty Inlet map."
 msgstr "浅色的冲浪线海滩边的Misty Inlet地图。"
-
-msgid "Shallow surf line beside the beach on the Landside map."
-msgstr "Landside地图上海滩旁的浅浪线"
 
 msgid "Shape a room"
 msgstr "布置房间"
@@ -11454,8 +11418,8 @@ msgstr "要重新开始吗？"
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "在启动时开始或恢复未完成的教程( 真实的或虚假的)。 窗口练习会与浏览器重新开始。 在设置 ` 控件 ' 中重新播放教程。 漫步针会停留在同一位置上, 然后再重新开始。 临时练习会用他们的课重新开始。 第一次玩家会在一个单独的岛上练习, 然后打开他们的村庄。"
 
-msgid "Start this PC at the Landside lock screen."
-msgstr "让这台电脑开机时直接显示 Landside 锁屏。"
+msgid "Start this PC at the Nooken lock screen."
+msgstr "让这台电脑开机时直接显示 Nooken 锁屏。"
 
 msgid "Start with"
 msgstr "以"
@@ -11484,8 +11448,8 @@ msgstr "在程序坞中新建带独立边框的分组。"
 msgid "Stay here"
 msgstr "留在这里"
 
-msgid "Steel, smoked glass and the Landside gateway."
-msgstr "钢材、烟色玻璃和 Landside 传送门。"
+msgid "Steel, smoked glass and the Nooken gateway."
+msgstr "钢材、烟色玻璃和 Nooken 传送门。"
 
 msgid "Step outside"
 msgstr "出来吧"
@@ -12189,8 +12153,8 @@ msgstr "GLB 需要一个字符动画播放器。"
 msgid "The GLB needs one JSON chunk and one embedded binary chunk."
 msgstr "GLB需要一个JSON块和一个嵌入的二进制块。"
 
-msgid "The Hermes dashboard opens in Landside's hosted browser. Use the Linux or WSL desktop player."
-msgstr "Hermes 仪表板在 Landside 主机浏览器中打开。 使用 Linux 或 WSL 桌面播放器。"
+msgid "The Hermes dashboard opens in Nooken's hosted browser. Use the Linux or WSL desktop player."
+msgstr "Hermes 仪表板在 Nooken 主机浏览器中打开。 使用 Linux 或 WSL 桌面播放器。"
 
 msgid "The highlight shows the resize area around a floating window."
 msgstr "高亮区域表示浮动窗口边缘可拖动调整大小的范围。"
@@ -12417,8 +12381,8 @@ msgstr "此驱动器需要更多的空间。 选择更少的文件或切换到�
 msgid "This entrance is unavailable."
 msgstr "此入口无法进入。"
 
-msgid "This file isn’t a supported Landside settings backup."
-msgstr "此文件不是一个支持的 Landside 设置备份。"
+msgid "This file isn’t a supported Nooken settings backup."
+msgstr "此文件不是一个支持的 Nooken 设置备份。"
 
 msgid "This folder isn’t available."
 msgstr "此文件夹不可用。"
@@ -12465,8 +12429,8 @@ msgstr "此插件没有此命令。"
 msgid "This plugin is no longer installed."
 msgstr "此插件已卸载。"
 
-msgid "This plugin requires a different Landside plugin API."
-msgstr "此插件需要一个不同的 Landside 插件 API。"
+msgid "This plugin requires a different Nooken plugin API."
+msgstr "此插件需要一个不同的 Nooken 插件 API。"
 
 msgid "This plugin returned no preview."
 msgstr "此插件没有返回预览。"
@@ -12483,8 +12447,8 @@ msgstr "这将替换已有密码。请在终端中以管理员身份确认，再
 msgid "This replaces the selected computer’s active profile. Close its apps before copying."
 msgstr "这将替换所选电脑当前使用的配置。请先关闭该电脑上的应用再复制。"
 
-msgid "This replaces your preferences and Stock settings. Landside keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
-msgstr "这会覆盖你的偏好和默认设置。Landside 将备份当前设置并重新加载岛屿。请先保存已打开应用中的工作。"
+msgid "This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
+msgstr "这会覆盖你的偏好和默认设置。Nooken 将备份当前设置并重新加载岛屿。请先保存已打开应用中的工作。"
 
 msgid "This save’s settings changed elsewhere. Reload them before editing."
 msgstr "此存档的设置已在别处更改。请重新加载后再编辑。"
@@ -12617,9 +12581,6 @@ msgstr "未聚焦程序窗口的标题文字。"
 
 msgid "Title text of the active app window."
 msgstr "活动应用程序窗口的标题文字。"
-
-msgid "Title text on the loading screen."
-msgstr "装入屏幕上的标题文字。"
 
 msgid "Title text size in physical pixels before fitting to narrow tiles, from 10 to 22."
 msgstr "缩放砖块前用物理像素标出标题文本大小,从10到22。"
@@ -12795,8 +12756,8 @@ msgstr "请靠近路由器后重新扫描。"
 msgid "Try the gold key. "
 msgstr "试试金色高亮的按键。 "
 
-msgid "Try the sample Wi-Fi password puffin-demo."
-msgstr "请尝试示例 Wi-Fi 密码 puffin-demo。"
+msgid "Try the sample Wi-Fi password nooken-demo."
+msgstr "请尝试示例 Wi-Fi 密码 nooken-demo。"
 
 msgid "Try virtual screens"
 msgstr "尝试虚拟屏幕"
@@ -12984,7 +12945,7 @@ msgstr "要拆分这些物件，请先取消分组。"
 msgid "Unknown or repeated character clip: %s."
 msgstr "未知或重复字符剪辑: %s。"
 
-msgid "Unknown watch band. Read puffin_settings for the available names."
+msgid "Unknown watch band. Read nooken_settings for the available names."
 msgstr "未知的手表带。 读取可用名称的 fipin_ 设置。"
 
 msgid "Unlink"
@@ -13278,8 +13239,8 @@ msgstr "按 ↑ ↓ 选择窗口，再按 Enter 确认。"
 msgid "Use ↑ ↓ to select a window, then Enter to show it."
 msgstr "按 ↑ ↓ 选择窗口，再按 Enter 显示该窗口。"
 
-msgid "Used by the game and by Linux shortcuts and lid actions connected to Landside."
-msgstr "被游戏和Linux快捷键和盖子操作所使用,与Landside有关。"
+msgid "Used by the game and by Linux shortcuts and lid actions connected to Nooken."
+msgstr "被游戏和Linux快捷键和盖子操作所使用,与Nooken有关。"
 
 msgid "Username"
 msgstr "用户名"
@@ -13632,9 +13593,6 @@ msgstr "温度应用表面导航更安静更冷却更清晰的互动控制"
 msgid "Warm comic lettering, its outline, and the small marks on the glass."
 msgstr "温暖的漫画字母,它的轮廓, 和玻璃上的小标记。"
 
-msgid "Warm highlight for selected items, alerts, and badges."
-msgstr "选定项目、警报和徽章的温度突出显示。"
-
 msgid "Warm text surface used by the island palette."
 msgstr "岛屿调色板使用的热文字表面。"
 
@@ -13695,9 +13653,6 @@ msgstr "珊瑚湾地图卡上的水沟"
 msgid "Water hue on the Misty Inlet map card."
 msgstr "迷雾口袋地图卡上的水泡"
 
-msgid "Water hue on the Landside map card."
-msgstr "Landside地图卡上的水泡"
-
 msgid "Wave lines on the turntable record label."
 msgstr "转盘记录标签上的波纹线。"
 
@@ -13725,7 +13680,7 @@ msgstr "戴上头显并排列 3D 屏幕"
 msgid "Wear the headset to see, use, and arrange live app screens on the island."
 msgstr "戴上头显后，即可在岛上查看、使用和排列实时应用窗口。"
 
-msgid "Wear the Landside Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
+msgid "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 msgstr "使用 Piffin 监视器并在 HUD 中显示其系统读数。 由 TOML 管理时, 或当游戏改变时, 立即应用。"
 
 msgid "Wear the VR headset to see 3D apps"
@@ -13812,8 +13767,8 @@ msgstr "星期三"
 msgid "Weight Neutral system text and technical readouts (300 to 500)."
 msgstr "中度系统文本和技术读数(300至500)。"
 
-msgid "Welcome to Landside"
-msgstr "欢迎来到 Landside"
+msgid "Welcome to Nooken"
+msgstr "欢迎来到 Nooken"
 
 msgid "West pod 1"
 msgstr "西形舱 1"
@@ -13905,8 +13860,8 @@ msgstr "窗口控制盘旋并按住光填充。"
 msgid "Window control pressed fill in Dark."
 msgstr "窗口控制按住 Dark 填充。"
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Landside's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
-msgstr "窗口装饰使用 TOML 中的设置，保存后会更新已打开的桌面应用窗口。Landside 的可拖动标题栏默认隐藏。将指针移到顶部边缘可显示标题，移到上角可显示窗口控件。Wayland 应用仍可通过自己的窗口控件开始拖动。Linux 文件选择器始终显示标题和关闭按钮。"
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
+msgstr "窗口装饰使用 TOML 中的设置，保存后会更新已打开的桌面应用窗口。Nooken 的可拖动标题栏默认隐藏。将指针移到顶部边缘可显示标题，移到上角可显示窗口控件。Wayland 应用仍可通过自己的窗口控件开始拖动。Linux 文件选择器始终显示标题和关闭按钮。"
 
 msgid "Window layout"
 msgstr "窗口布局"
@@ -14070,8 +14025,8 @@ msgstr "你的标记"
 msgid "Your real apps"
 msgstr "本机应用"
 
-msgid "Your T3 Code agent is connected to Landside."
-msgstr "你的 T3 Code 智能体已连接到 Landside。"
+msgid "Your T3 Code agent is connected to Nooken."
+msgstr "你的 T3 Code 智能体已连接到 Nooken。"
 
 msgid "Your test save lasts until you quit this trial."
 msgstr "测试存档会保留到本次试玩结束。"
@@ -14336,8 +14291,8 @@ msgstr "中性界面"
 msgid "Omarchy"
 msgstr "Omarchy"
 
-msgid "Open Landside Watch"
-msgstr "打开 Landside 手表"
+msgid "Open Nooken Watch"
+msgstr "打开 Nooken 手表"
 
 msgid "Open Tailscale"
 msgstr "打开 Tailscale"
@@ -14834,8 +14789,8 @@ msgstr "使用 Niri"
 msgid "Use Tiled"
 msgstr "使用平铺布局"
 
-msgid "Use the shortcut or click Open browser. This opens your real browser inside Landside."
-msgstr "使用快捷键或点击“打开浏览器”。浏览器会在 Landside 内打开。"
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Nooken."
+msgstr "使用快捷键或点击“打开浏览器”。浏览器会在 Nooken 内打开。"
 
 msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
 msgstr "使用快捷键将焦点切换到另一个窗口，观察哪个标题栏会高亮。"
@@ -15005,8 +14960,8 @@ msgstr "在此打开应用"
 msgid "Apply color"
 msgstr "应用颜色"
 
-msgid "Drag an app by its title bar or top border to another display. Its window stays in Landside. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
-msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。窗口仍留在 Landside 中。也可以按 Super+Ctrl+Shift+方向键，或选择「移到这里」。"
+msgid "Drag an app by its title bar or top border to another display. Its window stays in Nooken. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。窗口仍留在 Nooken 中。也可以按 Super+Ctrl+Shift+方向键，或选择「移到这里」。"
 
 msgid "Select another connected display to open its Launcher."
 msgstr "请用另一台已连接的显示器打开启动器。"
@@ -15225,26 +15180,26 @@ msgstr "请使用 build_api 为 2 且声明了 min_game_version 的构建扩展�
 msgid "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
 msgstr "请安装使用插件 API 2 且声明了 min_game_version 的新版 ZIP。"
 
-msgid "Declare min_game_version as a Landside version such as 1.1.0."
-msgstr "请将 min_game_version 设为 Landside 的版本号，例如 1.1.0。"
+msgid "Declare min_game_version as a Nooken version such as 1.1.0."
+msgstr "请将 min_game_version 设为 Nooken 的版本号，例如 1.1.0。"
 
-msgid "This build has no valid Landside version for checking plugin requirements."
-msgstr "此构建缺少有效的 Landside 版本号，无法检查插件要求。"
+msgid "This build has no valid Nooken version for checking plugin requirements."
+msgstr "此构建缺少有效的 Nooken 版本号，无法检查插件要求。"
 
-msgid "This plugin requires Landside %s or later. This game is %s."
-msgstr "此插件需要 Landside %s 或更高版本。当前版本为 %s。"
+msgid "This plugin requires Nooken %s or later. This game is %s."
+msgstr "此插件需要 Nooken %s 或更高版本。当前版本为 %s。"
 
 msgid "Incompatible"
 msgstr "不兼容"
 
-msgid "Requires Landside %s or later"
-msgstr "需要 Landside %s 或更高版本"
+msgid "Requires Nooken %s or later"
+msgstr "需要 Nooken %s 或更高版本"
 
-msgid "Choose a Landside plugin package"
-msgstr "选择 Landside 插件包"
+msgid "Choose a Nooken plugin package"
+msgstr "选择 Nooken 插件包"
 
-msgid "Landside plugin package"
-msgstr "Landside 插件包"
+msgid "Nooken plugin package"
+msgstr "Nooken 插件包"
 
 msgid "Plugin package installed."
 msgstr "插件包已安装。"
@@ -15299,3 +15254,117 @@ msgstr "正在选择的截图区域的轮廓和尺寸标签。"
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "角落中截图预览周围的细边框。"
+
+msgid "Accent color"
+msgstr "强调色"
+
+msgid "Accent for focused controls and sliders."
+msgstr "焦点控件和滑块的强调色。"
+
+msgid "Accent text and icons on light controls."
+msgstr "浅色控件上的强调文本和图标。"
+
+msgid "Blue loading artwork accents, shared by both appearances and accent choices."
+msgstr "载入画面的蓝色装饰，由各种外观和强调色共用。"
+
+msgid "Control overlays and desktop chrome. Repaints on save."
+msgstr "控件叠加层和桌面装饰。保存时更新。"
+
+msgid "Fill for secondary panels and highlights."
+msgstr "次要面板和高亮的填充色。"
+
+msgid "Fill for selected cards and positive states."
+msgstr "选中卡片和正向状态的填充色。"
+
+msgid "Fill while a HUD shortcut is held down."
+msgstr "按住 HUD 快捷按钮时的填充色。"
+
+msgid "Highlight for selected items."
+msgstr "选中项目的高亮色。"
+
+msgid "Labeled swatches in Settings → Appearance."
+msgstr "设置 → 外观中的带标签色块。"
+
+msgid "Main accent used for controls, links, and line icons."
+msgstr "控件、链接和线条图标的主要强调色。"
+
+msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Nooken 标志的最大宽度，以界面像素为单位（140–420，默认 288）。下次启动时生效。"
+
+msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "程序坞中的声音播放指示。使用 $variable、#RRGGBB 或 #RRGGBBAA。保存时更新。"
+
+msgid "Preferred status width in UI pixels (160–550, default 280). Applies on the next launch."
+msgstr "状态信息的首选宽度，以界面像素为单位（160–550，默认 280）。下次启动时生效。"
+
+msgid "Yellow"
+msgstr "黄色"
+
+msgid "Edge of the grass above the beach on the Island map."
+msgstr "岛屿地图上海滩上方的草地边缘。"
+
+msgid "Land hue on the Island map card."
+msgstr "岛屿地图卡片上的陆地颜色。"
+
+msgid "Outer surf line on the Island map."
+msgstr "岛屿地图上的外侧浪线。"
+
+msgid "Shallow surf line beside the beach on the Island map."
+msgstr "岛屿地图上海滩旁的浅水浪线。"
+
+msgid "Water hue on the Island map card."
+msgstr "岛屿地图卡片上的水色。"
+
+msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgstr "选中控件的强调色。使用 \"yellow\"（默认）、\"orange\"、\"coral\"、\"blue\"、\"teal\"、\"green\"、\"pink\"、\"violet\" 或 \"slate\"。立即生效。"
+
+msgid "Coral"
+msgstr "珊瑚色"
+
+msgid "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save."
+msgstr "HUD 交互色调。浅色控件变深，深色控件变浅。保存时更新。"
+
+msgid "Orange"
+msgstr "橙色"
+
+msgid "Original Yellow swatch in Settings → Appearance. Repaints on save."
+msgstr "设置 → 外观中的原始黄色色块。保存时更新。"
+
+msgid "Pink"
+msgstr "粉色"
+
+msgid "Selection shades for the Blue accent. Repaints on save."
+msgstr "蓝色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Coral accent. Repaints on save."
+msgstr "珊瑚色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Green accent. Repaints on save."
+msgstr "绿色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Orange accent. Repaints on save."
+msgstr "橙色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Pink accent. Repaints on save."
+msgstr "粉色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Slate accent. Repaints on save."
+msgstr "石板灰强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Teal accent. Repaints on save."
+msgstr "蓝绿色强调色的选中状态色调。保存时更新。"
+
+msgid "Selection shades for the Violet accent. Repaints on save."
+msgstr "紫色强调色的选中状态色调。保存时更新。"
+
+msgid "Slate"
+msgstr "石板灰"
+
+msgid "Stock swatches shared with furniture and outdoor finishes. Repaints on save."
+msgstr "与家具和户外饰面共用的默认色块。保存时更新。"
+
+msgid "Teal"
+msgstr "蓝绿色"
+
+msgid "Violet"
+msgstr "紫色"

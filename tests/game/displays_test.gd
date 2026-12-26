@@ -4,8 +4,8 @@ var recording := "--record-outputs" in OS.get_cmdline_user_args()
 
 
 func exercise() -> void:
-    var runtime := OS.get_environment("PUFFIN_WORKSPACE_QA").path_join("run")
-    if OS.get_environment("PUFFIN_DISPLAYS_QA") != "1" or not runtime.is_absolute_path() \
+    var runtime := OS.get_environment("NOOKEN_WORKSPACE_QA").path_join("run")
+    if OS.get_environment("NOOKEN_DISPLAYS_QA") != "1" or not runtime.is_absolute_path() \
             or OS.get_environment("SWAYSOCK").get_base_dir() != runtime \
             or OS.get_environment("WAYLAND_DISPLAY").get_base_dir() != runtime \
             or OS.get_environment("XDG_RUNTIME_DIR") != runtime:
@@ -22,7 +22,7 @@ func exercise() -> void:
         return
 
     var profile := profile_root().path_join("displays-%d" % Time.get_ticks_usec())
-    root.title = "Landside Display QA"
+    root.title = "Nooken Display QA"
     await boot(profile)
     root.mode = Window.MODE_FULLSCREEN
     await create_timer(.5).timeout
@@ -111,7 +111,7 @@ func exercise() -> void:
         await game.displays.set_background(right.name, "camera", "#123031")
         await create_timer(1.5).timeout
         var host: Window = game.companions._docks.get(right.name)
-        check(is_instance_valid(host) and not host.is_embedded() and host.get_meta("_puffin_layer_ready", false) and
+        check(is_instance_valid(host) and not host.is_embedded() and host.get_meta("_nooken_layer_ready", false) and
             host.dock.get_script() == game.monitors.workspace.dock.get_script() and
             host.dock.bar.find_child("NewWindow", true, false) is Button,
             "The second display runs the live WindowDock in its own native Godot window")
@@ -293,7 +293,7 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
         check(false, "The app has a game window and a live feed")
         return
     var token: String = game.feeds.info(slot).token
-    var marker := OS.get_environment("PUFFIN_WORKSPACE_QA").path_join("capture-outputs")
+    var marker := OS.get_environment("NOOKEN_WORKSPACE_QA").path_join("capture-outputs")
     if recording:
         check(DirAccess.make_dir_absolute(marker) == OK, "Begin recording both private outputs")
         await _show_frame(1.)
@@ -301,7 +301,7 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
     await process_frame
     check(host.apps.views.get(slot) == view and view.get_viewport() == host and game.feeds.info(slot).token == token,
         "The same FlatWindow node and opened client move to the companion viewport")
-    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Landside app · "),
+    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Nooken app · "),
         "The window is absent from the outer compositor's toplevels")
     await _show_frame()
     if gallery:

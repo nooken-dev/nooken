@@ -8,7 +8,7 @@ static var _shared: ArrayMesh
 
 
 func _init() -> void:
-	name = &"PuffinWatch"
+	name = &"NookenWatch"
 	position = Vector3(0., -.091, -.005)
 	hide()
 	if not _shared:

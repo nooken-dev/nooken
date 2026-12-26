@@ -11,7 +11,7 @@ use super::{Dwindle, Edge};
 /// Godot owns the lifetime of one native split tree per desk.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-pub(crate) struct LandsideDwindle {
+pub(crate) struct NookenDwindle {
     /// Retained state, recomputed snapshots and active divider handles.
     pub(crate) tree: Dwindle,
 }
@@ -32,7 +32,7 @@ impl Divider {
 }
 
 #[godot_api]
-impl LandsideDwindle {
+impl NookenDwindle {
     /// Export the current visible dividers in parent-first order.
     #[func]
     fn dividers(&self) -> Array<VarDictionary> {

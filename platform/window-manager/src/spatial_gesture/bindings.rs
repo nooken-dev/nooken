@@ -32,7 +32,7 @@ impl Press {
 /// A walking or editor gesture exists only for the duration of a captured press.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideSpatialGesture {
+struct NookenSpatialGesture {
     /// Consumed before the adapter can reenter a panel, picker or editor callback.
     capture: Option<Capture>,
     /// The current settings are loaded on press and refreshed on configuration changes.
@@ -42,7 +42,7 @@ struct LandsideSpatialGesture {
 }
 
 #[godot_api]
-impl LandsideSpatialGesture {
+impl NookenSpatialGesture {
     /// Apply one depth update.
     #[constant]
     const UPDATE: i64 = ButtonAction::Update as i64;

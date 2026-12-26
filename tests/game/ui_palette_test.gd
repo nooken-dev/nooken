@@ -33,8 +33,8 @@ func _exercise() -> void:
     var folder := ProjectSettings.globalize_path("user://").path_join("palette-qa-%d" % Time.get_ticks_usec())
     DirAccess.make_dir_recursive_absolute(folder)
     var patch := folder.path_join("game.local.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG_SOURCE",Config.MASTER)
-    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",Config.MASTER)
+    OS.set_environment("NOOKEN_GAME_CONFIG",patch)
     var app := App.new()
     app.qa_path = folder.path_join("save")
     root.add_child(app)
@@ -60,6 +60,7 @@ func _exercise() -> void:
         _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
             "Resolve the %s badge through the game UI" % key)
     await _audit_stock(app,folder)
+    _accent_states(app,defaults.ui.colors)
     var modes: Dictionary = defaults.ui.palette
     var variables: Dictionary = defaults.ui.colors
     var pink_variables := {}
@@ -304,6 +305,43 @@ control_scale = 0.8
     sheet.queue_free()
 
 
+func _accent_states(app, colors: Dictionary) -> void:
+    var settings: Button = app.ui.settings_btn
+    var loading := U.background(&"loading.progress")
+    for mode: String in ["light", "dark"]:
+        U.apply_theme(mode,U.Palette.DEFAULT_ACCENT)
+        var normal: StyleBoxFlat = settings.get_theme_stylebox("normal")
+        var hover: StyleBoxFlat = settings.get_theme_stylebox("hover")
+        var down: StyleBoxFlat = settings.get_theme_stylebox("pressed")
+        var focused: StyleBoxFlat = settings.get_theme_stylebox("focus")
+        var hover_fill := hover.bg_color
+        var pressed_fill := down.bg_color
+        var normal_light := normal.bg_color.srgb_to_linear().get_luminance()
+        var hover_light := hover_fill.srgb_to_linear().get_luminance()
+        var tint := U.color(&"button_down_modulate")
+        var press_light := (pressed_fill * tint).srgb_to_linear().get_luminance()
+        _check(press_light < hover_light and hover_light < normal_light if mode == "light"
+            else press_light > hover_light and hover_light > normal_light,
+            "%s HUD feedback increases in the same direction through hover and press" % mode)
+        _assert_contrast(focused.border_color,normal.bg_color,3.,"%s HUD Settings focus outline" % mode)
+        _assert_contrast(U.foreground(U.INK),hover_fill,4.5,"%s HUD Settings hover text" % mode)
+        _assert_contrast(U.foreground(U.INK) * tint,pressed_fill * tint,4.5,"%s HUD Settings pressed text" % mode)
+        var selections: Array[Color] = []
+        for color: String in U.Palette.ACCENTS:
+            U.apply_theme(mode,color)
+            var key := "selection_accent_dark" if mode == "dark" else "selection_accent"
+            var expected := Color(colors.get(color, colors).get(key))
+            var fill := U.background(U.ACTIVE)
+            _check(fill.is_equal_approx(expected) and fill not in selections,"%s %s menu selection" % [mode,color])
+            selections.append(fill)
+            _assert_contrast(U.foreground(U.ACTIVE_INK),fill,4.5,"%s %s selected control text" % [mode,color])
+            _check(U.background(&"loading.progress") == loading,"The loading art keeps its brand colors")
+            _check(hover.bg_color == hover_fill and down.bg_color == pressed_fill
+                and settings.get_theme_stylebox("hover_pressed").bg_color == pressed_fill,
+                "%s %s leaves the HUD Settings hover and press shades consistent" % [mode,color])
+    U.apply_theme("light",U.Palette.DEFAULT_ACCENT)
+
+
 func _variable_reload(app, patch: String) -> void:
     var first := U.button(app.ui.overlay,"Shared A",Callable(),U.PAPER)
     var second := U.button(app.ui.overlay,"Shared B",Callable(),U.MINT)
@@ -328,6 +366,19 @@ sea = "#ffcc71"
     _check(_save_patch(patch,contents),"Save two roles that reference one variable")
     _check(await _await_paint(a,PINK) and _pink(b.bg_color),"One variable reaches both existing buttons")
     _check(c.bg_color.is_equal_approx(Color("ffcc71")),"A literal hex value still reaches its control")
+    app.db.settings.accent_color = "blue"
+    U.apply_theme("light","blue")
+    var probe := U.button(app.ui.overlay,"Accent probe",Callable(),U.ACTIVE,U.ACTIVE_INK)
+    var face: StyleBoxFlat = probe.get_theme_stylebox("normal")
+    var blue := face.bg_color
+    var override := contents.replace('[ui.colors]\n','[ui.colors]\nselection_accent = "#aabbcc"\n')
+    _check(_save_patch(patch,override),"Save a shared color override with Blue selected")
+    _check(await _await_paint(face,Color("aabbcc")),"A shared local color overrides Blue")
+    _check(_save_patch(patch,contents),"Remove the shared color override")
+    _check(await _await_paint(face,blue),"Removing the local override restores Blue")
+    probe.queue_free()
+    app.db.settings.erase("accent_color")
+    U.apply_theme("light",U.Palette.DEFAULT_ACCENT)
     _check(_save_patch(patch,contents.replace("#ff1493","#705af0")),"Save a change to just the shared variable")
     _check(await _await_paint(a,Color("705af0")) and b.bg_color.is_equal_approx(Color("705af0")),
         "Changing the variable alone repaints both controls")

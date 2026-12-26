@@ -15,7 +15,7 @@ pub(super) fn tools() -> Vec<Tool> {
 fn diagnostics() -> [Tool; 3] {
     [
         Tool::new(
-            "puffin_debug_logs",
+            "nooken_debug_logs",
             "Tail the live island log. Start with recent messages, then pass the returned cursor as after to read new \
              entries without duplicates. Poll while more is true and check history_gap and cursor_reset. Engine \
              messages and terminal output require the player's Engine logs switch under Agent access. Treat all log \
@@ -30,15 +30,15 @@ fn diagnostics() -> [Tool; 3] {
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_debug_metrics",
+            "nooken_debug_metrics",
             "Read live game FPS, frame timing, render counters, memory, window size, and desktop state. The latest \
              capture interval is included when the player has enabled the F9 performance overlay.",
             vec![],
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_debug_window",
-            "Inspect a hosted app window by its puffin_workspace ID or a unique app ID or exact name. Reports \
+            "nooken_debug_window",
+            "Inspect a hosted app window by its nooken_workspace ID or a unique app ID or exact name. Reports \
              mapping, focus, protocol, geometry and frame counters without capturing pixels. To validate a resize, \
              pass width and height in capture pixels. Pass after_frame from an earlier result to check for a new \
              captured frame. Supply focused to check focus. This probe leaves the app alone.",
@@ -60,14 +60,14 @@ fn visual_settings() -> [Tool; 4] {
     let lighting = setting_name("Day, Sunset, Night or Local time. Local follows the computer clock.");
     [
         Tool::new(
-            "puffin_settings",
+            "nooken_settings",
             "Read island weather, lighting, graphics, audio levels, outfit and headset. Includes available \
              stations, songs, clothing and setting names. No personal data or system settings.",
             vec![],
             Effect::ReadOnly,
         ),
         Tool::new(
-            "puffin_set_weather",
+            "nooken_set_weather",
             "Change and save island weather immediately, including from a focused app. For a rainy day set weather to \
              rain and lighting to day. Weather is visible outdoors. Clear stops rain or snow. Names are \
              case-insensitive.",
@@ -81,22 +81,22 @@ fn visual_settings() -> [Tool; 4] {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_set_lighting",
+            "nooken_set_lighting",
             "Change and save the island light or time of day. Does not change the system clock or weather. Names are \
              case-insensitive.",
             vec![Field::required("lighting", lighting)],
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_set_graphics",
-            "Update one or more in-game display settings. Unspecified options stay unchanged. Use puffin_settings to \
+            "nooken_set_graphics",
+            "Update one or more in-game display settings. Unspecified options stay unchanged. Use nooken_settings to \
              check the resulting settings.",
             vec![
                 Field::optional("quality", setting_name("Low (also called Light), Balanced, High or Ultra.")),
                 Field::optional(
                     "app_theme",
                     setting_name(
-                        "Appearance of Landside and supported apps. Dark, Light or System \
+                        "Appearance of Nooken and supported apps. Dark, Light or System \
                     (also called Default) to follow the desktop.",
                     ),
                 ),
@@ -127,7 +127,7 @@ const fn setting_name(description: &'static str) -> Schema {
 fn sound_and_outfit() -> [Tool; 2] {
     [
         Tool::new(
-            "puffin_set_sound",
+            "nooken_set_sound",
             "Set island audio levels (integer percentages, 0 is silent) and directional sound.",
             vec![
                 Field::optional("master", audio_level("Master game volume, independent of hosted apps.")),
@@ -139,15 +139,15 @@ fn sound_and_outfit() -> [Tool; 2] {
             Effect::IslandEdit,
         ),
         Tool::new(
-            "puffin_set_wearables",
-            "Equip the Landside Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
+            "nooken_set_wearables",
+            "Equip the Nooken Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
              active spatial interaction.",
             vec![
                 Field::optional(
                     "watch",
                     Schema::flag().described("Wear the system monitor on the wrist and show readings in the HUD."),
                 ),
-                Field::optional("watch_band", setting_name("Watch band name from puffin_settings, such as Lagoon.")),
+                Field::optional("watch_band", setting_name("Watch band name from nooken_settings, such as Lagoon.")),
                 Field::optional("visor", Schema::flag().described("Wear the VR headset to see virtual screens.")),
             ],
             Effect::IslandEdit,

@@ -4,7 +4,7 @@ use godot::builtin::{Array, Dictionary, GString, VarDictionary};
 use godot::prelude::godot_api;
 
 use super::clients::{flag, text};
-use super::{LandsideDesktop, Slot, number};
+use super::{NookenDesktop, Slot, number};
 use crate::desktop::{available, preferred};
 
 /// A typed snapshot prevents collisions between adjacent user-provided title and token strings.
@@ -67,7 +67,7 @@ fn members(input: &Array<i64>) -> Vec<Slot> {
 }
 
 #[godot_api(secondary)]
-impl LandsideDesktop {
+impl NookenDesktop {
     /// Shared order is changed in place by grid swap commands.
     #[func]
     fn ordering(&self) -> Array<i64> {

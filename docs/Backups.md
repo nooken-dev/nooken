@@ -1,8 +1,8 @@
-# Back up Landside settings
+# Back up Nooken settings
 
 Open **Settings → System → Settings backups** on Windows, macOS, Linux or WSL. **Back up now** saves a `.baysettings` copy while the game is open. **Open folder** opens the current profile’s **Settings Backups** folder so you can copy a backup to another device.
 
-Use **Restore** beside a backup or choose **Import** to open a `.baysettings` file from another folder or device. Confirm **Restore and reload** to apply the settings. Landside makes a **Settings before restore** copy in the same folder first.
+Use **Restore** beside a backup or choose **Import** to open a `.baysettings` file from another folder or device. Confirm **Restore and reload** to apply the settings. Nooken makes a **Settings before restore** copy in the same folder first.
 
 A settings backup contains portable preferences such as appearance, graphics, audio, HUD, keyboard bindings and plugin enable choices. It also contains the current profile’s `stock-settings.toml` overrides. Island saves, documents, projects, browser data, installed add-ons, device bindings and machine-local TOML files are outside the settings backup. Keep the copy private.
 
@@ -14,8 +14,8 @@ The standalone Windows utility saves a closed island to one `.baybackup` file. R
 
 ## Make a copy
 
-1. Finish imports and let your work save. Close Landside and any editors using its files.
-2. Double-click `Backup.cmd` beside `LandsideBackup.exe`, or open the executable. In a source checkout, run `scripts/launch/windows/Setup.cmd` first and use `scripts/launch/windows/Backup.cmd`.
+1. Finish imports and let your work save. Close Nooken and any editors using its files.
+2. Double-click `Backup.cmd` beside `NookenBackup.exe`, or open the executable. In a source checkout, run `scripts/launch/windows/Setup.cmd` first and use `scripts/launch/windows/Backup.cmd`.
 3. Choose a **new** filename on a local drive or private removable drive, outside the island folder. Leave enough room for the full uncompressed contents.
 4. Wait for **Backup saved**. The utility rereads the archive and checks every file before publishing it. Keep the displayed BLAKE3 digest separately if you want to compare it later.
 
@@ -23,7 +23,7 @@ The tool never replaces an existing archive. Each run makes an independent copy.
 
 ## Restore a trusted copy
 
-1. Close the game and other editors. Double-click `Restore.cmd` beside `LandsideBackup.exe` and choose a backup you made. In a source checkout, use `scripts/launch/windows/Restore.cmd`.
+1. Close the game and other editors. Double-click `Restore.cmd` beside `NookenBackup.exe` and choose a backup you made. In a source checkout, use `scripts/launch/windows/Restore.cmd`.
 2. Check the creation time, byte count and destination. The tool verifies the entire archive first. Checksums detect changed bytes. They cannot prove who created a backup or whether an already damaged game save will load.
 3. Type the exact phrase shown, such as `RESTORE A1B2C3D4`, and press Enter. The eight characters depend on this archive. Press Enter on a blank line to cancel.
 4. Let the tool finish. It extracts a new island into a separate folder, reads back and checks the staged files, then moves the previous island intact into a timestamped rollback folder. It only promotes the new island to a vacant destination.
@@ -53,11 +53,11 @@ The following stay outside the archive.
 
 ## Recover after an interruption
 
-Do not open Landside until you know which folder contains the current island. Look in `%APPDATA%\GameOS`.
+Do not open Nooken until you know which folder contains the current island. Look in `%APPDATA%\GameOS`.
 
 - `Puffin Bay` is the live save folder in both the original and renamed game. When the second rename fails, the helper tries to put the previous island back in this location.
-- `Landside.rollback <date> <unique ID>` is the complete previous folder, including its runtime data. Each restore uses a different name.
-- `Landside.stage <date> <unique ID>` is a separate extraction. It may be incomplete. Restore again from the verified archive.
+- `Nooken.rollback <date> <unique ID>` is the complete previous folder, including its runtime data. Each restore uses a different name.
+- `Nooken.stage <date> <unique ID>` is a separate extraction. It may be incomplete. Restore again from the verified archive.
 - A `.puffinbay-….partial` beside a selected backup destination is an unfinished write.
 
 If another process creates a fresh save folder while the game is closing, the helper preserves that folder, the rollback and the stage separately. Close all processes and check the paths printed by the tool. To return to a known good prior island, rename any current `Puffin Bay` to a unique unused name, then rename the chosen complete rollback folder to `Puffin Bay`. Keep every other folder until you verify the result.
@@ -67,11 +67,11 @@ If another process creates a fresh save folder while the game is closing, the he
 Run these commands from the directory containing the executable. With no arguments the tool opens the backup picker. Omitting a path opens the corresponding picker. The command scripts open the pickers directly.
 
 ```powershell
-.\LandsideBackup.exe
-.\LandsideBackup.exe backup "E:\Private\Summer.baybackup"
-.\LandsideBackup.exe verify "E:\Private\Summer.baybackup"
-.\LandsideBackup.exe restore "E:\Private\Summer.baybackup"
-.\LandsideBackup.exe --help
+.\NookenBackup.exe
+.\NookenBackup.exe backup "E:\Private\Summer.baybackup"
+.\NookenBackup.exe verify "E:\Private\Summer.baybackup"
+.\NookenBackup.exe restore "E:\Private\Summer.baybackup"
+.\NookenBackup.exe --help
 ```
 
 `verify` reads only the chosen archive. It can run with the game open. `restore` always requires typed approval in an interactive console. Piped input and automatic approval flags are unsupported. A successful command or picker cancellation exits with code 0. Errors, including a mismatched confirmation, exit with code 1.

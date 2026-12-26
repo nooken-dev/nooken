@@ -2,10 +2,10 @@
 +++ b/project.godot
 @@ -5,5 +5,3 @@
  [application]
- config/name="Landside"
+ config/name="Nooken"
 -; Keep the Wayland app ID recognized by already installed dedicated Sway sessions.
 -config/name.linux="GameOS"
- config/icon="res://assets/art/landside-mark.png"
+ config/icon="res://assets/art/nooken-mark.png"
 @@ -11,12 +9,15 @@
  config/description="A living island for files, tools and devices"
  run/main_scene="res://world.tscn"
@@ -15,8 +15,8 @@
  ; Use the existing data directory so upgrades and older backups share a profile.
  config/custom_user_dir_name="GameOS/Puffin Bay"
  boot_splash/show_image=false
- ; Match the blank desktop while the engine is preparing the loading screen.
- boot_splash/bg_color=Color(0,0,0,1)
+ ; Match the in-game backdrop while the engine prepares the loading screen.
+ boot_splash/bg_color=Color(0.027451,0.070588,0.172549,1)
 +
 +[autoload]
 +OfflineAudit="*res://offline_audit.gd"
@@ -243,12 +243,12 @@
 +++ b/runtime/window_layout.gd
 @@ -158,7 +158,7 @@
      # frame callbacks when synchronized. Both modes keep the same swapchain.
-     var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+     var intel := _wayland and OS.get_environment("NOOKEN_WSLG") != "1" and \
          RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
 -        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
 +        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU") and \
          RenderingServer.get_video_adapter_vendor() == "Intel"
-     var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+     var mailbox := intel or OS.get_environment("NOOKEN_DOZEN") == "1"
      var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
 --- a/world/light.gd
 +++ b/world/light.gd
@@ -309,7 +309,7 @@
 @@ -49,7 +49,7 @@
          var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
          if is_finite(hz) and hz >= 30.:
-             OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
+             OS.set_environment("NOOKEN_APP_HZ",str(clampi(roundi(hz),30,240)))
 -    host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 +    host=0 if nested or OS.has_feature("web") else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
      add_child(stats)
@@ -318,7 +318,7 @@
 --- a/desktop/platform.gd
 +++ b/desktop/platform.gd
 @@ -11,8 +11,9 @@
-     return OS.get_name() == "Windows" and ClassDB.class_exists("PuffinLink")
+     return OS.get_name() == "Windows" and ClassDB.class_exists("NookenLink")
 
  static func wayland() -> bool:
 -    return OS.get_name() == "Linux" or hosted()
@@ -327,7 +327,7 @@
  static func computer_settings() -> bool:
 +    if load("res://offline_sample.gd").omarchy_enabled(): return true
      return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
-         and OS.get_environment("PUFFIN_WSLG") != "1"
+         and OS.get_environment("NOOKEN_WSLG") != "1"
 --- a/desktop/flat_window.gd
 +++ b/desktop/flat_window.gd
 @@ -5,4 +5,5 @@
@@ -339,9 +339,9 @@
 @@ -62,7 +63,8 @@
  var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
  var _glyph: Variant = U.config_color(Appearance.SECTION, "button_icon_color", &"desktop.window_icon")
--var _interaction = ClassDB.instantiate("LandsideWindowInteraction")
+-var _interaction = ClassDB.instantiate("NookenWindowInteraction")
 +# The trial still uses the monitor controls for island input, but has no client frames.
-+var _interaction = null if Platform.trial() else ClassDB.instantiate("LandsideWindowInteraction")
++var _interaction = null if Platform.trial() else ClassDB.instantiate("NookenWindowInteraction")
  var _drag: bool:
 -    get: return _interaction.dragging()
 +    get: return _interaction != null and _interaction.dragging()
@@ -357,8 +357,8 @@
 @@ -86,5 +88,5 @@
  var pending_place := {}
  var _selected := true
--var _frame_motion = ClassDB.instantiate("LandsideWindowMotion")
-+var _frame_motion = null if Platform.trial() else ClassDB.instantiate("LandsideWindowMotion")
+-var _frame_motion = ClassDB.instantiate("NookenWindowMotion")
++var _frame_motion = null if Platform.trial() else ClassDB.instantiate("NookenWindowMotion")
  var _presented := Rect2()
  var _presented_client := Rect2()
 @@ -163,5 +165,5 @@
@@ -434,9 +434,9 @@
      space = manager
      desk = space.desk
      game = desk.app
--    if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
+-    if OS.get_name() == "Linux" and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
 +    if preload("res://offline_sample.gd").omarchy_enabled() or (OS.get_name() == "Linux"
-+        and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
++        and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
          bindings = Bindings.new()
          bindings.setup(game.db)
      Config.watch(space,["input","input.shortcuts"],_reload_config)
@@ -698,7 +698,7 @@
 +    else:
 +        _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
      state = phase if working() else "error"
-     if not working(): problem = L10n.text("Couldn’t start the Landside updater.")
+     if not working(): problem = L10n.text("Couldn’t start the Nooken updater.")
      changed.emit()
 @@ -53,9 +88,15 @@
 

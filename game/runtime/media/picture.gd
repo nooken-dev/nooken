@@ -90,7 +90,7 @@ func _keep_in_view(main: Window) -> void:
 
 
 func new_source() -> void:
-    title = L10n.text("Landside · ") + m.db.title(m.source)
+    title = L10n.text("Nooken · ") + m.db.title(m.source)
     set_frame(m.frame)
     refresh()
 

@@ -1,8 +1,8 @@
 extends "res://qa/ui_test.gd"
 ## Real Island scene, with deterministic scratch saves and repeatable movement.
 ## Visual intervals measure Godot draw callbacks before compositor presentation or scanout.
-## Repeat the Ultra routes with PUFFIN_PERF_CINEMATIC=0 and =1 to isolate the preset.
-## PUFFIN_PERF_FOCUS=0 or =1 controls distance blur independently of Cinematic.
+## Repeat the Ultra routes with NOOKEN_PERF_CINEMATIC=0 and =1 to isolate the preset.
+## NOOKEN_PERF_FOCUS=0 or =1 controls distance blur independently of Cinematic.
 const Config := preload("res://config/game_config.gd")
 const DISPLAY := "preferences.display"
 const CASES := {
@@ -47,12 +47,12 @@ var focus_override := ""
 var vsync_requested := false
 
 func exercise() -> void:
-    var folder := OS.get_environment("PUFFIN_QA_PROFILES")
+    var folder := OS.get_environment("NOOKEN_QA_PROFILES")
     if not folder.is_absolute_path() or DirAccess.dir_exists_absolute(folder.path_join("island")):
-        printerr("Set PUFFIN_QA_PROFILES to a fresh absolute directory.")
+        printerr("Set NOOKEN_QA_PROFILES to a fresh absolute directory.")
         quit(2)
         return
-    var requested := OS.get_environment("PUFFIN_PERF_CASES").split(",", false)
+    var requested := OS.get_environment("NOOKEN_PERF_CASES").split(",", false)
     if requested.is_empty():
         requested = PackedStringArray(CASES.keys()).slice(0, 12)
     for name in requested:
@@ -60,25 +60,25 @@ func exercise() -> void:
             printerr("Unknown performance case: ", name)
             quit(2)
             return
-    cinematic_override = OS.get_environment("PUFFIN_PERF_CINEMATIC")
-    focus_override = OS.get_environment("PUFFIN_PERF_FOCUS")
+    cinematic_override = OS.get_environment("NOOKEN_PERF_CINEMATIC")
+    focus_override = OS.get_environment("NOOKEN_PERF_FOCUS")
     if cinematic_override not in ["", "0", "1"] or focus_override not in ["", "0", "1"]:
-        printerr("Set PUFFIN_PERF_CINEMATIC and PUFFIN_PERF_FOCUS to 0 or 1, or leave them unset.")
+        printerr("Set NOOKEN_PERF_CINEMATIC and NOOKEN_PERF_FOCUS to 0 or 1, or leave them unset.")
         quit(2)
         return
-    var seconds := clampf(float(OS.get_environment("PUFFIN_PERF_SECONDS")), 2., 180.)
-    if not OS.has_environment("PUFFIN_PERF_SECONDS"): seconds = 12.
+    var seconds := clampf(float(OS.get_environment("NOOKEN_PERF_SECONDS")), 2., 180.)
+    if not OS.has_environment("NOOKEN_PERF_SECONDS"): seconds = 12.
     var boot_start := Time.get_ticks_usec()
     await boot(folder.path_join("island"))
     stage = game.stage
     world_rendering = game.get("world_rendering")
     if not world_rendering: world_rendering = game.get("room_rendering")
     game.force_input = true
-    vsync_requested = OS.get_environment("PUFFIN_PERF_VSYNC") == "1"
+    vsync_requested = OS.get_environment("NOOKEN_PERF_VSYNC") == "1"
     game.set_vsync(vsync_requested)
     viewport = root.get_viewport_rid()
     var visual := DisplayServer.get_name() != "headless"
-    var dimensions := OS.get_environment("PUFFIN_PERF_EXPECT_SIZE").split("x")
+    var dimensions := OS.get_environment("NOOKEN_PERF_EXPECT_SIZE").split("x")
     if visual and dimensions.size() == 2:
         var expected := Vector2i(int(dimensions[0]), int(dimensions[1]))
         check(root.size == expected, "Mapped benchmark window is %s" % expected)
@@ -94,7 +94,7 @@ func exercise() -> void:
         "frame_source": "post_draw" if visual else "process_frame",
         "display": DisplayServer.get_name(), "boot_ms": (Time.get_ticks_usec() - boot_start) * .001,
     }))
-    var gate := OS.get_environment("PUFFIN_PERF_GATE")
+    var gate := OS.get_environment("NOOKEN_PERF_GATE")
     if not gate.is_empty():
         check(gate.is_absolute_path(), "Benchmark start gate is an absolute path")
         print("PERF_WAITING")
@@ -160,7 +160,7 @@ func _add_crew() -> void:
     check(game.modules.crew.workers.size() == agents.size(), "Bind %d structured agent sessions" % agents.size())
 
 func _browser() -> bool:
-    var url := OS.get_environment("PUFFIN_PERF_BROWSER_URL")
+    var url := OS.get_environment("NOOKEN_PERF_BROWSER_URL")
     if not url.begins_with("http://127.0.0.1:"):
         check(false, "Hosted benchmark requires a loopback browser fixture")
         return false
@@ -269,7 +269,7 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     updates.clear()
     gpu.clear()
     render_cpu.clear()
-    var profile := OS.get_environment("PUFFIN_PERF_SCRIPTS") == "1"
+    var profile := OS.get_environment("NOOKEN_PERF_SCRIPTS") == "1"
     if profile: EngineDebugger.profiler_enable("scripts", true)
     if visual:
         if idle_view: RenderingServer.frame_pre_draw.connect(_draw_viewport)

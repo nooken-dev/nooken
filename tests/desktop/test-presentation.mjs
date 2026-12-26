@@ -14,20 +14,20 @@ const keys = process.argv.includes('--keys')
 const interrupt = process.argv.includes('--interrupt')
 const run = browser ? withBrowserFixture : qt ? withQtFixture : withFixture
 if (keys) {
-  assert.match(process.env.CHILD_LAB_NAME ?? '', /^PuffinLab[a-f0-9]{32}$/)
-  assert.ok(process.env.PUFFIN_QA_TEST_EXE, 'Start the isolated Rust focus launcher')
+  assert.match(process.env.CHILD_LAB_NAME ?? '', /^NookenLab[a-f0-9]{32}$/)
+  assert.ok(process.env.NOOKEN_QA_TEST_EXE, 'Start the isolated Rust focus launcher')
 }
 await run(async ({ env, initial, command }) => {
   const args = keys
     ? ['t3::presentation_test::keyboard']
     : ['test', '--offline', '--locked', '--manifest-path', 'platform/bridge/Cargo.toml', '--lib',
        't3::presentation_test::paint', '--']
-  const child = spawn(keys ? process.env.PUFFIN_QA_TEST_EXE : 'cargo', [...args, '--ignored', '--exact', '--nocapture'], {
+  const child = spawn(keys ? process.env.NOOKEN_QA_TEST_EXE : 'cargo', [...args, '--ignored', '--exact', '--nocapture'], {
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     env: {
       ...process.env, ...env,
-      ...(process.argv.includes('--offscreen') ? { PUFFIN_QA_OFFSCREEN: '1' } : {}),
-      ...(interrupt ? { PUFFIN_QA_PARENT_EXIT: '1' } : {})
+      ...(process.argv.includes('--offscreen') ? { NOOKEN_QA_OFFSCREEN: '1' } : {}),
+      ...(interrupt ? { NOOKEN_QA_PARENT_EXIT: '1' } : {})
     },
     windowsHide: true, stdio: ['ignore','pipe','inherit']
   })

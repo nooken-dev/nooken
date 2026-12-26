@@ -1,10 +1,10 @@
-# Landside
+# Nooken
 
-<img src="game/assets/art/landside-mark.png" width="112" height="112" alt="">
+<img src="game/assets/art/nooken-logo.svg" width="156" height="156" alt="">
 
-Landside is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
+Nooken is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
 
-![Landside in daylight](docs/ui-preview/assets/bay-day.webp)
+![Nooken in daylight](docs/ui-preview/assets/bay-day.webp)
 
 ## Repository layout
 
@@ -22,7 +22,7 @@ Build the site and its Mac, Windows and Web trials with the [website guide](docs
 
 ## Play on Linux
 
-Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Landside with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
+Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Nooken with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
 
 Press **Ctrl + Alt + A** for **All apps** or **F8** on the island for the window picker. Launch installed Linux applications such as **T3 Code**, **Firefox** and **Google Chrome**. Click a window to work at full resolution and press **Ctrl + F8** to switch apps. **F9** on the island or **Super + F9** in an app shows live performance.
 
@@ -40,7 +40,7 @@ The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the
 
 On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-game). For [fullscreen app work](docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600), use **F11** on the island, then **Super + F** on a window and **Super + P** for Focus.
 
-**Develop on Windows with Linux apps** · Launch **Landside** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers WSLg graphics and high-refresh setup. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
+**Develop on Windows with Linux apps** · Launch **Nooken** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers WSLg graphics and high-refresh setup. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 
 ## Agents on the island
 
@@ -70,17 +70,17 @@ The `ui-*.toml` fragments separate light, dark, shared, badge, and widget colors
 
 Define reusable colors by their purpose under `[ui.colors]`. A role can use a reference such as `paper = "$dialog_surface"` or an explicit hex value such as `paper = "#fff9e9"`. Use `[ui.colors.light]` or `[ui.colors.dark]` to override a variable for one appearance. Saving a variable repaints its roles already on screen. [ui-colors.toml](game/config.d/ui-colors.toml)
 
-For a machine or agent session, use `game/game.local.toml` or point `PUFFIN_GAME_CONFIG` at an absolute TOML path. The local patch applies last. You can also split local settings into `*.local.toml` fragments in `config.d`. Packaged builds merge their bundled settings first, then look for `game.toml`, `config.d`, and a local patch beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
+For a machine or agent session, use `game/game.local.toml` or point `NOOKEN_GAME_CONFIG` at an absolute TOML path. The local patch applies last. You can also split local settings into `*.local.toml` fragments in `config.d`. Packaged builds merge their bundled settings first, then look for `game.toml`, `config.d`, and a local patch beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
 
 ## Play on Windows
 
-Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It starts `dist/Landside.exe` or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL.
+Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It starts `dist/Nooken.exe` or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL.
 
 **To try real Windows apps on 3D monitors**, launch [scripts/launch/windows/Desktop.cmd](scripts/launch/windows/Desktop.cmd). See [controls and capture limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
 The regular build uses Windows x64 and Vulkan. PDFs open in the system’s default PDF app. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
 
-Landside remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\Landside.exe -- --reset-windows` from this folder.
+Nooken remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\Nooken.exe -- --reset-windows` from this folder.
 
 ## Try a project
 
@@ -97,7 +97,7 @@ Landside remembers the island window and the two picture-in-picture players sepa
 | Click or E · right click or F | Use a prop or inspect its other actions |
 | Drag an item · R · Esc | Move a [portable item](docs/IslandGuide.md#drag-a-file), rotate it or cancel the move. Ctrl + Z / Y undoes or redoes a move. |
 | F1 · Esc | Open the guide or go back. Esc on the island opens Settings with empty hands. |
-| H | Check [Landside Watch](docs/IslandGuide.md#landside-watch) and wear it to show CPU, memory and free disk space |
+| H | Check [Nooken Watch](docs/IslandGuide.md#nooken-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–0 · X | Open Pockets, hold a quick item or place it |
 | Ctrl + Alt + K | The [Launcher](docs/Corners.md#quick-find) searches across projects. It also works inside hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
@@ -149,7 +149,7 @@ node tests/run-windows.mjs --compact
 - **--check** adds Rust tests, formatting, Clippy and native integration suites. Add **--compact** to test at 1000 × 654. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
 - **tests/run-windows.mjs** uses disposable profiles. **--compact** selects 1000 × 654. Logs and JSON reports are in `target/godot/checks`. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in agent sessions and physical device commands.
 - **node scripts/tour/record.mjs** records the [guided walkthrough](scripts/tour/README.md) with in-engine audio and a disposable character, project and island.
-- A packaged self-check is available by running `dist\Landside.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
+- A packaged self-check is available by running `dist\Nooken.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 
 The game and UI live under [island](game/). [bridge](platform/bridge/) contains native services for persistence, desktop windows, playback, coding and hardware. [backup](platform/windows/backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
 

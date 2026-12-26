@@ -3,7 +3,7 @@ extends "res://qa/ui_test.gd"
 ## Capture reference frames only in a separate --fixed-fps 48 --record-gust run.
 
 func exercise():
-    var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
+    var folder := OS.get_environment("NOOKEN_WORKSPACE_QA")
     if not OS.is_debug_build() or not folder.is_absolute_path() or not folder.get_file().begins_with("workspace.") or DirAccess.dir_exists_absolute(folder.path_join("island")):
         quit(2)
         return

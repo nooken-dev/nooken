@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 
-LABEL = "Landside Camera"
+LABELS = ("Nooken Camera", "Landside Camera", "Puffin Bay Camera")
 WIDTH, HEIGHT, FPS = 1280, 720, 30
 MAX_FRAME = WIDTH * HEIGHT * 4
 
@@ -29,7 +29,7 @@ USAGE_EVENT = 0x10E00001
 
 def device():
     for node in Path("/sys/class/video4linux").glob("video*"):
-        if (node / "name").read_text().strip() == LABEL:
+        if (node / "name").read_text().strip() in LABELS:
             return Path("/dev") / node.name
     return None
 
@@ -146,7 +146,7 @@ def main():
     opts = parser.parse_args()
     node = device()
     if not node:
-        raise RuntimeError("Landside Camera not found. Check the WSL loopback module.")
+        raise RuntimeError("Nooken Camera not found. Check the WSL loopback module.")
     ffmpeg = shutil.which("ffmpeg.exe")
     if not ffmpeg:
         raise RuntimeError("Install FFmpeg on Windows and add it to the WSL path")
@@ -160,4 +160,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        sys.exit(f"Landside Camera: {exc}")
+        sys.exit(f"Nooken Camera: {exc}")

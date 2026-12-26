@@ -24,7 +24,7 @@ func setup(viewport: Viewport) -> void:
     if DisplayServer.get_name() == "headless": return
     _viewport = viewport.get_viewport_rid()
     _update_mode = RenderingServer.viewport_get_update_mode(_viewport)
-    _wayland_callbacks = DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_WAYLAND_NATIVE_FIFO") != "1"
+    _wayland_callbacks = DisplayServer.get_name() == "Wayland" and OS.get_environment("NOOKEN_WAYLAND_NATIVE_FIFO") != "1"
     RenderingServer.frame_pre_draw.connect(_count_draw)
     configure()
 

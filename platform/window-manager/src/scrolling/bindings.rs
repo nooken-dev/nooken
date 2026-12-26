@@ -12,7 +12,7 @@ use super::pan::{Action, Button};
 /// A strip retains layout state independently of the viewport's in-progress animation.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-pub(crate) struct LandsideScrolling {
+pub(crate) struct NookenScrolling {
     /// Workspace-local model and most recent projection.
     pub(crate) strip: Scrolling,
 }
@@ -38,7 +38,7 @@ impl Action {
 }
 
 #[godot_api]
-impl LandsideScrolling {
+impl NookenScrolling {
     /// Export columns in left-to-right order and stacked windows in top-to-bottom order.
     #[func]
     fn columns(&self) -> Array<VarDictionary> {

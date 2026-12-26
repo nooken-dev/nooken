@@ -2,16 +2,16 @@ extends RefCounted
 ## Only loaded by the opt-in WSL view. Keep Linux paths in the Linux save,
 ## translating directory fields only at the Windows file API boundary.
 const Platform := preload("res://desktop/platform.gd")
-var link = ClassDB.instantiate("PuffinLink")
-var share := "//wsl.localhost/" + OS.get_environment("PUFFIN_DISTRO")
-const LOST := '{"error":"Lost the Landside Linux connection. Reopen the island."}'
+var link = ClassDB.instantiate("NookenLink")
+var share := "//wsl.localhost/" + OS.get_environment("NOOKEN_DISTRO")
+const LOST := '{"error":"Lost the Nooken Linux connection. Reopen the island."}'
 
 const INVALID_PATH := '{"error":"Choose a local drive or a folder in this Linux distribution."}'
 
 func _linux(path: String) -> String:
     path = path.replace("\\","/")
     if path.begins_with("//"):
-        for prefix in [share+"/", "//wsl$/"+OS.get_environment("PUFFIN_DISTRO")+"/"]:
+        for prefix in [share+"/", "//wsl$/"+OS.get_environment("NOOKEN_DISTRO")+"/"]:
             if path.to_lower().begins_with(prefix.to_lower()):
                 return path.substr(prefix.length()-1)
         # Never let another share turn into a root-relative Linux path.
@@ -30,10 +30,10 @@ func _text(method: String, args: Array = []) -> String:
 func configure(directory: String) -> String:
     var path := _linux(directory)
     if not path.begins_with("/") or path.begins_with("//") or path.begins_with("/mnt/"):
-        return '{"error":"Use the Landside Linux launcher and a Linux save path."}'
-    if OS.get_environment("PUFFIN_APP_HZ").is_empty():
+        return '{"error":"Use the Nooken Linux launcher and a Linux save path."}'
+    if OS.get_environment("NOOKEN_APP_HZ").is_empty():
         var hz := roundi(DisplayServer.screen_get_refresh_rate())
-        OS.set_environment("PUFFIN_APP_HZ",str(hz if hz >= 30 else 60))
+        OS.set_environment("NOOKEN_APP_HZ",str(hz if hz >= 30 else 60))
     return _text("configure",[path])
 
 func setup_info() -> String:

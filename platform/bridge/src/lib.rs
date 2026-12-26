@@ -1,8 +1,8 @@
-//! Native services shared by Landside.
+//! Native services shared by Nooken.
 
 // Link the window manager's GodotClass registrations into every native bridge.
 #[cfg(feature = "godot")]
-use landside_window_manager as _;
+use nooken_window_manager as _;
 
 #[cfg(not(feature = "godot"))]
 mod bookmarks;

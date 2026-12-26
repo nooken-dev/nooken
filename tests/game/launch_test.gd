@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 
 func _exercise() -> void:
-    var profile := OS.get_environment("PUFFIN_QA_PROFILES")
+    var profile := OS.get_environment("NOOKEN_QA_PROFILES")
     if DisplayServer.get_name()=="headless" or not profile.is_absolute_path() \
             or OS.get_data_dir()!=profile.path_join("data"):
         printerr("Use an isolated graphical profile with XDG_DATA_HOME set to its data directory")
@@ -31,6 +31,10 @@ func _exercise() -> void:
                 var status := current_scene.find_child("LoadingStage",true,false) as Label
                 _check(status and status.get_theme_font_size("font_size") == Metrics.px(Metrics.SMALL),
                     "The stock loading message matches compact action text")
+                var logo := current_scene.find_child("LaunchLogo",true,false) as TextureRect
+                _check(logo and logo.accessibility_name == "Nooken"
+                    and logo.texture.resource_path == "res://assets/art/nooken-logo-white.svg",
+                    "Startup shows the Nooken logo")
             if "--capture-launch" in OS.get_cmdline_user_args():
                 await RenderingServer.frame_post_draw
                 root.get_texture().get_image().save_png(profile.path_join("launch.png"))

@@ -9,9 +9,14 @@ const family=type=>Object.entries(metrics).filter(([,m])=>m[0].startsWith(type+'
 const role=(key,mode)=>activeInterface()?.colors[mode]?.[key]??activeInterface()?.colors.shared?.[key]??
   stock(`ui.palette.${mode}.${key}`)??stock('ui.palette.shared.'+key)
 function resolve(raw,mode){
-  if(typeof raw!=='string'||!raw.startsWith('$'))return raw
-  const key=raw.slice(1)
-  return stock(`ui.colors.${mode}.${key}`)??stock('ui.colors.'+key)
+  const seen=new Set()
+  while(typeof raw==='string'&&raw.startsWith('$')&&!seen.has(raw)){
+    seen.add(raw)
+    const key=raw.slice(1)
+    const accent=gameData.settingChoices.accent.ids[values.accent]
+    raw=stock(`ui.colors.${mode}.${key}`)??stock(`ui.colors.${accent}.${key}`)??stock('ui.colors.'+key)
+  }
+  return raw
 }
 const dot=value=>/^#[\da-f]{6}([\da-f]{2})?$/i.test(value)?chipColor(value):''
 const paintValue=value=>`<span class="paint-value">${dot(value)}${esc(value??'—')}</span>`
@@ -44,15 +49,16 @@ function materials(){
     ['ink','Ink'],['soft','Secondary text'],['sea','Headings & On'],['active','Selection'],['active-outline','Selected outline'],
     ['active-ink','Selected ink'],['button-face','Button face'],['button-lip','Button bevel'],['ring','Focus'],['red','Error text'],
     ['cancel-fill','Cancel fill'],['danger-fill','Danger fill'],['control-outline','Control outline'],['quiet-outline','Managed outline'],
-    ['hover-fill','Hover'],['fold-press','Accordion press'],['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
+    ['hover-fill','Hover'],['hud-shortcut-hover','HUD hover'],['hud-shortcut-pressed','HUD press'],['fold-press','Accordion press'],
+    ['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
   return actions(to('guide-composition','Screen patterns','tiled','primary'),to('kitchen','Kitchen sink','build'),find('Variables'),to('guide-plugins','Try a theme','paint'))+
     text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
       `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
     inspector()+
     text('Paint roles','Switch appearance to see the same roles in the other theme. Use paper behind a dialog and white for raised surfaces.',
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
-    text('Interactive controls','Pair button_face with control_outline and button_lip. A selection uses active_ink and a check mark. Keep keyboard focus visible after a selection. Give status tags a label and symbol.',
-      actions(to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
+    text('Interactive controls','Pair button_face with control_outline and button_lip. HUD buttons darken in Light and lighten in Dark on hover, with a stronger shade change on press. A selection uses the chosen accent, active_ink and a check mark. Keep the keyboard focus outline visible.',
+      actions(to('appearance','Accent color','paint'),to('devices','Try Devices','desktop'),to('config','Stock settings','list')))
 }
 
 // Both pages share a grid cell. The taller one reserves the height and the
@@ -175,16 +181,16 @@ function navigation(){
       actions(to('islands','Open Travel','location')))+
     text('Physical displays','Open Displays from Display & graphics. In a dedicated session, drag a monitor next to another and release to snap its edge into place. Use Tab to reach the display picker, placement arrows and coordinate fields. Apply positions saves the layout. Escape cancels a drag or returns to Display & graphics. If the current display disconnects or reports that it powered off, the island moves to an available display.',
       actions(act('Two displays','displaySample:2','desktop'),act('One display','displaySample:1','laptop')))+
-    text('Extra display workspaces','Each display draws its island view, dock, Launcher and app windows together. Use + to open the Launcher and the workspace buttons to switch workspaces. Drag a title bar or top border across displays to move the running app with its Landside frame. On an extra display, hold Super and drag with the left button to move or snap the window, or with the right button to resize it. Super + Left and Super + Right follow the local dock order. Super + Tab and Super + scroll cycle through occupied workspaces on that display. Use Move here or Super + Ctrl + Shift + an arrow key to move the focused app. If a display disconnects, its apps return to the game display.',
+    text('Extra display workspaces','Each display draws its island view, dock, Launcher and app windows together. Use + to open the Launcher and the workspace buttons to switch workspaces. Drag a title bar or top border across displays to move the running app with its Nooken frame. On an extra display, hold Super and drag with the left button to move or snap the window, or with the right button to resize it. Super + Left and Super + Right follow the local dock order. Super + Tab and Super + scroll cycle through occupied workspaces on that display. Use Move here or Super + Ctrl + Shift + an arrow key to move the focused app. If a display disconnects, its apps return to the game display.',
       actions(to('desktop','Try the game window frame','window'),to('dock_settings','Dock appearance','grid'),to('displays','Secondary display view','desktop')))+
     text('Live island camera','Extra displays start with a live view of the island. Right-drag to look, middle-drag to pan and scroll to fly. Each display saves its angle. Select Play here to glide toward the character and take control. The previous display returns to its own saved view. Island wallpaper and Solid color use the same game dock and launcher.')+
-    text('Distance blur on NVK','On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality. Landside pauses the effect in desktop mode so the island colors stay stable, including when a display disconnects.')+
+    text('Distance blur on NVK','On NVK Wayland, Distance blur is available in Full screen at High or Ultra quality. Nooken pauses the effect in desktop mode so the island colors stay stable, including when a display disconnects.')+
     text('High on integrated graphics','On Linux Forward+ integrated GPUs, High uses per-pixel lighting, two soft shadow cascades, and fewer 3D pixels. Distance blur is available at Ultra. The HUD and apps use the display’s full resolution.')+
-    text('Item actions','Right-click an island object or point at it and press F to open its actions in a centered window. Tab moves between actions and Esc closes the window. On the Linux desktop, click a file or press E to open its default app inside Landside.',
+    text('Item actions','Right-click an island object or point at it and press F to open its actions in a centered window. Tab moves between actions and Esc closes the window. On the Linux desktop, click a file or press E to open its default app inside Nooken.',
       actions(act('Try item details','item:trunk','cube'),act('Try file details','item:floor_notes','file')))+
     text('Web compasses','Paste a web address to save a compass. The site icon is printed around the globe and appears in Item details. The stock globe appears while artwork is unavailable. Research board cards show the site icon for a web reference or a pinned compass.',
       actions(act('Try a web compass','previewCompass','browser'),act('Try pinned links','previewLinkBoard','pin')))+
-    text('Computer desktops','Click a computer or sit in front of it to open its menu. Resume windows is at the top when the computer has open or saved windows. Apps keep running when you return to the island. After restarting Landside, Resume windows reopens the saved windows on that computer. Use All apps to find another app.',
+    text('Computer desktops','Click a computer or sit in front of it to open its menu. Resume windows is at the top when the computer has open or saved windows. Apps keep running when you return to the island. After restarting Nooken, Resume windows reopens the saved windows on that computer. Use All apps to find another app.',
       actions(to('computer','Open a computer','desktop'),act('Sit at a computer','computerSeat','laptop'),act('Choose a copy destination','computerTransfer','copy')))+
     text('Conference TV','Click the TV, choose Share screen, then select an open app window. Esc returns to the island. Open the TV again to stop sharing.',
       actions(act('Open Conference TV','conferenceTvExample:windows','desktop'),act('Empty window list','conferenceTvExample:empty','window')))+
@@ -203,7 +209,7 @@ function navigation(){
     text('First launch on Linux','Start a temporary trial or install the portable player to keep your saves and register a Fedora or CachyOS sign-in session with administrator approval. The tour opens after the island loads. Walk with WASD or arrow keys, turn with Q and R, and zoom with + and − or two-finger scrolling. Skipping the tour opens agent setup. Plugins are optional. The count includes choices below the visible rows. Scroll or press Tab to review them, then choose Enter island to reach the furnished village with a USB drive in the first pocket slot and your welcome items in Pockets.',
       actions(to('install_choice','First launch','play'),to('tutorial','Island tutorial','help'),to('tour_plugins','Choose plugins','group'),to('desktop_setup','Linux desktop setup','power')))+
     text('Linux lock screen','Choose a locker in Computer settings → Power. Enter your Linux account password to unlock. The game fades its audio and pauses until you return.',
-      actions(act('Preview Landside lock screen','previewPuffinLock','lock')))+
+      actions(act('Preview Nooken lock screen','previewNookenLock','lock')))+
     text('Settings backups','Create a sample backup while the island is open, or try the import and restore confirmation.',
       actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:empty','folder')))+
     text('Game updates','System shows the game version and the running build revision. Restart stays behind a confirmation.',
@@ -228,7 +234,7 @@ commands.guideExpand=()=>{
   if(!showAll)$('#guide-symbols').scrollIntoView({block:'start'})
 }
 function symbolsAndLists(){
-  return text('Ink symbols','Use U.glyph for a named line symbol. The game and preview share the same 24-unit Landside paths. Keep the full hit area and give icon actions an accessible name.')+
+  return text('Ink symbols','Use U.glyph for a named line symbol. The game and preview share the same 24-unit Nooken paths. Keep the full hit area and give icon actions an accessible name.')+
     card('',search('Find a symbol','guide-symbols',symbolQuery),`<div id="guide-symbols">${symbolGrid()}</div>`)+
     text('App badges','Resolve illustrated badges with U.badge_texture. Use U.bind_icon to sample badges and line symbols in a shortcut, and keep their proportions.',
       art(['bag','board','browser','settings','watch']))+
@@ -377,13 +383,13 @@ function pluginGuide(){
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
       to('settings','Settings','settings'),to('hud','Island HUD','island')))+
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
-  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Landside blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',
+  return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Nooken blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
-    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Landside restores your saved character when its package is enabled again.',
+    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Nooken restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
     text('Hermes Agent','The plugin starts Hermes in the background. Hermes shares the other island agents’ walk, work poses, and status bubbles. Each delegated subagent appears and leaves with the same spell. Hermes walks over for setup or a reply and can signal you beside an open app. Click her or press E when Set up Hermes or Respond to Hermes appears to open the official Hermes Webapp in the hosted browser.',
       actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
-    text('Shared Objects','Ask an agent to import a 3D piece or collection through Landside MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
+    text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
     text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI also supplies fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+

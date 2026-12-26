@@ -12,7 +12,7 @@ var tree: SplitTree
 var strip: Scroll
 var _trees := {}
 var _strips := {}
-var _policy = ClassDB.instantiate(&"LandsideTiles")
+var _policy = ClassDB.instantiate(&"NookenTiles")
 var frames := {}
 var _bars: Array[Dictionary] = []
 var _controls: Array[Control] = []
@@ -23,7 +23,7 @@ func setup(manager) -> void:
 
 
 static func saved_mode(data: Dictionary, fallback := "dwindle") -> String:
-    return ClassDB.class_call_static(&"LandsideTiles", &"saved_mode", data, fallback)
+    return ClassDB.class_call_static(&"NookenTiles", &"saved_mode", data, fallback)
 
 
 func select(owner: String, ratio: float) -> void:

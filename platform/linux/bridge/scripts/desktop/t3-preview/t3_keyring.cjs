@@ -30,7 +30,7 @@ function nativeStore(storage, timeoutMs = 2500) {
   async function verify() {
     if (!nativeBackends.has(storage.getSelectedStorageBackend())) return false
     if (!(await storage.isAsyncEncryptionAvailable())) return false
-    const probe = await storage.encryptStringAsync('Puffin Bay keyring check')
+    const probe = await storage.encryptStringAsync('Nooken keyring check')
     return protectedBytes(probe)
   }
 

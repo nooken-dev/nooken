@@ -65,19 +65,19 @@ for method, response in [
             work = Path(directory)
             launcher = str(SOURCE.parents[1] / "mcp/launch.sh")
             codex = setup.chat_args("codex", work)
-            self.assertIn('mcp_servers.puffin_lesson.command="/bin/bash"', codex)
-            self.assertIn("mcp_servers.puffin_lesson.args=" + json.dumps([launcher]), codex)
+            self.assertIn('mcp_servers.nooken_lesson.command="/bin/bash"', codex)
+            self.assertIn("mcp_servers.nooken_lesson.args=" + json.dumps([launcher]), codex)
             claude = setup.chat_args("claude", work)
-            self.assertEqual(json.loads(claude[1])["mcpServers"]["puffin_lesson"]["args"], [launcher])
+            self.assertEqual(json.loads(claude[1])["mcpServers"]["nooken_lesson"]["args"], [launcher])
             self.assertEqual(setup.chat_args("opencode", work), ["--standalone"])
             open_code = json.loads((work / "opencode.json").read_text())
-            self.assertEqual(open_code["mcp"]["servers"]["puffin_lesson"]["command"], ["/bin/bash", launcher])
+            self.assertEqual(open_code["mcp"]["servers"]["nooken_lesson"]["command"], ["/bin/bash", launcher])
             copilot = setup.chat_args("copilot", work)
-            self.assertEqual(json.loads(copilot[0].split("=", 1)[1])["mcpServers"]["puffin_lesson"]["args"], [launcher])
+            self.assertEqual(json.loads(copilot[0].split("=", 1)[1])["mcpServers"]["nooken_lesson"]["args"], [launcher])
             for provider, path in [("gemini", ".gemini/settings.json"), ("cursor", ".cursor/mcp.json")]:
                 self.assertEqual(setup.chat_args(provider, work), [])
                 settings = json.loads((work / path).read_text())
-                self.assertEqual(settings["mcpServers"]["puffin_lesson"]["args"], [launcher])
+                self.assertEqual(settings["mcpServers"]["nooken_lesson"]["args"], [launcher])
 
     def test_t3_uses_the_desktop_installer_and_waits_for_a_chat_connection(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(setup, "report") as report:

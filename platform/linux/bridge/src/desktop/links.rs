@@ -53,8 +53,8 @@ impl Inbox {
         }
 
         for (key, saved) in [
-            ("XDG_CONFIG_HOME", "PUFFIN_ASSOCIATIONS_XDG_CONFIG_HOME"),
-            ("XDG_DATA_HOME", "PUFFIN_ASSOCIATIONS_XDG_DATA_HOME"),
+            ("XDG_CONFIG_HOME", "NOOKEN_ASSOCIATIONS_XDG_CONFIG_HOME"),
+            ("XDG_DATA_HOME", "NOOKEN_ASSOCIATIONS_XDG_DATA_HOME"),
         ] {
             command.env(saved, std::env::var_os(key).unwrap_or_default());
         }
@@ -68,8 +68,8 @@ impl Inbox {
             .env("BROWSER", &launcher)
             .env("GIO_LAUNCH_DESKTOP", directory.path().join("gio-launch-desktop"))
             .env("CHROME_USER_DATA_DIR", directory.path().join("chrome"))
-            .env("PUFFIN_APP_LAUNCH_DIR", directory.path())
-            .env("PUFFIN_WEB_LINK_SOCKET", &address);
+            .env("NOOKEN_APP_LAUNCH_DIR", directory.path())
+            .env("NOOKEN_WEB_LINK_SOCKET", &address);
 
         Ok(Self {
             socket,
@@ -114,7 +114,7 @@ mod tests {
         let inbox = Inbox::install(&mut app, &runtime.path().join("wayland")).unwrap();
         let address = app
             .get_envs()
-            .find(|(key, _)| *key == "PUFFIN_WEB_LINK_SOCKET")
+            .find(|(key, _)| *key == "NOOKEN_WEB_LINK_SOCKET")
             .unwrap()
             .1
             .unwrap()

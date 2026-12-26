@@ -33,12 +33,25 @@ class PlayerUpdateTest(unittest.TestCase):
     def release(self, commit):
         folder = self.root / "releases" / commit
         mcp = folder / "platform/linux/mcp"
-        skill = mcp / "skills/puffin-bay"
+        skill = mcp / "skills/nooken"
         skill.mkdir(parents=True)
         (folder / ".revision").write_text(commit)
         (skill / "SKILL.md").write_text(commit)
         (mcp / "launch.sh").write_text(commit)
         return folder
+
+    def test_rollback_translates_the_environment_for_older_launchers(self):
+        release = self.release(OLD)
+        launcher = release / "scripts/launch/linux.sh"
+        launcher.parent.mkdir(parents=True)
+        env = {"NOOKEN_PLAYER_BUILD": str(release / "build"), "NOOKEN_EXTERNAL_PLUGINS": "office"}
+        old_prefix = "puffin".upper() + "_"
+        launcher.write_text(f'echo "${old_prefix}PLAYER_BUILD"\n')
+        translated = player.launcher_env(launcher, env)
+        self.assertEqual(translated[old_prefix + "PLAYER_BUILD"], env["NOOKEN_PLAYER_BUILD"])
+        self.assertEqual(translated[old_prefix + "EXTERNAL_PLUGINS"], "office")
+        launcher.write_text('echo "$NOOKEN_PLAYER_BUILD"\n')
+        self.assertEqual(player.launcher_env(launcher, env), env)
 
     def test_zip_requires_the_published_sha256(self):
         data = b"one specific archive"
@@ -108,8 +121,8 @@ class PlayerUpdateTest(unittest.TestCase):
         player.install_agent_links(old)
         player.set_selected("current", old)
         cmd = self.home / ".local/bin/puffin-bay-mcp"
-        branded = self.home / ".local/bin/landside-mcp"
-        skill = self.home / ".agents/skills/puffin-bay/SKILL.md"
+        branded = self.home / ".local/bin/nooken-mcp"
+        skill = self.home / ".agents/skills/nooken/SKILL.md"
         self.assertEqual(cmd.read_text(), OLD)
         self.assertEqual(branded.read_text(), OLD)
         self.assertEqual(skill.read_text(), OLD)
@@ -128,15 +141,15 @@ class PlayerUpdateTest(unittest.TestCase):
         command = self.home / ".local/bin/puffin-bay-mcp"
         command.parent.mkdir(parents=True)
         command.symlink_to(old_mcp / "launch.sh")
-        skill = self.home / ".agents/skills/puffin-bay"
+        skill = self.home / ".agents/skills/nooken"
         skill.parent.mkdir(parents=True)
-        skill.symlink_to(old_mcp / "skills/puffin-bay")
-        custom = self.home / ".codex/skills/puffin-bay"
+        skill.symlink_to(old_mcp / "skills/nooken")
+        custom = self.home / ".codex/skills/nooken"
         custom.parent.mkdir(parents=True)
         custom.symlink_to(self.home / "personal-skill")
         player.install_agent_links(new)
         self.assertEqual(command.resolve(), new / "platform/linux/mcp/launch.sh")
-        self.assertEqual(skill.resolve(), new / "platform/linux/mcp/skills/puffin-bay")
+        self.assertEqual(skill.resolve(), new / "platform/linux/mcp/skills/nooken")
         self.assertEqual(custom.readlink(), self.home / "personal-skill")
 
 

@@ -1,5 +1,5 @@
 [package]
-name = "landside-window-preview"
+name = "nooken-window-preview"
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.94"

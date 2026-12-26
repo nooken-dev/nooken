@@ -1,4 +1,4 @@
-# Landside window manager
+# Nooken window manager
 
 The same Rust crate runs inside the [Linux bridge](../linux/bridge/), [native Windows and macOS bridge](../bridge/) and [Windows presenter](../linux/presenter/). The player loads one extension. The offline interactive guide links the same source through the [web manifest](web/Cargo.toml).
 
@@ -34,11 +34,11 @@ A slot is valid only inside its live session. The window token distinguishes two
 
 ## References
 
-The [Hyprland Dwindle implementation](https://github.com/hyprwm/Hyprland/blob/27833b41fc76b837337a961d79a34126ba19267d/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp) informed the persistent split tree. Landside retains hidden branches for the next reveal. Hyprland's [damage tracking](https://github.com/hyprwm/Hyprland/blob/27833b41fc76b837337a961d79a34126ba19267d/src/output/DamageRing.cpp) is useful when reviewing differences between a changed surface and a new output buffer.
+The [Hyprland Dwindle implementation](https://github.com/hyprwm/Hyprland/blob/27833b41fc76b837337a961d79a34126ba19267d/src/layout/algorithm/tiled/dwindle/DwindleAlgorithm.cpp) informed the persistent split tree. Nooken retains hidden branches for the next reveal. Hyprland's [damage tracking](https://github.com/hyprwm/Hyprland/blob/27833b41fc76b837337a961d79a34126ba19267d/src/output/DamageRing.cpp) is useful when reviewing differences between a changed surface and a new output buffer.
 
-The [niri scrolling layout](https://github.com/niri-wm/niri/blob/7ad955d730e45ebe9eb1401e8101018522630cbb/src/layout/scrolling.rs) and [animation implementation](https://github.com/niri-wm/niri/blob/7ad955d730e45ebe9eb1401e8101018522630cbb/src/animation/mod.rs) informed the separation of column geometry, view offset and presentation time. Landside keeps independent widths per column and uses bounded cubic interpolation for window edges.
+The [niri scrolling layout](https://github.com/niri-wm/niri/blob/7ad955d730e45ebe9eb1401e8101018522630cbb/src/layout/scrolling.rs) and [animation implementation](https://github.com/niri-wm/niri/blob/7ad955d730e45ebe9eb1401e8101018522630cbb/src/animation/mod.rs) informed the separation of column geometry, view offset and presentation time. Nooken keeps independent widths per column and uses bounded cubic interpolation for window edges.
 
-Smithay's [Anvil](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12/anvil) and [Smallvil](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12/smallvil) demonstrate protocol and renderer integration. Landside runs private nested displays and publishes frames to the existing game renderer.
+Smithay's [Anvil](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12/anvil) and [Smallvil](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12/smallvil) demonstrate protocol and renderer integration. Nooken runs private nested displays and publishes frames to the existing game renderer.
 
 ## Verification
 

@@ -447,7 +447,7 @@ fn full_consumers_are_bounded_and_timeout_without_blocking_other_requests() {
 
 #[test]
 fn broken_paste_pipes_preserve_the_host_signal_mask_and_pending_signal() {
-    const PROBE: &str = "LANDSIDE_CLIPBOARD_SIGPIPE_PROBE";
+    const PROBE: &str = "NOOKEN_CLIPBOARD_SIGPIPE_PROBE";
     if std::env::var_os(PROBE).is_none() {
         // Rust's test runner ignores SIGPIPE. Only the isolated subprocess uses the host default.
         let output = std::process::Command::new(std::env::current_exe().unwrap())

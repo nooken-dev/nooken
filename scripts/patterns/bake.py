@@ -1,4 +1,4 @@
-"""Bake three original, one-draw-call frames for Landside textile designs.
+"""Bake three original, one-draw-call frames for Nooken textile designs.
 
 Examples (Blender 5.2): blender -b --factory-startup --disable-autoexec
     --python scripts/patterns/bake.py -- --scratch studio_sign

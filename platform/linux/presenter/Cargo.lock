@@ -117,7 +117,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "landside-window-manager"
+name = "nooken-window-manager"
 version = "1.0.0"
 dependencies = [
  "glam",
@@ -155,11 +155,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "puffin_presenter"
+name = "nooken_presenter"
 version = "0.1.0"
 dependencies = [
  "godot",
- "landside-window-manager",
+ "nooken-window-manager",
  "toml",
 ]
 

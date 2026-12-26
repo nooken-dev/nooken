@@ -12,7 +12,7 @@ func exercise() -> void:
     var profile := profile_root().path_join("room-rendering-%d" % Time.get_ticks_usec())
     DirAccess.make_dir_recursive_absolute(profile)
     var patch := profile.path_join("room-rendering.toml")
-    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG",patch)
     _write_config(patch,30,48)
     var viewport := root.get_viewport_rid()
     var normal := RenderingServer.viewport_get_update_mode(viewport)
@@ -21,7 +21,7 @@ func exercise() -> void:
     game.force_input = true
     var pacing = game.world_rendering
     var physics := Engine.physics_ticks_per_second
-    if DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_WAYLAND_NATIVE_FIFO") != "1":
+    if DisplayServer.get_name() == "Wayland" and OS.get_environment("NOOKEN_WAYLAND_NATIVE_FIFO") != "1":
         await _test_wayland_vsync(viewport,normal)
         game.set_vsync(false)
     var vsync := DisplayServer.window_get_vsync_mode()

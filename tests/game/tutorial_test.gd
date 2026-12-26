@@ -10,7 +10,7 @@ var tour: Tour
 
 func exercise() -> void:
     var args := OS.get_cmdline_user_args()
-    var test_root := OS.get_environment("PUFFIN_QA_PROFILES")
+    var test_root := OS.get_environment("NOOKEN_QA_PROFILES")
     var pass_name := args[-1] if not args.is_empty() else ""
     if DisplayServer.get_name()=="headless" or "--test-tutorial" not in args or not test_root.is_absolute_path() \
             or pass_name not in ["onboarding","first","resume","completed","legacy","skip","skipped","agents"]:
@@ -56,8 +56,8 @@ func _onboarding(test_root: String) -> void:
         quit(2)
         return
     var choice_path := test_root.path_join("launch-choice")
-    OS.set_environment("PUFFIN_PORTABLE_TRIAL", "1")
-    OS.set_environment("PUFFIN_PORTABLE_CHOICE_FILE", choice_path)
+    OS.set_environment("NOOKEN_PORTABLE_TRIAL", "1")
+    OS.set_environment("NOOKEN_PORTABLE_CHOICE_FILE", choice_path)
     var launch := Launch.new()
     root.add_child(launch)
     var choice: Control
@@ -225,7 +225,7 @@ func _finish_setup() -> void:
     await _wait_step(Tour.Step.DONE,"Applying plugin choices completes the tutorial")
 
 func _agent_lessons() -> void:
-    var fixture := OS.get_environment("PUFFIN_AGENT_TEST_FIXTURE")
+    var fixture := OS.get_environment("NOOKEN_AGENT_TEST_FIXTURE")
     var runtime := OS.get_environment("XDG_RUNTIME_DIR")
     var private_runtime := FileAccess.get_file_as_string(fixture.path_join("runtime")).strip_edges()
     check(fixture.is_absolute_path() and runtime.begins_with("/tmp/pb-agent.") and runtime == private_runtime,
@@ -283,7 +283,7 @@ func _agent_lessons() -> void:
         "One transaction saves the starter cottage, interior and keeps the original desk")
     check(db.tiles.has("bay:-5:2") and db.tiles.has("bay:-2:3") and db.tiles.has("bay:-1:3"),
         "The entrance path joins the front steps to the landing trail")
-    var result: Dictionary = bridge._call_tool("puffin_build_starter_village",{})
+    var result: Dictionary = bridge._call_tool("nooken_build_starter_village",{})
     check(result.get("already_built",false) and db.revision==before+1,"Retrying the agent request keeps one house")
     await _capture("agent-built")
     await _next(Tour.Step.PLUGINS)
@@ -389,7 +389,7 @@ func _capture(lesson: String) -> void:
     var mark: Rect2 = card._mark.get_global_rect()
     var seam: float = card.get_global_rect().position.y + Tour.U.px(Tour.U.SELECT)*.5
     check(mark.size.x == mark.size.y and mark.position.y < seam and mark.end.y > seam,
-        "The Landside mark sits on the rim of the "+lesson+" card")
+        "The Nooken mark sits on the rim of the "+lesson+" card")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-"+lesson)
 
 

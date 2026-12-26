@@ -112,7 +112,7 @@ def game_check(mode):
             "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--pid", "--fork",
             "--mount-proc", "--kill-child", "/usr/bin/python3", "-I", "-B", Path(__file__).resolve(),
             Path.home() / ".local/opt/puffin/opencode-2.5.1/opencode",
-            cache / "compositor/libpuffin_wayland.so",
+            cache / "compositor/libnooken_wayland.so",
             Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime, mode
         ], check=True, env={}, cwd=folder, timeout=80)
 
@@ -190,10 +190,10 @@ export default {
             "XDG_CACHE_HOME": base / "cache", "TMPDIR": base / "tmp", "LANG": "C.UTF-8",
             "OPENCODE_DISABLE_AUTOUPDATE": "1", "OPENCODE_DISABLE_MODELS_FETCH": "1",
             "OPENCODE_DISABLE_PROJECT_CONFIG": "1", "OPENCODE_TELEMETRY_DISABLED": "1",
-            "PUFFIN_COMPOSITOR_LIBRARY": library, "PUFFIN_OPENCODE_EVENTS": "1",
-            "PUFFIN_OPENCODE_LOOPBACK": "1", "PUFFIN_OPENCODE_QA": base / "project",
-            "PUFFIN_OPENCODE_TABS": "1" if server.tabs else "0",
-            "PUFFIN_OPENCODE_PERMISSION": "1" if server.permission else "0",
+            "NOOKEN_COMPOSITOR_LIBRARY": library, "NOOKEN_OPENCODE_EVENTS": "1",
+            "NOOKEN_OPENCODE_LOOPBACK": "1", "NOOKEN_OPENCODE_QA": base / "project",
+            "NOOKEN_OPENCODE_TABS": "1" if server.tabs else "0",
+            "NOOKEN_OPENCODE_PERMISSION": "1" if server.permission else "0",
         })
         server.shutdown()
         if not (plugin / "loaded").is_file():

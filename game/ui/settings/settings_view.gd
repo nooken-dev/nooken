@@ -16,6 +16,10 @@ const COLOR_THEME := {
     "label": "Color theme",
     "choices": ["Dark", "Light", "System"],
 }
+const ACCENT_COLOR := {
+    "label": "Accent color",
+    "choices": ["Yellow", "Orange", "Coral", "Blue", "Teal", "Green", "Pink", "Violet", "Slate"],
+}
 const GRAPHICS_QUALITY := {
     "label": "Graphics quality",
     "choices": ["Low", "Balanced", "High", "Ultra"],
@@ -157,6 +161,8 @@ func _appearance() -> void:
     var theme_group := MenuLayout.section(_body,L10n.text(COLOR_THEME.label))
     options._choices(theme_group,"app_theme",COLOR_THEME.choices,options.theme_index())
     MenuLayout.hint(theme_group,L10n.text("System follows the operating system’s light or dark appearance. Changes also apply to supported apps."))
+    var accent_group := MenuLayout.section(_body,L10n.text(ACCENT_COLOR.label))
+    options._choices(accent_group,"accent_color",ACCENT_COLOR.choices,options.accent_index())
     _rule()
     options._switch(_body,"reduced_motion",L10n.text("Reduce motion"),L10n.text("Limit animated decorations, launch indicators and flashes."))
 
@@ -474,7 +480,7 @@ func _refresh_update() -> void:
         "current": _update_status.text = L10n.text("You’re running the latest commit on GitHub main.")
         "available": _update_status.text = L10n.text("%s is available from GitHub main.") % update.version(update.target)
         "downloading": _update_status.text = L10n.text("Downloading and verifying the update ZIP…")
-        "building": _update_status.text = L10n.text("Building Landside on this device…")
+        "building": _update_status.text = L10n.text("Building Nooken on this device…")
         "validating": _update_status.text = L10n.text("Testing the new build with a temporary island…")
         "ready": _update_status.text = L10n.text("%s is ready. Restart to update the game and its agent tools.") % update.version(update.target)
         "error": _update_status.text = update.problem

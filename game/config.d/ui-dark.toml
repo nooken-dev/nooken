@@ -26,7 +26,7 @@ fog_text = "$muted_surface"
 # Border color when a control uses the fog role as its edge.
 fog_border = "$outline_dark"
 # Border color when a control uses the ghost role as its edge.
-ghost_border = "#5167641a"
+ghost_border = "$ghost_outline_dark"
 # Gold fill for compact dock controls and status badges.
 gold = "#edb45b"
 # Foreground and line icon color when the gold role is used for text or icons.
@@ -45,7 +45,7 @@ input_border = "$input_outline_dark"
 input_border_text = "$input_outline"
 # Border color when a control uses the input border role as its edge.
 input_border_border = "$outline_dark"
-# Light green fill for selected cards and positive states.
+# Fill for selected cards and positive states.
 mint = "$selected_surface_dark"
 # Foreground and line icon color when the mint role is used for text or icons.
 mint_text = "$selected_surface"
@@ -63,7 +63,7 @@ paper = "$dialog_surface_dark"
 paper_text = "$dialog_surface"
 # Border color when a control uses the paper role as its edge.
 paper_border = "$outline_dark"
-# Main dark green accent used for controls, links, and line icons.
+# Main accent used for controls, links, and line icons.
 pine = "$primary_dark"
 # Foreground and line icon color when the pine role is used for text or icons.
 pine_text = "$primary_text_on_dark"
@@ -88,7 +88,7 @@ scroll_thumb_text = "$scroll_thumb_tint"
 scroll_thumb_border = "$scroll_thumb_tint"
 # Foreground and line icon color when the scroll track role is used for text or icons.
 scroll_track_text = "#8d9f9c0c"
-# Light blue-green fill for secondary panels and highlights.
+# Fill for secondary panels and highlights.
 sea = "$secondary_dark"
 # Foreground and line icon color when the sea role is used for text or icons.
 sea_text = "$secondary"
@@ -106,7 +106,7 @@ soft = "$track_surface_dark"
 soft_text = "$text_secondary_on_dark"
 # Border color when a control uses the soft role as its edge.
 soft_border = "$text_secondary_on_dark"
-# Warm highlight for selected items, alerts, and badges.
+# Highlight for selected items.
 sun = "$selection_accent_dark"
 # Foreground and line icon color when the sun role is used for text or icons.
 sun_text = "$selection_accent"
@@ -118,7 +118,7 @@ tangerine = "#794631"
 tangerine_text = "$warning_accent"
 # Border color when a control uses the tangerine role as its edge.
 tangerine_border = "$warning_accent"
-# Bright green accent for focused controls and sliders.
+# Accent for focused controls and sliders.
 teal = "$focus_accent_dark"
 # Foreground and line icon color when the teal role is used for text or icons.
 teal_text = "$focus_accent_text_on_dark"
@@ -375,7 +375,9 @@ quickbar_hover_border = "$pocket_outline_dark"
 # Add-file icon on empty pocket slots.
 quickbar_icon = "$text_primary_on_dark"
 # Fill of a pale island shortcut on hover.
-shortcut_hover = "$action_hover_accent_dark"
+shortcut_hover = "$hud_hover_fill_dark"
+# Fill while a HUD shortcut is held down.
+shortcut_pressed = "$hud_pressed_fill_dark"
 # Fill of the active headset shortcut on hover.
 shortcut_active_hover = "$selection_accent_dark"
 # Hover rim of island shortcuts, matching their resting rim by default.

@@ -1,14 +1,14 @@
-# Landside Wayland host
+# Nooken Wayland host
 
 Each launch owns a headless [Smithay](https://github.com/Smithay/smithay) display. Its windows share one Wayland
 seat and private `WAYLAND_DISPLAY` or an optional per-launch Xwayland server.
 Godot keeps its own connection to WSLg or the local Linux desktop. The game
 composites surfaces submitted by its clients without capturing the desktop.
 
-[Landside's Rust window manager](../../window-manager/README.md) selects
+[Nooken's Rust window manager](../../window-manager/README.md) selects
 placements, focus and animations. This crate owns Wayland protocol state,
 the X11 window manager, input, window buffers and presentation. The
-[public header](puffin_wayland.h) describes the ABI used by the Linux
+[public header](nooken_wayland.h) describes the ABI used by the Linux
 bridge. The library reports `Smithay` and ABI version 1 through
 `pb_compositor_backend` and `pb_compositor_abi_version`.
 
@@ -26,7 +26,7 @@ make -C platform/linux/compositor
 The EGL, GLES and GBM headers enable [GPU buffers](#gpu-buffers). Without
 them the build still succeeds and every display offers shared memory only.
 
-The default output is `platform/linux/compositor/build/libpuffin_wayland.so`. Use
+The default output is `platform/linux/compositor/build/libnooken_wayland.so`. Use
 `OUT=/absolute/directory` with make to choose another output directory.
 [prepare-smithay.sh](prepare-smithay.sh) checks the SHA-256 of the pinned
 [Smithay source](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12).
@@ -86,7 +86,7 @@ instances still require the application to support separate processes.
 
 `pb_destroy()` disconnects and reaps this monitor's Xwayland child and
 removes its authority file, even when cancelled during startup. Set
-`PUFFIN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics.
+`NOOKEN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics.
 
 ## GPU buffers
 
@@ -95,8 +95,8 @@ the render node, DMA-BUF formats and an offscreen image before advertising
 `linux-dmabuf`. Automatic selection tries an
 Intel (`i915`, `xe`) node first, then AMD, then NVIDIA, so a hybrid
 laptop's discrete GPU can stay asleep. Virtual and WSL nodes are skipped.
-Set `PUFFIN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
-`PUFFIN_RENDER_NODE=none` for Pixman. Any other failure also falls back
+Set `NOOKEN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
+`NOOKEN_RENDER_NODE=none` for Pixman. Any other failure also falls back
 to Pixman, so WSLg and virtual machines keep the original path.
 
 [Frame composition](src/frame.rs) keeps shared-memory clients on the CPU
@@ -113,7 +113,7 @@ readback completes. A slot that missed an update receives the accumulated
 damage or a full frame if its history expired. Both paths publish the
 same packed image and serial. `pb_gpu()` reports device support.
 The Linux bridge sets
-`PUFFIN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
+`NOOKEN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
 a GPU display. The T3 launcher then drops `--disable-gpu`.
 
 EGL and the drivers keep some descriptors open for the life of the process
@@ -122,7 +122,7 @@ The host uses implicit synchronization for client DMA-BUFs.
 
 ```sh
 /usr/bin/python3 tests/linux/compositor/test_gpu_buffers.py --require-gpu
-PUFFIN_RENDER_NODE=none /usr/bin/python3 tests/linux/compositor/test_wayland.py
+NOOKEN_RENDER_NODE=none /usr/bin/python3 tests/linux/compositor/test_wayland.py
 ```
 
 ## Keyboard and texture updates
@@ -148,11 +148,11 @@ most a quarter of the surface it copies only the affected rows to RGBA.
 and copies it into the persistent GPU texture. A full frame updates the
 storage directly. The game explicitly queues canvas redraws in Focus.
 Unsupported renderers and failed copies fall back to ImageTexture. Use
-`PUFFIN_WINDOW_DAMAGE=0` for comparison. The host uploads the composed image to a Godot texture. No desktop readback is needed.
+`NOOKEN_WINDOW_DAMAGE=0` for comparison. The host uploads the composed image to a Godot texture. No desktop readback is needed.
 
 ## Visible and covered displays
 
-Each private output advertises `PUFFIN_APP_HZ` in the range 30–240 Hz.
+Each private output advertises `NOOKEN_APP_HZ` in the range 30–240 Hz.
 The game uses the current display's refresh at startup unless this variable
 is already set. The library falls back to 60 Hz for an absent or invalid
 value. A client decides how often to produce new content. A faster output
@@ -280,8 +280,8 @@ interval. The Rust test verifies input, title updates, skipped transfers,
 resize, restore, suspend, detach, rebind and close.
 
 ```sh
-export PUFFIN_COMPOSITOR_LIBRARY="$PWD/platform/linux/compositor/build/libpuffin_wayland.so"
-/usr/bin/python3 -B tests/linux/compositor/test_coverage.py "$PUFFIN_COMPOSITOR_LIBRARY"
+export NOOKEN_COMPOSITOR_LIBRARY="$PWD/platform/linux/compositor/build/libnooken_wayland.so"
+/usr/bin/python3 -B tests/linux/compositor/test_coverage.py "$NOOKEN_COMPOSITOR_LIBRARY"
 cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib \
   desktop::tests::covered_client_keeps_events_without_pixel_transfers -- --ignored
 ```
@@ -329,7 +329,7 @@ The first Personal Firefox profile lives under
 `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default`. Its first
 launch can show Firefox's welcome and terms screen. Existing browser profiles
 are separate. The [launch service](../bridge/src/session.rs) sets
-`PUFFIN_FIREFOX_PROFILE` for each computer and extra instance. The profile
+`NOOKEN_FIREFOX_PROFILE` for each computer and extra instance. The profile
 root for physical computers is
 `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
 Portable and Personal use the original shared Firefox profile. Shared Chrome uses

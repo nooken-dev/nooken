@@ -3,7 +3,7 @@
 use godot::builtin::{Rect2, Vector2, Vector2i, real};
 use godot::classes::input::CursorShape;
 
-use super::super::motion::LandsideWindowMotion;
+use super::super::motion::NookenWindowMotion;
 use super::frame::Frame;
 use super::resize::{Backend, Client};
 
@@ -34,7 +34,7 @@ impl Presentation {
         if self.bounds == frame.bounds {
             physical
         } else {
-            LandsideWindowMotion::map_point(self.bounds, frame.bounds, physical)
+            NookenWindowMotion::map_point(self.bounds, frame.bounds, physical)
         }
     }
 

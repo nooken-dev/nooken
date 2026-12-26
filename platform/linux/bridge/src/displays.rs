@@ -1,6 +1,6 @@
 //! The outer Sway session owns the physical outputs and its window placement.
 
-use puffin_outputs::{Request, connector, exchange};
+use nooken_outputs::{Request, connector, exchange};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -154,7 +154,7 @@ impl Sway {
     }
 
     fn companion(&self, title: &str) -> Result<Option<(u64, String)>, String> {
-        if !title.starts_with("Landside workspace · ") && !title.starts_with("Puffin Bay workspace · ") {
+        if !title.starts_with("Nooken workspace · ") && !title.starts_with("Puffin Bay workspace · ") {
             return Err("Invalid display window.".into());
         }
 
@@ -314,8 +314,11 @@ fn remember(path: &Path, layout: &Layout) -> std::io::Result<()> {
 
 /// Run one display request on the native job worker.
 pub(super) fn run(arguments: &Value) -> Result<Value, String> {
-    let dedicated = std::env::var("PUFFIN_DEDICATED_DESKTOP").as_deref() == Ok("1")
-        || std::env::var("XDG_CURRENT_DESKTOP").as_deref() == Ok("PuffinBayPortable");
+    let dedicated = std::env::var("NOOKEN_DEDICATED_DESKTOP").as_deref() == Ok("1")
+        || matches!(
+            std::env::var("XDG_CURRENT_DESKTOP").as_deref(),
+            Ok("NookenPortable" | "PuffinBayPortable")
+        );
 
     if !dedicated {
         return Err(UNAVAILABLE.into());
@@ -433,5 +436,5 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
 
     Ok(json!({"outputs":sway.outputs()?,"game":sway.game()?.map(|(_, output)| output),
         "default_background":layout.default_background,"backgrounds":layout.backgrounds,
-        "companion_workspaces":std::env::var_os("PUFFIN_OUTPUTS_STATE").is_some()}))
+        "companion_workspaces":std::env::var_os("NOOKEN_OUTPUTS_STATE").is_some()}))
 }

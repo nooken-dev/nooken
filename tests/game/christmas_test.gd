@@ -19,7 +19,7 @@ func exercise():
     area = "bay_" + db.native.uid()
     check(not db.change({"islands":{area:{"name":"Snowfall", "style":"alpine"}}}), "Create test island")
     game.stage.arrive(area, Vector2(0., 6.), 0.)
-    var catalog := World.call_tool(game, "puffin_build_catalog", {"section":Kit.SECTION, "limit":48})
+    var catalog := World.call_tool(game, "nooken_build_catalog", {"section":Kit.SECTION, "limit":48})
     check(catalog.get("items", []).size() == Kit.IDS.size(), "All Christmas pieces are available to island tools")
     for kind in Kit.IDS:
         var model: MeshInstance3D = game.stage.Props.make(kind, 0)
@@ -82,7 +82,7 @@ func exercise():
         check(game.stage.nodes[id].has_meta("bay_entry"), "The door has its own hinge")
         await game.enter_room(id)
         check(db.area == id, "Enter " + db.title(id))
-        var indoors := World.call_tool(game, "puffin_build_catalog", {"section":Kit.SECTION, "limit":48})
+        var indoors := World.call_tool(game, "nooken_build_catalog", {"section":Kit.SECTION, "limit":48})
         check(indoors.items.size() == Kit.IDS.size() - 3, "Skip houses and fireworks indoors")
         var inside: Dictionary = game.builder.layouts.create(layouts[1], id + "_inside", Vector2.ZERO, .0)
         var issue: String = db.change(inside)
@@ -143,7 +143,7 @@ func exercise():
     var config := FileAccess.open(patch, FileAccess.WRITE)
     config.store_string("[plugins]\nchristmas_enabled = false\n")
     config.close()
-    OS.set_environment("PUFFIN_GAME_CONFIG", patch)
+    OS.set_environment("NOOKEN_GAME_CONFIG", patch)
     await boot()
     check(not game.plugins.plugin(ID) and not db.build_collections.has(Kit.SECTION),
         "A new island respects the Christmas startup setting")

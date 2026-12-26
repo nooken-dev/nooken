@@ -126,9 +126,9 @@ func run_desks():
     if not await tap_named(game.ui,"WearWatch"): return
     game.close_all()
     check(watch.worn and watch.band == 1,"Put the same watch back on from its own panel")
-    var result := Actions.call_tool(game,"puffin_set_wearables",{"watch":true,"watch_band":"Graphite"})
+    var result := Actions.call_tool(game,"nooken_set_wearables",{"watch":true,"watch_band":"Graphite"})
     check(not result.has("error") and watch.band == 3 and result.get("watch_band") == "Graphite","Wearables tool uses the same watch")
-    var invalid := Actions.call_tool(game,"puffin_set_wearables",{"watch":false,"watch_band":"unknown"})
+    var invalid := Actions.call_tool(game,"nooken_set_wearables",{"watch":false,"watch_band":"unknown"})
     check(invalid.has("error") and watch.worn,"Invalid choices leave the watch equipped")
     game.open("watch")
     var sampler: Timer = watch._timer

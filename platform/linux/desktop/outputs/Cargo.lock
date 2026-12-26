@@ -81,7 +81,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "puffin-outputs"
+name = "nooken-outputs"
 version = "1.0.0"
 dependencies = [
  "rustix",

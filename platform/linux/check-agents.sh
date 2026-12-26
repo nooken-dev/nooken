@@ -3,8 +3,8 @@
 # Each CLI sends one short prompt. Leave the game, project and user files out.
 set -euo pipefail
 umask 077
-dir=${PUFFIN_WORKSPACE_QA:?}
-[[ ${PUFFIN_VERIFY_AGENTS:-0} == 1 && -d "$dir/empty" && -O "$dir" ]]
+dir=${NOOKEN_WORKSPACE_QA:?}
+[[ ${NOOKEN_VERIFY_AGENTS:-0} == 1 && -d "$dir/empty" && -O "$dir" ]]
 cd "$dir/empty"
 mkdir "$dir/started" || exit 1
 trap 'touch "$dir/completed"' EXIT

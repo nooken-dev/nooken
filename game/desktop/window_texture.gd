@@ -12,7 +12,7 @@ var _completed_upload := {}
 
 
 static func supported() -> bool:
-    if OS.get_environment("PUFFIN_WINDOW_DAMAGE")=="0":
+    if OS.get_environment("NOOKEN_WINDOW_DAMAGE")=="0":
         return false
     if OS.get_name()!="Linux" and not RenderingServer.is_on_render_thread():
         return false

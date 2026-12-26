@@ -16,7 +16,7 @@ static NSDictionary<NSString *,NSString *> *shortcuts(void) {
 
 @implementation PBWindow
 - (NSDictionary *)descriptionForPicker {
-    NSString *name = self.chrome ? @"Chrome · Landside" :
+    NSString *name = self.chrome ? @"Chrome · Nooken" :
         (self.app.localizedName ?: self.source.owningApplication.applicationName ?: @"Mac app");
     NSString *kind = [shortcuts() allKeysForObject:self.app.bundleIdentifier ?: @""].firstObject ?: @"";
     if ([kind isEqual:@"chrome"] && !self.chrome) kind = @"mac_chrome";
@@ -64,8 +64,8 @@ static void introduceVirtualApps(void) {
     [settings setBool:YES forKey:@"PBVirtualDisplayExplained"];
     if (CGPreflightScreenCaptureAccess() && AXIsProcessTrusted()) return;
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Open Mac apps inside Landside?";
-    alert.informativeText = @"Landside moves selected windows to a temporary virtual display. Accessibility moves and controls them. Screen & System Audio Recording lets the game show them. No audio is captured. You can also choose Mac desktop in F8 without granting access.";
+    alert.messageText = @"Open Mac apps inside Nooken?";
+    alert.informativeText = @"Nooken moves selected windows to a temporary virtual display. Accessibility moves and controls them. Screen & System Audio Recording lets the game show them. No audio is captured. You can also choose Mac desktop in F8 without granting access.";
     [alert addButtonWithTitle:@"Request Access"];
     [alert addButtonWithTitle:@"Later"];
     if ([alert runModal] != NSAlertFirstButtonReturn) return;
@@ -339,7 +339,7 @@ static void introduceVirtualApps(void) {
             _chrome = [PBChrome new];
             if (![_chrome start:url page:page]) {
                 [self cancel];
-                return problem(@"Could not start the Landside Chrome profile.");
+                return problem(@"Could not start the Nooken Chrome profile.");
             }
         } else {
             [_chrome openWindow:page];

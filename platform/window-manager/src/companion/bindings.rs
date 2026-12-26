@@ -50,13 +50,13 @@ fn topology(state: &VarDictionary, canvases: &VarDictionary) -> Option<Vec<Displ
 /// The local window manager for one secondary Godot viewport.
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct LandsideCompanionWindows {
+struct NookenCompanionWindows {
     /// Authoritative presentation and capture for the attached clients.
     output: Companion,
 }
 
 #[godot_api]
-impl LandsideCompanionWindows {
+impl NookenCompanionWindows {
     /// The selected workspace, including an empty one.
     #[func]
     fn page(&self) -> i64 {

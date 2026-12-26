@@ -21,7 +21,7 @@ for (const line of ink.slice(ink.indexOf('const STROKES'), ink.indexOf('const ST
 }
 
 const labels = {
-  game: 'Landside', all_apps: 'All apps', phone: 'Island phone', work: 'Work corners',
+  game: 'Nooken', all_apps: 'All apps', phone: 'Island phone', work: 'Work corners',
   agent: 'Pip', desktop_browser: 'Web on PC', editor: 'Text editor', bag: 'Pockets',
   style: 'Shirt', find: 'Find', radio: 'Cove Radio', travel: 'Travel', board: 'Pinboard',
   keypad: 'Tidepool Sheets', drawer: 'Project drawer', more: 'More actions', pip: 'Picture in picture',
@@ -63,7 +63,7 @@ const sections = [...groups].map(([heading, icons]) => `<section>
 const html = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Landside icons</title>
+<title>Nooken icons</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -112,7 +112,7 @@ const html = `<!doctype html>
 </style></head>
 <body><main>
 <header>
-  <div><h1>Landside icons</h1><p class="summary">${badges.length} illustrated icons · ${controls} control symbols</p></div>
+  <div><h1>Nooken icons</h1><p class="summary">${badges.length} illustrated icons · ${controls} control symbols</p></div>
   <div class="preferences">
     <div class="appearance" role="group" aria-label="Game appearance">
       <input type="radio" name="appearance" id="auto" checked><label for="auto">Auto</label>
