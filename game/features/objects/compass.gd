@@ -7,7 +7,6 @@ const Icons := preload("res://features/objects/link_icons.gd")
 const GLAZE := preload("res://features/objects/compass.gdshader")
 const ART_SIZE := Vector2i(224, 224)
 
-static var _shell: SphereMesh
 var _site: String
 
 
@@ -15,13 +14,7 @@ static func mount_glaze(model: Node3D, icons: Icons, url: String) -> MeshInstanc
     var glaze := new()
     glaze.name = "FaviconGlaze"
     glaze.hide()
-    if not _shell:
-        _shell = SphereMesh.new()
-        _shell.radius = .182
-        _shell.height = .364
-        _shell.radial_segments = 64
-        _shell.rings = 32
-    glaze.mesh = _shell
+    glaze.mesh = Kit.shared_mesh(preload("res://features/objects/assets/enamel.glb"))
     glaze.position.y = .313
     glaze.rotation.z = -.321
     glaze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

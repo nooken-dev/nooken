@@ -34,12 +34,11 @@ func prop(kind: String, style: int, at: Vector3, yaw := 0., scale := 1.) -> Node
 
 func beam(size: Vector3, at: Vector3, wood: String) -> void:
     var piece := MeshInstance3D.new()
-    var box := BoxMesh.new()
     var paint := StandardMaterial3D.new()
     paint.albedo_color = Color(wood)
-    box.size = size
-    box.material = paint
-    piece.mesh = box
+    piece.mesh = Props.Kit.shared_mesh(preload("res://world/props/foundation.glb"))
+    piece.material_override = paint
+    piece.scale = size
     piece.position = at
     model.add_child(piece)
 
@@ -60,7 +59,7 @@ func planks(style: int, width: int, depth: int) -> void:
 func cottage(style: int, cutaway: bool, kind := "house") -> void:
     var shell := MeshInstance3D.new()
     shell.mesh = Pieces.mesh_for(kind)
-    var paint := Pieces.material_for(style)
+    var paint := Pieces.material_for(style, shell.mesh)
     if cutaway:
         paint = paint.duplicate() as ShaderMaterial
         paint.shader = eaves

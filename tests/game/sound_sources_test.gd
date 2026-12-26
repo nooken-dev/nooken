@@ -26,40 +26,59 @@ func _contrast(first: Color, second: Color) -> float:
     var b := second.srgb_to_linear().get_luminance()
     return (maxf(a,b)+.05)/(minf(a,b)+.05)
 
+# The shelf is transparent. Each group paints the surface behind its controls.
+func _sound_plate(button: Button) -> StyleBoxFlat:
+    var group := button.find_parent("DockGroup*") as PanelContainer if button else null
+    var plate := group.get_theme_stylebox("panel") as StyleBoxFlat if group else null
+    if not plate: check(false,"Sound indicator has a painted dock group")
+    return plate
+
 func _check_sound_colors(active: bool, theme: String) -> void:
     var button := control("SoundSources")
-    if not button:
-        check(false,"Visible sound indicator in " + theme)
-        return
-    var shelf: Color = dock.bar.get_theme_stylebox("panel").bg_color
+    var plate := _sound_plate(button)
+    if not plate: return
+    var shelf := plate.bg_color
     var ink := button.get_theme_color("font_color")
     var lowest := INF
     for state in ["normal","hover","pressed","hover_pressed"]:
         var fill: Color = button.get_theme_stylebox(state).bg_color
+        # Paint tints both the custom waveform and its background on press.
+        var tint := U.color(&"button_down_modulate" if state in ["pressed","hover_pressed"] else &"button_up_modulate")
         lowest = minf(lowest,_contrast(ink,shelf.blend(fill)))
+        lowest = minf(lowest,_contrast(ink*tint,shelf.blend(fill*tint)))
     var status := "Playing" if active else "Paused"
     check(lowest >= 4.5,"%s equalizer stays legible in %s at %.1f to 1 contrast" % [status,theme,lowest])
-    if active:
-        var fill: Color = button.get_theme_stylebox("normal").bg_color
-        check(_contrast(shelf,fill) >= 3.,"The active gold control stands out against the " + theme + " dock")
+    var playing := U.foreground(&"desktop.dock_playing_ink")
+    var paused := U.foreground(U.INK)
+    check(playing != paused and ink == (playing if active else paused) and _contrast(shelf,ink) >= 3.,
+        status + " equalizer uses distinct ink against the " + theme + " dock")
+
+func _check_appearances(active: bool) -> void:
+    for mode in ["light","dark"]:
+        check(game.modules.options.set_theme_index(U.Palette.MODES.find(mode)), "Apply " + mode + " appearance")
+        _check_sound_colors(active,mode.capitalize())
 
 func _check_palette_reload() -> void:
+    var button := control("SoundSources")
+    var plate := _sound_plate(button)
+    if not plate: return
+    var ink := button.get_theme_color("font_color")
+    var background := plate.bg_color
     var config = game.game_config
     var path: String = game.qa_path.path_join("dock-colors.toml")
     var file := FileAccess.open(path,FileAccess.WRITE)
     if not file:
         check(false,"Write the isolated dock palette")
         return
-    file.store_string('[ui.palette]\ngold = "#e6aa63"\ngold_ink = "#292018"\n')
+    file.store_string('[ui.palette.dark.desktop]\ndock_playing_ink = "#e6aa63"\ndock_background = "#292018"\n')
     file.close()
     config.paths.append(path)
-    var button := control("SoundSources")
     check(await until(func():
-        return (button.get_theme_stylebox("normal").bg_color == Color("e6aa63") and
-            button.get_theme_color("font_color") == Color("292018"))),"The open equalizer follows live palette overrides")
+        return plate.bg_color == Color("292018") and button.get_theme_color("font_color") == Color("e6aa63")),
+        "The open equalizer follows live palette overrides")
     DirAccess.remove_absolute(path)
-    check(await until(func(): return button.get_theme_stylebox("normal").bg_color == U.background(U.GOLD)),
-        "Removing the override restores the Dark gold fill")
+    check(await until(func(): return plate.bg_color == background and button.get_theme_color("font_color") == ink),
+        "Removing the override restores the Dark equalizer and dock background")
 
 func exercise():
     await boot()
@@ -71,16 +90,15 @@ func exercise():
     check(await until(func(): return media.ready() and not media.waiting()), "Record starts")
     game.close_all()
     if await tap("SoundSources"):
-        var options = game.modules.options
-        for theme in [1, 0]:
-            options.set_theme_index(theme)
-            _check_sound_colors(true,"Light" if theme==1 else "Dark")
+        _check_appearances(true)
         await _check_palette_reload()
         if await tap("SoundPause"):
             check(await until(func(): return media.native("status").get("paused",false)), "Record pauses at the decoder")
+            _check_appearances(false)
         if await tap("SoundJump"):
             check(game.mode=="media" and media.waiting(), "Opening a paused record preserves its place")
     media.stop()
     game.close_all()
-    check(await until(func(): return not dock.visible), "Stopping the last source clears the indicator")
+    check(await until(func(): return dock.audio.sources.is_empty() and not control("SoundSources")),
+        "Stopping the last source clears the indicator")
     await done()

@@ -64,9 +64,15 @@ func exercise():
     var jacket := rig.find_bone("Body")
     var boot := rig.find_bone("FootR")
     var mouth := rig.find_bone("Worry")
+    var ooh: int = flight._face.find_blend_shape_by_name("Ooh")
+    var jaw: int = flight._face.find_blend_shape_by_name("JawOpen")
+    var surprised := false
     while flight.active and samples[-1]-samples[0] < 30000.:
         var t: float = flight.elapsed/flight.duration
         if not plant.basis.is_equal_approx(still): bent = true
+        var surprise: float = flight._face.get_blend_shape_value(ooh)
+        if surprise > .7:
+            surprised = is_equal_approx(flight._face.get_blend_shape_value(jaw), .32 * surprise)
         if t<.09 or t>.89:
             var lens: ShaderMaterial = flight._wind.throat.material_override
             var wave: Vector2 = lens.get_shader_parameter("wavefront")
@@ -105,6 +111,7 @@ func exercise():
         frame += 1
         await process_frame
     process_frame.disconnect(sample)
+    check(surprised, "The lower jaw opens with the surprised lips in flight")
     check(precursor and afterglow,"The wave reaches the scene before the aperture opens and travels on after it closes")
     check(reached and inside and emerged,"Enter the eye and reappear across the bay before landing")
     if not record:
@@ -191,6 +198,9 @@ func _short_trips(world):
     game.open("island_map",{})
     await create_timer(.4).timeout
     var travel = game.modules.travel
+    var mapped: bool = game.mode=="island_map" and is_instance_valid(travel.visit_button) and travel.chart.points.has("printshop")
+    check(mapped,"The island map opens with a pin for The Bindery")
+    if not mapped:return
     check(travel.visit_button.text=="Return","Current room on the map has no travel action")
     await hit(travel.chart.global_position+travel.chart.points.printshop)
     await process_frame

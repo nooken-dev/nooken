@@ -25,6 +25,7 @@ for (const folder of ['', 'meshes']) {
 }
 mkdirSync(join(runtime, 'assets'), { recursive: true });
 copyFileSync(join(input, 'assets', 'printer.glb'), join(runtime, 'assets', 'printer.glb'));
+copyFileSync(join(input, 'assets', 'enamel.glb'), join(runtime, 'assets', 'enamel.glb'));
 const artwork = join('assets', 'art');
 mkdirSync(join(scratch, artwork), { recursive: true });
 copyFileSync(join(root, 'game', artwork, 'launch-island.png'), join(scratch, artwork, 'launch-island.png'));

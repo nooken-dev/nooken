@@ -1,11 +1,12 @@
 extends SceneTree
-## godot --headless --path island --script res://qa/trees_test.gd
+## godot --headless --path game --script res://qa/trees_test.gd
 
 const Props := preload("res://world/props.gd")
 const CLOSE_BUDGET := Vector2i(50000, 26000)
 # Full-detail triangle and vertex counts before the trunk and wind redesign.
 const BUDGET := {"fir": Vector2i(10948, 5866), "pear_tree": Vector2i(20060, 10976), "cherry_tree": Vector2i(29918, 16943)}
 var failures := 0
+var checks := 0
 
 
 func _initialize() -> void:
@@ -20,11 +21,12 @@ func _initialize() -> void:
 	var regular := Props.Pieces.mesh_for("pear_tree").get_aabb()
 	check(regular.position.distance_to(near_mesh.get_aabb().position) < .04 and
 		regular.end.distance_to(near_mesh.get_aabb().end) < .04, "Orchard detail levels agree on silhouette and placement")
-	print("Tree failures = ", failures)
+	print("QA checks ", checks, " issues ", failures)
 	quit(1 if failures else 0)
 
 
 func check(ok: bool, message: String) -> void:
+	checks += 1
 	if not ok:
 		failures += 1
 		push_error(message)

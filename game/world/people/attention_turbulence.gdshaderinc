@@ -1,16 +1,16 @@
 // Shared coordinates keep the singed edge and the base of the fire together.
-float grain(vec2 p) {
+float grain(ivec2 p) {
 	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.11369, 0.13787));
 	q += dot(q, q.yzx + 19.19);
 	return fract((q.x + q.y) * q.z);
 }
 
 float noise_at(vec2 p) {
-	vec2 cell = floor(p);
+	ivec2 cell = ivec2(floor(p));
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(grain(cell), grain(cell + vec2(1.0, 0.0)), f.x),
-		mix(grain(cell + vec2(0.0, 1.0)), grain(cell + vec2(1.0)), f.x), f.y);
+	return mix(mix(grain(cell), grain(cell + ivec2(1,0)), f.x),
+		mix(grain(cell + ivec2(0,1)), grain(cell + ivec2(1,1)), f.x), f.y);
 }
 
 float turbulence(vec2 p) {

@@ -1,29 +1,37 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, shadows_disabled;
 
 uniform vec4 mint : source_color;
 uniform vec4 iris : source_color;
 uniform vec4 cream : source_color;
 uniform vec4 glass : source_color;
+uniform mat3 forewing = mat3(1.0);
+uniform mat3 hindwing = mat3(1.0);
 
+// Both pairs share a draw. Mirror the two right shoulder rotations on the left.
+void vertex() {
+	bool upper = UV2.x < 0.5;
+	mat3 stroke = upper ? forewing : hindwing;
+	vec3 hinge = upper ? vec3(0.092, -0.023, -0.073) : vec3(0.081, -0.054, -0.065);
+	vec3 mirror = vec3(sign(VERTEX.x), 1.0, 1.0);
+	VERTEX = mirror * (hinge + stroke * (mirror * VERTEX - hinge));
+	NORMAL = mirror * (stroke * (mirror * NORMAL));
+}
+
+// The two sides meet along the scalloped edge. Each coloured region is part
+// of the closed mesh and writes depth, including the fine veins and spots.
 void fragment() {
-	// Both pairs of wings hinge at the narrow end. Branches and the rim
-	// follow the local width of the membrane as it tapers to the hinge.
-	float u = clamp(UV.x, 0.001, 0.999);
-	float v = UV.y - 0.5 + 0.085 * sin(3.14159 * u);
-	float width = sqrt(u * (1.0 - u)) * (0.38 + 0.85 * u);
-	float edge = width - abs(v);
-	float aa = max(fwidth(edge), 0.005);
-	if (edge < -aa) { discard; }
-	float rib = abs(v - 0.042 * sin(6.28 * u));
-	float vein = min(abs(u - 0.39 - 0.85 * abs(v)), abs(u - 0.62 - 0.63 * abs(v)));
-	float lace = 1.0 - smoothstep(0.008, 0.021 + aa, min(vein, rib));
-	float dot_edge = length(vec2(u - 0.79, abs(v) - 0.18));
-	lace = max(lace, 1.0 - smoothstep(0.038, 0.055 + aa, dot_edge));
-	float border = 1.0 - smoothstep(0.024, 0.042 + aa, edge);
-	float sheen = 0.5 + 0.5 * sin(4.4 * u - 2.0 * v + 3.0 * NORMAL.z);
-	vec3 opal = mix(mint.rgb, iris.rgb, sheen * 0.83);
-	vec3 membrane = mix(opal * 0.91, cream.rgb * 1.19, lace * 0.89);
-	ALBEDO = mix(membrane, mix(iris.rgb, glass.rgb, u), border);
-	ALPHA = smoothstep(-aa, aa, edge) * min(1.0, 0.81 + 0.16 * lace + 0.29 * border);
+	float grazing = 1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+	float tint = smoothstep(0.13, 0.88, UV2.y + grazing * 0.27);
+	float region = fract(UV2.x * 2.0);
+	if (region < 0.25) {
+		vec3 opal = mix(mint.rgb, iris.rgb, tint);
+		ALBEDO = mix(opal, glass.rgb, 0.08) * (0.84 + 0.13 * grazing);
+	} else if (region < 0.5) {
+		ALBEDO = mix(glass.rgb, iris.rgb, tint) * (0.69 + 0.24 * grazing);
+	} else if (region < 0.75) {
+		ALBEDO = mix(cream.rgb, mint.rgb, 0.12);
+	} else {
+		ALBEDO = cream.rgb * 1.16;
+	}
 }

@@ -1,6 +1,7 @@
 extends Node3D
 ## Deterministic ballistic dust and incandescent sparks. A single instanced
 ## draw per material, with no particle simulation left behind on landing.
+const Models := preload("res://plugins/external/moon/models.gd")
 var _dust: MultiMesh
 var _sparks: MultiMesh
 var _exhaust: MeshInstance3D
@@ -11,12 +12,7 @@ func _ready() -> void:
     _dust = _cloud(48,Color("ddd8df"),0.)
     _sparks = _cloud(56,Color("ffb32e"),4.)
     _exhaust = MeshInstance3D.new()
-    var plume := CylinderMesh.new()
-    plume.top_radius=.35
-    plume.bottom_radius=.014
-    plume.height=1.
-    plume.radial_segments=16
-    _exhaust.mesh=plume
+    _exhaust.mesh = Models.mesh(&"exhaust")
     _exhaust.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var paint := ShaderMaterial.new()
     paint.shader=preload("res://plugins/external/moon/plume.gdshader")
@@ -32,19 +28,16 @@ func _cloud(count: int, color: Color, energy: float) -> MultiMesh:
     var instances := MultiMesh.new()
     instances.transform_format = MultiMesh.TRANSFORM_3D
     instances.instance_count = count
-    var ball := SphereMesh.new()
-    ball.radial_segments=8
-    ball.rings=4
+    instances.mesh = Models.mesh(&"ember" if energy > 0. else &"dust_clump")
     var mat := StandardMaterial3D.new()
     mat.albedo_color=color
     if energy>0.:
         mat.emission_enabled=true
         mat.emission=color
         mat.emission_energy_multiplier=energy
-    ball.material=mat
-    instances.mesh=ball
     var cloud := MultiMeshInstance3D.new()
     cloud.multimesh=instances
+    cloud.material_override = mat
     cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(cloud)
     return instances

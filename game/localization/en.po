@@ -1978,9 +1978,6 @@ msgstr "Bay window"
 msgid "Bed"
 msgstr "Bed"
 
-msgid "Bell"
-msgstr "Bell"
-
 msgid "Bell reindeer"
 msgstr "Bell reindeer"
 
@@ -2463,9 +2460,6 @@ msgstr "Carry items and files"
 
 msgid "Carved inset behind the drawer handle."
 msgstr "Carved inset behind the drawer handle."
-
-msgid "Catchlight"
-msgstr "Catchlight"
 
 msgid "Center crop"
 msgstr "Center crop"
@@ -4850,9 +4844,6 @@ msgstr "Extra horizontal and vertical screen clearance in canvas pixels when fra
 msgid "Extra lighting and lens effects require Ultra and Forward+."
 msgstr "Extra lighting and lens effects require Ultra and Forward+."
 
-msgid "Eye"
-msgstr "Eye"
-
 msgid "F11 covers the whole display and hides the Dock and menu bar"
 msgstr "F11 covers the whole display and hides the Dock and menu bar"
 
@@ -4867,9 +4858,6 @@ msgstr "F11 restores the window and system controls"
 
 msgid "F8 opens apps. Press V to put on or take off the VR headset."
 msgstr "F8 opens apps. Press V to put on or take off the VR headset."
-
-msgid "Face"
-msgstr "Face"
 
 msgid "Face and storage bar background of the watch."
 msgstr "Face and storage bar background of the watch."
@@ -5404,9 +5392,6 @@ msgstr "Frame surrounding the phone screen."
 
 msgid "Framed "
 msgstr "Framed "
-
-msgid "Freckle"
-msgstr "Freckle"
 
 msgid "Free hands"
 msgstr "Free hands"
@@ -6590,9 +6575,6 @@ msgstr "Launcher (alternate shortcut)"
 msgid "Layouts"
 msgstr "Layouts"
 
-msgid "Leaf"
-msgstr "Leaf"
-
 msgid "Leather, oak, and the rims of brass fittings."
 msgstr "Leather, oak, and the rims of brass fittings."
 
@@ -7349,9 +7331,6 @@ msgstr "Missing corner"
 msgid "Missing destination"
 msgstr "Missing destination"
 
-msgid "Mitten"
-msgstr "Mitten"
-
 msgid "Mix keycaps"
 msgstr "Mix keycaps"
 
@@ -7402,9 +7381,6 @@ msgstr "Mouse wheel scrolls the selected Mac window at the cursor"
 
 msgid "Mousepad"
 msgstr "Mousepad"
-
-msgid "Mouth"
-msgstr "Mouth"
 
 msgid "Move"
 msgstr "Move"
@@ -8707,9 +8683,6 @@ msgstr "Changes apply to this play session."
 msgid "Personal"
 msgstr "Personal"
 
-msgid "Petal"
-msgstr "Petal"
-
 msgid "Petal sconce"
 msgstr "Petal sconce"
 
@@ -8893,6 +8866,12 @@ msgstr "Playing "
 msgid "Playing as "
 msgstr "Playing as "
 
+msgid "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Playing sound indicator in the dock. Defaults to deep green (#126456). Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+
+msgid "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+msgstr "Playing sound indicator in the dock. Sky blue (#c4f6ff) keeps the pressed waveform legible. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
+
 msgid "Plugged in"
 msgstr "Plugged in"
 
@@ -8958,9 +8937,6 @@ msgstr "Pointer travel needed to start dragging a monitor in canvas pixels, from
 
 msgid "Pointer, ground marker and highlighted mouse button in the tutorial."
 msgstr "Pointer, ground marker and highlighted mouse button in the tutorial."
-
-msgid "Pollen"
-msgstr "Pollen"
 
 msgid "Position monitors with the group camera"
 msgstr "Position monitors with the group camera"
@@ -11165,17 +11141,11 @@ msgstr "Skip windows"
 msgid "Skipped files"
 msgstr "Skipped files"
 
-msgid "Sleeve"
-msgstr "Sleeve"
-
 msgid "Sleigh sofa"
 msgstr "Sleigh sofa"
 
 msgid "Slicer "
 msgstr "Slicer "
-
-msgid "Slipper"
-msgstr "Slipper"
 
 msgid "Slot %d, %s"
 msgstr "Slot %d, %s"

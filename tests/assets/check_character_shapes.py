@@ -1,0 +1,98 @@
+"""Exercise Kitt's dense and sparse facial and grip targets in a disposable Blender session."""
+import json
+from pathlib import Path
+import runpy
+import shutil
+import struct
+from tempfile import TemporaryDirectory
+import zlib
+
+import bpy
+import numpy as np
+
+
+SOURCES = Path(__file__).resolve().parents[2] / "assets/characters"
+
+
+def unpack(payload):
+    length = struct.unpack_from("<I", payload, 12)[0]
+    doc = json.loads(payload[20:20 + length])
+    blob = payload[28 + length:]
+    views = []
+    for view in doc["bufferViews"]:
+        start = view.get("byteOffset", 0)
+        views.append(blob[start:start + view["byteLength"]])
+    return doc["accessors"], views
+
+
+def channel(accessor, views):
+    sparse = accessor.get("sparse")
+    if not sparse:
+        return np.frombuffer(views[accessor["bufferView"]], "<f4").reshape(-1, 3)
+    indices = sparse["indices"]
+    dtype = {5121: "u1", 5123: "<u2", 5125: "<u4"}[indices["componentType"]]
+    rows = np.frombuffer(views[indices["bufferView"]], dtype)
+    assert len(rows) == sparse["count"] and np.all(rows[1:] > rows[:-1])
+    data = np.zeros((accessor["count"], 3), "<f4")
+    data[rows] = np.frombuffer(views[sparse["values"]["bufferView"]], "<f4").reshape(-1, 3)
+    return data
+
+
+def check_shape(build, scene, part, name):
+    obj = scene.objects[part]
+    path = obj["landside_file"]
+    doc, streams = json.loads(zlib.decompress(scene["landside_bindings"]))[path]
+    mesh = doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == obj["landside_node"])]
+    slot = mesh["extras"]["targetNames"].index(name)
+    target = mesh["primitives"][0]["targets"][slot]
+    position, normal = target["POSITION"], target["NORMAL"]
+    baseline = build(scene, path, doc, streams)
+    accessors, views = unpack(baseline)
+    editable = set()
+    for index in (position, normal):
+        desc = accessors[index]
+        if "sparse" in desc:
+            editable.update(desc["sparse"][k]["bufferView"] for k in ("indices", "values"))
+        else:
+            editable.add(desc["bufferView"])
+
+    offsets = channel(accessors[position], views)
+    key = obj.data.shape_keys.key_blocks[name]
+    # Edit an active vertex and then grow the sparse stream by moving a resting one.
+    active = np.argmax(np.linalg.norm(offsets, axis=1))
+    resting = np.flatnonzero(~offsets.any(axis=1))[0]
+    for row in (int(active), int(resting)):
+        point = key.data[row]
+        original = point.co.copy()
+        try:
+            point.co.z += 0.00002
+            changed, data = unpack(build(scene, path, doc, streams))
+            assert len(views) == len(data)
+            assert all(a == b for i, (a, b) in enumerate(zip(views, data)) if i not in editable)
+            expected = offsets.copy()
+            expected[row, 1] = point.co.z - key.relative_key.data[row].co.z
+            assert np.array_equal(channel(changed[position], data), expected)
+            assert changed[position]["min"] == expected.min(axis=0).tolist()
+            assert changed[position]["max"] == expected.max(axis=0).tolist()
+            assert not np.array_equal(channel(changed[normal], data), channel(accessors[normal], views))
+        finally:
+            point.co = original
+        assert build(scene, path, doc, streams) == baseline
+
+    mesh["extras"]["targetNames"][slot] = "Unbound"
+    try:
+        build(scene, path, doc, streams)
+    except ValueError as error:
+        assert "Rebind" in str(error)
+    else:
+        raise AssertionError("A stale shape binding was accepted")
+    print(f"Verified edits and byte-exact rollback on {part} / {name}")
+
+
+if __name__ == "__main__":
+    build = runpy.run_path(str(SOURCES / "export.py"))["build"]
+    with TemporaryDirectory() as folder:
+        copy = shutil.copyfile(SOURCES / "Kitt.blend", Path(folder) / "Kitt.blend")
+        bpy.ops.wm.open_mainfile(filepath=str(copy), load_ui=False, use_scripts=False)
+        check_shape(build, bpy.context.scene, "Head", "Laugh")
+        check_shape(build, bpy.context.scene, "Courier", "GripL")

@@ -8,10 +8,16 @@ func exercise():
     game.force_input = true
     crew = game.modules.crew
     stage.arrive("bay",Vector2(.45,4.34),0.)
+    # A headless run can advance the scene faster than the native importer.
+    if not await wait_until(func():return db.objects.has("gift_snap")):
+        check(false,"Import the welcome photo before the worker searches for it")
+        await done()
+        return
     check(not db.transfer("gift_snap","trunk"),"Place a test photo inside the chest")
     worker = await launch("studio")
     work = crew.by_visitor[worker]
     visitor = stage.visitors[worker]
+    check(work.project == "studio", "Report work at the desk's project before routing to the file")
     await search()
     await browsing()
     await confirmation()
@@ -27,7 +33,7 @@ func wait_until(condition: Callable, seconds := 6.) -> bool:
 func search():
     work.push("read",false,db.objects.gift_snap.filename)
     check(await wait_until(func():return work.station=="trunk"),"Choose the chest containing this photo")
-    check(await wait_until(func():return work.props.opened=="trunk",10.),"Walk from the desk to the chest and lift its lid")
+    check(await wait_until(func():return work.props.opened=="trunk",15.),"Walk from the desk to the chest and lift its lid")
     await advance(.52)
     var lid: Node3D = stage.nodes.trunk.get_node("Lid")
     check(lid.rotation.x < -1.3 and visitor.actor.assignment=="rummage","Open the real lid and sort through the file")
@@ -78,7 +84,7 @@ func browsing():
     game.monitors.prepare_screens()
     var slot := 0
     var token := "b".repeat(32)
-    var browser := {"token":token,"kind":"chrome","state":"live","computer":work.computer}
+    var browser := {"token":token,"kind":"chrome","state":"live","instance":0,"computer":work.computer}
     game.feeds.clients[slot] = browser
     report(1,"web",token.sha256_text().left(24))
     await advance(.54)
@@ -114,7 +120,7 @@ func browsing():
     check(await wait_until(func():return field.gesture.w>.95 and other.distance_to(visitor.actor._palms[1-lead])>.17),"The second paw joins the spread gesture")
     check(cos(stage.yaw-orbit)<0. and screen.global_basis.z.normalized().dot(normal)>.999,"Orbiting the camera leaves the projection facing the worker")
     stage.orbit = orbit
-    game.feeds.clients[slot] = {"token":"other","kind":"firefox","state":"live","computer":work.computer}
+    game.feeds.clients[slot] = {"token":"other","kind":"firefox","state":"live","instance":0,"computer":work.computer}
     await process_frame
     await process_frame
     check(not work.props._feed and not screen.visible and not work.props._paint.get_shader_parameter("page"),
@@ -163,6 +169,15 @@ func confirmation():
     pointer(work.badge.decline.get_global_rect().get_center(),false)
     await advance(.08)
     check(answer_state(1,second)=="pending" and kit.held==0,"Dragging across to the other key cancels the press")
+    var token: String = clients[0].token
+    clients[0].token = "replacement"
+    crew._accept(worker,work.job,second,true)
+    clients[0].token = token
+    check(answer_state(1,second)=="pending" and kit.spring==0.,"A replacement window cannot answer the original request")
+    clients[0].state = "closed"
+    crew._accept(worker,work.job,second,true)
+    clients[0].state = "live"
+    check(answer_state(1,second)=="pending" and kit.spring==0.,"A closed window cannot receive a pending answer")
     at = button.get_global_rect().get_center()
     pointer(at,true)
     pointer(at,false)

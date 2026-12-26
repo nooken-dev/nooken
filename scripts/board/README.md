@@ -17,10 +17,10 @@ Each work corner owns a board. The freestanding board in Shell Cottage follows S
 
 The board stores item identifiers and annotations under the corner's `board` field in project preferences. A shared Godot canvas paints the editor and the still image on the 3D board. A corner renders the texture once per change. Every visible board in that corner reuses the same texture. One MultiMesh carries its rounded pushpins.
 
-Rebuild the mesh and cork texture from the repository root with Blender 5.2.
+Edit the [board and pushpin](../../assets/studio/README.md) and export from the repository root with Blender 5.2. Keep the mipmaps on the cork texture. The earlier `bake.py` would replace the board with an older mesh.
 
 ```powershell
-& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/board/bake.py
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/art/export_props.py -- board pushpin
 ```
 
 Import the updated assets with the project’s Godot setup. The catalog dimensions are 2.10 m wide, 0.72 m deep and 1.95 m high. The front points along local +Z. The live surface measures 1.888 × 1.180 m, centered at (0, 1.19, 0.0965).

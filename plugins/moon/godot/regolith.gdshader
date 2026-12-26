@@ -13,19 +13,18 @@ vec2 hash(vec2 p) {
 }
 
 float cloud(vec2 p) {
-    vec2 i = floor(p);
+    ivec2 i = ivec2(floor(p));
     vec2 f = fract(p);
     f = f*f*(3.0-2.0*f);
-    return mix(mix(hash(i).x,hash(i+vec2(1,0)).x,f.x),
-               mix(hash(i+vec2(0,1)).x,hash(i+vec2(1,1)).x,f.x),f.y);
+    return mix(mix(hash(vec2(i)).x, hash(vec2(i + ivec2(1,0))).x, f.x),
+        mix(hash(vec2(i + ivec2(0,1))).x, hash(vec2(i + ivec2(1,1))).x, f.x), f.y);
 }
 
 void vertex() {
-    mantle = normalize(VERTEX);
-    // Beyond the settlement, the rim of the polar basin breaks the skyline.
-    float polar = smoothstep(.69,.85,abs(mantle.z));
-    highland = polar * (.52+.22*sin(19.*mantle.x)*cos(26.*mantle.y)+.12*sin(41.*(mantle.x+mantle.y)));
-    VERTEX += mantle * (highland*highland*1.58);
+    // Relief is already in the sculpt. Use its actual height for the dust shade.
+    float distance_from_core = length(VERTEX);
+    mantle = VERTEX / distance_from_core;
+    highland = sqrt(max(0.,distance_from_core-radius)/1.58);
 }
 
 // Smooth bowl, raised ejecta and broken outer lip. Return derivatives along
@@ -73,7 +72,8 @@ void fragment() {
     vec3 slope = vec3(b.x+c.x,a.x+c.y,a.y+b.y);
     slope -= dot(slope,n)*n;
     NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*slope);
-    ALBEDO = vec3(a.z+b.z+c.z)+vec3(.0,.002,.057);
+    // Mare pigment is a linear wash. A half-value preserves the local rock.
+    ALBEDO = (vec3(a.z+b.z+c.z)+vec3(.0,.002,.057))*(2.*COLOR.rgb);
     ROUGHNESS = 1.;
     if (spacing > 0.) {
         vec2 map = vec2(atan(n.x,n.y),asin(clamp(n.z,-1.0,1.0)))*radius;

@@ -25,4 +25,6 @@ static func make(style: int) -> Node3D:
     prototype.free()
     item.add_child(caps)
     Kit.set_style(item, style)
+    # The instanced keys carry the same paint and finish channels as the case.
+    caps.material_override = item.get_node("Craft").material_override
     return item

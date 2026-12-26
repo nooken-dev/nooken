@@ -77,7 +77,7 @@ func start() -> void:
                 var shot := root.get_texture().get_image()
                 shot.save_png(output.path_join(id+("_after" if enabled else "_before")+".png"))
             print("PAIR ",id)
-    stage.free()
+    await preload("res://release_stage.gd").finish(self, stage, db)
     quit()
 
 

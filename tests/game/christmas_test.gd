@@ -10,7 +10,9 @@ var profile: String
 func exercise():
     profile = profile_root().path_join("christmas-" + str(Time.get_ticks_usec()))
     await boot(profile)
-    check(game.plugins.plugin(ID) != null, "Christmas starts enabled on a new profile")
+    check(not game.plugins.plugin(ID), "Christmas starts disabled on a new profile")
+    check(not game.plugins.set_enabled(ID, true) and game.plugins.plugin(ID) != null,
+        "Enable the Christmas collection for the winter village")
     if not game.plugins.plugin(ID):
         await done()
         return
@@ -62,8 +64,8 @@ func exercise():
     var table_items: Array = db.mounted("scene1_2")
     check(not db.change(db.pocket_resize(4)), "Use a small pocket bar")
     game.builder.selected = ["scene1_2"]
-    game.builder.erase_selected()
-    check(db.mounted("scene1_2").size() == 4, "Keep the table intact when pockets are full")
+    game.builder.store_selected()
+    check(db.mounted("scene1_2").size() == 4, "Pocket keeps the table and four decorations together when five slots are unavailable")
     prepare_pockets()
     game.builder.selected = ["scene1_2"]
     game.builder.erase_selected()
