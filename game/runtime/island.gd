@@ -353,7 +353,7 @@ func sync_world_render() -> void:
     var space = monitors.workspace
     var showing: bool = space != null and space.showing
     stage.light.set_desktop(showing)
-    var covered: bool = showing and space.fullscreen_id >= 0
+    var covered: bool = showing and space.covers_world()
     get_viewport().disable_3d = covered or work_focus.active or mode in [
         "t3","cinema"]
     battery_saver.set_world_visible(not get_viewport().disable_3d)

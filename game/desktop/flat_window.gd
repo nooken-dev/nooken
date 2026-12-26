@@ -1,6 +1,8 @@
 extends Control
 ## A second view of the existing GPU feed. The geometry here is in physical
 ## game-window pixels, independent of both canvas stretch and the 3D camera.
+signal motion_finished
+
 const U = preload("res://ui/paint.gd")
 const HudMotion = preload("res://ui/hud_motion.gd")
 const Config = preload("res://config/game_config.gd")
@@ -638,6 +640,7 @@ func _finish_settle() -> void:
     set_process(false)
     _surface.texture_filter = TEXTURE_FILTER_PARENT_NODE
     _apply_frame(bounds, display_rect)
+    motion_finished.emit()
 
 func _present_frame() -> void:
     if not in_transition():

@@ -45,6 +45,29 @@ impl LandsideDesktop {
         self.exclusive()
     }
 
+    /// Keep previously visible siblings below an expanding window, without
+    /// granting input to the old layout or exposing clients from another page.
+    #[func]
+    #[expect(clippy::needless_pass_by_value, reason = "Godot passes shared array handles")]
+    fn backdrop_slots(&self, members: Array<i64>) -> Array<i64> {
+        if !self.mode.expands_over_page() {
+            return Array::new();
+        }
+        let front = self.mode.exclusive();
+        members
+            .iter_shared()
+            .filter_map(Slot::new)
+            .filter(|slot| Some(*slot) != front)
+            .map(Slot::number)
+            .collect()
+    }
+
+    /// Fullscreen reduces world rendering only after the last animation sample.
+    #[func]
+    fn covers_world(&self, moving: bool) -> bool {
+        self.mode.covers_world(moving)
+    }
+
     /// Omit off-screen columns. Empty rectangles instruct the scene to refit free-floating clients.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives owned handles")]

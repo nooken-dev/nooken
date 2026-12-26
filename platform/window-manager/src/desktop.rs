@@ -52,6 +52,17 @@ impl Presentation {
         }
     }
 
+    /// The previous page is a backdrop only when expanding an ordinary window.
+    /// Spatial panels and agent conversations are single-client surfaces.
+    fn expands_over_page(self) -> bool {
+        matches!(self, Self::Maximized(_) | Self::Fullscreen { conversation: false, .. })
+    }
+
+    /// The host may stop drawing the world once the borderless window covers it.
+    fn covers_world(self, moving: bool) -> bool {
+        !moving && self.fullscreen_slot().is_some()
+    }
+
     /// A maximized frame owns its destination size. A panel retains the ordinary size.
     fn maximized(self) -> Option<Slot> {
         match self {

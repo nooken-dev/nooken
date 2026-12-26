@@ -62,6 +62,8 @@ var _next_check := 0
 var _scroll_strip: RefCounted
 var _scroll_motion = ClassDB.instantiate("LandsideScrollMotion")
 var _visible_tiles: Array[int] = []
+var _expanding: View
+var _behind: Array[View] = []
 var _scroll_offset := 0.
 var _scroll_target := 0.
 var _niri_drag: bool:
@@ -621,6 +623,7 @@ func hide_views() -> void:
     dock.dismiss()
     if not showing: return
     pages.remember_maximized_window()
+    _finish_expansion(false)
     showing = false
     _desktop.show_layout()
     desk.app.sync_world_render()
@@ -725,26 +728,59 @@ func reflow(refresh_agent_size := false, animate := false) -> void:
     var fraction := Vector2.ZERO
     if compact_agent(_agent_view):
         fraction = Config.vector2("desktop.layout", "agent_window_fraction", AGENT_WINDOW_SCALE)
+    _finish_expansion(false)
     var only: int = _desktop.begin_layout(slots, room(), Vector2(get_window().size), fraction, tile_gap(), Layout.tile_size())
-    desk.app.sync_world_render()
     # Project the whole layout before applying temporary fullscreen, zoom or panel visibility.
     var frames := tiles.calculate(slots)
     if only >= 0: tiles.hide_dividers()
     var scrolling := layout_name == "niri" and only < 0
     _set_strip_clip(scrolling)
     var visible_frames: Dictionary[int, Rect2] = _desktop.project(slots, frames, scrolling, _visible_tiles)
-    for id: int in views:
-        if not visible_frames.has(id): _hide_view(id)
     for id: int in visible_frames:
         if scrolling and frames.has(id): _place_scrolling_view(id, visible_frames[id], animate)
         else: _place_view(id, visible_frames[id], refresh_agent_size, animate)
-    if tiled:
+    var retained: Array[int] = []
+    if visible_frames.has(only) and views[only].in_transition():
+        _expanding = views[only]
+        _expanding.motion_finished.connect(_finish_expansion)
+        retained = _desktop.backdrop_slots(slots)
+    for id: int in views:
+        if visible_frames.has(id): continue
+        var view: View = views[id]
+        if view.visible and id in retained:
+            if feeds.cursor.slot == id: feeds.cursor.leave()
+            view.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+            _behind.append(view)
+        else:
+            _hide_view(id)
+    if _expanding:
+        _expanding.move_to_front()
+    elif tiled:
         # Preserve the z order of separate floating windows over the tiles.
         for view in stack.get_children():
             if view.visible and not tiles.is_tile(view.id): view.move_to_front()
         if not tiles.is_tile(desk.selected) and views.has(desk.selected): views[desk.selected].move_to_front()
+    desk.app.sync_world_render()
     tiles.draw_dividers()
     refresh_dock()
+
+
+func covers_world() -> bool:
+    return _desktop.covers_world(_expanding != null)
+
+
+# Keep live textures under the expanding frame. An interruption reuses those
+# views instead of taking a snapshot, re-opening the clients or waiting a tick.
+func _finish_expansion(settled := true) -> void:
+    if not _expanding: return
+    _expanding.motion_finished.disconnect(_finish_expansion)
+    _expanding = null
+    for view: View in _behind:
+        view.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+        if settled and views.get(view.id) == view: _hide_view(view.id)
+    _behind.clear()
+    if settled: desk.app.sync_world_render()
+
 
 func _hide_view(id: int) -> void:
     if feeds.cursor.slot == id: feeds.cursor.leave()
@@ -936,7 +972,7 @@ func hit(point: Vector2) -> Dictionary:
     if showing:
         for index in range(stack.get_child_count()-1,-1,-1):
             var view = stack.get_child(index)
-            if not view.visible: continue
+            if not view.visible or view in _behind: continue
             var found: Dictionary = view.hit(point)
             if found: return found
     return {}

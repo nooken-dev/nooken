@@ -9,6 +9,27 @@ fn area() -> WorkArea {
 }
 
 #[test]
+fn only_a_settled_fullscreen_client_can_hide_the_world() {
+    let slot = Slot::new(2).unwrap();
+    let mut desktop = Presentation::Desktop;
+    assert!(!desktop.covers_world(false));
+    assert!(!desktop.expands_over_page());
+    desktop.set_maximized(Some(slot));
+    assert!(desktop.expands_over_page());
+    assert!(!desktop.covers_world(false));
+    desktop.fullscreen(slot, false);
+    assert!(desktop.expands_over_page());
+    assert!(!desktop.covers_world(true));
+    assert!(desktop.covers_world(false));
+    for mut private in [Presentation::Conversation(slot), Presentation::Panel(slot, PanelExtent::Original)] {
+        private.fullscreen(slot, true);
+        assert!(!private.expands_over_page());
+        assert!(!private.covers_world(true));
+        assert!(private.covers_world(false));
+    }
+}
+
+#[test]
 fn conversation_restores_its_own_mode_after_fullscreen() {
     let selected = Slot::new(0).unwrap();
     let other = Slot::new(1).unwrap();
