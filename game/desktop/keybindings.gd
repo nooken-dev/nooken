@@ -116,6 +116,7 @@ func _init() -> void:
     _group = "System"
     _add("system_panel",L10n.text("System and power menu"),WIN | KEY_ESCAPE)
     _add("lock",L10n.text("Lock this computer"),WIN | CTRL | KEY_L)
+    _add("screenshot",L10n.text("Take a screenshot"),WIN | SHIFT | KEY_S)
     _add("sound",L10n.text("Audio controls"),WIN | CTRL | KEY_A)
     _add("bluetooth",L10n.text("Bluetooth"),WIN | CTRL | KEY_B)
     _add("wifi",L10n.text("Wi-Fi"),WIN | CTRL | KEY_N)
@@ -239,7 +240,7 @@ func _put(id: String, code: int) -> void:
 
 
 func _in_build(id: String) -> bool:
-    return id in ["fullscreen","desktop_fullscreen","quick_find","lock","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
+    return id in ["fullscreen","desktop_fullscreen","quick_find","lock","screenshot","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
 
 
 func conflicts(id: String, code: int) -> Array[String]:

@@ -1612,6 +1612,7 @@ const gameData = {
       "wheel_prev": "Scroll to previous workspace",
       "system_panel": "System and power menu",
       "lock": "Lock this computer",
+      "screenshot": "Take a screenshot",
       "sound": "Audio controls",
       "bluetooth": "Bluetooth",
       "wifi": "Wi-Fi",
@@ -1689,6 +1690,7 @@ const gameData = {
       "sound": "volume",
       "clock": "clock",
       "lock": "lock",
+      "screenshot": "camera",
       "visor": "visor",
       "bag": "bag",
       "build": "build",
@@ -5553,6 +5555,13 @@ const gameData = {
     ],
     [
       "input.shortcuts",
+      "screenshot",
+      "\"Super+Shift+S\"",
+      "Take a screenshot: drag an area or click for the whole screen. See [desktop.screenshots].",
+      "game.toml"
+    ],
+    [
+      "input.shortcuts",
       "sound",
       "\"Super+Ctrl+A\"",
       "Audio controls.",
@@ -6179,6 +6188,27 @@ const gameData = {
       "button_icon_px",
       "18",
       "Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28. Updates open windows on save.",
+      "game.toml"
+    ],
+    [
+      "desktop.screenshots",
+      "preview_seconds",
+      "5",
+      "Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5.",
+      "game.toml"
+    ],
+    [
+      "desktop.screenshots",
+      "folder",
+      "\"~/Downloads\"",
+      "Folder the PNG is saved in. \"~\" is the home folder. Default \"~/Downloads\".",
+      "game.toml"
+    ],
+    [
+      "desktop.screenshots",
+      "preview_width_px",
+      "220",
+      "Preview width in logical pixels. 120 to 480. Default 220.",
       "game.toml"
     ],
     [
@@ -19367,6 +19397,27 @@ const gameData = {
       "focus_backdrop_end",
       "\"#101d2c\"",
       "Bottom-right color of the diagonal Work Focus background.",
+      "config.d/ui-shared.toml"
+    ],
+    [
+      "ui.palette.shared.desktop",
+      "screenshot_scrim",
+      "\"#0000004d\"",
+      "Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear.",
+      "config.d/ui-shared.toml"
+    ],
+    [
+      "ui.palette.shared.desktop",
+      "screenshot_selection",
+      "\"#ffffff\"",
+      "Outline and size label of the screenshot area being chosen.",
+      "config.d/ui-shared.toml"
+    ],
+    [
+      "ui.palette.shared.desktop",
+      "screenshot_preview_edge",
+      "\"#ffffff59\"",
+      "Thin edge around the screenshot preview in the corner.",
       "config.d/ui-shared.toml"
     ],
     [

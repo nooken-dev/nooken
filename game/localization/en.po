@@ -15275,3 +15275,36 @@ msgstr "Wear"
 
 msgid "Run"
 msgstr "Run"
+
+msgid "Take a screenshot"
+msgstr "Take a screenshot"
+
+msgid "Couldn’t save the screenshot in %s."
+msgstr "Couldn’t save the screenshot in %s."
+
+msgid "Couldn’t open the screenshot. It’s saved in %s."
+msgstr "Couldn’t open the screenshot. It’s saved in %s."
+
+msgid "This app can’t take a screenshot. It’s saved in %s."
+msgstr "This app can’t take a screenshot. It’s saved in %s."
+
+msgid "Take a screenshot: drag an area or click for the whole screen. See [desktop.screenshots]."
+msgstr "Take a screenshot: drag an area or click for the whole screen. See [desktop.screenshots]."
+
+msgid "Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5."
+msgstr "Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5."
+
+msgid "Folder the PNG is saved in. \"~\" is the home folder. Default \"~/Downloads\"."
+msgstr "Folder the PNG is saved in. \"~\" is the home folder. Default \"~/Downloads\"."
+
+msgid "Preview width in logical pixels. 120 to 480. Default 220."
+msgstr "Preview width in logical pixels. 120 to 480. Default 220."
+
+msgid "Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear."
+msgstr "Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear."
+
+msgid "Outline and size label of the screenshot area being chosen."
+msgstr "Outline and size label of the screenshot area being chosen."
+
+msgid "Thin edge around the screenshot preview in the corner."
+msgstr "Thin edge around the screenshot preview in the corner."

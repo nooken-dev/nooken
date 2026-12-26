@@ -15266,3 +15266,36 @@ msgstr "穿戴"
 
 msgid "Run"
 msgstr "运行"
+
+msgid "Take a screenshot"
+msgstr "截屏"
+
+msgid "Couldn’t save the screenshot in %s."
+msgstr "无法将截图保存到 %s。"
+
+msgid "Couldn’t open the screenshot. It’s saved in %s."
+msgstr "无法打开截图。它已保存在 %s。"
+
+msgid "This app can’t take a screenshot. It’s saved in %s."
+msgstr "此应用无法接收截图。它已保存在 %s。"
+
+msgid "Take a screenshot: drag an area or click for the whole screen. See [desktop.screenshots]."
+msgstr "截屏：拖动选择区域，或单击截取整个屏幕。参见 [desktop.screenshots]。"
+
+msgid "Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5."
+msgstr "指针不在预览上时，预览停留的秒数。1 到 30。默认 5。"
+
+msgid "Folder the PNG is saved in. \"~\" is the home folder. Default \"~/Downloads\"."
+msgstr "PNG 的保存文件夹。\"~\" 表示主文件夹。默认 \"~/Downloads\"。"
+
+msgid "Preview width in logical pixels. 120 to 480. Default 220."
+msgstr "预览宽度，单位为逻辑像素。120 到 480。默认 220。"
+
+msgid "Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear."
+msgstr "选择截图区域时覆盖在冻结屏幕上的暗色。所选区域保持清晰。"
+
+msgid "Outline and size label of the screenshot area being chosen."
+msgstr "正在选择的截图区域的轮廓和尺寸标签。"
+
+msgid "Thin edge around the screenshot preview in the corner."
+msgstr "角落中截图预览周围的细边框。"

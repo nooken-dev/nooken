@@ -206,6 +206,9 @@ enum ScreenCommand<'argument> {
     /// Copy text to the desktop clipboard through the focused app's seat.
     #[cfg(feature = "godot")]
     ClipboardText(&'argument str),
+    /// Offer a PNG file to the focused app's seat for one paste, as a screenshot drop does.
+    #[cfg(feature = "godot")]
+    ClipboardImage(&'argument str),
     /// Ask the attached app to resize with the supplied dimensions.
     Resize(&'argument str),
     /// Ask the attached app to close.
@@ -231,6 +234,8 @@ impl<'argument> ScreenCommand<'argument> {
             "take_move" => Self::TakeMove,
             #[cfg(feature = "godot")]
             "clipboard_text" => Self::ClipboardText(argument),
+            #[cfg(feature = "godot")]
+            "clipboard_image" => Self::ClipboardImage(argument),
             "resize" => Self::Resize(argument),
             "close" => Self::Close,
             "release" => Self::Release,
@@ -500,6 +505,21 @@ impl Desktop {
 
             }
 
+            #[cfg(feature = "godot")]
+            ScreenCommand::ClipboardImage(path) => {
+
+                let png = read_png(path)?;
+                let client = self.input(slot).ok_or(GONE)?;
+                let copied = client
+                    .api
+                    .clipboard
+                    .as_ref()
+                    .is_some_and(|clipboard| clipboard.offer(client.server, true, &png));
+
+                return Ok(json!({"copied": copied}));
+
+            }
+
             ScreenCommand::Resize(argument) => return self.client(slot).ok_or(GONE)?.resize(argument),
 
             ScreenCommand::Close => {
@@ -726,9 +746,71 @@ impl Desktop {
     }
 }
 
+/// Read a screenshot for one paste into the focused client.
+///
+/// # Errors
+/// Reject unavailable files, a non-PNG signature and images above the
+/// compositor's 64 MiB PNG offer limit, including files that grow during the read.
+#[cfg(feature = "godot")]
+fn read_png(path: &str) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+
+    const LIMIT: u64 = 64 * 1024 * 1024;
+    const TOO_LARGE: &str = "The screenshot is too large to paste.";
+
+    let file = std::fs::File::open(path).map_err(|_| "The screenshot is no longer there.")?;
+
+    if file.metadata().map_err(|error| error.to_string())?.len() > LIMIT {
+        return Err(TOO_LARGE.into());
+    }
+
+    let mut bytes = Vec::new();
+
+    file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|error| error.to_string())?;
+
+    if bytes.len() as u64 > LIMIT {
+        return Err(TOO_LARGE.into());
+    }
+
+    if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err("Only PNG screenshots can be pasted.".into());
+    }
+
+    Ok(bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "godot")]
+    #[test]
+    fn screenshot_offers_require_a_present_png_within_the_clipboard_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Screenshot.png");
+        let path = path.to_str().unwrap();
+
+        assert!(read_png(path).is_err());
+
+        std::fs::write(path, b"plain text").unwrap();
+
+        assert!(read_png(path).is_err());
+
+        let png = b"\x89PNG\r\n\x1a\npayload";
+
+        std::fs::write(path, png).unwrap();
+
+        assert_eq!(read_png(path).unwrap(), png);
+
+        std::fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_len(64 * 1024 * 1024 + 1)
+            .unwrap();
+
+        assert!(read_png(path).is_err());
+    }
 
     #[test]
     fn invalid_screen_takes_precedence_over_unrecognized_action() {

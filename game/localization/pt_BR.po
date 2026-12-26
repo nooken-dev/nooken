@@ -15275,3 +15275,36 @@ msgstr "Usar"
 
 msgid "Run"
 msgstr "Executar"
+
+msgid "Take a screenshot"
+msgstr "Fazer uma captura de tela"
+
+msgid "Couldn’t save the screenshot in %s."
+msgstr "Não foi possível salvar a captura de tela em %s."
+
+msgid "Couldn’t open the screenshot. It’s saved in %s."
+msgstr "Não foi possível abrir a captura de tela. Ela está salva em %s."
+
+msgid "This app can’t take a screenshot. It’s saved in %s."
+msgstr "Este app não aceita capturas de tela. Ela está salva em %s."
+
+msgid "Take a screenshot: drag an area or click for the whole screen. See [desktop.screenshots]."
+msgstr "Fazer uma captura de tela: arraste uma área ou clique para a tela inteira. Veja [desktop.screenshots]."
+
+msgid "Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5."
+msgstr "Segundos que a prévia fica visível enquanto o ponteiro está em outro lugar. De 1 a 30. Padrão 5."
+
+msgid "Folder the PNG is saved in. \"~\" is the home folder. Default \"~/Downloads\"."
+msgstr "Pasta onde o PNG é salvo. \"~\" é a pasta pessoal. Padrão \"~/Downloads\"."
+
+msgid "Preview width in logical pixels. 120 to 480. Default 220."
+msgstr "Largura da prévia em pixels lógicos. De 120 a 480. Padrão 220."
+
+msgid "Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear."
+msgstr "Escurecimento sobre a tela congelada enquanto a área da captura é escolhida. A área escolhida fica nítida."
+
+msgid "Outline and size label of the screenshot area being chosen."
+msgstr "Contorno e rótulo de tamanho da área da captura sendo escolhida."
+
+msgid "Thin edge around the screenshot preview in the corner."
+msgstr "Borda fina ao redor da prévia da captura no canto."

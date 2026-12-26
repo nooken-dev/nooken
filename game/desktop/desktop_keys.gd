@@ -210,6 +210,9 @@ func _native(event: InputEventKey, physical: int) -> bool:
     if id == "lock":
         if not repeat: game.modules.options.system.request("controls",{"action":"lock"},_locked)
         return true
+    if id == "screenshot":
+        if not repeat: game.screenshots().start()
+        return true
     if id in ["launcher","quick_find"]:
         if not repeat and not _busy(): game.modules.quick_find.toggle()
         return true
