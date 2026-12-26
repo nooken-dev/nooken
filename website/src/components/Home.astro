@@ -38,20 +38,13 @@ const media = (file: string) => url('media/' + file + '.webp')
       </div>
     </details>
   </div>
-</header>
-
-<section class="screening inverse frame" id="film" aria-labelledby="film-title">
-  <div class="intro" data-rise>
-    <h2 id="film-title">{w.hero.previewTitle}</h2>
-    <p class="lead">{w.hero.previewText}</p>
-  </div>
-  <div class="showreel" data-enter>
+  <div class="showreel" id="film">
     <figure class="cinema" data-cinema>
       <div class="film-frame">
         <picture class="film-poster">
           <source media="(max-width: 680px)" srcset={media('intro-compact')} />
           <source media="(max-width: 1920px) and (max-resolution: 1.5dppx)" srcset={media('hero')} />
-          <img src={media('intro')} alt={w.hero.photo} width="3840" height="2160" loading="lazy" />
+          <img src={media('intro')} alt={w.hero.photo} width="3840" height="2160" fetchpriority="high" />
         </picture>
         <video playsinline hidden preload="none" aria-label={w.hero.film} data-film>
           <source media="(max-width: 680px)" src={url('media/intro-small.mp4')} type="video/mp4" />
@@ -94,8 +87,7 @@ const media = (file: string) => url('media/' + file + '.webp')
       </figcaption>
     </figure>
   </div>
-  <a class="tour-link link" href="#tour">{c.tour}<Icon name="down" /></a>
-</section>
+</header>
 
 <div class="lunar">
   <MoonTour {locale} />

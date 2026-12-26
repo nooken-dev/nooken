@@ -7,7 +7,10 @@
 .walk:not(.enhanced) .chapter + .chapter { margin-top: 56px; }
 /* Let the final camera shot stay behind the interactive layouts. The outer
    sticky element stops at the end of the tour, the inner one pins its lens. */
-.lunar { isolation: isolate; position: relative; }
+.lunar {
+  isolation: isolate; position: relative; margin-top: calc(-1 * var(--curve));
+  border-radius: var(--curve) var(--curve) 0 0; overflow: clip;
+}
 .lunar:has(.is-live) { background: #080d18; }
 .walk.is-live { --travel: 365svh; height: var(--travel); position: sticky; top: calc(100svh - var(--travel)); }
 .is-live .tour-copy, .is-live .tour-player figcaption, .is-live .game-hud,

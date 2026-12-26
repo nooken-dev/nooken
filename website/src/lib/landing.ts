@@ -12,12 +12,6 @@ export function landing(locale: Locale) {
         'Use seus apps Linux e encontre seus agentes de programação em uma ilha 3D.',
       ),
       download: t('Download', '下载', 'Baixar'),
-      previewTitle: t('Walk away from your desk.', '离开书桌，去岛上走走。', 'Saia um pouco da mesa.'),
-      previewText: t(
-        'Your apps stay open while you explore. When your agent needs an answer, it comes to find you.',
-        '去探索小岛时，应用仍在运行。智能体需要你回复时，会跑来找你。',
-        'Seus apps continuam abertos enquanto você explora a ilha. Quando precisa de uma resposta, seu agente vem até você.',
-      ),
       photo: t('Zed and Chrome open above the shore in Landside, with the GIMP website in Chrome.',
         'Landside 的海岸上方打开了 Zed 和 Chrome 窗口，Chrome 正显示 GIMP 官网。',
         'Zed e Chrome abertos acima da orla no Landside, com o site do GIMP no navegador.'),

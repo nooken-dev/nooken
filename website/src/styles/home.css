@@ -24,26 +24,32 @@
   .landing .wordmark img { display: block; }
 }
 
-/* Keep the statement in the open sky. The desk sits just below the horizon. */
+/* The sky holds the headline and the shoreline frames the film. */
 .hero {
   background: light-dark(#d9effa, #031431) var(--coast) center bottom / cover no-repeat;
-  min-height: max(100svh, 51vw, 640px); padding-top: var(--bar);
-  display: grid; grid-template-rows: 1.15fr 1fr; align-items: center; text-align: center;
+  min-height: max(100svh, 51vw);
+  padding-block: calc(var(--bar) + clamp(18px, 2.6svh, 54px)) calc(var(--curve) + 3.5svh);
+  display: flex; flex-direction: column; justify-content: space-evenly; align-items: center;
+  gap: clamp(24px, 3.5svh, 52px); text-align: center;
 }
-.statement { min-width: 0; }
+.showreel {
+  width: min(100%, max(74svh, 36vw), 1080px);
+  padding: clamp(4px, .4vw, 8px); border-radius: clamp(18px, 1.8vw, 36px);
+  background: light-dark(#ffffffd9, #ffffff40);
+}
 .landing :is(h1, h2) { font-weight: 620; letter-spacing: -.048em; }
 .statement h1 {
-  font-size: clamp(52px, min(7vw, 11.2svh), 158px); line-height: .99;
+  font-size: clamp(52px, min(7vw, 10.2svh), 158px); line-height: .99;
 }
 .statement h1 > span { display: block; overflow: clip; overflow-clip-margin: .15em; }
 .statement h1 > span > span { display: block; }
 .landing :is(h1, h2):lang(zh) { line-height: 1.14; letter-spacing: -.02em; }
 .statement .lead {
-  margin: clamp(18px, 3svh, 36px) auto 0; text-wrap: balance;
+  margin: clamp(14px, 2svh, 32px) auto 0; text-wrap: balance;
   font-size: var(--s-lead);
 }
 .landing .btn { border-radius: 100px; }
-.downloads { position: relative; z-index: 2; width: fit-content; margin: clamp(22px, 3.2svh, 36px) auto 0; }
+.downloads { position: relative; z-index: 2; width: fit-content; margin: clamp(18px, 2.4svh, 36px) auto 0; }
 .downloads summary {
   list-style: none; font-size: var(--s-body); min-height: 54px;
   padding: .85em 1.35em; gap: .55em;
@@ -70,8 +76,12 @@
   .statement h1 { font-size: min(9.6vw, 10.5svh, 72px); }
   .statement .lead { max-width: 35ch; }
 }
+@media (max-aspect-ratio: 4/5) {
+  /* Keep the desk below the film even on a short phone or a wide tablet. */
+  .hero { padding-bottom: max(34svh, 55vw, 226px); }
+}
 @media (max-width: 680px) {
-  .hero { padding-inline: 4vw; min-height: max(96svh, 590px); }
+  .hero { padding-inline: 4vw; }
   .statement h1 { font-size: 10.35vw; line-height: 1.02; }
   .statement h1:lang(zh) { font-size: 13vw; }
   .statement .lead { max-width: 32ch; font-size: clamp(16px, 4.5vw, 19px); }
@@ -84,24 +94,13 @@
   .downloads { margin-top: 16px; }
 }
 
-.screening {
-  position: relative; margin-top: calc(-1 * var(--curve)); border-radius: var(--curve) var(--curve) 0 0;
-  display: grid; justify-items: center; text-align: center;
-  padding-block: clamp(64px, 7vw, 140px) clamp(48px, 5vw, 96px);
-}
-.intro .lead { margin: clamp(18px, 1.7vw, 28px) auto 0; max-width: 43ch; text-wrap: balance; }
-.screening .lead { color: var(--soft); }
-.screening .tour-link { margin-top: 24px; gap: 10px; }
-.screening .tour-link:hover svg { transform: translateY(3px); }
-.showreel {
-  margin-top: clamp(32px, 3.8vw, 72px); width: min(100%, 120svh, 1440px);
-}
-.cinema { position: relative; width: 100%; margin: 0; }
-.film-frame { position: relative; aspect-ratio: 16 / 9; }
+.cinema { position: relative; width: 100%; margin: 0; border-radius: clamp(14px, 1.4vw, 28px); }
+.film-frame { position: relative; aspect-ratio: 16 / 9; border-radius: inherit; }
 .film-frame :is(.film-poster img, video) {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  object-fit: contain; border-radius: clamp(10px, 1vw, 20px); background: var(--night);
+  object-fit: contain; border-radius: inherit; background: var(--night);
 }
+.film-poster { border-radius: inherit; }
 .film-frame video:fullscreen { height: 100%; object-fit: contain; border-radius: 0; }
 .film-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; position: relative; }
 .film-controls > div { display: flex; align-items: center; gap: 2px; }
@@ -136,7 +135,7 @@
 .watch {
   position: absolute; inset: 0; width: 100%; height: 100%;
   display: flex; align-items: flex-end; padding: clamp(14px, 2vw, 34px);
-  color: white; border-radius: clamp(10px, 1vw, 20px);
+  color: white; border-radius: inherit;
 }
 .watch:active, .enlarge:active { transform: none; }
 .watch .play-mark, .view-switch, .enlarge svg {
@@ -158,8 +157,8 @@
 .preview-play[data-paused] svg:first-child, .preview-play:not([data-paused]) svg:last-child { display: none; }
 .watch .watch-label { display: inline-flex; align-items: baseline; gap: 10px; }
 .watch svg { width: 1.25em; height: 1.25em; }
-.screening .watch:is(:hover, :focus-visible) .play-mark { background: white; color: #0b1317; transform: translateY(-3px); }
-.screening .watch:active .play-mark { transform: scale(.97); }
+.hero .watch:is(:hover, :focus-visible) .play-mark { background: white; color: #0b1317; transform: translateY(-3px); }
+.hero .watch:active .play-mark { transform: scale(.97); }
 @media (max-width: 640px) {
   .preview-play { width: 38px; height: 38px; }
   .watch .play-mark { font-size: 14px; padding: 10px 15px 10px 12px; gap: 7px; }
@@ -378,6 +377,7 @@ html:has(.viewer[open]) { overflow: hidden; }
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   object-position: 12% bottom; z-index: -1;
 }
+.open-source .lead { margin: clamp(18px, 1.7vw, 28px) auto 0; max-width: 43ch; text-wrap: balance; }
 .open-source .btn { margin-top: 28px; min-height: 50px; font-size: var(--s-body); padding-inline: 24px; gap: 10px; }
 .open-source .btn:hover { background: var(--accent); }
 .open-source .btn:hover svg { transform: rotate(-10deg); }
@@ -393,8 +393,8 @@ html:has(.viewer[open]) { overflow: hidden; }
 }
 @media (max-width: 640px) {
   .film-controls { margin-top: 12px; }
-  .landing .intro h2 { font-size: clamp(31px, 9.4vw, 46px); }
-  .intro .lead { font-size: 17px; }
+  .open-source h2 { font-size: clamp(31px, 9.4vw, 46px); }
+  .open-source .lead { font-size: 17px; }
   .open-source { min-height: 490px; padding-block: 48px 148px; }
   .features h2 { margin-bottom: 40px; }
   .get h2 { font-size: 12vw; }

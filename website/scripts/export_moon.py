@@ -45,10 +45,12 @@ def lunar_material(relative: str, code: str) -> str:
 
 
 def stage(project: Path) -> None:
-    """Only collect this scene's static dependencies and the desk's dynamic meshes."""
+    """Collect the scene's static dependencies and dynamically loaded meshes."""
     shutil.copytree(SITE / "moon", project, ignore=shutil.ignore_patterns("*.js", ".godot", "*.uid"))
     needed = IMPORTS.findall((project / "tour.gd").read_text(encoding="utf-8"))
     needed.append("localization/l10n.gd")  # A global class used by Paint and the rigs
+    # The Moon's models.gd selects a mesh library by name at runtime.
+    needed.extend((MOON + "horizon.glb", MOON + "lunar.glb"))
     needed.extend(f"features/objects/meshes/{name}.glb" for name in OBJECTS)
     while needed:
         relative = needed.pop()

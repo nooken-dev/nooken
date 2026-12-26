@@ -29,8 +29,11 @@ def wait_for_document(page, path):
     raise RuntimeError(f"The browser did not finish opening {path}.")
 
 
-def verify_downloads(page):
-    """Both entry points must use the packaged trials and the Linux setup guide."""
+def verify_landing(page):
+    """Keep the film and Moon together and check both sets of platform links."""
+    if not page.evaluate("""!!document.querySelector('.hero video[data-film]') &&
+                             !!document.querySelector('.hero + .lunar > #tour:first-child')"""):
+        raise RuntimeError("The hero film must lead directly into the Moon walkthrough.")
     links = page.evaluate("""(() => {
       const menu = document.querySelector('.hero .downloads');
       menu.querySelector('summary').click();
@@ -180,7 +183,7 @@ def verify(site, executable, screenshot):
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the website: {error}")
                 wait_for_document(page, "/")
-                verify_downloads(page)
+                verify_landing(page)
                 verify_touch_scroll(page, viewport)
                 verify_moon(page)
                 navigation = page.call("Page.navigate", url=f"{base}/play/")
