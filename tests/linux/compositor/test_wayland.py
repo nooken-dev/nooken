@@ -195,9 +195,10 @@ def main():
     os.environ["XKB_DEFAULT_LAYOUT"] = "us"
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_LIBRARY
     lib = bind(path)
-    version = lib.pb_wlroots_version()
-    assert version >> 8 == 20 and version & 255 >= 3, f"unexpected wlroots {version:#x}"
-    print(f"Loaded wlroots 0.20.{version & 255}")
+    lib.pb_compositor_backend.restype = c.c_char_p
+    assert lib.pb_compositor_backend() == b"Smithay"
+    assert lib.pb_compositor_abi_version() == 1
+    print("Loaded Smithay compositor ABI 1")
     displays, children = [], []
 
     def size(server):

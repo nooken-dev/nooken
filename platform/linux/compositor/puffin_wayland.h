@@ -8,8 +8,9 @@
 extern "C" {
 #endif
 
-/* Loaded wlroots version, packed as (major << 16) | (minor << 8) | patch. */
-uint32_t pb_wlroots_version(void);
+/* The backend string has static storage. ABI version 1 is the Smithay host. */
+const char *pb_compositor_backend(void);
+uint32_t pb_compositor_abi_version(void);
 
 /* Main thread only. An app owns its socket, first scene, output and seat.
  * Set WAYLAND_DISPLAY to pb_socket() only for children launched on this monitor.
@@ -78,6 +79,8 @@ const unsigned char *pb_frame(void *server, int *width, int *height,
  * compositor serial. Only meaningful with the matching pb_frame buffer. */
 int pb_damage(void *server, unsigned long long serial, int bounds[4]);
 /* Main thread only, borrowed handles from the engine. No call from RPC.
+ * Keep display alive until the private view is destroyed. The borrowed
+ * surface need only live through the call. Pass NULL before replacing it.
  * 1 submitted, 0 no damage, -1 use the regular renderer. NULL stops. */
 int pb_present(void *server, void *display, void *surface, int width, int height);
 const char *pb_title(void *server); /* borrowed until next poll */

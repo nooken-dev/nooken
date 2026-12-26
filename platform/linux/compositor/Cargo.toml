@@ -1,0 +1,37 @@
+[package]
+name = "landside-compositor"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[lib]
+name = "puffin_wayland"
+crate-type = ["cdylib", "rlib"]
+
+[workspace]
+exclude = ["target/smithay"]
+
+[features]
+default = ["gpu", "xwayland"]
+gpu = ["smithay/backend_gbm", "smithay/renderer_gl"]
+xwayland = ["smithay/xwayland", "dep:getrandom"]
+
+[dependencies]
+getrandom = { version = "0.4", optional = true }
+libc = "0.2"
+memmap2 = "0.9"
+rustix = { version = "1", features = ["event", "fs", "pipe", "process", "time", "thread"] }
+smithay = { path = "target/smithay", default-features = false, features = ["desktop", "renderer_pixman", "wayland_frontend"] }
+tempfile = "3"
+thiserror = "2"
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client"] }
+zeroize = "1"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"

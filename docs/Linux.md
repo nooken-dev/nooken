@@ -219,16 +219,16 @@ Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files 
 
 Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d PuffinBay -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
 
-Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The [compositor](../platform/linux/compositor/README.md#build) uses wlroots **0.20.3** or a newer patch in the 0.20 series. On Ubuntu 24.04 the first build fetches and compiles the pinned dependencies into your user cache. Later launches reuse them. The system compositor and its packages stay unchanged.
+Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The [compositor](../platform/linux/compositor/README.md#build) uses a pinned Smithay revision. The first build verifies and patches the source under the user's cache and downloads locked Cargo dependencies. You can keep your current Wayland session and system compositor.
 
 ```sh
-sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
+sudo apt install build-essential pkg-config git patch libffi-dev libexpat1-dev \
   libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libpam0g-dev xkb-data \
-  libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev \
+  libegl-dev libgles-dev libgbm-dev libspa-0.2-dev libclang-dev \
   libmpv2 libpulse0 pulseaudio-utils \
   libasound2t64 libdecor-0-plugin-1-cairo libwayland-egl1 libegl1 libgl1-mesa-dri \
   libgl1 mesa-vulkan-drivers vulkan-tools wayland-utils galculator gtk-3-examples \
-  mousepad evince xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
+  mousepad evince xfce4-terminal dbus-x11 dbus-daemon xwayland fonts-dejavu-core fonts-liberation rsync \
   python3-gi gir1.2-gtk-3.0 curl ca-certificates gnupg xz-utils libnss3 libnspr4 \
   libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep \
   libappstream5 libatomic1 libseccomp2 poppler-utils util-linux udisks2 \
@@ -244,7 +244,7 @@ bash scripts/launch/linux.sh
 
 On a 64-bit x86 Linux player, choose an app icon in the tutorial and select **Install** if the agent is missing. Landside installs it under `~/.local/opt/puffin` for your account on native Linux or WSL, then opens the provider’s sign-in when you select **Sign in**. Installed agents are ready to select.
 
-For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C platform/linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
+For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. The default release enables X11 support. Install Xwayland for applications that require it.
 
 Install your normal hardware Vulkan driver on native Linux. The optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261221.6559) runs with Electron's sandbox enabled. On Arch and Omarchy, the T3 installer can extract the package with `bsdtar` and `xz`. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
 
@@ -394,7 +394,7 @@ The optional live check `bash scripts/launch/linux.sh --test-workspace --agents`
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../platform/linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
+Each hosted app connects to its own [Smithay display](../platform/linux/compositor/README.md). Rust composites shared memory on the CPU and uses GLES for scenes with DMA-BUFs. The [Rust window manager](../platform/window-manager/README.md) controls placements, focus and motion. The bridge copies changed frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
 Landside gives each app session its own Wayland display and D-Bus session. Programs started from Terminal, Codex, Claude Code or OpenCode inherit that session. Their Wayland and X11 windows appear in the window list. In-game file opens and the hosted `xdg-open` and `gio open` commands follow the user's Linux file associations. Documents open with a disposable profile, so they cannot join a window outside the game. Links in an app's own scheme use the profile of the open copy instead. Landside matches the handler to an app in its own launch registry and never writes the link to a log. Landside reports an error if the association requires a Windows app or cannot open a managed window. Hosted apps still have access to files in the real home directory. Save work before closing the game.
 
