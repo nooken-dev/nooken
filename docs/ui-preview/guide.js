@@ -377,11 +377,30 @@ function hud(){
     text('Window motion','Try switching layouts while windows are moving. Each window starts the next move from where you see it. In Niri, scroll to bring another column into view. Dragging follows your pointer. Return time in HUD animation controls how long windows take to settle. Choose Instant or turn on Reduce motion to skip transitions.',
       actions(to('hud_animation','HUD animation','play')))
 }
+function clearlineGuide(){
+  const on=activeInterfaceId()==='clearline'
+  const preview=button(on?'Stop previewing Clearline':'Preview Clearline',`data-act="previewInterface:clearline" aria-pressed="${on}"`,'paint',on?'':'primary')
+  const names=[...new Set([...stockByPath.keys()].filter(path=>/^ui\.palette\.(shared|light|dark)\.bars\./.test(path))
+      .map(path=>path.split('.').slice(3).join('.')))].sort()
+  const swatches=names.map(key=>[`<code>bars.${esc(key)}</code>`,...modes.map(mode=>paintValue(resolve(role('bars.'+key,mode),mode)))])
+  const sizes=Object.entries(gameData.bars.sizes).map(([key,value])=>[`<code>ui.bars.${esc(key)}</code>`,esc(String(value))])
+  return text('Clearline','A calm, clear interface: white pill toolbars, navy ink, hairlines, line symbols and Hanken Grotesk, with a soft yellow only for what needs you. It swaps the island HUD for the bar HUD and opens Menu and Settings in one window between the bars.',
+      actions(preview,to('hud','Island HUD','island'),to('menu','Menu','menu'),to('settings','Settings','settings')))+
+    text('Entry points','The context bar holds Menu (Tab), the place, the character and the project. The status bar holds notifications, Wi-Fi, sound and the clock. Pockets, the dock and Focus sit at the bottom. The Agents card appears only while an agent is working or asking.',
+      actions(to('hud','Bars','island'),to('menu','Menu window','menu'),to('plugins','Plugins','group')))+
+    text('Layout and keyboard','Right-click any bar to edit the layout. Drag a bar to move it and drag a corner grip to resize it. Bars snap to the screen edges and to each other, and the player can save up to four layout presets. In Edit layout, Tab and Shift+Tab move between bars, the arrow keys nudge the selected bar (Shift for a larger step, Alt to resize), Enter or Done keeps the layout and Esc cancels the whole edit.')+
+    text('Narrow windows','Below the compact width the context bar drops its second lines and Settings uses the category picker. Every size comes from ui-bars.toml and scales with the window, as BarsKit does in the game.')+
+    card('Bar colors',table('Bar colors',['Role','Light','Dark'],swatches),
+      hint('Clearline colors these bars.* roles through its plugin.json. Override any of them in [ui.palette.light] or [ui.palette.dark].'))+
+    card('Bar sizes',table('Bar sizes',['Setting','Reference'],sizes),
+      hint('Reference pixels at 1920 × 1080, from [ui.bars] in game/config.d/ui-bars.toml.'))+
+    hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP and select clearline.zip. Review its permission, then enable it. Disable it in Plugins to return to the stock HUD.')
+}
 function pluginGuide(){
-  const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
+  const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist, or Clearline for white pill bars around the screen with Menu and Settings in a window between them. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
     actions(...interfacePlugins.map(({themeId,label})=>button('Preview '+label,
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
-      to('settings','Settings','settings'),to('hud','Island HUD','island')))+
+      to('settings','Settings','settings'),to('hud','Island HUD','island'),to('guide-clearline','Clearline chapter','paint')))+
     hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, review its permissions, then enable it. The installer checks dialog and button contrast in both appearances.')
   return interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Nooken blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
@@ -392,7 +411,7 @@ function pluginGuide(){
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
-    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI also supplies fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
+    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI and Clearline also supply fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Open Devices from Settings → Integrations. The left panel lists devices and the right panel shows the selected device’s controls, pairing forms and links. The filter and scroll position stay in place when you switch devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 
@@ -502,7 +521,7 @@ content.addEventListener('input',event=>{
 const pages={
   guide:materials,'guide-composition':composition,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
-  'guide-plugins':pluginGuide,'guide-variables':variableIndex
+  'guide-plugins':pluginGuide,'guide-clearline':clearlineGuide,'guide-variables':variableIndex
 }
 return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
   <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>

@@ -15,6 +15,14 @@ const terms={
 }
 cats.forEach(id=>register(id,...nativeTabs[id],null,terms[id]))
 const settingsRule='<hr class="settings-rule">'
+// Settings › Agents › Come and find me, mirroring game/world/come_to_me.gd (question and fails start on).
+const comeToMeRows=[['come_question','Has a question','Walks over and waits until you answer.',true],
+  ['come_finishes','Finishes','Brings the result to review, then heads off once you have read it.',false],
+  ['come_fails','Fails','Comes to show what went wrong. It stays until you dismiss it or work resumes.',true],
+  ['come_starts','Starts','Stops by briefly when it picks up a task.',false]]
+const comeToMe=()=>`<section data-section="come-to-me"><h3>Come and find me when an agent…</h3>${hint('Other moments show in the Agents card and the bell. Visits wait while you are in Flat desktop.')}`+
+  rows(...comeToMeRows.map(([key,label,copy,on])=>{values[key]??=on;return set(key,label,copy)}))+'</section>'
+
 const settingsResources=()=>`<section class="bay-card settings-resources" aria-label="Resources">
   ${title('Resources')}${sub('Island save drive','218 GB free of 512 GB')}
   ${progress(57,'Island save drive used')}
@@ -101,7 +109,7 @@ const settingsPages={
     block(preferenceChoices('cursor',[],['pointer','glove'])),
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.')),
-  agents:()=>rows(settingsLink('agent_access','Manage permissions for connected agents.'))+characterRules(),
+  agents:()=>rows(settingsLink('agent_access','Manage permissions for connected agents.'))+settingsRule+comeToMe()+settingsRule+characterRules(),
   system:()=>`<div class="settings-system">
     <div class="window-settings-scroll">
       ${languageSettings()}${rows(previewWsl?'':settingsLink('system_panel','System sound, power, date and accounts.'),
@@ -1143,7 +1151,8 @@ function interfacePlugin(themeId,id,key){
     archive:themeId+'.zip'}
 }
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
-const interfacePlugins=[neutralUiPlugin]
+const clearlinePlugin=interfacePlugin('clearline','clearline_settings','clearlinePlugin')
+const interfacePlugins=[neutralUiPlugin,clearlinePlugin]
 const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
   summary:gameData.harborRobot.description,version:gameData.harborRobot.version,
   min_game_version:gameData.harborRobot.min_game_version,archive:'harbor-robot.zip',

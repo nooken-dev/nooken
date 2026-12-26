@@ -36,7 +36,7 @@ EXTERNAL_PLUGINS = ("christmas", "hermes", "office", "moon", "snapmaker", "tails
 AUDIT_FIXTURES = ("sample_addons.gd", "printer_capture_sample.gd", "tailscale_preview_service.gd",
                   "conference_tv_sample.gd", "window_capture_sample.gd")
 ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
-    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "neutral-theme.zip",
+    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "neutral-theme.zip", "clearline.zip",
 ))
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_window_texture.gd")
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"

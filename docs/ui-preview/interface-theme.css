@@ -41,6 +41,18 @@ body[data-interface-theme]{
 [data-interface-theme] .choice:hover:enabled:where(:not([aria-disabled=true])){
   border-color:var(--part-choice-hover-border,var(--control-outline));
 }
+[data-interface-theme] .choice[aria-pressed=true]:where(:not(:disabled,[aria-disabled=true])){
+  --paint-fill:var(--part-choice-selected-normal-fill,var(--active));
+  --choice-ink:var(--part-choice-selected-normal-ink,var(--active-ink));
+  --choice-border:var(--part-choice-selected-normal-border,var(--active-outline));
+  color:var(--choice-ink);border-color:var(--choice-border);
+}
+/* A selected HUD shortcut, such as the open phone, follows shortcut.selected. */
+[data-interface-theme] #world-hud :is(.hud-key[aria-pressed=true],.hud-key.home-phone){
+  --paint-fill:var(--part-shortcut-selected-normal-fill,var(--active));
+  color:var(--part-shortcut-selected-normal-ink,var(--active-ink));
+  border-color:var(--part-shortcut-selected-normal-border,var(--active-outline));
+}
 [data-interface-theme] .field{
   border-radius:var(--part-dropdown-radius,var(--control-corner));
 }
@@ -136,9 +148,19 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
 [data-menu-navigation="leading"] .rail-label{display:none}
 
 [data-hud-labels="true"] #world-hud .hud-corner{
-  background:var(--paper);
-  border-radius:var(--control-corner);
-  box-shadow:inset 0 0 0 var(--button-outline) var(--control-outline);
+  background:var(--part-toolbar-normal-fill,var(--paper));
+  border-radius:var(--part-toolbar-radius,var(--control-corner));
+  box-shadow:inset 0 0 0 var(--part-toolbar-border-width,var(--button-outline)) var(--part-toolbar-normal-border,var(--control-outline));
+}
+/* HUD toolbar buttons follow toolbar_button, then the button recipe they used before. */
+[data-hud-labels="true"] #world-hud .hud-corner .hud-key:not([aria-pressed=true]){
+  --paint-fill:var(--part-toolbar-button-normal-fill,var(--part-button-normal-fill,var(--button-face)));
+  border-color:var(--part-toolbar-button-normal-border,var(--part-button-normal-border,var(--hud-shortcut-outline)));
+  border-radius:var(--part-toolbar-button-radius,var(--small-corner));
+}
+[data-hud-labels="true"] #world-hud .hud-corner .hud-key:not([aria-pressed=true]):hover{
+  background:var(--part-toolbar-button-hover-fill,var(--part-button-hover-fill,var(--hud-shortcut-hover)));
+  border-color:var(--part-toolbar-button-hover-border,var(--part-button-hover-border,var(--hud-shortcut-outline)));
 }
 [data-hud-labels="true"] #world-hud .hud-corner .hud-key kbd:not(.app-shortcut-badge){display:none}
 [data-hud-labels="true"] #world-hud .hud-corner .hud-key:focus-visible{outline-offset:calc(-1 * var(--outline))}
@@ -275,3 +297,7 @@ body.cinematic[data-menu-anchor="center"][data-menu-align="center"]:not([data-de
   color:var(--part-tooltip-normal-ink);
   border:0;
 }
+
+/* Package metrics can leave less end padding in the book than stock, so a settings scroll
+   area no longer pulls its scrollbar into that padding (it overflowed by a few pixels). */
+[data-interface-theme] .window-settings-scroll{margin-inline-end:0}

@@ -110,4 +110,4 @@ bash scripts/launch/linux.sh --prepare
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -B tests/linux/mcp/test_server.py
 ```
 
-`res://qa/worker_jobs_test.gd` covers chest ownership, leaving the room, temporary props and late clicks. `res://qa/visitor_door_test.gd` covers door sounds, invitations, blocked entrances and multiple visitors. The Linux workspace suite uses real T3 and Firefox windows to check a scrolling hologram and both outcomes of an MCP request.
+`res://qa/agent_card_test.gd` installs the Clearline skin from `SKIN_ZIP` and right-clicks finished visitors. It presses every action on the bar HUD's agent card and checks each one takes effect. `res://qa/worker_jobs_test.gd` covers chest ownership, leaving the room, temporary props and late clicks. `res://qa/visitor_door_test.gd` covers door sounds, invitations, blocked entrances and multiple visitors. The Linux workspace suite uses real T3 and Firefox windows to check a scrolling hologram and both outcomes of an MCP request.
