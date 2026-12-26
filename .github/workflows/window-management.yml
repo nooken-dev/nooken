@@ -35,7 +35,7 @@ jobs:
             ~/.cache/puffin/smithay
           key: window-management-${{ hashFiles('platform/window-manager/Cargo.lock', 'platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/Cargo.lock', 'platform/linux/compositor/**/Cargo.lock', 'platform/linux/compositor/prepare-smithay.sh', 'platform/linux/compositor/*.patch') }}
       - name: Check the measurement harness
-        run: python3 -m unittest tests.linux.test_window_benchmark
+        run: python3 -m unittest tests.linux.test_window_benchmark tests.linux.test_wayland_engine
       - name: Check Rust and exercise layout, motion, input, output and protocol state
         run: |
           make -C platform/linux/compositor prepare

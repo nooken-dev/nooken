@@ -84,8 +84,9 @@ def environment(workspace, compositor, godot, motion, *, display=None, session=N
     }
     (workspace / "game.local.toml").write_text("[game.session]\nagent_tools_enabled = false\n" + overrides[motion])
     def supports(feature):
-        marker = Path(f"{godot}.{feature}")
-        return marker.is_file() and marker.stat().st_mtime_ns >= godot.stat().st_mtime_ns
+        executable = godot.resolve()
+        marker = Path(f"{executable}.{feature}")
+        return marker.is_file() and marker.stat().st_mtime_ns >= executable.stat().st_mtime_ns
 
     if supports("wayland-displays"):
         environment["PUFFIN_WAYLAND_DISPLAYS"] = "1"

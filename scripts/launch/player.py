@@ -134,7 +134,9 @@ def unpack(archive, folder, commit):
                     or "\\" in entry.filename or stat.S_ISLNK(mode) or name in names):
                 raise UpdateError("The update ZIP contains an invalid path.")
             names.add(name)
-        for entry in bundle.infolist():
+        # ZipFile.extract assigns fresh timestamps. Install the engine before
+        # its capability markers even when a ZIP lists the markers first.
+        for entry in sorted(bundle.infolist(), key=lambda item: item.filename):
             path = Path(bundle.extract(entry, folder))
             if not entry.is_dir() and (entry.external_attr >> 16) & 0o111:
                 path.chmod(0o700)

@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Package the source ZIP
         run: |
-          python3 -m unittest tests.linux.test_player_update
+          python3 -m unittest tests.linux.test_player_update tests.linux.test_wayland_engine
           stage=$(mktemp -d)
           git archive HEAD game platform/bridge platform/linux platform/window-manager plugins/hermes plugins/office plugins/moon plugins/snapmaker \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
@@ -76,9 +76,11 @@ jobs:
       - name: Provision the packaged Godot runtime
         run: |
           engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
-          if [[ ! -x $engine ]]; then JOBS="$(nproc)" bash platform/linux/build-godot.sh; fi
-          install -Dm755 "$engine" build/engine/godot
-          touch build/engine/godot{.cursor-fd-fixed,.wayland-displays,.wayland-companions,.wayland-focus}
+          source scripts/launch/wayland-engine.sh
+          if [[ ! -x $engine ]] || ! landside_engine_has "$engine" wayland-retarget; then
+            JOBS="$(nproc)" bash platform/linux/build-godot.sh
+          fi
+          landside_package_engine "$engine" build/engine/godot
       - name: Build and boot-test the Linux player
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"
@@ -104,6 +106,10 @@ jobs:
             exit 0
           fi
           printf '%s\n' "$GITHUB_SHA" > .revision
+          # Older updaters unpack in archive order. Write the executable
+          # first so its capability markers cannot predate it on disk.
+          zip -q "$asset" build/engine/godot
           zip -qr "$asset" .revision scripts/launch platform/linux tests/game/update_smoke.gd build \
-            -x 'build/island/.godot/editor/*' 'build/import.log' 'build/compositor/*.c' 'build/compositor/*.h'
+            -x 'build/engine/godot' 'platform/linux/*/target/*' 'build/island/.godot/editor/*' \
+               'build/import.log' 'build/compositor/*.c' 'build/compositor/*.h'
           gh release upload "$tag" "$asset"

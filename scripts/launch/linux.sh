@@ -38,25 +38,11 @@ if (( host )); then
 fi
 game="${managed:-$cache}/island"
 compositor=${PUFFIN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
-godot="${GODOT:-godot}"
-if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
-  godot="$cache/wayland-engine/godot-4.8"
-elif [[ -z ${GODOT:-} && -n $managed && -x "$managed/engine/godot" ]]; then
-  godot="$managed/engine/godot"
-fi
-# Stock Godot 4.8 retains an fd for every new Wayland cursor image.
-# Our private build fixes that leak. Other builds use a sprite for bitmaps.
-unset PUFFIN_CURSOR_FD_FIXED
-if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
-  export PUFFIN_CURSOR_FD_FIXED=1
-fi
-unset PUFFIN_WAYLAND_DISPLAYS PUFFIN_WAYLAND_RETARGET
-if [[ -f "$godot.wayland-displays" && ! "$godot" -nt "$godot.wayland-displays" ]]; then
-  export PUFFIN_WAYLAND_DISPLAYS=1
-  if [[ -f "$godot.wayland-retarget" && ! "$godot" -nt "$godot.wayland-retarget" ]]; then
-    export PUFFIN_WAYLAND_RETARGET=1
-  fi
-fi
+source scripts/launch/wayland-engine.sh
+cached_engine="$cache/wayland-engine/godot-4.8"
+if (( host )); then cached_engine=""; fi
+godot=$(landside_choose_engine "$cached_engine" "${managed:+$managed/engine/godot}")
+landside_export_engine_features "$godot"
 profile="${PUFFIN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;

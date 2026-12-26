@@ -28,7 +28,7 @@ To transfer a profile, use **Save and close apps** on each computer that has ope
 
 Start the x86-64 Linux player with `bash scripts/launch/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
 
-- **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes Godot and both native libraries. An explicitly configured or installed patched engine still takes priority.
+- **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes Godot and both native libraries. An explicit `GODOT` still takes priority. The launcher keeps a patched private build unless only the packaged engine supports direct fullscreen moves between monitors.
 - **Build on this device** downloads the source ZIP from the same commit and uses the [local build tools](#build-on-linux). Actions publishes this ZIP before the Linux build finishes.
 
 Both choices verify the published SHA-256 and start the candidate with a temporary island. Once it is ready, **Restart to update** saves the current island, closes the game and starts the candidate. If startup fails, the launcher reopens the previous revision. The launcher's `update.log` records build and preflight results.
