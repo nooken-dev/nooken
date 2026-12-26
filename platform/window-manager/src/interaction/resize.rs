@@ -20,6 +20,8 @@ pub(super) enum Backend {
 struct Pending {
     /// Client dimensions, including cropped-away pixels.
     pixels: Vector2i,
+    /// A reversal can return to the current size before a previous reply arrives.
+    superseded: bool,
     /// Last millisecond in which the reply is on time.
     deadline: i64,
 }
@@ -74,7 +76,8 @@ impl Client {
         self.full = full;
         self.source = source;
         self.resizable = resizable;
-        if changed && source.has_area() && (self.sent.is_none() || self.requested() == Some(full)) {
+        let exact = self.sent.is_some() || self.pending.is_some_and(|request| request.superseded);
+        if changed && source.has_area() && (!exact || self.requested() == Some(full) || !resizable) {
             self.pending = None;
         }
     }
@@ -87,6 +90,16 @@ impl Client {
     /// Preserve the requested dimension on hide or cancellation before an acknowledgement.
     pub(super) fn requested(&self) -> Option<Vector2i> {
         self.pending.map(|pending| pending.pixels)
+    }
+
+    /// Only stretch a nested client's old texture after its new tile size was accepted.
+    /// A live drag, a substituted configure or a change to fixed-size hints cancels prediction.
+    pub(super) fn projects_tile(&self) -> bool {
+        self.backend == Backend::Nested
+            && self.resizable
+            && self.source.has_area()
+            && self.fixed.is_some()
+            && self.fixed == self.requested()
     }
 
     /// Use the cropped, unscaled native extent, or a useful placeholder during launch.
@@ -138,9 +151,15 @@ impl Client {
         if self.backend == Backend::Mac {
             return;
         }
-        let wait = pixels != self.full || (live && self.pending.is_some());
+        let superseded = self.backend == Backend::Nested
+            && self.fixed == Some(pixels)
+            && self
+                .pending
+                .is_some_and(|previous| previous.pixels != pixels || previous.superseded);
+        let wait = pixels != self.full || (live && self.pending.is_some()) || superseded;
         self.pending = wait.then_some(Pending {
             pixels,
+            superseded,
             deadline: now.saturating_add(1800),
         });
     }
@@ -148,9 +167,10 @@ impl Client {
     /// A fixed tile keeps its allocation, even when its client declines the resize.
     pub(super) fn expire(&mut self, now: i64, fixed: bool) -> Option<Expired> {
         let pending = self.pending.filter(|pending| now > pending.deadline)?;
+        let projected = self.projects_tile();
         self.pending = None;
         Some(Expired {
-            refit: self.sent.take().is_some() || !fixed,
+            refit: self.sent.take().is_some() || !fixed || projected,
             warn: pending.pixels != self.full,
         })
     }

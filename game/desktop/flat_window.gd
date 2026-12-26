@@ -459,9 +459,11 @@ func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_s
     var design_width := _title_design_width()
     _interaction.set_output(allocated, density, space != null or _read_only, _frameless, design_width, centered)
     var fit: Dictionary = _interaction.fit_frame(area, _places.get(id, Vector2.INF), keep_drag, actual_size, visible)
-    var new_buffer: bool = bounds == fit.bounds and display_rect.size != fit.display.size
+    if fit.target != Vector2i.ZERO: _send_size(fit.target, refresh_size)
+    var client: Rect2 = _interaction.client_rect()
+    var new_buffer: bool = bounds == fit.bounds and display_rect.size != client.size
     bounds = fit.bounds
-    display_rect = fit.display
+    display_rect = client
     source = fit.source
     _header = fit.header
     _border = fit.border
@@ -474,7 +476,6 @@ func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_s
     _layout_effects(bounds.size)
     _layout_title_bar(bounds.size.x, design_width)
     _status.fit(content_area(Rect2(Vector2.ONE * _grip, bounds.size)), _radius)
-    if fit.target != Vector2i.ZERO: _send_size(fit.target, refresh_size)
     _visual.queue_redraw()
 
 func _layout_effects(frame: Vector2) -> void:
@@ -691,7 +692,7 @@ func _place(at: Vector2) -> void:
 
 func _apply_position() -> void:
     bounds.position = _interaction.frame_position()
-    display_rect.position = _interaction.client_position()
+    display_rect = _interaction.client_rect()
     _present_frame()
 
 func content_area(frame: Rect2) -> Rect2:

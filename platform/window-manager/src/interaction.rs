@@ -156,7 +156,7 @@ impl LandsideWindowInteraction {
         };
         let target = self.frame.fit(&request, &mut self.client).unwrap_or_default();
         vdict! {
-            "bounds" => self.frame.bounds, "display" => self.frame.display, "source" => self.client.source,
+            "bounds" => self.frame.bounds, "source" => self.client.source,
             "header" => self.frame.header, "border" => self.frame.border, "radius" => self.frame.radius, "target" => target,
         }
     }
@@ -174,10 +174,10 @@ impl LandsideWindowInteraction {
         self.frame.bounds.position
     }
 
-    /// Letterboxing follows the latest frame translation.
+    /// Read the displayed client after a configure reply or a frame translation.
     #[func]
-    fn client_position(&self) -> Vector2 {
-        self.frame.display.position
+    fn client_rect(&self) -> Rect2 {
+        self.frame.display_for(&self.client)
     }
 
     /// Position remembered when a buffer appears after its containing tile.

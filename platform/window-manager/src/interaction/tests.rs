@@ -114,6 +114,79 @@ fn fixed_letterboxing_does_not_stretch_a_small_client_or_repeat_a_configure() {
 }
 
 #[test]
+fn tiling_predicts_only_a_confirmed_nested_configure_and_falls_back_on_timeout() {
+    for backend in [Backend::Nested, Backend::Deferred, Backend::Mac] {
+        let (mut frame, mut client) = window(backend);
+        frame.output.allocated = Rect2::from_components(12.0, 33.0, 721.0, 401.0);
+        let target = frame.fit(&layout(), &mut client).unwrap();
+        let native = frame.display;
+        assert_eq!(frame.display_for(&client), native);
+        client.accepted(target, false, 0);
+        let projected = if backend == Backend::Nested {
+            frame.content(frame.bounds)
+        } else {
+            native
+        };
+        assert_eq!(frame.display_for(&client), projected);
+        frame.place(Vector2::new(-120.0, 0.0));
+        assert_eq!(frame.display_for(&client).size, projected.size);
+        if backend == Backend::Nested {
+            assert_eq!(client.expire(1800, true), None);
+            assert!(client.expire(1801, true).is_some_and(|action| action.warn && action.refit));
+            assert_eq!(frame.display_for(&client), frame.display);
+            assert_ne!(frame.display, frame.content(frame.bounds));
+            assert_eq!(frame.fit(&layout(), &mut client), None);
+        }
+    }
+}
+
+#[test]
+fn accepting_a_tile_does_not_move_its_contents_and_client_constraints_still_apply() {
+    let (mut frame, mut client) = window(Backend::Nested);
+    frame.output.allocated = Rect2::from_components(12.0, 33.0, 721.0, 401.0);
+    let pixels = frame.fit(&layout(), &mut client).unwrap();
+    client.accepted(pixels, false, 0);
+    let visible = frame.display_for(&client);
+    let cropped = Rect2i::new(client.source.position, pixels - client.inset());
+    client.received(pixels, cropped, true);
+    assert_eq!(frame.fit(&layout(), &mut client), None);
+    assert_eq!(frame.display_for(&client), visible);
+    frame.output.allocated = Rect2::from_components(0.0, 0.0, 1200.0, 640.0);
+    let larger = frame.fit(&layout(), &mut client).unwrap();
+    client.accepted(larger, false, 100);
+    assert_eq!(frame.display_for(&client), frame.content(frame.bounds));
+    client.received(Vector2i::new(520, 340), Rect2i::from_components(3, 32, 514, 305), true);
+    assert_eq!(frame.fit(&layout(), &mut client), None);
+    assert_eq!(frame.display_for(&client).size, Vector2::new(514.0, 305.0));
+    client.resizable = false;
+    client.accepted(larger, false, 110);
+    assert_eq!(frame.display_for(&client), frame.display);
+}
+
+#[test]
+fn reversing_a_configure_before_the_first_reply_never_exposes_a_stale_inset() {
+    let (mut frame, mut client) = window(Backend::Nested);
+    let original = client.full;
+    let source = client.source;
+    let tile = frame.bounds;
+    frame.output.allocated = layout().room;
+    let larger = frame.fit(&layout(), &mut client).unwrap();
+    client.accepted(larger, false, 10);
+    frame.output.allocated = tile;
+    assert_eq!(frame.fit(&layout(), &mut client), Some(original));
+    assert!(client.needs_request(original, false, false));
+    client.accepted(original, false, 20);
+    client.received(larger, Rect2i::new(source.position, larger - client.inset()), true);
+    assert_eq!(frame.fit(&layout(), &mut client), None);
+    assert_eq!(client.requested(), Some(original));
+    assert_eq!(frame.display_for(&client), frame.content(tile));
+    client.received(original, source, true);
+    assert_eq!(frame.fit(&layout(), &mut client), None);
+    assert_eq!(client.requested(), None);
+    assert_eq!(frame.display_for(&client), frame.content(tile));
+}
+
+#[test]
 fn tiny_tiles_reserve_a_pixel_for_the_client_before_drawing_decorations() {
     let (mut frame, mut client) = window(Backend::Nested);
     for width in 1..=64 {

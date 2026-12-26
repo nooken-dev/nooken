@@ -191,6 +191,19 @@ impl Frame {
         }
     }
 
+    /// Animate toward the agreed content area instead of animating toward an old,
+    /// letterboxed buffer and then restarting the animation on its first new commit.
+    /// Keep native fitting for clients with size constraints and clamped requests.
+    pub(super) fn display_for(&self, client: &Client) -> Rect2 {
+        if self.output.allocated.has_area() && client.projects_tile() {
+            let area = self.content(self.bounds);
+            if Some(area.size.to_vector2i() + client.inset()) == client.requested() {
+                return area;
+            }
+        }
+        self.display
+    }
+
     /// Scrolling translates fitted clients without reconfiguring or recomputing their size.
     pub(super) fn place(&mut self, at: Vector2) {
         self.bounds.position = if self.output.allocated.has_area() {
