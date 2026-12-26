@@ -60,7 +60,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config patch curl scons python3-zstandard \
             libffi-dev libexpat1-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev \
             libxkbcommon-dev xkb-data xwayland libegl-dev libgles-dev libgbm-dev libclang-dev \
-            libspa-0.2-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 libpulse0 rsync
+            libspa-0.2-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 mesa-vulkan-drivers libpulse0 rsync sway wtype
           rustup toolchain install 1.94.0 --profile minimal
           echo 'RUSTUP_TOOLCHAIN=1.94.0' >> "$GITHUB_ENV"
       - uses: actions/cache@v4
@@ -77,10 +77,14 @@ jobs:
         run: |
           engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
           source scripts/launch/wayland-engine.sh
-          if [[ ! -x $engine ]] || ! landside_engine_has "$engine" wayland-retarget; then
+          if ! landside_direct_moves "$engine" || ! landside_engine_has "$engine" wayland-wakeup; then
             JOBS="$(nproc)" bash platform/linux/build-godot.sh
           fi
           landside_package_engine "$engine" build/engine/godot
+      - name: Exercise engine shutdown during output changes and background work
+        run: |
+          python3 -B tests/linux/wayland_shutdown.py --godot build/engine/godot \
+            --out "$RUNNER_TEMP/wayland-shutdown" --runs 10
       - name: Build and boot-test the Linux player
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"

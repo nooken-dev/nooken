@@ -30,12 +30,15 @@ XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state"
   bash scripts/launch/linux.sh --prepare
 
 player=(--build "$qa/build" --godot "$GODOT")
+python3 tests/linux/wayland_shutdown.py --godot "$GODOT" --out "$qa/shutdown" --runs 20
 python3 tests/linux/window_management_suites.py "${player[@]}" --out "$qa/suites" --verbose
 python3 tests/linux/window_management.py "${player[@]}" --out "$qa/normal" --fullscreen
 for mode in reduced instant zero; do
   python3 tests/linux/window_management.py "${player[@]}" --motion "$mode" --fullscreen --out "$qa/$mode"
 done
 ```
+
+The shutdown probe repeatedly launches a small rendered project on two private Sway outputs. It closes during fullscreen changes with zero to four extra frames. Some runs also leave low-priority engine tasks queued. Each process must print its final message and exit successfully within 20 seconds. A hang after that message fails the run. Install Sway and wtype for this test. Pass `--drm-device /dev/dri/renderD128` for GLES2 on a suitable render node.
 
 The suite runner exercises native window placement and fullscreen requests, desktop geometry, tiled and floating layouts, Dwindle, shortcuts, Niri, managed clients, the visor, screen layout and spatial gestures. Repeat `--suite` to run a selection. Use `--screenshots` for viewport captures. The runner records every result in `results.json`, continues after a failed suite and exits unsuccessfully if any failed.
 

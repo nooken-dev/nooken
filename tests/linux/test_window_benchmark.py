@@ -303,6 +303,14 @@ class Isolation(unittest.TestCase):
             self.assertEqual(Path(env["WAYLAND_DISPLAY"]), display)
             self.assertIn("reduced_motion = true", Path(env["PUFFIN_GAME_CONFIG"]).read_text())
 
+    def test_success_summary_does_not_hide_a_hung_shutdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "game.log"
+            command = [sys.executable, "-c", 'import time; print("QA checks 4 issues 0", flush=True); time.sleep(30)']
+            with self.assertRaises(subprocess.TimeoutExpired):
+                scenario.run_game(command, {}, log, timeout=1)
+            self.assertIn("QA checks 4 issues 0", log.read_text())
+
     def test_error_or_leaked_instance_invalidates_a_successful_exit(self):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "game.log"

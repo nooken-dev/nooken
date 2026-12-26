@@ -7,7 +7,7 @@ import unittest
 
 
 HELPER = Path(__file__).resolve().parents[2] / "scripts/launch/wayland-engine.sh"
-FEATURES = ("cursor-fd-fixed", "wayland-displays", "wayland-companions", "wayland-focus", "wayland-retarget")
+FEATURES = ("cursor-fd-fixed", "wayland-displays", "wayland-companions", "wayland-focus", "wayland-retarget", "wayland-wakeup")
 
 
 class WaylandEngine(unittest.TestCase):
@@ -79,6 +79,19 @@ class WaylandEngine(unittest.TestCase):
         self.assertEqual(self.choose(), str(self.cached))
         self.cached.unlink()
         self.assertEqual(self.choose(), "godot")
+
+    def test_new_package_replaces_a_private_build_that_can_hang_on_exit(self):
+        self.package()
+        marker = self.marker(self.cached, "wayland-wakeup")
+        os.utime(marker, (1, 1))
+        self.assertEqual(self.choose(), str(self.packaged))
+        self.assertEqual(self.choose(GODOT=self.cached), str(self.cached))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.package()
+        marker.unlink()
+        self.assertEqual(self.choose(), str(self.packaged))
+        self.marker(self.packaged, "wayland-wakeup").unlink()
+        self.assertEqual(self.choose(), str(self.cached))
 
     def test_retargeting_requires_the_display_protocol(self):
         self.package()

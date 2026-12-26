@@ -9,7 +9,7 @@ landside_engine_has() {
 
 landside_package_engine() {
   local source=$1 target=$2 capability
-  local capabilities=(cursor-fd-fixed wayland-displays wayland-companions wayland-focus wayland-retarget)
+  local capabilities=(cursor-fd-fixed wayland-displays wayland-companions wayland-focus wayland-retarget wayland-wakeup)
   for capability in "${capabilities[@]}"; do
     if ! landside_engine_has "$source" "$capability"; then
       echo "Missing or outdated Godot capability: $capability" >&2
@@ -26,13 +26,18 @@ landside_direct_moves() {
   landside_engine_has "$1" wayland-displays && landside_engine_has "$1" wayland-retarget
 }
 
-# An explicit executable always wins. Otherwise prefer a patched private
-# build, unless only the bundled build supports direct fullscreen moves.
+# An explicit executable always wins. Otherwise keep a private build unless
+# the package adds direct fullscreen moves or the independent shutdown signal.
 landside_choose_engine() {
   local cached=$1 packaged=$2
   if [[ -n ${GODOT:-} ]]; then
     printf '%s\n' "$GODOT"
-  elif [[ -x $cached ]] && { landside_direct_moves "$cached" || ! landside_direct_moves "$packaged"; }; then
+  elif landside_direct_moves "$packaged" && {
+    ! landside_direct_moves "$cached" ||
+    { landside_engine_has "$packaged" wayland-wakeup && ! landside_engine_has "$cached" wayland-wakeup; }
+  }; then
+    printf '%s\n' "$packaged"
+  elif [[ -x $cached ]]; then
     printf '%s\n' "$cached"
   elif [[ -x $packaged ]]; then
     printf '%s\n' "$packaged"
