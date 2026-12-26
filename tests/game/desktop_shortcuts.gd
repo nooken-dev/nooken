@@ -320,6 +320,18 @@ func _travel_over_browser(web: int, close_with_escape: bool) -> bool:
     return restored
 
 
+# A keyboard action updates its target immediately. Background tiles and the
+# island remain visible until the client actually covers them on screen.
+func _await_presentation(slot: int) -> void:
+    var deadline := Time.get_ticks_msec() + 4000
+    while Time.get_ticks_msec() < deadline:
+        var view = space.views.get(slot)
+        if view and view.visible and view.presented_frame() == view.bounds:
+            return
+        await process_frame
+    check(false, "The requested window reached its target before the visibility checks")
+
+
 func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) -> void:
     var a = space.views[web]
     var b = space.views[edit]
@@ -336,7 +348,7 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     await chord(KEY_T)
     check(space.tiles.is_tile(web) and not a.bounds.intersects(b.bounds),"Toggling back returns to the original split")
     await chord(KEY_F)
-    await pause(.4)
+    await _await_presentation(web)
     check(space.fullscreen_id==web and a.bounds==Rect2(Vector2.ZERO,Vector2(root.size)) and not b.visible and not space.dock.visible,"Super+F gives the app the entire viewport")
     check(root.disable_3d and not game.work_focus.active and game.stage.can_process(),"Fullscreen app skips hidden 3D without pausing island life")
     space.set_focus(true)
@@ -355,6 +367,7 @@ func _floating_and_pages(web: int, edit: int, calc: int, launcher_field: Color) 
     check(not root.disable_3d,"Leaving Focus restores the world behind the tiles")
     check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"The desktop return chord leaves fullscreen before leaving the workspace")
     await chord(KEY_F,SUPER|ALT)
+    await _await_presentation(web)
     check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
     if game.locations.options().size() > 1:
         if not await _travel_over_browser(web,true): return
@@ -568,6 +581,7 @@ func _visor_and_focus(web: int) -> void:
     var after := cam.unproject_position(screen.global_position)
     check(screen.visible and not space.showing and absf(before.x-after.x)>30.,"Shift+arrow nudges the focused 3D screen in camera space")
     await chord(KEY_F)
+    await _await_presentation(web)
     check(space.fullscreen_id==web and space.showing and root.disable_3d and not screen.visible,"Super+F brings the visor app into flat fullscreen")
     await chord(KEY_ESCAPE,prefix|SHIFT)
     await chord(KEY_ESCAPE,prefix|SHIFT)

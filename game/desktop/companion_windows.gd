@@ -9,6 +9,7 @@ const View := preload("res://desktop/flat_window.gd")
 
 var views := {}
 var _windows = ClassDB.instantiate(&"LandsideCompanionWindows")
+var _expansion := preload("res://desktop/window_expansion.gd").new()
 var zoomed: int:
     get: return _windows.zoomed()
 var fullscreen_id: int:
@@ -27,6 +28,7 @@ var _guide: Panel
 
 func setup(host, workspace) -> void:
     _host = host
+    _expansion.settled.connect(_host.sync_camera_coverage)
     _desk = workspace.desk
     _feeds = workspace.feeds
     keys = workspace.keys
@@ -51,6 +53,7 @@ func take_view(slot: int) -> View:
     var view: View = views.get(slot)
     if not view: return null
     if _grab == view: release_pointer()
+    _expansion.cancel()
     view.hide_view()
     views.erase(slot)
     _windows.detach(slot)
@@ -65,6 +68,7 @@ func update_view(slot: int, screen, info: Dictionary) -> void:
         _suspended(slot)
         return
     var visible_here := _shows(slot)
+    if _expansion.retained(view) and _windows.behind_zoom(slot, _desk.workspace.hidden(slot)): return
     if view.visible != visible_here:
         _sync_views()
     if not visible_here: return
@@ -92,7 +96,13 @@ func _apply_frame(view: View, animate: bool, refit: bool) -> void:
     elif refit: view.refit()
 
 
+func covers_camera() -> bool:
+    return _windows.covers_camera(_expansion.moving())
+
+
 func _sync_views(animate := false) -> void:
+    _expansion.cancel()
+    var obscured: Array[View] = []
     var grabbed := _grab
     if grabbed and not _shows(grabbed.id): release_pointer()
     for slot: int in views:
@@ -102,6 +112,13 @@ func _sync_views(animate := false) -> void:
             if not shown: view.show()
             _apply_frame(view, animate and shown, not shown)
         elif view.visible:
+            obscured.append(view)
+    var front: View = views.get(zoomed)
+    var moving := _expansion.begin(front)
+    for view: View in obscured:
+        if moving and _windows.behind_zoom(view.id, _desk.workspace.hidden(view.id)):
+            _expansion.retain(view, _feeds.cursor)
+        else:
             view.hide_view()
     _host.sync_camera_coverage()
     _host.refresh_tasks()
@@ -311,7 +328,7 @@ func send_key(event: InputEventKey) -> bool:
 func _view_at(point: Vector2) -> View:
     for index in range(get_child_count() - 1, -1, -1):
         var view := get_child(index) as View
-        if view and view.id >= 0 and view.visible and not view.hit(point).is_empty(): return view
+        if view and view.id >= 0 and view.visible and not _expansion.retained(view) and not view.hit(point).is_empty(): return view
     return null
 
 

@@ -112,9 +112,24 @@ impl Companion {
         self.windows.iter().map(|window| window.page).chain([self.page]).collect()
     }
 
-    /// The scene can immediately skip offscreen clients, including an obscured page.
+    /// Both exposed clients and temporary background textures must belong to this page.
+    fn on_page(&self, slot: Slot, hidden: bool) -> bool {
+        !hidden && self.window(slot).is_some_and(|window| window.page == self.page)
+    }
+
+    /// Only exposed clients can receive input and request new frames.
     fn shows(&self, slot: Slot, hidden: bool) -> bool {
-        !hidden && self.zoom.is_none_or(|zoom| zoom.slot() == slot) && self.window(slot).is_some_and(|window| window.page == self.page)
+        self.zoom.is_none_or(|zoom| zoom.slot() == slot) && self.on_page(slot, hidden)
+    }
+
+    /// The last displayed texture may remain under an expanding sibling on this page.
+    fn behind_zoom(&self, slot: Slot, hidden: bool) -> bool {
+        self.zoom.is_some_and(|zoom| zoom.slot() != slot) && self.on_page(slot, hidden)
+    }
+
+    /// Maximizing leaves space for the dock. Fullscreen covers the island only after settling.
+    fn covers_camera(&self, moving: bool) -> bool {
+        !moving && matches!(self.zoom, Some(Zoom::Fullscreen(_)))
     }
 
     /// Avoid resubmitting an unchanged client. Texture or crop replacement overrides the sequence.

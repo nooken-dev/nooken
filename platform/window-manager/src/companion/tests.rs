@@ -49,6 +49,34 @@ fn moving_across_pages_never_imports_the_other_monitors_focus() {
 }
 
 #[test]
+fn fullscreen_stops_the_camera_only_after_covering_its_page() {
+    let mut output = Companion::default();
+    let front = slot(0);
+    let sibling = slot(1);
+    let elsewhere = slot(2);
+    output.attach(elsewhere);
+    output.choose_page(Page::new(2).unwrap(), None);
+    output.attach(front);
+    output.attach(sibling);
+    assert!(!output.covers_camera(false));
+    assert!(!output.behind_zoom(sibling, false));
+    assert!(output.toggle(front, Some(front), true));
+    assert!(!output.covers_camera(true));
+    assert!(output.covers_camera(false));
+    assert!(output.behind_zoom(sibling, false));
+    assert!(!output.behind_zoom(front, false));
+    assert!(!output.behind_zoom(sibling, true));
+    assert!(!output.behind_zoom(elsewhere, false));
+    assert!(!output.shows(sibling, false));
+    assert!(output.toggle(front, Some(front), false));
+    assert!(!output.covers_camera(false));
+    assert!(output.behind_zoom(sibling, false));
+    output.detach(front);
+    assert!(!output.behind_zoom(sibling, false));
+    assert!(output.shows(sibling, false));
+}
+
+#[test]
 fn focus_redirection_prevents_zooming_a_modal_parent_and_detach_releases_the_camera() {
     let mut output = Companion::default();
     let parent = slot(0);

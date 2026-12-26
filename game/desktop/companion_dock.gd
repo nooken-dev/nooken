@@ -135,7 +135,7 @@ func set_background(background: Dictionary, start: Variant = null) -> void:
 
 
 func sync_camera_coverage() -> void:
-    var app_covers_camera := apps.fullscreen_id >= 0
+    var app_covers_camera := apps.covers_camera()
     if is_instance_valid(camera): camera.covered = app_covers_camera
     disable_3d = not is_instance_valid(camera) or app_covers_camera
 

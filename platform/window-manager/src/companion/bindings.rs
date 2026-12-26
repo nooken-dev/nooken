@@ -78,6 +78,18 @@ impl LandsideCompanionWindows {
         }
     }
 
+    /// The frame position shown to the player determines whether the camera can stop.
+    #[func]
+    fn covers_camera(&self, moving: bool) -> bool {
+        self.output.covers_camera(moving)
+    }
+
+    /// Keep a visible sibling's texture without granting it input during the handoff.
+    #[func]
+    fn behind_zoom(&self, number: i64, hidden: bool) -> bool {
+        Slot::new(number).is_some_and(|slot| self.output.behind_zoom(slot, hidden))
+    }
+
     /// Adopt a window whose connection remains with the existing feed.
     #[func]
     fn attach(&mut self, number: i64) {

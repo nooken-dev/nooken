@@ -1,5 +1,6 @@
 extends "res://qa/ui_test.gd"
 ## Run against a private Sway instance with exactly two headless outputs.
+var recording := "--record-outputs" in OS.get_cmdline_user_args()
 
 
 func exercise() -> void:
@@ -150,6 +151,30 @@ func exercise() -> void:
     await done()
 
 
+# Dwell only in evidence mode. Timing and input checks run without capture.
+func _show_frame(seconds := .65) -> void:
+    if recording: await create_timer(seconds).timeout
+
+
+func _sibling(output: String, host: Window) -> int:
+    var space = game.monitors.workspace
+    var candidates: Array = space.Apps.entries().filter(func(item): return item[1] == "Lighthouse" and space.Apps.desktop_id(item[0]))
+    if candidates.size() != 1 or not space.launch(candidates.front()[0], computer_profile("shore"), true):
+        check(false, "Launch a second independent viewer")
+        return -1
+    var slot: int = game.monitors.selected
+    var live := func(): return game.feeds.info(slot).get("state") == "live" and game.feeds.texture(slot) and space.views.has(slot)
+    if not await _wait_for(live, "Receive an independent background buffer"): return -1
+    await _show_frame()
+    if not game.companions.move_app(slot, output, Vector2(535, 275)):
+        check(false, "Move the second live viewer to the same companion")
+        return -1
+    if not await _wait_for(func(): return host.apps.views.has(slot) and host.apps.views[slot].visible \
+            and not host.apps.views[slot].in_transition(), "The other viewer occupies the companion page"): return -1
+    await _show_frame()
+    return slot
+
+
 func _check_hosted_window(output: String, host: Window) -> void:
     var space = game.monitors.workspace
     var kind := "terminal"
@@ -160,6 +185,7 @@ func _check_hosted_window(output: String, host: Window) -> void:
             check(false, "The private application catalog contains the Harbor viewer")
             return
         kind = candidates.front()[0]
+        space.set_layout("floating")
     var opened: bool = space.launch(kind, computer_profile("shore"), true)
     check(opened, "Start a real app in the game desktop")
     if not opened: return
@@ -172,36 +198,66 @@ func _check_hosted_window(output: String, host: Window) -> void:
         check(false, "The app has a game window and a live feed")
         return
     var token: String = game.feeds.info(slot).token
+    var marker := OS.get_environment("PUFFIN_WORKSPACE_QA").path_join("capture-outputs")
+    if recording:
+        check(DirAccess.make_dir_absolute(marker) == OK, "Begin recording both private outputs")
+        await _show_frame(1.)
     check(game.companions.move_app(slot, output, Vector2(180, 165)), "Move the app to a companion display")
     await process_frame
     check(host.apps.views.get(slot) == view and view.get_viewport() == host and game.feeds.info(slot).token == token,
         "The same FlatWindow node and opened client move to the companion viewport")
     check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Landside app · "),
         "The window is absent from the outer compositor's toplevels")
+    await _show_frame()
     if gallery:
+        var other := await _sibling(output, host)
+        if other < 0: return
+        var sibling: Control = host.apps.views[other]
+        check(host.apps.focus_slot(slot), "Focus the original companion window")
+        await _show_frame()
         host.apps.zoom(slot, true)
+        check(view.in_transition() and not host.disable_3d and not host.camera.covered,
+            "The companion camera draws behind the expanding app")
+        check(sibling.visible and sibling.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED
+            and host.apps._view_at(sibling.viewport_bounds().get_center()) != sibling,
+            "The background client stays visible without receiving pointer events")
         var fills_host := func(): return host.apps.fullscreen_id == slot and not view.in_transition() and not view.resizing() \
             and view.source.size == host.size and view.presented_frame() == Rect2(Vector2.ZERO, Vector2(host.size))
         if await _wait_for(fills_host, "Fullscreen uses the companion's resolution and origin"):
+            check(host.disable_3d and host.camera.covered and not sibling.visible,
+                "A settled fullscreen surface suspends the covered camera and sibling")
+            await _show_frame()
             await _viewer_input(slot, view, host)
         host.apps.zoom(slot, true)
         await _wait_for(func(): return host.apps.fullscreen_id < 0 and not view.in_transition() and not view.resizing(),
             "Leave fullscreen on the companion")
+        check(not host.disable_3d and not host.camera.covered and sibling.visible
+            and sibling.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED,
+            "Restore the live camera and the other window's input")
+        await _show_frame()
+        game.feeds.close_app(other)
+        if not await _wait_for(func(): return not host.apps.views.has(other), "Closing the sibling keeps the original window"): return
         var page: int = host.apps.page
         host.apps.choose_page(page + 1)
         check(not view.visible and slot in space.covered_slots(), "Other companion pages stop full-rate uploads")
         check(game.feeds.cursor.custom_viewport == root, "Changing the companion page returns the pointer canvas to the game")
+        await _show_frame()
         host.apps.choose_page(page)
         check(view.visible and slot not in space.covered_slots(), "Returning to the app's page restores updates")
+    await _show_frame()
     host.apps.minimize(slot)
     check(host.windows[slot].hidden and not view.visible, "Minimize to the companion game dock")
+    await _show_frame()
     host.task_action(slot, "focus")
     check(view.visible and not host.windows[slot].hidden and game.feeds.info(slot).token == token,
         "The companion dock restores the same window")
+    await _show_frame()
     check(game.companions.bring_home(slot, true, Vector2(180, 165)) and space.views.get(slot) == view and view.get_viewport() == root,
         "Returning the window reattaches the same FlatWindow in the main game")
     if gallery:
+        await _show_frame()
         check(game.companions.move_app(slot, output), "Hand off the surviving app again before disconnect")
+        await _show_frame()
         _sway(["output " + output + " disable"])
         var recovered := func(): return not game.companions.has_app(slot) and space.views.get(slot) == view \
             and view.get_viewport() == root and game.feeds.info(slot).get("token") == token
@@ -211,9 +267,13 @@ func _check_hosted_window(output: String, host: Window) -> void:
             if await _wait_for(func(): return game.feeds.active == slot and view.visible and not view.in_transition() \
                     and not view.resizing(), "Recover keyboard focus on the surviving display"):
                 await _viewer_input(slot, view, root)
+        await _show_frame(1.)
         _sway(["output " + output + " enable"])
         if await _wait_for(func(): return game.companions._docks.has(output), "Reconnect the companion after app recovery"):
             check(not game.companions.has_app(slot) and space.views.get(slot) == view, "Reconnect does not steal the recovered client")
+    if recording:
+        await _show_frame(1.4)
+        check(DirAccess.remove_absolute(marker) == OK, "Complete the display recording")
     game.feeds.close_app(slot)
     await create_timer(.35).timeout
 
@@ -259,6 +319,7 @@ func _viewer_input(slot: int, view: Control, host: Window) -> void:
     var picked := "Harbor picked %d %d" % [pixel.x, pixel.y]
     if not await _wait_for(func(): return picked in game.feeds.info(slot).get("title", ""),
             "The viewer receives the exact pixel on " + host.title): return
+    await _show_frame(.48)
     for pressed in [true, false]:
         var key := InputEventKey.new()
         key.pressed = pressed
