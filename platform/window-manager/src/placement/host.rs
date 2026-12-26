@@ -93,8 +93,8 @@ impl WorkArea {
         let size = desired.coord_max(minimum).coord_min(self.available);
         let travel = self.available - size;
         let position = if let Some(record) = saved {
-            let [x, y] = record.offset.map(real::from_f64);
-            self.start + (travel.to_vector2() * Vector2::new(x, y)).round().to_vector2i()
+            let [horizontal, vertical] = record.offset.map(real::from_f64);
+            self.start + (travel.to_vector2() * Vector2::new(horizontal, vertical)).round().to_vector2i()
         } else {
             proposed.position.clamp(self.start, self.start + travel)
         };

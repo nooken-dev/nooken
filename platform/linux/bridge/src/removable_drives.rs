@@ -59,7 +59,7 @@ impl BlockDevice {
             && self
                 .fstype
                 .as_deref()
-                .is_some_and(|fs| !matches!(fs, "" | "swap" | "crypto_LUKS" | "LVM2_member" | "linux_raid_member"))
+                .is_some_and(|filesystem| !matches!(filesystem, "" | "swap" | "crypto_LUKS" | "LVM2_member" | "linux_raid_member"))
         {
             drives.push(Drive {
                 id: format!("linux:{}:{}", self.path, self.uuid.as_deref().unwrap_or("")),
@@ -80,7 +80,11 @@ impl BlockDevice {
 }
 
 fn drive_label(label: Option<&str>) -> String {
-    let name: String = label.unwrap_or_default().chars().filter(|ch| !ch.is_control()).collect();
+    let name: String = label
+        .unwrap_or_default()
+        .chars()
+        .filter(|character| !character.is_control())
+        .collect();
 
     if name.trim().is_empty() {
         "USB drive".into()

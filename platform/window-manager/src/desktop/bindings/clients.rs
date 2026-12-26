@@ -86,15 +86,15 @@ impl LandsideDesktop {
                 Some((position, entry))
             })
             .collect();
-        records.sort_by(|a, b| a.0.cmp(&b.0));
+        records.sort_by(|first, second| first.0.cmp(&second.0));
         records.into_iter().map(|(_, entry)| entry).collect()
     }
 
     /// Hold a starting process for later. A live observation is ready for focus now.
     #[func]
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives an owned dictionary handle")]
-    fn track_start(&mut self, id: i64, info: VarDictionary) -> bool {
-        let (Some(slot), Some(token), Some(state)) = (Slot::new(id), token(&info), text(&info, "state")) else {
+    fn track_start(&mut self, identifier: i64, info: VarDictionary) -> bool {
+        let (Some(slot), Some(token), Some(state)) = (Slot::new(identifier), token(&info), text(&info, "state")) else {
             return false;
         };
         let pending = &mut self.starts;

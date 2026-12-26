@@ -42,8 +42,8 @@ fn only_a_known_caption_is_removed_and_small_clients_retain_the_toolbar() {
     let size = Vector2i::new(480, 800);
     assert_eq!(source_rect(size, true, 144.0), Rect2i::from_components(3, 48, 474, 749));
     assert_eq!(source_rect(size, false, 144.0), Rect2i::new(Vector2i::ZERO, size));
-    for dpi in [f64::NAN, f64::INFINITY, -1.0, f64::MAX] {
-        assert_eq!(source_rect(size, true, dpi), Rect2i::new(Vector2i::ZERO, size));
+    for pixel_density in [f64::NAN, f64::INFINITY, -1.0, f64::MAX] {
+        assert_eq!(source_rect(size, true, pixel_density), Rect2i::new(Vector2i::ZERO, size));
     }
     for tiny in [Vector2i::new(119, 800), Vector2i::new(480, 132)] {
         assert_eq!(source_rect(tiny, true, 96.0), Rect2i::new(Vector2i::ZERO, tiny));
@@ -171,9 +171,9 @@ fn projection_preserves_every_view_ray_and_ends_on_departure() {
 fn native_pixels_roundtrip_through_the_screen_plane_even_when_letterboxed() {
     let mut screen = client();
     screen.fit(screen.source, Vector2::new(1.7, 3.9), false);
-    for x in [3, 4, 320, 641, 642] {
-        for y in [32, 33, 180, 390, 391] {
-            let expected = Vector2i::new(x, y);
+    for column in [3, 4, 320, 641, 642] {
+        for row in [32, 33, 180, 390, 391] {
+            let expected = Vector2i::new(column, row);
             let local = screen.local_point(expected.to_vector2());
             let hit = screen.ray(Transform3D::IDENTITY, local + Vector3::BACK, Vector3::FORWARD, false, false);
             assert!(matches!(hit, Some(Hit::Front { inside:true, pixel:Some(pixel), .. }) if expected == pixel));

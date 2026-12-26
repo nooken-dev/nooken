@@ -101,8 +101,15 @@ impl Sway {
     fn outputs(&self) -> Result<Vec<Output>, String> {
         let mut outputs: Vec<Output> = exchange(&self.socket, Request::Outputs).map_err(|_| UNAVAILABLE)?;
 
-        outputs.retain(|o| o.active && o.power.or(o.dpms).unwrap_or(true) && o.rect.width > 0 && o.rect.height > 0 && connector(&o.name));
-        outputs.sort_by(|a, b| a.name.cmp(&b.name));
+        outputs.retain(|output| {
+            output.active
+                && output.power.or(output.dpms).unwrap_or(true)
+                && output.rect.width > 0
+                && output.rect.height > 0
+                && connector(&output.name)
+        });
+
+        outputs.sort_by(|first, second| first.name.cmp(&second.name));
         Ok(outputs)
     }
 

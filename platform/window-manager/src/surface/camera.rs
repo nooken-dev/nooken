@@ -31,8 +31,8 @@ impl Flight {
             return Self::default();
         }
         let rotations = [origin, target].map(|pose| {
-            let q = pose.basis.get_quaternion();
-            Quat::from_xyzw(q.x, q.y, q.z, q.w).normalize()
+            let rotation = pose.basis.get_quaternion();
+            Quat::from_xyzw(rotation.x, rotation.y, rotation.z, rotation.w).normalize()
         });
         let duration = if seconds.is_finite() && seconds > 0.0 && origin != target {
             seconds
@@ -66,8 +66,8 @@ impl Flight {
         }
         let weight = 1.0 - (1.0 - self.elapsed / self.duration).powi(3);
         let weight = real::from_f64(weight);
-        let q = self.rotations[0].slerp(self.rotations[1], weight);
-        let orientation = Basis::from_quaternion(Quaternion::new(q.x, q.y, q.z, q.w));
+        let rotation = self.rotations[0].slerp(self.rotations[1], weight);
+        let orientation = Basis::from_quaternion(Quaternion::new(rotation.x, rotation.y, rotation.z, rotation.w));
         let scale = self.origin.basis.get_scale().lerp(self.target.basis.get_scale(), weight);
         Transform3D::new(
             orientation * Basis::from_scale(scale),
@@ -99,11 +99,11 @@ pub(super) struct Lens {
 
 impl Lens {
     /// Godot uses a vertical field of view, measured in degrees.
-    pub(super) fn new(viewport: Vector2, fov: real) -> Option<Self> {
-        if !valid_size(viewport) || !fov.is_finite() || fov <= 0.0 || fov >= 180.0 {
+    pub(super) fn new(viewport: Vector2, field_of_view: real) -> Option<Self> {
+        if !valid_size(viewport) || !field_of_view.is_finite() || field_of_view <= 0.0 || field_of_view >= 180.0 {
             return None;
         }
-        let slope = (fov.to_radians() * 0.5).tan() * 2.0 / viewport.y;
+        let slope = (field_of_view.to_radians() * 0.5).tan() * 2.0 / viewport.y;
         (slope.is_finite() && slope > 0.0).then_some(Self { viewport, slope })
     }
 

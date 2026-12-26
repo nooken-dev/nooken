@@ -99,9 +99,9 @@ impl Consumer {
                     Err(error) => failure.fail(error),
                 }
             })
-            .global_remove(move |id| {
+            .global_remove(move |removed_port| {
                 // Releasing the consumer ends the grant even if the portal connection stays open.
-                if active.get().is_some_and(|(port, _)| *port == id) {
+                if active.get().is_some_and(|(port, _)| *port == removed_port) {
                     lost.main_loop.quit();
                 }
             })
@@ -170,8 +170,8 @@ impl Session {
                     session.control.fail(error);
                 }
             })
-            .param_changed(|stream, session, id, parameter| {
-                if id == ParamType::Format.as_raw()
+            .param_changed(|stream, session, parameter_id, parameter| {
+                if parameter_id == ParamType::Format.as_raw()
                     && parameter.is_some()
                     && let Err(error) = format::negotiate(stream, session.dimensions)
                 {

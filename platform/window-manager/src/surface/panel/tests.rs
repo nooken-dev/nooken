@@ -23,9 +23,9 @@ fn projected(lens: Projection) -> Quad {
 }
 
 /// Render one point on the same plane that the fragment shader uses.
-fn pixel(quad: Quad, uv: Vector2) -> Vector2 {
-    let [a, b, _, d] = quad.0;
-    let point = a + (b - a) * uv.x + (d - a) * uv.y;
+fn pixel(quad: Quad, texture_coordinates: Vector2) -> Vector2 {
+    let [top_left, top_right, _, bottom_left] = quad.0;
+    let point = top_left + (top_right - top_left) * texture_coordinates.x + (bottom_left - top_left) * texture_coordinates.y;
     Vector2::new(point.x, point.y) / point.z
 }
 
@@ -45,12 +45,12 @@ fn animated_pointer_and_image_match_over_tilt_density_and_lens_changes() {
             for step in 0..=20_u16 {
                 let weight = real::from(step) / 20.0;
                 let quad = world.frame(client, client, density, weight).unwrap();
-                for uv in [Vector2::ZERO, Vector2::ONE, Vector2::new(0.7, 0.4), Vector2::new(-0.25, 1.1)] {
-                    let at = pixel(quad, uv);
+                for texture_coordinates in [Vector2::ZERO, Vector2::ONE, Vector2::new(0.7, 0.4), Vector2::new(-0.25, 1.1)] {
+                    let at = pixel(quad, texture_coordinates);
                     let actual = quad.uv(at).unwrap();
-                    assert!(((uv - actual) * client.size).length() < 0.002);
+                    assert!(((texture_coordinates - actual) * client.size).length() < 0.002);
                     if step == 20 {
-                        assert!(at.distance_to((client.position + client.size * uv) / density) < 0.001);
+                        assert!(at.distance_to((client.position + client.size * texture_coordinates) / density) < 0.001);
                     }
                 }
             }
@@ -85,10 +85,12 @@ fn clip_title_bar_before_perspective_divide_and_maintain_contiguous_uvs() {
     ]);
     let polygon = quad.polygon().unwrap();
     assert_eq!(polygon.len, 5);
-    for (index, uv) in polygon.uvs[..polygon.len].iter().enumerate() {
-        assert!(uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0);
+    for (index, texture_coordinates) in polygon.uvs[..polygon.len].iter().enumerate() {
+        assert!(
+            texture_coordinates.x >= 0.0 && texture_coordinates.y >= 0.0 && texture_coordinates.x <= 1.0 && texture_coordinates.y <= 1.0
+        );
         assert!(polygon.positions[index].is_finite());
-        assert!(pixel(quad, *uv).distance_to(polygon.positions[index]) < 0.02);
+        assert!(pixel(quad, *texture_coordinates).distance_to(polygon.positions[index]) < 0.02);
     }
     assert!(Quad([Vector3::FORWARD; 4]).polygon().is_none());
 }

@@ -150,8 +150,8 @@ impl Dispatch<wl_compositor::WlCompositor, ()> for Server {
         _: &DisplayHandle,
         init: &mut DataInit<'_, Self>,
     ) {
-        if let wl_compositor::Request::CreateSurface { id } = request {
-            init.init(id, ());
+        if let wl_compositor::Request::CreateSurface { id: surface } = request {
+            init.init(surface, ());
         }
     }
 }
@@ -175,9 +175,14 @@ impl Dispatch<wl_shm::WlShm, ()> for Server {
         _: &DisplayHandle,
         init: &mut DataInit<'_, Self>,
     ) {
-        if let wl_shm::Request::CreatePool { id, fd, size } = request {
+        if let wl_shm::Request::CreatePool {
+            id: pool,
+            fd: descriptor,
+            size,
+        } = request
+        {
             assert_eq!(size, WIDTH * HEIGHT * 4);
-            init.init(id, Arc::new(File::from(fd)));
+            init.init(pool, Arc::new(File::from(descriptor)));
         }
     }
 }
@@ -193,7 +198,7 @@ impl Dispatch<wl_shm_pool::WlShmPool, Arc<File>> for Server {
         init: &mut DataInit<'_, Self>,
     ) {
         if let wl_shm_pool::Request::CreateBuffer {
-            id,
+            id: buffer,
             offset,
             width,
             height,
@@ -203,7 +208,7 @@ impl Dispatch<wl_shm_pool::WlShmPool, Arc<File>> for Server {
         {
             assert_eq!((offset, width, height, stride), (0, WIDTH, HEIGHT, WIDTH * 4));
             assert_eq!(format, WEnum::Value(wl_shm::Format::Xrgb8888));
-            init.init(id, file.clone());
+            init.init(buffer, file.clone());
         }
     }
 }
@@ -240,9 +245,20 @@ impl Dispatch<wl_surface::WlSurface, ()> for Server {
             } => {
                 assert!(server.attached.replace(buffer).is_none());
             }
-            wl_surface::Request::DamageBuffer { x, y, width, height } | wl_surface::Request::Damage { x, y, width, height } => {
+            wl_surface::Request::DamageBuffer {
+                x: left,
+                y: top,
+                width,
+                height,
+            }
+            | wl_surface::Request::Damage {
+                x: left,
+                y: top,
+                width,
+                height,
+            } => {
                 assert!(server.attached.is_some() && width > 0 && height > 0);
-                let area = Damage::new((x, y).into(), (width, height).into());
+                let area = Damage::new((left, top).into(), (width, height).into());
                 let physical = matches!(request, wl_surface::Request::DamageBuffer { .. });
                 assert!(server.damage.replace((area, physical)).is_none());
             }

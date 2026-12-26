@@ -51,9 +51,9 @@ fn asymmetrical_tilted_desks_and_player_fit_in_wide_and_tall_overviews() {
         check(player);
         for (pose, aperture) in frames {
             let half = aperture * 0.5 + Vector2::splat(RIM);
-            for x in [-half.x, half.x] {
-                for y in [-half.y, half.y] {
-                    check(pose * Vector3::new(x, y, 0.0));
+            for horizontal in [-half.x, half.x] {
+                for vertical in [-half.y, half.y] {
+                    check(pose * Vector3::new(horizontal, vertical, 0.0));
                 }
             }
         }
@@ -63,8 +63,8 @@ fn asymmetrical_tilted_desks_and_player_fit_in_wide_and_tall_overviews() {
 #[test]
 fn camera_rejects_degenerate_viewports_and_missing_lenses() {
     assert!(Lens::new(Vector2::ZERO, 75.0).is_none());
-    for fov in [0.0, real::NAN, 180.0, -60.0] {
-        assert!(Lens::new(Vector2::ONE, fov).is_none());
+    for field_of_view in [0.0, real::NAN, 180.0, -60.0] {
+        assert!(Lens::new(Vector2::ONE, field_of_view).is_none());
     }
     let lens = Lens::new(Vector2::ONE, 75.0).unwrap();
     assert!(lens.focus(Transform3D::IDENTITY, Vector2::ZERO, Vector2::ZERO, 0.0).is_none());

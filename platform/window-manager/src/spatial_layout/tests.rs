@@ -8,14 +8,14 @@ use super::{Occupancy, Preview, Screen, Slot, arrange, free_slot, markers, remem
 use crate::surface::{MAX_SCALE, MIN_SCALE, RIM, SIZE};
 
 /// Stable fixture identifier in the same range as the desktop capture slots.
-fn slot(id: i64) -> Slot {
-    Slot::new(id).expect("fixture identifiers are nonnegative")
+fn slot(identifier: i64) -> Slot {
+    Slot::new(identifier).expect("fixture identifiers are nonnegative")
 }
 
 /// Stock-shaped, newly tiled desktop window.
-fn screen(id: i64) -> Screen {
+fn screen(identifier: i64) -> Screen {
     Screen {
-        slot: slot(id),
+        slot: slot(identifier),
         aperture: SIZE,
         scale: 1.0,
         flat: SIZE * 222.0,
@@ -159,9 +159,9 @@ fn headroom_covers_all_four_corners_even_with_legacy_bank() {
     let lifted = arc::clear_cap(2.0, SIZE, pose);
     let half = SIZE * 0.5 + Vector2::ONE * RIM;
     let mut lowest = real::INFINITY;
-    for x in [-half.x, half.x] {
-        for y in [-half.y, half.y] {
-            lowest = lowest.min((lifted * Vector3::new(x, y, 0.0)).y);
+    for horizontal in [-half.x, half.x] {
+        for vertical in [-half.y, half.y] {
+            lowest = lowest.min((lifted * Vector3::new(horizontal, vertical, 0.0)).y);
         }
     }
     assert!((lowest - 3.82).abs() < 1.0e-5);
@@ -250,7 +250,7 @@ fn pending_slots_cannot_replace_their_source_or_a_starting_client() {
         (slot(2), "error"),
         (slot(5), ""),
     ]
-    .map(|(id, label)| (id, Occupancy::from_host(&label)));
+    .map(|(identifier, label)| (identifier, Occupancy::from_host(&label)));
     assert_eq!(free_slot(states.into_iter(), None), Some(slot(1)));
     assert_eq!(free_slot(states.into_iter(), Some(slot(1))), Some(slot(2)));
     assert_eq!(free_slot(states[..2].iter().copied(), None), None);

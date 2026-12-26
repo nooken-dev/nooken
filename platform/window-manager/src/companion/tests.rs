@@ -25,8 +25,8 @@ fn attachment_is_idempotent_and_preserves_dock_order() {
 fn cycling_uses_only_local_tasks_and_skips_unoccupied_pages() {
     let mut output = Companion::default();
     let last = Page::new(10).unwrap();
-    for id in [6, 2, 4] {
-        output.attach(slot(id));
+    for identifier in [6, 2, 4] {
+        output.attach(slot(identifier));
     }
     assert!(output.choose_page(last, Some(slot(2))));
     assert_eq!(output.cycle_window(Some(slot(2)), 1), Some(slot(2)));

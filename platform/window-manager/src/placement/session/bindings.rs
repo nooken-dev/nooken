@@ -153,20 +153,23 @@ impl LandsideWindowSession {
         kind: GString,
         requested: i64,
         extra: bool,
-        args: VarDictionary,
+        arguments: VarDictionary,
         windows: AnyArray,
         recent: AnyArray,
     ) -> VarDictionary {
         let browser = kind == "chrome" || kind == "firefox";
-        let singleton = browser && flag(&args, "shared");
+        let singleton = browser && flag(&arguments, "shared");
         let requested = if singleton {
             Some(0)
         } else {
             (requested >= 0).then_some(requested)
         };
-        let intent = if (extra && !singleton) || args.contains_key("relative") || (!browser && args.contains_key("url")) {
+        let intent = if (extra && !singleton) || arguments.contains_key("relative") || (!browser && arguments.contains_key("url")) {
             Intent::Separate
-        } else if ["url", "link", "target", "new_window"].iter().any(|key| args.contains_key(*key)) {
+        } else if ["url", "link", "target", "new_window"]
+            .iter()
+            .any(|key| arguments.contains_key(*key))
+        {
             Intent::Deliver
         } else {
             Intent::Activate

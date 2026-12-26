@@ -19,7 +19,7 @@ impl Placement {
         }
         let screen = i32::try_from(integer(&values.get(0)?)?).ok()?;
         let offset = [number(&values.get(1)?)?, number(&values.get(2)?)?];
-        if !(0..=256).contains(&screen) || !offset.iter().all(|n| (0.0..=1.0).contains(n)) {
+        if !(0..=256).contains(&screen) || !offset.iter().all(|fraction| (0.0..=1.0).contains(fraction)) {
             return None;
         }
         let pixels = |value: Variant| {

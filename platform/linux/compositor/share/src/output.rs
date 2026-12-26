@@ -138,11 +138,11 @@ impl Outputs {
         };
         if let Some(header) = header {
             let now = clock_gettime(ClockId::Monotonic);
-            let pts = now.tv_sec.saturating_mul(1_000_000_000).saturating_add(now.tv_nsec);
+            let presentation_time = now.tv_sec.saturating_mul(1_000_000_000).saturating_add(now.tv_nsec);
             *header = spa::spa_meta_header {
                 flags: 0,
                 offset: 0,
-                pts,
+                pts: presentation_time,
                 dts_offset: 0,
                 seq: self.sequence,
             };

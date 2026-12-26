@@ -117,7 +117,7 @@ fn shared_kind(kind: &str) -> bool {
         s.len() <= 20
             && s.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
             && s.bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_".contains(&byte))
     }
 
     kind.strip_prefix("shared.")
@@ -1405,9 +1405,11 @@ impl Layout {
             }
 
             if next.parked_rover_blocks(&area, p, 0.352)
-                || blocks
-                    .get(&area)
-                    .is_some_and(|s| s.iter().any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002))
+                || blocks.get(&area).is_some_and(|shapes| {
+                    shapes
+                        .iter()
+                        .any(|boundary| boundary.expel(p, 0.352).distance_squared(p) > 0.000002)
+                })
             {
                 return Err("Step out of the way before placing this.".into());
             }
@@ -1462,7 +1464,10 @@ impl Layout {
 
         let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
 
-        !self.data.parked_rover_blocks(area, p, r) && !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| d >= 1e-10 || d.is_nan())
+        !self.data.parked_rover_blocks(area, p, r)
+            && !blocked_at(blocks, self.walk_grids.get(area), p, r, |distance| {
+                distance >= 1e-10 || distance.is_nan()
+            })
     }
 
     /// Sweep a circular body through oriented walls in small substeps. Every

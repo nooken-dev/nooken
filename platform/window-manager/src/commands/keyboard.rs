@@ -174,8 +174,8 @@ impl Chord {
     }
 
     /// Binding IDs retain semantic actions even when the configured physical chord changes.
-    pub(super) fn bound(self, id: &str, context: Context, repeat: bool) -> Command {
-        match id {
+    pub(super) fn bound(self, binding: &str, context: Context, repeat: bool) -> Command {
+        match binding {
             "cycle" | "next" => Command::CycleApp(1, Empty::Consume),
             "reverse" | "prev" => Command::CycleApp(-1, Empty::Consume),
             "select_all" | "copy" | "cut" | "paste" if context.using => Command::Edit(self.key),
@@ -197,8 +197,8 @@ impl Chord {
             return Command::FollowFocus;
         }
         if !chord.has(Mask::ALT) {
-            if let Some(app) = chord.launch() {
-                return Command::Launch(app);
+            if let Some(application) = chord.launch() {
+                return Command::Launch(application);
             }
             if let Some(command) = chord.workspace(false) {
                 return command;
@@ -320,8 +320,8 @@ impl Chord {
         if self.key == Key::L && !shift && !ctrl {
             return Command::Layout(if alt { -1 } else { 1 });
         }
-        if !alt && let Some(app) = self.launch() {
-            return Command::Launch(app);
+        if !alt && let Some(application) = self.launch() {
+            return Command::Launch(application);
         }
         if shift || !context.using {
             return Command::Ignore;

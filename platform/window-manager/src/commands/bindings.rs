@@ -57,8 +57,8 @@ impl Command {
             Self::FollowFocus => vdict! { "action" => "follow" },
             Self::WorkFocus => vdict! { "action" => "work_focus" },
             Self::Layout(step) => vdict! { "action" => "layout", "step" => step },
-            Self::Launch(app) => {
-                let kind = match app {
+            Self::Launch(application) => {
+                let kind = match application {
                     App::Terminal => "terminal",
                     App::Browser => "browser",
                     App::Files => "files",
@@ -176,9 +176,9 @@ impl LandsideDesktopCommands {
         clippy::needless_pass_by_value,
         reason = "Godot #[func] receives owned String and Dictionary handles"
     )]
-    fn bound(id: String, canonical: i64, state: VarDictionary) -> VarDictionary {
+    fn bound(binding: String, canonical: i64, state: VarDictionary) -> VarDictionary {
         Chord::decode(canonical)
-            .bound(&id, context(&state), flag(&state, "repeat"))
+            .bound(&binding, context(&state), flag(&state, "repeat"))
             .snapshot()
     }
 

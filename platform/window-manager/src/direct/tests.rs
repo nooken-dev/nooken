@@ -149,7 +149,7 @@ fn failed_submission_restores_the_loop_once_and_defers_all_clients_until_the_ret
 
 #[test]
 fn display_rates_round_to_whole_frames_and_invalid_values_use_sixty_hertz() {
-    for (hz, cap) in [
+    for (refresh_hertz, limit) in [
         (f64::NAN, 60),
         (f64::INFINITY, 60),
         (-1.0, 60),
@@ -162,10 +162,10 @@ fn display_rates_round_to_whole_frames_and_invalid_values_use_sixty_hertz() {
         (360.4, 360),
         (480.0, 480),
     ] {
-        let clock = Clock::new(0, hz, false);
+        let clock = Clock::new(0, refresh_hertz, false);
         assert_eq!(clock.saved(), 0);
-        assert_eq!(clock.limit(), cap);
-        assert_eq!(clock.restore(cap), Some(0));
+        assert_eq!(clock.limit(), limit);
+        assert_eq!(clock.restore(limit), Some(0));
     }
 }
 

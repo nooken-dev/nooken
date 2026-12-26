@@ -104,8 +104,8 @@ impl LandsideScrolling {
 
     /// Set and return the clamped viewport sample without allocating a command for each motion.
     #[func]
-    fn pan_to(&mut self, x: f64, density: f64) -> f64 {
-        self.strip.pan_to(x, density)
+    fn pan_to(&mut self, horizontal: f64, density: f64) -> f64 {
+        self.strip.pan_to(horizontal, density)
     }
 
     /// Release any active gesture and restore the selected window if it is still projected.

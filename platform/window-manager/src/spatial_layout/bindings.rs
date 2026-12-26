@@ -68,7 +68,7 @@ impl LandsideSpatialLayout {
     fn free_slot(states: Dictionary<i64, GString>, skip: i64) -> i64 {
         let clients = states
             .iter_shared()
-            .filter_map(|(id, state)| Some((Slot::new(id)?, Occupancy::from_host(&state))));
+            .filter_map(|(identifier, state)| Some((Slot::new(identifier)?, Occupancy::from_host(&state))));
         super::free_slot(clients, Slot::new(skip)).map_or(-1, Slot::number)
     }
 
@@ -119,8 +119,8 @@ impl LandsideSpatialLayout {
 
     /// Supply a typed record for one assigned client without allocating a dictionary per screen.
     #[func]
-    fn include_screen(&mut self, id: i64, aperture: Vector2, scale: real, flat: Vector2, placed: bool) {
-        if let Some(slot) = Slot::new(id) {
+    fn include_screen(&mut self, identifier: i64, aperture: Vector2, scale: real, flat: Vector2, placed: bool) {
+        if let Some(slot) = Slot::new(identifier) {
             self.group.push(Screen {
                 slot,
                 aperture,

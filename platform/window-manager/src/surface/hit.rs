@@ -21,7 +21,7 @@ pub(super) enum Hit {
         /// Distance along the original, unscaled ray.
         distance: real,
         /// Coordinates relative to the client content with the top row at zero.
-        uv: Vector2,
+        texture_coordinates: Vector2,
         /// Whether the pointer is still inside the textured region.
         inside: bool,
         /// None before the first buffer arrives or on an uncaptured border.
@@ -108,8 +108,8 @@ impl Screen {
             return Vector3::ZERO;
         }
         let half = Vector2::splat(0.5);
-        let uv = (pixel + half - self.source.position.to_vector2()) / self.source.size.to_vector2();
-        let point = (uv - half) * self.content;
+        let texture_coordinates = (pixel + half - self.source.position.to_vector2()) / self.source.size.to_vector2();
+        let point = (texture_coordinates - half) * self.content;
         Vector3::new(point.x, -point.y, 0.0)
     }
 
@@ -140,15 +140,15 @@ impl Screen {
         if eye.z < 0.0 {
             return Some(Hit::Case { distance });
         }
-        let uv = point / self.content + Vector2::ONE * 0.5;
-        let inside = Rect2::new(Vector2::ZERO, Vector2::ONE).contains_point(uv);
+        let texture_coordinates = point / self.content + Vector2::ONE * 0.5;
+        let inside = Rect2::new(Vector2::ZERO, Vector2::ONE).contains_point(texture_coordinates);
         let pixel = (self.source.has_area() && (inside || drag)).then(|| {
-            let offset = (uv * self.source.size.to_vector2()).floor().to_vector2i();
+            let offset = (texture_coordinates * self.source.size.to_vector2()).floor().to_vector2i();
             self.source.position + offset.clamp(Vector2i::ZERO, self.source.size - Vector2i::ONE)
         });
         Some(Hit::Front {
             distance,
-            uv,
+            texture_coordinates,
             inside,
             pixel,
         })

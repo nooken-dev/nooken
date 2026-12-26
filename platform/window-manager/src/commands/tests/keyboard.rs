@@ -204,7 +204,7 @@ fn launcher_typing_stays_local_except_for_the_shortcut_index() {
     assert_eq!(chord(Key::P, Mask::META).launcher(false, true), Command::FollowFocus);
     assert_eq!(chord(Key::ENTER, Mask::META | Mask::ALT).launcher(false, true), Command::Ignore);
     assert_eq!(chord(Key::TAB, Mask::META | Mask::CTRL).launcher(false, true), Command::Previous);
-    for (key, modifiers, app) in [
+    for (key, modifiers, application) in [
         (Key::ENTER, Mask::default(), App::Terminal),
         (Key::KP_ENTER, Mask::CTRL, App::Agent),
         (Key::ENTER, Mask::SHIFT, App::Browser),
@@ -216,8 +216,8 @@ fn launcher_typing_stays_local_except_for_the_shortcut_index() {
     ] {
         let shortcut = chord(key, Mask::META | modifiers);
         assert_eq!(shortcut.launcher(false, false), Command::Ignore);
-        assert_eq!(shortcut.launcher(false, true), Command::Launch(app));
-        assert_eq!(stock(key, modifiers), Command::Launch(app));
+        assert_eq!(shortcut.launcher(false, true), Command::Launch(application));
+        assert_eq!(stock(key, modifiers), Command::Launch(application));
     }
 }
 

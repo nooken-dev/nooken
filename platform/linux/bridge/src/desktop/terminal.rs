@@ -64,7 +64,7 @@ impl Terminal {
         command.args(
             self.args
                 .iter()
-                .filter(|arg| self.driver() != "kitty" || !matches!(arg.as_str(), "--single-instance" | "-1")),
+                .filter(|argument| self.driver() != "kitty" || !matches!(argument.as_str(), "--single-instance" | "-1")),
         );
 
         if self.driver() == "xfce4-terminal" {

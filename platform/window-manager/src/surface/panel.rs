@@ -42,8 +42,8 @@ impl Quad {
             return None;
         }
         let mut corners = [Vector3::ZERO; 4];
-        for (corner, uv) in corners.iter_mut().zip(CORNERS) {
-            let offset = (uv - Vector2::splat(0.5)) * opening;
+        for (corner, texture_coordinates) in corners.iter_mut().zip(CORNERS) {
+            let offset = (texture_coordinates - Vector2::splat(0.5)) * opening;
             let at = local * Vector3::new(offset.x, -offset.y, 0.0);
             if -at.z <= near {
                 return None;
@@ -57,7 +57,10 @@ impl Quad {
 
     /// Reject empty, non-finite and behind-camera input at the host boundary.
     fn checked(points: [Vector3; 4]) -> Option<Self> {
-        points.iter().all(|p| p.is_finite() && p.z > 0.0).then_some(Self(points))
+        points
+            .iter()
+            .all(|point| point.is_finite() && point.z > 0.0)
+            .then_some(Self(points))
     }
 
     /// Extend the client to the edge of the title bar before flattening it.
@@ -67,14 +70,15 @@ impl Quad {
         }
         let [top_left, top_right, bottom_right, bottom_left] = self.0;
         let quad = CORNERS.map(|corner| {
-            let px = capture.position + capture.size * corner;
-            let uv = (px - client.position) / client.size;
-            let top = top_left.lerp(top_right, uv.x);
-            let bottom = bottom_left.lerp(bottom_right, uv.x);
-            let flat = px / density;
-            top.lerp(bottom, uv.y).lerp(Vector3::new(flat.x, flat.y, 1.0), progress)
+            let pixel = capture.position + capture.size * corner;
+            let texture_coordinates = (pixel - client.position) / client.size;
+            let top = top_left.lerp(top_right, texture_coordinates.x);
+            let bottom = bottom_left.lerp(bottom_right, texture_coordinates.x);
+            let flat = pixel / density;
+            top.lerp(bottom, texture_coordinates.y)
+                .lerp(Vector3::new(flat.x, flat.y, 1.0), progress)
         });
-        quad.iter().all(|p| p.is_finite()).then_some(Self(quad))
+        quad.iter().all(|point| point.is_finite()).then_some(Self(quad))
     }
 
     /// Invert the same homogeneous plane as the shader. Once a drag begins
@@ -83,31 +87,32 @@ impl Quad {
         let origin = self.0[0];
         let right = self.0[1] - origin;
         let down = self.0[3] - origin;
-        let residual = |v: Vector3| Vector2::new(v.x, v.y) - point * v.z;
-        let x = residual(right);
-        let y = residual(down);
+        let residual = |vector: Vector3| Vector2::new(vector.x, vector.y) - point * vector.z;
+        let horizontal = residual(right);
+        let vertical = residual(down);
         let target = -residual(origin);
-        let determinant = x.cross(y);
+        let determinant = horizontal.cross(vertical);
         if !determinant.is_finite() || determinant.abs() < 1e-5 {
             return None;
         }
-        let uv = Vector2::new(target.cross(y), x.cross(target)) / determinant;
-        (uv.is_finite() && origin.z + right.z * uv.x + down.z * uv.y >= NEAR).then_some(uv)
+        let texture_coordinates = Vector2::new(target.cross(vertical), horizontal.cross(target)) / determinant;
+        (texture_coordinates.is_finite() && origin.z + right.z * texture_coordinates.x + down.z * texture_coordinates.y >= NEAR)
+            .then_some(texture_coordinates)
     }
 
     /// Clip the extended frame in homogeneous coordinates. Dividing first
     /// would send behind-camera chrome to the opposite end of the canvas.
     fn polygon(self) -> Option<Polygon> {
         let mut result = Polygon::default();
-        for (i, &p) in self.0.iter().enumerate() {
-            let next = (i + 1) % CORNERS.len();
-            let q = self.0[next];
-            if p.z >= NEAR {
-                result.push(p, CORNERS[i]);
+        for (index, &vertex) in self.0.iter().enumerate() {
+            let next = (index + 1) % CORNERS.len();
+            let successor = self.0[next];
+            if vertex.z >= NEAR {
+                result.push(vertex, CORNERS[index]);
             }
-            if (p.z < NEAR) != (q.z < NEAR) {
-                let t = (NEAR - p.z) / (q.z - p.z);
-                result.push(p.lerp(q, t), CORNERS[i].lerp(CORNERS[next], t));
+            if (vertex.z < NEAR) != (successor.z < NEAR) {
+                let fraction = (NEAR - vertex.z) / (successor.z - vertex.z);
+                result.push(vertex.lerp(successor, fraction), CORNERS[index].lerp(CORNERS[next], fraction));
             }
         }
         (result.len >= 3).then_some(result)
@@ -128,9 +133,9 @@ struct Polygon {
 
 impl Polygon {
     /// Record a visible vertex and the matching position in the captured texture.
-    fn push(&mut self, point: Vector3, uv: Vector2) {
+    fn push(&mut self, point: Vector3, texture_coordinates: Vector2) {
         self.positions[self.len] = Vector2::new(point.x, point.y) / point.z;
-        self.uvs[self.len] = uv;
+        self.uvs[self.len] = texture_coordinates;
         self.len += 1;
     }
 }

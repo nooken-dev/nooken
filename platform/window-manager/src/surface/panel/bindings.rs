@@ -77,11 +77,13 @@ impl LandsideWindowPanel {
     #[func]
     fn client_point(&self, client: Rect2, density: Vector2, point: Vector2) -> Variant {
         let Some(panel) = &self.active else { return Variant::nil() };
-        let uv = panel
+        let texture_coordinates = panel
             .world
             .frame(client, client, density, panel.current)
             .and_then(|quad| quad.uv(point));
-        uv.map_or_else(Variant::nil, |uv| ((client.position + client.size * uv) / density).to_variant())
+        texture_coordinates.map_or_else(Variant::nil, |texture_coordinates| {
+            ((client.position + client.size * texture_coordinates) / density).to_variant()
+        })
     }
 
     /// A single crossing supplies the clipped mesh and all per-frame shader parameters.

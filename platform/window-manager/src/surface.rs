@@ -64,12 +64,12 @@ pub(crate) fn valid_size(size: Vector2) -> bool {
 }
 
 /// Remove the captured Windows Calculator caption and fringe only when the toolbar still fits.
-fn source_rect(full: Vector2i, calculator: bool, dpi: f64) -> Rect2i {
+fn source_rect(full: Vector2i, calculator: bool, pixel_density: f64) -> Rect2i {
     if full.x <= 0 || full.y <= 0 {
         return Rect2i::default();
     }
-    if calculator && dpi.is_finite() && dpi > 0.0 && full.x >= 120 {
-        let caption = (dpi / 3.0).round();
+    if calculator && pixel_density.is_finite() && pixel_density > 0.0 && full.x >= 120 {
+        let caption = (pixel_density / 3.0).round();
         if f64::from(full.y) > caption + 100.0 {
             #[expect(
                 clippy::cast_possible_truncation,

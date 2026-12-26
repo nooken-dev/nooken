@@ -36,8 +36,8 @@ impl LandsideMonitorSurface {
 
     /// Apply the platform's caption and capture inset to a newly received frame.
     #[func]
-    fn source_rect(full: Vector2i, calculator: bool, dpi: f64) -> Rect2i {
-        source_rect(full, calculator, dpi)
+    fn source_rect(full: Vector2i, calculator: bool, pixel_density: f64) -> Rect2i {
+        source_rect(full, calculator, pixel_density)
     }
 
     /// Return the opening. The adapter rebuilds its mesh only if this value changed.
@@ -102,11 +102,11 @@ fn describe(identifier: i64, hit: Option<Hit>) -> VarDictionary {
         },
         Some(Hit::Front {
             distance,
-            uv,
+            texture_coordinates,
             inside,
             pixel,
         }) => vdict! {
-            "id" => identifier, "distance" => distance, "uv" => uv, "pixel" => pixel.unwrap_or(missing), "inside" => inside,
+            "id" => identifier, "distance" => distance, "uv" => texture_coordinates, "pixel" => pixel.unwrap_or(missing), "inside" => inside,
         },
     }
 }
@@ -179,8 +179,8 @@ impl LandsideMonitorCamera {
 
     /// Frame one monitor inside the available viewport.
     #[func]
-    fn focus(viewport: Vector2, fov: real, pose: Transform3D, aperture: Vector2, padding: Vector2, sidebar: real) -> Variant {
-        Lens::new(viewport, fov)
+    fn focus(viewport: Vector2, field_of_view: real, pose: Transform3D, aperture: Vector2, padding: Vector2, sidebar: real) -> Variant {
+        Lens::new(viewport, field_of_view)
             .and_then(|lens| lens.focus(pose, aperture, padding, sidebar))
             .map_or_else(Variant::nil, |pose| pose.to_variant())
     }
@@ -194,7 +194,7 @@ impl LandsideMonitorCamera {
     #[expect(clippy::needless_pass_by_value, reason = "Godot #[func] receives owned array handles")]
     fn overview(
         viewport: Vector2,
-        fov: real,
+        field_of_view: real,
         player: Vector3,
         angle: real,
         pitch: real,
@@ -206,7 +206,7 @@ impl LandsideMonitorCamera {
             return VarDictionary::new();
         }
         let screens = poses.iter_shared().zip(openings.as_slice().iter().copied());
-        let Some(group) = Lens::new(viewport, fov).and_then(|lens| lens.overview(player, angle, pitch, margin, screens)) else {
+        let Some(group) = Lens::new(viewport, field_of_view).and_then(|lens| lens.overview(player, angle, pitch, margin, screens)) else {
             return VarDictionary::new();
         };
         vdict! {"pose" => group.pose, "center" => group.center, "distance" => group.distance}

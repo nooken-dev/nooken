@@ -243,7 +243,7 @@ impl Desktop {
             || copy == destination
             || copy
                 .strip_prefix("@computer:")
-                .and_then(|id| uuid::Uuid::parse_str(id).ok())
+                .and_then(|identifier| uuid::Uuid::parse_str(identifier).ok())
                 .is_none()
         {
             return Err("Choose two different computers.".into());

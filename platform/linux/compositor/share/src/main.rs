@@ -65,10 +65,10 @@ fn request() -> Option<(Dimensions, PathBuf)> {
     ) {
         return None;
     }
-    let mut args = env::args_os().skip(1);
-    let width = args.next()?.to_str()?.parse().ok()?;
-    let height = args.next()?.to_str()?.parse().ok()?;
-    if args.next().is_some() {
+    let mut arguments = env::args_os().skip(1);
+    let width = arguments.next()?.to_str()?.parse().ok()?;
+    let height = arguments.next()?.to_str()?.parse().ok()?;
+    if arguments.next().is_some() {
         return None;
     }
     Some((Dimensions::new(width, height)?, Path::new(&runtime).join("pipewire-0")))

@@ -60,7 +60,7 @@ impl Boundary<'_> {
 
     /// Use the same share calculation as release, rounded to the displayed pixel.
     fn preview(self, point: Vector2) -> Action {
-        let (axis, mut rect, area) = self.geometry();
+        let (axis, mut rectangle, area) = self.geometry();
         let fraction = match self {
             Self::Grid(primary, area) => area.split_ratio(primary.count, point),
             Self::Split(split) => {
@@ -70,9 +70,9 @@ impl Boundary<'_> {
                 fraction
             }
         };
-        let length = f64::from(area.size[axis]) - f64::from(rect.size[axis]);
-        rect.position[axis] = area.position[axis] + real::from_f64((fraction * length).round());
-        Action::Guide(rect)
+        let length = f64::from(area.size[axis]) - f64::from(rectangle.size[axis]);
+        rectangle.position[axis] = area.position[axis] + real::from_f64((fraction * length).round());
+        Action::Guide(rectangle)
     }
 }
 
@@ -161,8 +161,8 @@ impl Workspace<'_> {
                 .boundaries()
                 .enumerate()
                 .filter_map(|(index, boundary)| {
-                    let (axis, rect, area) = boundary.geometry();
-                    let offset = rect.center() - point;
+                    let (axis, rectangle, area) = boundary.geometry();
+                    let offset = rectangle.center() - point;
                     area.encloses(frame).then_some((offset[axis].abs(), index, offset))
                 })
                 .min_by(|left, right| left.0.total_cmp(&right.0));
@@ -256,13 +256,13 @@ impl Workspace<'_> {
             return self.update_drag(drag, point, input);
         }
         let hit = self.boundaries().enumerate().find_map(|(index, boundary)| {
-            let (_, rect, _) = boundary.geometry();
-            rect.contains_point(point).then_some((index, rect.center() - point))
+            let (_, rectangle, _) = boundary.geometry();
+            rectangle.contains_point(point).then_some((index, rectangle.center() - point))
         });
         let Some((index, offset)) = hit else {
             return Action::Ignore;
         };
-        if floating.any(|rect| rect.contains_point(point)) {
+        if floating.any(|rectangle| rectangle.contains_point(point)) {
             return Action::Ignore;
         }
         match input {

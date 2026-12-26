@@ -28,20 +28,20 @@ fn wheel_hover_and_rejected_presses_never_take_the_seat() {
 #[test]
 fn a_chord_retains_its_owner_until_the_last_release() {
     let mut seat = Seat::default();
-    let a = slot(2);
-    let b = slot(3);
-    seat.delivered(a, MouseButton::LEFT, true, true, Vector2::ONE, Vector2i::ZERO);
-    assert_eq!(seat.route(a, true), PointerRoute::Client);
-    assert_eq!(seat.route(b, true), PointerRoute::Ignore);
-    seat.frame(b, true);
-    seat.delivered(b, MouseButton::LEFT, false, true, Vector2::ZERO, Vector2i::ZERO);
-    assert_eq!(seat.grabbed(), Some(a));
-    seat.delivered(a, MouseButton::RIGHT, true, true, Vector2::ZERO, Vector2i::ZERO);
+    let original = slot(2);
+    let neighbor = slot(3);
+    seat.delivered(original, MouseButton::LEFT, true, true, Vector2::ONE, Vector2i::ZERO);
+    assert_eq!(seat.route(original, true), PointerRoute::Client);
+    assert_eq!(seat.route(neighbor, true), PointerRoute::Ignore);
+    seat.frame(neighbor, true);
+    seat.delivered(neighbor, MouseButton::LEFT, false, true, Vector2::ZERO, Vector2i::ZERO);
+    assert_eq!(seat.grabbed(), Some(original));
+    seat.delivered(original, MouseButton::RIGHT, true, true, Vector2::ZERO, Vector2i::ZERO);
     assert!(!seat.can_take_move());
-    assert_eq!(seat.take_move(a), None);
-    seat.delivered(a, MouseButton::LEFT, false, false, Vector2::ZERO, Vector2i::ONE);
-    assert_eq!(seat.grabbed(), Some(a));
-    seat.delivered(a, MouseButton::RIGHT, false, true, Vector2::ZERO, Vector2i::ONE);
+    assert_eq!(seat.take_move(original), None);
+    seat.delivered(original, MouseButton::LEFT, false, false, Vector2::ZERO, Vector2i::ONE);
+    assert_eq!(seat.grabbed(), Some(original));
+    seat.delivered(original, MouseButton::RIGHT, false, true, Vector2::ZERO, Vector2i::ONE);
     assert_eq!(seat.grabbed(), None);
     assert_eq!(seat.release(), None);
 }
@@ -122,18 +122,21 @@ fn shortcuts_fire_once_and_consume_matching_releases_despite_focus_changes() {
 #[test]
 fn changing_focus_between_press_and_release_cannot_send_shortcut_fragments() {
     let mut seat = Seat::default();
-    let a = slot(1);
-    let b = slot(2);
+    let original = slot(1);
+    let neighbor = slot(2);
     let right = i64::from(Key::RIGHT.ord());
     let meta = i64::from(Key::META.ord());
-    assert_eq!(seat.key(a, Some(a), meta, true, false, ""), KeyRoute::Handled);
-    assert_eq!(seat.key(a, Some(a), right, true, false, "focus_right"), KeyRoute::Next);
+    assert_eq!(seat.key(original, Some(original), meta, true, false, ""), KeyRoute::Handled);
+    assert_eq!(
+        seat.key(original, Some(original), right, true, false, "focus_right"),
+        KeyRoute::Next
+    );
     seat.release();
     for code in [meta, right] {
-        assert_eq!(seat.key(b, Some(b), code, false, false, ""), KeyRoute::Handled);
+        assert_eq!(seat.key(neighbor, Some(neighbor), code, false, false, ""), KeyRoute::Handled);
     }
-    assert_eq!(seat.key(b, Some(b), right, true, false, ""), KeyRoute::Client);
-    assert_eq!(seat.key(b, Some(b), right, false, false, ""), KeyRoute::Client);
+    assert_eq!(seat.key(neighbor, Some(neighbor), right, true, false, ""), KeyRoute::Client);
+    assert_eq!(seat.key(neighbor, Some(neighbor), right, false, false, ""), KeyRoute::Client);
 }
 
 #[test]

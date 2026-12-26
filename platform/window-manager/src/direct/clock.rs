@@ -89,9 +89,9 @@ impl Clock {
     clippy::cast_sign_loss,
     reason = "A finite, positive refresh is rounded and bounded to the engine's signed 32-bit FPS property"
 )]
-fn refresh_rate(hz: f64) -> u32 {
-    if hz.is_finite() && hz >= 30.0 {
-        hz.round().min(f64::from(i32::MAX)) as u32
+fn refresh_rate(refresh_hertz: f64) -> u32 {
+    if refresh_hertz.is_finite() && refresh_hertz >= 30.0 {
+        refresh_hertz.round().min(f64::from(i32::MAX)) as u32
     } else {
         60
     }

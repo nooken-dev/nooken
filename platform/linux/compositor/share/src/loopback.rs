@@ -78,10 +78,10 @@ fn private(program: &str, root: &Path) -> Command {
 /// Use the portal's actual server configuration and reserve the browser's descriptor first.
 fn start_server(root: &Path) -> (Process, OwnedFd) {
     let source = include_str!("../../../bridge/scripts/desktop/portal/screencast.py");
-    let (_, config) = source.split_once("PIPEWIRE_CONFIG = \"\"\"").unwrap();
-    let (config, _) = config.split_once("\"\"\"").unwrap();
+    let (_, configuration) = source.split_once("PIPEWIRE_CONFIG = \"\"\"").unwrap();
+    let (configuration, _) = configuration.split_once("\"\"\"").unwrap();
     let path = root.join("private.conf");
-    fs::write(&path, config).unwrap();
+    fs::write(&path, configuration).unwrap();
     let mut daemon = Process(private("/usr/bin/pipewire", root).arg("-c").arg(path).spawn().unwrap());
     let start = Instant::now();
     loop {
@@ -190,8 +190,8 @@ fn consume(socket: OwnedFd, node: u32, mut input: UnixStream) -> Vec<Sample> {
                 abort.quit();
             }
         })
-        .param_changed(move |stream, (), id, parameter| {
-            if id == ParamType::Format.as_raw()
+        .param_changed(move |stream, (), parameter_id, parameter| {
+            if parameter_id == ParamType::Format.as_raw()
                 && parameter.is_some()
                 && let Some(header) = Pod::from_bytes(&metadata)
                 && stream.update_params(&mut [header]).is_err()
@@ -230,8 +230,8 @@ fn consume(socket: OwnedFd, node: u32, mut input: UnixStream) -> Vec<Sample> {
 fn reject_invalid_requests_before_trying_to_reach_a_server() {
     let root = tempfile::tempdir().unwrap();
     let helper = env!("CARGO_BIN_EXE_puffin-share");
-    for args in [&["1"][..], &["1", "1", "1"], &["-1", "1"], &["large", "1"], &["8192", "2049"]] {
-        let result = private(helper, root.path()).args(args).output().unwrap();
+    for arguments in [&["1"][..], &["1", "1", "1"], &["-1", "1"], &["large", "1"], &["8192", "2049"]] {
+        let result = private(helper, root.path()).args(arguments).output().unwrap();
         assert_eq!(result.status.code(), Some(2));
         assert!(result.stdout.is_empty());
     }

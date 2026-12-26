@@ -96,9 +96,9 @@ impl Scrolling {
     }
 
     /// Use the current horizontal pixel density and the original unrounded pointer anchor on every motion.
-    pub(super) fn pan_to(&mut self, x: f64, density: f64) -> f64 {
+    pub(super) fn pan_to(&mut self, horizontal: f64, density: f64) -> f64 {
         if let (Some(pan), Some(viewport)) = (&self.pan, &self.viewport) {
-            self.offset = viewport.clamp_offset(pan.displayed + (pan.origin - x) * density);
+            self.offset = viewport.clamp_offset(pan.displayed + (pan.origin - horizontal) * density);
         }
         self.offset
     }

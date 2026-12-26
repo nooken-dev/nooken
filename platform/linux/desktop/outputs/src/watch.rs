@@ -83,7 +83,7 @@ impl Watcher {
     /// Returns an unavailable preference directory, failed compositor command, wallpaper
     /// process error or an inability to publish the current snapshot.
     fn monitor(&mut self, session: &Session, wallpaper: &Path, stopping: &AtomicBool) -> io::Result<()> {
-        let config = match env::var_os("XDG_CONFIG_HOME") {
+        let configuration_directory = match env::var_os("XDG_CONFIG_HOME") {
             Some(folder) => PathBuf::from(folder),
             None => PathBuf::from(required("HOME")?).join(".config"),
         }
@@ -106,7 +106,7 @@ impl Watcher {
             let windows = seat.windows();
             let game = windows.iter().find(|window| window.owner == Owner::Game);
             let current = self.reconcile(&seat, &windows, game, dedicated, |command| session.command(command))?;
-            let backgrounds = Backgrounds::load(&config, &seat);
+            let backgrounds = Backgrounds::load(&configuration_directory, &seat);
             if previous.as_ref().is_none_or(|state| state.backgrounds != backgrounds) || backdrop.is_none() {
                 backgrounds.apply(&seat, wallpaper, &mut backdrop)?;
             }
