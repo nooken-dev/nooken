@@ -18,7 +18,13 @@ describe('agent documentation', () => {
     for (const locale of locales) {
       expect(guideMarkdown('mcp', locale)).toContain('```toml\n[mcp_servers.puffin-bay]')
       expect(guideMarkdown('mcp', locale)).toContain('```powershell\nwsl.exe')
-      expect(guideMarkdown('windows', locale)).toContain('```powershell\ngit clone')
+      expect(guideMarkdown('windows', locale)).toContain('```powershell\n.\\Landside-Trial.exe')
+      expect(guideMarkdown('wsl', locale)).toContain('```powershell\nwsl --install')
+      expect(guideMarkdown('utm', locale)).toContain('PUFFIN_RENDERER=gl')
+      for (const id of ['wsl', 'utm'] as const) {
+        expect(guideMarkdown(id, locale)).toContain('install.sh --mode alongside')
+        expect(guideMarkdown(id, locale)).not.toContain('Landside-Trial.exe')
+      }
       expect(guideMarkdown('assets', locale).match(/```json\n/g)).toHaveLength(2)
     }
   })

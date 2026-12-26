@@ -17,7 +17,15 @@ const language = { sh: 'Shell', powershell: 'PowerShell', toml: 'TOML', json: 'J
       <Icon name="copy" /><Icon name="check" /><span>{c.copy}</span>
     </button>
   </div>
-  <Highlight code={code} lang={syntax} themes={{ light: 'github-light', dark: 'github-dark' }} tabindex="0" />
+  <Highlight code={code} lang={syntax} themes={{ light: 'github-light', dark: 'github-dark' }}
+    transformers={[{
+      span(node) {
+        // Use the site accent for function names in both GitHub syntax themes.
+        if (typeof node.properties.style === 'string') {
+          node.properties.style = node.properties.style.replace(/#6F42C1|#B392F0/gi, 'var(--highlight)')
+        }
+      },
+    }]} tabindex="0" />
 </div>
 <script>
   import { animate } from 'motion'

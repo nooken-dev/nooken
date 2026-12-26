@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { artifacts, externalLink, githubStars, href, locales, trialUrl, url } from '../src/lib/site'
-import { plugin, pluginIds } from '../src/lib/catalog'
+import { communityPlugins, plugin, pluginIds } from '../src/lib/catalog'
 import { guideIds, guides } from '../src/lib/guides'
 import { pluginCommand } from '../src/lib/commands'
 import { tourCopy, posters, tourFrame, highlights, buildings, launcherTime, stops } from '../src/lib/tour'
@@ -75,6 +75,13 @@ describe('content and the source repository', () => {
       expect(times.at(-1)!.split(' --> ')[1] <= '00:00:46.000').toBe(true)
       expect(times).toEqual(tracks[0])
     }
+  })
+
+  it('credits repository owners and falls back to English for community listings', () => {
+    const item = { name: 'Ferry', repository: 'https://github.com/harbor/ferry', category: 'places' as const, description: { en: 'Ferry', zh: '渡轮' } }
+    expect(communityPlugins('pt', [item])[0]).toMatchObject({ publisher: 'harbor', intro: 'Ferry', url: item.repository })
+    expect(communityPlugins('zh', [item])[0].intro).toBe('渡轮')
+    expect(() => communityPlugins('en', [{ ...item, repository: 'https://example.org/wrong' }])).toThrow()
   })
 
   it.each(locales)('has guides, media and manifest-backed details in %s', locale => {

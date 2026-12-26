@@ -104,7 +104,7 @@ const pageTitle = title ? title + ' · Nooken' : 'Nooken · ' + t(
       } catch {}
     </script>}
   </head>
-  <body class:list={{ landing: !route, 'reading-guides': route === 'guides' || guide }}>
+  <body class:list={{ landing: !route, 'reading-guides': route === 'guides' || guide, 'market-page': route.startsWith('marketplace') }}>
     <a class="skip" href="#content">{c.skip}</a>
     <header class="bar frame">
       <a class="wordmark" href={home} aria-label="Nooken"><img src={mark} width="40" height="40" alt="" /><Wordmark /></a>
@@ -139,7 +139,7 @@ const pageTitle = title ? title + ' · Nooken' : 'Nooken · ' + t(
           <summary aria-label={c.menu}><Icon name="menu" /></summary>
           <nav aria-label={c.menu}>
             {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
-            {(!route || route === 'guides' || guide) && <a href={href(locale, 'guides/linux')}>{c.linux}</a>}
+            {(!route || route === 'guides' || guide || route.startsWith('marketplace')) && <a href={href(locale, 'guides/linux')}>{c.linux}</a>}
             <a href={home + '#try'}>{c.try}</a>
             {!route && <a class="menu-repo" href={social.GitHub} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>}
             <div class="langs">{locales.map(lang => <a data-language lang={langCode(lang)} hreflang={langCode(lang)} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}</div>

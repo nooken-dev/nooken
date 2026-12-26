@@ -5,11 +5,49 @@ import { repository, translate, type Locale } from './site'
 import { pluginCommand, zipInstructions } from './commands'
 import { strFromU8, unzipSync } from 'fflate'
 import { archive, sampleIds, type Sample } from './samples'
+import { githubUrl } from './drafts'
+import community from './community.json'
 
 export const pluginIds = ['office', ...sampleIds, 'hermes', 'christmas', 'tailscale'] as const
 export type PluginId = typeof pluginIds[number]
 export const kinds = ['source', 'zip'] as const
 export type Kind = typeof kinds[number]
+
+const categories = {
+  office: 'places', christmas: 'places', hermes: 'agents', tailscale: 'tools',
+  'harbor-notes': 'tools', 'harbor-paint': 'themes', 'harbor-colors': 'themes',
+} as const satisfies Record<PluginId, string>
+
+export function categoryNames(locale: Locale) {
+  const t = translate(locale)
+  return {
+    places: t('Places & props', '地点与物件', 'Lugares e objetos'),
+    agents: t('Agents', '智能体', 'Agentes'),
+    tools: t('Tools', '工具', 'Ferramentas'),
+    themes: t('Themes', '主题', 'Temas'),
+  }
+}
+
+interface CommunityPlugin {
+  name: string
+  repository: string
+  category: keyof ReturnType<typeof categoryNames>
+  description: { en: string } & Partial<Record<Locale, string>>
+}
+
+// Community links are reviewed in Git. Never run a remote manifest or infer an install command.
+export function communityPlugins(locale: Locale, entries: CommunityPlugin[] = community) {
+  return entries.map(entry => {
+    const url = githubUrl(entry.repository)
+    if (!url || !entry.name.trim() || !entry.description.en.trim() || !Object.hasOwn(categoryNames(locale), entry.category)) {
+      throw new Error('Invalid community plugin: ' + entry.name)
+    }
+    return {
+      name: entry.name, intro: entry.description[locale] || entry.description.en,
+      category: entry.category, publisher: new URL(url).pathname.split('/')[1], url,
+    }
+  })
+}
 
 type Palette = { light: Record<string, string>; dark: Record<string, string> }
 interface Manifest {
@@ -39,11 +77,20 @@ export function marketText(locale: Locale) {
   const t = translate(locale)
   return {
     all: t('All plugins', '全部插件', 'Todos os plugins'),
-    source: t('Source extensions', '源码扩展', 'Extensões de código'),
+    source: t('Source', '源码', 'Código-fonte'),
 
-    zip: t('Sample ZIPs', '示例 ZIP', 'ZIPs de exemplo'),
-    intro: t('Browse first-party extensions and sample themes. Check how each one installs before you start.', '浏览第一方扩展和示例主题。开始前请确认各自的安装方式。', 'Explore extensões do projeto e temas de exemplo. Confira como instalar cada um antes de começar.'),
-    search: t('Search plugins', '搜索插件', 'Pesquisar plugins'),
+    zip: t('Sample ZIP', '示例 ZIP', 'Exemplo ZIP'),
+    external: t('Community', '社区', 'Comunidade'),
+    publisher: t('Publisher', '发布者', 'Publicador'),
+    categories: t('Categories', '分类', 'Categorias'),
+    reset: t('Clear filters', '清除筛选', 'Limpar filtros'),
+    sort: t('Sort plugins', '排序', 'Ordenar plugins'),
+    featured: t('Featured', '精选', 'Destaques'),
+    filters: t('Filters', '筛选', 'Filtros'),
+    more: t('Show more', '显示更多', 'Mostrar mais'),
+    pluginCount: t('Plugins', '插件', 'Plugins'),
+    intro: t('Find plugins for your island, from new places to everyday tools.', '为小岛挑选插件，探索新地点和实用工具。', 'Encontre plugins para a ilha, de novos lugares a ferramentas do dia a dia.'),
+    search: t('Search plugins or publishers', '搜索插件或发布者', 'Buscar plugins ou publicadores'),
     empty: t('No matching plugins. Try another name or filter.', '没有匹配的插件。请更换名称或筛选条件。', 'Nenhum plugin encontrado. Tente outro nome ou filtro.'),
     details: t('Plugin details', '插件详情', 'Detalhes do plugin'),
     install: t('Install and run', '安装与运行', 'Instalar e executar'),
@@ -51,11 +98,11 @@ export function marketText(locale: Locale) {
     none: t('None listed', '未列出权限', 'Nenhuma listada'),
     type: t('Package type', '包类型', 'Tipo de pacote'),
     submit: t('Submit a plugin', '提交插件', 'Enviar um plugin'),
-    demo: t('Local demo', '本地演示', 'Demonstração local'),
-    explanation: t('Publishing is a preview. Enter any GitHub username to sign in; GitHub is not contacted. Link your open-source repository and your listing appears in this catalog, saved only in this browser.', '发布功能目前为预览。输入任意 GitHub 用户名即可登录，不会连接 GitHub。填写开源仓库链接后，插件会出现在目录中，仅保存在当前浏览器。', 'A publicação é uma prévia. Digite qualquer usuário do GitHub para entrar; o GitHub não é contatado. Informe o repositório de código aberto e o plugin aparece no catálogo, salvo apenas neste navegador.'),
-    nickname: t('GitHub username', 'GitHub 用户名', 'Usuário do GitHub'),
-    signIn: t('Continue with GitHub (demo)', '使用 GitHub 继续（演示）', 'Continuar com GitHub (demo)'),
-    signOut: t('Sign out', '退出', 'Sair'),
+    demo: t('Local draft', '本地草稿', 'Rascunho local'),
+    explanation: t('See how your plugin will look. Drafts stay in this browser under your chosen name. No GitHub sign-in is required.', '本地预览仅保存在此浏览器中，使用所选用户名查看草稿。无需登录 GitHub。', 'Veja como ficará seu plugin. Os rascunhos ficam neste navegador com o nome escolhido. Não é necessário entrar no GitHub.'),
+    nickname: t('Draft profile', '草稿用户名', 'Perfil local'),
+    signIn: t('Open drafts', '打开草稿', 'Abrir rascunhos'),
+    signOut: t('Switch profile', '切换用户', 'Trocar perfil'),
     name: t('Plugin name', '插件名称', 'Nome do plugin'),
     url: t('GitHub repository URL', 'GitHub 仓库网址', 'URL do repositório GitHub'),
     urlHelp: t('Use https://github.com/owner/repository without extra paths or query parameters.', '格式为 https://github.com/owner/repository，请勿附加路径或查询参数。', 'Use https://github.com/owner/repository sem caminhos ou parâmetros adicionais.'),
@@ -145,7 +192,7 @@ export function plugin(id: PluginId, locale: Locale) {
     : id === 'office' ? t(m.name, '办公室', 'Escritório') : m.name
   const description: Slide = { type:'description', title:name, caption:detail }
   return {
-    id, name, kind, intro, detail, how:how[kind], version:m.version, permissions:m.permissions ?? [],
+    id, name, kind, category: categories[id], intro, detail, how:how[kind], version:m.version, permissions:m.permissions ?? [],
     source: repository + (id === 'harbor-notes' || id === 'harbor-colors'
       ? '/tree/main/game/assets/art/samples/addons' : '/tree/main/plugins/' + id), manifest:m.id,
     command:pluginCommand(id), slides:[...slides, description],

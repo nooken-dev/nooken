@@ -9,7 +9,14 @@
    sticky element stops at the end of the tour, the inner one pins its lens. */
 .lunar {
   position: relative;
-  border-radius: var(--curve); overflow: clip;
+  border-radius: var(--curve) var(--curve) 0 0; overflow: clip;
+}
+/* Paint the two lower cutouts on a short, stationary edge. This keeps them
+   independent of the browser's clipping of the tall, sticky WebGL scene. */
+.lunar::after {
+  content: ""; position: absolute; inset: auto 0 0; z-index: 2; pointer-events: none;
+  height: calc(2 * var(--curve)); border-radius: 0 0 var(--curve) var(--curve);
+  box-shadow: 0 var(--curve) var(--surface); /* taste-skill-ignore: solid corner cutouts */
 }
 .lunar:has(.is-live) { background: #080d18; }
 .walk.is-live { --travel: 365svh; height: var(--travel); position: sticky; top: calc(100svh - var(--travel)); }

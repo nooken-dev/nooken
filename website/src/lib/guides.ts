@@ -1,22 +1,39 @@
 import { labels, translate, type Locale } from './site'
 import { clone, hello, installLinux, mcpTest, pluginCommand, zipInstructions, qa, webBuild, wslAdapter } from './commands'
 
-export const playerIds = ['linux', 'windows', 'mac', 'web'] as const
+export const playerIds = ['linux', 'windows', 'wsl', 'mac', 'utm', 'web'] as const
 export const creatorIds = ['plugins', 'assets', 'mcp', 'agents'] as const
 export const guideIds = [...playerIds, ...creatorIds]
 export type GuideId = typeof guideIds[number]
 
 export function guideNames(locale: Locale): Record<GuideId, string> {
   const c = labels(locale)
+  const t = translate(locale)
   return {
-    linux: 'Linux', windows: 'Windows', mac: 'macOS', web: 'Web',
+    linux: 'Linux', web: 'Web',
+    windows: t('Windows demo', 'Windows 体验版', 'Demo para Windows'), wsl: 'Windows · WSL',
+    mac: t('macOS app', 'macOS 应用', 'App para macOS'), utm: 'macOS · UTM',
     plugins: c.plugins, assets: c.assets, mcp: c.mcp, agents: c.agents,
   }
 }
 
+export function platformOptions(locale: Locale) {
+  const t = translate(locale)
+  return [
+    { name: 'Windows', icon: 'windows', choices: [
+      { id: 'wsl', label: t('WSL · Linux apps', 'WSL · Linux 应用', 'WSL · Apps Linux') },
+      { id: 'windows', label: t('Native demo', '原生体验版', 'Demo nativa') },
+    ] },
+    { name: 'macOS', icon: 'apple', choices: [
+      { id: 'mac', label: t('Native app', '原生应用', 'App nativo') },
+      { id: 'utm', label: t('UTM · Linux VM', 'UTM · Linux 虚拟机', 'UTM · VM Linux') },
+    ] },
+  ] as const
+}
+
 export type Syntax = 'sh' | 'powershell' | 'toml' | 'json'
 export type Step = [heading: string, text: string, code?: string, syntax?: Syntax]
-export type Guide = { intro: string; steps: Step[]; sources: string[] }
+export type Guide = { intro: string; steps: Step[]; sources: string[]; links?: [label: string, url: string][] }
 
 export function guides(locale: Locale): Record<GuideId, Guide> {
   const t = translate(locale)
@@ -46,6 +63,7 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
       'Abra uma única instância no Linux. Em um cliente local de confiança, crie um servidor stdio chamado puffin-bay com o caminho absoluto deste programa. Use a mesma conta Linux e o mesmo XDG_RUNTIME_DIR do jogo. Reconecte para atualizar a lista de ferramentas.'),
     '~/.local/bin/landside-mcp',
   ]
+  const ubuntuInstall = 'cd ~\nsudo apt update\nsudo apt install git software-properties-common\nsudo add-apt-repository universe\n' + installLinux + ' --mode alongside'
   const verification: Step = [
     t('Test in isolation', '隔离测试', 'Teste em um perfil isolado'),
     t('In a fresh shell with Linux build dependencies and Godot 4.8 on PATH, stage the QA project in a temporary directory. This checks ZIP handling without using a player’s save.',
@@ -85,27 +103,81 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
       sources: ['docs/LinuxInstall.md', 'docs/DesktopKeys.md', 'docs/Linux.md'],
     },
     windows: {
-      intro: t('The Windows trial is a standalone x64 game. To work in Linux apps alongside Windows, use WSL2 with WSLg. The Windows desktop build is a separate option.',
-        'Windows 体验版是独立的 x64 游戏。要在 Windows 上使用 Linux 应用，请选择 WSL2 和 WSLg。还可单独构建 Windows 桌面版。',
-        'A demonstração para Windows é um jogo independente para x64. Para trabalhar com aplicativos Linux ao lado do Windows, use WSL2 com WSLg. Há também uma versão própria para a área de trabalho do Windows.'),
+      intro: t('The native Windows demo is a standalone game. Play for one session without launching or managing app windows. Choose WSL to work with Linux apps.',
+        'Windows 原生体验版是独立游戏，进度仅保留一次会话，无法启动或管理应用窗口。如需使用 Linux 应用，请选择 WSL。',
+        'A demo nativa para Windows é um jogo independente. Explore a ilha por uma sessão sem abrir ou gerenciar janelas. Use o WSL para trabalhar com apps Linux.'),
       steps: [
+        [t('Get the Windows demo', '获取 Windows 体验版', 'Obtenha a demo'),
+         t('Use Windows x64 with an OpenGL driver. If there’s no download here, open the website workflow on GitHub. Download and extract the landside-site artifact from a successful run. Look in trial/windows for Landside-Trial.exe.',
+           '请使用支持 OpenGL 的 Windows x64 电脑。若本站没有下载链接，请打开 GitHub 上的网站工作流，从成功的运行记录下载并解压 landside-site，在 trial/windows 中找到 Landside-Trial.exe。',
+           'Use o Windows x64 com driver OpenGL. Se o download não aparecer aqui, abra o fluxo do site no GitHub. Baixe e extraia o artefato landside-site de uma execução bem-sucedida. Procure Landside-Trial.exe em trial/windows.')],
         [t('Run the trial', '运行体验版', 'Abra a demonstração'),
-         t('When available, download Landside-Trial.exe from this site and open it on a Windows x64 PC. No installer or game account is required. Only run a build whose source you trust.',
-           '体验包可用时，在本站下载 Landside-Trial.exe，并在 Windows x64 电脑上打开。无需安装或游戏账号。仅运行来自可信来源的版本。',
-           'Quando disponível, baixe Landside-Trial.exe neste site e abra o arquivo em um PC Windows x64. Dispensa instalação e conta no jogo. Execute apenas versões de procedência confiável.')],
-        firstWalk, workflow,
-        [t('Linux apps through WSLg', '通过 WSLg 使用 Linux 应用', 'Aplicativos Linux no WSLg'),
-         t('Open a WSL2 Ubuntu 24.04+ shell with WSLg graphics and Universe enabled. In your Linux home, use the alongside mode. The compositor and apps run in Linux. Windows handles login and locking. Use Ctrl + left Alt in place of Super if Windows intercepts it.',
-           '打开支持 WSLg 图形界面并开启 Universe 的 WSL2 Ubuntu 24.04 或更新版。在 Linux 主目录下选择并行安装。合成器和应用均在 Linux 中运行，登录和锁屏由 Windows 管理。如 Super 被 Windows 拦截，可用 Ctrl + 左 Alt 代替。',
-           'Abra o Ubuntu 24.04 ou posterior no WSL2 com gráficos WSLg e Universe habilitado. Instale em paralelo na pasta pessoal Linux. O compositor e os aplicativos rodam no Linux. O Windows cuida do login e do bloqueio. Se o Windows capturar Super, use Ctrl + Alt esquerdo.'),
-         installLinux + ' --mode alongside'],
-        [t('Native Windows build', 'Windows 原生构建', 'Versão nativa para Windows'),
-         t('In a separate Windows checkout, install the Visual Studio C++ tools, Windows SDK, Rust 1.94+ MSVC, Node 22.18+, npm, Vulkan drivers and WebView2 Runtime. Use PowerShell from the repository root. Keep the EXE, PCK and Rust library together under dist.',
-           '在单独的 Windows 工作副本中准备 Visual Studio C++ 工具、Windows SDK、Rust 1.94+ MSVC、Node 22.18+、npm、Vulkan 驱动和 WebView2 运行时。用 PowerShell 在仓库根目录执行。将 EXE、PCK 和 Rust 库保留在 dist 中。',
-           'Em uma cópia separada no Windows, instale as ferramentas C++ do Visual Studio, Windows SDK, Rust 1.94+ MSVC, Node 22.18+, npm, drivers Vulkan e WebView2 Runtime. Use o PowerShell na raiz do projeto. Mantenha o EXE, o PCK e a biblioteca Rust juntos em dist.'),
-         clone + '\n.\\scripts\\launch\\windows\\Setup.cmd\n.\\scripts\\launch\\windows\\Play.cmd', 'powershell'],
+         t('Double-click the EXE or use PowerShell in its folder. There’s no installer. Pressing F8 shows a reminder about the Linux version.',
+           '双击 EXE，或在文件所在目录打开 PowerShell 并执行以下命令。无需安装。按 F8 会显示 Linux 版本提示。',
+           'Clique duas vezes no EXE ou execute este comando no PowerShell na pasta do arquivo. Não há instalador. F8 mostra um aviso sobre a versão Linux.'),
+         '.\\Landside-Trial.exe', 'powershell'],
+        firstWalk,
       ],
-      sources: ['docs/Website.md', 'docs/Linux.md', 'docs/WindowsDesktop.md'],
+      links: [['GitHub Actions', 'https://github.com/milewski/puffin-bay/actions/workflows/website.yml']],
+      sources: ['docs/Website.md'],
+    },
+    wsl: {
+      intro: t('Run Nooken in Ubuntu alongside Windows. WSL 2 and WSLg let you arrange Linux apps on the island. Windows still handles your Windows apps, login and lock screen.',
+        '通过 WSL 2 和 WSLg 在 Ubuntu 中运行 Nooken，在岛上管理 Linux 应用。Windows 仍负责原生应用、登录和锁屏。',
+        'Use o Ubuntu ao lado do Windows. Com WSL 2 e WSLg você organiza apps Linux na ilha. O Windows continua cuidando dos apps do Windows, do login e da tela de bloqueio.'),
+      steps: [
+        [t('Install Ubuntu in WSL 2', '在 WSL 2 中安装 Ubuntu', 'Instale o Ubuntu no WSL 2'),
+         t('Use an x64 PC with Windows 11 or Windows 10 build 19044 or newer and a current graphics driver. If you have Ubuntu 24.04 or newer on WSL 2, skip this step. Otherwise open PowerShell as administrator and restart if prompted.',
+           '请使用显卡驱动已更新的 x64 电脑，系统为 Windows 11 或 Windows 10 内部版本 19044 及以上。若已有 WSL 2 和 Ubuntu 24.04 或更新版本，请跳过此步。否则以管理员身份打开 PowerShell，按提示重启。',
+           'Use um PC x64 com Windows 11 ou Windows 10 build 19044 ou posterior e driver gráfico atualizado. Se já tiver Ubuntu 24.04 ou posterior no WSL 2, pule esta etapa. Caso contrário, abra o PowerShell como administrador e reinicie se solicitado.'),
+         'wsl --install -d Ubuntu-24.04', 'powershell'],
+        [t('Check WSLg', '检查 WSLg', 'Verifique o WSLg'),
+         t('Open Ubuntu from Start and create your Linux account if prompted. Run this in Ubuntu. If the result is empty, save your work, run wsl --update and wsl --shutdown in PowerShell, then reopen Ubuntu.',
+           '从开始菜单打开 Ubuntu，按提示创建 Linux 账户。在 Ubuntu 执行以下命令。若结果为空，保存工作，在 PowerShell 中依次执行 wsl --update 和 wsl --shutdown，再次打开 Ubuntu。',
+           'Abra o Ubuntu pelo menu Iniciar e crie sua conta Linux se necessário. Rode este comando no Ubuntu. Se a saída estiver vazia, salve o trabalho, execute wsl --update e wsl --shutdown no PowerShell e reabra o Ubuntu.'),
+         'echo "$WAYLAND_DISPLAY"'],
+        [t('Linux apps through WSLg', '通过 WSLg 使用 Linux 应用', 'Aplicativos Linux no WSLg'),
+         t('Run these commands in Ubuntu. They enable Universe and install Nooken from your Linux home. Alongside mode opens the island in a window on your Windows desktop.',
+           '在 Ubuntu 中执行以下命令，启用 Universe 并从 Linux 主目录安装 Nooken。并行模式会在 Windows 桌面打开小岛窗口。',
+           'Execute no Ubuntu para habilitar o Universe e instalar o Nooken na pasta pessoal Linux. O modo em paralelo abre a ilha em uma janela na área de trabalho do Windows.'), ubuntuInstall],
+        [t('Open the island again', '重新打开小岛', 'Reabra a ilha'),
+         t('Run this from Ubuntu. Press F8 at a desk to open Linux apps. Use Ctrl + left Alt for Super shortcuts if Windows intercepts the Windows key.',
+           '在 Ubuntu 中执行以下命令。在桌边按 F8 打开 Linux 应用。如果 Windows 拦截了徽标键，请用 Ctrl + 左 Alt 代替 Super。',
+           'Execute no Ubuntu. Pressione F8 na mesa para abrir apps Linux. Se o Windows interceptar a tecla Super, use Ctrl + Alt esquerdo.'), '~/.local/bin/landside'],
+      ],
+      links: [['WSL 2', 'https://learn.microsoft.com/en-us/windows/wsl/install'], ['WSLg', 'https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps']],
+      sources: ['docs/LinuxInstall.md', 'docs/Linux.md', 'docs/DesktopKeys.md'],
+    },
+    utm: {
+      intro: t('Use UTM to run the Linux desktop in a virtual machine. Nooken manages apps inside Ubuntu. This route is experimental, especially on Apple silicon where x86-64 emulation can be slow.',
+        '通过 UTM 虚拟机运行 Linux 桌面。Nooken 只管理 Ubuntu 内的应用。这是实验性方案，尤其在 Apple 芯片上模拟 x86-64 时可能很慢。',
+        'Use o UTM para rodar o desktop Linux em uma máquina virtual. O Nooken gerencia apps dentro do Ubuntu. Este modo é experimental, sobretudo em Macs com chip Apple, onde a emulação x86-64 pode ser lenta.'),
+      steps: [
+        [t('Create a Linux VM', '创建 Linux 虚拟机', 'Crie uma VM Linux'),
+         t('Install UTM and download the Ubuntu Desktop 24.04 LTS AMD64 ISO. Create a Linux VM. On Apple silicon choose Emulate and x86_64. On an Intel Mac choose Virtualize and x86_64. The installer requires an x86-64 guest.',
+           '安装 UTM 并下载 Ubuntu Desktop 24.04 LTS AMD64 镜像。创建 Linux 虚拟机。在 Apple 芯片上选择 Emulate 和 x86_64，在 Intel Mac 上选择 Virtualize 和 x86_64。安装程序要求虚拟机使用 x86-64。',
+           'Instale o UTM e baixe a ISO do Ubuntu Desktop 24.04 LTS AMD64. Crie uma VM Linux. Com chip Apple, escolha Emulate e x86_64. Em um Mac Intel, escolha Virtualize e x86_64. O instalador exige um sistema x86-64.')],
+        [t('Start Ubuntu', '启动 Ubuntu', 'Inicie o Ubuntu'),
+         t('Select the ISO as the boot image. Allow room for a desktop and build tools, for example 8 GB of memory and 64 GB of disk. Choose a GPU-supported VirtIO display if available. Install Ubuntu on the virtual disk, eject the ISO and restart the VM.',
+           '选择 ISO 作为启动镜像。为桌面和构建工具分配足够资源，例如 8 GB 内存和 64 GB 磁盘。如可用，请选择支持 GPU 的 VirtIO 显示设备。在虚拟磁盘安装 Ubuntu，弹出 ISO 后重启虚拟机。',
+           'Selecione a ISO para iniciar. Reserve espaço para o desktop e a compilação, por exemplo, 8 GB de memória e 64 GB de disco. Escolha uma tela VirtIO com suporte a GPU se disponível. Instale o Ubuntu no disco virtual, ejete a ISO e reinicie a VM.')],
+        [t('Check the guest session', '检查虚拟机环境', 'Confira a sessão da VM'),
+         t('Sign in to Ubuntu and open Terminal. Expect x86_64 and wayland. If you see x11, sign out and select the Ubuntu Wayland session at login. An aarch64 guest needs to be recreated as x86_64.',
+           '登录 Ubuntu 并打开终端。预期输出为 x86_64 和 wayland。如果显示 x11，请注销后在登录界面选择 Ubuntu Wayland 会话。aarch64 虚拟机需要以 x86_64 重新创建。',
+           'Abra o Terminal no Ubuntu. O resultado deve ser x86_64 e wayland. Se aparecer x11, encerre a sessão e selecione o Ubuntu com Wayland ao entrar. Recrie uma VM aarch64 como x86_64.'),
+         'uname -m\necho "$XDG_SESSION_TYPE"'],
+        [t('Install inside Ubuntu', '在 Ubuntu 内安装', 'Instale no Ubuntu'),
+         t('Run these commands in the VM as your Ubuntu user. The installer opens Nooken alongside the Ubuntu desktop. Keep the VM running while you use it.',
+           '使用 Ubuntu 账户在虚拟机中执行以下命令。安装程序会在 Ubuntu 桌面打开 Nooken。使用时请保持虚拟机运行。',
+           'Execute na VM com seu usuário do Ubuntu. O instalador abre o Nooken junto ao desktop. Mantenha a VM em execução durante o uso.'), ubuntuInstall],
+        [t('If graphics fail', '如果显示异常', 'Se houver falha gráfica'),
+         t('If Vulkan fails, try the OpenGL renderer in an Ubuntu terminal. If the island still won’t open, check the virtual display and guest drivers in UTM. 3D support depends on the VM and host.',
+           '如果 Vulkan 启动失败，请在 Ubuntu 终端中尝试 OpenGL。若仍无法打开小岛，请检查 UTM 虚拟显示设备和虚拟机驱动。3D 支持取决于虚拟机和宿主机。',
+           'Se o Vulkan falhar, tente o OpenGL no terminal do Ubuntu. Se a ilha ainda não abrir, confira a tela virtual e os drivers da VM no UTM. O suporte a 3D depende da VM e do Mac.'),
+         'PUFFIN_RENDERER=gl ~/.local/bin/landside'],
+      ],
+      links: [['UTM', 'https://mac.getutm.app/'], ['Ubuntu Desktop', 'https://releases.ubuntu.com/24.04/'], ['UTM GPU', 'https://docs.getutm.app/settings-qemu/devices/display/']],
+      sources: ['docs/LinuxInstall.md', 'docs/Linux.md'],
     },
     mac: {
       intro: t('The universal Mac trial requires macOS 13+ on Apple Silicon or macOS 12+ on Intel. It is signed ad hoc, without Apple notarization or an updater. The separate native preview can connect to Mac windows.',

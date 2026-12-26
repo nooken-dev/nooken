@@ -69,7 +69,7 @@ if (weather) {
   })
 }
 
-for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads, .weather, .guide-menus details')) {
+for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads, .weather, .guide-menus > details')) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {
       menu.open = false

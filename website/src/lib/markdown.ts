@@ -15,6 +15,7 @@ export function guideMarkdown(id: GuideId, locale: Locale = 'en') {
   const guide = guides(locale)[id]
   const c = labels(locale)
   const parts = [`# ${guideNames(locale)[id]}`, guide.intro]
+  if (guide.links) parts.push(guide.links.map(([label, link]) => `[${label}](${link})`).join(' · '))
   for (const [heading, text, code, syntax] of guide.steps) {
     parts.push(`## ${heading}`, text)
     if (code) parts.push(fence(code, syntax))

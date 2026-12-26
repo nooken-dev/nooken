@@ -407,10 +407,8 @@ html:has(.viewer[open]) { overflow: hidden; }
   [data-layout=floating] .pane[aria-pressed=true] [data-move-grip] { color: var(--on-focus); }
 }
 
-/* Continue the next surface under the clipped lower corners of the Moon. */
 .features {
-  --space: clamp(72px, 8vw, 144px);
-  margin-top: calc(-1 * var(--curve)); padding-block: calc(var(--space) + var(--curve)) var(--space);
+  padding-block: clamp(72px, 8vw, 144px);
   background: var(--surface); overflow: clip;
 }
 .following .story-view { pointer-events: none; }

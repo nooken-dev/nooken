@@ -1,5 +1,5 @@
 ---
-import { guideNames, playerIds, creatorIds, type GuideId } from '../lib/guides'
+import { guideNames, platformOptions, creatorIds, type GuideId } from '../lib/guides'
 import { labels, href, type Locale } from '../lib/site'
 import Icon from './Icon.astro'
 
@@ -7,22 +7,34 @@ interface Props { locale: Locale; id: GuideId }
 const { locale, id } = Astro.props
 const c = labels(locale)
 const names = guideNames(locale)
-const groups = [{ name: c.players, ids: playerIds }, { name: c.creators, ids: creatorIds }]
+const platforms = platformOptions(locale)
 const icons = {
-  linux: 'terminal', windows: 'windows', mac: 'apple', web: 'globe',
   plugins: 'extension', assets: 'cube', mcp: 'branch', agents: 'book',
 } as const
 ---
 <nav class="guide-nav" aria-label={c.guides}>
   <a class="guide-overview" href={href(locale, 'guides')}><Icon name="book" />{c.guides}</a>
-  {groups.map(group => (
-    <div>
-      <strong>{group.name}</strong>
-      {group.ids.map(key => (
-        <a href={href(locale, 'guides/' + key)} aria-current={key === id ? 'page' : undefined}>
-          <Icon name={icons[key]} />{names[key]}
-        </a>
-      ))}
-    </div>
-  ))}
+  <div>
+    <strong>{c.players}</strong>
+    <a href={href(locale, 'guides/linux')} aria-current={id === 'linux' ? 'page' : undefined}><Icon name="terminal" />Linux</a>
+    {platforms.map(group => (
+      <details class="platform-options" open={group.choices.some(choice => choice.id === id)}>
+        <summary><Icon name={group.icon} />{group.name}<Icon name="chevron" /></summary>
+        <div>
+          {group.choices.map(choice => (
+            <a href={href(locale, 'guides/' + choice.id)} aria-current={id === choice.id ? 'page' : undefined}>{choice.label}</a>
+          ))}
+        </div>
+      </details>
+    ))}
+    <a href={href(locale, 'guides/web')} aria-current={id === 'web' ? 'page' : undefined}><Icon name="globe" />Web</a>
+  </div>
+  <div>
+    <strong>{c.creators}</strong>
+    {creatorIds.map(key => (
+      <a href={href(locale, 'guides/' + key)} aria-current={key === id ? 'page' : undefined}>
+        <Icon name={icons[key]} />{names[key]}
+      </a>
+    ))}
+  </div>
 </nav>

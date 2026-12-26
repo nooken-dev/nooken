@@ -82,32 +82,83 @@ describe('demo submissions', () => {
   })
 })
 
-it('combines type filters with case-insensitive text search and empty state', () => {
-  document.body.innerHTML = `<div data-filters><input><button data-filter="all"><b></b></button><button data-filter="zip"><b></b></button></div>
-    <div data-kind="zip">Harbor Notes</div><div data-kind="source">Office</div>
-    <p data-empty></p><a data-submit hidden></a>`
-  const refresh = setupFilter(document.body)
-  get('[data-filter=zip]').click()
-  expect(get('[data-kind=source]').hidden).toBe(true)
-  const input = get<HTMLInputElement>('input')
-  input.value = 'OFFICE'
-  input.dispatchEvent(new Event('input'))
-  expect(get('[data-empty]').hidden).toBe(false)
-  get('[data-filter=all]').click()
-  expect(get('[data-empty]').hidden).toBe(true)
-  expect(get('[data-kind=source]').hidden).toBe(false)
-  const draft = document.createElement('div')
-  draft.dataset.kind = 'source'
-  draft.textContent = 'Pip’s Workbench'
-  document.body.append(draft)
-  refresh()
-  expect(draft.hidden).toBe(true)
-  expect(get('[data-filter=all] b').textContent).toBe('3')
-  expect(get('[data-filter=zip] b').textContent).toBe('1')
-  input.value = 'WORKBENCH'
-  input.dispatchEvent(new Event('input'))
-  expect(draft.hidden).toBe(false)
-  expect(get('[data-kind=zip]').hidden).toBe(true)
+describe('marketplace browsing', () => {
+  function catalog(extra = '') {
+    document.body.innerHTML = `<div data-filters>
+      <input maxlength="120"><select><option value="featured"></option><option value="asc"></option></select>
+      <button aria-controls="facets"><b></b></button>
+      <button data-filter="all" data-facet="category"><b></b></button>
+      <button data-filter="places" data-facet="category"><b></b></button>
+      <button data-filter="zip" data-facet="kind"><b></b></button>
+      <button data-filter="draft" data-facet="kind"><b></b></button>
+      </div><div data-rows>
+      <a data-kind="zip" data-category="tools"><strong>Harbor Notes</strong></a>
+      <a data-kind="source" data-category="places"><strong>Office</strong></a>
+      ${extra}</div><p data-empty></p><span data-count></span><button data-reset></button><button data-more></button>`
+    const refresh = setupFilter(document.body)
+    refresh()
+    return refresh
+  }
+  function search(value: string) {
+    const input = get<HTMLInputElement>('input')
+    input.value = value
+    input.dispatchEvent(new Event('input'))
+  }
+  afterEach(() => history.replaceState(null, '', '/'))
+
+  it('combines facets, search, reset and newly saved local drafts', () => {
+    const refresh = catalog()
+    get('[data-filter=zip]').click()
+    expect(get('[data-kind=source]').hidden).toBe(true)
+    search('OFFICE')
+    expect(get('[data-empty]').hidden).toBe(false)
+    get('[data-filter=zip]').click()
+    expect(get('[data-empty]').hidden).toBe(true)
+    expect(get('[data-kind=source]').hidden).toBe(false)
+    expect(get('[data-filter=draft]').hidden).toBe(true)
+    get('[data-rows]').insertAdjacentHTML('afterbegin', '<a data-kind="draft"><strong>Workbench</strong>João</a>')
+    refresh()
+    expect(get('[data-kind=draft]').hidden).toBe(true)
+    search('joao work')
+    expect(get('[data-kind=draft]').hidden).toBe(false)
+    expect(get('[data-kind=zip]').hidden).toBe(true)
+    get('[data-reset]').click()
+    expect(get('[data-filter=all] b').textContent).toBe('3')
+    expect(get('[data-filter=zip] b').textContent).toBe('1')
+    expect(get('[data-filter=draft] b').textContent).toBe('1')
+    expect(location.search).toBe('')
+  })
+
+  it('restores a filtered link and reverts alphabetical ordering', () => {
+    history.replaceState(null, '', '/?category=places&sort=asc')
+    catalog('<a data-kind="external" data-category="places"><strong>A dock</strong>Ferry</a>')
+    expect(get('[data-count]').textContent).toBe('2')
+    expect(get('[data-rows] strong').textContent).toBe('A dock')
+    const select = get<HTMLSelectElement>('select')
+    select.value = 'featured'
+    select.dispatchEvent(new Event('change'))
+    expect(get('[data-rows] strong').textContent).toBe('Harbor Notes')
+    expect(location.search).toBe('?category=places')
+    get('[data-filter=zip]').click()
+    expect(get('[data-empty]').hidden).toBe(false)
+    expect(get('[data-filter=places] b').textContent).toBe('0')
+    get('[data-filter=all]').click()
+    expect(get('[data-count]').textContent).toBe('1')
+  })
+
+  it('limits long lists, reveals more and searches every entry', () => {
+    catalog(Array.from({length: 45}, (_, i) => `<a href="#" data-kind="external"><strong>Beacon ${i}</strong></a>`).join(''))
+    const shown = () => document.querySelectorAll('[data-kind]:not([hidden])')
+    expect(shown()).toHaveLength(20)
+    get('[data-more]').click()
+    expect(shown()).toHaveLength(40)
+    expect(document.activeElement).toBe(shown()[20])
+    search('beacon 44')
+    expect(shown()).toHaveLength(1)
+    expect(get('[data-more]').hidden).toBe(true)
+    get('[data-reset]').click()
+    expect(shown()).toHaveLength(20)
+  })
 })
 
 it('keeps plugin slides, keyboard navigation and captions in sync through wraparound', () => {

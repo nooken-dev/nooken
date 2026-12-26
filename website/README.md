@@ -16,7 +16,7 @@ npm run build
 npm run preview
 ```
 
-The site is static. English lives at the root, Simplified Chinese at `zh/` and Brazilian Portuguese at `pt/`. Switching languages retains the route. The appearance follows the operating system until a visitor chooses a theme. Theme choices and demo marketplace drafts stay in local storage. The demo sign-in never contacts GitHub.
+The site is static. English lives at the root, Simplified Chinese at `zh/` and Brazilian Portuguese at `pt/`. Switching languages retains the route. The appearance follows the operating system until a visitor chooses a theme. Theme choices and local marketplace drafts stay in local storage. Choosing a draft profile never contacts GitHub.
 
 ## Home page
 
@@ -40,6 +40,23 @@ The scene starts loading on the way to the walkthrough. A worker owns the Offscr
 ## Guides
 
 Press `/` to search the current language's guides. [Guide steps](src/lib/guides.ts) supply search results, section links and Markdown. Keep step order aligned across languages. Section fragments come from the English headings and stay the same when changing languages. The optional fourth field sets the syntax for the code toolbar, highlighter and Markdown fence. Shell is the default.
+
+Players can choose the native Windows demo or [WSL](src/lib/guides.ts) for Linux apps. On macOS, UTM is an experimental way to run the Linux player in an x86-64 Ubuntu guest. The existing Windows and Mac URLs still open the native guides.
+
+## Community plugins
+
+Open a pull request adding an object to the array in [community.json](src/lib/community.json). Link a public, open-source GitHub repository with a license and setup instructions in its README. Choose `places`, `agents`, `tools` or `themes`. Include an English description. Optional `zh` and `pt` descriptions replace it in those languages.
+
+```json
+{
+  "name": "Your plugin",
+  "repository": "https://github.com/owner/repository",
+  "category": "tools",
+  "description": { "en": "Explain what players can do with the plugin." }
+}
+```
+
+After review, the next site build lists the plugin with the repository owner as publisher and links directly to the repository. The catalog fetches no remote manifests. The local listing preview stays in the current browser and never submits a pull request. The search field accepts plugin names, IDs and publishers. A filtered URL preserves the search, category, package types and sort order.
 
 ## Deployment
 

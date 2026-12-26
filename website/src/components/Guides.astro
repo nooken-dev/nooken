@@ -1,5 +1,5 @@
 ---
-import { guideNames, playerIds, creatorIds, guides, stepId, type GuideId } from '../lib/guides'
+import { guideNames, playerIds, platformOptions, creatorIds, guides, stepId, type GuideId } from '../lib/guides'
 import { labels, docsUrl, href, url, translate, trialUrl, trials, type Locale } from '../lib/site'
 import { guidePath } from '../lib/markdown'
 import Code from './Code.astro'
@@ -14,6 +14,7 @@ const t = translate(locale)
 const names = guideNames(locale)
 const guide = id && guides(locale)[id]
 const groups = [{ name: c.players, ids: playerIds }, { name: c.creators, ids: creatorIds }]
+const switcher = platformOptions(locale).find(group => group.choices.some(choice => choice.id === id))
 const platform = id === 'windows' || id === 'mac' || id === 'web' ? id : undefined
 const contents = t('On this page', '本页内容', 'Nesta página')
 const sections = id && guide ? [
@@ -22,7 +23,9 @@ const sections = id && guide ? [
 ] : []
 const summaries = {
   linux: t('Install the full desktop and open your first app.', '安装完整桌面，启动第一个应用。', 'Instale o desktop completo e abra seu primeiro app.'),
-  windows: t('Run the trial or use Linux apps with WSLg.', '试玩或通过 WSLg 运行 Linux 应用。', 'Teste a demo ou use apps Linux pelo WSLg.'),
+  windows: t('Play the native game demo without app windows.', '试玩原生游戏，不管理应用窗口。', 'Jogue a demo nativa sem gerenciar janelas.'),
+  wsl: t('Manage Linux apps in Ubuntu with WSLg.', '在 Ubuntu 中通过 WSLg 管理 Linux 应用。', 'Gerencie apps Linux no Ubuntu com WSLg.'),
+  utm: t('Run the Linux desktop in a virtual machine.', '在虚拟机中运行 Linux 桌面。', 'Rode o desktop Linux em uma máquina virtual.'),
   mac: t('Try the island or build the native preview.', '体验小岛或构建原生预览版。', 'Explore a ilha ou compile a prévia nativa.'),
   web: t('Run the island in a desktop browser.', '在桌面浏览器中运行小岛。', 'Rode a ilha no navegador do computador.'),
   plugins: t('Build, install and test your first plugin.', '构建、安装并测试第一个插件。', 'Crie, instale e teste seu primeiro plugin.'),
@@ -48,11 +51,18 @@ const summaries = {
     </div>
     <article class="guide">
       <header>
-        <div class="crumb"><a href={href(locale, 'guides')}>{c.guides}</a><Icon name="chevron" />{id === 'linux' || platform ? c.players : c.creators}</div>
+        <div class="crumb"><a href={href(locale, 'guides')}>{c.guides}</a><Icon name="chevron" />{switcher?.name ?? (id === 'linux' || platform ? c.players : c.creators)}</div>
         <h1>{title}</h1>
+        {switcher && (
+          <nav class="mode-switch" aria-label={switcher.name}>
+            {switcher.choices.map(choice => <a href={href(locale, 'guides/' + choice.id)} aria-current={id === choice.id ? 'page' : undefined}>{choice.label}</a>)}
+          </nav>
+        )}
         <p>{guide.intro}</p>
+        {guide.links && <div class="guide-links">{guide.links.map(([label, link]) => <a class="link" href={link}>{label}<Icon name="out" /></a>)}</div>}
       </header>
-      {platform && (
+      {platform === 'windows' && trials && <a class="btn accent" href={trialUrl(locale, platform)} download>{c.platform[platform]}<Icon name="download" /></a>}
+      {platform && platform !== 'windows' && (
         <div class="trial-note">
           <p>{c.trialSummary}</p>
           {trials

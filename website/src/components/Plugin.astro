@@ -1,6 +1,6 @@
 ---
 import { labels, href, url, translate, type Locale } from '../lib/site'
-import { marketText, type plugin } from '../lib/catalog'
+import { categoryNames, marketText, type plugin } from '../lib/catalog'
 import { pluginCommand } from '../lib/commands'
 import Code from './Code.astro'
 import Icon from './Icon.astro'
@@ -9,12 +9,19 @@ const { item, locale } = Astro.props
 const m = marketText(locale)
 const c = labels(locale)
 const t = translate(locale)
+const category = categoryNames(locale)[item.category]
 const captionOf = (slide: (typeof item.slides)[number]) => slide.type === 'description' ? slide.title : slide.caption
 ---
-<header class="page-head frame" data-rise>
-  <a class="link back" href={href(locale, 'marketplace')}><Icon name="left" />{c.marketplace}</a>
-  <h1>{item.name}</h1>
-  <p class="lead">{item.intro}</p>
+<header class="plugin-title frame">
+  <a class="link" href={href(locale, 'marketplace')}><Icon name="left" />{c.marketplace}</a>
+  <div>
+    <img src={url('media/plugins/' + item.id + '.webp')} alt="" width="108" height="108" />
+    <div>
+      <p>Nooken · <a href={href(locale, 'marketplace') + '?category=' + item.category}>{category}</a> · v{item.version}</p>
+      <h1>{item.name}</h1>
+      <p>{item.intro}</p>
+    </div>
+  </div>
 </header>
 <div class="product frame">
   <div>
@@ -24,6 +31,7 @@ const captionOf = (slide: (typeof item.slides)[number]) => slide.type === 'descr
           <figure data-slide data-caption={captionOf(slide)} aria-roledescription="slide" aria-label={`${i + 1} / ${item.slides.length}`} hidden={i !== 0} class:list={[slide.type === 'video' && 'cover']}>
             {slide.type === 'description' ? (
               <div class="say">
+                {!slide.colors && <img alt="" src={url('media/plugins/' + item.id + '.webp')} width="140" height="140" />}
                 <strong>{slide.title}</strong>
                 {slide.colors && <div class="palette">{slide.colors.map(color => <i style={{ backgroundColor: color }} title={color} />)}</div>}
                 <p>{slide.caption}</p>
@@ -53,7 +61,7 @@ const captionOf = (slide: (typeof item.slides)[number]) => slide.type === 'descr
     </div>
     <p class="detail">{item.detail}</p>
   </div>
-  <section class="install" data-rise>
+  <section class="plugin-install">
     <h2>{m.install}</h2>
     <p>{item.how}</p>
     <Code {locale} code={item.command} />
@@ -65,12 +73,13 @@ const captionOf = (slide: (typeof item.slides)[number]) => slide.type === 'descr
       </details>
     )}
     <dl>
-      <dt>{m.type}</dt><dd>{m[item.kind]} · v{item.version}</dd>
+      <dt>{m.publisher}</dt><dd>Nooken</dd>
+      <dt>{m.type}</dt><dd>{m[item.kind]}</dd>
       <dt>{m.permissions}</dt><dd>{item.permissions.join(', ') || m.none}</dd>
       <dt>ID</dt><dd>{item.manifest}</dd>
     </dl>
     <div class="links">
-      {item.kind === 'zip' && <a class="btn" download href={url('samples/' + item.id + '.zip')}><Icon name="download" />{item.id}.zip</a>}
+      {item.kind === 'zip' && <a class="btn accent" download href={url('samples/' + item.id + '.zip')}><Icon name="download" />{item.id}.zip</a>}
       <a class="link" href={item.source}><Icon name="github" />{c.github}</a>
       <a class="link" href={href(locale, 'guides/plugins')}>{c.plugins}<Icon name="right" /></a>
     </div>
