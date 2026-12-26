@@ -23,9 +23,11 @@ fn pump() {
     // SAFETY: Only dispatch messages for this test's UI thread.
     unsafe {
         while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+
             let _ = TranslateMessage(&msg);
 
             DispatchMessageW(&msg);
+
         }
     }
 }
@@ -60,6 +62,7 @@ fn paint() {
 
     // SAFETY: independent, non-activating test window using a built-in class.
     let host = unsafe {
+
         let window = Window(
             CreateWindowExW(
                 WS_EX_NOACTIVATE,
@@ -89,6 +92,7 @@ fn paint() {
         )
         .unwrap();
         window
+
     };
 
     let mut session = Session::begin(host.0, target.clone(), [0, 0, w, h]).unwrap();
@@ -96,6 +100,7 @@ fn paint() {
     let mut valid = 0;
 
     for (w, h) in sizes {
+
         // SAFETY: resize only the test host without changing focus.
         unsafe { SetWindowPos(host.0, None, end - w, end - h, w, h, SWP_NOACTIVATE | SWP_NOZORDER).unwrap() };
 
@@ -107,6 +112,7 @@ fn paint() {
         let mut first = None;
 
         while start.elapsed() < Duration::from_millis(2300) {
+
             pump();
 
             let state = session.sync([0, 0, w, h]).unwrap();
@@ -114,6 +120,7 @@ fn paint() {
             if state == "docked"
                 && let Some(frame) = session.frame()
             {
+
                 frames += 1;
                 seen = (frame.width, frame.height);
 
@@ -122,12 +129,15 @@ fn paint() {
                 last.copy_from_slice(&frame.bgra[center..center + 3]);
 
                 if frame.width == w && frame.height == h && last.iter().all(|v| *v > 230) {
+
                     rendered = true;
 
                     if first.is_none() {
                         first = Some(start.elapsed().as_millis())
                     }
+
                 }
+
             }
 
             if rendered && start.elapsed() > Duration::from_millis(600) {
@@ -135,12 +145,14 @@ fn paint() {
             }
 
             sleep(Duration::from_millis(12));
+
         }
 
         let view = session.peer.window.expect("No active viewport");
 
         // SAFETY: compare only our own test windows with the selected app.
         let paired = unsafe {
+
             assert_eq!(GetAncestor(target.hwnd, GA_PARENT), view);
 
             assert_ne!(GetWindowLongW(view, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT.0, 0);
@@ -154,6 +166,7 @@ fn paint() {
             assert_ne!((GetWindowLongW(target.hwnd, GWL_STYLE) as u32) & WS_CHILD.0, 0);
 
             GetWindow(view, GW_HWNDPREV).ok() == Some(host.0)
+
         };
 
         println!(
@@ -161,9 +174,11 @@ fn paint() {
         );
 
         valid += rendered as u32;
+
     }
 
     if std::env::var_os("PUFFIN_QA_PARENT_EXIT").is_some() {
+
         assert_eq!(valid, 3);
 
         use std::io::Write;
@@ -174,6 +189,7 @@ fn paint() {
         // Bypass the game's normal shutdown. The standalone helper now
         // has sole responsibility for preserving the user's application.
         std::process::exit(0);
+
     }
 
     session.restore(false).unwrap();
@@ -187,6 +203,7 @@ fn keyboard() {
     let desk = std::env::var("CHILD_LAB_NAME").unwrap();
 
     assert_eq!(isolated_focus::private_name(), desk);
+
     assert!(std::env::var_os("PUFFIN_QA_T3_PID").is_some());
 
     let kind = App::parse(&std::env::var("PUFFIN_QA_APP").unwrap_or_default()).unwrap();
@@ -223,14 +240,17 @@ fn keyboard() {
 
     let pause = || {
         for _ in 0..25 {
+
             pump();
             sleep(Duration::from_millis(6));
+
         }
     };
 
     for _ in 0..2 {
         // SAFETY: activate only local test windows on this desktop.
         unsafe {
+
             let _ = SetActiveWindow(host.0);
             let _ = SetFocus(Some(host.0));
 
@@ -256,6 +276,7 @@ fn keyboard() {
             println!("Focused app stage={active} child={input}");
 
             assert!(input && active);
+
         }
     }
 
