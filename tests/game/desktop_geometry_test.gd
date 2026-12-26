@@ -92,6 +92,10 @@ class Sources extends RefCounted:
     var opened := ""
     var pending := false
     var resized := []
+    var tick_usec := -1
+
+    func frame_time_usec() -> int:
+        return tick_usec if tick_usec >= 0 else Time.get_ticks_usec()
 
     func routes_pointer(_event: InputEventMouse) -> bool: return false
     func windows(): return entries.duplicate(true)
@@ -653,13 +657,18 @@ func check_window_motion() -> void:
     var reduced := U.reduced_motion
     U.reduced_motion = false
     game.db.settings.hud_animation = {"style":"slide", "return_ms":220}
+    sources.tick_usec = Time.get_ticks_usec()
     flat.assign(target, true)
     check(flat.in_transition() and flat.presented_frame() == initial and flat.bounds == target,
         "A moving window configures its destination while presenting its previous frame")
-    var deadline := Time.get_ticks_msec() + 500
-    while flat.presented_frame() == initial and Time.get_ticks_msec() < deadline:
-        await process_frame
+    # The display clock advances once. Give the real viewport a full pass
+    # and verify that another redraw at the same instant does not drift.
+    sources.tick_usec += 55000
+    await process_frame
+    await process_frame
     var visible := flat.presented_frame()
+    await process_frame
+    check(visible == flat.presented_frame(), "A second sample on the same display tick keeps its pose")
     var transform := flat.get_global_transform()
     var grip := Vector2.ONE * flat._grip
     var start := (transform * grip) * flat.density
@@ -674,7 +683,10 @@ func check_window_motion() -> void:
     flat.assign(initial, true)
     check(flat.in_transition() and flat.presented_frame() == visible and flat.point_for(pixel).is_equal_approx(point),
         "Reversing before the next draw preserves position and input mapping")
-    await settled()
+    sources.tick_usec += 250000
+    await process_frame
+    await process_frame
+    sources.tick_usec = -1
     check(not flat.is_processing() and flat.presented_frame() == initial,
         "The restored frame lands exactly and stops scheduling display work")
     U.reduced_motion = true

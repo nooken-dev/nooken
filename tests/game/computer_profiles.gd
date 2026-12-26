@@ -37,12 +37,19 @@ const FIXTURE := """<!doctype html><title>Opening local fixture</title>
 <script>
 const field = document.querySelector("input");
 const read = () => localStorage.getItem("computer") || "empty";
-// Window creation and navigation can publish a title before the document
-// has painted its first hit-test target. Signal readiness after layout.
-requestAnimationFrame(() => requestAnimationFrame(() => {
-    document.title = "Profile " + read();
-}));
-field.onfocus = () => document.title = "Editing " + read();
+// Firefox may paint an inactive document before the seat hands it the
+// keyboard. Acknowledge both initial layout and activation before the click.
+function ready() {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (field.value || document.activeElement === field) return;
+        document.title = "Profile " + read() + (document.hasFocus() ? " active" : "");
+    }));
+}
+window.addEventListener("focus", ready);
+ready();
+field.onfocus = () => {
+    if (!field.value) document.title = "Editing " + read();
+};
 field.oninput = () => {
     localStorage.setItem("computer", field.value);
     document.title = "Saved " + read();
@@ -270,6 +277,9 @@ func _reuse(slot: int, kind: String, computer: String):
 
 func _type(slot: int, key: Key, expected: String) -> bool:
     if not feeds.focus(slot): return false
+    if not await title_has(slot, "Profile empty active", 4.):
+        printerr("Firefox did not acknowledge keyboard focus on screen ", slot + 1)
+        return false
     var info: Dictionary = feeds.info(slot)
     var center := Vector2i(int(info.width) / 2, int(info.height) / 2)
     for down in [true, false]:
