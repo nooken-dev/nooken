@@ -12,7 +12,7 @@ const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quic
     "editor":"edit", "agent":"agent", "copy":"copy", "close":"close", "close_q":"close",
     "minimize":"minus", "fill":"full", "next":"right", "prev":"left", "split":"dwindle",
     "power":"power", "wifi":"wifi", "bluetooth":"bluetooth", "sound":"volume", "clock":"clock",
-    "lock":"lock", "visor":"visor", "bag":"bag", "build":"build",
+    "lock":"lock", "screenshot":"camera", "visor":"visor", "bag":"bag", "build":"build",
     "watch":"clock", "help":"help", "settings":"settings", "home":"home"}
 var palette
 var model: Bindings

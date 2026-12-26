@@ -1020,6 +1020,8 @@ send10 = "Super+Alt+Shift+0"
 system_panel = "Super+Escape"
 # Lock this computer using the Linux session's selected locker where supported.
 lock = "Super+Ctrl+L"
+# Take a screenshot: drag an area or click for the whole screen. See [desktop.screenshots].
+screenshot = "Super+Shift+S"
 # Audio controls.
 sound = "Super+Ctrl+A"
 # Bluetooth.
@@ -1214,6 +1216,18 @@ corner_radius_fraction = 0.8
 title_text_px = 13
 # Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28. Updates open windows on save.
 button_icon_px = 18
+
+# Win+Shift+S freezes the screen: drag an area, or click once for the whole
+# screen. Esc or a right click cancels. A preview then waits in the bottom-right
+# corner; drag it onto an app to paste it there, or onto the island to place it.
+# All three settings apply to the next screenshot.
+[desktop.screenshots]
+# Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5.
+preview_seconds = 5
+# Folder the PNG is saved in. "~" is the home folder. Default "~/Downloads".
+folder = "~/Downloads"
+# Preview width in logical pixels. 120 to 480. Default 220.
+preview_width_px = 220
 
 [desktop.launcher]
 # All apps layout for profiles without a saved choice. Use "grid" (default) or "list".

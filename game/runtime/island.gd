@@ -7,6 +7,7 @@ const Props=preload("res://world/props.gd")
 const AppSessions=preload("res://desktop/app_sessions.gd")
 const Files=preload("res://desktop/file_picker.gd")
 const SharePicker=preload("res://desktop/share_picker.gd")
+const Screenshots=preload("res://desktop/screenshot.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Config := preload("res://config/game_config.gd")
@@ -73,6 +74,7 @@ var startup:LaunchScreen
 var startup_assets: Array[Resource] = []
 var file_picker
 var share_picker
+var _screenshots
 signal screen_change(previous:String,next:String)
 signal started
 signal tick(delta:float)
@@ -547,6 +549,14 @@ func _process(dt:float):
             stage.interest=interaction_target()
             ui.hover(mouse_id if stage.interest==mouse_id else "",focus_id,p)
 
+## The screenshot tool, made the first time it is used.
+func screenshots():
+    if not _screenshots:
+        _screenshots=Screenshots.new()
+        add_child(_screenshots)
+        _screenshots.setup(self)
+    return _screenshots
+
 func blocks_pointer()->bool:
     var control=get_viewport().gui_get_hovered_control()
     return control!=null and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE
@@ -576,6 +586,9 @@ func _input(event:InputEvent):
         _wake_rendering()
     if event is InputEventMouse:_pointer=event.position
     if is_instance_valid(share_picker) and share_picker.routes_pointer(event):return
+    if _screenshots and _screenshots.routes(event):
+        get_viewport().set_input_as_handled()
+        return
     # A drag that started on bare ground owns its release, even over a
     # window or the HUD. Never turn an app or inventory drag into a walk.
     if initialized and stage.footpath.held:
