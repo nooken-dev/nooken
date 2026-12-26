@@ -601,11 +601,14 @@ impl Client {
         let gpu = client.api.gpu.is_some_and(|gpu| unsafe { gpu(client.server) } == 1);
 
         command.env("NOOKEN_APP_GPU", if gpu { "1" } else { "0" });
+
         let previous_prefix = "puffin".to_ascii_uppercase();
+
         if kind == "t3" {
             // Older installed T3 wrappers still use the previous GPU flag.
             command.env(format!("{previous_prefix}_APP_GPU"), if gpu { "1" } else { "0" });
         }
+
         command.env("NOOKEN_APP_XWAYLAND", if has_x11 { "1" } else { "0" });
         command.env("NOOKEN_APP_TERMINAL", if client.launch.uses_terminal() { "1" } else { "0" });
         command.env("NOOKEN_APP_DOCUMENT", if kind == "default_app" { "1" } else { "0" });

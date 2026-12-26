@@ -315,7 +315,10 @@ fn remember(path: &Path, layout: &Layout) -> std::io::Result<()> {
 /// Run one display request on the native job worker.
 pub(super) fn run(arguments: &Value) -> Result<Value, String> {
     let dedicated = std::env::var("NOOKEN_DEDICATED_DESKTOP").as_deref() == Ok("1")
-        || matches!(std::env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("NookenPortable" | "PuffinBayPortable"));
+        || matches!(
+            std::env::var("XDG_CURRENT_DESKTOP").as_deref(),
+            Ok("NookenPortable" | "PuffinBayPortable")
+        );
 
     if !dedicated {
         return Err(UNAVAILABLE.into());

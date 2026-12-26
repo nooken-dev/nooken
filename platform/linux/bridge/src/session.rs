@@ -666,6 +666,7 @@ impl Launch {
                     writeln!(prefs, "\nuser_pref(\"browser.sessionstore.resume_session_once\", true);")?;
 
                 }
+
                 firefox_profile(command, &target);
 
             }
