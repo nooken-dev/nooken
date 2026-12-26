@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 
-LABEL = "Nooken Camera"
+LABELS = ("Nooken Camera", "Landside Camera", "Puffin Bay Camera")
 WIDTH, HEIGHT, FPS = 1280, 720, 30
 MAX_FRAME = WIDTH * HEIGHT * 4
 
@@ -29,7 +29,7 @@ USAGE_EVENT = 0x10E00001
 
 def device():
     for node in Path("/sys/class/video4linux").glob("video*"):
-        if (node / "name").read_text().strip() == LABEL:
+        if (node / "name").read_text().strip() in LABELS:
             return Path("/dev") / node.name
     return None
 

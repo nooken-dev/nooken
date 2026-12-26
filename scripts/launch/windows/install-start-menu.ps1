@@ -25,10 +25,15 @@ if ($LASTEXITCODE) {throw 'Could not find scripts/launch/play.sh. Check the dist
 [void][System.IO.Directory]::CreateDirectory($local)
 $icon = Join-Path $local 'nooken.ico'
 $draw = @"
-import gi, sys
+import gi, os, sys
+from pathlib import Path
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf
-image = GdkPixbuf.Pixbuf.new_from_file_at_scale('game/assets/art/nooken-mark.png', 96, 96, True)
+mark = Path('game/assets/art/nooken-mark.png')
+if not mark.is_file():
+    managed = Path(os.environ.get('PUFFIN_PLAYER_HOME', Path.home() / '.local/opt/puffin-bay/player'))
+    mark = managed / 'current' / mark
+image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 96, 96, True)
 image.savev(sys.argv[1], 'ico', [], [])
 "@
 $destination = & wsl.exe @target /usr/bin/wslpath -a -u $icon
