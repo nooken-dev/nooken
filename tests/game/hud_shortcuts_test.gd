@@ -361,6 +361,58 @@ func exercise() -> void:
         await customize()
     await done()
 
+func check_editor_tabs() -> void:
+    var editor = game.modules.options.shortcut_editor
+    var top := control("HudTab_top") as Button
+    var bottom := control("HudTab_bottom") as Button
+    var widgets := control("HudTab_widgets") as Button
+    var field := control("FindHudShortcut") as LineEdit
+    var tabs := top.get_global_rect()
+    await search("islands")
+    var result := control("HudAdd_islands")
+    top.pressed.emit()
+    check(field.text == "islands" and result != null and result == control("HudAdd_islands"),
+        "Reselecting the active corner preserves the search and its targets")
+    bottom.grab_focus()
+    bottom.pressed.emit()
+    var reveal: Tween = editor._shortcuts.get_meta("page_reveal",null)
+    check(reveal and editor._shortcuts.modulate.a < 1. and bottom.has_focus(true)
+        and editor._sections.modulate.a == 1. and field.text.is_empty(),
+        "Switching corners reveals only the content and keeps the selected tab focused")
+    if reveal: reveal.custom_step(.07)
+    var partial: float = editor._shortcuts.modulate.a
+    top.pressed.emit()
+    check(is_equal_approx(editor._shortcuts.modulate.a,partial) and field.text == "islands",
+        "An interrupted tab transition resumes at the current opacity and restores the filter")
+    await create_timer(.22).timeout
+    check(editor._shortcuts.modulate.a == 1. and top.get_global_rect().is_equal_approx(tabs),
+        "The tab strip remains fixed after a rapid change")
+    bottom.pressed.emit()
+    await create_timer(.22).timeout
+    var position := field.get_global_rect()
+    if editor._pages.visible:
+        editor._next.pressed.emit()
+        check(editor._grid.modulate.a < 1. and field.modulate.a == 1.,
+            "Catalog paging reveals the grid without fading the field")
+    await search("browser")
+    await process_frame
+    check(field.get_global_rect().is_equal_approx(position) and not editor._pages.visible,
+        "Removing the pager does not move the search field")
+    check(editor._grid.modulate.a == 1. and not editor._grid.has_meta("page_reveal"),
+        "Typing interrupts a page fade without dimming the filtered results")
+    var previous_motion := U.reduced_motion
+    U.reduced_motion = true
+    widgets.pressed.emit()
+    check(editor._widgets.visible and editor._widgets.modulate.a == 1., "Reduced motion shows Widgets immediately")
+    bottom.pressed.emit()
+    check(field.text == "browser" and editor._shortcuts.modulate.a == 1.,
+        "Leaving Widgets restores the bottom filter independently")
+    top.pressed.emit()
+    check(field.text == "islands","The top filter survives changes to the bottom corner")
+    await search("")
+    U.reduced_motion = previous_motion
+
+
 func customize() -> void:
     check(control("ToggleVisor") != null and game.ui.pocket_btn != null, "A new profile has its top shortcuts")
     var shortcuts = game.ui.shortcuts
@@ -427,6 +479,7 @@ func customize() -> void:
         var icon := neighbor.find_children("*","TextureRect",true,false).front() as TextureRect
         if not is_equal_approx(icon.get_global_rect().position.y,picture.get_global_rect().position.y): aligned = false
     check(aligned,"Short and wrapped names keep the shortcut icons on the same baseline")
+    await check_editor_tabs()
     if not await press("HudRemove_bag"): return
     if not await press("HudRemove_visor"): return
     await search("islands")
@@ -769,6 +822,8 @@ func check_managed_editor() -> void:
         and control("HudClearAll").disabled and control("HudDefaults").disabled
         and control("HudDefaults").accessibility_description.contains("configuration"),
         "A managed layout cancels pending changes and explains the locked actions")
+    await process_frame
+    check(control("HudTab_top").has_focus(true),"A managed layout returns focus to the visible corner")
     check(control("HudRemove_bag").disabled and db.settings.hud_shortcuts == saved,
         "A managed corner also protects individual pins without overwriting the player's layout")
     DirAccess.remove_absolute(path)

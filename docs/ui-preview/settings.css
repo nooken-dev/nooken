@@ -292,11 +292,12 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
   flex:1 1 calc((var(--settings-lane-height) + var(--settings-lane-width) + var(--library-gap)) / 2);
   min-width:0;padding:var(--icon-gap) var(--library-gap)
 }
-.hud-appearance>.bay-card{align-content:center}
+.hud-appearance>.bay-card{align-content:center;padding:0;background:transparent;border:0;box-shadow:none}
 .hud-appearance h3,.hud-editor-lanes h3{font-size:var(--library-body)}
 .hud-appearance h3{color:var(--ink)}
 .hud-size output{font-size:var(--library-body);min-width:0}
-.hud-size .level>.row{min-height:auto;padding:0}
+.hud-size .level>.row{min-height:auto;padding:0;justify-content:flex-start;gap:var(--library-gap)}
+.hud-size .level>.row h3{flex:none}
 .hud-size .range{margin:var(--library-tight) 0 0;min-height:var(--library-page-button);display:grid;align-items:center}
 .hud-size input[type=range]{margin:0}
 .hud-circles p{font-size:var(--library-name);margin-top:var(--watch-line-gap)}
@@ -331,6 +332,7 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
   .settings-change .actions .chunk{min-height:var(--compact)}
 }
 .hud-catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--icon-gap);min-height:var(--library-page-button)}
+.hud-editor-lanes>.bay-card>h3{display:flex;align-items:center;min-height:var(--library-page-button)}
 .hud-pager{display:flex;align-items:center;gap:var(--icon-gap);white-space:nowrap}
 .hud-pager small{font-size:var(--library-name);color:var(--soft)}
 .hud-editor-lanes>.bay-card{display:flex;flex-direction:column;gap:var(--book-lift);border-radius:var(--toast-corner)}
@@ -356,8 +358,8 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
   gap:var(--icon-gap)
 }
 .bay-page .hud-catalog-items .bay-tiles .choice{
-  position:relative;min-height:var(--hud-catalog-tile);justify-content:center;
-  font-size:var(--library-name);gap:var(--watch-line-gap);padding:var(--library-tight);
+  position:relative;min-height:var(--hud-catalog-tile);justify-content:flex-start;
+  font-size:var(--library-name);gap:var(--watch-line-gap);padding:var(--library-pad);
   --art:var(--library-art)
 }
 .bay-page .hud-catalog-items .choice>.sym:first-child{width:var(--library-art);height:var(--library-art)}

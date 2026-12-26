@@ -1,6 +1,7 @@
 extends RefCounted
 ## The editor also opens from Settings, so neither corner needs a permanent button.
 const U := preload("res://ui/paint.gd")
+const Motion := preload("res://ui/hud_motion.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Shortcuts := preload("res://ui/hud_shortcuts.gd")
 const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
@@ -15,6 +16,7 @@ var hud
 var _book
 var _corner := "top"
 var _page := 0
+var _locations := {}
 var _tabs: Dictionary[String, Button]
 var _sections: HBoxContainer
 var _shortcuts: VBoxContainer
@@ -52,6 +54,9 @@ func setup(owner) -> void:
 
 
 func draw(args: Dictionary) -> void:
+    # The menu trail owns this session. Leaving the editor discards its
+    # filters, while Back from HUD animation keeps both shortcuts lists.
+    _locations = args.get("hud_locations",{})
     _corner = args.corner if args.get("corner") in SECTIONS else "top"
     _page = args.get("catalog_page",0)
     _pending = null
@@ -66,6 +71,7 @@ func draw(args: Dictionary) -> void:
         tab.name = "HudTab_" + corner
         _tabs[corner] = tab
     _widgets = U.scroll(box)
+    _widgets.name = "HudWidgetsScroll"
     _draw_widgets()
     _shortcuts = U.col(box,U.GAP)
     U.stretch(_shortcuts,true)
@@ -110,8 +116,9 @@ func _section_label(corner: String) -> String:
 
 func _draw_pins(parent: Control) -> void:
     var list := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
-    U.txt(list,L10n.text("Pinned shortcuts"),U.BODY,U.DARK,U.HEAVY)
+    U.min_height(U.txt(list,L10n.text("Pinned shortcuts"),U.BODY,U.DARK,U.HEAVY),U.DENSE)
     _scroll = U.scroll(list)
+    _scroll.name = "HudPinnedScroll"
     _pins = U.col(_scroll,U.SNUG)
     U.stretch(_pins)
     var summary := Layout.flow(list,U.SM)
@@ -124,6 +131,8 @@ func _draw_pins(parent: Control) -> void:
 func _draw_catalog(parent: Control) -> void:
     var library := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
     var title := U.row(library,U.SM)
+    # Keep the search field level with the first pin when filtering removes the pager.
+    U.min_height(title,U.DENSE)
     U.wrap(U.txt(title,L10n.text("Add shortcut"),U.BODY,U.DARK,U.HEAVY))
     _pages = U.row(title,U.SM,BoxContainer.ALIGNMENT_END)
     _previous = U.round_btn(_pages,"left",L10n.text("Previous page"),_turn.bind(-1),U.DENSE,U.FOG,U.PINE)
@@ -158,7 +167,9 @@ func _fit_catalog() -> void:
 
 func refresh(focus := "") -> void:
     # Config changes can replace the pins while the question is visible.
-    if _pending: _show_editor()
+    if _pending:
+        _show_editor()
+        focus_corner()
     for corner: String in SECTIONS:
         _tabs[corner].text = _section_label(corner)
         U.set_choice(_tabs[corner],corner == _corner,false)
@@ -360,7 +371,8 @@ func _set_direction(index: int) -> void:
     _refresh_appearance()
 
 
-func _catalog() -> void:
+func _catalog(paging := false) -> void:
+    if not paging: Motion.finish_reveal(_grid)
     U.clear(_grid)
     var managed := _pins_managed()
     var ids: Array = hud.pins[_corner]
@@ -415,30 +427,42 @@ func _turn(step: int) -> void:
     var focused := _previous if step < 0 else _next
     var had_focus := focused.has_focus()
     _page += step
-    _catalog()
+    Motion.finish_reveal(_shortcuts)
+    _catalog(true)
     _catalog_scroll.scroll_vertical = 0
+    Motion.reveal(_grid,options.db.settings.get("hud_animation"))
     if had_focus and focused.disabled:
         (_next if step < 0 else _previous).grab_focus.call_deferred()
 
 
 func _search(_text: String) -> void:
+    Motion.finish_reveal(_shortcuts)
     _page = 0
     _catalog()
     _catalog_scroll.scroll_vertical = 0
 
 
-func _select(corner: String) -> void:
+func _select(corner: String, reset := false) -> void:
+    if reset: _locations.clear()
+    elif corner == _corner: return
+    elif _corner != "widgets":
+        _locations[_corner] = {"query":_query.text,"page":_page,
+            "pins":_scroll.scroll_vertical,"catalog":_catalog_scroll.scroll_vertical}
+    var position: Dictionary = _locations.get(corner,{})
     _corner = corner
     options.app.args.corner = corner
-    _page = 0
-    _scroll.scroll_vertical = 0
-    _catalog_scroll.scroll_vertical = 0
-    # clear() emits text_changed while switching tabs. Widgets has no pin
-    # catalog, and refresh() already rebuilds the other two catalogs.
-    _query.text = ""
-    options.app.args.catalog_query = ""
-    options.app.args.catalog_page = 0
+    options.app.args.hud_locations = _locations
+    _page = position.get("page",0)
+    # Assign the text without triggering a second catalog rebuild.
+    _query.text = position.get("query","")
+    options.app.args.catalog_query = _query.text
+    options.app.args.catalog_page = _page
     refresh()
+    if corner != "widgets":
+        _scroll.set_deferred("scroll_vertical",position.get("pins",0))
+        _catalog_scroll.set_deferred("scroll_vertical",position.get("catalog",0))
+    if not reset:
+        Motion.reveal(_widgets if _widgets.visible else _shortcuts,options.db.settings.get("hud_animation"))
 
 
 func _add(id: String) -> void:
@@ -539,6 +563,8 @@ func _ask(trigger: Button) -> void:
 
     _pending = trigger
     _editor_scroll = _book.scroll.scroll_vertical
+    Motion.finish_reveal(_shortcuts)
+    Motion.finish_reveal(_grid)
     _sections.hide()
     _shortcuts.hide()
     _book.show_footer(false)
@@ -580,7 +606,9 @@ func _confirm_change() -> void:
     if not is_instance_valid(_pending): return
     var trigger := _pending
     _show_editor()
-    if trigger.disabled or _pins_managed(): return
+    if trigger.disabled or _pins_managed():
+        focus_corner()
+        return
     if trigger == _defaults:
         hud.pins = hud.defaults()
         hud.reset_appearance()
@@ -591,7 +619,7 @@ func _confirm_change() -> void:
         hud.pins[_corner].clear()
     if trigger != _clear or _corner == "top": options.set_frame_rate_visible(false)
     hud.save()
-    if trigger == _defaults: _select("top")
+    if trigger == _defaults: _select("top",true)
     else: refresh()
     _book.scroll.scroll_vertical = 0
     focus_corner()

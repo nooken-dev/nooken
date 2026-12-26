@@ -904,8 +904,13 @@ func _plugin_navigation() -> void:
         var frame: Control = _app.ui.find_child("OptionsPage", true, false)
         var sidebar: Control = _app.ui.find_child("MenuSidebar", true, false)
         var picker: OptionButton = _app.ui.find_child("SettingsCategory", true, false)
-        _check(sidebar and sidebar.is_visible_in_tree() == (viewport.x > U.px(U.BOOK_WIDTH)) and picker and
-            picker.is_visible_in_tree(), "The directory adapts its labeled navigation at " + str(viewport))
+        var title: Label = _app.ui.find_child("MenuPageTitle", true, false)
+        var wide: bool = viewport.x >= U.px(U.BOOK_WIDTH) + U.px(U.BOOK_NAV_WIDTH) + 3 * U.px(U.LG)
+        _check(sidebar and sidebar.is_visible_in_tree() == wide and picker and picker.is_visible_in_tree() != wide
+            and title and title.is_visible_in_tree() == wide,
+            "Plugins shows a title beside the index or the compact category picker at " + str(viewport))
+        _check((title.text if wide else picker.text) == L10n.text("Plugins"),
+            "The active directory is named at " + str(viewport))
         _check(Rect2(Vector2.ZERO, viewport).encloses(frame.get_rect()), "Plugin directory fits its viewport")
         var width := frame.size.x
         search.text_submitted.emit(search.text)

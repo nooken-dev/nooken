@@ -627,6 +627,7 @@ const hudDeviceIds=['devices','connections','tailscale','watch','printer_camera'
 const hudManaged='Managed in the game configuration.'
 const iconCirclesHelp='Add a background to custom app icons.'
 let hudQuery='',hudPage=0,hudEditorFocus=''
+const hudLocations=new Map()
 let hudWidthMotion
 let hudWidgetOrder=gameData.widgetDefaults.order.map(id=>widgetIds[id])
 function hudCatalog(corner){
@@ -758,9 +759,22 @@ document.addEventListener('input',event=>{
   results.innerHTML=items
   results.scrollTop=0
 })
-document.addEventListener('click',event=>{
-  if(event.target.closest('[data-set^="corner:"]')&&view==='hud_shortcuts'){hudQuery='';hudPage=0;hudEditorFocus=''}
-},true)
+function selectHudTab(index){
+  if(values.corner===index)return
+  const lists=['.hud-pin-list','.hud-catalog-items','.hud-widget-options']
+  const offsets=lists.map(key=>content.querySelector(key)?.scrollTop||0)
+  hudLocations.set(values.corner,{query:hudQuery,page:hudPage,offsets})
+  const state=hudLocations.get(index)
+  hudQuery=state?.query||'';hudPage=state?.page||0;hudEditorFocus=''
+  values.corner=index
+  redraw()
+  content.querySelector(`[data-set="corner:${index}"]`)?.focus({preventScroll:true})
+  for(const [i,key] of lists.entries()){
+    const list=content.querySelector(key)
+    if(list)list.scrollTop=state?.offsets[i]||0
+  }
+  for(const row of content.querySelectorAll('.hud-edit-page>:not(.bay-select)'))revealPage(row)
+}
 // After the switch updates at document level, keep the buttons in place.
 addEventListener('click',event=>{
   if(!event.target.closest('.hud-editor-actions [data-key=show_fps]:enabled'))return
@@ -771,6 +785,7 @@ addEventListener('click',event=>{
 commands.turnHud=step=>{
   hudPage+=Number(step)
   redraw()
+  revealPage(content.querySelector('.hud-catalog-items .bay-tiles'))
   const button=content.querySelector(`[data-act="turnHud:${step}"]:enabled`)||content.querySelector('.hud-pager button:enabled')
   button?.focus({preventScroll:true})
 }
@@ -847,6 +862,7 @@ commands.confirmHudChange=()=>{
     for(const corner of ['top','bottom'])lists[corner]=[...originalLists[corner]]
     Object.assign(values,{corner:0,iconSize:gameData.shortcuts.icon_size_percent,customCircles:gameData.shortcuts.custom_icon_circles,
       topDirection:storedDirection('top'),bottomDirection:storedDirection('bottom'),show_fps:false})
+    hudLocations.clear()
     hudQuery='';hudPage=0
   }else{
     if(scope!=='bottom'){lists.top=[];values.show_fps=false}

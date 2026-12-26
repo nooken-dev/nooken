@@ -27,6 +27,8 @@
 [data-control-shadows="false"] :is(#book[data-native-book] > .sheet,.paint-dialog){--dialog-shadow:0 0 transparent}
 #book[data-native-book] .head{padding-block:0 var(--book-row-gap)}
 #book[data-native-book] #heading{font-size:var(--title-size);min-height:calc(var(--action) + var(--rule));padding-right:var(--book-edge)}
+#book[data-sidebar] #heading:disabled{color:var(--sea);opacity:1;pointer-events:none}
+#book[data-sidebar] #heading:disabled .sym{display:none}
 #book[data-native-book] #close{margin-right:0}
 #book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:stable}
 #book #content:has(.directory-list){scrollbar-gutter:auto}
@@ -79,16 +81,13 @@ body:not([data-menu-navigation]) #book:not([data-sidebar]) .rail{display:none}
 #book:is([data-sidebar],[data-leading-rail]) .rail{scroll-padding-block:var(--library-tight)}
 #book[data-sidebar] .rail{
   position:absolute;
-  inset:var(--book-inset-y) auto var(--book-inset-y) calc(var(--book-edge) + var(--selected-outline));
+  inset:calc(var(--book-inset-y) - var(--book-row-gap)) auto var(--book-inset-y) calc(var(--book-edge) + var(--selected-outline));
   z-index:2;
   display:flex;
   width:var(--menu-nav-width);
   gap:var(--book-row-gap);
   overflow:auto;
   padding:var(--book-row-gap);
-  border-radius:var(--card-corner);
-  background:var(--face);
-  box-shadow:inset 0 0 0 var(--button-outline) var(--card-outline);
 }
 #book[data-sidebar] .rail-slot{flex:none}
 #book[data-sidebar] .rail-label{display:none}
@@ -98,8 +97,8 @@ body:not([data-menu-navigation]) #book:not([data-sidebar]) .rail{display:none}
   width:100%;
   min-height:var(--large);
   height:auto;
-  padding:0 var(--book-edge);
-  gap:var(--library-gap);
+  padding:0 var(--book-row-gap);
+  gap:var(--book-row-gap);
   border:0;
   border-radius:var(--small-corner);
   background:transparent;
@@ -116,14 +115,10 @@ body:not([data-menu-navigation]) #book:not([data-sidebar]) .rail{display:none}
 :is(#book[data-sidebar] .rail button,.shortcut-groups .chunk):is([aria-current],[aria-pressed=true]):hover{
   background:color-mix(in srgb,var(--settings-navigation) 88%,var(--hover-tint))
 }
-:is(#book[data-sidebar] .rail button,.shortcut-groups .chunk):is([aria-current],[aria-pressed=true])::before{
-  content:"";
-  position:absolute;
-  inset-inline-start:0;
-  width:var(--menu-mark);
-  height:var(--menu-mark-height);
-  border-radius:var(--meter-corner);
-  background:var(--settings-selection-mark);
+.category-bookmark{display:flex;flex:none;margin-inline-start:auto;visibility:hidden;color:var(--settings-selection-mark)}
+:is([aria-current],[aria-pressed=true])>.category-bookmark{visibility:visible}
+#book .rail .category-bookmark .sym,.shortcut-groups .category-bookmark .sym{
+  width:var(--library-small-icon);height:var(--library-small-icon);fill:currentColor
 }
 
 .worker-shade{

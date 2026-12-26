@@ -99,6 +99,16 @@ static func reveal(surface: Control, saved: Variant) -> Tween:
     return tween
 
 
+# An editor can change what a surface contains during a page turn. A new
+# filter result should never inherit the previous result's partial opacity.
+static func finish_reveal(surface: Control) -> void:
+    if not surface.has_meta(&"page_reveal"): return
+    var tween: Tween = surface.get_meta(&"page_reveal")
+    if tween and tween.is_valid(): tween.kill()
+    surface.remove_meta(&"page_reveal")
+    surface.modulate.a = 1.
+
+
 static func open_window(surface: Control, saved: Variant, panel: Control = null) -> Tween:
     var values := preferences(saved)
     var duration := U.seconds(seconds(values, true, false))

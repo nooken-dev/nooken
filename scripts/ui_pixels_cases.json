@@ -2699,7 +2699,7 @@
           {"action": "key", "value": "Enter"}
         ],
         "assertions": [
-          {"target": "text:Harbor Notes settings", "expect": {"visible": true}},
+          {"target": "MenuPageTitle", "expect": {"visible": true, "text": "Harbor Notes settings"}},
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
           {"target": "RemovePlugin", "expect": {"visible": true}},
           {"target": "AddonAction_example_harbor-notes_marker", "expect": {"visible": false}}
@@ -2928,7 +2928,7 @@
           {"action": "key", "value": "Enter"}
         ],
         "assertions": [
-          {"target": "text:Harbor Colors settings", "expect": {"visible": true}},
+          {"target": "MenuPageTitle", "expect": {"visible": true, "text": "Harbor Colors settings"}},
           {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
           {"target": "text:Access · Change colors used by other plugins", "expect": {"visible": true}}
         ],
@@ -3774,7 +3774,7 @@
       },
       "web": {
         "route": "sound_detail",
-        "steps": [{"action": "focus", "target": "#heading"}, {"action": "key", "value": "Shift+Tab"}],
+        "steps": [{"action": "focus", "target": "#close"}, {"action": "key", "value": "Shift+Tab"}],
         "expect": {
           "view": "sound_detail",
           "text": {"#trail .parent-label": "Audio"},
@@ -3806,7 +3806,7 @@
       "web": {
         "route": "sound_detail",
         "steps": [
-          {"action": "focus", "target": "#heading"},
+          {"action": "focus", "target": "#close"},
           {"action": "key", "value": "Shift+Tab"},
           {"action": "key", "value": "Space"}
         ],

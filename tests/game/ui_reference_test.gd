@@ -825,6 +825,10 @@ func _submenus() -> void:
         absf(frame.size.x - expected_width) <= .5 and root.get_visible_rect().encloses(frame),
         "The HUD editor widens while keeping its category, anchor and height")
     var query := _find("FindHudShortcut") as LineEdit
+    if not await _press("HudTab_bottom"): return
+    query.text = "islands"
+    query.text_changed.emit(query.text)
+    if not await _press("HudTab_top"): return
     query.text = "browser"
     query.text_changed.emit(query.text)
     var depth: int = game.trail.size()
@@ -834,6 +838,8 @@ func _submenus() -> void:
     query = _find("FindHudShortcut") as LineEdit
     check(game.mode == "hud_shortcuts" and game.trail.size() == depth and query and query.text == "browser",
         "The link back from HUD animation restores the editor and its query without nesting another copy")
+    if not await _press("HudTab_bottom"): return
+    check(query.text == "islands","Returning through HUD animation retains each corner's own query")
     await _widgets()
     if not await _press("MenuBack"): return
     var returned := _find("OptionsPage")

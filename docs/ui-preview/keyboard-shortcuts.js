@@ -116,8 +116,8 @@ function setupKeyboardShortcuts(){
     const superKey=shortcutPrefixNames[prefixChoice()]
     prefixPicker.querySelector('span').textContent=superKey
     prefixPicker.setAttribute('aria-label','Super key, '+superKey)
-    groups.innerHTML=Object.entries(groupsByName).map(([name,symbol])=>button(name,
-      `data-key-group="${esc(name)}" aria-pressed="${group===name}"`,symbol)).join('')
+    groups.innerHTML=Object.entries(groupsByName).map(([name,symbol])=>
+      `<button type="button" class="chunk" data-key-group="${esc(name)}" aria-pressed="${group===name}">${glyph(symbol)}${esc(name)}${categoryBookmark()}</button>`).join('')
     prefixes.innerHTML=Object.entries(shortcutPrefixNames).map(([key,name])=>button(name,
       `data-super="${key}" aria-pressed="${prefixChoice()===key}" title="${key==='windows'?'Use the Windows logo key for Super':'Swap Windows and '+name+' across shortcuts'}"`)).join('')
     const terms=query.value.toLowerCase().replaceAll('windows key','win').replaceAll('super',shortcutPrefixNames[prefixChoice()].toLowerCase().replace('windows','win')).split(/[\s+]+/).filter(Boolean)

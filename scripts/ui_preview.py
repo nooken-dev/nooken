@@ -121,7 +121,7 @@ ROLES = {
 METRICS = {
     "book-width": "BOOK_WIDTH", "book-height": "BOOK_HEIGHT", "book-wide-width": "BOOK_WIDE_WIDTH",
     "menu-nav-width": "BOOK_NAV_WIDTH", "menu-corner": "R_GROUP",
-    "menu-mark": "RIM", "menu-nav-icon": "ICON_MD", "menu-mark-height": "ICON",
+    "menu-nav-icon": "ICON_MD",
     "tool-height": "TOOL", "tool-icon": "ICON_MD",
     "dialog-gap": "LG", "frame-shadow-softness": "HAIR",
     "hero-icon": "ICON_HERO", "setup-tile-height": "TILE_MD", "setup-check-size": "ICON_LG", "setup-plugin-list-height": "EDIT_PAGE",

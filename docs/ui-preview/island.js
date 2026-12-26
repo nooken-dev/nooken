@@ -26,6 +26,7 @@ Object.assign(values,defaults)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
+const categoryBookmark=()=>`<span class="category-bookmark" aria-hidden="true">${glyph('bookmark')}</span>`
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>key==='selected_agent'?(chosenIslandAgent?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':glyph('terminal')):
   gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
@@ -197,6 +198,10 @@ function go(id,replace=false,keyboardActivation=false,destination=''){
   }
   const entering=closed||guide||view==='index'||replace
   const fromSettings=isSettings()||settingsDetail()||printerPairBook()
+  if(id==='hud_shortcuts'&&view!=='hud_shortcuts'&&view!=='hud_animation'){
+    hudLocations.clear()
+    hudQuery='';hudPage=0
+  }
   if(id==='hud'){history.length=0;workFocus=true}
   else if(!replace&&(id!==view||guide))history.push(snapshot())
   if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'&&!(view==='app_key_shortcut'&&shortcutApp.hud)){
@@ -358,7 +363,7 @@ function drawRail(rail){
   rail.innerHTML=categoryItems().map(id=>{
     const [label,symbol]=categoryInfo(id)
     const text=esc(label)
-    return `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
+    return `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>${categoryBookmark()}`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
   }).join('')
 }
 function layout(){
@@ -552,6 +557,7 @@ function fitNativeBook(){
   const sidebar=native&&!body.dataset.menuNavigation&&!$('.rail').hidden&&
     innerWidth/scale>=paintMetric('BOOK_WIDTH')+paintMetric('BOOK_NAV_WIDTH')+3*paintMetric('LG')
   book.toggleAttribute('data-sidebar',sidebar)
+  if(!guide&&!$('.rail').hidden)heading.disabled=sidebar&&!isSettings()
   if(!native)return
   const pixels=paintMetric
   const width=innerWidth/scale,height=innerHeight/scale
@@ -731,6 +737,7 @@ document.addEventListener('click',e=>{
   if(d.pick){popupPick(b,d.pick);return}
   if(d.set){
     const [k,n]=d.set.split(':')
+    if(k==='corner'&&view==='hud_shortcuts'){selectHudTab(Number(n));return}
     values[k]=Number(n)
     if(k==='channel')values.track=stationIds[values.channel][0]
     if(modal.open)modal.close()
