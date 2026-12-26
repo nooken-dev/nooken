@@ -98,7 +98,8 @@ session include greetd
     if not lock_policy_ok(lock_policy):
         raise ValueError(f"Check the ownership and permissions of {lock_policy}.")
 
-    for name, mode in (("session", 0o755), ("display.conf", 0o644)):
+    for name, mode in (("session", 0o755), ("display.conf", 0o644),
+                       ("graphical-session", 0o644), ("shortcuts.py", 0o644)):
         write(CONFIG / name, (SOURCE / name).read_bytes(), mode)
     # install.sh runs under umask 077, so new folders start as 0700. greetd
     # starts the session as the player, who must be able to reach it.

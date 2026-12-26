@@ -126,11 +126,26 @@ Each hosted app launch gets one row. For apps without media sessions, sustained 
 
 Open **Settings → Appearance**. **Dark** and **Light** switch the game interface immediately, including the HUD and the Files overlay. Landside starts in Dark. **System** follows the desktop appearance when available and lets hosted apps choose their theme. Supported Linux apps and websites follow the preference, although some toolkits apply it when they launch. Appearance is saved separately from island lighting.
 
-Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Landside can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history and is separate from the host clipboard. As on a desktop, the focused app can request the selection.
+Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Landside can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history. Native Linux keeps app copies inside the game and can [paste text from the host](#dictation-on-native-linux) into the focused app.
 
 Return to the island and press **Ctrl + V** to place a copy under the pointer. Open Pockets, a chest or an island USB drive to paste there instead. Plain text becomes a note, a single HTTP or HTTPS address becomes a web compass and pictures become photos. Copy up to 64 files of any type, including videos. For raw clipboard data over 64 MiB, copy the file itself. The game reads the selection only when you paste. Copy again inside an app after switching out to the host to use the in-game selection. The Paste button in Pockets still previews text and pictures.
 
 The numeric keypad follows Num Lock. Turn it on for numbers and off for navigation. The operators and keypad Enter have their own key codes.
+
+### Dictation on native Linux
+
+Run the speech tool on the Linux desktop that runs Landside. Click a text field inside a hosted app and use the tool's global shortcut. On the Landside Sway login, these two tools can run together.
+
+| Tool | Shortcut | One-time host setup |
+| --- | --- | --- |
+| [Voxtype](https://voxtype.io/docs/) | Press **Ctrl + Alt + D** to start, then press again to finish. | Install the daemon and a model. In `~/.config/voxtype/config.toml`, set `enabled = false` under `[hotkey]`, then `mode = "paste"` and `paste_keys = "ctrl+v"` under `[output]`. Sway runs `voxtype record toggle`. |
+| [Superwhisper](https://superwhisper.com/linux) | Hold **Ctrl + Alt + S** while speaking, then release. | Choose a model and run `superwhisper shortcuts set hold "Ctrl+Alt+S"`. Use **Ctrl + Alt + Esc** to cancel on the Landside login. |
+
+Enable the installed tools' user services with `systemctl --user enable --now voxtype.service superwhisper.service` (omit any you haven't installed). The dedicated and portable Wayland logins start the graphical session for enabled services. On an existing desktop such as Hyprland, keep its shortcut manager. Bind Voxtype's toggle there and use Superwhisper's desktop setup. In both cases, the tools and their audio settings, models and history belong to your Linux account.
+
+Other tools can put plain UTF-8 text on the host clipboard and send **Ctrl + V**, **Ctrl + Shift + V** or **Shift + Insert**. Landside translates a paste into **Ctrl + Shift + V** for its terminal and terminal-based agents. The Sway login accepts GlobalShortcuts requests for **Ctrl + Alt + S**, **Ctrl + Alt + Shift + S**, **Ctrl + Alt + Shift + V** and **Ctrl + Alt + Esc**. Requests for **F9** or right Alt use **Ctrl + Alt + S** to keep game controls available. Only one tool can claim each shortcut.
+
+Host paste requires a Wayland compositor with `ext-data-control-v1` or `wlr-data-control-unstable-v1`, such as Sway. The game reads up to 1 MiB of text on a paste shortcut, including one sent by a dictation tool. It clears the temporary offer on focus loss or after two seconds. A newer in-game copy takes priority. This does not import the mouse selection or send the transcript to the island. To make a note, copy the text in the app first. X11 and console sessions running via Weston do not provide this bridge. WSLg uses the Windows clipboard integration.
 
 ### All apps
 

@@ -55,6 +55,9 @@ mod telemetry;
 mod terminal;
 #[path = "desktop/theme.rs"]
 mod theme;
+#[cfg(feature = "godot")]
+#[path = "desktop/wayland_clipboard.rs"]
+mod wayland_clipboard;
 #[path = "desktop/windows.rs"]
 mod windows;
 #[cfg(feature = "godot")]
@@ -1220,6 +1223,7 @@ impl Desktop {
         #[cfg(feature = "godot")]
         {
             self.windows_clipboard_enabled = host_clipboard::enabled();
+            self.host_clipboard.wayland = wayland_clipboard::WaylandClipboard::connect();
         }
     }
 
@@ -1250,7 +1254,10 @@ impl Desktop {
 
     fn blur(&mut self) {
         #[cfg(feature = "godot")]
-        self.host_clipboard.blur();
+        {
+            self.clear_host_text();
+            self.host_clipboard.blur();
+        }
 
         if let Some(id) = self.active.take()
             && let Some(c) = self.client(id)
