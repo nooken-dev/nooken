@@ -227,6 +227,11 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         reset = driver.state().get("last_action", {})
         if reset.get("status") == "error":
             raise ValueError(reset["reason"])
+        if case.get("web_window_sample"):
+            driver.command("window_sample")
+            result = driver.state().get("last_action", {})
+            if result.get("action") != "window_sample" or result.get("status") != "complete":
+                raise ValueError(result.get("reason", "The browser did not install the window sample"))
         if "update_state" in spec:
             update_state = spec["update_state"]
             if not isinstance(update_state, str):
@@ -276,6 +281,8 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         expected_mode = spec.get("expected_page", mode)
         if state["mode"] != expected_mode:
             raise ValueError(f"Final game mode is {state['mode']!r}, expected {expected_mode!r}")
+        if case.get("web_window_sample") and state.get("window_events") != ["launch", "frame", "close"]:
+            raise ValueError(f"The game did not open, render and close the sample window: {state.get('window_events')}")
         for assertion in spec.get("assertions", []):
             driver.assert_state(state, assertion)
         if layout := spec.get("settled_layout"):

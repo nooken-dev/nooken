@@ -2143,6 +2143,7 @@
     {
       "id": "workspace-close-last-window",
       "title": "Close the only window and return to the island",
+      "web_window_sample": true,
       "category": "Desktop",
       "native": {
         "page": "",
