@@ -26,3 +26,13 @@ Work on the basis in Edit Mode. Use `Color` for linear vertex paint. Edit `Surfa
 The exporter reads the mesh in local space, including hidden parts. Object transforms and modifiers affect the preview only. The `landside_file` and `landside_node` properties identify each part. `landside_indices` checks its face order. The scene's `landside_bindings` stores the export layout, hierarchy and any skin weights, morph deltas and animation tracks. Keep these properties intact.
 
 Topology, socket, animation and weight changes require a new binding. The [original studio rigs](../../scripts/people/README.md) provide the motion controls for Kitt. Check the assembled character in Godot after any edit, especially blinks, hand contact and the portal transition.
+
+## Edit Kitt’s expressions and grips
+
+Select a named shape key on `Head` or `Courier` and edit its vertices. `Basis` sets the rest pose. The exporter reads each key relative to its reference, independent of the preview sliders. It preserves untouched deltas and adjusts the authored normals around moved vertices. Adding, removing or renaming keys requires a matching `landside_bindings` update. Each target needs its own packed or sparse float vectors. Leave vertex group masks empty.
+
+Run this check to exercise a face and grip edit in a temporary copy and verify byte-exact rollback.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/assets/check_character_shapes.py
+```
