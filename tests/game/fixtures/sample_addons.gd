@@ -7,6 +7,7 @@ const NOTES := "example.harbor-notes"
 const COLORS := "example.harbor-colors"
 const PAINT := "example.harbor-paint"
 const NEUTRAL_UI := "milewski.neutral-ui"
+const CLEARLINE := "qvmarketing.clearline"
 const ROBOT := "example.harbor-robot"
 const ARCHIVES := {
     NOTES: {"path": "res://assets/art/samples/addons/harbor-notes.zip", "title": "Harbor Notes", "button": "InstallHarborNotesZip",
@@ -17,6 +18,8 @@ const ARCHIVES := {
         "digest": "61c48ff773521775dc0b9961212b4b97a70d598ad1ea18480704db5797a2a8dd"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "68b18a57c64706f4557fba26ac9102156a14b3b1d2fc04f139d216e3690c9f2c"},
+    CLEARLINE: {"path": "res://assets/art/samples/addons/clearline.zip", "title": "Clearline", "button": "InstallClearlineZip",
+        "digest": "19f46220a3aebf278b8a69d23ed98a32492d2961ac7738de8e5d627f8bd367a1"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
         "digest": "d743c9283eeb4759319f6a091a598be71dadac7ec9fc698b1e46469ff4f32851"},
 }

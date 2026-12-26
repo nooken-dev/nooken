@@ -235,6 +235,15 @@ func _playable_characters(folder: String) -> void:
     _check(roster.current == ROBOT and player.playable_scene != null and _app.stage.player == player,
         "Play as the model on the same player actor")
     if not player.playable_scene: return
+    var bars = _app.ui.bars
+    _check(bars.characters().any(func(p: Dictionary): return p.key == ROBOT) and bars._current_character().key == ROBOT,
+        "The bar HUD's character switcher lists the same roster and knows who is playing")
+    bars._play_as("player")
+    _check(roster.current.is_empty() and player.playable_scene == null and bars._current_character().name == "Kitt",
+        "Play as Kitt from the bars switches back")
+    bars._play_as(ROBOT)
+    _check(roster.current == ROBOT and player.playable_scene != null and _app.db.settings.get(roster.PREFERENCE) == ROBOT,
+        "Play as from the bars saves the choice like Characters does")
     _check(not player._courier.suit.visible and player._part.Head.layers == 0,
         "The model replaces Kitt’s visible artwork")
     var motion: AnimationPlayer = player._playable.animation.player if player._playable.animation else null
