@@ -1,128 +1,78 @@
 ---
-import { labels, href, translate, trialUrl, trials, url, type Locale } from '../lib/site'
-import { tour } from '../lib/media'
+import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
+import { landing } from '../lib/landing'
+import Film from './Film.astro'
+import LayoutDemo from './LayoutDemo.astro'
+import Gallery from './Gallery.astro'
 import Icon from './Icon.astro'
-import Slide from './Slide.astro'
-import Controls from './Controls.astro'
-import Lightbox from './Lightbox.astro'
 import '../styles/home.css'
+
 interface Props { locale: Locale }
 const { locale } = Astro.props
-const t = translate(locale)
 const c = labels(locale)
-const light = [
-  { key:'day', icon:'sun', name:t('Day', '白天', 'Dia') },
-  { key:'sunset', icon:'sunset', name:t('Sunset', '黄昏', 'Pôr do sol') },
-  { key:'night', icon:'moon', name:t('Night', '夜晚', 'Noite') },
-] as const
-const extras = [
-  [c.marketplace, 'marketplace', t('Add an office, a radio or a new look.', '添个办公室、收音机，或试试新外观。', 'Adicione um escritório, um rádio ou um novo visual.')],
-  [c.plugins, 'guides/plugins', t('Package your first command in a ZIP.', '把第一个命令打包成 ZIP。', 'Empacote seu primeiro comando em ZIP.')],
-  [c.assets, 'guides/assets', t('Bring your own furniture into Builder.', '把自己的家具模型放进建造菜单。', 'Crie móveis para o construtor.')],
-  [c.agents, 'guides/agents', t('Use local tools to work on the island.', '用本地工具协助小岛工作。', 'Use ferramentas locais para trabalhar na ilha.')],
-]
-const platforms = ['mac', 'windows', 'web'] as const
+const w = landing(locale)
+const platforms = [['mac', 'apple', 'Mac'], ['windows', 'windows', 'Windows'], ['web', 'globe', 'Web']] as const
 ---
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="welcome">
-      <h1>{t('Your island', '你的海岛', 'Sua mesa')} <br />{t('desktop.', '工作桌', 'na ilha.')}</h1>
-      <p>{t('Landside is a third-person game where your Linux apps run at desks you build by the sea.',
-        'Landside 是一款第三人称游戏。亲手在海边搭张书桌，坐下来使用真正的 Linux 应用。',
-        'Landside é um jogo em terceira pessoa em que seus aplicativos Linux rodam nas mesas que você monta à beira-mar.')}</p>
-      <a class="button hero-button" href="#try">{c.try}<Icon name="down" /></a>
+<header class="hero frame">
+  <div class="landscape">
+    <picture>
+      <source data-evening="(max-aspect-ratio: 4/5)" media="(prefers-color-scheme: dark) and (max-aspect-ratio: 4/5)" srcset={url('media/coast-cover-dark-compact.webp')} />
+      <source data-evening="all" media="(prefers-color-scheme: dark)" srcset={url('media/coast-cover-dark.webp')} />
+      <source media="(max-aspect-ratio: 4/5)" srcset={url('media/coast-cover-compact.webp')} />
+      <img src={url('media/coast-cover.webp')} alt={w.hero.view} width="2304" height="1152" fetchpriority="high" />
+    </picture>
+    <script is:inline>
+      // Override the system artwork when the visitor chooses a theme.
+      (() => {
+        const sources = document.querySelectorAll('[data-evening]')
+        const sync = () => {
+          const dark = document.documentElement.dataset.theme === 'dark'
+          for (const source of sources) source.media = dark ? source.dataset.evening : 'not all'
+        }
+        sync()
+        document.addEventListener('landside:theme', sync)
+      })()
+    </script>
+    <video data-coast-loop={url('media/coast-loop.mp4')} data-evening-loop={url('media/coast-loop-dark.mp4')} muted loop playsinline hidden preload="none" aria-hidden="true"></video>
+  </div>
+  <div class="hero-name"><h1 class="monument">Landside</h1></div>
+  <div class="hero-end">
+    <div class="statement">
+      <p>{w.hero.sentence}</p>
+      <a class="tour-link" href="#tour"><Icon name="down" />{w.hero.tour}</a>
     </div>
-    <div class="postcard">
-      <div class="portal">
-        {light.map(({key, name}, i) => (
-          <img data-scene={key} hidden={i !== 0} src={url('media/' + key + '.webp')} width="2560" height="1440"
-            fetchpriority={i === 0 ? 'high' : 'low'} alt={name + ' · ' + t('A desk beside the turquoise cottage on Landside.', 'Landside 蓝绿色小屋旁的书桌。', 'Uma mesa ao lado da casa turquesa em Landside.')} />
+    <Film {locale} />
+  </div>
+</header>
+<LayoutDemo {locale} />
+<Gallery {locale} />
+<section class="get frame" id="try" aria-labelledby="get-title">
+  <h2 id="get-title" data-enter>{w.try.title}</h2>
+  <div class="choices">
+    <div data-rise>
+      <h3>{w.try.full}</h3>
+      <p>{w.try.install}</p>
+      <a class="btn accent" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
+    </div>
+    <div class="pass" data-rise>
+      <h3>{trials ? c.try : w.try.builds}</h3>
+      <p>{w.try.sentence} {w.try.note}</p>
+      <div class="platforms">
+        {platforms.map(([platform, icon, name]) => (
+          <a class="link" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
+            <Icon name={icon} />{name}<Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
+          </a>
         ))}
       </div>
-      <div class="sun-dial" role="group" aria-label={t('Island light', '小岛光照', 'Luz da ilha')} hidden>
-        {light.map(({key, name, icon}, i) => (
-          <button data-light={key} aria-pressed={i === 0}><Icon name={icon} />{name}</button>
-        ))}
-      </div>
     </div>
   </div>
 </section>
 
-<section id="tour" class="tour block-space" data-gallery>
-  <div class="wrap flex items-end justify-between gap-4">
-    <h2>{c.tour}</h2>
-    <Controls {locale} />
-  </div>
-  <div class="wrap thumbs" hidden>
-    {tour(locale).map(({title,media}, index) => media.type !== 'description' && (
-      <button data-pick={index} aria-label={title} aria-pressed={index === 0}>
-        <img loading="lazy" width="200" height="120" src={url('media/' + media.image + '.webp')} alt="" />
-        {media.type === 'video' && <span><Icon name="play" /></span>}
-      </button>
-    ))}
-  </div>
-  <div class="wrap track" data-track role="region" aria-label={c.tour} tabindex="0">
-    {tour(locale).map(({title,media,text}) => (
-      <figure>
-        <Slide {locale} slide={media} />
-        <figcaption><h3>{title}</h3><p>{text}</p></figcaption>
-      </figure>
-    ))}
-  </div>
-</section>
-<Lightbox {locale} />
+<dialog data-viewer data-ui class="viewer">
+  <form method="dialog"><button type="submit" aria-label={c.close} title={c.close}><Icon name="close" /></button></form>
+  <div data-media></div>
+</dialog>
 
-<section id="try" class="try block-space">
-  <div class="wrap try-grid">
-    <div>
-      <h2>{c.try}</h2>
-      <p>{c.trialSummary}</p>
-      <a class="button" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
-    </div>
-    <div class="pass">
-      {!trials && <p>{c.offline}</p>}
-      {platforms.map(platform => (
-        <a href={trialUrl(locale, platform)} download={trials && platform !== 'web'}>
-          <span>{c.platform[platform]}</span>
-          <Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
-        </a>
-      ))}
-    </div>
-  </div>
-</section>
-
-<section class="more block-space">
-  <div class="wrap">
-    <h2>{t('Make it yours', '打造自己的小岛', 'Do seu jeito')}</h2>
-    {extras.map(([label, route, text]) => (
-      <a href={href(locale, route)}>
-        <strong>{label}</strong><span>{text}</span><Icon name="diagonal" />
-      </a>
-    ))}
-  </div>
-</section>
 <script>
-  const scenes = document.querySelectorAll<HTMLImageElement>('[data-scene]')
-  const dial = document.querySelector<HTMLElement>('.sun-dial')
-  if (dial) {
-    dial.hidden = false
-    for (const button of dial.querySelectorAll<HTMLButtonElement>('button')) {
-      button.addEventListener('click', () => {
-        const light = button.dataset.light!
-        document.documentElement.dataset.light = light
-        for (const opt of dial.querySelectorAll('button')) opt.setAttribute('aria-pressed', String(opt === button))
-        for (const image of scenes) image.hidden = image.dataset.scene !== light
-      })
-    }
-  }
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-    const reveal = new IntersectionObserver(entries => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue
-        target.classList.add('arrive')
-        reveal.unobserve(target)
-      }
-    })
-    document.querySelectorAll('.thumbs button, .block-space h2, .block-space figure, .try-grid > *, .more a, footer .wordmark').forEach(el => reveal.observe(el))
-  }
+  import '../scripts/home'
 </script>

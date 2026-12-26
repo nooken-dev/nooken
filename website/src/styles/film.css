@@ -1,0 +1,104 @@
+.showreel { width: clamp(262px, 21vw, 440px); }
+.cinema { position: relative; margin: 0; }
+.film-frame, .film-poster { display: block; position: relative; aspect-ratio: 16 / 9; }
+.film-frame :is(.film-poster img, video) {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  background: var(--night);
+}
+.film-frame video:fullscreen { height: 100%; }
+.watch {
+  position: absolute; inset: 0; width: 100%; display: flex; align-items: center; justify-content: center;
+  color: white;
+}
+.watch:active { transform: none; }
+.showreel .cinema { padding-bottom: 42px; }
+.showreel .film-frame :is(video, img) { border-radius: 5px; }
+.showreel .watch { height: calc(100% + 42px); align-items: end; }
+.showreel .play-mark {
+  width: 100%; display: flex; align-items: center; gap: .65em;
+  font-size: var(--s-small); font-weight: 545; line-height: 1.2;
+}
+.showreel .watch-label { display: flex; flex: 1; align-items: baseline; justify-content: space-between; gap: .4em; }
+.showreel .play-mark > svg { width: 1.2em; height: 1.2em; }
+.watch small { font-variant-numeric: tabular-nums; font-weight: 520; font-size: 1em; }
+.watch:is(:hover, :focus-visible) .watch-label { text-decoration: underline; text-underline-offset: .22em; }
+.showreel .watch:is(:hover, :focus-visible) svg { transform: translateX(3px); }
+.preview-play {
+  position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 42px; height: 42px;
+  color: white; background: #05070ad6; border-radius: 50%;
+}
+.preview-play svg { width: 19px; }
+.preview-play:hover { background: white; color: var(--night); }
+.preview-play[data-paused] svg:first-child, .preview-play:not([data-paused]) svg:last-child { display: none; }
+@media (max-width: 559px), (max-width: 680px) and (min-height: 551px), (max-aspect-ratio: 4/5) {
+  .showreel { width: 100%; }
+  .showreel .cinema { padding: 0; }
+  .showreel .film-frame { display: flex; align-items: center; aspect-ratio: auto; }
+  .showreel .film-poster, .showreel .film-frame video { width: 32%; max-width: 146px; }
+  .showreel .watch { height: 100%; align-items: center; padding-left: calc(min(32%, 146px) + 14px); }
+  .showreel .play-mark { gap: 8px; }
+  .showreel .watch-label { flex-wrap: wrap; }
+  .preview-play { display: none; }
+}
+.film-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; position: relative; }
+.film-controls > div { display: flex; align-items: center; gap: 2px; }
+.film-controls [data-time] { font-size: var(--s-small); font-weight: 540; color: var(--soft); font-variant-numeric: tabular-nums; margin-right: 12px; }
+.film-controls [data-captions][aria-pressed=true] { background: var(--surface); color: white; }
+.listen[data-muted] svg:nth-child(2), .listen:not([data-muted]) svg:first-child { display: none; }
+.seek { flex: 1; margin: 0 clamp(10px, 1.4vw, 26px); height: 40px; position: relative; display: grid; align-items: center; }
+.seek input { width: 100%; height: 100%; opacity: 0; position: absolute; cursor: pointer; }
+.seek > span:last-child { height: 3px; background: #ffffff3b; pointer-events: none; border-radius: 4px; }
+.seek::after {
+  content: ""; pointer-events: none; position: absolute; width: 12px; height: 12px; border-radius: 50%;
+  left: calc(100% * var(--played, 0)); translate: -50% 0; background: white;
+  scale: .7; transition: scale .18s;
+}
+.seek:is(:hover, :focus-within)::after { scale: 1.15; }
+.seek i { display: block; width: 100%; height: 100%; transform-origin: left; transform: scaleX(var(--played, 0)); background: var(--accent); border-radius: inherit; }
+.seek:hover > span:last-child { height: 4px; }
+.seek:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.film-controls button { display: grid; place-items: center; width: 44px; aspect-ratio: 1; border-radius: 50%; }
+.film-controls button:hover { background: var(--surface); }
+.film-controls svg { width: 22px; height: 22px; }
+.film-controls .motion svg { width: 25px; height: 25px; }
+.motion:not([data-state=pause]) svg:first-child, .motion:not([data-state=resume]) svg:nth-child(2),
+.motion:not([data-state=replay]) svg:last-of-type { display: none; }
+@media (max-width: 760px), (max-height: 710px) {
+  .film-controls [data-time] { display: none; }
+}
+@media (max-width: 570px) {
+  .film-controls button { width: 40px; }
+}
+
+html:has(.viewer[open]) { overflow: hidden; }
+.viewer {
+  position: fixed; margin: 0; padding: 0; inset: 0; width: 100%; height: 100dvh;
+  max-width: none; max-height: none; background: transparent; border: 0; color: white;
+  color-scheme: dark; --ink: white; --soft: #c8d1d6; --surface: #ffffff1c; --tonal: #ffffff36;
+}
+.viewer[open] { display: grid; place-items: center; }
+.viewer::backdrop { background: #06090df5; }
+.viewer [data-media] { width: min(94vw, (100dvh - 140px) * 16 / 9, 1920px); }
+.viewer form { position: absolute; right: max(2vw, 12px); top: max(1.5svh, 8px); z-index: 1; }
+.viewer form button { display: grid; place-items: center; width: 44px; height: 44px; background: var(--surface); border-radius: 50%; }
+.viewer form button:hover { background: var(--tonal); }
+.viewer .cinema, .viewer .views { width: 100%; margin: 0; }
+.viewer .enlarge { display: none; }
+.viewer .film-frame { transform: none !important; }
+.viewer .film-controls { position: absolute; inset: calc(100% + 10px) 0 auto; margin: 0; }
+.viewer .watch { align-items: center; justify-content: center; }
+.viewer .watch .play-mark {
+  display: grid; place-items: center; gap: 0; padding: 0; width: clamp(64px, 7vw, 94px); aspect-ratio: 1;
+  border-radius: 50%; background: #09141dcc; color: #fff;
+}
+.viewer .watch .watch-label { display: none; }
+.viewer .watch svg { width: 47%; height: 47%; }
+.viewer .watch:is(:hover, :focus-visible) .play-mark { transform: scale(1.06); background: #10232ad9; color: white; }
+.viewer .watch:active .play-mark { transform: scale(.95); }
+.viewer .watch[data-playing] .play-mark { visibility: hidden; }
+
+@media (max-height: 540px) {
+  .viewer [data-media] { width: min(94vw, (100dvh - 106px) * 16 / 9); }
+  .viewer form { top: 4px; }
+  .viewer .film-controls { top: calc(100% + 4px); }
+}

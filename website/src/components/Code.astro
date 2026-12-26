@@ -1,0 +1,22 @@
+---
+import { labels, type Locale } from '../lib/site'
+interface Props { locale: Locale; code: string }
+const { locale, code } = Astro.props
+const c = labels(locale)
+---
+<div class="code" data-copy>
+  <pre tabindex="0"><code>{code}</code></pre>
+  <button type="button" hidden data-done={c.copied} data-manual={c.manual} aria-live="polite">{c.copy}</button>
+</div>
+<script>
+  import { animate } from 'motion'
+  import { reduced, ease } from '../scripts/motion'
+  import { setupCopy } from '../lib/clipboard'
+  document.querySelectorAll<HTMLElement>('[data-copy]').forEach(box => {
+    setupCopy(box)
+    const button = box.querySelector('button')!
+    button.addEventListener('click', () => {
+      if (!reduced()) animate(button, { scale: [.94, 1] }, { duration: .3, ease })
+    })
+  })
+</script>

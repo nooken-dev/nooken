@@ -1,0 +1,60 @@
+---
+import { url, type Locale } from '../lib/site'
+import { landing } from '../lib/landing'
+import Icon from './Icon.astro'
+import '../styles/film.css'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const w = landing(locale)
+const language = { en: 'en', zh: 'zh-CN', pt: 'pt-BR' }[locale]
+const media = (file: string) => url('media/' + file + '.webp')
+---
+<div class="showreel" data-ui>
+  <figure class="cinema" data-cinema>
+    <div class="film-frame">
+      <picture class="film-poster">
+        <source media="(max-width: 900px)" srcset={media('intro-compact')} />
+        <source media="(max-width: 1510px)" srcset={media('hero')} />
+        <img src={media('intro')} alt={w.hero.photo} width="1920" height="1080" fetchpriority="low" />
+      </picture>
+      <video playsinline hidden preload="none" aria-label={w.hero.film} data-film>
+        <source media="(max-width: 680px)" src={url('media/intro-small.mp4')} type="video/mp4" />
+        <source src={url('media/intro.mp4')} type="video/mp4" />
+        <track kind="captions" src={url('media/intro-' + locale + '.vtt')} srclang={language} label={w.hero.captions} default={locale !== 'en'} />
+      </video>
+      <video muted loop playsinline hidden preload="none" aria-hidden="true" data-preview={url('media/preview.mp4')}></video>
+      <button type="button" class="watch" data-watch hidden data-label={w.hero.audio + ', ' + w.hero.runtime} aria-haspopup="dialog" aria-label={w.hero.audio + ', ' + w.hero.runtime}>
+        <span class="play-mark"><Icon name="play" /><span class="watch-label">{w.hero.audio} <small>{w.hero.runtime}</small></span></span>
+      </button>
+      <noscript>
+        <a class="watch" href={url('media/intro.mp4')}>
+          <span class="play-mark"><Icon name="play" />{w.hero.audio}</span>
+        </a>
+      </noscript>
+      <button type="button" class="preview-play" hidden data-preview-play data-pause={w.hero.pausePreview}
+        data-resume={w.hero.playPreview} aria-label={w.hero.pausePreview}>
+        <Icon name="pause" /><Icon name="play" />
+      </button>
+    </div>
+    <figcaption class="film-controls" hidden>
+      <button type="button" class="motion" data-motion data-pause={w.hero.motion} data-resume={w.hero.resume}
+        data-replay={w.hero.replay} aria-label={w.hero.motion}>
+        <Icon name="pause" /><Icon name="play" /><Icon name="replay" />
+      </button>
+      <button type="button" class="listen" data-sound data-mute={w.hero.mute} data-unmute={w.hero.unmute} aria-label={w.hero.mute}>
+        <Icon name="muted" /><Icon name="audio" />
+      </button>
+      <label class="seek" hidden>
+        <span class="sr">{w.hero.seek}</span>
+        <input type="range" min="0" max="1" step="0.1" value="0" />
+        <span aria-hidden="true"><i></i></span>
+      </label>
+      <div>
+        <span data-time hidden></span>
+        <button type="button" hidden data-captions aria-label={w.hero.captions} aria-pressed="false" title={w.hero.captions}><Icon name="captions" /></button>
+        <button type="button" hidden data-expand aria-label={w.hero.expand} title={w.hero.expand}><Icon name="expand" /></button>
+      </div>
+    </figcaption>
+  </figure>
+</div>

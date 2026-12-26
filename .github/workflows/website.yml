@@ -6,12 +6,21 @@ on:
     paths:
       - "website/**"
       - "game/assets/art/landside-mark.png"
-      - "docs/ui-preview/assets/printer-camera.webp"
-      - "docs/ui-preview/assets/printer-portrait.webp"
+      - "game/assets/badges/*.svg"
+      - "game/assets/art/fonts/**"
+      - "game/assets/art/samples/addons/*.zip"
+      - "plugins/*/manifest.json"
       - ".github/workflows/website.yml"
       - "scripts/ui-runtime-export/**"
       - "scripts/ui_runtime_export.py"
       - "game/world/trial_navigation.gd"
+      - "game/world/people/**"
+      - "game/localization/l10n.gd"
+      - "game/features/objects/**"
+      - "game/ui/settings/window_preview.gd"
+      - "game/world/scenery/**"
+      - "game/world/light.gd"
+      - "game/assets/shaders/**"
       - "tests/website/**"
   workflow_dispatch:
 
@@ -82,15 +91,27 @@ jobs:
               -o "$notices/Godot-$file.txt"
           done
           cp game/assets/art/fonts/*-OFL.txt "$notices/"
+      - name: Export the coastal desktop
+        run: |
+          python3 website/scripts/export_coast.py \
+            --godot "$RUNNER_TEMP/puffin-godot" --templates "$RUNNER_TEMP/templates.tpz"
+      - name: Read the repository star count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if count=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.stargazers_count') && [[ "$count" =~ ^[0-9]+$ ]]; then
+            echo "PUBLIC_GITHUB_STARS=$count" >> "$GITHUB_ENV"
+          fi
       - name: Assemble the static site
         working-directory: website
         env:
           PUBLIC_PUFFIN_TRIALS: "1"
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
           PUBLIC_GITHUB_URL: ${{ vars.PUBLIC_GITHUB_URL }}
           PUBLIC_DISCORD_URL: ${{ vars.PUBLIC_DISCORD_URL }}
           PUBLIC_X_URL: ${{ vars.PUBLIC_X_URL }}
         run: npm run build
-      - name: Play the Web trial in Chromium
+      - name: Verify the coastal desktop and Web trial in Chromium
         run: python3 -m tests.website.trial_browser website/dist --screenshot "$RUNNER_TEMP/trial.png"
       - uses: actions/upload-artifact@v4
         if: always()

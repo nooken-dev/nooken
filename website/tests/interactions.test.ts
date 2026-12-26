@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { githubUrl, setupDrafts } from '../src/lib/drafts'
 import { setupCopy } from '../src/lib/clipboard'
-import { setupGallery } from '../src/lib/gallery'
+import { setupSlides } from '../src/scripts/slides'
 import { setupFilter } from '../src/lib/filter'
 
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -106,24 +106,31 @@ it('combines type filters with case-insensitive text search and empty state', ()
   expect(get('[data-kind=zip]').hidden).toBe(true)
 })
 
-it('changes slides with buttons and arrows, keeping selection and end states in sync', () => {
-  document.body.innerHTML = `<div class="controls"><button></button><button></button></div>
-    <div class="thumbs"><button data-pick></button><button data-pick></button></div>
-    <div data-track><figure></figure><figure></figure></div>`
-  const track = get('[data-track]')
-  Object.defineProperties(track, { clientWidth: { value: 300 }, scrollWidth: { value: 600 } })
-  track.scrollTo = vi.fn((opts: ScrollToOptions) => {
-    track.scrollLeft = opts.left!
-    track.dispatchEvent(new Event('scroll'))
-  }) as typeof track.scrollTo
-  setupGallery(document.body)
-  get('.controls button:last-child').click()
-  expect(track.scrollLeft).toBe(300)
-  expect(get<HTMLButtonElement>('.controls button:last-child').disabled).toBe(true)
-  track.dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowLeft' }))
-  expect(get('[data-pick]').getAttribute('aria-pressed')).toBe('true')
-  get('.thumbs button:last-child').click()
-  expect(track.scrollLeft).toBe(300)
+it('keeps plugin slides, keyboard navigation and captions in sync through wraparound', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  try {
+    document.body.innerHTML = `<div data-stage>
+      <figure data-slide data-caption="Desk"></figure>
+      <figure data-slide data-caption="Layout" hidden></figure>
+    </div>
+    <div data-dots hidden><button data-dot></button><button data-dot></button></div>
+    <button data-step="-1" hidden></button><button data-step="1" hidden></button>
+    <p data-slide-caption>Desk</p>`
+    setupSlides(document.body)
+    expect(get('[data-dots]').hidden).toBe(false)
+    get('[data-step="1"]').click()
+    expect(get('[data-slide-caption]').textContent).toBe('Layout')
+    expect(get('[data-dot]:last-child').getAttribute('aria-current')).toBe('true')
+    get('[data-stage]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    expect(get('[data-caption="Layout"]').hidden).toBe(true)
+    expect(get('[data-slide-caption]').textContent).toBe('Desk')
+    get('[data-step="-1"]').click()
+    expect(get('[data-caption="Desk"]').hidden).toBe(true)
+    get('[data-dot]').click()
+    expect(get('[data-dot]').getAttribute('aria-current')).toBe('true')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 it('copies code verbatim and selects it when clipboard permission is unavailable', async () => {

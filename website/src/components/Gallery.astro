@@ -1,0 +1,49 @@
+---
+import { href, url, type Locale } from '../lib/site'
+import { landing } from '../lib/landing'
+import Icon from './Icon.astro'
+import '../styles/gallery.css'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const { features } = landing(locale)
+---
+<section class="gallery frame" id="plugins" aria-labelledby="gallery-title">
+  <h2 id="gallery-title" data-enter>{features.title}</h2>
+  <div class="album" data-gallery>
+    {features.rows.map((row, index) => (
+      <article>
+        <h3 id={'topic-' + index}>
+          <span>{row.title}</span>
+          <button type="button" hidden data-topic aria-expanded={index === 0} aria-disabled={index === 0}
+            aria-controls={'album-' + index}>{row.title}<Icon name="right" /></button>
+        </h3>
+        <div class="entry" role="region" id={'album-' + index} aria-labelledby={'topic-' + index}>
+          <div class="explanation">
+            <p>{row.text}</p>
+            <a class="link" href={href(locale, row.route)}>{row.link}<Icon name="right" /></a>
+          </div>
+          <figure class="views" aria-label={row.title}>
+            <div class="photos">
+              {row.views.map((view, j) => (
+                <img loading="lazy" width="1920" height="1080" hidden={j > 0}
+                  alt={view.alt} src={url('media/' + view.image + '.webp')} />
+              ))}
+              <button type="button" class="enlarge" hidden aria-haspopup="dialog"
+                aria-label={features.enlarge + ' · ' + row.title}>
+                <Icon name="expand" />
+              </button>
+            </div>
+            <figcaption hidden>
+              <button type="button" class="sequence" aria-label={features.previous}><Icon name="left" /></button>
+              <div class="captions" role="group" aria-label={row.title}>
+                {row.views.map((view, j) => <button type="button" aria-pressed={j === 0}>{view.name}</button>)}
+              </div>
+              <button type="button" class="sequence" aria-label={features.next}><Icon name="right" /></button>
+            </figcaption>
+          </figure>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

@@ -6,7 +6,7 @@ import { pluginCommand, zipInstructions } from './commands'
 import { strFromU8, unzipSync } from 'fflate'
 import { archive, sampleIds, type Sample } from './samples'
 
-export const pluginIds = ['office', ...sampleIds, 'hermes', 'christmas', 'snapmaker', 'tailscale'] as const
+export const pluginIds = ['office', ...sampleIds, 'hermes', 'christmas', 'tailscale'] as const
 export type PluginId = typeof pluginIds[number]
 export const kinds = ['source', 'zip'] as const
 export type Kind = typeof kinds[number]
@@ -52,9 +52,9 @@ export function marketText(locale: Locale) {
     type: t('Package type', '包类型', 'Tipo de pacote'),
     submit: t('Submit a plugin', '提交插件', 'Enviar um plugin'),
     demo: t('Local demo', '本地演示', 'Demonstração local'),
-    explanation: t('Sign in with a nickname to try submissions. Your drafts appear in the catalog for this demo sign-in and stay in this browser.', '使用昵称体验提交流程。登录此演示账号后，草稿会出现在目录中，数据仅保存在当前浏览器。', 'Entre com um apelido para testar o envio. Seus rascunhos aparecem no catálogo durante a sessão de demonstração e ficam neste navegador.'),
-    nickname: t('Nickname', '昵称', 'Apelido'),
-    signIn: t('Demo sign-in', '模拟登录', 'Entrar na demonstração'),
+    explanation: t('Publishing is a preview. Enter any GitHub username to sign in; GitHub is not contacted. Link your open-source repository and your listing appears in this catalog, saved only in this browser.', '发布功能目前为预览。输入任意 GitHub 用户名即可登录，不会连接 GitHub。填写开源仓库链接后，插件会出现在目录中，仅保存在当前浏览器。', 'A publicação é uma prévia. Digite qualquer usuário do GitHub para entrar; o GitHub não é contatado. Informe o repositório de código aberto e o plugin aparece no catálogo, salvo apenas neste navegador.'),
+    nickname: t('GitHub username', 'GitHub 用户名', 'Usuário do GitHub'),
+    signIn: t('Continue with GitHub (demo)', '使用 GitHub 继续（演示）', 'Continuar com GitHub (demo)'),
     signOut: t('Sign out', '退出', 'Sair'),
     name: t('Plugin name', '插件名称', 'Nome do plugin'),
     url: t('GitHub repository URL', 'GitHub 仓库网址', 'URL do repositório GitHub'),
@@ -63,7 +63,7 @@ export function marketText(locale: Locale) {
     save: t('Save local draft', '保存本地草稿', 'Salvar rascunho local'),
     list: t('My drafts', '我的草稿', 'Meus rascunhos'),
     remove: t('Delete draft', '删除草稿', 'Excluir rascunho'),
-    noDrafts: t('No drafts for this nickname yet.', '此昵称下还没有草稿。', 'Ainda não há rascunhos com este apelido.'),
+    noDrafts: t('No drafts for this account yet.', '此账号下还没有草稿。', 'Ainda não há rascunhos nesta conta.'),
     saved: t('Draft saved on this device.', '草稿已保存在本机。', 'Rascunho salvo neste dispositivo.'),
     deleted: t('Draft deleted.', '草稿已删除。', 'Rascunho excluído.'),
     invalid: t('Enter a valid GitHub repository URL.', '请输入有效的 GitHub 仓库网址。', 'Insira uma URL válida de repositório GitHub.'),
@@ -124,13 +124,6 @@ export function plugin(id: PluginId, locale: Locale) {
         '打开建造菜单中的圣诞节分类。从村庄广场开始，布置高山木屋，或在户外摆放烟花。',
         'Abra Natal no construtor. Comece pela praça da vila, decore o chalé ou coloque fogos de artifício ao ar livre.'),
       [photo('christmas', t('Builder miniatures for winter homes, decorations and layouts.', '建造菜单中的冬季住宅、装饰与布局缩略图。', 'Miniaturas de casas, enfeites e conjuntos de inverno.'))],
-    ],
-    snapmaker: [
-      t('Check printer status and preview meshes and toolpaths.', '查看打印机状态，预览网格和刀具路径。', 'Veja o estado da impressora e visualize malhas e trajetórias.'),
-      t('Pair a Moonraker printer to show its status on the island. Open STL, OBJ or 3MF files and inspect deposited filament in G-code.',
-        '配对 Moonraker 打印机可在岛上查看状态。打开 STL、OBJ 或 3MF，并检查 G-code 中的挤出轨迹。',
-        'Conecte uma impressora Moonraker para ver o estado na ilha. Abra arquivos STL, OBJ ou 3MF e examine o filamento depositado no G-code.'),
-      [photo('printer-portrait', t('The in-game printer model.', '游戏中的打印机模型。', 'Modelo da impressora no jogo.')), photo('printer-camera', t('Preview of the print bed in the island guide.', '小岛指南中的打印平台预览。', 'Prévia da mesa de impressão no guia da ilha.'))],
     ],
     tailscale: [
       t('Wear a pendant with controls for your local tailnet.', '戴上挂件，管理本机的 tailnet。', 'Use um pingente para controlar sua tailnet local.'),

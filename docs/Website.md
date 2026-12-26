@@ -2,7 +2,7 @@
 
 For the local Astro build, environment variables and preview commands, follow the [website setup](../website/README.md).
 
-The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same nickname. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
+The marketplace sign-in and submissions live in this browser’s local storage. Submitting a draft adds a GitHub-linked preview to the catalog while signed in with the same demo GitHub username. The demo sign-in never contacts GitHub. The GitHub source link, license, and release ZIP belong to the publisher. The installer validates the package inside the running Linux game and leaves permission review in Settings.
 
 ## Build the three trials
 
@@ -16,11 +16,16 @@ python3 scripts/ui_runtime_export.py \
   --native-bridge platform/linux/bridge/target/release/libgameos_bridge.so \
   --out target/website-trials \
   --trial-site website/public/trial
+python3 website/scripts/export_coast.py \
+  --godot /path/to/godot \
+  --templates /path/to/Godot_v4.8-stable_export_templates.tpz
 cd website
 PUBLIC_PUFFIN_TRIALS=1 npm run build
 ```
 
-Both output paths must be new. The exporter stages the selected committed game and a disposable island, tests the game controls, then packages the three trials. It records the source revision and the file sizes and digests in `trial/build.json`. The website enables the trial links at build time. A website built without the game assets links to the installation guides instead.
+The trial exporter needs new output and staging directories. It stages the selected committed game and a disposable island, tests the game controls, then packages the three trials. It records the source revision and the file sizes and digests in `trial/build.json`. The website enables the trial links at build time. A website built without the game assets links to the installation guides instead.
+
+Export the [coastal desktop](../website/README.md#live-coast) after the trials to let it reuse the Web trial engine. Keep `coast/` and `trial/web/` in the same deployment. Without a coastal export the desktop uses matching stills.
 
 | Trial | Output | Requirements |
 | --- | --- | --- |
@@ -32,6 +37,6 @@ The trials open the same sample island. Walk with WASD or the arrow keys, click 
 
 ## Cloud build and verification
 
-The [Landside website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `landside-site` artifact from a passing run to preview or deploy it. Repository access is required.
+The [Landside website workflow](https://github.com/milewski/puffin-bay/actions/workflows/website.yml) builds the complete static site with the trial downloads and their notices. It checks Astro and Vitest, exercises a vertical swipe, tests returning to a moved window from the live coast, opens the Web trial in Chromium, and boots the EXE and Mac app on their native systems. Download the `landside-site` artifact from a passing run to preview or deploy it. Repository access is required.
 
 Serve the extracted artifact as one directory. Keep the `trial/` paths intact. The threadless Web build uses ordinary static hosting with `application/wasm` for the engine binary. The workflow supplies Godot and font notices in `trial/notices/`. For local browser verification, run `python3 -m tests.website.trial_browser website/dist` from the repository root with Chromium, Chrome or Edge installed.

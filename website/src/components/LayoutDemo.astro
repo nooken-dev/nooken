@@ -1,0 +1,99 @@
+---
+import { existsSync } from 'node:fs'
+import AppWindow from './AppWindow.astro'
+import { frames, modes } from '../lib/layouts'
+import { landing } from '../lib/landing'
+import { labels, url, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
+import '../styles/workspace.css'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const w = landing(locale).demo
+const player = existsSync('public/coast/worker.js') ? url('coast/worker.js') : undefined
+// Use the horizontal camera when a phone turns sideways.
+const portrait = '(max-width: 760px) and (max-aspect-ratio: 3/4), (max-width: 420px)'
+const paneStyle = ([x, y, width, height]: number[]) =>
+  'left:' + x + '%;top:' + y + '%;width:' + width + '%;height:' + height + '%'
+---
+<section class="desktop" id="tour" aria-labelledby="desktop-title">
+  <header class="desk-head frame" data-rise>
+    <h2 id="desktop-title">{w.title}</h2>
+    <p>{w.lead}</p>
+  </header>
+  <div class="layouts" id="layouts" data-frames={JSON.stringify(frames)} data-phase="desk">
+    <span id="window-keys" class="sr">{w.keys}</span>
+    <div class="desk-strip frame" data-interactive hidden>
+      <div class="modes" role="group" aria-label={labels(locale).layouts}>
+        {modes.map((mode, i) => (
+          <button type="button" data-mode={mode} aria-pressed={i === 0} aria-controls="window-preview">
+            <svg aria-hidden="true" viewBox="0 0 100 80" width="28" height="22">
+              {frames[mode].at(-1)!.map(([x, y, width, height]) => (
+                <rect x={x + 5} y={y * .8 + 5} width={width - 10} height={height * .8 - 10} rx="3" />
+              ))}
+            </svg>
+            {mode[0].toUpperCase() + mode.slice(1)}
+          </button>
+        ))}
+      </div>
+      <button type="button" class="btn accent" data-task data-start={w.task} data-back={w.returning}
+        data-read={w.read} data-again={w.again} data-island={w.island} aria-controls="window-preview">
+        <Icon name="agent" /><span>{w.task}</span>
+      </button>
+    </div>
+    <figure id="window-preview" class="monitor" data-ui aria-label={w.panel}>
+      <div class="bay">
+        {['desk', 'shore', 'panda'].map((name, i) => (
+          <picture data-still={name} hidden={i !== 0}>
+            <source media={portrait} srcset={url('media/coast-' + name + '-compact.webp')} />
+            <img alt="" loading="lazy" width="1920" height="960" src={url('media/coast-' + name + '.webp')} />
+          </picture>
+        ))}
+        <video data-walk hidden playsinline muted preload="none" aria-hidden="true">
+          <source media={portrait} src={url('media/coast-walk-compact.mp4')} type="video/mp4" />
+          <source src={url('media/coast-walk.mp4')} type="video/mp4" />
+        </video>
+        {player && <canvas data-player={player} aria-hidden="true" hidden></canvas>}
+        <div data-orbit role="slider" tabindex="0" aria-label={w.explore} aria-valuemin="-22" aria-valuemax="22" aria-valuenow="0" hidden></div>
+        <button type="button" class="agent-result" data-result hidden>
+          <Icon name="check" />{w.ready}<Icon name="right" />
+        </button>
+      </div>
+      <div class="room">
+        {frames.dwindle.at(-1)!.map((pane, i) => (
+          <div class="pane" style={paneStyle(pane)}>
+            <AppWindow {locale} index={i} title={w.apps[i]} />
+            <button type="button" class="pane-control" disabled aria-label={w.apps[i]}
+              aria-describedby="window-keys" aria-pressed={i === 0}>
+              <span data-move-grip aria-hidden="true"></span>
+              {['n', 'e', 's', 'w', 'nw', 'ne', 'se', 'sw'].map(edge => (
+                <span data-edge={edge} hidden aria-hidden="true"></span>
+              ))}
+            </button>
+          </div>
+        ))}
+      </div>
+    </figure>
+    <div class="desk-foot frame" data-interactive hidden>
+      <div aria-live="polite" aria-atomic="true">
+        <p data-help>
+          <span class="mouse-help">{w.help}</span>
+          <span class="touch-help">{w.touch}</span>
+        </p>
+        {modes.map(mode => <p data-description={mode} hidden>{w.modes[mode]}</p>)}
+        <p data-running hidden>{w.wait}</p>
+        <p data-done hidden>{w.agent}</p>
+        <p data-returned hidden><Icon name="check" />{w.ready}</p>
+      </div>
+      <button type="button" class="link" data-replay data-reset={w.reset}><Icon name="replay" /><span>{w.replay}</span></button>
+      <span hidden data-camera-tip><Icon name="rotate" />{w.drag}</span>
+      <button type="button" class="link" hidden data-recenter><Icon name="rotate" />{w.recenter}</button>
+      <button type="button" class="link" hidden data-pause data-stop={w.stop} data-resume={w.resume} aria-label={w.stop}>
+        <Icon name="pause" /><Icon name="play" />
+      </button>
+    </div>
+    <noscript>
+      <p class="frame">{w.fallback} {modes.map(mode => mode[0].toUpperCase() + mode.slice(1)).join(', ')}.</p>
+    </noscript>
+  </div>
+</section>

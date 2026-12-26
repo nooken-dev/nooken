@@ -9,5 +9,9 @@ export default defineConfig({
   output: 'static',
   base: base ? `/${base}/` : '/',
   trailingSlash: 'always',
-  vite: { plugins: [tailwindcss()] },
+  devToolbar: { enabled: false },
+  vite: {
+    plugins: [tailwindcss()],
+    server: { fs: { allow: ['.', '../game/assets/art/landside-mark.png', '../game/assets/badges', '../game/ui/settings/window_preview.gd'] } },
+  },
 })

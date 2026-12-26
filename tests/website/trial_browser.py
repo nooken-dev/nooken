@@ -1,4 +1,4 @@
-"""Boot the built Web trial in Chromium and exercise its real F8 shortcut."""
+"""Exercise the coastal desktop and the Web trial in Chromium, then exercise F8."""
 
 import argparse
 from functools import partial
@@ -27,6 +27,116 @@ def wait_for_document(page, path):
                 raise
         sleep(.05)
     raise RuntimeError(f"The browser did not finish opening {path}.")
+
+
+def verify_coast(page):
+    """Exercise the desk handoff and require a live frame from the Web export."""
+    page.call("Emulation.setEmulatedMedia", features=[
+        {"name": "prefers-reduced-motion", "value": "no-preference"},
+    ])
+    result = page.evaluate("""(async () => {
+      const root = document.getElementById('layouts');
+      const canvas = root?.querySelector('canvas[data-player]');
+      if (!canvas) return 'Missing coastal export';
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      root.scrollIntoView({behavior:'instant', block:'center'});
+      root.querySelector('[data-mode=floating]').click();
+      const pane = root.querySelector('.pane');
+      pane.querySelector('button').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}));
+      await wait(600);
+      const atDesk = pane.style.left;
+      const run = root.querySelector('[data-task]');
+      const pause = root.querySelector('[data-pause]');
+      const notice = root.querySelector('[data-result]');
+      run.click();
+      pause.click();
+      if (!pause.hasAttribute('data-paused') || !root.querySelector('.room').inert)
+        return 'Could not pause the task outside';
+      pause.click();
+      const deadline = performance.now() + 90000;
+      while (notice.hidden || canvas.hidden || !canvas.hasAttribute('data-ready')) {
+        if (performance.now() > deadline)
+          return 'The coastal desktop did not start: ' + globalThis.trialConsole.join(' ');
+        await wait(100);
+      }
+      const orbit = root.querySelector('[data-orbit]');
+      if (orbit.hidden || !canvas.width || !canvas.height) return 'Missing live coastal view';
+      // Software rendering in CI may take multiple seconds to present a
+      // frame. Verify the projected 3D anchor as well as the DOM control.
+      const monitor = root.querySelector('.monitor');
+      const anchor = () => parseFloat(monitor.style.getPropertyValue('--panda-x'));
+      const firstFrame = performance.now() + 15000;
+      while (!Number.isFinite(anchor())) {
+        if (performance.now() > firstFrame) return 'Missing live camera anchor';
+        await wait(80);
+      }
+      const before = anchor();
+      orbit.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}));
+      const moved = performance.now() + 15000;
+      while (Number(orbit.getAttribute('aria-valuenow')) < 1 || !(Math.abs(anchor() - before) > .1)) {
+        if (performance.now() > moved) return 'The island camera did not move';
+        await wait(80);
+      }
+      notice.click();
+      if (root.dataset.phase !== 'returned' || root.querySelector('.room').inert ||
+          pane.style.left !== atDesk || root.dataset.layout !== 'floating' ||
+          root.querySelector('[data-returned]').hidden) return 'The notification lost the desk';
+      return 'ready';
+    })()""")
+    if result != "ready":
+        raise RuntimeError(result)
+
+
+def verify_touch_scroll(page, desktop_viewport):
+    width, height = 390, 844
+    page.call("Emulation.setDeviceMetricsOverride", width=width, height=height,
+              deviceScaleFactor=1, mobile=True)
+    page.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=1)
+    try:
+        initial = page.evaluate("""new Promise(resolve => {
+          const monitor = document.querySelector('#layouts .monitor');
+          const deadline = performance.now() + 6000;
+          function check() {
+            if (monitor && !monitor.querySelector('.pane-control').disabled) {
+              const menu = document.querySelector('.menu');
+              menu.open = true;
+              const bounds = menu.querySelector('nav').getBoundingClientRect();
+              menu.open = false;
+              if (Math.abs(bounds.left) > 1 || Math.abs(bounds.right - innerWidth) > 1) {
+                return resolve('menu');
+              }
+              monitor.scrollIntoView({block:'center', behavior:'instant'});
+              return requestAnimationFrame(() => resolve(scrollY));
+            }
+            if (performance.now() > deadline) return resolve(null);
+            requestAnimationFrame(check);
+          }
+          check();
+        })""")
+        if initial == "menu":
+            raise RuntimeError("The mobile menu does not span the page.")
+        if initial is None:
+            raise RuntimeError("The mobile desktop did not initialize.")
+        point = {"x": 112, "y": 426}
+        page.call("Input.dispatchTouchEvent", type="touchStart", touchPoints=[point])
+        for step in range(1, 11):
+            point = {"x": 112 - step, "y": 426 - step * 24}
+            page.call("Input.dispatchTouchEvent", type="touchMove", touchPoints=[point])
+        page.call("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        scroll = page.evaluate(f"""new Promise(resolve => {{
+          const deadline = performance.now() + 1600;
+          function check() {{
+            if (scrollY > {initial} + 110 || performance.now() > deadline) return resolve(scrollY);
+            requestAnimationFrame(check);
+          }}
+          check();
+        }})""")
+        if scroll < initial + 110:
+            raise RuntimeError(f"A vertical swipe over the desktop moved the page only {scroll - initial:.0f}px.")
+    finally:
+        page.call("Emulation.setTouchEmulationEnabled", enabled=False)
+        page.call("Emulation.setDeviceMetricsOverride", width=desktop_viewport[0], height=desktop_viewport[1],
+                  deviceScaleFactor=1, mobile=False)
 
 
 def verify(site, executable, screenshot):
@@ -74,11 +184,30 @@ def verify(site, executable, screenshot):
                     {"url":"/play/","download":False},
                 ]
                 if links != expected:
-                    raise RuntimeError(f"Unexpected links in Try it first: {links}")
+                    raise RuntimeError(f"Unexpected trial links: {links}")
+                verify_touch_scroll(page, viewport)
+                verify_coast(page)
                 navigation = page.call("Page.navigate", url=f"{base}/play/")
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the Web trial: {error}")
                 wait_for_document(page, "/play/")
+                started = page.evaluate("""new Promise(resolve => {
+                  const deadline = performance.now() + 6000;
+                  const frame = document.getElementById('trial-game');
+                  const start = document.querySelector('[data-start-trial]');
+                  if (!frame?.hidden || frame.hasAttribute('src') || !start) return resolve(false);
+                  function check() {
+                    if (start.hasAttribute('data-ready')) {
+                      start.click();
+                      return resolve(!frame.hidden && frame.hasAttribute('src'));
+                    }
+                    if (performance.now() > deadline) return resolve(false);
+                    requestAnimationFrame(check);
+                  }
+                  check();
+                })""")
+                if not started:
+                    raise RuntimeError("The Web trial did not wait for the visitor to start it.")
                 startup = page.evaluate("""new Promise(resolve => {
                   const deadline = performance.now() + 210000;
                   let positioned = false;
@@ -140,7 +269,7 @@ def main():
     if not args.browser:
         parser.error("Install Chrome, Chromium or Edge or pass --browser.")
     verify(args.site.resolve(), args.browser, args.screenshot)
-    print("Web trial booted the island and showed the Linux notice after F8.")
+    print("Touch scrolling and the live coastal desktop passed. The Web trial showed the Linux notice after F8.")
 
 
 if __name__ == "__main__":

@@ -18,10 +18,14 @@ export function setupFilter(root: HTMLElement) {
     }
     empty.hidden = items.some(item => !item.hidden)
   }
-  for (const button of filters) button.addEventListener('click', () => {
-    selected = button.dataset.filter!
-    refresh()
-  })
+  for (const button of filters) {
+    button.disabled = false
+    button.addEventListener('click', () => {
+      selected = button.dataset.filter!
+      refresh()
+    })
+  }
+  input.disabled = false
   input.addEventListener('input', refresh)
   root.querySelector<HTMLElement>('[data-submit]')!.hidden = false
   controls.hidden = false
