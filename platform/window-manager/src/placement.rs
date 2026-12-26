@@ -8,6 +8,7 @@ use godot::builtin::{Basis, EulerOrder, RealConv, Rect2, Transform3D, Vector2, V
 use super::workspaces::Page;
 
 mod bindings;
+mod host;
 mod session;
 
 pub(super) use bindings::instance;

@@ -60,8 +60,11 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 3f205580ffed8cf79a2ae6532041c5e8be0e62326919d7f40ce72340c88b8acd ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-focus.patch"
 fi
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 2c69f850cbe4f8902d578e89f55d888126d77cfa0a716cf16cd27299353e53ff ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-retarget.patch"
+fi
 sha256sum -c - <<CHECKS
-2c69f850cbe4f8902d578e89f55d888126d77cfa0a716cf16cd27299353e53ff  $thread
+286fb45371a91ad8486097a2f8c5f5c39ee309a3b92d0328599bf1d437e7ab25  $thread
 d69287c6fbd6ab3b9a205f6acccdf4fee3cf3e3d1475c65da738734afd6ae77e  $thread_header
 8cc932d908d01acef8ba52b98cbedf26a2c4ddd65677428badbbff31a13b9869  $display
 94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4  $wayland_build
@@ -92,4 +95,5 @@ touch "$root/godot-4.8.cursor-fd-fixed"
 touch "$root/godot-4.8.wayland-displays"
 touch "$root/godot-4.8.wayland-companions"
 touch "$root/godot-4.8.wayland-focus"
+touch "$root/godot-4.8.wayland-retarget"
 echo "Ready for the next Landside launch at $root/godot-4.8"

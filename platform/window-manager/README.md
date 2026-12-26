@@ -16,6 +16,7 @@ The same Rust crate runs inside the [Linux bridge](../linux/bridge/), [native Wi
 | Desktop commands and focus, drag and button ownership | [commands](src/commands.rs), [input](src/input.rs), [capture](src/input/capture.rs) |
 | Frame geometry, grabs, input coordinates and chrome | [interaction](src/interaction.rs) |
 | Window and column motion | [motion](src/motion.rs) |
+| Host window placement, monitor fallback and Wayland fullscreen requests | [host placement](src/placement/host.rs), [Wayland state](src/placement/host/wayland.rs) |
 | Real outputs, companion windows and presentation | [companion](src/companion.rs), [direct](src/direct.rs), [Sway output service](../linux/desktop/outputs/) |
 | In-world layout, headset interactions and monitor input | [spatial layout](src/spatial_layout.rs), [spatial gestures](src/spatial_gesture.rs), [surface](src/surface.rs) |
 | Framing, camera moves and the transition to a flat panel | [camera](src/surface/camera.rs), [panel](src/surface/panel.rs) |
@@ -27,6 +28,7 @@ A slot is valid only inside its live session. The window token distinguishes two
 * Read the work area and the current preferences as one layout input. Apply gaps and round the physical edges before issuing client sizes. Avoid reconfiguring a client on every animation sample.
 * Configure the client for its destination. Animate its displayed rectangle on the presentation clock. An interrupted move starts at the last displayed position and keeps the part of its velocity that is safe in the new direction. A grabbed window follows the pointer immediately.
 * While a resizable Wayland client prepares its tile, draw the current buffer into the agreed destination and map input through the same rectangle. A late fullscreen buffer cannot undo a more recent restore. Fit the native image when an app imposes size limits or the request expires.
+* Retain neighboring tiles and the island behind an expanding window until its last frame. Suppress input on those background tiles. A reversal releases their input immediately and restores normal layout.
 * Keep the physical monitor transform for placement and pointing. A foreground copy can move toward the eye without changing its projected image. The visor panel keeps homogeneous coordinates through clipping, drawing and hit testing. Pressing a client button pauses the visible target until release.
 * Read settings through the game's configuration loader. Reduce motion, Instant and a zero duration apply before starting a move.
 

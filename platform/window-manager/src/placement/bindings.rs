@@ -9,7 +9,7 @@ use godot::prelude::{GodotClass, godot_api};
 use super::{Floating, Frame, Pose, snap};
 
 /// JSON returns both integers and floating-point numbers depending on the loader.
-fn number(value: &Variant) -> Option<f64> {
+pub(super) fn number(value: &Variant) -> Option<f64> {
     if !matches!(value.get_type(), VariantType::INT | VariantType::FLOAT) {
         return None;
     }

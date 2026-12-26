@@ -50,9 +50,12 @@ unset PUFFIN_CURSOR_FD_FIXED
 if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
   export PUFFIN_CURSOR_FD_FIXED=1
 fi
-unset PUFFIN_WAYLAND_DISPLAYS
+unset PUFFIN_WAYLAND_DISPLAYS PUFFIN_WAYLAND_RETARGET
 if [[ -f "$godot.wayland-displays" && ! "$godot" -nt "$godot.wayland-displays" ]]; then
   export PUFFIN_WAYLAND_DISPLAYS=1
+  if [[ -f "$godot.wayland-retarget" && ! "$godot" -nt "$godot.wayland-retarget" ]]; then
+    export PUFFIN_WAYLAND_RETARGET=1
+  fi
 fi
 profile="${PUFFIN_PROFILE:-release}"
 case "$profile" in
