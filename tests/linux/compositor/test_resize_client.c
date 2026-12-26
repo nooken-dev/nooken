@@ -58,6 +58,15 @@ static void configure_size(void *data, struct xdg_toplevel *toplevel,
     client->height = height;
 }
 
+static void frame_done(void *data, struct wl_callback *callback, uint32_t time) {
+    (void)time;
+    struct fixture *client = data;
+    wl_callback_destroy(callback);
+    client->repaint = true;
+}
+
+static const struct wl_callback_listener frame_listener = {.done = frame_done};
+
 static void configure_surface(void *data, struct xdg_surface *surface, uint32_t serial) {
     struct fixture *client = data;
     xdg_surface_ack_configure(surface, serial);
@@ -70,9 +79,11 @@ static void configure_surface(void *data, struct xdg_surface *surface, uint32_t 
         paint(client);
         return;
     }
-    // Commit the acknowledged geometry on the existing buffer, like Chromium.
+    // Chromium can commit new geometry on the old buffer and wait for the
+    // next frame callback before allocating the replacement.
+    struct wl_callback *frame = wl_surface_frame(client->surface);
+    if (!frame || wl_callback_add_listener(frame, &frame_listener, client) < 0) abort();
     wl_surface_commit(client->surface);
-    client->repaint = true;
 }
 
 static void global(void *data, struct wl_registry *registry, uint32_t name,

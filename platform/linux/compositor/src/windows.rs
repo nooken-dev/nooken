@@ -76,6 +76,17 @@ enum Progress {
     Failed,
 }
 
+/// Work to perform on the next eligible display tick.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FrameRequest {
+    /// No surface has committed since the last tick.
+    Idle,
+    /// Advance clients waiting for a callback without publishing mismatched pixels.
+    CallbacksOnly,
+    /// Composite the current layers before advancing their clients.
+    Repaint,
+}
+
 /// One independently paced scene. Children are stored back-to-front.
 pub(super) struct View {
     /// Stable toplevel association for modal placement.
@@ -91,7 +102,7 @@ pub(super) struct View {
     /// Direct presentation keeps the last image alive until the outer display releases it.
     pub(super) presenter: crate::presenter::Presenter,
     /// Coalesces all updates between two output ticks.
-    pub(super) dirty: bool,
+    pub(super) pending: FrameRequest,
     /// Per-view frame pacing, independent of the other applications on the seat.
     pub(super) clock: FrameClock,
     /// Last host visibility decision.
@@ -126,7 +137,7 @@ impl View {
             layers: Vec::new(),
             frames: Frames::new(order),
             presenter: crate::presenter::Presenter::default(),
-            dirty: false,
+            pending: FrameRequest::Idle,
             clock: FrameClock::default(),
             visibility: Visibility::Covered,
             typing: KeyDeadline::default(),
@@ -192,11 +203,14 @@ impl View {
     fn layout(&mut self) {
         let Some(main) = self.main() else {
             self.frames.clear();
-            self.dirty = false;
+            self.pending = FrameRequest::Idle;
             return;
         };
         let geometry = main.geometry();
         if self.frames.current().is_some() && properties::awaiting_buffer(main, self.requested) {
+            // Chromium may wait for wl_surface.frame before submitting the
+            // replacement buffer. Holding the callback here deadlocks resize.
+            self.pending = FrameRequest::CallbacksOnly;
             return;
         }
         let Some(actual) = Dimensions::from_logical(geometry.size) else {
@@ -222,7 +236,7 @@ impl View {
             let top = ((size.h - geometry.size.h) / 2).max(0);
             layer.origin = (left.saturating_sub(geometry.loc.x), top.saturating_sub(geometry.loc.y)).into();
         }
-        self.dirty = true;
+        self.pending = FrameRequest::Repaint;
     }
 
     /// Remove a layer, invalidating any pending action against a retired primary.
@@ -466,7 +480,7 @@ impl Views {
         if let Some(identifier) = self.owner(surface)
             && let Some(view) = self.get_mut(identifier)
         {
-            view.dirty = true;
+            view.layout();
         }
     }
 

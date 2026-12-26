@@ -128,7 +128,8 @@ def bind(path):
     u64 = c.c_ulonglong
     for name, result, types in [
         ("create", args, (i, i)), ("destroy", None, (args,)),
-        ("poll", i, (args,)), ("take_minimize", i, (args,)), ("title", c.c_char_p, (args,)),
+        ("poll", i, (args,)), ("poll_covered", i, (args,)),
+        ("take_minimize", i, (args,)), ("title", c.c_char_p, (args,)),
         ("socket", c.c_char_p, (args,)), ("frame", args, (args, pi, pi, c.POINTER(u64))),
         ("focus", None, (args, i)), ("key", None, (args, i, i)),
         ("button", None, (args, i, i)), ("motion", None, (args, f, f)),
@@ -158,16 +159,19 @@ def resize_geometry(path, fixture):
         env.pop("WAYLAND_SOCKET", None)
         proc = subprocess.Popen([fixture.resolve()], env=env)
 
-        def wait_frame(expected, previous=None):
+        def wait_frame(expected, previous=None, poll=lib.pb_poll):
+            previous_serial = serial.value
             deadline = time.monotonic() + 3
             while time.monotonic() < deadline:
-                assert proc.poll() is None and lib.pb_poll(display) >= 0
+                assert proc.poll() is None and poll(display) >= 0
                 pixels = lib.pb_frame(display, *refs)
                 if not pixels:
                     time.sleep(.001)
                     continue
                 size = w.value, h.value
                 assert size == expected or size == previous, ("intermediate resize output", size)
+                if size == previous:
+                    assert serial.value == previous_serial, "Published stale pixels during resize"
                 if size == expected:
                     last = pixels + (w.value * h.value - 1) * 4
                     if (c.string_at(pixels, 4), c.string_at(last, 4)) == expected_colors:
@@ -179,16 +183,16 @@ def resize_geometry(path, fixture):
             wait_frame(first)
             # Growing one axis while shrinking the other lets the geometry
             # commit temporarily clamp to dimensions the app never painted.
-            for _ in range(3):
+            for poll in (lib.pb_poll, lib.pb_poll_covered, lib.pb_poll):
                 lib.pb_resize(display, *target)
-                wait_frame(target, first)
+                wait_frame(target, first, poll)
                 lib.pb_resize(display, *first)
-                wait_frame(first, target)
+                wait_frame(first, target, poll)
         finally:
             proc.terminate()
             proc.wait(timeout=3)
             lib.pb_destroy(display)
-    print("PASS native resize retains the previous output until matching pixels arrive")
+    print("PASS native resize delivers callbacks while retaining the previous output until matching pixels arrive")
 
 
 def main():

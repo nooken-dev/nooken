@@ -162,7 +162,10 @@ Each [view clock](src/clock.rs) advances from its previous deadline
 with 0.5 ms of jitter tolerance. Paint time counts toward the current
 period. Missed ticks after a long pause are discarded. Only dirty
 surfaces are scheduled, including commits that request a frame callback
-without changing any pixels.
+without changing any pixels. An app can acknowledge a resize on its old
+buffer and wait for a callback to submit the replacement. The next tick
+releases that callback while retaining the last complete image and serial.
+`make check-resize` exercises this handshake on visible and covered windows.
 
 For each tick, pass a JSON array of fully covered screen IDs to the Linux
 bridge's `pump` command, using slot argument zero. Skip `desktop_frame(id)`

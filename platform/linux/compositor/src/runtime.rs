@@ -20,7 +20,7 @@ use crate::{
     clock::{Refresh, Visibility},
     frame::{Dimensions, PixelOrder},
     shell::{Guest, Shell},
-    windows::{PRIMARY, View, ViewId},
+    windows::{FrameRequest, PRIMARY, View, ViewId},
 };
 
 /// The filesystem socket and any compatibility authority live in a private 0700 directory.
@@ -115,7 +115,7 @@ impl Runtime {
         let Some(deadline) = view.typing.take(Instant::now(), focused && visibility == Visibility::Visible) else {
             return Ok(false);
         };
-        if view.dirty {
+        if view.pending != FrameRequest::Idle {
             return Ok(true);
         }
         self.flush();
@@ -182,24 +182,26 @@ impl Runtime {
         {
             return Ok(view.status());
         }
-        if !view.failed() && view.dirty && view.main().is_some() && (typing || view.clock.due(now, visibility)) {
-            #[cfg(feature = "gpu")]
-            if let Some(renderer) = &mut self.shell.graphics.renderer
-                && crate::frame::accelerated::needs_gpu(&view.layers)
-            {
-                view.frames.paint_accelerated(renderer, view.canvas, &view.layers)?;
-            } else {
+        if !view.failed() && view.pending != FrameRequest::Idle && view.main().is_some() && (typing || view.clock.due(now, visibility)) {
+            if view.pending == FrameRequest::Repaint {
+                #[cfg(feature = "gpu")]
+                if let Some(renderer) = &mut self.shell.graphics.renderer
+                    && crate::frame::accelerated::needs_gpu(&view.layers)
+                {
+                    view.frames.paint_accelerated(renderer, view.canvas, &view.layers)?;
+                } else {
+                    view.frames.paint(&mut self.renderer, view.canvas, &view.layers)?;
+                }
+                #[cfg(not(feature = "gpu"))]
                 view.frames.paint(&mut self.renderer, view.canvas, &view.layers)?;
             }
-            #[cfg(not(feature = "gpu"))]
-            view.frames.paint(&mut self.renderer, view.canvas, &view.layers)?;
             for layer in &view.layers {
                 layer
                     .window
                     .send_frame(&self.shell.output, time, None, |_, _| Some(self.shell.output.clone()));
             }
             view.clock.delivered(now, visibility, self.refresh);
-            view.dirty = false;
+            view.pending = FrameRequest::Idle;
         }
         let canvas = view.canvas;
         let status = view.status();
