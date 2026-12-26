@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 # Import the same executable modules as the command-line runners.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -210,6 +210,38 @@ class Isolation(unittest.TestCase):
                     with self.subTest(env=extra), self.assertRaisesRegex(ValueError, "Refusing"):
                         displays.record_outputs(root, extra, None)
                 query.assert_not_called()
+
+    def test_capture_queue_drains_in_request_order_after_a_display_disappears(self):
+        with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX) as server:
+            root = Path(directory)
+            (root / "run").mkdir()
+            (root / "capture-outputs").mkdir()
+            display = root / "run/private"
+            server.bind(str(display))
+            environment = {"WAYLAND_DISPLAY": display, "SWAYSOCK": display}
+            outputs = [
+                {"name": name, "active": True, "scale": 1, "rect": {"width": width, "height": height, "x": left, "y": 0}}
+                for name, (width, height, left) in displays.OUTPUTS.items()
+            ]
+
+            def grab(command, **options):
+                self.assertEqual(options["env"], environment)
+                path = command[-1]
+                if path.name == "capture-2.jpg":
+                    return subprocess.CompletedProcess(command, 1, stderr=b"output unplugged")
+                path.write_text(path.name)
+                return subprocess.CompletedProcess(command, 0)
+
+            finished = Mock()
+            finished.wait.side_effect = [False] * 6 + [True]
+            with (patch.object(displays.subprocess, "check_output", return_value=json.dumps(outputs)),
+                  patch.object(displays.subprocess, "run", side_effect=grab),
+                  patch.object(displays.time, "monotonic_ns", side_effect=range(0, 300_000_000, 10_000_000))):
+                stamps = displays.record_outputs(root, environment, finished)
+            self.assertEqual(stamps, [20_000, 40_000, 80_000, 100_000, 120_000])
+            frames = sorted((root / "frames").glob("*.jpg"))
+            self.assertEqual([path.name for path in frames], [f"{index}.jpg" for index in range(5)])
+            self.assertEqual([path.read_text() for path in frames], [f"capture-{index}.jpg" for index in (0, 1, 3, 4, 5)])
 
     def test_inherited_display_fd_and_host_integration_do_not_follow_the_private_seat(self):
         with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX) as server:

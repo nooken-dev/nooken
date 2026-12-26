@@ -6,6 +6,7 @@ outputs. All desktop services use a fresh runtime directory and home.
 """
 
 import argparse
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
@@ -133,6 +134,32 @@ def capture_region(outputs):
     return f"{left},{top} {right - left}x{bottom - top}"
 
 
+def request_frames(frames, region, marker, finished, env):
+    """Pipeline JPEG encoding while sampling the private seat at most once per 60 Hz tick."""
+    pending = deque()
+    # grim waits for the next output update before encoding. Let it finish
+    # writing the previous JPEG while both outputs present the next frame.
+    workers = 4
+    interval_ns = 1_000_000_000 // 60
+    deadline = time.monotonic_ns()
+    with ThreadPoolExecutor(max_workers=workers) as writers:
+        sequence = 0
+        while marker.is_dir():
+            if len(pending) == workers:
+                yield pending.popleft()
+            if finished.wait(max(0, deadline - time.monotonic_ns()) / 1e9) or not marker.is_dir():
+                break
+            path = frames / f"capture-{sequence}.jpg"
+            command = ["grim", "-t", "jpeg", "-q", "94", "-s", "1", "-g", region, path]
+            requested = time.monotonic_ns()
+            pending.append((requested // 1000, path, writers.submit(
+                subprocess.run, command, env=env, capture_output=True, timeout=5,
+            )))
+            sequence += 1
+            deadline = requested + interval_ns
+        yield from pending
+
+
 def record_outputs(workspace, env, finished):
     """Read the fixed desktop region while the game moves and recovers a client."""
     runtime = (workspace / "run").resolve(strict=True)
@@ -151,21 +178,16 @@ def record_outputs(workspace, env, finished):
     frames = workspace / "frames"
     frames.mkdir()
     times = []
-    while marker.is_dir() and not finished.is_set():
-        path = frames / f"{len(times)}.jpg"
-        # The inactive portion stays black during disconnect. Do not reframe
-        # around the remaining monitor or change the pace of live gestures.
-        result = subprocess.run(
-            ["grim", "-t", "jpeg", "-q", "94", "-s", "1", "-g", region, path],
-            env=env, capture_output=True, timeout=5,
-        )
-        now = time.monotonic_ns() // 1000
+    # Timestamp requests in seat order. JPEG writes can finish out of order.
+    for now, path, capture in request_frames(frames, region, marker, finished, env):
+        result = capture.result()
         if result.returncode:
             # A disable can invalidate a pending screencopy frame. Bound the
             # retry to the short interval during which that output disappears.
             if times and now - times[-1] < 400_000:
                 continue
             raise RuntimeError(f"Cannot capture the private displays: {result.stderr.decode(errors='replace')}")
+        path.rename(frames / f"{len(times)}.jpg")
         times.append(now)
     return times
 
