@@ -1708,12 +1708,13 @@ func shutdown():
     if modules.has("t3"):modules.t3.shutdown()
     if modules.has("media"):modules.media.shutdown()
     service.set_process(false)
-    sound.set_process(false)
-    # Weather runs its own player and restarts it while precipitation is active.
-    stage.weather.set_process(false)
     for voice in find_children("*","AudioStreamPlayer",true,false):
         voice.stop()
         voice.stream=null
+    # Stop wildlife and weather callbacks during the mixer drain. Disabling the
+    # sound branch also rejects late cues from UI signals via can_process().
+    stage.process_mode = Node.PROCESS_MODE_DISABLED
+    sound.process_mode = Node.PROCESS_MODE_DISABLED
     # Let the audio driver release its playback references before unloading Ogg.
     await get_tree().create_timer(.18).timeout
 
