@@ -28,6 +28,14 @@ let pressed = new Set();
 let closingPreview = false;
 input.onfocus = () => document.title = "Puffin focused";
 input.oninput = () => document.title = "Puffin input " + input.value;
+input.addEventListener("paste", async event => {
+  const image = Array.from(event.clipboardData.files).find(file => file.type === "image/png");
+  if (!image) return;
+  event.preventDefault();
+  const bitmap = await createImageBitmap(image);
+  document.title = "Puffin PNG " + bitmap.width + "x" + bitmap.height;
+  bitmap.close();
+});
 input.onkeydown = e => { if (e.key === "Enter") location.href = "second.html" };
 addEventListener("keydown", e => {
   if (["F8", "F9", "F11"].includes(e.key)) {
@@ -73,6 +81,25 @@ addEventListener("keydown", event => {
   document.title = moving ? "Puffin moving" : "Puffin stopped";
   if (moving) requestAnimationFrame(step);
 });
+</script>"""
+
+
+# Desktop tests send a single keystroke as soon as they see the ready title.
+# Wait for focus and an actual paint after pageshow, including across a
+# Firefox process switch. Never overwrite a later response to a keystroke.
+FOCUSED_SCROLL_PAGE = SCROLL_PAGE.replace("<title>Puffin second</title>", "<title>Loading</title>", 1) + """
+<script>
+addEventListener("pageshow", () => {
+  function ready() {
+    if (document.title !== "Loading") return;
+    if (!document.hasFocus() || document.visibilityState !== "visible") {
+      requestAnimationFrame(ready);
+      return;
+    }
+    document.title = "Puffin second";
+  }
+  requestAnimationFrame(() => requestAnimationFrame(ready));
+}, {once: true});
 </script>"""
 
 

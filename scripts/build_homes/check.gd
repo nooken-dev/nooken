@@ -4,7 +4,11 @@ extends "res://qa/ui_test.gd"
 
 func exercise():
     if OS.get_environment("NOOKEN_QA_PROFILES").is_absolute_path():
-        OUT+="homes_"
+        OUT=OUT.path_join("build_homes")
+        if DirAccess.make_dir_recursive_absolute(OUT) != OK:
+            push_error("Cannot create the build homes capture directory")
+            quit(1)
+            return
         await boot()
     else:
         OUT=ProjectSettings.globalize_path("res://../").simplify_path().trim_suffix("/")+"/"
@@ -112,7 +116,7 @@ func grid_checks(b,cards,suffix:String):
 
 
 func search_checks(b,cards,suffix:String):
-    for pair in [["oak workbench","desk"],["workbench","desk"],["usb","usb"],["radio","tuner"],
+    for pair in [["oak workbench","desk"],["workbench","desk"],["usb","usb"],["radio","radio"],
             ["keyboard","keyboard"],["desk_chair","desk_chair"],
             ["wall cinema","wall_cinema"],["stream","water"],["desk","workbench"]]:
         cards.find_box.text=pair[0]

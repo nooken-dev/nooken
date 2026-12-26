@@ -27,7 +27,7 @@ await withQtFixture(
 )
 ```
 
-`NOOKEN_QA_APP=wechat` selects the debug compatibility route. Match the exact process and window with `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE` and title `Puffin QA <NOOKEN_QA_T3_TOKEN>`. The executable lives at `target/qt-fixture/<uuid>/runtime/pythonw.exe`. The snapshot also includes the actual `qt` version, `className`, `topLevel` and `resizable`.
+`NOOKEN_QA_APP=wechat` selects the debug compatibility route. Match the exact process and window with `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE` and title `Nooken QA <NOOKEN_QA_T3_TOKEN>`. The executable lives at `target/qt-fixture/<uuid>/runtime/pythonw.exe`. The snapshot also includes the actual `qt` version, `className`, `topLevel` and `resizable`.
 
 ## Commands
 

@@ -51,7 +51,9 @@ fn installed_launch_requires_a_registry_match_and_accepts_no_commands() {
 
     assert!(Launch::parse(id).unwrap().installed());
     assert!(desktop.command(0, "launch", -1, id).unwrap_err().contains("unavailable"));
+
     let web = json!({"kind":id, "url":"https://example.org/"}).to_string();
+
     assert!(desktop.command(0, "launch", -1, &web).unwrap_err().contains("unavailable"));
 
     for bad in [

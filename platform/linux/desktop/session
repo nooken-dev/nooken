@@ -3,26 +3,24 @@ set -euo pipefail
 umask 077
 [[ $EUID != 0 && -d ${XDG_RUNTIME_DIR:-} ]]
 lock="$HOME/.local/bin/puffin-lock"
+player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+outputs="$player/current/build/island/bin/puffin-outputs"
 
 case "${1:-}" in
   lock)
     exec "$lock" --ready
     ;;
   move)
-    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
-    exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" move "$2"
+    exec "$outputs" move "$2"
     ;;
   apps)
-    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
-    exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" apps-focused ''
+    exec "$outputs" apps-focused ''
     ;;
   workspace)
-    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
-    exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" workspace-number "$2"
+    exec "$outputs" workspace-number "$2"
     ;;
   move-workspace|close-app)
-    player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
-    exec /usr/bin/python3 -I "$player/current/platform/linux/desktop/outputs.py" "$1" "${2:-}"
+    exec "$outputs" "$1" "${2:-}"
     ;;
   play)
     idle=

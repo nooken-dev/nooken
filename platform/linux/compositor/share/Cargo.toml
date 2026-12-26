@@ -1,0 +1,32 @@
+[package]
+name = "puffin-share"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[workspace]
+
+[features]
+loopback = []
+
+[[test]]
+name = "private_video"
+path = "src/loopback.rs"
+required-features = ["loopback"]
+
+[dependencies]
+memmap2 = "0.9"
+pipewire = { version = "0.10.1", features = ["v0_3_34"] }
+rustix = { version = "1", features = ["fs", "time"] }
+thiserror = "2"
+
+[dev-dependencies]
+rustix = { version = "1", features = ["process"] }
+tempfile = "3"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"

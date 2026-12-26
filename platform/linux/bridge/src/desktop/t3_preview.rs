@@ -128,6 +128,7 @@ impl Preview {
     // request alone is never evidence of the conversation being displayed.
     pub(super) fn selected(&self) -> Option<String> {
         self.stream.as_ref()?;
+
         let f = fs::OpenOptions::new()
             .read(true)
             .custom_flags((rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32)
@@ -192,8 +193,10 @@ impl Preview {
             dir.0.join("t3_keyring.cjs"),
             include_str!("../../scripts/desktop/t3-preview/t3_keyring.cjs"),
         )?;
+
         // The credential adapter also runs when the player turns off previews.
         let stream = stream_previews.then(|| Self::start_stream(&dir)).transpose()?;
+
         Ok(Self { dir, stream })
     }
 
@@ -248,6 +251,7 @@ impl Preview {
         } else {
             cmd.env_remove("NOOKEN_T3_PREVIEW_SOCKET");
         }
+
         Ok(cmd)
     }
 
@@ -265,8 +269,10 @@ impl Preview {
 impl Drop for Preview {
     fn drop(&mut self) {
         if let Some(stream) = self.stream.take() {
+
             let _ = stream.stop.shutdown(Shutdown::Both);
             let _ = stream.worker.join();
+
         }
     }
 }
@@ -307,9 +313,11 @@ mod tests {
         assert!(preview.dir.0.join("t3_keyring.cjs").is_file());
         assert!(!preview.dir.0.join("sock").exists());
         assert!(!preview.select("qa"));
-        assert!(command.get_envs().any(|(key, value)| {
-            key == "NOOKEN_T3_PREVIEW_SOCKET" && value.is_none()
-        }));
+        assert!(
+            command
+                .get_envs()
+                .any(|(key, value)| { key == "NOOKEN_T3_PREVIEW_SOCKET" && value.is_none() })
+        );
         // Links have to work after this temporary folder is gone.
         assert!(
             command

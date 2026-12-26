@@ -62,13 +62,13 @@ def near(a, b):
     return all(abs(p - q) <= 3 for p, q in zip(a, b))
 
 
-def exercise(lib, root):
+def exercise(lib, root, executable=CHROME, render_node=None):
     d, gpu = gpu_display(lib, "none")
     lib.pb_destroy(d)
     assert not gpu, "NOOKEN_RENDER_NODE=none must keep the Pixman display"
     print("PASS NOOKEN_RENDER_NODE=none keeps wl_shm only", flush=True)
 
-    d, gpu = gpu_display(lib, None)
+    d, gpu = gpu_display(lib, render_node)
     if not gpu:
         lib.pb_destroy(d)
         return False
@@ -81,7 +81,7 @@ def exercise(lib, root):
                XDG_CACHE_HOME=str(root / "cache"))
     for key in ("DISPLAY", "WAYLAND_SOCKET", "LIBGL_ALWAYS_SOFTWARE", "NOOKEN_RENDER_NODE"):
         env.pop(key, None)
-    command = [CHROME, "--ozone-platform=wayland", "--no-first-run", "--no-default-browser-check",
+    command = [executable, "--ozone-platform=wayland", "--no-first-run", "--no-default-browser-check",
                "--disable-background-networking", "--proxy-server=127.0.0.1:9",
                "--user-data-dir=" + str(root / "profile"), "--app=" + page.as_uri()]
     w, h, serial = c.c_int(), c.c_int(), c.c_ulonglong()
@@ -132,16 +132,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("library", nargs="?", type=Path, default=DEFAULT_LIBRARY)
     parser.add_argument("--require-gpu", action="store_true")
+    parser.add_argument("--chrome", default=CHROME, help="Chrome executable, including a private QA installation")
+    parser.add_argument("--render-node", help="Exercise a specific /dev/dri/renderD* device instead of automatic selection")
     args = parser.parse_args()
     lib = bind(args.library)
-    if not Path(CHROME).exists():
+    executable = shutil.which(args.chrome)
+    if not executable:
+        if args.require_gpu:
+            sys.exit("FAIL Chrome is required to validate DMA-BUF submission")
         print("SKIP Google Chrome is not installed")
         return
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     with tempfile.TemporaryDirectory(dir=runtime) as root:
         os.environ["XDG_RUNTIME_DIR"] = root
         try:
-            ok = exercise(lib, Path(root))
+            ok = exercise(lib, Path(root), str(Path(executable).absolute()), args.render_node)
         finally:
             if runtime:
                 os.environ["XDG_RUNTIME_DIR"] = runtime

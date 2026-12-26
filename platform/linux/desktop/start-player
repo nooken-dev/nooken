@@ -4,7 +4,9 @@ root=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export NOOKEN_LAUNCH_SOURCE="$HOME"
 if [[ -z ${GODOT:-} && -x "$root/engine/godot" ]]; then
-  export GODOT="$root/engine/godot"
+  # Keep the installer's engine available for source builds without
+  # overriding the patched engine bundled with an updated player.
+  export PATH="$root/engine:$PATH"
 fi
 if [[ -s "$root/rust-toolchain" ]]; then
   export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-$(<"$root/rust-toolchain")}"

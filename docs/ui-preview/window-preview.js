@@ -47,7 +47,8 @@ function addBuiltin(id){
     chart.parentElement.style.backgroundColor=chart.style.getPropertyValue('--water')
   }else addPane(id,'Island camera','<div class="bay-picture scene-live"></div>')
 }
-function releasePane({pane,stream}){
+function releasePane({pane,stream,motion}){
+  motion?.cancel()
   if(stream){
     stream.getTracks().forEach(track=>track.stop())
     pane.querySelector('video').srcObject=null
@@ -142,7 +143,7 @@ function updateWindows(){
   example.dataset.arrange=previewMode
   placeWindows()
 }
-function placeWindows(){
+function placeWindows(animate=true){
   if(!panes.size||!sampleDesk.clientWidth)return
   const area=sampleDesk.getBoundingClientRect(),density=area.width/sampleDesk.offsetWidth
   const visible=[...panes].filter(([,item])=>!item.pane.hidden)
@@ -185,10 +186,13 @@ function placeWindows(){
       rects.push(next)
     }
   }
-  let i=0
-  for(const [id,item] of visible){
+  // Read the displayed geometry before changing any pane, including when a
+  // previous transition is still running. Keep the stream at its final size.
+  const previous=animate?visible.map(([,item])=>item.frame&&item.pane.getBoundingClientRect()):[]
+  const moved=[]
+  for(const [i,[id,item]] of visible.entries()){
     const {pane}=item
-    let [x,y,width,height]=rects[i++]
+    let [x,y,width,height]=rects[i]
     if(item.maximized)[x,y,width,height]=[0,0,w,h]
     const field=example.dataset.field
     if(id===activePane&&['agent_window_fraction','preferred_tile_size_px'].includes(field)){
@@ -199,17 +203,21 @@ function placeWindows(){
     }
     width=bound(width,1,w);height=bound(height,1,h)
     if(previewMode==='Floating'){x=bound(x,0,w-width);y=bound(y,0,h-height)}
-    const physical=value=>Math.round(value)/density+'px'
-    Object.assign(pane.style,{left:physical(x),top:physical(y),width:physical(width),height:physical(height)})
+    const frame=[x,y,width,height].map(Math.round)
+    if(previous[i]&&frame.some((value,index)=>value!==item.frame[index]))moved.push([item,previous[i]])
+    item.frame=frame
+    const [left,top,wide,tall]=frame.map(value=>value/density+'px')
+    Object.assign(pane.style,{left,top,width:wide,height:tall})
     pane.classList.toggle('focused',id===activePane)
     if(item.stream)pane.querySelector('video').style.objectFit=actualPixels?'none':'contain'
   }
+  for(const [item,first] of moved)settlePane(item,first,density)
 }
-new ResizeObserver(placeWindows).observe(sampleDesk)
+new ResizeObserver(()=>placeWindows(false)).observe(sampleDesk)
 sampleDesk.onwheel=e=>{
   if(previewMode!=='Niri'||!panes.size)return
   e.preventDefault()
-  const ids=[...panes.keys()]
+  const ids=[...panes.keys()].filter(id=>!panes.get(id).pane.hidden)
   activePane=ids[bound(ids.indexOf(activePane)+Math.sign(e.deltaX||e.deltaY),0,ids.length-1)]
   placeWindows()
 }
@@ -220,12 +228,16 @@ sampleDesk.onpointerdown=e=>{
   placeWindows()
   if(previewMode!=='Floating')return
   const item=panes.get(activePane)
-  item.motion?.cancel()
   const base=sampleDesk.getBoundingClientRect()
   const box=pane.getBoundingClientRect()
   const size=[box.width,box.height]
   const offset=[e.clientX-box.left,e.clientY-box.top]
   const previous=item.snap?item.floating:[box.left-base.left,box.top-base.top,...size]
+  if(!item.snap&&item.motion?.playState==='running'){
+    item.floating=previous
+    item.motion.cancel()
+    placeWindows(false)
+  }
   dragPane={item,pointer:e.pointerId,start:[e.clientX,e.clientY],offset,size,previous}
   sampleDesk.focus({preventScroll:true})
   sampleDesk.setPointerCapture(e.pointerId)
@@ -235,6 +247,7 @@ function edgeAction(id,action){
   pane.removeAttribute('data-edge-open')
   if(action==='close'){dropPane(id);return}
   if(action==='minimize'){
+    item.motion?.cancel()
     pane.hidden=true
     activePane=[...panes].find(([,entry])=>!entry.pane.hidden)?.[0]
     placeWindows()
@@ -252,12 +265,11 @@ function edgeAction(id,action){
   button.innerHTML=icon(maximized?'window_restore':'window_maximize')
   button.setAttribute('aria-label',maximized?'Restore window':'Maximize window')
   placeWindows()
-  settlePane(item,previous)
 }
 document.addEventListener('pointermove',event=>{
   if(dragPane||!example.isConnected||!example.classList.contains('no-title'))return
   const active=panes.get(activePane)?.pane
-  if(!active||active.hidden)return
+  if(!active||active.hidden||panes.get(activePane).motion?.playState==='running')return
   const frame=active.getBoundingClientRect(),actions=active.querySelector('.window-edge-actions').getBoundingClientRect()
   const inColumn=event.clientX>=actions.left&&event.clientX<=actions.right
   const onEdge=event.clientY>=frame.top&&event.clientY<=actions.top+4
@@ -267,21 +279,21 @@ document.addEventListener('pointermove',event=>{
 function snapRect([x,y],w,h,gap){
   return [x===1?(w+gap)/2:0,y===1?(h+gap)/2:0,x===.5?w:(w-gap)/2,y===.5?h:(h-gap)/2]
 }
-function settlePane(item,first){
+function settlePane(item,first,density=1){
   item.motion?.cancel()
+  item.pane.removeAttribute('data-edge-open')
+  const duration=values.returnMs*appliedStock('ui.motion.duration_scale')
+  if(values.motion||systemMotion.matches||values.hudStyle===4||duration<=0||!first.width||!first.height)return
   const last=item.pane.getBoundingClientRect()
-  const duration=240*appliedStock('ui.motion.duration_scale')
-  if(values.motion||duration<=0||!last.width||!last.height)return
-  const transform=`translate(${first.left-last.left}px,${first.top-last.top}px) scale(${first.width/last.width},${first.height/last.height})`
+  if(!last.width||!last.height)return
+  const transform=`translate(${(first.left-last.left)/density}px,${(first.top-last.top)/density}px) scale(${first.width/last.width},${first.height/last.height})`
   item.motion=item.pane.animate([{transform,transformOrigin:'top left'},{transform:'none',transformOrigin:'top left'}],
-    {duration,easing:'cubic-bezier(.22,1,.36,1)'})
+    {duration,easing:'cubic-bezier(.333333,1,.666667,1)'})
 }
 function restoreSample(item){
   if(previewMode!=='Floating'||!item?.snap)return false
-  const first=item.pane.getBoundingClientRect()
   item.snap=null
   placeWindows()
-  settlePane(item,first)
   return true
 }
 sampleDesk.onkeydown=e=>{
@@ -319,17 +331,16 @@ document.addEventListener('pointermove',e=>{
     const scale=base.width/sampleDesk.offsetWidth
     Object.assign(snapPreview.style,{left:(left/scale+sampleDesk.offsetLeft)+'px',top:(top/scale+sampleDesk.offsetTop)+'px',width:width/scale+'px',height:height/scale+'px'})
   }
-  placeWindows()
-  if(restoredFrom)settlePane(item,restoredFrom)
+  placeWindows(false)
+  if(restoredFrom)settlePane(item,restoredFrom,base.width/sampleDesk.offsetWidth)
 })
 document.addEventListener('pointerup',e=>{
   if(dragPane?.pointer!==e.pointerId)return
   if(dragPane.snap){
-    const {item,snap,previous}=dragPane,first=item.pane.getBoundingClientRect()
+    const {item,snap,previous}=dragPane
     item.snap=snap
     item.floating=previous
     placeWindows()
-    settlePane(item,first)
   }
   dragPane=null
   snapPreview.hidden=true

@@ -26,6 +26,8 @@ pub(super) const MODAL: i32 = 4;
 const BOUNDED: i32 = 8;
 pub(super) const XDG_TOPLEVEL: i32 = 16;
 pub(super) const XWAYLAND: i32 = 32;
+/// The toplevel and the Wayland connection asked to close are both gone.
+pub(super) const CLOSE_CONFIRMED: i32 = 64;
 
 pub(super) fn is_picture(kind: &str, title: &str, flags: i32) -> bool {
     // Chromium sets both size bounds on its video and document PiP windows.
@@ -136,8 +138,11 @@ impl Drop for Application {
         if let Some(mut child) = self.child.get_mut().take()
             && !matches!(child.try_wait(), Ok(Some(_)))
         {
+
             let profile_lock = self.profile_lock.get_mut().take();
+
             let _ = std::thread::Builder::new().name("Wayland client exit".into()).spawn(move || {
+
                 let _profile_lock = profile_lock;
 
                 if private {

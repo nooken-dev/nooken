@@ -40,7 +40,7 @@ function inspect(output) {
   for (const part of output.split(/\r?\n/)) {
     const palette = part.match(/^UI PALETTE (\d+) individual colors, (\d+) visible paint checks, (\d+) contrast checks, \d+ failures$/)
     if (palette) results.push(...palette.slice(1).map(Number))
-    const count = part.match(/^(?:QA checks|Checks)\s+(\d+)/i) || part.match(/(\d+) checks, \d+ (?:errors|failures)/i) || part.match(/ECOLOGY QA \d+\/(\d+)/) || part.match(/^(?:Reply QA|DESKS)\s+(\d+) passed, 0 failed/) || part.match(/^(?:Cabinet QA|Mail run|Shelf) \d+\/(\d+)/)
+    const count = part.match(/^(?:Dwindle|Window layout) checks (\d+) failures 0$/) || part.match(/^(?:QA checks|Checks)\s+(\d+)/i) || part.match(/(\d+) checks, \d+ (?:errors|failures)/i) || part.match(/ECOLOGY QA \d+\/(\d+)/) || part.match(/^(?:Reply QA|DESKS)\s+(\d+) passed, 0 failed/) || part.match(/^(?:Cabinet QA|Mail run|Shelf) \d+\/(\d+)/)
     if (count) results.push(Number(count[1]))
   }
   return results.reduce((n,k)=>n+k,0) || (output.match(/^PASS\b/gm)||[]).length
@@ -83,11 +83,12 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
 }
 
 
-const headless=new Set(['people_test','seed_test','services_test','layout_window_test','desktop_geometry_test','spatial_gesture_test'])
+const headless=new Set(['people_test','seed_test','services_test','window_layout_test','dwindle_test','desktop_geometry_test','spatial_gesture_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
 const nightly=['play',...readdirSync(join(project,'qa')).filter(s=>s.endsWith('_test.gd')).map(s=>s.slice(0,-3))].sort()
+const scenarioArgs = { layout_window_test: ['--native'], carry_test: ['--resize'] }
 const pluginSuites = {
     christmas: ['christmas_test'],
     hermes: ['hermes_test'],
@@ -96,8 +97,31 @@ const pluginSuites = {
     snapmaker: ['board_test','devices_test','hud_widgets_test','model_test','plugins_test','services_test'],
     tailscale: ['desktop_preferences_test','hud_widgets_test','tailscale_test']
 }
+// Some test entry points require a different project or a launcher that
+// installs fixtures. Invoking those scripts directly can start a real updater.
+const separateLaunchers = {
+    player_update_test: 'the isolated scripts/launch/play.sh update and restart test',
+    public_trial_test: 'the staged website trial in scripts/ui_runtime_export.py',
+    tailscale_test: 'the executable Linux CLI fixture in tests/game/tailscale_test.gd',
+    tutorial_test: 'scripts/launch/linux.sh --test-tutorial with its multi-launch and terminal fixtures',
+}
 for (const name of nightly) {
     if(!picked(name)||['t3_test','linux_pdf_test'].includes(name))continue
+    if (separateLaunchers[name]) {
+        const reason = name+' requires '+separateLaunchers[name]
+        if (single.length) throw Error(reason)
+        console.log('skip',reason)
+        continue
+    }
+    // Only the Linux player provides the nested workspace and Wayland seat.
+    const source = readFileSync(join(project,'qa',name+'.gd'),'utf8')
+    if (['crew_cast_test','displays_test','sound_sources_test','worker_attention_test'].includes(name)
+        || /^extends "res:\/\/qa\/(?:managed_windows|desktop_shortcuts|app_pacing)\.gd"/.test(source)) {
+        const reason = name+' needs a Wayland workspace. See tests/linux/window_management/README.md and scripts/launch/linux.sh.'
+        if (single.length) throw Error(reason)
+        console.log('skip',reason)
+        continue
+    }
     const missing = Object.keys(pluginSuites).find(plugin => pluginSuites[plugin].includes(name) && !plugins.includes(plugin))
     if (missing) {
         console.log('skip',name,'requires the external',missing,'plugin')
@@ -108,11 +132,21 @@ for (const name of nightly) {
     if(headless.has(name))args.push('--headless')
     // These suites validate the workspace name before writing an island or
     // managed settings. Only the restore pass shares the initial workspace.
-    const childEnv=['gust_test','hud_shortcuts_test'].includes(name)
+    let childEnv=['gust_test','hud_shortcuts_test'].includes(name)
         ? {...env,NOOKEN_WORKSPACE_QA:mkdtempSync(join(profiles,'workspace.')).replaceAll('\\','/')}
         : env
+    if(name==='launch_test'){
+        // Match --test-launch. The loading screen runs against a real profile
+        // in its own data directory, without an agent inbox or onboarding.
+        const home=mkdtempSync(join(profiles,'launch.'))
+        const config=join(home,'game.local.toml')
+        const data=join(home,'data')
+        mkdirSync(data)
+        writeFileSync(config,'[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n')
+        childEnv={...env,APPDATA:data,NOOKEN_GAME_CONFIG:config,NOOKEN_QA_PROFILES:home.replaceAll('\\','/')}
+    }
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task],{childEnv})
-    if(!await test(name,[]))continue
+    if(!await test(name, scenarioArgs[name] ?? []))continue
     if(name==='window_media_test'){
         const profile=readFileSync(join(report,name+'.log'),'utf8').split(/\r?\n/).find(line=>line.startsWith('WINDOW_MEDIA_PROFILE '))
         if(!profile)throw Error('Missing isolated media test profile')
@@ -127,8 +161,17 @@ for(const [name,file,headless] of [['desks','scripts/people/desk_test.gd',true],
     await execute(name,godot,['--path',project,'--disable-crash-handler','--audio-driver','Dummy','--position','4300,200',
         '--resolution',clear,...(headless?['--headless']:[]),'--script',join(root,file),'--log-file',join(report,name+'-godot.log')])
 }
-if((flags.has('--t3')||single.includes('t3'))&&picked('t3')){
-    await execute('t3',process.execPath,['tests/desktop/test-t3.mjs','--titlebar','--extended',...(flags.has('--compact')?['--compact','--close']:[])],{cap:145000})
+// Keep installed app runtimes optional. The driver uses normal tool discovery
+// for Electron and uv, then gives each app and the game their own empty profile.
+const fixtures = {t3:'--titlebar', chrome:'--chrome', edge:'--edge', qt:'--wechat'}
+for (const [name,option] of Object.entries(fixtures)) {
+    const requested = single.includes('desktop_apps') || single.includes(name)
+    if (!requested && !(name==='t3' && flags.has('--t3') && picked('t3'))) continue
+    const args=['tests/desktop/test-t3.mjs',option,'--extended']
+    if (flags.has('--compact')) args.push('--compact','--close')
+    // The first Qt run may also need the driver's 20-minute wheel download.
+    const cap = 200_000 + (name==='qt' && process.env.NOOKEN_QA_QT_OFFLINE!=='1' ? 1_200_000 : 0)
+    await execute(name,process.execPath,args,{cap,childEnv:process.env})
 }
 const failed = runs.filter(r=>!r.passed)
 if(!runs.length)throw Error('No suites selected.')

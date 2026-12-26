@@ -79,6 +79,18 @@ class PlayerUpdateTest(unittest.TestCase):
         with self.assertRaisesRegex(player.UpdateError, "different commit"):
             player.unpack(archive, self.root / "staging", NEW)
 
+    def test_zip_extracts_the_engine_before_its_capability_markers(self):
+        archive = self.root / "download.zip"
+        with ZipFile(archive, "w") as bundle:
+            bundle.writestr(".revision", NEW)
+            bundle.writestr("build/engine/godot.wayland-retarget", "")
+            bundle.writestr("build/engine/godot", "engine")
+        staged = self.root / "staging"
+        with patch.object(ZipFile, "extract", autospec=True, side_effect=ZipFile.extract) as extract:
+            player.unpack(archive, staged, NEW)
+        paths = [call.args[1].filename for call in extract.call_args_list]
+        self.assertLess(paths.index("build/engine/godot"), paths.index("build/engine/godot.wayland-retarget"))
+
     def test_bad_preflight_keeps_the_current_player(self):
         old = self.release(OLD)
         player.set_selected("current", old)

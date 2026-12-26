@@ -2252,6 +2252,25 @@ frame.onload = async () => {
     get('[data-act=stopConferenceTv]').click()
     check(!doc.querySelector('[data-act=stopConferenceTv]') && offlineAsset(get('.conference-tv-picture img').src),
           'Stop sharing restores the TV artwork')
+    {
+      const prefs=win.eval('values')
+      const saved={motion:prefs.motion,hudStyle:prefs.hudStyle}
+      for(const [motion,hudStyle] of [[false,0],[false,1],[false,2],[false,3],[false,4],[true,0]]) {
+        Object.assign(prefs,{motion,hudStyle})
+        bay.go('hud',true)
+        win.eval('toggleWorkFocus()')
+        const outgoing=doc.querySelector('.departing-hud')
+        if(!motion&&hudStyle!==4&&!win.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          check(outgoing?.inert&&outgoing.getAttribute('aria-hidden')==='true','Departing controls release input and accessibility focus')
+          const animations=outgoing.getAnimations({subtree:true})
+          check(animations.length>0&&animations.every(animation=>animation.effect.getTiming().duration>0),'HUD controls move while Work Focus opens')
+          if(hudStyle===1||hudStyle===2)check(new Set(animations.map(animation=>animation.effect.getTiming().delay)).size>1,'HUD exit honors the stagger')
+        }else check(!outgoing,'Instant and reduced motion omit the outgoing controls')
+        bay.go('hud',true)
+        check(!doc.querySelector('.departing-hud'),'Interrupting Work Focus removes the outgoing controls')
+      }
+      Object.assign(prefs,saved)
+    }
     bay.go('guide-navigation',true)
     get('[data-act="conferenceTvExample:empty"]').click()
     get('[data-go=conference_tv_sources]').click()
@@ -2864,7 +2883,9 @@ def main():
             target = cdp.call("Target.createTarget", url=page.as_uri())["targetId"]
             session = cdp.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
             browser_page = Page(cdp, session)
-            deadline = time.monotonic() + 90
+            # The full sweep replays both setup journeys at every size and
+            # appearance. Each loading transition retains its own 10 s limit.
+            deadline = time.monotonic() + 180
             while time.monotonic() < deadline:
                 marker = browser_page.evaluate("document.querySelector('body > pre')?.textContent")
                 if marker:

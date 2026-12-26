@@ -69,6 +69,13 @@ func app_visible(slot: int) -> bool:
     return is_instance_valid(dock) and dock.visible and dock.apps.views[slot].visible
 
 
+func app_visibility() -> Dictionary:
+    if _apps.is_empty(): return _apps
+    var visible := {}
+    for slot: int in _apps: visible[slot] = app_visible(slot)
+    return visible
+
+
 func dialog_parent(slot: int) -> Node:
     var dock: DisplayDock = _docks.get(app_display(slot))
     return dock if is_instance_valid(dock) and dock.visible else _app
@@ -126,6 +133,7 @@ func drop_dock(output: String) -> void:
     _departing.erase(output)
     if _drag_output == output: clear_app_drag()
     var dock: DisplayDock = _docks[output]
+    if _app.feeds.cursor.custom_viewport == dock: _app.feeds.cursor.use_viewport()
     if is_instance_valid(_app.share_picker) and dock.is_ancestor_of(_app.share_picker):
         _app.share_picker.shutdown()
     elif is_instance_valid(_app.file_picker) and dock.is_ancestor_of(_app.file_picker):
@@ -177,39 +185,19 @@ func show_hosted(slot: int, output: String) -> void:
     if not move_app(slot, output): _app.monitors.workspace.open_view(slot)
 
 
-func _output_rect(output: Dictionary) -> Rect2:
-    var frame: Dictionary = output.rect
-    return Rect2(frame.x, frame.y, frame.width, frame.height)
-
-
 func app_drop_target(window: Window, point: Vector2, anchor: Vector2, size: Vector2) -> Dictionary:
     var viewport := window.get_visible_rect()
-    if not viewport.has_area() or viewport.has_point(point): return {}
+    if viewport.has_point(point) or _docks.is_empty(): return {}
     var source: String = window.connector if window is DisplayDock else str(_state.get("game", ""))
-    var source_rect := Rect2()
-    var frame: Dictionary = _state.get("game_rect", {})
-    if not window is DisplayDock and not frame.is_empty():
-        source_rect = Rect2(frame.x, frame.y, frame.width, frame.height)
-    else:
-        for output: Dictionary in _state.get("outputs", []):
-            if output.name == source: source_rect = _output_rect(output)
-    if not source_rect.has_area(): return {}
-    var at := source_rect.position + (point - viewport.position) * source_rect.size / viewport.size
-    for output: Dictionary in _state.get("outputs", []):
-        if output.name == source: continue
-        var rect := _output_rect(output)
-        if not rect.has_point(at): continue
-        var primary: bool = output.name == _state.get("game")
-        var destination: Window = _app.get_window() if primary else _docks.get(output.name)
-        if not is_instance_valid(destination) or not destination.visible: return {}
-        if primary and not frame.is_empty(): rect = Rect2(frame.x, frame.y, frame.width, frame.height)
-        var target := destination.get_visible_rect()
-        if not rect.has_area() or not target.has_area(): return {}
-        var scale := target.size / rect.size
-        var extent := (size * source_rect.size / viewport.size).min(rect.size)
-        var corner := (at - anchor * extent).clamp(rect.position, rect.end - extent)
-        return {"output": output.name, "at": target.position + (corner - rect.position) * scale, "size": extent * scale}
-    return {}
+    var canvases := {}
+    var game: Window = _app.get_window()
+    if game.visible: canvases[_state.get("game", "")] = game.get_visible_rect()
+    for connector: String in _docks:
+        var destination: Window = _docks[connector]
+        if is_instance_valid(destination) and destination.visible:
+            canvases[connector] = destination.get_visible_rect()
+    return ClassDB.class_call_static(&"NookenCompanionWindows", &"drop_target",
+        _state, canvases, source, viewport, point, anchor, size)
 
 
 func preview_app_drag(view: View, target: Dictionary) -> void:

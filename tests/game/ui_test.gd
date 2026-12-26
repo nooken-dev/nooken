@@ -41,7 +41,9 @@ func capture(tag:String):
     await create_timer(.42).timeout
     await RenderingServer.frame_post_draw
     var img=root.get_texture().get_image()
-    img.save_png(OUT+tag+".png")
+    var workspace := OS.get_environment("NOOKEN_WORKSPACE_QA")
+    var output := workspace if workspace.is_absolute_path() and workspace.get_file().begins_with("workspace.") else OUT
+    img.save_png(output.path_join(tag + ".png"))
 
 func keyboard(k:Key,ctrl:=false,shift:=false,meta:=false):
     # Deliver shortcuts to the same viewport as clicks, outside the global input queue.

@@ -3032,7 +3032,7 @@ const gameData = {
       "preferences.display",
       "reduced_motion",
       "false",
-      "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
+      "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
       "game.toml"
     ],
     [
@@ -3165,7 +3165,7 @@ const gameData = {
       "preferences.hud_animation",
       "style",
       "\"slide\"",
-      "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions and the VR window transition. Applies to the next transition or window opening.",
+      "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening.",
       "game.toml"
     ],
     [
@@ -3179,7 +3179,7 @@ const gameData = {
       "preferences.hud_animation",
       "return_ms",
       "220",
-      "Milliseconds for the HUD and dock to return or an in-game window to open, from 60 to 600 in 10 ms increments. Game windows also use ui.motion.duration_scale. Changes apply to the next entrance.",
+      "Milliseconds for the HUD and dock to return, windows to open or settle, and columns to scroll. Default 220, from 60 to 600 in 10 ms increments. Changes apply to the next transition. Game windows also use ui.motion.duration_scale. Direct manipulation follows the pointer.",
       "game.toml"
     ],
     [
@@ -3403,7 +3403,7 @@ const gameData = {
       "ui.motion",
       "duration_scale",
       "1.0",
-      "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop and VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
+      "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
       "game.toml"
     ],
     [
@@ -6343,7 +6343,7 @@ const gameData = {
       "desktop.spatial",
       "camera_transition_seconds",
       "0.24",
-      "Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately.",
+      "Seconds to focus a screen or frame the desk, from 0 to 3, before ui.motion.duration_scale. Applies to the next move. Set to zero to switch the camera immediately. Reduce motion and Instant skip both camera and panel animations.",
       "game.toml"
     ],
     [

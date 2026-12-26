@@ -8,6 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+nooken-window-manager = { path = "../../window-manager" }
 godot = { version = "=0.5.6", default-features = false, features = ["api-4-7"] }
 toml = { version = "1.1", default-features = false, features = ["parse", "serde", "std"] }
 

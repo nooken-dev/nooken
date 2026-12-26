@@ -63,7 +63,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ${{ runner.temp }}/puffin-bridge
-          key: website-bridge-1.94-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/bridge/**', 'plugins/*/catalog.json') }}
+          key: website-bridge-1.94-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/**', 'platform/bridge/**', 'platform/window-manager/**', 'plugins/*/catalog.json') }}
           restore-keys: website-bridge-1.94-
       - name: Build the disposable seed bridge
         run: |
@@ -142,7 +142,7 @@ jobs:
           $trialLog = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.log'
           $stdout = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stdout'
           $stderr = Join-Path $env:RUNNER_TEMP 'puffin-windows-trial.stderr'
-          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/Landside-Trial.exe' `
+          $process = Start-Process -PassThru -WindowStyle Hidden -FilePath 'site/trial/windows/Nooken-Trial.exe' `
             -ArgumentList @('--headless','--audio-driver','Dummy','--log-file',('"' + $trialLog + '"')) `
             -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
@@ -172,7 +172,7 @@ jobs:
           path: site
       - name: Verify and boot the Mac download
         run: |
-          ditto -x -k site/trial/mac/Landside-Trial.zip "$RUNNER_TEMP/puffin-app"
+          ditto -x -k site/trial/mac/Nooken-Trial.zip "$RUNNER_TEMP/puffin-app"
           app="$RUNNER_TEMP/puffin-app/Nooken Trial.app"
           executable="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
           codesign --verify --deep --strict "$app"

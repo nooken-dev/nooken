@@ -1,8 +1,12 @@
 //! Desktop app discovery and launch for the native bridge.
 use serde_json::{Value, json};
 use std::path::Path;
+
 #[cfg(windows)]
-use std::{path::PathBuf, process::{Command, Stdio}};
+use std::{
+    path::PathBuf,
+    process::{Command, Stdio},
+};
 
 #[cfg(windows)]
 fn local_apps() -> PathBuf {

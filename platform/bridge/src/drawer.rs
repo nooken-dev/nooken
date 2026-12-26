@@ -37,7 +37,7 @@ use windows::Win32::{
 #[cfg(unix)]
 #[path = "../../linux/bridge/src/drawer.rs"]
 mod linux;
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 pub(crate) use linux::project_text;
 #[cfg(unix)]
 use linux::{Pins, send};
@@ -857,8 +857,13 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let temp = tempfile::tempdir().unwrap();
-            let root = temp.path().join("Island");
-            let project = temp.path().join("Desk");
+            let base = temp.path();
+            // macOS may put TMPDIR beneath the /var or /tmp symlink. The
+            // project must use the same canonical path as a linked work desk.
+            #[cfg(unix)]
+            let base = base.canonicalize().unwrap();
+            let root = base.join("Island");
+            let project = base.join("Desk");
 
             fs::create_dir_all(&project).unwrap();
             fs::create_dir_all(&root).unwrap();
@@ -1135,6 +1140,22 @@ mod tests {
             assert!(!out.join("letter.txt").exists());
 
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn export_rejects_a_redirected_asset_directory() {
+        let f = Fixture::new();
+        let asset = f.asset("letter.txt", b"hello");
+        let id = asset["asset"].as_str().unwrap();
+        let content = f.root.join("Objects").join(id).join("content");
+        let elsewhere = f.root.join("elsewhere");
+
+        fs::rename(&content, &elsewhere).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, &content).unwrap();
+
+        assert!(f.call(json!({"action":"export","asset":id})).is_err());
+        assert!(!f.project.join("letter.txt").exists());
     }
 
     #[test]

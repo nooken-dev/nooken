@@ -1,0 +1,20 @@
+[package]
+name = "nooken-rust-checks"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+# Keep source tooling separate from native and WebAssembly player builds.
+[dependencies]
+bclippy = { git = "https://github.com/milewski/bclippy", rev = "8e95e976c23ea4cf1eeda3dc829756e0ae094a18" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[test]]
+name = "source_checks"
+path = "../../tests/rust/source_checks.rs"
+
+[profile.dev]
+debug = 0

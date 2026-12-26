@@ -331,7 +331,7 @@ func desktop_clipboard_generation() -> int:
 func desktop_command(_host: int, action: String, slot: int, argument: String) -> String:
     match action:
         "list": return JSON.stringify({"windows":[]})
-        "info": return JSON.stringify({"monitors":[], "detached_agents":[]})
+        "info": return JSON.stringify({"monitors":[], "active":-1, "detached_agents":[]})
         "launch":
             if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
             return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))

@@ -10,6 +10,7 @@ const READS := {
     "clock": ["status", "zones"], "accounts": ["status"], "tray": ["status"],
 }
 
+var allow_terminal := false
 var _game: Node
 var _generation := 0
 var _answers := {}
@@ -45,11 +46,19 @@ func prepare_apps(app: Node) -> void:
     if not app.qa_path or not app.feeds.nested: return
     match OS.get_environment("NOOKEN_UI_PIXELS_APP_CATALOG"):
         "1":
-            app.feeds.desktop_command_override = AppCatalogSample.respond
+            app.feeds.desktop_command_override = _sample_command
         "catalog":
             app.feeds.desktop_command_override = func(action: String, slot: int, argument: String) -> Variant:
                 if action in ["catalog", "catalog_poll"]: return AppCatalogSample.respond(action, slot, argument)
                 return null  # Keep real client windows available to native-only cases.
+
+
+func _sample_command(action: String, slot: int, argument: String) -> Variant:
+    # The Web window fixture has a real Wayland terminal as its native counterpart.
+    if allow_terminal and action == "launch":
+        var request: Variant = JSON.parse_string(argument)
+        if request is Dictionary and request.get("kind") == "terminal": return null
+    return AppCatalogSample.respond(action, slot, argument)
 
 
 func setup(app: Node) -> void:

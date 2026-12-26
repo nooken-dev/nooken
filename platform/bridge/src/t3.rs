@@ -214,14 +214,14 @@ fn fixture_label(hwnd: HWND, path: &Path, pid: u32, kind: App) -> Option<String>
 
     if matches!(kind, App::Chrome | App::Edge) {
         return title
-            .starts_with(&format!("Puffin QA {token} - "))
+            .starts_with(&format!("Nooken QA {token} - "))
             .then(|| kind.identify(path))
             .flatten();
     }
 
-    if title == format!("Puffin QA {token}") {
+    if title == format!("Nooken QA {token}") {
         Some(if kind == App::WeChat { "Qt desk" } else { "Test desk" }.into())
-    } else if title == format!("Puffin QA {token} Two") {
+    } else if title == format!("Nooken QA {token} Two") {
         Some("Second test desk".into())
     } else {
         None

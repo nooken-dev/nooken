@@ -781,6 +781,57 @@ function hudOverflowKey(key,pad){
   return true
 }
 
+// Keep the departing controls in their original positions while the desktop
+// and its launcher take focus. Replacing the scene also removes this layer.
+function departingHud(){
+  const {hudStyle,exitMs,staggerMs}=values
+  const scale=appliedStock('ui.motion.duration_scale')
+  if(view!=='hud'||guide||values.motion||systemMotion.matches||hudStyle===4||!scale)return
+  const layer=document.createElement('div')
+  layer.className='departing-hud'
+  layer.inert=true
+  layer.setAttribute('aria-hidden','true')
+  const items=[]
+  const remember=(button,source=button)=>{
+    const box=source.getBoundingClientRect()
+    if(!box.width||!box.height)return
+    const distance=Math.abs(box.left+box.width/2-innerWidth/2)
+    const travel=box.top+box.height/2<innerHeight/2?-box.bottom:innerHeight-box.top
+    items.push({button,distance,travel})
+  }
+  const groups=world.querySelectorAll('.hud-corner,.inventory-row,.held-slot,.widget-column')
+  for(const group of groups){
+    const controls=group.querySelectorAll('.hud-key')
+    if(controls.length)controls.forEach(button=>remember(button))
+    else remember(group)
+  }
+  const settings=$('#resume')
+  if(!settings.hidden){
+    const icon=settings.cloneNode(true)
+    icon.removeAttribute('id')
+    icon.className='hud-key'
+    const box=settings.getBoundingClientRect()
+    Object.assign(icon.style,{position:'absolute',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'})
+    remember(icon,settings)
+    layer.append(icon)
+  }
+  if(!items.length)return
+  const near=Math.min(...items.map(item=>item.distance)),far=Math.max(...items.map(item=>item.distance))
+  const stagger=staggeredHud(hudStyle)?staggerMs:0
+  return ()=>{
+    layer.append(...groups)
+    world.append(layer)
+    const animations=items.map(({button,distance,travel})=>{
+      const order=near===far ? .5 : (distance-near)/(far-near)
+      const delay=stagger*scale*(hudStyle===2?1-order:order)
+      const shift=hudStyle===3?0:travel
+      return button.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+shift+'px'}],
+        {duration:exitMs*scale,delay,easing:token('quart'),fill:'both'}).finished
+    })
+    Promise.allSettled(animations).then(()=>layer.remove())
+  }
+}
+
 function islandHUD(showReference=true){
   return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+terrainArt()+appDock(false,view==='hud'||!showReference)+hitTargets()+groundButtons()+
     `${showReference?`<div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>`:''}

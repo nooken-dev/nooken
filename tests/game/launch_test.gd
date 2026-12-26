@@ -75,9 +75,20 @@ func _exercise() -> void:
     await _sample("room",_app.enter_room.bind("cottage"))
     _check(_app.db.area=="cottage","The first room opens")
     _app.quittable = true
+    if "--baseline" not in OS.get_cmdline_user_args():
+        process_frame.connect(_late_cues, CONNECT_ONE_SHOT)
     await _app.shutdown()
     print("QA checks ",_checks," issues ",_issues)
     quit(1 if _issues else 0)
+
+
+# Simulate a wildlife visit and a UI signal during the final mixer drain.
+func _late_cues() -> void:
+    _app.sound.cue("bird")
+    _app.sound.cue("click")
+    var silent: bool = _app.sound._voices.all(func(voice): return voice.stream == null)
+    _check(silent and _app.sound._bird.stream == null and not _app.stage.ecology.can_process(),
+        "Closing the island prevents late cues from restarting audio")
 
 
 func _check(ok: bool, description: String) -> void:

@@ -275,7 +275,8 @@ func exercise() -> void:
             if panel:
                 check(root.get_visible_rect().grow(1).encloses(panel.get_global_rect()),"File details fit inside the viewport")
                 check(not _button(panel,"Read text") and not _button(panel,"Version history"),"File details omit text and history viewers")
-                for label in ["Open in default app","Attach to Codex","Hold","Pocket","Rename","Archive","Move"]:
+                check(not _button(panel,"Attach to Codex"),"File details omit the removed built-in chat action")
+                for label in ["Open in default app","Hold","Pocket","Rename","Archive","Move"]:
                     var action := _button(panel,label)
                     var style := action.get_theme_stylebox("normal") as StyleBoxFlat if action else null
                     check(style and style.border_width_top > 0,"%s uses an outlined action" % label)

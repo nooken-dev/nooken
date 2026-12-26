@@ -211,7 +211,7 @@ export async function withBrowserFixture(run, { browser = 'chrome', compact = fa
   const root = path.join(output, randomUUID())
   await mkdir(root)
   const token = randomUUID()
-  const title = 'Puffin QA ' + token
+  const title = 'Nooken QA ' + token
   const testFile = path.join(root, 'desk.html')
   const url = pathToFileURL(testFile).href
   const channel = path.join(root, 'channel')
@@ -467,7 +467,7 @@ async function makeDriver({ channel, token, title, url, call, native, child, cdp
 }
 async function verify({ env, initial, command, state }) {
   assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
-  assert.equal(initial.title, 'Puffin QA ' + env.NOOKEN_QA_T3_TOKEN)
+  assert.equal(initial.title, 'Nooken QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.hwnd > 0 && initial.visible && !initial.minimized && !initial.maximized)
   assert.ok(initial.bounds.x >= 10800 && initial.client.width > 300 && initial.client.height > 240)
   assert.ok(initial.offline && !initial.focused)

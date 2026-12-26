@@ -150,7 +150,9 @@ func exercise() -> void:
         if target is Dictionary and not target.get("skip_reason", target.get("skip", false)):
             for key: String in ["page", "expected_initial_page", "expected_page"]:
                 if target.has(key): declared[target[key]] = true
+        _host.allow_terminal = entry.get("web_window_sample", false)
         var result := await _capture_case(entry)
+        _host.allow_terminal = false
         _report.cases.append(result)
         print("UI PIXELS ", result.id, " ", result.status, " ", result.get("reason", ""))
         if result.status == "error": failures += 1

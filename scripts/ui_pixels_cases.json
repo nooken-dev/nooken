@@ -1631,6 +1631,7 @@
     {
       "id": "settings-window-appearance",
       "category": "Settings",
+      "web_window_feeds": true,
       "native": {
         "page": "stock_settings",
         "args": {"sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"},
@@ -2191,6 +2192,7 @@
     {
       "id": "workspace-close-last-window",
       "title": "Close the only window and return to the island",
+      "web_window_sample": true,
       "category": "Desktop",
       "native": {
         "page": "",
@@ -2244,6 +2246,7 @@
     {
       "id": "hosted-window-layout-defaults",
       "category": "Settings",
+      "web_window_feeds": true,
       "native": {
         "page": "stock_settings",
         "args": {"sections": ["desktop.layout", "desktop.windows"], "title": "Window layout"},

@@ -71,7 +71,10 @@ func track(id: int) -> void:
     DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)
 
 func use_viewport(window: Window = null) -> void:
-    if custom_viewport == window: return
+    # Godot 4.8 rejects a null CanvasLayer target. Move the canvas home
+    # before a companion can leave the tree and invalidate its viewport.
+    if window == null: window = get_window()
+    if custom_viewport == window or (not custom_viewport and window == get_window()): return
     leave()
     custom_viewport = window
 

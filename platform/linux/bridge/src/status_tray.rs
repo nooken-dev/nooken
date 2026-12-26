@@ -59,7 +59,12 @@ fn app_channel<T>(use_pair: impl FnOnce(&UnixDatagram, &UnixDatagram) -> io::Res
 /// app the host's bus, expose an address to Godot or block a compositor tick
 /// on the watcher. The socket can queue registrations before the first status.
 pub(crate) fn app_bus(token: &str, address: &str) {
-    if super::local().is_ok() && valid_id(token) && address.len() <= 1024 && address.starts_with("unix:") && !address.contains([';', '\0', '\n']) {
+    if super::local().is_ok()
+        && valid_id(token)
+        && address.len() <= 1024
+        && address.starts_with("unix:")
+        && !address.contains([';', '\0', '\n'])
+    {
         let _ = app_channel(|sender, _| sender.send(format!("{token}\n{address}").as_bytes()));
     }
 }

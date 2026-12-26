@@ -16,12 +16,12 @@ mod command;
 mod page;
 mod presentation;
 
+use crate::view_host::{game_window, rect};
 use crate::web_native as native;
 pub use crate::web_url::is_http;
 use address::{SearchProvider, destination, origin};
 use page::ClippingDestination;
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
-use crate::view_host::{game_window, rect};
 
 fn errmsg<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
@@ -1120,8 +1120,8 @@ mod tests {
     #[test]
     fn destinations() {
         assert_eq!(
-            destination("Nooken", SearchProvider::Google).unwrap(),
-            "https://www.google.com/search?q=puffin+bay"
+            destination("Nooken docks", SearchProvider::Google).unwrap(),
+            "https://www.google.com/search?q=Nooken+docks"
         );
 
         let destination = |input: &str| destination(input, SearchProvider::default());

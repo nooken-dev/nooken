@@ -1,15 +1,14 @@
 //! Linux boundary for legacy Windows-only views and operating system services.
 //! The actual Wayland app picker and frames are handled by desktop.rs. Never
 //! launch an application on the parent desktop as a fallback.
-use serde_json::{Value, json};
-
-#[cfg(target_os = "linux")]
-const DESK: &str = "This view requires Windows. Press F8 to open a Linux app on an island screen.";
-#[cfg(target_os = "macos")]
-const DESK: &str = "This view requires Windows. Press F8 to open a Mac app on an island screen.";
-
+#[cfg(feature = "godot")]
 pub mod t3 {
-    use super::*;
+    use serde_json::{Value, json};
+
+    #[cfg(target_os = "linux")]
+    const DESK: &str = "This view requires Windows. Press F8 to open a Linux app on an island screen.";
+    #[cfg(target_os = "macos")]
+    const DESK: &str = "This view requires Windows. Press F8 to open a Mac app on an island screen.";
 
     #[derive(Default)]
     pub struct Dock;
@@ -26,7 +25,6 @@ pub mod t3 {
             None
         }
 
-        #[cfg(feature = "godot")]
         pub fn pointer(&mut self, _: i32, _: i32, _: i32, _: i32) -> bool {
             false
         }

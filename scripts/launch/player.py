@@ -136,7 +136,9 @@ def unpack(archive, folder, commit):
                     or "\\" in entry.filename or stat.S_ISLNK(mode) or name in names):
                 raise UpdateError("The update ZIP contains an invalid path.")
             names.add(name)
-        for entry in bundle.infolist():
+        # ZipFile.extract assigns fresh timestamps. Install the engine before
+        # its capability markers even when a ZIP lists the markers first.
+        for entry in sorted(bundle.infolist(), key=lambda item: item.filename):
             path = Path(bundle.extract(entry, folder))
             if not entry.is_dir() and (entry.external_attr >> 16) & 0o111:
                 path.chmod(0o700)
@@ -304,7 +306,7 @@ def seed():
         candidate = work / "release"
         candidate.mkdir()
         subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit,
-                        "game", "platform/bridge", "platform/linux", "plugins",
+                        "game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
                         "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd"], check=True)
         subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
         (candidate / ".revision").write_text(commit + "\n")

@@ -173,12 +173,16 @@ function redrawFilePicker(){
   modal.querySelector('[data-act=previewFileCancel]').focus()
 }
 commands.previewFileCancel=()=>modal.close()
+const filePickerMotion={pane:modal}
+modal.addEventListener('close',()=>filePickerMotion.motion?.cancel())
 commands.previewFileZoom=()=>{
+  const first=modal.getBoundingClientRect()
   const expanded=modal.classList.toggle('file-picker-maximized')
   const button=modal.querySelector('[data-act=previewFileZoom]'),label=expanded?'Restore window':'Maximize window'
   button.setAttribute('aria-label',label)
   button.dataset.tooltip=label
   button.innerHTML=glyph(expanded?'collapse':'full')
+  settlePane(filePickerMotion,first)
 }
 commands.previewFileHome=()=>{fileFolder='home';fileSelection='';redrawFilePicker()}
 commands.previewFileDirectory=()=>{fileFolder='Ferry';fileSelection='';redrawFilePicker()}

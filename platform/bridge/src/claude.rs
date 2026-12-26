@@ -70,6 +70,7 @@ pub(crate) struct Observer {
 }
 
 impl Observer {
+    #[cfg(any(target_os = "linux", feature = "godot"))]
     pub(crate) fn start() -> Option<Self> {
         if std::env::var_os("NOOKEN_CLAUDE_EVENTS").is_some_and(|v| v == "0") || !Path::new("/usr/bin/python3").is_file() {
             return None;

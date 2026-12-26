@@ -13,12 +13,16 @@ const qt = process.argv.includes('--wechat')
 const keys = process.argv.includes('--keys')
 const interrupt = process.argv.includes('--interrupt')
 const run = browser ? withBrowserFixture : qt ? withQtFixture : withFixture
-if (keys) assert.match(process.env.CHILD_LAB_NAME ?? '', /^PuffinLab[a-f0-9]{32}$/)
+if (keys) {
+  assert.match(process.env.CHILD_LAB_NAME ?? '', /^PuffinLab[a-f0-9]{32}$/)
+  assert.ok(process.env.NOOKEN_QA_TEST_EXE, 'Start the isolated Rust focus launcher')
+}
 await run(async ({ env, initial, command }) => {
-  const child = spawn('cargo', [
-    'test', '--offline', '--locked', '--manifest-path', 'platform/bridge/Cargo.toml', '--lib',
-    't3::presentation_test::' + (keys ? 'keyboard' : 'paint'), '--', '--ignored', '--exact', '--nocapture'
-  ], {
+  const args = keys
+    ? ['t3::presentation_test::keyboard']
+    : ['test', '--offline', '--locked', '--manifest-path', 'platform/bridge/Cargo.toml', '--lib',
+       't3::presentation_test::paint', '--']
+  const child = spawn(keys ? process.env.NOOKEN_QA_TEST_EXE : 'cargo', [...args, '--ignored', '--exact', '--nocapture'], {
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     env: {
       ...process.env, ...env,
@@ -36,6 +40,7 @@ await run(async ({ env, initial, command }) => {
   })
   assert.equal(result, 0)
   assert.match(output, interrupt ? /Verified viewport before simulated exit/ : /test result: ok. 1 passed/)
+  if (keys) assert.equal(output.match(/Focused app stage=true child=true/g)?.length, 2)
   let last = await command('ping')
   const end = Date.now() + 4600
   while (Date.now() < end && (!last.visible || JSON.stringify(last.bounds) !== JSON.stringify(initial.bounds))) {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawn, execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, writeFile, rename, rm, copyFile, realpath } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rm, copyFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -143,9 +143,9 @@ export async function withQtFixture(run, { compact = false } = {}) {
   }
   async function command(op, params = {}) {
     const id = ++serial
-    const temp = path.join(channel, 'driver.tmp')
-    await writeFile(temp, JSON.stringify({ ...params, token, id, op }))
-    await rename(temp, path.join(channel, 'request.json'))
+    // Python's open file blocks replacement on Windows. Use the game's serial
+    // protocol. The reader ignores partial JSON and replies to each ID once.
+    await writeFile(path.join(channel, 'request.json'), JSON.stringify({ ...params, token, id, op }))
     const reply = await until((s) => s.id === id)
     if (!reply.ok) throw Error('Qt fixture rejected ' + op + ': ' + reply.error)
     return reply
@@ -185,7 +185,7 @@ export async function withQtFixture(run, { compact = false } = {}) {
     })
     env.NOOKEN_QA_T3_PID = String(child.pid)
     const initial = await until(
-      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Puffin QA ' + token,
+      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Nooken QA ' + token,
       20000
     )
     ready = true
@@ -209,7 +209,7 @@ export async function withQtFixture(run, { compact = false } = {}) {
 
 async function verify({ env, initial, command, state }) {
   assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
-  assert.equal(initial.title, 'Puffin QA ' + env.NOOKEN_QA_T3_TOKEN)
+  assert.equal(initial.title, 'Nooken QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.visible && !initial.focused && !initial.closed && initial.resizable && initial.topLevel)
   assert.ok(initial.className.startsWith('Qt') && initial.bounds.x >= 10800)
   for (const p of [initial.draftPoint, initial.clickPoint]) {

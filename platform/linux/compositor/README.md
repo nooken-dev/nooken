@@ -1,18 +1,25 @@
 # Nooken Wayland host
 
-Each launch owns a headless wlroots display. Its windows share one Wayland
+Each launch owns a headless [Smithay](https://github.com/Smithay/smithay) display. Its windows share one Wayland
 seat and private `WAYLAND_DISPLAY` or an optional per-launch Xwayland server.
 Godot keeps its own connection to WSLg or the local Linux desktop. The game
 composites surfaces submitted by its clients without capturing the desktop.
 
+[Nooken's Rust window manager](../../window-manager/README.md) selects
+placements, focus and animations. This crate owns Wayland protocol state,
+the X11 window manager, input, window buffers and presentation. The
+[public header](puffin_wayland.h) describes the ABI used by the Linux
+bridge. The library reports `Smithay` and ABI version 1 through
+`pb_compositor_backend` and `pb_compositor_abi_version`.
+
 ## Build
 
-On Ubuntu 24.04 x86-64, install the development packages and build locally.
+Use Rust 1.94 or newer. On Ubuntu 24.04 x86-64, install the development packages and build locally.
 
 ```sh
-sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
+sudo apt install build-essential pkg-config patch curl ca-certificates util-linux libffi-dev libexpat1-dev \
   libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev xkb-data \
-  libegl-dev libgles-dev libgbm-dev
+  libegl-dev libgles-dev libgbm-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev
 make -C platform/linux/compositor
 ```
 
@@ -21,29 +28,37 @@ them the build still succeeds and every display offers shared memory only.
 
 The default output is `platform/linux/compositor/build/libpuffin_wayland.so`. Use
 `OUT=/absolute/directory` with make to choose another output directory.
-The compositor targets the unstable **wlroots 0.20** API. Make uses the
-system `wlroots-0.20` package from 0.20.3 onward. On older distributions
-[with-wlroots.sh](with-wlroots.sh) fetches pinned upstream releases, verifies
-their commit IDs and builds wlroots 0.20.3 with the headless backend and
-Pixman. The first build needs network access. Subsequent builds reuse the
-SDK under `$XDG_CACHE_HOME/puffin` (normally `~/.cache/puffin`).
+[prepare-smithay.sh](prepare-smithay.sh) checks the SHA-256 of the pinned
+[Smithay source](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767a4de98bd4c6780df12).
+Make calls the script before Cargo. Run `make -C platform/linux/compositor prepare`
+before invoking Cargo directly in a fresh checkout. The first build needs
+network access for the source archives and locked Cargo dependencies.
+The source cache lives under `$XDG_CACHE_HOME/puffin/smithay` and is keyed
+by revision and the three local patches. They let the host manage Xwayland's
+socket and child, observe seat selection changes and drain completed shared
+memory releases when a display shuts down.
+The same script pins [x11rb 0.14.0](https://crates.io/crates/x11rb/0.14.0)
+and [sets `MSG_NOSIGNAL`](x11rb-nosignal.patch) on its socket writes. If
+Xwayland exits first, the window manager receives a broken pipe error and
+Godot survives. The host's signal handlers remain untouched.
 
-The private build links the Wayland server into the plugin and hides
-its symbols. Flat SHM borrows Godot's display and surface, so both use
-the host's shared `libwayland-client.so.0`. No global library paths change.
+The server runs in the Rust library. Direct presentation borrows Godot's
+display and surface through the host's shared `libwayland-client.so.0`.
+The optional [PipeWire helper](share/) uses libclang to generate bindings.
+Use `SHARE=0` for builds without screen sharing, or `GPU=0` for shared
+memory only. Feature selection is independent of Xwayland support.
+
 Run `python3 tests/linux/compositor/test_wayland.py` with GTK 3 and wayland-utils
 installed to check the loaded version and exercise two independent seats.
 
 ## Optional X11 applications
 
-On Ubuntu 24.04, install the system Xwayland binary and the development
-headers for Xauthority and XCB. The private build detects these packages
-and enables Xwayland. This Linux build uses glibc's spawn and pidfd functions.
+The default build includes Smithay’s X11 window manager. Install
+the Xwayland executable on the target system to use it.
 
 ```sh
-sudo apt install xwayland libxau-dev libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev \
-  libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev
-make -B -C platform/linux/compositor
+sudo apt install xwayland
+make -C platform/linux/compositor
 ```
 
 The launcher can request a private X11 endpoint for an installed application.
@@ -62,7 +77,7 @@ Each endpoint requires a separate random MIT cookie and has TCP disabled.
 No host socket, user Xauthority file or display setting changes. As with
 Wayland, a process with the same user's filesystem access is trusted.
 
-wlroots associates X11 windows with Wayland surfaces. The existing scene
+Smithay associates X11 windows with Wayland surfaces. The existing scene
 tree composites the app and its popups, and the same seat sends input.
 On a Pixman display Xwayland uses shared memory. Apps requiring accelerated GLX, a filesystem
 X socket or a separate network namespace may need additional support.
@@ -71,36 +86,39 @@ instances still require the application to support separate processes.
 
 `pb_destroy()` disconnects and reaps this monitor's Xwayland child and
 removes its authority file, even when cancelled during startup. Set
-`NOOKEN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.20.3,
-rapid GTK window destruction can produce XCB BadWindow (code 3) messages
-while the window manager handles pending property updates.
+`NOOKEN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics.
 
 ## GPU buffers
 
-Vulkan and EGL clients need `linux-dmabuf` to present a Wayland surface.
-Telegram's Qt RHI, Electron and games otherwise run without ever mapping
-a window. When the build has wlroots' GLES2 renderer and GBM allocator,
-each display opens a render node, composites its scene there and offers
-`linux-dmabuf` v4 and `wl_drm`. [gpu_frames.c](gpu_frames.c) selects an
+When the build includes EGL, GLES and GBM, [gpu.rs](src/gpu.rs) probes
+the render node, DMA-BUF formats and an offscreen image before advertising
+`linux-dmabuf`. Automatic selection tries an
 Intel (`i915`, `xe`) node first, then AMD, then NVIDIA, so a hybrid
 laptop's discrete GPU can stay asleep. Virtual and WSL nodes are skipped.
 Set `NOOKEN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
 `NOOKEN_RENDER_NODE=none` for Pixman. Any other failure also falls back
 to Pixman, so WSLg and virtual machines keep the original path.
 
-The GPU copies only the damaged rows into a pixel buffer object and signals
-a fence. The next `pb_poll` or `pb_frame` copies them into a packed memfd
-image without waiting. `pb_frame`, `pb_damage`, `pb_present` and cursor
-images keep their CPU contract. A printable key waits for its own readback,
-so the typing deadline below still applies. A driver without OpenGL ES 3
-reads back synchronously. `pb_gpu()` reports the mode. The Linux bridge sets
+[Frame composition](src/frame.rs) keeps shared-memory clients on the CPU
+even when a render node is available. A single unscaled surface over black
+needs one pass over the damaged pixels. Pixman handles clipping, overlays
+and scaling. Smithay tracks the buffer age of each writable slot.
+
+A DMA-BUF anywhere in the window, including a popup, selects
+[GPU composition](src/frame/accelerated.rs). The GPU keeps a persistent
+renderbuffer and copies the changed region into a pixel buffer object.
+The first image completes before publication. Subsequent frames use a
+fence when available. The host keeps the previous image until the new
+readback completes. A slot that missed an update receives the accumulated
+damage or a full frame if its history expired. Both paths publish the
+same packed image and serial. `pb_gpu()` reports device support.
+The Linux bridge sets
 `NOOKEN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
 a GPU display. The T3 launcher then drops `--disable-gpu`.
 
 EGL and the drivers keep some descriptors open for the life of the process
 after the first GPU display. Leak checks count from a warmed-up display.
-`wp_linux_drm_syncobj_v1` (explicit sync) is not offered, because wlroots'
-GLES2 renderer has no timeline support. Clients use implicit sync.
+The host uses implicit synchronization for client DMA-BUFs.
 
 ```sh
 /usr/bin/python3 tests/linux/compositor/test_gpu_buffers.py --require-gpu
@@ -112,9 +130,9 @@ NOOKEN_RENDER_NODE=none /usr/bin/python3 tests/linux/compositor/test_wayland.py
 The seat flushes key events immediately. For a focused, visible editor the
 next poll can wait briefly for the buffer containing the new letter. The
 4 ms deadline starts when a printable key, Backspace or Delete is delivered.
-Polling the Wayland event loop uses only whole milliseconds left in that
-budget. It stops on a new output serial or after eight dispatches. The wait
-has a 24 ms cooldown. Rendering a buffer and callbacks can still take time.
+If dispatch has yet to receive a changed buffer, the host polls the
+Wayland descriptor once for the remainder of the budget and dispatches
+ready client events. The wait has a 24 ms cooldown. Rendering a buffer and callbacks can still take time.
 Shortcuts, releases and covered clients do not request this wait.
 
 `pb_damage(server, serial, bounds)` returns the bounding rectangle of
@@ -130,8 +148,7 @@ most a quarter of the surface it copies only the affected rows to RGBA.
 and copies it into the persistent GPU texture. A full frame updates the
 storage directly. The game explicitly queues canvas redraws in Focus.
 Unsupported renderers and failed copies fall back to ImageTexture. Use
-`NOOKEN_WINDOW_DAMAGE=0` for comparison. These are CPU-composited
-Wayland buffers with GPU texture uploads. No desktop readback is needed.
+`NOOKEN_WINDOW_DAMAGE=0` for comparison. The host uploads the composed image to a Godot texture. No desktop readback is needed.
 
 ## Visible and covered displays
 
@@ -141,13 +158,14 @@ is already set. The library falls back to 60 Hz for an absent or invalid
 value. A client decides how often to produce new content. A faster output
 does not force static pages, video or a busy browser to repaint faster.
 
-The headless output arms its next timer after the scene
-commit. A 6 ms timer following a 0.6 ms paint misses a 160 Hz game's
-6.25 ms tick. The private output can finish a pending frame on that next
-tick, with a 0.5 ms tolerance for jitter. Each output advances its deadline
-by one refresh period, preserving the timing difference when a poll is
-late. This keeps a 60 Hz client near 60 updates/s at 68 game ticks/s. A
-pause discards stale deadlines. Idle outputs stay idle.
+Each [view clock](src/clock.rs) advances from its previous deadline
+with 0.5 ms of jitter tolerance. Paint time counts toward the current
+period. Missed ticks after a long pause are discarded. Only dirty
+surfaces are scheduled, including commits that request a frame callback
+without changing any pixels. An app can acknowledge a resize on its old
+buffer and wait for a callback to submit the replacement. The next tick
+releases that callback while retaining the last complete image and serial.
+`make check-resize` exercises this handshake on visible and covered windows.
 
 For each tick, pass a JSON array of fully covered screen IDs to the Linux
 bridge's `pump` command, using slot argument zero. Skip `desktop_frame(id)`
@@ -199,9 +217,8 @@ A 3D monitor, launcher, notification, game UI or F9 uses normal textures.
 
 `pb_present` borrows Godot's own Wayland display and main surface on the
 main thread. Godot stops drawing to that surface during exclusive delivery.
-The host accepts only the private Pixman output. Scene composition stays
-locked on, including for a single opaque child. A client can never lend
-its own descriptor directly to the host.
+The [presenter](src/presenter.rs) lends only the private, size-sealed
+image to the host. Client descriptors stay inside the private display.
 
 When the app image is unchanged, the presenter still flushes queued cursor
 requests on the shared connection. This needs no extra surface commit,
@@ -269,14 +286,14 @@ cargo test --locked --manifest-path platform/linux/bridge/Cargo.toml --lib \
   desktop::tests::covered_client_keeps_events_without_pixel_transfers -- --ignored
 ```
 
-On 16 December 2026, a 960 × 540 GTK animation on Ubuntu 24.04 under WSL2
+The previous wlroots host was measured on 16 December 2026. A 960 × 540 GTK animation on Ubuntu 24.04 under WSL2
 produced 159.5, 9.5 and 160.0 frames/s over consecutive two-second visible,
 covered and restored intervals. Compositor process CPU was 15.2%, 1.5% and
 13.9% of one core. Before the timer adjustment the same fixed-rate loop
 measured 80 frames/s visible. These are compositor measurements only.
 They exclude the GTK process, Godot uploads and physical display timing.
 
-### Local measurements
+### Historical wlroots measurements
 
 On 15 December 2026, Ubuntu 24.04 under WSL2 delivered these results with
 960 × 540 GTK 3 animations. Each sample ran four seconds after at least
@@ -347,8 +364,8 @@ sessions, a local page and a desktop file picker portal fixture.
   schedules frames. Clients producing no damage can stay idle. The game
   and [WSL development renderer](../../../docs/HighRefresh.md) supply the
   display rate as described [above](#visible-and-covered-displays).
-* GTK clients supply Wayland shared-memory buffers. Pixman, or the GPU on a
-  [GPU display](#gpu-buffers), composites the scene into a BGRA8 or RGBA8
+* GTK clients supply Wayland shared-memory buffers. The selected
+  [composition path](#gpu-buffers) writes the scene into a BGRA8 or RGBA8
   shared-memory image. The host holds the submitted
   buffer until its successor is ready. `pb_frame` borrows the pixels, with a
   serial so the engine can skip unchanged frames. For normal textures Rust
@@ -356,13 +373,13 @@ sessions, a local page and a desktop file picker portal fixture.
   CPU compositing and a GPU upload. Its performance depends on window area,
   damage frequency and the GPU driver in the host session.
 * With `pb_windows_enable`, each mapped xdg toplevel or managed X11 window
-  gets a scene, headless output, geometry, damage and frame serial of its
+  gets a scene, frame clock, geometry, damage and frame serial of its
   own. `pb_window_take` transfers a pending view to the game. Releasing that
   view leaves sibling windows and the shared process alive. Rust keeps the
   display alive until its last owner exits. The first window can close first.
   Legacy single-view clients retain the original API.
 * A transient gets a parent token for placement and focus. Modal hints use
-  xdg-dialog-v1 when its XML is installed at build time, X11 modal state or
+  xdg-dialog-v1, X11 modal state or
   a fixed-size parented dialog. Xdg popups, subsurfaces and X11 override-
   redirect menus stay with their owner. Apps can enforce a minimum size.
   A menu outside its output can still clip. Content that the app draws
@@ -376,8 +393,12 @@ sessions, a local page and a desktop file picker portal fixture.
   modifiers. Participating displays share one selection. Native IME
   remains outside this backend. DMA-BUF clients need a GPU display.
 * `pb_close` asks the active top-level window to close and allows save
-  dialogs to appear. For legacy X11 clients without `WM_DELETE_WINDOW`,
-  wlroots disconnects the client. Save work in those apps before closing
+  dialogs to appear. A view reports `PB_CLOSE_CONFIRMED` only when the
+  requested native client has disconnected and no roles remain. A remap
+  clears the request. This lets the host release an exited viewer without
+  waiting for its private session helper to quit. Unmaps and tray apps keep
+  their recovery period. For legacy X11 clients without `WM_DELETE_WINDOW`,
+  Smithay destroys the X11 window. Save work in those apps before closing
   their monitor. Destroying a display disconnects all clients on it.
   A separate socket limits which windows are composited together. Apps run
   with the current user's file and process privileges.

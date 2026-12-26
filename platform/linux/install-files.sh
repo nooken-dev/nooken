@@ -35,7 +35,7 @@ if [[ -e $launcher || -L $launcher ]]; then
   old=$(dirname "$previous")
   [[ $previous == "$old/nautilus" && $(dirname "$old") == "$base" &&
      ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.puffin-sha256 &&
-     -f $previous && ! -L $previous ]] && grep -Eq '^# (Nooken|Landside) private Wayland Files$' "$previous" ||
+     -f $previous && ! -L $previous ]] && grep -Eq '^# (Nooken|Nooken) private Wayland Files$' "$previous" ||
     fail "Preserving unrelated launcher $launcher."
 fi
 

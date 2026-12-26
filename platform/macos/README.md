@@ -46,6 +46,16 @@ open "$HOME/Applications/Nooken Preview.app"
 
 Use an unused destination. Saves use the existing `~/Library/Application Support/Puffin Bay Preview` profile directory. The game can use a compatible optional libmpv at `/opt/homebrew/lib/libmpv.2.dylib` for film playback. Some system services are unavailable.
 
+## Rust checks
+
+Run these from the repository root. The first command tests window management. The second checks the Godot bridge against the Mac bindings. The third tests native services without loading AppKit or requesting screen access. The app build above links the Objective-C capture objects for the live tests.
+
+```bash
+cargo test --locked --manifest-path platform/window-manager/Cargo.toml
+cargo check --locked --all-targets --manifest-path platform/linux/bridge/Cargo.toml
+cargo test --locked --no-default-features --lib --manifest-path platform/linux/bridge/Cargo.toml
+```
+
 ## Native desktop test
 
 Quit the preview and run `bash tests/macos/check.sh --native`. The test temporarily installs its own Cocoa window in the user’s Applications folder. It searches for that app from F8, checks foreground ownership and window layering, reopens the picker from the menu bar, switches back to the same process, checks the in-game apps toggle and restores the game window with F11. The test needs neither privacy grant. With Calculator already open, `bash tests/macos/check.sh --native-calculator` also checks the Calculator shortcut.

@@ -8,7 +8,7 @@ const token = process.env.NOOKEN_QA_T3_TOKEN
 const titlebar = process.env.NOOKEN_QA_TITLEBAR === '1'
 const root = path.resolve(__dirname, '../../..')
 const channel = path.join(root, 'channel')
-const title = 'Puffin QA ' + token
+const title = 'Nooken QA ' + token
 if (
   !/^[a-f0-9-]{36}$/.test(token) ||
   process.execPath !== process.env.NOOKEN_QA_T3_EXE ||
@@ -27,7 +27,7 @@ for (const [key, folder] of Object.entries({
   temp: 'tmp',
 }))
   app.setPath(key, path.join(root, folder))
-app.setName('Puffin QA')
+app.setName('Nooken QA')
 app.on('window-all-closed', () => {}) // Preserve the final state until the driver exits.
 
 const stateFile = path.join(channel, 'state.json')

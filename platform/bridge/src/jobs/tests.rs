@@ -109,8 +109,11 @@ fn a_page_crop_requires_a_complete_rgb_rectangle_and_a_safe_png_name() {
 #[test]
 fn retired_chat_jobs_do_not_start_a_harness() {
     let mut queue = Jobs::default();
+
     for name in ["codex", "claude", "models", "claude_sessions", "claude_history", "codex_answer"] {
+
         let started = queue.start(Path::new(""), name.into(), Value::Null).unwrap();
+
         assert_eq!(
             finish_job(&mut queue),
             json!([{
@@ -118,5 +121,6 @@ fn retired_chat_jobs_do_not_start_a_harness() {
                 "data":{"error":"Unrecognized operation."},
             }]),
         );
+
     }
 }

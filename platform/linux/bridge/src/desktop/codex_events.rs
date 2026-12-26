@@ -97,8 +97,8 @@ fn status(title: &[u8]) -> Option<(&'static str, &[u8])> {
 }
 
 impl Events {
-    pub(super) fn started(&mut self, terminal: u32) {
-        self.monitor = threads::Monitor::start(&self.home, terminal);
+    pub(super) fn started(&mut self, launcher: u32, command: &std::process::Command, terminal: &Path) {
+        self.monitor = threads::Monitor::start(&self.home, launcher, command, terminal);
     }
 
     pub(super) fn observe(&mut self, title: &[u8]) {
@@ -315,6 +315,8 @@ mod tests {
         );
 
         let mut desk = super::super::Desktop::default();
+        let source = project.parent().unwrap().join("home/.codex/config.toml");
+        let config = super::super::profiles::terminal_fixture("test", &source, "home/.codex/config.toml");
         let request = json!({"kind":"codex","folder":project,"computer":"test"});
         let launch = desk.command(0, "launch", -1, &request.to_string()).unwrap();
         let token = launch["token"].as_str().unwrap();
@@ -495,5 +497,7 @@ mod tests {
         }
 
         desk.command(0, "shutdown", -1, "").unwrap();
+
+        assert_eq!(fs::read(config).unwrap(), fs::read(source).unwrap());
     }
 }

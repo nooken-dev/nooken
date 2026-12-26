@@ -82,8 +82,11 @@ fn activity_is_private_nonblocking_and_per_client() {
     );
 
     let adapter = home.join("plugin/server.js");
+
     attach_mcp(&mut cmd, &adapter);
+
     let config: Value = serde_json::from_str(&configured(&cmd, "OPENCODE_CONFIG_CONTENT").unwrap()).unwrap();
+
     assert_eq!(config["plugins"], json!([home.join("plugin")]));
     assert_eq!(config["mcp"]["puffin-bay"]["command"], json!(["/bin/bash", adapter]));
 
@@ -399,7 +402,11 @@ fn opencode_loopback() {
             ])
             .arg(fixture)
             .arg(home.join(MANAGED))
-            .arg(home.join(".cache/puffin/compositor/libpuffin_wayland.so"))
+            .arg(
+                std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| home.join(".cache/puffin/compositor/libpuffin_wayland.so")),
+            )
             .arg(std::env::current_exe().unwrap())
             .env_clear()
             .current_dir(tmp.path())
@@ -428,6 +435,13 @@ fn opencode_loopback() {
     );
 
     let mut desk = super::super::Desktop::default();
+
+    super::super::profiles::terminal_fixture(
+        "testing",
+        &cwd.parent().unwrap().join("config/opencode/opencode.json"),
+        "config/opencode/opencode.json",
+    );
+
     let request = json!({"kind":"opencode","folder":cwd,"computer":"testing"});
     let token = desk.command(0, "launch", -1, &request.to_string()).unwrap()["token"]
         .as_str()

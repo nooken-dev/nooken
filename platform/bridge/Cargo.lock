@@ -704,6 +704,7 @@ dependencies = [
  "ignore",
  "image",
  "include_dir",
+ "nooken-window-manager",
  "libloading",
  "portable-pty",
  "quick-xml",
@@ -1191,6 +1192,14 @@ dependencies = [
  "arrayvec",
  "euclid",
  "smallvec",
+]
+
+[[package]]
+name = "nooken-window-manager"
+version = "1.0.0"
+dependencies = [
+ "glam",
+ "godot",
 ]
 
 [[package]]

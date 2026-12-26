@@ -32,7 +32,8 @@ func wait_until(condition: Callable, seconds := 6.) -> bool:
 
 func search():
     work.push("read",false,db.objects.gift_snap.filename)
-    check(await wait_until(func():return work.props.opened=="trunk",15.),"Choose the chest containing this photo")
+    check(await wait_until(func():return work.station=="trunk"),"Choose the chest containing this photo")
+    check(await wait_until(func():return work.props.opened=="trunk",15.),"Walk from the desk to the chest and lift its lid")
     await advance(.52)
     var lid: Node3D = stage.nodes.trunk.get_node("Lid")
     check(lid.rotation.x < -1.3 and visitor.actor.assignment=="rummage","Open the real lid and sort through the file")

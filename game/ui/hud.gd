@@ -1057,13 +1057,15 @@ func wipe():
     _window_panel = null
     dismiss_toast()
     U.clear(overlay)
-    overlay = _launcher_overlay if app.mode == "quick_find" else _menu_overlay
+    overlay = _launcher_overlay if app.mode == "quick_find" or app.travel_over_app() else _menu_overlay
     overlay.modulate.a = 1.
     U.clear(action)
     current=""
     info.visible=false
     caller.visible=false
-    set_play_visible(app.mode.is_empty() and not app.work_focus.active and not app.monitors.is_focused())
+    # The Work Focus launcher can appear while the HUD is still leaving.
+    set_play_visible(app.mode.is_empty() and not app.work_focus.active and not app.monitors.is_focused(),
+        app.work_focus.active and app.mode == "quick_find")
 
 func set_window_panel(panel: Control) -> void:
     _window_panel = panel

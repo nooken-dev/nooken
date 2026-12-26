@@ -683,11 +683,7 @@ func editor() -> void:
     U.anchor(help, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -28))
 
 func _face() -> void:
-    var screen: Node3D = desk.screens[desk.selected]
-    var toward: Vector3 = desk.app.stage.player.global_position - screen.global_position
-    var angle := atan2(toward.x,toward.z)
-    var axes := Basis(Vector3.UP,angle) * Basis(Vector3.RIGHT,desk.layout.TILT)
-    screen.global_basis = axes.scaled(screen.scale)
+    desk.layout.face(desk.screens[desk.selected])
     edit_status()
 
 func _choose_pending() -> void:
@@ -702,9 +698,9 @@ func _place_markers() -> void:
         if not screen.visible or camera.is_position_behind(top):
             marker.hide()
             continue
-        var at := camera.unproject_position(top) - marker.size * .5
-        marker.position = at.round()
-        marker.visible = at.y > 95. and at.y < root.size.y - 119.
+        var at: Vector2 = desk.layout.label_position(camera.unproject_position(top), marker.size, root.size.y)
+        marker.visible = at.is_finite()
+        if marker.visible: marker.position = at
     var selected = desk.screens[desk.selected]
     var adding: bool = desk.layout.pending >= 0
     var ready: bool = not desk.spatial.busy() and desk.lens.ready_for_input()
@@ -717,20 +713,17 @@ func _place_markers() -> void:
         var target = desk.screens[desk.layout.pending]
         _choose_app.position = (camera.unproject_position(target.global_position) - _choose_app.size * .5).round()
     var can_add: bool = ready and selected.visible and desk.layout.can_add()
+    var edges: Dictionary = desk.layout.open_edges(selected, PackedVector2Array(_add_buttons.keys())) if can_add else {}
+    var center := camera.unproject_position(selected.global_position) if not edges.is_empty() else Vector2.ZERO
     for direction: Vector2 in _add_buttons:
         var button: Button = _add_buttons[direction]
-        button.visible = can_add and _position_add(button, direction, selected, camera)
+        button.visible = edges.has(direction) and _position_add(button, direction, edges[direction], center, camera)
 
-func _position_add(button: Button, direction: Vector2, screen, camera: Camera3D) -> bool:
-    var edge: Vector2 = screen.aperture * direction * .5
-    var world: Vector3 = screen.to_global(Vector3(edge.x, -edge.y, 0.))
+func _position_add(button: Button, direction: Vector2, world: Vector3, center: Vector2, camera: Camera3D) -> bool:
     if camera.is_position_behind(world): return false
-    var outer := camera.unproject_position(world)
-    var away := (outer - camera.unproject_position(screen.global_position)).normalized()
-    var center := outer + away * (37. if direction.y else 34.)
-    if not Rect2(Vector2(26,114),root.size-Vector2(52,228)).has_point(center): return false
-    if not desk.layout.has_room(screen,direction): return false
-    button.position = (center - button.size * .5).round()
+    var at: Vector2 = desk.layout.button_position(root.size, center, camera.unproject_position(world), direction, button.size)
+    if not at.is_finite(): return false
+    button.position = at
     return true
 
 func edit_status() -> void:

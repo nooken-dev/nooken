@@ -1,0 +1,13 @@
+[package]
+name = "nooken-window-manager"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[dependencies]
+glam = "0.32"
+godot = { version = "=0.5.6", default-features = false, features = ["api-4-7"] }
+
+[profile.dev]
+debug = 0

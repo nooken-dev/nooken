@@ -11,10 +11,10 @@ mod clock;
 mod controls;
 #[path = "displays.rs"]
 mod displays;
-#[path = "removable_drives.rs"]
-mod removable_drives;
 #[path = "lock_watch.rs"]
 mod lock_watch;
+#[path = "removable_drives.rs"]
+mod removable_drives;
 #[path = "status_tray.rs"]
 pub(crate) mod status_tray;
 pub(crate) use lock_watch::LockWatch;

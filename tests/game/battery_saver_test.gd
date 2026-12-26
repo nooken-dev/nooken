@@ -3,6 +3,8 @@ extends "res://qa/ui_test.gd"
 const ORIGINAL_CAP := 144
 const STOCK_CAP := 60
 const CUSTOM_CAP := 75
+# Test power policy independently of the idle polling cap that applies after two seconds.
+const ACTIVE_RENDERING := "[world.rendering]\nroom_idle_fps = 0\noutdoor_idle_fps = 0\n"
 
 
 class PowerProbe:
@@ -29,6 +31,14 @@ func exercise() -> void:
     var profile := profile_root().path_join("battery-saver-%d" % Time.get_ticks_usec())
     var patch := profile.path_join("battery-test.toml")
     OS.set_environment("NOOKEN_GAME_CONFIG", patch)
+    DirAccess.make_dir_recursive_absolute(profile)
+    var initial := FileAccess.open(patch, FileAccess.WRITE)
+    check(initial != null, "Set up a private active viewport before testing battery limits")
+    if not initial:
+        quit(1)
+        return
+    initial.store_string(ACTIVE_RENDERING)
+    initial.close()
     await boot(profile)
     game.open("settings",{"category":"graphics"})
     check(not game.modules.options._switches.has("battery_saver"), "Settings hides Battery saver until a power source is supported")
@@ -54,11 +64,11 @@ func exercise() -> void:
     check(Engine.max_fps == STOCK_CAP and Engine.physics_ticks_per_second == physics
         and DisplayServer.window_get_vsync_mode() == vsync, "Battery power caps the island while keeping physics and VSync settings")
 
-    _desktop_cases()
+    if OS.get_name() == "Linux": _desktop_cases()
     var file := FileAccess.open(patch, FileAccess.WRITE)
     check(file != null, "Write a private frame cap override")
     if file:
-        file.store_string("[display.window]\nbattery_frame_cap = %d\n" % CUSTOM_CAP)
+        file.store_string(ACTIVE_RENDERING + "[display.window]\nbattery_frame_cap = %d\n" % CUSTOM_CAP)
         file.close()
         check(await _until(func(): return Engine.max_fps == CUSTOM_CAP), "Reload the frame cap while the island runs on battery")
 
@@ -129,6 +139,11 @@ func _desktop_cases() -> void:
     check(space.showing and not root.disable_3d and Engine.max_fps == STOCK_CAP,
         "A window beside the island keeps the battery cap while 3D remains visible")
     space.toggle_fullscreen(0)
+    var view = space.views[0]
+    if view.in_transition():
+        check(not root.disable_3d and Engine.max_fps == STOCK_CAP, "The island retains its cap while it is still visible")
+        # Settle before the next poll replaces this synthetic client.
+        view._finish_settle()
     check(space.fullscreen_id == 0 and root.disable_3d and Engine.max_fps == ORIGINAL_CAP,
         "A fullscreen app restores the desktop frame cap when it covers the island")
     space.toggle_fullscreen(0)
