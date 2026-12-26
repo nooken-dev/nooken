@@ -76,6 +76,25 @@ addEventListener("keydown", event => {
 </script>"""
 
 
+# Desktop tests send a single keystroke as soon as they see the ready title.
+# Wait for focus and an actual paint after pageshow, including across a
+# Firefox process switch. Never overwrite a later response to a keystroke.
+FOCUSED_SCROLL_PAGE = SCROLL_PAGE.replace("<title>Puffin second</title>", "<title>Loading</title>", 1) + """
+<script>
+addEventListener("pageshow", () => {
+  function ready() {
+    if (document.title !== "Loading") return;
+    if (!document.hasFocus() || document.visibilityState !== "visible") {
+      requestAnimationFrame(ready);
+      return;
+    }
+    document.title = "Puffin second";
+  }
+  requestAnimationFrame(() => requestAnimationFrame(ready));
+}, {once: true});
+</script>"""
+
+
 # Added to the installed-app test's local second page. No network video,
 # DRM or user media is required for either kind of native Chrome PiP.
 PICTURE = """

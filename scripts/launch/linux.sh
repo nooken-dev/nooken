@@ -299,7 +299,10 @@ from test_browser import PREFS, PAGE, SCROLL_PAGE
 base = Path(sys.argv[1])
 profile = base / 'firefox'
 profile.mkdir()
-if sys.argv[2] == '--test-pacing':
+if sys.argv[2] in ('--test-windows', '--test-shortcuts'):
+    from test_browser import FOCUSED_SCROLL_PAGE
+    SCROLL_PAGE = FOCUSED_SCROLL_PAGE
+elif sys.argv[2] == '--test-pacing':
     PAGE = SCROLL_PAGE + Path('tests/linux/pacing.html').read_text()
 elif sys.argv[2] in ('--test-typing', '--test-desktop-load'):
     PAGE = Path('tests/linux/typing.html').read_text()
@@ -367,8 +370,8 @@ PYPORTAL
         opts+=(--script res://qa/linux_pdf_test.gd --audio-driver Dummy)
       fi
       ;;
-    --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
-    --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
+    --test-workspace) opts+=(--script res://qa/linux_workspace.gd --audio-driver Dummy);;
+    --test-profiles) opts+=(--script res://qa/computer_profiles.gd --audio-driver Dummy);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
     --test-screen-layout) opts+=(--script res://qa/screen_layout_test.gd --audio-driver Dummy);;
     --test-gust) opts+=(--script res://qa/gust_test.gd --audio-driver Dummy);;

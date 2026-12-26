@@ -612,6 +612,10 @@ func measure_tiles(web:int,count:int) -> void:
             return
     await keyboard(KEY_S)
     var moving:=await title_has(web,"Puffin moving",3.)
+    if not moving:
+        print("Scroll response missing for ", count, " clients, selected=", desk.selected,
+            " active=", feeds.active, " keyboard=", desk.app_has_keyboard(), " state=", feeds.info(web).get("state"),
+            " page_ready=", await title_has(web, "Puffin second", .1))
     check(moving,"Scroll the active real browser among %d visible clients"%count)
     if not moving:return
     feeds.toggle_stats()

@@ -256,7 +256,9 @@ func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
             # On Linux a factor of 1 is one notch, which apps expect as 15 units.
             var direction: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][code-4]
             var notch := 32. if OS.get_name()=="macOS" else 15.
-            return scroll(id,event,pixel,direction * event.factor * notch)
+            var scrolled := scroll(id,event,pixel,direction * event.factor * notch)
+            if scrolled: cursor.track(id)
+            return scrolled
         elif event.double_click and code<=3:code+=10
     elif not event is InputEventMouseMotion:return false
     var buttons:=(4 if event.shift_pressed else 0)|(8 if event.ctrl_pressed else 0)

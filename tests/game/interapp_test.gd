@@ -18,6 +18,8 @@ func press_pad(keys: Array) -> void:
 
 
 func run_desks():
+    var initial := Actions.call_tool(game,"puffin_set_graphics",{"app_theme":"Dark"})
+    check(initial.get("app_theme") == "Dark","Set the disposable island to dark before opening Chrome")
     space.launch("chrome",computer_profile("shore"))
     var web := await ready_slot("chrome",computer_profile("shore"))
     if web < 0: return

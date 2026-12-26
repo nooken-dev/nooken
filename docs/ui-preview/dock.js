@@ -69,9 +69,11 @@ function toggleWorkFocus(){
     workFocus=!workFocus
     render(false,'[data-dock="projects"]')
   }else{
+    const depart=departingHud()
     workFocus=true
     go('desktop')
     if(!visibleDeskWindow())go('launcher')
+    depart?.()
   }
 }
 commands.toggleWorkFocus=toggleWorkFocus

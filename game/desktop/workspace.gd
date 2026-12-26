@@ -1035,25 +1035,26 @@ func _setup_backdrop() -> void:
 
 func set_focus(value: bool) -> void:
     var game = desk.app
+    var launch := false
     if value and not showing and not palette.visible and not game.mode:
         var choices := pages.members(false)
-        if choices:
-            desk.focus_screen(_desktop.choose(computer, choices, -1))
+        if choices: desk.focus_screen(_desktop.choose(computer, choices, -1))
+        else: launch = true
+    if value != game.work_focus.active:
+        if value:
+            game.carry.cancel()
+            game.moving_view = false
+            game.stage.footpath.cancel()
+            game.work_focus.enter()
+            game.ui.set_play_visible(false, not game.mode)
         else:
-            game.open("launcher",{"owner":computer})
-    if value == game.work_focus.active: return
-    if value:
-        game.carry.cancel()
-        game.moving_view = false
-        game.stage.footpath.cancel()
-        game.work_focus.enter()
-        game.ui.set_play_visible(false, not game.mode)
-    else:
-        game.work_focus.leave()
-        game.ui.set_play_visible(not desk.is_focused() and not game.mode, not game.mode)
-    _backdrop.visible = value
-    desk.refresh_surfaces()
-    refresh_dock()
+            game.work_focus.leave()
+            game.ui.set_play_visible(not desk.is_focused() and not game.mode, not game.mode)
+        _backdrop.visible = value
+        desk.refresh_surfaces()
+        refresh_dock()
+    # Open the empty workspace's launcher after the HUD has released input.
+    if launch: game.open("launcher",{"owner":computer})
 
 
 func check_focus() -> void:

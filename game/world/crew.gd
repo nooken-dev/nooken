@@ -771,9 +771,8 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
         work.source = Apps.name_of(info)
         work.selected = true
     if app.feeds.nested:
-        var s = app.monitors.workspace.sessions
-        work.project = s.corner(info.computer)
-        work.owner = s.desk_id(info.computer)
+        work.owner = app.monitors.workspace.sessions.desk_id(info.computer)
+        work.project = db.objects.get(work.owner,{}).get("project","")
     elif not work.project:
         work.project = db.active
     work.push(action,false,"",item.get("id",""))
