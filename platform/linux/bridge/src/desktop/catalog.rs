@@ -602,7 +602,7 @@ mod tests {
         let [own, related] = catalog.handlers("editor-links.desktop", &runs(&["--reuse", "--open-url"]));
 
         assert_eq!(own, [installed_kind("editor-links.desktop")]);
-        assert_eq!(related, [editor.kind.clone()]);
+        assert_eq!(related, std::slice::from_ref(&editor.kind));
 
         // Another script or a missing option is a different app.
         for args in [&["--reuse", "/opt/other.app"][..], &["--open-url"]] {

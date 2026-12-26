@@ -221,7 +221,8 @@ impl Sway {
     fn position(&self, positions: &Positions, before: &Positions) -> Result<(), String> {
         let commands = positions
             .iter()
-            .filter_map(|(output, [x, y])| (before.get(output) != Some(&[*x, *y])).then(|| format!("output {output} pos {x} {y}")))
+            .filter(|(output, position)| before.get(*output) != Some(*position))
+            .map(|(output, [x, y])| format!("output {output} pos {x} {y}"))
             .collect::<Vec<_>>();
 
         if !commands.is_empty() {
@@ -338,13 +339,13 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
 
         Action::Restore { background } => {
 
-            if let Some(background) = background.filter(Background::valid) {
-                if layout.default_background.mode != background.mode || layout.default_background.color != background.color {
+            if let Some(background) = background.filter(Background::valid)
+                && (layout.default_background.mode != background.mode || layout.default_background.color != background.color)
+            {
 
-                    layout.default_background = background;
-                    remember(&path, &layout).map_err(|_| "The default display background could not be saved.")?;
+                layout.default_background = background;
+                remember(&path, &layout).map_err(|_| "The default display background could not be saved.")?;
 
-                }
             }
 
             let before = positions(&outputs);

@@ -1277,7 +1277,7 @@ impl Desktop {
                         && !c.closed
                         && !c.suspended
                         && hidden.contains(&id)
-                        && !self.share.as_ref().is_some_and(|s| s.source == *k);
+                        && self.share.as_ref().is_none_or(|s| s.source != *k);
                 }
 
                 if c.covered {

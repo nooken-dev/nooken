@@ -18,60 +18,6 @@ pub(super) fn qa_folder() -> Option<PathBuf> {
         .find_map(|key| std::env::var_os(key).filter(|path| !path.is_empty()).map(PathBuf::from))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn copying_a_closed_computer_preserves_independent_app_data() {
-        let data = tempfile::tempdir().unwrap();
-        let root = data.path();
-        let source = folder(root, "shore");
-        let destination = folder(root, "cove");
-        let copied = folder(root, "new-cove");
-
-        for path in [
-            source.join("firefox-1/firefox/cache2"),
-            source.join("editor-0/config"),
-            destination.clone(),
-        ] {
-            fs::create_dir_all(path).unwrap();
-        }
-
-        fs::write(source.join("firefox-1/firefox/prefs.js"), "browser settings").unwrap();
-        fs::write(source.join("editor-0/config/preferences"), "editor settings").unwrap();
-        fs::write(destination.join("old"), "previous destination data").unwrap();
-        std::os::unix::fs::symlink(destination.join("old"), source.join("linked")).unwrap();
-
-        let live = hold(root, "shore").unwrap();
-
-        assert!(Copy::begin(root, "shore", "cove", "new-cove").is_err());
-
-        drop(live);
-        Copy::begin(root, "shore", "cove", "new-cove").unwrap().publish().unwrap();
-
-        assert_eq!(
-            fs::read_to_string(copied.join("firefox-1/firefox/prefs.js")).unwrap(),
-            "browser settings"
-        );
-        assert_eq!(
-            fs::read_to_string(copied.join("editor-0/config/preferences")).unwrap(),
-            "editor settings"
-        );
-
-        assert!(!copied.join("firefox-1/firefox/cache2").exists());
-        assert!(fs::symlink_metadata(copied.join("linked")).is_err());
-
-        fs::write(copied.join("editor-0/config/preferences"), "new editor settings").unwrap();
-
-        assert_eq!(
-            fs::read_to_string(source.join("editor-0/config/preferences")).unwrap(),
-            "editor settings"
-        );
-        assert_eq!(fs::read_to_string(destination.join("old")).unwrap(), "previous destination data");
-    }
-}
-
 pub(super) fn data_home(qa: Option<&Path>) -> io::Result<PathBuf> {
     qa.map(|folder| folder.join("data"))
         .or_else(dirs::data_dir)
@@ -296,5 +242,59 @@ impl Desktop {
         self.profile_copy = None;
         worker.join().map_err(|_| "Couldn’t complete the profile copy.")??.publish()?;
         Ok(json!({"copied": true}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copying_a_closed_computer_preserves_independent_app_data() {
+        let data = tempfile::tempdir().unwrap();
+        let root = data.path();
+        let source = folder(root, "shore");
+        let destination = folder(root, "cove");
+        let copied = folder(root, "new-cove");
+
+        for path in [
+            source.join("firefox-1/firefox/cache2"),
+            source.join("editor-0/config"),
+            destination.clone(),
+        ] {
+            fs::create_dir_all(path).unwrap();
+        }
+
+        fs::write(source.join("firefox-1/firefox/prefs.js"), "browser settings").unwrap();
+        fs::write(source.join("editor-0/config/preferences"), "editor settings").unwrap();
+        fs::write(destination.join("old"), "previous destination data").unwrap();
+        std::os::unix::fs::symlink(destination.join("old"), source.join("linked")).unwrap();
+
+        let live = hold(root, "shore").unwrap();
+
+        assert!(Copy::begin(root, "shore", "cove", "new-cove").is_err());
+
+        drop(live);
+        Copy::begin(root, "shore", "cove", "new-cove").unwrap().publish().unwrap();
+
+        assert_eq!(
+            fs::read_to_string(copied.join("firefox-1/firefox/prefs.js")).unwrap(),
+            "browser settings"
+        );
+        assert_eq!(
+            fs::read_to_string(copied.join("editor-0/config/preferences")).unwrap(),
+            "editor settings"
+        );
+
+        assert!(!copied.join("firefox-1/firefox/cache2").exists());
+        assert!(fs::symlink_metadata(copied.join("linked")).is_err());
+
+        fs::write(copied.join("editor-0/config/preferences"), "new editor settings").unwrap();
+
+        assert_eq!(
+            fs::read_to_string(source.join("editor-0/config/preferences")).unwrap(),
+            "editor settings"
+        );
+        assert_eq!(fs::read_to_string(destination.join("old")).unwrap(), "previous destination data");
     }
 }

@@ -243,11 +243,11 @@ impl Activity {
 
         if worker_id.to_string() != worker
             || request_id.to_string() != request
-            || !self
+            || self
                 .workers
                 .get(&worker_id)
                 .and_then(|w| w.permission.as_ref())
-                .is_some_and(|pending| pending.number == request_id)
+                .is_none_or(|pending| pending.number != request_id)
         {
             return false;
         }
