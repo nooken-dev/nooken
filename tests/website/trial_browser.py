@@ -36,24 +36,45 @@ def verify_island(page):
       await document.fonts.ready;
       const hero = document.querySelector('.hero');
       const picker = document.querySelector('.weather');
-      const initial = picker?.querySelector(':checked');
+      const initial = picker?.querySelector('button[aria-pressed=true]');
       if (!initial || picker.hidden) return 'Missing island weather controls';
+      const toggle = picker.querySelector('summary');
+      if (picker.open || toggle.querySelectorAll('svg').length !== 1) return 'Expected one weather icon';
       const paintings = new Set();
       for (const [mode, theme] of Object.entries({light:'light', dark:'dark', rain:'dark', snow:'light'})) {
-        picker.querySelector('input[value=' + mode + ']')?.click();
+        toggle.click();
+        if (!picker.open) return 'Weather dropdown did not open';
+        const option = picker.querySelector('button[value=' + mode + ']');
+        option.click();
         const {weather, theme:palette} = document.documentElement.dataset;
-        if (weather !== mode || palette !== theme) return 'Wrong island appearance for ' + mode;
+        if (picker.open || option.getAttribute('aria-pressed') !== 'true' ||
+            weather !== mode || palette !== theme) return 'Wrong island appearance for ' + mode;
         paintings.add(getComputedStyle(hero).backgroundImage);
       }
+      // This runner already needs WebGL2 for the Moon. Catch a broken shader
+      // even if the static painting still looks correct.
+      const effects = hero.querySelector('.island-effects');
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const deadline = performance.now() + 6000;
+        while (effects.hidden && performance.now() < deadline)
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        const gl = effects.getContext('webgl2');
+        if (effects.hidden || !gl?.getParameter(gl.CURRENT_PROGRAM) || gl.getError() !== gl.NO_ERROR)
+          return 'Island shader did not start';
+      }
+      toggle.click();
       initial.click();
       if (paintings.size !== 4 || paintings.has('none')) return 'Missing weather painting';
-      // Cover crops the sky. The cap starts 69% down the portrait and 61% down the landscape.
+      const film = hero.querySelector('.showreel').getBoundingClientRect();
+      const copy = hero.querySelector('.statement').getBoundingClientRect();
+      if (film.top < copy.bottom || Math.abs(film.left + film.right - copy.left - copy.right) > 2)
+        return 'Expected the film centered below the headline and Download';
+      // The portrait covers the hero. The landscape keeps its aspect ratio below an extended sky.
       const box = hero.getBoundingClientRect();
       const portrait = matchMedia('(orientation: portrait), (width < 560px)').matches;
-      const height = Math.max(box.height, box.width * (portrait ? 16/9 : 9/16));
+      const height = portrait ? Math.max(box.height, box.width * 16/9) : box.width * 9/16;
       const cap = box.bottom - height * (portrait ? .31 : .39);
-      if (hero.querySelector('.showreel').getBoundingClientRect().bottom > cap)
-        return 'Hero film covers the desk at ' + innerWidth + 'px';
+      if (film.bottom > cap) return 'Hero film covers the desk at ' + innerWidth + 'px';
       return 'ready';
     })()""")
     if result != "ready":

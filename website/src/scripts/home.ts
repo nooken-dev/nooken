@@ -22,4 +22,4 @@ if (tour) walkthrough(tour)
 
 const cinema = document.querySelector<HTMLElement>('[data-cinema]')!
 film(cinema)
-weather(document.querySelector<HTMLCanvasElement>('.precipitation')!)
+weather(document.querySelector<HTMLCanvasElement>('.island-effects')!)

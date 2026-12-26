@@ -14,23 +14,39 @@ if (toggle) {
   })
 }
 
-const weather = document.querySelector<HTMLFieldSetElement>('.weather')
+const weather = document.querySelector<HTMLDetailsElement>('.weather')
 if (weather) {
-  const options = weather.querySelectorAll<HTMLInputElement>('input')
+  const summary = weather.querySelector('summary')!
+  const options = [...weather.querySelectorAll('button')]
   const sync = () => {
-    for (const option of options) option.checked = option.value === document.documentElement.dataset.weather
+    for (const option of options) {
+      const active = option.value === document.documentElement.dataset.weather
+      option.setAttribute('aria-pressed', String(active))
+      if (active) {
+        summary.replaceChildren(option.querySelector('svg')!.cloneNode(true))
+        summary.setAttribute('aria-label', [summary.title, option.textContent.trim()].join(', '))
+      }
+    }
   }
   sync()
   weather.hidden = false
   document.addEventListener('landside:theme', sync)
-  weather.addEventListener('change', event => {
-    if (event.target instanceof HTMLInputElement) {
-      document.dispatchEvent(new CustomEvent('landside:toggle', { detail: event.target.value }))
-    }
+  for (const option of options) option.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('landside:toggle', { detail: option.value }))
+    weather.open = false
+    summary.focus({ preventScroll: true })
+  })
+  weather.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    weather.open = true
+    const current = options.findIndex(option => option === document.activeElement)
+    const next = event.key === 'ArrowDown' ? current + 1 : (current < 0 ? -1 : current - 1)
+    options[(next + options.length) % options.length].focus()
   })
 }
 
-for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads')) {
+for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads, .weather')) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {
       menu.open = false

@@ -105,14 +105,16 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
             <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
           </button>
         ) : (
-          <fieldset class="weather" hidden aria-label={t('Island weather', '小岛天气', 'Clima da ilha')}>
-            {weather.map(([value, icon, label]) => (
-              <label title={label}>
-                <input type="radio" name="weather" value={value} aria-label={label} />
-                <Icon name={icon} />
-              </label>
-            ))}
-          </fieldset>
+          <details class="weather" hidden>
+            <summary class="toggle" title={t('Island weather', '小岛天气', 'Clima da ilha')}></summary>
+            <div class="weather-options">
+              {weather.map(([value, icon, label]) => (
+                <button type="button" value={value} aria-pressed="false">
+                  <Icon name={icon} />{label}<Icon name="check" />
+                </button>
+              ))}
+            </div>
+          </details>
         )}
         <a class="repo" href={social.GitHub} target="_blank" rel="noopener" aria-label={github} title={github}>
           <Icon name="github" /><span>{stars?.label ?? 'GitHub'}</span>
