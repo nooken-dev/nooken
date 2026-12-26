@@ -844,6 +844,9 @@ func _head(breath: float, idle: float) -> void:
 			- .051 * _sleepy + .064 * _gait.turn,
 		-.036 * _gait.sway + .041 * idle * sin(.92 * _age) + .037 * _wave
 			+ .127 * _thinking + .209 * _sleepy - .038 * _joy * sin(5.4 * _age - .38))
+	# The eyes lead a turn. Drop the chin slightly in the middle of the arc.
+	if _courier:
+		angles.x += .135 * absf(_eyes.x - _glance.x) * _interest
 	if _checking > .001:
 		angles = angles.lerp(Vector3(.293 + .017 * breath, -.20, -.057), _checking)
 	if _daily.active:
@@ -875,20 +878,17 @@ func _head(breath: float, idle: float) -> void:
 	var blink_time := _age - _blink
 	if blink_time >= .158:
 		_blink = _age + (.14 if _rng.randf() < .1 else _rng.randf_range(2., 5.6))
-	var blink := smoothstep(.0, .063, blink_time) * (1. - smoothstep(.09, .158, blink_time))
-	var closed := maxf(maxf(blink, _daily.expression.y), maxf(_sleepy, _joy))
+	# One lid leads by seven milliseconds. The downstroke is faster than recovery.
+	var left := smoothstep(.0, .049, blink_time) * (1. - smoothstep(.069, .151, blink_time))
+	var right := smoothstep(.007, .056, blink_time) * (1. - smoothstep(.076, .158, blink_time))
+	var closed := maxf(_daily.expression.y, maxf(_sleepy, _joy))
 	closed = maxf(closed, smoothstep(.14, .72, _knockout))
 	var smile := maxf(_daily.expression.x, _wave + _joy)
 	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
 	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone - .005 * _checking, -.006, .006)
 	if _courier:
-		_courier.expression(self, closed, smile, gaze_x * 90., gaze_y * 110.)
+		_courier.expression(self, maxf(closed, left), smile, gaze_x * 90., gaze_y * 110., maxf(closed, right))
 		return
-	# One lid leads by seven milliseconds. The downstroke is faster than recovery.
-	var left := smoothstep(.0, .049, blink_time) * (1. - smoothstep(.069, .151, blink_time))
-	var right := smoothstep(.007, .056, blink_time) * (1. - smoothstep(.076, .158, blink_time))
-	closed = maxf(_daily.expression.y, maxf(_sleepy, _joy))
-	closed = maxf(closed, smoothstep(.14, .72, _knockout))
 	var arch := .008 + .023 * _joy - .022 * _sleepy
 	if kind == "owl": arch *= 1.31
 	left = minf(1., maxf(closed, left) + .052 * _wave)
@@ -900,7 +900,7 @@ func _head(breath: float, idle: float) -> void:
 		var shut := lids[i]
 		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x) * (1. - shut)
 		# Hermes reads the hidden rig's eye height as its blink signal.
-		side.eye.scale.y = maxf(.052, 1. - maxf(blink, closed) - .084 * _wave) if side.eye.layers == 0 else 1.
+		side.eye.scale.y = maxf(.052, 1. - shut) if side.eye.layers == 0 else 1.
 		side.lid.scale.y = 1.
 		side.lid.position = side.eye.position
 		if _resident_lids != lids:
@@ -1000,10 +1000,20 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 
 func _at_cheek(point: Vector3) -> Vector3:
 	# Maintain the chin-to-palm distance as the head tilts and turns.
-	var center := _part[&"Head"].transform * Vector3(.0, .342, -.01)
-	var radius := .441 if kind == "player" else (.477 if kind == "puffin" else .461)
+	var head := _part[&"Head"].transform
+	var center := head * Vector3(.0, .342, -.01)
 	var axis := point - center
-	return center + axis.normalized() * maxf(radius, axis.length())
+	var direction := axis.normalized()
+	var radius := .477 if kind == "puffin" else .461
+	if kind == "player":
+		# Let the palms follow the lower jaw as the chin tips down.
+		var local := head.basis.transposed() * direction
+		var cheek := .40 * maxf(.805 + local.y, .0)
+		var jaw := .16 * maxf(.461 - local.z, .0)
+		radius = maxf(.441, .481 - cheek - jaw)
+		# Keep a small arc under the lip between the two poses.
+		radius += .029 * _thinking * _sleepy
+	return center + direction * maxf(radius, axis.length())
 
 
 func _arm(i: int, breath: float) -> void:
@@ -1120,15 +1130,16 @@ func _arm(i: int, breath: float) -> void:
 		var available := clampf(1. - amount - _wave - _joy, .0, 1.)
 		target += Vector3(aim.x, aim.y, aim.z) * available
 		amount += aim.w * available
-	if _desk.view and _work > .0001 and _work < .996:
+	var at_desk := _desk.view and _work > .0001 and _work < .996
+	if at_desk:
 		# Raise both hands before extending across the lip of the desktop.
 		var ready := maxf(.0, 1. - amount - _wave - _joy)
 		target += Vector3(s * .18, .18, .145) * ready
 		amount += ready
 		var arc := sin(_work * PI) * (1. - smoothstep(.0, .36, _thinking + _sleepy))
 		target += Vector3(.061 * s, .128, -.064) * arc * amount
-		if _thinking + _sleepy > .0001 and amount > .001:
-			target = _at_cheek(target / amount) * amount
+	if (at_desk or kind == "player") and _thinking + _sleepy > .0001 and amount > .001:
+		target = _at_cheek(target / amount) * amount
 	if _field and _field.amount[i] > .0:
 		target = target.lerp(_field_palm(i), _field.amount[i])
 		amount = lerpf(amount, 1., _field.amount[i])

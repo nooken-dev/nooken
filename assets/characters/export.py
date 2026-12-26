@@ -320,26 +320,20 @@ def build(scene, relative, doc, bindings):
 
 
 def paint():
-    """Bake the two iris maps and the inner eyelid paint from the packed studio sources."""
-    for scene in bpy.data.scenes:
-        bpy.context.window.scene = scene
-        obj, = scene.objects
-        target = obj.active_material.node_tree.nodes.active
-        portrait = scene.name == "Portrait"
-        if portrait:
-            target.image = bpy.data.images["Original portrait"].copy()
-        else:
-            target.image = bpy.data.images.new("Gaze", width=256, height=256, alpha=False)
-        layer = scene.view_layers[0]
-        layer.objects.active = obj
-        obj.select_set(True, view_layer=layer)
-        bpy.ops.object.bake(type="EMIT", margin=0 if portrait else 128, margin_type="EXTEND",
-                            use_clear=not portrait)
-        name = "courier_face.png" if portrait else f"courier_{scene.name.split()[1]}.jpg"
-        with tempfile.TemporaryDirectory() as tmp:
-            image = Path(tmp) / name
-            target.image.save_render(str(image), scene=scene)
-            yield "game/world/people/" + name, image.read_bytes()
+    """Bake the portrait patch. The two iris scenes remain packed painting references."""
+    scene = bpy.data.scenes["Portrait"]
+    bpy.context.window.scene = scene
+    obj, = scene.objects
+    target = obj.active_material.node_tree.nodes.active
+    target.image = bpy.data.images["Original portrait"].copy()
+    layer = scene.view_layers[0]
+    layer.objects.active = obj
+    obj.select_set(True, view_layer=layer)
+    bpy.ops.object.bake(type="EMIT", margin=0, margin_type="EXTEND", use_clear=False)
+    with tempfile.TemporaryDirectory() as tmp:
+        image = Path(tmp) / "courier_face.png"
+        target.image.save_render(str(image), scene=scene)
+        yield "game/world/people/courier_face.png", image.read_bytes()
 
 
 def export(path):
@@ -366,7 +360,7 @@ def main(args):
     for name in options.names or MASTERS:
         for relative, data in export(SOURCES / f"{name}.blend"):
             file = (root / relative).resolve()
-            if not file.is_relative_to(root) or file.suffix not in (".glb", ".jpg", ".png"):
+            if not file.is_relative_to(root) or file.suffix not in (".glb", ".png"):
                 raise ValueError(f"Unexpected destination {relative}")
             if file.is_file() and file.read_bytes() == data:
                 print(f"OK {relative}")

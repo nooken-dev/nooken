@@ -13,7 +13,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | Blender file | Output and controls |
 | --- | --- |
 | `Kitt.blend` | `player.glb` and `kitt_portal.glb` together. The head, hats and shoes share the weighted body's joint layout. Keep the two neck rims aligned. Hidden collision parts and accessories also export. |
-| `Gaze.blend` | Packed face and iris paintings. Select the Portrait, Iris left or Iris right scene. Its projection mesh and emission shader drive a CPU bake to `courier_face.png` or the corresponding eye JPEG. Keep the original portrait, active bake node and scene names intact. |
+| `Gaze.blend` | The `Portrait` scene bakes the eyelid patch into `courier_face.png`. Keep the original portrait, active bake node and scene name intact. `Iris left` and `Iris right` retain the packed paintings for reference. |
 | `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
 | `messenger.blend` | Hermes character under `plugins/hermes/godot/character`. The host poses the named parts. |
@@ -26,6 +26,15 @@ Work on the basis in Edit Mode. Use `Color` for linear vertex paint. Edit `Surfa
 The exporter reads the mesh in local space, including hidden parts. Object transforms and modifiers affect the preview only. The `landside_file` and `landside_node` properties identify each part. `landside_indices` checks its face order. The scene's `landside_bindings` stores the export layout, hierarchy and any skin weights, morph deltas and animation tracks. Keep these properties intact.
 
 Topology, socket, animation and weight changes require a new binding. The [original studio rigs](../../scripts/people/README.md) provide the motion controls for Kitt. Check the assembled character in Godot after any edit, especially blinks, hand contact and the portal transition.
+
+## Pose Kitt’s face
+
+Use the `Head` shape keys in `Kitt.blend`. Start at `Basis`. The previous twelve channels keep their order and the added controls follow `Worry`.
+
+- `Laugh` shapes the lip corners and raises the upper lip. `Ooh` rounds the lips, and `Focus` and `Worry` narrow or lower the corners. Keep their total at or below one when mixing poses.
+- `JawOpen` lowers the chin, rolls the lower lip and moves the tongue. The upper teeth stay fixed. Try `Laugh` at 0.81 and `JawOpen` at 0.46 for a welcome, or `Ooh` at 1 and `JawOpen` at 0.31 for surprise. Check the profile as the jaw opens.
+- To preview one blink, move from `Basis` through `LidSweepL` and `LidSweepR` at half closure, then fade those keys to zero as `BlinkL` and `BlinkR` reach one. Use `SmileLidL` and `SmileLidR` for the closed smile. Keep each eyelid’s combined weight at or below one.
+- The iris and pupil are painted on curved meshes. Their Blender materials read `Color`. Keep the eye UVs aligned with the corneal reflections in `courier.gdshader` and check the result in motion in Godot.
 
 ## Edit Kitt’s expressions and grips
 

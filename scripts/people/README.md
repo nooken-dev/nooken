@@ -14,7 +14,7 @@ The original studio rig in [Courier.blend](../../assets/people/Courier.blend) co
 
 Each arm in collection 05 continues into a rounded hand. Its `Grip` shape key compresses the palm and is driven by the matching IK hand's grip property. Keep the wrist loops intact when editing. After reshaping a palm, check the typing contact in [actor.gd](../../game/world/people/actor.gd) with the desk test below.
 
-The head, ears and neck in collection 01 form a single closed quad mesh. Keep the ear rims and inner folds in the `Apricot / ear folds` material and fully weighted to `Head`. Facial keys leave those vertices at rest. The exporter protects the ear, iris, eyelid and lip loops during reduction, then checks the reduced surface for intersections at rest and at each of the twelve expression endpoints.
+The head, ears and neck in collection 01 form a single closed quad mesh. Keep the ear rims and inner folds in the `Apricot / ear folds` material and fully weighted to `Head`. Facial keys leave those vertices at rest. The original rig exporter protects the ear, iris, eyelid and lip loops during reduction and checks its twelve expression endpoints. Use the [runtime master](../../assets/characters/Kitt.blend) for the modeled mouth, jaw, eye sockets and extra eyelid keys.
 
 [Kitt.blend](../../assets/people/Kitt.blend) supplies the island joint pivots, the phone and alternate headwear, and the portal action. Keep `GoThere` active on frames 1–73 at 30 FPS. Its timeline markers identify anticipation, reach, portal entry, exit and recovery. The exporter fits the studio character to these controls in memory. It leaves both source files untouched.
 
@@ -26,10 +26,10 @@ blender --background --factory-startup --disable-autoexec assets/people/Kitt.ble
 
 Reimport workshop output under `game/world/people` in Godot.
 
-* `player.glb` carries the head with twelve facial controls, hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
+* `player.glb` carries the head with [independent jaw, lip and eyelid controls](../../assets/characters/README.md#pose-kitts-face), hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
 * `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
 * `courier_run.tres` and `courier_wave.tres` hold the Blender arm rotations and facial tracks. Running follows the planted foot's phase. The greeting is mirrored to the island's waving hand. Phone, watch, typing and carrying targets can override the sampled arms.
-* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the face and iris paintings rebaked in `Gaze.blend`. Vertex colors hold linear albedo. The second UV layer selects the dye and material finish in `courier.gdshader`.
+* `courier_face.png` holds the portrait rebaked from `Gaze.blend`. The former iris paintings stay packed there as references. The curved eye surfaces use linear vertex colors. The second UV layer selects the dye and material finish in `courier.gdshader`.
 
 Run `bash scripts/launch/linux.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
