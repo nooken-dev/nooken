@@ -289,6 +289,12 @@ snap_preview = "#6fe5c43a"
 focus_backdrop_start = "#194147"
 # Bottom-right color of the diagonal Work Focus background.
 focus_backdrop_end = "#101d2c"
+# Dim over the frozen screen while a screenshot area is being chosen. The chosen area stays clear.
+screenshot_scrim = "#0000004d"
+# Outline and size label of the screenshot area being chosen.
+screenshot_selection = "#ffffff"
+# Thin edge around the screenshot preview in the corner.
+screenshot_preview_edge = "#ffffff59"
 # Translucent scrim behind the desktop app launcher.
 launcher_shade = "#071f2888"
 # Translucent scrim behind the desktop shortcut editor.

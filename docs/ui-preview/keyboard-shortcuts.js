@@ -309,7 +309,7 @@ function recordDesktopShortcut(row,refresh){
     dialog.close()
     refresh(`${row.title} · ${desktopKeyLabel(row.key)}`)
   }
-  const inBuild=id=>['fullscreen','desktop_fullscreen','quick_find','lock','keys'].includes(id)||/^(walk|arrow)_/.test(id)
+  const inBuild=id=>['fullscreen','desktop_fullscreen','quick_find','lock','screenshot','keys'].includes(id)||/^(walk|arrow)_/.test(id)
   const propose=chord=>{
     pending=chord
     conflicts=chord==='off'?[]:[...desktopShortcuts.values()].filter(other=>other.key!==row.key&&

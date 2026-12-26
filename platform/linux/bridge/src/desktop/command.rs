@@ -206,6 +206,9 @@ enum ScreenCommand<'argument> {
     /// Copy text to the desktop clipboard through the focused app's seat.
     #[cfg(feature = "godot")]
     ClipboardText(&'argument str),
+    /// Offer a PNG file to the focused app's seat for one paste, as a screenshot drop does.
+    #[cfg(feature = "godot")]
+    ClipboardImage(&'argument str),
     /// Ask the attached app to resize with the supplied dimensions.
     Resize(&'argument str),
     /// Ask the attached app to close.
@@ -231,6 +234,8 @@ impl<'argument> ScreenCommand<'argument> {
             "take_move" => Self::TakeMove,
             #[cfg(feature = "godot")]
             "clipboard_text" => Self::ClipboardText(argument),
+            #[cfg(feature = "godot")]
+            "clipboard_image" => Self::ClipboardImage(argument),
             "resize" => Self::Resize(argument),
             "close" => Self::Close,
             "release" => Self::Release,
@@ -487,6 +492,14 @@ impl Desktop {
                 let client = self.input(slot).ok_or(GONE)?;
                 let copied = !text.is_empty() && client.api.clipboard.as_ref()
                     .is_some_and(|clipboard| clipboard.offer(client.server, false, text.as_bytes()));
+                return Ok(json!({"copied": copied}));
+            }
+            #[cfg(feature = "godot")]
+            ScreenCommand::ClipboardImage(path) => {
+                let png = read_png(path)?;
+                let client = self.input(slot).ok_or(GONE)?;
+                let copied = client.api.clipboard.as_ref()
+                    .is_some_and(|clipboard| clipboard.offer(client.server, true, &png));
                 return Ok(json!({"copied": copied}));
             }
             ScreenCommand::Resize(argument) => return self.client(slot).ok_or(GONE)?.resize(argument),
@@ -795,4 +808,21 @@ mod tests {
 
         }
     }
+}
+
+/// A screenshot drop hands the app one PNG. Refuse anything else, or anything
+/// large enough to stall the compositor while it copies.
+#[cfg(feature = "godot")]
+fn read_png(path: &str) -> Result<Vec<u8>, String> {
+    const LIMIT: u64 = 64 * 1024 * 1024;
+    let file = std::fs::File::open(path).map_err(|_| "The screenshot is no longer there.".to_string())?;
+    if file.metadata().map_err(|e| e.to_string())?.len() > LIMIT {
+        return Err("The screenshot is too large to paste.".into());
+    }
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(file, LIMIT + 1), &mut bytes).map_err(|e| e.to_string())?;
+    if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err("Only PNG screenshots can be pasted.".into());
+    }
+    Ok(bytes)
 }

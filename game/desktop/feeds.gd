@@ -190,6 +190,10 @@ func focus(id:int)->bool:
     last_problem=reply.get("error","")
     return active==id
 
+## Offers a PNG to the focused app as its next paste. True when it accepted.
+func paste_image(id:int,path:String)->bool:
+    return active==id and bool(_call("clipboard_image",id,path).get("copied",false))
+
 func blur()->void:
     _scroll_remainder = Vector2.ZERO
     cursor.leave()
