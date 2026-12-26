@@ -134,6 +134,18 @@ func check_recordings():
 		require(record.playing and actual.z<.6 and actual.x>.00005 and actual.y>.00005, "music " + file)
 	require(count > 0, "the staged project contains recordings")
 	record.stream_paused = true
+	# A pause request starts a fade. A mix can already be in progress, so
+	# observe two completed mixes before seeking the same decoder directly.
+	capture.clear_buffer()
+	var deadline := Time.get_ticks_msec() + 1500
+	for _mix in 2:
+		var previous := capture.get_pushed_frames()
+		while previous == capture.get_pushed_frames():
+			if Time.get_ticks_msec() >= deadline:
+				require(false, "audio mixer settles the paused recording")
+				record.stop()
+				return
+			await process_frame
 	# AudioStreamPlayer.seek ignores requests on a paused player. Exercise
 	# the decoder's seek while the transport remains paused.
 	var playback := record.get_stream_playback()
