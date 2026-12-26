@@ -26,6 +26,8 @@ pub(super) const MODAL: i32 = 4;
 const BOUNDED: i32 = 8;
 pub(super) const XDG_TOPLEVEL: i32 = 16;
 pub(super) const XWAYLAND: i32 = 32;
+/// The toplevel and the Wayland connection asked to close are both gone.
+pub(super) const CLOSE_CONFIRMED: i32 = 64;
 
 pub(super) fn is_picture(kind: &str, title: &str, flags: i32) -> bool {
     // Chromium sets both size bounds on its video and document PiP windows.

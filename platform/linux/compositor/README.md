@@ -390,7 +390,11 @@ sessions, a local page and a desktop file picker portal fixture.
   modifiers. Participating displays share one selection. Native IME
   remains outside this backend. DMA-BUF clients need a GPU display.
 * `pb_close` asks the active top-level window to close and allows save
-  dialogs to appear. For legacy X11 clients without `WM_DELETE_WINDOW`,
+  dialogs to appear. A view reports `PB_CLOSE_CONFIRMED` only when the
+  requested native client has disconnected and no roles remain. A remap
+  clears the request. This lets the host release an exited viewer without
+  waiting for its private session helper to quit. Unmaps and tray apps keep
+  their recovery period. For legacy X11 clients without `WM_DELETE_WINDOW`,
   Smithay destroys the X11 window. Save work in those apps before closing
   their monitor. Destroying a display disconnects all clients on it.
   A separate socket limits which windows are composited together. Apps run

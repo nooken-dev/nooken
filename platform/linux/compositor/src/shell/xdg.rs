@@ -7,7 +7,10 @@ use smithay::{
     input::{Seat, pointer::Focus},
     reexports::{
         wayland_protocols::xdg::{decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode, shell::server::xdg_toplevel::State},
-        wayland_server::protocol::{wl_output::WlOutput, wl_seat::WlSeat, wl_surface::WlSurface},
+        wayland_server::{
+            Resource,
+            protocol::{wl_output::WlOutput, wl_seat::WlSeat, wl_surface::WlSurface},
+        },
     },
     utils::{Rectangle, Serial},
     wayland::shell::xdg::{
@@ -97,18 +100,19 @@ impl Shell {
     }
 
     /// Request a graceful close, leaving the connection open for save dialogs.
-    pub(crate) fn close(&self, identifier: ViewId) {
-        let Some(window) = self.views.get(identifier).and_then(super::super::windows::View::top) else {
-            return;
-        };
-        if let Some(toplevel) = window.toplevel() {
-            toplevel.send_close();
-        }
+    pub(crate) fn close(&mut self, identifier: ViewId) {
+        let Some(view) = self.views.get_mut(identifier) else { return };
+        let Some(window) = view.top() else { return };
         #[cfg(feature = "xwayland")]
         if let Some(surface) = window.x11_surface()
             && let Err(error) = surface.close()
         {
             eprintln!("Unable to send close request to X11 window: {error}");
+        }
+        if let Some(toplevel) = window.toplevel() {
+            let owner = toplevel.wl_surface().client().map(|client| client.id());
+            toplevel.send_close();
+            view.closing = owner;
         }
     }
 }

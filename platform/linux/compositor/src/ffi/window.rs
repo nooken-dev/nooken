@@ -74,7 +74,10 @@ extern "C" fn pb_window_release(handle: Handle) {
 /// The game uses these flags to route modal focus and avoid resizing fixed dialogs.
 #[unsafe(no_mangle)]
 extern "C" fn pb_window_flags(handle: Handle) -> i32 {
-    with_runtime(handle, |runtime, identifier| runtime.shell.views.flags(identifier)).unwrap_or_default()
+    with_runtime(handle, |runtime, identifier| {
+        runtime.shell.views.flags(identifier, &runtime.shell.display)
+    })
+    .unwrap_or_default()
 }
 
 /// Borrow the last complete view buffer through the next dispatch on any sibling.
@@ -221,5 +224,5 @@ extern "C" fn pb_resize(handle: Handle, width: i32, height: i32) {
 /// A close request leaves the display alive until the application finishes its dialogs.
 #[unsafe(no_mangle)]
 extern "C" fn pb_close(handle: Handle) {
-    event(handle, |shell, identifier| Shell::close(shell, identifier));
+    event(handle, Shell::close);
 }

@@ -822,12 +822,15 @@ impl Client {
         let exited = self.app().exited(self.launch.installed(), !self.mapped && state == 0);
         // Allow a client to replace its last window or finish flushing a
         // profile. Older compositors can report a hidden toplevel as starting.
-        // A destroyed sibling needs no tray grace period. The other views
-        // keep its app and portal alive. Mere unmaps can still be temporary.
-        let gone = state <= 0
-            && Rc::strong_count(self.app()) > 1
-            && (self.mapped || self.window_id > 1)
-            && self.window_flags() & windows::GONE != 0;
+        // A destroyed sibling leaves its app and portal alive. When the last
+        // requested client has disconnected, only its supervisor may remain.
+        // Mere unmaps, live tray apps and unsolicited handoffs still need time.
+        let gone = if state <= 0 && (self.mapped || self.window_id > 1) {
+            let flags = self.window_flags();
+            flags & windows::GONE != 0 && (Rc::strong_count(self.app()) > 1 || flags & windows::CLOSE_CONFIRMED != 0)
+        } else {
+            false
+        };
 
         if state <= 0 && !exited && !gone {
             if self.mapped {
@@ -1777,6 +1780,32 @@ mod tests {
             )
             .unwrap(),
         )
+    }
+
+    /// Once a requested viewer disconnects, its private bus can outlive it.
+    #[test]
+    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    fn release_exited_catalog_client_without_tray_delay() {
+        let Some(mut client) = gtk_client("--client", "desktop::tests::release_exited_catalog_client_without_tray_delay") else {
+            return;
+        };
+
+        let started = Instant::now();
+        while client.frames == 0 {
+            client.update();
+            assert!(started.elapsed() < Duration::from_secs(5) && !client.closed);
+            std::thread::sleep(Duration::from_millis(4));
+        }
+        assert!(client.app().pid().is_some());
+        client.request_close();
+
+        let requested = Instant::now();
+        while !client.closed {
+            client.update();
+            assert!(requested.elapsed() < Duration::from_millis(1800), "Closing a disconnected viewer waited for tray recovery");
+            std::thread::sleep(Duration::from_millis(4));
+        }
+        assert!(client.application.is_none());
     }
 
     #[test]

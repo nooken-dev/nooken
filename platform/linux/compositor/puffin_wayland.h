@@ -38,6 +38,7 @@ void pb_window_release(void *view);
 enum pb_window_flag {
     PB_GONE = 1, PB_FIXED = 2, PB_MODAL = 4, PB_BOUNDED = 8,
     PB_XDG_TOPLEVEL = 16, PB_XWAYLAND = 32,
+    PB_CLOSE_CONFIRMED = 64, /* PB_GONE after the requested native client disconnected. */
 };
 int pb_window_flags(void *view);
 /* Optional, session-local Wayland clipboard. Join displays before launching

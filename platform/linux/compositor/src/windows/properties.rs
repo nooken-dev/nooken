@@ -4,6 +4,7 @@ use super::{View, ViewId, Views};
 use crate::frame::Dimensions;
 use smithay::{
     desktop::Window,
+    reexports::wayland_server::DisplayHandle,
     utils::{Logical, Size},
     wayland::{
         compositor::with_states,
@@ -25,6 +26,8 @@ const XDG: i32 = 16;
 /// Managed X11 window.
 #[cfg(feature = "xwayland")]
 const XWAYLAND: i32 = 32;
+/// The native recipient of an explicit close request has disconnected.
+const CLOSE_CONFIRMED: i32 = 64;
 
 /// Check the explicit client geometry separately from Smithay's clamped bounding box.
 pub(super) fn awaiting_buffer(window: &Window, dimensions: Dimensions) -> bool {
@@ -108,16 +111,21 @@ impl View {
 
 impl Views {
     /// Resolve current flags at read time, including hints which changed after map.
-    pub(crate) fn flags(&self, identifier: ViewId) -> i32 {
+    pub(crate) fn flags(&self, identifier: ViewId, display: &DisplayHandle) -> i32 {
         let Some(view) = self.get(identifier).filter(|_| self.split) else {
             return 0;
         };
         let Some(main) = view.main() else {
-            return if self.roles.values().any(|role| role.owner == identifier) {
-                0
-            } else {
-                GONE
-            };
+            if self.roles.values().any(|role| role.owner == identifier) {
+                return 0;
+            }
+            // A hidden client, a save dialog and a destroyed connection have
+            // different lifetimes. Only the last one can skip tray recovery.
+            let disconnected = view
+                .closing
+                .as_ref()
+                .is_some_and(|owner| display.backend_handle().get_client_data(owner.clone()).is_err());
+            return GONE | (i32::from(disconnected) * CLOSE_CONFIRMED);
         };
         if let Some(toplevel) = main.toplevel() {
             return with_states(toplevel.wl_surface(), |states| {

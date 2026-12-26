@@ -11,7 +11,7 @@ use std::{
 use smithay::{
     desktop::{Window, WindowSurfaceType},
     output::Output,
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    reexports::wayland_server::{backend::ClientId, protocol::wl_surface::WlSurface},
     utils::{Logical, Point, Size},
     wayland::seat::WaylandFocus,
 };
@@ -102,6 +102,8 @@ pub(super) struct View {
     pub(super) requests: Requests,
     /// Permit terminal applications to round down to whole character cells.
     pub(super) terminal_grid: bool,
+    /// Native client asked to close this incarnation. A remap cancels the request.
+    pub(super) closing: Option<ClientId>,
     /// Ownership of the host-side view handle.
     claim: Claim,
     /// Distinguish a client that has not drawn yet from one that closed.
@@ -130,6 +132,7 @@ impl View {
             typing: KeyDeadline::default(),
             requests: Requests::default(),
             terminal_grid: false,
+            closing: None,
             claim,
             progress: Progress::Starting,
             revision: 0,
@@ -437,6 +440,7 @@ impl Views {
         let Some(view) = self.get_mut(assigned) else { return false };
         if !popup && view.main().is_none() {
             view.revision += 1;
+            view.closing = None;
             view.parent = parent.filter(|identifier| *identifier != assigned);
         }
         output.enter(surface);
