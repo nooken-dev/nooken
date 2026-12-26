@@ -127,7 +127,6 @@
 .install details { margin-top: 20px; font-size: 17px; }
 .install summary { cursor: pointer; font-weight: 660; }
 .install .links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; }
-.install .private { margin-top: 18px; font-size: var(--s-small); color: var(--soft); }
 .product .detail { margin-top: 24px; max-width: 60ch; }
 @media (max-width: 960px) { .product { grid-template-columns: 1fr; } }
 

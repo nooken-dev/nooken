@@ -106,7 +106,7 @@ export function tourCopy(locale: Locale) {
       },
       {
         label: t('Build', '建造', 'Construir'),
-        title: t('Build while you wait.', '等的时候，动手建造。', 'Construa enquanto espera.'),
+        title: t('Build while you wait.', '等的时候，动手建造。', 'Amplie a base.'),
         body: t('Your browser stays open and the tests keep running. What would you add to your Moon base?',
           '浏览器仍然开着，测试也在继续。你想给月球基地添点什么？',
           'O navegador fica aberto e os testes continuam. O que você acrescentaria à sua base lunar?'),

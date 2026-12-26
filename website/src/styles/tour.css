@@ -1,16 +1,5 @@
 /* The native scene and stills have the same lens and share the HTML controls. */
 .walk { position: relative; }
-/* Share the hero's exact last colour. This veil moves with the section
-   boundary, leaving the pinned scene at full width and full contrast. */
-.sky-fade {
-  position: absolute; inset: -1px 0 auto; height: min(38svh, 480px);
-  background: linear-gradient(var(--twilight) 2px, color-mix(in srgb, var(--twilight) 79%, transparent) 21%, transparent);
-  z-index: 1; pointer-events: none; transform-origin: top; will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sky-fade { display: none; }
-}
-.walk:not(.enhanced) .sky-fade { display: none; }
 .walk:not(.enhanced) .scene-stage { display: grid; grid-template-columns: minmax(0, 1fr); }
 .walk:not(.enhanced) .tour-player { grid-row: 1; }
 .walk:not(.enhanced) .tour-copy { grid-row: 2; padding: clamp(24px, 4vw, 64px) var(--pad); }
@@ -178,7 +167,8 @@
   .walk:not(.enhanced) .moon-stage, .enhanced .moon-stage {
     --center: 50%; height: clamp(375px, 64svh, 690px); aspect-ratio: auto;
   }
-  .enhanced .moon-stage::after { background: linear-gradient(transparent 74%, #080c12 100%); }
+  /* The copy sits below the scene, so only the bottom of the shade is needed. */
+  .enhanced .moon-stage::after { background-position: right bottom; background-size: 300% 100%; }
   .enhanced .tour-copy { align-self: end; width: min(89%, 61svh); margin: clamp(6px, 2.2svh, 24px) auto max(3svh, 19px); }
   .chapter h2 { font-size: clamp(32px, min(6.2svh, 9vw), 56px); max-width: none; }
   .chapter p { font-size: clamp(16px, 2.02svh, 20px); max-width: 49ch; margin-top: 1.6svh; }

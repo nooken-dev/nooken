@@ -14,7 +14,7 @@ export function guidePath(id: GuideId, locale: Locale = 'en', base?: string) {
 export function guideMarkdown(id: GuideId, locale: Locale = 'en') {
   const guide = guides(locale)[id]
   const c = labels(locale)
-  const parts = [`# ${guideNames(locale)[id]}`, guide.intro, `> ${c.private}`]
+  const parts = [`# ${guideNames(locale)[id]}`, guide.intro]
   for (const [heading, text, code] of guide.steps) {
     parts.push(`## ${heading}`, text)
     if (code) parts.push(fence(code))
@@ -42,8 +42,8 @@ export function llmsIndex(site: string, base = '/') {
   const line = (id: GuideId) => `- [${names[id]}](${root(guidePath(id, 'en', base))}): ${intro[id].intro}`
   return [
     '# Landside',
-    '> Landside is a Linux window manager and Wayland compositor inside a playable 3D island. Each desk has its own apps, window layouts and workspaces. The Mac, Windows and Web trials let you explore the island without native apps.',
-    'Source access is private. Commands assume a checkout of the repository root unless a guide says otherwise. Agents must follow AGENTS.md in the repository before changing the game.',
+    '> Landside is an open-source Linux window manager and Wayland compositor inside a playable 3D island. Each desk has its own apps, window layouts and workspaces. The Mac, Windows and Web trials let you explore the island without native apps.',
+    'Run commands from the repository root unless a guide says otherwise. Agents must follow AGENTS.md in the repository before changing the game.',
     '## Install and run',
     playerIds.map(line).join('\n'),
     '## Build for Landside',

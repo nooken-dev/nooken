@@ -42,7 +42,6 @@ const platform = id === 'windows' || id === 'mac' || id === 'web' ? id : undefin
           </div>
         )}
         <p class="agent">
-          <span>{c.private}</span>
           <a class="link" href={guidePath(id, locale)} type="text/markdown">{c.markdown}<Icon name="out" /></a>
           <a class="link" href={url('llms.txt')} type="text/plain">llms.txt<Icon name="out" /></a>
         </p>

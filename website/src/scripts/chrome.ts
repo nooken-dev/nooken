@@ -14,8 +14,7 @@ if (toggle) {
   })
 }
 
-const menu = document.querySelector<HTMLDetailsElement>('.menu')
-if (menu) {
+for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads')) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {
       menu.open = false

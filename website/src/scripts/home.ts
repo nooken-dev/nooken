@@ -10,13 +10,9 @@ if (!reduced() && matchMedia('(min-width: 901px) and (pointer: fine)').matches) 
   animate('.statement h1 > span > span', {
     transform: ['translateY(102%)', 'translateY(0%)'], opacity: [0, 1],
   }, { duration: .77, delay: stagger(.115), ease: [.16, .83, .23, 1] })
-  animate('.statement .lead', {
+  animate('.statement .lead, .downloads', {
     transform: ['translateY(24px)', 'translateY(0px)'], opacity: [0, 1],
   }, { duration: .67, delay: .26, ease })
-  animate('.showreel', {
-    transform: ['translateY(32px) scale(.97)', 'translateY(0px) scale(1)'], opacity: [.3, 1],
-  }, { duration: .74, delay: .28, ease })
-  rise([...document.querySelectorAll('.hero .tour-link')], 12)
 }
 stories(document.querySelector<HTMLElement>('[data-stories]')!)
 

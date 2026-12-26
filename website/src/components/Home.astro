@@ -1,6 +1,7 @@
 ---
-import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
+import { labels, href, url, social, trialUrl, trials, type Locale } from '../lib/site'
 import { landing } from '../lib/landing'
+import lighthouse from '../assets/lighthouse.webp'
 import GalleryPhoto from './GalleryPhoto.astro'
 import MoonTour from './MoonTour.astro'
 import LayoutDemo from './LayoutDemo.astro'
@@ -12,21 +13,45 @@ const { locale } = Astro.props
 const c = labels(locale)
 const language = { en: 'en', zh: 'zh-CN', pt: 'pt-BR' }[locale]
 const w = landing(locale)
-const platforms = [['mac', 'apple', 'Mac'], ['windows', 'windows', 'Windows'], ['web', 'globe', 'Web']] as const
+const platforms = ([
+  ['mac', 'apple', 'Mac'], ['windows', 'windows', 'Windows'], ['web', 'globe', 'Web'],
+] as const).map(([platform, icon, name]) => ({
+  icon, name, href: trialUrl(locale, platform),
+  label: trials ? c.platform[platform] : name + ' · ' + (platform === 'web' ? c.setup : c.guide),
+  download: trials && platform !== 'web',
+}))
 const media = (file: string) => url('media/' + file + '.webp')
 ---
 <header class="hero frame">
   <div class="statement">
     <h1><span><span>{w.hero.first}</span></span> <span><span>{w.hero.after}</span></span></h1>
     <p class="lead">{w.hero.sentence}</p>
+    <details class="downloads">
+      <summary class="btn"><Icon name="download" />{w.hero.download}<Icon name="chevron" /></summary>
+      <div class="download-options">
+        <a href={href(locale, 'guides/linux')}><Icon name="terminal" />{c.linux}<Icon name="right" /></a>
+        {platforms.map(({ icon, label, href, download }) => (
+          <a href={href} download={download ? '' : undefined}>
+            <Icon name={icon} />{label}<Icon name={download ? 'download' : 'right'} />
+          </a>
+        ))}
+      </div>
+    </details>
   </div>
-  <div class="showreel">
+</header>
+
+<section class="screening inverse frame" id="film" aria-labelledby="film-title">
+  <div class="intro" data-rise>
+    <h2 id="film-title">{w.hero.previewTitle}</h2>
+    <p class="lead">{w.hero.previewText}</p>
+  </div>
+  <div class="showreel" data-enter>
     <figure class="cinema" data-cinema>
       <div class="film-frame">
         <picture class="film-poster">
           <source media="(max-width: 680px)" srcset={media('intro-compact')} />
           <source media="(max-width: 1920px) and (max-resolution: 1.5dppx)" srcset={media('hero')} />
-          <img src={media('intro')} alt={w.hero.photo} width="3840" height="2160" fetchpriority="high" />
+          <img src={media('intro')} alt={w.hero.photo} width="3840" height="2160" loading="lazy" />
         </picture>
         <video playsinline hidden preload="none" aria-label={w.hero.film} data-film>
           <source media="(max-width: 680px)" src={url('media/intro-small.mp4')} type="video/mp4" />
@@ -70,7 +95,7 @@ const media = (file: string) => url('media/' + file + '.webp')
     </figure>
   </div>
   <a class="tour-link link" href="#tour">{c.tour}<Icon name="down" /></a>
-</header>
+</section>
 
 <div class="lunar">
   <MoonTour {locale} />
@@ -115,13 +140,22 @@ const media = (file: string) => url('media/' + file + '.webp')
       <h3>{trials ? c.try : w.try.builds}</h3>
       <p>{w.try.sentence} {w.try.note}</p>
       <div class="platforms">
-        {platforms.map(([platform, icon, name]) => (
-          <a class="link" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
-            <Icon name={icon} />{name}<Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
+        {platforms.map(({ icon, name, href, download }) => (
+          <a class="link" href={href} download={download ? '' : undefined}>
+            <Icon name={icon} />{name}<Icon name={download ? 'download' : 'right'} />
           </a>
         ))}
       </div>
     </div>
+  </div>
+</section>
+
+<section class="open-source inverse" id="open-source" aria-labelledby="source-title">
+  <img src={lighthouse.src} width={lighthouse.width} height={lighthouse.height} alt="" loading="lazy" />
+  <div class="intro" data-rise>
+    <h2 id="source-title">{w.source.title}</h2>
+    <p class="lead">{w.source.text}</p>
+    <a class="btn" href={social.GitHub} target="_blank" rel="noopener"><Icon name="github" />{w.source.star}</a>
   </div>
 </section>
 

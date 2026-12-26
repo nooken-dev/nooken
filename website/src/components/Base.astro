@@ -28,6 +28,7 @@ const nav = [
   [c.guides, href(locale, 'guides')],
   [c.marketplace, href(locale, 'marketplace')],
 ]
+if (!route) nav.push([t('Open source', '开源', 'Código aberto'), home + '#open-source'])
 const current = (dest: string) => href(locale, route).startsWith(dest) ? 'page' : undefined
 const origin = siteOrigin()
 const canonical = origin && new URL(href(locale, route), origin).href
@@ -41,7 +42,6 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {!route && <link rel="preload" as="image" href={url('media/intro-compact.webp')} media="(max-width: 680px)" fetchpriority="high" />}
     <meta name="description" content={description} />
     <title>{pageTitle}</title>
     {canonical && <link rel="canonical" href={canonical} />}
@@ -97,13 +97,14 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
         <a class="repo" href={social.GitHub} target="_blank" rel="noopener" aria-label={github} title={github}>
           <Icon name="github" /><span>{stars?.label ?? 'GitHub'}</span>
         </a>
-        <a class="btn install" href={href(locale, 'guides/linux')} aria-label={c.linux}>
+        {route && <a class="btn install" href={href(locale, 'guides/linux')} aria-label={c.linux}>
           <Icon name="terminal" /><span>{c.linux}</span><span>{t('Install', '安装', 'Instalar')}</span>
-        </a>
+        </a>}
         <details class="menu">
           <summary aria-label={c.menu}><Icon name="menu" /></summary>
           <nav aria-label={c.menu}>
             {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
+            {!route && <a href={href(locale, 'guides/linux')}>{c.linux}</a>}
             <a href={home + '#try'}>{c.try}</a>
             <div class="langs">{locales.map(lang => <a data-language lang={langCode(lang)} hreflang={langCode(lang)} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}</div>
           </nav>

@@ -29,6 +29,29 @@ def wait_for_document(page, path):
     raise RuntimeError(f"The browser did not finish opening {path}.")
 
 
+def verify_downloads(page):
+    """Both entry points must use the packaged trials and the Linux setup guide."""
+    links = page.evaluate("""(() => {
+      const menu = document.querySelector('.hero .downloads');
+      menu.querySelector('summary').click();
+      const read = selector => [...document.querySelectorAll(selector)].map(link => ({
+        url:link.getAttribute('href'), download:link.hasAttribute('download')
+      }));
+      const hero = menu.open ? read('.hero .downloads a') : [];
+      menu.open = false;
+      return {hero, section:read('#try a')};
+    })()""")
+    expected = [
+        {"url": "/guides/linux/", "download": False},
+        {"url": "/trial/mac/Landside-Trial.zip", "download": True},
+        {"url": "/trial/windows/Landside-Trial.exe", "download": True},
+        {"url": "/play/", "download": False},
+    ]
+    for source, destinations in links.items():
+        if destinations != expected:
+            raise RuntimeError(f"Unexpected links in download {source}: {destinations}")
+
+
 def verify_moon(page):
     """Require a live first frame in the full build, where the trial supplies the engine."""
     page.call("Emulation.setEmulatedMedia", features=[
@@ -157,16 +180,7 @@ def verify(site, executable, screenshot):
                 if error := navigation.get("errorText"):
                     raise RuntimeError(f"Could not load the website: {error}")
                 wait_for_document(page, "/")
-                links = page.evaluate("""[...document.querySelectorAll('#try .pass a')].map(link => ({
-                  url:link.getAttribute('href'),download:link.hasAttribute('download')
-                }))""")
-                expected = [
-                    {"url":"/trial/mac/Landside-Trial.zip","download":True},
-                    {"url":"/trial/windows/Landside-Trial.exe","download":True},
-                    {"url":"/play/","download":False},
-                ]
-                if links != expected:
-                    raise RuntimeError(f"Unexpected links in Try it first: {links}")
+                verify_downloads(page)
                 verify_touch_scroll(page, viewport)
                 verify_moon(page)
                 navigation = page.call("Page.navigate", url=f"{base}/play/")

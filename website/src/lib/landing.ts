@@ -7,9 +7,16 @@ export function landing(locale: Locale) {
       first: t('A window manager', '可以玩的', 'Um gerenciador'),
       after: t('you can play.', '窗口管理器。', 'de janelas jogável.'),
       sentence: t(
-        'Run your Linux apps on a 3D island. Explore while your agent works. When it needs an answer, it comes to find you.',
-        '在 3D 小岛上运行你的 Linux 应用。趁智能体工作时去散散步，需要你时，它会跑来找你。',
-        'Use seus apps Linux em uma ilha 3D. Explore enquanto seu agente trabalha. Se precisar de uma resposta, ele vem até você.',
+        'Run your Linux apps and meet your coding agents on a 3D island.',
+        '在 3D 小岛上运行 Linux 应用，和你的编程智能体见面。',
+        'Use seus apps Linux e encontre seus agentes de programação em uma ilha 3D.',
+      ),
+      download: t('Download', '下载', 'Baixar'),
+      previewTitle: t('Walk away from your desk.', '离开书桌，去岛上走走。', 'Saia um pouco da mesa.'),
+      previewText: t(
+        'Your apps stay open while you explore. When your agent needs an answer, it comes to find you.',
+        '去探索小岛时，应用仍在运行。智能体需要你回复时，会跑来找你。',
+        'Seus apps continuam abertos enquanto você explora a ilha. Quando precisa de uma resposta, seu agente vem até você.',
       ),
       photo: t('Zed and Chrome open above the shore in Landside, with the GIMP website in Chrome.',
         'Landside 的海岸上方打开了 Zed 和 Chrome 窗口，Chrome 正显示 GIMP 官网。',
@@ -96,6 +103,15 @@ export function landing(locale: Locale) {
           route: 'marketplace', link: t('Browse the marketplace', '浏览插件市场', 'Explore o mercado'),
         },
       ],
+    },
+    source: {
+      title: t('Landside is open source.', 'Landside 是开源的。', 'Landside é de código aberto.'),
+      text: t(
+        'See how a desk becomes a Linux workspace. Build your own plugin, fix a bug or send a pull request.',
+        '看看一张书桌如何变成 Linux 工作区。你可以开发插件、修复问题，也可以提交拉取请求。',
+        'Veja como uma mesa vira uma área de trabalho Linux. Crie um plugin, corrija um erro ou envie um pull request.',
+      ),
+      star: t('Star on GitHub', '在 GitHub 上加星', 'Dar uma estrela no GitHub'),
     },
     try: {
       island: t('The first desk outside the cottage on Landside.', 'Landside 小屋前的第一张电脑桌。', 'A primeira mesa ao lado da casa no Landside.'),

@@ -21,16 +21,16 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
   const t = translate(locale)
   const fromSource: Step = [
     t('Get the source', '获取源码', 'Obtenha o código'),
-    t('Use Git with an account that has repository access. Run the remaining commands from the checkout root.',
-      '使用有仓库访问权限的账号运行 Git。之后的命令请在仓库根目录执行。',
-      'Use o Git com uma conta com acesso ao repositório. Execute os próximos comandos na raiz do projeto.'),
+    t('Clone Landside with Git. Run the remaining commands from the repository root.',
+      '用 Git 克隆 Landside。之后的命令请在仓库根目录执行。',
+      'Clone o Landside com o Git. Execute os próximos comandos na raiz do projeto.'),
     clone,
   ]
   const workflow: Step = [
     t('Build all trials', '构建全部体验版', 'Compile as demonstrações'),
-    t('With repository access, open Actions on GitHub and select “Landside website”. Check the build and artifact instructions in docs/Website.md. These are test builds with no public release or automatic updates.',
-      '有仓库权限的用户可打开 GitHub 的 Actions，选择“Landside website”。构建与产物说明见 docs/Website.md。体验版尚未公开发布，也不会自动更新。',
-      'Com acesso ao repositório, abra Actions no GitHub e selecione “Landside website”. Veja como compilar e obter os artefatos em docs/Website.md. São versões de teste sem lançamento público nem atualizações automáticas.'),
+    t('Open Actions on GitHub and select “Landside website”. See docs/Website.md for build and download instructions. Trial builds don’t update automatically.',
+      '在 GitHub 的 Actions 中选择“Landside website”。构建与下载说明见 docs/Website.md。体验版不会自动更新。',
+      'Abra Actions no GitHub e selecione “Landside website”. Veja como compilar e baixar os arquivos em docs/Website.md. As demos não são atualizadas automaticamente.'),
   ]
   const firstWalk: Step = [
     t('Take a walk', '在岛上走走', 'Dê uma volta'),
@@ -54,9 +54,9 @@ export function guides(locale: Locale): Record<GuideId, Guide> {
   ]
   return {
     linux: {
-      intro: t('Use the full Wayland desktop on x86-64 Omarchy, Arch Linux or Ubuntu 24.04 and newer. You’ll need working graphics, Git, sudo and access to the private repository.',
-        '在 x86-64 的 Omarchy、Arch Linux 或 Ubuntu 24.04 及以上系统上使用完整的 Wayland 桌面。请准备好显卡驱动、Git、sudo 和私有仓库访问权限。',
-        'Use o ambiente Wayland completo no Omarchy, Arch Linux ou Ubuntu 24.04 e posteriores, em x86-64. Você precisa de um driver gráfico funcional, Git, sudo e acesso ao repositório privado.'),
+      intro: t('Use the full Wayland desktop on x86-64 Omarchy, Arch Linux or Ubuntu 24.04 and newer. You’ll need working graphics, Git and sudo.',
+        '在 x86-64 的 Omarchy、Arch Linux 或 Ubuntu 24.04 及以上系统上使用完整的 Wayland 桌面。请准备好显卡驱动、Git 和 sudo。',
+        'Use o ambiente Wayland completo no Omarchy, Arch Linux ou Ubuntu 24.04 e posteriores, em x86-64. Você precisa de um driver gráfico funcional, Git e sudo.'),
       steps: [
         [t('Install as the player', '用玩家账号安装', 'Instale com a conta de quem joga'),
          t('Update Arch or Omarchy first. On Ubuntu, enable Universe. Run this from your Linux home directory in a Wayland session. The installer prepares the system packages, Rust, Godot 4.8 and the managed player.',
