@@ -88,6 +88,7 @@ const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
 const nightly=['play',...readdirSync(join(project,'qa')).filter(s=>s.endsWith('_test.gd')).map(s=>s.slice(0,-3))].sort()
+const scenarioArgs = { layout_window_test: ['--native'], carry_test: ['--resize'] }
 const pluginSuites = {
     christmas: ['christmas_test'],
     hermes: ['hermes_test'],
@@ -145,7 +146,7 @@ for (const name of nightly) {
         childEnv={...env,APPDATA:data,PUFFIN_GAME_CONFIG:config,PUFFIN_QA_PROFILES:home.replaceAll('\\','/')}
     }
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task],{childEnv})
-    if(!await test(name,name==='layout_window_test'?['--native']:[]))continue
+    if(!await test(name, scenarioArgs[name] ?? []))continue
     if(name==='window_media_test'){
         const profile=readFileSync(join(report,name+'.log'),'utf8').split(/\r?\n/).find(line=>line.startsWith('WINDOW_MEDIA_PROFILE '))
         if(!profile)throw Error('Missing isolated media test profile')
