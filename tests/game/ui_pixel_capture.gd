@@ -10,6 +10,7 @@ const ConferenceTvSample := preload("res://qa/fixtures/conference_tv_sample.gd")
 const LinkArt := preload("res://qa/fixtures/link_art.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const InstallChoice := preload("res://ui/install_choice.gd")
+const LaunchScreen := preload("res://ui/launch_screen.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
 const HudWidth := preload("res://qa/ui_pixel_hud_width.gd")
 const DEFAULT_SETTLE_MS := 360
@@ -34,7 +35,7 @@ var _hud_width := HudWidth.new()
 var _addons: AddonSample
 var _printer := PrinterSample.new()
 var _settings: Dictionary
-var _setup: InstallChoice
+var _setup: CanvasLayer
 var _update
 
 
@@ -311,12 +312,20 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         if native.get("mouse", false):
             game.ui.tutorial._mouse_route = true
             game.ui.tutorial._enter(Tutorial.Step[lesson.to_upper()])
-    if native.get("setup", ""):
-        _setup = InstallChoice.new()
-        _setup.appearance = _appearance
-        _setup.portable = native.setup == "portable"
-        if native.setup == "plugins": _setup.confirm_plugins = func(_choices): return ""
-        game.add_child(_setup)
+    if native.get("setup", "") in ["loading", "loading_failed"]:
+        # The real launch has already finished by the time the audit starts.
+        var launch := LaunchScreen.new()
+        _setup = launch
+        game.add_child(launch)
+        if native.setup == "loading_failed":
+            launch.failed(L10n.text("Landside couldn’t load its game resources."))
+    elif native.get("setup", ""):
+        var choice := InstallChoice.new()
+        choice.appearance = _appearance
+        choice.portable = native.setup == "portable"
+        if native.setup == "plugins": choice.confirm_plugins = func(_choices): return ""
+        _setup = choice
+        game.add_child(choice)
     if args.get("sample_asset") == "skipped": AssetSample.skipped(game)
     _host.sample_displays(game, int(native.get("display_count", 0)), str(native.get("display_background", "")))
     if not page.is_empty(): game.open(page, args.duplicate(true))

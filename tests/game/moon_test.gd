@@ -27,7 +27,8 @@ func _trip(to: String, record := false) -> void:
     var deadline := Time.get_ticks_msec()+(60000 if _film else 9000)
     game.open("islands")
     await create_timer(.32).timeout
-    var button := game.ui.overlay.find_child("Travel"+to.capitalize(),true,false) as Button
+    var destination := "bay" if to=="island" else to
+    var button := game.ui.overlay.find_child("TravelDestination_"+destination,true,false) as Button
     if not button:
         check(false,"Find Travel destination "+to)
         return

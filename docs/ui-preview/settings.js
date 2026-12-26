@@ -1368,7 +1368,7 @@ function lockScreenChoice(){
 commands.previewPuffinLock=()=>openDialog('Landside lock screen',
   `<div class="native-lock-preview">
     <div class="native-lock-prompt">
-      <img src="${gameData.lockIllustration}" alt="">
+      <img src="${gameData.launchIllustration}" alt="">
       <span class="native-lock-field" role="img" aria-label="Password field"></span>
     </div>
   </div>` + actions(act('Back','closePuffinLockPreview')), '[data-act=closePuffinLockPreview]')
