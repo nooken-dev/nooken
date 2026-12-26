@@ -165,7 +165,9 @@ impl Jobs {
     /// Returns an error if a worker cannot be started. Operation errors appear in polled updates.
     pub fn start(&mut self, root: &Path, name: String, arguments: Value) -> Result<Value, String> {
         self.prune_finished();
+
         let operation = Operation::from_wire(&name);
+
         self.submit(root, name, move |context, root| operation.run(context, root, &arguments))
     }
 

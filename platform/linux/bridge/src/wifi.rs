@@ -183,23 +183,36 @@ fn connectivity(command: Command<'_>) -> Value {
     let Ok(devices) = command(NMCLI, NM_DEVICES, None, SHORT) else {
         return json!({"connectivity": "unknown"});
     };
+
     let Some((device, profile)) = network_manager_device(&devices).filter(|(_, profile)| !profile.is_empty() && *profile != "--") else {
         return json!({"connectivity": "none", "profile": ""});
     };
+
     let result = |state| json!({"connectivity": state, "profile": profile});
-    let fields = ["-g", "GENERAL.IP4-CONNECTIVITY,GENERAL.IP6-CONNECTIVITY,GENERAL.CON-UUID", "device", "show", device];
+    let fields = [
+        "-g",
+        "GENERAL.IP4-CONNECTIVITY,GENERAL.IP6-CONNECTIVITY,GENERAL.CON-UUID",
+        "device",
+        "show",
+        device,
+    ];
+
     let Ok(reply) = command(NMCLI, &fields, None, SHORT) else {
         return result("unknown");
     };
+
     let mut lines = reply.lines();
     let mut state = [None; 2];
+
     for value in &mut state {
         *value = lines.next().and_then(|line| line.split_whitespace().next());
     }
+
     // The active profile can change between the adapter lookup and this read.
     if lines.next() != Some(profile) {
         return result("unknown");
     }
+
     // NetworkManager reports the numeric NMConnectivityState before its label.
     // A usable IP family takes precedence over a captive or limited one.
     result(if state.contains(&Some("4")) {
@@ -1045,6 +1058,7 @@ mod tests {
     #[test]
     fn connectivity_reads_the_active_wifi_profile() {
         let devices = "eth0:ethernet:connected:wired\nwlan0:wifi:connected:hotel\n";
+
         for (properties, state) in [
             ("2 (portal)\n0 (unknown)\nhotel\n", "portal"),
             ("2 (portal)\n4 (full)\nhotel\n", "full"),
@@ -1052,24 +1066,49 @@ mod tests {
             ("1 (none)\n1 (none)\nhotel\n", "none"),
             ("2 (portal)\n0 (unknown)\nnew-profile\n", "unknown"),
         ] {
+
             let result = connectivity(&|program, args, input, _| {
+
                 assert_eq!(program, NMCLI);
+
                 assert!(input.is_none());
+
                 if args == NM_DEVICES {
                     return Ok(devices.into());
                 }
-                assert_eq!(args, ["-g", "GENERAL.IP4-CONNECTIVITY,GENERAL.IP6-CONNECTIVITY,GENERAL.CON-UUID", "device", "show", "wlan0"]);
+
+                assert_eq!(
+                    args,
+                    [
+                        "-g",
+                        "GENERAL.IP4-CONNECTIVITY,GENERAL.IP6-CONNECTIVITY,GENERAL.CON-UUID",
+                        "device",
+                        "show",
+                        "wlan0"
+                    ]
+                );
+
                 Ok(properties.into())
+
             });
+
             assert_eq!(result, json!({"connectivity": state, "profile": "hotel"}));
+
         }
 
         let wired = connectivity(&|_, args, _, _| {
+
             assert_eq!(args, NM_DEVICES);
+
             Ok("eth0:ethernet:connected:wired\nwlan0:wifi:disconnected:\n".into())
+
         });
+
         assert_eq!(wired, json!({"connectivity": "none", "profile": ""}));
-        assert_eq!(connectivity(&|_, _, _, _| Err("missing".into())), json!({"connectivity": "unknown"}));
+        assert_eq!(
+            connectivity(&|_, _, _, _| Err("missing".into())),
+            json!({"connectivity": "unknown"})
+        );
     }
 
     #[test]

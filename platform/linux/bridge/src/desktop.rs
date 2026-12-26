@@ -36,12 +36,12 @@ mod links;
 pub(crate) mod paste;
 #[path = "desktop/pixels.rs"]
 mod pixels;
+#[path = "desktop/profiles.rs"]
+mod profiles;
 #[path = "desktop/registry.rs"]
 mod registry;
 #[path = "session.rs"]
 mod session;
-#[path = "desktop/profiles.rs"]
-mod profiles;
 #[path = "desktop/share.rs"]
 mod share;
 #[path = "desktop/t3_events.rs"]
@@ -319,6 +319,7 @@ fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
     if kind == "firefox" && std::env::var_os("PUFFIN_PORTABLE_FIREFOX_MISSING").as_deref() == Some(OsStr::new("1")) {
         return None;
     }
+
     if kind == "nautilus" {
         return files::executable(home);
     }
@@ -340,6 +341,7 @@ fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
 
 fn terminal_program_available(kind: &str, home: &Path) -> bool {
     let search = std::env::var_os("PATH").unwrap_or_default();
+
     match kind {
         "terminal" => true,
         "claude" => crate::claude::binary(home, &search).is_some(),
@@ -476,9 +478,11 @@ impl Client {
         let run_terminal_command = launch.terminal_command();
         let portal = theme::use_portal();
         let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
+
         if launch.uses_terminal() && (!terminal_program_available(&launch.kind, &home) || chosen_terminal.is_none()) {
             return Err("No installed app can run this terminal command.".into());
         }
+
         #[cfg(feature = "godot")]
         let mut preview = None;
 
@@ -501,7 +505,13 @@ impl Client {
                     files::private_bus(&terminal.binary)?
                 };
 
-                (terminal.binary.file_name().and_then(OsStr::to_str).unwrap_or("Terminal"), &[][..], w, h, command)
+                (
+                    terminal.binary.file_name().and_then(OsStr::to_str).unwrap_or("Terminal"),
+                    &[][..],
+                    w,
+                    h,
+                    command,
+                )
 
             }
 
@@ -519,9 +529,12 @@ impl Client {
 
                     #[cfg(feature = "godot")]
                     if launch.kind == "t3" {
+
                         let stream_previews = std::env::var_os("PUFFIN_T3_EVENTS").is_none_or(|s| s != "0")
                             && std::env::var_os("PUFFIN_T3_PREVIEW").is_none_or(|s| s != "0");
+
                         preview = t3_preview::Preview::prepare(&home, stream_previews).ok();
+
                     }
 
                     #[cfg(feature = "godot")]
@@ -544,12 +557,15 @@ impl Client {
         };
 
         let mut client = Self::display(api, launch, exe, w, h)?;
+
         if client.launch.scoped() {
-            let data = profiles::data_home(profiles::qa_folder().as_deref())
-                .map_err(|_| "Couldn’t find the app profile folder.")?;
+
+            let data = profiles::data_home(profiles::qa_folder().as_deref()).map_err(|_| "Couldn’t find the app profile folder.")?;
             let lock = profiles::hold(&data, &client.launch.computer)
                 .map_err(|_| "This computer’s profile is being copied. Try again shortly.")?;
+
             *client.app().profile_lock.borrow_mut() = Some(lock);
+
         }
 
         if let Some(windows) = &client.api.windows {
@@ -658,14 +674,19 @@ impl Client {
         }
 
         let project = std::env::var_os("PUFFIN_PROJECT").map(PathBuf::from);
+
         client
             .launch
             .configure(&mut command, args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+
         if let Some(terminal) = &chosen_terminal {
+
             let mut args = terminal.prepare(&mut command, kind, run_terminal_command);
+
             client.codex = codex_events::configure(kind, &home, &mut args);
             command.args(args.iter());
+
         }
 
         #[cfg(feature = "godot")]
@@ -674,6 +695,7 @@ impl Client {
                 .map_err(|e| format!("Cannot set up managed app launching: {e}"))?;
             let _ = client.app().links.set(inbox);
         }
+
         if client.launch.desktop_browser {
             command.env_remove("CHROME_USER_DATA_DIR");
         }
@@ -682,18 +704,21 @@ impl Client {
         if let Some(request) = authorization {
 
             let parameters = crate::system::authorize(&request)?;
+
             command.args(parameters);
 
         }
 
         #[cfg(feature = "godot")]
         if let Some([action, provider]) = &client.launch.agent_lesson {
+
             let script = std::env::var_os("PUFFIN_AGENT_TUTORIAL")
                 .map(PathBuf::from)
                 .filter(|p| p.is_absolute() && p.is_file())
                 .ok_or("The agent tutorial launcher is unavailable.")?;
-            command.args(["/usr/bin/python3", "-I", "-B"])
-                .arg(script).args([action, provider]);
+
+            command.args(["/usr/bin/python3", "-I", "-B"]).arg(script).args([action, provider]);
+
         }
 
         if let Some(cwd) = entry.and_then(|app| app.cwd.as_ref()) {
@@ -820,14 +845,18 @@ impl Client {
         self.minimized |= unsafe { (self.api.take_minimize)(self.server) != 0 };
 
         let exited = self.app().exited(self.launch.installed(), !self.mapped && state == 0);
+
         // Allow a client to replace its last window or finish flushing a
         // profile. Older compositors can report a hidden toplevel as starting.
         // A destroyed sibling leaves its app and portal alive. When the last
         // requested client has disconnected, only its supervisor may remain.
         // Mere unmaps, live tray apps and unsolicited handoffs still need time.
         let gone = if state <= 0 && (self.mapped || self.window_id > 1) {
+
             let flags = self.window_flags();
+
             flags & windows::GONE != 0 && (Rc::strong_count(self.app()) > 1 || flags & windows::CLOSE_CONFIRMED != 0)
+
         } else {
             false
         };
@@ -948,10 +977,13 @@ impl Client {
         if self.launch.kind == "default_app"
             && let Some(label) = self.api.app_id
         {
+
             let app_id = String::from_utf8_lossy(Self::label(&self.server, label));
+
             if app_id.eq_ignore_ascii_case("org.xfce.mousepad") || app_id.eq_ignore_ascii_case("mousepad") {
                 info["app_kind"] = json!("editor");
             }
+
         }
 
         if self.float_on_launch {
@@ -1572,18 +1604,24 @@ impl Desktop {
         if !dx.is_finite() || !dy.is_finite() {
             return false;
         }
+
         let Some(c) = self.input(slot) else {
             return false;
         };
+
         // SAFETY: the compositor confines these events to its one mapped client.
         unsafe {
+
             (c.api.motion)(c.server, x as f64 + 0.5, y as f64 + 0.5);
+
             match c.api.scroll_from {
                 Some(scroll_from) => scroll_from(c.server, dx, dy, i32::from(finger)),
                 None if dx != 0. || dy != 0. => (c.api.scroll)(c.server, dx, dy),
                 None => {}
             }
+
         }
+
         true
     }
 
@@ -1791,20 +1829,36 @@ mod tests {
         };
 
         let started = Instant::now();
+
         while client.frames == 0 {
+
             client.update();
+
             assert!(started.elapsed() < Duration::from_secs(5) && !client.closed);
+
             std::thread::sleep(Duration::from_millis(4));
+
         }
+
         assert!(client.app().pid().is_some());
+
         client.request_close();
 
         let requested = Instant::now();
+
         while !client.closed {
+
             client.update();
-            assert!(requested.elapsed() < Duration::from_millis(1800), "Closing a disconnected viewer waited for tray recovery");
+
+            assert!(
+                requested.elapsed() < Duration::from_millis(1800),
+                "Closing a disconnected viewer waited for tray recovery"
+            );
+
             std::thread::sleep(Duration::from_millis(4));
+
         }
+
         assert!(client.application.is_none());
     }
 

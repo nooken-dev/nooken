@@ -48,8 +48,7 @@ struct Surface {
     build: [f32; 2],
 }
 
-static SURFACES: LazyLock<HashMap<String, Surface>> =
-    LazyLock::new(|| serde_json::from_str(plugins::SURFACES).expect("location surfaces"));
+static SURFACES: LazyLock<HashMap<String, Surface>> = LazyLock::new(|| serde_json::from_str(plugins::SURFACES).expect("location surfaces"));
 
 fn area_template(area: &str) -> &str {
     area.split_once('~').map_or(area, |(template, _)| template)
@@ -110,15 +109,15 @@ pub static CATALOG: LazyLock<String> = LazyLock::new(|| {
 
 static ITEMS: LazyLock<BTreeMap<String, Spec>> = LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
 
-static SHARED_OBJECT: LazyLock<Spec> = LazyLock::new(|| {
-    serde_json::from_str(r#"{"name":"Shared object","placement":{"allow":["dry"]}}"#).expect("shared object spec")
-});
+static SHARED_OBJECT: LazyLock<Spec> =
+    LazyLock::new(|| serde_json::from_str(r#"{"name":"Shared object","placement":{"allow":["dry"]}}"#).expect("shared object spec"));
 
 fn shared_kind(kind: &str) -> bool {
     fn slug(s: &str) -> bool {
         s.len() <= 20
             && s.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
-            && s.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
+            && s.bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
     }
 
     kind.strip_prefix("shared.")
@@ -198,11 +197,7 @@ impl Item {
     }
 
     fn label(&self) -> &str {
-        if !self.name.is_empty() {
-            &self.name
-        } else {
-            &self.spec().name
-        }
+        if !self.name.is_empty() { &self.name } else { &self.spec().name }
     }
 
     fn spec(&self) -> &'static Spec {
@@ -224,12 +219,18 @@ impl Item {
         } else if let Some(size) = self.shared_size() {
             size
         } else {
+
             let mut size = self.spec().size;
+
             if let Some(print) = self.banner_print() {
+
                 size[0] *= print["width"].as_f64().unwrap_or(0.88) as f32 / 0.88;
                 size[2] *= print["height"].as_f64().unwrap_or(1.76) as f32 / 1.76;
+
             }
+
             size
+
         }
     }
 
@@ -244,18 +245,23 @@ impl Item {
         }
 
         let values = self.extra.get("shared_size")?.as_array()?;
+
         if values.len() != 3 {
             return None;
         }
 
         let mut size = [0.; 3];
+
         for (index, (value, max)) in values.iter().zip([6., 6., 4.]).enumerate() {
+
             let metres = value.as_f64()?;
+
             if !(0.02..=max).contains(&metres) {
                 return None;
             }
 
             size[index] = metres as f32;
+
         }
 
         Some(size)
@@ -438,6 +444,7 @@ fn lunar_footprint(bounds: Obb, at: Vec2) -> Obb {
     let right = local * (frame.x_axis * bounds.axes.x_axis.x + frame.z_axis * bounds.axes.x_axis.y);
     let right = Quat::from_rotation_arc(normal, glam::Vec3::Y) * right;
     let side = Vec2::new(right.x, right.z).try_normalize().unwrap_or(Vec2::X);
+
     Obb {
         center: tangent.try_normalize().unwrap_or(Vec2::X) * distance,
         half: bounds.half,
@@ -569,7 +576,10 @@ impl LocationInstance {
                 template.strip_prefix('@').is_some_and(valid_id)
                     && room.size.iter().all(|size| size.is_finite() && *size > 0.0)
                     && room.build.is_none_or(|build| {
-                        build.iter().zip(room.size).all(|(limit, size)| limit.is_finite() && *limit > 0.0 && *limit <= size)
+                        build
+                            .iter()
+                            .zip(room.size)
+                            .all(|(limit, size)| limit.is_finite() && *limit > 0.0 && *limit <= size)
                     })
             })
     }
@@ -677,6 +687,7 @@ impl Land {
     fn location_area(&self, area: &str) -> Option<(&LocationInstance, &LocationArea)> {
         let (template, id) = area.split_once('~')?;
         let instance = self.locations.get(id)?;
+
         Some((instance, instance.areas.get(template)?))
     }
 
@@ -684,13 +695,19 @@ impl Land {
         if let Some((instance, _)) = self.location_area(area) {
             return &instance.kind;
         }
-        if office(area) { "office" } else { SURFACES.get(area).map_or("island", |surface| &surface.location) }
+
+        if office(area) {
+            "office"
+        } else {
+            SURFACES.get(area).map_or("island", |surface| &surface.location)
+        }
     }
 
     fn surface_build_area(&self, area: &str) -> Option<Vec2> {
         if let Some((_, room)) = self.location_area(area) {
             return room.build.map(Vec2::from_array);
         }
+
         SURFACES.get(area).map(|surface| Vec2::from_array(surface.build))
     }
 
@@ -704,20 +721,29 @@ impl Land {
     }
 
     fn parked_rover_blocks(&self, area: &str, at: Vec2, radius: f32) -> bool {
-        area_template(area) == "@moon" && self.objects.values().filter(|item| item.area == area && item.lunar_rover()).any(|item| {
-            let bounds = item.bounds(false);
-            !self.fits_build_area(item, bounds)
-                && lunar_footprint(bounds, at).expel(Vec2::ZERO, radius).length_squared() > 0.000002
-        })
+        area_template(area) == "@moon"
+            && self
+                .objects
+                .values()
+                .filter(|item| item.area == area && item.lunar_rover())
+                .any(|item| {
+
+                    let bounds = item.bounds(false);
+
+                    !self.fits_build_area(item, bounds) && lunar_footprint(bounds, at).expel(Vec2::ZERO, radius).length_squared() > 0.000002
+
+                })
     }
 
     fn dimensions(&self, area: &str) -> Option<Vec2> {
         if area.contains('~') {
             return self.location_area(area).map(|(_, room)| Vec2::from_array(room.size));
         }
+
         if let Some(surface) = SURFACES.get(area) {
             return Some(Vec2::from_array(surface.size));
         }
+
         if area == "bay" || self.islands.contains_key(area) {
             return Some(Vec2::new(19., 15.));
         }
@@ -746,8 +772,12 @@ impl Land {
 
         let anchor = self.objects.get(&container.on).unwrap_or(container);
 
-        let parent = self.objects.get(&anchor.area).filter(|room| self.surface_build_area(&room.area).is_some());
+        let parent = self
+            .objects
+            .get(&anchor.area)
+            .filter(|room| self.surface_build_area(&room.area).is_some());
         let district = parent.map_or(anchor.area.as_str(), |room| room.area.as_str());
+
         if !spec.supports(self.location(district)) || (parent.is_some() && spec.room) {
             return Err(format!("{} cannot be placed in this location.", item.label()));
         }
@@ -763,6 +793,7 @@ impl Land {
         if self.islands.iter().any(|(name, record)| !valid_region(name, record)) {
             return Err("Choose a valid island and name.".into());
         }
+
         if self.locations.iter().any(|(id, location)| !location.valid(id)) {
             return Err("Choose a valid location and name.".into());
         }
@@ -998,8 +1029,11 @@ impl Land {
 
             // A driven rover can be parked past the construction belt. Its
             // center still uses the globe's canonical longitude and latitude.
-            let lunar_parking = o.lunar_rover() && self.dimensions(&o.area)
-                .is_some_and(|size| o.at().abs().cmple(size - Vec2::ONE + Vec2::splat(0.015)).all());
+            let lunar_parking = o.lunar_rover()
+                && self
+                    .dimensions(&o.area)
+                    .is_some_and(|size| o.at().abs().cmple(size - Vec2::ONE + Vec2::splat(0.015)).all());
+
             if !spec.wall && !lunar_parking && !self.fits_build_area(o, b) {
                 return Err("Keep the full footprint inside the build area.".into());
             }
@@ -1071,13 +1105,14 @@ impl Land {
 
                     let margin = if spec.segment && ps.segment { -0.088 } else { 0. };
 
-                    let offroad = (o.lunar_rover() && !self.fits_build_area(o, b))
-                        || (p.lunar_rover() && !self.fits_build_area(p, a));
+                    let offroad = (o.lunar_rover() && !self.fits_build_area(o, b)) || (p.lunar_rover() && !self.fits_build_area(p, a));
+
                     let overlap = if offroad {
                         Obb { center: Vec2::ZERO, ..b }.touches(lunar_footprint(a, b.center), margin)
                     } else {
                         b.touches(a, margin)
                     };
+
                     if overlap {
                         return Err(format!("Give {} and {} a little more space.", o.label(), p.label()));
                     }
@@ -1190,13 +1225,13 @@ fn parse(bytes: &[u8]) -> Result<Land, String> {
         .objects
         .values()
         .filter(|item| {
-            item.kind == "usb"
-                && item.slot == 0.
-                && data.objects.get(&item.holder).is_some_and(|parent| parent.kind == "computer")
+            item.kind == "usb" && item.slot == 0. && data.objects.get(&item.holder).is_some_and(|parent| parent.kind == "computer")
         })
         .map(|item| item.id.clone())
         .collect();
+
     if !drives.is_empty() {
+
         let occupied: HashSet<_> = data
             .objects
             .values()
@@ -1204,12 +1239,16 @@ fn parse(bytes: &[u8]) -> Result<Land, String> {
             .map(|item| item.slot as usize)
             .collect();
         let free = (0..).filter(|slot| !occupied.contains(slot));
+
         for (id, slot) in drives.into_iter().zip(free) {
             if let Some(drive) = data.objects.get_mut(&id) {
+
                 drive.holder = UNNUMBERED_POCKETS.to_owned();
                 drive.slot = slot as f32;
+
             }
         }
+
     }
 
     data.validate(None)?;
@@ -1293,6 +1332,7 @@ impl Layout {
                 next.islands.insert(id, record);
             }
         }
+
         next.locations.extend(patch.locations);
 
         for id in patch.remove {
@@ -1309,10 +1349,10 @@ impl Layout {
 
         for item in patch.put {
 
-            if item.lunar_rover() && !next.fits_build_area(&item, item.bounds(true))
+            if item.lunar_rover()
+                && !next.fits_build_area(&item, item.bounds(true))
                 && !next.objects.get(&item.id).is_some_and(|old| {
-                    old.lunar_rover()
-                        && (patch.drive_rover.as_deref() == Some(item.id.as_str()) || placement::same_pose(old, &item))
+                    old.lunar_rover() && (patch.drive_rover.as_deref() == Some(item.id.as_str()) || placement::same_pose(old, &item))
                 })
             {
                 return Err("Keep the full footprint inside the build area.".into());
@@ -1365,7 +1405,9 @@ impl Layout {
             }
 
             if next.parked_rover_blocks(&area, p, 0.352)
-                || blocks.get(&area).is_some_and(|s| s.iter().any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002))
+                || blocks
+                    .get(&area)
+                    .is_some_and(|s| s.iter().any(|b| b.expel(p, 0.352).distance_squared(p) > 0.000002))
             {
                 return Err("Step out of the way before placing this.".into());
             }
@@ -1420,8 +1462,7 @@ impl Layout {
 
         let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
 
-        !self.data.parked_rover_blocks(area, p, r)
-            && !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| d >= 1e-10 || d.is_nan())
+        !self.data.parked_rover_blocks(area, p, r) && !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| d >= 1e-10 || d.is_nan())
     }
 
     /// Sweep a circular body through oriented walls in small substeps. Every
@@ -1875,6 +1916,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut layout = Layout::default();
+
         commit(
             &mut layout,
             root,
@@ -1886,23 +1928,31 @@ mod tests {
             ]}),
         )
         .unwrap();
+
         let mut old = layout.state();
+
         old["objects"]["drive"]["holder"] = json!("pc");
         old["objects"]["drive"]["slot"] = json!(0);
+
         let bytes = serde_json::to_vec(&old).unwrap();
         let path = root.join("island.json");
+
         fs::write(&path, &bytes).unwrap();
         fs::write(root.join("island.last.json"), &bytes).unwrap();
 
         for recovered in [false, true] {
+
             let loaded = layout.read(root).unwrap();
+
             assert_eq!(loaded["recovered"], recovered);
             assert_eq!(loaded["objects"]["drive"]["holder"], UNNUMBERED_POCKETS);
             assert_eq!(loaded["objects"]["drive"]["slot"], 1.0);
             assert_eq!(loaded["objects"]["other"]["slot"], 0.0);
             assert_eq!(loaded["objects"]["photo"]["holder"], "drive");
             assert_eq!(loaded["objects"]["photo"]["asset"], "uuid");
+
             fs::write(&path, b"interrupt").unwrap();
+
         }
     }
 
@@ -1980,23 +2030,38 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut layout = Layout::default();
-        commit(&mut layout, root, json!({"put":[
-            {"id":"airlock","kind":"moon_habitat","area":"@moon"},
-            {"id":"lantern","kind":"moon_beacon","area":"airlock"},
-            {"id":"desk","kind":"desk","area":"@moon","x":6}
-        ]})).unwrap();
+
+        commit(
+            &mut layout,
+            root,
+            json!({"put":[
+                {"id":"airlock","kind":"moon_habitat","area":"@moon"},
+                {"id":"lantern","kind":"moon_beacon","area":"airlock"},
+                {"id":"desk","kind":"desk","area":"@moon","x":6}
+            ]}),
+        )
+        .unwrap();
 
         let mut loaded = Layout::default();
+
         loaded.read(root).unwrap();
+
         assert!(loaded.can_stand("@moon", Vec2::new(60., 30.), 0.366));
         assert!(!loaded.can_stand("@moon", Vec2::ZERO, 0.366));
+
         for (area, kind, z) in [
-            ("@moon", "moon_crate", 22), ("bay", "moon_beacon", 5),
-            ("airlock", "moon_habitat", 0), ("@moon", "office_elevator", 6),
+            ("@moon", "moon_crate", 22),
+            ("bay", "moon_beacon", 5),
+            ("airlock", "moon_habitat", 0),
+            ("@moon", "office_elevator", 6),
         ] {
+
             let patch = json!({"put":[{"id":"outside","area":area,"kind":kind,"z":z}]});
+
             assert!(commit(&mut loaded, root, patch).is_err(), "{area} {kind}");
+
         }
+
         assert!(commit(&mut loaded, root, json!({"tiles":{"@moon:0:19":{"kind":"floor","style":2}}})).is_err());
     }
 
@@ -2005,20 +2070,31 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut layout = Layout::default();
-        commit(&mut layout, root, json!({"put":[
-            {"id":"rover","kind":"moon_rover","area":"@moon","z":10},
-            {"id":"other","kind":"moon_rover","area":"@moon","x":8,"z":10}
-        ]})).unwrap();
+
+        commit(
+            &mut layout,
+            root,
+            json!({"put":[
+                {"id":"rover","kind":"moon_rover","area":"@moon","z":10},
+                {"id":"other","kind":"moon_rover","area":"@moon","x":8,"z":10}
+            ]}),
+        )
+        .unwrap();
 
         let parked = json!({"id":"rover","kind":"moon_rover","area":"@moon","x":59.5,"z":21});
+
         assert!(commit(&mut layout, root, json!({"put":[parked]})).is_err());
+
         commit(&mut layout, root, json!({"drive_rover":"rover", "put":[parked]})).unwrap();
 
         let other_side = json!({"id":"other","kind":"moon_rover","area":"@moon","x":-59.5,"z":21});
+
         assert!(commit(&mut layout, root, json!({"drive_rover":"other", "put":[other_side]})).is_err());
 
         let mut loaded = Layout::default();
+
         assert_eq!(loaded.read(root).unwrap()["objects"]["rover"]["z"], 21.);
+
         assert!(!loaded.can_stand("@moon", Vec2::new(-59.5, 21.), 0.366));
         assert!(loaded.can_stand("@moon", Vec2::new(-59.5, 24.), 0.366));
     }

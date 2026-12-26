@@ -37,7 +37,6 @@ if (!existsSync(executable)) {
 }
 
 const files = [
-    'platform/bridge/build.rs',
     ...rustFiles('platform/bridge/src'),
     ...rustFiles('platform/linux/bridge/src'),
     'platform/macos/claude.rs',

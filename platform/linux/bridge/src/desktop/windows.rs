@@ -138,8 +138,11 @@ impl Drop for Application {
         if let Some(mut child) = self.child.get_mut().take()
             && !matches!(child.try_wait(), Ok(Some(_)))
         {
+
             let profile_lock = self.profile_lock.get_mut().take();
+
             let _ = std::thread::Builder::new().name("Wayland client exit".into()).spawn(move || {
+
                 let _profile_lock = profile_lock;
 
                 if private {

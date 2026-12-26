@@ -82,6 +82,7 @@ impl Registry {
                     .map(|entry| {
 
                         let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
+
                         if !entry.window_ids.is_empty() {
                             row["window_ids"] = json!(entry.window_ids);
                         }
@@ -89,6 +90,7 @@ impl Registry {
                         if entry.file_manager {
                             row["file_manager"] = Value::Bool(true);
                         }
+
                         if entry.browser {
                             row["browser"] = Value::Bool(true);
                         }
@@ -98,6 +100,7 @@ impl Registry {
                     })
                     .collect(),
             );
+
             response["stock"] = json!(self.catalog.stock);
             response["default_browser"] = json!(self.catalog.default_browser);
 
@@ -121,9 +124,13 @@ impl Registry {
 
     pub(super) fn terminal(&self, launch: &super::Launch) -> Option<super::terminal::Terminal> {
         let home = dirs::home_dir()?;
+
         super::terminal::resolve(
-            &home, &launch.kind, launch.terminal_command(),
-            self.catalog.terminal.as_ref(), &self.catalog.terminals,
+            &home,
+            &launch.kind,
+            launch.terminal_command(),
+            self.catalog.terminal.as_ref(),
+            &self.catalog.terminals,
         )
     }
 
@@ -243,9 +250,13 @@ mod tests {
 
         }
 
-        assert_eq!(registry.query(false, "2"), json!({
-            "pending":false, "revision":3, "apps":[], "stock":[], "default_browser":""
-        }));
+        assert_eq!(
+            registry.query(false, "2"),
+            json!({
+                "pending":false, "revision":3, "apps":[], "stock":[], "default_browser":""
+            })
+        );
+
         assert_eq!(registry.query(false, "3"), json!({"pending":false, "revision":3}));
     }
 

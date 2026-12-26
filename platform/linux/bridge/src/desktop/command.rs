@@ -444,10 +444,13 @@ impl Desktop {
             ScreenCommand::Bind(token) => return self.bind_screen(screen, token),
 
             ScreenCommand::TakeMove => {
+
                 let client = self.input(slot).ok_or(GONE)?;
                 // SAFETY: the focused client owns this live compositor view.
                 let requested = client.api.take_move.is_some_and(|take| unsafe { take(client.server) != 0 });
+
                 return Ok(json!({"requested": requested}));
+
             }
 
             ScreenCommand::Suspend => {
@@ -484,11 +487,19 @@ impl Desktop {
 
             #[cfg(feature = "godot")]
             ScreenCommand::ClipboardText(text) => {
+
                 let client = self.input(slot).ok_or(GONE)?;
-                let copied = !text.is_empty() && client.api.clipboard.as_ref()
-                    .is_some_and(|clipboard| clipboard.offer(client.server, false, text.as_bytes()));
+                let copied = !text.is_empty()
+                    && client
+                        .api
+                        .clipboard
+                        .as_ref()
+                        .is_some_and(|clipboard| clipboard.offer(client.server, false, text.as_bytes()));
+
                 return Ok(json!({"copied": copied}));
+
             }
+
             ScreenCommand::Resize(argument) => return self.client(slot).ok_or(GONE)?.resize(argument),
 
             ScreenCommand::Close => {
@@ -547,12 +558,17 @@ impl Desktop {
 
         let mut launch = Launch::parse(argument)?;
         let entry = launch.installed().then(|| self.registry.lookup(&launch.kind)).transpose()?;
+
         if let Some(app) = entry {
+
             if launch.has_web_target() && !app.browser {
                 return Err("Choose an installed browser for web links.".into());
             }
+
             launch.desktop_browser = app.browser;
+
         }
+
         let terminal = launch.uses_terminal().then(|| self.registry.terminal(&launch)).flatten();
         let live = self
             .clients

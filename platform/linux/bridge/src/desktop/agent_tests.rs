@@ -82,8 +82,11 @@ fn activity_is_private_nonblocking_and_per_client() {
     );
 
     let adapter = home.join("plugin/server.js");
+
     attach_mcp(&mut cmd, &adapter);
+
     let config: Value = serde_json::from_str(&configured(&cmd, "OPENCODE_CONFIG_CONTENT").unwrap()).unwrap();
+
     assert_eq!(config["plugins"], json!([home.join("plugin")]));
     assert_eq!(config["mcp"]["puffin-bay"]["command"], json!(["/bin/bash", adapter]));
 
