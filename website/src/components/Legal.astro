@@ -1,6 +1,6 @@
 ---
-import { labels, href, translate, type Locale } from '../lib/site'
-import '../styles/reading.css'
+import { labels, href, url, translate, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
 interface Props { locale: Locale; page: 'terms' | 'privacy' }
 const { locale, page } = Astro.props
 const t = translate(locale)
@@ -9,9 +9,9 @@ const paragraphs = page === 'privacy' ? [
   t('This static site serves pages and files without a site account. It has no analytics scripts. The hosting provider may process normal requests, including network addresses and timestamps.',
     '本静态网站无需账号即可访问页面和下载文件，也未加入统计脚本。托管服务商可能处理常规请求，包括网络地址和时间戳。',
     'Este site estático fornece páginas e arquivos sem conta e sem scripts de análise. O serviço de hospedagem pode processar solicitações normais, incluindo endereços de rede e horários.'),
-  t('Demo nicknames and drafts are saved in this browser’s local storage. Anyone with this browser profile can reopen them. Signing out leaves drafts on the device. Delete individual drafts or clear site data to remove them. Keep secrets out of submissions.',
-    '演示昵称和草稿保存在浏览器本地。能使用该浏览器配置的人都可以重新查看。退出后草稿仍保留。可单独删除草稿，或清除网站数据。请勿提交机密信息。',
-    'Apelidos e rascunhos da demonstração ficam no armazenamento local do navegador. Qualquer pessoa com este perfil pode reabri-los. Sair mantém os rascunhos no dispositivo. Exclua-os individualmente ou limpe os dados do site. Evite dados confidenciais.'),
+  t('Your light or dark choice, demo GitHub usernames and drafts are saved in this browser’s local storage. The demo sign-in never contacts GitHub. Anyone with this browser profile can reopen them. Signing out leaves drafts on the device. Delete individual drafts or clear site data to remove them. Keep secrets out of submissions.',
+    '你选择的浅色或深色外观、演示用 GitHub 用户名和草稿保存在浏览器本地。演示登录不会连接 GitHub。能使用该浏览器配置的人都可以重新查看。退出后草稿仍保留。可单独删除草稿，或清除网站数据。请勿提交机密信息。',
+    'Sua escolha de modo claro ou escuro, os usuários GitHub da demonstração e os rascunhos ficam no armazenamento local do navegador. O login de demonstração nunca contata o GitHub. Qualquer pessoa com este perfil pode reabri-los. Sair mantém os rascunhos no dispositivo. Exclua-os individualmente ou limpe os dados do site. Evite dados confidenciais.'),
   t('The language is part of the address. External links take you to other services with their own privacy practices. The Web trial downloads game files and keeps progress for the session.',
     '语言选择保存在网址中。外部链接指向有各自隐私规则的服务。网页体验版会下载游戏文件，进度仅保留在本次会话中。',
     'O idioma faz parte do endereço. Links externos levam a serviços com suas próprias práticas de privacidade. A demonstração web baixa os arquivos do jogo e mantém o progresso durante a sessão.'),
@@ -27,8 +27,21 @@ const paragraphs = page === 'privacy' ? [
     'O envio ao mercado é uma demonstração local. Salvar um rascunho mantém os dados no navegador, sem envio para revisão ou publicação.'),
 ]
 ---
-<article class="wrap reading simple">
+<header class="page-head frame" data-rise>
   <h1>{c[page]}</h1>
+  <p class="lead">{t('Last updated 22 December 2026.', '最后更新：2026 年 12 月 22 日。', 'Atualizado em 22 de dezembro de 2026.')}</p>
+</header>
+<article class="prose frame" data-rise>
   {paragraphs.map(text => <p>{text}</p>)}
-  <a href={href(locale)} class="button">{c.home}</a>
+  {page === 'terms' && <>
+    <h2>{t('Design credits', '设计资源', 'Créditos de design')}</h2>
+    <ul>
+      <li><a href={url('credits/libre-franklin.txt')}>Libre Franklin</a></li>
+      <li><a href={url('credits/source-serif-4.txt')}>Source Serif 4</a></li>
+      <li><a href={url('credits/nunito.txt')}>Nunito</a></li>
+      <li><a href={url('credits/lilita.txt')}>Lilita One</a></li>
+      <li><a href={url('credits/octicons.txt')}>GitHub Octicons</a></li>
+    </ul>
+  </>}
+  <a href={href(locale)} class="btn quiet"><Icon name="left" />{c.home}</a>
 </article>
