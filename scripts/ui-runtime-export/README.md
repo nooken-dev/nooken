@@ -57,6 +57,8 @@ A direct engine page can opt into the audit with `?capture`. The standalone guid
 
 The last-window check on Web installs a read-only window sample for that capture alone. The game's shortcut handlers must open the window, display a frame and close it before the island can return. The capture records these three events. The native check runs the installed terminal. Neither the regular guide nor the trial opens a terminal.
 
+The Window appearance and Window layout checks use Pillow to inspect the island map and camera in the final browser screenshot. They sample the middle of each displayed tile so a window border cannot hide an empty frame. Run `scripts/ui_runtime_capture.py` with `--case settings-window-appearance` or `--case hosted-window-layout-defaults` separately to exercise each page as the first preview in a fresh WebGL session.
+
 In **Settings → Connectivity**, Wi-Fi and Bluetooth use sample networks and accessories. Scan, power, connect, pair, disconnect and forget affect this guide session. Harbor landing accepts the demo password `puffin-demo`, and Bay controller demonstrates a pairing failure. The same snapshots drive native and Web pixel captures. Each capture starts with the original sample connections.
 
 Meeting sources can share the bundled Garden plan.csv from its sample shelf for this preview session. Agent Access exposes the session permissions with the agent service off. Capture reset clears sample shortcuts, permissions and desktop changes. The audit supplies the manifest’s sampled frame rate to the regular Paint labels and HUD without changing how the renderers run.

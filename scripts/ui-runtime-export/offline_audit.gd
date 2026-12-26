@@ -361,10 +361,22 @@ func _layout_frame() -> Dictionary:
     var preview := get_tree().root.find_child("WindowPreview", true, false) as WindowPreview
     if not is_instance_valid(preview) or not _part_of_root(preview) or not WindowPreview.SCENES.has(preview.mode):
         return {}
-    var stable := not preview.is_processing()
-    var final_frame: Array = WindowPreview.SCENES[preview.mode].back()
-    return {"mode":"settled" if stable else "playing", "layout":preview.mode,
-        "active_animations":0 if stable else 1, "stable":stable, "windows_in_final_layout":final_frame.size()}
+    var layout: String = preview.mode
+    var active := int(preview.is_processing())
+    var count: int = WindowPreview.SCENES[layout].back().size()
+    var feeds := {}
+    if preview._feed:
+        layout = preview._feed._mode
+        var views: Dictionary = preview._feed._views
+        count = views.size()
+        active = 0
+        for view in views.values():
+            if view.in_transition(): active += 1
+        for id in [WindowPreview.Feed.MAP, WindowPreview.Feed.CAMERA]:
+            if views.has(id) and _part_of_root(views[id]):
+                feeds["map" if id == WindowPreview.Feed.MAP else "camera"] = _rect_data(_pixel_rect(views[id]))
+    return {"mode":"settled" if active == 0 else "playing", "layout":layout, "feeds":feeds,
+        "active_animations":active, "stable":active == 0, "windows_in_final_layout":count}
 
 
 func _part_of_root(control: Control) -> bool:

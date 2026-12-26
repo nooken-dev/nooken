@@ -1,7 +1,10 @@
+from io import BytesIO
 import unittest
 from unittest.mock import patch
 
-from scripts.ui_runtime_capture import GameInput, Input
+from PIL import Image
+
+from scripts.ui_runtime_capture import GameInput, Input, check_window_feeds
 
 
 class HoverTests(unittest.TestCase):
@@ -49,6 +52,36 @@ class WindowTests(unittest.TestCase):
         with patch.object(driver, "state", return_value=self.snapshot([], True)), patch("time.monotonic", side_effect=[0, 46]):
             with self.assertRaisesRegex(ValueError, "Timed out"):
                 driver.wait_for_window(closed=False)
+
+
+class WindowFeedTests(unittest.TestCase):
+    def setUp(self):
+        self.tiles = {"map": [0, 0, 32, 24], "camera": [0, 24, 32, 24]}
+        self.image = Image.new("RGB", (32, 48), "black")
+        for top in (0, 24):
+            self.image.paste("white", (2, top + 2, 30, top + 22))
+        self.image.putpixel((16, 12), (0, 255, 0))
+
+    def capture(self):
+        data = BytesIO()
+        self.image.save(data, "PNG")
+        return data.getvalue()
+
+    def test_a_window_border_does_not_count_as_a_camera_frame(self):
+        with self.assertRaisesRegex(ValueError, "camera.*blank"):
+            check_window_feeds(self.capture(), self.tiles)
+
+    def test_both_tiles_need_visible_content(self):
+        self.image.putpixel((16, 36), (0, 0, 255))
+        check_window_feeds(self.capture(), self.tiles)
+        self.image.paste("white", (0, 0, 32, 24))
+        with self.assertRaisesRegex(ValueError, "map.*blank"):
+            check_window_feeds(self.capture(), self.tiles)
+
+    def test_missing_or_clipped_feed_cannot_pass_on_the_png_padding(self):
+        for rect in ([], [0, 40, 32, 24], [0, 24, 0, 0]):
+            with self.subTest(rect=rect), self.assertRaisesRegex(ValueError, "camera.*bounds"):
+                check_window_feeds(self.capture(), dict(self.tiles, camera=rect))
 
 
 class WheelTests(unittest.TestCase):

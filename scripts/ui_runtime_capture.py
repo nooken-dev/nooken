@@ -3,6 +3,7 @@
 
 import argparse
 from hashlib import file_digest
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -226,6 +227,28 @@ class GameInput(Input):
                 raise ValueError(f"{target or 'Game'} {key} is {actual!r}, expected {expected!r}")
 
 
+def check_window_feeds(png, feeds):
+    """Inspect the composited screenshot. A populated viewport can still draw a blank tile."""
+    try:
+        from PIL import Image
+    except ImportError as error:
+        raise ValueError("Install Pillow to check the live window preview") from error
+
+    with Image.open(BytesIO(png)) as image:
+        for name in ("map", "camera"):
+            rect = feeds.get(name, [])
+            if len(rect) != 4:
+                raise ValueError(f"Missing {name} tile bounds")
+            x, y, width, height = rect
+            # Omit borders, rounded corners and the resize handles around each client.
+            left, top = round(x + width / 4), round(y + height / 4)
+            right, bottom = round(x + width * 3 / 4), round(y + height * 3 / 4)
+            if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
+                raise ValueError(f"Invalid {name} tile bounds {rect}")
+            if image.crop((left, top, right, bottom)).getcolors(1):
+                raise ValueError(f"The island {name} tile is blank")
+
+
 def capture_case(driver, case, viewport, appearance, output, routes):
     spec = case.get("native")
     identifier = case["id"]
@@ -312,7 +335,10 @@ def capture_case(driver, case, viewport, appearance, output, routes):
         if state["appearance"] != appearance:
             raise ValueError(f"Game appearance is {state['appearance']!r}, expected {appearance!r}")
         name = identifier + ".png"
-        (output / name).write_bytes(driver.page.capture(viewport))
+        png = driver.page.capture(viewport)
+        (output / name).write_bytes(png)
+        if case.get("web_window_feeds"):
+            check_window_feeds(png, state.get("frame", {}).get("feeds", {}))
         return {"id": identifier, "status": "captured", "path": name, "details": evidence(state, spec)}
     except (ValueError, RuntimeError, KeyError, Unavailable) as error:
         return {"id": identifier, "status": "error", "reason": str(error)}

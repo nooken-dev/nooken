@@ -393,6 +393,17 @@
 +    if not app.allow_host_apps(): return
      var order: Array[int] = []
      if workspace: order = workspace.dock.window_order()
+--- a/ui/settings/window_feed.gd
++++ b/ui/settings/window_feed.gd
+@@ -300,5 +300,7 @@
+         view.world_2d = World2D.new()
+         view.disable_3d = id==MAP
+-        if id==CAMERA: view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
++        # WebGL can miss the first use of a camera texture in a custom canvas draw.
++        # Follow the parent viewport while the selected camera tile exists.
++        if id==CAMERA: view.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+         add_child(view)
+         if id==MAP:
 --- a/ui/settings/window_preview.gd
 +++ b/ui/settings/window_preview.gd
 @@ -2,4 +2,5 @@
