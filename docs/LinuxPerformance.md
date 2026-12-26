@@ -16,7 +16,7 @@ Zoom in to see finer geometry and the detailed pear tree. It shares the regular 
 
 ## Window manager measurements
 
-The [paired test commands](../tests/linux/window_management/README.md#paired-measurements) compare the same workload in two builds. These results are from a Core i7-8750H laptop running Hyprland 0.57.2 with an RTX 2080 Max-Q and two physical displays. Each pair used fresh processes. The starting build alternated between pairs. The baseline was `ddc21eac` with GDScript layouts and wlroots. The Rust build was `a31a6223` with Smithay. The standalone tests used the same compositor and layout binaries as the corresponding game builds. The SHA-256 hashes matched. The tables give medians across runs. Times and rates are specific to this machine.
+The [paired test commands](../tests/linux/window_management/README.md#paired-measurements) compare the same workload in two builds. These results are from a Core i7-8750H laptop running Hyprland 0.57.2 with an RTX 2080 Max-Q and two physical displays. Each pair used fresh processes. The starting build alternated between pairs. The baseline was `62738c53` with GDScript layouts and wlroots. The packaged Rust build was `1a4ad2e7` with Smithay. The standalone tests used the same compositor and layout binaries as the corresponding game builds. The SHA-256 hashes matched. The tables give medians across runs. Times and rates are specific to this machine.
 
 ### Reflowing ten windows
 
@@ -24,9 +24,9 @@ Before timing, the [layout test](../tests/linux/window_layout_benchmark.py) chec
 
 | Layout | GDScript, µs per reflow | Rust, µs per reflow | Speedup |
 | --- | ---: | ---: | ---: |
-| Grid | 10.92 | 2.64 | 4.13× |
-| Dwindle with nine dividers | 66.87 | 20.02 | 3.34× |
-| Scrolling columns | 56.32 | 3.70 | 15.24× |
+| Grid | 10.94 | 2.63 | 4.17× |
+| Dwindle with nine dividers | 66.93 | 20.15 | 3.32× |
+| Scrolling columns | 56.19 | 3.65 | 15.41× |
 
 ### Hosting animated clients
 
@@ -34,14 +34,14 @@ The compositor ran six pairs of eight-second samples per case with animated 960 
 
 | Target | Clients | FPS per client | CPU, % of one core | Poll p95, ms |
 | ---: | ---: | ---: | ---: | ---: |
-| 60 Hz | 1 | 60.12 → 59.99 | 5.40 → 5.00 | 0.252 → 0.349 |
-| 60 Hz | 3 | 60.14 → 59.97 | 13.65 → 12.90 | 0.725 → 0.625 |
-| 60 Hz | 10 | 60.16 → 60.00 | 50.35 → 40.20 | 2.306 → 1.077 |
-| 144 Hz | 1 | 144.50 → 143.98 | 9.75 → 8.55 | 0.474 → 0.299 |
-| 144 Hz | 3 | 145.07 → 143.98 | 31.05 → 27.20 | 1.165 → 0.601 |
-| 144 Hz | 10 | 87.43 → 143.98 | 87.40 → 97.75 | 10.649 → 3.671 |
+| 60 Hz | 1 | 60.12 → 59.99 | 5.30 → 5.10 | 0.241 → 0.351 |
+| 60 Hz | 3 | 60.18 → 59.99 | 14.10 → 13.30 | 0.858 → 0.642 |
+| 60 Hz | 10 | 60.17 → 59.99 | 49.70 → 40.30 | 2.211 → 1.135 |
+| 144 Hz | 1 | 144.56 → 143.98 | 9.85 → 8.65 | 0.475 → 0.333 |
+| 144 Hz | 3 | 145.21 → 143.98 | 30.85 → 26.80 | 1.279 → 0.571 |
+| 144 Hz | 10 | 87.54 → 143.98 | 87.35 → 95.85 | 10.563 → 2.694 |
 
-With one client at 60 Hz the p95 poll cost increased by 0.097 ms. Ten clients at 144 Hz used nearly a full CPU core to reach the target rate. This is a throughput test. Applications that repaint less often have a different cost.
+With one client at 60 Hz the p95 poll cost increased by 0.110 ms. Ten clients at 144 Hz used nearly a full CPU core to reach the target rate. This is a throughput test. Applications that repaint less often have a different cost.
 
 ### Rendering and moving between displays
 
@@ -49,23 +49,23 @@ The [rendered scenario](../tests/game/window_management_qa.gd) opened four real 
 
 | Display | Interactive FPS | Draw p95, ms | Fullscreen p95, ms | Swap p95, ms | Scroll p95, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1920 × 1080, 144 Hz | 141.30 → 141.79 | 7.578 → 7.333 | 21.062 → 7.309 | 8.108 → 7.990 | 9.623 → 7.574 |
-| 2560 × 1440, 60 Hz | 60.00 → 60.00 | 17.478 → 17.433 | 21.304 → 17.184 | 24.026 → 21.722 | 17.265 → 17.472 |
+| 1920 × 1080, 144 Hz | 141.40 → 141.78 | 7.614 → 7.314 | 21.607 → 7.372 | 8.844 → 8.452 | 9.913 → 8.380 |
+| 2560 × 1440, 60 Hz | 60.00 → 60.00 | 17.453 → 17.413 | 21.194 → 17.416 | 24.080 → 21.442 | 17.359 → 17.301 |
 
-A Dwindle flip used to change position in one draw. The Rust layout animated it over 31 draw intervals in 211 ms at 144 Hz and 13 intervals in 217 ms at 60 Hz. The 60 Hz scroll interval rose by 0.207 ms.
+A Dwindle flip used to change position in one draw. The Rust layout animated it over 31 draw intervals in 211 ms at 144 Hz and 13 intervals in 217 ms at 60 Hz. The p95 interval during a 60 Hz swap fell from 24.080 ms to 21.442 ms. Both exceed the 16.67 ms refresh interval.
 
 A second test moved the game to the other output and back. Four pairs started on each physical display, for 16 game launches in total. The timer stopped when Godot reported the target screen, fullscreen mode and its native resolution. The test then waited for all four clients to refit and checked focus, a keyboard shortcut and the exact clicked client pixel on each display.
 
 | Starting display | Destination | Baseline, ms | Rust, ms | Rust range, ms |
 | --- | --- | ---: | ---: | ---: |
-| 1080p | 1440p | 259.65 | 25.92 | 18.87–27.70 |
-| 1080p | 1080p on return | 210.15 | 54.53 | 36.38–58.30 |
-| 1440p | 1080p | 212.94 | 53.61 | 52.94–53.80 |
-| 1440p | 1440p on return | 215.84 | 27.92 | 26.12–30.94 |
+| 1080p | 1440p | 259.50 | 24.02 | 12.11–28.42 |
+| 1080p | 1080p on return | 211.39 | 53.25 | 51.32–55.14 |
+| 1440p | 1080p | 214.27 | 53.89 | 52.58–54.60 |
+| 1440p | 1440p on return | 219.03 | 22.78 | 13.32–31.26 |
 
 The baseline drew a windowed frame on every move. The new path retargeted the existing fullscreen Wayland surface without a windowed draw on all 16 moves. Both builds used the same patched engine. Older engines without direct retargeting use the windowed fallback.
 
-A separate check on private Sway outputs measured a 1440 × 900 game viewport alone and with a 1280 × 800 companion. It recorded 60.00 and 60.01 FPS over 240 and 241 intervals respectively. The [multi-display scenario](../tests/linux/window_management/README.md#multiple-monitors-and-evidence) exercises negative coordinates, a disconnect and recovery without unplugging either physical display. These software measurements exclude display scanout and hardware input latency.
+An earlier check on private Sway outputs measured a 1440 × 900 game viewport alone and with a 1280 × 800 companion. It recorded 60.00 and 60.01 FPS over 240 and 241 intervals respectively. The [multi-display scenario](../tests/linux/window_management/README.md#multiple-monitors-and-evidence) exercises negative coordinates, a disconnect and recovery without unplugging either physical display. These software measurements exclude display scanout and hardware input latency.
 
 ## Mixed desktop latency
 
