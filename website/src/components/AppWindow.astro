@@ -1,0 +1,166 @@
+---
+import Icon from './Icon.astro'
+import { translate, type Locale } from '../lib/site'
+
+interface Props { locale: Locale, index: number, title: string }
+const { locale, index, title } = Astro.props
+const t = translate(locale)
+const symbols = ['code', 'terminal', 'agent', 'folder'] as const
+const files = ['src', 'tests', 'README.md', 'package.json', 'tsconfig.json']
+const source = `import { tides } from './ocean'
+
+type Tide = {
+  time: Date
+  metres: number
+}
+
+export function nextTide(
+  after = new Date()
+): Tide | undefined {
+  return tides.find(tide =>
+    tide.time > after
+  )
+}`
+const syntax = /('[^']*'|\b(?:import|from|export|function|return|type|new|Date|number|Tide|nextTide|find|undefined)\b)/g
+const colour = (word: string) => word.startsWith("'") ? 'string'
+  : /^(Date|number|Tide|undefined)$/.test(word) ? 'type'
+  : /^(find|nextTide)$/.test(word) ? 'call' : 'word'
+---
+<span class="window" data-ui aria-hidden="true">
+  <span class="titlebar">
+    <Icon name={symbols[index]} /><b id={'layout-app-' + index}>{title}</b>
+    <span class="decoration"><i></i><i></i><Icon name="close" /></span>
+  </span>
+  {index === 0 && (
+    <>
+      <span class="tabs"><b>tides.ts</b><span>ocean.ts</span></span>
+      <code class="editor">
+        {source.split('\n').map(line => (
+          <span class="line">{line.split(syntax).map((word, i) => i % 2 ? <span class={colour(word)}>{word}</span> : word)}</span>
+        ))}
+      </code>
+      <span class="status"><Icon name="branch" />main<span>TypeScript</span></span>
+    </>
+  )}
+  {index === 1 && (
+    <code class="shell">
+      <span><b>~/coast</b> git status -sb</span>
+      <span class="muted">## main</span>
+      <span><b>~/coast</b> npm test</span>
+      <span class="result"><Icon name="check" /> tests/tides.test.ts</span>
+      <span class="result"><Icon name="check" /> tests/ocean.test.ts</span>
+      <span><b>8 passed</b> <span class="muted">(8)</span></span>
+      <span><b>~/coast</b> <i></i></span>
+    </code>
+  )}
+  {index === 2 && (
+    <span class="chat">
+      <span class="message">{t('Test the next tide function.', '测试下次潮汐的函数。', 'Teste a função de marés.')}</span>
+      <span class="answer"><Icon name="agent" />{t('All eight tests passed.', '八个测试全部通过。', 'Os oito testes passaram.')}</span>
+      <span class="change"><Icon name="document" />tides.test.ts <b>+24</b></span>
+      <span class="prompt">{t('Reply', '回复', 'Responder')}<Icon name="up" /></span>
+    </span>
+  )}
+  {index === 3 && (
+    <span class="files">
+      <span class="trail">~/coast</span>
+      {files.map((file, i) => <span><Icon name={i < 2 ? 'folder' : 'document'} />{file}</span>)}
+    </span>
+  )}
+</span>
+
+<style>
+  .window[data-ui] {
+    container-type: size;
+    --line: light-dark(#d1d6d4, #363b3c);
+    --sub: light-dark(#5b6564, #a3acad);
+    --highlight: light-dark(#13674f, #93d4b9);
+    color: light-dark(#22292a, #dde1e2);
+    background: light-dark(#fcfdfc, #171a1b);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid light-dark(#bbc3c1, #454b4d);
+    border-radius: clamp(6px, 1.2cqw, 12px);
+    text-align: left;
+    line-height: 1.45;
+    transition: border-color .18s;
+  }
+  :global(.pane:hover) .window { border-color: var(--sub); }
+  :global(.pane[aria-pressed=true]) .window { border-color: var(--focus); outline: 2px solid var(--focus); }
+  :global(.pane[aria-pressed=true]) .window[data-ui] .titlebar { background: var(--focus); color: var(--on-focus); }
+  :global(.pane[aria-pressed=true]) .decoration { color: inherit; }
+  :global(.pane[data-drop]) .window[data-ui] { border: 3px dashed var(--focus); background: light-dark(#e2f7ee, #233d33); }
+  :global(.pane[data-dragging]) .window[data-ui] { opacity: .87; box-shadow: 0 13px 29px #07141138; }
+  @media (prefers-reduced-motion: no-preference) {
+    .titlebar { transition: background-color .18s, color .18s; }
+  }
+  :global(.pane:focus-visible) .window { outline: 3px solid var(--ink); }
+  .window > * { font-size: clamp(9px, min(6.8cqw, 6cqh), 16px); }
+  .window :global(svg) { width: 1.26em; height: 1.26em; stroke-width: 1.65; }
+  .titlebar, .tabs, .status, .files > span, .chat > span, .shell > .result { display: flex; align-items: center; gap: .65em; }
+  .titlebar, .status, .tabs { flex: none; color: var(--sub); background: light-dark(#f1f4f3, #232728); }
+  [data-ui] .titlebar { padding: .65em .96em; border-bottom: 1px solid var(--line); color: inherit; }
+  .titlebar b { font-weight: 570; }
+  .titlebar > :global(svg) { color: var(--sub); }
+  :global(.pane[aria-pressed=true]) .titlebar > :global(svg) { color: inherit; }
+  .decoration { margin-left: auto; display: flex; align-items: center; gap: .95em; color: var(--sub); font-size: .86em; }
+  [data-ui] .decoration i { display: block; width: .8em; border-bottom: 1px solid; }
+  [data-ui] .decoration i + i { height: .72em; width: .72em; border: 1px solid; border-radius: 12%; }
+  code { font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; line-height: 1.66; letter-spacing: -.025em; }
+  [data-ui] .tabs { gap: .9em; border-bottom: 1px solid var(--line); font-size: clamp(9px, 4cqw, 14px); }
+  .tabs b { padding: .45em 1.2em; font-weight: 500; border-bottom: 2px solid var(--highlight); color: var(--ink); }
+  .editor, .shell { overflow: hidden; padding-block: .92em; font-size: clamp(6px, min(4.6cqw, 6.5cqh), 16px); white-space: pre; }
+  .line { display: block; counter-increment: line; }
+  .line::before { content: counter(line); display: inline-block; width: 2.5em; text-align: right; color: var(--sub); margin-right: 1.35em; }
+  .line:nth-child(8) { background: light-dark(#ecf3f0, #232d2d); }
+  .word { color: light-dark(#824780, #c4b0e6); }
+  .type { color: light-dark(#0a6684, #93c2dc); }
+  .call { color: light-dark(#80571d, #d7bb95); }
+  .string, .shell b, .shell :global(svg), .change b { color: var(--highlight); font-weight: 500; }
+  .status { margin-top: auto; padding: .45em 1em; font-size: clamp(9px, 4cqw, 13px); }
+  .status span { margin-left: auto; }
+  .shell { padding-inline: 1.1em; }
+  .shell > span { display: block; }
+  .shell > .result { gap: .35em; }
+  .shell > span:nth-child(3), .shell > span:last-child { margin-top: .6em; }
+  .muted, .files :global(svg), .answer :global(svg), .prompt, .change { color: var(--sub); }
+  .shell i { display: inline-block; width: .5em; height: 1em; vertical-align: middle; background: var(--sub); }
+  .chat, .files { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1em; overflow: hidden; }
+  .chat { gap: .88em; }
+  .chat > .message { align-self: end; padding: .57em .8em; background: light-dark(#edf0ef, #2b3031); border-radius: .65em; }
+  .chat > .answer { align-items: start; }
+  .chat .change { gap: .36em; white-space: nowrap; }
+  .change b { margin-left: auto; }
+  [data-ui] .prompt { margin-top: auto; padding: .6em .7em; border: 1px solid var(--line); border-radius: .5em; justify-content: space-between; }
+  .files { gap: .83em; white-space: nowrap; }
+  [data-ui] .trail { color: var(--sub); border-bottom: 1px solid var(--line); padding-bottom: .65em; }
+  .files > span:nth-child(2) { color: var(--highlight); }
+  .files > span:nth-child(2) :global(svg) { color: inherit; }
+  @container (width < 208px) {
+    [data-ui] .decoration i, .tabs span { display: none; }
+    .editor, .shell { font-size: 4.6cqw; }
+  }
+  @container (width < 130px) or (height < 150px) {
+    .decoration, .files > .trail, .status, .chat > .prompt, .chat > .change, .tabs { display: none; }
+    .shell { line-height: 1.48; }
+    .chat, .files { gap: .55em; padding: .8em; }
+    .chat > .message { padding: .42em .52em; }
+    .chat :global(svg) { display: none; }
+    .files { font-size: min(9px, 9cqw); gap: 1.2em; }
+    .files > span { gap: .35em; }
+  }
+  @container (width < 210px) {
+    .line:first-child { font-size: .82em; }
+    .line::before { width: 1.8em; margin-right: .65em; }
+    .editor { font-size: 4.52cqw; }
+  }
+  @container (width < 90px) {
+    .decoration, .files > span:nth-child(n+5) { display: none; }
+    .titlebar, .chat, .files { font-size: 10cqw; }
+    .files > span { overflow: hidden; text-overflow: ellipsis; }
+    .files :global(svg) { display: none; }
+  }
+</style>

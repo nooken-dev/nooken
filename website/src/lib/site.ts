@@ -9,11 +9,20 @@ export function pathFor(locale: Locale, route = '') {
 export function url(path: string, base = import.meta.env.BASE_URL) {
   return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
-export function href(locale: Locale, route = '') {
+export function href(locale: Locale, route = '', base = import.meta.env.BASE_URL) {
   const path = pathFor(locale, route)
-  return url(path ? path + '/' : '')
+  return url(path ? path + '/' : '', base)
 }
 export const repository = 'https://github.com/milewski/puffin-bay'
+export function githubStars(count?: string) {
+  if (!count || !/^\d+$/.test(count)) return
+  const number = Number(count)
+  if (!Number.isSafeInteger(number)) return
+  return {
+    number,
+    label: new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(number).toLowerCase(),
+  }
+}
 export const docsUrl = (path: string) => repository + '/blob/main/' + path
 
 export const artifacts = {
@@ -22,10 +31,17 @@ export const artifacts = {
   web: 'trial/web/island.html',
 } as const
 export type Platform = keyof typeof artifacts
-export const trials = import.meta.env.PUBLIC_PUFFIN_TRIALS === '1'
-export function trialUrl(locale: Locale, platform: Platform, enabled = trials) {
+// Downloads come from this site's trial/ folder, or from a separate HTTPS host when
+// PUBLIC_TRIAL_DOWNLOAD_BASE is set (for example a release bucket). Without either the
+// buttons lead to the build guides, so the site never links to a file that is not there.
+export const trialHost = externalLink(import.meta.env.PUBLIC_TRIAL_DOWNLOAD_BASE)
+export const trials = import.meta.env.PUBLIC_PUFFIN_TRIALS === '1' || !!trialHost
+export function trialFile(path: string, host = trialHost) {
+  return host ? new URL(path, host.endsWith('/') ? host : host + '/').href : url(path)
+}
+export function trialUrl(locale: Locale, platform: Platform, enabled = trials, host = trialHost) {
   if (platform === 'web') return href(locale, 'play')
-  return enabled ? url(artifacts[platform]) : href(locale, 'guides/' + platform)
+  return enabled ? trialFile(artifacts[platform], host) : href(locale, 'guides/' + platform)
 }
 
 export function externalLink(value?: string) {
@@ -37,6 +53,15 @@ export function externalLink(value?: string) {
     // Incomplete deployment settings leave the destination unavailable.
   }
 }
+
+export function siteOrigin(value = import.meta.env.PUBLIC_SITE_URL) {
+  const link = externalLink(value)
+  if (!link) return undefined
+  const parsed = new URL(link)
+  return parsed.pathname === '/' && !parsed.search && !parsed.hash ? parsed.origin : undefined
+}
+
+export const langCode = (lang: Locale) => ({ en: 'en', zh: 'zh-Hans', pt: 'pt-BR' })[lang]
 
 export const social = {
   GitHub: externalLink(import.meta.env.PUBLIC_GITHUB_URL) ?? repository,
@@ -50,13 +75,17 @@ export function labels(locale: Locale) {
     skip: t('Skip to content', '跳到正文', 'Pular para o conteúdo'),
     menu: t('Menu', '菜单', 'Menu'),
     home: t('Home', '首页', 'Início'),
-    tour: t('Island tour', '小岛导览', 'Pela ilha'),
+    tour: t('How it works', '使用方式', 'Como funciona'),
+    layouts: t('Layouts', '窗口布局', 'Layouts'),
+    backTop: t('Back to top', '返回顶部', 'Voltar ao topo'),
     guides: t('Guides', '指南', 'Guias'),
+    docs: t('Docs', '文档', 'Docs'),
+    legal: t('Legal', '法律信息', 'Jurídico'),
     players: t('For players', '玩家指南', 'Para jogar'),
     creators: t('For creators', '开发指南', 'Para criar'),
     marketplace: t('Marketplace', '插件市场', 'Mercado'),
     linux: t('Install on Linux', '在 Linux 上安装', 'Instalar no Linux'),
-    try: t('Try it first', '先来试试', 'Experimente'),
+    try: t('Try the island', '体验小岛', 'Explorar a ilha'),
     platform: {
       mac: t('Try on Mac', '在 Mac 上试用', 'Testar no Mac'),
       windows: t('Try on Windows', '在 Windows 上试用', 'Testar no Windows'),
@@ -92,6 +121,10 @@ export function labels(locale: Locale) {
     assets: t('3D assets', '3D 资源', 'Modelos 3D'),
     mcp: t('Connect MCP', '连接 MCP', 'Conectar o MCP'),
     agents: t('Agent handbook', '智能体手册', 'Manual do agente'),
+    markdown: t('This page as Markdown', '本页 Markdown 版', 'Esta página em Markdown'),
+    agentDocs: t('Docs for agents', '面向智能体的文档', 'Documentação para agentes'),
+    toDark: t('Switch to dark appearance', '切换到深色外观', 'Mudar para o modo escuro'),
+    toLight: t('Switch to light appearance', '切换到浅色外观', 'Mudar para o modo claro'),
     play: t('Play in your browser', '在浏览器中游玩', 'Jogue no navegador'),
   }
 }

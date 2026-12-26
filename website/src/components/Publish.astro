@@ -1,0 +1,44 @@
+---
+import { marketText } from '../lib/catalog'
+import { translate, type Locale } from '../lib/site'
+import Icon from './Icon.astro'
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const m = marketText(locale)
+const t = translate(locale)
+const steps = [
+  t('Put your plugin in a public GitHub repository with an open-source licence.', '把插件放进带开源许可证的公开 GitHub 仓库。', 'Coloque o plugin num repositório público do GitHub com licença aberta.'),
+  t('Sign in with GitHub and paste the repository link.', '使用 GitHub 登录并粘贴仓库链接。', 'Entre com o GitHub e cole o link do repositório.'),
+  t('Your listing appears in the catalog with its install command.', '你的插件会连同安装命令一起出现在目录中。', 'O plugin aparece no catálogo com o comando de instalação.'),
+]
+---
+<section class="publish field frame" id="submit" hidden data-drafts data-saved={m.saved} data-deleted={m.deleted} data-remove={m.remove} data-empty={m.noDrafts}
+  data-required={m.required} data-invalid={m.invalid} data-storage={m.storage} aria-labelledby="publish-title">
+  <div class="intro" data-rise>
+    <h2 id="publish-title">{m.submit}</h2>
+    <p>{m.explanation}</p>
+    <ol>{steps.map(step => <li>{step}</li>)}</ol>
+  </div>
+  <div>
+    <form data-login>
+      <label>{m.nickname}<input name="nickname" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="39" placeholder="octocat" /></label>
+      <button class="btn quiet"><Icon name="github" />{m.signIn}</button>
+    </form>
+    <div data-panel hidden>
+      <div class="account">
+        <span><Icon name="github" /> <b data-account></b></span>
+        <button type="button" data-logout>{m.signOut}</button>
+      </div>
+      <form data-editor>
+        <label>{m.name}<input name="plugin" maxlength="64" required /></label>
+        <label>{m.url}<input name="repository" aria-describedby="url-help" inputmode="url" maxlength="170" required placeholder="https://github.com/owner/repository" /></label>
+        <small id="url-help">{m.urlHelp}</small>
+        <label>{m.description}<textarea name="description" maxlength="320" rows="3" required></textarea></label>
+        <button class="btn">{m.save}<Icon name="right" /></button>
+      </form>
+      <h3>{m.list}</h3>
+      <ul data-list></ul>
+    </div>
+    <p role="status"></p>
+  </div>
+</section>

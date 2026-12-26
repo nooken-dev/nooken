@@ -1,128 +1,135 @@
 ---
-import { labels, href, translate, trialUrl, trials, url, type Locale } from '../lib/site'
-import { tour } from '../lib/media'
+import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
+import { landing } from '../lib/landing'
+import GalleryPhoto from './GalleryPhoto.astro'
+import MoonTour from './MoonTour.astro'
+import LayoutDemo from './LayoutDemo.astro'
 import Icon from './Icon.astro'
-import Slide from './Slide.astro'
-import Controls from './Controls.astro'
-import Lightbox from './Lightbox.astro'
 import '../styles/home.css'
+
 interface Props { locale: Locale }
 const { locale } = Astro.props
-const t = translate(locale)
 const c = labels(locale)
-const light = [
-  { key:'day', icon:'sun', name:t('Day', '白天', 'Dia') },
-  { key:'sunset', icon:'sunset', name:t('Sunset', '黄昏', 'Pôr do sol') },
-  { key:'night', icon:'moon', name:t('Night', '夜晚', 'Noite') },
-] as const
-const extras = [
-  [c.marketplace, 'marketplace', t('Add an office, a radio or a new look.', '添个办公室、收音机，或试试新外观。', 'Adicione um escritório, um rádio ou um novo visual.')],
-  [c.plugins, 'guides/plugins', t('Package your first command in a ZIP.', '把第一个命令打包成 ZIP。', 'Empacote seu primeiro comando em ZIP.')],
-  [c.assets, 'guides/assets', t('Bring your own furniture into Builder.', '把自己的家具模型放进建造菜单。', 'Crie móveis para o construtor.')],
-  [c.agents, 'guides/agents', t('Use local tools to work on the island.', '用本地工具协助小岛工作。', 'Use ferramentas locais para trabalhar na ilha.')],
-]
-const platforms = ['mac', 'windows', 'web'] as const
+const language = { en: 'en', zh: 'zh-CN', pt: 'pt-BR' }[locale]
+const w = landing(locale)
+const platforms = [['mac', 'apple', 'Mac'], ['windows', 'windows', 'Windows'], ['web', 'globe', 'Web']] as const
+const media = (file: string) => url('media/' + file + '.webp')
 ---
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div class="welcome">
-      <h1>{t('Your island', '你的海岛', 'Sua mesa')} <br />{t('desktop.', '工作桌', 'na ilha.')}</h1>
-      <p>{t('Landside is a third-person game where your Linux apps run at desks you build by the sea.',
-        'Landside 是一款第三人称游戏。亲手在海边搭张书桌，坐下来使用真正的 Linux 应用。',
-        'Landside é um jogo em terceira pessoa em que seus aplicativos Linux rodam nas mesas que você monta à beira-mar.')}</p>
-      <a class="button hero-button" href="#try">{c.try}<Icon name="down" /></a>
+<header class="hero frame">
+  <div class="statement">
+    <h1><span><span>{w.hero.first}</span></span> <span><span>{w.hero.after}</span></span></h1>
+    <p class="lead">{w.hero.sentence}</p>
+  </div>
+  <div class="showreel">
+    <figure class="cinema" data-cinema>
+      <div class="film-frame">
+        <picture class="film-poster">
+          <source media="(max-width: 680px)" srcset={media('intro-compact')} />
+          <source media="(max-width: 1920px) and (max-resolution: 1.5dppx)" srcset={media('hero')} />
+          <img src={media('intro')} alt={w.hero.photo} width="3840" height="2160" fetchpriority="high" />
+        </picture>
+        <video playsinline hidden preload="none" aria-label={w.hero.film} data-film>
+          <source media="(max-width: 680px)" src={url('media/intro-small.mp4')} type="video/mp4" />
+          <source src={url('media/intro.mp4')} type="video/mp4" />
+          <track kind="captions" src={url('media/intro-' + locale + '.vtt')} srclang={language} label={w.hero.captions} default={locale !== 'en'} />
+        </video>
+        <video muted loop playsinline hidden preload="none" aria-hidden="true" data-preview={url('media/preview.mp4')}
+          data-uhd={url('media/preview-4k.mp4')}></video>
+        <button type="button" class="watch" data-watch hidden data-label={w.hero.audio + ', ' + w.hero.runtime} aria-haspopup="dialog" aria-label={w.hero.audio + ', ' + w.hero.runtime}>
+          <span class="play-mark"><Icon name="play" /><span class="watch-label">{w.hero.audio} <small>{w.hero.runtime}</small></span></span>
+        </button>
+        <noscript>
+          <a class="watch" href={url('media/intro.mp4')}>
+            <span class="play-mark"><Icon name="play" />{w.hero.audio}</span>
+          </a>
+        </noscript>
+        <button type="button" class="preview-play" hidden data-preview-play data-pause={w.hero.pausePreview}
+          data-resume={w.hero.playPreview} aria-label={w.hero.pausePreview}>
+          <Icon name="pause" /><Icon name="play" />
+        </button>
+      </div>
+      <figcaption class="film-controls" hidden>
+        <button type="button" class="motion" data-motion data-pause={w.hero.motion} data-resume={w.hero.resume}
+          data-replay={w.hero.replay} aria-label={w.hero.motion}>
+          <Icon name="pause" /><Icon name="play" /><Icon name="replay" />
+        </button>
+        <button type="button" class="listen" data-sound data-mute={w.hero.mute} data-unmute={w.hero.unmute} aria-label={w.hero.mute}>
+          <Icon name="muted" /><Icon name="audio" />
+        </button>
+        <label class="seek" hidden>
+          <span class="sr">{w.hero.seek}</span>
+          <input type="range" min="0" max="1" step="0.1" value="0" />
+          <span aria-hidden="true"><i></i></span>
+        </label>
+        <div>
+          <span data-time hidden></span>
+          <button type="button" hidden data-captions aria-label={w.hero.captions} aria-pressed="false" title={w.hero.captions}><Icon name="captions" /></button>
+          <button type="button" hidden data-expand aria-label={w.hero.expand} title={w.hero.expand}><Icon name="expand" /></button>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+  <a class="tour-link link" href="#tour">{c.tour}<Icon name="down" /></a>
+</header>
+
+<div class="lunar">
+  <MoonTour {locale} />
+  <LayoutDemo {locale} />
+</div>
+
+<section class="features frame" aria-labelledby="work-title">
+  <h2 id="work-title" data-enter>{w.features.title}</h2>
+  <div class="stories" data-stories>
+    {w.features.rows.map((row, i) => (
+      <article>
+        <figure class="story-view">
+          <div class="views">
+            {row.views.map((view, j) => <GalleryPhoto image={view.image} alt={view.alt} hidden={j > 0} />)}
+            <button class="enlarge" type="button" hidden aria-haspopup="dialog" aria-label={w.features.enlarge + ' · ' + row.title} title={w.features.enlarge}>
+              <Icon name="expand" />
+            </button>
+            <div class="view-switch" role="group" aria-label={row.title} hidden>
+              {row.views.map((view, j) => <button type="button" aria-pressed={j === 0}>{view.name}</button>)}
+            </div>
+          </div>
+        </figure>
+        <div class="story-copy" data-story={i} data-rise>
+          <h3>{row.title}</h3>
+          <p>{row.text}</p>
+          {row.route && <a class="link" href={href(locale, row.route)}>{row.link}<Icon name="right" /></a>}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+
+<section class="get inverse frame" id="try" aria-labelledby="get-title">
+  <h2 id="get-title" data-enter>{w.try.title}</h2>
+  <div class="choices">
+    <div data-rise>
+      <h3>{w.try.full}</h3>
+      <p>{w.try.install}</p>
+      <a class="btn accent" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
     </div>
-    <div class="postcard">
-      <div class="portal">
-        {light.map(({key, name}, i) => (
-          <img data-scene={key} hidden={i !== 0} src={url('media/' + key + '.webp')} width="2560" height="1440"
-            fetchpriority={i === 0 ? 'high' : 'low'} alt={name + ' · ' + t('A desk beside the turquoise cottage on Landside.', 'Landside 蓝绿色小屋旁的书桌。', 'Uma mesa ao lado da casa turquesa em Landside.')} />
+    <div class="pass" data-rise>
+      <h3>{trials ? c.try : w.try.builds}</h3>
+      <p>{w.try.sentence} {w.try.note}</p>
+      <div class="platforms">
+        {platforms.map(([platform, icon, name]) => (
+          <a class="link" href={trialUrl(locale, platform)} download={trials && platform !== 'web' ? '' : undefined}>
+            <Icon name={icon} />{name}<Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
+          </a>
         ))}
       </div>
-      <div class="sun-dial" role="group" aria-label={t('Island light', '小岛光照', 'Luz da ilha')} hidden>
-        {light.map(({key, name, icon}, i) => (
-          <button data-light={key} aria-pressed={i === 0}><Icon name={icon} />{name}</button>
-        ))}
-      </div>
     </div>
   </div>
 </section>
 
-<section id="tour" class="tour block-space" data-gallery>
-  <div class="wrap flex items-end justify-between gap-4">
-    <h2>{c.tour}</h2>
-    <Controls {locale} />
-  </div>
-  <div class="wrap thumbs" hidden>
-    {tour(locale).map(({title,media}, index) => media.type !== 'description' && (
-      <button data-pick={index} aria-label={title} aria-pressed={index === 0}>
-        <img loading="lazy" width="200" height="120" src={url('media/' + media.image + '.webp')} alt="" />
-        {media.type === 'video' && <span><Icon name="play" /></span>}
-      </button>
-    ))}
-  </div>
-  <div class="wrap track" data-track role="region" aria-label={c.tour} tabindex="0">
-    {tour(locale).map(({title,media,text}) => (
-      <figure>
-        <Slide {locale} slide={media} />
-        <figcaption><h3>{title}</h3><p>{text}</p></figcaption>
-      </figure>
-    ))}
-  </div>
-</section>
-<Lightbox {locale} />
+<dialog data-viewer data-ui class="viewer">
+  <form method="dialog"><button type="submit" aria-label={c.close} title={c.close}><Icon name="close" /></button></form>
+  <div data-media></div>
+</dialog>
 
-<section id="try" class="try block-space">
-  <div class="wrap try-grid">
-    <div>
-      <h2>{c.try}</h2>
-      <p>{c.trialSummary}</p>
-      <a class="button" href={href(locale, 'guides/linux')}>{c.linux}<Icon name="right" /></a>
-    </div>
-    <div class="pass">
-      {!trials && <p>{c.offline}</p>}
-      {platforms.map(platform => (
-        <a href={trialUrl(locale, platform)} download={trials && platform !== 'web'}>
-          <span>{c.platform[platform]}</span>
-          <Icon name={trials && platform !== 'web' ? 'download' : 'right'} />
-        </a>
-      ))}
-    </div>
-  </div>
-</section>
-
-<section class="more block-space">
-  <div class="wrap">
-    <h2>{t('Make it yours', '打造自己的小岛', 'Do seu jeito')}</h2>
-    {extras.map(([label, route, text]) => (
-      <a href={href(locale, route)}>
-        <strong>{label}</strong><span>{text}</span><Icon name="diagonal" />
-      </a>
-    ))}
-  </div>
-</section>
 <script>
-  const scenes = document.querySelectorAll<HTMLImageElement>('[data-scene]')
-  const dial = document.querySelector<HTMLElement>('.sun-dial')
-  if (dial) {
-    dial.hidden = false
-    for (const button of dial.querySelectorAll<HTMLButtonElement>('button')) {
-      button.addEventListener('click', () => {
-        const light = button.dataset.light!
-        document.documentElement.dataset.light = light
-        for (const opt of dial.querySelectorAll('button')) opt.setAttribute('aria-pressed', String(opt === button))
-        for (const image of scenes) image.hidden = image.dataset.scene !== light
-      })
-    }
-  }
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-    const reveal = new IntersectionObserver(entries => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue
-        target.classList.add('arrive')
-        reveal.unobserve(target)
-      }
-    })
-    document.querySelectorAll('.thumbs button, .block-space h2, .block-space figure, .try-grid > *, .more a, footer .wordmark').forEach(el => reveal.observe(el))
-  }
+  import '../scripts/home'
 </script>
