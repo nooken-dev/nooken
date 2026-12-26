@@ -572,6 +572,158 @@ func _dock_press(dock: Control, id: String) -> bool:
     return true
 
 
+func _dock_controls() -> void:
+    if not game.feeds.nested or not game.service.qa: return
+    var space = game.monitors.workspace
+    var dock = space.dock
+    var original_height: float = dock.bar.size.y
+    space.set_dock_items([])
+    await create_timer(.35).timeout
+    check(not dock.visible and dock.reserved_height() == 0. and dock.bar.find_children("*","Button",true,false).is_empty(),
+        "Removing every dock item releases the shelf and its work area")
+    space.set_dock_preference("density","compact")
+    space.set_dock_preference("width","full")
+    space.set_dock_items(["divider","applications","workspace","audio","divider"])
+    await process_frame
+    check(not dock._has_items and dock.reserved_height() == 0.,
+        "Absent windows, playback and separators cannot create an empty full-width dock")
+    var system = game.modules.options.system
+    var transport: Callable = system.transport
+    var levels: Dictionary = system.levels
+    var sample := preload("res://qa/ui_pixel_system_fixture.gd").new()
+    system.transport = func(job: String, request: Dictionary, callback: Callable):
+        if callback.is_valid(): callback.call_deferred(sample.respond(job,request))
+    if not dock.status.windows_host():
+        system.levels = {}
+        system._next_summary = 0
+        space.set_dock_items(["volume"])
+        await create_timer(.45).timeout
+        check(dock.visible and dock.bar.find_child("DockVolume",true,false),
+            "A device-only dock starts without a cached device reading")
+    space.set_dock_items(["new","splitter","clock"])
+    await create_timer(.35).timeout
+    var gap := dock.bar.find_child("DockSpace",true,false) as Control
+    var pointer := InputEventMouseMotion.new()
+    if gap: pointer.position = gap.get_global_rect().get_center()
+    check(gap and gap.size.x > 0 and not dock.accepts(pointer),
+        "The transparent space between full-width dock groups passes clicks through")
+    var motion := U.reduced_motion
+    U.reduced_motion = true
+    space.set_dock_items(null)
+    await process_frame
+    var added := dock.bar.find_child("WindowOptions",true,false) as Button
+    check(added and added.is_visible_in_tree() and is_equal_approx(added.modulate.a,1.),
+        "Reduced motion makes new dock controls immediately legible")
+    U.reduced_motion = motion
+    await create_timer(.5).timeout
+    var bounds: Rect2 = dock.bar.get_global_rect()
+    check(bounds.size.y < original_height and absf(dock.size.x - bounds.size.x - U.px(U.SM)*2) <= 1.,
+        "Compact Full width fills the screen between its two gutters")
+    var plate := dock.bar.find_child("DockGroup1",true,false).get_theme_stylebox("panel") as U.Surface
+    check(plate and plate.border_width_top == U.px(U.RULE) and not plate.shadow_size and not plate.bevel,
+        "The compact shelf has one thin outside edge")
+    for key in ["ReturnIsland","NewWindow"]:
+        var action := dock.bar.find_child(key,true,false) as Button
+        var face := action.get_theme_stylebox("normal") as U.Surface if action else null
+        check(face and not face.border_width_top and not face.shadow_size and not face.bevel,
+            "Compact "+key+" has no nested frame or shadow")
+    for control: Button in dock.bar.find_children("*","Button",true,false):
+        if control.is_visible_in_tree():
+            check(bounds.grow(.5).encloses(control.get_global_rect()) and control.accessibility_name,
+                "Complete, named compact control " + control.name)
+    var clock := dock.bar.find_child("DockClock",true,false) as Button
+    var scale_y := root.get_final_transform().get_scale().y
+    var minimum := U.SMALL if scale_y * U.px(U.CAPTION) < U.px(U.MICRO) else U.CAPTION
+    check(clock and clock.get_theme_font_size("font_size") >= U.px(minimum),
+        "A scaled-down dock keeps the clock legible")
+    await _snap("dock-compact-full")
+    if not dock.status.windows_host():
+        check(dock.bar.find_child("DockBattery",true,false).tooltip_text.contains("82%"),
+            "The battery reports the device reading")
+        if await _dock_press(dock,"WindowOptions"):
+            var picker: Control = dock.menu
+            var selected := root.gui_get_focus_owner()
+            var reading: Dictionary = system.levels.duplicate()
+            var missing := reading.duplicate()
+            missing.battery = -1
+            system.levels = missing
+            await process_frame
+            await process_frame
+            check(is_instance_valid(picker) and dock.menu == picker and selected == root.gui_get_focus_owner(),
+                "A device update leaves the layout menu and keyboard focus in place")
+            await keyboard(KEY_ESCAPE)
+            await create_timer(.15).timeout
+            check(not dock.bar.find_child("DockBattery",true,false),
+                "A missing device leaves the dock after the menu closes")
+            system.levels = reading
+            await create_timer(.15).timeout
+        for scenario in [["DockVolume","volume",KEY_RIGHT,66],["DockBrightness","brightness",KEY_LEFT,77]]:
+            if not await _dock_press(dock,scenario[0]): break
+            var slider := root.gui_get_focus_owner() as HSlider
+            check(slider and dock.menu_has_focus() and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
+                "Opening %s focuses its slider" % scenario[0])
+            var width: float = dock.size.x
+            var preferred: float = dock.menu.size.x
+            dock.size.x = U.px(U.LIMIT)
+            await create_timer(.2).timeout
+            check(dock.menu and dock.menu.position.x >= U.px(U.SM) and
+                dock.menu.get_rect().end.x <= dock.size.x - U.px(U.SM) and slider.has_focus(),
+                "A narrow dock keeps %s and its focused slider between both gutters" % scenario[0])
+            dock.size.x = width
+            await create_timer(.2).timeout
+            check(dock.menu and dock.menu.size.x == preferred and slider.has_focus(),
+                "Restoring the width keeps %s open at its preferred size" % scenario[0])
+            if scenario[1] == "volume":
+                await keyboard(KEY_TAB,false,true)
+                check(root.gui_get_focus_owner() == dock.menu.find_child("DockMute",true,false),
+                    "Mute joins keyboard navigation when the reading arrives")
+                await keyboard(KEY_TAB)
+                space.set_dock_items(["new","applications","volume","brightness","clock"])
+                await process_frame
+                check(is_instance_valid(slider) and slider.has_focus() and dock.menu_has_focus(),
+                    "A dock refresh leaves the live slider and its focus intact")
+                space.set_dock_items(null)
+                await process_frame
+            await _snap("dock-"+scenario[1])
+            await keyboard(scenario[2])
+            await keyboard(KEY_ESCAPE)
+            await create_timer(.25).timeout
+            check(system.levels.get(scenario[1]) == scenario[3] and not dock.menu and
+                dock.bar.find_child(scenario[0],true,false).has_focus(),
+                "Escape flushes the last %s change and returns focus" % scenario[1])
+        var replies: Array[Callable] = []
+        system.transport = func(_job: String, _request: Dictionary, callback: Callable): replies.append(callback)
+        for action in ["summary","volume","lock_provider"]:
+            system.request("controls",{"action":action},Callable())
+        replies[1].call({"available":true,"volume":32})
+        replies[0].call({"available":true,"volume":88})
+        replies[2].call({"ok":true})
+        check(system.levels.get("volume") == 32,
+            "Late summaries and session replies cannot replace a newer volume reading")
+        system.levels = sample.respond("controls",{"action":"summary"})
+        if await _dock_press(dock,"DockWifi"):
+            check(game.mode == "connections" and _find("WiFiTab"),"Wi-Fi opens its own Connections tab")
+            game.close_all()
+            await create_timer(.35).timeout
+    else:
+        check(not dock.bar.find_child("DockBattery",true,false) and dock.bar.find_child("DockVolume",true,false),
+            "The Windows host offers settings links without claiming Linux sensor readings")
+        var width: float = dock.size.x
+        dock.size.x = U.px(U.PICKER)
+        await create_timer(.2).timeout
+        if await _dock_press(dock,"DockMore"):
+            var link := dock.menu.find_child("MoreDockBrightness",true,false) as Button
+            check(link and link.find_children("*","Label",true,false).any(func(label): return label.text == L10n.text("Display")),
+                "More names the Windows Display shortcut just as the editor does")
+            await keyboard(KEY_ESCAPE)
+        dock.size.x = width
+    system.transport = transport
+    system.levels = levels
+    space.set_dock_preference("density","standard")
+    space.set_dock_preference("width","fit")
+    await create_timer(.35).timeout
+
+
 func _workspaces() -> void:
     if not game.feeds.nested: return
     var space = game.monitors.workspace
@@ -584,8 +736,9 @@ func _workspaces() -> void:
             root.get_visible_rect().encloses(dock.bar.get_global_rect()),
             "An empty desktop has no workspace strip at %s in %s" % [root.size,appearance])
         check(dock.bar.find_child("NewWindow",true,false)!=null,"An empty computer offers the Launcher button")
-        check(dock.bar.find_children("Divider*","Control",true,false).all(func(rule): return not rule.is_visible_in_tree()),
-            "The stock dock needs no divider when only the controls are visible")
+        var separators: Array = dock.bar.find_children("Divider*","Control",true,false).filter(func(rule): return rule.is_visible_in_tree())
+        check(separators.size() == 1 and dock.bar.find_child("DockClock",true,false) and dock.bar.find_child("DockWifi",true,false),
+            "An empty computer keeps the clock and Wi-Fi, with only the divider before the system controls")
         var hud_y: float = game.ui.shortcut_margin(true).y + U.control_size(game.ui.shortcut_side())*.5
         check(absf(dock.bar.get_rect().get_center().y-hud_y)<=1.,"The top dock shares the HUD shortcut centerline")
         await _snap("workspace-strip-"+appearance)
@@ -1018,6 +1171,7 @@ func exercise() -> void:
         check(not game.mode,"Close returns to the island")
         await create_timer(.3).timeout
         await _workspaces()
+        await _dock_controls()
     await _launcher_ranking()
     root.size = DESKTOP
     await create_timer(.5).timeout

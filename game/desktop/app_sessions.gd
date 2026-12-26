@@ -169,10 +169,9 @@ func window_title(info: Dictionary) -> String:
     var app := Apps.name_of(info)
     var caption := Apps.caption(info)
     if caption and caption.nocasecmp_to(label) != 0:
-        # Keep the instance number and show the release channel only once.
-        var base: String = Apps.choice(Apps.presentation_kind(info))[1]
-        if caption.begins_with(base + " (") and caption.ends_with(")"):
-            app += caption.trim_prefix(base)
+        # Show the release channel only once, e.g. T3 Code (Nightly).
+        if not app or (caption.begins_with(app + " (") and caption.ends_with(")")):
+            app = caption
         else:
             app += "  ·  " + caption
     if label: app = label + "  ·  " + app

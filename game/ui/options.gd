@@ -22,8 +22,10 @@ const CHOICE_SYMBOLS := {
 }
 const DOCK_LABELS := {
     "dock_position": ["Top", "Bottom"],
+    "dock_density": ["Standard", "Compact"],
+    "dock_width": ["Fit contents", "Full width"],
     "dock_visibility": ["Reserve space", "Overlay", "Auto-hide"],
-    "dock_app_titles": ["Always show", "Always hide"],
+    "dock_app_titles": ["Always show", "Always hide", "Auto"],
 }
 const WindowPreview = preload("res://ui/settings/window_preview.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
@@ -47,6 +49,7 @@ const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "footsteps": 1.
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"],
+    "dock_density":["desktop.dock","density"],"dock_width":["desktop.dock","width"],
     "dock_app_titles":["desktop.dock","app_titles"],"pockets_position":["preferences.hud","pockets_position"],
     "sharing_position":["preferences.hud","sharing_position"]}
 const DANGER := &"settings.destructive_text"
@@ -286,35 +289,40 @@ func _dock_group(box: Control, title: String) -> Control:
 
 
 func _dock_choices(box: Control) -> void:
-    var dock := _dock_group(box,L10n.text("Dock position"))
-    var shelf = app.monitors.workspace.dock
-    _choices(dock,"dock_position",DOCK_LABELS.dock_position,shelf.EDGES.find(shelf.edge),_pick_dock_position)
-    var behavior := _dock_group(box,L10n.text("Visibility"))
-    _choices(behavior,"dock_visibility",DOCK_LABELS.dock_visibility,
-        shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
-    _banks.dock_visibility[0].tooltip_text = L10n.text("Keep the dock visible and make room for it.")
-    _banks.dock_visibility[1].tooltip_text = L10n.text("Keep the dock visible above app windows.")
-    _banks.dock_visibility[2].tooltip_text = L10n.text("Move to the dock’s screen edge to show it over your windows.")
-    var titles := _dock_group(box,L10n.text("App titles"))
-    _choices(titles,"dock_app_titles",DOCK_LABELS.dock_app_titles,
-        shelf.APP_TITLE_MODES.find(shelf.app_titles),_pick_dock_app_titles)
+    _dock_row(box,"position",L10n.text("Dock position"))
+    if app.mode == "dock_settings":
+        _dock_row(box,"density",L10n.text("Dock size"))
+        _dock_row(box,"width",L10n.text("Dock width"))
+    _dock_row(box,"visibility",L10n.text("Visibility"))
+    _dock_row(box,"app_titles",L10n.text("App titles"))
 
 
-func _pick_dock_position(index: int) -> void:
+func _dock_row(box: Control, key: String, title: String) -> void:
+    var dock = app.monitors.workspace.dock
+    var bank := "dock_"+key
+    _choices(_dock_group(box,title),bank,DOCK_LABELS[bank],dock.CHOICES[key].find(dock.preference(key)),
+        _pick_dock.bind(key))
+
+
+func _pick_dock(index: int, key: String) -> void:
     var space = app.monitors.workspace
-    space.set_dock_position(space.dock.EDGES[index])
-    _refresh_dock_choices()
+    space.set_dock_preference(key,space.dock.CHOICES[key][index])
+    _refresh_dock_choices(false)
 
 
-func _pick_dock_visibility(index: int) -> void:
-    var space = app.monitors.workspace
-    space.set_dock_visibility(space.dock.VISIBILITY_MODES[index])
-    _refresh_dock_choices()
-
-func _pick_dock_app_titles(index: int) -> void:
-    var space = app.monitors.workspace
-    space.set_dock_app_titles(space.dock.APP_TITLE_MODES[index])
-    _refresh_dock_choices()
+func _dock_hint(bank: String, index: int) -> String:
+    match bank:
+        "dock_visibility":
+            return [L10n.text("Keep the dock visible and make room for it."),
+                L10n.text("Keep the dock visible above app windows."),
+                L10n.text("Move to the dock’s screen edge to show it over your windows.")][index]
+        "dock_density":
+            if index == 1: return L10n.text("Use smaller icons and numbered workspaces. Hover to see names.")
+        "dock_width":
+            if index == 1: return L10n.text("Stretch the dock across the screen.")
+        "dock_app_titles":
+            if index == 2: return L10n.text("Fit names where space allows. On a full-width dock, show the focused window in the center.")
+    return ""
 
 
 func pockets_index() -> int:
@@ -344,15 +352,14 @@ func _refresh_hud_choices() -> void:
     if is_instance_valid(_settings): _settings.refresh()
 
 
-func _refresh_dock_choices() -> void:
+func _refresh_dock_choices(refresh_items := true) -> void:
     if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
     var shelf = app.monitors.workspace.dock
-    _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
-    if _banks.has("dock_visibility"):
-        _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
-    if _banks.has("dock_app_titles"):
-        _paint_choices("dock_app_titles",shelf.APP_TITLE_MODES.find(shelf.app_titles))
-    if app.mode == "dock_settings": dock_editor.refresh()
+    for key: String in shelf.CHOICES:
+        if _banks.has("dock_"+key):
+            _paint_choices("dock_"+key,shelf.CHOICES[key].find(shelf.preference(key)))
+    if app.mode == "dock_settings":
+        if refresh_items: dock_editor.refresh()
     elif is_instance_valid(_preview): _preview.layout(_preview.mode,shelf.edge,shelf.visibility_mode)
 
 
@@ -434,7 +441,7 @@ func _heading(target: Control, icon: String, words: String) -> void:
 
 
 func _choices(target: Control, key: String, names: Array, selected: int, select := Callable()) -> void:
-    var in_settings: bool = app.mode == "settings" or key in ["dock_visibility","dock_position","dock_app_titles"]
+    var in_settings: bool = app.mode == "settings" or DOCK_LABELS.has(key)
     var strip: Control = U.grid(target,names.size(),U.GAP) if in_settings else U.row(target,U.SM)
     if app.mode=="dock_settings":U.stretch(strip)
     if in_settings:
@@ -455,6 +462,7 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
         var weather := in_settings and key == "weather"
         var pair := weather or key == "cursor"
         var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.LARGE if key.begins_with("dock_") else U.HERO if in_settings else U.TOOL
+        if app.mode == "dock_settings": height = U.TOOL
         var label := L10n.weather(names[index]) if weather else L10n.text(names[index])
         var button := U.button(strip,"" if stamp or pair else label,action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
         if stamp:
@@ -502,8 +510,9 @@ func _paint_choices(key: String, selected: int) -> void:
         if key == "app_theme":
             c.tooltip_text = L10n.text("Appearance is managed by the game configuration.") if c.disabled else \
                 L10n.text("Sets the theme for Landside and supported apps. System follows the operating system’s appearance.")
-        if key == "dock_app_titles":
-            c.tooltip_text = L10n.text("App titles are managed by the game configuration.") if c.disabled else ""
+        if DOCK_LABELS.has(key):
+            c.tooltip_text = L10n.text("Managed by the game configuration") if c.disabled else _dock_hint(key,i)
+            c.accessibility_description = c.tooltip_text
         if key == "pockets_position":
             c.tooltip_text = L10n.text("Pockets position is managed by the game configuration.") if c.disabled else \
                 L10n.text(SettingsView.POCKETS_POSITION.tips[i])

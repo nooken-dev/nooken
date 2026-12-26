@@ -226,9 +226,15 @@ func _draw() -> void:
     _box(area,U.background(U.MINT),U.px(U.R_CARD))
     var stage := area.grow(-U.px(U.GAP))
     var dock := mode in Picker.CHOICES
+    var shelf = _book._app.monitors.workspace.dock if dock and _book._app.feeds.nested else null
+    if shelf and shelf.items.is_empty(): dock = false
+    var small: bool = shelf and shelf.compact
+    var wide: bool = shelf and shelf.full_width
+    var height := U.px(U.MINI if small else U.COMPACT)
     if dock and visibility_mode=="reserved":
-        stage.size.y-=U.px(U.ACTION)
-        if edge=="top":stage.position.y+=U.px(U.ACTION)
+        var reserve := height + U.px(U.SM)
+        stage.size.y-=reserve
+        if edge=="top":stage.position.y+=reserve
     var gap := _gap if mode in ["tiled","dwindle","niri","spacing"] else 0.
     stage = stage.grow(-minf(_margin,stage.size.y*.23)+gap*.5)
     var scenes: Array = SCENES[mode]
@@ -242,13 +248,14 @@ func _draw() -> void:
         var rect := Rect2(start.position.lerp(end.position,weight),start.size.lerp(end.size,weight))
         if rect.size.x>16. and rect.size.y>16. and area.intersects(rect):_window(rect,i,i==after.size()-1)
     if dock and (visibility_mode!="auto_hide" or _time<1.):
-        var y: float = U.px(U.GAP) if edge=="top" else area.size.y-U.px(U.GAP)-U.px(U.COMPACT)
-        var center := area.size.x*.5
-        var shelf := Rect2(center-U.px(U.TILE_XL)*.5,y,U.px(U.TILE_XL),U.px(U.COMPACT))
-        _box(shelf,U.background(U.PAPER),U.px(U.R_FRAME),U.px(U.RULE),U.background(U.FRAME_RIM))
+        var y: float = U.px(U.GAP) if edge=="top" else area.size.y-U.px(U.GAP)-height
+        var width := area.size.x-U.px(U.GAP)*2 if wide else float(U.px(U.TILE_LG if small else U.TILE_XL))
+        var band := Rect2((area.size.x-width)*.5,y,width,height)
+        _box(band,U.background(U.PAPER),U.px(U.R_SMALL if small else U.R_FRAME),U.px(U.RULE),U.background(U.FRAME_RIM))
         for i in 4:
-            var x := center+(i-1.5)*U.px(U.TOOL)
-            draw_circle(Vector2(x,shelf.get_center().y),U.px(U.SM),U.background([U.PINE,U.ACTIVE,U.SEA,U.RIBBON][i]))
+            var inset := (i if i<2 else 3-i) * U.px(U.DENSE if small else U.TOOL) + U.px(U.XL if small else U.SECTION)
+            var x := band.position.x+inset if i<2 else band.end.x-inset
+            draw_circle(Vector2(x,band.get_center().y),U.px(U.SNUG if small else U.SM),U.background([U.PINE,U.ACTIVE,U.SEA,U.RIBBON][i]))
 
 
 func _rect(frame: Array, area: Rect2, gap: float) -> Rect2:

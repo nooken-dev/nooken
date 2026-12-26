@@ -36,8 +36,9 @@ const DESTINATIONS := {
     ],
     "desktop": [
         ["OpenWindowSettings", "Window layout", "tiling floating desktop windows arrangement", "window_settings"],
-        ["OpenDockSettings", "Customize dock", "icons shortcuts", "dock_settings",
-            ["Dock position","Visibility","App titles","Reserve space","Auto-hide","Overlay"]],
+        ["OpenDockSettings", "Customize dock", "icons shortcuts taskbar compact full width", "dock_settings",
+            ["Dock position","Dock size","Dock width","Compact","Full width","Visibility","App titles",
+                "Reserve space","Auto-hide","Overlay","Clock","Device volume","Screen brightness","Battery"]],
         ["OpenAppShortcuts", "App shortcuts", "linux programs launcher", "app_shortcuts"],
         ["sharing_position0", "Sharing banner position", "screen share stop sharing"],
     ],

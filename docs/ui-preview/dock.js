@@ -149,11 +149,8 @@ function changeDeskWindow(action){
 }
 commands.raiseDeskWindow=()=>changeDeskWindow('raise')
 function openSampleWindow(app,title){
-  const used=new Set(deskOpenWindows().filter(window=>sampleApp(window)===app).map(window=>window.instance||1))
-  let instance=1
-  while(used.has(instance))instance++
   const previous=deskWindow()
-  deskWindows[desktopIndex()]={app,title:instance===1?title:title+' '+instance,instance,dockOrder:nextDockWindow++,
+  deskWindows[desktopIndex()]={app,title,dockOrder:nextDockWindow++,
     workspace:workspaceNumber(),state:'open',previous:previous.state==='closed'?undefined:previous}
   go('desktop')
 }
@@ -166,8 +163,78 @@ function restoreSampleApp(id){
   return true
 }
 
+function dockDevice(id){
+  const hint=dockStatus[id],label=previewWsl?'Open Windows '+hint+' settings':hint
+  const symbol=id==='volume'&&values.muted?'mute':id==='wifi'&&!values.wifi?'wifi_off':dockItemSymbols[id]
+  const face=id==='clock'?sampleClock.slice(0,5):glyph(symbol)
+  return `<button class="dock-control" data-dock="${id}" aria-label="${esc(label)}" data-tooltip="${esc(label)}" aria-haspopup="dialog" aria-expanded="false">${face}</button>`
+}
+
+function openDockDevice(trigger,id){
+  if(previewWsl){toast(trigger.getAttribute('aria-label'));return}
+  if(id==='wifi'||id==='bluetooth'){go(id==='wifi'?'connections':'bluetooth');return}
+  if(id==='battery'||id==='clock'){values.systemTab=id==='clock'?3:2;go('system_panel');return}
+  if(anchor===trigger){closeFlyout();return}
+  const sound=id==='volume',key=sound?'systemVolume':'brightness'
+  const mute=()=>values.muted?'Unmute this computer':'Mute this computer'
+  const panel=optionList
+  closeFlyout(false)
+  panel.classList.remove('dock-desktop-menu')
+  panel.setAttribute('role','dialog')
+  panel.setAttribute('aria-label',dockStatus[id])
+  panel.style.minWidth=''
+  panel.style.maxHeight=''
+  panel.innerHTML=level(key,dockStatus[id],sound?0:1)+
+    '<div class="row">'+(sound?round('data-mute-computer',mute(),values.muted?'mute':'volume'):'')+
+    button(sound?'Sound settings':'Power settings','data-device-settings','settings','tint')+'</div>'
+  const input=panel.querySelector('input')
+  input.oninput=()=>{
+    values[key]=Number(input.value)
+    panel.querySelector('output').textContent=input.value+'%'
+    input.closest('.range').style.setProperty('--fraction',(input.value-input.min)/(input.max-input.min))
+  }
+  if(sound)panel.querySelector('[data-mute-computer]').onclick=event=>{
+    values.muted=!values.muted
+    const art=glyph(values.muted?'mute':'volume')
+    event.currentTarget.innerHTML=art
+    world.querySelector('[data-dock=volume]').innerHTML=art
+    event.currentTarget.setAttribute('aria-label',mute())
+  }
+  panel.querySelector('[data-device-settings]').onclick=()=>{
+    closeFlyout(false)
+    values.systemTab=sound?1:2
+    go('system_panel')
+  }
+  openWorkspaceDialog(trigger,panel,input)
+}
+
+function showMoreDockItems(trigger){
+  const parked=[...trigger.closest('.app-dock').querySelectorAll('.dock-control[hidden]')]
+  const labels=parked.map(b=>b.dataset.windowTask!==undefined?sampleName(deskOpenWindows()[Number(b.dataset.windowTask)]):
+    b.dataset.workspace?workspaceTitle(Number(b.dataset.workspace)):dockName(b.dataset.dock))
+  const art=parked.map(b=>b.dataset.workspace?icon('laptop'):b.querySelector('.badge,.sym')?.outerHTML||icon('clock'))
+  openOptions(trigger,'More dock items',labels,-1,index=>{
+    const target=parked[index]
+    if(target.hasAttribute('aria-haspopup')&&!target.hasAttribute('data-window-task'))dockMenu(trigger,target.dataset.dock)
+    else target.click()
+  },art)
+  if(flyout!==optionList)return
+  const forward=event=>{
+    if(event.type==='keydown'&&event.key!=='ContextMenu'&&!(event.shiftKey&&event.key==='F10'))return
+    event.preventDefault()
+    closeFlyout(false)
+    dockWindowMenu(trigger,parked[Number(event.currentTarget.dataset.parked)])
+  }
+  ;[...optionList.querySelectorAll('button')].forEach((row,i)=>{
+    if(!parked[i].hasAttribute('data-window-task'))return
+    row.dataset.parked=i
+    row.oncontextmenu=forward
+    row.onkeydown=forward
+  })
+}
+
 function dockButton(id,title='',art='',kind=''){
-  const menu=['projects','window_settings'].includes(id)
+  const menu=['projects','window_settings','more'].includes(id)
   // One playing source, sampled from SoundSources._wave at the start of its cycle.
   if(id==='sound_sources')art=`<svg class="sym" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.65">
     <path d="M3 7.4v9.2M7.5 4.8v14.4M12 8.4v7.2M16.5 4.5v15M21 7.7v8.6"/></svg>`
@@ -175,7 +242,7 @@ function dockButton(id,title='',art='',kind=''){
     window_settings:'Window layout · '+layouts[deskLayout()]+' · '+desktopKeyLabel('layout'),
     launcher:'Launcher · '+desktopKeyLabel('launcher'),
     focus_mode:'Resume the game · '+desktopKeyLabel('focus'),
-    system_panel:'Open the system tray and controls'}[id]||dockName(id)
+    system_panel:'Open the system tray and controls',more:'More dock items'}[id]||dockName(id)
   const action=menu?'aria-haspopup="'+(id==='projects'?'dialog':'listbox')+'" aria-expanded="false"':id==='focus_mode'?'data-act="toggleWorkFocus"':'data-go="'+id+'"'
   return `<button class="dock-control ${kind}" data-dock="${id}" ${action} aria-label="${esc(label)}" data-tooltip="${esc(label)}">
     ${art||glyph(dockSymbols[id]||shortcutIcon(id))}
@@ -201,7 +268,7 @@ function locationButton(walking){
 function workspaceStrip(island,windows){
   const tabs=visibleWorkspaces(windows,false).map(number=>{
     const title=workspaceTitle(number),key=desktopKeyLabel('page'+number),active=!island&&number===workspaceNumber()
-    const label=esc(workspaceDisplayName(number))
+    const label=esc(values.dockdensity?String(number):workspaceDisplayName(number))
     return `<button type="button" class="dock-control workspace-chip" data-workspace="${number}"
       data-label="${label}"
       aria-label="${esc(active?title+', active, open workspace options':title)}" data-tooltip="${esc(title+(key?' · '+key:'')+(active?'\nClick for workspace options':''))}"
@@ -216,7 +283,7 @@ function dockTask(sample,index,island){
   const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+title+' · '+workspaceTitle(sample.workspace)+appKeyTip(id)
   return `<button type="button" class="dock-control dock-task" data-dock="${esc(sample.app)}" data-window-task="${index}"
     aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click or Shift + F10 for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
-    ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
+    ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles===1?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
 }
 
 function dockWindows(windows){
@@ -231,7 +298,6 @@ function cycleDockWindow(step){
   const next=current<0?(step<0?order.length-1:0):(current+step+order.length)%order.length
   selectSampleWindow(order[next])
   changeDeskWindow('raise')
-  world.querySelector('.dock-task[aria-current="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 
 function appDock(editing=false,island=view==='hud'){
@@ -248,6 +314,7 @@ function appDock(editing=false,island=view==='hud'){
     if(id==='hud')return [locationButton(island)]
     if(id==='window_settings')return [dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))]
     if(id==='launcher')return windows.length?[]:[dockButton(id,'',icon('plus'),'dock-new')]
+    if(dockStatus[id])return [dockDevice(id)]
     if(!available(id))return []
     if(!dockSymbols[id])return [dockButton(id,name(id),badge(shortcutIcon(id)),'dock-shortcut')]
     return [dockButton(id)]
@@ -271,8 +338,9 @@ function appDock(editing=false,island=view==='hud'){
     <div class="dock-strip">${sections.join('')}</div></nav>`
 }
 
-function dockMenu(trigger){
-  const id=trigger.dataset.dock
+function dockMenu(trigger,id=trigger.dataset.dock){
+  if(id==='more')return showMoreDockItems(trigger)
+  if(dockStatus[id])return openDockDevice(trigger,id)
   if(id==='hud'){
     const all=commands.travelDestinations(),here=all.find(place=>place.id===values.locationInstance)
     const kinds=new Set()
@@ -296,9 +364,18 @@ function dockMenu(trigger){
       ['Keyboard shortcuts',()=>go('keys'),'keyboard',desktopKeyLabel('keys')],
       ['Customize dock',()=>go('dock_settings'),'sliders',''],
       ['Window layout',()=>go('window_settings'),'settings',layouts[values.defaultLayout]]]
+    const firstComputer=links.length
+    computers.forEach((label,index)=>{
+      if(index===desktopIndex()||!deskOpenWindows(index).length)return
+      links.push([label,()=>{
+        values.desk=index
+        showWorkspace(deskWindow().workspace)
+      },'laptop',''])
+    })
     openOptions(trigger,'Desktop options',links.map(([label])=>label),-1,
       i=>links[i][1](),links.map(([, ,art])=>icon(art)),menu=>{
         const buttons=[...menu.querySelectorAll('button')]
+        buttons[firstComputer]?.insertAdjacentHTML('beforebegin','<small>Switch computer</small>')
         links.forEach((action,index)=>{
           if(action[3])buttons[index].insertAdjacentHTML('beforeend','<small>'+esc(action[3])+'</small>')
         })
@@ -353,8 +430,8 @@ function renameWorkspace(trigger){
   field.select()
 }
 
-function dockWindowMenu(button){
-  const sample=deskOpenWindows()[Number(button.dataset.windowTask)]
+function dockWindowMenu(button,task=button){
+  const sample=deskOpenWindows()[Number(task.dataset.windowTask)]
   if(!sample)return
   const {state}=sample,maximized=state==='maximized',id=sampleApp(sample)
   const items=state==='minimized'?[['Restore','up','raise','']]:[
@@ -419,15 +496,94 @@ world.addEventListener('pointermove',event=>{
 })
 world.addEventListener('pointerleave',()=>world.querySelector('.app-dock.edge-reveal')?.classList.remove('edge-reveal'))
 
+function arrangeDock(dock,width,titleWidth){
+  dock.classList.remove('short','compact','numbered','full-width')
+  dock.style.width=''
+  dock.querySelectorAll('.dock-center,[data-dock=more]').forEach(el=>el.remove())
+  const strip=dock.querySelector('.dock-strip')
+  const groups=[...strip.children],controls=[...strip.querySelectorAll('.dock-control')]
+  for(const b of controls){
+    b.hidden=false
+    b.style.minWidth=''
+    if(b.dataset.workspace)b.querySelector('span').textContent=b.dataset.label
+  }
+  const separate=()=>{
+    for(const group of groups){
+      group.classList.remove('stretched')
+      let seen=false,divider=null
+      for(const item of group.children){
+        if(item.matches('.dock-rule')){item.hidden=true;divider=item;continue}
+        if(item.matches('.dock-workspaces'))item.hidden=![...item.children].some(b=>!b.hidden)
+        if(item.hidden)continue
+        if(seen&&divider)divider.hidden=false
+        seen=true;divider=null
+      }
+      group.hidden=!seen
+    }
+  }
+  separate()
+  const auto=values.dockapptitles===2,full=!!values.dockwidth,small=!!values.dockdensity
+  const limit=width-(full?paintMetric('GAP'):0)
+  if(auto&&(small||full||dock.offsetWidth>titleWidth))dock.classList.add('short')
+  if(small||dock.offsetWidth>limit)dock.classList.add('compact')
+  if(small||dock.offsetWidth>limit){
+    dock.classList.add('numbered')
+    for(const b of controls.filter(b=>b.dataset.workspace))b.querySelector('span').textContent=b.dataset.workspace
+  }
+  const tasks=controls.filter(b=>b.hasAttribute('data-window-task'))
+  if(dock.offsetWidth>limit){
+    const more=dockButton('more','',icon('more'))
+    ;(tasks.at(-1)||controls.at(-1)).insertAdjacentHTML('afterend',more)
+    const slot=Math.max(...tasks.map(b=>b.offsetWidth))
+    for(const task of tasks)task.style.minWidth=slot+'px'
+    const priority=b=>b.matches('[aria-current]')?95:b.dataset.workspace?40:
+      b.hasAttribute('data-window-task')?[80,55,55][tasks.indexOf(b)]||0:
+      ({hud:90,launcher:90,focus_mode:90,window_settings:75,clock:70,wifi:60,volume:60,sound_sources:50,system_panel:50})[b.dataset.dock]||30
+    for(const b of [...controls].reverse().sort((a,b)=>priority(a)-priority(b))){
+      if(dock.offsetWidth<=limit)break
+      b.hidden=true
+      separate()
+    }
+  }
+  if(!full)return
+  const visible=groups.filter(g=>!g.hidden)
+  const spring=document.createElement('span')
+  spring.className='dock-center'
+  if(visible.length>1)visible[1].before(spring)
+  else{
+    const group=visible[0]
+    const left=[...group.querySelectorAll(':scope > :is(.dock-task,.dock-workspaces,[data-dock=launcher],[data-dock=more])')].at(-1)
+    if(left)left.after(spring)
+    else group.prepend(spring)
+    group.classList.add('stretched')
+  }
+  dock.classList.add('full-width')
+  dock.style.width=width+'px'
+  const active=tasks.find(task=>task.hasAttribute('aria-current'))
+  if(visible.length===1&&auto&&active){
+    const mid=dock.getBoundingClientRect().left+dock.getBoundingClientRect().width/2
+    const rect=spring.getBoundingClientRect(),radius=Math.min(mid-rect.left,rect.right-mid)
+    if(radius>paintMetric('SHORT')/2){
+      const label=document.createElement('span')
+      label.style.width=(radius*2/dock.getBoundingClientRect().width*100)+'%'
+      label.textContent=deskTaskName()
+      spring.append(label)
+    }
+  }
+}
+
 let lastDockIsland
 function fitDock(){
   const dock=world.querySelector('.app-dock')
   if(!dock)return
-  const cell=appliedStock('desktop.dock.item_size_px')
+  const compact=!!values.dockdensity
+  dock.classList.toggle('small-dock',compact)
+  const size=(path,max)=>Math.min(appliedStock('desktop.dock.'+path),compact?paintMetric(max):Infinity)
+  const cell=size('item_size_px','MINI')
   const measure={
-    '--cell':cell,'--art':Math.min(cell-4,appliedStock('desktop.dock.app_icon_px')),
-    '--tool-size':Math.min(cell-4,appliedStock('desktop.dock.tool_icon_px')),
-    '--dock-pad':appliedStock('desktop.dock.vertical_padding_px'),'--dock-gap':appliedStock('desktop.dock.item_gap_px'),
+    '--cell':cell,'--art':Math.min(cell-4,size('app_icon_px','ICON_MD')),
+    '--tool-size':Math.min(cell-4,size('tool_icon_px','ICON_MD')),
+    '--dock-pad':size('vertical_padding_px','XS'),'--dock-gap':size('item_gap_px','XXS'),
   }
   for(const [key,value] of Object.entries(measure))dock.style.setProperty(key,value+'px')
   const motion=values.motion||values.hudStyle===4?0:appliedStock('ui.motion.duration_scale')
@@ -437,23 +593,18 @@ function fitDock(){
   dock.style.setProperty('--dock-hide-delay',gameData.desktopDock.hideDelay+'ms')
   const scale=view==='dock_settings'?(nativeCanvasScale()||Math.min(1,Math.max(.6,innerWidth/gameData.menu.minimumWindow[0]))):1
   dock.style.setProperty('--dock-preview-scale',scale)
-  const width=innerWidth*gameData.desktopDock.widthFraction/scale
-  const strip=dock.querySelector('.dock-strip')
-  dock.classList.remove('short','compact','overflow')
-  strip.style.maxWidth=''
-  if(dock.offsetWidth>width)dock.classList.add('short')
-  if(dock.offsetWidth>width)dock.classList.add('compact')
-  if(dock.offsetWidth>width){
-    dock.classList.add('overflow')
-    strip.style.maxWidth=Math.max(cell,width-dock.offsetWidth+strip.offsetWidth)+'px'
-  }
+  dock.style.setProperty('--dock-caption',scale*paintMetric('CAPTION')<paintMetric('MICRO')?'var(--library-name)':'var(--library-caption)')
+  const available=innerWidth/scale-2*paintMetric('SM')
+  const fit=Math.min(available,innerWidth*gameData.desktopDock.widthFraction/scale)
+  const width=values.dockwidth||view==='desktop'?available:fit
+  arrangeDock(dock,width,fit)
   const top=dock.classList.contains('above'),island=dock.classList.contains('island')
   const spacing=name=>parseFloat(token(name))||0
   const appEdge=appliedStock('desktop.dock.app_edge_margin_px')
   const islandSetting=appliedStock('desktop.dock.edge_margin_px')
   const islandEdge=islandSetting>=0?islandSetting:Math.max(0,spacing(top?'top-shortcut-top':'bottom-shortcut-bottom')+
     (spacing(top?'settings-shortcut-size':'bottom-shortcut-size')-dock.offsetHeight)/2)
-  const edge=island?islandEdge:appEdge
+  const edge=view==='dock_settings'||(island&&values.dockwidth&&islandSetting<0)?paintMetric('SM'):island?islandEdge:appEdge
   dock.style.setProperty('--edge-space',edge+'px')
   if(lastDockIsland!==undefined&&lastDockIsland!==island&&view!=='dock_settings'&&values.hudStyle<3){
     dock.dataset.edgeMotion=''
@@ -474,12 +625,7 @@ function fitDock(){
   body.style.setProperty('--dock-clearance',edge+dock.offsetHeight+'px')
   body.style.setProperty('--dock-pocket-shift',!top&&island?
     Math.max(0,edge+dock.offsetHeight+paintMetric('SNUG')-spacing('quickbar-bottom'))+'px':'0px')
-  strip.onscroll=()=>{
-    if(anchor?.closest('.app-dock')===dock)placeNear(flyout,anchor)
-  }
-  strip.onwheel=event=>{
-    if(dock.classList.contains('overflow')&&event.deltaY&&!event.deltaX)strip.scrollLeft+=event.deltaY
-  }
+
 }
 
 function desktopWindowMarkup(){

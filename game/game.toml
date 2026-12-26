@@ -1231,6 +1231,15 @@ poll_seconds = 4.0
 # Edge used by the dock on the island, in app views and in the dock editor's live preview.
 # Defaults to "top". Use "top" or "bottom". Reloads on save and follows the profile policy.
 position = "top"
+# Cell height and padding preset. "standard" (default) uses the dimensions below.
+# "compact" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling.
+# It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy.
+density = "standard"
+# "fit" (default) centers the dock around its contents. It leaves the HUD corners clear
+# on the island and uses the available width in app view before moving controls to More.
+# "full" stretches it across the screen with a small inset at either end.
+# Reloads on save and follows the profile policy.
+width = "fit"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
 # "applications" shows every app window in the active workspace, including minimized windows.
 # Older lists use the first "windows" or "app:<kind>" entry for this block. "hide:<kind>" entries are ignored.
@@ -1240,17 +1249,22 @@ position = "top"
 # "new" opens the Launcher and appears only when the current computer has no open apps.
 # Older lists can still use "find" for the same control.
 # The first entry for each other control wins. Unknown controls are ignored.
-# The dock switches to icons and then allows horizontal scrolling as it fills.
-# Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
-items = ["workspace", "divider", "applications", "new", "audio", "watch", "focus", "layout", "island"]
+# "audio" controls playing media. "volume" controls device sound. "wifi" and "bluetooth"
+# open connection settings. "brightness" opens the backlight control. "battery" shows
+# the charge on supported laptops. "clock" shows local time. "system" opens the system tray.
+# Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted.
+# Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant.
+# Reloads on save and follows the profile policy.
+items = ["workspace", "divider", "applications", "new", "audio", "watch", "focus", "layout", "island", "divider", "wifi", "brightness", "volume", "battery", "clock"]
 # Dock behavior in app views. "reserved" (default) sets aside space, "overlay" uses the full work area,
 # and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
-# App titles in the dock. "show" (default) keeps titles when the dock scrolls. "hide" shows icons only.
-# Reloads on save and follows the profile policy.
-app_titles = "show"
+# "auto" (default) fits app names where there is room and centers the focused window title
+# on a full-width bar when space permits. "show" keeps names on buttons and "hide" shows just the icons.
+# All modes keep full titles on hover and in More. Reloads on save and follows the profile policy.
+app_titles = "auto"
 # The dimensions below use canvas pixels and update the dock on save.
-# HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. Negative values align with the HUD shortcut row (default -1). Updates on save.
+# HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save.
 edge_margin_px = -1.0
 # HUD spacing · App-view distance from the selected edge in canvas pixels, from 0 to 96 (default 6). Updates on save.
 # The dock moves between these two positions using the HUD exit and return durations.

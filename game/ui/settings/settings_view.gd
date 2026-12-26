@@ -294,7 +294,7 @@ func _desktop() -> void:
     var tools := U.col(_body,U.SM)
     if app.feeds.nested:
         MenuLayout.link(tools,"OpenWindowSettings",L10n.text("Window layout"),L10n.text("Set how new windows and the dock share space."),"tiled",app.open.bind("window_settings"))
-        MenuLayout.link(tools,"OpenDockSettings",L10n.text("Customize dock"),L10n.text("Move the dock and arrange its shortcuts."),"sliders",app.open.bind("dock_settings"))
+        MenuLayout.link(tools,"OpenDockSettings",L10n.text("Customize dock"),L10n.text("Choose the size, width and controls on the dock."),"sliders",app.open.bind("dock_settings"))
         if app.pages.has("app_shortcuts"):
             MenuLayout.link(tools,"OpenAppShortcuts",L10n.text("App shortcuts"),L10n.text("Manage shortcuts for Linux programs without a menu entry."),"plus",app.open.bind("app_shortcuts"))
     else:

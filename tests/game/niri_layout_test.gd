@@ -255,7 +255,11 @@ func check_dock_customization(id: int) -> void:
     await drag_dock(find, workspace.get_global_rect().position + Vector2(50, 6), 0., true)
     check(db.settings.get("dock_items", []).front() == "new", "Dragging before a row changes the dock order")
     var layout: Control = shown.find_child("DockItem_layout", true, false)
+    shown.ensure_control_visible(layout.get_parent())
+    await pause(.2)
     await drag_dock(layout, hidden.get_global_rect().get_center())
+    shown.scroll_vertical = 0
+    await pause(.2)
     check("layout" not in db.settings.dock_items and hidden.find_child("DockItem_layout", true, false) != null,
         "Dragging to Hidden removes a dock control")
     var applications: Control = shown.find_child("DockItem_applications", true, false)

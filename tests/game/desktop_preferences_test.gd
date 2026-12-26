@@ -143,6 +143,18 @@ func _desktop() -> void:
     if not await _press("OpenDockSettings"): return
     if game.feeds.nested:
         var dock = game.monitors.workspace.dock
+        var shown := _control("ShownDockItems")
+        var height: float = dock.bar.size.y
+        check(dock.app_titles == "auto" and not dock.compact and not dock.full_width,
+            "A fresh dock keeps the floating shape and fits window names")
+        if not await _press("dock_density1") or not await _press("dock_width1"): return
+        await create_timer(.35).timeout
+        check(dock.compact and dock.full_width and dock.bar.size.y < height
+            and absf(dock.size.x - dock.bar.size.x - U.px(U.SM)*2) <= 1.,
+            "Compact and Full width take effect together in the live preview")
+        check(db.prefs("settings").get("dock_density") == "compact" and db.prefs("settings").get("dock_width") == "full"
+            and shown == _control("ShownDockItems"), "Changing size persists without rebuilding the reorder lanes")
+        if not await _press("dock_width0") or not await _press("dock_density0"): return
         if not await _press("dock_position1"): return
         check(dock.edge == "bottom", "Move the live dock to the bottom")
         if not await _press("dock_visibility1"): return

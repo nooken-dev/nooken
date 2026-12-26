@@ -58,8 +58,9 @@ func run_desks() -> void:
     var owner: String = space.computer
     var window = space.views[slot]
     var screen = desk.screens[slot]
-    check(window._world.visible and not desk.wearing_visor(), "A flat browser offers the enabled headset")
-    check(desk.show_in_world(slot), "Move the live browser onto the island")
+    check(not desk.wearing_visor() and (window._header == 0. or window._world.visible),
+        "When enabled, a flat browser's title bar offers the headset")
+    if not await window_action(slot,"ShowInWorld"): return
     await pause(.3)
     var pose: Transform3D = screen.global_transform
     var point := root.get_camera_3d().unproject_position(pose.origin)
@@ -70,6 +71,10 @@ func run_desks() -> void:
     check(game.plugins.set_enabled(VISOR, false).is_empty(), "Disable the headset with the flat browser open")
     check(space.showing and feeds.active == slot and feeds.info(slot).token == token and not window._world.visible,
         "The flat browser keeps its live session and focus")
+    await hit(space.dock._tasks[slot].get_global_rect().get_center(),MOUSE_BUTTON_RIGHT,true)
+    check(space.dock.menu and not space.dock.menu.find_child("ShowInWorld",true,false),
+        "The disabled headset is absent from the dock's window menu")
+    await keyboard(KEY_ESCAPE)
     await leave_hosted_app()
     await keyboard(KEY_V)
     check(not desk.wearing_visor() and not screen.visible and not desk.show_in_world(slot) and desk.ray_at(point).is_empty(),

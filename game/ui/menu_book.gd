@@ -677,7 +677,13 @@ func _fit() -> void:
     var gutter := float(U.px(U.LG))
     var top := float(U.px(U.LG if _plain else U.GUTTER))
     var side := clampf(area.x * .055,U.px(U.GUTTER) + U.px(U.XL),U.px(U.TILE_MD))
-    var max_height := maxf(area.y - top - gutter,0.)
+    var bottom := gutter
+    if _app.mode == "dock_settings":
+        # Keep the live dock clear of the puffin and footer at either edge.
+        # Use the same bounds for both choices so the editor never jumps.
+        top += U.px(U.HERO)
+        bottom += U.px(U.GUTTER)
+    var max_height := maxf(area.y - top - bottom,0.)
     var count := navigation.size()
     var minimum_tab_height := U.px(U.TOOL)
     for button: Button in navigation.values():
@@ -708,7 +714,7 @@ func _fit() -> void:
     match String(_layout.get("align", "")):
         "top": y = top
         "center": y = maxf(top,(area.y-size.y)*.5)
-        "bottom": y = maxf(top,area.y-size.y-gutter)
+        "bottom": y = maxf(top,area.y-size.y-bottom)
     position = Vector2(x,y)
     var compact := size.x - _sidebar_width < U.px(U.LIMIT)*2. or size.y < U.px(U.TILE_XL)*3.
     _side_inset = U.px(U.LG) if _plain else U.px(U.LG if compact else U.SECTION) + U.px(U.SNUG) - U.px(U.SELECT)

@@ -94,7 +94,7 @@ func present(panel: Dictionary, edge: String, modal: bool) -> void:
         _repaint()
     if not _layered and _fallback_rect != panel.rect:
         _place_fallback(panel.rect)
-    if panel != _panel or edge != dock.edge or dock.source_revision != Apps.revision:
+    if panel != _panel or edge != dock.edge or dock.source_revision != Apps.revision or dock.source_config != _space.dock.config_revision:
         _panel = panel
         refresh_tasks()
     refresh_input(modal)
@@ -232,7 +232,9 @@ func _input_event(event: InputEvent) -> void:
     if event.keycode == KEY_ESCAPE:
         if _modal:
             _app.back(true)
-        elif not dock.dismiss():
+        elif is_instance_valid(dock.menu):
+            dock.close_focused_menu()
+        else:
             return
         set_input_as_handled()
     elif _modal and _app.mode == "quick_find" and _app.modules.quick_find.shortcut(event):
