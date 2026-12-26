@@ -256,6 +256,8 @@ func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
             # On Linux a factor of 1 is one notch, which apps expect as 15 units.
             var direction: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][code-4]
             var notch := 32. if OS.get_name()=="macOS" else 15.
+            # Wheel input takes a separate native path. Keep the same
+            # Wayland cursor claim as a motion or click over this client.
             var scrolled := scroll(id,event,pixel,direction * event.factor * notch)
             if scrolled: cursor.track(id)
             return scrolled

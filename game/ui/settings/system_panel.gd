@@ -14,6 +14,17 @@ const ACTIONS := {
 }
 var app
 var transport: Callable
+# Displays share the last successful device reading, including writes from Settings.
+signal levels_changed
+var levels := {}:
+    set(reading):
+        if levels == reading: return
+        levels = reading
+        levels_changed.emit()
+var _next_summary := 0
+var _sampling := false
+var _controls_request := 0
+var _last_reading := 0
 var controls := preload("res://ui/settings/controls.gd").new()
 var clock := preload("res://ui/settings/clock.gd").new()
 var accounts := preload("res://ui/settings/accounts.gd").new()
@@ -43,9 +54,30 @@ func setup(controller) -> void:
 
 func request(job: String, args: Dictionary, callback: Callable) -> void:
     if transport.is_valid():
-        transport.call(job, args, callback)
+        if job == "controls":
+            _controls_request += 1
+            transport.call(job, args, _received_levels.bind(callback,_controls_request))
+        else:
+            transport.call(job, args, callback)
     elif callback.is_valid():
         callback.call_deferred({"error":L10n.text("System controls are unavailable in this session.")})
+
+
+func sample_levels() -> void:
+    if not transport.is_valid() or _sampling or Time.get_ticks_msec() < _next_summary: return
+    _sampling = true
+    _next_summary = Time.get_ticks_msec() + 8000
+    request("controls", {"action":"summary"}, func(_result): _sampling = false)
+
+
+func _received_levels(result: Dictionary, callback: Callable, sequence: int) -> void:
+    # A late poll must not undo a slider change. Session actions such as
+    # locking the screen also use this transport, but return no readings.
+    if sequence > _last_reading and result.has("available") and not result.has("error"):
+        _last_reading = sequence
+        _next_summary = Time.get_ticks_msec() + 8000
+        levels = result
+    if callback.is_valid(): callback.call(result)
 
 
 func draw(args: Dictionary) -> void:

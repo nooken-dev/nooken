@@ -244,18 +244,19 @@ func run_desks():
     space.set_layout("floating")
     await pause(.6)
     check(a._header == 0 and not a._caption.visible and a._border == 4. and not a._shadow.visible,
-        "The stock frame uses a 4 px border without a title bar or shadow")
+        "The stock frame hides the title bar and uses a 4 px border with the shadow off")
     if not await save_window_config("[desktop.windows]\nshow_title_bar = true\n"): return
-    check(a._header > 0 and a._caption.visible, "The open window gains a title bar")
+    check(a._header > 0 and a._caption.visible, "Enabling the title bar reveals the window caption")
     var origin: Vector2 = a.bounds.position
     var title := title_point(a)
     await hover(title)
     check(DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_MOVE and not space._hovered_title.visible,
         "The restored title bar has a move cursor")
-    # The bottom margin can be smaller than the move on a short output.
-    var displacement := Vector2(48.,-26.)
-    await drag(title,title + displacement / a.density)
-    check(a.bounds.position == origin + displacement,"Dragging the title bar moves a floating app without Super")
+    # Enabling the title bar can leave less than one row below the window.
+    var drag_delta := Vector2(48.,26.)
+    if a.bounds.end.y + drag_delta.y > space.room().end.y: drag_delta.y *= -1.
+    await drag(title,title + drag_delta / a.density)
+    check(a.bounds.position == origin + drag_delta,"Dragging the title bar moves a floating app without Super")
     if not await save_window_config("[desktop.windows]\nshow_title_bar = true\ncorner_radius_px = 20.0\n"): return
     var close_rect: Rect2 = a._close.get_global_rect()
     var close_corner: Vector2 = Vector2(close_rect.end.x,close_rect.position.y) * a.density
@@ -269,7 +270,8 @@ func run_desks():
     check(a._header == 0 and content.position == bounds.position + Vector2.ONE * a._border and not space._hovered_title.visible,
         "Disabling the title bar leaves the border and restores the app's space")
     check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore")}) == "T3 Code (Nightly)", "One T3 Code title")
-    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore"),"instance":1}) == "T3 Code 2 (Nightly)", "Numbered T3 Code title keeps its instance")
+    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore"),"instance":1}) == "T3 Code (Nightly)", "Duplicate T3 Code windows keep the channel without a counter")
+    check(space.sessions.window_title({"kind":"firefox","title":"Report 2026 — Mozilla Firefox","instance":1}) == "Firefox  ·  Report 2026", "Actual numbers from window titles survive")
     # Firefox can use native shape requests or submit its own cursor images.
     await verify_shape(a,.25,9,"Firefox text",true)
     var caret := Vector2i(pointer.shape,bitmap_hash())

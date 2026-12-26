@@ -21,6 +21,7 @@ var request: Callable
 var opener: Callable
 ## True while the current network is waiting for the player to sign in.
 var needed := false
+var connectivity := "unknown"
 var _profile := ""
 var _hidden := false
 var _pending := false
@@ -68,6 +69,7 @@ func observe(state: String, profile: String) -> void:
     var switched := profile != _profile
     if not switched and state not in ["full", "limited", "portal", "none"]: return
     _profile = profile
+    connectivity = state
     var portal := state == "portal"
     if portal == needed and not switched: return
     needed = portal

@@ -8,13 +8,15 @@ var failed := 0
 
 class Profile extends RefCounted:
     var area := "island"
-    var settings := {}
+    var settings := {"hud_animation":{"style":"instant"}}
 
     func remember(_now := false) -> void: pass
 
 class Island extends Node:
     signal screen_change(before: String, after: String)
     var play := Control.new()
+    var companions = self
+    var removable_drives = self
     var ui = self
     var carry = self
     var stage = self
@@ -22,8 +24,6 @@ class Island extends Node:
     var work_focus := preload("res://desktop/work_focus.gd").new()
     var db := Profile.new()
     var modules := {}
-    var companions = self
-    var removable_drives = self
     var light := {"env":Environment.new()}
     var player := Node3D.new()
     var camera := Camera3D.new()
@@ -62,7 +62,7 @@ class Island extends Node:
         play.visible = on
 
     func badge(id: String, _glyph_paint: Variant = null) -> Texture2D:
-        return load("res://assets/badges/" + id.trim_prefix("app_") + ".svg")
+        return U.badge_texture("res://assets/badges/" + id.trim_prefix("app_") + ".svg")
 
     func allow_host_apps() -> bool: return true
     func has_app(_id: int) -> bool: return false
@@ -291,14 +291,16 @@ func numbered_profiles():
     for pair in [[2,1],[2,2],[1,2]]:
         var row:={"kind":"firefox","instance":pair[1]-1,"type":"window","tag":"Open","detail":"Desk %d  ·  Island"%pair[0]}
         row.app_name=apps.name_of(row)
+        check(row.app_name=="Firefox","A profile number never becomes part of the app name")
         row.title=row.app_name+"  ·  Report 2026"
         finder.add(row,apps.keywords(row),50)
     var exact:=finder.find("firefox 2 desk 2","Windows")
     check(exact.size()==1 and exact[0].instance==1 and exact[0].detail.begins_with("Desk 2"),"Desk and application numbers are independent")
     var first:=finder.find("browser 1","Windows")
     check(first.size()==1 and first[0].instance==0,"Find the first profile even when it has no visible suffix")
-    check(finder.find("browser 2026","Windows").is_empty(),"A number immediately after the app selects its profile")
+    check(finder.find("browser 2026","Windows").size()==3,"Larger numbers still match words in a window title")
     check(finder.find("browser report 2026","Windows").size()==3,"Larger numbers still match words in a window title")
+    check(finder.find("profile 2026","Windows").is_empty(),"An explicit profile query stays separate from the title")
 
 func check_case_logos():
     if ClassDB.class_exists(&"LandsideMonitorSurface"):
@@ -348,7 +350,7 @@ func check_case_logos():
     desk.controls.nested = true
     for kind in ["opencode", "codex"]:
         screen.present({"state":"live", "kind":kind, "exe":"foot"}, null)
-        check(paint.get_shader_parameter("logo") == load("res://assets/badges/" + kind + ".svg"),
+        check(paint.get_shader_parameter("logo") == U.badge_texture("res://assets/badges/" + kind + ".svg"),
             "A shared terminal still identifies " + kind)
     desk.controls.nested = false
     screen.free()

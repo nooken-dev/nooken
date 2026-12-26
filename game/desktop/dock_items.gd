@@ -4,12 +4,19 @@ const APPLICATIONS := "applications"
 const DIVIDER := "divider"
 const SPLITTER := "splitter"
 const SEPARATORS := [DIVIDER, SPLITTER]
-const DEFAULT := ["workspace", DIVIDER, APPLICATIONS, "new", "audio", "watch", "focus", "layout", "island"]
+const DEFAULT := ["workspace", DIVIDER, APPLICATIONS, "new", "audio", "watch", "focus", "layout", "island",
+    DIVIDER, "wifi", "brightness", "volume", "battery", "clock"]
 const CONTROLS := {
     "workspace": ["Workspaces", "laptop"],
     APPLICATIONS: ["Applications", "grid"],
     "new": ["Launcher", "plus"],
     "audio": ["Sound sources", "volume"],
+    "wifi": ["Wi-Fi", "wifi"],
+    "bluetooth": ["Bluetooth", "bluetooth"],
+    "volume": ["Device volume", "volume"],
+    "brightness": ["Screen brightness", "sun"],
+    "battery": ["Battery", "battery"],
+    "clock": ["Clock", "clock"],
     "system": ["System", "sliders"],
     "watch": ["CPU, RAM & free space", "clock"],
     "focus": ["Exit Focus mode", "moon"],

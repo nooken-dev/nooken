@@ -1320,6 +1320,14 @@ frame.onload = async () => {
           check(!doc.querySelector('.dock-task .dock-label'),'Always hide removes app titles from the live dock preview')
           get('[data-key=dockapptitles][data-val="0"]').click()
           check(get('.dock-task .dock-label').textContent.trim(),'Always show restores app titles to the live dock preview')
+          const standardHeight=get('.app-dock').getBoundingClientRect().height
+          get('[data-key=dockdensity][data-val="1"]').click()
+          get('[data-key=dockwidth][data-val="1"]').click()
+          const compactBox=get('.app-dock.small-dock.full-width').getBoundingClientRect()
+          check(compactBox.height<standardHeight&&compactBox.width>width*.94&&compactBox.left>=0&&compactBox.right<=width,
+                'Compact and full width can be selected independently '+note)
+          get('[data-key=dockwidth][data-val="0"]').click()
+          get('[data-key=dockdensity][data-val="0"]').click()
           const hide=get('[data-act="hideDock:0"]')
           check(hud.inert && hud.querySelector('.app-dock.editor-preview') && !doc.querySelector('#content .app-dock'),
                 'The dock preview stays at the screen edge '+note)
@@ -1355,8 +1363,11 @@ frame.onload = async () => {
           check(doc.querySelectorAll('.dock-group').length===1,'A trailing splitter leaves no empty group')
           splitter.click()
           const groups=[...doc.querySelectorAll('.dock-group')]
-          check(groups.length===2 && groups[0].getBoundingClientRect().right<groups[1].getBoundingClientRect().left &&
-                groups[1].querySelector('.dock-island'),'A splitter starts a separate dock group')
+          const clock=groups[1]?.querySelector('[data-dock=clock]')
+          check(groups.length===2 && clock && (clock.hidden
+              ? groups[1].hidden && get('[data-dock=more]')
+              : groups[0].getBoundingClientRect().right<groups[1].getBoundingClientRect().left),
+                'Splitting off the clock keeps it separate and removes its empty frame when parked '+note)
           get('[data-act=restoreDock]').click()
         }
         if (id === 'hud' || id === 'desktop') {
@@ -1402,6 +1413,18 @@ frame.onload = async () => {
     selectComputer('Work')
     check(get('.dock-task').dataset.dock === 't3', 'Work computer tasks')
     const workspace = () => get('[data-dock=projects]')
+    // Use a desktop viewport for the full workspace names. At phone widths
+    // the shelf falls back to numbers and keeps names on the accessible label.
+    frame.width=1920
+    frame.height=1080
+    frame.getBoundingClientRect()
+    bay.go('desktop',true)
+    workspace().click()
+    const anotherDesk=[...get('#option-list:popover-open').querySelectorAll('button')].find(b=>b.textContent.trim()==='Home')
+    check(anotherDesk,'The workspace menu lists the other running computer')
+    anotherDesk.click()
+    check(get('.dock-task').dataset.dock==='browser','Switching computer brings its live window to the dock')
+    selectComputer('Work')
     const chips = () => [...doc.querySelectorAll('.dock-workspaces [data-workspace]')].map(node=>Number(node.dataset.workspace))
     const workspaceChord=(number,shift=false)=>!doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{
       key:String(number%10),code:'Digit'+number%10,metaKey:true,shiftKey:shift,bubbles:true,cancelable:true
@@ -1668,33 +1691,41 @@ frame.onload = async () => {
             get('#launcher-open').getAttribute('aria-keyshortcuts')==='Enter',
             'Matching an app name offers a new window with a separate Enter symbol')
       get('#launcher-open').click()
-      openedChrome.push(get('.desktop-sample-window').getAttribute('aria-label'))
+      check(get('.desktop-sample-window').getAttribute('aria-label')==='Google Chrome',
+            'Window titles do not acquire generated numbers')
+      openedChrome.push(win.eval('deskWindow().dockOrder'))
     }
     check(new Set(openedChrome).size===3,'Repeated opens create distinct Chrome windows')
     bay.go('launcher',true)
     input('#launcher-query','google chrome')
     keydown(get('#launcher-query'),'Tab')
-    const originalChrome = [...doc.querySelectorAll('#launcher-results [role=option]')]
-      .find(option=>option.querySelector('b').textContent===openedChrome[0])
-    check(originalChrome,'Windows includes the first Chrome instance')
-    originalChrome.click()
-    check(get('.desktop-sample-window').getAttribute('aria-label')===openedChrome[0],'Selecting a window brings that instance forward')
-    const dockTitles=()=>[...doc.querySelectorAll('[data-window-task] .dock-label')].map(label=>label.textContent)
-    const dockOrder=dockTitles()
+    const chromeResults = [...doc.querySelectorAll('#launcher-results [role=option]')]
+      .filter(option=>option.querySelector('b').textContent==='Google Chrome')
+    check(chromeResults.length>=3,'Windows includes each Chrome window under its actual name')
+    chromeResults[2].click()
+    check(win.eval('deskWindow().dockOrder')===openedChrome[0],'Selecting a window brings that instance forward')
+    const dockId=task=>win.eval('deskOpenWindows()')[Number(task.dataset.windowTask)].dockOrder||0
+    const taskButtons=()=>[...doc.querySelectorAll('[data-window-task]')]
+    const dockIds=()=>taskButtons().map(dockId)
+    const dockOrder=dockIds()
     let dockIndex=dockOrder.indexOf(openedChrome[0])
-    check(dockIndex>=0&&openedChrome.every(title=>dockOrder.includes(title)),'All Chrome instances have separate dock entries')
+    check(dockIndex>=0&&openedChrome.every(id=>dockOrder.includes(id)),'All Chrome instances have separate dock entries')
+    check(taskButtons().filter(task=>openedChrome.includes(dockId(task))).every(task=>
+          task.textContent.trim()==='Google Chrome' && !/Chrome \d/.test(task.dataset.tooltip)),
+          'Dock labels and tooltips do not add numbers to duplicate windows')
     for(const direction of [1,-1]){
       for(let i=0;i<dockOrder.length;i++){
         doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:direction>0?'ArrowRight':'ArrowLeft',
           metaKey:true,bubbles:true,cancelable:true}))
         dockIndex=(dockIndex+direction+dockOrder.length)%dockOrder.length
-        check(get('[data-window-task][aria-current=true] .dock-label').textContent===dockOrder[dockIndex] &&
-              dockTitles().join()===dockOrder.join(),'The arrow shortcut cycles in stable dock order')
+        check(dockId(get('[data-window-task][aria-current=true]'))===dockOrder[dockIndex] &&
+              dockIds().join()===dockOrder.join(),'The arrow shortcut cycles in stable dock order')
       }
     }
-    for(const title of openedChrome){
-      const button=[...doc.querySelectorAll('[data-window-task]')].find(task=>task.querySelector('.dock-label')?.textContent===title)
+    for(const id of openedChrome){
+      const button=taskButtons().find(task=>dockId(task)===id)
       if(!button.hasAttribute('aria-current'))button.click()
+      check(win.eval('deskWindow().dockOrder')===id,'A dock entry targets the right duplicate')
       get('[data-desktop-window="closed"]').click()
     }
     for(let i=0;i<6;i++){
@@ -1793,9 +1824,17 @@ frame.onload = async () => {
     bay.go('hud',true)
     check(bagKey()==='I','Default restores the original Pockets badge')
     bay.go('desktop',true)
-    const strip = get('.app-dock.overflow .dock-strip')
-    check(strip.scrollWidth > strip.clientWidth, 'The compact dock scrolls to keep its window actions')
-    const task = '[data-window-task]'
+    const strip = get('.app-dock .dock-strip'), bounds=strip.getBoundingClientRect()
+    const extra = get('[data-dock=more]')
+    check(strip.scrollWidth<=strip.clientWidth+1 && [...strip.querySelectorAll('.dock-control:not([hidden])')].every(b=>{
+      const rect=b.getBoundingClientRect()
+      return rect.left>=bounds.left && rect.right<=bounds.right && rect.top>=bounds.top && rect.bottom<=bounds.bottom
+    }), 'The dock fits whole controls without a horizontal scrollbar')
+    extra.click()
+    check(get('#option-list:popover-open[aria-label="More dock items"]').querySelectorAll('button').length===
+          strip.querySelectorAll('.dock-control[hidden]').length,'More lists each parked control once')
+    keydown(doc.activeElement,'Escape')
+    const task = '[data-window-task]:not([hidden])'
     check(get(task+' .dock-label').getBoundingClientRect().width>0,'Always show keeps app titles visible in an overflowing dock')
     const windowActions = () => [...get('#option-list:popover-open[aria-label="Window actions"]').querySelectorAll('[role=option]')]
     contextmenu(get(task))
@@ -1813,12 +1852,20 @@ frame.onload = async () => {
     get('[data-remove-app-key]').click()
     contextmenu(get(task))
     windowActions()[1].click()
-    check(get(task).hasAttribute('data-minimized'), 'The window task remains in the dock when minimized')
-    contextmenu(get(task))
+    const minimized=get('[data-window-task][data-minimized]')
+    if(minimized.hidden){
+      const index=[...doc.querySelectorAll('.app-dock .dock-control[hidden]')].indexOf(minimized)
+      get('[data-dock=more]').click()
+      keydown(get('#option-list [data-parked="'+index+'"]'),'F10',true)
+    }else contextmenu(minimized)
     const restore = windowActions()[0]
     check(restore.textContent.includes('Restore'), 'The minimized window has a Restore action')
     restore.click()
     check(!get(task).hasAttribute('data-minimized'), 'Restore reopens the selected window')
+    frame.width=1600
+    frame.height=960
+    frame.getBoundingClientRect()
+    bay.go('desktop',true)
     get('[data-dock=hud]').click()
     check(doc.body.dataset.view==='hud', 'Return to island')
     check(!get('[data-dock=hud]').querySelector('.sym'),'The walking dock location badge uses its artwork and name')

@@ -430,8 +430,8 @@ impl LandsideWindowInteraction {
 
     /// The steady-state path performs no allocation when no timeout fired.
     #[func]
-    fn expire(&mut self, now: i64, fixed: bool) -> Variant {
-        let Some(expired) = self.client.expire(now, fixed) else {
+    fn expire(&mut self, now: i64, has_buffer: bool) -> Variant {
+        let Some(expired) = self.client.expire(now, &self.frame, has_buffer) else {
             return Variant::nil();
         };
         vdict! { "warn" => expired.warn, "refit" => expired.refit }.to_variant()

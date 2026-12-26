@@ -160,9 +160,10 @@ static func kind_for_window(app_id: String) -> String:
     var alias := name.get_extension() if "." in name else name
     return alias if TERMS.has(alias) else ""
 
+# A profile can own several windows. Its slot is useful for search and
+# identifying saved profiles, but is not part of a window's display name.
 static func name_of(info: Dictionary) -> String:
-    var index := int(info.get("instance",0))
-    return choice(presentation_kind(info))[1] + (" " + str(index+1) if index else "")
+    return choice(presentation_kind(info))[1]
 
 # Keep the useful part of a live window title. Preserve the full original
 # for search, including executable names and application-specific suffixes.
@@ -202,6 +203,9 @@ static func numbers_match(info: Dictionary, words: PackedStringArray) -> bool:
             var line: String = info.get("detail","").to_lower()
             if "desk "+words[i]+" " not in line+" ": return false
         elif previous in ["profile","firefox","chrome","browser","files","nautilus","mousepad","editor","calculator","terminal","opencode","codex","claude","cli","t3","fishbowl"] and number >= 1:
+            # A real title such as "Report 2026" is searchable even when
+            # the query starts with the app name. "profile" stays explicit.
+            if previous != "profile" and words[i] in str(info.get("title","")).split(" ",false): continue
             if int(info.instance)+1 != number: return false
     return true
 

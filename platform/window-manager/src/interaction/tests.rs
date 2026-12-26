@@ -114,6 +114,31 @@ fn fixed_letterboxing_does_not_stretch_a_small_client_or_repeat_a_configure() {
 }
 
 #[test]
+fn configure_timeout_only_silences_an_automatic_resize_that_still_fits() {
+    for (buffer, clipped, manual, live) in [
+        (true, false, false, false),
+        (false, false, false, false),
+        (true, true, false, false),
+        (true, false, true, false),
+        (true, false, false, true),
+    ] {
+        let (mut frame, mut client) = window(Backend::Nested);
+        frame.output.allocated = Rect2::from_components(12.0, 33.0, 721.0, 401.0);
+        let target = frame.fit(&layout(), &mut client).unwrap();
+        if clipped {
+            frame.display.position = frame.bounds.end();
+        }
+        if manual {
+            client.invalidate();
+        }
+        client.accepted(target, live, 0);
+        let expired = client.expire(1801, &frame, buffer).unwrap();
+        assert_eq!(expired.warn, !buffer || clipped || manual || live);
+        assert_eq!(client.requested(), None);
+    }
+}
+
+#[test]
 fn tiling_predicts_only_a_confirmed_nested_configure_and_falls_back_on_timeout() {
     for backend in [Backend::Nested, Backend::Deferred, Backend::Mac] {
         let (mut frame, mut client) = window(backend);
@@ -131,8 +156,8 @@ fn tiling_predicts_only_a_confirmed_nested_configure_and_falls_back_on_timeout()
         frame.place(Vector2::new(-120.0, 0.0));
         assert_eq!(frame.display_for(&client).size, projected.size);
         if backend == Backend::Nested {
-            assert_eq!(client.expire(1800, true), None);
-            assert!(client.expire(1801, true).is_some_and(|action| action.warn && action.refit));
+            assert_eq!(client.expire(1800, &frame, true), None);
+            assert!(client.expire(1801, &frame, true).is_some_and(|action| !action.warn && action.refit));
             assert_eq!(frame.display_for(&client), frame.display);
             assert_ne!(frame.display, frame.content(frame.bounds));
             assert_eq!(frame.fit(&layout(), &mut client), None);

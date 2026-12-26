@@ -3,6 +3,8 @@
 
 use godot::builtin::{Rect2i, Vector2, Vector2i};
 
+use super::frame::Frame;
+
 /// How the capture backend responds to a size change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Backend {
@@ -165,13 +167,22 @@ impl Client {
     }
 
     /// A fixed tile keeps its allocation, even when its client declines the resize.
-    pub(super) fn expire(&mut self, now: i64, fixed: bool) -> Option<Expired> {
+    pub(super) fn expire(&mut self, now: i64, frame: &Frame, has_buffer: bool) -> Option<Expired> {
         let pending = self.pending.filter(|pending| now > pending.deadline)?;
+        let fixed = frame.output.allocated.has_area();
+        // Dock changes can move a tile past a client's minimum size. Its current
+        // buffer stays usable if the native fit lies entirely inside the frame.
+        let fitted = fixed
+            && self.fixed == Some(pending.pixels)
+            && self.sent.is_none()
+            && has_buffer
+            && frame.display.has_area()
+            && frame.content(frame.bounds).encloses(frame.display);
         let projected = self.projects_tile();
         self.pending = None;
         Some(Expired {
             refit: self.sent.take().is_some() || !fixed || projected,
-            warn: pending.pixels != self.full,
+            warn: pending.pixels != self.full && !fitted,
         })
     }
 }

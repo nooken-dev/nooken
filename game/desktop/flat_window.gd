@@ -414,7 +414,7 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
             # Replace any resize that the client has yet to apply.
             if _resize_ok: _send_size(place.pixels, true)
             refit()
-    var expired: Variant = _interaction.expire(now, allocated.has_area())
+    var expired: Variant = _interaction.expire(now, _has_frame)
     if expired:
         if expired.refit: refit(_drag)
         if expired.warn: warn(L10n.text("The app kept its previous size."))

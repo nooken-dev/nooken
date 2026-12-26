@@ -123,24 +123,20 @@ func room() -> Rect2:
         Layout.margin(), dock.reserved_height() * density().y, dock.edge == "top")
 
 func set_dock_position(edge: String) -> void:
-    if edge not in Dock.EDGES or dock.edge == edge or Config.prefers_file(Dock.SECTION, "position"): return
-    desk.app.db.settings.dock_position = edge
-    dock.apply_config()
-    reflow(false, true)
-    desk.app.db.remember()
+    set_dock_preference("position",edge)
 
 func set_dock_visibility(value: String) -> void:
-    if value not in Dock.VISIBILITY_MODES or dock.visibility_mode == value or Config.prefers_file(Dock.SECTION, "visibility"): return
-    desk.app.db.settings.dock_visibility = value
-    dock.apply_config()
-    reflow(false, true)
-    desk.app.db.remember()
+    set_dock_preference("visibility",value)
 
 func set_dock_app_titles(value: String) -> void:
-    if value not in Dock.APP_TITLE_MODES or dock.app_titles == value or Config.prefers_file(Dock.SECTION,"app_titles"): return
-    desk.app.db.settings.dock_app_titles = value
+    set_dock_preference("app_titles",value)
+
+func set_dock_preference(key: String, value: String) -> void:
+    if key not in Dock.CHOICES or value not in Dock.CHOICES[key] or Config.prefers_file(Dock.SECTION,key): return
+    if value == dock.preference(key): return
+    desk.app.db.settings["dock_"+key] = value
     dock.apply_config()
-    refresh_dock()
+    reflow(false, true)
     desk.app.db.remember()
 
 func set_dock_items(entries: Variant) -> void:
@@ -149,7 +145,7 @@ func set_dock_items(entries: Variant) -> void:
     if entries == null: settings.erase("dock_items")
     else: settings.dock_items = Dock.Items.clean(entries)
     dock.apply_config()
-    reflow()
+    reflow(false, true)
     desk.app.db.remember()
 
 func tile_gap() -> float:

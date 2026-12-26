@@ -213,7 +213,8 @@ fn mac_preview_keeps_moving_between_updates_and_cancellation_restores_the_origin
 
 #[test]
 fn configure_deadline_handles_replies_to_cancelled_requests() {
-    let (_, mut client) = window(Backend::Nested);
+    let (mut frame, mut client) = window(Backend::Nested);
+    frame.output.allocated = frame.bounds;
     let larger = client.full + Vector2i::ONE;
     assert!(!client.needs_request(client.full, false, false));
     assert!(client.needs_request(larger, false, true));
@@ -221,11 +222,11 @@ fn configure_deadline_handles_replies_to_cancelled_requests() {
     assert!(!client.needs_request(larger, false, true));
     assert!(client.needs_request(client.full, false, true));
     client.accepted(client.full, true, 110);
-    assert_eq!(client.expire(1910, true), None);
-    assert_eq!(client.expire(1911, true), Some(Expired { refit: true, warn: false }));
+    assert_eq!(client.expire(1910, &frame, true), None);
+    assert_eq!(client.expire(1911, &frame, true), Some(Expired { refit: true, warn: false }));
     client.accepted(larger, false, 2000);
-    assert_eq!(client.expire(3801, true), Some(Expired { refit: false, warn: true }));
-    assert_eq!(client.expire(3802, true), None);
+    assert_eq!(client.expire(3801, &frame, true), Some(Expired { refit: false, warn: true }));
+    assert_eq!(client.expire(3802, &frame, true), None);
 }
 
 #[test]
