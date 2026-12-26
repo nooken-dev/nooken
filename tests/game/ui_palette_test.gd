@@ -74,6 +74,8 @@ func _exercise() -> void:
         _color_roles(roles,colors,"ui.palette."+mode,"",steps,pink_variables)
     app.db.settings.app_theme = "light"
     U.apply_theme("light")
+    # Flush the accent sweep's queued repaints before timing the first live edit.
+    await process_frame
     await _variable_reload(app,patch)
     await _metric_reload(app,patch,defaults.ui.metrics)
 
