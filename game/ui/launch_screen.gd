@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## This screen can draw before the island's scripts and their assets are loaded.
 const BASE_FONT := preload("res://assets/art/fonts/Nunito.ttf")
-const MARK := preload("res://assets/art/landside-mark.png")
+const ILLUSTRATION := preload("res://assets/art/launch-island.png")
 const M := preload("res://ui/metrics.gd")
 const Config := preload("res://config/game_config.gd")
 const Palette := preload("res://ui/palette.gd")
@@ -34,15 +34,17 @@ func _ready() -> void:
     _stack.add_theme_constant_override("separation",M.px(M.MD))
     center.add_child(_stack)
 
-    var mark := TextureRect.new()
-    mark.name = "LandsideMark"
-    mark.texture = MARK
-    mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    mark.custom_minimum_size = Vector2.ONE * M.px(M.TILE_LG)
-    mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _stack.add_child(mark)
+    var art := TextureRect.new()
+    art.name = "LaunchIllustration"
+    art.texture = ILLUSTRATION
+    art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    var width := M.px(M.WIDGET_ILLUSTRATED_WIDTH)
+    art.custom_minimum_size = Vector2(width, roundf(width / ILLUSTRATION.get_size().aspect()))
+    art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _stack.add_child(art)
 
     var title_size := Config.integer("ui.loading","title_size_px",36,22,64)
     _title = _label(L10n.text("Landside"),M.scaled(title_size,"font"),M.metric(M.STRONG))

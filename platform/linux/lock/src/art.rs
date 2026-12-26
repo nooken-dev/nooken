@@ -20,7 +20,9 @@ pub enum Prompt {
 impl Art {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
-            illustration: sk::Pixmap::decode_png(include_bytes!("../art/south-pier.png"))?,
+            illustration: sk::Pixmap::decode_png(include_bytes!(
+                "../../../../game/assets/art/launch-island.png"
+            ))?,
         })
     }
 

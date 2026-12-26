@@ -58,7 +58,6 @@
   border-radius:var(--control-corner);
 }
 #book[data-native-book] .ribbon .sym{width:var(--book-badge-icon);height:var(--book-badge-icon)}
-#book[data-native-book] #puff{--size:var(--book-bird)}
 #book[data-native-book] .rail{
   width:var(--book-rail);
   top:var(--book-edge);

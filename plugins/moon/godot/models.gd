@@ -302,14 +302,22 @@ func moon_flag() -> void:
     panel(Vector3(.097,2.02,0), Vector3(1.30,.815,.044), FABRIC, .018)
     for y in [1.665,2.373]:
         panel(Vector3(.097,y,0), Vector3(1.30,.104,.057), TRIM, .013)
-    # A puffin in profile, visible from both sides.
-    var head := Vector3(.035,2.034,0)
-    spin(head, [.252,-.039, .252,.039], PETROL, 24, FRONT)
-    spin(head + Vector3(.049,.017,0), [.177,-.044, .177,.044], PEARL, 20, FRONT)
-    spin(head + Vector3(.083,.057,0), [.051,-.051, .051,.051], RUBBER, 12, FRONT)
-    plate(head, PackedVector2Array([Vector2(.185,-.11), Vector2(.375,-.083), Vector2(.293,.031),
-        Vector2(.193,.064)]), .103, ORANGE, .006)
-    panel(head + Vector3(.222,-.028,0), Vector3(.055,.157,.116), STRIPE, .015, Basis(Vector3.BACK,.1))
+    # Relief on both sides of the fabric, in the silhouette of the Landside mark.
+    var gate := Vector3(.097,2.02,0)
+    plate(gate, PackedVector2Array([Vector2(-.32,-.17), Vector2(-.13,-.26),
+        Vector2(.049,-.17), Vector2(-.13,-.081)]), .075, LIME, .005)
+    plate(gate, PackedVector2Array([Vector2(-.042,-.14), Vector2(.15,-.23),
+        Vector2(.32,-.14), Vector2(.15,-.051)]), .078, SKY, .005)
+    plate(gate, PackedVector2Array([Vector2(-.205,-.16), Vector2(-.11,-.194),
+        Vector2(.175,-.06), Vector2(.175,.265), Vector2(-.205,.044)]), .086, RUBBER, .004)
+    plate(gate, PackedVector2Array([Vector2(-.205,.044), Vector2(.114,.229),
+        Vector2(-.13,.167)]), .086, GOLD, .004)
+    plate(gate, PackedVector2Array([Vector2(-.046,-.165), Vector2(.102,-.092),
+        Vector2(.102,.142), Vector2(-.046,.05)]), .095, ICE, .003)
+    plate(gate, PackedVector2Array([Vector2(-.023,-.153), Vector2(.073,-.106),
+        Vector2(.073,.094), Vector2(-.023,.035)]), .103, CELL, .002)
+    for i in 3:
+        panel(gate + Vector3(.039 if i != 1 else .01, .018-.048*i, 0), Vector3(.019,.024,.112), ICE, .003)
     for side in [-1., 1.]:
         _star(Vector3(-.36,2.14,.027*side), .078, TRIM)
         _star(Vector3(.519,1.892,.027*side), .068, TRIM)

@@ -5919,8 +5919,8 @@ msgstr "主机名"
 msgid "Hot cocoa"
 msgstr "热可可"
 
-msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Puffin reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
-msgstr "适用于酒店、咖啡馆和办公室中需要先登录才能上网的 Wi-Fi。仅在使用 NetworkManager 的 Linux 上可用。Puffin 会读取当前 Wi-Fi 配置的联网检查结果，绝不会输入或保存登录信息。联网检查间隔为 2–300 秒，于下次检查时生效。在设置 › 连接中加入网络也会立即触发检查。"
+msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgstr "适用于酒店、咖啡馆和办公室中需要先登录才能上网的 Wi-Fi。仅在使用 NetworkManager 的 Linux 上可用。Landside 会读取当前 Wi-Fi 配置的联网检查结果，绝不会输入或保存登录信息。联网检查间隔为 2–300 秒，于下次检查时生效。在设置 › 连接中加入网络也会立即触发检查。"
 
 msgid "Hover and pressed fills on controls that rest on a transparent surface."
 msgstr "堵车,并按下填充控制在透明表面。"
@@ -11442,8 +11442,8 @@ msgstr "在程序坞中新建带独立边框的分组。"
 msgid "Stay here"
 msgstr "留在这里"
 
-msgid "Steel, smoked glass and puffin feathers."
-msgstr "钢铁,烟雾玻璃和羽毛。"
+msgid "Steel, smoked glass and the Landside gateway."
+msgstr "钢材、烟色玻璃和 Landside 传送门。"
 
 msgid "Step outside"
 msgstr "出来吧"

@@ -233,7 +233,7 @@ function dialog(type, release){
     '.actions .cancel','confirmation game-quit')
   const header=modal.querySelector('.strip'),copy=document.createElement('div')
   copy.append(header.querySelector('#modalTitle'),modal.querySelector('.quit-copy'))
-  header.innerHTML='<span class="quit-puffin" aria-hidden="true">'+bay.puffinArt()+'</span>'
+  header.innerHTML='<img class="quit-mark" alt="" src="'+gameData.landsideMark+'">'
   header.append(copy)
   modal.style.zoom=bay.nativeCanvasScale()||1
   if(update)modal.querySelector('[data-do=restart_game]').onclick=()=>{
