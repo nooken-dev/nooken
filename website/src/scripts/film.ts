@@ -1,11 +1,9 @@
-import { frame, inView, springValue } from 'motion'
-import { whenMatched } from './motion'
+import { inView } from 'motion'
 import { present } from './viewer'
 
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 
 export function film(cinema: HTMLElement) {
-  const hero = cinema.closest<HTMLElement>('.hero')!
   const preview = cinema.querySelector<HTMLVideoElement>('[data-preview]')!
   const video = cinema.querySelector<HTMLVideoElement>('[data-film]')!
   const previewPlay = cinema.querySelector<HTMLButtonElement>('[data-preview-play]')!
@@ -17,8 +15,6 @@ export function film(cinema: HTMLElement) {
   const captions = cinema.querySelector<HTMLButtonElement>('[data-captions]')!
   const seek = cinema.querySelector('input')!
   const timer = cinema.querySelector<HTMLElement>('[data-time]')!
-  const light = cinema.querySelector('canvas')!
-  const context = light.getContext('2d')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   const automaticPreview = matchMedia('(hover: hover) and (pointer: fine)')
@@ -38,7 +34,10 @@ export function film(cinema: HTMLElement) {
       preview.pause()
       return
     }
-    if (!preview.src) preview.src = preview.dataset.preview!
+    if (!preview.src) {
+      const uhd = cinema.clientWidth * devicePixelRatio > 1920
+      preview.src = (uhd ? preview.dataset.uhd : preview.dataset.preview)!
+    }
     void preview.play().catch(error => {
       if (error.name !== 'AbortError' && visible && preview.paused && !enlarged) {
         paused = true
@@ -103,6 +102,9 @@ export function film(cinema: HTMLElement) {
   toggle.addEventListener('click', () => video.paused ? play() : video.pause())
   watch.addEventListener('click', () => {
     if (enlarged) return toggle.click()
+    // Reuse the responsive poster while the first full frame buffers.
+    const poster = cinema.querySelector<HTMLImageElement>('.film-poster img')!.currentSrc
+    if (poster) video.poster = poster
     present(cinema, watch, video.getAttribute('aria-label')!, () => {
       video.pause()
       setView(false)
@@ -138,35 +140,4 @@ export function film(cinema: HTMLElement) {
   expand.hidden = !document.fullscreenEnabled
   expand.addEventListener('click', () => video.requestFullscreen())
   document.addEventListener('fullscreenchange', () => { video.controls = document.fullscreenElement === video })
-
-  // Reflect the light of the shot without filtering a viewport-sized layer.
-  preview.addEventListener('timeupdate', () => {
-    if (!context || !visible || enlarged || motion.matches || preview.readyState < 2 || !('filter' in context)) return
-    context.filter = 'blur(7px) saturate(1.2)'
-    context.globalCompositeOperation = 'copy'
-    context.drawImage(preview, 18, 10, 60, 34)
-  })
-
-  whenMatched('(prefers-reduced-motion: no-preference) and (pointer: fine)', () => {
-    const x = springValue<number>(0, { stiffness: 55, damping: 18 })
-    const y = springValue<number>(0, { stiffness: 55, damping: 18 })
-    const draw = () => { light.style.translate = x.get() + '% ' + y.get() + '%' }
-    x.on('change', () => frame.render(draw))
-    y.on('change', () => frame.render(draw))
-    function move(event: PointerEvent) {
-      if (!visible || enlarged) return
-      x.set((event.clientX / innerWidth - .5) * 8)
-      y.set((event.clientY / innerHeight - .5) * 8)
-    }
-    function reset() { x.set(0); y.set(0) }
-    hero.addEventListener('pointermove', move, { passive: true })
-    hero.addEventListener('pointerleave', reset)
-    return () => {
-      x.destroy()
-      y.destroy()
-      hero.removeEventListener('pointermove', move)
-      hero.removeEventListener('pointerleave', reset)
-      light.style.removeProperty('translate')
-    }
-  })
 }

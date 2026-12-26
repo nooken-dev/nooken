@@ -1,6 +1,18 @@
 import { animate } from 'motion'
 import { ease, reduced } from './motion'
 
+// Hidden slides are lazy. Keep the previous photo on screen until the browser
+// has pixels for the next one, even on a cold connection.
+export async function imageReady(image: HTMLImageElement) {
+  image.loading = 'eager'
+  try {
+    await image.decode()
+    return true
+  } catch {
+    return image.complete && image.naturalWidth > 0
+  }
+}
+
 // Keep a single video, caption track and set of gallery controls. Moving the
 // existing node also keeps the open view in sync with the original selection.
 export function present(content: HTMLElement, trigger: HTMLElement, title: string, onClose?: () => void) {

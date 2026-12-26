@@ -1,7 +1,6 @@
 ---
 import { translate, url, type Locale } from '../lib/site'
 import { buildings, tourCopy } from '../lib/tour'
-import tools from '../../../game/assets/badges/build.svg?url'
 import Icon from './Icon.astro'
 
 interface Props { locale: Locale }
@@ -11,14 +10,13 @@ const t = translate(locale)
 const search = t('Find a piece', '搜索物件', 'Procurar peça')
 const undo = t('Undo', '撤销', 'Desfazer')
 const redo = t('Redo', '重做', 'Refazer')
-const fold = t('Show or hide pieces', '显示或隐藏物件', 'Mostrar ou ocultar peças')
 // Same order as the Moon tab in the native build catalog.
 const order = ['habitat', 'greenhouse', 'rover', 'dish', 'solar', 'flag', 'crate', 'beacon']
 ---
 <div class="build-tray" role="group" aria-label={w.place} data-ui hidden>
   <div class="builder-tools">
     <div class="builder-head">
-      <img src={tools} alt="" width="44" height="44" />
+      <img src={url('media/badge-build.webp')} alt="" width="44" height="44" />
       <strong>{t('Builder', '建造工具', 'Construtor')}</strong>
       <button type="button" data-undo disabled aria-label={undo} title={undo}><Icon name="undo" /></button>
       <button type="button" data-redo disabled aria-label={redo} title={redo}><Icon name="undo" /></button>
@@ -31,9 +29,6 @@ const order = ['habitat', 'greenhouse', 'rover', 'dish', 'solar', 'flag', 'crate
       <input type="search" hidden aria-label={search} placeholder={search} autocomplete="off" spellcheck="false" />
       <button type="button" data-find aria-label={search} aria-pressed="false" title={search}>
         <Icon name="search" /><Icon name="close" />
-      </button>
-      <button type="button" data-fold aria-label={fold} aria-controls="moon-pieces" aria-expanded="true" title={fold}>
-        <Icon name="chevron" />
       </button>
     </div>
     <div class="builder-pieces" id="moon-pieces">
@@ -60,22 +55,19 @@ const order = ['habitat', 'greenhouse', 'rover', 'dish', 'solar', 'flag', 'crate
   .builder-tools, .builder-head, .builder-tabs, [data-done] { display: flex; align-items: center; gap: .42em; }
   .builder-tools { top: 4%; align-items: start; justify-content: space-between; }
   .builder-head, .builder-shelf {
-    pointer-events: auto; background: var(--hud-paper); border-radius: 1.5em; border: .15em solid;
-    box-shadow: inset 0 -.3em var(--hud-cast), 0 .3em #10283366;
+    pointer-events: auto; border-radius: 1.5em; border: .15em solid;
   }
   .builder-head { padding: .44em .63em .72em; }
   .builder-head img { width: 2.25em; }
   .builder-head strong { margin-right: .4em; }
   .build-tray button, .category {
-    border: max(2px, .14em) solid; background: var(--hud-face); border-radius: 50%;
-    box-shadow: inset 0 -.14em #dec489, 0 .13em #203a4245;
+    border: max(2px, .14em) solid; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     height: 2.4em; min-width: 2.4em; flex: none; pointer-events: auto;
   }
-  .build-tray button:disabled { opacity: .42; box-shadow: none; }
+  .build-tray button:disabled { opacity: .42; --depth: 0px; }
   .build-tray :global(svg) { width: 1.32em; height: 1.32em; stroke-width: 2.2; }
   [data-redo] :global(svg) { transform: scaleX(-1); }
-  [data-fold][aria-expanded=false] :global(svg) { transform: rotate(180deg); }
   [data-find][aria-pressed=false] :global(svg:last-child), [data-find][aria-pressed=true] :global(svg:first-child) { display: none; }
   .build-tray [data-done] { border-radius: 1em; min-width: 6.9em; height: 2.9em; padding: 0 .9em .14em; font-size: 1.12em; }
   .builder-shelf { bottom: max(10%, 74px); width: fit-content; margin-inline: auto; max-width: 100%; padding: .48em .6em .9em; }
@@ -95,14 +87,10 @@ const order = ['habitat', 'greenhouse', 'rover', 'dish', 'solar', 'flag', 'crate
     border-radius: 1.02em; scroll-snap-align: start; font-size: .82em;
   }
   .builder-pieces img { width: 4.55em; height: 4.55em; object-fit: contain; }
-  .build-tray :is([data-done], .category, [aria-pressed=true]) {
-    background: var(--hud-active); box-shadow: inset 0 -.22em #d59940, 0 .16em #203a4245;
-  }
-  .build-tray button:enabled:hover { background: #fff1ba; }
-  .build-tray :is([aria-pressed=true], [data-done]):hover { background: #ffe999; }
-  .build-tray button:active { transform: translateY(.1em); box-shadow: inset 0 -.08em #b79767; }
+  .build-tray button:enabled:hover { --face: #fff1ba; }
+  .build-tray :is([aria-pressed=true], [data-done]):hover { --face: #ffe999; }
+  .build-tray button:active { transform: translateY(.1em); --depth: .08em; }
   .build-tray button:focus-visible { outline-offset: -4px; }
-  .build-tray:has([data-fold][aria-expanded=false]) .builder-shelf { width: min(100%, 21em); }
   @media (min-width: 1160px) and (min-aspect-ratio: 6/5) {
     .builder-shelf { width: min(100%, 59em); }
     .builder-pieces [data-item] { flex: 1; min-width: 0; max-width: 8.6em; font-size: min(.82em, .81cqw); }

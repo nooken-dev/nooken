@@ -191,15 +191,14 @@ describe('guided Moon desktop', () => {
 
   it('filters the builder, places a piece and discards redo history after a new choice', () => {
     document.body.innerHTML = `<section><button data-undo disabled></button><button data-redo disabled></button>
-      <button data-fold></button><button data-find></button><input hidden>
+      <button data-find></button><input hidden>
       <div id="moon-pieces"><span role="status" hidden></span>
         ${buildings.map(id => '<button data-item="' + id + '">' + id + '</button>').join('')}
       </div></section>`
     const place = vi.fn()
     builder(get('section'), vi.fn(), place)
-    get('[data-fold]').click()
-    expect(get('#moon-pieces').hidden).toBe(true)
     get('[data-find]').click()
+    expect(document.activeElement).toBe(get('input'))
     expect(get('#moon-pieces').hidden).toBe(false)
     search('none')
     expect(get('[role=status]').hidden).toBe(false)

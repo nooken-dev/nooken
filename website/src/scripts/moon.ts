@@ -1,6 +1,7 @@
 import { animate, frame, inView, springValue } from 'motion'
 import { buildings } from '../lib/tour'
 import { reduced } from './motion'
+import { imageReady } from './viewer'
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
@@ -88,6 +89,8 @@ function camera(stage: HTMLElement, send: () => void) {
 // controls stay usable while WebAssembly loads or if acceleration is absent.
 export function moon(stage: HTMLElement) {
   const player = stage.querySelector<HTMLCanvasElement>('[data-player]')
+  const stills = [...stage.querySelectorAll<HTMLPictureElement>('[data-still]')]
+  const loading = stage.closest('figure')!.querySelector<HTMLElement>('[data-loading]')!
   const wide = matchMedia('(min-width: 980px) and (min-aspect-ratio: 6/5)')
   const desktop = matchMedia('(hover: hover) and (pointer: fine)')
   const view = camera(stage, send)
@@ -96,6 +99,7 @@ export function moon(stage: HTMLElement) {
   let ready = false
   let visible = false
   let progress = 0
+  let poster = 0
   let item = 0
   let entry = 1
   let distance = 0
@@ -124,7 +128,14 @@ export function moon(stage: HTMLElement) {
     height = Math.round(h * scale)
     if (ready) worker?.postMessage({ ...state(), width, height })
   }
-  // Only fetch the chosen pair of stills when the renderer is unavailable.
+  // Avoid fetching 4K stills behind the live scene. While it starts, keep
+  // the last frame visible if a scroll overtakes a network request.
+  async function swapStill(index: number) {
+    const next = stills[index]
+    if (!next.hidden || !await imageReady(next.querySelector('img')!)) return
+    if (index !== poster || (ready && !paused)) return
+    for (const still of stills) still.hidden = still !== next
+  }
   function updateStills() {
     const suffix = item ? '-' + buildings[item] : ''
     for (const name of ['build', 'agent']) {
@@ -136,9 +147,11 @@ export function moon(stage: HTMLElement) {
       pic.querySelector('source')!.srcset = directory + base + '-wide.webp'
       image.src = directory + base + '.webp'
     }
+    void swapStill(poster)
   }
   function show() {
     const active = ready && !paused
+    loading.hidden = true
     if (player) player.hidden = !active
     view.enable(active)
     if (!active) {
@@ -163,6 +176,7 @@ export function moon(stage: HTMLElement) {
       if (!window.WebAssembly || !window.WebGL2RenderingContext || !player.transferControlToOffscreen || !window.Worker) return
       try {
         worker = new Worker(player.dataset.player!, { name: 'Landside Moon' })
+        loading.hidden = false
         worker.onerror = fallback
         worker.onmessage = ({ data }) => {
           if (data.type === 'moon-ready') {
@@ -214,8 +228,12 @@ export function moon(stage: HTMLElement) {
   }
 
   return {
-    seek(time: number) {
+    seek(time: number, next: number) {
       progress = time
+      if (poster !== next) {
+        poster = next
+        if (!ready || paused) void swapStill(next)
+      }
       if (time >= .122) desk.hidden = true
       send()
     },

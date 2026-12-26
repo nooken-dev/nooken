@@ -2,6 +2,7 @@ extends Node3D
 ## The landing page supplies the playhead. The game owns the character rigs,
 ## terrain, suit and furniture. No desktop processes or player data are opened.
 const Actor := preload("res://world/people/actor.gd")
+const Vanish := preload("res://world/vanish.gd")
 const Objects := preload("res://features/objects/kit.gd")
 const Kit := preload("res://plugins/external/moon/kit.gd")
 const Terrain := preload("res://plugins/external/moon/terrain.gd")
@@ -9,6 +10,10 @@ const Heavens := preload("res://plugins/external/moon/heavens.gd")
 const Suit := preload("res://plugins/external/moon/suit.gd")
 const Dust := preload("res://plugins/external/moon/dust.gd")
 const RADIUS := 60. / PI
+const ARRIVAL := .745
+const LANDING := ARRIVAL + 1.12 / 20.
+var effects := Vanish.new()
+var visit: Vanish.Visit
 var trail := Dust.new()
 var tracks := Dust.new()
 var player := Actor.new()
@@ -104,11 +109,13 @@ func sunlight() -> void:
     ambient.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
     ambient.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
     ambient.tonemap_mode = Environment.TONE_MAPPER_ACES
-    ambient.tonemap_exposure = 1.02
+    # Leave headroom for the warm key on white fur and lunar dust in
+    # the WebGL additive pass. Keep the sky and shadows in the same grade.
+    ambient.tonemap_exposure = .76
     ambient.tonemap_white = 5.
     ambient.adjustment_enabled = true
-    ambient.adjustment_contrast = 1.033
-    ambient.adjustment_saturation = 1.055
+    ambient.adjustment_contrast = 1.01
+    ambient.adjustment_saturation = 1.02
     environment.environment = ambient
     add_child(environment)
     var sun := DirectionalLight3D.new()
@@ -142,6 +149,35 @@ func shadows() -> void:
     camera.add_child(contact)
 
 
+# The crew arrival scales the contact shadow with the rig. Use the game's
+# ground shader without pulling every furnishing in world/props.gd into Web.
+func shade(actor: Node3D, width: float, depth: float) -> void:
+    var shadow := MeshInstance3D.new()
+    shadow.name = "Shade"
+    shadow.mesh = PlaneMesh.new()
+    var material := ShaderMaterial.new()
+    material.shader = preload("res://world/scenery/contact.gdshader")
+    shadow.material_override = material
+    shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    shadow.scale = Vector3(width * .68, 1., depth * .68)
+    shadow.position.y = .025
+    actor.add_child(shadow)
+
+
+func arrival(t: float) -> void:
+    fox.visible = t >= ARRIVAL
+    if t >= ARRIVAL and t < LANDING:
+        if not visit:
+            visit = effects.visit(fox, false, false)
+        # Visit normally advances on a clock. Sample it at the playhead so
+        # pausing, scrolling backwards and replaying preserve the same pose.
+        visit.phase = inverse_lerp(LANDING, ARRIVAL, t)
+        visit.advance(0., false)
+    elif visit:
+        visit.clear()
+        visit = null
+
+
 func _ready() -> void:
     var globe := Node3D.new()
     globe.position.y = -RADIUS
@@ -155,10 +191,13 @@ func _ready() -> void:
     add_child(tracks)
     add_child(player)
     player.setup()
+    shade(player, 1.04, .85)
     Suit.equip(player)
     add_child(fox)
     fox.setup("fox")
     fox.set_agent_outfit(1, 0)
+    shade(fox, .98, .83)
+    add_child(effects)
     add_child(camera)
     camera.fov = 39.8
     shadows()
@@ -166,9 +205,9 @@ func _ready() -> void:
         page = JavaScriptBridge.get_interface("window")
     frame(0., 0.)
     if page:
-        # Warm the fox's fur and fabric programs behind the poster.
+        # Warm the fox, ribbons and sparks together behind the poster.
         set_process(false)
-        fox.show()
+        arrival(lerpf(ARRIVAL, LANDING, .7))
         await RenderingServer.frame_post_draw
         set_process(true)
         frame(page.tourProgress, 0.)
@@ -212,9 +251,9 @@ func pose(actor: Node3D, at: Vector2, angle: float, delta: float) -> void:
 func frame(t: float, delta: float) -> void:
     var approach := smoothstep(0., .14, t)
     var stroll := smoothstep(.406, .572, t)
-    var agent := smoothstep(.692, .897, t)
+    var agent := smoothstep(LANDING, .897, t)
     var lean := smoothstep(.1, .204, t) - smoothstep(.345, .45, t)
-    var overhead := smoothstep(.451, .558, t) - smoothstep(.673, .782, t)
+    var overhead := smoothstep(.451, .558, t) - smoothstep(.657, ARRIVAL, t)
     build(t, delta)
     var pos := Vector2(-3.52, 1.22).lerp(Vector2(-.35, .72), approach)
     pos += Vector2(4.48 * stroll, .45 * sin(PI * stroll))
@@ -223,9 +262,9 @@ func frame(t: float, delta: float) -> void:
     facing = lerpf(facing, -2.76, smoothstep(.535, .59, t))
     facing = lerpf(facing, -1.44, smoothstep(.716, .855, t))
     pose(player, pos, facing, delta)
-    var companion := Vector2(-4.55, .7).lerp(Vector2(2.56, .6), agent)
-    fox.visible = t >= .685
-    pose(fox, companion, 1.22, delta)
+    var companion := Vector2(1.43, 1.92).lerp(Vector2(2.56, .6), agent)
+    pose(fox, companion, lerpf(2.35, 1.22, smoothstep(.56, 1., agent)), delta)
+    arrival(t)
     if t >= .897 and last < .897: fox.gesture("wave")
 
     # Match the native walking lens (11 m, 14°) and orbit around the

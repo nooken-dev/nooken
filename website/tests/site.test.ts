@@ -70,7 +70,7 @@ describe('content and the source repository', () => {
       })
     })
     for (const times of tracks) {
-      expect(times).toHaveLength(22)
+      expect(times).toHaveLength(18)
       expect(times.at(-1)!.split(' --> ')[1] <= '00:00:46.000').toBe(true)
       expect(times).toEqual(tracks[0])
     }
@@ -94,7 +94,7 @@ describe('content and the source repository', () => {
       expect(item.source).toMatch(/^https:\/\/github\.com\/milewski\/puffin-bay\/tree\/main\//)
     }
     const { hero, features } = landing(locale)
-    for (const video of ['intro', 'intro-small', 'preview']) {
+    for (const video of ['intro', 'intro-small', 'preview', 'preview-4k']) {
       checkMedia({ type: 'video', image: 'intro', video, caption: hero.photo })
     }
     const tour = tourCopy(locale)
@@ -117,7 +117,8 @@ describe('content and the source repository', () => {
       expect(['marketplace', ...guideIds.map(id => 'guides/' + id)]).toContain(route)
     }
     for (const item of features.rows.flatMap(row => row.views)) {
-      checkMedia({ type: 'image', image: item.image, caption: item.alt })
+      expect(item.alt.trim()).toBeTruthy()
+      expect(existsSync('src/assets/gallery/' + item.image + '.webp')).toBe(true)
     }
   })
 

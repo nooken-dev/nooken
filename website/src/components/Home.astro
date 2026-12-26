@@ -1,6 +1,7 @@
 ---
 import { labels, href, url, trialUrl, trials, type Locale } from '../lib/site'
 import { landing } from '../lib/landing'
+import GalleryPhoto from './GalleryPhoto.astro'
 import MoonTour from './MoonTour.astro'
 import LayoutDemo from './LayoutDemo.astro'
 import Icon from './Icon.astro'
@@ -18,23 +19,22 @@ const media = (file: string) => url('media/' + file + '.webp')
   <div class="statement">
     <h1><span><span>{w.hero.first}</span></span> <span><span>{w.hero.after}</span></span></h1>
     <p class="lead">{w.hero.sentence}</p>
-    <a class="tour-link link" href="#tour">{c.tour}<Icon name="down" /></a>
   </div>
   <div class="showreel">
     <figure class="cinema" data-cinema>
       <div class="film-frame">
-        <canvas aria-hidden="true" width="96" height="54"></canvas>
         <picture class="film-poster">
           <source media="(max-width: 680px)" srcset={media('intro-compact')} />
-          <source media="(max-width: 1510px)" srcset={media('hero')} />
-          <img src={media('intro')} alt={w.hero.photo} width="1920" height="1080" fetchpriority="high" />
+          <source media="(max-width: 1920px) and (max-resolution: 1.5dppx)" srcset={media('hero')} />
+          <img src={media('intro')} alt={w.hero.photo} width="3840" height="2160" fetchpriority="high" />
         </picture>
         <video playsinline hidden preload="none" aria-label={w.hero.film} data-film>
           <source media="(max-width: 680px)" src={url('media/intro-small.mp4')} type="video/mp4" />
           <source src={url('media/intro.mp4')} type="video/mp4" />
           <track kind="captions" src={url('media/intro-' + locale + '.vtt')} srclang={language} label={w.hero.captions} default={locale !== 'en'} />
         </video>
-        <video muted loop playsinline hidden preload="none" aria-hidden="true" data-preview={url('media/preview.mp4')}></video>
+        <video muted loop playsinline hidden preload="none" aria-hidden="true" data-preview={url('media/preview.mp4')}
+          data-uhd={url('media/preview-4k.mp4')}></video>
         <button type="button" class="watch" data-watch hidden data-label={w.hero.audio + ', ' + w.hero.runtime} aria-haspopup="dialog" aria-label={w.hero.audio + ', ' + w.hero.runtime}>
           <span class="play-mark"><Icon name="play" /><span class="watch-label">{w.hero.audio} <small>{w.hero.runtime}</small></span></span>
         </button>
@@ -69,6 +69,7 @@ const media = (file: string) => url('media/' + file + '.webp')
       </figcaption>
     </figure>
   </div>
+  <a class="tour-link link" href="#tour">{c.tour}<Icon name="down" /></a>
 </header>
 
 <div class="lunar">
@@ -83,7 +84,7 @@ const media = (file: string) => url('media/' + file + '.webp')
       <article>
         <figure class="story-view">
           <div class="views">
-            {row.views.map((view, j) => <img loading="lazy" width="1920" height="1080" hidden={j > 0} alt={view.alt} src={media(view.image)} />)}
+            {row.views.map((view, j) => <GalleryPhoto image={view.image} alt={view.alt} hidden={j > 0} />)}
             <button class="enlarge" type="button" hidden aria-haspopup="dialog" aria-label={w.features.enlarge + ' · ' + row.title} title={w.features.enlarge}>
               <Icon name="expand" />
             </button>

@@ -5,7 +5,6 @@ export function builder(tray: HTMLElement, pause: () => void, place: (index: num
   const list = tray.querySelector<HTMLElement>('#moon-pieces')!
   const undo = tray.querySelector<HTMLButtonElement>('[data-undo]')!
   const redo = tray.querySelector<HTMLButtonElement>('[data-redo]')!
-  const fold = tray.querySelector<HTMLButtonElement>('[data-fold]')!
   const find = tray.querySelector<HTMLButtonElement>('[data-find]')!
   const input = tray.querySelector('input')!
   const empty = list.querySelector<HTMLElement>('[role=status]')!
@@ -44,11 +43,7 @@ export function builder(tray: HTMLElement, pause: () => void, place: (index: num
     find.setAttribute('aria-pressed', String(show))
     input.value = ''
     filter()
-    if (show) {
-      list.hidden = false
-      fold.setAttribute('aria-expanded', 'true')
-      input.focus({ preventScroll: true })
-    }
+    if (show) input.focus({ preventScroll: true })
   }
 
   tray.addEventListener('pointerdown', pause)
@@ -59,11 +54,6 @@ export function builder(tray: HTMLElement, pause: () => void, place: (index: num
   }))
   undo.addEventListener('click', () => choose(history[--step]))
   redo.addEventListener('click', () => choose(history[++step]))
-  fold.addEventListener('click', () => {
-    list.hidden = !list.hidden
-    fold.setAttribute('aria-expanded', String(!list.hidden))
-    if (list.hidden) search(false)
-  })
   find.addEventListener('click', () => search(input.hidden))
   input.addEventListener('input', filter)
   input.addEventListener('keydown', event => {

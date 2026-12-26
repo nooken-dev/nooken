@@ -4,12 +4,12 @@ export function landing(locale: Locale) {
   const t = translate(locale)
   return {
     hero: {
-      first: t('Your desktop,', '把 Linux 桌面', 'Seu desktop'),
-      after: t('with a view.', '搬到海岛。', 'com vista.'),
+      first: t('A window manager', '可以玩的', 'Um gerenciador'),
+      after: t('you can play.', '窗口管理器。', 'de janelas jogável.'),
       sentence: t(
-        'Landside is a Linux window manager set on a 3D island. Open your usual apps, arrange your windows, and explore while your agents work.',
-        'Landside 是一款在 3D 小岛上运行的 Linux 窗口管理器。打开常用应用、整理窗口，也可以在智能体工作时去探索。',
-        'Landside é um gerenciador de janelas para Linux em uma ilha 3D. Abra seus apps, organize suas janelas e explore enquanto seus agentes trabalham.',
+        'Run your Linux apps on a 3D island. Explore while your agent works. When it needs an answer, it comes to find you.',
+        '在 3D 小岛上运行你的 Linux 应用。趁智能体工作时去散散步，需要你时，它会跑来找你。',
+        'Use seus apps Linux em uma ilha 3D. Explore enquanto seu agente trabalha. Se precisar de uma resposta, ele vem até você.',
       ),
       photo: t('Zed and Chrome open above the shore in Landside, with the GIMP website in Chrome.',
         'Landside 的海岸上方打开了 Zed 和 Chrome 窗口，Chrome 正显示 GIMP 官网。',
@@ -56,7 +56,7 @@ export function landing(locale: Locale) {
             '使用 Codex CLI、Claude Code、OpenCode 或 T3 Code，每段对话都有自己的角色。智能体需要你回复时，会跑过来找你。点一下就能回到对话。',
             'Use Codex CLI, Claude Code, OpenCode ou T3 Code. Cada conversa ganha um personagem. Quando precisa de uma resposta, o agente corre até você. Clique nele para retomar a conversa.'),
           views: [
-            { name: t('Request', '等待回复', 'Pedido'), image: 'agent-request', alt: t('The OpenCode red panda runs up with a request for review.', '代表 OpenCode 的小熊猫跑来，请你确认一项请求。', 'O panda-vermelho do OpenCode vem pedir uma revisão.') },
+            { name: t('Request', '等待回复', 'Pedido'), image: 'agent-request', alt: t('The OpenCode red panda brings a request for review.', '代表 OpenCode 的小熊猫跑来，请你确认一项请求。', 'O panda-vermelho do OpenCode vem pedir uma revisão.') },
             { name: t('Working', '工作中', 'Em ação'), image: 'agent-coding', alt: t('The red panda runs a command near the desk.', '小熊猫正在桌旁运行命令。', 'O panda-vermelho executa um comando perto da mesa.') },
             { name: t('Characters', '角色', 'Personagens'), image: 'agent-rules', alt: t('Choose characters for each agent app and model in Settings.', '在设置里为智能体应用和模型选择角色。', 'Escolha um personagem por app e modelo nas configurações.') },
           ],
@@ -68,8 +68,8 @@ export function landing(locale: Locale) {
             '从一枚图标或一套主题开始，也可以添加家具、能运行的电梯，甚至一整片可探索的新天地。办公室和月球都是插件，你可以在此基础上继续创作，与社区分享。',
             'Comece por um ícone ou tema. Adicione um móvel, um elevador que funciona ou um lugar inteiro para explorar. O escritório e a Lua são plugins que você pode ampliar e compartilhar.'),
           views: [
-            { name: t('Office', '办公室', 'Escritório'), image: 'office', alt: t('Workstations and elevators on the first floor of the Office plugin.', '办公室插件一楼的工作台和电梯。', 'Mesas e elevadores no primeiro andar do plugin de escritório.') },
-            { name: t('Moon', '月球', 'Lua'), image: 'moon-outpost', alt: t('A lunar outpost with a greenhouse and rover overlooking Earth.', '月球基地上的温室和月球车，远处是地球。', 'Estufa e veículo lunar em uma base com vista para a Terra.') },
+            { name: t('Office', '办公室', 'Escritório'), image: 'office', alt: t('Desks and a glass meeting room in the Office plugin.', '办公室插件中的办公桌和玻璃会议室。', 'Mesas e uma sala de reunião envidraçada no plugin Office.') },
+            { name: t('Moon', '月球', 'Lua'), image: 'moon-outpost', alt: t('The lunar base and its rover under a bright Earth.', '月球基地和月球车上方是明亮的地球。', 'A base e o veículo lunar com a Terra brilhando ao fundo.') },
           ],
           route: 'guides/plugins', link: t('Build a plugin', '开发插件', 'Crie um plugin'),
         },
@@ -79,7 +79,7 @@ export function landing(locale: Locale) {
             '打开桌上的台灯，岛上也亮起同样温暖的灯光。让智能体帮你开发插件，把家里的灯、3D 打印机、智能冰箱或空气净化器连接到岛上。',
             'Imagine acender a luminária da sua mesa e ver a mesma luz na ilha. Peça ao seu agente um plugin para conectar as luzes, a impressora 3D, a geladeira inteligente ou o purificador de ar.'),
           views: [
-            { name: t('Desk lamp', '台灯', 'Luminária'), image: 'lamp', alt: t('A desk lamp lights the island workspace after sunset.', '日落后，台灯照亮岛上的工作区。', 'Uma luminária ilumina a mesa na ilha ao anoitecer.') },
+            { name: t('Desk lamp', '台灯', 'Luminária'), image: 'lamp', alt: t('A lamp glows beside the computer on the island.', '小岛上，电脑旁的台灯亮着。', 'Uma luminária acesa ao lado do computador na ilha.') },
             { name: t('3D printer', '3D 打印机', 'Impressora 3D'), image: 'printer', alt: t('A 3D printer outside the harbour shop.', '港口商店外的 3D 打印机。', 'Uma impressora 3D do lado de fora da loja do porto.') },
           ],
           route: 'guides/plugins', link: t('Create an integration', '开发设备集成', 'Crie uma integração'),

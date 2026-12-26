@@ -1,5 +1,5 @@
-import { animate, inView, scroll, springValue, type AnimationPlaybackControls } from 'motion'
-import { duration, highlights, launcherTime, tourFrame } from '../lib/tour'
+import { animate, cancelFrame, frame, inView, scroll } from 'motion'
+import { advanceTour, chapterFrame, highlights, launcherTime, tourFrame, type TourMode } from '../lib/tour'
 import { builder as setupBuilder } from './builder'
 import { tideBrowser } from './tide-browser'
 import { moon } from './moon'
@@ -25,7 +25,6 @@ export function walkthrough(root: HTMLElement) {
   const buttons = [...controls.querySelectorAll('button')]
   const play = root.querySelector<HTMLButtonElement>('[data-play]')!
   const stage = root.querySelector<HTMLElement>('.moon-stage')!
-  const stills = [...stage.querySelectorAll<HTMLPictureElement>('[data-still]')]
   const result = stage.querySelector<HTMLButtonElement>('.agent-result')!
   const layer = stage.querySelector<HTMLElement>('.app-layer')!
   const browser = layer.querySelector<HTMLElement>('.browser-window')!
@@ -37,28 +36,27 @@ export function walkthrough(root: HTMLElement) {
   const entry = root.querySelector<HTMLElement>('.scene-stage')!
   const copy = root.querySelector<HTMLElement>('.tour-copy')!
   const scene = moon(stage)
-  const position = springValue<number>(0, { stiffness: 155, damping: 25, restDelta: .0001, restSpeed: .0001 })
-  let animation: AnimationPlaybackControls | undefined
+  let run: { mode: TourMode, from: number, target: number, startY: number, endY: number } | undefined
   let current = -1
   let time = 0
   let reading = false
   let alignedTop: number | undefined
   function pause() {
-    if (animation) { stop(); align(time) }
+    if (run) stop()
   }
   const restoreWindow = tideBrowser(browser, pause)
   const palette = setupLauncher(launcher, pause, app => {
     browser.toggleAttribute('data-terminal', app === 'terminal')
     const step = app === 'build' ? 1 : 0
-    jump(highlights[step])
+    move(highlights[step])
     buttons[step].focus({ preventScroll: true })
   }, () => {
-    jump(0)
+    move(0)
     buttons[0].focus({ preventScroll: true })
   })
 
   function label() {
-    const state = animation ? 'pause' : time >= .999 ? 'replay' : 'play'
+    const state = run && run.mode !== 'scroll' ? 'pause' : time >= .999 ? 'replay' : 'play'
     play.dataset.state = state
     play.querySelector('span')!.textContent = state === 'play' ? play.dataset.start! : play.dataset[state]!
   }
@@ -69,7 +67,7 @@ export function walkthrough(root: HTMLElement) {
   }
   function paint(value: number) {
     time = Math.max(0, Math.min(1, value))
-    const state = tourFrame(time)
+    const state = run?.mode === 'navigate' ? chapterFrame(time, run.from, run.target) : tourFrame(time)
     const { step, progress, poster, ready, builder } = state
     if (step !== current) {
       chapters.forEach((item, i) => item.setAttribute('aria-hidden', String(i !== step)))
@@ -81,7 +79,6 @@ export function walkthrough(root: HTMLElement) {
       current = step
     }
     buttons[step].style.setProperty('--progress', String(reduced() ? 1 : Math.max(.06, progress)))
-    stills.forEach((image, i) => show(image, i === poster))
     if (!ready && reading) answer(false)
     const open = reading ? 1 : state.open
     const inApp = !!(open || state.launcher)
@@ -94,56 +91,77 @@ export function walkthrough(root: HTMLElement) {
     if (!open && !layer.hidden) restoreWindow()
     reveal(layer, browser, open)
     reveal(tray, tray, builder)
-    scene.seek(time)
-    if (!animation && play.dataset.state !== (time >= .999 ? 'replay' : 'play')) label()
+    scene.seek(time, poster)
+    if (!run && play.dataset.state !== (time >= .999 ? 'replay' : 'play')) label()
   }
 
   function stop() {
-    animation?.stop()
-    animation = undefined
+    cancelFrame(advance)
+    run = undefined
     label()
   }
-  function align(destination: number) {
-    if (!root.classList.contains('is-live')) return
-    const top = window.scrollY + root.parentElement!.getBoundingClientRect().top
-    const target = top + destination * (root.offsetHeight - entry.offsetHeight)
-    if (Math.abs(target - window.scrollY) < 1) return
-    window.scrollTo({ top: target, behavior: 'instant' })
-    alignedTop = window.scrollY
+
+  // A single interruptible clock owns the camera, DOM and pinned scroll
+  // position. On phones changing the scene never moves the document.
+  function advance({ delta }: { delta: number }) {
+    if (!run) return
+    const { mode, from, target, startY, endY } = run
+    const next = advanceTour(time, target, delta, mode)
+    if (startY !== endY) {
+      const ratio = (next - from) / (target - from)
+      const y = startY + (endY - startY) * ratio
+      window.scrollTo({ top: y, behavior: 'instant' })
+      alignedTop = window.scrollY
+    }
+    paint(next)
+    if (next === target) stop()
   }
-  function jump(destination: number) {
+  function move(target: number, mode: TourMode = 'navigate') {
+    if (run?.mode === mode && run.target === target) return
+    if (mode === 'scroll' && run?.mode === 'scroll') {
+      run.target = target
+      return
+    }
     stop()
-    answer(false)
-    // A chapter button selects its scene directly. Playing every beat between
-    // the current and selected chapter makes the launcher and HUD flash past.
-    if (position.get() === destination) paint(destination)
-    else position.jump(destination)
-    align(destination)
+    if (mode !== 'scroll') answer(false)
+    if (target === time || reduced()) {
+      paint(target)
+      return
+    }
+    const startY = window.scrollY
+    let endY = startY
+    if (mode !== 'scroll' && root.classList.contains('is-live')) {
+      const top = startY + root.parentElement!.getBoundingClientRect().top
+      endY = top + target * (root.offsetHeight - entry.offsetHeight)
+    }
+    run = { mode, from: time, target, startY, endY }
+    frame.update(advance, true)
+    label()
   }
   controls.hidden = false
   root.classList.add('enhanced', 'is-rest')
-  buttons.forEach((button, i) => button.addEventListener('click', () => jump(highlights[i])))
-  position.on('change', paint)
+  buttons.forEach((button, i) => button.addEventListener('click', () => move(highlights[i])))
   paint(0)
 
-  play.addEventListener('click', () => {
-    if (animation) {
-      stop()
-      align(time)
-      return
+  function replay() {
+    if (root.classList.contains('is-live')) {
+      const top = window.scrollY + root.parentElement!.getBoundingClientRect().top
+      window.scrollTo({ top, behavior: 'instant' })
+      alignedTop = window.scrollY
     }
-    answer(false)
-    const start = time >= .999 ? 0 : time
-    position.jump(start)
-    animation = animate(start, 1, {
-      ease: 'linear', duration: duration * (1 - start), onUpdate: value => position.jump(value),
-      onComplete() { stop(); align(1) },
-    })
-    label()
+    paint(0)
+    move(1, 'play')
+  }
+  play.addEventListener('click', () => {
+    if (run && run.mode !== 'scroll') return stop()
+    if (time < .999) return move(1, 'play')
+    // Reset the scroll thumb with the scene, dissolving the two wide shots.
+    if (document.startViewTransition) document.startViewTransition(replay)
+    else replay()
   })
   const navigate = (selector: string, target: number, focus: number) =>
     stage.querySelectorAll<HTMLElement>(selector).forEach(item => item.addEventListener('click', () => {
-      jump(target)
+      move(target)
       buttons[focus].focus({ preventScroll: true })
     }))
   navigate('.open-desk, [data-launch]', launcherTime, 0)
@@ -152,18 +170,16 @@ export function walkthrough(root: HTMLElement) {
   stage.querySelectorAll('[data-browse]').forEach(item => item.addEventListener('click', () => {
     browser.removeAttribute('data-terminal')
     if (!result.hidden) return result.click()
-    jump(highlights[0])
+    move(highlights[0])
     buttons[0].focus({ preventScroll: true })
   }))
   setupBuilder(tray, pause, index => {
     stop()
     scene.build(index)
-    if (time < .6 || time > .7) jump(highlights[1])
-    else align(time)
+    if (time < .6 || time > .7) move(highlights[1])
   })
   result.addEventListener('click', () => {
     stop()
-    align(time)
     answer(true)
     paint(time)
     rise([browser])
@@ -175,7 +191,7 @@ export function walkthrough(root: HTMLElement) {
       paint(time)
       result.focus({ preventScroll: true })
     } else {
-      jump(highlights[1])
+      move(highlights[1])
       buttons[1].focus({ preventScroll: true })
     }
   }))
@@ -184,19 +200,22 @@ export function walkthrough(root: HTMLElement) {
     if (event.target instanceof HTMLInputElement && event.key !== 'Escape') return
     if (event.key === 'Escape') {
       if (!layer.hidden) back.click()
-      else if (!launcher.hidden) jump(0)
-      else if (!tray.hidden) jump(highlights[2])
+      else if (!launcher.hidden) move(0)
+      else if (!tray.hidden) move(highlights[2])
     }
     if (event.key.toLowerCase() === 'e' && !result.hidden) result.click()
-    if (event.key.toLowerCase() === 'b' && !hud.hidden) jump(highlights[1])
+    if (event.key.toLowerCase() === 'b' && !hud.hidden) move(highlights[1])
   })
   inView(stage, () => () => stop())
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop() })
 
   whenMatched('(prefers-reduced-motion: no-preference)', () => {
+    const sky = root.querySelector<HTMLElement>('.sky-fade')!
+    const fade = scroll(animate(sky, { scaleY: [1, 0] }, { ease: 'linear' }),
+      { target: root.parentElement!, offset: ['start 42%', 'start start'] })
     play.hidden = false
     label()
-    return () => { stop(); play.hidden = true }
+    return () => { fade(); stop(); play.hidden = true }
   })
 
   // Keep the interactive scene in the page flow on touch screens. Chapter
@@ -206,8 +225,7 @@ export function walkthrough(root: HTMLElement) {
     let entered = false
     const entrance = scroll(value => {
       const amount = value * value * (3 - 2 * value)
-      entry.style.opacity = String(amount)
-      entry.style.transform = amount === 1 ? '' : 'scale(' + (.96 + .04 * amount) + ')'
+      entry.style.setProperty('--tour-entry', String(amount))
       scene.enter(amount)
       if (amount < .35) {
         entered = false
@@ -230,25 +248,27 @@ export function walkthrough(root: HTMLElement) {
     let prior = -1
     const off = scroll(value => {
       if (value === prior) return
+      const first = prior === -1
       prior = value
-      // Ignore the scroll event generated by a chapter change or replay.
-      // The next wheel or trackpad movement hands control back to scroll.
+      // Ignore only the scroll event we generated. Direct input can take
+      // over mid-transition without running two competing animations.
       if (alignedTop !== undefined && Math.abs(window.scrollY - alignedTop) < 1) return
       alignedTop = undefined
-      stop()
-      if (Math.abs(value - time) > .16) position.jump(value)
-      else position.set(value)
+      if (first || entry.inert) {
+        stop()
+        paint(value)
+      } else move(value, 'scroll')
     }, { target: root, offset: ['start start', 'end end'] })
     return () => {
+      stop()
       off()
       transition()
       entrance()
       alignedTop = undefined
-      entry.style.removeProperty('opacity')
-      entry.style.removeProperty('transform')
       copy.style.removeProperty('opacity')
       scene.enter(1)
       entry.inert = false
+      entry.style.removeProperty('--tour-entry')
       entry.style.removeProperty('--tour-ui')
       entry.style.removeProperty('--overlap')
       scene.pullBack(0)

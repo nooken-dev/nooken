@@ -1,6 +1,16 @@
 /* The native scene and stills have the same lens and share the HTML controls. */
 .walk { position: relative; }
-.walk.enhanced { background: light-dark(#f6f7f6, #0e1114); }
+/* Share the hero's exact last colour. This veil moves with the section
+   boundary, leaving the pinned scene at full width and full contrast. */
+.sky-fade {
+  position: absolute; inset: -1px 0 auto; height: min(38svh, 480px);
+  background: linear-gradient(var(--twilight) 2px, color-mix(in srgb, var(--twilight) 79%, transparent) 21%, transparent);
+  z-index: 1; pointer-events: none; transform-origin: top; will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-fade { display: none; }
+}
+.walk:not(.enhanced) .sky-fade { display: none; }
 .walk:not(.enhanced) .scene-stage { display: grid; grid-template-columns: minmax(0, 1fr); }
 .walk:not(.enhanced) .tour-player { grid-row: 1; }
 .walk:not(.enhanced) .tour-copy { grid-row: 2; padding: clamp(24px, 4vw, 64px) var(--pad); }
@@ -12,7 +22,7 @@
 .lunar:has(.is-live) { background: #080d18; }
 .walk.is-live { --travel: 365svh; height: var(--travel); position: sticky; top: calc(100svh - var(--travel)); }
 .is-live .tour-copy, .is-live .tour-player figcaption, .is-live .game-hud,
-.is-live .agent-result, .is-live .open-desk { opacity: var(--tour-ui, 1); }
+.is-live .agent-result, .is-live .open-desk { opacity: min(var(--tour-entry, 1), var(--tour-ui, 1)); }
 .is-live .scene-stage[inert] :is(.tour-copy, .tour-player figcaption, .game-hud, .agent-result, .open-desk) {
   visibility: hidden;
 }
@@ -67,7 +77,8 @@
   min-height: 44px; font-size: var(--s-small);
 }
 .enhanced .tour-player figcaption { position: absolute; inset: auto 5% 3% 7%; }
-.tour-player figcaption > span:not(.orbit-info) { margin-inline-start: auto; }
+.tour-player figcaption > span:not(.orbit-info, [data-loading]) { margin-inline-start: auto; }
+.tour-player [data-loading] { color: #c3cbd5; }
 .tour-player .link { color: white; min-height: 44px; font-size: inherit; }
 .tour-player .link:hover { color: #acf0cf; }
 [data-play]:not([data-state="play"]) svg:first-child,
@@ -111,10 +122,8 @@
 .moon-dock > :is(a, button) { position: relative; height: 62%; border-radius: calc(19 * var(--unit)); }
 .moon-dock > [data-launch] { width: calc(51 * var(--unit)); }
 .moon-dock > a { width: calc(52 * var(--unit)); }
-.moon-dock > [data-return] { flex: 1; }
 .moon-dock:has([data-launch]:is(:hover, :focus-visible)) img { transform: translateY(-25%); }
 .moon-dock:has(a:is(:hover, :focus-visible)) img { transform: translateY(-50%); }
-.moon-dock:has([data-return]:is(:hover, :focus-visible)) img { transform: translateY(-75%); }
 .moon-tools { bottom: max(12%, 86px); right: 4.7%; gap: 2px; }
 .moon-tools button { position: relative; width: clamp(52px, 4.3vw, 80px); aspect-ratio: 1; overflow: clip; border-radius: 25%; }
 .moon-tools img { height: 200%; }
@@ -141,6 +150,24 @@
 }
 .moon-stage :is(.build-tray, .palette) :focus-visible { outline-color: #15836d; }
 
+/* Two solid faces keep the native raised edge without rasterizing a set
+   of inset shadows on the first frame of each panel. */
+.moon-stage :where(.palette, .builder-head, .builder-shelf, .build-tray button,
+    .build-tray .category, .launcher-head button, .launcher-foot button) {
+  position: relative; isolation: isolate;
+  --face: var(--hud-face); --depth: .14em; background: var(--hud-cast);
+  &::before {
+    position: absolute; content: ""; inset: 0 0 var(--depth); z-index: -1;
+    pointer-events: none; border-radius: inherit; background: var(--face);
+  }
+}
+.moon-stage :is(.palette, .builder-head, .builder-shelf) {
+  --face: var(--hud-paper); --depth: .3em;
+}
+.moon-stage :is(.build-tray [data-done], .build-tray .category, .build-tray [aria-pressed=true], .palette [data-open]) {
+  --face: var(--hud-active); --depth: .2em; background: #d59940;
+}
+
 @media (width < 980px), (aspect-ratio < 6/5) {
   .walk .scene-stage {
     display: grid; grid-template: auto auto / minmax(0, 1fr);
@@ -157,7 +184,7 @@
   .chapter p { font-size: clamp(16px, 2.02svh, 20px); max-width: 49ch; margin-top: 1.6svh; }
   .chapter-switch { max-width: none; margin-top: 3.3svh; }
   .enhanced .tour-player figcaption { position: absolute; inset: auto 5.5% 1%; gap: 12px; }
-  .tour-player figcaption > span:not(.orbit-info) { display: none; }
+  .tour-player figcaption > span:not(.orbit-info, [data-loading]) { display: none; }
   .tour-player [data-play] { margin-left: auto; }
   .moon-tools { bottom: 15%; right: 4.6%; }
   .moon-dock { top: 2%; --unit: .78px; }

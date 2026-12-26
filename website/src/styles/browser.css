@@ -7,7 +7,7 @@
   font-size: clamp(12px, min(1.19cqw, 2.14svh), 21px);
   line-height: 1.35; color: #102537; background: #f9fbfc;
   border: 1px solid #8792a1; border-radius: .83em;
-  box-shadow: 0 1.4em 4.8em #01081654, 0 .15em .55em #07162727;
+  outline: 1px solid #081b3759;
 }
 .browser-window svg:not([data-chart]) { height: 1.22em; width: 1.22em; }
 .browser-window :focus-visible { outline-color: #155dc0; outline-offset: -2px; }
@@ -29,9 +29,10 @@
 .tab[data-current] { background: var(--chrome); border-radius: .85em .85em 0 0; position: relative; }
 .tab[data-current]::before, .tab[data-current]::after {
   position: absolute; content: ""; pointer-events: none; width: .72em; height: .72em; bottom: 0;
+  background: var(--chrome); clip-path: polygon(0 100%, 38% 92%, 71% 71%, 92% 38%, 100% 0, 100% 100%);
 }
-.tab[data-current]::before { right: 100%; border-bottom-right-radius: 100%; box-shadow: .35em .35em var(--chrome); }
-.tab[data-current]::after { left: 100%; border-bottom-left-radius: 100%; box-shadow: -.35em .35em var(--chrome); }
+.tab[data-current]::before { right: 100%; }
+.tab[data-current]::after { left: 100%; transform: scaleX(-1); }
 .tab button:first-child { flex: 1; justify-content: start; border-radius: .3em; }
 .tab button:first-child:hover { background: none; }
 .tab button span, .address .location { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

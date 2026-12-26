@@ -9,6 +9,24 @@ export const posters = ['arrival', 'desk', 'build', 'agent'] as const
 export const launcherTime = .151
 export const duration = 20
 
+export type TourMode = 'play' | 'navigate' | 'scroll'
+
+// Distances are fractions of the 20 second scene. Keep the page responsive
+// to a wheel flick, but never spend a delayed frame catching up in one jump.
+export function advanceTour(time: number, target: number, deltaMs: number, mode: TourMode) {
+  const dt = Math.min(deltaMs, 50) / 1000
+  if (mode === 'play') return Math.min(target, time + dt / duration)
+  const remaining = target - time
+  if (Math.abs(remaining) < .0004) return target
+  // Preserve the game's 1.12s arrival (ARRIVAL..LANDING in moon/tour.gd)
+  // and the walk that follows, even on the longest chapter change.
+  const arriving = time >= .737 && time <= .81
+  const limit = mode === 'scroll' ? (arriving ? .14 : .48)
+    : arriving ? 1 / duration : time > .81 && time < .9 ? .09 : .16
+  const eased = Math.abs(remaining) * (1 - Math.exp(-dt / .075))
+  return time + Math.sign(remaining) * Math.min(eased, limit * dt)
+}
+
 const between = (t: number, start: number, end: number, edge: number) =>
   Math.max(0, Math.min(1, (t - start) / edge, (end - t) / edge))
 
@@ -27,10 +45,25 @@ export function tourFrame(time: number) {
   }
 }
 
+// Changing chapters should move the camera through the world without
+// opening and closing unrelated applications on the way.
+export function chapterFrame(time: number, from: number, to: number) {
+  const view = tourFrame(time)
+  const start = tourFrame(from)
+  const end = tourFrame(to)
+  for (const panel of ['launcher', 'open', 'builder'] as const) {
+    if (!start[panel] && !end[panel]) view[panel] = 0
+    else if (!end[panel]) view[panel] = Math.min(view[panel], Math.max(0, 1 - Math.abs(time - from) / .047))
+  }
+  if (end.launcher || start.launcher) view.query = ''
+  return view
+}
+
 export function tourCopy(locale: Locale) {
   const t = translate(locale)
   return {
     caption: t('Moon · Guided demo', '月球 · 互动演示', 'Lua · Demonstração guiada'),
+    loading: t('Loading 3D scene…', '正在加载三维场景…', 'Carregando cena 3D…'),
     description: t('A player opens a simulated browser on the Moon, builds while a coding agent runs tests and meets the fox carrying the results.',
       '玩家在月球上打开模拟浏览器，趁编程智能体运行测试时建造设施，再从狐狸那里查看测试结果。',
       'Na Lua, um astronauta abre um navegador simulado, constrói enquanto um agente roda testes e recebe o resultado de uma raposa.'),

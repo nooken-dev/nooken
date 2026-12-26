@@ -17,6 +17,7 @@ const player = existsSync('public/moon/worker.js') ? url('moon/worker.js') : und
 const media = (name: string) => url('media/' + name + '.webp')
 ---
 <section class="scene walk inverse" id="tour" data-scene="moon" aria-label={c.tour}>
+  <div class="sky-fade" aria-hidden="true"></div>
   <div class="scene-stage frame">
     <div class="tour-copy">
       <div class="chapters">
@@ -39,7 +40,7 @@ const media = (name: string) => url('media/' + name + '.webp')
         {posters.map((image, i) => (
           <picture data-still={image} hidden={i !== 0} aria-hidden="true">
             <source media="(min-width: 980px) and (min-aspect-ratio: 6/5)" srcset={media('moon-' + image + '-wide')} />
-            <img src={media('moon-' + image)} alt="" width="1184" height="1100" loading="lazy" />
+            <img src={media('moon-' + image)} alt="" width="1480" height="1375" loading="lazy" decoding="async" />
           </picture>
         ))}
         {player && <canvas data-player={player} aria-hidden="true"></canvas>}
@@ -49,7 +50,6 @@ const media = (name: string) => url('media/' + name + '.webp')
             <img loading="lazy" src={media('hud-dock-' + locale)} alt="" width={dockWidth} height="316" />
             <button type="button" data-launch aria-label={w.desk} title={w.desk}></button>
             <a href="#layouts" aria-label={c.layouts} title={c.layouts}></a>
-            <button type="button" data-return aria-label={w.close} title={w.close}></button>
           </div>
           <div class="moon-tools">
             <button type="button" data-browse aria-label={w.launch} title={w.launch}><img loading="lazy" src={media('hud-browser')} alt="" width="84" height="168" /></button>
@@ -66,6 +66,7 @@ const media = (name: string) => url('media/' + name + '.webp')
         <MoonBuilder {locale} />
       </div>
       <figcaption>
+        <span data-loading hidden>{w.loading}</span>
         <span class="orbit-info" hidden><Icon name="rotate" />{w.orbit}</span>
         <button type="button" class="link" data-recenter hidden><Icon name="rotate" />{w.reset}</button>
         <span>{w.caption}</span>
