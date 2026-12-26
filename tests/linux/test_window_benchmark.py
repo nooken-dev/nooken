@@ -1,6 +1,7 @@
 """Regression checks for the paired measurements and isolated Wayland harness."""
 
 import argparse
+import io
 import json
 from pathlib import Path
 import socket
@@ -13,6 +14,7 @@ from unittest.mock import Mock, patch
 # Import the same executable modules as the command-line runners.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
+    import hyprland_outputs as hosted
     import window_benchmark as benchmark
     import window_displays as displays
     import window_management as scenario
@@ -201,7 +203,110 @@ class SuiteRunner(unittest.TestCase):
                 self.assertEqual(session["PUFFIN_PLAYER_BUILD"], str(root / "build"))
 
 
+class PhysicalMonitors(unittest.TestCase):
+    def setUp(self):
+        self.child = Mock(pid=345)
+        self.child.poll.return_value = None
+        self.monitors = [
+            {"id": 1, "x": 1920, "y": 0, "width": 2560, "height": 1440, "scale": 1, "transform": 0,
+             "refreshRate": 60.0, "activeWorkspace": {"id": 4}},
+            {"id": 0, "x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1, "transform": 0,
+             "refreshRate": 144.0, "activeWorkspace": {"id": 1}},
+        ]
+        with patch.object(hosted, "query", return_value=self.monitors):
+            self.host = hosted.Host(Path("/unused"), hosted.topology())
+        self.windows = [
+            {"pid": self.child.pid, "title": f"wlroots - {name}", "mapped": True, "address": f"0x12{m.number}",
+             "monitor": m.number, "at": list(m.position), "size": list(m.size), "fullscreen": 2}
+            for name, m in zip(hosted.NAMES, self.host.monitors)
+        ]
+
+    def test_capture_only_accepts_the_private_pair_at_its_own_geometry(self):
+        layout = self.host.layout()
+        self.assertEqual(layout, {"WL-1": (1920, 1080, 0), "WL-2": (2560, 1440, 1920)})
+        views = [{"name": name, "active": True, "scale": 1, "rect": {"width": w, "height": h, "x": x, "y": 0}}
+                 for name, (w, h, x) in layout.items()]
+        self.assertEqual(displays.capture_region(views, layout), "0,0 4480x1440")
+        with self.assertRaises(ValueError):
+            displays.capture_region(views)
+        for name in ("DP-1", "WL-3", "HEADLESS-1"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                displays.capture_region([views[0] | {"name": name}, views[1]], {name: layout["WL-1"], "WL-2": layout["WL-2"]})
+
+    def test_ambiguous_geometry_and_unsafe_workspace_selectors_are_rejected(self):
+        for change in ({"scale": 1.5}, {"transform": 1}, {"disabled": True}, {"activeWorkspace": {"id": "special"}},
+                       {"activeWorkspace": {"id": -1}}, {"activeWorkspace": {"id": 4}}):
+            pair = [self.monitors[0] | change, self.monitors[1]]
+            with self.subTest(change=change), patch.object(hosted, "query", return_value=pair), self.assertRaises(ValueError):
+                hosted.topology()
+
+    def test_occupied_workspace_and_missing_socket_fail_before_launch(self):
+        with patch.dict(hosted.os.environ, {}, clear=True), self.assertRaisesRegex(ValueError, "socket"):
+            hosted.Host.current()
+        with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX) as server:
+            display = Path(directory) / "parent"
+            server.bind(str(display))
+            occupied = [{"mapped": True, "workspace": {"id": 4}}]
+            with (
+                patch.dict(hosted.os.environ, {"WAYLAND_DISPLAY": str(display)}),
+                patch.object(hosted, "query", side_effect=[self.monitors, occupied]),
+                self.assertRaisesRegex(ValueError, "empty Hyprland workspaces"),
+            ):
+                hosted.Host.current()
+
+    def test_a_disconnected_parent_never_moves_an_unrelated_window(self):
+        foreign = self.windows[1] | {"pid": 999}
+        with (
+            patch.object(hosted, "query", return_value=[self.windows[0], foreign]),
+            patch.object(hosted.subprocess, "check_output") as call,
+        ):
+            self.assertFalse(self.host.aligned(self.child))
+            call.assert_not_called()
+
+    def test_reconnected_parent_is_identified_again_before_moving_and_fullscreen(self):
+        with (
+            patch.object(hosted, "query", return_value=self.windows),
+            patch.object(hosted.subprocess, "check_output", return_value="ok") as call,
+        ):
+            self.assertTrue(self.host.aligned(self.child))
+            call.assert_not_called()
+            new = self.windows[1]
+            new.update(address="0x5fff", monitor=0, fullscreen=0)
+            self.assertFalse(self.host.aligned(self.child))
+            command = call.call_args.args[0][2]
+            for part in ("0x5fff", "w.pid == 345", "workspace=4", "follow=false", "window=w"):
+                self.assertIn(part, command)
+            new["monitor"] = 1
+            self.assertFalse(self.host.aligned(self.child))
+            self.assertIn('fullscreen({window=w, mode="fullscreen", action="set"})', call.call_args.args[0][2])
+            new["fullscreen"] = 2
+            self.assertTrue(self.host.aligned(self.child))
+
+    def test_stale_addresses_and_an_exited_child_cannot_dispatch(self):
+        window = self.windows[0] | {"fullscreen": 0}
+        with patch.object(hosted.subprocess, "check_output") as call:
+            for bad in (window | {"address": "0x1\n"}, window | {"pid": 999}):
+                with self.assertRaises(RuntimeError):
+                    hosted.target_window(self.child, bad, self.host.monitors[0])
+            self.child.poll.return_value = 0
+            with self.assertRaises(RuntimeError):
+                hosted.target_window(self.child, window, self.host.monitors[0])
+            call.assert_not_called()
+
+
 class Isolation(unittest.TestCase):
+    def test_wsl_reports_the_native_service_requirement_before_opening_any_windows(self):
+        with (
+            patch("platform.release", return_value="6.6.87.2-microsoft-standard-WSL2"),
+            patch.object(sys, "argv", ["window_displays.py", "--build", ".", "--godot", "fake", "--out", "fake"]),
+            patch.object(displays, "private_outputs") as make_seat,
+            patch.object(sys, "stderr", new_callable=io.StringIO) as message,
+            self.assertRaises(SystemExit),
+        ):
+            displays.main()
+        make_seat.assert_not_called()
+        self.assertIn("native Linux", message.getvalue())
+
     def test_physical_sizes_only_change_the_private_output_rectangles(self):
         for first, second in [((1920, 1080), (2560, 1440)), ((2560, 1440), (1920, 1080))]:
             with self.subTest(first=first):

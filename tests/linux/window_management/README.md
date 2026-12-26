@@ -72,7 +72,7 @@ Both browser checks count the glyphs painted after injected input. The [mixed wo
 
 ## Multiple monitors and evidence
 
-On a native Linux machine, install Sway, swaymsg and wtype. The display runner starts private headless outputs with different sizes and its own keyboard. It checks the game and companion windows, negative coordinates, output removal, keyboard focus across monitors and recovery. Pass `--drm-device /dev/dri/renderD128` to use GLES2 for Sway on a suitable device. The game renders with Vulkan in either case.
+On a native Linux machine, install Sway, swaymsg and wtype. The game enables dedicated output controls only on native Linux. Use the private application suites above on WSL. The display runner starts private headless outputs with different sizes and its own keyboard. It checks the game and companion windows, negative coordinates, output removal, keyboard focus across monitors and recovery. Pass `--drm-device /dev/dri/renderD128` to use GLES2 for Sway on a suitable device. The game renders with Vulkan in either case.
 
 ```bash
 python3 tests/linux/window_displays.py "${player[@]}" --measure --out "$qa/outputs"
@@ -87,6 +87,16 @@ The first command measures one and two displays at the same game resolution. The
 The third command repeats the disconnect and recovery checks using two private outputs at the requested pixel sizes. Reverse the sizes to exercise the opposite resolution change. The default sizes are 1440 × 900 and 1280 × 800. The recordings need an even combined width and height.
 
 The last two commands move only the game across the physical outputs and back. The report includes each transfer's time to the new screen and resolution, the number of intermediate windowed frames, and the pixel the client received. Use `--require-direct-move` with `--cycle-displays` on a host that supports moving fullscreen surfaces directly. Use the default mode to test the older engine path. The video pass produces `window-management.mp4` from game viewport images. It never captures the login desktop. Keep the recording separate from timing runs because frame readback costs time.
+
+### Present both private outputs on Hyprland
+
+For a physical two-screen run, use a Hyprland session with two unrotated scale-1 monitors. Open an empty numbered workspace on each. Run the command from another session with access to this user's Wayland socket and Hyprland instance. The runner uses Hyprland's Lua dispatchers, verified on 0.57.2. Give `--drm-device` the render node for Sway on this machine.
+
+```bash
+python3 tests/linux/window_displays.py "${player[@]}" --hyprland --drm-device /dev/dri/renderD128 --out "$qa/hosted"
+```
+
+Each physical monitor presents a fullscreen Sway window at its native size. The runner checks ownership before placing these windows and tracks replacements after a disconnect. It verifies the original physical layout and workspaces when the run finishes. The game, keyboard driver, output manager and optional `--video` recorder use only the two private sockets. The power, arrangement and disconnect tests apply to the nested outputs. Leave off `--hyprland` for unattended headless runs. Use `--cycle-displays` above to test direct fullscreen transfers on the login compositor.
 
 ## Paired measurements
 

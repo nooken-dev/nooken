@@ -8,11 +8,12 @@ outputs. All desktop services use a fresh runtime directory and home.
 import argparse
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import math
 import os
 from pathlib import Path
+import platform
 import re
 import signal
 import subprocess
@@ -20,6 +21,7 @@ import tempfile
 from threading import Event
 import time
 
+import hyprland_outputs
 from window_management import backend, digest, encode_video, environment, install_viewers, run_game, timing
 
 
@@ -76,48 +78,60 @@ def wait_for(child, ready, description):
 
 
 @contextmanager
-def private_outputs(workspace, logs, *, drm_device=None, layout=OUTPUTS):
+def private_outputs(workspace, logs, *, drm_device=None, layout=OUTPUTS, host=None):
     """Only expose a socket created by our child under the fresh directory."""
     runtime = workspace / "run"
     runtime.mkdir(mode=0o700)
     config = workspace / "sway.conf"
+    placement = []
+    for name, (width, height, left) in layout.items():
+        # Nested outputs get their dimensions from the parent's fullscreen configure.
+        mode = "" if host else f"mode {width}x{height} "
+        placement.append(f"output {name} {mode}pos {left} 0 scale 1\n")
     config.write_text(
         "xwayland disable\nswaybg_command -\ndefault_border none\nfocus_follows_mouse no\n"
         'for_window [app_id="GameOS" title="^Puffin Bay workspace"] floating enable, border none, sticky enable\n'
         'no_focus [app_id="GameOS" title="^Puffin Bay workspace"]\n'
-        + "".join(f"output {name} mode {width}x{height} pos {left} 0 scale 1\n"
-                  for name, (width, height, left) in layout.items())
+        + "".join(placement)
     )
     env = {
         "PATH": os.environ["PATH"], "HOME": str(workspace), "XDG_RUNTIME_DIR": str(runtime),
-        "LANG": "C.UTF-8", "WLR_BACKENDS": "headless", "WLR_HEADLESS_OUTPUTS": str(len(layout)),
+        "LANG": "C.UTF-8",
         "WLR_RENDERER": "gles2" if drm_device else "pixman", "WLR_LIBINPUT_NO_DEVICES": "1", "XDG_SESSION_TYPE": "wayland",
     }
     if drm_device:
         env["WLR_RENDER_DRM_DEVICE"] = str(drm_device)
-    with service(["sway", "--unsupported-gpu", "-c", config], env, logs / "sway.log") as sway:
+    # Only Sway sees the parent socket. The game and recorder receive the private display.
+    if host:
+        parent = dict(env, WLR_BACKENDS="wayland", WLR_WL_OUTPUTS="2", WAYLAND_DISPLAY=str(host.display))
+    else:
+        parent = dict(env, WLR_BACKENDS="headless", WLR_HEADLESS_OUTPUTS=str(len(layout)))
+    with service(["sway", "--unsupported-gpu", "-c", config], parent, logs / "sway.log") as sway:
         socket = wait_for(sway, lambda: next(runtime.glob(f"sway-ipc.*.{sway.pid}.sock"), None), "its IPC socket")
         display = wait_for(sway, lambda: next((p for p in runtime.glob("wayland-*") if p.is_socket()), None), "Wayland")
         if not socket.is_socket():
             raise RuntimeError("Invalid private Sway socket")
-        outputs = json.loads(subprocess.check_output(
-            ["swaymsg", "-s", socket, "-r", "-t", "get_outputs"], env=env, timeout=5,
-        ))
-        geometry = {item["name"]: tuple(item["rect"][key] for key in ("width", "height", "x")) for item in outputs}
-        if geometry != layout or any(not item["active"] or item["scale"] != 1 for item in outputs):
-            raise RuntimeError(f"Unexpected private outputs {geometry}")
-        # Keep a keyboard on the test seat between inputs. Give wtype only
-        # the freshly created display, independent of the login session.
-        keyboard_env = dict(env, WAYLAND_DISPLAY=str(display))
-        with service(["wtype", "-s", "480000"], keyboard_env, logs / "keyboard.log") as keyboard:
-            def keyboard_ready():
-                seats = json.loads(subprocess.check_output(
-                    ["swaymsg", "-s", socket, "-r", "-t", "get_seats"], env=env, timeout=5,
-                ))
-                return any(item["name"] == "seat0" and item["capabilities"] & 2 for item in seats)
+        def configured():
+            outputs = json.loads(subprocess.check_output(
+                ["swaymsg", "-s", socket, "-r", "-t", "get_outputs"], env=env, timeout=5,
+            ))
+            geometry = {item["name"]: tuple(item["rect"][key] for key in ("width", "height", "x")) for item in outputs}
+            return geometry == layout and all(item["active"] and item["scale"] == 1 for item in outputs)
 
-            wait_for(keyboard, keyboard_ready, "a private Wayland keyboard")
-            yield display, socket, env
+        def keyboard_ready():
+            seats = json.loads(subprocess.check_output(
+                ["swaymsg", "-s", socket, "-r", "-t", "get_seats"], env=env, timeout=5,
+            ))
+            return any(item["name"] == "seat0" and item["capabilities"] & 2 for item in seats)
+
+        with host.present(sway, wait_for) if host else nullcontext():
+            wait_for(sway, configured, "the requested private display geometry")
+            keyboard_env = dict(env, WAYLAND_DISPLAY=str(display))
+            with service(["wtype", "-s", "480000"], keyboard_env, logs / "keyboard.log") as keyboard:
+                wait_for(keyboard, keyboard_ready, "a private Wayland keyboard")
+                yield display, socket, env
+    if host and hyprland_outputs.topology() != host.monitors:
+        raise RuntimeError("The physical monitor layout or active workspaces changed during the test")
 
 
 def pacing(transcript):
@@ -136,8 +150,10 @@ def pacing(transcript):
 
 def capture_region(outputs, layout=OUTPUTS):
     """Only record the two disposable scale-one outputs the game just arranged."""
-    expected = set(OUTPUTS)
-    if len(outputs) != len(expected) or set(layout) != expected or {item["name"] for item in outputs} != expected:
+    expected = set(layout)
+    if expected not in (set(OUTPUTS), set(hyprland_outputs.NAMES)):
+        raise ValueError("Unexpected output names for a private recording")
+    if len(outputs) != len(expected) or {item["name"] for item in outputs} != expected:
         raise ValueError("Unexpected outputs on the private recording seat")
     for item in outputs:
         width, height, _ = layout[item["name"]]
@@ -233,13 +249,26 @@ def main():
     parser.add_argument("--godot", required=True, type=Path, help="Godot 4.8 built with the companion and keyboard focus patches")
     parser.add_argument("--out", required=True, type=Path, help="New results directory")
     parser.add_argument("--drm-device", type=Path, help="Use this GLES2 render node for Sway instead of the default Pixman renderer")
-    parser.add_argument("--sizes", nargs=2, type=output_size, metavar=("FIRST", "SECOND"),
-                        help="Two private output sizes in pixels, for example 1920x1080 2560x1440")
+    output_mode = parser.add_mutually_exclusive_group()
+    output_mode.add_argument("--sizes", nargs=2, type=output_size, metavar=("FIRST", "SECOND"),
+                             help="Two private output sizes in pixels, for example 1920x1080 2560x1440")
+    output_mode.add_argument("--hyprland", action="store_true",
+                             help="Show the private outputs fullscreen on two empty Hyprland workspaces")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--measure", action="store_true", help="Report one- and two-output draw cadence")
     mode.add_argument("--video", action="store_true", help="Use grim and FFmpeg to record both private outputs during a transfer")
     options = parser.parse_args()
-    layout = output_pair(*options.sizes) if options.sizes else OUTPUTS
+    if "microsoft" in platform.release().lower():
+        parser.error("Dedicated display controls require native Linux. Use window_management_suites.py --private on WSL.")
+    host = None
+    if options.hyprland:
+        try:
+            host = hyprland_outputs.Host.current()
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            parser.error(str(error))
+        layout = host.layout()
+    else:
+        layout = output_pair(*options.sizes) if options.sizes else OUTPUTS
     if options.video and any(length % 2 for length in output_span(layout)):
         parser.error("The combined video width and height must both be even for H.264")
     godot = options.godot.resolve(strict=True)
@@ -255,7 +284,8 @@ def main():
     }
     with tempfile.TemporaryDirectory(prefix="landside-outputs-", dir="/tmp") as folder:
         workspace = Path(folder)
-        with private_outputs(workspace, options.out, drm_device=options.drm_device, layout=layout) as (display, socket, session):
+        outputs = private_outputs(workspace, options.out, drm_device=options.drm_device, layout=layout, host=host)
+        with outputs as (display, socket, session):
             # This session belongs to the private compositor. A remote shell's
             # desktop variables, bus and credentials must never reach the game.
             env = environment(workspace, compositor, godot, "normal", display=display, session=session)
@@ -270,6 +300,9 @@ def main():
                     "--audio-driver", "Dummy", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
                     "--script", SCRIPT, "--", "--gallery", "--check-seat",
                 ]
+                if host:
+                    command.append("--nested-outputs")
+                    report["hyprland"] = [{"size": m.size, "refresh": m.refresh} for m in host.monitors]
                 if options.measure:
                     command.append("--measure-displays")
                 if options.video:

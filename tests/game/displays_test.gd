@@ -1,14 +1,23 @@
 extends "res://qa/ui_test.gd"
-## Run against a private Sway instance with exactly two headless outputs.
+## Run against two private Sway outputs, either headless or hosted in Wayland windows.
 var recording := "--record-outputs" in OS.get_cmdline_user_args()
 
 
 func exercise() -> void:
-    var expected := ["HEADLESS-1", "HEADLESS-2"]
+    var runtime := OS.get_environment("PUFFIN_WORKSPACE_QA").path_join("run")
+    if OS.get_environment("PUFFIN_DISPLAYS_QA") != "1" or not runtime.is_absolute_path() \
+            or OS.get_environment("SWAYSOCK").get_base_dir() != runtime \
+            or OS.get_environment("WAYLAND_DISPLAY").get_base_dir() != runtime \
+            or OS.get_environment("XDG_RUNTIME_DIR") != runtime:
+        check(false, "Display QA requires private Sway and Wayland sockets")
+        quit(1)
+        return
+    var nested := "--nested-outputs" in OS.get_cmdline_user_args()
+    var expected := ["WL-1", "WL-2"] if nested else ["HEADLESS-1", "HEADLESS-2"]
     var outputs: Variant = _sway(["-t", "get_outputs"])
-    if not outputs is Array or outputs.map(func(output): return output.name).any(func(id): return id not in expected) \
-            or outputs.size() != expected.size() or OS.get_environment("PUFFIN_DISPLAYS_QA") != "1":
-        check(false, "Display QA needs a private two-output headless Sway session")
+    if not outputs is Array or outputs.size() != expected.size() \
+            or not expected.all(func(id): return outputs.any(func(output): return output.name == id)):
+        check(false, "Display QA needs a private two-output Sway session")
         quit(1)
         return
 
@@ -204,6 +213,24 @@ func _drag_app(host: Window, start: Vector2, finish: Vector2, resize := false) -
     check(not host.apps._grab, "Releasing Super before the mouse leaves no grab behind")
 
 
+# Read the compositor independently of the game. Reconnecting a nested display
+# can change its size and leave a gap between the two physical rectangles.
+func _home_pointer(host: Window, connector: String) -> Vector2:
+    var outputs: Variant = _sway(["-t", "get_outputs"])
+    if not outputs is Array or outputs.size() != 2: return Vector2.INF
+    var source := Rect2()
+    var destination := Rect2()
+    for output: Dictionary in outputs:
+        if not output.active: return Vector2.INF
+        var rect: Dictionary = output.rect
+        var area := Rect2(rect.x, rect.y, rect.width, rect.height)
+        if output.name == connector: source = area
+        else: destination = area
+    if not source.has_area() or not destination.has_area(): return Vector2.INF
+    var viewport := host.get_visible_rect()
+    return viewport.position + (destination.get_center() - source.position) * viewport.size / source.size
+
+
 func _snap_app(host: Window, view: Control, left: bool) -> bool:
     var room: Rect2 = host.apps.room()
     var start: Vector2 = view.viewport_bounds().get_center()
@@ -358,7 +385,10 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
     await _show_frame()
     await _check_companion_dock(host, slot, view)
     if gallery:
-        var home := Vector2(host.get_visible_rect().end.x + 450., 390.)
+        var home := _home_pointer(host, output)
+        if not home.is_finite() or host.get_visible_rect().has_point(home):
+            check(false, "The game display has a reachable drop target outside the companion")
+            return
         await _drag_app(host, view.viewport_bounds().get_center(), home)
     else:
         check(game.companions.bring_home(slot, true, Vector2(180, 165)), "Return the window to the island")
