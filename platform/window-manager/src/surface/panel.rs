@@ -115,7 +115,7 @@ impl Quad {
                 result.push(vertex.lerp(successor, fraction), CORNERS[index].lerp(CORNERS[next], fraction));
             }
         }
-        (result.len >= 3).then_some(result)
+        (result.vertex_count >= 3).then_some(result)
     }
 }
 
@@ -128,15 +128,15 @@ struct Polygon {
     /// Texture coordinates before interpolation by the GPU.
     uvs: [Vector2; 8],
     /// Length of both initialized prefixes.
-    len: usize,
+    vertex_count: usize,
 }
 
 impl Polygon {
     /// Record a visible vertex and the matching position in the captured texture.
     fn push(&mut self, point: Vector3, texture_coordinates: Vector2) {
-        self.positions[self.len] = Vector2::new(point.x, point.y) / point.z;
-        self.uvs[self.len] = texture_coordinates;
-        self.len += 1;
+        self.positions[self.vertex_count] = Vector2::new(point.x, point.y) / point.z;
+        self.uvs[self.vertex_count] = texture_coordinates;
+        self.vertex_count += 1;
     }
 }
 

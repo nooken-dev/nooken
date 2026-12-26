@@ -42,7 +42,7 @@ Smithay's [Anvil](https://github.com/Smithay/smithay/tree/907cdaa774f9d7d62a2767
 
 ## Verification
 
-Run these from this directory with Rust 1.94 or newer.
+From the repository root, run `cargo run --locked --manifest-path scripts/rust-checks/Cargo.toml -- --check` for [bclippy](../../scripts/rust-checks/Cargo.toml) naming diagnostics and bridge formatting. Run the following checks from this directory with Rust 1.94 or newer.
 
 ```sh
 cargo fmt --all -- --check

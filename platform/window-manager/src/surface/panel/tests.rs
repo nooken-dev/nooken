@@ -84,8 +84,8 @@ fn clip_title_bar_before_perspective_divide_and_maintain_contiguous_uvs() {
         Vector3::new(0.0, 240.0, 0.5),
     ]);
     let polygon = quad.polygon().unwrap();
-    assert_eq!(polygon.len, 5);
-    for (index, texture_coordinates) in polygon.uvs[..polygon.len].iter().enumerate() {
+    assert_eq!(polygon.vertex_count, 5);
+    for (index, texture_coordinates) in polygon.uvs[..polygon.vertex_count].iter().enumerate() {
         assert!(
             texture_coordinates.x >= 0.0 && texture_coordinates.y >= 0.0 && texture_coordinates.x <= 1.0 && texture_coordinates.y <= 1.0
         );

@@ -165,7 +165,7 @@ fn a_stalled_source_is_replaced_without_waiting_and_a_background_client_cannot_r
     let previous = session.generation();
     assert_ne!(previous, 0);
     second.select(&["text/plain"]);
-    let _live = second.writer("text/plain");
+    let current_writer = second.writer("text/plain");
     peer_closed(&stalled);
     assert_eq!(io::write(&stalled, b"stale"), Err(Errno::PIPE));
     let current = session.generation();
@@ -178,6 +178,7 @@ fn a_stalled_source_is_replaced_without_waiting_and_a_background_client_cannot_r
     assert!(!first.peer.authorize(&first.client.id(), None, SERIAL_COUNTER.next_serial(), false));
     assert_eq!(session.generation(), current);
     assert_eq!(session.copied(), 0);
+    drop(current_writer);
 }
 
 #[test]
@@ -194,7 +195,8 @@ fn a_shortcut_can_complete_after_focus_moves_but_cannot_be_replayed() {
             .peer
             .authorize(&neighbor.client.id(), Some(&neighbor.source()), serial, false)
     );
-    let (server, _socket) = UnixStream::pair().unwrap();
+    let (server, unrelated_socket) = UnixStream::pair().unwrap();
+    let _ = &unrelated_socket;
     let unrelated = guest.display.handle().insert_client(server, Arc::new(())).unwrap();
     assert!(!guest.peer.authorize(&unrelated.id(), Some(&guest.source()), serial, false));
     let source = guest.source();

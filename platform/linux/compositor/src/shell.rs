@@ -226,7 +226,7 @@ impl CompositorHandler for Shell {
 }
 
 impl BufferHandler for Shell {
-    fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {}
+    fn buffer_destroyed(&mut self, _: &WlBuffer) {}
 }
 
 impl ShmHandler for Shell {

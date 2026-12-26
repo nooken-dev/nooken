@@ -5,7 +5,8 @@ use smithay::backend::egl::{EGLDisplay, native::EGLSurfacelessDisplay};
 
 #[test]
 fn readback_preserves_channels_corners_and_loaned_slots() {
-    let _host = Binding::save().unwrap();
+    let host_binding = Binding::save().unwrap();
+    let _ = &host_binding;
     // SAFETY: The test process owns this display until all images and the renderer drop.
     let display = unsafe { EGLDisplay::new(EGLSurfacelessDisplay) }.unwrap();
     let mut renderer = crate::gpu::renderer_for(&display).unwrap();

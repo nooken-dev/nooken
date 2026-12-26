@@ -150,15 +150,17 @@ impl Graphics {
 impl Drop for Graphics {
     fn drop(&mut self) {
         if self.renderer.is_some() {
-            let _host = Binding::save().ok();
+            let host_binding = Binding::save().ok();
             drop(self.renderer.take());
+            drop(host_binding);
         }
     }
 }
 
 /// Probe a particular device before exposing its supported formats to untrusted clients.
 fn open(path: &Path, buffers: &mut DmabufState, display: &DisplayHandle) -> io::Result<GlesRenderer> {
-    let _host = Binding::save()?;
+    let host_binding = Binding::save()?;
+    let _ = &host_binding;
     let node = OpenOptions::new().read(true).write(true).open(path)?;
     let device = node.metadata()?.rdev();
     let native = GbmDevice::new(node)?;
@@ -181,12 +183,13 @@ impl DmabufHandler for Shell {
         &mut self.graphics.buffers
     }
 
-    fn dmabuf_imported(&mut self, _global: &DmabufGlobal, buffer: Dmabuf, notifier: ImportNotifier) {
+    fn dmabuf_imported(&mut self, _: &DmabufGlobal, buffer: Dmabuf, notifier: ImportNotifier) {
         if let Some(renderer) = &mut self.graphics.renderer
-            && let Ok(_host) = Binding::save()
+            && let Ok(host_binding) = Binding::save()
             && renderer.import_dmabuf(&buffer, None).is_ok()
         {
             let _ = notifier.successful::<Self>();
+            drop(host_binding);
         } else {
             notifier.failed();
         }

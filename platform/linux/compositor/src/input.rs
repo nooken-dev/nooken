@@ -60,7 +60,7 @@ impl SeatHandler for Shell {
         &mut self.seats
     }
 
-    fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
+    fn cursor_image(&mut self, _: &Seat<Self>, image: CursorImageStatus) {
         self.input.images.set_cursor(image);
     }
 

@@ -283,7 +283,8 @@ fn accelerated_bitmap(
             gles::{GlesRenderbuffer, GlesRenderer},
         },
     };
-    let _host = crate::gpu::Binding::save().ok()?;
+    let host_binding = crate::gpu::Binding::save().ok()?;
+    let _ = &host_binding;
     let elements: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
         render_elements_from_surface_tree(renderer, surface, (0, 0), 1.0, 1.0, Kind::Cursor);
     if elements.is_empty() {

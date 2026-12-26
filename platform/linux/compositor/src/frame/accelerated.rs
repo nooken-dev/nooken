@@ -208,7 +208,8 @@ impl Frames {
             }
             return Ok(false);
         }
-        let _host = Binding::save()?;
+        let host_binding = Binding::save()?;
+        let _ = &host_binding;
         let Some(transfer) = canvas.pending.take() else { return Ok(true) };
         let bytes = renderer.map_texture(&transfer.mapping).map_err(driver_error)?;
         let slot = self
@@ -265,7 +266,8 @@ impl Frames {
 
     /// Preserve the host's current GL state, including on import or allocation failures.
     pub(crate) fn paint_accelerated(&mut self, renderer: &mut GlesRenderer, dimensions: Dimensions, layers: &[Layer]) -> io::Result<()> {
-        let _host = Binding::save()?;
+        let host_binding = Binding::save()?;
+        let _ = &host_binding;
         let elements = elements_for(renderer, layers);
         if elements.is_empty() {
             return Ok(());

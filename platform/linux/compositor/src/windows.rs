@@ -124,7 +124,7 @@ pub(super) struct View {
     /// Borrowed strings must survive independent title and application ID reads.
     title: CString,
     /// Most recent application identity reported to the host.
-    app_id: CString,
+    application_identifier: CString,
 }
 
 impl View {
@@ -148,7 +148,7 @@ impl View {
             progress: Progress::Starting,
             revision: 0,
             title: CString::default(),
-            app_id: CString::default(),
+            application_identifier: CString::default(),
         }
     }
 

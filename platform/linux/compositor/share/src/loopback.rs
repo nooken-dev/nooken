@@ -182,7 +182,7 @@ fn consume(socket: OwnedFd, node: u32, mut input: UnixStream) -> Vec<Sample> {
     let abort = main_loop.clone();
     let metadata = consumer_header();
     let rejected = main_loop.clone();
-    let _listener = stream
+    let listener = stream
         .add_local_listener::<()>()
         .state_changed(move |_, (), _, next| {
             if let StreamState::Error(message) = next {
@@ -190,8 +190,8 @@ fn consume(socket: OwnedFd, node: u32, mut input: UnixStream) -> Vec<Sample> {
                 abort.quit();
             }
         })
-        .param_changed(move |stream, (), parameter_id, parameter| {
-            if parameter_id == ParamType::Format.as_raw()
+        .param_changed(move |stream, (), parameter_type, parameter| {
+            if parameter_type == ParamType::Format.as_raw()
                 && parameter.is_some()
                 && let Some(header) = Pod::from_bytes(&metadata)
                 && stream.update_params(&mut [header]).is_err()
@@ -223,7 +223,9 @@ fn consume(socket: OwnedFd, node: u32, mut input: UnixStream) -> Vec<Sample> {
         .unwrap();
     main_loop.run();
     stream.disconnect().unwrap();
-    samples.take().into_iter().collect::<Result<_, _>>().unwrap()
+    let frames = samples.take().into_iter().collect::<Result<_, _>>().unwrap();
+    drop((timer, listener));
+    frames
 }
 
 #[test]
@@ -267,20 +269,21 @@ fn start_producer(root: &Path) -> (Process, UnixStream, u32) {
 #[test]
 fn termination_and_partial_input_closure_both_release_a_pending_grant() {
     let root = tempfile::Builder::new().prefix("puffin-cast-").tempdir_in("/tmp").unwrap();
-    let (_daemon, _socket) = start_server(root.path());
-    let (stopped, _input, _) = start_producer(root.path());
+    let (daemon, socket) = start_server(root.path());
+    let (stopped, pending_input, _) = start_producer(root.path());
     kill_process(Pid::from_child(&stopped.0), Signal::TERM).unwrap();
     stopped.assert_success();
     let (closed, mut input, _) = start_producer(root.path());
     input.write_all(&[1; 11]).unwrap();
     drop(input);
     closed.assert_success();
+    drop((pending_input, socket, daemon));
 }
 
 #[test]
 fn two_complete_images_cross_the_private_remote_and_releasing_the_input_ends_the_grant() {
     let root = tempfile::Builder::new().prefix("puffin-cast-").tempdir_in("/tmp").unwrap();
-    let (_daemon, socket) = start_server(root.path());
+    let (daemon, socket) = start_server(root.path());
     let (producer, mut input, node) = start_producer(root.path());
     fs::remove_file(root.path().join("pipewire-0")).unwrap();
     input.write_all(&[0x43; 11]).unwrap();
@@ -294,4 +297,5 @@ fn two_complete_images_cross_the_private_remote_and_releasing_the_input_ends_the
 
     // Keep stdin open. Only the consumer port disappearing should stop the producer.
     producer.assert_success();
+    drop((input, daemon));
 }

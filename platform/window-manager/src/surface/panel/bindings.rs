@@ -104,8 +104,8 @@ impl LandsideWindowPanel {
             "depth" => Vector4::new(left.z, right.z, bottom_right.z, bottom_left.z),
             "client" => Vector4::new(start.x, start.y, end.x, end.y),
             "opacity" => opacity * opacity * (3.0 - 2.0 * opacity),
-            "points" => &PackedVector2Array::from(&polygon.positions[..polygon.len]),
-            "uvs" => &PackedVector2Array::from(&polygon.uvs[..polygon.len]),
+            "points" => &PackedVector2Array::from(&polygon.positions[..polygon.vertex_count]),
+            "uvs" => &PackedVector2Array::from(&polygon.uvs[..polygon.vertex_count]),
         }
     }
 }

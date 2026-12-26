@@ -141,13 +141,15 @@ struct Node {
     #[serde(rename = "type")]
     kind: Kind,
     /// Container number used in commands.
-    id: Option<u64>,
+    #[serde(rename = "id")]
+    identifier: Option<u64>,
     /// An application window has a client process.
     pid: Option<i64>,
     /// Title or placement name.
     name: Option<String>,
     /// Native Wayland identifier.
-    app_id: Option<String>,
+    #[serde(rename = "app_id")]
+    application_identifier: Option<String>,
     /// Fallback for applications with no Wayland identifier.
     window_properties: Option<Properties>,
     /// Only client windows need a rectangle.
@@ -215,7 +217,7 @@ impl Node {
     fn window<'tree>(&'tree self, output: &'tree str, workspace: &'tree str) -> Option<Window<'tree>> {
         self.pid.filter(|number| *number != 0)?;
         let application = self
-            .app_id
+            .application_identifier
             .as_deref()
             .filter(|name| !name.is_empty())
             .or_else(|| self.window_properties.as_ref()?.class.as_deref().filter(|name| !name.is_empty()))?;
@@ -226,7 +228,7 @@ impl Node {
             _ => Owner::External,
         };
         Some(Window {
-            identifier: self.id?,
+            identifier: self.identifier?,
             owner,
             output,
             workspace,

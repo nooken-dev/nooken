@@ -59,23 +59,37 @@ impl Control {
     }
 }
 
-/// An owned subscription. Its callbacks and link are dropped before their registry.
-struct Consumer {
-    /// Dropping this listener also drops its one retained link proxy.
-    _listener: Listener,
-    /// The registry must outlive its listener.
-    _registry: RegistryRc,
+/// Tuple fields drop in order, unregistering the listener and its link before the registry.
+type Consumer = (Listener, RegistryRc);
+
+/// Resources accessed by the local stream callbacks.
+struct Session {
+    /// Context for the shared-memory negotiation.
+    dimensions: Dimensions,
+    /// Connection used to create the one consumer link.
+    core: CoreRc,
+    /// Registered once when `PipeWire` first assigns a valid node ID.
+    consumer: Option<Consumer>,
+    /// Process lifecycle and graph state shared with the input source.
+    control: Rc<Control>,
+    /// Incomplete frames are never read by the process callback.
+    frames: Rc<RefCell<Frames>>,
+    /// Kept alive separately until the stream and its native callbacks have been destroyed.
+    outputs: Rc<RefCell<Outputs>>,
 }
 
-impl Consumer {
+impl Session {
     /// There is no desktop session manager on the private server. Link the first browser input directly.
-    fn watch(core: &CoreRc, node: u32, control: &Rc<Control>) -> Result<Self, Error> {
-        let registry = core.get_registry_rc()?;
-        let core = core.clone();
+    ///
+    /// # Errors
+    /// Returns the connection error if the private registry cannot be opened.
+    fn watch_consumer(&self, node: u32) -> Result<Consumer, Error> {
+        let registry = self.core.get_registry_rc()?;
+        let core = self.core.clone();
         let link = Rc::new(OnceCell::<(u32, Link)>::new());
         let active = link.clone();
-        let lost = control.clone();
-        let failure = control.clone();
+        let lost = self.control.clone();
+        let failure = self.control.clone();
         let listener = registry
             .add_listener_local()
             .global(move |global| {
@@ -106,30 +120,9 @@ impl Consumer {
                 }
             })
             .register();
-        Ok(Self {
-            _listener: listener,
-            _registry: registry,
-        })
+        Ok((listener, registry))
     }
-}
 
-/// Resources accessed by the local stream callbacks.
-struct Session {
-    /// Context for the shared-memory negotiation.
-    dimensions: Dimensions,
-    /// Connection used to create the one consumer link.
-    core: CoreRc,
-    /// Registered once when `PipeWire` first assigns a valid node ID.
-    consumer: Option<Consumer>,
-    /// Process lifecycle and graph state shared with the input source.
-    control: Rc<Control>,
-    /// Incomplete frames are never read by the process callback.
-    frames: Rc<RefCell<Frames>>,
-    /// Kept alive separately until the stream and its native callbacks have been destroyed.
-    outputs: Rc<RefCell<Outputs>>,
-}
-
-impl Session {
     /// Advertise the node only after installing the one-consumer watch.
     fn transition(&mut self, stream: &Stream, state: StreamState) -> Result<(), Error> {
         match state {
@@ -145,7 +138,7 @@ impl Session {
                     if node == 0 || node == u32::MAX {
                         return Err(Error::Stream("Invalid PipeWire node".into()));
                     }
-                    self.consumer = Some(Consumer::watch(&self.core, node, &self.control)?);
+                    self.consumer = Some(self.watch_consumer(node)?);
                     let mut output = io::stdout().lock();
                     writeln!(output, "{node}")?;
                     output.flush()?;
@@ -170,8 +163,8 @@ impl Session {
                     session.control.fail(error);
                 }
             })
-            .param_changed(|stream, session, parameter_id, parameter| {
-                if parameter_id == ParamType::Format.as_raw()
+            .param_changed(|stream, session, parameter_type, parameter| {
+                if parameter_type == ParamType::Format.as_raw()
                     && parameter.is_some()
                     && let Err(error) = format::negotiate(stream, session.dimensions)
                 {
@@ -207,8 +200,18 @@ pub(super) fn run(dimensions: Dimensions, remote: &Path) -> Result<(), Error> {
     // Install the main loop's signal mask before the context starts worker threads.
     // Otherwise SIGTERM can hit an unblocked worker and bypass stream cleanup.
     let stop = main_loop.clone();
-    let _signal = main_loop.loop_().add_signal_local(Signal::TERM, move || stop.quit());
-    let context = ContextRc::new(&main_loop, None)?;
+    let termination = main_loop.loop_().add_signal_local(Signal::TERM, move || stop.quit());
+    let result = publish(dimensions, socket, &main_loop);
+    drop(termination);
+    result
+}
+
+/// Publish on the private socket and tear down the context while the termination handler is active.
+///
+/// # Errors
+/// Returns setup, I/O and callback failures for the portal to report.
+fn publish(dimensions: Dimensions, socket: UnixStream, main_loop: &MainLoopRc) -> Result<(), Error> {
+    let context = ContextRc::new(main_loop, None)?;
     let core = context.connect_fd_rc(socket.into(), None)?;
     let control = Rc::new(Control {
         main_loop: main_loop.clone(),
@@ -234,7 +237,7 @@ pub(super) fn run(dimensions: Dimensions, remote: &Path) -> Result<(), Error> {
         frames: frames.clone(),
         outputs: outputs.clone(),
     };
-    let _listener = session.listen(&stream)?;
+    let listener = session.listen(&stream)?;
     let deadline = control.clone();
     let timer = main_loop.loop_().add_timer(move |_| {
         if deadline.playback.get() == Playback::Waiting {
@@ -249,7 +252,7 @@ pub(super) fn run(dimensions: Dimensions, remote: &Path) -> Result<(), Error> {
     fcntl_setfl(&input, fcntl_getfl(&input)? | OFlags::NONBLOCK)?;
     let source = stream.clone();
     let reader = control.clone();
-    let _input = main_loop
+    let input_watch = main_loop
         .loop_()
         .add_io(input, IoFlags::IN | IoFlags::ERR | IoFlags::HUP, move |input| {
             let progress = frames.borrow_mut().receive(input);
@@ -267,5 +270,7 @@ pub(super) fn run(dimensions: Dimensions, remote: &Path) -> Result<(), Error> {
     format::connect(&stream, dimensions)?;
     main_loop.run();
     let _ = stream.disconnect();
-    control.failure.take().map_or(Ok(()), Err)
+    let result = control.failure.take().map_or(Ok(()), Err);
+    drop((input_watch, timer, listener));
+    result
 }

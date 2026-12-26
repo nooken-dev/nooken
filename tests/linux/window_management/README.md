@@ -7,6 +7,8 @@ Start in the repository root. The [Rust crate](../../../platform/window-manager/
 Use the [Linux build prerequisites](../../../docs/Linux.md#build-on-linux), Rust 1.94, GTK 3 with PyGObject for `/usr/bin/python3`, Xwayland, wayland-utils and dbus-run-session. The first compositor build downloads and verifies the pinned dependencies.
 
 ```bash
+cargo run --locked --manifest-path scripts/rust-checks/Cargo.toml -- --check
+cargo test --locked --manifest-path scripts/rust-checks/Cargo.toml
 cargo test --manifest-path platform/window-manager/Cargo.toml --locked
 cargo test --manifest-path platform/linux/desktop/outputs/Cargo.toml --locked
 dbus-run-session -- make -C platform/linux/compositor check WINDOW_TEST_ARGS=--x11 CLIPBOARD_TEST_ARGS=--x11
@@ -15,7 +17,7 @@ dbus-run-session -- /usr/bin/python3 tests/linux/compositor/test_xwayland.py
 python3 -m unittest tests.linux.test_window_benchmark
 ```
 
-The [CI workflow](../../../.github/workflows/window-management.yml) also checks formatting, Clippy, the software-only configuration and the screen sharing helper.
+The [CI workflow](../../../.github/workflows/window-management.yml) runs the pinned [bclippy](../../../scripts/rust-checks/Cargo.toml) name check for all four window management crates and verifies the bridges' combined rustfmt and bclippy padding. It also runs rustfmt and Clippy on the window management crates, tests the software-only configuration and exercises the screen sharing helper.
 
 ## Rendered game
 

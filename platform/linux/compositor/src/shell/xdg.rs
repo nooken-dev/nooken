@@ -139,7 +139,7 @@ impl XdgDecorationHandler for Shell {
         server_frame(&toplevel);
     }
 
-    fn request_mode(&mut self, toplevel: ToplevelSurface, _mode: Mode) {
+    fn request_mode(&mut self, toplevel: ToplevelSurface, _: Mode) {
         server_frame(&toplevel);
     }
 
@@ -250,7 +250,7 @@ impl XdgShellHandler for Shell {
         acknowledge(&surface);
     }
 
-    fn fullscreen_request(&mut self, surface: ToplevelSurface, _output: Option<WlOutput>) {
+    fn fullscreen_request(&mut self, surface: ToplevelSurface, _: Option<WlOutput>) {
         surface.with_pending_state(|pending| pending.states.set(State::Fullscreen));
         acknowledge(&surface);
     }

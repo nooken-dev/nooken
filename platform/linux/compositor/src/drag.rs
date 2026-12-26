@@ -209,11 +209,11 @@ impl Shell {
 }
 
 impl DndGrabHandler for Shell {
-    fn dropped(&mut self, _target: Option<DndTarget<'_, Self>>, _validated: bool, _seat: Seat<Self>, _location: Point<f64, Logical>) {
+    fn dropped(&mut self, _: Option<DndTarget<'_, Self>>, _: bool, _: Seat<Self>, _: Point<f64, Logical>) {
         self.end_drag();
     }
 
-    fn cancelled(&mut self, _seat: Seat<Self>, _location: Point<f64, Logical>) {
+    fn cancelled(&mut self, _: Seat<Self>, _: Point<f64, Logical>) {
         self.end_drag();
     }
 }

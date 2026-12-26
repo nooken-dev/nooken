@@ -140,7 +140,7 @@ impl XWaylandShellHandler for Shell {
         &mut self.legacy.protocol
     }
 
-    fn surface_associated(&mut self, _manager: XwmId, surface: WlSurface, window: X11Surface) {
+    fn surface_associated(&mut self, _: XwmId, surface: WlSurface, window: X11Surface) {
         self.remove_legacy(&window);
         self.views.register(
             surface.clone(),
@@ -152,7 +152,7 @@ impl XWaylandShellHandler for Shell {
 }
 
 impl XwmHandler for Shell {
-    fn xwm_state(&mut self, _identifier: XwmId) -> &mut X11Wm {
+    fn xwm_state(&mut self, _: XwmId) -> &mut X11Wm {
         // Smithay calls this only from a registered X11Wm event source or its
         // associated client. Startup installs the manager before either source
         // can dispatch, and we retain it even after an abnormal disconnect.
@@ -162,15 +162,15 @@ impl XwmHandler for Shell {
         &mut state.manager
     }
 
-    fn new_window(&mut self, _manager: XwmId, _window: X11Surface) {
+    fn new_window(&mut self, _: XwmId, _: X11Surface) {
         // A newly created window can remain unmapped for its entire lifetime.
     }
 
-    fn new_override_redirect_window(&mut self, _manager: XwmId, _window: X11Surface) {
+    fn new_override_redirect_window(&mut self, _: XwmId, _: X11Surface) {
         // Menus are placed when their Wayland tree is associated.
     }
 
-    fn map_window_request(&mut self, _manager: XwmId, window: X11Surface) {
+    fn map_window_request(&mut self, _: XwmId, window: X11Surface) {
         if let Err(error) = window.set_mapped(true) {
             eprintln!("Unable to map X11 window: {error}");
             return;
@@ -188,13 +188,13 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn mapped_override_redirect_window(&mut self, _manager: XwmId, window: X11Surface) {
+    fn mapped_override_redirect_window(&mut self, _: XwmId, window: X11Surface) {
         if let Some(surface) = window.wl_surface() {
             self.commit_window(&surface);
         }
     }
 
-    fn unmapped_window(&mut self, _manager: XwmId, window: X11Surface) {
+    fn unmapped_window(&mut self, _: XwmId, window: X11Surface) {
         self.remove_legacy(&window);
         if !window.is_override_redirect()
             && let Err(error) = window.set_mapped(false)
@@ -203,19 +203,19 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn destroyed_window(&mut self, _manager: XwmId, window: X11Surface) {
+    fn destroyed_window(&mut self, _: XwmId, window: X11Surface) {
         self.remove_legacy(&window);
     }
 
     fn configure_request(
         &mut self,
-        _manager: XwmId,
+        _: XwmId,
         window: X11Surface,
-        _left: Option<i32>,
-        _top: Option<i32>,
+        _: Option<i32>,
+        _: Option<i32>,
         width: Option<u32>,
         height: Option<u32>,
-        _reorder: Option<Reorder>,
+        _: Option<Reorder>,
     ) {
         let current = window.last_configure().size;
         let width = width.and_then(|value| i32::try_from(value).ok()).unwrap_or(current.w);
@@ -229,7 +229,7 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn configure_notify(&mut self, _manager: XwmId, window: X11Surface, _geometry: Rectangle<i32, Logical>, _above: Option<u32>) {
+    fn configure_notify(&mut self, _: XwmId, window: X11Surface, _: Rectangle<i32, Logical>, _: Option<u32>) {
         if window.is_override_redirect()
             && let Some(surface) = window.wl_surface()
         {
@@ -237,7 +237,7 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn property_notify(&mut self, _manager: XwmId, window: X11Surface, property: WmWindowProperty) {
+    fn property_notify(&mut self, _: XwmId, window: X11Surface, property: WmWindowProperty) {
         if matches!(property, WmWindowProperty::NormalHints)
             && let Some(view) = self.x11_owner(&window).and_then(|identifier| self.views.get(identifier))
             && view.main().and_then(Window::x11_surface) == Some(&window)
@@ -246,14 +246,14 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn resize_request(&mut self, _manager: XwmId, window: X11Surface, _button: u32, _edges: ResizeEdge) {
+    fn resize_request(&mut self, _: XwmId, window: X11Surface, _: u32, _: ResizeEdge) {
         // Host resize grips own geometry. Acknowledge the current client size.
         if let Err(error) = window.configure(None) {
             eprintln!("X11 resize acknowledgment failed: {error}");
         }
     }
 
-    fn move_request(&mut self, _manager: XwmId, window: X11Surface, button: u32) {
+    fn move_request(&mut self, _: XwmId, window: X11Surface, button: u32) {
         if button == 1
             && self.input.exclusive_left()
             && let Some(identifier) = self.x11_owner(&window).filter(|identifier| Some(*identifier) == self.views.active)
@@ -264,7 +264,7 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn minimize_request(&mut self, _manager: XwmId, window: X11Surface) {
+    fn minimize_request(&mut self, _: XwmId, window: X11Surface) {
         if let Some(identifier) = self.x11_owner(&window)
             && let Some(view) = self.views.get_mut(identifier)
         {
@@ -275,41 +275,41 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn fullscreen_request(&mut self, _manager: XwmId, window: X11Surface) {
+    fn fullscreen_request(&mut self, _: XwmId, window: X11Surface) {
         if let Err(error) = window.set_fullscreen(true) {
             eprintln!("X11 fullscreen request failed: {error}");
         }
     }
 
-    fn unfullscreen_request(&mut self, _manager: XwmId, window: X11Surface) {
+    fn unfullscreen_request(&mut self, _: XwmId, window: X11Surface) {
         if let Err(error) = window.set_fullscreen(false) {
             eprintln!("X11 fullscreen exit failed: {error}");
         }
     }
 
-    fn modal_request(&mut self, _manager: XwmId, window: X11Surface) {
+    fn modal_request(&mut self, _: XwmId, window: X11Surface) {
         if let Err(error) = window.set_modal(true) {
             eprintln!("X11 modal request failed: {error}");
         }
     }
 
-    fn unmodal_request(&mut self, _manager: XwmId, window: X11Surface) {
+    fn unmodal_request(&mut self, _: XwmId, window: X11Surface) {
         if let Err(error) = window.set_modal(false) {
             eprintln!("X11 modal exit failed: {error}");
         }
     }
 
-    fn allow_selection_access(&mut self, _manager: XwmId, selection: SelectionTarget) -> bool {
+    fn allow_selection_access(&mut self, _: XwmId, selection: SelectionTarget) -> bool {
         selection == SelectionTarget::Clipboard && self.x11_focused() && self.clipboard.x11_access()
     }
 
-    fn send_selection(&mut self, _manager: XwmId, selection: SelectionTarget, mime_type: String, writer: OwnedFd) {
+    fn send_selection(&mut self, _: XwmId, selection: SelectionTarget, mime_type: String, writer: OwnedFd) {
         if selection == SelectionTarget::Clipboard && self.x11_focused() {
             self.clipboard.x11_send(&mime_type, writer);
         }
     }
 
-    fn new_selection(&mut self, _manager: XwmId, selection: SelectionTarget, mime_types: Vec<String>) {
+    fn new_selection(&mut self, _: XwmId, selection: SelectionTarget, mime_types: Vec<String>) {
         if selection == SelectionTarget::Clipboard
             && let Some(state) = &self.legacy.manager
         {
@@ -317,13 +317,13 @@ impl XwmHandler for Shell {
         }
     }
 
-    fn cleared_selection(&mut self, _manager: XwmId, selection: SelectionTarget) {
+    fn cleared_selection(&mut self, _: XwmId, selection: SelectionTarget) {
         if selection == SelectionTarget::Clipboard {
             self.clipboard.x11_clear();
         }
     }
 
-    fn disconnected(&mut self, _manager: XwmId) {
+    fn disconnected(&mut self, _: XwmId) {
         self.clipboard.x11_stopped();
     }
 }

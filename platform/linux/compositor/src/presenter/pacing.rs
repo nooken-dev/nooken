@@ -82,8 +82,8 @@ impl Dispatch<wp_presentation::WpPresentation, ()> for Events {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wp_presentation::Event::ClockId { clk_id } = event {
-            let _ = writeln!(std::io::stderr(), "APP_CLOCK {clk_id}");
+        if let wp_presentation::Event::ClockId { clk_id: clock_identifier } = event {
+            let _ = writeln!(std::io::stderr(), "APP_CLOCK {clock_identifier}");
         }
     }
 }

@@ -104,8 +104,8 @@ impl View {
     /// Identity remains borrowed until the next dispatch of the owning display.
     pub(crate) fn app_id(&mut self) -> &CStr {
         let main = self.main().cloned();
-        read(main.as_ref(), Property::Application, &mut self.app_id);
-        &self.app_id
+        read(main.as_ref(), Property::Application, &mut self.application_identifier);
+        &self.application_identifier
     }
 }
 
