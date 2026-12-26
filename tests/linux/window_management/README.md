@@ -84,6 +84,8 @@ The last two commands move only the game across the physical outputs and back. T
 
 ## Paired measurements
 
+See the [baseline and Rust results](../../../docs/LinuxPerformance.md#window-manager-measurements) for the layout, compositor, motion and physical monitor workloads.
+
 Set `before` to a second prepared build from the wlroots revision with the same assets and QA staging. Keep both builds unchanged. Use the same engine, host settings and display layout throughout. The native workload draws animated 960 × 540 GTK clients. The fullscreen workload uses fresh game processes on the specified zero-based outputs.
 
 ```bash
@@ -91,7 +93,7 @@ pair=(--before "$before" --after "$qa/build")
 python3 tests/linux/window_layout_benchmark.py "${pair[@]}" --godot "$GODOT" --out "$qa/layouts"
 python3 tests/linux/window_benchmark.py "${pair[@]}" --counts 1 3 10 --hz 60 144 --runs 6 --seconds 8 --out "$qa/gtk"
 python3 tests/linux/window_benchmark.py "${pair[@]}" --godot "$GODOT" --screens 0 1 --runs 4 --out "$qa/fullscreen"
-python3 tests/linux/window_benchmark.py "${pair[@]}" --godot "$GODOT" --screens 0 --cycle-displays --runs 4 --out "$qa/transfers"
+python3 tests/linux/window_benchmark.py "${pair[@]}" --godot "$GODOT" --screens 0 1 --cycle-displays --runs 4 --out "$qa/transfers"
 ```
 
 Compare median values and ranges across alternating pairs. CPU percentages measure compositor process time relative to one core. Changed-poll durations measure the host call that produced a new client frame. Game intervals measure draws and include animation work. Neither measurement establishes physical scanout or input-to-photon latency. Retain the raw samples and hashes in the output directories when investigating an outlier.

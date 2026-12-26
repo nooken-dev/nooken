@@ -14,9 +14,64 @@ The patched Linux engine accepts `PUFFIN_WAYLAND_NATIVE_FIFO=1` at launch for a 
 
 Zoom in to see finer geometry and the detailed pear tree. It shares the regular tree’s wind, paint and cutaway effects. Zooming back out restores the regular model and the normal island geometry budget.
 
+## Window manager measurements
+
+The [paired test commands](../tests/linux/window_management/README.md#paired-measurements) compare the same workload in two builds. These results are from a Core i7-8750H laptop running Hyprland 0.57.2 with an RTX 2080 Max-Q and two physical displays. Each pair used fresh processes. The starting build alternated between pairs. The baseline was `ddc21eac` with GDScript layouts and wlroots. The Rust build was `a31a6223` with Smithay. The standalone tests used the same compositor and layout binaries as the corresponding game builds. The SHA-256 hashes matched. The tables give medians across runs. Times and rates are specific to this machine.
+
+### Reflowing ten windows
+
+Before timing, the [layout test](../tests/linux/window_layout_benchmark.py) checked the frames, split handles, columns and scroll positions at each of ten focus positions. Each of 11 pairs warmed up with 100 reflows per layout and then timed 6,000 reflows per layout. The work area was 1900 × 1060 with 10 px gaps. These measurements include the calls from Godot to the layout engine and exclude rendering.
+
+| Layout | GDScript, µs per reflow | Rust, µs per reflow | Speedup |
+| --- | ---: | ---: | ---: |
+| Grid | 10.92 | 2.64 | 4.13× |
+| Dwindle with nine dividers | 66.87 | 20.02 | 3.34× |
+| Scrolling columns | 56.32 | 3.70 | 15.24× |
+
+### Hosting animated clients
+
+The compositor ran six pairs of eight-second samples per case with animated 960 × 540 GTK clients. FPS is the mean per client within each run. CPU is the host process's share of a single core. Poll p95 is the 95th percentile of calls that produced a changed frame. Each cell shows wlroots → Smithay.
+
+| Target | Clients | FPS per client | CPU, % of one core | Poll p95, ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 60 Hz | 1 | 60.12 → 59.99 | 5.40 → 5.00 | 0.252 → 0.349 |
+| 60 Hz | 3 | 60.14 → 59.97 | 13.65 → 12.90 | 0.725 → 0.625 |
+| 60 Hz | 10 | 60.16 → 60.00 | 50.35 → 40.20 | 2.306 → 1.077 |
+| 144 Hz | 1 | 144.50 → 143.98 | 9.75 → 8.55 | 0.474 → 0.299 |
+| 144 Hz | 3 | 145.07 → 143.98 | 31.05 → 27.20 | 1.165 → 0.601 |
+| 144 Hz | 10 | 87.43 → 143.98 | 87.40 → 97.75 | 10.649 → 3.671 |
+
+With one client at 60 Hz the p95 poll cost increased by 0.097 ms. Ten clients at 144 Hz used nearly a full CPU core to reach the target rate. This is a throughput test. Applications that repaint less often have a different cost.
+
+### Rendering and moving between displays
+
+The [rendered scenario](../tests/game/window_management_qa.gd) opened four real Wayland clients in Godot 4.8 Forward+ at High quality with VSync. It exercised splits, swaps, fullscreen reversal, dragging, resizing, scrolling, stacking, restore and workspace changes. The table shows four pairs per display, without recording. Interactive draws exclude the final close sequence. The motion columns measure the p95 interval between consecutive draws during each visible movement.
+
+| Display | Interactive FPS | Draw p95, ms | Fullscreen p95, ms | Swap p95, ms | Scroll p95, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1920 × 1080, 144 Hz | 141.30 → 141.79 | 7.578 → 7.333 | 21.062 → 7.309 | 8.108 → 7.990 | 9.623 → 7.574 |
+| 2560 × 1440, 60 Hz | 60.00 → 60.00 | 17.478 → 17.433 | 21.304 → 17.184 | 24.026 → 21.722 | 17.265 → 17.472 |
+
+A Dwindle flip used to change position in one draw. The Rust layout animated it over 31 draw intervals in 211 ms at 144 Hz and 13 intervals in 217 ms at 60 Hz. The 60 Hz scroll interval rose by 0.207 ms.
+
+A second test moved the game to the other output and back. Four pairs started on each physical display, for 16 game launches in total. The timer stopped when Godot reported the target screen, fullscreen mode and its native resolution. The test then waited for all four clients to refit and checked focus, a keyboard shortcut and the exact clicked client pixel on each display.
+
+| Starting display | Destination | Baseline, ms | Rust, ms | Rust range, ms |
+| --- | --- | ---: | ---: | ---: |
+| 1080p | 1440p | 259.65 | 25.92 | 18.87–27.70 |
+| 1080p | 1080p on return | 210.15 | 54.53 | 36.38–58.30 |
+| 1440p | 1080p | 212.94 | 53.61 | 52.94–53.80 |
+| 1440p | 1440p on return | 215.84 | 27.92 | 26.12–30.94 |
+
+The baseline drew a windowed frame on every move. The new path retargeted the existing fullscreen Wayland surface without a windowed draw on all 16 moves. Both builds used the same patched engine. Older engines without direct retargeting use the windowed fallback.
+
+A separate check on private Sway outputs measured a 1440 × 900 game viewport alone and with a 1280 × 800 companion. It recorded 60.00 and 60.01 FPS over 240 and 241 intervals respectively. The [multi-display scenario](../tests/linux/window_management/README.md#multiple-monitors-and-evidence) exercises negative coordinates, a disconnect and recovery without unplugging either physical display. These software measurements exclude display scanout and hardware input latency.
+
 ## Mixed desktop latency
 
 Run `bash scripts/launch/linux.sh --test-desktop-load --resolution 1920x1080` in a Linux Wayland session with Google Chrome, Mousepad and FFmpeg. Add `--render-thread separate` to exercise the render-worker path on a compatible engine. The test uses a private workspace with a browser input field, a browser playing two clip loops and running two WebGL scenes, and a native editor. Browser telemetry and game timings record the active load.
+
+For a repeatable run with isolated displays, use the [typing and desktop load runner](../tests/linux/window_management/README.md#typing-and-desktop-load).
 
 The test reports keyboard dispatch to native painted glyphs, editor frame updates, drag motion to the next game draw, native buffers delivered during resize, and keyboard and mouse handoff when a visor screen opens flat. These software timings start at input injected into the test viewport. They exclude keyboard hardware and monitor scanout.
 
