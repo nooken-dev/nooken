@@ -350,7 +350,7 @@ func _name_result(n:=-1):
 
 func window_name(params:Dictionary):
     var space=app.monitors.workspace
-    var name_text:=Index.Apps.window_name(params)
+    var name_text:=Index.Apps.name_of(params)
     var root=ui.window("Name this window",626,350,name_text+"   ·   "+space.title(params.owner))
     alias_box=U.input(root,L10n.text("e.g. Release checks"),space.sessions.nickname(params),U.HERO)
     alias_box.name="WindowLabel"

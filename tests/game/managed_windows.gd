@@ -362,6 +362,9 @@ func check_crowded_dock(slots: Array[int]) -> void:
             if feeds.info(id).kind == "calculator":
                 var labels := proxy.find_children("*","Label",true,false) if proxy else []
                 check(labels.size() == 1 and labels.front().text == "Calculator","More shows the app name without a generated suffix")
+                var hint := proxy.find_child("WindowPosition",true,false) as Control if proxy else null
+                check(hint and hint.mouse_filter == Control.MOUSE_FILTER_IGNORE and proxy.get_global_rect().encloses(hint.get_global_rect()),
+                    "Identical tiled windows have a position cue inside their row that leaves clicks to the button")
     check(visible + parked.size() == slots.size() and not parked.is_empty()
         and dock.bar.size.y == height and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
         "Each of the ten windows appears once and the shelf keeps its height")
@@ -618,9 +621,10 @@ func full_desk(second:int, web:int, extra:int) -> void:
             var view=space.views[id]
             if not view.visible or not space.room().encloses(view.bounds): fits=false
             var info: Dictionary = feeds.info(id)
+            var numbered: String = space.dock.Apps.name_of(info) + " " + str(int(info.instance)+1)
             if info.instance > 0:
                 var title: Label = view._caption
-                if not title.visible or not title.text or title.text.begins_with(space.dock.Apps.name_of(info)):
+                if not title.visible or not title.text or title.text.begins_with(numbered):
                     identified = false
             for other in slots:
                 if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
@@ -633,7 +637,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
                 accessible = false
             if target:
                 if target.find_child("Instance",true,false): clean_labels = false
-                if info.instance > 0 and space.dock.Apps.name_of(info) in target.tooltip_text: clean_labels = false
+                if info.instance > 0 and numbered in target.tooltip_text: clean_labels = false
                 var label := target.find_child("AppTitle",true,false) as Label
                 if label and info.kind == "calculator" and label.text != "Calculator": clean_labels = false
         check(fits,"All ten tiles fit without overlap at "+str(root.size))

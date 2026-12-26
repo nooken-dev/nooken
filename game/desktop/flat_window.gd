@@ -389,7 +389,7 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
         _surface.queue_redraw()
     var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
     if space and info.has("kind"):
-        title = Apps.window_name(info) if _caption.size.x < 162. else space.sessions.window_title(info)
+        title = Apps.name_of(info) if _caption.size.x < 162. else space.sessions.window_title(info)
     if _caption.text != title: _caption.text = title
     if changed or can_resize != _resize_ok:
         _resize_ok = can_resize
@@ -445,7 +445,7 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
             _status.present(L10n.text("Window minimized") if state == "minimized" else L10n.text("Capture paused"),
                 L10n.text("Restore the app on your desktop to resume."))
         _:
-            var app_name := Apps.window_name(info) if info.get("kind", "") else title
+            var app_name := Apps.name_of(info) if info.get("kind", "") else title
             var heading := L10n.text("Opening %s…") % app_name if state == "starting" else L10n.text("Connecting…")
             var art: Texture2D = desk.controls.window_icon(info)
             if _close_dialog.is_valid():

@@ -166,7 +166,7 @@ func nickname(info: Dictionary) -> String:
 
 func window_title(info: Dictionary) -> String:
     var label := nickname(info)
-    var app := Apps.window_name(info)
+    var app := Apps.name_of(info)
     var caption := Apps.caption(info)
     if caption and caption.nocasecmp_to(label) != 0:
         # Show the release channel only once, e.g. T3 Code (Nightly).

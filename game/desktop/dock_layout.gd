@@ -305,7 +305,8 @@ func _open() -> void:
     scroll.name = "MoreItems"
     var list := U.col(scroll,U.XXS)
     U.stretch(list)
-    for button in _parked: _entry(list,button)
+    var hints := _tile_hints()
+    for button in _parked: _entry(list,button,hints)
     var margin := U.px(U.SM) * 2. + U.px(U.LG) * 2.
     var available: float = _dock.size.y - _dock.bar.size.y - _dock.shelf_inset(_dock.bar.size.y,_dock._at_app_edge) - margin - U.px(U.MD)
     var gap := list.get_theme_constant("separation")
@@ -317,7 +318,47 @@ func _open() -> void:
     _dock._focus_menu()
 
 
-func _entry(list: Control, original: Button) -> void:
+# Two windows can have the same app, profile and document title. Only in
+# that case, show where each one is on the player's tiled desktop.
+func _tile_hints() -> Dictionary:
+    var space = _dock.space
+    if _dock.companion or not space.showing or not space.tiled: return {}
+    var area: Rect2 = space.room()
+    var tiles := {}
+    var names := {}
+    for id: int in _dock._tasks:
+        var view = space.views.get(id)
+        if not view or not view.visible or not space.is_tile(id): continue
+        var frame: Rect2 = view.bounds
+        if not frame.has_area() or not area.encloses(frame): continue
+        tiles[id] = Rect2((frame.position-area.position)/area.size,frame.size/area.size)
+        if _dock._tasks[id] in _parked:
+            names.get_or_add(_dock.task_title(id),[]).append(id)
+    var hints := {}
+    for group: Array in names.values():
+        if group.size() > 1:
+            for id: int in group: hints[id] = tiles
+    return hints
+
+
+static func _tile_hint(row: Control, tiles: Dictionary, id: int) -> void:
+    var map := U.attach(row,Control.new())
+    map.name = "WindowPosition"
+    map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    map.size_flags_vertical = U.MID
+    U.bind_appearance(map,^"custom_minimum_size",func(): return Vector2(U.px(U.ICON_FEATURE),U.px(U.ICON)))
+    U.watch_draw(map)
+    map.draw.connect(func():
+        var gap := Vector2.ONE * U.px(U.RULE)
+        for slot: int in tiles:
+            var frame: Rect2 = tiles[slot]
+            var start := (frame.position*map.size).round()
+            var end := (frame.end*map.size).round()
+            var ink := U.foreground(U.PINE) if slot == id else U.background(&"desktop.dock_divider")
+            map.draw_rect(Rect2(start,(end-start-gap).max(Vector2.ONE)),ink))
+
+
+func _entry(list: Control, original: Button, hints: Dictionary) -> void:
     var id: int = original.get_meta(&"task_slot",-1)
     var label := ""
     var symbol := ""
@@ -343,6 +384,7 @@ func _entry(list: Control, original: Button) -> void:
     U.trim(U.txt(row,label,U.SMALL,U.INK,U.STRONG))
     if id >= 0:
         button.gui_input.connect(_dock._task_menu.bind(id))
+        if hints.has(id): _tile_hint(row,hints[id],id)
         if id == _dock._active_task: U.glyph(row,"check",U.ICON_MD,U.PINE)
     elif original.has_meta(&"current") and original.get_meta(&"current"):
         U.glyph(row,"check",U.ICON_MD,U.PINE)

@@ -862,12 +862,12 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
     if companion and info.kind.is_empty(): return info.title
     var alias: String = space.sessions.nickname(info)
     var title := Apps.caption(info)
-    if not title: return alias if alias else Apps.window_name(info)
+    if not title: return alias if alias else Apps.name_of(info)
     for sibling in ids:
         var item := _task_info(sibling)
         if item.token != info.token and Apps.presentation_kind(item) == Apps.presentation_kind(info):
             if not alias or space.sessions.nickname(item) == alias: return title
-    return alias if alias else Apps.window_name(info)
+    return alias if alias else Apps.name_of(info)
 
 
 func _task_icon(info: Dictionary, color: StringName) -> Texture2D:

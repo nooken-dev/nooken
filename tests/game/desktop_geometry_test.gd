@@ -206,7 +206,8 @@ func numbered_profiles():
     for pair in [[2,1],[2,2],[1,2]]:
         var row:={"kind":"firefox","instance":pair[1]-1,"type":"window","tag":"Open","detail":"Desk %d  ·  Island"%pair[0]}
         row.app_name=apps.name_of(row)
-        row.title=apps.window_name(row)+"  ·  Report 2026"
+        check(row.app_name=="Firefox","A profile number never becomes part of the app name")
+        row.title=row.app_name+"  ·  Report 2026"
         finder.add(row,apps.keywords(row),50)
     var exact:=finder.find("firefox 2 desk 2","Windows")
     check(exact.size()==1 and exact[0].instance==1 and exact[0].detail.begins_with("Desk 2"),"Desk and application numbers are independent")

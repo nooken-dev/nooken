@@ -162,12 +162,8 @@ static func kind_for_window(app_id: String) -> String:
 
 # A profile can own several windows. Its slot is useful for search and
 # identifying saved profiles, but is not part of a window's display name.
-static func window_name(info: Dictionary) -> String:
-    return choice(presentation_kind(info))[1]
-
 static func name_of(info: Dictionary) -> String:
-    var index := int(info.get("instance",0))
-    return window_name(info) + (" " + str(index+1) if index else "")
+    return choice(presentation_kind(info))[1]
 
 # Keep the useful part of a live window title. Preserve the full original
 # for search, including executable names and application-specific suffixes.
