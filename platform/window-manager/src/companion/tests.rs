@@ -22,6 +22,25 @@ fn attachment_is_idempotent_and_preserves_dock_order() {
 }
 
 #[test]
+fn cycling_uses_only_local_tasks_and_skips_unoccupied_pages() {
+    let mut output = Companion::default();
+    let last = Page::new(10).unwrap();
+    for id in [6, 2, 4] {
+        output.attach(slot(id));
+    }
+    assert!(output.choose_page(last, Some(slot(2))));
+    assert_eq!(output.cycle_window(Some(slot(2)), 1), Some(slot(2)));
+    assert_eq!(output.page.cycle(&output.pages(), -1), Some(Page::FIRST));
+    assert!(output.choose_page(Page::FIRST, None));
+    assert_eq!(output.cycle_window(Some(slot(6)), 1), Some(slot(4)));
+    assert_eq!(output.cycle_window(Some(slot(4)), 1), Some(slot(6)));
+    assert_eq!(output.cycle_window(Some(slot(6)), -1), Some(slot(4)));
+    assert_eq!(output.page.cycle(&output.pages(), 1), Some(last));
+    output.detach(slot(2));
+    assert_eq!(output.page.cycle(&output.pages(), 1), None);
+}
+
+#[test]
 fn moving_across_pages_never_imports_the_other_monitors_focus() {
     let mut output = Companion::default();
     let primary = slot(0);

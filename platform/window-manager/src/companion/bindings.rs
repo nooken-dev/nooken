@@ -130,6 +130,22 @@ impl LandsideCompanionWindows {
         self.output.pages().into_iter().map(Page::number).collect()
     }
 
+    /// Step through the current display's dock, including minimized tasks.
+    #[func]
+    fn cycle_window(&self, selected: i64, step: i64) -> i64 {
+        self.output.cycle_window(Slot::new(selected), step).map_or(-1, Slot::number)
+    }
+
+    /// Resolve a workspace step without leaving an output with a single occupied workspace.
+    #[func]
+    fn cycle_page(&self, step: i64) -> i64 {
+        self.output
+            .page
+            .cycle(&self.output.pages(), step)
+            .unwrap_or(self.output.page)
+            .number()
+    }
+
     /// Return false when no page refresh is required.
     #[func]
     fn choose_page(&mut self, index: i64, moving: i64) -> bool {

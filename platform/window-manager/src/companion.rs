@@ -107,6 +107,11 @@ impl Companion {
             .map(|window| window.slot)
     }
 
+    /// Companion shortcuts use the same dock order as the primary desktop.
+    fn cycle_window(&self, selected: Option<Slot>, step: i64) -> Option<Slot> {
+        crate::commands::cycle(&self.members().collect::<Vec<_>>(), selected, step)
+    }
+
     /// Show each occupied page once, plus the selected page even if it is empty.
     fn pages(&self) -> BTreeSet<Page> {
         self.windows.iter().map(|window| window.page).chain([self.page]).collect()

@@ -65,7 +65,7 @@ python3 tests/linux/window_management.py "${player[@]}" --fullscreen --cycle-dis
 python3 tests/linux/window_management.py "${player[@]}" --fullscreen --cycle-displays --video --out "$qa/evidence"
 ```
 
-The first command measures one and two displays at the same game resolution. The second uses grim and FFmpeg to record both private outputs in `window-displays.mp4`. Watch two real clients share a companion, expand and restore, then follow the original client back to the game when the companion disconnects. A black region shows the unavailable output until it reconnects.
+The first command measures one and two displays at the same game resolution. The second uses grim and FFmpeg to record both private outputs in `window-displays.mp4`. Watch two real clients share a companion. The scenario drives a modifier resize and two snap gestures, switches focus and workspaces, expands and restores a window and drags it onto the main display. It sends the same client back to the companion and verifies that it recovers when the companion disconnects. A black region shows the unavailable output until it reconnects.
 
 The last two commands move only the game across the physical outputs and back. The report includes each transfer's time to the new screen and resolution, the number of intermediate windowed frames, and the pixel the client received. Use `--require-direct-move` with `--cycle-displays` on a host that supports moving fullscreen surfaces directly. Use the default mode to test the older engine path. The video pass produces `window-management.mp4` from game viewport images. It never captures the login desktop. Keep the recording separate from timing runs because frame readback costs time.
 

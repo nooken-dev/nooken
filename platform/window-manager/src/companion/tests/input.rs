@@ -93,6 +93,14 @@ fn shortcuts_fire_once_and_consume_matching_releases_despite_focus_changes() {
     let mut seat = Seat::default();
     let client = slot(0);
     for (action, route) in [
+        ("next", KeyRoute::Next),
+        ("cycle", KeyRoute::Next),
+        ("focus_right", KeyRoute::Next),
+        ("prev", KeyRoute::Previous),
+        ("reverse", KeyRoute::Previous),
+        ("focus_left", KeyRoute::Previous),
+        ("page_next", KeyRoute::NextPage),
+        ("page_prev", KeyRoute::PreviousPage),
         ("close", KeyRoute::Close),
         ("close_q", KeyRoute::Close),
         ("minimize", KeyRoute::Minimize),
@@ -109,6 +117,23 @@ fn shortcuts_fire_once_and_consume_matching_releases_despite_focus_changes() {
     assert_eq!(seat.key(client, Some(slot(3)), 20, true, false, ""), KeyRoute::Ignore);
     assert_eq!(seat.key(client, Some(client), 20, true, true, ""), KeyRoute::Client);
     assert_eq!(seat.key(client, Some(client), 20, false, false, ""), KeyRoute::Client);
+}
+
+#[test]
+fn changing_focus_between_press_and_release_cannot_send_shortcut_fragments() {
+    let mut seat = Seat::default();
+    let a = slot(1);
+    let b = slot(2);
+    let right = i64::from(Key::RIGHT.ord());
+    let meta = i64::from(Key::META.ord());
+    assert_eq!(seat.key(a, Some(a), meta, true, false, ""), KeyRoute::Handled);
+    assert_eq!(seat.key(a, Some(a), right, true, false, "focus_right"), KeyRoute::Next);
+    seat.release();
+    for code in [meta, right] {
+        assert_eq!(seat.key(b, Some(b), code, false, false, ""), KeyRoute::Handled);
+    }
+    assert_eq!(seat.key(b, Some(b), right, true, false, ""), KeyRoute::Client);
+    assert_eq!(seat.key(b, Some(b), right, false, false, ""), KeyRoute::Client);
 }
 
 #[test]

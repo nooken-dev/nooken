@@ -941,6 +941,7 @@ func cancel() -> bool:
     hide_edge_actions()
     if not _drag: return false
     var rollback: Dictionary = _interaction.cancel()
+    if is_instance_valid(window_space): window_space.frame_cancelled(id)
     if _resize_timer: _resize_timer.stop()
     desk.app.companions.clear_app_drag()
     _finish_settle()

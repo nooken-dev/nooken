@@ -93,7 +93,9 @@ func _apply_frame(view: View, animate: bool, refit: bool) -> void:
     if _windows.can_restore(view.id):
         frame = _windows.frame(view.id, room(), Vector2(get_window().size), _desk.workspace.tile_gap(), Layout.tile_size())
     if view.allocated != frame: view.assign(frame, animate)
-    elif refit: view.refit()
+    # A deferred dock reservation can arrive after a live resize has begun.
+    # Refit to the new room without cancelling the seat's active gesture.
+    elif refit: view.refit(view == _grab and view._drag)
 
 
 func covers_camera() -> bool:
@@ -273,6 +275,10 @@ func drop_title(slot: int, point: Vector2, _locked: bool, origin: Vector2) -> vo
     _sync_views(true)
 
 
+func frame_cancelled(slot: int) -> void:
+    _windows.frame_handled(slot, false)
+
+
 func release_pointer() -> void:
     var grabbed := _grab
     var pending: Dictionary = _windows.release_pointer()
@@ -312,6 +318,7 @@ func _input(event: InputEvent) -> void:
 func send_key(event: InputEventKey) -> bool:
     var slot: int = _host._displays.focused_app()
     var code := event.physical_keycode if event.physical_keycode else event.keycode
+    keys.track_alt(event)
     var action: String = keys.bindings.lookup(event) if event.pressed and keys.bindings else ""
     match _windows.key(slot, _feeds.active, code, event.pressed, event.echo, action):
         "Ignore": return false
@@ -322,6 +329,10 @@ func send_key(event: InputEventKey) -> bool:
         "Maximize": zoom(slot)
         "Fullscreen": zoom(slot, true)
         "Launcher": open_launcher()
+        "Next": focus_slot(_windows.cycle_window(slot, 1))
+        "Previous": focus_slot(_windows.cycle_window(slot, -1))
+        "NextPage": choose_page(_windows.cycle_page(1))
+        "PreviousPage": choose_page(_windows.cycle_page(-1))
     return true
 
 
@@ -336,6 +347,10 @@ func _pointer(event: InputEventMouse) -> bool:
     var grabbed := _grab
     var view := grabbed if is_instance_valid(grabbed) else _view_at(event.position)
     var button := event as InputEventMouseButton
+    var command: String = keys.pointer_command(button, true) if button and not grabbed else "Ignore"
+    if command in ["PreviousPage", "NextPage"]:
+        choose_page(_windows.cycle_page(-1 if command == "PreviousPage" else 1))
+        return true
     if not view:
         if _feeds.cursor.custom_viewport == get_window(): _feeds.cursor.leave()
         if button and button.pressed: _host._displays.clear_app_focus(_host.connector)
@@ -349,6 +364,15 @@ func _pointer(event: InputEventMouse) -> bool:
         if event is InputEventMouseMotion: view.hover_edge_actions(event.position)
         if route == "Focus":
             if not focus_slot(view.id) or _host._displays.focused_app() != view.id: return true
+        if command in ["Move", "Resize"]:
+            var point: Vector2 = event.position * view.density
+            var edge := Vector2.ZERO
+            if command == "Resize":
+                if not view._resize_ok: return true
+                edge = keys.resize_corner(view, point)
+            view.begin_drag(point, edge, button.button_index)
+            _windows.frame_handled(view.id, view._drag)
+            return true
         if view.wants_gui(event): return false
         if view.handle(event):
             _windows.frame_handled(view.id, view._drag)

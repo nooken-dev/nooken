@@ -161,6 +161,70 @@ func _show_frame(seconds := .65) -> void:
     if recording: await create_timer(seconds).timeout
 
 
+# Send events through the companion's real viewport so focus, modifier mapping
+# and the continuation of a grab outside the frame are all part of the test.
+func _drag_app(host: Window, start: Vector2, finish: Vector2, resize := false) -> void:
+    var button := MOUSE_BUTTON_RIGHT if resize else MOUSE_BUTTON_LEFT
+    var mask := MOUSE_BUTTON_MASK_RIGHT if resize else MOUSE_BUTTON_MASK_LEFT
+    var press := InputEventMouseButton.new()
+    press.button_index = button
+    press.button_mask = mask
+    press.pressed = true
+    press.meta_pressed = true
+    press.position = start
+    press.global_position = start
+    host.push_input(press, true)
+    await process_frame
+    var previous := start
+    var begin := Time.get_ticks_usec()
+    var reflowed := false
+    while previous != finish:
+        var progress := minf(1., (Time.get_ticks_usec() - begin) / 440000.)
+        var motion := InputEventMouseMotion.new()
+        motion.position = start.lerp(finish, smoothstep(0., 1., progress)) if progress < 1. else finish
+        motion.global_position = motion.position
+        motion.relative = motion.position - previous
+        motion.meta_pressed = true
+        motion.button_mask = mask
+        host.push_input(motion, true)
+        if resize and not reflowed and progress >= .35:
+            # Reproduce the dock's deferred reservation change at a fixed point
+            # in the gesture, even on a machine where the dock settled early.
+            host.apps._resize_views()
+            reflowed = true
+            check(host.apps._grab and host.apps._grab._drag, "A changing dock keeps the client's active resize")
+        previous = motion.position
+        await process_frame
+    var release := InputEventMouseButton.new()
+    release.button_index = button
+    release.position = finish
+    release.global_position = finish
+    host.push_input(release, true)
+    await process_frame
+    check(not host.apps._grab, "Releasing Super before the mouse leaves no grab behind")
+
+
+func _snap_app(host: Window, view: Control, left: bool) -> bool:
+    var room: Rect2 = host.apps.room()
+    var start: Vector2 = view.viewport_bounds().get_center()
+    var edge := Vector2(room.position.x + 2. if left else room.end.x - 2., room.get_center().y)
+    await _drag_app(host, start, edge / view.density)
+    var snapped := func(): return view.allocated.has_area() and not view.in_transition() and not view.resizing() \
+        and (view.allocated.get_center().x < room.get_center().x) == left and view.presented_frame() == view.allocated
+    return await _wait_for(snapped, "Super drag snaps to the companion's " + ("left" if left else "right") + " edge")
+
+
+func _companion_key(host: Window, code: Key) -> void:
+    for down in [true, false]:
+        var key := InputEventKey.new()
+        key.pressed = down
+        key.meta_pressed = down
+        key.keycode = code
+        key.physical_keycode = code
+        host.push_input(key, true)
+        await process_frame
+
+
 func _sibling(output: String, host: Window) -> int:
     var space = game.monitors.workspace
     var candidates: Array = space.Apps.entries().filter(func(item): return item[1] == "Lighthouse" and space.Apps.desktop_id(item[0]))
@@ -214,10 +278,27 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
         "The window is absent from the outer compositor's toplevels")
     await _show_frame()
     if gallery:
+        var initial: Rect2 = view.viewport_bounds()
+        var handle := initial.position + initial.size * .8
+        await _drag_app(host, handle, handle - initial.size * .25, true)
+        var shrunk := func(): return not view.resizing() and not view.in_transition() \
+            and view.viewport_bounds().size.x < initial.size.x and view.viewport_bounds().size.y < initial.size.y
+        if not await _wait_for(shrunk, "Super and right drag resize a live client on the companion"): return
+        await _show_frame()
+        if not await _snap_app(host, view, true): return
+        await _show_frame()
         var other := await _sibling(output, host)
         if other < 0: return
         var sibling: Control = host.apps.views[other]
-        check(host.apps.focus_slot(slot), "Focus the original companion window")
+        if not await _snap_app(host, sibling, false): return
+        check(not view.allocated.intersects(sibling.allocated) and host.apps.room().encloses(view.allocated)
+            and host.apps.room().encloses(sibling.allocated), "Both companion clients fit side by side with no overlap")
+        await _show_frame()
+        await _companion_key(host, KEY_LEFT)
+        check(game.feeds.active == slot, "Super Left returns focus to the first client on this display")
+        await _companion_key(host, KEY_RIGHT)
+        check(game.feeds.active == other, "Super Right cycles in companion dock order")
+        await _companion_key(host, KEY_LEFT)
         await _show_frame()
         host.apps.zoom(slot, true)
         check(view.in_transition() and not host.disable_3d and not host.camera.covered,
@@ -239,6 +320,25 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
             and sibling.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED,
             "Restore the live camera and the other window's input")
         await _show_frame()
+        check(host.apps.focus_slot(other), "Focus the second viewer before changing pages")
+        host.apps.choose_page(7, true)
+        await process_frame
+        check(host.apps.page == 7 and sibling.visible and not view.visible, "Move only the focused client to the seventh workspace")
+        await _companion_key(host, KEY_TAB)
+        check(host.apps.page == 1 and game.feeds.active == slot, "Super Tab wraps past unoccupied companion pages")
+        for down in [true, false]:
+            var wheel := InputEventMouseButton.new()
+            wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+            wheel.pressed = down
+            wheel.meta_pressed = true
+            wheel.position = view.viewport_bounds().get_center()
+            wheel.global_position = wheel.position
+            host.push_input(wheel, true)
+            await process_frame
+        check(host.apps.page == 7 and game.feeds.active == other, "Super wheel steps once through companion workspaces")
+        host.apps.choose_page(1, true)
+        await process_frame
+        check(sibling.visible and view.visible, "Moving back restores both companion clients")
         game.feeds.close_app(other)
         if not await _wait_for(func(): return not host.apps.views.has(other), "Closing the sibling keeps the original window"): return
         var page: int = host.apps.page
@@ -257,8 +357,13 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
         "The companion dock restores the same window")
     await _show_frame()
     await _check_companion_dock(host, slot, view)
-    check(game.companions.bring_home(slot, true, Vector2(180, 165)) and space.views.get(slot) == view and view.get_viewport() == root,
-        "Returning the window reattaches the same FlatWindow in the main game")
+    if gallery:
+        var home := Vector2(host.get_visible_rect().end.x + 450., 390.)
+        await _drag_app(host, view.viewport_bounds().get_center(), home)
+    else:
+        check(game.companions.bring_home(slot, true, Vector2(180, 165)), "Return the window to the island")
+    if not await _wait_for(func(): return space.views.get(slot) == view and view.get_viewport() == root \
+            and game.feeds.info(slot).token == token, "Returning the window reattaches the same FlatWindow in the main game"): return
     if gallery:
         await _show_frame()
         check(game.companions.move_app(slot, output), "Hand off the surviving app again before disconnect")

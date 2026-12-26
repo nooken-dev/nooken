@@ -17,6 +17,8 @@ mod keyboard;
 mod order;
 mod pointer;
 
+pub(super) use order::cycle;
+
 #[cfg(test)]
 mod tests;
 

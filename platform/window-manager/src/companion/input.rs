@@ -45,6 +45,14 @@ pub(super) enum KeyRoute {
     Fullscreen,
     /// Open the launcher on this output.
     Launcher,
+    /// Focus in forward dock order.
+    Next,
+    /// Focus in reverse dock order.
+    Previous,
+    /// Visit the following occupied local page.
+    NextPage,
+    /// Visit the preceding occupied local page.
+    PreviousPage,
 }
 
 /// Pointer dispatch happens before sending the event to a frame or a feed.
@@ -61,7 +69,7 @@ pub(super) enum PointerRoute {
     Client,
 }
 
-/// Per-output input ownership. Releasing the seat invalidates both mouse and keyboard claims.
+/// Per-output input ownership. A focus switch can release a pointer before a shortcut's key-up.
 #[derive(Default)]
 pub(super) struct Seat {
     /// The active drag or pressed client.
@@ -127,9 +135,8 @@ impl Seat {
         Some(capture)
     }
 
-    /// Clear ownership before dispatching cancellation callbacks, which may themselves cause focus changes.
+    /// Clear the pointer before dispatching cancellation callbacks that may themselves move focus.
     pub(super) fn release(&mut self) -> Option<Capture> {
-        self.claimed.clear();
         let capture = self.client();
         self.pointer = Pointer::Free;
         capture
@@ -141,13 +148,21 @@ impl Seat {
             return KeyRoute::Handled;
         }
         if pressed {
-            if self.claimed.contains(&code) {
+            // A press without autorepeat starts a new sequence even when the
+            // previous release went to another monitor during a handoff.
+            if echo && self.claimed.contains(&code) {
                 return KeyRoute::Handled;
             }
+            self.claimed.remove(&code);
             let shortcut = match action {
                 _ if code == i64::from(Key::ESCAPE.ord()) && matches!(self.pointer, Pointer::Frame(owner) if owner == slot) => {
                     KeyRoute::Cancel
                 }
+                _ if code == i64::from(Key::META.ord()) => KeyRoute::Handled,
+                "next" | "cycle" | "focus_right" => KeyRoute::Next,
+                "prev" | "reverse" | "focus_left" => KeyRoute::Previous,
+                "page_next" => KeyRoute::NextPage,
+                "page_prev" => KeyRoute::PreviousPage,
                 "close" | "close_q" => KeyRoute::Close,
                 "minimize" => KeyRoute::Minimize,
                 "maximize" => KeyRoute::Maximize,

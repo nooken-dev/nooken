@@ -27,6 +27,17 @@ impl Page {
         (1..=10).contains(&number).then_some(Self(number))
     }
 
+    /// Wrap across the occupied workspaces on the current output, including a selected empty one.
+    pub(super) fn cycle(self, pages: &BTreeSet<Self>, step: i64) -> Option<Self> {
+        if pages.len() < 2 {
+            return None;
+        }
+        let count = i64::try_from(pages.len()).ok()?;
+        let position = pages.iter().position(|page| *page == self)?;
+        let target = (i64::try_from(position).ok()? + step.rem_euclid(count)) % count;
+        pages.iter().nth(usize::try_from(target).ok()?).copied()
+    }
+
     /// Return the one-based number used by the dock and profile format.
     pub(super) fn number(self) -> i64 {
         i64::from(self.0)
@@ -206,14 +217,7 @@ impl Desktop {
 
     /// Wrap in either direction without stepping through unoccupied inactive pages.
     fn cycle(&self, candidates: &[Slot], step: i64) -> Option<Page> {
-        let used = self.visible(candidates, true);
-        if used.len() < 2 {
-            return None;
-        }
-        let count = i64::try_from(used.len()).ok()?;
-        let position = used.iter().position(|page| *page == self.current)?;
-        let target = (i64::try_from(position).ok()? + step.rem_euclid(count)) % count;
-        used.into_iter().nth(usize::try_from(target).ok()?)
+        self.current.cycle(&self.visible(candidates, true), step)
     }
 
     /// Remove a slot from all page-local state before the next application can reuse it.

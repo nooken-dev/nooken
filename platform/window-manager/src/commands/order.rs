@@ -17,7 +17,7 @@ fn wrapped(length: usize, current: usize, step: i64) -> Option<usize> {
 }
 
 /// A stale or absent selection starts at the first window going forward, or at the last in reverse.
-pub(super) fn cycle(order: &[Slot], selected: Option<Slot>, step: i64) -> Option<Slot> {
+pub(crate) fn cycle(order: &[Slot], selected: Option<Slot>, step: i64) -> Option<Slot> {
     let Some(index) = order.iter().position(|slot| Some(*slot) == selected) else {
         return if step < 0 { order.last() } else { order.first() }.copied();
     };

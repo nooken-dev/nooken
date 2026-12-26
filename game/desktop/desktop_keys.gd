@@ -422,17 +422,24 @@ func _send_app_key(id: int, code: Key) -> void:
         desk.feeds.key(id,key)
 
 
-func _pointer(event: InputEventMouseButton) -> bool:
-    var action := ""
-    if bindings:
-        if space.palette.visible and space.palette.editor:
-            return space.palette.editor.pointer(event)
-        if not _commands.right_alt(): action = bindings.lookup(event)
+func resize_corner(view, point: Vector2) -> Vector2:
+    return _commands.resize_edge(view.presented_frame(), point)
+
+
+# Companion windows share the active bindings but own their own pointer grabs.
+func pointer_command(event: InputEventMouseButton, companion := false) -> String:
+    var action: String = bindings.lookup(event) if bindings and not _commands.right_alt() else ""
     var prefix := not bindings and _prefix(event)
-    var route: String = _commands.pointer(event.button_index, event.pressed, action, prefix, {
-        "desktop": not game.mode and space.showing,
-        "launcher": game.mode == "quick_find" and game.modules.quick_find.query.text.is_empty(),
+    if companion and (not event.pressed or (not prefix and not action)): return "Ignore"
+    return _commands.pointer(event.button_index, event.pressed, action, prefix, {
+        "desktop": companion or (not game.mode and space.showing),
+        "launcher": not companion and game.mode == "quick_find" and game.modules.quick_find.query.text.is_empty(),
         "busy": (prefix or not action.is_empty()) and _busy(), "palette": space.palette.visible})
+
+
+func _pointer(event: InputEventMouseButton) -> bool:
+    if bindings and space.palette.visible and space.palette.editor: return space.palette.editor.pointer(event)
+    var route := pointer_command(event)
     match route:
         "Ignore": return false
         "Release":
@@ -455,7 +462,7 @@ func _pointer(event: InputEventMouseButton) -> bool:
                     space.tiles.begin_size(hit.id, point)
                     return true
                 if not desk.flat._resize_ok: return true
-                edge = _commands.resize_edge(desk.flat.presented_frame(), point)
+                edge = resize_corner(desk.flat, point)
             desk.flat.begin_drag(point, edge, event.button_index)
     return true
 
