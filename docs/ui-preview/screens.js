@@ -546,7 +546,7 @@ function installPreview(){
     (installStep==='terminal'?installFooter(act('Finish sample setup','installReady','check')):'')
   return `<section class="install-choice" aria-label="Landside Linux setup">
     <div class="install-panel sheet paint-dialog" style="zoom:${nativeCanvasScale()||1}">
-    <svg class="setup-puffin" viewBox="-4 0 118 66" aria-hidden="true">${$('#puff').innerHTML}</svg>${form}
+    <img class="setup-mark" src="${gameData.landsideMark}" alt="">${form}
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
 }
 commands.installMode=mode=>{installMode=mode;showInstallStep(installStep)}
@@ -598,7 +598,7 @@ function launchPreview(failed){
   const size=`--launch-width:${stockSize('message_width_px')};--launch-title-size:${stockSize('title_size_px')};--launch-message-size:${stockSize('message_size_px')};zoom:${nativeCanvasScale()||1}`
   const first=gameData.launchStages[0][0]
   return `<section class="launch-sample" aria-label="Landside startup"><div style="${size}">
-    <img class="launch-mark" src="${gameData.landsideMark}" alt="">
+    <img class="launch-art" src="${gameData.launchIllustration}" alt="">
     <h1>Landside</h1>${failed?'':'<progress aria-label="Loading progress" value="0" max="1"></progress>'}
     <p role="status">${failed?'Landside couldn’t load its game resources.':esc(first)}</p>
     ${failed?act('Close','back'):''}</div></section>`
@@ -1356,7 +1356,7 @@ function compatiblePiece(id){
 const reservedPocket=()=>`<button disabled class="choice pocket" aria-label="Reserved in another location" ${tooltipAttr('Reserved in another location')}>${icon('lock')}</button>`
 const sharedGroup='shared.harbor-workshop'
 const sharedPieces=[['shared.harbor-workshop.bench','Boardwalk bench',sharedGroup],
-  ['shared.harbor-workshop.puffin','Carved puffin',sharedGroup]]
+  ['shared.harbor-workshop.gateway','Carved gateway',sharedGroup]]
 const buildPieces=[...catalog,...sharedPieces]
 const buildGroups=()=>[...(awayFromIsland()?[locationName()]:[]),...gameData.buildCategories,...(values.christmas?['Christmas']:[]),sharedGroup]
   .filter(group=>group==='Sets'||buildPieces.some(([id,,section])=>group===section&&compatiblePiece(id)))

@@ -981,9 +981,9 @@ frame.onload = async () => {
         bay.go('build', true)
         const sharedGroup = 'shared.harbor-workshop'
         get('[data-act="buildSection:'+sharedGroup+'"]').click()
-        input('[data-filter=buildCatalog]', 'Puffin')
+        input('[data-filter=buildCatalog]', 'Gateway')
         const sharedTiles = [...doc.querySelectorAll('#content [data-build-piece]')].filter(tile=>!tile.hidden)
-        check(sharedTiles.length===1 && sharedTiles[0].getAttribute('aria-label')==='Carved puffin',
+        check(sharedTiles.length===1 && sharedTiles[0].getAttribute('aria-label')==='Carved gateway',
               'Find a named piece in the Shared Objects collection at '+width)
         sharedTiles[0].click()
         check(get('[data-act="builderGroup:'+sharedGroup+'"]').getAttribute('aria-pressed')==='true' &&
@@ -993,9 +993,9 @@ frame.onload = async () => {
         bay.go('install_choice', true)
         const install = get('.install-panel')
         const bootBounds=install.getBoundingClientRect()
-        const perch=get('.setup-puffin').getBoundingClientRect()
-        check(perch.top >= 0 && Math.abs(perch.bottom-bootBounds.top)<4 && perch.left>bootBounds.left,
-              'The puffin perches on the top rim of the setup frame')
+        const perch=get('.setup-mark').getBoundingClientRect()
+        check(perch.top >= 0 && perch.top<bootBounds.top && perch.bottom>bootBounds.top && perch.left>bootBounds.left,
+              'The Landside mark sits on the top rim of the setup frame')
         check(doc.activeElement === get('[data-install-mode=alongside]') && bootBounds.left >= 0 &&
               bootBounds.right <= width && bootBounds.bottom <= height, 'Linux setup fits and focuses Alongside at '+width)
         const firstMode=get('[data-install-mode=alongside]').getBoundingClientRect()

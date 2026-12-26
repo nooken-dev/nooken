@@ -127,7 +127,7 @@ METRICS = {
     "hero-icon": "ICON_HERO", "setup-tile-height": "TILE_MD", "setup-check-size": "ICON_LG", "setup-plugin-list-height": "EDIT_PAGE",
     "book-margin": "GUTTER", "book-edge": "LG", "book-inset-y": "XXL", "book-inset-x": "SECTION",
     "book-bevel": "SNUG", "book-row-gap": "SM", "book-lift": "GAP", "book-tab": "ROW_MD",
-    "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
+    "book-rail": "HERO", "book-tile": "TILE_SM", "book-mark": "EMBLEM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
     "scroll-thumb-size": "SCROLL_THUMB", "scroll-start-inset": "XS", "scroll-end-inset": "XXS",
     "settings-lead": "LEAD", "settings-choice-height": "HERO",
@@ -150,7 +150,7 @@ METRICS = {
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
     "stock-number-width": "NORMAL", "stock-color-width": "LIMIT", "stock-spectrum-height": "EDIT_SHORT",
     "agent-menu-width": "LIMIT", "agent-menu-close": "DENSE", "agent-menu-icon": "ICON_XL",
-    "launch-mark-size": "TILE_LG",
+    "launch-art-width": "WIDGET_ILLUSTRATED_WIDTH",
     "finish-art": "TILE_XL", "finish-label": "NORMAL",
     "launch-rail-width": "TILE_XL", "launch-rail-height": "XS", "launch-rail-corner": "R_TRACK",
     "launch-close-width": "NORMAL",
@@ -584,7 +584,7 @@ def game_data(stock, asset, cursors):
     project = source(ISLAND / "project.godot")
     startup = source(ISLAND / "runtime/island.gd")
     milestones = [[message, float(progress)] for message, progress in
-                  re.findall(r'await _loading\("([^"]+)",(\.[\d]+)\)', startup)]
+                  re.findall(r'await _loading\(L10n\.text\("([^"]+)"\),\s*(\.\d+)\)', startup)]
     canvas = [int(re.search(rf"^window/size/viewport_{axis}=(\d+)$", project, re.M)[1])
               for axis in ("width", "height")]
     preferences = game_settings["preferences"]
@@ -679,6 +679,7 @@ def game_data(stock, asset, cursors):
                                 if key.endswith("_enabled") and isinstance(value, bool)},
         "launchStages": [["Loading game resources…", 0.0], *milestones, ["Ready", 1.0]],
         "landsideMark": asset(ISLAND / "assets/art/landside-mark.png"),
+        "launchIllustration": asset(ISLAND / "assets/art/launch-island.png"),
         "agentRules": {
             "characters": characters, "apps": gd_literal(rules, "APPS"),
             "runtimes": gd_literal(rules, "RUNTIMES"),
@@ -762,7 +763,6 @@ def game_data(stock, asset, cursors):
         "stockPageSize": gd_literal(stock_page, "PAGE"),
         "config": list(stock_entries()), "chapters": chapters,
         "album": [["North Point.jpg", "Spring", "Seaside Studio"], ["South pier.jpg", "Pier", "Pockets"]],
-        "lockIllustration": asset(ROOT / "platform/linux/lock/art/south-pier.png"),
         "buildCategories": gd_literal(building, "CATEGORIES"),
         "buildSearch": gd_literal(building, "SUGGEST"),
         "buildHomeHelp": gd_literal(building, "HOME_HELP"),
@@ -894,10 +894,10 @@ def render(stock, standalone=False):
     template = source(SOURCE / "menu-preview.source.html")
     replacements = {
         "@@LANDSIDE_MARK@@": data["landsideMark"],
+        "@@MENU_MARK@@": data["landsideMark"],
         "<!-- BAY_STYLES -->": css_tags,
         "<!-- BAY_SCRIPTS -->": script_tags,
         "<!-- BAY_KITCHEN -->": source(SOURCE / "kitchen-sink.html").rstrip(),
-        "<!-- BAY_PUFFIN -->": source(ISLAND / "assets/art/menu_puffin.svg").split(">", 1)[1].rsplit("</svg>", 1)[0].strip(),
         "@@UI_REVISION@@": revision,
     }
     for slot, value in replacements.items():

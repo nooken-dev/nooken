@@ -386,10 +386,10 @@ func _check_arrows() -> void:
 
 func _capture(lesson: String) -> void:
     var card = tour._card
-    var bird: Rect2 = card._puffin.get_global_rect()
+    var mark: Rect2 = card._mark.get_global_rect()
     var seam: float = card.get_global_rect().position.y + Tour.U.px(Tour.U.SELECT)*.5
-    check(absf(bird.position.y + bird.size.y*(66./90.) - seam) < 1.,
-        "The puffin rests on the rim of the "+lesson+" card")
+    check(mark.size.x == mark.size.y and mark.position.y < seam and mark.end.y > seam,
+        "The Landside mark sits on the rim of the "+lesson+" card")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-"+lesson)
 
 

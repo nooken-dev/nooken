@@ -912,11 +912,28 @@ const gameData = {
       0.0
     ],
     [
+      "Opening your island…",
+      0.3
+    ],
+    [
+      "Building the island…",
+      0.45
+    ],
+    [
+      "Preparing tools and controls…",
+      0.66
+    ],
+    [
+      "Warming graphics…",
+      0.86
+    ],
+    [
       "Ready",
       1.0
     ]
   ],
   "landsideMark": "../game/assets/art/landside-mark.png",
+  "launchIllustration": "../game/assets/art/launch-island.png",
   "agentRules": {
     "characters": {
       "fox": "Fox",
@@ -3547,7 +3564,7 @@ const gameData = {
       "ui.wifi_signin",
       "poll_seconds",
       "10.0",
-      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Puffin reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
+      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
       "game.toml"
     ],
     [
@@ -12871,7 +12888,7 @@ const gameData = {
       "ui.colors",
       "native_icon_slate_face",
       "\"#83b5d6\"",
-      "Steel, smoked glass and puffin feathers.",
+      "Steel, smoked glass and the Landside gateway.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -22698,7 +22715,6 @@ const gameData = {
       "Pockets"
     ]
   ],
-  "lockIllustration": "../platform/linux/lock/art/south-pier.png",
   "buildCategories": [
     "Homes",
     "Garden",
@@ -25846,7 +25862,7 @@ const gameData = {
       "locations": [
         "moon"
       ],
-      "search": "puffin pennant banner pole"
+      "search": "landside pennant banner pole"
     },
     "moon_crate": {
       "surface": true,

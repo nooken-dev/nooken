@@ -370,7 +370,7 @@ poll_seconds = 8.0
 
 [ui.wifi_signin]
 # Hotel, café and office Wi-Fi that shows a sign-in page before the internet works.
-# Linux with NetworkManager only. Puffin reads the active Wi-Fi profile's internet check and never
+# Linux with NetworkManager only. Landside reads the active Wi-Fi profile's internet check and never
 # types or stores sign-in details.
 # Seconds between internet checks (2–300). Applies at the next check.
 # Joining a network in Settings › Connectivity also checks immediately.
