@@ -115,6 +115,9 @@ var _remote := .0
 var _motion := .0
 var _seated := false
 var _rig_sides: Array[RigSide] = []
+var _resident_lids := Vector3.INF
+var _resident_jaw := Vector3.INF
+var _fright := .0
 var _frame: Transform3D
 var _look_point := Vector3.INF
 var _lean := .0
@@ -236,6 +239,9 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if _part.has(&"Pencil"):
 		_pen_rest = _part[&"Pencil"].transform
 	_rig_sides.clear()
+	_resident_lids = Vector3.INF
+	_resident_jaw = Vector3.INF
+	_fright = .0
 	for suffix in _SIDES:
 		var side := RigSide.new()
 		side.upper = _part["Arm" + suffix]
@@ -759,7 +765,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _courier:
 		_courier.advance(self, pose_dt)
 	_head(breath, idle)
-	if on_assignment: _field.face(self, _part.Head, assignment)
+	var alarm := _field.face(self, _part.Head, assignment) if on_assignment else .0
+	if not _courier: _muzzle(alarm, pose_dt)
 	# At rest a resident has no tools or hand targets. Run one final
 	# attachment pass on release to put the pencil back and hide the props.
 	var stow := not _field and not _courier and action != "carry" \
@@ -863,7 +870,6 @@ func _head(breath: float, idle: float) -> void:
 		_part.EarL.rotation = Vector3(lag, .0, -perk + flex * _gait.sway)
 		_part.EarR.rotation = Vector3(lag * .71, .0, perk + .55 * flex * _gait.sway)
 	if _part.has(&"Beak"):
-		_part[&"Beak"].rotation.x = .019 + (_wave + _joy) * (.23 + .121 * sin(_age * 12.4))
 		_part[&"Crest"].rotation.z = .123 * _gait.sway + .066 * breath + .113 * _wave * sin(_age * 7.93)
 		_part[&"Sailor"].rotation.z = .021 * _gait.sway + .012 * breath
 	var blink_time := _age - _blink
@@ -878,25 +884,54 @@ func _head(breath: float, idle: float) -> void:
 	if _courier:
 		_courier.expression(self, closed, smile, gaze_x * 90., gaze_y * 110.)
 		return
-	var eyes_open := closed < .82
-	var eye_height := maxf(.052, 1. - closed - .084 * _wave)
-	var lid_basis := Basis.from_scale(Vector3(1., -.92 if _sleepy > .8 else 1. + .29 * _joy, 1.))
+	# One lid leads by seven milliseconds. The downstroke is faster than recovery.
+	var left := smoothstep(.0, .049, blink_time) * (1. - smoothstep(.069, .151, blink_time))
+	var right := smoothstep(.007, .056, blink_time) * (1. - smoothstep(.076, .158, blink_time))
+	closed = maxf(_daily.expression.y, maxf(_sleepy, _joy))
+	closed = maxf(closed, smoothstep(.14, .72, _knockout))
+	var arch := .008 + .023 * _joy - .022 * _sleepy
+	if kind == "owl": arch *= 1.31
+	left = minf(1., maxf(closed, left) + .052 * _wave)
+	right = minf(1., maxf(closed, right) + .106 * _wave + .19 * _thinking)
+	var lids := Vector3(left, right, arch)
 	for i in 2:
 		var side := _rig_sides[i]
 		var sign_x := 1. if i == 1 else -1.
-		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x)
-		side.eye.scale.y = eye_height
-		side.eye.visible = eyes_open
-		side.lid.visible = not eyes_open
-		side.lid.basis = lid_basis
-		var lift := .006 * smile + (.003 - sign_x * .009) * _thinking - .005 * _sleepy + _daily.expression.z
-		side.brow.position = side.brow_rest + Vector3(.0, lift, -.27 * lift)
-		side.brow.rotation.z = sign_x * (-.123 * smile + .129 * _phone + .116 * _sleepy) - .14 * _thinking
+		var shut := lids[i]
+		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x) * (1. - shut)
+		# Hermes reads the hidden rig's eye height as its blink signal.
+		side.eye.scale.y = maxf(.052, 1. - maxf(blink, closed) - .084 * _wave) if side.eye.layers == 0 else 1.
+		side.lid.scale.y = 1.
+		side.lid.position = side.eye.position
+		if _resident_lids != lids:
+			side.eye.set_instance_shader_parameter(&"expression", Vector4(1., shut, arch * shut, .0))
+			side.lid.set_instance_shader_parameter(&"expression", Vector4(2., shut, arch * shut, .0))
+		var lift := .009 * _wave - .012 * _joy + (.004 - sign_x * .013) * _thinking - .012 * _sleepy + _daily.expression.z
+		side.brow.position = side.brow_rest + Vector3(.0, lift, -.4 * lift)
+		side.brow.rotation.z = sign_x * (-.15 * smile + .129 * _phone + .116 * _sleepy) - .19 * _thinking
+	_resident_lids = lids
+
+
+func _muzzle(alarm: float, dt: float) -> void:
+	if _fright != alarm:
+		_fright = lerpf(_fright, alarm, 1. - exp(-24. * dt))
+		if absf(_fright - alarm) < .001: _fright = alarm
+	var smile := maxf(_daily.expression.x, _wave + _joy)
+	# The corners rise first. The lower lip and tongue follow with the jaw.
+	var lift := maxf(smoothstep(.0, .76, smile), _fright)
+	var opening := smoothstep(.17, .97, smile) * (.68 + .32 * _joy)
+	var jaw := lerpf(opening, .89, _fright)
+	if kind == "puffin":
+		_part.Beak.rotation.x = .018 + jaw * (.355 + .041 * sin(_age * 12.4))
+	var purse := maxf(_fright, .63 * _thinking + .18 * _sleepy)
+	var pose := Vector3(jaw, lift, purse)
+	if pose == _resident_jaw: return
+	_resident_jaw = pose
+	var values := Vector4(3., jaw, lift, purse)
+	_part.Head.set_instance_shader_parameter(&"expression", values)
 	if _part.has(&"Smile"):
-		_part[&"Smile"].visible = smile < .49
-		_part[&"Joy"].visible = smile >= .49
-		_part[&"Joy"].scale = Vector3(1. + .128 * _joy, .94 + .18 * _joy + .079 * sin(_age * 9.3), 1.)
-		_part[&"Smile"].scale = Vector3(1. - .33 * _thinking, 1. - .42 * _thinking - .139 * _sleepy, 1.)
+		_part.Smile.set_instance_shader_parameter(&"expression", values)
+		_part.Joy.set_instance_shader_parameter(&"expression", values)
 
 
 func _prepare_hands(breath: float, stoop: float, uphill: float) -> void:
