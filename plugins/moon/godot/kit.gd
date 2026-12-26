@@ -35,14 +35,11 @@ static func _paint(style: int) -> ShaderMaterial:
 
 static func _assembly(kind: String, style: int) -> Node3D:
     if not _parts.has(kind):
-        var body := Models.new()
-        body.call(kind)
-        var parts := {"Craft": body.finish()}
+        var parts := {"Craft": Models.mesh(kind + "_Craft")}
         match kind:
-            "moon_habitat": parts.Hatch = Models.new().airlock()
-            "rocket": parts.Hatch = Models.new().capsule_hatch()
-            "moon_greenhouse": parts.Glass = Models.new().glass()
-            "moon_dish": parts.Receiver = Models.new().receiver()
+            "moon_habitat", "rocket": parts.Hatch = Models.mesh(kind + "_Hatch")
+            "moon_greenhouse": parts.Glass = Models.mesh(&"moon_greenhouse_Glass")
+            "moon_dish": parts.Receiver = Models.mesh(&"moon_dish_Receiver")
         _parts[kind] = parts
     var root := Node3D.new()
     root.name = kind.to_pascal_case()
@@ -65,7 +62,7 @@ static func _assembly(kind: String, style: int) -> Node3D:
             mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     if kind == "moon_rover":
         if _wheels.is_empty():
-            _wheels = [Models.new().rover_wheel(-1.), Models.new().rover_wheel(1.)]
+            _wheels = [Models.mesh(&"rover_left"), Models.mesh(&"rover_right")]
         var wheels := Node3D.new()
         wheels.name = "Wheels"
         root.add_child(wheels)

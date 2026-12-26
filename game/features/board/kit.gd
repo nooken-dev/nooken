@@ -5,10 +5,11 @@ const Kit = preload("res://features/objects/kit.gd")
 const IDS = ["board"]
 const FACE := Vector2(1.888, 1.18)
 const CENTER := Vector3(0, 1.19, 0.0965)
+# The flared cap extends 14.24 mm from the pin's axis.
+const PIN_SPACING := 0.029
 static var model: PackedScene
 static var service: WeakRef
 static var panel_mesh: QuadMesh
-static var tack: SphereMesh
 
 static func bind(controller: Node) -> void:
     service = weakref(controller)
@@ -20,6 +21,8 @@ static func make(kind: String, style := 0) -> Node3D:
         model = load("res://features/board/board.glb") as PackedScene
     var item := model.instantiate() as Node3D
     Kit.set_style(item, style)
+    var glaze := item.get_node("Craft").material_override as ShaderMaterial
+    glaze.set_shader_parameter(&"board_cork", preload("res://features/board/cork.png"))
     return item
 
 static func project_for(db, item: Dictionary) -> String:
@@ -43,15 +46,6 @@ static func display(node: Node3D, texture: Texture2D, pins: PackedVector2Array) 
     if not panel_mesh:
         panel_mesh = QuadMesh.new()
         panel_mesh.size = FACE
-        tack = SphereMesh.new()
-        tack.radius = 0.014
-        tack.height = 0.027
-        tack.radial_segments = 10
-        tack.rings = 6
-        var enamel := StandardMaterial3D.new()
-        enamel.albedo_color = Color("d64c36")
-        enamel.roughness = 0.31
-        tack.material = enamel
     if not face:
         face = MeshInstance3D.new()
         face.name = "BoardFace"
@@ -67,15 +61,27 @@ static func display(node: Node3D, texture: Texture2D, pins: PackedVector2Array) 
         hardware.name = "Pushpins"
         hardware.multimesh = MultiMesh.new()
         hardware.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-        hardware.multimesh.mesh = tack
+        hardware.multimesh.mesh = Kit.shared_mesh(preload("res://features/board/pushpin.glb"))
         node.add_child(hardware)
     face.show()
     hardware.show()
     var material := face.material_override as StandardMaterial3D
     material.albedo_texture = texture
-    hardware.multimesh.instance_count = pins.size()
-    for index in pins.size():
+    # Work from the front card back. Stacked papers share a tack wherever
+    # two caps would intersect. The notes and their thread anchors stay put.
+    var exposed := PackedVector2Array()
+    for index in range(pins.size() - 1, -1, -1):
         var placement := (pins[index] - Vector2(0.5, 0.5)) * FACE
+        var covered := false
+        for other in exposed:
+            if placement.distance_squared_to(other) < PIN_SPACING * PIN_SPACING:
+                covered = true
+                break
+        if not covered:
+            exposed.append(placement)
+    hardware.multimesh.instance_count = exposed.size()
+    for index in exposed.size():
+        var placement := exposed[index]
         var pos := CENTER + Vector3(placement.x, -placement.y, .008)
         hardware.multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, pos))
 

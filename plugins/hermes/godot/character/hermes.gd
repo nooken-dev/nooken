@@ -3,16 +3,21 @@ extends "res://world/people/actor.gd"
 ## poses and held equipment are supplied by Actor, just like the other visitors.
 
 const Messenger := preload("res://plugins/external/hermes/character/messenger.glb")
+const FaceShader := preload("res://plugins/external/hermes/character/expression.gdshader")
 const JOINTS := [&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR",
     &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR"]
 
 static var _limbs: Dictionary[StringName, ArrayMesh] = {}
 static var _skin: Skin
+static var _enamel: ShaderMaterial
 
 var _skeleton: Skeleton3D
 var _bind_inverse: Array[Transform3D] = []
-var _hermes_head: Node3D
-var _hermes_eyes: Array[Node3D] = []
+var _hermes_head: MeshInstance3D
+var _hermes_eyes: Array[MeshInstance3D] = []
+var _hermes_smile: MeshInstance3D
+var _speech := .0
+var _jaw := .0
 
 
 func setup(_which := "", outfit := 0) -> void:
@@ -33,7 +38,20 @@ func _prepare_appearance() -> void:
     var body := feet.get_node("Torso") as MeshInstance3D
     _hermes_head = body.get_node("Head")
     _hermes_eyes.assign([_hermes_head.get_node("EyeR"), _hermes_head.get_node("EyeL")])
-    _hermes_head.get_node("Smile").scale.y = .18
+    _hermes_smile = _hermes_head.get_node("Smile")
+    if not _enamel:
+        _enamel = ShaderMaterial.new()
+        _enamel.shader = FaceShader
+    for part in [_hermes_head, _hermes_smile, _hermes_eyes[0], _hermes_eyes[1]]:
+        part.material_override = _enamel
+    # The inset eyes and lip contours raise the importer's simplification
+    # error. Keep the original detail transitions at island camera distances.
+    _hermes_head.lod_bias = .95
+    for eye in _hermes_eyes: eye.lod_bias = .47
+    _hermes_eyes[0].set_instance_shader_parameter(&"side", -1.)
+    _hermes_eyes[1].set_instance_shader_parameter(&"side", 1.)
+    _speech = .0
+    _jaw = .0
     _hermes_head.reparent(_part.Head)
     _hermes_head.position += Vector3(0., .018, -.060)
     body.reparent(_part.Body)
@@ -124,21 +142,60 @@ func pose(speed: float, action: String, delta: float, seated := false, seat_weig
         var joint := model_inverse * _part[JOINTS[i]].global_transform * _bind_inverse[i]
         _skeleton.set_bone_pose_position(i, joint.origin)
         _skeleton.set_bone_pose_rotation(i, joint.basis.get_rotation_quaternion())
-    for i in 2:
-        _hermes_eyes[i].scale.y = _rig_sides[i].eye.scale.y
+    _expression(delta)
     if _remote < .54: _part.Pencil.hide()
     if _field and _field.gear == "terminal" and hand_socket.scale.x < .78:
         # Keep the closed case tucked in the supporting hand while unfolding.
         hand_socket.hide()
 
 
+func _expression(delta: float) -> void:
+    # Follow the crew's timing and gaze. The wider face needs curved lids
+    # instead of scaling the eyes down to a straight line.
+    var brows := Vector4.ZERO
+    for i in 2:
+        var rig := _rig_sides[i]
+        var gaze: Vector3 = rig.eye.position - rig.eye_rest
+        var shut := clampf((1. - rig.eye.scale.y - .04 * _wave) / (.948 - .04 * _wave), .0, 1.)
+        var look := Vector4(shut, clampf(gaze.x, -.007, .007),
+            clampf(gaze.y - .004 * _remote, -.006, .006), _joy - _sleepy)
+        _hermes_eyes[i].set_instance_shader_parameter(&"pose", look)
+        brows[i] = clampf(rig.brow.position.y - rig.brow_rest.y, -.009, .016)
+        brows[i + 2] = rig.brow.rotation.z
+    _hermes_head.set_instance_shader_parameter(&"brow", brows)
+
+    # Leave small gaps between phrases. The jaw trails the corners of the mouth.
+    _speech = lerpf(_speech, 1. if assignment == "reply" else .0, 1. - exp(-14. * delta))
+    var beat := sin(_age * 18.3 + .73 * sin(_age * 5.2))
+    var syllable := _speech * smoothstep(-.67, .31, sin(4.3 * _age)) * (.53 + .35 * beat)
+    var smile := clampf(_joy + _wave + .23 * _speech, .0, 1.)
+    var purse := clampf(_thinking + .57 * _sleepy + .4 * syllable, .0, 1.)
+    _jaw = lerpf(_jaw, maxf(syllable, maxf(.94 * _joy, .52 * _wave)), 1. - exp(-21. * delta))
+    var mouth := Vector4(_jaw, smile, purse, .87 * _thinking + .24 * _wave)
+    _hermes_head.set_instance_shader_parameter(&"pose", mouth)
+    _hermes_smile.set_instance_shader_parameter(&"pose", mouth)
+    _hermes_head.rotation.x = .12 * absf(_eyes.x - _glance.x)
+
+
 func _arm(i: int, breath: float) -> void:
     super._arm(i, breath)
-    if i == 1 and _wave > .001 and (not _field or not _field.gear):
-        # Swing the stock wave in front of the bob, around the same shoulder.
-        var arm := _rig_sides[i]
-        arm.upper.basis = Basis(Vector3.UP, -.96 * _wave) * arm.upper.basis
-        _palms[i] = _part.Body.transform * arm.upper.transform * arm.lower.transform * arm.hand.transform * Vector3(.0, -.042, .006)
+    var wave := _wave if i == 1 else .0
+    var lift := smoothstep(.10, .74, _joy + wave)
+    var touch := smoothstep(.58, .98, _thinking) if i == 1 else .0
+    if (lift == .0 and touch == .0) or (_field and _field.gear): return
+    var arm := _rig_sides[i]
+    if touch > .0:
+        # Rest the thumb on the round chin as the head turns.
+        var thumb := arm.upper.transform * arm.lower.transform * arm.hand.transform * Vector3(-.041, .011, .05)
+        var chin: Vector3 = _part.Head.transform * Vector3(.113, -.101, .114)
+        arm.upper.position += (chin - thumb) * touch
+    if lift > .0:
+        # Round the shoulders forward to clear the bob on waves and cheers.
+        var inward := -1. if i == 1 else 1.
+        var swing := inward * (1.40 - .39 * wave) * lift
+        arm.upper.position += Vector3(.034 * inward, -.018, .051) * lift
+        arm.upper.basis = Basis(Vector3.UP, swing) * arm.upper.basis
+    _palms[i] = _part.Body.transform * arm.upper.transform * arm.lower.transform * arm.hand.transform * Vector3(.0, -.042, .006)
 
 
 func _field_palm(i: int) -> Vector3:

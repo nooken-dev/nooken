@@ -47,7 +47,7 @@ func _go() -> void:
             viewport.add_child(piece)
             var panel: MeshInstance3D = piece.get_node("Weave")
             var size: int = Kit.WINDOWS[i].size.x + (6 if i==1 else 0)
-            var span: float = panel.mesh.size.x
+            var span: float = Kit.SPANS[i]
             camera.size = span*SIDE/float(size)
             var middle: Vector2 = Kit.WINDOWS[i].get_center()
             var material := StandardMaterial3D.new()

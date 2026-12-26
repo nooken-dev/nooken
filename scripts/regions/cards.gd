@@ -67,5 +67,5 @@ func render() -> void:
             printerr(code)
             failed += 1
         print(style," ",image.get_size()," -> ",folder)
-    stage.free()
+    await preload("res://release_stage.gd").finish(self, stage, db)
     quit(1 if failed else 0)

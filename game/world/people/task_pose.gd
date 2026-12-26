@@ -335,7 +335,7 @@ func _type(run: float) -> void:
 	palms[1] = _mount * Vector3(.075 + .049 * col, .156 - .037 * depth, -.012 - .032 * row)
 
 
-func face(actor, head: Node3D, activity: String) -> void:
+func face(actor, head: Node3D, activity: String) -> float:
 	if gear:
 		head.rotation = head.rotation.lerp(_look, _engaged)
 		# Follow the line of text or the sweep of the lens. Keep the eyes
@@ -347,9 +347,11 @@ func face(actor, head: Node3D, activity: String) -> void:
 			var eye: Node3D = side.eye
 			var look := Vector3(across, down, (.34 if i == 0 else -.34) * across)
 			eye.position = eye.position.lerp(side.eye_rest + look, _engaged)
+			side.lid.position = eye.position
 		if gear == "lens":
 			var focus := _engaged * smoothstep(-.61, .82, sin(_clock * 3.34 + .39))
 			actor._part.EyeL.scale.y *= 1. - .29 * focus
+			actor._part.LashL.scale.y = actor._part.EyeL.scale.y
 			actor._part.BrowL.rotation.z -= .134 * focus
 			actor._part.BrowR.position.y += .012 * focus
 	elif activity == "fairy_bottle":
@@ -368,11 +370,8 @@ func face(actor, head: Node3D, activity: String) -> void:
 			if not eye.brow: continue
 			eye.brow.position.y += .046 * fright
 			eye.eye.scale.y *= (1. + .25 * fright) * (1. - .92 * dangle)
-		if actor._part.has(&"Smile") and fright > .4:
-			actor._part.Smile.hide()
-			actor._part.Joy.show()
-			actor._part.Joy.scale = Vector3(.54, 1.27 + .11 * sin(18. * elapsed), 1.)
-		if actor._part.has(&"Beak"): actor._part.Beak.rotation.x += .36 * fright
+			eye.lid.scale.y = eye.eye.scale.y
+		return fright
 	elif activity == "screen_knock":
 		var side := Knock.side(knock.hand)
 		head.rotation.z += side * .175 * amount[1 - knock.hand]
@@ -387,6 +386,7 @@ func face(actor, head: Node3D, activity: String) -> void:
 		head.rotation.z += .125 * ask
 		actor._part.BrowL.position.y += .023 * ask
 		actor._part.BrowR.position.y += .013 * ask
+	return .0
 
 
 func attach(actor, torso: Transform3D) -> void:

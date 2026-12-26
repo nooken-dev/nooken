@@ -84,7 +84,8 @@ func courier() -> void:
 	var face := skin.face
 	var suit := skin.suit
 	var features := ["BlinkL", "BlinkR", "LiftL", "LiftR", "AimXPos", "AimXNeg",
-		"AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry"]
+		"AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry", "JawOpen",
+		"LidSweepL", "LidSweepR", "SmileLidL", "SmileLidR"]
 	for i in features.size():
 		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
 	check(suit.find_blend_shape_by_name("GripL") == 0 and suit.find_blend_shape_by_name("GripR") == 1,
@@ -99,6 +100,21 @@ func courier() -> void:
 	skin.expression(actor, 1., .0, .72, -.66)
 	check(is_zero_approx(face.get_blend_shape_value(Actor.Courier.RIGHT))
 		and is_zero_approx(face.get_blend_shape_value(Actor.Courier.DOWN)), "closed lids take over the gaze loops")
+	skin.look(Vector2(.5, 1.), .75, Vector2(.4, .0), Vector2(.14, .62))
+	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.SWEEP_L), 1.)
+		and is_zero_approx(face.get_blend_shape_value(Actor.Courier.BLINK_L))
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.BLINK_R), .25)
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_R), .75),
+		"the upper lid rounds the globe before the lashes meet on the chosen cheek arc")
+	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.RIGHT), .4)
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_L), .14)
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_R), .62),
+		"a wink preserves the open eye's target and independent brow shapes")
+	skin.mouth(.7, .7, .0, .0, .23)
+	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.LAUGH), .5)
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.OOH), .5)
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.JAW), .23),
+		"the lips blend within the sculpted range while the chin opens independently")
 	var in_phase := true
 	for frame in 100:
 		actor.position.z += 5.46 * DT

@@ -1,15 +1,8 @@
 # Christmas in Landside
 
-The Blender source for the 24 pieces lives here. The optional extension uses the baked meshes and portraits in `plugins/christmas/godot`. Playing the game needs no Blender installation.
+The [Blender masters and exporter](../../assets/christmas/README.md) are the source for the 24 painted pieces and snow globe glass. The procedural scripts here document the original designs. Running the superseded `bake.py` overwrites the edited GLBs. The optional extension uses the exported meshes and portraits in `plugins/christmas/godot`. Playing the game needs no Blender installation.
 
-From the project root, use Blender 5.2 to bake the full collection or supply catalog IDs after `--` for a partial bake.
-
-```sh
-blender --background --factory-startup --python scripts/christmas/bake.py
-blender --background --factory-startup --python scripts/christmas/bake.py -- gingerbread holiday_cocoa
-```
-
-Coordinates are Y-up in island metres. Each GLB batches the geometry into a single surface. Vertex colors include contact shading. The first UV component carries the surface tag and the second carries the joint, animation phase or peppermint stripe position. Keep the shared vertex animation in sync with the camera depth pass. Glass, smoke and lights are added by the game.
+## Portraits and game checks
 
 Use a game checkout with the native bridge built from the current catalog. Rebuild the portraits on a graphical display, then run the collection test with a disposable QA profile.
 

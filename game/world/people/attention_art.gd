@@ -1,10 +1,22 @@
 extends RefCounted
 
 const U := preload("res://ui/paint.gd")
+const Workshop := preload("res://world/people/worker_meshes.gd")
+const PROPS := preload("res://world/people/attention_props.glb")
+static var _meshes: Dictionary[StringName, Mesh] = {}
+
+static func model_mesh(key: StringName) -> Mesh:
+    if _meshes.is_empty(): _meshes = Workshop.collect(PROPS)
+    return _meshes[key]
+
+static func mount(parent: Node3D, key: StringName, material: Material) -> MeshInstance3D:
+    return piece(parent, key, model_mesh(key), material)
 
 static func paint(role: StringName, glow := .0) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.roughness = .48
+    # Linear vertex colours contain the contact shade, the live role supplies the hue.
+    material.vertex_color_use_as_albedo = true
     U.bind_color(material, ^"albedo_color", role)
     if glow > .0:
         material.emission_enabled = true
@@ -18,18 +30,6 @@ static func piece(parent: Node3D, label: String, mesh: Mesh, material: Material)
     model.mesh = mesh
     model.material_override = material
     parent.add_child(model)
-    return model
-
-static func rod(parent: Node3D, label: String, start: Vector3, end: Vector3, radius: float,
-        material: Material) -> MeshInstance3D:
-    var mesh := CylinderMesh.new()
-    mesh.top_radius = radius
-    mesh.bottom_radius = radius
-    mesh.height = start.distance_to(end)
-    mesh.radial_segments = 8
-    var model := piece(parent, label, mesh, material)
-    model.position = (start + end) * .5
-    model.quaternion = Quaternion(Vector3.UP, (end - start).normalized())
     return model
 
 static func projected(camera: Camera3D, box: AABB, pose: Transform3D) -> Rect2:

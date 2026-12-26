@@ -6,7 +6,8 @@ const MODEL = preload("res://world/people/kitt_portal.glb")
 const FABRIC = preload("res://world/people/courier.gdshader")
 const RUN: Animation = preload("res://world/people/courier_run.tres")
 const WAVE: Animation = preload("res://world/people/courier_wave.tres")
-enum { BLINK_L, BLINK_R, LIFT_L, LIFT_R, RIGHT, LEFT, UP, DOWN, LAUGH, OOH, FOCUS, WORRY }
+enum { BLINK_L, BLINK_R, LIFT_L, LIFT_R, RIGHT, LEFT, UP, DOWN, LAUGH, OOH, FOCUS, WORRY,
+	JAW, SWEEP_L, SWEEP_R, SMILE_LID_L, SMILE_LID_R }
 enum ClipTrack { LAUGH = 6, BLINK, LIFT_L, LIFT_R }
 const BASE = preload("res://world/people/palettes.gd").SWATCHES[0]
 const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
@@ -27,13 +28,14 @@ var _run_at := 0.
 var _wave_at := 0.
 var _run := 0.
 var _wave := 0.
+var _lids := Vector3.INF
+var _jaw := .0
+var _jaw_follow := 1.
 
 
 func _init(root: Node3D, parts: Dictionary) -> void:
 	material.shader = FABRIC
 	material.set_shader_parameter("portrait", preload("res://world/people/courier_face.png"))
-	material.set_shader_parameter("iris_left", preload("res://world/people/courier_left.jpg"))
-	material.set_shader_parameter("iris_right", preload("res://world/people/courier_right.jpg"))
 	var model: Node3D = MODEL.instantiate()
 	root.add_child(model)
 	skeleton = model.get_node("Kitt/Skeleton3D")
@@ -70,6 +72,7 @@ func advance(actor, dt: float) -> void:
 	# arms at the actual gait phase instead of running a separate clock.
 	var gait = actor._gait
 	_wave = actor._wave
+	_jaw_follow = 1. - exp(-26. * dt)
 	_run = gait.run * maxf(0., 1. - _wave - actor._joy - actor._sleepy - actor._thinking)
 	_run_at = RUN.length * fposmod(.625 + gait._cycle, 1.)
 	_greeting = _greeting + dt if _wave > .001 else .0
@@ -106,31 +109,62 @@ func pose(actor) -> void:
 	suit.set_blend_shape_value(1,clampf(close + .41 * actor._phone,0.,1.))
 
 
-func expression(actor, blink: float, smile: float, x: float, y: float) -> void:
+func expression(actor, blink: float, smile: float, x: float, y: float, other_eye := -1.) -> void:
 	var lift: float = .14 * smile + 25. * actor._daily.expression.z
-	var laugh := clampf(.76 * smile + .22 * actor._joy,0.,1.)
+	var laugh := clampf(.76 * smile + .22 * actor._joy, 0., 1.)
 	var raised := Vector2(lift + .59 * actor._thinking, lift)
+	var closed := Vector2(blink, blink if other_eye < .0 else other_eye)
 	if _wave > .001:
-		blink = maxf(blink, _wave * WAVE.blend_shape_track_interpolate(ClipTrack.BLINK,_wave_at))
-		laugh = lerpf(laugh, WAVE.blend_shape_track_interpolate(ClipTrack.LAUGH,_wave_at), _wave)
-		raised = raised.lerp(Vector2(WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_R,_wave_at),
-			WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_L,_wave_at)),_wave)
+		closed = closed.maxf(_wave * WAVE.blend_shape_track_interpolate(ClipTrack.BLINK, _wave_at))
+		laugh = lerpf(laugh, WAVE.blend_shape_track_interpolate(ClipTrack.LAUGH, _wave_at), _wave)
+		raised = raised.lerp(Vector2(WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_R, _wave_at),
+			WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_L, _wave_at)), _wave)
 	if _run > .001:
-		laugh = lerpf(laugh, RUN.blend_shape_track_interpolate(ClipTrack.LAUGH,_run_at), _run)
-		raised = raised.lerp(Vector2(RUN.blend_shape_track_interpolate(ClipTrack.LIFT_L,_run_at),
-			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R,_run_at)),_run)
-	face.set_blend_shape_value(BLINK_L,blink)
-	face.set_blend_shape_value(BLINK_R,blink)
-	face.set_blend_shape_value(LIFT_L,clampf(raised.x,0.,1.))
-	face.set_blend_shape_value(LIFT_R,clampf(raised.y,0.,1.))
-	# The pupils and lids share vertices. Limit diagonal travel and ease
-	# gaze and squint out as the blink takes over those same loops.
-	var openness := (1. - blink) * (1. - blink)
-	var gaze := Vector2(x, y).limit_length(.6) * openness
-	face.set_blend_shape_value(RIGHT,maxf(gaze.x,0.))
-	face.set_blend_shape_value(LEFT,maxf(-gaze.x,0.))
-	face.set_blend_shape_value(UP,maxf(gaze.y,0.))
-	face.set_blend_shape_value(DOWN,maxf(-gaze.y,0.))
-	face.set_blend_shape_value(LAUGH,laugh)
-	face.set_blend_shape_value(OOH,.33 * actor._thinking)
-	face.set_blend_shape_value(FOCUS,.23 * actor._work * openness)
+		laugh = lerpf(laugh, RUN.blend_shape_track_interpolate(ClipTrack.LAUGH, _run_at), _run)
+		raised = raised.lerp(Vector2(RUN.blend_shape_track_interpolate(ClipTrack.LIFT_L, _run_at),
+			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R, _run_at)), _run)
+	# Keep the pupil on its target while the upper lid passes over it.
+	closed.y = maxf(closed.y, .155 * actor._thinking)
+	look(closed, smoothstep(.26, .84, smile), Vector2(x, y), raised)
+	var purse: float = .51 * actor._thinking
+	var focus: float = .23 * actor._work * (1. - minf(closed.x, closed.y))
+	# The lip corners lead the opening. Let the jaw settle after the smile.
+	var goal: float = smoothstep(.16, .97, laugh) * (.46 + .54 * actor._joy)
+	goal = maxf(goal, .17 * actor._thinking)
+	_jaw = lerpf(_jaw, goal, _jaw_follow)
+	if absf(_jaw - goal) < .0001: _jaw = goal
+	mouth(laugh, purse, focus, .0, _jaw)
+
+
+func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:
+	closed = closed.clampf(.0, 1.)
+	var pose := Vector3(closed.x, closed.y, arch)
+	if _lids != pose:
+		_lids = pose
+		# The midpoint is a sculpted pose on the globe. From there each lid
+		# settles into either the relaxed blink or the raised cheek contour.
+		for side in 2:
+			var t := closed[side]
+			var shut := maxf(.0, 2. * t - 1.)
+			face.set_blend_shape_value(SWEEP_L + side, 1. - absf(2. * t - 1.))
+			face.set_blend_shape_value(BLINK_L + side, shut * (1. - arch))
+			face.set_blend_shape_value(SMILE_LID_L + side, shut * arch)
+		face.set_instance_shader_parameter(&"lids", closed)
+	gaze = gaze.limit_length(.6) * (1. - smoothstep(.58, 1., minf(closed.x, closed.y)))
+	face.set_blend_shape_value(RIGHT, maxf(gaze.x, .0))
+	face.set_blend_shape_value(LEFT, maxf(-gaze.x, .0))
+	face.set_blend_shape_value(UP, maxf(gaze.y, .0))
+	face.set_blend_shape_value(DOWN, maxf(-gaze.y, .0))
+	face.set_blend_shape_value(LIFT_L, clampf(brows.x, .0, 1.))
+	face.set_blend_shape_value(LIFT_R, clampf(brows.y, .0, 1.))
+
+
+func mouth(laugh: float, purse: float, focus: float, worry: float, jaw: float) -> void:
+	# The four lip targets share the same corners and interior. The chin and
+	# lower teeth have their own movement, independent of that blend.
+	var weight := 1. / maxf(1., laugh + purse + focus + worry)
+	face.set_blend_shape_value(LAUGH, weight * laugh)
+	face.set_blend_shape_value(OOH, weight * purse)
+	face.set_blend_shape_value(FOCUS, weight * focus)
+	face.set_blend_shape_value(WORRY, weight * worry)
+	face.set_blend_shape_value(JAW, clampf(jaw, .0, 1.))

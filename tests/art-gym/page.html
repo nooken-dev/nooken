@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-mode="body">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; font-src data:; worker-src blob:">
+  <title>Landside · Art gym</title>
+  <!-- styles -->
+</head>
+<body>
+  <main>
+    <header>
+      <h1><span id="title">Character Gym</span> <small id="number"></small></h1>
+      <nav class="sheet" aria-label="View">
+        <button data-view="face">Face</button>
+        <button data-view="body" aria-pressed="true">Full body</button>
+        <button data-view="animation">Animation</button>
+        <button data-view="objects">Objects</button>
+        <b class="sep"></b>
+        <button id="clay">Clay</button>
+        <button id="light" aria-label="Lighting" data-icon="sun"><span>Lighting</span></button>
+      </nav>
+    </header>
+    <div id="scene" aria-label="3D model viewer">
+      <div id="screen"><canvas id="model" aria-label="Live model"></canvas></div>
+      <div id="pinned" hidden><img alt="Pinned reference"><span></span></div>
+      <canvas id="guides" aria-label="Pose guides and annotations"></canvas>
+      <div id="curtain" hidden role="slider" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+      <p id="status" role="status">Loading models…</p>
+    </div>
+    <div id="camera" class="sheet" role="group" aria-label="Camera">
+      <button data-angle="0">Front</button>
+      <button data-angle="38" aria-label="Three-quarter view">¾</button>
+      <button data-angle="90">Profile</button>
+      <button data-angle="180">Back</button>
+      <button data-icon="turn_axis" id="orbit" aria-label="Orbit camera"></button>
+      <b class="sep"></b>
+      <label for="lens">Lens</label>
+      <select id="lens" aria-label="Lens focal length"></select>
+      <input id="zoom" type="range" min="-2" max="3.5" step=".01" value="0" aria-label="Zoom">
+      <button id="ortho" aria-label="Orthographic camera">Ortho</button>
+      <button id="frame" data-icon="full" aria-label="Frame subject (F)"></button>
+    </div>
+    <footer class="sheet">
+      <div id="transport" class="row">
+        <button class="solid" id="play" data-icon="play" aria-label="Play (Space)"></button>
+        <select id="clip" class="grow" aria-label="Take"></select>
+        <button id="previous" data-icon="previous" aria-label="Previous frame (Left)"></button>
+        <button id="next" data-icon="next" aria-label="Next frame (Right)"></button>
+        <button id="loop" data-icon="repeat" aria-label="Loop playback" aria-pressed="true"></button>
+        <select id="speed" aria-label="Playback speed"></select>
+        <output id="time" for="scrub"></output>
+      </div>
+      <input type="range" id="scrub" min="0" max="1" step="1" value="0" aria-label="Frame">
+      <div id="markers" role="group" aria-label="Key poses"></div>
+    </footer>
+  </main>
+  <aside>
+    <div class="controls">
+      <div class="row"><h2 id="caption" class="grow">Controls</h2>
+        <button id="reset" data-icon="undo" aria-label="Reset selection (R)">Reset</button></div>
+      <div class="row">
+        <select id="subject" class="grow" aria-label="Subject"></select>
+        <button class="soft" id="blink" data-icon="eye">Blink</button>
+        <button id="prev-subject" class="stroke" data-icon="back" aria-label="Previous object" hidden></button>
+        <button id="next-subject" class="stroke" data-icon="forward" aria-label="Next object" hidden></button>
+      </div>
+      <div id="tabs" class="choices" role="group" aria-label="Tool"></div>
+    </div>
+    <div id="tools"></div>
+    <div class="bottom row">
+      <span class="grow">Drag to orbit · Scroll to zoom</span>
+      <button id="keys" data-icon="keyboard" aria-label="Keyboard shortcuts"></button>
+      <button id="save" data-icon="camera" aria-label="Save view (Ctrl+S)"></button>
+    </div>
+  </aside>
+  <input type="file" id="reference" accept="image/png,image/jpeg,image/webp" hidden>
+  <dialog id="shortcuts">
+    <form method="dialog" class="row"><h2 class="grow">Shortcuts</h2><button data-icon="close" aria-label="Close"></button></form>
+    <dl>
+      <dt>Left drag</dt><dd>Orbit the camera</dd>
+      <dt>Right drag</dt><dd>Pan the camera</dd>
+      <dt>Wheel</dt><dd>Zoom</dd>
+      <dt>F or double-click</dt><dd>Frame the subject</dd>
+      <dt>Space</dt><dd>Play or pause</dd>
+      <dt>← / →</dt><dd>Step one frame</dd>
+      <dt>Shift + ← / →</dt><dd>Previous or next key</dd>
+      <dt>Home / End</dt><dd>First or last frame</dd>
+      <dt>D</dt><dd>Toggle draw-over</dd>
+      <dt>Ctrl + Z</dt><dd>Undo stroke</dd>
+      <dt>Ctrl + S</dt><dd>Save stage as PNG</dd>
+      <dt>Esc</dt><dd>Exit comparison and pause</dd>
+      <dt>R</dt><dd>Reset the selection</dd>
+    </dl>
+  </dialog>
+  <noscript>This offline tool requires JavaScript and WebGL 2.</noscript>
+  <!-- resources -->
+  <!-- program -->
+</body>
+</html>

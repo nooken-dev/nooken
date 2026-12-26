@@ -478,6 +478,14 @@ func render() -> void:
         worker.badge.project(anchor,heads[worker.name],_occupied,app.ui.screen.size,world.clock)
         worker.badge.offer(worker,guest.actor,world.camera,app.ui.screen.size,_accept)
 
+func _request_window(work: Runner) -> Dictionary:
+    # Hosted apps can remain live after detaching. Native agents must still
+    # be bound to a screen, which may have been reused since the question.
+    if app.feeds.nested: return app.monitors.workspace.find_window(work.token)
+    for client: Dictionary in app.feeds.clients.values():
+        if client.get("token")==work.token and client.get("kind")==work.agent_kind: return client
+    return {}
+
 func _accept(name_: String, job: int, request: String, positive: bool) -> void:
     var work: Runner = by_visitor.get(name_)
     if not work or work.job!=job or not work.seeking or not work.wants_attention(): return
@@ -494,7 +502,7 @@ func _accept(name_: String, job: int, request: String, positive: bool) -> void:
     elif work.token:
         if work.receipt.get("state")!="pending" or work.receipt.request!=request or work.confirmation.get("request")!=request: return
         if Time.get_ticks_msec()>=work.reported_until: return
-        var client: Dictionary = app.monitors.workspace.find_window(work.token)
+        var client := _request_window(work)
         if not client or not Apps.running(client): return
         work.receipt.state = "accepted" if positive else "declined"
         _report(client,"think",work.session,true)
@@ -772,8 +780,8 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
         work.selected = true
     if app.feeds.nested:
         var s = app.monitors.workspace.sessions
-        work.project = s.corner(info.computer)
         work.owner = s.desk_id(info.computer)
+        work.project = db.objects.get(work.owner, {}).get("project", db.active)
     elif not work.project:
         work.project = db.active
     work.push(action,false,"",item.get("id",""))

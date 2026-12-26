@@ -27,9 +27,9 @@ func _trip(to: String, record := false) -> void:
     var deadline := Time.get_ticks_msec()+(60000 if _film else 9000)
     game.open("islands")
     await create_timer(.32).timeout
-    var destination := "bay" if to=="island" else to
-    var button := game.ui.overlay.find_child("TravelDestination_"+destination,true,false) as Button
-    if not button:
+    var id := "bay" if to == "island" else to
+    var button := game.ui.overlay.find_child("TravelDestination_" + id, true, false) as Button
+    if not button or not button.is_visible_in_tree() or button.disabled:
         check(false,"Find Travel destination "+to)
         return
     var from: String = game.locations.current()
@@ -210,6 +210,7 @@ func exercise() -> void:
     var entry: Dictionary = game.locations.current_entry()
     check(U.badge_texture(entry.badge_path)!=null and entry.ribbon==&"desktop.dock_moon","Repaintable Moon dock badge and gray ribbon")
     var globe = stage.surface
+    _check_regolith(globe)
     var at := Vector2(1.4,1.8)
     var pos := Vector3(at.x,0.,at.y)
     var screen: Vector2 = stage.camera.unproject_position(stage.table.transform*globe.frame(pos)*pos)
@@ -412,13 +413,14 @@ func _rover() -> void:
     await keyboard(KEY_E)
     check(stage.ride and stage.ride.id==id,"Board the new rover using the nearby keyboard action")
     if not stage.ride: return
-    var wheels: Node3D = stage.nodes[id].get_node("Wheels")
     var tracks: MultiMesh = stage.surface.get_node("RoverTracks").multimesh
     var dust: MultiMeshInstance3D = stage.surface.get_node("RoverDust")
     check(tracks.visible_instance_count==0 and dust.multimesh.visible_instance_count==0,"A parked rover leaves the ground clear")
     await _drive(KEY_W,.75)
     var stopped: Vector2 = stage.ride.at
     check(stopped.y>1.65 and stopped.y<2.13,"The rover stops at the crate with its full footprint clear")
+    # Autosave can replace the rover node during the drive.
+    var wheels: Node3D = stage.nodes[id].get_node("Wheels")
     check(absf(wheels.get_child(0).rotation.x)>.1 and stage.player._seated,"The wheels turn while the rider stays seated")
     var stamps := tracks.visible_instance_count
     var left := tracks.get_instance_transform(0).origin
@@ -465,6 +467,31 @@ func _film_rover(frames := 48, drive_frames := 34) -> void:
     game.stage.dismount()
 
 
+func _check_regolith(globe) -> void:
+    # Measure the imported triangles, including the UV seams and both poles.
+    # The analytic surface is also the reference for wheel travel and picking.
+    var ground: Mesh = globe.get_node("Regolith").mesh
+    var arrays := ground.surface_get_arrays(0)
+    var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+    var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+    var belt := 0.
+    var highlands := 0.
+    var least_area := INF
+    for i in range(0,indices.size(),3):
+        var a := vertices[indices[i]]
+        var b := vertices[indices[i+1]]
+        var c := vertices[indices[i+2]]
+        least_area = minf(least_area,(b-a).cross(c-a).length()*.5)
+        for point: Vector3 in [(a+b+c)/3.,(a+b)*.5,(a+c)*.5,(b+c)*.5]:
+            var n := point.normalized()
+            var gap := absf(point.length()-globe.RADIUS-globe.Terrain.elevation(n))
+            if absf(n.z)<.68: belt = maxf(belt,gap)
+            else: highlands = maxf(highlands,gap)
+    check(indices.size()>0 and least_area>.000001,"No collapsed triangles at the lunar poles")
+    check(belt<.002 and highlands<.011,
+        "Lunar ground stays within wheel clearance (belt %.2f mm, ridges %.2f mm)"%[belt*1000.,highlands*1000.])
+
+
 func _rover_highlands() -> void:
     var stage = game.stage
     var start := Vector2(26.,9.7)
@@ -508,9 +535,19 @@ func _rover_highlands() -> void:
     var first := tracks.visible_instance_count
     await _drive(KEY_W,.72)
     var local_tracks := tracks.visible_instance_count > first
+    var aligned := true
     for index in range(first,tracks.visible_instance_count):
-        var normal := tracks.get_instance_transform(index).origin.normalized()
+        var stamp := tracks.get_instance_transform(index)
+        var normal := stamp.origin.normalized()
         local_tracks = local_tracks and normal.y < 0.
+        # Recover the rotation in rover_tracks.gdshader. A missing lane
+        # rotates the highland relief underneath the wheel at the seam.
+        var data := tracks.get_instance_custom_data(index)
+        var axis := Vector3(data.g,data.b,data.a)
+        var k := axis.length_squared()
+        var q := Quaternion(2.*axis.x,2.*axis.y,2.*axis.z,1.-k)/(1.+k)
+        aligned = aligned and (q*Vector3.UP).distance_to(normal)<.001 and (q*Vector3.RIGHT).distance_to(stamp.basis.x)<.001
+    check(aligned and tracks.visible_instance_count>first,"Highland tread projections follow both wheel axes")
     check(stage.ride.at.x < -45. and local_tracks and stage.look.distance_to(stage.player.position)<5.,
         "Carry the camera and tire tracks across the short arc at the seam")
     stage.arrive("@moon",Vector2(0.,2.5),PI)

@@ -37,14 +37,25 @@ vec3 wool(vec2 p, vec3 dye, float aa) {
     return dye * (.95 + .1 * id + grain - .10 * joints(p, aa));
 }
 
-vec3 oak(vec2 p, float aa) {
-    vec2 q = p * vec2(.5, 4.);
+vec3 oak(vec2 p, vec2 half_pixel) {
+    // Keep the 4 mm gap between boards equally wide at the staggered ends.
+    vec2 scale = vec2(.5, 4.);
+    vec2 q = p * scale;
     q.x += floor(q.y) * .37;
-    float id = seed(floor(q));
+    vec2 edge = fract(q) - .5;
+    vec2 gap = (.5 - abs(edge)) / scale;
+    vec2 coverage = .5 + (.002 - gap) / (2. * half_pixel);
+    vec2 joint = clamp(coverage, vec2(0.), min(vec2(1.), .002 / half_pixel));
+
+    // Blend the neighbouring shade only where the pixel crosses a joint.
+    vec2 fade = smoothstep(-half_pixel, half_pixel, -gap);
+    vec2 across = fade.x > fade.y ? vec2(sign(edge.x), 0.) : vec2(.37, 1.) * sign(edge.y);
+    float id = mix(seed(floor(q)), seed(floor(q + across)), max(fade.x, fade.y));
     float line = p.y * 82. + 1.7 * sin(7. * p.x + id * 4.) + 2. * sin(34. * p.y);
-    float grain = (.036 * sin(line) + .023 * cos(line * 2.3)) * (1. - smoothstep(.009, .034, aa));
+    float grain = .036 * sin(line) * (1. - smoothstep(.009, .034, half_pixel.y))
+                + .023 * cos(line * 2.3) * (1. - smoothstep(.003, .013, half_pixel.y));
     vec3 plank = mix(vec3(.52,.265,.119), vec3(.82,.52,.263), id);
-    return plank * (1. + grain - .18 * joints(q, aa * 2.));
+    return plank * (1. + grain - .18 * max(joint.x, joint.y));
 }
 
 vec3 tile(vec2 p, vec3 body, float aa) {
@@ -79,7 +90,8 @@ vec3 compass(vec2 p, vec3 base, vec3 dye, float aa) {
 
 void fragment() {
     vec2 p = at;
-    float aa = max(.0001, max(fwidth(p.x), fwidth(p.y)) * .55);
+    vec2 half_pixel = max(vec2(.0001), fwidth(p) * .55);
+    float aa = max(half_pixel.x, half_pixel.y);
     vec3 dye = upstairs ? vec3(.063,.127,.236) : vec3(.032,.243,.232);
     vec3 carpet = upstairs ? vec3(.301,.368,.47) : vec3(.306,.456,.434);
     vec3 cream = vec3(.807,.728,.577);
@@ -91,13 +103,14 @@ void fragment() {
         vec2 cell = floor(q);
         float relief = mod(cell.x + cell.y, 4.);
         vec3 paint = relief == 0. ? vec3(.494,.703,.649) : vec3(.757,.813,.764);
-        if (cell.x == 21. || cell.x == 30. || cell.y == 5. || cell.y == 22.) {
-            paint = dye * 1.36;
-        }
+        // One tile of teal around the washroom, filtered at Builder scale.
+        vec2 edge = abs(q - vec2(26., 14.)) - vec2(4.5, 8.5);
+        float band = max(rule(edge.x, .5, 2. * half_pixel.x), rule(edge.y, .5, 2. * half_pixel.y));
+        paint = mix(paint, dye * 1.36, band);
         floor_color = tile(q, paint, 2. * aa);
         surface = .4;
     } else if (p.y >= 2. && p.x <= -8.) {
-        floor_color = oak(p.yx, aa);
+        floor_color = oak(p.yx, half_pixel.yx);
         surface = .5;
     } else if (p.y >= 2.) {
         floor_color = tile(p, cream, aa);
@@ -114,7 +127,7 @@ void fragment() {
         floor_color = mix(floor_color, runner, 1. - smoothstep(-aa, aa, mat));
         surface = .43;
     } else if (p.y < -4. && (p.x < (upstairs ? -6. : -4.) || (upstairs && p.x >= 4.))) {
-        floor_color = oak(p, aa);
+        floor_color = oak(p, half_pixel);
         surface = .54;
     } else {
         bool meeting = p.y < -4. && (upstairs || p.x >= 6.);

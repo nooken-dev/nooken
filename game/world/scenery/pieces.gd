@@ -167,15 +167,11 @@ static func add_lamp(shape: MeshInstance3D, at: Vector3, strength: float, reach:
 
 static func add_chimney(shape: MeshInstance3D) -> void:
 	if smoke_mesh == null:
-		var puff := SphereMesh.new()
-		puff.radial_segments = 10
-		puff.rings = 6
 		smoke_mat = ShaderMaterial.new()
 		smoke_mat.shader = SMOKE
 		smoke_mat.set_shader_parameter("evening",evening)
-		puff.material = smoke_mat
 		smoke_mesh = MultiMesh.new()
-		smoke_mesh.mesh = puff
+		smoke_mesh.mesh = mesh_for("effects/mist")
 		smoke_mesh.transform_format = MultiMesh.TRANSFORM_3D
 		smoke_mesh.instance_count = 8
 		for i in smoke_mesh.instance_count:
@@ -183,6 +179,7 @@ static func add_chimney(shape: MeshInstance3D) -> void:
 	var smoke := MultiMeshInstance3D.new()
 	smoke.name = "Smoke"
 	smoke.multimesh = smoke_mesh
+	smoke.material_override = smoke_mat
 	smoke.position = Vector3(1.681,4.579,-.596)
 	smoke.extra_cull_margin = 1.79
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

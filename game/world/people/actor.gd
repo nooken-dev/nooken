@@ -115,6 +115,9 @@ var _remote := .0
 var _motion := .0
 var _seated := false
 var _rig_sides: Array[RigSide] = []
+var _resident_lids := Vector3.INF
+var _resident_jaw := Vector3.INF
+var _fright := .0
 var _frame: Transform3D
 var _look_point := Vector3.INF
 var _lean := .0
@@ -122,6 +125,7 @@ var _focus := .0
 var _device: Transform3D
 var _parcel: Transform3D
 var _hold: Array = _BOX_GRIP
+var _props_stowed := false
 var _book: Transform3D
 var _nib: Transform3D
 var _pen_rest: Transform3D
@@ -235,6 +239,9 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if _part.has(&"Pencil"):
 		_pen_rest = _part[&"Pencil"].transform
 	_rig_sides.clear()
+	_resident_lids = Vector3.INF
+	_resident_jaw = Vector3.INF
+	_fright = .0
 	for suffix in _SIDES:
 		var side := RigSide.new()
 		side.upper = _part["Arm" + suffix]
@@ -287,6 +294,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if is_instance_valid(watch):
 		watch_walls(watch)
 	_prepare_appearance()
+	_props_stowed = false
 	pose(.0, "", .0)
 
 
@@ -687,7 +695,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		return
 	var dt := clampf(delta, 0., .1)
 	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
-	_model.position -= _attention_model_offset
+	if _attention_model_offset != Vector3.ZERO:
+		_model.position -= _attention_model_offset
 	if _knockout > .0:
 		_model.transform = _upright_model
 	_knockout = move_toward(_knockout, float(knocked_out), pose_dt * (2.8 if knocked_out else 2.1))
@@ -756,11 +765,18 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _courier:
 		_courier.advance(self, pose_dt)
 	_head(breath, idle)
-	if on_assignment: _field.face(self, _part.Head, assignment)
-	_prepare_hands(breath, stoop, uphill)
+	var alarm := _field.face(self, _part.Head, assignment) if on_assignment else .0
+	if not _courier: _muzzle(alarm, pose_dt)
+	# At rest a resident has no tools or hand targets. Run one final
+	# attachment pass on release to put the pencil back and hide the props.
+	var stow := not _field and not _courier and action != "carry" \
+		and _carry == .0 and _phone == .0 and _remote == .0
+	var update_props := not stow or not _props_stowed
+	_props_stowed = stow
+	if update_props: _prepare_hands(breath, stoop, uphill)
 	for i in 2:
 		_arm(i, breath)
-	_attachments(action)
+	if update_props: _attachments(action)
 	_attention_lift()
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
@@ -776,7 +792,8 @@ func _attention_lift() -> void:
 	# A jump or a balloon ride only moves the dressed rig along world up.
 	attention_offset = Vector3.UP * _field.lift if assignment else Vector3.ZERO
 	_attention_model_offset = global_basis.inverse() * attention_offset if not attention_offset.is_zero_approx() else Vector3.ZERO
-	_model.position += _attention_model_offset
+	if _attention_model_offset != Vector3.ZERO:
+		_model.position += _attention_model_offset
 
 
 func _lie_down() -> void:
@@ -827,6 +844,9 @@ func _head(breath: float, idle: float) -> void:
 			- .051 * _sleepy + .064 * _gait.turn,
 		-.036 * _gait.sway + .041 * idle * sin(.92 * _age) + .037 * _wave
 			+ .127 * _thinking + .209 * _sleepy - .038 * _joy * sin(5.4 * _age - .38))
+	# The eyes lead a turn. Drop the chin slightly in the middle of the arc.
+	if _courier:
+		angles.x += .135 * absf(_eyes.x - _glance.x) * _interest
 	if _checking > .001:
 		angles = angles.lerp(Vector3(.293 + .017 * breath, -.20, -.057), _checking)
 	if _daily.active:
@@ -853,40 +873,65 @@ func _head(breath: float, idle: float) -> void:
 		_part.EarL.rotation = Vector3(lag, .0, -perk + flex * _gait.sway)
 		_part.EarR.rotation = Vector3(lag * .71, .0, perk + .55 * flex * _gait.sway)
 	if _part.has(&"Beak"):
-		_part[&"Beak"].rotation.x = .019 + (_wave + _joy) * (.23 + .121 * sin(_age * 12.4))
 		_part[&"Crest"].rotation.z = .123 * _gait.sway + .066 * breath + .113 * _wave * sin(_age * 7.93)
 		_part[&"Sailor"].rotation.z = .021 * _gait.sway + .012 * breath
 	var blink_time := _age - _blink
 	if blink_time >= .158:
 		_blink = _age + (.14 if _rng.randf() < .1 else _rng.randf_range(2., 5.6))
-	var blink := smoothstep(.0, .063, blink_time) * (1. - smoothstep(.09, .158, blink_time))
-	var closed := maxf(maxf(blink, _daily.expression.y), maxf(_sleepy, _joy))
+	# One lid leads by seven milliseconds. The downstroke is faster than recovery.
+	var left := smoothstep(.0, .049, blink_time) * (1. - smoothstep(.069, .151, blink_time))
+	var right := smoothstep(.007, .056, blink_time) * (1. - smoothstep(.076, .158, blink_time))
+	var closed := maxf(_daily.expression.y, maxf(_sleepy, _joy))
 	closed = maxf(closed, smoothstep(.14, .72, _knockout))
 	var smile := maxf(_daily.expression.x, _wave + _joy)
 	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
 	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone - .005 * _checking, -.006, .006)
 	if _courier:
-		_courier.expression(self, closed, smile, gaze_x * 90., gaze_y * 110.)
+		_courier.expression(self, maxf(closed, left), smile, gaze_x * 90., gaze_y * 110., maxf(closed, right))
 		return
-	var eyes_open := closed < .82
-	var eye_height := maxf(.052, 1. - closed - .084 * _wave)
-	var lid_basis := Basis.from_scale(Vector3(1., -.92 if _sleepy > .8 else 1. + .29 * _joy, 1.))
+	var arch := .008 + .023 * _joy - .022 * _sleepy
+	if kind == "owl": arch *= 1.31
+	left = minf(1., maxf(closed, left) + .052 * _wave)
+	right = minf(1., maxf(closed, right) + .106 * _wave + .19 * _thinking)
+	var lids := Vector3(left, right, arch)
 	for i in 2:
 		var side := _rig_sides[i]
 		var sign_x := 1. if i == 1 else -1.
-		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x)
-		side.eye.scale.y = eye_height
-		side.eye.visible = eyes_open
-		side.lid.visible = not eyes_open
-		side.lid.basis = lid_basis
-		var lift := .006 * smile + (.003 - sign_x * .009) * _thinking - .005 * _sleepy + _daily.expression.z
-		side.brow.position = side.brow_rest + Vector3(.0, lift, -.27 * lift)
-		side.brow.rotation.z = sign_x * (-.123 * smile + .129 * _phone + .116 * _sleepy) - .14 * _thinking
+		var shut := lids[i]
+		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x) * (1. - shut)
+		# Hermes reads the hidden rig's eye height as its blink signal.
+		side.eye.scale.y = maxf(.052, 1. - shut) if side.eye.layers == 0 else 1.
+		side.lid.scale.y = 1.
+		side.lid.position = side.eye.position
+		if _resident_lids != lids:
+			side.eye.set_instance_shader_parameter(&"expression", Vector4(1., shut, arch * shut, .0))
+			side.lid.set_instance_shader_parameter(&"expression", Vector4(2., shut, arch * shut, .0))
+		var lift := .009 * _wave - .012 * _joy + (.004 - sign_x * .013) * _thinking - .012 * _sleepy + _daily.expression.z
+		side.brow.position = side.brow_rest + Vector3(.0, lift, -.4 * lift)
+		side.brow.rotation.z = sign_x * (-.15 * smile + .129 * _phone + .116 * _sleepy) - .19 * _thinking
+	_resident_lids = lids
+
+
+func _muzzle(alarm: float, dt: float) -> void:
+	if _fright != alarm:
+		_fright = lerpf(_fright, alarm, 1. - exp(-24. * dt))
+		if absf(_fright - alarm) < .001: _fright = alarm
+	var smile := maxf(_daily.expression.x, _wave + _joy)
+	# The corners rise first. The lower lip and tongue follow with the jaw.
+	var lift := maxf(smoothstep(.0, .76, smile), _fright)
+	var opening := smoothstep(.17, .97, smile) * (.68 + .32 * _joy)
+	var jaw := lerpf(opening, .89, _fright)
+	if kind == "puffin":
+		_part.Beak.rotation.x = .018 + jaw * (.355 + .041 * sin(_age * 12.4))
+	var purse := maxf(_fright, .63 * _thinking + .18 * _sleepy)
+	var pose := Vector3(jaw, lift, purse)
+	if pose == _resident_jaw: return
+	_resident_jaw = pose
+	var values := Vector4(3., jaw, lift, purse)
+	_part.Head.set_instance_shader_parameter(&"expression", values)
 	if _part.has(&"Smile"):
-		_part[&"Smile"].visible = smile < .49
-		_part[&"Joy"].visible = smile >= .49
-		_part[&"Joy"].scale = Vector3(1. + .128 * _joy, .94 + .18 * _joy + .079 * sin(_age * 9.3), 1.)
-		_part[&"Smile"].scale = Vector3(1. - .33 * _thinking, 1. - .42 * _thinking - .139 * _sleepy, 1.)
+		_part.Smile.set_instance_shader_parameter(&"expression", values)
+		_part.Joy.set_instance_shader_parameter(&"expression", values)
 
 
 func _prepare_hands(breath: float, stoop: float, uphill: float) -> void:
@@ -955,10 +1000,20 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 
 func _at_cheek(point: Vector3) -> Vector3:
 	# Maintain the chin-to-palm distance as the head tilts and turns.
-	var center := _part[&"Head"].transform * Vector3(.0, .342, -.01)
-	var radius := .441 if kind == "player" else (.477 if kind == "puffin" else .461)
+	var head := _part[&"Head"].transform
+	var center := head * Vector3(.0, .342, -.01)
 	var axis := point - center
-	return center + axis.normalized() * maxf(radius, axis.length())
+	var direction := axis.normalized()
+	var radius := .477 if kind == "puffin" else .461
+	if kind == "player":
+		# Let the palms follow the lower jaw as the chin tips down.
+		var local := head.basis.transposed() * direction
+		var cheek := .40 * maxf(.805 + local.y, .0)
+		var jaw := .16 * maxf(.461 - local.z, .0)
+		radius = maxf(.441, .481 - cheek - jaw)
+		# Keep a small arc under the lip between the two poses.
+		radius += .029 * _thinking * _sleepy
+	return center + direction * maxf(radius, axis.length())
 
 
 func _arm(i: int, breath: float) -> void:
@@ -1075,15 +1130,16 @@ func _arm(i: int, breath: float) -> void:
 		var available := clampf(1. - amount - _wave - _joy, .0, 1.)
 		target += Vector3(aim.x, aim.y, aim.z) * available
 		amount += aim.w * available
-	if _desk.view and _work > .0001 and _work < .996:
+	var at_desk := _desk.view and _work > .0001 and _work < .996
+	if at_desk:
 		# Raise both hands before extending across the lip of the desktop.
 		var ready := maxf(.0, 1. - amount - _wave - _joy)
 		target += Vector3(s * .18, .18, .145) * ready
 		amount += ready
 		var arc := sin(_work * PI) * (1. - smoothstep(.0, .36, _thinking + _sleepy))
 		target += Vector3(.061 * s, .128, -.064) * arc * amount
-		if _thinking + _sleepy > .0001 and amount > .001:
-			target = _at_cheek(target / amount) * amount
+	if (at_desk or kind == "player") and _thinking + _sleepy > .0001 and amount > .001:
+		target = _at_cheek(target / amount) * amount
 	if _field and _field.amount[i] > .0:
 		target = target.lerp(_field_palm(i), _field.amount[i])
 		amount = lerpf(amount, 1., _field.amount[i])

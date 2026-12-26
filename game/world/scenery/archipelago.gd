@@ -192,7 +192,7 @@ func _landmark() -> void:
 	fall.name = "Spring"
 	add_child(fall)
 	fall.position = HEADLAND
-	fall.mesh = _spring_mesh()
+	fall.mesh = Pieces.mesh_for("coast/spring")
 	fall.material_override = _skin(FALL)
 	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var foot := HEADLAND+Vector3(0.,_tide,1.52)
@@ -206,55 +206,11 @@ func _landmark() -> void:
 		effect.extra_cull_margin = 96.
 
 
-func _spring_mesh() -> ArrayMesh:
-	# The path follows the surface water over the lip, then accelerates outward.
-	# Each row is (local Z, altitude, texture distance, half-width).
-	var path := [
-		[-4.38,2.528,-4.64,1.869],[-.17,2.528,-.435,1.406],
-		[.16,2.521,-.119,1.391],[.329,2.49,.04,1.365],
-		[.455,2.422,.187,1.361],[.562,2.321,.335,1.327],
-		[.646,2.183,.508,1.311],[.786,1.83,.869,1.289],
-		[.937,1.368,1.345,1.273],[1.106,.833,1.907,1.302],
-		[1.26,.231,2.524,1.339],[1.412,-.414,3.199,1.374],
-		[1.525,-.953,3.754,1.483]]
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var indices := PackedInt32Array()
-	var width := 49
-	for i in path.size():
-		var row: Array = path[i]
-		var a: Array = path[maxi(i-1,0)]
-		var b: Array = path[mini(i+1,path.size()-1)]
-		var normal := Vector3(0.,b[0]-a[0],a[1]-b[1]).normalized()
-		for j in width:
-			var s := float(j)/(width-1)
-			points.append(Vector3((s*2.-1.)*row[3],row[1],row[0]))
-			normals.append(normal)
-			uv.append(Vector2(s,row[2]))
-			if i+1 < path.size() and j+1 < width:
-				var p := i*width+j
-				var q := p+width
-				indices.append_array(PackedInt32Array([p,p+1,q+1,p,q+1,q]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	return mesh
-
-
 func _spray(foot: Vector3) -> MultiMeshInstance3D:
 	var puffs := MultiMesh.new()
 	puffs.transform_format = MultiMesh.TRANSFORM_3D
 	puffs.use_custom_data = true
-	var sphere := SphereMesh.new()
-	sphere.radial_segments = 9
-	sphere.rings = 5
-	puffs.mesh = sphere
+	puffs.mesh = Pieces.mesh_for("effects/mist")
 	puffs.instance_count = 86
 	for i in puffs.instance_count:
 		var drop := i >= 33

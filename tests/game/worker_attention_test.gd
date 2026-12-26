@@ -126,13 +126,26 @@ func _balloon_signal(view, size: Vector2) -> void:
             aimed = aimed and rig._torch.global_basis.z.dot(toward.normalized()) > .995
             if not captured and rig.brightness > .75:
                 captured = true
+                # At the first bright SOS pulse, check each visible cord against
+                # the clip and balloon meshes in their own moving coordinates.
+                var clip := rig._cluster.get_node("TetherClip") as MeshInstance3D
+                for i in 3:
+                    var cord := rig._tethers[i]
+                    var balloon := rig._envelopes[i].get_node("HeliumEnvelope") as MeshInstance3D
+                    var span := cord.get_aabb()
+                    var start_point := clip.to_local(cord.to_global(Vector3.UP * span.position.y))
+                    var end_point := balloon.to_local(cord.to_global(Vector3.UP * span.end.y))
+                    var envelope := balloon.get_aabb()
+                    check(cord.is_visible_in_tree() and clip.get_aabb().has_point(start_point)
+                        and envelope.has_point(end_point) and end_point.distance_to(Vector3.UP * envelope.position.y) < .02,
+                        "Cord %d reaches from the shared clip to the balloon knot" % (i + 1))
                 await _snapshot("balloons")
         was_on = light_on
         await process_frame
     rig.clicked.disconnect(click)
     var geometry := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
     check(equipped and rising and fixed and high - low > .10, "The worker clips in, rises straight up and waves the free paw while hovering")
-    check(clicks[0] == 10 and pulses >= 9 and offs >= 9 and aimed,
+    check(clicks[0] == 10 and pulses >= 9 and offs >= 9 and aimed and captured,
         "Nine distinct SOS flashes click toward the viewer before repeating (%d on, %d off)" % [pulses, offs])
     for i in 9:
         var mark: Vector2i = Attention.Balloons.SOS[i]
@@ -354,7 +367,7 @@ func exercise():
     desk.prepare_screens()
     desk.set_process(false)
     game.feeds.set_process(false)
-    var client := {"token":"attention-window", "kind":"chrome", "state":"live",
+    var client := {"token":"attention-window", "kind":"chrome", "state":"live", "instance":0,
         "computer":space.computer, "title":"Test window", "width":320, "height":240}
     var pixels := Image.create_empty(320, 240, false, Image.FORMAT_RGB8)
     pixels.fill(Color(.16, .20, .26))
@@ -368,9 +381,14 @@ func exercise():
     game.feeds.active = 0
     var view = space.views[0]
     var size := Vector2(root.size)
-    var left := Rect2(Vector2.ZERO, size * Vector2(.5 if fairy_study else .61, 1.))
-    view.assign(left)
-    var agent := {"token":"attention-agent", "kind":"t3", "state":"live", "computer":space.computer}
+    # A real snap survives desktop reflow while the worker walks. A temporary
+    # allocation can revert to the client buffer size before the first tap.
+    var room: Rect2 = space.room()
+    space.drop_title(0, Vector2(room.position.x, room.get_center().y), false, view.bounds.position)
+    var left: Rect2 = view.allocated
+    check(left.has_area() and await _wait(func(): return view.presented_frame() == left),
+        "Snap the test app to the left before the worker arrives")
+    var agent := {"token":"attention-agent", "kind":"t3", "state":"live", "instance":0, "computer":space.computer}
     check(crew.external(agent, "question"), "Report a question while another app has focus")
     if not await _wait(func(): return not crew.for_app(agent.token).is_empty()):
         check(false, "The worker arrives for the question")
@@ -389,11 +407,16 @@ func exercise():
     await _foreground_knock()
     _weather("Rain")
     await process_frame
-    check(_showing("screen_knock"), "Changing to rain leaves a clear knock routine in place")
+    check(view.allocated == left and _showing("screen_knock"), "Changing to rain leaves a clear knock routine in place")
     _weather("Clear")
 
     var first := _at()
-    view.move_frame(Vector2(size.x - left.size.x, 0.))
+    # Leave walkable ground beside the chest for another knock on the left.
+    space.unsnap(0)
+    view.assign(Rect2(Vector2(size.x * .55, 0.), size * Vector2(.45, 1.)))
+    var covered := stage.camera.unproject_position(actor.global_position) as Vector2
+    check(desk.island_window_rects().any(func(rect: Rect2): return rect.has_point(covered)),
+        "The moved app window covers the original knock position")
     check(await _wait(func(): return _showing("screen_knock") and _at().distance_to(first) > .30),
         "Covering the current spot moves the knock to another available gap")
 

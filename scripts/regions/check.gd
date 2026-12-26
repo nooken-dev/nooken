@@ -75,7 +75,7 @@ func start() -> void:
     expect(stage.bay._region._district.get_child_count()==0,"No old meshes")
     if args.has("travel"):
         await travel()
-    stage.free()
+    await preload("res://release_stage.gd").finish(self, stage, db)
     print("REGIONS ",checks-failed,"/",checks)
     quit(1 if failed else 0)
 

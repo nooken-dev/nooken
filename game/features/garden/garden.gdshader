@@ -12,19 +12,7 @@ uniform float island_time : hint_range(0.,1.) = 0.;
 uniform float pond_speed = 1.;
 #include "res://features/garden/garden_vertex.gdshaderinc"
 
-float seed(vec2 v) {
-    vec3 k = fract(v.xyx*vec3(.1031,.103,.0973));
-    k += dot(k, k.yzx+33.33);
-    return fract((k.x+k.y)*k.z);
-}
-
-float grain(vec2 p) {
-    vec2 i=floor(p);
-    vec2 t=fract(p);
-    t=t*t*(3.-2.*t);
-    return mix(mix(seed(i),seed(i+vec2(1.,0.)),t.x),
-               mix(seed(i+vec2(0.,1.)),seed(i+vec2(1.)),t.x),t.y);
-}
+#include "res://assets/shaders/paint_noise.gdshaderinc"
 
 // A painted koi under the water highlights. Each follows the tangent to a
 // separate elliptical path, with a flexible tail and paired translucent fins.
@@ -46,7 +34,7 @@ vec3 fish(vec3 water, vec2 point, float phase, vec2 radii, float size, float off
     float scales=1.-smoothstep(-edge,edge,body);
     float tail_and_fins=1.-smoothstep(-edge,edge,min(fin,tip));
     vec3 ivory=vec3(.944,.843,.658);
-    float fleck=grain((uv+offset)*19.);
+    float fleck=paint_noise((uv+offset)*19.);
     vec3 pigment=mix(ivory,coat,smoothstep(.36,.507,fleck+.22*sin(uv.x*57.3)));
     pigment=mix(pigment,vec3(.047,.078,.087),smoothstep(.79,.872,fleck)*.927);
     float eye=length(vec2(uv.x-.106,abs(uv.y)-.037));
@@ -61,7 +49,7 @@ vec3 pond(vec2 uv) {
     float t=TIME*pond_speed*.883;
     vec2 p=uv-vec2(.0,.061);
     float depth=length(p*vec2(.741,.977));
-    float ripples=grain(p*vec2(4.,14.)+vec2(-.43,t*.772));
+    float ripples=paint_noise(p*vec2(4.,14.)+vec2(-.43,t*.772));
     float rim=smoothstep(.496,.969,depth);
     vec3 lake=mix(vec3(.021,.273,.319),vec3(.126,.511,.432),rim);
     lake*=1.-.268*smoothstep(.814,1.011,depth);
@@ -95,20 +83,20 @@ void fragment() {
         gloss=.13;
     } else if (tag>=1 && tag<=3) {
         vec2 g=tag==1 ? vec2(p.x,p.y+p.z) : (tag==2 ? vec2(p.y,p.x+p.z) : vec2(p.z,p.x+p.y));
-        float curve=grain(g*vec2(2.7,13.));
+        float curve=paint_noise(g*vec2(2.7,13.));
         float streak=sin(g.y*97.+curve*6.+sin(g.x*5.13));
         color*=.935+.147*curve+.049*streak;
     } else if (tag==4 || tag==6 || tag==16) {
         color*=tag==6 ? trim : dye;
-        color*=.961+.089*grain(q*11.6);
+        color*=.961+.089*paint_noise(q*11.6);
         rough=tag==16 ? .928 : .589;
         fill=tag==16 ? .137 : .073;
     } else if (tag==5 || tag==11 || tag==17) {
-        color*=.904+.144*grain(q*8.7)+.059*grain(q*36.);
+        color*=.904+.144*paint_noise(q*8.7)+.059*paint_noise(q*36.);
         if (tag==5) {
             color*=paving;
         } else if (tag==17) {
-            float wet=1.-smoothstep(.197,.267,p.y+.023*grain(q*21.));
+            float wet=1.-smoothstep(.197,.267,p.y+.023*paint_noise(q*21.));
             color*=mix(vec3(1.),vec3(.52,.667,.721),wet);
             rough-=.322*wet;
         }
@@ -123,7 +111,7 @@ void fragment() {
         rough=.327;
         gloss=.33;
     } else if (tag==12 || tag==15) {
-        color=region_leaves(color*foliage)*(.919+.17*grain(q*11.));
+        color=region_leaves(color*foliage)*(.919+.17*paint_noise(q*11.));
         fill=.159;
         gloss=.14;
     } else if (tag==14 || tag==26 || tag==27 || tag==28 || tag==31) {
@@ -132,7 +120,7 @@ void fragment() {
             petals=mix(petals,vec3(1.,.273,.065),.703);
         }
         color*=tag==14 ? bloom : (tag==28 ? sunpetal : petals);
-        color*=.943+.132*grain(q*9.4);
+        color*=.943+.132*paint_noise(q*9.4);
         fill=tag==26 ? .43 : .196;
         gloss=.195;
     } else if (tag==23) {
@@ -141,7 +129,7 @@ void fragment() {
         gloss=.33;
         fill=.208;
     } else if (tag==24 || tag==25) {
-        float streak=grain(p.xy*vec2(21.,7.)+vec2(p.z*6.3,TIME*5.3));
+        float streak=paint_noise(p.xy*vec2(21.,7.)+vec2(p.z*6.3,TIME*5.3));
         float froth=1.-smoothstep(.219,.406,p.y);
         color=mix(vec3(.09,.657,.814),vec3(.917,.985,.975),clamp(froth+smoothstep(.38,.92,streak),0.,1.));
         if (tag==25) {

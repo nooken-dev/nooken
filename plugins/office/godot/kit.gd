@@ -1,7 +1,6 @@
 extends RefCounted
 ## Geometry is shared between the room, Builder ghosts and all six finishes.
 ## A lift has its own sliding leaves and a pair of illuminated floor indicators.
-const Craft := preload("res://plugins/external/office/furniture.gd")
 const Host := preload("res://features/objects/kit.gd")
 const IDS := [
     "office_elevator", "office_reception", "office_desk", "office_chair",
@@ -9,14 +8,28 @@ const IDS := [
     "office_toilet", "office_sink", "office_cabinet", "office_plant",
     "office_copier", "office_divider", "office_whiteboard", "office_supplies",
 ]
+const ATTACHMENTS := {
+    "office_elevator": ["Left", "Right", "First", "Second"],
+    "office_divider": ["Glass"],
+}
+# The last six slots replace the host's keyboard dyes with Office finishes.
+const EXTRA_DYES := ["abc4cb", "70ebcf", "ffdf83", "298763", "85c465", "7bc3da"]
+const SHADE := 6
+const INK := 10
 # Green, terracotta, slate, plum, steel blue and walnut trim for the six finishes.
 const TRIM_DYES := ["537b71", "986354", "687a92", "846d90", "5e8193", "9a724e"]
 const COLUMNS := 8
 const ROWS := 2
+static var _root_names: Dictionary[String, StringName] = {}
 static var _meshes := {}
 static var _materials := {}
 static var _glass: StandardMaterial3D
 static var _portraits: Texture2D
+
+
+static func _static_init() -> void:
+    for kind: String in IDS:
+        _root_names[kind] = StringName(kind.to_pascal_case())
 
 
 static func material(style: int) -> ShaderMaterial:
@@ -24,15 +37,15 @@ static func material(style: int) -> ShaderMaterial:
     if not _materials.has(style):
         var colors := PackedColorArray()
         var swatches: PackedStringArray = Host.DYES[style].split(" ").slice(0, 15)
-        swatches.append_array(PackedStringArray(Craft.EXTRA_DYES))
+        swatches.append_array(PackedStringArray(EXTRA_DYES))
         var trim := Color(TRIM_DYES[style]).srgb_to_linear()
         for slot in swatches.size():
             var dye := Color(swatches[slot]).srgb_to_linear()
             var luminance := dye.get_luminance()
             var gain := lerpf(2.94, 1., smoothstep(.019, .233, luminance))
             var finish_color := dye * Color(gain, gain, gain)
-            var is_ink := slot == int(Craft.INK.x)
-            if is_ink or slot == int(Craft.SHADE.x):
+            var is_ink := slot == INK
+            if is_ink or slot == SHADE:
                 # Lift near-black frames and hardware while keeping the finish's bright accents.
                 var amount := .82 * (1. - smoothstep(.035, .15, luminance))
                 finish_color = finish_color.lerp(trim * (.72 if is_ink else 1.), amount)
@@ -44,42 +57,49 @@ static func material(style: int) -> ShaderMaterial:
     return _materials[style]
 
 
+# Each Blender library has one surface per rigid part. Extract the meshes
+# once so an individual item never instantiates the rest of its collection.
+static func mesh(library: String, key: String) -> ArrayMesh:
+    if not _meshes.has(library):
+        var source := load("res://plugins/external/office/meshes/%s.glb" % library) as PackedScene
+        var scene := source.instantiate()
+        var parts: Dictionary[String, ArrayMesh] = {}
+        for item: MeshInstance3D in scene.get_children():
+            parts[String(item.name)] = item.mesh
+        scene.free()
+        _meshes[library] = parts
+    return _meshes[library][key]
+
+
+static func part(library: String, key: String, style: int) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = "Craft" if key in _root_names else key
+    node.mesh = mesh(library, key)
+    if key == "Glass":
+        if not _glass:
+            _glass = StandardMaterial3D.new()
+            _glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            _glass.albedo_color = Color("92dce938")
+            _glass.roughness = .17
+        node.material_override = _glass
+        node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    else:
+        node.material_override = material(style)
+        # Match the host door's protection against MSAA extrapolation at bevels.
+        node.set_instance_shader_parameter(&"underpaint_floor", .20)
+    return node
+
+
 static func make(kind: String, style := 0) -> Node3D:
     var root := Node3D.new()
-    if kind not in IDS:
+    if kind not in _root_names:
         push_error("Unknown office furnishing " + kind)
         return root
-    root.name = kind.to_pascal_case()
-    if not _meshes.has(kind):
-        var craft := Craft.new()
-        craft.call(kind)
-        var parts := {"Craft": craft.finish()}
-        if kind == "office_elevator":
-            parts.Left = Craft.new().door(-1)
-            parts.Right = Craft.new().door(1)
-            parts.First = Craft.new().indicator(1)
-            parts.Second = Craft.new().indicator(2)
-        elif kind == "office_divider":
-            var glass := BoxMesh.new()
-            glass.size = Vector3(1.88, 2.31, .016)
-            parts.Glass = glass
-        _meshes[kind] = parts
-    for key: String in _meshes[kind]:
-        var part := MeshInstance3D.new()
-        root.add_child(part)
-        part.name = key
-        part.mesh = _meshes[kind][key]
-        if key == "Glass":
-            if not _glass:
-                _glass = StandardMaterial3D.new()
-                _glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-                _glass.albedo_color = Color("92dce938")
-                _glass.roughness = .17
-            part.material_override = _glass
-            part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            part.position.y = 1.31
-        else:
-            part.material_override = material(style)
+    root.name = _root_names[kind]
+    root.add_child(part("furnishings", kind, style))
+    if kind in ATTACHMENTS:
+        for key: String in ATTACHMENTS[kind]:
+            root.add_child(part("furnishings", key, style))
     if kind == "office_elevator":
         set_floor(root, 1)
         set_open(root, 0.)

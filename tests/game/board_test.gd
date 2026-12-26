@@ -3,6 +3,7 @@ extends SceneTree
 ## history or project data. Browser handoff is captured before making a request.
 const App = preload("res://runtime/island.gd")
 const Data = preload("res://features/board/cards.gd")
+const Kit = preload("res://features/board/kit.gd")
 var OUT := ProjectSettings.globalize_path("res://../target/board").simplify_path()+"/"
 var game
 var board
@@ -431,6 +432,17 @@ func scenarios() -> void:
     var pins: MultiMeshInstance3D = prop.get_node("Pushpins")
     check(paper.visible and paper.material_override.albedo_texture != null, "Closed 3D prop shows real card artwork")
     check(pins.multimesh.instance_count == 10, "Three-dimensional pushpins follow the page")
+    var sample := Kit.make("board")
+    var center := Vector2(0.5, 0.5)
+    var stack := PackedVector2Array([center, center, center + Vector2(.027, 0.) / Kit.FACE,
+        center + Vector2(0., .031) / Kit.FACE])
+    Kit.display(sample, paper.material_override.albedo_texture, stack)
+    var hardware: MultiMesh = sample.get_node("Pushpins").multimesh
+    check(hardware.instance_count == 2 and stack.size() == 4,
+        "Stacked cards keep their own anchors and share overlapping pin caps")
+    check(is_equal_approx(hardware.get_instance_transform(1).origin.x, .027),
+        "The top card supplies the shared pin position")
+    sample.free()
     check(board.surfaces.studio.view.render_target_update_mode == SubViewport.UPDATE_DISABLED,
         "The still board does not keep rendering each frame")
     await capture("world")

@@ -18,8 +18,8 @@ const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
 const TAILSCALE := "puffin.tailscale"
 const BUNDLED_RELEASES := {
-    "watch": {"version": "1.0.0", "min_game_version": "1.1.0"},
-    "visor": {"version": "1.0.0", "min_game_version": "1.1.0"},
+    "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
+    "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
 }
 const RETIRED_PACKAGES := ["example.breakwater", "puffin.home_assistant", "puffin.star_chime"]
 const FILE_PREFIX := "plugin-"

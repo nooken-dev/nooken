@@ -3,10 +3,9 @@ extends Node3D
 ## Everything is prepared once, then culled with the flight between trips.
 const FLOW = preload("res://world/gust.gdshader")
 const LENS = preload("res://world/wormhole.gdshader")
+const ART = preload("res://world/gust.glb")
 const LEAVES := 54
 const GATE := Vector3(0.,.19,1.55)
-const SIDES := 112
-const RINGS := 44
 # Each entry is [shader group, count, segments].
 const STRIPS := [
     [0,21,48], [3,3,52], [7,32,12], [2,124,1], [6,140,1], [8,88,1]
@@ -26,8 +25,9 @@ func _ready() -> void:
     # Render after cutaways and weather. A translucent tree cannot leak
     # into the throat during the switch between rooms.
     _lens.render_priority = 1
+    var art := ART.instantiate()
     throat.name = "Wormhole"
-    throat.mesh = _tunnel()
+    throat.mesh = art.get_node("Throat").mesh
     throat.material_override = _lens
     throat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     # Vertex displacement can carry the last wave beyond the closed lip.
@@ -56,9 +56,15 @@ func _ready() -> void:
     var leaves := MultiMeshInstance3D.new()
     _leaves.transform_format = MultiMesh.TRANSFORM_3D
     _leaves.use_colors = true
-    _leaves.mesh = _leaf()
+    _leaves.mesh = art.get_node("Leaf").mesh
+    art.free()
     _leaves.instance_count = LEAVES
     leaves.multimesh = _leaves
+    var paint := StandardMaterial3D.new()
+    paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    paint.vertex_color_use_as_albedo = true
+    paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+    leaves.material_override = paint
     for node in [trails,leaves]:
         node.custom_aabb = AABB(Vector3(-5.,-5.,-7.),Vector3(10.,10.,12.))
         node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -71,55 +77,6 @@ func _ready() -> void:
     _fill.omni_range = 3.8
     _fill.shadow_enabled = false
     add_child(_fill)
-
-
-# Sweep a flared lip into a tapering tube, far end first. The two halves
-# share the ring at v=0. The outer skirt lies in the island and refracts it.
-func _tunnel() -> ArrayMesh:
-    var mesh := SurfaceTool.new()
-    mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var row := SIDES+1
-    for j in RINGS+15:
-        var v := 1.-float(j)/RINGS if j<=RINGS else -float(j-RINGS)*.09
-        var radius := 1.-v
-        var z := .16*exp(-21.*v*v)
-        if v>=0.:
-            radius = (.72+.28*exp(-13.*v))*(1.-pow(v,1.54))
-            z = .16-6.9*pow(v,1.87)
-        for i in row:
-            var u := float(i)/SIDES
-            var a := u*TAU
-            mesh.set_uv(Vector2(u,v))
-            mesh.add_vertex(Vector3(cos(a)*radius,sin(a)*radius,z))
-            if j and i:
-                var at := j*row+i
-                for offset in [-row-1,-1,0,-row-1,0,-row]: mesh.add_index(at+offset)
-    return mesh.commit()
-
-
-func _leaf() -> ArrayMesh:
-    var leaf := SurfaceTool.new()
-    leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var mat := StandardMaterial3D.new()
-    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.vertex_color_use_as_albedo = true
-    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-    leaf.set_material(mat)
-    for side in [-1.,1.]:
-        var base := Vector3.ZERO
-        var rim := Vector3.ZERO
-        for j in 6:
-            var f := float(j)/5.
-            var curve := sin(f*PI)
-            var spine := Vector3(0.,.18*curve,2.*f-1.)
-            var tip := spine + Vector3(.49*side,.24,0.)*curve
-            if j:
-                for v in [base,rim,tip,tip,spine,base]:
-                    leaf.set_color(Color("faffac") if v.x==0. else (Color("448c44") if side<0 else Color("80ba50")))
-                    leaf.add_vertex(v)
-            base = spine
-            rim = tip
-    return leaf.commit()
 
 
 func gather(stage) -> void:
