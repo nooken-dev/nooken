@@ -252,8 +252,11 @@ func run_desks():
     await hover(title)
     check(DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_MOVE and not space._hovered_title.visible,
         "The restored title bar has a move cursor")
-    await drag(title,title + Vector2(48.,26.) / a.density)
-    check(a.bounds.position == origin + Vector2(48.,26.),"Dragging the title bar moves a floating app without Super")
+    # Enabling the title bar can leave less than one row below the window.
+    var drag_delta := Vector2(48.,26.)
+    if a.bounds.end.y + drag_delta.y > space.room().end.y: drag_delta.y *= -1.
+    await drag(title,title + drag_delta / a.density)
+    check(a.bounds.position == origin + drag_delta,"Dragging the title bar moves a floating app without Super")
     if not await save_window_config("[desktop.windows]\nshow_title_bar = true\ncorner_radius_px = 20.0\n"): return
     var close_rect: Rect2 = a._close.get_global_rect()
     var close_corner: Vector2 = Vector2(close_rect.end.x,close_rect.position.y) * a.density
