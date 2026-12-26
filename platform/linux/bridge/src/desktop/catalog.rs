@@ -45,6 +45,9 @@ pub(super) struct Entry {
     /// The program and its fixed arguments, for comparing entries.
     #[serde(default)]
     pub runs: Vec<String>,
+    /// An Electron app, which needs to be told to use the system keyring.
+    #[serde(default)]
+    pub electron: bool,
 }
 
 fn shortcut(id: &str) -> &'static str {
@@ -611,6 +614,72 @@ mod tests {
 
         assert_eq!(catalog.handlers("com.t3tools.T3Code.desktop", &[])[0][1], "t3");
         assert_eq!(catalog.handlers("galculator.desktop", &[])[0].len(), 1);
+    }
+
+    #[test]
+    fn electron_apps_are_detected_from_their_runtime() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let program = |path: &Path, body: &[u8]| {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, body).unwrap();
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        let packaged = root.join("opt/notes/notes");
+
+        // A packaged Electron app ships its code beside the executable.
+        program(&packaged, b"\x7fELF\x02\x01\x01");
+        fs::create_dir_all(root.join("opt/notes/resources")).unwrap();
+        fs::write(root.join("opt/notes/resources/app.asar"), "").unwrap();
+
+        let plain = root.join("opt/plain/plain");
+
+        program(&plain, b"\x7fELF\x02\x01\x01");
+
+        // Distribution launchers start the packaged binary, or hand an
+        // app.asar to a shared Electron runtime.
+        let wrapper = root.join("bin/notes");
+        let shared = root.join("bin/shared");
+        let shell = root.join("bin/shell");
+
+        program(&wrapper, format!("#!/bin/bash\nexec {} \"$@\"\n", packaged.display()).as_bytes());
+        program(
+            &shared,
+            format!(
+                "#!/bin/sh\nexec /usr/bin/true {}/opt/notes/resources/app.asar \"$@\"\n",
+                root.display()
+            )
+            .as_bytes(),
+        );
+        program(&shell, format!("#!/bin/sh\nexec {} \"$@\"\n", plain.display()).as_bytes());
+
+        let user = root.join("user");
+
+        for (id, exe) in [
+            ("packaged", &packaged),
+            ("plain", &plain),
+            ("wrapper", &wrapper),
+            ("shared", &shared),
+            ("shell", &shell),
+        ] {
+            desktop(&user, id, &format!("Exec={} %U", exe.display()));
+        }
+
+        let apps = fixture(root);
+        let electron = |id: &str| apps.iter().find(|app| app.name == id).unwrap().electron;
+
+        assert_eq!(apps.len(), 5);
+        assert!(electron("packaged"));
+        assert!(electron("wrapper"));
+        assert!(electron("shared"));
+        assert!(!electron("plain"));
+        assert!(!electron("shell"));
+
+        // The flag rides beside the desktop arguments and never changes them,
+        // so app profiles keep their identity.
+        assert!(apps.iter().all(|app| app.args.is_empty()));
     }
 
     #[test]
