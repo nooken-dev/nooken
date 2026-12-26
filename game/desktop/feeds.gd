@@ -44,6 +44,8 @@ var _resource_sample: Dictionary = {}
 var _resource_users: Dictionary[Node, bool] = {}
 var last_problem:=""
 var _previews := {}
+var _process_frame := -1
+var _frame_start_usec := 0
 signal agent_snapshot(monitors:Array,detached:Array)
 
 func setup(controller):
@@ -417,9 +419,18 @@ func _single_running_client() -> bool:
         if count>1: return false
     return true
 
+# Sample before pumping the clients. A resize can take several milliseconds
+# to upload. Every transform and hit target drawn together uses this instant.
+func frame_time_usec() -> int:
+    if _process_frame == Engine.get_process_frames(): return _frame_start_usec
+    return Time.get_ticks_usec()
+
+
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
+    _process_frame = Engine.get_process_frames()
+    _frame_start_usec = start
     _finish_finger_scroll(Time.get_ticks_msec())
     if _previews and start>=next_update:
         var now := Time.get_ticks_msec()

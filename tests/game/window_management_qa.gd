@@ -18,6 +18,7 @@ var windowed_draws := 0
 var movie_size := Vector2i.ZERO
 var watch_client
 var uncovered_px := 0.
+var sample_drift_px := 0.
 var close_ms: Array[int] = []
 
 
@@ -104,6 +105,13 @@ func _post_draw() -> void:
     if watch_client:
         var outer: Rect2 = watch_client.presented_frame()
         var shown: Rect2 = watch_client._presented_client
+        if watch_client.in_transition():
+            var motion = watch_client._frame_motion
+            var now: int = feeds.frame_time_usec()
+            var expected: Rect2 = motion.frame_at(now, watch_client.bounds)
+            var content: Rect2 = motion.content_at(now, watch_client.display_rect)
+            sample_drift_px = maxf(sample_drift_px, _edge_drift(outer, expected))
+            sample_drift_px = maxf(sample_drift_px, _edge_drift(shown, content))
         var start := (shown.position - outer.position).abs()
         var end := (outer.end - shown.end).abs()
         uncovered_px = maxf(uncovered_px, maxf(maxf(start.x, start.y), maxf(end.x, end.y)))
@@ -113,6 +121,10 @@ func _post_draw() -> void:
     var filename := output.path_join("frames/%d.jpg" % (draws.size() - 1))
     var image := root.get_texture().get_image()
     encoders.append(WorkerThreadPool.add_task(_write_picture.bind(image, filename, movie_size)))
+
+
+static func _edge_drift(shown: Rect2, expected: Rect2) -> float:
+    return maxf(shown.position.distance_to(expected.position), shown.end.distance_to(expected.end))
 
 
 static func _write_picture(image: Image, filename: String, movie: Vector2i) -> void:
@@ -357,6 +369,8 @@ func _fullscreen() -> void:
     await _wait_for(_all_tiled, "Restore from maximized")
     watch_client = null
     if not reference:
+        check(sample_drift_px < .01,
+            "Frame and client transforms share one timestamp across uploads (max drift %.3f px)" % sample_drift_px)
         check(uncovered_px <= chrome + 1.,
             "Client covers the changing frame throughout fullscreen and maximize (largest margin %.2f px)" % uncovered_px)
 

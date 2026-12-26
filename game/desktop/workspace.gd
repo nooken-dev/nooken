@@ -828,7 +828,7 @@ func _stop_scroll() -> void:
 func _animate_scroll(target: float, placing := false) -> void:
     if target == _scroll_target and (is_processing() or _scroll_offset == target): return
     _scroll_target = target
-    if _scroll_motion.begin_scroll(_scroll_offset, target, Time.get_ticks_usec(), View.transition_seconds(desk)):
+    if _scroll_motion.begin_scroll(_scroll_offset, target, feeds.frame_time_usec(), View.transition_seconds(desk)):
         set_process(true)
         return
     _stop_scroll()
@@ -840,7 +840,7 @@ func _process(_delta: float) -> void:
     if not showing or _scroll_strip != tiles.strip:
         _stop_scroll()
         return
-    var offset: float = _scroll_target if U.reduced_motion else _scroll_motion.offset_at(Time.get_ticks_usec())
+    var offset: float = _scroll_target if U.reduced_motion else _scroll_motion.offset_at(feeds.frame_time_usec())
     if offset == _scroll_target: _stop_scroll()
     _draw_strip(offset)
 

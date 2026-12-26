@@ -473,7 +473,7 @@ func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_s
     _visual.texture_filter = TEXTURE_FILTER_NEAREST if display_rect.size == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     size = bounds.size + Vector2.ONE * _grip * 2.
     if new_buffer and in_transition():
-        _frame_motion.begin_content(_presented_client, display_rect, Time.get_ticks_usec())
+        _frame_motion.begin_content(_presented_client, display_rect, desk.feeds.frame_time_usec())
     _present_frame()
     _layout_effects(bounds.size)
     _layout_title_bar(bounds.size.x, design_width)
@@ -620,7 +620,7 @@ func settle_from(first: Rect2, client: Rect2) -> void:
     if not is_visible_in_tree() or not _has_frame or first == bounds or not first.has_area():
         _finish_settle()
         return
-    var now := Time.get_ticks_usec()
+    var now: int = desk.feeds.frame_time_usec()
     if not _frame_motion.begin_frame(first, bounds, now, transition_seconds(desk)):
         _finish_settle()
         return
@@ -649,7 +649,7 @@ func _present_frame() -> void:
     if not is_visible_in_tree() or not _has_frame or U.reduced_motion:
         _finish_settle()
         return
-    var now := Time.get_ticks_usec()
+    var now: int = desk.feeds.frame_time_usec()
     var frame: Rect2 = _frame_motion.frame_at(now, bounds)
     var client: Rect2 = _frame_motion.content_at(now, display_rect)
     if frame == bounds and client == display_rect: _finish_settle()
