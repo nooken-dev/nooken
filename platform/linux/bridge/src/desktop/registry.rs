@@ -145,13 +145,33 @@ impl Registry {
     }
 }
 
+// Electron uses the system keyring only on desktops it recognizes. It saves
+// sign-ins as plain text on PuffinBay unless it is asked for the keyring.
+const ELECTRON_KEYRING: &str = "--password-store=gnome-libsecret";
+
+fn electron_args(entry: &Entry) -> Vec<&str> {
+    let mut args: Vec<&str> = entry.args.iter().map(String::as_str).collect();
+
+    // Keep a store chosen in the desktop entry. Chromium stops reading
+    // switches at "--", so the keyring switch goes before it.
+    if entry.electron && !args.iter().any(|arg| arg.starts_with("--password-store")) {
+        let end = args.iter().position(|arg| *arg == "--").unwrap_or(args.len());
+
+        args.insert(end, ELECTRON_KEYRING);
+    }
+
+    args
+}
+
 pub(super) fn command(entry: &Entry, portal: bool, link: Option<&str>) -> Result<Command, String> {
     // The entry that handles links can differ from the one in the app picker.
-    let deliver = link.map(|link| ["-I", "-B", "-c", catalog::SCRIPT, "--deliver", link].map(String::from));
+    let deliver = link.map(|link| ["-I", "-B", "-c", catalog::SCRIPT, "--deliver", link]);
 
     let (binary, args) = match &deliver {
-        Some(args) => (Path::new("/usr/bin/python3"), &args[..]),
-        None => (entry.binary.as_path(), &entry.args[..]),
+        Some(args) => (Path::new("/usr/bin/python3"), args.to_vec()),
+        // The supervisor relays the keyring onto this app's private bus.
+        None if portal => (entry.binary.as_path(), electron_args(entry)),
+        None => (entry.binary.as_path(), entry.args.iter().map(String::as_str).collect()),
     };
 
     if portal {
@@ -159,6 +179,12 @@ pub(super) fn command(entry: &Entry, portal: bool, link: Option<&str>) -> Result
         let mut cmd = super::files::app_command(binary)?;
 
         cmd.env("PUFFIN_APP_INSTALLED", "1").args(args);
+
+        if deliver.is_some() {
+            // Only the script knows which app opens, so it picks the keyring.
+            cmd.env("PUFFIN_APP_KEYRING", "1");
+        }
+
         return Ok(cmd);
 
     }
@@ -196,8 +222,50 @@ mod tests {
             binary: root.join("app"),
             args: vec!["$HOME; a single literal argument".into()],
             cwd: Some(root.to_owned()),
+            electron: false,
             runs: Vec::new(),
         }
+    }
+
+    fn launch_args(command: &Command) -> Vec<String> {
+        command.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect()
+    }
+
+    #[test]
+    fn electron_apps_ask_for_the_keyring_only_with_the_relay() {
+        let root = tempfile::tempdir().unwrap();
+        let mut entry = fixture(root.path());
+
+        // Other apps never receive a switch they may not understand.
+        let plain = launch_args(&command(&entry, true, None).unwrap());
+
+        assert!(!plain.iter().any(|arg| arg.starts_with("--password-store")));
+
+        entry.electron = true;
+        entry.args = vec!["--new-window".into(), "--".into(), "claude://open".into()];
+
+        let relayed = launch_args(&command(&entry, true, None).unwrap());
+
+        assert!(relayed.ends_with(&["--new-window".into(), ELECTRON_KEYRING.into(), "--".into(), "claude://open".into()]));
+
+        // Without the supervisor the private bus has no keyring to use.
+        if let Ok(bare) = command(&entry, false, None) {
+            assert!(!launch_args(&bare).iter().any(|arg| arg == ELECTRON_KEYRING));
+        }
+
+        // A link starts the handler through a script, which adds the switch.
+        let linked = command(&entry, true, Some("notes://open")).unwrap();
+
+        assert!(!launch_args(&linked).iter().any(|arg| arg == ELECTRON_KEYRING));
+        assert!(linked.get_envs().any(|(key, value)| key == "PUFFIN_APP_KEYRING" && value.is_some()));
+
+        // A store chosen in the desktop entry wins.
+        entry.args = vec!["--password-store=basic".into()];
+
+        let chosen = launch_args(&command(&entry, true, None).unwrap());
+
+        assert_eq!(chosen.iter().filter(|arg| arg.starts_with("--password-store")).count(), 1);
+        assert!(chosen.ends_with(&["--password-store=basic".into()]));
     }
 
     #[test]
