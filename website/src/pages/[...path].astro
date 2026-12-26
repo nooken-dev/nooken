@@ -20,8 +20,19 @@ const c = labels(locale)
 const [page, id] = route.split('/')
 const guide = page === 'guides' && id ? id as GuideId : undefined
 const item = page === 'marketplace' && id ? plugin(id as PluginId, locale) : undefined
-const title = guide ? guideNames(locale)[guide] : item?.name ?? (page === 'guides' ? c.docs : c[page as 'marketplace' | 'play' | 'terms' | 'privacy'])
 const t = translate(locale)
+// Keep platform names short in the sidebar, but give tabs and search results
+// enough context to distinguish installations, trials and plugin listings.
+const guideTitles = {
+  ...guideNames(locale),
+  linux: c.linux,
+  windows: t('Windows trial and WSL setup', 'Windows 试玩与 WSL 配置', 'Demonstração no Windows e configuração do WSL'),
+  mac: t('macOS trial and setup', 'macOS 试玩与安装', 'Demonstração e instalação no macOS'),
+  web: t('Browser trial guide', '浏览器试玩指南', 'Guia da demonstração no navegador'),
+}
+const title = guide ? guideTitles[guide]
+  : item ? item.name + ' · ' + c.marketplace
+  : c[page as 'guides' | 'marketplace' | 'play' | 'terms' | 'privacy']
 const descriptions: Record<string, string> = {
   guides: t('Install Landside on Linux and learn how to launch apps, connect agents and build plugins.',
     '在 Linux 上安装 Landside，了解如何启动应用、连接智能体和开发插件。',
@@ -34,10 +45,10 @@ const descriptions: Record<string, string> = {
     '了解 Landside 网站如何使用浏览器存储、网络连接和你的信息。',
     'Como o site de Landside usa o armazenamento do navegador, conexões e suas informações.'),
   terms: t('Terms for using Landside, its website and community plugins.',
-    '查阅 Landside、网站和社区插件的使用条款。',
+    '了解适用于 Landside 桌面、网站和社区插件的使用条款。',
     'Termos de uso do Landside, do site e dos plugins da comunidade.'),
 }
-const description = guide ? guides(locale)[guide].intro : item?.intro ?? descriptions[page]
+const description = guide ? guides(locale)[guide].intro : item?.detail ?? descriptions[page]
 ---
 <Base {locale} {route} {title} {description}>
   {!page && <Home {locale} />}

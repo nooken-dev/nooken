@@ -1,7 +1,7 @@
 /* The navigation sits on the same gradient as the headline and film. */
 .landing { --twilight: light-dark(#e4eeee, #14222b); }
 @media (prefers-reduced-motion: no-preference) {
-  :root:has(#tour:target) { scroll-behavior: smooth; }
+  :root:has(#tour:target, #layouts:target) { scroll-behavior: smooth; }
 }
 .landing .bar { position: absolute; inset: 0 0 auto; }
 .landing .get {
@@ -33,7 +33,6 @@
 }
 .showreel {
   margin-top: clamp(20px, 3.2svh, 50px); width: min(100%, max(480px, calc(88svh - 79px)), 1100px);
-  border-radius: clamp(10px, 1vw, 20px); box-shadow: 0 24px 72px -18px light-dark(#08292e44, #02070be0);
 }
 .cinema { position: relative; width: 100%; margin: 0; }
 @media (max-width: 680px) {

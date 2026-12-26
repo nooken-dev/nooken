@@ -23,6 +23,15 @@ export function film(cinema: HTMLElement) {
   let visible = false
   let enlarged = false
 
+  // Reuse the responsive image, including when orientation changes. Both
+  // players can show a frame before their video has finished buffering.
+  const poster = cinema.querySelector<HTMLImageElement>('.film-poster img')!
+  function syncPoster() {
+    if (poster.currentSrc) preview.poster = video.poster = poster.currentSrc
+  }
+  poster.addEventListener('load', syncPoster)
+  syncPoster()
+
   // The preview is a silent take. Do not fetch the much larger, narrated cut
   // until the visitor explicitly starts it.
   function updatePreview() {
@@ -102,9 +111,6 @@ export function film(cinema: HTMLElement) {
   toggle.addEventListener('click', () => video.paused ? play() : video.pause())
   watch.addEventListener('click', () => {
     if (enlarged) return toggle.click()
-    // Reuse the responsive poster while the first full frame buffers.
-    const poster = cinema.querySelector<HTMLImageElement>('.film-poster img')!.currentSrc
-    if (poster) video.poster = poster
     present(cinema, watch, video.getAttribute('aria-label')!, () => {
       video.pause()
       setView(false)
