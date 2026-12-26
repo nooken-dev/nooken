@@ -189,6 +189,8 @@ func run_desks():
     await chord(KEY_A)
     await chord(KEY_V)
     check(await title_has(web,"Puffin input bc",3.),"Super+C and Super+V use the app’s private clipboard")
+    if not legacy and "--screenshot-paste" in OS.get_cmdline_user_args():
+        await _paste_screenshot(web, center)
     check(not space.dock.bar.find_child("NewWindow",true,false),"Opening the first app hides the dock Launcher button")
     await chord(KEY_SPACE)
     if not await _check_launcher_over(web,launcher_field,"Keyboard Launcher"): return
@@ -260,6 +262,62 @@ func run_desks():
     await _work(web,edit,calc)
     await _visor_and_focus(web)
     await _palette_actions(web,owner)
+
+
+func _click_before_draw(center: Vector2) -> void:
+    _event(KEY_S, true, SUPER | SHIFT)
+    for down in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.position = center
+        click.global_position = center
+        click.pressed = down
+        root.push_input(click, true)
+    _event(KEY_S, false, 0)
+
+
+func _paste_screenshot(web: int, center: Vector2) -> void:
+    var picker = game.screenshots()
+    var destination: String = output.path_join("captures")
+    if picker.folder() != destination:
+        check(false, "Screenshot paste requires an isolated output folder")
+        return
+    # Cancel before the first draw. A pending capture must not restore the shade.
+    _click_before_draw(center)
+    _event(KEY_ESCAPE, true, 0)
+    _event(KEY_ESCAPE, false, 0)
+    await RenderingServer.frame_post_draw
+    await process_frame
+    check(not picker.busy() and not picker._shade.visible and not picker._freeze.visible and not picker._preview.visible,
+        "Cancelling a pending screenshot keeps the app visible")
+    await chord(KEY_S, SUPER | SHIFT)
+    check(picker.busy() and picker._shade.visible, "The native screenshot shortcut freezes the current viewport")
+    for code in [KEY_S, KEY_SHIFT, KEY_META]:
+        check(not space.keys._commands.claimed(code), "The screenshot picker releases %s" % OS.get_keycode_string(code))
+    if not picker.busy() or not picker._shade.visible: return
+    var extent := Vector2(224, 112)
+    var pixels := Vector2i((extent * Vector2(picker._frozen.get_size()) / picker._shade.size).round())
+    await drag(center - extent * .5, center + extent * .5)
+    await _drop_png(web, center, pixels, destination)
+    _click_before_draw(center)
+    await RenderingServer.frame_post_draw
+    await process_frame
+    await _drop_png(web, center, Vector2i(root.get_texture().get_size()), destination)
+
+
+func _drop_png(web: int, center: Vector2, pixels: Vector2i, destination: String) -> void:
+    var picker = game.screenshots()
+    var deadline := Time.get_ticks_msec() + 3000
+    while picker._motion and picker._motion.is_running() and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(picker._preview.visible and picker._path.get_base_dir() == destination,
+        "A %s screenshot creates a draggable preview in the test profile" % pixels)
+    if not picker._preview.visible: return
+    await drag(picker._preview.get_global_rect().get_center(), center)
+    check(await title_has(web, "Puffin PNG %dx%d" % [pixels.x, pixels.y], 5.),
+        "Firefox decodes the PNG at the captured size of %s" % pixels)
+    check(not picker.busy() and not picker._preview.visible and picker._frozen == null and feeds.active == web,
+        "Dropping a screenshot clears the preview and keeps the target focused")
 
 
 func _app_shortcuts(web: int) -> void:

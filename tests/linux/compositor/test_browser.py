@@ -28,6 +28,14 @@ let pressed = new Set();
 let closingPreview = false;
 input.onfocus = () => document.title = "Puffin focused";
 input.oninput = () => document.title = "Puffin input " + input.value;
+input.addEventListener("paste", async event => {
+  const image = Array.from(event.clipboardData.files).find(file => file.type === "image/png");
+  if (!image) return;
+  event.preventDefault();
+  const bitmap = await createImageBitmap(image);
+  document.title = "Puffin PNG " + bitmap.width + "x" + bitmap.height;
+  bitmap.close();
+});
 input.onkeydown = e => { if (e.key === "Enter") location.href = "second.html" };
 addEventListener("keydown", e => {
   if (["F8", "F9", "F11"].includes(e.key)) {

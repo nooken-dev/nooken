@@ -1219,9 +1219,10 @@ title_text_px = 13
 # Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28. Updates open windows on save.
 button_icon_px = 18
 
-# Win+Shift+S freezes the screen: drag an area, or click once for the whole
-# screen. Esc or a right click cancels. A preview then waits in the bottom-right
-# corner; drag it onto an app to paste it there, or onto the island to place it.
+# On native Linux, Super+Shift+S freezes the game. Drag to capture an area
+# or click once for the whole view. Esc or a right click cancels even before
+# the frame appears. Drag the bottom-right preview onto an app to paste it
+# there, or onto the island to place it.
 # All three settings apply to the next screenshot.
 [desktop.screenshots]
 # Seconds the preview stays while the pointer is elsewhere. 1 to 30. Default 5.

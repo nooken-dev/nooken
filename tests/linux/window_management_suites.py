@@ -181,6 +181,9 @@ def exercise(suite, script, options, compositor, log):
             # coding assistant a player chooses for their normal Wayland HUD.
             with (workspace / "game.local.toml").open("a") as config:
                 config.write('[preferences.hud_shortcuts]\nbottom_wayland = ["browser", "launcher", "build"]\n')
+                if not options.reference and session.get("PUFFIN_WSLG") != "1":
+                    config.write(f'[desktop.screenshots]\nfolder = "{workspace}/captures"\n')
+                    command.extend(["--", "--screenshot-paste"])
         elif suite == "managed_windows" or suite in HEADSET_SUITES:
             # The headset action and title drag live in the painted title bar.
             # Keep the stock radius for the corner mask checks.

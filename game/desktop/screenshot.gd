@@ -20,6 +20,7 @@ var _frozen: Image
 var _freeze: TextureRect
 var _shade: Control
 var _picking := false
+var _capture_on_draw := false
 var _from := Vector2.INF
 var _to := Vector2.ZERO
 
@@ -82,7 +83,12 @@ func start() -> void:
     # Leave the previous preview out of the new picture.
     _preview.visible = false
     await RenderingServer.frame_post_draw
+    # Escape can end this pick before the renderer finishes the frame.
+    if not _picking or _frozen: return
     _frozen = get_viewport().get_texture().get_image()
+    if _capture_on_draw:
+        _capture(_selection())
+        return
     _freeze.texture = ImageTexture.create_from_image(_frozen)
     _freeze.visible = true
     _shade.visible = true
@@ -120,20 +126,23 @@ func routes(event: InputEvent) -> bool:
 
 func _pick_input(event: InputEvent) -> bool:
     if event is InputEventKey:
-        if event.pressed and event.keycode == KEY_ESCAPE: _end_pick()
+        # A key held before the picker opened still belongs to the desktop or app.
+        if not event.pressed: return false
+        if event.keycode == KEY_ESCAPE: _end_pick()
         return true
     if not event is InputEventMouse: return false
     if event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
             _end_pick()
-        elif event.button_index == MOUSE_BUTTON_LEFT:
+        elif event.button_index == MOUSE_BUTTON_LEFT and not _capture_on_draw:
             if event.pressed:
                 _from = event.position
                 _to = event.position
             elif _from.is_finite():
                 _to = event.position
-                _capture(_selection())
-    elif event is InputEventMouseMotion and _from.is_finite():
+                if _frozen: _capture(_selection())
+                else: _capture_on_draw = true
+    elif event is InputEventMouseMotion and _from.is_finite() and not _capture_on_draw:
         _to = event.position
         _shade.queue_redraw()
     return true
@@ -167,6 +176,8 @@ func _draw_shade() -> void:
 
 func _end_pick() -> void:
     _picking = false
+    _capture_on_draw = false
+    _frozen = null
     _from = Vector2.INF
     _freeze.visible = false
     _shade.visible = false
