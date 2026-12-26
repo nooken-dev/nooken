@@ -1962,6 +1962,7 @@ mod tests {
 
         let mut desk = Desktop::default();
 
+        desk.set_root(&dirs::home_dir().unwrap());
         desk.clients.insert("fixture".into(), client);
 
         const SLOT: i64 = 9;
@@ -1986,7 +1987,24 @@ mod tests {
 
         };
 
-        until(&mut desk, |d| d.changed(SLOT).is_some());
+        until(&mut desk, |d| {
+
+            let native = d.clients["fixture"].api.bgra;
+
+            let Some(frame) = d.changed(SLOT) else {
+                return false;
+            };
+
+            assert_eq!(frame.sequence, 1);
+            assert_eq!(frame.pixels.len(), (frame.width * frame.height * 4) as usize);
+
+            assert!(frame.damage.is_none());
+
+            assert_eq!(frame.bgra, native);
+
+            true
+
+        });
 
         let first = desk.clients["fixture"].frames;
         let dropped = desk.clients["fixture"].dropped;
@@ -2014,6 +2032,9 @@ mod tests {
         });
 
         desk.command(0, "resize", SLOT, "518x350").unwrap();
+
+        // Only the key pair should reach the entry, never a second copy via host text.
+        assert!(!desk.text(SLOT, "a"));
 
         for down in [true, false] {
             assert!(desk.key(SLOT, 65, 0, down, 0, false));
@@ -2078,6 +2099,23 @@ mod tests {
         assert!(desk.changed(73).is_none());
 
         assert_eq!(desk.command(0, "pump", 0, "[]").unwrap()["covered"], json!([]));
+
+        // A stale slot must not forward a wheel event to a newly bound client.
+        desk.command(0, "focus", 73, "").unwrap();
+
+        assert!(!desk.scroll(SLOT, 160, 45, 0., 15., false));
+        assert!(!desk.scroll(73, 160, 45, 0., f64::NAN, true));
+        assert!(desk.scroll(73, 160, 45, 0., 15., false));
+
+        until(&mut desk, |d| {
+
+            // The rebound window is visible. Frame dispatch polls its Wayland connection.
+            let _ = d.changed(73);
+            let info = d.command(0, "list", -1, "").unwrap();
+
+            info["windows"][0]["title"] == "Scrolled" && info["windows"][0]["minimized"] == true
+
+        });
 
         desk.command(0, "close", 73, "").unwrap();
         until(&mut desk, |d| d.command(0, "pump", 0, "[73]").unwrap()["count"] == 0);
