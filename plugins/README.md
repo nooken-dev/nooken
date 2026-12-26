@@ -12,6 +12,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
 | [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
 | [Neutral UI](neutral-theme/) | Installable shadcn/ui-inspired game theme with Geist and light and dark appearances |
+| [Clearline](clearline/) | Installable calm interface with white pill bars around the screen, a movable bar HUD, and Menu and Settings in one window |
 | [Neutral UI](neutral-theme/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 
@@ -42,6 +43,16 @@ See the [interface recipes](../docs/Plugins.md#interface-recipes) for installati
 
 ```sh
 python3 scripts/package_interface_theme.py --source plugins/neutral-theme --output game/assets/art/samples/addons/neutral-theme.zip
+```
+
+## Clearline
+
+Install [clearline.zip](../game/assets/art/samples/addons/clearline.zip) from **Settings → Integrations → Plugins → Install from ZIP**. Open **Clearline settings** and enable it. To try it first, open the [Clearline chapter of the offline UI guide](../docs/ui-preview.html#guide-clearline) and select **Preview Clearline**. Right-click any bar to move or resize it in **Edit layout**.
+
+Rebuild the bundled archive after changing the theme source.
+
+```sh
+python3 scripts/package_interface_theme.py --source plugins/clearline --output game/assets/art/samples/addons/clearline.zip
 ```
 
 ## Local build extensions
