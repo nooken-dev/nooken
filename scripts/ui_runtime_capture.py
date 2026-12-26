@@ -87,6 +87,24 @@ class GameInput(Input):
             time.sleep(0.05)
         raise ValueError(f"The desktop sample did not answer {', '.join(sorted(missing))}")
 
+    def wait_for_window(self, *, closed):
+        """Synchronize a single shortcut with both the sample client and the island HUD."""
+        expected = ["launch", "frame", "close"] if closed else ["launch", "frame"]
+        # A cold WebGL startup can block the first read across several seconds of paints.
+        deadline = time.monotonic() + 45
+        while True:
+            state = self.state()
+            events = state.get("window_events")
+            if not isinstance(events, list) or events != expected[:len(events)]:
+                raise ValueError(f"Unexpected window events {events!r}, expected {expected!r}")
+            hud = self.control(state, "HudPockets")
+            visible = bool(hud and hud.get("visible", True))
+            if events == expected and visible == closed:
+                return state
+            if time.monotonic() >= deadline:
+                raise ValueError(f"Timed out waiting for {expected!r}, saw {events!r} with HUD visible {visible}")
+            self.settle()
+
     def activate_canvas(self, viewport):
         if self.command("focus_canvas") is not False:
             return
@@ -272,10 +290,11 @@ def capture_case(driver, case, viewport, appearance, output, routes):
             driver.wait_for_host(step.get("host_wait", []))
             driver.settle()
             if "expect" in step:
-                driver.assert_state(driver.state(), step)
+                state = driver.wait_for_window(closed=False) if case.get("web_window_sample") else driver.state()
+                driver.assert_state(state, step)
         if spec.get("steps"):
             driver.step({"action": "wait", "ms": spec.get("settle_ms", 360)})
-            state = driver.state()
+            state = driver.wait_for_window(closed=True) if case.get("web_window_sample") else driver.state()
         if "hud_width_phase" in spec:
             state = driver.hud_width_phase(spec["hud_width_phase"])
         expected_mode = spec.get("expected_page", mode)

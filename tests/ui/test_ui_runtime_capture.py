@@ -17,6 +17,40 @@ class HoverTests(unittest.TestCase):
             reveal.assert_called_once_with("reveal", "Refresh")
 
 
+class WindowTests(unittest.TestCase):
+    @staticmethod
+    def snapshot(events, hud):
+        return {"window_events": events, "controls": [{"name": "HudPockets", "visible": hud}]}
+
+    def test_open_waits_for_the_first_client_frame_and_the_hud(self):
+        driver = GameInput(None)
+        snapshots = [self.snapshot([], True), self.snapshot(["launch"], True),
+                     self.snapshot(["launch", "frame"], True), self.snapshot(["launch", "frame"], False)]
+        with patch.object(driver, "state", side_effect=snapshots), patch.object(driver, "settle") as paint:
+            self.assertEqual(driver.wait_for_window(closed=False), snapshots[-1])
+        self.assertEqual(paint.call_count, len(snapshots) - 1)
+
+    def test_close_waits_for_the_island_to_return(self):
+        driver = GameInput(None)
+        snapshots = [self.snapshot(["launch", "frame"], False), self.snapshot(["launch", "frame", "close"], False),
+                     self.snapshot(["launch", "frame", "close"], True)]
+        with patch.object(driver, "state", side_effect=snapshots), patch.object(driver, "settle") as paint:
+            self.assertEqual(driver.wait_for_window(closed=True), snapshots[-1])
+        self.assertEqual(paint.call_count, len(snapshots) - 1)
+
+    def test_missing_frame_is_an_error_even_if_the_hud_is_visible(self):
+        driver = GameInput(None)
+        with patch.object(driver, "state", return_value=self.snapshot(["launch", "close"], True)):
+            with self.assertRaisesRegex(ValueError, "Unexpected window events"):
+                driver.wait_for_window(closed=True)
+
+    def test_ignored_shortcut_has_a_deadline(self):
+        driver = GameInput(None)
+        with patch.object(driver, "state", return_value=self.snapshot([], True)), patch("time.monotonic", side_effect=[0, 46]):
+            with self.assertRaisesRegex(ValueError, "Timed out"):
+                driver.wait_for_window(closed=False)
+
+
 class WheelTests(unittest.TestCase):
     def test_web_wheel_matches_the_native_driver_factor(self):
         driver = GameInput(None)
