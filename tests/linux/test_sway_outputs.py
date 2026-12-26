@@ -21,7 +21,17 @@ import time
 
 LEFT = "HEADLESS-1"
 RIGHT = "HEADLESS-2"
-WALLPAPER = Path(__file__).resolve().parents[2] / "game/assets/art/samples/Pier.bin"
+PROJECT = Path(__file__).resolve().parents[2]
+WALLPAPER = PROJECT / "game/assets/art/samples/Pier.bin"
+
+
+def companion_rules():
+    """Exercise the installed placement rules without starting the desktop or binding host keys."""
+    config = (PROJECT / "platform/linux/desktop/display.conf").read_text(encoding="utf-8")
+    rules = [line for line in config.splitlines()
+             if line.startswith(("for_window ", "no_focus ")) and "workspace" in line and "title=" in line]
+    assert any(line.startswith("no_focus ") for line in rules)
+    return "\n".join(rules) + "\n"
 
 
 def client(application, title):
@@ -78,14 +88,16 @@ def stop(process):
             process.wait(timeout=2)
 
 
-def placement(node, process, output=None):
+def placement(node, process, output=None, *, sticky=None):
     """Resolve a fixture process through both Sway tree branches."""
     if node["type"] == "output":
         output = node["name"]
     if node.get("pid") == process.pid:
+        if sticky is not None:
+            assert node["sticky"] == sticky, (node["app_id"], node["name"], node["sticky"])
         return output
     for child in node.get("nodes", []) + node.get("floating_nodes", []):
-        if name := placement(child, process, output):
+        if name := placement(child, process, output, sticky=sticky):
             return name
     return None
 
@@ -113,6 +125,7 @@ class Session:
         config.write_text(
             "xwayland disable\nswaybg_command -\nfocus_follows_mouse no\n"
             "output HEADLESS-1 pos 0 0\noutput HEADLESS-2 pos 1280 0\n"
+            + companion_rules()
         )
         self.sway = self.launch("/usr/bin/sway", "-c", config)
         socket = wait_for("private Sway socket", lambda: next(root.glob("sway-ipc.*.sock"), None))
@@ -205,10 +218,11 @@ def exercise(session):
     external = session.surface("External", "A pre-existing outer app")
     wait_for("scratchpad parking", lambda: placement(session.query("get_tree"), external) == "__i3")
     assert session.state.stat().st_mtime_ns == timestamp, "An unchanged topology should not be republished"
-    for name, origin, target in [("Nooken", RIGHT, LEFT), ("Puffin Bay", LEFT, RIGHT)]:
+    for name, origin, target in [("Nooken", RIGHT, LEFT), ("Puffin Bay", LEFT, RIGHT), ("Landside", RIGHT, LEFT)]:
         session.command(f"focus output {origin}")
         panel = session.surface("GameOS", f"{name} workspace · {target}")
         wait_for(f"{name} companion on {target}", lambda: placement(session.query("get_tree"), panel) == target)
+        assert placement(session.query("get_tree"), panel, sticky=True) == target
         session.hotkey("close-app")
         assert not session.pending()
         print(f"PASS {name} companion mapped to {target} with {origin} focused")
@@ -266,7 +280,7 @@ def exercise(session):
     session.command(f"focus output {LEFT}")
     # A different application can display a matching title without being a companion.
     cover = session.surface("GameOS-Notes", f"Nooken workspace · {RIGHT}")
-    assert placement(session.query("get_tree"), cover) == LEFT, "A different application was moved"
+    assert placement(session.query("get_tree"), cover, sticky=False) == LEFT, "A different application was moved"
     session.command(f"[pid={cover.pid}] fullscreen enable")
     session.snapshot(game=LEFT, game_visible=False, covered=[LEFT])
     session.command(f"[pid={cover.pid}] fullscreen disable")

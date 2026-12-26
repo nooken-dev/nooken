@@ -74,7 +74,7 @@ Both browser checks count the glyphs painted after injected input. The [mixed wo
 
 ## Multiple monitors and evidence
 
-Run the output watcher on two private Sway displays with GTK 3, PyGObject, Sway, swaymsg and swaybg. This test runs on Linux or WSL without an active desktop. It checks that both Nooken and older Puffin Bay companion windows reach their named display, unrelated apps stay in place, and the island recovers when a display sleeps or disconnects.
+Run the output watcher on two private Sway displays with GTK 3, PyGObject, Sway, swaymsg and swaybg. This test runs on Linux or WSL without an active desktop. It loads the companion rules from the installed desktop configuration. It checks that Nooken, Landside and Puffin Bay companion windows reach their named display, unrelated apps stay in place, and the island recovers when a display sleeps or disconnects.
 
 ```bash
 cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml

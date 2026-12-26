@@ -16,10 +16,11 @@ const MAX_REPLY: usize = 8 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Titles used by current and earlier players, shared by Sway routing and window detection.
-/// Both prefixes are literal text without regular expression metacharacters.
-pub const COMPANION_PREFIXES: [&str; 2] = ["Nooken workspace · ", "Puffin Bay workspace · "];
+/// The previous player used a different title on a dedicated desktop.
+/// Keep these literal prefixes free of regular expression metacharacters.
+pub const COMPANION_PREFIXES: [&str; 3] = ["Nooken workspace · ", "Landside workspace · ", "Puffin Bay workspace · "];
 
-/// Check the title of a `GameOS` surface for either companion workspace prefix.
+/// Check the title of a `GameOS` surface for a companion workspace prefix.
 #[must_use]
 pub fn is_companion_title(title: &str) -> bool {
     COMPANION_PREFIXES.iter().any(|prefix| title.starts_with(prefix))
