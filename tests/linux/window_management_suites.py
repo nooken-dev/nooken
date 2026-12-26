@@ -171,11 +171,9 @@ def exercise(suite, script, options, compositor, log):
                 config.write('[preferences.hud_shortcuts]\nbottom_wayland = ["browser", "launcher", "build"]\n')
         elif suite == "managed_windows" or suite in HEADSET_SUITES:
             # The headset action and title drag live in the painted title bar.
-            # Only managed_windows requires square corners for pixel sampling.
+            # Keep the stock radius for the corner mask checks.
             with (workspace / "game.local.toml").open("a") as config:
                 config.write("[desktop.windows]\nshow_title_bar = true\n")
-                if suite == "managed_windows":
-                    config.write("corner_radius_px = 0\n")
         try:
             return run_game(command, session, log, timeout=300, expected_summary=summary)
         finally:
