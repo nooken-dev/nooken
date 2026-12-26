@@ -10920,8 +10920,8 @@ msgstr "树悬浮的本地部件共享颜色。"
 msgid "Shared native widget color for Tree hovered fill."
 msgstr "树悬浮填充的共享本地部件颜色。"
 
-msgid "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
-msgstr "共享表面、 口音和文本。 类别选择与绿开关状态不同。"
+msgid "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
+msgstr "设置中当前所选类别的背景色。书签颜色由 navigation_mark 控制。保存后立即生效。"
 
 msgid "Sharing "
 msgstr "共享 "

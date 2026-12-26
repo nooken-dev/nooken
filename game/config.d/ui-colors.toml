@@ -73,9 +73,8 @@ focus_ring_dark = "#f8c582"
 unavailable_surface = "#e7e2d4"
 unavailable_surface_dark = "#2a3e50"
 
-# Shared surfaces, accents, and text.
-# Current index tab and its bookmark. Repaint on save. Keep tab colors
-# independent of the green on/off states.
+# Shared selection color for Settings categories. The bookmark uses
+# navigation_mark. Changes appear on save.
 navigation_selection = "#ffda68"
 navigation_selection_dark = "#f7d485"
 navigation_mark = "#273b3d"

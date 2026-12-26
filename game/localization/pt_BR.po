@@ -10928,8 +10928,8 @@ msgstr "Cor do widget nativo compartilhado para o preenchimento esmaecido da Ár
 msgid "Shared native widget color for Tree hovered fill."
 msgstr "A cor do widget nativo compartilhado para o preenchimento da Árvore pairou."
 
-msgid "Shared surfaces, accents, and text. The category selection is separate from green on/off states."
-msgstr "Superfícies, acentos e texto compartilhados. A seleção de categoria é separada dos estados verde de ligar/desligar."
+msgid "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
+msgstr "Cor de destaque da categoria selecionada nas Configurações. O marcador usa navigation_mark. As mudanças aparecem ao salvar."
 
 msgid "Sharing "
 msgstr "Compartilhamento "
