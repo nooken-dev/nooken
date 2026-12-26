@@ -397,6 +397,9 @@ func _build_trail(parent: Control) -> void:
 func local_parent(title := "", back := Callable()) -> void:
     _local_back = back
     _parent.text = title if title else _base_parent
+    # A local decision can return to the editor named in the heading.
+    # Keep Back in place without pointing at the category one level beyond it.
+    _parent.visible = not back.is_valid() or not title.is_empty()
     _trail.visible = not _parent.text.is_empty()
 
 

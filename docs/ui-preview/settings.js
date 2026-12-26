@@ -833,6 +833,7 @@ function askHudChange(scope){
   const cancel=prompt.querySelector('.cancel')
   const editor=content.querySelector('.hud-edit-page')
   editor.hidden=true
+  $('#trail .parent-label')?.setAttribute('hidden','')
   book.querySelector('.hud-editor-footer').hidden=true
   editor.after(prompt)
   content.scrollTop=0
@@ -845,6 +846,7 @@ function cancelHudChange(){
   const scope=prompt.dataset.hudChange
   prompt.remove()
   content.querySelector('.hud-edit-page').hidden=false
+  $('#trail .parent-label')?.removeAttribute('hidden')
   book.querySelector('.hud-editor-footer').hidden=false
   content.scrollTop=Number(prompt.dataset.scroll)
   revealPage()

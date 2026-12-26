@@ -184,6 +184,8 @@ func check_orientation_and_size() -> void:
     await search("islands")
     var book := control("MenuBook")
     var frame := book.get_global_rect()
+    var parent := control("MenuParent") as Label
+    var destination := parent.text
     var depth: int = game.trail.size()
     if not await press("HudDefaults"): return
     await capture("confirm-defaults")
@@ -193,7 +195,11 @@ func check_orientation_and_size() -> void:
     check(book == control("MenuBook") and frame.is_equal_approx(book.get_global_rect())
         and depth == game.trail.size() and not control("HudDone").is_visible_in_tree(),
         "Confirmation keeps the current book and hides the editor actions")
+    check(control("MenuBack").is_visible_in_tree() and not parent.is_visible_in_tree(),
+        "The local Back action does not point past the editor to Island HUD")
     await keyboard(KEY_ESCAPE)
+    check(parent.is_visible_in_tree() and parent.text == destination and not destination.is_empty(),
+        "Leaving the decision restores the original Back destination")
     check(game.mode == "hud_shortcuts" and control("HudDefaults").has_focus()
         and control("FindHudShortcut").text == "islands" and slider.value == 140,
         "Escape keeps the shortcut search and returns focus to Restore defaults")

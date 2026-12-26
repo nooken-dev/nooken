@@ -233,6 +233,7 @@ func _draw_widgets() -> void:
     _widget_slider = options._slider(width,"HudWidgetWidth",Vector2(widgets.WIDTH_LIMITS),1.,widgets.width_px)
     _widget_slider.accessibility_name = L10n.text("Widget column width in pixels")
     U.stretch(_widget_slider)
+    _widget_slider.size_flags_vertical = U.MID
     var caption := U.txt(width,L10n.text("%d px") % widgets.width_px,U.BODY,U.PINE,U.HEAVY)
     U.min_width(caption,U.ROW_LG)
     var reset := U.round_btn(width,"undo",L10n.text("Reset width"),_reset_width,U.ACTION,U.FACE,U.INK)

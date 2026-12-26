@@ -796,6 +796,9 @@ func _widgets() -> void:
         "Widgets clears the shortcut search before leaving the catalog")
     var width := _find("HudWidgetWidth") as HSlider
     if width:
+        var reset := _find("HudWidgetReset")
+        check(reset and absf(width.get_global_rect().get_center().y - reset.get_global_rect().get_center().y) <= 1.,
+            "The widget width slider and its reset action share a centerline")
         var before := width.value
         width.grab_focus()
         await keyboard(KEY_LEFT)
