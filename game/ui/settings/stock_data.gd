@@ -23,6 +23,8 @@ const CHOICES := {
     "desktop.layout.default_browser":["system","firefox","chrome"],
     "desktop.windows.shadow_quality":["low","medium","high"],
     "desktop.dock.position":["top","bottom"], "desktop.dock.visibility":["reserved","overlay","auto_hide"],
+    "desktop.dock.density":["standard","compact"], "desktop.dock.width":["fit","full"],
+    "desktop.dock.app_titles":["auto","show","hide"],
 }
 const INDICES := {
     "preferences.display.quality":["Auto","Low","Balanced","High","Ultra"],

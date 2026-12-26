@@ -20,7 +20,10 @@ static func draw(parent: Control, selected: String, choose: Callable, defaults :
     for mode: String in CHOICES:
         var active := mode == selected
         var color := U.ACTIVE_INK if active else U.INK
-        var button := U.button(row,"",choose.bind(mode),U.CLEAR,U.INK,"",U.LARGE if defaults else U.ACTION,0,U.R_CONTROL)
+        # Flat menu rows share a contour for their fill and keyboard highlight.
+        # The raised default choices still use the standard choice treatment.
+        var button := U.button(row,"",choose.bind(mode),U.CLEAR,U.INK,"",U.LARGE if defaults else U.ACTION,
+            0,U.R_CONTROL if defaults else U.R_SMALL,null,true,"",not defaults)
         button.name = "Default"+mode.capitalize() if defaults else CHOICES[mode][0]
         U.stretch(button)
         var content := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
@@ -32,8 +35,14 @@ static func draw(parent: Control, selected: String, choose: Callable, defaults :
         else:
             U.min_width(button,U.PICKER)
             if active:
-                for state in ["normal","pressed","hover","hover_pressed"]:
-                    button.add_theme_stylebox_override(state,U.plate(U.ACTIVE,U.R_SMALL))
+                # Draw fill and stroke on one path. Stacking two antialiased
+                # contours leaves a pale fringe outside dark rounded corners.
+                var plain := U.plate(U.ACTIVE,U.R_SMALL)
+                var focused := U.plate(U.ACTIVE,U.R_SMALL,0,0,0,U.ACTIVE_INK,U.FOCUS)
+                button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+                button.focus_entered.connect(_selected_face.bind(button,focused))
+                button.focus_exited.connect(_selected_face.bind(button,plain))
+                _selected_face(button,plain)
             U.glyph(content,mode,U.ICON_MD,color)
         var title := label(mode)
         var caption := U.txt(content,title,U.SMALL,color,U.HEAVY)
@@ -46,3 +55,8 @@ static func draw(parent: Control, selected: String, choose: Callable, defaults :
                 U.glyph(check,"check",U.ICON_SM,U.KEYCAP)
         button.tooltip_text = description(mode)
         button.accessibility_name = title + (L10n.text(" selected") if active else "") + ". " + button.tooltip_text
+
+
+static func _selected_face(button: Button, face: StyleBoxFlat) -> void:
+    for state in ["normal","pressed","hover","hover_pressed"]:
+        button.add_theme_stylebox_override(state,face)

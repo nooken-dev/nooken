@@ -103,6 +103,13 @@ func check_dock(web: int) -> bool:
     if not await tap_named(space,"Workspace%d" % space.pages.current()): return false
     if not await tap_named(space,"WorkFocus"): return false
     check(game.work_focus.active and feeds.active == web,"Focus from the menu keeps the app active")
+    if not space.dock.status.windows_host():
+        if not await tap_named(space,"DockWifi"): return false
+        check(game.mode == "connections" and game.work_focus.active,"Wi-Fi keeps the island paused in Focus mode")
+        game.back()
+        await pause(.45)
+        check(space.showing and feeds.active == web and game.work_focus.active,
+            "Back from Wi-Fi restores the same focused app")
     if not await tap_named(space,"Workspace%d" % space.pages.current()): return false
     if not await tap_named(space,"WindowSettings"): return false
     if not await tap_named(game.ui,"DefaultTiled"): return false
@@ -189,7 +196,11 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await keyboard(KEY_F8)
     await pause(.35)
     check(game.stage.camera.current and not screen.visible and not desk.controls.in_place.visible, "F8 without the headset keeps the island view")
+    check(space.computer == feeds.info(web).computer and desk.controls.available.size() == 2,
+        "F8 from the island lists the apps of the computer shown on the dock")
     await keyboard(KEY_ESCAPE)
+    check(space.computer == feeds.info(web).computer and space.dock._tasks.has(web),
+        "Canceling the app picker keeps the dock's computer")
     var equip: Button = game.ui.play.find_child("ToggleVisor",true,false)
     check(is_instance_valid(equip), "Headset control on the island HUD")
     if not equip: return
@@ -210,16 +221,17 @@ func check_visor(web: int, edit: int, original: String) -> void:
     var snapped: Rect2 = editor.bounds
     at = root.get_camera_3d().unproject_position(screen.global_position)
     await hit(at)
-    check(desk.panel_transition.visible and browser.modulate.a < 1. and feeds.active == web and not game.ui.info.visible,
+    check(desk.panel_transition.visible and browser._visual.get_parent() == desk.panel_transition._capture
+        and feeds.active == web and not game.ui.info.visible,
         "A VR tap animates the live client before revealing the flat window")
     await leave_hosted_app()
-    check(not desk.panel_transition.visible and browser.modulate.a == 1. and screen.visible,
+    check(not desk.panel_transition.visible and browser._visual.get_parent() == browser and screen.visible,
         "Escape during the transition restores the island panel")
     await hit(at)
     await pause(.055)
     await shot("panel-opening")
     await pause(.3)
-    check(not desk.panel_transition.visible and browser.modulate.a == 1.
+    check(not desk.panel_transition.visible and browser._visual.get_parent() == browser
         and space.showing and desk.selected == web and feeds.active == web and browser.visible
         and not editor.visible and not space.hidden(edit), "A VR tap opens only that browser and keeps the editor running")
     check(browser.bounds.size == saved.size and browser.bounds.get_center().distance_to(space.room().get_center()) <= 1.,
@@ -233,7 +245,8 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await pause(.45)
     check(browser.bounds == centered and not editor.visible, "Restore keeps the same centered window in focus")
     await leave_hosted_app()
-    await pause(.15)
+    var deadline := Time.get_ticks_msec() + 1200
+    while desk.panel_transition.visible and Time.get_ticks_msec() < deadline: await process_frame
     check(screen.global_transform.is_equal_approx(moved) and screen.visible and desk.screens[edit].visible,
         "Esc returns to both VR screens without moving them")
     await hit(root.get_camera_3d().unproject_position(desk.screens[edit].global_position))
@@ -310,6 +323,85 @@ func check_corners(view, rounded := false) -> void:
         check(exposed == rounded and not (inside.r > .6 and inside.b > .6 and inside.g < .2),
             "%s app corner at %s keeps the interior opaque" % ["Rounded" if rounded else "Square",side])
 
+func activate_dock_task(id: int) -> bool:
+    var task: Button = space.dock._tasks[id]
+    if task.visible: return await tap_named(space,task.name)
+    if not await tap_named(space,"DockMore"): return false
+    var entry := space.dock.menu.find_child("More"+task.name,true,false) as Button
+    if not entry:
+        check(false,"A parked app has a corresponding menu row")
+        return false
+    entry.grab_focus()
+    await process_frame
+    return await tap_named(space.dock.menu,entry.name)
+
+
+func check_crowded_dock(slots: Array[int]) -> void:
+    var dock = space.dock
+    var before: Vector2 = dock.size
+    var titles: String = dock.app_titles
+    var height: float = dock.bar.size.y
+    if before.x >= 1600 and titles == "auto":
+        check(not dock.layout.more and dock._tasks.size() == slots.size()
+            and dock._tasks.values().all(func(button): return button.is_visible_in_tree()),
+            "Fit uses spare desktop space to keep all ten app buttons on the shelf")
+    space.set_dock_app_titles("show")
+    dock.size.x = minf(before.x,DockPaint.px(DockPaint.BOOK_WIDTH))
+    await pause(.4)
+    if not await tap_named(space,"DockMore"): return
+    var parked: Array = dock.menu.find_children("MoreWindow*","Button",true,false)
+    var visible := 0
+    for id in slots:
+        var button: Button = dock._tasks[id]
+        if button.visible:
+            visible += 1
+            check(dock.bar.get_global_rect().grow(.5).encloses(button.get_global_rect()),"Window fits its dock slot")
+        else:
+            var proxy := dock.menu.find_child("More"+button.name,true,false) as Button
+            check(proxy and proxy.accessibility_name == button.accessibility_name,"More identifies "+button.name)
+    check(visible + parked.size() == slots.size() and not parked.is_empty()
+        and dock.bar.size.y == height and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
+        "Each of the ten windows appears once and the shelf keeps its height")
+    if parked:
+        var button: Button = parked.back()
+        var id := int(String(button.name).trim_prefix("MoreWindow"))
+        button.grab_focus()
+        await process_frame
+        await keyboard(KEY_F10,false,true)
+        check(dock.menu and dock.menu.get_meta("task_slot",-1) == id,"More routes window actions to the correct instance")
+        await keyboard(KEY_ESCAPE)
+        if await activate_dock_task(id):
+            check(feeds.active == id and dock._tasks[id].visible,"Focusing a parked app puts it on the shelf")
+    dock.dismiss()
+    dock.size = before
+    space.set_dock_app_titles(titles)
+    space.set_dock_preference("density","compact")
+    space.set_dock_preference("width","full")
+    await pause(.4)
+    var caption := dock.bar.find_child("FocusedWindowTitle",true,false) as Label
+    check(dock.bar.size.y < height and dock.reserved_height() < height and dock._tasks.size() == slots.size(),
+        "A full compact dock fits all ten clients without increasing its work-area reservation")
+    if root.get_visible_rect().size.x >= 1600:
+        check(caption and caption.is_visible_in_tree() and absf(caption.get_global_rect().get_center().x - root.get_visible_rect().get_center().x) < 1.
+            and caption.text == space.sessions.window_title(feeds.info(feeds.active)), "The focused title is centered on screen")
+    # Wait through the native resize deadline. Clients with a minimum size
+    # can keep larger buffers without covering every tile in a warning.
+    await pause(2.)
+    var complete := true
+    for slot in slots:
+        var view = space.views[slot]
+        if not view.display_rect.has_area() or not view.content_area(view.allocated).encloses(view.display_rect):
+            complete = false
+        if view._warn_until > Time.get_ticks_msec() and view._warning == "The app kept its previous size.":
+            complete = false
+    check(complete,"Changing dock height keeps every live client visible without a resize warning")
+    await shot("ten-clients-full-width")
+    space.set_dock_preference("density","standard")
+    space.set_dock_preference("width","fit")
+    desk.focus_screen(slots.back())
+    await pause(.4)
+
+
 func run_desks():
     game.open("computer",{"id":"shore"})
     await pause(.35)
@@ -336,7 +428,7 @@ func run_desks():
     check(absf(a.bounds.position.y - b.bounds.position.y) < .1 and a.bounds.size.y == b.bounds.size.y, "Tiles align along their top and bottom edges")
     check(a.display_rect.size == Vector2(desk.screens[web].pixels),"Tiled Firefox paints at native pixel size")
     await shot("tiles")
-    await check_corners(a)
+    await check_corners(a,true)
     var left: Rect2 = a.bounds
     var right: Rect2 = b.bounds
     await drag(title_point(b),a.bounds.get_center()/a.density)
@@ -516,19 +608,26 @@ func full_desk(second:int, web:int, extra:int) -> void:
             for other in slots:
                 if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
             var target:Control=space.find_child("Window"+str(id),true,false)
-            if not target or not target.is_visible_in_tree() or not root.get_visible_rect().encloses(target.get_global_rect()):accessible=false
-            elif number>1 and target.has_meta("window_label"):
+            if not target:
+                accessible = false
+            elif not target.visible:
+                if not space.dock.layout.more or target not in space.dock.layout._parked: accessible = false
+            elif not space.dock.bar.get_global_rect().grow(.5).encloses(target.get_global_rect()):
+                accessible = false
+            elif number>1:
                 var counter: Label = target.find_child("Instance",true,false)
                 if not counter or counter.text != str(number) or not target.get_global_rect().encloses(counter.get_global_rect()): numbered=false
         check(fits,"All ten tiles fit without overlap at "+str(root.size))
         check(identified,"Titles identify numbered tiles at "+str(root.size))
         check(numbered,"App numbers remain readable when dock names shorten at "+str(root.size))
-        check(accessible,"Ten dock targets remain accessible at "+str(root.size))
+        check(accessible and not space.dock.bar.find_child("DockScroll",true,false),
+            "Ten full targets are on the dock or in More at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))
-        if not await tap_named(space,"Window"+str(slots.back())):return
+        if not await activate_dock_task(slots.back()):return
         check(space.hidden(slots.back()) and space.ids(computer_profile("shore"),false).size()==9,"Minimize a numbered app in the ten-window grid")
-        if not await tap_named(space,"Window"+str(slots.back())):return
+        if not await activate_dock_task(slots.back()):return
         check(feeds.active==slots.back() and space.ids(computer_profile("shore"),false).size()==10,"Restore that exact app in the same grid")
+    await check_crowded_dock(slots)
     await keyboard(KEY_F8,false,false,true)
     await pause(.38)
     check(desk.controls.available.size()==10 and root.get_visible_rect().encloses(desk.controls.search.get_global_rect()),"F8 finds all ten clients on this desk")

@@ -19,7 +19,8 @@ const PREFERENCES := {
         "tape_rate", "volume", "watch_band",
     ],
     TYPE_STRING: [
-        "app_theme", "default_window_layout", "dock_position", "dock_visibility", "launcher_view",
+        "app_theme", "default_window_layout", "dock_position", "dock_visibility", "dock_density",
+        "dock_width", "dock_app_titles", "launcher_view",
         "lighting", "pockets_position", "sharing_position", "station", "weather",
     ],
     TYPE_ARRAY: ["agent_characters", "dock_items", "hud_widget_order", "watch_hud_metrics"],

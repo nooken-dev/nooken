@@ -4,15 +4,31 @@
   position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:max-content;
 }
 .dock-group{
-  display:flex;align-items:center;flex:none;gap:var(--dock-gap);padding:var(--dock-pad) var(--icon-gap);
+  display:flex;align-items:center;flex:none;gap:var(--dock-gap);padding:max(0px,calc(var(--dock-pad) - var(--selected-outline))) calc(var(--icon-gap) - var(--selected-outline));
   background:var(--desktop-dock-surface);color:var(--ink);border:var(--selected-outline) solid var(--control-outline);
   border-radius:var(--card-corner);box-shadow:inset 0 calc(-1 * var(--selected-outline)) var(--button-lip);
 }
 .app-dock.above{top:var(--edge-space);--dock-entry:calc(-1 * var(--edge-space))}
 .app-dock.below{bottom:var(--edge-space);--dock-entry:var(--edge-space)}
 .app-dock.editor-preview{zoom:var(--dock-preview-scale);pointer-events:none}
-.dock-strip{display:flex;align-items:stretch;gap:var(--dock-group-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
-.app-dock.overflow .dock-strip{overflow-x:auto;overscroll-behavior-inline:contain}
+.dock-strip{display:flex;align-items:stretch;gap:var(--dock-group-gap)}
+.dock-strip [hidden]{display:none!important}
+.dock-group.stretched,.dock-center{flex:1;min-width:0}
+.dock-center>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:var(--library-name);pointer-events:none}
+.small-dock .dock-group{border-radius:var(--small-corner);border-width:var(--outline);padding:max(0px,calc(var(--dock-pad) - var(--outline))) var(--workspace-inset);box-shadow:none}
+.small-dock .dock-rule{height:var(--library-name)}
+.app-dock.small-dock .dock-control,.small-dock .dock-center>span{font-size:var(--dock-caption,var(--library-caption));border-radius:var(--workspace-corner)}
+.app-dock.short .dock-task .dock-label{display:none}
+.app-dock.short .dock-task{padding-inline:0;gap:var(--workspace-inset)}
+.app-dock .dock-instance{font-size:var(--dock-caption,var(--library-caption))}
+.app-dock [data-dock=clock]{padding-inline:var(--library-tight);font-variant-numeric:tabular-nums}
+#option-list:is([aria-label="Window layout"],[aria-label="More dock items"]) .entry:focus{outline:var(--outline) solid var(--ring);outline-offset:calc(-1 * var(--outline));border-radius:var(--small-corner)}
+#option-list[aria-label="Window layout"] .entry[aria-selected=true]:focus{outline-color:var(--active-ink)}
+#option-list[aria-label="More dock items"]{width:min(var(--workspace-rename-width),calc(100vw - 2 * var(--dialog-gap)))}
+#option-list[aria-label="More dock items"] .entry{--art:var(--icon-size);padding-inline:var(--menu-gap);border-radius:var(--small-corner)}
+#option-list:has([data-device-settings]){width:var(--workspace-rename-width);padding:var(--dialog-gap)}
+#option-list [data-device-settings]{flex:1}
+#option-list:has([data-device-settings]) .row{gap:var(--icon-gap)}
 .dock-rule{height:var(--icon-size);width:var(--selected-outline);margin-inline:var(--library-tight);flex:none;background:var(--desktop-dock-divider)}
 .app-dock .dock-control{
   flex:none;gap:var(--icon-gap);min-width:var(--cell);height:var(--cell);min-height:0;
@@ -32,17 +48,20 @@
 .dock-island .dock-label{font-size:var(--settings-lead)}
 .dock-workspaces{display:flex;align-items:center;gap:var(--workspace-inset)}
 .app-dock .workspace-chip{
-  display:grid;grid-template-columns:minmax(0,1fr) var(--device-icon-small);gap:var(--library-tight);
-  min-width:var(--workspace-label-size);height:var(--workspace-label-size);
-  max-width:calc(var(--workspace-label-width) + var(--device-icon-small) + var(--library-tight));padding-inline:var(--library-tight);border-radius:var(--workspace-corner);
-  overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;color:var(--soft);
-  font-size:var(--library-caption);font-weight:var(--weight-regular,700)
+  display:flex;position:relative;gap:var(--workspace-inset);min-width:var(--workspace-label-size);
+  height:min(var(--cell),var(--compact));max-width:calc(var(--workspace-label-width) + var(--device-icon-small));
+  padding-inline:var(--workspace-inset);border-radius:var(--workspace-corner);border:0;
+  overflow:hidden;background:transparent;color:var(--soft);font-size:var(--dock-caption,var(--library-caption));font-weight:var(--weight-strong,750)
 }
-.workspace-chip::before{content:attr(data-label);grid-area:1/1;visibility:hidden;font-weight:var(--weight-heavy,900)}
-.workspace-chip>span{grid-area:1/1/2/3;overflow:hidden;text-overflow:ellipsis}
-.workspace-chip[aria-current]>span{grid-column-end:2}
-.dock-workspaces .workspace-chip>.sym{grid-area:1/2;width:var(--device-icon-small);height:var(--device-icon-small)}
+.app-dock .workspace-chip:is(:hover,:focus-visible,[aria-expanded=true]){background:transparent}
+.workspace-chip>span{overflow:hidden;text-overflow:ellipsis}
+.dock-workspaces .workspace-chip>.sym{width:var(--device-icon-small);height:var(--device-icon-small)}
+.app-dock.numbered .workspace-chip>.sym{display:none}
 .app-dock .workspace-chip[aria-current=true]{color:var(--ink);font-weight:var(--weight-heavy,900)}
+.workspace-chip::after{content:'';position:absolute;bottom:var(--workspace-inset);height:var(--outline);width:var(--library-name);
+  border-radius:var(--workspace-corner);background:var(--soft);opacity:0;transition:opacity var(--hover-time,.12s)}
+.workspace-chip:hover::after,.workspace-chip[aria-current]::after{opacity:1}
+.workspace-chip[aria-current]::after{background:var(--pine-ink)}
 .app-dock .dock-new{
   border-radius:50%;border:var(--button-outline) solid var(--active-outline);
   height:min(var(--cell),var(--compact));min-width:min(var(--cell),var(--compact));
@@ -53,11 +72,11 @@
 .app-dock .dock-new:enabled:active{box-shadow:none}
 .app-dock .dock-island{--art:var(--cell);gap:var(--menu-gap);border-radius:var(--control-corner)}
 .app-dock .dock-task[aria-current]{
-  color:var(--key);background:var(--ribbon);box-shadow:inset 0 var(--button-bevel) var(--ribbon-edge)
+  color:var(--active-ink);background:var(--active);box-shadow:inset 0 var(--button-bevel) var(--active-lip)
 }
-.app-dock .dock-task[aria-current]:hover{background:color-mix(in srgb,var(--ribbon),var(--hover-tint) var(--hover-blend))}
+.app-dock .dock-task[aria-current]:hover{background:color-mix(in srgb,var(--active),var(--hover-tint) var(--hover-blend))}
 .app-dock .dock-task:enabled:active{background:var(--launcher-press);box-shadow:none}
-.app-dock .dock-task[aria-current]:enabled:active{background:color-mix(in srgb,var(--ribbon),var(--pressed-tint) var(--pressed-blend))}
+.app-dock .dock-task[aria-current]:enabled:active{background:color-mix(in srgb,var(--active),var(--pressed-tint) var(--pressed-blend))}
 .app-dock .dock-island:hover:not([aria-disabled=true]),
 #option-list[aria-label="Choose location"] .entry:hover{
   background:color-mix(in srgb,var(--place-fill),var(--hover-tint) var(--hover-blend))

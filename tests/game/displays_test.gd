@@ -110,8 +110,10 @@ func exercise() -> void:
         game.close_all()
         await process_frame
         check(launcher.get_viewport() == root, "The Launcher returns to the main game window on close")
-        if game.monitors.workspace.Apps.available("terminal"):
-            await _check_hosted_window(right.name, host)
+        for kind: String in ["terminal", "editor"]:
+            if game.monitors.workspace.Apps.available(kind):
+                await _check_hosted_window(right.name, host, kind)
+                break
         var camera = host.camera
         var connected: Dictionary = restored.outputs.filter(func(output: Dictionary) -> bool: return output.name == right.name).front()
         check(is_instance_valid(camera) and camera.get_viewport() == host and host.dock.get_viewport() == host and
@@ -148,9 +150,9 @@ func exercise() -> void:
     await done()
 
 
-func _check_hosted_window(output: String, host: Window) -> void:
+func _check_hosted_window(output: String, host: Window, kind: String) -> void:
     var space = game.monitors.workspace
-    var opened: bool = space.launch("terminal", computer_profile("shore"), true)
+    var opened: bool = space.launch(kind, computer_profile("shore"), true)
     check(opened, "Start a real app in the game desktop")
     if not opened: return
     var slot: int = game.monitors.selected
@@ -159,7 +161,7 @@ func _check_hosted_window(output: String, host: Window) -> void:
         await process_frame
     var view: Control = space.views.get(slot)
     if not is_instance_valid(view) or not game.feeds.texture(slot):
-        check(false, "The terminal has a game window and a live feed")
+        check(false, "The app has a game window and a live feed")
         return
     var token: String = game.feeds.info(slot).token
     check(game.companions.move_app(slot, output, Vector2(180, 165)), "Move the app to a companion display")
@@ -173,10 +175,57 @@ func _check_hosted_window(output: String, host: Window) -> void:
     host.task_action(slot, "focus")
     check(view.visible and not host.windows[slot].hidden and game.feeds.info(slot).token == token,
         "The companion dock restores the same window")
+    await _check_companion_dock(host, slot, view)
     check(game.companions.bring_home(slot, true, Vector2(180, 165)) and space.views.get(slot) == view and view.get_viewport() == root,
         "Returning the window reattaches the same FlatWindow in the main game")
     game.feeds.close_app(slot)
     await create_timer(.35).timeout
+
+
+func _check_companion_dock(host: Window, slot: int, view: Control) -> void:
+    var space = game.monitors.workspace
+    await process_frame
+    var normal: float = host.dock.bar.size.y
+    space.set_dock_preference("density", "compact")
+    space.set_dock_preference("width", "full")
+    await _dock_synced(host)
+    check(host.dock.bar.size.y < normal and host.dock.bar.size.x > host.dock.size.x * .9,
+        "The second display adopts the same compact full-width dock")
+    host.apps.choose_page(7)
+    await process_frame
+    var current: Button = host.dock.active_workspace_button()
+    check(current and current.text == "7" and current.get_meta("current", false),
+        "The dock shows the real workspace number when only pages 1 and 7 are occupied")
+    host.apps.choose_page(1)
+    host.apps.zoom(slot)
+    await create_timer(.35).timeout
+    check(view.allocated == host.apps.room(), "The maximized app clears the compact top dock")
+    space.set_dock_position("bottom")
+    await _dock_synced(host)
+    check(host.dock.edge == "bottom" and view.allocated == host.apps.room(),
+        "A maximized app follows the dock when its reserved edge changes")
+    host.apps.zoom(slot, true)
+    await create_timer(.5).timeout
+    check(not host.dock.visible and view.allocated == Rect2(Vector2.ZERO, Vector2(host.size)),
+        "Fullscreen on the companion display releases the entire dock area")
+    host.apps.zoom(slot, true)
+    space.set_dock_position("top")
+    space.set_dock_preference("density", "standard")
+    space.set_dock_preference("width", "fit")
+    await _dock_synced(host)
+    check(host.dock.visible and host.dock.bar.size.y == normal,
+        "Leaving fullscreen restores the dock (visible %s, height %s, expected %s)" % [
+            host.dock.visible, host.dock.bar.size.y, normal])
+
+
+func _dock_synced(host: Window) -> void:
+    # Output discovery polls independently of the game's frame rate.
+    var revision: int = game.monitors.workspace.dock.config_revision
+    var deadline := Time.get_ticks_msec() + 3000
+    while host.dock.source_config != revision and Time.get_ticks_msec() < deadline:
+        await process_frame
+    await process_frame
+    check(host.dock.source_config == revision, "The companion applied the current dock preferences")
 
 
 func _positions(status: Dictionary) -> Dictionary:

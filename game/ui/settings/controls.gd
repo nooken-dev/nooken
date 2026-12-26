@@ -45,6 +45,8 @@ var _lock_hint: Label
 var _actions := {}
 var _status: Label
 var _refresh: Button
+var _quick_level := ""
+var _checking_level := false
 
 
 func setup(_controller, host) -> void:
@@ -60,8 +62,29 @@ func draw(parent: VBoxContainer, tab: String) -> void:
     if _active.is_empty(): _read()
 
 
+func draw_level(parent: VBoxContainer, key: String, current: Dictionary) -> HSlider:
+    # Start with a known measurement so the popover never jumps from a loading page.
+    _state = current.duplicate()
+    _quick_level = key
+    _checking_level = true
+    _tab = "quick" if key == "volume" else "brightness"
+    _body = U.col(parent,U.SM)
+    _render()
+    var slider: HSlider = _levels[key].bar
+    slider.name = "Dock" + key.capitalize() + "Level"
+    slider.focus_mode = Control.FOCUS_ALL
+    U.slider_focus(slider)
+    if key == "volume": _audio.quick_mute.name = "DockMute"
+    # Hardware keys and other apps can change a device while the dock is
+    # hidden. Do not send a relative adjustment based on a stale reading.
+    if _active.is_empty(): _send({"action":"summary"})
+    return slider
+
+
 func leave() -> void:
     _body = null
+    _quick_level = ""
+    _checking_level = false
     _picker = ""
     _tab = ""
     _drag = ""
@@ -137,6 +160,7 @@ func _received(result: Dictionary) -> void:
                 _problem = result.error
             else:
                 _state.merge(result, true)
+                if _quick_level and result.has(_quick_level): _checking_level = false
             if first or available != _state.get("available", false):
                 _picker = ""
                 _render()
@@ -152,6 +176,16 @@ func _render() -> void:
     _actions.clear()
     if _tab == "quick":
         _quick_sound()
+        return
+    if _tab == "brightness":
+        var title := L10n.text("Screen brightness")
+        U.txt(_body,title,U.SMALL,U.DARK,U.HEAVY)
+        var row := U.row(_body,U.SNUG)
+        U.glyph(row,"sun",U.ICON,U.PINE)
+        _level(row,"brightness","DockBrightnessLevel",title,L10n.text("No brightness control"))
+        U.min_width(_levels.brightness.label,U.HERO)
+        _status = U.trim(U.txt(_body,"",U.CAPTION,BRICK))
+        _sync()
         return
     if not _state.get("available", false):
         var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
@@ -208,6 +242,10 @@ func _sync() -> void:
         level.label.visible = available
         level.hint.visible = not available
         level.hint.text = L10n.text("Checking sound output…") if _busy("status") else L10n.text("No volume control")
+    if _tab in ["quick","brightness"]:
+        if _quick_level:
+            _levels[_quick_level].bar.editable = not _checking_level
+            if _quick_level == "volume": _audio.quick_mute.disabled = _checking_level or _busy("mute")
         _status.visible = not _problem.is_empty()
     else:
         _refresh.visible = not _picker

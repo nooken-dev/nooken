@@ -244,6 +244,7 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .dock-editor-scroll{gap:var(--book-lift);padding-block:var(--library-tight)}
 .dock-editor-scroll>.desktop-choice-row{grid-template-columns:var(--library-min-tile) minmax(0,1fr);align-items:center}
 .dock-editor-scroll>.desktop-choice-row h2{font-size:var(--library-body)}
+.dock-editor-scroll .settings-choices .choice{min-height:var(--tool-height);height:var(--tool-height)}
 .dock-editor-scroll>.editor-lanes{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:stretch;flex:1 0 0;min-height:min-content;gap:var(--library-gap)}
 .editor-lanes>.dock-editor-lane{display:flex;flex-direction:column;gap:var(--icon-gap);min-width:0;min-height:min-content;padding:calc(var(--library-gap) - var(--outline))}
 .dock-editor-lane>header{display:flex;align-items:center;justify-content:space-between;gap:var(--icon-gap);min-height:var(--library-page-button)}

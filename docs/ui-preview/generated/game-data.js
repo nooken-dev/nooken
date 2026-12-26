@@ -782,7 +782,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.2.0",
+  "gameVersion": "1.3.0",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.0",
@@ -1527,6 +1527,14 @@ const gameData = {
       "Top",
       "Bottom"
     ],
+    "dock_density": [
+      "Standard",
+      "Compact"
+    ],
+    "dock_width": [
+      "Fit contents",
+      "Full width"
+    ],
     "dock_visibility": [
       "Reserve space",
       "Overlay",
@@ -1534,7 +1542,8 @@ const gameData = {
     ],
     "dock_app_titles": [
       "Always show",
-      "Always hide"
+      "Always hide",
+      "Auto"
     ]
   },
   "desktopKeys": {
@@ -2128,15 +2137,23 @@ const gameData = {
       [
         "OpenDockSettings",
         "Customize dock",
-        "icons shortcuts",
+        "icons shortcuts taskbar compact full width",
         "dock_settings",
         [
           "Dock position",
+          "Dock size",
+          "Dock width",
+          "Compact",
+          "Full width",
           "Visibility",
           "App titles",
           "Reserve space",
           "Auto-hide",
-          "Overlay"
+          "Overlay",
+          "Clock",
+          "Device volume",
+          "Screen brightness",
+          "Battery"
         ]
       ],
       [
@@ -2323,6 +2340,8 @@ const gameData = {
   },
   "dock": {
     "position": "top",
+    "density": "standard",
+    "width": "fit",
     "items": [
       "workspace",
       "divider",
@@ -2332,10 +2351,16 @@ const gameData = {
       "watch",
       "focus",
       "layout",
-      "island"
+      "island",
+      "divider",
+      "wifi",
+      "brightness",
+      "volume",
+      "battery",
+      "clock"
     ],
     "visibility": "reserved",
-    "app_titles": "show",
+    "app_titles": "auto",
     "edge_margin_px": -1.0,
     "app_edge_margin_px": 6.0,
     "item_size_px": 42,
@@ -2766,6 +2791,19 @@ const gameData = {
       "reserved",
       "overlay",
       "auto_hide"
+    ],
+    "desktop.dock.density": [
+      "standard",
+      "compact"
+    ],
+    "desktop.dock.width": [
+      "fit",
+      "full"
+    ],
+    "desktop.dock.app_titles": [
+      "auto",
+      "show",
+      "hide"
     ]
   },
   "indices": {
@@ -6173,9 +6211,23 @@ const gameData = {
     ],
     [
       "desktop.dock",
+      "density",
+      "\"standard\"",
+      "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2 and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy.",
+      "game.toml"
+    ],
+    [
+      "desktop.dock",
+      "width",
+      "\"fit\"",
+      "\"fit\" (default) centers the dock around its contents. It leaves the HUD corners clear on the island and uses the available width in app view before moving controls to More. \"full\" stretches it across the screen with a small inset at either end. Reloads on save and follows the profile policy.",
+      "game.toml"
+    ],
+    [
+      "desktop.dock",
       "items",
-      "[\"workspace\",\"divider\",\"applications\",\"new\",\"audio\",\"watch\",\"focus\",\"layout\",\"island\"]",
-      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:\u003ckind>\" entry for this block. \"hide:\u003ckind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. The dock switches to icons and then allows horizontal scrolling as it fills. Sound, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
+      "[\"workspace\",\"divider\",\"applications\",\"new\",\"audio\",\"watch\",\"focus\",\"layout\",\"island\",\"divider\",\"wifi\",\"brightness\",\"volume\",\"battery\",\"clock\"]",
+      "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:\u003ckind>\" entry for this block. \"hide:\u003ckind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. \"audio\" controls playing media. \"volume\" controls device sound. \"wifi\" and \"bluetooth\" open connection settings. \"brightness\" opens the backlight control. \"battery\" shows the charge on supported laptops. \"clock\" shows local time. \"system\" opens the system tray. Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted. Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [
@@ -6188,15 +6240,15 @@ const gameData = {
     [
       "desktop.dock",
       "app_titles",
-      "\"show\"",
-      "App titles in the dock. \"show\" (default) keeps titles when the dock scrolls. \"hide\" shows icons only. Reloads on save and follows the profile policy.",
+      "\"auto\"",
+      "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" keeps icons and window numbers. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [
       "desktop.dock",
       "edge_margin_px",
       "-1.0",
-      "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. Negative values align with the HUD shortcut row (default -1). Updates on save.",
+      "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save.",
       "game.toml"
     ],
     [

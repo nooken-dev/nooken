@@ -5,6 +5,7 @@ const Layout := preload("res://ui/menu_layout.gd")
 const Config := preload("res://config/game_config.gd")
 const Items := preload("res://desktop/dock_items.gd")
 const Platform := preload("res://desktop/platform.gd")
+const Status := preload("res://desktop/dock_status.gd")
 const REORDER_SECONDS := .2
 
 var options
@@ -82,15 +83,21 @@ func _separators(column: VBoxContainer) -> void:
 func _managed() -> bool:
     return Config.prefers_file(_space.dock.SECTION, "items")
 
+func _supported(key: String) -> bool:
+    if key == "system": return Platform.computer_settings()
+    if key == "battery": return not Status.windows_host()
+    return true
+
+
 func refresh(focus_item := "", focus_action := "") -> void:
     _shown.clear()
     _hidden.assign(Items.CONTROLS.keys())
     for key in Items.SEPARATORS: _hidden.erase(key)
-    var system_available := Platform.computer_settings()
-    if not system_available: _hidden.erase("system")
+    for key in _hidden.duplicate():
+        if not _supported(key): _hidden.erase(key)
     var separators := {}
     for key: String in _space.dock.items:
-        if key == "system" and not system_available: continue
+        if not _supported(key): continue
         if key in Items.SEPARATORS:
             var index: int = separators.get(key,0)
             _shown.append("%s:%d" % [key,index])
@@ -160,7 +167,7 @@ func _action(parent: Control, icon: String, hint: String, action_name: String, a
     button.accessibility_name = hint
 
 func _name(key: String) -> String:
-    return L10n.text(Items.CONTROLS[_entry(key)][0])
+    return Status.item_label(_entry(key))
 
 func _icon(parent: Control, key: String) -> void:
     U.glyph(parent, Items.CONTROLS[_entry(key)][1], U.ICON_MD, U.PINE)
@@ -170,6 +177,7 @@ func _entry(key: String) -> String:
     return kind if kind in Items.SEPARATORS else key
 
 func _hint(key: String) -> String:
+    if Status.windows_host() and Status.HOST_PAGES.has(key): return Status.host_hint(key)
     match _entry(key):
         Items.DIVIDER: return L10n.text("Adds a line between items within a dock group.")
         Items.SPLITTER: return L10n.text("Starts a separate outlined dock group.")
@@ -177,6 +185,10 @@ func _hint(key: String) -> String:
         "new": return L10n.text("Appears when this computer has no open apps.")
         Items.APPLICATIONS: return L10n.text("Shows every app window in the active workspace.")
         "audio": return L10n.text("Appears when an app has a sound source.")
+        "volume": return L10n.text("Adjust or mute the sound on this computer.")
+        "brightness": return L10n.text("Appears when the display supports brightness control.")
+        "battery": return L10n.text("Shows charge and power settings on a laptop.")
+        "clock": return L10n.text("Shows local time. Select to open date and time settings.")
         "pip": return L10n.text("Appears during Pip activity or when replies are waiting.")
         "watch": return L10n.text("Appears while wearing the Landside Watch.")
         "focus": return L10n.text("Appears in Focus mode.")
@@ -266,10 +278,11 @@ func _scroll_while_dragging() -> void:
         return
     var before := _indicator.scroll_vertical
     var edge := U.px(U.ICON_LG)
-    if at.y < edge:
-        _indicator.scroll_vertical -= U.px(U.MD)
-    elif at.y > _indicator.size.y - edge:
-        _indicator.scroll_vertical += U.px(U.MD)
+    var distance := minf(at.y,_indicator.size.y-at.y)
+    if distance >= edge: return
+    # A slow approach gives precise placement; holding near the edge traverses a long lane.
+    var step := roundi(lerpf(U.px(U.XS),U.px(U.ICON_LG),1.-distance/edge))
+    _indicator.scroll_vertical += -step if at.y < edge else step
     if _indicator.scroll_vertical != before:
         _can_drop(at, _indicator.get_viewport().gui_get_drag_data(), _indicator == _scrolls[0])
 
@@ -300,9 +313,10 @@ func _move(key: String, shown: bool, at: int, focus := "", drop_origin: Variant 
             else: destinations.erase(numbered)
             separators[entry] = index+1
         items.append(entry)
-    var system_at: int = _space.dock.items.find("system")
-    if system_at >= 0 and not Platform.computer_settings():
-        items.insert(mini(system_at, items.size()), "system")
+    # Preserve entries from another platform when the user edits this profile.
+    for i in _space.dock.items.size():
+        var key_at: String = _space.dock.items[i]
+        if not _supported(key_at): items.insert(mini(i,items.size()),key_at)
     _space.set_dock_items(items)
     refresh(focus_item, focus)
     _animate_rows(destinations)

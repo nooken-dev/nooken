@@ -683,41 +683,49 @@ func check_dock(slot: int) -> void:
     space.toggle_fullscreen(slot)
     await settle_dock(dock)
     check(dock.bar.phase == 0. and dock.accepts(event), "Exiting fullscreen returns the interactive dock to the chosen edge")
-    await check_dock_scroll(slot)
+    await check_dock_overflow(slot)
 
-func check_dock_scroll(slot: int) -> void:
+func check_dock_overflow(slot: int) -> void:
     var space = game.monitors.workspace
     var dock = space.dock
-    # Adjacent dividers collapse. Constrain the actual dock to exercise its
-    # overflow layout with the same controls and app as the full-width dock.
     var full: Vector2 = dock.size
     var titles: String = dock.app_titles
-    dock.size.x = U.px(U.LIMIT)
-    await process_frame
-    await process_frame
+    var height: float = dock.bar.size.y
+    space.set_dock_app_titles("show")
+    # Constrain the actual canvas. Width alone must not change the work area.
+    dock.size.x = U.px(U.PICKER)
+    await settle_dock(dock)
     var named := dock.bar.find_child("Window%d" % slot,true,false) as Button
-    check(dock.bar.find_child("DockScroll",true,false) and named and named.has_meta("window_label"),
-        "The scrolling dock preserves the player's choice to show app names")
-    space.set_dock_app_titles("hide")
-    await process_frame
-    await process_frame
-    var scroll := dock.bar.find_child("DockScroll",true,false) as ScrollContainer
-    check(scroll != null and root.get_visible_rect().encloses(dock.bar.get_global_rect())
-        and dock.bar.size.x <= dock.size.x * dock.MAX_WIDTH_FRACTION,
-        "An oversized dock stays within its width limit")
-    if scroll:
-        await hit(scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
-        check(scroll.scroll_horizontal > 0,"A wheel gesture scrolls the dock")
-        var task: Button = dock.bar.find_child("Window%d" % slot,true,false)
-        scroll.ensure_control_visible(task)
-        await process_frame
-        check(scroll.get_global_rect().encloses(task.get_global_rect()) and not task.has_meta("window_label")
-            and not task.tooltip_text.is_empty(),"Scrolling reaches the compact app button with its window title")
-        await hit(task.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
-        check(is_instance_valid(dock.menu) and dock.menu.has_meta("task_slot"),"A scrolled app button still opens window actions")
+    var more := dock.bar.find_child("DockMore",true,false) as Button
+    check(more and named and not named.visible and named.has_meta("window_label"),
+        "Always show parks the entire named window in More")
+    check(not dock.bar.find_child("DockScroll",true,false) and dock.bar.size.y == height
+        and dock.bar.size.x <= dock.size.x - U.px(U.SM) * 2,
+        "A crowded shelf fits the width without a scrollbar or height change")
+    for button: Button in dock.bar.find_children("*","Button",true,false):
+        if button.is_visible_in_tree():
+            check(dock.bar.get_global_rect().grow(.5).encloses(button.get_global_rect()),"Entire dock button "+button.name)
+    if more:
+        await click(more)
+        var entry := dock.find_child("MoreWindow%d" % slot,true,false) as Button
+        check(entry and entry.is_visible_in_tree() and entry.accessibility_name == named.accessibility_name,
+            "More keeps the same window name and actions")
+        if entry:
+            entry.grab_focus()
+            await keyboard(KEY_F10,false,true)
+            check(dock.menu and dock.menu.get_meta("task_slot",-1)==slot,"A parked task opens its own window actions")
+            await keyboard(KEY_ESCAPE)
+            check(not dock.menu and more.has_focus(),"Escape returns focus to More")
         dock.dismiss()
+    space.set_dock_app_titles("hide")
+    await settle_dock(dock)
+    var task: Button = dock.bar.find_child("Window%d" % slot,true,false)
+    check(task and not task.has_meta("window_label") and task.tooltip_text,"An icon keeps its accessible window title")
     dock.size = full
     space.set_dock_app_titles(titles)
+    await settle_dock(dock)
+    check(not dock.bar.find_child("DockMore",true,false) and dock._tasks[slot].is_visible_in_tree(),
+        "Widening the dock brings the window back in place")
 
 func check_dock_in_place(slot: int) -> void:
     var desk = game.monitors

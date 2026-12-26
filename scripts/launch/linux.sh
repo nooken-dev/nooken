@@ -367,7 +367,11 @@ PYPORTAL
       ;;
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
-    --test-windows) opts+=(--script res://qa/managed_windows.gd);;
+    --test-windows)
+      # This suite drags title bars and reads the captions on ten live windows.
+      export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
+      printf '[desktop.windows]\nshow_title_bar = true\n' > "$PUFFIN_GAME_CONFIG"
+      opts+=(--script res://qa/managed_windows.gd);;
     --test-screen-layout) opts+=(--script res://qa/screen_layout_test.gd --audio-driver Dummy);;
     --test-gust) opts+=(--script res://qa/gust_test.gd --audio-driver Dummy);;
     --test-hud|--test-keybindings)
