@@ -116,6 +116,12 @@ impl Pixels {
         // SAFETY: The size is now immutable and this process is the only writer.
         // The host receives a read-only wl_buffer loan held until release.
         let mut memory = unsafe { MmapMut::map_mut(&file)? };
+        // Large resize buffers are touched end to end on the first paint.
+        // Let Linux fault them in at huge-page granularity where available.
+        // This is only a hint. The mapping also works with base pages.
+        if memory.len() >= 2 * 1024 * 1024 {
+            let _ = memory.advise(memmap2::Advice::HugePage);
+        }
         // SAFETY: memfd storage is page-aligned, writable and exactly stride * height.
         // It remains mapped after moving Pixels and is dropped after the private image.
         let image = unsafe {
