@@ -213,6 +213,10 @@ func _refresh_system_theme() -> void:
 
 func _apply_theme(mode: String) -> void:
     U.apply_theme(mode,U.accent_mode(db.settings))
+    # Whatever changed the theme (a click, an agent, the config file), the open row follows it.
+    var row: Array = _banks.get("app_theme", [])
+    if not row.is_empty() and row.all(func(c): return is_instance_valid(c) and c.is_inside_tree()):
+        _paint_choices("app_theme", theme_index())
     if mode == _active_theme: return
     _active_theme = mode
     if not db.native.has_method("set_app_theme"): return
@@ -542,7 +546,7 @@ func _paint_choices(key: String, selected: int) -> void:
         U.set_choice(c,i == selected)
         var label := c.find_child("ChoiceLabel",true,false) as Label
         if not label: continue
-        var ink := U.ACTIVE_INK if i == selected else U.INK
+        var ink := U.choice_ink(i == selected)
         U.font_color(label,ink)
         c.accessibility_name = label.text + (L10n.text(" pointer") if key == "cursor" else "") + (L10n.text(", selected") if i == selected else "")
         if CHOICE_SYMBOLS.has(key):
@@ -1000,7 +1004,9 @@ func confirm_quit(params: Dictionary) -> void:
             U.glyph(row, warning[0], U.ICON_MD, DANGER)
             U.wrap(U.txt(row, warning[1], U.SMALL, DANGER))
     var buttons := MenuLayout.flow(box,U.GAP)
-    var stay := U.cancel(buttons,L10n.text("Stay here"),app.back,"",U.LARGE)
+    # The bar HUD keeps Stay here as an ordinary secondary button.
+    var stay := U.button(buttons,L10n.text("Stay here"),app.back,U.FOG,U.INK,"",U.LARGE) if ui.bars.enabled else \
+        U.cancel(buttons,L10n.text("Stay here"),app.back,"",U.LARGE)
     U.stretch(stay).name = "CancelQuit"
     var exit_text := L10n.text("Quit trial") if trial else L10n.text("Save and quit")
     if session: exit_text = session[2]

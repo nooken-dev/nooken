@@ -1,6 +1,7 @@
 extends RefCounted
 ## Searchable rows shared by Devices and Plugins. Retain the filter on Back.
 const U := preload("res://ui/paint.gd")
+const BarsKit := preload("res://ui/bars/kit.gd")
 
 var search: LineEdit
 var scroll: ScrollContainer
@@ -37,7 +38,8 @@ func entry(title: String, summary: String, art: Texture2D, action: Callable, key
     var line := U.row(tile, U.MD)
     line.name = "Line"
     U.fill(line, U.GAP)
-    U.texture(line, art, U.ICON_FEATURE)
+    if BarsKit.active(): _bars_tile(line, art)
+    else: U.texture(line, art, U.ICON_FEATURE)
     var text := U.col(line, U.XXS, BoxContainer.ALIGNMENT_CENTER)
     text.name = "Text"
     U.stretch(text)
@@ -67,3 +69,30 @@ func _open_first(_query: String) -> void:
         if row.visible:
             row.pressed.emit()
             return
+
+
+## Under the bar HUD each icon sits on the neutral 32 px tile that Menu › Apps uses.
+func _bars_tile(line: Control, art: Texture2D) -> void:
+    var density := maxf(.01, line.get_viewport().get_final_transform().get_scale().y) if line.is_inside_tree() else 1.
+    var side := BarsKit.of(32)
+    var art_side := BarsKit.of(20)
+    var frame := Panel.new()
+    var style := StyleBoxFlat.new()
+    style.bg_color = BarsKit.c("tile_system")
+    style.border_color = BarsKit.c("tile_line")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(int(BarsKit.tile_radius(side) / density))
+    style.corner_detail = 12
+    frame.add_theme_stylebox_override("panel", style)
+    frame.custom_minimum_size = Vector2.ONE * side / density
+    frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    line.add_child(frame)
+    var picture := TextureRect.new()
+    picture.texture = BarsKit.resampled(art, art_side)
+    picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    frame.add_child(picture)
+    picture.position = Vector2.ONE * (side - art_side) * .5 / density
+    picture.size = Vector2.ONE * art_side / density

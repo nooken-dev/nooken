@@ -6885,9 +6885,6 @@ msgstr "列出艺术品项目(64至80)。"
 msgid "List one animation for each named character clip."
 msgstr "列出每个命名字符片段的动画。"
 
-msgid "List up to 192 interface icon paths by symbol."
-msgstr "按符号列出最多192个接口图标路径。"
-
 msgid "List up to 20 contributions per plugin."
 msgstr "列出每个插件最多20份捐款。"
 
@@ -15221,6 +15218,707 @@ msgstr "穿戴"
 
 msgid "Run"
 msgstr "运行"
+
+msgid "Desks"
+msgstr "桌面"
+
+msgid "Drag to move %s. Hold Shift to place it without snapping."
+msgstr "拖动以移动%s。按住 Shift 可自由放置，不会自动吸附。"
+
+msgid "Move %s"
+msgstr "移动%s"
+
+msgid "Arrow keys move it, Shift moves further, Alt with arrows resizes it."
+msgstr "方向键移动，按住 Shift 移动更远，Alt 加方向键调整大小。"
+
+msgid "Drag to resize %s"
+msgstr "拖动以调整%s的大小"
+
+msgid "Resize %s"
+msgstr "调整%s的大小"
+
+msgid "Edit layout"
+msgstr "编辑布局"
+
+msgid "Every bar, its place and direction"
+msgstr "所有栏的位置和方向"
+
+msgid "All settings"
+msgstr "所有设置"
+
+msgid "Reset to the default layout"
+msgstr "恢复默认布局"
+
+msgid "Cancel: put the layout back"
+msgstr "取消：恢复原来的布局"
+
+msgid "Done: keep this layout"
+msgstr "完成：保留此布局"
+
+msgid "Start from"
+msgstr "起始布局"
+
+msgid "Name this layout"
+msgstr "为此布局命名"
+
+msgid "Preset name"
+msgstr "预设名称"
+
+msgid "Save this layout as a preset"
+msgstr "将此布局存为预设"
+
+msgid "Keep this layout as a preset of your own"
+msgstr "将此布局保留为自己的预设"
+
+msgid "Save as preset…"
+msgstr "存为预设…"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgctxt "location"
+msgid "Place"
+msgstr "地点"
+
+msgid "Project"
+msgstr "项目"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "Time and weather"
+msgstr "时间和天气"
+
+msgid "Notifications · %d new"
+msgstr "通知 · %d 条新通知"
+
+msgid "Focus: hide the island and keep work on screen"
+msgstr "专注：隐藏岛屿，屏幕上只保留工作内容"
+
+msgctxt "mode"
+msgid "Focus"
+msgstr "专注"
+
+msgid "Pocket %d is empty · drop a file or item here"
+msgstr "口袋格 %d 是空的 · 将文件或物品拖到这里"
+
+msgid "Pocket %d · reserved in another place"
+msgstr "口袋格 %d · 已在其他地点占用"
+
+msgid " · in hand"
+msgstr " · 手持中"
+
+msgid "Everything in your pockets"
+msgstr "口袋里的所有物品"
+
+msgid "Waiting for a task"
+msgstr "等待任务"
+
+msgid "%d working"
+msgstr "%d 个正在工作"
+
+msgid "%d needs you"
+msgid_plural "%d need you"
+msgstr[0] "%d 个需要你"
+
+msgid "%d agent"
+msgid_plural "%d agents"
+msgstr[0] "%d 个智能体"
+
+msgid "No agents yet"
+msgstr "还没有智能体"
+
+msgid "Agents you start show here, wherever they work."
+msgstr "你启动的智能体会显示在这里，无论它们在哪里工作。"
+
+msgid "Agent settings"
+msgstr "智能体设置"
+
+msgid "Needs you"
+msgstr "需要你"
+
+msgctxt "state"
+msgid "Done"
+msgstr "已完成"
+
+msgid "Working"
+msgstr "工作中"
+
+msgid "Click to go to it · double-click to open its window"
+msgstr "单击前往 · 双击打开其窗口"
+
+msgid "Working in %s"
+msgstr "正在%s工作"
+
+msgid "Talk"
+msgstr "交谈"
+
+msgid "Answer"
+msgstr "回答"
+
+msgid "Finished"
+msgstr "已完成"
+
+msgid "You’re all caught up"
+msgstr "没有新消息"
+
+msgid "Agent replies and island news show here."
+msgstr "智能体的回复和岛上的消息会显示在这里。"
+
+msgid "Settings › Agents"
+msgstr "设置 › 智能体"
+
+msgid "Just now"
+msgstr "刚刚"
+
+msgid "%d min ago"
+msgstr "%d 分钟前"
+
+msgid "%d h ago"
+msgstr "%d 小时前"
+
+msgid "%d d ago"
+msgstr "%d 天前"
+
+msgid "Places"
+msgstr "地点"
+
+msgid "Go"
+msgstr "前往"
+
+msgid "Menu › Places"
+msgstr "菜单 › 地点"
+
+msgid "You"
+msgstr "你"
+
+msgid "Play as"
+msgstr "选用"
+
+msgid "All characters"
+msgstr "所有角色"
+
+msgid "Menu › Characters"
+msgstr "菜单 › 角色"
+
+msgid "Your character"
+msgstr "你的角色"
+
+msgid "Plugin character"
+msgstr "插件角色"
+
+msgid "Projects"
+msgstr "项目"
+
+msgid "Open now"
+msgstr "当前打开"
+
+msgctxt "state"
+msgid "Open"
+msgstr "已打开"
+
+msgid "All projects"
+msgstr "所有项目"
+
+msgid "Menu › Projects"
+msgstr "菜单 › 项目"
+
+msgid "Dismiss"
+msgstr "关闭通知"
+
+msgid "Drag a bar anywhere. Drag the corner dot on the dock, Pockets, Focus or widgets to change their shape. Bars snap to edges, centres and each other; hold Shift to place freely. Tab picks a bar, arrows move it, Alt and arrows reshape it."
+msgstr "可将栏拖到任意位置。拖动程序坞、口袋、专注栏或小组件角上的圆点可改变形状。栏会吸附到屏幕边缘、中线和其他栏；按住 Shift 可自由放置。按 Tab 选择栏，方向键移动，Alt 加方向键改变形状。"
+
+msgid "Drag to move, corner dot to reshape. Shift: no snap. Tab, arrows, Alt+arrows."
+msgstr "拖动移动，拖角上的圆点改变形状。Shift：不吸附。Tab、方向键、Alt+方向键。"
+
+msgid "Top centre"
+msgstr "顶部居中"
+
+msgid "Left side"
+msgstr "左侧"
+
+msgid "Right side"
+msgstr "右侧"
+
+msgid "Bottom centre"
+msgstr "底部居中"
+
+msgid "Context bar"
+msgstr "情境栏"
+
+msgid "Menu, place and character"
+msgstr "菜单、地点和角色"
+
+msgid "Status bar"
+msgstr "状态栏"
+
+msgid "Search, alerts, clock, Settings"
+msgstr "搜索、提醒、时钟和设置"
+
+msgid "Dock"
+msgstr "程序坞"
+
+msgid "Desks and apps"
+msgstr "桌面和应用"
+
+msgid "One-click items on number keys"
+msgstr "用数字键一键取用的物品"
+
+msgid "Focus bar"
+msgstr "专注栏"
+
+msgid "Hide the island"
+msgstr "隐藏岛屿"
+
+msgid "Agents, printer and plugin cards"
+msgstr "智能体、打印机和插件卡片"
+
+msgid "Dock on top"
+msgstr "程序坞在顶部"
+
+msgid "Dock on the left"
+msgstr "程序坞在左侧"
+
+msgid "Minimal"
+msgstr "精简"
+
+msgid "Running dots under open apps"
+msgstr "在打开的应用下方显示圆点"
+
+msgid "Show names on hover"
+msgstr "悬停时显示名称"
+
+msgid "Numbered slots match the shortcuts on the island. Drag an item onto the island to place it, or into a slot to move it."
+msgstr "口袋格编号对应岛上的快捷键。将物品拖到岛上即可放置，拖到口袋格即可移动。"
+
+msgid "Your pockets are empty. Choose Import files to copy files from your computer."
+msgstr "你的口袋是空的。选择“导入文件”，从电脑复制文件。"
+
+msgid "Search apps, places, settings"
+msgstr "搜索应用、地点和设置"
+
+msgid "Good evening, %s"
+msgstr "晚上好，%s"
+
+msgid "Good morning, %s"
+msgstr "早上好，%s"
+
+msgid "Good afternoon, %s"
+msgstr "下午好，%s"
+
+msgid "Here: %s"
+msgstr "当前位置：%s"
+
+msgid "Playing as %s"
+msgstr "当前角色：%s"
+
+msgid "Open: %s"
+msgstr "已打开：%s"
+
+msgid "%d installed"
+msgstr "已安装 %d 个"
+
+msgid "%d in pockets"
+msgstr "口袋里有 %d 件"
+
+msgid "Pieces and saved layouts"
+msgstr "构件和已保存的布局"
+
+msgid "Printers, watch and more"
+msgstr "打印机、手表等"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Keys and how things work"
+msgstr "按键和使用方法"
+
+msgid "Jump back in"
+msgstr "继续"
+
+msgid "Your desks and apps"
+msgstr "你的桌面和应用"
+
+msgid "%s needs you"
+msgstr "%s需要你"
+
+msgid "%s finished"
+msgstr "%s已完成"
+
+msgid "Every place you can go"
+msgstr "你能去的所有地点"
+
+msgid "Recent photos"
+msgstr "最近的照片"
+
+msgid "Every place you can go. Add more in Travel or with a plugin."
+msgstr "你能去的所有地点。可在“旅行”中或通过插件添加更多地点。"
+
+msgid "Play as Kitt or a character from a plugin."
+msgstr "选用 Kitt 或插件提供的角色。"
+
+msgid "Each project keeps its own desks, apps and agents."
+msgstr "每个项目都有自己的桌面、应用和智能体。"
+
+msgid "Every app and tool. Pin one to the dock from its right-click menu."
+msgstr "所有应用和工具。右键单击即可将其固定到程序坞。"
+
+msgid "One-click items on number keys 1 to %d."
+msgstr "用数字键 1 到 %d 一键取用的物品。"
+
+msgid "Everything you carry"
+msgstr "你携带的所有物品"
+
+msgid "Items beyond the numbered slots stay in Pockets too."
+msgstr "编号口袋格放不下的物品也会留在口袋里。"
+
+msgid "Dock and HUD"
+msgstr "程序坞和 HUD"
+
+msgid "Edit layout on screen"
+msgstr "在屏幕上编辑布局"
+
+msgid "Bars"
+msgstr "栏"
+
+msgid "In the dock"
+msgstr "程序坞内容"
+
+msgid "%s place"
+msgstr "%s的位置"
+
+msgid "Across"
+msgstr "横向"
+
+msgid "Down"
+msgstr "纵向"
+
+msgid "Show %s"
+msgstr "显示%s"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "Where, who, what"
+msgstr "地点、角色、内容"
+
+msgid "Your things"
+msgstr "你的物品"
+
+msgid "Make"
+msgstr "创作"
+
+msgid "General"
+msgstr "通用"
+
+msgid "Island and weather"
+msgstr "岛屿和天气"
+
+msgid "Extensions"
+msgstr "扩展"
+
+msgid "Connections and system"
+msgstr "连接和系统"
+
+msgid "List up to %d interface icon paths by symbol."
+msgstr "按符号列出最多 %d 条界面图标路径。"
+
+msgid "Choose where each bar sits, which way it runs and what it shows."
+msgstr "选择每个栏的位置、方向和显示内容。"
+
+msgid "Drag bars into place on the island."
+msgstr "在岛上将栏拖到想要的位置。"
+
+msgid "Come and find me when an agent…"
+msgstr "智能体出现以下情况时来找我…"
+
+msgid "Other moments show in the Agents card and the bell. Visits wait while you are in Flat desktop."
+msgstr "其他情况会显示在智能体卡片和通知铃铛中。当你处于平面桌面时，来访会先等待。"
+
+msgid "See result"
+msgstr "查看结果"
+
+msgid "Has a question"
+msgstr "有问题要问"
+
+msgid "Walks over and waits until you answer."
+msgstr "走过来等你回答。"
+
+msgid "Finishes"
+msgstr "完成任务"
+
+msgid "Brings the result to review, then heads off once you have read it."
+msgstr "带来结果供你查看，你看完后便会离开。"
+
+msgid "Fails"
+msgstr "任务失败"
+
+msgid "Comes to show what went wrong. It stays until you dismiss it or work resumes."
+msgstr "过来说明哪里出了问题，直到你让它离开或任务恢复。"
+
+msgid "Starts"
+msgstr "开始任务"
+
+msgid "Stops by briefly when it picks up a task."
+msgstr "接到任务时短暂来访。"
+
+msgctxt "qvmarketing.clearline"
+msgid "Clearline"
+msgstr "Clearline"
+
+msgctxt "qvmarketing.clearline"
+msgid "Clearline: a calm, clear interface for Nooken. White pill toolbars, navy ink, hairlines, line symbols, and butter only for what needs you."
+msgstr "Clearline：为 Nooken 打造的宁静清晰界面。白色胶囊形工具栏、藏青色文字、细线、线条符号，奶油黄只用于需要你处理的内容。"
+
+msgid "Which agent moments bring a worker over to find you. Settings › Agents › Come and find me changes them. Saved choices take precedence unless profile.override_saved_preferences is true. Each applies within a second. While you are in Flat desktop, editing or using the free camera, finish, fail and start visits wait and then come. An agent asks a question and needs your answer (default true)."
+msgstr "智能体的哪些情况会让工作伙伴来找你。可在“设置 › 智能体 › 来找我”中更改。除非 profile.override_saved_preferences 为 true，否则以已保存的选择为准。每项更改在一秒内生效。当你处于平面桌面、正在编辑或使用自由镜头时，完成、失败和开始的来访会先等待，之后再来。智能体提出问题并需要你回答（默认 true）。"
+
+msgid "An agent finishes; it brings the result to review and leaves once you have read it (default false)."
+msgstr "智能体完成任务后带来结果供你查看，你看完后离开（默认 false）。"
+
+msgid "An agent fails; it shows what went wrong and stays until dismissed or work resumes (default true)."
+msgstr "智能体失败后会说明哪里出了问题，直到你让它离开或任务恢复（默认 true）。"
+
+msgid "An agent starts a task; it stops by briefly (default false)."
+msgstr "智能体开始任务时短暂来访（默认 false）。"
+
+msgid "Width of the screen the sizes below were drawn for (1280 to 3840)."
+msgstr "下列尺寸所依据的屏幕宽度（1280 到 3840）。"
+
+msgid "Height of the screen the sizes below were drawn for (720 to 2400)."
+msgstr "下列尺寸所依据的屏幕高度（720 到 2400）。"
+
+msgid "Gap between every bar and the screen edge (8 to 48)."
+msgstr "每个栏与屏幕边缘的间距（8 到 48）。"
+
+msgid "Gap between bars and widgets that share an edge or column (4 to 32)."
+msgstr "同一边缘或同一列中栏与小组件的间距（4 到 32）。"
+
+msgid "Gap between the context bar and a dock placed next to it (4 to 32)."
+msgstr "情境栏与旁边程序坞的间距（4 到 32）。"
+
+msgid "Height of a toolbar such as the context, status and Focus bars (36 to 64)."
+msgstr "工具栏的高度，如情境栏、状态栏和专注栏（36 到 64）。"
+
+msgid "Corner radius of a toolbar (0 to 24)."
+msgstr "工具栏的圆角半径（0 到 24）。"
+
+msgid "Inner padding at both ends of a toolbar (0 to 16)."
+msgstr "工具栏两端的内边距（0 到 16）。"
+
+msgid "Gap between controls in a toolbar (0 to 12)."
+msgstr "工具栏中控件的间距（0 到 12）。"
+
+msgid "Height of the dock and the Pockets bar (48 to 96)."
+msgstr "程序坞和口袋栏的高度（48 到 96）。"
+
+msgid "Corner radius of the dock and the Pockets bar (0 to 32)."
+msgstr "程序坞和口袋栏的圆角半径（0 到 32）。"
+
+msgid "Inner padding of the dock and the Pockets bar (0 to 16)."
+msgstr "程序坞和口袋栏的内边距（0 到 16）。"
+
+msgid "Gap between groups in the dock (0 to 16). A divider adds its own breathing space."
+msgstr "程序坞中各组的间距（0 到 16）。分隔线会另外增加留白。"
+
+msgid "Side of an app or pocket cell in the dock and Pockets bar (36 to 64)."
+msgstr "程序坞和口袋栏中应用格或口袋格的边长（36 到 64）。"
+
+msgid "Gap between app or pocket cells (0 to 8). Cells already leave 8 px between their tiles."
+msgstr "应用格或口袋格的间距（0 到 8）。格子的图块之间已留有 8 px。"
+
+msgid "Side of an app or item icon tile inside a cell (24 to 56)."
+msgstr "格子内应用或物品图标图块的边长（24 到 56）。"
+
+msgid "Height of a standard control (button, field, dropdown) (28 to 48)."
+msgstr "标准控件（按钮、输入框、下拉列表）的高度（28 到 48）。"
+
+msgid "Height of a small control (24 to 40)."
+msgstr "小型控件的高度（24 到 40）。"
+
+msgid "Corner radius of a standard control (0 to 16)."
+msgstr "标准控件的圆角半径（0 到 16）。"
+
+msgid "Corner radius of a small control (0 to 16)."
+msgstr "小型控件的圆角半径（0 到 16）。"
+
+msgid "Side of a line icon inside a control (14 to 28)."
+msgstr "控件内线条图标的边长（14 到 28）。"
+
+msgid "Side of a small line icon (12 to 24)."
+msgstr "小型线条图标的边长（12 到 24）。"
+
+msgid "Stroke width of line icons, on their 24 grid (1 to 3)."
+msgstr "线条图标在 24 网格上的线宽（1 到 3）。"
+
+msgid "Width of a divider line's breathing space either side (0 to 12). With the bar spacing this makes the 12 px gap between groups."
+msgstr "分隔线两侧留白的宽度（0 到 12）。加上栏内间距，各组之间正好相距 12 px。"
+
+msgid "Height of a divider line inside a bar (12 to 40)."
+msgstr "栏内分隔线的高度（12 到 40）。"
+
+msgid "Width of the right-hand widget column (240 to 480)."
+msgstr "右侧小组件列的宽度（240 到 480）。"
+
+msgid "Corner radius of a widget, popover or toast (0 to 24)."
+msgstr "小组件、弹出面板或提示的圆角半径（0 到 24）。"
+
+msgid "Height of a list row inside a popover (32 to 64)."
+msgstr "弹出面板中列表行的高度（32 到 64）。"
+
+msgid "Height of an agent row in the Agents widget (40 to 72)."
+msgstr "智能体小组件中每行的高度（40 到 72）。"
+
+msgid "Width of the Place, Character and Project switcher (280 to 520)."
+msgstr "地点、角色和项目切换面板的宽度（280 到 520）。"
+
+msgid "Width of a toast (280 to 640)."
+msgstr "提示的宽度（280 到 640）。"
+
+msgid "Seconds a toast stays before it leaves (1 to 30)."
+msgstr "提示消失前停留的秒数（1 到 30）。"
+
+msgid "Menu and Settings window width (960 to 1600)."
+msgstr "菜单和设置窗口的宽度（960 到 1600）。"
+
+msgid "Menu and Settings window height (600 to 1000)."
+msgstr "菜单和设置窗口的高度（600 到 1000）。"
+
+msgid "Corner radius of a window (0 to 24)."
+msgstr "窗口的圆角半径（0 到 24）。"
+
+msgid "Width of a window's sidebar (180 to 320)."
+msgstr "窗口侧边栏的宽度（180 到 320）。"
+
+msgid "Padding inside a window's content (12 to 48)."
+msgstr "窗口内容的内边距（12 到 48）。"
+
+msgid "Below this screen width (physical pixels), bars drop their small second lines (1024 to 2560)."
+msgstr "屏幕宽度（物理像素）低于此值时，栏会隐藏较小的第二行文字（1024 到 2560）。"
+
+msgid "Edit layout. A dragged bar snaps to the screen edges and centre lines and to the other bars' edges and centres when it comes this close (0 to 48; 0 turns snapping off). Hold Shift while dragging to place a bar without snapping."
+msgstr "编辑布局。拖动的栏与屏幕边缘、中线或其他栏的边缘和中心相距不超过此值时会自动吸附（0 到 48；0 关闭吸附）。拖动时按住 Shift 可不吸附。"
+
+msgid "How far an arrow key moves the picked bar, and Alt with an arrow resizes it (1 to 32)."
+msgstr "方向键移动所选栏的距离，以及 Alt 加方向键调整大小的幅度（1 到 32）。"
+
+msgid "The same step with Shift held (8 to 128)."
+msgstr "按住 Shift 时的步长（8 到 128）。"
+
+msgid "Side of the round resize grip on each bar's corner (10 to 32)."
+msgstr "每个栏角上圆形调整手柄的边长（10 到 32）。"
+
+msgid "The widget column can be resized no narrower and no shorter than this (width 160 to 480, height 60 to 600). Other bars never shrink below their contents."
+msgstr "小组件列的最小宽度和高度（宽 160 到 480，高 60 到 600）。其他栏不会小于其内容。"
+
+msgid "Type, in reference pixels and font weights. Page title (18 to 32)."
+msgstr "文字，以参考像素和字重表示。页面标题（18 到 32）。"
+
+msgid "Window name in a sidebar (16 to 26)."
+msgstr "侧边栏中的窗口名称（16 到 26）。"
+
+msgid "Controls and row names (12 to 18)."
+msgstr "控件和行名称（12 到 18）。"
+
+msgid "Secondary text (11 to 16)."
+msgstr "次要文字（11 到 16）。"
+
+msgid "Group labels and second lines in bars (10 to 15)."
+msgstr "分组标签和栏内第二行文字（10 到 15）。"
+
+msgid "Keycaps and counts (9 to 14). No bar text draws under 12 screen pixels."
+msgstr "按键标签和计数（9 到 14）。栏内文字不会小于 12 个屏幕像素。"
+
+msgid "Weight of body text (300 to 700)."
+msgstr "正文字重（300 到 700）。"
+
+msgid "Weight of secondary body text in the soft ink: second lines, dates, captions (400 to 700). Sits between body and control so it reads firmly on screen and stays lighter than the names above it."
+msgstr "浅色次要文字的字重：第二行、日期和说明（400 到 700）。介于正文和控件之间，在屏幕上清晰可读，又比上方的名称更轻。"
+
+msgid "Weight of control labels (400 to 800)."
+msgstr "控件标签的字重（400 到 800）。"
+
+msgid "Weight of titles and group labels (500 to 900)."
+msgstr "标题和分组标签的字重（500 到 900）。"
+
+msgid "Bars, popovers, widgets and windows."
+msgstr "栏、弹出面板、小组件和窗口。"
+
+msgid "Sidebars, keycaps and the desk switcher well."
+msgstr "侧边栏、按键标签和桌面切换器的底色。"
+
+msgid "Main text and line icons."
+msgstr "主要文字和线条图标。"
+
+msgid "Secondary text. At least 4.5:1 on every bar surface (6.2:1 on selected rows)."
+msgstr "次要文字。在所有栏表面上的对比度至少为 4.5:1（选中行为 6.2:1）。"
+
+msgid "Placeholders and unfocused window titles."
+msgstr "占位文字和未聚焦窗口的标题。"
+
+msgid "Row dividers and progress tracks."
+msgstr "行分隔线和进度条轨道。"
+
+msgid "Outlines of secondary buttons, fields and empty pocket slots."
+msgstr "次要按钮、输入框和空口袋格的轮廓。"
+
+msgid "Selected rows, buttons and sidebar items. Never navy."
+msgstr "选中的行、按钮和侧边栏项目。不使用藏青色。"
+
+msgid "Fill of the chosen option in a choice row (Clearline's choice.selected recipe), with an ink outline. Must stand apart from an unchosen option without relying on the tick alone."
+msgstr "选项行中所选选项的填充色（Clearline 的 choice.selected 配方），带深色轮廓。不能只靠对勾来与未选选项区分。"
+
+msgid "Hovered rows and buttons."
+msgstr "悬停的行和按钮。"
+
+msgid "The one main action on each screen."
+msgstr "每个界面唯一的主要操作。"
+
+msgid "Text and icons on the main action."
+msgstr "主要操作上的文字和图标。"
+
+msgid "Destructive actions and the hovered window close button."
+msgstr "破坏性操作和悬停的窗口关闭按钮。"
+
+msgid "Notification dot and count."
+msgstr "通知圆点和计数。"
+
+msgid "\"Here\", \"You\" and \"Needs you\" pills."
+msgstr "“当前位置”“你”和“需要你”标签。"
+
+msgid "Text on sun pills and counts."
+msgstr "黄色标签和计数上的文字。"
+
+msgid "Soft outer shadow of bars and widgets. The last two digits are alpha."
+msgstr "栏和小组件的柔和外阴影。最后两位为透明度。"
+
+msgid "Deep shadow of windows and popovers."
+msgstr "窗口和弹出面板的深阴影。"
+
+msgid "Hairline ring around surfaces."
+msgstr "表面周围的细线边框。"
+
+msgid "Scrim behind a window, before the blur."
+msgstr "窗口后方、模糊之前的遮罩。"
+
+msgid "Tooltip background and text."
+msgstr "工具提示的背景和文字。"
+
+msgid "Running agent, asking agent and finished agent dots."
+msgstr "运行中、提问中和已完成智能体的圆点。"
+
+msgid "Icon tiles. Colour is for state, so every tile is the same neutral tile: world, work, make, people and agents, system. A skin may tint them again."
+msgstr "图标图块。颜色只用于表示状态，因此所有图块都采用同一种中性色：世界、工作、创作、人物与智能体、系统。主题可以重新着色。"
+
+msgid "Hairline around an icon tile."
+msgstr "图标图块周围的细线。"
+
+msgid "Layout editor drop places and the active one."
+msgstr "布局编辑器中的放置位置和当前位置。"
+
+msgid "Lettering of the interaction hint over an island object."
+msgstr "岛上物品互动提示的文字。"
 
 msgid "Take a screenshot"
 msgstr "截屏"

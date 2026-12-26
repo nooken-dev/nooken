@@ -44,7 +44,11 @@ CONTROL_ARGS = {"add_item": (0,), "add_icon_item": (1,), "set_item_text": (1,),
 # Descriptors remain English source messages until their rendering code requests them.
 GDSCRIPT_DATA = {
     "game/localization/l10n.gd": {"DAYS": "values", "SHORT_DAYS": "values", "MONTHS": "values", "SHORT_MONTHS": "values"},
-    "game/ui/menu_book.gd": {"SETTINGS": "first", "TITLES": "values"},
+    "game/ui/menu_book.gd": {"SETTINGS": "first", "BARS_SETTINGS": "first", "TITLES": "values"},
+    "game/ui/bars/menu_window.gd": {"PAGES": (1, 3), "FOOTER": (1,), "SETTINGS_PAGES": (1, 3)},
+    "game/ui/bars/layout.gd": {"ZONE_NAMES": "values", "TITLES": (0, 1), "PRESET_NAMES": "values", "DOCK_OPTIONS": "first"},
+    "game/ui/bars/hud_bars.gd": {"HINT_FULL": "values", "HINT_SHORT": "values"},
+    "game/world/come_to_me.gd": {"LABELS": "values"},
     "game/ui/project_drawer.gd": {"CATEGORIES": "keys"},
     "game/ui/settings/destinations.gd": {"DESTINATIONS": "destinations"},
     "game/features/objects/kit.gd": {"STYLES": "values"},
@@ -113,9 +117,11 @@ def data_strings(value, mode):
         yield from walk_strings(value)
     elif mode == "first" or isinstance(mode, tuple):
         positions = (0,) if mode == "first" else mode
-        for labels in value.values():
+        for labels in value.values() if isinstance(value, dict) else value:
             for position in positions:
-                yield labels[position]
+                # A row can leave its group heading empty.
+                if labels[position]:
+                    yield labels[position]
     elif mode == "language":
         yield value["label"]
         yield value["hint"]

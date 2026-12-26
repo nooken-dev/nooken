@@ -100,7 +100,10 @@ func _motion() -> void:
 
 func show_controls(show: bool) -> void:
     _show_controls = show
-    _app.ui.widgets.show_card("printer", show and not _uid.is_empty())
+    # Under the bar HUD an idle printer keeps out of the way: the card shows while it
+    # prints, has a job or reports an error. Devices always has the full status.
+    var quiet: bool = _app.ui.bars.enabled and (_snapshot == null or not (_snapshot.working() or _snapshot.has_job() or _snapshot.error))
+    _app.ui.widgets.show_card("printer", show and not _uid.is_empty() and not quiet)
 
 
 func _refresh() -> void:

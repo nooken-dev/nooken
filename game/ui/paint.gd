@@ -178,6 +178,16 @@ static func svg_color(paint: Variant) -> String:
 
 
 static func badge_texture(path: String) -> Texture2D:
+    var name := path.get_file().get_basename()
+    var mode: Variant = Interface.control("badges", "illustrated")
+    # A tile interface draws each badge its recipe names as a line icon on a tinted tile.
+    if mode == "tiles":
+        var tile := Ink.badge_tile(name)
+        if tile: return tile
+    # A symbol interface trades generic illustrated badges for its own line symbols.
+    var symbol: String = Ink.BADGE_SYMBOLS.get(name, "")
+    if symbol and mode in ["symbol", "tiles"]:
+        return glyph_texture(symbol, PINE)
     return Badges.texture(path)
 
 
@@ -1239,7 +1249,8 @@ static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
 
 static func style_shortcut(c: Button, selected: bool, radius: Variant = R_CARD, bg: Variant = FACE) -> void:
     style_button(c,ACTIVE if selected else bg,ACTIVE_INK if selected else INK,
-        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS)
+        radius,0,ACTIVE_OUTLINE if selected else &"hud.shortcut_border",true,BUTTON_TILE_OUTLINE,XS,
+        "shortcut.selected" if selected else "")
 
 
 static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
@@ -1321,6 +1332,15 @@ static func set_category(c: Button, active: bool) -> void:
     if c.has_meta(&"button_symbol"): glyph_icon(c,c.get_meta(&"button_symbol"),label)
     c.accessibility_name = c.text + (L10n.text(", selected") if active else "")
     current.visible = active
+
+
+## Ink for text and symbols drawn by hand on a choice set with set_choice. A theme
+## package can restyle "choice.selected" (a light fill, say), so follow its ink
+## rather than assuming ACTIVE_INK.
+static func choice_ink(active: bool) -> Callable:
+    var stock: StringName = ACTIVE_INK if active else INK
+    var part := "choice.selected" if active else "choice"
+    return func(_usage: String) -> Color: return _component_ink(part, "normal", stock)
 
 
 static func set_choice(c: Button, active: bool, show_check := true, ribbon := &"") -> void:

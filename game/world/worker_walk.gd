@@ -7,12 +7,19 @@ const Courtesy = preload("res://world/courtesy.gd")
 const Attention = preload("res://world/worker_attention.gd")
 const FieldProps = preload("res://world/worker_props.gd")
 const Outing = preload("res://world/worker_outings.gd")
+const ComeToMe = preload("res://world/come_to_me.gd")
 const WEB_TURNS := [0., PI*.5, -PI*.5, PI]
 const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack","book_divider","workbench","tea_table"]
 const DESKS := ["computer","desk","workbench","table"]
 const STATION_ACTIONS := ["search","read","carry","edit","command","reply","tool","plan"]
 const PORTABLE_ACTIONS := ["ready","start","think","retry","edit","command","reply","tool","plan","web"]
 const FINISHED := ["done","failed","stopping"]
+const IDLE := ["","ready","done","failed","stopping"]
+## Settings › Agents › Come and find me, shared by every worker. The crew refreshes it.
+static var come_to_me := ComeToMe.DEFAULTS.duplicate()
+## True while the player can't receive a visit (Flat desktop, editing, free camera, travelling).
+## Finish, fail and start visits wait until it clears; questions keep their own behaviour.
+static var hold_visits := false
 var name := ""
 var project := ""
 var chat_title := ""
@@ -53,6 +60,10 @@ var reported_until := 0
 var reviewed := false
 var reading_time := 0.
 var dismissed := false
+## Come and find me: the player has received this visit (read the result, or stood beside
+## the worker for a moment when there is nothing to open), so the worker stops seeking them.
+var visited := false
+var announcing_start := false
 var departure_delay := .0
 var passage
 var follow_player := false
@@ -105,9 +116,14 @@ var _launch_windows: Array[Rect2] = []
 var _launch_view := Transform3D.IDENTITY
 var _launch_viewport := Rect2()
 var _launch_fov := .0
+var _greet_time := .0
 
 func is_helper() -> bool:
     return subagent or (not token and not session.is_empty())
+
+## Whether this agent has work in progress.
+func working() -> bool:
+    return live not in IDLE
 
 func set_aside(world, enabled: bool, until := 0) -> void:
     snooze_until = until
@@ -134,7 +150,13 @@ func selectable() -> bool:
 
 func review(visible: bool, dt: float) -> void:
     # Successful replies can be acknowledged by reading. Keep a failed
-    # visitor on the island until work resumes or the player dismisses it.
+    # visitor on the island until work resumes or the player dismisses it,
+    # but stop seeking the player once they have read what went wrong.
+    if live=="failed":
+        if visited: return
+        reading_time = reading_time+minf(.1,dt) if visible else .0
+        if reading_time>=.45: visited = true
+        return
     if reviewed or live!="done": return
     reading_time = reading_time+minf(.1,dt) if visible else .0
     if reading_time>=.45: reviewed = true
@@ -160,6 +182,12 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
         reviewed = false
         reading_time = .0
         departure_delay = .0
+    if next!=live and (live in IDLE or next in IDLE or next=="question"):
+        # A new moment (a start, a result, a failure, a question) gets its own visit.
+        # Progress between working activities keeps the current one.
+        visited = false
+        _greet_time = .0
+        announcing_start = live in IDLE and next not in IDLE and next!="question"
     dismissed = false
     if aside and live=="failed" and next!="failed":
         _play({"action":"rest","file":file,"source":item})
@@ -649,7 +677,22 @@ func _next_stop() -> void:
     _new_plan()
 
 func wants_attention() -> bool:
-    return not aside and not dismissed and live=="question" and Time.get_ticks_msec()>=quiet_until
+    if aside or dismissed or Time.get_ticks_msec()<quiet_until: return false
+    if live=="question": return come_to_me.question
+    # Visits for other moments wait while the player is busy elsewhere.
+    if hold_visits: return false
+    if visited: return false
+    if live=="done": return come_to_me.finishes and not reviewed
+    if live=="failed": return come_to_me.fails
+    return come_to_me.starts and announcing_start
+
+## A visit with nothing to open (a start, or an in-game chat result) ends once the
+## worker has stood beside the player for a moment. App results end when read.
+func _greeted(dt: float) -> void:
+    if visited or not seeking or not _reached or live=="question": return
+    if token and live in FINISHED: return
+    _greet_time += dt
+    if _greet_time>=3.: visited = true
 
 func follows_player() -> bool:
     return follow_player and not aside and not dismissed and live!="failed"
@@ -665,6 +708,7 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     _pause -= dt
     if _queued and elapsed>=(1.08 if _queued.size()==1 else .62):
         _play(_queued.pop_front())
+    _greeted(dt)
     var asking := wants_attention()
     var beside_window := asking and space!=null
     if asking!=seeking or beside_window!=window_attention or (world.db.revision!=_revision and not (aside and _reached)):

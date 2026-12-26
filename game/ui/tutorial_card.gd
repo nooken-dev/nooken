@@ -2,8 +2,10 @@ extends PanelContainer
 ## Pip stays alongside an open menu and below the action on the island.
 const U := preload("res://ui/paint.gd")
 const Book := preload("res://ui/menu_book.gd")
+const BarsKit := preload("res://ui/bars/kit.gd")
 
 var _title: Label
+var _sheet: PanelContainer
 var _instruction: Label
 var _count: Label
 var _progress: HBoxContainer
@@ -48,6 +50,7 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     name = "TourCard"
     mouse_filter = MOUSE_FILTER_STOP
     var sheet := U.sheet(self,U.PAPER,U.R_DIALOG,U.XL,U.LG)
+    _sheet = sheet
     add_theme_stylebox_override("panel",StyleBoxEmpty.new())
     var body := U.col(sheet,U.GAP)
     var header := U.row(body,U.MD)
@@ -120,6 +123,45 @@ func setup(skip: Callable, action: Callable, windows: Callable, pass_lesson: Cal
     get_parent().resized.connect(_layout)
     minimum_size_changed.connect(_layout)
     U.watch_palette(self,_layout)
+    if BarsKit.active():
+        _bars_look()
+        U.watch_palette(self,_bars_look)
+
+
+## Under the bar HUD the tour is a bar card: the bars' surface and ink, a 20 px
+## title and a neutral progress track.
+func _bars_look() -> void:
+    var density := maxf(.01,get_viewport().get_final_transform().get_scale().y) if is_inside_tree() else 1.
+    var card := StyleBoxFlat.new()
+    card.bg_color = BarsKit.c("surface")
+    card.border_color = BarsKit.c("line")
+    card.set_border_width_all(1)
+    card.set_corner_radius_all(int(BarsKit.n("card_radius_px") / density))
+    card.corner_detail = 12
+    card.shadow_color = Color(0,0,0,.18)
+    card.shadow_size = int(BarsKit.of(16) / density)
+    card.shadow_offset = Vector2(0, BarsKit.of(4) / density)
+    for side in [SIDE_LEFT,SIDE_RIGHT]: card.set_content_margin(side,BarsKit.of(20) / density)
+    for side in [SIDE_TOP,SIDE_BOTTOM]: card.set_content_margin(side,BarsKit.of(16) / density)
+    _sheet.add_theme_stylebox_override("panel",card)
+    var strip := StyleBoxFlat.new()
+    strip.bg_color = BarsKit.c("surface_alt")
+    strip.set_corner_radius_all(int(BarsKit.of(10) / density))
+    for side in [SIDE_LEFT,SIDE_RIGHT]: strip.set_content_margin(side,BarsKit.of(16) / density)
+    for side in [SIDE_TOP,SIDE_BOTTOM]: strip.set_content_margin(side,BarsKit.of(8) / density)
+    _strip.add_theme_stylebox_override("panel",strip)
+    _title.add_theme_font_size_override(&"font_size",roundi(BarsKit.type(20) / density))
+    for label: Label in [_title,_instruction,_cue,_reading]: label.add_theme_color_override(&"font_color",BarsKit.c("ink"))
+    _count.add_theme_color_override(&"font_color",BarsKit.c("soft"))
+    for segment in _progress.get_children(): _bars_segment(segment)
+
+
+func _bars_segment(segment: Control) -> void:
+    var density := maxf(.01,get_viewport().get_final_transform().get_scale().y) if is_inside_tree() else 1.
+    var face := StyleBoxFlat.new()
+    face.bg_color = BarsKit.c(segment.get_meta(&"tone","line"))
+    face.set_corner_radius_all(int(BarsKit.of(2) / density))
+    segment.add_theme_stylebox_override("panel",face)
 
 
 func present(index: int, count: int, title: String, words: String, button: String,
@@ -158,6 +200,9 @@ func present(index: int, count: int, title: String, words: String, button: Strin
         var segment := U.panel(_progress,paint,U.R_TRACK)
         U.stretch(segment)
         U.min_height(segment,U.SNUG)
+        if BarsKit.active():
+            segment.set_meta(&"tone","ink" if number+1 <= index else "line")
+            _bars_segment(segment)
     _age = 0.
     _gesture.queue_redraw()
     set_process(_gesture.visible)

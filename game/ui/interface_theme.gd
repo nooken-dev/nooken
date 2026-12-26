@@ -4,6 +4,8 @@ const Config := preload("res://config/game_config.gd")
 const Spec := preload("res://ui/interface_spec.gd")
 const Parts := preload("res://ui/interface_parts.gd")
 const SECTION := "ui.interface"
+# HUD toolbar and selected shortcut buttons were plain buttons before recipes could name them.
+const PART_FALLBACKS := {"toolbar_button": "button", "shortcut": "button"}
 
 static var _packages: Dictionary[String, Dictionary] = {}
 static var _active := ""
@@ -87,6 +89,8 @@ static func component(part: String, state: String, field: String) -> Variant:
     if not _active or not part: return null
     var base := part.get_slice(".", 0)
     var names := [part] if base == part else [part, base]
+    # Newer parts keep following the recipe for the control they replaced.
+    if PART_FALLBACKS.has(base): names.append(PART_FALLBACKS[base])
     var states := [state]
     if state == "hover_pressed": states.append("pressed")
     for name: String in names:

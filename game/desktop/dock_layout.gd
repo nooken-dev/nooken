@@ -29,16 +29,22 @@ func room() -> float:
     return minf(available,floorf(width * _dock.MAX_WIDTH_FRACTION))
 
 
-func fit() -> bool:
-    var before: Vector2 = _dock.bar.size
-    var previous := _shape
-    _shape = [_dock.full_width,_dock.compact,_dock.edge]
+## Forget the controls of the last shelf before it is built again.
+func reset() -> void:
     if _stretch: _stretch.kill()
     _spring = null
     more = null
     _title = null
+    _shape = []
     _parked.clear()
     _dock.bar.custom_minimum_size = Vector2.ZERO
+
+
+func fit() -> bool:
+    var before: Vector2 = _dock.bar.size
+    var previous := _shape
+    reset()
+    _shape = [_dock.full_width,_dock.compact,_dock.edge]
     _separate(true)
     if not _dock._groups.get_child_count():
         _visible.clear()

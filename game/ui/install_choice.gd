@@ -217,7 +217,7 @@ func _select_mode(mode: Mode) -> void:
     for index in _options.size():
         var option := _options[index]
         var active := index == mode
-        var ink := U.ACTIVE_INK if active else U.INK
+        var ink := U.choice_ink(active)
         U.set_choice(option.button, active)
         option.button.focus_mode = Control.FOCUS_ALL if active else Control.FOCUS_CLICK
         option.button.accessibility_name = option.title.text + (L10n.text(", selected") if active else "")

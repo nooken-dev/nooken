@@ -24,6 +24,7 @@ var _preparing := false
 var shortcuts: Array = MAC_APPS if mac else WINDOWS_APPS
 var _access: Button
 const Apps = preload("res://desktop/linux_apps.gd")
+const BarsKit = preload("res://ui/bars/kit.gd")
 var _shortcut_grid: GridContainer
 var desk
 var nested := preload("res://desktop/platform.gd").wayland()
@@ -190,13 +191,14 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     U.texture(header, U.Art.icon("computer"), U.BADGE)
     var label: String = desk.workspace.title(desk.workspace.computer) if nested else (L10n.text("Mac screens") if mac else L10n.text("Desktop screens"))
     if mac: label = L10n.text("Mac desktop") if _native else L10n.text("In-game apps")
-    U.trim(U.txt(header,label,U.LEAD if nested else U.TITLE,U.DARK,U.HEAVY)).tooltip_text = label
+    if BarsKit.active(): _bars_title(header,label)
+    else: U.trim(U.txt(header,label,U.LEAD if nested else U.TITLE,U.DARK,U.HEAVY)).tooltip_text = label
     if mac and desk.mac_desktop and desk.layout.pending < 0:
-        var toggle := U.button(header,L10n.text("In-game apps") if _native else L10n.text("Mac desktop"),desk.mac_desktop.switch_picker,U.MINT,U.PINE,"", U.COMPACT)
+        var toggle := U.button(header,L10n.text("In-game apps") if _native else L10n.text("Mac desktop"),desk.mac_desktop.switch_picker,_soft(), _accent(),"", U.COMPACT)
         toggle.name = "MacPickerMode"
         toggle.tooltip_text = L10n.text("Open apps inside the island") if _native else L10n.text("Return connected windows to the Mac desktop")
     if nested:
-        U.round_btn(header,"find",L10n.text("Launcher    ") + desk.workspace.keys.hint("quick_find",L10n.text("Ctrl + Alt + K")),desk.app.open.bind("launcher"),U.ACTION,U.MINT,U.PINE).name = "AllWork"
+        U.round_btn(header,"find",L10n.text("Launcher    ") + desk.workspace.keys.hint("quick_find",L10n.text("Ctrl + Alt + K")),desk.app.open.bind("launcher"),U.ACTION,_soft(), _accent()).name = "AllWork"
     var adding: bool = desk.layout.pending >= 0
     U.round_btn(header, "close", L10n.text("Back to layout    Esc") if adding else L10n.text("Back to the island    Esc"), desk.cancel_picker, U.ACTION, U.FOG)
     var strip := U.scroll(page, 0., true)
@@ -205,46 +207,58 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var tabs := U.row(strip, U.SNUG)
     for id in ids:
         var selected: bool = desk.selected == id
-        var tab := U.button(tabs, str(id + 1), desk.pick_window.bind(id), U.PINE if selected else U.FOG, U.WHITE if selected else U.DARK, "", U.TOOL, U.SNUG, U.R_SMALL, U.BODY)
+        # Under the bar HUD a screen is the dock's desk tile: neutral, selected fill when current.
+        var tab: Button = _desk_tile(tabs, str(id + 1), desk.pick_window.bind(id), selected) if BarsKit.active() else \
+            U.button(tabs, str(id + 1), desk.pick_window.bind(id), U.PINE if selected else U.FOG, U.WHITE if selected else U.DARK, "", U.TOOL, U.SNUG, U.R_SMALL, U.BODY)
         tab.name = "Screen%d" % (id + 1)
-        tab.custom_minimum_size.x = 39.
+        if not BarsKit.active(): tab.custom_minimum_size.x = 39.
         tab.tooltip_text = L10n.text("Screen %d   ·   %s") % [id + 1, desk.feeds.info(id).get("title", L10n.text("Empty"))]
         if selected: strip.ensure_control_visible.call_deferred(tab)
     if not adding and (desk.can_allocate_screen() or desk.layout.free_slot(desk.selected) >= 0):
-        U.round_btn(tabs, "plus", L10n.text("Add a screen"), _add, U.TOOL, U.MINT, U.PINE).name = "AddScreen"
+        U.round_btn(tabs, "plus", L10n.text("Add a screen"), _add, U.TOOL, _soft(), _accent()).name = "AddScreen"
     var current := U.sheet(page, U.WHITE, U.R_CARD, U.MD, U.GAP)
     var row := U.row(current, U.SM)
     var names := U.stretch(U.col(row, 0))
     title = U.trim(U.txt(names, "", U.LEAD, U.INK, U.HEAVY))
     status = U.trim(U.txt(names, "", U.SMALL, U.SOFT, U.REGULAR))
     names.mouse_filter = Control.MOUSE_FILTER_PASS
-    show_native = _platform_action(row, U.COMPACT, U.FOG, U.PINE)
-    in_place = U.round_btn(row, "collapse", L10n.text("Use in the world"), desk.focus_screen.bind(desk.selected, false), U.COMPACT, U.FOG, U.PINE)
+    show_native = _platform_action(row, U.COMPACT, U.FOG, _accent())
+    in_place = U.round_btn(row, "collapse", L10n.text("Use in the world"), desk.focus_screen.bind(desk.selected, false), U.COMPACT, U.FOG, _accent())
     switcher = U.button(row, L10n.text("Flat"), desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", U.TOOL)
-    stop = U.round_btn(row, "minus" if nested else "stop", L10n.text("Minimize to dock") if nested else (L10n.text("Return the window to the Mac") if mac else L10n.text("Stop capture and keep the app open")), desk.stop, U.TOOL, U.FOG, U.PINE)
+    stop = U.round_btn(row, "minus" if nested else "stop", L10n.text("Minimize to dock") if nested else (L10n.text("Return the window to the Mac") if mac else L10n.text("Stop capture and keep the app open")), desk.stop, U.TOOL, U.FOG, _accent())
     if _native:
         for button in [show_native,in_place,switcher,stop]: button.hide()
         desk.mac_desktop.layout_buttons(page)
     var heading := U.row(page, U.GAP)
-    count = U.stretch(U.txt(heading, L10n.text("Open windows"), U.LEAD, U.INK, U.HEAVY))
+    count = U.stretch(_section_label(heading, L10n.text("Open windows")) if BarsKit.active() else U.txt(heading, L10n.text("Open windows"), U.LEAD, U.INK, U.HEAVY))
     if mac:
-        _access = U.button(heading, L10n.text("Allow access"), _mac_access, U.MINT, U.PINE, "", U.COMPACT)
+        _access = U.button(heading, L10n.text("Allow access"), _mac_access, _soft(), _accent(), "", U.COMPACT)
         _access.name = "MacAccess"
-    U.round_btn(heading, "reload", L10n.text("Refresh open windows"), refresh.bind(true), U.COMPACT, U.FOG, U.PINE).name = "RefreshWindows"
+    U.round_btn(heading, "reload", L10n.text("Refresh open windows"), refresh.bind(true), U.COMPACT, U.FOG, _accent()).name = "RefreshWindows"
     search = U.input(page, L10n.text("Find on this computer") if nested else L10n.text("Search by title or app"), "", U.ACTION)
     search.name = "FindWindow"
     if mac: search.placeholder_text = L10n.text("Find an open window or installed Mac app")
     search.tooltip_text = L10n.text("Use ↑ ↓ to select a window, then Enter to show it.")
     search.text_changed.connect(func(_words): _rows(true))
+    if BarsKit.active():
+        var ring := StyleBoxFlat.new()
+        ring.bg_color = BarsKit.c("surface")
+        ring.border_color = BarsKit.c("ink")
+        ring.set_border_width_all(2)
+        ring.set_corner_radius_all(int(BarsKit.n("control_radius_px") / _density()))
+        ring.content_margin_left = BarsKit.of(12) / _density()
+        ring.content_margin_right = ring.content_margin_left
+        search.add_theme_stylebox_override("focus", ring)
     search.text_submitted.connect(_submit)
     scroll = U.scroll(page, 105.)
     list = U.stretch(U.col(scroll, U.XS))
     var launch := U.row(page, U.SM)
-    U.stretch(U.txt(launch, L10n.text("New window") if nested else ((L10n.text("Open on Mac") if _native else L10n.text("Open in game")) if mac else L10n.text("Launch on PC")), U.LEAD, U.DARK, U.HEAVY))
+    var launch_words: String = L10n.text("New window") if nested else ((L10n.text("Open on Mac") if _native else L10n.text("Open in game")) if mac else L10n.text("Launch on PC"))
+    U.stretch(_section_label(launch, launch_words) if BarsKit.active() else U.txt(launch, launch_words, U.LEAD, U.DARK, U.HEAVY))
     if nested:
         var cycle: String = desk.workspace.keys.hint("cycle",L10n.text("Ctrl + F8"))
         if cycle: U.txt(launch,cycle + L10n.text("   ·   Switch apps"),U.CAPTION,U.SOFT,U.REGULAR)
-        var all := U.button(launch,L10n.text("All apps"),_library,U.MINT,U.PINE,"grid",U.COMPACT)
+        var all := U.button(launch,L10n.text("All apps"),_library,_soft(), _accent(),"grid",U.COMPACT)
         all.name = "AllApps"
         all.tooltip_text = L10n.text("Search all installed Linux apps    ") + desk.workspace.keys.hint("all_apps",L10n.text("Ctrl + Alt + A"))
     elif mac: U.txt(launch,L10n.text("Search above for more apps"),U.CAPTION,U.SOFT,U.REGULAR)
@@ -265,6 +279,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     remove.visible = not adding
     remove.tooltip_text = L10n.text("Detach this screen. Find the running app in the Launcher.    ") + desk.workspace.keys.hint("quick_find",L10n.text("Ctrl + Alt + K")) if nested else L10n.text("Remove this screen and stop its capture. The app stays open.")
     if nested and not adding: desk.app.plugins.call_hook(&"picker_profiles", [page])
+    if BarsKit.active(): _bars_spacing(body, page)
     refresh(true)
     tick(0., info, false)
     search.grab_focus()
@@ -292,8 +307,11 @@ func populate_shortcuts() -> void:
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
-        var art := U.texture(slot, _icon(choice[2]), U.ICON_LG)
-        art.size_flags_horizontal = U.MID
+        var art: TextureRect
+        if BarsKit.active(): art = _app_tile(tile, slot, _icon(choice[2]))
+        else:
+            art = U.texture(slot, _icon(choice[2]), U.ICON_LG)
+            art.size_flags_horizontal = U.MID
         if nested: desk.workspace.app_keys.bind_button(art,tile,choice[0],keys.get(choice[0],""))
         U.txt(slot, L10n.text("Claude") if choice[0]=="claude" else choice[1], U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -309,6 +327,142 @@ func refresh_spatial() -> void:
     _arrange.tooltip_text = L10n.text("Arrange 3D screens") if wearing else L10n.text("Wear the headset and arrange 3D screens")
     _arrange.accessibility_name = _arrange.tooltip_text
     U.glyph_icon(_arrange, "move" if wearing else "visor", U.WHITE)
+    # The button is made without words, which centres and stretches its icon over them.
+    _arrange.expand_icon = false
+    _arrange.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+func _soft() -> StringName:
+    return U.FOG if BarsKit.active() else U.MINT
+
+
+## Accent ink for secondary buttons: the bars' ink under the bar HUD, so dark
+## mode never turns them amber.
+func _accent() -> StringName:
+    return U.INK if BarsKit.active() else U.PINE
+
+
+func _density() -> float:
+    return maxf(.01, root.get_viewport().get_final_transform().get_scale().y)
+
+
+## The picker's title as the bar windows draw one: 20 px semibold, then the
+## computer's kind at 13 px in muted ink.
+func _bars_title(header: Control, label: String) -> void:
+    var parts := label.split(" · ", false, 1)
+    var names := U.stretch(U.col(header, 0))
+    names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var first := Label.new()
+    first.text = parts[0].strip_edges()
+    first.tooltip_text = label
+    first.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    first.clip_text = true
+    first.add_theme_font_override(&"font", U.font(BarsKit.weight("control")))
+    first.add_theme_font_size_override(&"font_size", roundi(BarsKit.type(20) / _density()))
+    first.add_theme_color_override(&"font_color", BarsKit.c("ink"))
+    names.add_child(first)
+    if parts.size() > 1:
+        var second := Label.new()
+        second.text = parts[1].strip_edges()
+        second.add_theme_font_override(&"font", U.font(BarsKit.weight("body")))
+        second.add_theme_font_size_override(&"font_size", roundi(BarsKit.type(13) / _density()))
+        second.add_theme_color_override(&"font_color", BarsKit.c("soft"))
+        names.add_child(second)
+
+
+## A section label as the Menu sidebar's group labels: 13 px semibold, muted.
+## A plain Label, so Paint's appearance binding cannot reset its size.
+func _section_label(parent: Control, words: String) -> Label:
+    var label := Label.new()
+    label.text = words
+    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    parent.add_child(label)
+    label.add_theme_font_override(&"font", U.font(BarsKit.weight("control")))
+    label.add_theme_font_size_override(&"font_size", roundi(BarsKit.type(13) / _density()))
+    label.add_theme_color_override(&"font_color", BarsKit.c("soft"))
+    return label
+
+
+## 16 px around the picker, 12 between its sections, 8 inside a group.
+func _bars_spacing(body: Control, page: Control) -> void:
+    var d := _density()
+    var style := body.get_theme_stylebox("panel")
+    if style:
+        style = style.duplicate()
+        for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]: style.set_content_margin(side, BarsKit.of(16) / d)
+        body.add_theme_stylebox_override("panel", style)
+    page.add_theme_constant_override(&"separation", roundi(BarsKit.of(12) / d))
+    for child in page.get_children():
+        if child is BoxContainer: child.add_theme_constant_override(&"separation", roundi(BarsKit.of(8) / d))
+    if is_instance_valid(_shortcut_grid):
+        _shortcut_grid.add_theme_constant_override(&"h_separation", roundi(BarsKit.of(8) / d))
+        _shortcut_grid.add_theme_constant_override(&"v_separation", roundi(BarsKit.of(8) / d))
+
+
+## A screen tab drawn as the bar dock's desk tile.
+func _desk_tile(parent: Control, words: String, action: Callable, selected: bool) -> Button:
+    var density := maxf(.01, root.get_viewport().get_final_transform().get_scale().y)
+    var side := BarsKit.n("cell_tile_px") / density
+    var radius := int(BarsKit.tile_radius(BarsKit.n("cell_tile_px")) / density)
+    var tab := Button.new()
+    tab.text = words
+    tab.focus_mode = Control.FOCUS_ALL
+    tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    tab.pressed.connect(action)
+    tab.add_theme_font_override(&"font", U.font(BarsKit.weight("title" if selected else "control")))
+    tab.add_theme_font_size_override(&"font_size", roundi(BarsKit.type(14) / density))
+    for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+        var face := StyleBoxFlat.new()
+        face.set_corner_radius_all(radius)
+        face.corner_detail = 12
+        face.bg_color = BarsKit.c("selected" if selected or state.contains("pressed") else ("hover" if state == "hover" else "surface"))
+        if state == "focus":
+            face.bg_color = Color.TRANSPARENT
+            face.border_color = BarsKit.c("ink")
+            face.set_border_width_all(2)
+        elif not selected and state in ["normal", "disabled"]: face.bg_color.a = 0.
+        tab.add_theme_stylebox_override(state, face)
+    for key: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:
+        tab.add_theme_color_override(key, BarsKit.c("ink" if selected else "soft"))
+    tab.custom_minimum_size = Vector2(side, side)
+    parent.add_child(tab)
+    return tab
+
+
+## A launcher button as Menu › Apps draws one: a 48 px neutral tile with the app's
+## icon at 32 px, its name below, no outline.
+func _app_tile(tile: Button, slot: Control, texture: Texture2D) -> TextureRect:
+    var density := maxf(.01, root.get_viewport().get_final_transform().get_scale().y)
+    for state in ["normal", "disabled"]: tile.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+    for state in ["hover", "pressed", "hover_pressed"]:
+        var face := StyleBoxFlat.new()
+        face.set_corner_radius_all(int(BarsKit.of(10) / density))
+        face.bg_color = BarsKit.c("hover" if state == "hover" else "selected")
+        tile.add_theme_stylebox_override(state, face)
+    var side := BarsKit.of(48)
+    var art_side := BarsKit.of(32)
+    var frame := Panel.new()
+    var style := StyleBoxFlat.new()
+    style.bg_color = BarsKit.c("tile_system")
+    style.border_color = BarsKit.c("tile_line")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(int(BarsKit.tile_radius(side) / density))
+    style.corner_detail = 12
+    frame.add_theme_stylebox_override("panel", style)
+    frame.custom_minimum_size = Vector2.ONE * side / density
+    frame.size_flags_horizontal = U.MID
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    slot.add_child(frame)
+    var art := TextureRect.new()
+    art.texture = BarsKit.resampled(texture, art_side)
+    art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    frame.add_child(art)
+    art.position = Vector2.ONE * (side - art_side) * .5 / density
+    art.size = Vector2.ONE * art_side / density
+    return art
+
 
 func _arrange_screens() -> void:
     if desk.wearing_visor() or desk.request_spatial_view(true): desk.edit()
@@ -453,7 +607,7 @@ func _rows(reset: bool) -> void:
     if not matches:
         var empty := "No matches. Try a different title or app." if search.text else "Open an app below to use it on this screen."
         if nested and search.text.strip_edges():
-            U.button(list,L10n.text("Search all installed apps"),_library,U.MINT,U.PINE,"find", U.ACTION).name = "SearchLibrary"
+            U.button(list,L10n.text("Search all installed apps"),_library,_soft(), _accent(),"find", U.ACTION).name = "SearchLibrary"
         else: U.wrap(U.txt(list, empty, U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     var bindings := {}
     for id in desk.screens:
@@ -464,7 +618,7 @@ func _rows(reset: bool) -> void:
         var token := str(item.token)
         var owner_id: int = bindings.get(token, -1)
         var active: bool = owner_id == desk.selected
-        var button := U.button(list, "", _bind.bind(token), U.MINT if active else U.WHITE, U.INK, "", U.ROW_SM, 0, U.R_CONTROL)
+        var button := U.button(list, "", _bind.bind(token), _soft() if active else U.WHITE, U.INK, "", U.ROW_SM, 0, U.R_CONTROL)
         button.set_meta("window_token", token)
         button.set_meta("rest_style", button.get_theme_stylebox("normal"))
         button.tooltip_text = str(item.title)
@@ -501,7 +655,7 @@ func _rows(reset: bool) -> void:
         else:
             if _is_new(item):
                 U.badge(row, L10n.text("New"), U.SUN, U.DARK, U.CAPTION)
-            U.glyph(row, "check" if active else "right", U.ICON_MD, U.PINE)
+            U.glyph(row, "check" if active else "right", U.ICON_MD, _accent())
         if _cursor:
             _mark_row(button)
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
@@ -633,7 +787,7 @@ func focus_bar(info: Dictionary) -> void:
     U.round_btn(row, "move", L10n.text("Arrange screens"), desk.edit, U.TOOL, U.GHOST, U.WHITE)
     _platform_action(row, U.TOOL, U.GHOST, U.WHITE)
     U.round_btn(row, "minus" if nested else "stop",L10n.text("Minimize to dock") if nested else L10n.text("Stop capture and keep the app open"),desk.stop,U.TOOL,U.GHOST,U.WHITE)
-    var back := U.button(row, L10n.text("Island"), desk.leave, U.MINT, U.PINE, "island", U.TOOL)
+    var back := U.button(row, L10n.text("Island"), desk.leave, _soft(), _accent(), "island", U.TOOL)
     back.name = "LeaveScreen"
     back.tooltip_text = desk.workspace.keys.prefix_hint("back","Shift + Esc") if nested else L10n.text("Esc")
     U.anchor(body, Control.PRESET_CENTER_BOTTOM, Vector2(1130, 64), Vector2(0, -13))
@@ -644,11 +798,11 @@ func editor() -> void:
     var body := U.sheet(root, U.PAPER, U.R_GROUP, U.MD, U.GAP)
     body.name = "ScreenLayout"
     var bar := U.row(body, U.SM)
-    U.round_btn(bar,"minus",L10n.text("Make the selected screen smaller"),desk.layout.resize.bind(-1.),U.TOOL,U.MINT,U.PINE).name = "ShrinkScreen"
+    U.round_btn(bar,"minus",L10n.text("Make the selected screen smaller"),desk.layout.resize.bind(-1.),U.TOOL,_soft(), _accent()).name = "ShrinkScreen"
     title = U.txt(bar, "", U.BODY, U.INK, U.HEAVY)
     title.custom_minimum_size.x = 168
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    U.round_btn(bar,"plus",L10n.text("Make the selected screen larger"),desk.layout.resize.bind(1.),U.TOOL,U.MINT,U.PINE).name = "GrowScreen"
+    U.round_btn(bar,"plus",L10n.text("Make the selected screen larger"),desk.layout.resize.bind(1.),U.TOOL,_soft(), _accent()).name = "GrowScreen"
     U.button(bar, L10n.text("Face me"), _face, U.FOG, U.INK, "rotate", U.TOOL)
     var gather := U.button(bar, L10n.text("Gather here"), desk.arrange, U.FOG, U.INK, "group", U.TOOL)
     gather.name = "GatherHere"
@@ -662,13 +816,13 @@ func editor() -> void:
     for direction: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT]:
         var side := "above" if direction == Vector2.UP else ("left" if direction == Vector2.LEFT else "right")
         var hint := L10n.text("Add a matching screen ") + ("above" if side == "above" else "on the " + side)
-        var button := U.round_btn(root, "plus", hint, desk.layout.add.bind(direction), U.TOOL, U.MINT, U.PINE)
+        var button := U.round_btn(root, "plus", hint, desk.layout.add.bind(direction), U.TOOL, _soft(), _accent())
         button.name = "Add" + side.capitalize()
         button.accessibility_name = hint
         button.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CARD,0,0,4,U.PINE,U.FOCUS))
         button.hide()
         _add_buttons[direction] = button
-    _choose_app = U.button(root, L10n.text("Choose app"), _choose_pending, U.MINT, U.PINE, "plus", U.TOOL)
+    _choose_app = U.button(root, L10n.text("Choose app"), _choose_pending, _soft(), _accent(), "plus", U.TOOL)
     _choose_app.name = "ChooseScreenApp"
     _choose_app.hide()
     edit_status()

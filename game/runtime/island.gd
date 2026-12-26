@@ -488,7 +488,7 @@ func _process(dt:float):
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
     var menu_open:bool=feeds.nested and (monitors.workspace.palette.visible or monitors.workspace.dock.menu_has_focus())
-    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not menu_open and not monitors.spatial.busy() and (mode in ["","build","wire"])
+    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not menu_open and not monitors.spatial.busy() and (mode in ["","build","wire"]) and not ui.bars.editing
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
     if (free or stage.walking_travel()) and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
@@ -755,6 +755,10 @@ func _input(event:InputEvent):
             return
         var focused=get_viewport().gui_get_focus_owner()
         var typing:bool=focused is LineEdit or focused is TextEdit
+        # An open bar switcher or on-screen layout editing takes Esc first.
+        if key==KEY_ESCAPE and ui.bars.escape():
+            consume()
+            return
         if key==KEY_ESCAPE:
             if mode=="build" and (builder.only_place or args.get("tutorial_piece",false)):close_all()
             elif mode=="build" and builder.marquee.active:builder.marquee.finish(false)
@@ -845,6 +849,9 @@ func _input(event:InputEvent):
                     if event.alt_pressed:return
                     hotkey(9 if key==KEY_0 else key-KEY_1)
                 KEY_T:open("islands")
+                KEY_TAB:
+                    if not ui.bars.enabled or event.shift_pressed:return
+                    open("menu")
                 KEY_HOME:stage.home()
                 _:return
             consume()
@@ -910,6 +917,11 @@ func open(page:String,params:Dictionary={},remember:=true):
         elif page=="settings" and ui.tutorial.step==ui.Tutorial.Step.SETTINGS:
             params={"category":"controls"}
     if page=="launcher":page="quick_find"
+    # Tab and the Menu button also close the bar HUD's Menu window.
+    if page=="menu" and mode=="menu" and not params:
+        close_all()
+        return
+    if page=="dock_settings" and ui.bars.enabled and pages.has("bars_layout"):page="bars_layout"
     if page=="editor" and opens_in_default_app(params.get("relative", "")):
         service.request("project_file_path", {"project": db.project().path, "relative": params.relative}, _open_system_file_reply)
         return

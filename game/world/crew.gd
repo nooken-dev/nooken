@@ -3,6 +3,7 @@ extends Node
 ## Only structured activity can create one. Never infer work from an open
 ## terminal, the active corner, time elapsed or a window title.
 const Runner = preload("res://world/worker_walk.gd")
+const ComeToMe = preload("res://world/come_to_me.gd")
 const Attention = preload("res://world/worker_attention.gd")
 const Door = preload("res://world/visitor_door.gd")
 const Activity = preload("res://runtime/worker_activity.gd")
@@ -13,6 +14,7 @@ const Tag = preload("res://ui/worker_tag.gd")
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 var app
+var _come_refresh := 0
 var db
 var world
 var workers := {}
@@ -346,6 +348,13 @@ func advance(dt: float, animate := true) -> void:
     _door.refresh(app,island and not app.carry.dragging)
     var now := Time.get_ticks_msec()
     var step := minf(dt,.066)
+    if now>=_come_refresh:
+        _come_refresh = now+500
+        Runner.come_to_me = ComeToMe.read(db.settings)
+    # Finish, fail and start visits wait while the player is away from the island on foot.
+    # A vehicle or other travel can set the player's "travelling" meta to hold them too.
+    Runner.hold_visits = app.work_focus.active or world.flight.active or world.editing or world.free_cam \
+        or bool(world.player.get_meta(&"travelling",false))
     for identity: String in workers.keys():
         var work: Runner = workers[identity]
         # A plugin dashboard can stay open while its visitors arrive and leave
@@ -392,7 +401,7 @@ func advance(dt: float, animate := true) -> void:
             if work.passage and not work.selectable():
                 guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
                 continue
-            if work.live=="failed":
+            if work.live=="failed" and not work.wants_attention():
                 work.props.clear(world)
                 guest.actor.set_assignment("")
                 continue
@@ -459,6 +468,11 @@ func render() -> void:
             _occupied.append(Attention.Balloons.sweep_bounds(world.camera, visitor.actor.global_position + visitor.actor.attention_offset))
         if field and field.fairy and field.fairy.is_visible_in_tree():
             _occupied.append(Attention.Fairy.sweep_bounds(world.camera, visitor.actor.global_position, field.fairy.hand))
+    # Name tags keep clear of the bar HUD by the bars' own gap instead of drawing over it,
+    # and one beside the top bars lines up with them.
+    var bar_row: Dictionary = app.ui.bars.top_row()
+    var bar_gap: float = bar_row.get("gap", 8.)
+    for rect: Rect2 in app.ui.bars.covered_rects(): _occupied.append(rect.grow(maxf(0., bar_gap - 8.)))
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     _occupied.append_array(_window_rects)
     var target: String = app.interaction_target()
@@ -475,6 +489,7 @@ func render() -> void:
             continue
         worker.badge.refresh(worker,_title(worker),_chat_title(worker),target==id,_can_open(worker))
         var anchor: Vector2 = world.screen_anchor(id)
+        worker.badge.bar_row = bar_row
         worker.badge.project(anchor,heads[worker.name],_occupied,app.ui.screen.size,world.clock)
         worker.badge.offer(worker,guest.actor,world.camera,app.ui.screen.size,_accept)
 
@@ -526,6 +541,13 @@ func _menu(params: Dictionary) -> void:
         app.back()
         return
     var ui = app.ui
+    if ui.bars.enabled:
+        # A bar skin draws the card as a popover above the character.
+        ui.bars.agent_card({"name": work.source, "model": str(work.model), "status": Activity.label(work.status()),
+            "where": db.projects.get(work.project,{}).get("name","Personal"), "identity": Appearance.details(work),
+            "running": work.live not in ["ready","done","failed","stopping"],
+            "choices": _menu_choices(work), "at": params.at}, _card_choice.bind(params))
+        return
     ui.dim(.13)
     var card := U.sheet(ui.overlay,U.PAPER,U.R_CARD,U.MD,U.MD)
     card.name = "AgentMenu"
@@ -543,17 +565,7 @@ func _menu(params: Dictionary) -> void:
         var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
         U.trim(U.txt(details,L10n.text("Helping ")+(parent.source if parent else "#"+work.parent_session),U.CAPTION,U.PINE))
     U.round_btn(row,"close",L10n.text("Close"),app.back,U.DENSE)
-    var choices := [["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
-    if work.live!="failed":
-        choices.push_front(["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."])
-        choices.push_front(["Resume","Resume","play","Return to the task on the island."] if work.aside else
-            ["Settle","Settle","pin","Walk to the side and wait there until called."])
-        choices.push_front(["StopFollowing","Stop following","close","Return to their usual activity."] if work.follow_player else
-            ["Follow","Follow me","person","Walk with you and wait at closed rooms."])
-    if _can_open(work):
-        choices.push_front(["Open","Open parent conversation","launch","Return to the parent agent’s conversation."]
-            if work.is_helper() else ["Open","Open conversation","launch","Return to this agent’s window."])
-    choices.insert(1,["AssignCharacter","Assign character…","shirt","Edit which characters arrive for this agent app and model."])
+    var choices := _menu_choices(work)
     for item: Array in choices:
         var main: bool = item[0]=="Open"
         var button := U.button(box,item[1],_choose.bind(params,item[0]),U.PINE if main else U.WHITE,
@@ -567,6 +579,27 @@ func _menu(params: Dictionary) -> void:
     var corner: Vector2 = params.at+padding
     if corner.x+card.size.x>ui.screen.size.x: corner.x = params.at.x-card.size.x-padding.x
     card.position = corner.clamp(padding,ui.screen.size-card.size-padding).round()
+
+
+## The agent card's actions: [id, words, symbol, explanation], most useful first.
+func _menu_choices(work: Runner) -> Array:
+    var choices := [["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
+    if work.live!="failed":
+        choices.push_front(["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."])
+        choices.push_front(["Resume","Resume","play","Return to the task on the island."] if work.aside else
+            ["Settle","Settle","pin","Walk to the side and wait there until called."])
+        choices.push_front(["StopFollowing","Stop following","close","Return to their usual activity."] if work.follow_player else
+            ["Follow","Follow me","person","Walk with you and wait at closed rooms."])
+    if _can_open(work):
+        choices.push_front(["Open","Open parent conversation","launch","Return to the parent agent’s conversation."]
+            if work.is_helper() else ["Open","Open conversation","launch","Return to this agent’s window."])
+    choices.insert(1,["AssignCharacter","Assign character…","shirt","Edit which characters arrive for this agent app and model."])
+    return choices
+
+## The bar card binds or calls the action on top of the bound params. A chained
+## bind puts the newest argument first, so the action arrives before the params.
+func _card_choice(action: String, params: Dictionary) -> void:
+    _choose(params,action)
 
 func _choose(params: Dictionary, action: String) -> void:
     var work: Runner = by_visitor.get(params.visitor)

@@ -152,7 +152,45 @@ const STROKES := {
 const STROKE_WIDTHS := {"close": 3.15, "plus": 2.75, "minus": 2.75, "check": 2.8, "more": 3.1,
     "pause": 3.15, "previous10": 1.8, "next10": 1.8, "niri": 1.8, "launcher": 1.95}
 const DEFAULT_STROKE := 2.2
+# Interface recipes with `layout.controls.badges = "symbol"` draw these generic
+# illustrated badges as line symbols. Brand marks, place badges and installed app icons keep their art.
+const BADGE_SYMBOLS := {
+    "agent": "agent", "agent_apps": "grid", "album": "photos", "all_apps": "grid", "bag": "bag",
+    "board": "board", "browser": "browser", "build": "build", "calculator": "keyboard",
+    "camera": "camera", "christmas": "spark", "close": "close", "desktop_browser": "browser",
+    "devices": "desktop", "drawer": "folder", "editor": "file", "find": "find", "game": "island", "help": "help",
+    "keypad": "keyboard", "launcher": "launcher", "mousepad": "file", "phone": "phone",
+    "radio": "note", "settings": "settings", "star_chime": "spark", "style": "shirt",
+    "terminal": "terminal", "transfers": "download", "travel": "location", "visor": "visor",
+    "watch": "clock", "work": "work"
+}
 static var cache: Dictionary = {}
+
+
+## A badge drawn as the recipe's `badge_<name>` icon on a rounded tile. The
+## recipe colours each tile with the `badge_tiles.<name>` and `badge_ink.<name>`
+## roles. Returns null when the recipe has no icon for this badge.
+static func badge_tile(name: String) -> Texture2D:
+    var path := Interface.icon("badge_" + name)
+    if path.is_empty(): return null
+    var fill: Variant = Palette.color_value("badge_tiles", name)
+    var stroke: Variant = Palette.color_value("badge_ink", name)
+    if not fill is Color: fill = Palette.resolve("fog")
+    if not stroke is Color: stroke = Palette.resolve("ink", "text")
+    var id := "tile:%s:%s:%s:%d" % [name, fill.to_html(), stroke.to_html(), path.hash()]
+    if cache.has(id): return cache[id]
+    var width: float = Interface.control("icon_stroke", DEFAULT_STROKE)
+    var source := ('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 32 32">' +
+        '<rect width="32" height="32" rx="8" fill="#%s"/>' +
+        '<path transform="translate(4 4)" fill="none" stroke="#%s" stroke-width="%s"' +
+        ' stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>') % [
+            fill.to_html(false), stroke.to_html(false), width, path]
+    var image := Image.new()
+    if image.load_svg_from_string(source) != OK: return null
+    image.generate_mipmaps()
+    var texture := ImageTexture.create_from_image(image)
+    cache[id] = texture
+    return texture
 
 
 static func line(key: String, paint: Variant = Palette.WHITE, solid := false, centered := false) -> Texture2D:
