@@ -1,6 +1,7 @@
 extends Node3D
 ## A ZIP character can play its own clips or bind rigid artwork to the host rig.
 
+const Courier := preload("res://world/people/courier.gd")
 const CharacterAnimation := preload("res://world/people/character_animation.gd")
 const JOINTS := [&"Head", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
     &"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR"]
@@ -59,7 +60,7 @@ func _bind(node: Node3D, joint: StringName, from_world: Transform3D) -> void:
     var part := Part.new()
     part.node = node
     part.bone = _skeleton.find_bone(joint)
-    part.offset = _skeleton.get_bone_global_rest(part.bone).affine_inverse() * from_world * node.global_transform
+    part.offset = Courier.controller_rest(_skeleton, joint).affine_inverse() * from_world * node.global_transform
     _parts.append(part)
 
 

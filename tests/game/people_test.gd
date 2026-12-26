@@ -56,6 +56,8 @@ func run() -> void:
 		if kind == "player":
 			gait(5.45, 30, Vector2.ZERO, false)
 			gait(2.94, 144, -RAMP, false)
+			gait(2.94, 144, Vector2.ZERO, false)
+			gait(5.45, 144, Vector2.ZERO, false)
 		actor.floor_height = Callable()
 		actor.transform = Transform3D.IDENTITY
 		settle("")
@@ -89,13 +91,22 @@ func courier() -> void:
 		"independent palm grips")
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the continuous skin without the contact hulls")
+	check(valid_weights(suit) and valid_weights(face), "imported skin uses only driven joints and normalized weights")
 	settle("")
+	skin.expression(actor, .0, .0, .72, -.66)
+	var gaze := Vector2(face.get_blend_shape_value(Actor.Courier.RIGHT), face.get_blend_shape_value(Actor.Courier.DOWN))
+	check(gaze.x > .0 and gaze.y > .0 and gaze.length() <= .601, "diagonal gaze stays within the eyelids")
+	skin.expression(actor, 1., .0, .72, -.66)
+	check(is_zero_approx(face.get_blend_shape_value(Actor.Courier.RIGHT))
+		and is_zero_approx(face.get_blend_shape_value(Actor.Courier.DOWN)), "closed lids take over the gaze loops")
+	var in_phase := true
 	actor.running = true
 	var touched := [false, false, false, false]
 	var flight := false
 	for frame in 100:
 		actor.position.z += 5.46 * DT
 		actor.pose(5.46, "", DT)
+		in_phase = in_phase and is_equal_approx(skin.gallop.time, actor._gait._cycle * Actor.Courier.Gallop.CLIP.length)
 		if frame < 30: continue
 		var airborne := true
 		for i in 4:
@@ -112,7 +123,8 @@ func courier() -> void:
 	var expected := clip.position_track_interpolate(index, skin.gallop.time)
 	check(actor.to_local(actor._part.Head.global_position).distance_to(expected) < .001 and expected.y < .45,
 		"the head follows the low Blender gallop at the current footfall phase")
-	for key in ["HandL", "HandR", "CalfL", "CalfR", "Head", "FootL", "FootR"]:
+	check(in_phase, "run track follows foot phase through acceleration and changing sway")
+	for key in Actor.Courier.JOINTS:
 		var joint := rig.get_bone_global_pose(rig.find_bone(key))
 		check(rig.to_global(joint.origin).distance_to(actor._part[key].global_position) < .0001,
 			"skin follows the fitted joint " + key)
@@ -126,6 +138,31 @@ func courier() -> void:
 		"only the holding palm tightens around the phone")
 	actor.position = Vector3.ZERO
 	settle("")
+
+
+func valid_weights(suit: MeshInstance3D) -> bool:
+	var arrays := suit.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	if not count or weights.size() != count * 4 or bones.size() != weights.size():
+		return false
+	for i in count:
+		var total := .0
+		for j in 4:
+			var at := i * 4 + j
+			if weights[at] == .0:
+				continue
+			if weights[at] < .0 or bones[at] < 0 or bones[at] >= suit.skin.get_bind_count():
+				return false
+			var joint := suit.skin.get_bind_name(bones[at])
+			if joint in [&"Motion", &"Surprised", &"Worry"] or actor._courier.skeleton.find_bone(joint) < 0:
+				return false
+			total += weights[at]
+		# Godot stores four quantized weights per imported vertex.
+		if not is_finite(total) or absf(total - 1.) > .0001:
+			return false
+	return true
 
 
 func visor() -> void:
@@ -165,6 +202,14 @@ func gait(speed: float, fps: int, slope: Vector2, turn: bool) -> void:
 	var clearance := .0
 	var angle := .0
 	var previous := Quaternion.IDENTITY
+	# Fast sampling exposes single-frame knee locks between ordinary frames.
+	var measure := actor.kind == "player" and fps == 144 and slope == Vector2.ZERO
+	var last_knee := [0., 0.]
+	var least_bend := INF
+	var most_bend := -INF
+	var knee_rate := .0
+	var low_head := INF
+	var high_head := -INF
 	for frame in fps * 3:
 		if turn:
 			actor.rotation.y += 1.95 * dt
@@ -174,9 +219,20 @@ func gait(speed: float, fps: int, slope: Vector2, turn: bool) -> void:
 		if frame < fps:
 			continue
 		steps += int(actor.footfall)
+		if measure:
+			var height: float = actor._part.Head.global_position.y
+			low_head = minf(low_head, height)
+			high_head = maxf(high_head, height)
 		var both := 1.
 		for i in 2:
 			var foot := actor._gait.feet[i]
+			if measure:
+				var knee := foot.calf.rotation_degrees.x
+				least_bend = minf(least_bend, knee)
+				most_bend = maxf(most_bend, knee)
+				if frame > fps:
+					knee_rate = maxf(knee_rate, absf(knee - last_knee[i]) / dt)
+				last_knee[i] = knee
 			var shoe := foot.shoe
 			var bottom := 1.
 			for v in shoe.global_transform * vertices[shoe.name]:
@@ -205,6 +261,14 @@ func gait(speed: float, fps: int, slope: Vector2, turn: bool) -> void:
 	check(drift < (.006 if turn else .00025), label + "flat-foot drift %f" % drift)
 	check(angle < .75, label + "knee flips %f" % angle)
 	check(steps >= 4 and steps <= 12, label + "footstep cadence %d" % steps)
+	if measure:
+		var running := speed > 3.
+		check(least_bend > 8. and most_bend < (115. if running else 95.),
+			label + "knee flex %.1f to %.1f degrees" % [least_bend, most_bend])
+		check(knee_rate < (1800. if running else 1250.), label + "knee rate %.1f degrees/s" % knee_rate)
+		check(highest < (.035 if running else .016), label + "both shoes aloft %.4f m" % highest)
+		check(high_head - low_head < (.047 if running else .035),
+			label + "head excursion %.4f m" % (high_head - low_head))
 
 
 func settle(action: String, seated := false) -> void:

@@ -97,7 +97,7 @@ func present(params:Dictionary):
         U.round_btn(top,"keyboard",L10n.text("Keyboard shortcuts    ")+keys.prefix_hint("keys","K","/"),_keys,U.COMPACT,U.FOG,U.PINE)
     U.round_btn(top,"close",L10n.text("Dismiss    Esc"),app.back,U.COMPACT).name="DismissPalette"
     var search := U.row(box,U.SM)
-    var placeholder := L10n.text("Search apps, windows and files") if app.feeds.nested else L10n.text("Search apps and files")
+    var placeholder := L10n.text("Search apps, windows, files and settings") if app.feeds.nested else L10n.text("Search apps, files and settings")
     query=U.input(search,placeholder,params.get("query",""),U.LARGE)
     query.name="LauncherQuery"
     query.accessibility_name=L10n.text("Search")
@@ -125,7 +125,8 @@ func present(params:Dictionary):
     visit=U.button(foot,L10n.text("Visit"),follow.bind(true),U.MINT,U.PINE,"location",U.COMPACT)
     visit.name="GoThere"
     visit.tooltip_text=L10n.text("Walk over to this object    Ctrl + Enter")
-    action=U.button(foot,L10n.text("Open"),follow.bind(false),U.PINE,U.WHITE,"right",U.COMPACT)
+    action=U.primary(foot,L10n.text("Open"),follow.bind(false),"enter",U.COMPACT)
+    U.min_width(action,U.WIDE)
     action.name="OpenResult"
     action.tooltip_text=L10n.text("Open the highlighted match    Enter")
     var fit := func():
@@ -256,7 +257,7 @@ func _append(more:Button=null):
         btn.tooltip_text=r.title+"\n"+r.detail
         var row:=U.row(U.pad(hit,U.MD,U.SM),U.MD)
         row.name="Contents"
-        if r.type=="command":
+        if r.type in ["command","setting"]:
             U.glyph(row,r.symbol,U.ICON_LG,U.PINE)
         else:
             U.texture(row,_symbol(r),U.ICON_LG)
@@ -292,7 +293,7 @@ func _select(n:int,reveal:=true):
         if selected>=0:U.style_button(buttons[selected],U.CLEAR,U.INK,U.R_CONTROL)
         selected=n
         U.style_button(buttons[n],U.MINT,U.INK,U.R_CONTROL,0,U.PINE,true,U.FOCUS)
-    action.text=results[n].action+"    ↵"
+    action.text=results[n].action
     action.disabled=false
     if app.feeds.nested:
         rename.visible=results[n].type=="window"
@@ -424,6 +425,8 @@ func follow(go:bool,fresh:=false):
             else:
                 space.launch(r.kind,r.owner,false,-1,{"instance":r.instance})
         "launcher":app.monitors.workspace.launch(r.kind,r.owner,_can_open_new(r))
+        "setting":
+            app.open("settings",{"category":r.category,"destination":r.destination},false)
         "command":
             var space = app.monitors.workspace
             match r.command:

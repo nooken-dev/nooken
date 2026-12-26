@@ -163,14 +163,45 @@ func _run() -> void:
         and _app.ui.shortcuts.button_for("visor") != null, "Re-enabling restores the headset, HUD shortcut, and saved wear state")
     await process_frame
     _press(_app.ui, "Plugin_" + ID.validate_node_name())
-    _press(_app.ui, "RemovePlugin")
-    _press(_app.ui, "CancelPluginRemoval")
-    _check(_entry(ID).active, "Cancel keeps the plugin installed and enabled")
+    await _cancel_removal()
     _press(_app.ui, "RemovePlugin")
     _press(_app.ui, "ConfirmPluginRemoval")
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
     await _finish()
+
+
+func _cancel_removal() -> void:
+    for action in ["CancelPluginRemoval", "Escape", "MenuBack"]:
+        await process_frame
+        var trigger := _app.ui.find_child("RemovePlugin", true, false) as Button
+        if not trigger: return
+        var scroll := _app.ui.find_child("SettingsScroll", true, false) as ScrollContainer
+        trigger.grab_focus()
+        await process_frame
+        var offset := scroll.scroll_vertical
+        _check(trigger.size.x <= ceilf(trigger.get_combined_minimum_size().x), "Removal fits its label and leaves room for the plugin")
+        _press(_app.ui, "RemovePlugin")
+        await process_frame
+        var cancel := _app.ui.find_child("CancelPluginRemoval", true, false) as Button
+        var toggle := _app.ui.find_child("TogglePlugin", true, false) as Button
+        _check(cancel and cancel.has_focus() and not cancel.accessibility_description.is_empty(),
+            "Removing a plugin starts with a named, focused safe choice")
+        _check(not toggle or not toggle.is_visible_in_tree(), "The decision replaces the plugin controls")
+        if action == "Escape":
+            var event := InputEventKey.new()
+            event.keycode = KEY_ESCAPE
+            event.pressed = true
+            root.push_input(event)
+            event.pressed = false
+            root.push_input(event)
+        else:
+            _press(_app.ui, action)
+        await process_frame
+        await process_frame
+        _check(_entry(ID).active and _app.mode == "plugin_details" and is_instance_valid(trigger)
+            and trigger.is_visible_in_tree() and trigger.has_focus() and scroll.scroll_vertical == offset,
+            action + " returns to the same control and leaves the plugin enabled")
 
 
 func _playable_characters(folder: String) -> void:
@@ -444,16 +475,16 @@ func _live_plugin_metrics(config: String) -> void:
         "An explicit hover-pressed ink takes precedence in the same palette layer")
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
-    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nspace_gap = 12\nradius_small = 8\n" +
+    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nfont_small = 18\nspace_gap = 12\nradius_small = 8\n" +
         "\n[ui.palette.shared.plugins.example.qa]\nmint_hover_pressed = \"#80b6bd\"\npine_pressed_text = \"#142424\"\n")
     patch.close()
     var deadline := Time.get_ticks_msec() + 6000
     while action.custom_minimum_size.y != 40 and Time.get_ticks_msec() < deadline:
         await create_timer(.05).timeout
-    _check(action.custom_minimum_size.y == 40 and action.get_theme_font_size("font_size") == 16
+    _check(action.custom_minimum_size.y == 40 and action.get_theme_font_size("font_size") == 18
         and style.content_margin_left == 12 and style.corner_radius_top_left == 8,
         "Update the installed ZIP's existing button without reloading the guest")
-    _check(status.get_theme_font_size("font_size") == 16, "Apply the same caption change to its HUD status")
+    _check(status.get_theme_font_size("font_size") == 16, "Apply the independent caption change to its HUD status")
     _check(held.bg_color == Color("80b6bd") and pressed.bg_color == Color("62a7a9") and
         action.get_theme_color("font_pressed_color") == Color("142424") and
         action.get_theme_color("font_hover_pressed_color") == Color("142424"),
@@ -492,7 +523,7 @@ func _host_theme(folder: String, config: String) -> void:
         var stock_addon := addon_state.bg_color
         var stock_focus := focus_ring.border_color
         var stock_navigation := navigation.bg_color
-        _check(action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10,
+        _check(action.get_theme_font_size("font_size") == 16 and addon_state.content_margin_left == 10,
             "Installed but disabled host theme leaves stock Paint metrics in " + mode)
         action.grab_focus()
         _check(plugins.set_enabled(id, true).is_empty(), "Approve the host theme in " + mode)
@@ -506,8 +537,8 @@ func _host_theme(folder: String, config: String) -> void:
             and addon_state.bg_color == Color("3b3653" if dark else "eee7fd"),
             "Apply shared theme colors to both existing action styles in " + mode)
         _check(back.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
-            and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 15
-            and addon_state.content_margin_left == 11,
+            and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 17
+            and U.px(U.CAPTION) == 15 and addon_state.content_margin_left == 11,
             "Apply type, insets and outlines through normal Paint presets in " + mode)
         _check(focus_ring.border_color == Color("dec6ff" if dark else "834cde")
             and focus_ring.border_width_top == 3 and native_state.corner_radius_top_left == 8
@@ -516,7 +547,7 @@ func _host_theme(folder: String, config: String) -> void:
         _check(action.get_theme_stylebox("pressed").bg_color == Color("62a7a9"),
             "Retain the add-on author’s explicit color in " + mode)
         _check(plugins.set_enabled(id, false).is_empty() and native_state.bg_color == stock_native
-            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 14
+            and addon_state.bg_color == stock_addon and action.get_theme_font_size("font_size") == 16
             and focus_ring.border_color == stock_focus and focus_ring.border_width_top == 2
             and native_state.corner_radius_top_left == 12 and navigation.bg_color == stock_navigation,
             "Disabling the host theme restores both controls in " + mode)
@@ -524,7 +555,7 @@ func _host_theme(folder: String, config: String) -> void:
     _check(plugins.set_enabled(id, true).is_empty(), "Re-enable the data-only ZIP")
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
-    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nspace_gap = 10\nline_focus = 2\n" +
+    patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nfont_small = 16\nspace_gap = 10\nline_focus = 2\n" +
         "\n[ui.palette.shared]\nbutton_face = \"#c7ace8\"\n" +
         "\n[ui.palette.shared.settings]\nnavigation = \"#d4c1ef\"\n" +
         "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
@@ -533,20 +564,20 @@ func _host_theme(folder: String, config: String) -> void:
     while addon_state.bg_color != Color("47546d") and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
     _check(native_state.bg_color == Color("c7ace8") and addon_state.bg_color == Color("47546d")
-        and action.get_theme_font_size("font_size") == 14 and addon_state.content_margin_left == 10
-        and focus_ring.border_width_top == 2 and navigation.bg_color == Color("d4c1ef"),
+        and action.get_theme_font_size("font_size") == 16 and addon_state.content_margin_left == 10
+        and U.px(U.CAPTION) == 14 and focus_ring.border_width_top == 2 and navigation.bg_color == Color("d4c1ef"),
         "Explicit local roles, referenced variables and stock-valued metrics override the theme")
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
     patch.close()
     deadline = Time.get_ticks_msec() + 6000
-    while action.get_theme_font_size("font_size") != 15 and Time.get_ticks_msec() < deadline:
+    while action.get_theme_font_size("font_size") != 17 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
     _check(native_state.bg_color == Color("353149") and addon_state.bg_color == Color("3b3653")
         and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
-        and action.get_theme_font_size("font_size") == 14 and native_state.border_width_left == U.px(U.BUTTON_OUTLINE),
+        and action.get_theme_font_size("font_size") == 16 and native_state.border_width_left == U.px(U.BUTTON_OUTLINE),
         "Removing an active host theme restores stock styling and forgets approval")
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled and plugins.remove_plugin(id).is_empty(),
         "Reinstalling the same archive requires fresh approval")
@@ -871,8 +902,15 @@ func _plugin_navigation() -> void:
         _check(row.has_focus() and outline and outline.border_width_left > 0 and is_zero_approx(outline.expand_margin_left),
             "The focused row draws its outline inside the scroll viewport")
         var frame: Control = _app.ui.find_child("OptionsPage", true, false)
-        var rail: Control = _app.ui.find_child("MenuRail", true, false)
-        _check(rail.visible == (viewport.x > U.px(U.BOOK_WIDTH)), "The directory uses the expected navigation at " + str(viewport))
+        var sidebar: Control = _app.ui.find_child("MenuSidebar", true, false)
+        var picker: OptionButton = _app.ui.find_child("SettingsCategory", true, false)
+        var title: Label = _app.ui.find_child("MenuPageTitle", true, false)
+        var wide: bool = viewport.x >= U.px(U.BOOK_WIDTH) + U.px(U.BOOK_NAV_WIDTH) + 3 * U.px(U.LG)
+        _check(sidebar and sidebar.is_visible_in_tree() == wide and picker and picker.is_visible_in_tree() != wide
+            and title and title.is_visible_in_tree() == wide,
+            "Plugins shows a title beside the index or the compact category picker at " + str(viewport))
+        _check((title.text if wide else picker.text) == L10n.text("Plugins"),
+            "The active directory is named at " + str(viewport))
         _check(Rect2(Vector2.ZERO, viewport).encloses(frame.get_rect()), "Plugin directory fits its viewport")
         var width := frame.size.x
         search.text_submitted.emit(search.text)
@@ -950,6 +988,35 @@ func _localized_package() -> void:
             "Plugin names and commands use the package translations in " + code)
         _check(entry.description == ("Um plugin de teste." if code == "pt_BR" else "一个测试插件。"),
             "Plugin descriptions use the package translations in " + code)
+        _app.open("plugins")
+        var search := _app.ui.find_child("DirectorySearch", true, false) as LineEdit
+        var row := _app.ui.find_child("Plugin_" + ID.validate_node_name(), true, false) as Button
+        _check(search != null and row != null, "Show the installed package in " + code)
+        if search and row:
+            for term in ["unrelated package", expected_name, "Plugin QA", ID]:
+                search.text = term
+                search.text_changed.emit(term)
+                _check(row.visible == (term != "unrelated package") and row.accessibility_name == expected_name,
+                    "Filter the localized plugin by " + term + " in " + code)
+            search.text_submitted.emit(search.text)
+            await process_frame
+            await process_frame
+            var run := _app.ui.find_child(_action("hello"), true, false) as Button
+            _check(run and run.text == L10n.text("Run") and run.accessibility_name.contains(expected_command),
+                "The host translates the action and preserves the package command in " + code)
+            for item in [["triangle", "Place nearby", "Remove"], ["wrist", "Wear", "Take off"]]:
+                var action := _app.ui.find_child(_action(item[0]), true, false) as Button
+                _check(action and action.text == L10n.text(item[1]) and action.text != item[1],
+                    "Show the translated " + item[1] + " action in " + code)
+                if not action: continue
+                var bounds := action.get_global_rect()
+                action.pressed.emit()
+                await process_frame
+                await process_frame
+                _check(action.text == L10n.text(item[2]) and action.get_global_rect().is_equal_approx(bounds),
+                    "The translated " + item[2] + " action keeps the same target in " + code)
+                action.pressed.emit()
+        _app.close_all()
         _check(plugins.run_command(ID, "hello").is_empty(), "Translated commands still use their stable IDs")
         var deadline := Time.get_ticks_msec() + 5000
         while plugins._status_labels.get(ID) != null and plugins._status_labels[ID].text != expected_status \

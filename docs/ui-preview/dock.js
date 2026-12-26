@@ -183,7 +183,9 @@ function dockButton(id,title='',art='',kind=''){
 function locationButton(walking){
   const places=dockPlaces(),place=places.find(p=>p.id===values.location)||places[0]
   const label=commands.travelDestinations().find(destination=>destination.id===values.locationInstance)?.name||place.name
-  const title=walking?'Choose location · '+label:'Return to '+label+' · '+desktopKeyLabel('back')
+  let key=desktopBinding('back')==='off'?'':desktopKeyLabel('back')
+  if(previewWsl)key=key.replace(/^Win \+ /,usesCtrlAltAlias()?'Ctrl + Alt + ':'Super + ')
+  const title=walking?'Choose location · '+label:'Return to '+label+(key?' · '+key:'')
   const action=walking?'aria-haspopup="listbox" aria-expanded="false"':'data-go="hud"'
   const contextHint=walking?'':'Right-click or press Shift + F10 to choose a location'
   const tooltip=contextHint?title+'\n'+contextHint:title
@@ -196,9 +198,11 @@ function locationButton(walking){
 function workspaceStrip(island,windows){
   const tabs=visibleWorkspaces(windows,false).map(number=>{
     const title=workspaceTitle(number),key=desktopKeyLabel('page'+number),active=!island&&number===workspaceNumber()
+    const label=esc(workspaceDisplayName(number))
     return `<button type="button" class="dock-control workspace-chip" data-workspace="${number}"
+      data-label="${label}"
       aria-label="${esc(active?title+', active, open workspace options':title)}" data-tooltip="${esc(title+(key?' · '+key:'')+(active?'\nClick for workspace options':''))}"
-      ${active?'data-dock="projects" aria-current="true" aria-haspopup="dialog" aria-expanded="false"':''}>${esc(workspaceDisplayName(number))}</button>`
+      ${active?'data-dock="projects" aria-current="true" aria-haspopup="dialog" aria-expanded="false"':''}><span>${label}</span>${active?icon(values.dockposition?'up':'down'):''}</button>`
   }).join('')
   return `<div class="dock-workspaces" role="group" aria-label="Workspaces">${tabs}</div>`
 }
@@ -208,7 +212,7 @@ function dockTask(sample,index,island){
   const id=sampleApp(sample),title=sampleName(sample)
   const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+title+' · '+workspaceTitle(sample.workspace)+appKeyTip(id)
   return `<button type="button" class="dock-control dock-task" data-dock="${esc(sample.app)}" data-window-task="${index}"
-    aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
+    aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click or Shift + F10 for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
     ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
 }
 
@@ -421,9 +425,12 @@ function fitDock(){
     '--cell':cell,'--art':Math.min(cell-4,appliedStock('desktop.dock.app_icon_px')),
     '--tool-size':Math.min(cell-4,appliedStock('desktop.dock.tool_icon_px')),
     '--dock-pad':appliedStock('desktop.dock.vertical_padding_px'),'--dock-gap':appliedStock('desktop.dock.item_gap_px'),
-    '--dock-reveal':gameData.desktopDock.revealEdge,
   }
   for(const [key,value] of Object.entries(measure))dock.style.setProperty(key,value+'px')
+  const motion=values.motion||values.hudStyle===4?0:appliedStock('ui.motion.duration_scale')
+  dock.style.setProperty('--dock-show-time',values.returnMs*motion+'ms')
+  dock.style.setProperty('--dock-hide-time',values.exitMs*motion+'ms')
+  dock.toggleAttribute('data-fade',values.hudStyle===3)
   dock.style.setProperty('--dock-hide-delay',gameData.desktopDock.hideDelay+'ms')
   const scale=view==='dock_settings'?(nativeCanvasScale()||Math.min(1,Math.max(.6,innerWidth/gameData.menu.minimumWindow[0]))):1
   dock.style.setProperty('--dock-preview-scale',scale)
@@ -448,7 +455,7 @@ function fitDock(){
   if(lastDockIsland!==undefined&&lastDockIsland!==island&&view!=='dock_settings'&&values.hudStyle<3){
     dock.dataset.edgeMotion=''
     body.style.setProperty('--dock-shift',((island?appEdge-islandEdge:islandEdge-appEdge)*(top?1:-1))+'px')
-    body.style.setProperty('--dock-shift-time',(island?values.returnMs:values.exitMs)*appliedStock('ui.motion.duration_scale')+'ms')
+    body.style.setProperty('--dock-shift-time',(island?values.returnMs:values.exitMs)*motion+'ms')
   }
   if(view!=='dock_settings')lastDockIsland=island
   dock.classList.remove('own-row')

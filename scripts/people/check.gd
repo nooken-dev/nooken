@@ -30,8 +30,10 @@ func check():
 		var rest_max = -100.
 		var triangles = 0
 		var visible = 0
+		var plume := PackedInt32Array()
 		for key in actor._part:
-			var p: MeshInstance3D = actor._part[key]
+			var p := actor._part[key] as MeshInstance3D
+			if not p: continue
 			var arr = p.mesh.surface_get_arrays(0)
 			verts[key] = arr[Mesh.ARRAY_VERTEX]
 			if p.is_visible_in_tree() and p.layers != 0:
@@ -41,8 +43,17 @@ func check():
 					rest_min = minf(rest_min, v.y)
 					rest_max = maxf(rest_max, v.y)
 		if kind == "player":
-			visible += 1
-			triangles += actor._courier.suit.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
+			for i in range(1, 17):
+				plume.append(actor._courier.skeleton.find_bone("Tail%02d" % i))
+			require(not plume.has(-1), "sixteen articulated tail joints")
+			# The attachment hulls don't include the plume or the eyelids.
+			for surface: MeshInstance3D in [actor._courier.suit, actor._courier.face]:
+				var shape := surface.mesh.surface_get_arrays(0)
+				visible += 1
+				triangles += shape[Mesh.ARRAY_INDEX].size() / 3
+				for v in surface.global_transform * shape[Mesh.ARRAY_VERTEX]:
+					rest_min = minf(rest_min, v.y)
+					rest_max = maxf(rest_max, v.y)
 		print(
 			kind,
 			" rest ",
@@ -53,9 +64,10 @@ func check():
 			triangles
 		)
 		require(absf(rest_min) < .003, "foot at rest")
-		require(absf(rest_max - (1.785 if kind == "player" else 1.4)) < .059, "height including plume")
+		require(absf(rest_max - (1.683 if kind == "player" else 1.4)) < .059, "height including plume")
 		if kind == "player":
-			require(actor._part.HatPost.visible and not actor._part.HatStraw.visible, "standard cap")
+			require(actor._courier.suit.is_visible_in_tree() and actor._courier.face.is_visible_in_tree()
+				and head.layers == 0, "draw the bearcat, hide the head hull")
 		var swings = 0
 		for speed in [0., .375, 1.25, 2.9, 5.5]:
 			var floor_min = 500.
@@ -64,7 +76,7 @@ func check():
 			var low_tail = 1.
 			for i in range(212):
 				actor.pose(speed, "", 1. / 60.)
-				if (head.get_blend_shape_value(Actor.Courier.BLINK_R) > .8 if kind == "player" else not actor._part["EyeR"].visible):
+				if (actor._courier.face.get_blend_shape_value(Actor.Courier.BLINK_R) > .8 if kind == "player" else not actor._part["EyeR"].visible):
 					swings += 1
 				if i < 32:
 					continue
@@ -74,7 +86,11 @@ func check():
 					for p in t * verts[key]:
 						bottom = minf(bottom, p.y)
 					xy_max = maxf(xy_max, absf(t.origin.z))
-				if actor._part.has("Tail"):
+				if kind == "player":
+					var rig: Skeleton3D = actor._courier.skeleton
+					for index in plume:
+						low_tail = minf(low_tail, rig.get_bone_global_pose(index).origin.y)
+				elif actor._part.has("Tail"):
 					for p in actor._part["Tail"].global_transform * verts["Tail"]:
 						low_tail = minf(low_tail, p.y)
 				floor_min = minf(floor_min, bottom)

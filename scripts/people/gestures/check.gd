@@ -14,7 +14,7 @@ class Room extends Node3D:
 	signal regenerated
 	var db := preload("res://runtime/state.gd").new()
 	var player: Node3D
-	var surface := false
+	var surface
 	var nodes := {}
 	var boxes := {}
 

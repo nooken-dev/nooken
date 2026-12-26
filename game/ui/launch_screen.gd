@@ -53,7 +53,7 @@ func _ready() -> void:
     _bar.step = 0.
     _bar.show_percentage = false
     _stack.add_child(_bar)
-    var status_size := Config.integer("ui.loading","message_size_px",15,12,28)
+    var status_size := Config.integer("ui.loading","message_size_px",16,12,28)
     _status = _label(L10n.text("Loading game resources…"),M.scaled(status_size,"font"),M.metric(M.REGULAR))
     _status.name = "LoadingStage"
     _status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

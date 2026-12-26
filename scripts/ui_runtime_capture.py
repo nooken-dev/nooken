@@ -19,8 +19,8 @@ else:
     from ui_pixels_browser import Input, Page, Unavailable, chromium, find_browser, milliseconds, skip_reason
 
 
-WAIT_FOR_GAME = """new Promise((resolve, reject) => {
-    const end = performance.now() + 45000;
+WAIT_FOR_GAME = """timeoutMs => new Promise((resolve, reject) => {
+    const end = performance.now() + timeoutMs;
     const check = () => {
         const panel = document.querySelector('#live-game');
         const frame = panel?.querySelector('iframe');
@@ -53,7 +53,8 @@ class GameInput(Input):
         if action in ("focus", "type"):
             self.prepare("focus", target)
             return
-        if action not in ("scroll", "assert_visible"):
+        # Keep the same on-screen target as the native pointer driver.
+        if action not in ("scroll", "assert_visible") and not (action == "hover" and control.get("fully_visible")):
             control = self.control(self.prepare("reveal", target), target)
         rect = (control or {}).get("clipped_pixel_rect", [])
         if len(rect) != 4 or rect[2] <= 0 or rect[3] <= 0:
@@ -136,7 +137,9 @@ class GameInput(Input):
 
     def prepare(self, action, name):
         self.command(action, name)
-        deadline = time.monotonic() + 3
+        # Like opening a route, this can require multiple browser frames.
+        # A software-rendered capture can stall during a large gallery update.
+        deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             self.settle()
             state = self.state()
@@ -323,7 +326,7 @@ def capture(preview, browser, viewport, appearance, output, manifest, digest, pl
         query = urlencode({"game": "1", "capture": "1", "appearance": appearance, "platform": platform,
                            "sample_fps": sample_fps})
         page.call("Page.navigate", url=preview.as_uri() + "?" + query)
-        boot = page.evaluate(WAIT_FOR_GAME)
+        boot = page.run(WAIT_FOR_GAME, response_timeout * 1000)
         state = boot["state"]
         if state.get("platform", "portable") != platform:
             raise RuntimeError(f"The browser game did not start the {platform!r} fixture")

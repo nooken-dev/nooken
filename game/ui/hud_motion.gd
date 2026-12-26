@@ -84,6 +84,31 @@ static func seconds(values: Dictionary, returning: bool, include_stagger := true
     return (travel + stagger) * .001
 
 
+# A change inside an open window leaves its frame and hit targets in place.
+# A second selection continues from the current opacity instead of flashing.
+static func reveal(surface: Control, saved: Variant) -> Tween:
+    var previous: Tween = surface.get_meta(&"page_reveal") if surface.has_meta(&"page_reveal") else null
+    var interrupted := previous and previous.is_valid()
+    if interrupted: previous.kill()
+    var values := preferences(saved)
+    var duration := 0. if values.style == "instant" else minf(.16,seconds(values,true,false))
+    var start := surface.modulate.a if interrupted else .35
+    surface.modulate.a = start
+    var tween := U.motion(surface,func(alpha: float): surface.modulate.a = alpha,start,1.,duration,U.QUART)
+    if tween: surface.set_meta(&"page_reveal",tween)
+    return tween
+
+
+# An editor can change what a surface contains during a page turn. A new
+# filter result should never inherit the previous result's partial opacity.
+static func finish_reveal(surface: Control) -> void:
+    if not surface.has_meta(&"page_reveal"): return
+    var tween: Tween = surface.get_meta(&"page_reveal")
+    if tween and tween.is_valid(): tween.kill()
+    surface.remove_meta(&"page_reveal")
+    surface.modulate.a = 1.
+
+
 static func open_window(surface: Control, saved: Variant, panel: Control = null) -> Tween:
     var values := preferences(saved)
     var duration := U.seconds(seconds(values, true, false))

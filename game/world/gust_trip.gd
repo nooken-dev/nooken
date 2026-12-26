@@ -31,8 +31,6 @@ var _suit: MeshInstance3D
 var _scene: PackedScene
 var _playable: PlayableModel
 var _face: MeshInstance3D
-var _surprise: int
-var _worry: int
 var _was_visible := true
 
 
@@ -52,8 +50,6 @@ func prepare(player) -> void:
         mesh.material_override = player._courier.material
         mesh.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
         mesh.lod_bias = 3.
-    _surprise = _skeleton.find_bone("Surprised")
-    _worry = _skeleton.find_bone("Worry")
     _actor.position = player.position + Vector3.UP*.7
     _actor.scale = Vector3.ONE*.002
     _animation.play("GoThere")
@@ -165,13 +161,6 @@ func advance(dt: float) -> void:
     _animation.seek(t*_clip_length,true)
     _show_character(_world.player.playable_scene)
     if _playable: _playable.travel(t)
-    # The Blender action keys the shock and worry controls during flight.
-    var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)
-    var worry := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_worry).x)
-    _face.set_blend_shape_value(Courier.OOH,shock * (1.-worry))
-    _face.set_blend_shape_value(Courier.WORRY,worry)
-    _face.set_blend_shape_value(Courier.LIFT_L,.66 * maxf(shock,worry))
-    _face.set_blend_shape_value(Courier.LIFT_R,.66 * maxf(shock,worry))
     # The spread hands and portal are wider than the usual walking pose.
     focus = anchor + Vector3.UP*lerpf(.88,1.62,pull)
     _left = focus - forward*1.91*pull

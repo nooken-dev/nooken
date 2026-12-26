@@ -26,6 +26,7 @@ Object.assign(values,defaults)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
+const categoryBookmark=()=>`<span class="category-bookmark" aria-hidden="true">${glyph('bookmark')}</span>`
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const hudShortcutArt=key=>key==='selected_agent'?(chosenIslandAgent?'<img src="'+gameData.tourProviderIcons[chosenIslandAgent]+'" alt="">':glyph('terminal')):
   gameData.hudControlSymbols[key]?glyph(gameData.hudControlSymbols[key]):badge(key)
@@ -72,6 +73,7 @@ const to=(id,label=name(id),ico='',type='')=>routeAvailable(id)?button(label,`da
 const act=(label,key,ico='',type='')=>button(label,`data-act="${key}"`,ico,type)
 const demo=(label,ico='',type='')=>button(label,`data-demo="${esc(label)}"`,ico,type)
 const actions=(...items)=>`<div class="actions">${items.join('')}</div>`
+const decisions=(...items)=>`<div class="actions gameplay-commit">${items.join('')}</div>`
 const round=(attrs,label,ico)=>`<button class="round${ico==='close'?' round-close':''}" ${attrs} aria-label="${esc(label)}">${glyph(ico)}</button>`
 const hint=s=>s?`<p>${esc(s)}</p>`:''
 const card=(label,...items)=>`<section class="bay-card">${label?'<h3>'+esc(label)+'</h3>':''}${items.join('')}</section>`
@@ -130,7 +132,7 @@ const isSettings=()=>view==='settings'
 // Settings subpages keep the selected category from their parent.
 const settingOwners={
   screens:'graphics',keys:'controls',bluetooth:'connectivity',
-  window_appearance_stock:'system',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
+  window_appearance_stock:'desktop_hud',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){
@@ -142,13 +144,15 @@ function beginMenu(){
 function snapshot(){
   const el=document.activeElement
   return {view,cat,guide,page,rootAt,scroll:content.scrollTop,held,selectedItem,
+    directoryScroll:content.querySelector('.directory-list')?.scrollTop,
+    settingsScroll:content.querySelector('.window-settings-scroll')?.scrollTop,
     inventoryBox,sendItem,sendDevice,drawerDrive,drawerSource,
     launcher:view==='launcher'?[$('#launcher-query')?.value,$('#launcher-filter')?.value,Number($('#launcher-results [aria-selected=true]')?.getAttribute('aria-posinset')||1)-1]:null,
     library:view==='app_library'?[$('#library-query')?.value,Number($('#library-results [aria-selected=true]')?.dataset.index||0)]:null,
     origin:el?.dataset.go||el?.dataset.act,query:content.querySelector('[data-filter]')?.value,
     stockPage:Number(content.querySelector('#stock-results')?.dataset.page||0)}
 }
-function go(id,replace=false,keyboardActivation=false){
+function go(id,replace=false,keyboardActivation=false,destination=''){
   if(!id)return
   if(id!=='hud'&&values.lunar==='rover')values.lunar='landing'
   id=routeAliases[id]||id
@@ -181,12 +185,29 @@ function go(id,replace=false,keyboardActivation=false){
   if(id==='devices'&&view!=='devices'&&history.at(-1)?.view!=='devices')resetDeviceList()
   if(id==='islands'&&view!=='islands')values.travelQuery=''
   if(id==='tailscale'&&view!=='tailscale')resetTailnet()
-  if(!replace&&!guide&&id!=='settings'&&history.at(-1)?.view===id&&id!=='hud'){back();return}
+  const previous=history.at(-1)
+  if(!replace&&!guide&&id!=='settings'&&previous?.view===id&&id!=='hud'){
+    // An item inside a drive has a different Details page from its drive.
+    const sameItem=id!=='item'||previous.selectedItem===selectedItem
+    const sameBox=id!=='storage'||previous.inventoryBox===(nextInventoryBox||'trunk')
+    if(sameItem&&sameBox){
+      if(id==='storage')nextInventoryBox=''
+      back()
+      return
+    }
+  }
   const entering=closed||guide||view==='index'||replace
   const fromSettings=isSettings()||settingsDetail()||printerPairBook()
+  if(id==='hud_shortcuts'&&view!=='hud_shortcuts'&&view!=='hud_animation'){
+    hudLocations.clear()
+    hudQuery='';hudPage=0
+  }
   if(id==='hud'){history.length=0;workFocus=true}
   else if(!replace&&(id!==view||guide))history.push(snapshot())
-  if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'&&!(view==='app_key_shortcut'&&shortcutApp.hud)){values.corner=0;hudEditorFocus=''}
+  if(id==='hud_shortcuts'&&!replace&&view!=='hud'&&view!=='hud_shortcuts'&&!(view==='app_key_shortcut'&&shortcutApp.hud)){
+    values.corner=destination==='HudTab_widgets'?hudCorners.indexOf('widgets'):0
+    hudEditorFocus=''
+  }
   if(id==='display'&&view!=='display')resetRack()
   if(id==='wire'&&view!=='wire'){wirePan=[0,0];wireCursor=null}
   if(id==='player_characters'&&view!=='player_characters')resetCharacterPreview()
@@ -204,7 +225,9 @@ function go(id,replace=false,keyboardActivation=false){
   if(printerPairBook())cat=cats.indexOf(settingOwners.devices)
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
-  if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name'].includes(id)){
+  if(id==='remove_layout')content.querySelector('.cancel')?.focus({preventScroll:true})
+  else if(id==='name_layout')content.querySelector('[data-store=layoutNameDraft]')?.select()
+  else if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name','islands','location_types','location_form','island_map','region_form'].includes(id)){
     const initial=editHudFromSettings?content.querySelector('.hud-edit-page [data-set^="corner:"][aria-pressed="true"]'):
       id==='index'?content.querySelector('[data-filter]'):heading
     initial?.focus({preventScroll:true})
@@ -223,9 +246,11 @@ function defaultParent(){
 }
 function back(keyboard=false){
   if(modal.open){modal.close();return}
+  if(view==='hud_shortcuts'&&cancelHudChange())return
   const restoreSettingsFocus=keyboard||document.activeElement?.matches('#trail [data-act="back"]:focus-visible')
   if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view===removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
+  if((view==='devices'||view==='device_edit')&&confirmDeviceRemove){commands.keepDevice();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='device_edit'||view==='device_link'){
     deviceTask=formDevice='';pairHere=confirmDeviceRemove=false
@@ -261,13 +286,17 @@ function back(keyboard=false){
   const query=content.querySelector('[data-filter]')
   if(query&&(state.query||state.stockPage)){query.value=state.query||'';filter(query,state.stockPage)}
   content.scrollTop=state.scroll
+  const directory=content.querySelector('.directory-list')
+  if(directory&&state.directoryScroll!=null)directory.scrollTop=state.directoryScroll
+  const settingsBody=content.querySelector('.window-settings-scroll')
+  if(settingsBody&&state.settingsScroll!=null)settingsBody.scrollTop=state.settingsScroll
   const settingsParent=isSettings()&&!guide
-  if(settingsParent&&!restoreSettingsFocus)return
+  if((settingsParent||directory)&&!restoreSettingsFocus)return
   const matches=b=>state.origin&&!b.disabled&&(b.dataset.go===state.origin||b.dataset.act===state.origin)&&b.getClientRects().length
   const source=[...content.querySelectorAll('[data-go],[data-act]')].find(matches)||all('[data-go],[data-act]').find(matches)
   if(!['launcher','app_library','app_key_shortcut','keys','window_name'].includes(view))
     (source||(!closed?heading:null))?.focus({preventScroll:true})
-  if(settingsParent&&source)source.scrollIntoView({block:'nearest'})
+  if((settingsParent||directory)&&source)source.scrollIntoView({block:'nearest'})
 }
 commands.back=back
 commands.ancestor=i=>{history.length=+i+1;back()}
@@ -282,7 +311,7 @@ function showTrail(){
   if(singleParent){
     const caller=history.at(-1)
     const parent=defaultParent()
-    const label=caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
+    const label=view===removingSamplePlugin?'Plugin settings':caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
     if(!label)return
     trail.hidden=false
     trail.innerHTML=act('Back','back','back')+`<span class="parent-label">${esc(label)}</span>`
@@ -330,11 +359,11 @@ function panel(){
 }
 function drawRail(rail){
   const ids=categoryIds(),current=ids[index()]
-  const leading=body.dataset.menuNavigation==='leading'
+  const leading=!body.dataset.menuNavigation||body.dataset.menuNavigation==='leading'
   rail.innerHTML=categoryItems().map(id=>{
     const [label,symbol]=categoryInfo(id)
     const text=esc(label)
-    return `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
+    return `<span class="rail-slot"><button data-nav="${ids.indexOf(id)}" aria-label="${text}" ${id===current?'aria-current="page"':''}>${glyph(symbol)}${leading?`<span aria-hidden="true">${text}</span>${categoryBookmark()}`:''}</button><span class="rail-label" aria-hidden="true">${text}</span></span>`
   }).join('')
 }
 function layout(){
@@ -390,7 +419,9 @@ function layout(){
   $('#flip').innerHTML=icon(guide?'settings':'bookmark')+'<span>'+(guide?'Settings':'UI guide')+'</span>'
   $('#flip').setAttribute('aria-label',guide?'Settings':'UI guide')
   showTrail()
-  $('#close').toggleAttribute('data-return',id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud')
+  const returnToDockCaller=id==='dock_settings'&&history.length>0&&history.at(-1).view!=='hud'&&
+    !history.some(entry=>entry.view==='settings'&&!entry.guide)
+  $('#close').toggleAttribute('data-return',returnToDockCaller)
   const rail=$('.rail')
   rail.setAttribute('aria-label',guide?'Guide chapters':'Settings categories')
   const layoutDialog=['name_layout','remove_layout'].includes(id)
@@ -400,7 +431,7 @@ function layout(){
   const conferencePanel=['conference_tv','conference_tv_sources'].includes(id)
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
-  const gameWindow=['build','my_layouts','archive','organize','search','customize','rename'].includes(id)
+  const gameWindow=['build','my_layouts','remove_layout','archive','organize','search','customize','rename'].includes(id)
   const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
@@ -419,14 +450,16 @@ function layout(){
   if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
       selected()?.height?.()??paintMetric('BOOK_HEIGHT')
-    const wide=['storage','island_map','archive','organize'].includes(id)
-    const [width,height]=itemDetails?gameData.menu.windowSize:[paintMetric(wide?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
+    const wide=['storage','island_map'].includes(id)
+    const fixedSize=itemDetails?gameData.menu.windowSize:gameData.menu.fileWindows[id]
+    const [width,height]=fixedSize||[paintMetric(wide?'BOOK_WIDE_WIDTH':'BOOK_WIDTH'),dialogHeight]
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
   }
   book.toggleAttribute('data-printer-pair-book',pairBook)
   book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
-  $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
+  const backToBuilder=id==='my_layouts'&&history.at(-1)?.view==='builder'
+  $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&!backToBuilder&&fieldModes.includes(history.at(-1).view))
   rail.hidden=!settingsNavigation||deviceWindow||layoutDialog
   if(rail.hidden)rail.replaceChildren()
   else drawRail(rail)
@@ -455,11 +488,15 @@ function layout(){
       organize:'Select prints, tapes, documents and bookmarks. Hold Shift to include a range.',
       archive:'Find files you’ve put away. Every cabinet opens the same archive.',
       computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]||
-      (travelWindow?selected()?.subtitle?.():'')
+      (travelWindow||gameWindow?selected()?.subtitle?.():'')
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
-    if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel)$('#close').focus({preventScroll:true})
+    if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel){
+      $('#close').focus({preventScroll:true})
+      // The initial tab stop should not cover the page with a Close hint.
+      hideControlTip()
+    }
   }
   $('#rack-heading-tools')?.remove()
   if(id==='display')$('#close').insertAdjacentHTML('beforebegin',rackToolbar())
@@ -469,7 +506,7 @@ function layout(){
   if(id==='keys')setupKeyboardShortcuts()
   if(id==='window_name')setupWindowName()
   if(id==='app_key_shortcut')setupAppKeyEditor()
-  if(travelWindow)commands.setupTravel()
+  if(travelWindow)commands.setupTravel(previous!==id)
   libraryResize?.disconnect()
   if(id==='app_library')setupAppLibrary()
   if(['hud','hud_shortcuts'].includes(id)||shortcutIsland)refreshClock()
@@ -478,6 +515,7 @@ function layout(){
   syncPerformance()
   fitEditHud(previous)
   placeWorkerMenu()
+  if(id==='tour_plugins'||previous==='tour_plugins')setupInstallPlugins()
   if(setupViews.includes(id)&&id!==previous)focusInstall()
   if(id==='loading')playLaunchPreview()
   if(id==='loading_failed')world.querySelector('.launch-sample button').focus({preventScroll:true})
@@ -487,12 +525,19 @@ function layout(){
   if(id==='storage'||previous==='storage')setupStorageLabels()
   if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
   layoutTutorial()
+  setupSettingsSearch()
   document.title='Landside · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
 }
 function nativeCanvasScale(){
   const {canvas,minimumWindow}=gameData.menu
   if(innerWidth<minimumWindow[0]||innerHeight<minimumWindow[1])return 0
   return Math.min(innerWidth/canvas[0],innerHeight/canvas[1])
+}
+function companionWidth(){
+  const box=book.getBoundingClientRect()
+  if(!box.width)return 0
+  const scale=box.width/book.offsetWidth
+  return Math.max(0,Math.min(paintMetric('BOOK_WIDTH'),(innerWidth-box.right)/scale-2*paintMetric('SECTION')))
 }
 function paintMetric(token){
   const [key]=gameData.paint.metrics[token]
@@ -502,18 +547,25 @@ function paintMetric(token){
 function fitNativeBook(){
   const scale=nativeCanvasScale()
   const plain=body.dataset.menuChrome==='plain'
+  body.toggleAttribute('data-small-preview',!scale)
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','screens'].includes(view)
-  const native=!closed&&!guide&&!body.matches('[data-device-window]')&&
-    (isSettings()||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
+  const native=!closed&&!body.matches('[data-device-window]')&&
+    (guide||isSettings()||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
   book.toggleAttribute('data-native-book',native)
+  const sidebar=native&&!body.dataset.menuNavigation&&!$('.rail').hidden&&
+    innerWidth/scale>=paintMetric('BOOK_WIDTH')+paintMetric('BOOK_NAV_WIDTH')+3*paintMetric('LG')
+  book.toggleAttribute('data-sidebar',sidebar)
+  if(!guide&&!$('.rail').hidden)heading.disabled=sidebar&&!isSettings()
   if(!native)return
   const pixels=paintMetric
   const width=innerWidth/scale,height=innerHeight/scale
   const centered=body.dataset.menuAnchor==='center'
   const centerY=body.dataset.menuAlign==='center'
-  const leftInset=Math.max(pixels('GUTTER')+pixels('XL'),Math.min(width*.055,pixels('TILE_MD')))
+  const preferred=Math.max(pixels('GUTTER')+pixels('XL'),Math.min(width*.055,pixels('TILE_MD')))
+  const leftInset=sidebar?Math.min(preferred,width-pixels('BOOK_WIDTH')-pixels('BOOK_NAV_WIDTH')-2*pixels('LG')):
+    body.dataset.menuNavigation==='rail'?preferred:pixels('LG')
   const room=Math.max(centered?width-2*pixels('LG'):width-leftInset-pixels('LG'),0)
   const maxHeight=pixels('BOOK_HEIGHT')
   const bookHeight=Math.min(maxHeight,height-pixels('LG')-(plain?pixels('LG'):pixels('GUTTER')))
@@ -532,10 +584,14 @@ function fitLeadingRail(){
   const width=paintMetric('BOOK_NAV_WIDTH')+paintMetric('LIMIT')+paintMetric('MD')
   const height=paintMetric('ROW_MD')+paintMetric('TOOL')
   book.toggleAttribute('data-leading-rail',leading&&availableWidth>=width&&content.clientHeight>=height)
-  if(!book.hasAttribute('data-leading-rail'))return
-  book.style.setProperty('--rail-top',content.offsetTop+'px')
-  book.style.setProperty('--rail-bottom',Math.max(paintMetric('LG'),book.clientHeight-content.offsetTop-content.offsetHeight)+'px')
-  rail.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+  if(book.hasAttribute('data-leading-rail')){
+    book.style.setProperty('--rail-top',content.offsetTop+'px')
+    book.style.setProperty('--rail-bottom',Math.max(paintMetric('LG'),book.clientHeight-content.offsetTop-content.offsetHeight)+'px')
+  }
+  if(book.matches('[data-sidebar],[data-leading-rail]')&&rail.scrollHeight>rail.clientHeight){
+    const target=rail.querySelector('button:focus')||rail.querySelector('[aria-current]')
+    target?.scrollIntoView({block:'nearest'})
+  }
 }
 function fitHUD(){
   if(view==='dock_settings'&&!guide){fitDock();return}
@@ -587,39 +643,61 @@ function key(k){
     return true
   }
   if(view==='help'&&(k==='ArrowLeft'||k==='ArrowRight')){commands.guideTopic(k==='ArrowLeft'?-1:1);return true}
-  if(k==='F1'){go('help');return true}
-  if(k==='F8'){go('screens');return true}
   if(k==='/'&&view==='hud'){go('index');content.querySelector('[data-filter]')?.focus();return true}
+  if(k==='Escape'&&view==='hud'&&onMoon()&&values.lunar==='rover'){commands.leaveRover();return true}
+  return false
+}
+
+// Use the editor's physical chord, including the active Super key and app reservations.
+// Builder has its own bindings, so the same key can have a different meaning there.
+function islandShortcut(event,assigned,run){
+  if(event.target.closest?.('input,textarea,select,[contenteditable],dialog'))return false
   if(view==='builder'){
-    const run={g:commands.buildSnap,h:commands.builderRoofs,b:commands.buildDone,r:()=>commands.buildAngle(90),
-      c:()=>commands.buildFinish((builderState.finish+1)%6),m:()=>commands.builderTool('move'),
-      '[':()=>commands.buildLift(-5),']':()=>commands.buildLift(5),Delete:commands.builderRemove}
-    if(run[k]){run[k]();return true}
+    const actions={
+      grid:commands.buildSnap,roofs:commands.builderRoofs,exit:commands.buildDone,rotate:()=>commands.buildAngle(90),
+      reverse_rotate:()=>commands.buildAngle(gameplayStock('builder.grid.fine_rotation_degrees')),
+      tint:()=>commands.buildFinish((builderState.finish+1)%6),move:()=>commands.builderTool('move'),
+      lower:()=>commands.buildLift(-5),raise:()=>commands.buildLift(5),delete:commands.builderRemove,
+      select_all:commands.builderSelectAll,find:()=>commands.builderGroup('Find'),
+      undo:()=>commands.buildHistory('undo'),redo:()=>commands.buildHistory('redo'),redo_alt:()=>commands.buildHistory('redo'),
+      save:()=>{if(builderState.selection)commands.saveSelectedLayout()},
+      copy:()=>{if(builderState.selection)commands.copyBuildSelection()}
+    }
+    const action=Object.keys(actions).find(name=>assigned('build_'+name))
+    return action?run(actions[action]):false
   }
-  if(view==='bag'&&k==='i'){go('hud');return true}
-  if(!closed)return false
-  if(view==='hud'&&onMoon()&&values.lunar==='rover'&&roverKey(k))return true
-  if(view==='hud'&&/^[0-9]$/.test(k)){equip(k==='0'?9:Number(k)-1);return true}
-  if(view==='hud'&&(k==='e'||k===' '||k===desktopBinding('interact').toLowerCase())){
+  if(!['hud','bag','storage'].includes(view))return false
+  if(assigned('import'))return run(()=>{
+    if(view!=='storage'){commands.pocketImport();return}
+    const target=storageImportTarget()
+    if(target)commands.storageImport('',target)
+    else toast('Open Pockets to import files.')
+  })
+  if(assigned('paste_note'))return run(()=>commands.pasteIntoPockets())
+  if(view==='bag'&&assigned('bag'))return run(()=>go('hud'))
+  if(view!=='hud')return false
+  if(onMoon()&&values.lunar==='rover'&&roverShortcut(assigned))return true
+  for(let i=0;i<10;i++)if(assigned('slot'+(i+1)))return run(()=>equip(i))
+  if(assigned('interact')||assigned('use')){
     const nearby=world.querySelector('.bay-hit:hover,.bay-hit:focus-visible')
-    if(nearby&&(k!==' '||held<0)){nearby.click();return true}
+    return run(()=>nearby&&(assigned('interact')||held<0)?nearby.click():go('item'))
   }
-  if(view==='hud'&&k==='f'){
+  if(assigned('inspect')){
     const item=world.querySelector('[data-inspect-item]:is(:hover,:focus-visible)')
-    if(item){commands.item(item.dataset.inspectItem);return true}
+    return run(()=>item?commands.item(item.dataset.inspectItem):go('item'))
   }
-  if(view==='hud'&&onMoon()&&values.lunar!=='cabin'&&['orbit_left','orbit_right'].some(id=>desktopBinding(id).toLowerCase()===k)){
+  if(onMoon()&&values.lunar!=='cabin'&&['orbit_left','orbit_right'].some(assigned)){
     if(values.lunar==='rover')return true
     values.lunar=values.lunar==='far'?'landing':'far'
     redraw()
     return true
   }
-  if(view==='hud'&&k==='b'){commands.startBuilder();return true}
-  if(view==='hud'&&k==='x'&&held>=0){commands.placeHeld();return true}
-  const shortcut={i:'bag',h:'watch',v:'visor',e:'item',' ':'item',f:'item',t:'islands'}
-  if(shortcut[k]&&desktopShortcuts.has(shortcut[k])&&desktopBinding(shortcut[k])==='off')return false
-  if(shortcut[k]&&view==='hud'&&routeAvailable(shortcut[k])){go(shortcut[k]);return true}
-  return false
+  if(assigned('build'))return run(()=>commands.startBuilder())
+  if(assigned('place')&&held>=0)return run(()=>commands.placeHeld())
+  if(assigned('address'))return run(()=>go('browser'))
+  if(assigned('code'))return run(()=>go('editor'))
+  const route=['bag','watch','visor','islands','help','search','t3'].find(assigned)
+  return route&&routeAvailable(route)?run(()=>go(route)):false
 }
 function filter(field,stockPage=0){
   if(field.dataset.filter.startsWith('guide-'))return
@@ -659,6 +737,7 @@ document.addEventListener('click',e=>{
   if(d.pick){popupPick(b,d.pick);return}
   if(d.set){
     const [k,n]=d.set.split(':')
+    if(k==='corner'&&view==='hud_shortcuts'){selectHudTab(Number(n));return}
     values[k]=Number(n)
     if(k==='channel')values.track=stationIds[values.channel][0]
     if(modal.open)modal.close()

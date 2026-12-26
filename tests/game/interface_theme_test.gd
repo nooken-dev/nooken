@@ -538,7 +538,7 @@ func _write_sample(package_path: String) -> bool:
     _manifest.id = THEME
     _manifest.name = "Interface QA theme"
     var interface: Dictionary = _manifest.host_theme.interface
-    interface.layout.menus = {"settings": ["appearance", "environment", "system"]}
+    interface.layout.menus = {"settings": ["appearance", "environment", "hud", "desktop", "system"]}
     interface.layout.hud.top_anchor = "top_left"
     interface.layout.hud.labels = true
     interface.icons.close = "M5 6L19 18M19 6L5 18"

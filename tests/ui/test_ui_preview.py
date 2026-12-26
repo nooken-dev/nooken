@@ -1,18 +1,50 @@
 """Contract checks for the UI preview, run with python3 -m unittest tests.ui.test_ui_preview."""
+import hashlib
 import json
+import re
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import ui_guide, ui_preview
+from scripts import ui_guide, ui_preview, ui_runtime_preview
 
 
 class PreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.stock = ui_guide.stock()
+
+    def test_live_guide_entries_are_initial_routes(self):
+        samples = ui_runtime_preview.entry_samples(ui_preview.ROOT / "scripts/ui_pixels_cases.json")
+        self.assertEqual(samples["island_hud"], {"route": "settings", "args": {"category": "hud"}})
+        self.assertEqual(samples["storage"]["route"], "storage")
+        self.assertNotIn("bag", samples, "Opening Pockets must not dispatch a sample item action")
+
+    def test_sample_addons_match_the_archives_used_for_installs(self):
+        fixture = ui_preview.ROOT / "tests/game/fixtures/sample_addons.gd"
+        entries = re.findall(r'"path": "res://([^"]+\.zip)"[^}]*?"digest": "(\w+)"', fixture.read_text(encoding="utf-8"))
+        self.assertTrue(entries)
+        for relative, digest in entries:
+            with self.subTest(archive=relative):
+                path = ui_preview.ISLAND / relative
+                self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
+
+    def test_shortcut_titles_come_from_the_editor_in_every_scope(self):
+        path = ui_preview.ISLAND / "desktop/keybindings.gd"
+        titles = ui_preview.shortcut_titles(path.read_text(encoding="utf-8"))
+        self.assertEqual(titles["keys"], "Keyboard shortcuts")
+        self.assertEqual(titles["bag"], "Pockets")
+        self.assertEqual(titles["build_reverse_rotate"], "Fine rotation")
+
+    def test_finish_atlas_keeps_offsets_across_feature_lists(self):
+        atlas = ui_preview.finish_tiles()
+        self.assertEqual(atlas["columns"], 8)
+        self.assertEqual(len(atlas["kinds"]), len(set(atlas["kinds"])))
+        # The layout preview uses the blue toolbox from the workshop row.
+        self.assertEqual(atlas["kinds"][8 * atlas["columns"] + 3], "toolbox")
+        self.assertIn("display_rack", atlas["kinds"])
 
     def test_supported_registration_styles(self):
         code = """

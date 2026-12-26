@@ -227,8 +227,11 @@ run_player() {
         unset WAYLAND_SOCKET
         unset PUFFIN_GAME_CONFIG_SOURCE PUFFIN_UPDATE_SCRIPT PUFFIN_PLAYER_HOME
         unset PUFFIN_COMPOSITOR_BUILD PUFFIN_USERDIR GSETTINGS_SCHEMA_DIR PUFFIN_PORTABLE_TRIAL PUFFIN_PORTABLE_CHOICE_FILE
+        # Every profile inside the session is disposable, even on a renderer
+        # retry after the first-launch choice or a launch with explicit flags.
+        if [[ $profile == "$session" ]]; then export PUFFIN_PORTABLE_TRIAL=1; fi
         if $try_player && [[ ! -f $choice_file ]]; then
-            export PUFFIN_PORTABLE_TRIAL=1 PUFFIN_PORTABLE_CHOICE_FILE="$choice_file"
+            export PUFFIN_PORTABLE_CHOICE_FILE="$choice_file"
         fi
         export PUFFIN_GAME_CONFIG="$session/config/portable.toml"
         export PUFFIN_PLAYER_BUILD="$session/player/build" PUFFIN_PLAYER_PREPARED=1

@@ -80,6 +80,9 @@ func _started(game: Node) -> void:
         return
     game.modules.options.connections.request = _connections.request
     _tailnet.setup(game.plugins)
+    if _options.get("capture", false):
+        var widget_issue := AddonSample.enable_capture_widgets(game.plugins)
+        if widget_issue: push_error(widget_issue)
     if Sample.omarchy_enabled() and game.modules.has("app_library"):
         game.install("agent_access", "res://desktop/agent_access.gd")
     var demo := AddonSample.new()
@@ -394,9 +397,10 @@ func _control_state(control: Control) -> Dictionary:
         var marker := control.get_node_or_null("ChoiceMark") as Control
         state.merge({"disabled":control.disabled, "hovered":control.is_hovered(), "draw_mode":mode,
             "pressed":mode in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED],
-            "checked":control.text == "On" if control.has_meta(&"setting_title") else control.button_pressed,
-            "selected":control.button_pressed or control.accessibility_name.ends_with(" selected")
-            or (marker != null and marker.visible)})
+            "checked":control.text == L10n.text("On") if control.has_meta(&"setting_title") else control.button_pressed,
+            "selected":control.button_pressed or (marker != null and marker.visible)
+            or control.accessibility_name.ends_with(L10n.text(", selected"))
+            or control.accessibility_name.ends_with(L10n.text(" selected"))})
         match mode:
             BaseButton.DRAW_PRESSED: key = &"font_pressed_color"
             BaseButton.DRAW_HOVER: key = &"font_hover_color"

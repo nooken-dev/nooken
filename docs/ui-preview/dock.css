@@ -18,10 +18,10 @@
   flex:none;gap:var(--icon-gap);min-width:var(--cell);height:var(--cell);min-height:0;
   border-radius:var(--small-corner);font:var(--weight-heavy,900) var(--library-name)/1.25 var(--body);white-space:nowrap;
 }
-.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):not([aria-disabled=true],.dock-island,.dock-task){
-  transform:none;background:var(--hover-fill)
+.app-dock .dock-control:is(:hover,:focus-visible,[aria-expanded=true]):where(:not([aria-disabled=true],.dock-island,.dock-task[aria-current])){
+  transform:none;background:var(--launcher-hover)
 }
-.app-dock .dock-control:enabled:active{transform:translateY(var(--outline))}
+.app-dock .dock-control:enabled:active{transform:none}
 .app-dock .dock-control:focus-visible{outline-offset:calc(-1 * var(--outline))}
 .dock-control>.sym{width:var(--tool-size);height:var(--tool-size)}
 .dock-shortcut,.dock-task:has(.dock-label){padding-inline:var(--library-tight)}
@@ -32,11 +32,16 @@
 .dock-island .dock-label{font-size:var(--settings-lead)}
 .dock-workspaces{display:flex;align-items:center;gap:var(--workspace-inset)}
 .app-dock .workspace-chip{
-  display:block;min-width:var(--workspace-label-size);height:var(--workspace-label-size);
-  max-width:var(--workspace-label-width);padding-inline:var(--library-tight);border-radius:var(--workspace-corner);
+  display:grid;grid-template-columns:minmax(0,1fr) var(--device-icon-small);gap:var(--library-tight);
+  min-width:var(--workspace-label-size);height:var(--workspace-label-size);
+  max-width:calc(var(--workspace-label-width) + var(--device-icon-small) + var(--library-tight));padding-inline:var(--library-tight);border-radius:var(--workspace-corner);
   overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;color:var(--soft);
   font-size:var(--library-caption);font-weight:var(--weight-regular,700)
 }
+.workspace-chip::before{content:attr(data-label);grid-area:1/1;visibility:hidden;font-weight:var(--weight-heavy,900)}
+.workspace-chip>span{grid-area:1/1/2/3;overflow:hidden;text-overflow:ellipsis}
+.workspace-chip[aria-current]>span{grid-column-end:2}
+.dock-workspaces .workspace-chip>.sym{grid-area:1/2;width:var(--device-icon-small);height:var(--device-icon-small)}
 .app-dock .workspace-chip[aria-current=true]{color:var(--ink);font-weight:var(--weight-heavy,900)}
 .app-dock .dock-new{
   border-radius:50%;border:var(--button-outline) solid var(--active-outline);
@@ -50,6 +55,9 @@
 .app-dock .dock-task[aria-current]{
   color:var(--key);background:var(--ribbon);box-shadow:inset 0 var(--button-bevel) var(--ribbon-edge)
 }
+.app-dock .dock-task[aria-current]:hover{background:color-mix(in srgb,var(--ribbon),var(--hover-tint) var(--hover-blend))}
+.app-dock .dock-task:enabled:active{background:var(--launcher-press);box-shadow:none}
+.app-dock .dock-task[aria-current]:enabled:active{background:color-mix(in srgb,var(--ribbon),var(--pressed-tint) var(--pressed-blend))}
 .app-dock .dock-island:hover:not([aria-disabled=true]),
 #option-list[aria-label="Choose location"] .entry:hover{
   background:color-mix(in srgb,var(--place-fill),var(--hover-tint) var(--hover-blend))
@@ -102,13 +110,19 @@
 .dock-menu-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}
 .dock-menu-heading .chunk{min-height:var(--compact)}
 :is(.dock-desktop-menu,#option-list[aria-label="Window actions"]) .entry{
-  background:var(--button-face);border:var(--button-outline) solid var(--control-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip);
+  color:var(--ink);background:var(--button-face);border:var(--button-outline) solid var(--control-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip);
 }
+:is(.dock-desktop-menu,#option-list[aria-label="Window actions"]) .entry:hover{
+  background:color-mix(in srgb,var(--button-face),var(--hover-fill) var(--bright-hover-blend))}
+:is(.dock-desktop-menu,#option-list[aria-label="Window actions"]) .entry:focus-visible{
+  outline:var(--outline) solid var(--ring);outline-offset:var(--workspace-inset)}
+:is(.dock-desktop-menu,#option-list[aria-label="Window actions"]) .entry:active{
+  background:color-mix(in srgb,var(--button-face),var(--pressed-tint) var(--pressed-blend));box-shadow:none}
 :is(.dock-desktop-menu,#option-list[aria-label="Window actions"]) .entry small{font-size:var(--library-caption)}
 :is(.dock-desktop-menu,#option-list[aria-label="Window actions"]) .entry>span:not(.option-check){flex:1;text-align:left}
 .dock-desktop-menu .entry span small{display:block;font-weight:600}
 #option-list.dock-desktop-menu .entry[aria-current=true]{border-color:var(--active-outline);background:var(--active);color:var(--active-ink)}
-#option-list[aria-label="Window actions"]{width:max-content;max-width:calc(100vw - 2 * var(--launcher-inset))}
+#option-list[aria-label="Window actions"]{width:calc(var(--workspace-rename-width) + 2 * var(--dialog-gap));max-width:calc(100vw - 2 * var(--launcher-inset))}
 .workspace-editor{width:min(calc(var(--workspace-rename-width) + 2 * var(--dialog-gap)),calc(100vw - 24px));padding:var(--dialog-gap);background:var(--paper)}
 #workspace-rename form{display:grid;gap:var(--library-gap)}
 #workspace-rename input{width:100%;min-height:var(--action);color:var(--ink);background:var(--button-face);border-radius:var(--small-corner)}
@@ -117,14 +131,23 @@
 .app-dock.short .dock-shortcut,.app-dock.compact .dock-island{min-width:var(--cell);padding:0}
 body:has(.app-dock.own-row) :is(.reference-row,#resume){margin-top:max(0px,var(--dock-clearance) + var(--library-tight) - var(--top-shortcut-top))}
 body:has(.app-dock.below.island) :is(.inventory-row,.held-slot){margin-bottom:var(--dock-pocket-shift,0px)}
-.app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) var(--dock-hide-delay)}
-.app-dock.auto-hide::before{content:"";position:absolute;inset:calc(-1 * var(--outline));pointer-events:auto;z-index:-1}
+/* Keep the visible shelf interactive if the pointer returns during the hide delay. */
+.app-dock.auto-hide{
+  transition:translate var(--dock-hide-time) var(--quart) var(--dock-hide-delay),
+    opacity var(--dock-hide-time) var(--quart) var(--dock-hide-delay),
+    pointer-events 0s linear var(--dock-hide-delay) allow-discrete
+}
+.app-dock.auto-hide::before{content:"";position:absolute;inset:calc(-1 * var(--outline));z-index:-1}
 .app-dock.auto-hide.above::before{top:calc(-1 * (var(--outline) + var(--edge-space)))}
 .app-dock.auto-hide.below::before{bottom:calc(-1 * (var(--outline) + var(--edge-space)))}
-.app-dock.auto-hide:is(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){transition-delay:0ms}
-.app-dock.auto-hide.above:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){translate:0 calc(-100% - var(--edge-space) + var(--dock-reveal))}
-.app-dock.auto-hide.below:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){translate:0 calc(100% + var(--edge-space) - var(--dock-reveal))}
-body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--return-time,220ms) var(--expo) both}
+.app-dock.auto-hide:is(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){
+  transition-delay:0ms;transition-duration:var(--dock-show-time),var(--dock-show-time),0s;transition-timing-function:var(--expo)
+}
+.app-dock.auto-hide:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true])){opacity:0;pointer-events:none}
+.app-dock.auto-hide.above:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true]),[data-fade]){translate:0 calc(-100% - var(--edge-space))}
+.app-dock.auto-hide.below:not(:hover,:focus-within,.edge-reveal,:has([aria-expanded=true]),[data-fade]){translate:0 calc(100% + var(--edge-space))}
+.app-dock[data-fade]{--dock-entry:0px}
+body:not(.reduce) .app-dock:not(.auto-hide){animation:dock-enter var(--dock-show-time) var(--expo) both}
 body:not(.reduce) .app-dock[data-edge-motion]:not(.auto-hide){animation:dock-shift var(--dock-shift-time) var(--quint) both}
 @keyframes dock-enter{from{opacity:0;translate:0 var(--dock-entry)}}
 @keyframes dock-shift{from{translate:0 var(--dock-shift)}}

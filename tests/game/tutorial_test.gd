@@ -4,6 +4,7 @@ const Tour := preload("res://ui/tutorial.gd")
 const Launch := preload("res://runtime/launch.gd")
 const Platform := preload("res://desktop/platform.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
+const ISLAND_LOAD_TIMEOUT_MS := 45000
 var tour: Tour
 
 
@@ -54,7 +55,9 @@ func _onboarding(test_root: String) -> void:
         printerr("Onboarding requires a fresh disposable normal-launch profile")
         quit(2)
         return
+    var choice_path := test_root.path_join("launch-choice")
     OS.set_environment("PUFFIN_PORTABLE_TRIAL", "1")
+    OS.set_environment("PUFFIN_PORTABLE_CHOICE_FILE", choice_path)
     var launch := Launch.new()
     root.add_child(launch)
     var choice: Control
@@ -75,6 +78,7 @@ func _onboarding(test_root: String) -> void:
     var slow_frame := func(): OS.delay_msec(45)
     if slow_start: process_frame.connect(slow_frame)
     await keyboard(KEY_ENTER)
+    check(FileAccess.get_file_as_string(choice_path).strip_edges() == "trial", "Confirm a temporary launch with the portable player")
     var observed := {"loading":false, "early_tutorial":false}
     await _agent_check(func():
         if not is_instance_valid(current_scene): return false
@@ -84,7 +88,7 @@ func _onboarding(test_root: String) -> void:
         if is_instance_valid(lesson) and lesson.visible and (loading or not current_scene.initialized):
             observed.early_tutorial = true
         return current_scene.initialized,
-        "The trial opens the practice island",45000)
+        "The trial opens the practice island",ISLAND_LOAD_TIMEOUT_MS)
     if slow_start: process_frame.disconnect(slow_frame)
     if not is_instance_valid(current_scene) or not current_scene.initialized:
         quit(1)
@@ -116,6 +120,12 @@ func _onboarding(test_root: String) -> void:
     var second := KEY_MINUS if first == KEY_EQUAL else KEY_PLUS
     for key: Key in [first, first, second, second]: await keyboard(key)
     check(tour._achieved and is_equal_approx(game.stage.zoom, initial_zoom), "The keyboard completes both directions of zoom")
+    game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+    await process_frame
+    check(game.mode == "confirm_quit" and not tour.visible, "A trial exit pauses the completed lesson")
+    await keyboard(KEY_ESCAPE)
+    check(not game.mode and tour._achieved and tour._card._action.has_focus(),
+        "Escape returns keyboard focus to Continue")
     var practice_desk: Dictionary = db.objects.shore.duplicate(true)
     practice_desk.name = "Practice desk"
     check(db.change({"put":[practice_desk]}).is_empty(), "Change an item on the practice island")
@@ -132,9 +142,27 @@ func _onboarding(test_root: String) -> void:
     check(enabled == ["puffin.moon","puffin.office","puffin.visor","puffin.watch"],
         "The chooser enables exactly the four requested plugins")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-plugins")
+    await _review_plugins(picker, enabled.size())
+    var focus := root.gui_get_focus_owner()
+    game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+    await process_frame
+    var cancel := game.ui.overlay.find_child("CancelQuit",true,false) as Button
+    check(not picker.visible and cancel and cancel.has_focus(), "A trial exit confirmation takes priority over plugin setup")
+    if cancel: await click(cancel)
+    await process_frame
+    check(picker.visible and not game.mode and root.gui_get_focus_owner() == focus,
+        "Stay here restores the same plugin chooser and focus")
+    # A missed click should fail immediately. Building the full village can
+    # take longer than a UI action, just like the initial practice island.
+    var applied := {"finished":false}
+    picker.finished.connect(func(): applied.finished = true, CONNECT_ONE_SHOT)
     await click(picker.find_child("ApplyPluginChoices",true,false))
+    check(applied.finished, "Enter island confirms the plugin choices")
+    if not applied.finished:
+        await done()
+        return
     await _agent_check(func(): return is_instance_valid(current_scene) and current_scene != game and current_scene.initialized,
-        "Applying the choices loads the permanent village")
+        "Applying the choices loads the permanent village",ISLAND_LOAD_TIMEOUT_MS)
     if not is_instance_valid(current_scene) or current_scene == game or not current_scene.initialized:
         quit(1)
         return
@@ -158,6 +186,33 @@ func _onboarding(test_root: String) -> void:
         "The village starts with only a USB drive in Pockets")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-village")
     await done()
+
+
+func _review_plugins(picker: Tour.InstallChoice, enabled: int) -> void:
+    var count := picker.find_child("SetupPluginCount",true,false) as Label
+    var hint := picker.find_child("SetupPluginScrollHint",true,false) as Control
+    var list := picker.find_child("SetupPluginList",true,false) as ScrollContainer
+    var enter := picker.find_child("ApplyPluginChoices",true,false) as Button
+    var switches := picker.find_children("SetupPlugin_*","Button",true,false)
+    var format := L10n.text("%d of %d enabled")
+    var expected := format % [enabled, switches.size()]
+    check(count.text == expected and hint.is_visible_in_tree() and list.scroll_vertical == 0,
+        "The chooser counts offscreen defaults and indicates more plugins below")
+    var start := count.get_global_rect()
+    var action := enter.get_global_rect()
+    var first: Button = switches.front()
+    var changed := enabled + (-1 if first.text == L10n.text("On") else 1)
+    await keyboard(KEY_SPACE)
+    check(first.has_focus() and count.text == format % [changed, switches.size()],
+        "Space updates the enabled count without moving focus")
+    await keyboard(KEY_ENTER)
+    for i in range(1, switches.size()): await keyboard(KEY_TAB)
+    check(switches.back().has_focus() and list.scroll_vertical > 0 and not hint.is_visible_in_tree(),
+        "Tab reveals the last plugin and clears the scroll prompt")
+    check(count.text == expected and count.get_global_rect() == start and enter.get_global_rect() == action,
+        "The plugin count and Enter island stay in place while scrolling")
+    await keyboard(KEY_TAB)
+    check(enter.has_focus(), "Tab reaches Enter island after the choices")
 
 
 func _finish_setup() -> void:
@@ -378,6 +433,11 @@ func _replay() -> void:
     tour._wheel(-1)
     check(tour._achieved and game.stage.zoom==near_limit,"The return scroll restores the exact starting distance")
     game.stage.zoom = original
+    await RenderingServer.frame_post_draw
+    var card := tour._card.get_global_rect()
+    check(tour._card._skip.is_visible_in_tree() and tour._card._action.is_visible_in_tree()
+        and card.encloses(tour._card._skip.get_global_rect()) and card.encloses(tour._card._action.get_global_rect()),
+        "The completed zoom card contains Skip tutorial and Continue")
     await click(tour._card._skip)
     await _finish_setup()
     await keyboard(KEY_B)

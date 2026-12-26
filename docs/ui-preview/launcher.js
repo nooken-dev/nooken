@@ -170,11 +170,11 @@ function launcherEntries(){
       categories:['Windows',...running.categories.filter(id=>id!=='Tools')],open:true,
       action:minimized?'Restore':'Focus',tag:minimized?'Minimized':'Open',rank:62}]
   })
-  return [...windows,...contexts,...catalog,...toolsHere,...commands]
+  return [...windows,...contexts,...catalog,...toolsHere,...commands,...settingsDestinations(true)]
 }
 
 function launcherPage(){
-  const label='Search apps, windows and files'
+  const label='Search apps, windows, files and settings'
   const filters=gameData.launcher.filters
   return `<div class="launcher-head">
     ${badge('launcher')}<h2>Launcher</h2>
@@ -194,7 +194,7 @@ function launcherPage(){
       <button class="round" id="launcher-name" data-go="window_name" aria-label="Name this window">${icon('edit')}</button>
       <button class="round" id="launcher-new" aria-label="Open another window" data-tooltip="Open another window · Shift + Enter">${icon('plus')}</button>
       <button class="chunk" id="launcher-visit" aria-label="Visit selected place" title="Walk over to this object · Ctrl + Enter">${icon('location')}<span>Visit</span></button>
-      <button class="chunk primary" id="launcher-open" aria-label="Open selected result" data-tooltip="Open the highlighted match · Enter">${icon('right')}<span>Open ↵</span></button>
+      <button class="chunk primary" id="launcher-open" aria-label="Open selected result" aria-keyshortcuts="Enter" data-tooltip="Open the highlighted match · Enter">${icon('enter')}<span>Open</span></button>
     </div>`
 }
 
@@ -210,6 +210,7 @@ function launcherShortcut(event){
       if(!restoreSampleApp(id))openSampleWindow(id,launcherEntries().find(item=>item.app===id)?.label||id)
     })
   }
+  if(islandShortcut(event,assigned,run))return true
   if(assigned('launcher')||assigned('quick_find')||alias&&chord==='Ctrl+Alt+Space')
     return run(()=>view==='launcher'?back():go('launcher'))
   if(assigned('app_library')||assigned('all_apps'))return run(()=>view==='app_library'?back():go('app_library'))
@@ -244,7 +245,7 @@ function launcherShortcut(event){
   if(view!=='desktop')return false
   if(['focus_left','prev','reverse'].some(assigned))return run(()=>cycleDockWindow(-1))
   if(['focus_right','next','cycle'].some(assigned))return run(()=>cycleDockWindow(1))
-  if(assigned('back'))return run(()=>go('hud'))
+  if(assigned('back')||alias&&desktopBinding('back')!=='off'&&chord==='Ctrl+Alt+Shift+Escape')return run(()=>go('hud'))
   if(assigned('desktop_screens'))return run(()=>go('screens'))
   if(assigned('desktop_stats'))return run(()=>go('stats'))
   if(assigned('layout')||assigned('layout_prev'))return run(()=>{
@@ -259,17 +260,23 @@ function launcherShortcut(event){
   return false
 }
 
-function setupLauncher(text='',category='All',selection=0){
-  const query=$('#launcher-query'),clear=$('.launcher-field button'),list=$('#launcher-results'),filter=$('#launcher-filter')
-  const newWindow=$('#launcher-new'),openButton=$('#launcher-open'),nameButton=$('#launcher-name'),visitButton=$('#launcher-visit')
-  const entries=launcherEntries()
-  let results=[],selected=0,limit=gameData.launcher.chunk
+function rankLauncherItems(entries,text,category='All'){
+  const words=text.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const needle=words.join(' ')
   const fuzzy=(word,label)=>{
-    let i=0
-    for(const letter of label)if(word[i]===letter)i++
-    return i===word.length
+    let offset=0
+    for(const part of label.split(/[-_( ]+/)){
+      let single=0
+      for(const letter of part)if(word[single]===letter)single++
+      if(single===word.length)return true
+      if(!part.startsWith(word[offset]))continue
+      for(const letter of part)if(word[offset]===letter)offset++
+      if(offset===word.length)return true
+    }
+    return false
   }
-  function rate(item,needle,words,category){
+  function rate(item){
+    if(item.category&&!needle)return []
     const label=item.label.toLowerCase(),appName=(item.appName||'').toLowerCase()
     const all=[label,appName,item.terms,item.detail,item.tag].join(' ').toLowerCase()
     if(category!=='All'&&!item.categories.includes(category))return []
@@ -283,7 +290,7 @@ function setupLauncher(text='',category='All',selection=0){
       else if(label.includes(word))score+=25
     }
     const weight=launcherWeight(item.app)
-    const alias=needle===item.app||needle==='finder'&&item.id==='nautilus'
+    const alias=needle===item.app||needle===item.alias||needle==='finder'&&item.id==='nautilus'
     const exact=needle&&(alias||needle===label||needle===appName)
     const suggestion=!needle&&!item.open&&weight>=.25?weight:0
     if(needle){
@@ -295,6 +302,15 @@ function setupLauncher(text='',category='All',selection=0){
     return [{...item,exact:Number(!!exact),startsApp:Number(!!exact&&item.tag==='App'),
       suggestion,access:Number(!needle&&!!item.app),score}]
   }
+  return entries.flatMap(rate).sort((a,b)=>
+    b.suggestion-a.suggestion||b.access-a.access||b.exact-a.exact||b.startsApp-a.startsApp||b.score-a.score)
+}
+
+function setupLauncher(text='',category='All',selection=0){
+  const query=$('#launcher-query'),clear=$('.launcher-field button'),list=$('#launcher-results'),filter=$('#launcher-filter')
+  const newWindow=$('#launcher-new'),openButton=$('#launcher-open'),nameButton=$('#launcher-name'),visitButton=$('#launcher-visit')
+  const entries=launcherEntries()
+  let results=[],selected=0,limit=gameData.launcher.chunk
   function mark(reveal=false){
     const option=list.children[selected]?.firstElementChild,item=results[selected]
     for(const button of list.querySelectorAll('[role=option]'))button.setAttribute('aria-selected',String(button===option))
@@ -313,7 +329,7 @@ function setupLauncher(text='',category='All',selection=0){
     const action=item?.action||'Open'
     openButton.disabled=!item
     openButton.setAttribute('aria-label',action==='New window'?'Open a new window for '+item.label:action+' selected result')
-    openButton.lastElementChild.textContent=item?action+' ↵':'Open'
+    openButton.lastElementChild.textContent=action
     newWindow.hidden=!item?.open||!item.newWindow
     nameButton.hidden=!item?.open
     visitButton.hidden=!item?.visit
@@ -332,11 +348,8 @@ function setupLauncher(text='',category='All',selection=0){
       (results.length>limit?button('More results','data-launcher-more','down'):'')
   }
   function search(initial=0){
-    const words=query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    const needle=words.join(' ')
     clear.hidden=!query.value
-    results=entries.flatMap(item=>rate(item,needle,words,filter.value)).sort((a,b)=>
-      b.suggestion-a.suggestion||b.access-a.access||b.exact-a.exact||b.startsApp-a.startsApp||b.score-a.score)
+    results=rankLauncherItems(entries,query.value,filter.value)
     selected=bound(initial,0,Math.max(0,results.length-1))
     limit=gameData.launcher.chunk*Math.ceil((selected+1)/gameData.launcher.chunk)
     drawResults()
@@ -345,6 +358,7 @@ function setupLauncher(text='',category='All',selection=0){
   }
   function open(item,fresh=false){
     if(!item||fresh&&!item.newWindow)return
+    if(item.category){openSettingsDestination(item);return}
     if(item.app)launcherHistory.set(item.app,[launcherWeight(item.app)+1,Date.now()])
     if(item.id==='focus'){toggleWorkFocus();return}
     if(item.open&&!fresh){selectSampleWindow(item.window);changeDeskWindow('raise');return}

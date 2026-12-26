@@ -210,12 +210,13 @@ func _drag(from: Vector2, to: Vector2, reorder := false) -> void:
     await settle()
 
 
-func _key(key: Key, alt := false) -> void:
+func _key(key: Key, alt := false, shift := false) -> void:
     for down in [true,false]:
         var event := InputEventKey.new()
         event.keycode = key
         event.physical_keycode = key
         event.alt_pressed = alt
+        event.shift_pressed = shift
         event.pressed = down
         root.push_input(event,true)
         await process_frame
@@ -290,6 +291,22 @@ func _collapse(tag: String, keyboard := false) -> void:
     check(toggle.accessibility_name == "Collapse widgets" and is_equal_approx(toggle.modulate.a, 1.),
         "Hover reveals the collapse action " + tag)
     await _snap("collapse-" + tag)
+    await create_timer(.62).timeout
+    var hint: PopupPanel
+    for child in clock.get_children():
+        if child is PopupPanel and child.visible:
+            hint = child
+            break
+    if DisplayServer.get_name() != "headless":
+        var controls: Rect2 = widgets.get_global_rect().merge(toggle.get_global_rect()).merge(edge.get_global_rect())
+        check(hint and not Rect2(hint.position, hint.size).intersects(controls),
+            "Clock hint leaves the path to Collapse and resize clear " + tag)
+    hover.position = toggle.get_global_rect().get_center()
+    hover.global_position = hover.position
+    root.push_input(hover, true)
+    await settle()
+    check(toggle.is_hovered() and is_equal_approx(toggle.modulate.a, 1.),
+        "The pointer can reach Collapse after reading the clock hint " + tag)
     await press(toggle)
     await settle()
     check(restore.is_visible_in_tree() and restore.accessibility_name == "Expand widgets"
@@ -345,6 +362,12 @@ func _transition_states() -> void:
 
 
 func _edit_hud() -> void:
+    widgets._cards.watch.grab_focus()
+    await _key(KEY_F10,false,true)
+    check(game.mode == "hud_shortcuts" and game.args.get("corner") == "widgets",
+        "Shift + F10 opens Edit HUD on the focused widget's tab")
+    game.close_all()
+    await settle()
     var cursor: Vector2 = widgets._cards.watch.get_global_rect().get_center()
     for down in [true,false]:
         var event := InputEventMouseButton.new()

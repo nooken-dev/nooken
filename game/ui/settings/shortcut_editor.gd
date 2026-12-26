@@ -1,6 +1,7 @@
 extends RefCounted
 ## The editor also opens from Settings, so neither corner needs a permanent button.
 const U := preload("res://ui/paint.gd")
+const Motion := preload("res://ui/hud_motion.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Shortcuts := preload("res://ui/hud_shortcuts.gd")
 const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
@@ -12,9 +13,12 @@ const MANAGED := "Managed in the game configuration."
 const CIRCLES_HELP := "Add a background to custom app icons."
 var options
 var hud
+var _book
 var _corner := "top"
 var _page := 0
+var _locations := {}
 var _tabs: Dictionary[String, Button]
+var _sections: HBoxContainer
 var _shortcuts: VBoxContainer
 var _widgets: ScrollContainer
 var _widget_rows: VBoxContainer
@@ -33,6 +37,11 @@ var _previous: Button
 var _next: Button
 var _page_count: Label
 var _clear: Button
+var _all: Button
+var _defaults: Button
+var _pending: Button
+var _prompt: VBoxContainer
+var _editor_scroll := 0
 var _count: Label
 var _size: HSlider
 var _size_readout: Label
@@ -45,19 +54,24 @@ func setup(owner) -> void:
 
 
 func draw(args: Dictionary) -> void:
+    # The menu trail owns this session. Leaving the editor discards its
+    # filters, while Back from HUD animation keeps both shortcuts lists.
+    _locations = args.get("hud_locations",{})
     _corner = args.corner if args.get("corner") in SECTIONS else "top"
-    _page = 0
-    var book = options._book(L10n.text("Edit HUD"),"","grid")
-    book.expand_width(U.BOOK_WIDE_WIDTH)
-    var box: VBoxContainer = book.body
-    var tabs := U.row(box,U.SM)
+    _page = args.get("catalog_page",0)
+    _pending = null
+    _book = options._book(L10n.text("Edit HUD"),"","grid")
+    _book.expand_width(U.BOOK_WIDE_WIDTH)
+    var box: VBoxContainer = _book.body
+    _sections = U.row(box,U.SM)
     _tabs.clear()
     for corner: String in SECTIONS:
-        var tab := U.button(tabs,_section_label(corner),_select.bind(corner),U.FACE,U.INK)
+        var tab := U.button(_sections,_section_label(corner),_select.bind(corner),U.FACE,U.INK)
         U.stretch(tab)
         tab.name = "HudTab_" + corner
         _tabs[corner] = tab
     _widgets = U.scroll(box)
+    _widgets.name = "HudWidgetsScroll"
     _draw_widgets()
     _shortcuts = U.col(box,U.GAP)
     U.stretch(_shortcuts,true)
@@ -70,15 +84,21 @@ func draw(args: Dictionary) -> void:
     U.stretch(_lanes,true)
     _draw_pins(_lanes)
     _draw_catalog(_lanes)
+    _query.text = args.get("catalog_query","")
     var footer := Layout.flow(_shortcuts,U.SM)
-    U.button(footer,L10n.text("Defaults"),_reset,U.FACE,U.INK,"undo",U.TOOL).name = "HudDefaults"
-    U.button(footer,L10n.text("Remove all"),_clear_all,U.FACE,RED,"trash",U.TOOL).name = "HudClearAll"
+    _defaults = U.secondary(footer,L10n.text("Restore defaults"),func(): _ask(_defaults),"undo",U.TOOL)
+    _defaults.name = "HudDefaults"
+    _all = U.button(footer,L10n.text("Clear both corners"),func(): _ask(_all),U.FACE,RED,"trash",U.TOOL)
+    _all.name = "HudClearAll"
     U.gap(footer)
     options._switch(footer, "fps", L10n.text("Show FPS"), L10n.text("Display frames per second below the top shortcuts."))
-    var finish: HBoxContainer = book.footer()
-    U.button(finish,L10n.text("HUD animation"),options.app.open.bind("hud_animation"),U.FACE,U.PINE,"play",U.TOOL).name = "OpenHudAnimation"
+    _prompt = U.col(box,0,BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(_prompt,true)
+    _prompt.hide()
+    var finish: HBoxContainer = _book.footer()
+    U.secondary(finish,L10n.text("HUD animation"),options.app.open.bind("hud_animation"),"play",U.TOOL).name = "OpenHudAnimation"
     U.gap(finish)
-    U.button(finish,L10n.text("Done"),options.app.close_all,U.PINE,U.WHITE,"check",U.LARGE).name = "HudDone"
+    U.primary(finish,L10n.text("Done"),options.app.close_all,"check",U.LARGE).name = "HudDone"
     box.resized.connect(_fit.bind(box))
     _catalog_scroll.resized.connect(_fit_catalog)
     U.watch_palette(box,_fit.bind(box))
@@ -96,20 +116,23 @@ func _section_label(corner: String) -> String:
 
 func _draw_pins(parent: Control) -> void:
     var list := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
-    U.txt(list,L10n.text("Pinned shortcuts"),U.BODY,U.DARK,U.HEAVY)
+    U.min_height(U.txt(list,L10n.text("Pinned shortcuts"),U.BODY,U.DARK,U.HEAVY),U.DENSE)
     _scroll = U.scroll(list)
+    _scroll.name = "HudPinnedScroll"
     _pins = U.col(_scroll,U.SNUG)
     U.stretch(_pins)
-    var summary := U.row(list,U.SM)
+    var summary := Layout.flow(list,U.SM)
     _count = U.txt(summary,"",U.SMALL,U.SOFT,U.REGULAR)
     U.gap(summary)
-    _clear = U.button(summary,L10n.text("Clear"),_clear_corner,U.FACE,RED,"minus",U.TOOL)
+    _clear = U.button(summary,L10n.text("Clear this corner"),func(): _ask(_clear),U.FACE,RED,"minus",U.TOOL)
     _clear.name = "HudClearCorner"
 
 
 func _draw_catalog(parent: Control) -> void:
     var library := U.col(U.stretch(U.sheet(parent,U.WHITE,U.R_GROUP,U.MD,U.SM),true),U.GAP)
     var title := U.row(library,U.SM)
+    # Keep the search field level with the first pin when filtering removes the pager.
+    U.min_height(title,U.DENSE)
     U.wrap(U.txt(title,L10n.text("Add shortcut"),U.BODY,U.DARK,U.HEAVY))
     _pages = U.row(title,U.SM,BoxContainer.ALIGNMENT_END)
     _previous = U.round_btn(_pages,"left",L10n.text("Previous page"),_turn.bind(-1),U.DENSE,U.FOG,U.PINE)
@@ -120,6 +143,7 @@ func _draw_catalog(parent: Control) -> void:
     _query.accessibility_name = _query.placeholder_text
     _query.text_changed.connect(_search)
     _catalog_scroll = U.scroll(library)
+    _catalog_scroll.name = "HudCatalogScroll"
     _grid = U.grid(_catalog_scroll,3,U.SM)
     U.stretch(_grid)
 
@@ -142,6 +166,10 @@ func _fit_catalog() -> void:
 
 
 func refresh(focus := "") -> void:
+    # Config changes can replace the pins while the question is visible.
+    if _pending:
+        _show_editor()
+        focus_corner()
     for corner: String in SECTIONS:
         _tabs[corner].text = _section_label(corner)
         U.set_choice(_tabs[corner],corner == _corner,false)
@@ -152,6 +180,7 @@ func refresh(focus := "") -> void:
         return
     _refresh_appearance()
     var ids: Array = hud.displayed_pins(_corner)
+    var managed := _pins_managed()
     update_clear_button()
     _count.text = L10n.text("%d of %d shortcuts") % [ids.size(),hud.capacity(_corner)]
     var scroll := _scroll.scroll_vertical
@@ -177,7 +206,10 @@ func refresh(focus := "") -> void:
         var down := U.round_btn(row,"down",L10n.text("Move %s later") % entry[0],_shift.bind(id,1),U.DENSE,U.WHITE,U.PINE)
         down.name = "HudLater_" + id
         down.disabled = i + 1 == ids.size()
-        U.round_btn(row,"close",L10n.text("Remove ") + entry[0],_remove.bind(id),U.DENSE,U.WHITE,RED).name = "HudRemove_" + id
+        var remove := U.round_btn(row,"close",L10n.text("Remove ") + entry[0],_remove.bind(id),U.DENSE,U.WHITE,RED)
+        remove.name = "HudRemove_" + id
+        if managed:
+            for action: Button in [up,down,remove]: _lock(action)
         if id == focus: _show_pin.call_deferred(tile)
     if not focus: _scroll.set_deferred("scroll_vertical",scroll)
     _catalog()
@@ -201,6 +233,7 @@ func _draw_widgets() -> void:
     _widget_slider = options._slider(width,"HudWidgetWidth",Vector2(widgets.WIDTH_LIMITS),1.,widgets.width_px)
     _widget_slider.accessibility_name = L10n.text("Widget column width in pixels")
     U.stretch(_widget_slider)
+    _widget_slider.size_flags_vertical = U.MID
     var caption := U.txt(width,L10n.text("%d px") % widgets.width_px,U.BODY,U.PINE,U.HEAVY)
     U.min_width(caption,U.ROW_LG)
     var reset := U.round_btn(width,"undo",L10n.text("Reset width"),_reset_width,U.ACTION,U.FACE,U.INK)
@@ -223,6 +256,10 @@ func _draw_widgets() -> void:
 
 func _managed_widget(button: Button, key: String) -> void:
     if not U.Config.prefers_file(options.ui.widgets.PREFERENCES,key): return
+    _lock(button)
+
+
+func _lock(button: Button) -> void:
     button.disabled = true
     button.tooltip_text = L10n.text(MANAGED)
     button.accessibility_description = button.tooltip_text
@@ -250,7 +287,7 @@ func _refresh_widget_rows() -> void:
         U.trim(U.txt(row,label,U.BODY,U.INK,U.HEAVY))
         for delta in [-1,1]:
             var symbol := "up" if delta == -1 else "down"
-            var move := U.round_btn(row,symbol,L10n.text("Move %s %s") % [label,symbol],
+            var move := U.round_btn(row,symbol,L10n.text("Move %s %s") % [label,L10n.text(symbol)],
                 _shift_widget.bind(id,i + delta,symbol),U.TOOL,U.FACE,U.PINE)
             move.name = "HudWidget_" + symbol + "_" + id
             move.disabled = i + delta < 0 or i + delta >= ids.size()
@@ -278,17 +315,19 @@ func _show_pin(tile: Control) -> void:
 
 func _appearance_controls(parent: Control) -> void:
     _appearance = U.grid(parent,2,U.MD)
-    var size := U.col(U.stretch(U.sheet(_appearance,U.WHITE,U.R_CARD,U.MD,U.SM)),U.XXS)
-    var heading := U.row(size,U.SM)
-    U.stretch(U.txt(heading,L10n.text("Icon size"),U.BODY,U.INK,U.HEAVY))
-    _size_readout = U.txt(heading,"",U.BODY,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
+    var size := U.col(_appearance,U.XXS)
+    U.stretch(size)
+    var heading := U.row(size,U.MD)
+    U.txt(heading,L10n.text("Icon size"),U.BODY,U.INK,U.HEAVY)
+    _size_readout = U.txt(heading,"",U.BODY,U.PINE,U.HEAVY)
     U.min_width(_size_readout,U.HERO)
     _size = options._slider(size,"HudIconSize",Vector2(Shortcuts.ICON_SIZE_LIMITS),
         Shortcuts.ICON_SIZE_STEP,hud.appearance.icon_size_percent)
     _size.accessibility_name = L10n.text("HUD icon size")
     _size.value_changed.connect(_set_icon_size)
 
-    var row := U.row(U.stretch(U.sheet(_appearance,U.WHITE,U.R_CARD,U.MD,U.SM)),U.MD)
+    var row := U.row(_appearance,U.MD)
+    U.stretch(row)
     var labels := U.col(row,U.XXS)
     U.stretch(labels)
     U.wrap(U.txt(labels,L10n.text("Icon circles"),U.BODY,U.INK,U.HEAVY))
@@ -333,8 +372,10 @@ func _set_direction(index: int) -> void:
     _refresh_appearance()
 
 
-func _catalog() -> void:
+func _catalog(paging := false) -> void:
+    if not paging: Motion.finish_reveal(_grid)
     U.clear(_grid)
+    var managed := _pins_managed()
     var ids: Array = hud.pins[_corner]
     var other: Array = hud.pins.bottom if _corner == "top" else hud.pins.top
     var query := _query.text.strip_edges()
@@ -347,6 +388,8 @@ func _catalog() -> void:
         elif title.containsn(query) or id.containsn(query): choices.append(id)
     var page_total := ceili(float(choices.size()) / PAGE)
     _page = clampi(_page,0,maxi(0,page_total - 1))
+    options.app.args.catalog_page = _page
+    options.app.args.catalog_query = _query.text
     _pages.visible = page_total > 1
     _previous.disabled = _page == 0
     _next.disabled = _page + 1 >= page_total
@@ -359,19 +402,21 @@ func _catalog() -> void:
         var id: String = choices[i]
         var entry: Array = hud.actions[id]
         var move := id in other
-        var card := U.button(_grid,"",_add.bind(id),U.FOG if move else U.PAPER,U.PINE,"",U.ROW_LG,0,U.R_CARD)
+        var card := U.button(_grid,"",_add.bind(id),U.FOG if move else U.PAPER,U.PINE,"",U.TILE_SM,0,U.R_CARD)
         U.stretch(card)
         card.name = "HudAdd_" + id
         card.tooltip_text = (L10n.text("Move ") if move else L10n.text("Add ")) + entry[0] + L10n.text(" to ") + _section_label(_corner).to_lower()
         card.accessibility_name = card.tooltip_text
         card.disabled = ids.size() >= hud.capacity(_corner)
         if card.disabled: card.tooltip_text = L10n.text("Remove a shortcut to make room.")
-        var content := U.col(card,U.XXS,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(content,U.XS)
+        if managed: _lock(card)
+        # Keep every icon on the same line when a neighboring label wraps.
+        var content := U.col(card,U.XXS)
+        U.fill(content,U.SNUG)
         var picture := U.texture(content,null,U.ICON_XL)
         picture.size_flags_horizontal = U.MID
         U.bind_icon(picture,options.ui.shortcut_texture.bind(entry[1]))
-        var title := U.wrap(U.txt(content,entry[0],U.CAPTION,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
+        var title := U.wrap(U.txt(content,entry[0],U.SMALL,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
         title.max_lines_visible = 2
         title.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
         var mark := ("up" if _corner == "top" else "down") if move else "plus"
@@ -383,26 +428,42 @@ func _turn(step: int) -> void:
     var focused := _previous if step < 0 else _next
     var had_focus := focused.has_focus()
     _page += step
-    _catalog()
+    Motion.finish_reveal(_shortcuts)
+    _catalog(true)
     _catalog_scroll.scroll_vertical = 0
+    Motion.reveal(_grid,options.db.settings.get("hud_animation"))
     if had_focus and focused.disabled:
         (_next if step < 0 else _previous).grab_focus.call_deferred()
 
 
 func _search(_text: String) -> void:
+    Motion.finish_reveal(_shortcuts)
     _page = 0
     _catalog()
     _catalog_scroll.scroll_vertical = 0
 
 
-func _select(corner: String) -> void:
+func _select(corner: String, reset := false) -> void:
+    if reset: _locations.clear()
+    elif corner == _corner: return
+    elif _corner != "widgets":
+        _locations[_corner] = {"query":_query.text,"page":_page,
+            "pins":_scroll.scroll_vertical,"catalog":_catalog_scroll.scroll_vertical}
+    var position: Dictionary = _locations.get(corner,{})
     _corner = corner
     options.app.args.corner = corner
-    _page = 0
-    _scroll.scroll_vertical = 0
-    _catalog_scroll.scroll_vertical = 0
-    _query.clear()
+    options.app.args.hud_locations = _locations
+    _page = position.get("page",0)
+    # Assign the text without triggering a second catalog rebuild.
+    _query.text = position.get("query","")
+    options.app.args.catalog_query = _query.text
+    options.app.args.catalog_page = _page
     refresh()
+    if corner != "widgets":
+        _scroll.set_deferred("scroll_vertical",position.get("pins",0))
+        _catalog_scroll.set_deferred("scroll_vertical",position.get("catalog",0))
+    if not reset:
+        Motion.reveal(_widgets if _widgets.visible else _shortcuts,options.db.settings.get("hud_animation"))
 
 
 func _add(id: String) -> void:
@@ -457,29 +518,109 @@ func _focus_pin(action: String, fallback := "") -> void:
 
 func update_clear_button() -> void:
     if _corner == "widgets": return
-    _clear.disabled = hud.pins[_corner].is_empty() and not (_corner == "top" and options._fps.visible)
+    var managed := _pins_managed()
+    var fps := _can_hide_fps()
+    _clear.disabled = hud.pins[_corner].is_empty() and not (_corner == "top" and fps)
+    _all.disabled = hud.pins.top.is_empty() and hud.pins.bottom.is_empty() and not fps
+    _defaults.disabled = false
+    for button: Button in [_clear,_all,_defaults]:
+        button.tooltip_text = ""
+        button.accessibility_description = ""
+        if managed: _lock(button)
 
 
-func _clear_corner() -> void:
-    var had_focus := _clear.has_focus()
-    hud.begin_pin_edit()
-    hud.pins[_corner].clear()
-    if _corner == "top": options.set_frame_rate_visible(false)
+func _pins_managed() -> bool:
+    # Saving either list writes the pair, including moves between corners.
+    return U.Config.prefers_file(Shortcuts.PREFERENCES,"top") \
+        or U.Config.prefers_file(Shortcuts.PREFERENCES,hud._pin_key("bottom"))
+
+
+func _can_hide_fps() -> bool:
+    return options._fps.visible and not options.switch_managed("fps")
+
+
+func _ask(trigger: Button) -> void:
+    if _pending or trigger.disabled or _pins_managed(): return
+    var reset := trigger == _defaults
+    var both := trigger == _all
+    var empty: bool = hud.pins.top.is_empty() and hud.pins.bottom.is_empty() if both else hud.pins[_corner].is_empty()
+    var fps_only := not reset and empty
+    var title: String
+    var detail: String
+    if fps_only:
+        title = L10n.text("Hide the FPS counter?")
+        detail = L10n.text("There are no pinned shortcuts to remove.")
+    elif reset:
+        title = L10n.text("Restore HUD defaults?")
+        detail = L10n.text("Replace shortcuts in both corners and reset icon size, icon circles and direction.")
+    elif both:
+        title = L10n.text("Clear both corners?")
+        detail = L10n.text("Remove all pinned shortcuts from both corners.")
+    else:
+        title = L10n.text("Clear this corner?")
+        detail = L10n.text("Remove pinned shortcuts from %s only. The other corner stays the same.") % _section_label(_corner)
+    if not fps_only and (reset or both or _corner == "top") and _can_hide_fps():
+        detail += " " + L10n.text("This also hides the FPS counter.")
+
+    _pending = trigger
+    _editor_scroll = _book.scroll.scroll_vertical
+    Motion.finish_reveal(_shortcuts)
+    Motion.finish_reveal(_grid)
+    _sections.hide()
+    _shortcuts.hide()
+    _book.show_footer(false)
+    _book.local_parent("",cancel_prompt)
+    U.clear(_prompt)
+    var actions := Layout.confirmation(_prompt,title,detail,"HudChange")
+    var cancel := U.cancel(actions,L10n.text("Cancel"),cancel_prompt)
+    cancel.name = "HudCancelChange"
+    cancel.accessibility_description = title + " " + detail
+    var icon := "undo" if reset else "trash" if both and not fps_only else "minus"
+    var confirm := U.danger(actions,L10n.text("Hide FPS") if fps_only else trigger.text,_confirm_change,icon)
+    confirm.name = "HudConfirmChange"
+    confirm.accessibility_description = detail
+    _prompt.show()
+    _book.turn_page()
+    cancel.grab_focus()
+
+
+func _show_editor() -> void:
+    _pending = null
+    _prompt.hide()
+    _sections.show()
+    _shortcuts.show()
+    _book.show_footer(true)
+    _book.local_parent()
+    _book.turn_page()
+
+
+func cancel_prompt() -> bool:
+    if not is_instance_valid(_pending): return false
+    var trigger := _pending
+    _show_editor()
+    _book.scroll.set_deferred("scroll_vertical",_editor_scroll)
+    trigger.grab_focus()
+    return true
+
+
+func _confirm_change() -> void:
+    if not is_instance_valid(_pending): return
+    var trigger := _pending
+    _show_editor()
+    if trigger.disabled or _pins_managed():
+        focus_corner()
+        return
+    if trigger == _defaults:
+        hud.pins = hud.defaults()
+        hud.reset_appearance()
+    elif trigger == _all:
+        hud.pins = {"top":[], "bottom":[]}
+    else:
+        hud.begin_pin_edit()
+        hud.pins[_corner].clear()
+    if trigger != _clear or _corner == "top": options.set_frame_rate_visible(false)
     hud.save()
-    refresh()
-    if had_focus and _clear.disabled: _query.grab_focus.call_deferred()
-
-
-func _clear_all() -> void:
-    hud.pins = {"top":[], "bottom":[]}
-    options.set_frame_rate_visible(false)
-    hud.save()
-    refresh()
-
-
-func _reset() -> void:
-    hud.pins = hud.defaults()
-    hud.reset_appearance()
-    options.set_frame_rate_visible(false)
-    hud.save()
-    _select("top")
+    if trigger == _defaults: _select("top",true)
+    else: refresh()
+    _book.scroll.scroll_vertical = 0
+    focus_corner()

@@ -154,24 +154,29 @@ func exercise():
 
 
 func _short_trips(world):
-    # Walk to the wash basket on the far side of the picnic table.
-    var basket: Dictionary = db.objects.wash
-    var target := Vector2(basket.x, basket.z)
-    world.arrive("bay",target + Vector2(0., 1.2),-.15)
-    game.open("item",{"id":basket.id})
+    # Place the obstacle and its destination in the west clearing, independent of starter plants.
+    var garden := Vector2(-12.5,10.9)
+    var flowers := "walk_sunflowers"
+    var issue: String = db.change({"put":[
+        db.create("windmill","walk_windmill",garden+Vector2(-.88,-1.57),.36,2,"bay"),
+        db.create("sunflowers",flowers,garden,.1,0,"bay")]})
+    check(issue.is_empty(),"Place the west garden walk fixture "+issue)
+    if issue:return
+    world.arrive("bay",garden+Vector2(-.35,1.25),-.15)
+    game.open("item",{"id":flowers})
     await process_frame
-    check(not game.ui.screen.find_child("GoThere",true,false),"No travel option beside the basket")
+    check(not game.ui.screen.find_child("GoThere",true,false),"No travel option beside the sunflowers")
     game.close_all()
-    world.arrive("bay",target + Vector2(3.8, 0.),0.)
-    game.open("item",{"id":basket.id})
+    world.arrive("bay",garden+Vector2(.1,-3.42),0.)
+    game.open("item",{"id":flowers})
     await create_timer(.3).timeout
     var button: Button = game.ui.screen.find_child("GoThere",true,false)
     check(button and button.text=="Walk over","Short trips offer a walk")
     if not button:return
     await click(button)
-    check(world.footpath.approaching() and not world.flight.active and not game.busy,"Walk around the picnic table without opening a portal")
+    check(world.footpath.approaching() and not world.flight.active and not game.busy,"Walk around the windmill without opening a portal")
     await wait_for_walk()
-    check(db.native.in_reach(db.area,db.player,basket.id,Vector2.ZERO),"Finish the walk in reach of the basket")
+    check(db.native.in_reach(db.area,db.player,flowers,Vector2.ZERO),"Finish the walk in reach of the flowers")
     game.open("item",{"id":"cottage"})
     await create_timer(.3).timeout
     button = game.ui.screen.find_child("UseEntrance",true,false)
@@ -183,7 +188,7 @@ func _short_trips(world):
     await keyboard(KEY_ESCAPE)
     check(db.area=="cottage" and not game.busy and db.native.can_stand(db.area,db.player,world.RADIUS),
         "Skip a flight and land safely inside the selected house")
-    game.open("island_map",{"view":"bay"})
+    game.open("island_map",{})
     await create_timer(.4).timeout
     var travel = game.modules.travel
     check(travel.visit_button.text=="Return","Current room on the map has no travel action")

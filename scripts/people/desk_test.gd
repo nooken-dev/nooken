@@ -126,14 +126,19 @@ func rest() -> void:
 	var seat := Props.make(station)
 	room.add_child(seat)
 	var surface: Vector3 = Seating.SURFACES[station][0]
-	actor.position = actor.seat_offset(surface)
+	var offset := actor.seat_offset(surface)
+	var seating := Seating.new()
+	actor.position = Vector3(offset.x, .0, db.catalog[station].size[1] * .5 + .41)
+	seating.begin(actor, offset, .0, true, true)
 	surfaces.clear()
 	solids(seat, "chair")
-	for i in 48:
-		actor.pose(.0, "sit", DT, true, 1.)
-		if i in [0, 1, 2, 7, 25, 47]:
+	for i in 64:
+		var speed := seating.advance(actor, DT) if seating.moving else .0
+		actor.pose(speed, "sit", DT, true, seating.weight)
+		if i % 4 == 0 or i == 63:
 			var hit := collision(surface.y)
 			check(not hit, "rest frame %d %s" % [i, hit])
+	check(not seating.moving and seating.weight == 1., "completed the sit")
 	room.free()
 
 
@@ -176,10 +181,11 @@ func exercise() -> void:
 	var high := [-Vector3.INF, -Vector3.INF]
 	var low := [Vector3.INF, Vector3.INF]
 	var planted := true
-	for i in 240:
+	for i in 380:
+		# The stage pulls in the desk chair once the sit has finished.
 		actor.pose(.0, "work", DT, true, 1.)
 		planted = planted and not actor.footfall
-		if i in [4, 9, 14, 24, 39, 68, 126, 218]:
+		if i in [4, 9, 14, 24, 39, 68, 126, 218, 366]:
 			var hit := collision()
 			check(not hit, "work frame %d %s" % [i, hit])
 		if i < 40:

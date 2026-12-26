@@ -265,8 +265,10 @@ func check_device_directory() -> void:
     var first: String = devices.selected
     var wide: bool = book.panel.visible and book.sheet.visible
     if wide:
-        check(book.panel.size == book.size and book.panel.position.y == 0 and book.panel.position.x > book.size.x,
-            "The two matching sheets sit side by side")
+        check(book.panel.size.y == book.size.y and book.panel.position.y == 0 and book.panel.position.x > book.size.x
+            and is_equal_approx(book.panel.size.x,book.companion_width())
+            and game.ui.overlay.get_global_rect().encloses(book.panel.get_global_rect()),
+            "Device details fit beside the directory with the same top and bottom edges")
         check(not book.sheet.is_ancestor_of(devices.details) and book.sheet.is_ancestor_of(book.actions) and
             find_button("Manage plugins") == null and find_button("Add dashboard") == null,
             "Pair printer belongs to the directory")
@@ -662,11 +664,20 @@ func pair_printer():
     await click("Edit printer")
     await click("Remove")
     await capture("remove")
-    check(db.devices.printers.size()==2,"Removal asks for confirmation")
+    check(db.devices.printers.size()==2 and find_button("Keep device").has_focus(),"Removal focuses the safe option")
+    game.back(true)
+    await settle()
+    check(game.mode=="device_edit" and find_button("Remove") and find_button("Remove").has_focus() and
+        db.devices.printers.size()==2,"Back dismisses only the removal prompt and restores its caller")
+    await click("Remove")
     await click("Remove device")
     check(db.devices.printers.size()==1 and db.devices.printers[0].id==second and devices.links.linked("u1")==second,"Remove a printer without redirecting the paired prop")
     check(printer_status.poll.readings.get(second,{}).get("data",{}).get("state")=="complete","Moved records keep the correct status")
     check(printer_status._reading(second).state=="complete","The retained printer keeps its reading")
+    if not devices._book.panel.visible:
+        check(devices._book.sheet.visible and devices.cards.has(second),
+            "Compact Devices returns to the directory after removal")
+        await press(devices.cards[second].tile)
     await click("Edit printer")
     fields("Cove printer","127.0.0.3")
     game.service.pause=true
@@ -712,6 +723,11 @@ func network_console():
     check(game.mode == "device_detail" and devices.links.linked(object.id) == uid, "An existing dashboard can still link to a console")
     check(game.stage.nodes[object.id].get_node("Screen").material_override!=null,"Persistent link indicator on the console")
     await capture("dashboard")
+    var device_bounds:Rect2=game.ui._window_panel.get_global_rect()
+    var link_button:=find_button("Manage links")
+    var reading:=devices.details.find_child("DeviceReadout",true,false) as ScrollContainer
+    check(link_button and reading and reading.get_global_rect().encloses(link_button.get_global_rect()),
+        "Manage links is visible with the dashboard action without scrolling")
     game.open("devices")
     await click("Weather station")
     var before: String = game.mode
@@ -727,6 +743,9 @@ func network_console():
     game.use(object.id)
     check(devices.selected==uid,"Reopening a console selects its own dashboard")
     await click("Manage links")
+    await settle()
+    check(game.mode=="device_link" and game.ui._window_panel.get_global_rect()==device_bounds,
+        "The linked console keeps its frame when managing links")
     await click("Unlink")
     check(not devices.links.linked(object.id),"Console unlinked")
     check(game.stage.nodes[object.id].get_node("Screen").material_override==null,"An unlinked console restores its original display")

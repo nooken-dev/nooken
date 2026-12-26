@@ -97,6 +97,7 @@ var _field: _TASK
 var _point := Vector3.INF
 var _goal := Vector3.INF
 var _glance := Vector3.ZERO
+var _focus_target := Vector3.ZERO
 var _eyes := Vector2.ZERO
 var _interest := .0
 var _task_follow := Vector4.ZERO
@@ -251,6 +252,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_lean = .0
 	_scribe_time = .0
 	_glance = Vector3.ZERO
+	_focus_target = Vector3.ZERO
 	_eyes = Vector2.ZERO
 	_interest = .0
 	_task_follow = Vector4.ZERO
@@ -462,15 +464,15 @@ static func _swatch_texture(row: Array) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-## Align to the keyboard frame, using the linked display for the gaze.
 ## Fit the rendered seat of the clothing to the furniture's support point.
 func seat_offset(surface: Vector3) -> Vector3:
 	var body: MeshInstance3D = _part.Body
 	var contact := _gait.seat_pelvis + Vector3.UP * body.mesh.get_aabb().position.y
-	if _courier: contact.z -= .050
+	if _courier: contact.z -= .050 if not _playable else .030
 	return surface - _model.transform * contact - Vector3.UP * .004
 
 
+## Align to the keyboard frame, using the linked display for the gaze.
 func fit_desk(chair: Node3D, keyboard: Node3D, offset: Vector3, computer: Node3D = null) -> bool:
 	return _desk.enter(self, chair, keyboard, offset, computer)
 
@@ -641,6 +643,11 @@ func _attend(dt: float) -> void:
 		desired = Vector3(clampf(yaw, -side, side), clampf(pitch, -.58, down), 1.) * valid
 	# Eyes arrive before the shoulders, and release the target more slowly.
 	_eyes = _eyes.lerp(Vector2(desired.x, desired.y), 1. - exp(-dt * 23.))
+	if _courier and not _playable:
+		# The eyes lead a change of direction. Ease the heavier muzzle
+		# into the turn even if a visitor appears on the opposite side.
+		_focus_target = _focus_target.lerp(desired, 1. - exp(-dt * 14.))
+		desired = _focus_target
 	_glance = _glance.lerp(desired, 1. - exp(-dt * (10.2 if desired.z > _interest else 7.1)))
 	_interest = _glance.z
 	_lean = lerpf(_lean, _glance.x * (.17 + .23 * _motion), 1. - exp(-dt * 7.))
@@ -662,7 +669,7 @@ func _bank() -> float:
 
 
 func pose(speed: float, action: String, delta: float, seated: bool = false, seat_weight := -1., knocked_out := false) -> void:
-	if not _model or (knocked_out and _knockout == 1.):
+	if not _model or (knocked_out and _knockout == 1. and (not _courier or _playable)):
 		return
 	var dt := clampf(delta, 0., .1)
 	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
@@ -690,6 +697,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	# pickup bow and straighten the back before the leading shoe comes up.
 	var uphill := _bank()
 	var dip := -.047 * (_motion - _pickup * uphill) * (1. - _gait.move)
+	if _courier and not _playable:
+		dip -= .038 * _pickup * (1. - uphill) * (1. - _gait.move)
 	dip += .022 * cheer + .014 * cheer * toe_wave
 	dip -= .008 * _sleepy
 	if on_assignment:
@@ -711,7 +720,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var balance := sin(PI * _sit)
 	_rise = pelvis.y - .437
 	# Lean from the back of the cushion while reaching over the desk lip.
-	var reach_offset := .027 if _desk.view and kind == "player" else .017
+	var reach_offset := .017
+	if _desk.view and _courier: reach_offset = -.023 if _playable else .027
 	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
 	var angles := Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
@@ -725,6 +735,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		angles += _daily.body
 	if _walls:
 		angles.x -= .064 * _phone * _walls.brace
+	if _courier and not _playable:
+		angles.x += .186 * stoop
 	torso.rotation = angles
 	if _part.has(&"Bag"):
 		_part[&"Bag"].rotation = Vector3(.044 + .051 * bounce + .035 * run + .080 * _stow, -.056 * swing, -.052 * sway)
@@ -733,7 +745,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
 	if on_assignment: _field.prepare(self, torso, assignment)
 	if _courier:
-		var free := action in ["", "run"] and not seated and not knocked_out and not _gesture
+		var free := action in ["", "run", "carry"] and not seated and not knocked_out and not _gesture
 		_courier.advance(self, pose_dt, dt, free and running)
 	_head(breath, idle)
 	if on_assignment: _field.face(self, _part.Head, assignment)
@@ -742,6 +754,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_arm(i, breath)
 	if _courier:
 		_courier.gallop.pose(self)
+		_courier._secondary._tail.collect(self, torso.transform)
+		if _knockout > .0 and not _playable: _courier.rest(self)
 	_attachments(action)
 	_attention_lift()
 	if on_assignment: _field.attach(self, torso.transform)
@@ -770,16 +784,22 @@ func _lie_down() -> void:
 	# accessories land above the surface on every animal.
 	var inv := global_transform.affine_inverse()
 	var body: MeshInstance3D = _part.Body
+	var bearcat := _courier != null and _playable == null
 	var bounds := (inv * body.global_transform) * body.get_aabb()
-	for piece: Node3D in _part.values():
-		if piece is MeshInstance3D and piece.is_visible_in_tree():
-			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
+	if bearcat:
+		bounds = _courier.resting_bounds(inv)
+	else:
+		for piece: Node3D in _part.values():
+			if piece is MeshInstance3D and piece.is_visible_in_tree():
+				bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
 	var floor_y := global_position.y
 	if floor_height.is_valid():
 		for edge in [bounds.position.z, bounds.end.z]:
 			var point := to_global(Vector3(bounds.get_center().x, .0, edge))
 			floor_y = maxf(floor_y, float(floor_height.call(Vector2(point.x, point.z))))
 	var lift := (floor_y - global_position.y - bounds.position.y + .009) * fall
+	if bearcat:
+		lift = floor_y - global_position.y - bounds.position.y + .006 * fall
 	_model.position.y += lift
 	bounds.position.y += lift
 	_knockout_bounds = bounds
@@ -797,7 +817,8 @@ func _head(breath: float, idle: float) -> void:
 	var nod := .048 * sin(_age * 1.83)
 	var pensive := .123 + .039 * cos(_age * 2.61)
 	var neck := Vector3(.0, .424 + .012 * _work, .01 - .066 * _work - .017 * _sleepy)
-	neck.z += .069 * _sit * (1. - _work) * (_joy + _wave + _thinking)
+	var thought := .0 if _courier and not _playable else _thinking
+	neck.z += .069 * _sit * (1. - _work) * (_joy + _wave + thought)
 	head.position = neck
 	var angles := Vector3(
 		neutral * (1. - _interest) + _glance.y - body.rotation.x * _interest
@@ -847,6 +868,7 @@ func _head(breath: float, idle: float) -> void:
 	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
 	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone - .005 * _checking, -.006, .006)
 	if _courier:
+		_courier.look(self, head)
 		_courier.expression(self, closed, smile, gaze_x * 90., gaze_y * 110.)
 		return
 	var eyes_open := closed < .82
@@ -888,6 +910,8 @@ func _prepare_hands(breath: float, stoop: float, uphill: float) -> void:
 	var outward := .021 * _pickup + .041 * _place + .033 * uphill * _gait.move
 	_parcel = Transform3D(Basis(Vector3.RIGHT, .017 * breath - .035 * _pickup),
 		Vector3(.0, height + lift, depth + outward))
+	if _courier and _courier.gallop.scoop > .0:
+		_parcel.origin += Vector3(.04, .077 + .26 * size.y, .035 + .059 * (1. - smoothstep(.06, .224, size.z))) * _courier.gallop.scoop
 	var hand_read := .009 * sin(_age * 3.81) + .008 * _remote * sin(_age * 5.29)
 	var tilt := Basis.from_euler(Vector3(.398 + .033 * breath, .119 + .036 * _remote, -.055 + hand_read * 2.4))
 	_device = Transform3D(tilt, Vector3(.025, .212 + hand_read, .342 + .008 * _focus))
@@ -930,7 +954,7 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 		anchor.z = clampf(_look_point.z, .331, .392)
 	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
 	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
-	var y := (.037 if kind == "player" else .015) + .015 * tap
+	var y := (.009 - .003 * sign_x if _courier and not _playable else .015) + .015 * tap
 	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
 
 
@@ -957,15 +981,28 @@ func _arm(i: int, breath: float) -> void:
 	var typing := .0
 	if _work > .0 or _phone > .0001:
 		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
-	var spread := lerpf(.52, .32, _gait.move) if kind == "player" else .276 + .068 * _gait.move
+	var spread := lerpf(.52, .23, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var bearcat := _courier != null and _playable == null
-	if bearcat: spread = lerpf(.737, .54, _gait.move)
+	if bearcat:
+		# Clear the thick haunch on the passing step. Lead the swing
+		# with the shoulder and let the forepaw follow the elbow.
+		spread = lerpf(.737, .858 - .104 * absf(_gait.swing) - .18 * maxf(.0, -s * _gait.swing), _gait.move)
+		shoulder += Vector3(.047 * s, -.029, .030) * _joy
+		shoulder += Vector3(s * .016, .012 * s * _gait.sway, -.011 * s * _gait.swing) * _gait.move
+		shoulder += Vector3(.037, -.012, .042) * hello
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
 		.0, s * (spread + .029 * breath))
 	var idle_elbow := Vector3(-.152 - .132 * _gait.move - .52 * _gait.run, .0, .055 * s)
 	if bearcat:
 		idle_arm.x -= .088 * (1. - _gait.move)
 		idle_elbow.x -= .11 * (1. - _gait.move)
+		var leading := maxf(.0, -s * _gait.swing)
+		idle_arm.x += .092 * s * _gait.swing - .168 * leading
+		idle_elbow.x -= .797 * leading * leading
+		idle_elbow.x += s * (.112 * _gait.sway + .122 * _gait.swing)
+		idle_elbow.z -= .081 * s * _gait.move
+	elif _courier:
+		idle_elbow.x += .12 * s * _gait.sway - .054 * _gait.move
 	# Stop the paw's backswing before bringing out the notebook.
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
@@ -982,8 +1019,11 @@ func _arm(i: int, breath: float) -> void:
 	if _joy > .0:
 		sleeve = sleeve.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
 		cuff = cuff.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
+		if bearcat:
+			sleeve.z -= .208 * s * _joy
+			cuff.z += s * (.531 + .133 * sin(_joy_time * 8.6 - .57)) * _joy
 	if _stow > .001 and right:
-		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
+		sleeve = sleeve.lerp(Vector3(.73, .0, .68) if bearcat else Vector3(.69, -.08, .37), _stow)
 		cuff = cuff.lerp(Vector3(-.805, -.47, .156), _stow)
 	if _knockout > .0:
 		sleeve = sleeve.lerp(Vector3(-.10, .08 * s, .58 * s), _knockout)
@@ -1026,6 +1066,9 @@ func _arm(i: int, breath: float) -> void:
 	# Fold dangling wrists as the hips meet the cushion, then settle on the lap.
 	var lap := maxf(.0, _sit - amount - hello - _joy)
 	var target := Vector3(s * .148, .118, .185 + .01 * s) * lap
+	if bearcat:
+		target = (Courier.Paws.knee(right) + Vector3(.0, .018 * _wave, .033 * _wave)) * lap
+		_courier.paws[i].prepare(self, right, upper, hand, lap)
 	if checking > .0001:
 		target += Vector3(.012, .261 + .006 * breath, .275) * checking
 	amount += lap
@@ -1039,11 +1082,13 @@ func _arm(i: int, breath: float) -> void:
 		var grip := _nib * (_BARREL * .472) if right else _book * Vector3(-.154, -.023, -.003)
 		target += grip * _remote
 	if _thinking > .0001:
-		target += (_at_cheek(Vector3(.083, .454 + .006 * breath, .19)) if right else Vector3(-.061, .169, .25)) * _thinking
+		var chin := Courier.Paws.chin(_part.Head.transform, right, true) if bearcat else (
+			_at_cheek(Vector3(.083, .454 + .006 * breath, .19)) if right else Vector3(-.061, .169, .25))
+		target += chin * _thinking
 	if _sleepy > .0001:
 		var snooze := .021 if kind == "player" else (.072 if kind == "puffin" else .039)
 		var rest := Vector3(-.006, .399 - snooze, .237) if right else Vector3(-.139, .413 - snooze, .243)
-		target += _at_cheek(rest) * _sleepy
+		target += (Courier.Paws.chin(_part.Head.transform, right, false) if bearcat else _at_cheek(rest)) * _sleepy
 	if _carry > .0001:
 		var broad := smoothstep(.298, .395, held_size.x)
 		var span := lerpf(.5 * held_size.x + .046, .164, broad)
@@ -1051,6 +1096,9 @@ func _arm(i: int, breath: float) -> void:
 		if _hold:
 			var palm: Vector3 = _hold[2] if not right and _hold.size() > 2 else _hold[1]
 			grip = _parcel * Vector3(s * palm.x, palm.y, palm.z)
+		if bearcat:
+			var high := 1. - smoothstep(.02, .233, minf(held_size.y, held_size.z))
+			grip.y += (.018 + .093 * high) * _courier.gallop.scoop
 		target += grip * _carry
 	var reach := (_place + _pickup) * (1. - _carry) + (_tap if right else 0.)
 	if reach > .001:
@@ -1107,6 +1155,8 @@ func _field_palm(i: int) -> Vector3:
 
 
 func _arm_spread(upper: Node3D) -> float:
+	if _courier and not _playable:
+		return _courier.paws[1 if upper.position.x > .0 else 0].spread
 	return signf(upper.position.x) * (1.78 if _desk.view else 1.451) * _work if _work > .001 else .0
 
 
@@ -1136,7 +1186,10 @@ func _solve_arm(upper: Node3D, lower: Node3D, hand: Node3D, target: Vector3, amo
 	var start := upper.basis.get_rotation_quaternion()
 	var finish := reach.get_rotation_quaternion()
 	upper.basis = Basis(start.slerp(finish, amount).normalized())
-	lower.rotation = lower.rotation.lerp(Vector3(elbow - bias + atan2(palm.z, -palm.y), .0, .0), amount)
+	# A curled forelimb passes 90 degrees. Interpolating its decomposed
+	# Euler angles here would flip the wrist mid-stride during a pickup.
+	var hinge := Basis(Vector3.RIGHT, elbow - bias + atan2(palm.z, -palm.y))
+	lower.basis = lower.basis.slerp(hinge, amount).orthonormalized()
 
 
 func _attachments(action: String) -> void:
@@ -1148,7 +1201,11 @@ func _attachments(action: String) -> void:
 	var device := torso * _device
 	if _phone < .98:
 		var holster := _palms[1] + Vector3(.039 * (1. - _phone), .044, .071)
-		device.origin = holster.lerp(device.origin, smoothstep(.32, .98, _phone))
+		if _courier and not _playable:
+			# Draw the phone in the right paw, then let the other paw
+			# settle onto the screen as it reaches reading height.
+			holster = _palms[1] - device.basis * Vector3(.085, -.054, -.019)
+		device.origin = holster.lerp(device.origin, smoothstep(.62 if _courier and not _playable else .32, .98, _phone))
 	phone_socket.transform = _model.transform * device
 	phone_socket.visible = _phone > .067 and action != "carry"
 	_part[&"Phone"].visible = phone_socket.visible and _show_device

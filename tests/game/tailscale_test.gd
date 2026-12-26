@@ -62,8 +62,11 @@ func _run() -> void:
     _app.qa_path = _folder.path_join("island")
     root.add_child(_app)
     await _app.started
+    # Tailscale is optional on a fresh island. Enable it in this disposable
+    # profile before exercising the panel against the CLI fixture.
+    _check(_app.plugins.set_enabled(ID,true).is_empty(), "Enable the installed Tailscale plugin")
     _plugin = _app.plugins.plugin(ID)
-    if _check(_plugin != null, "Load the bundled Tailscale plugin"):
+    if _check(_plugin != null, "Load the installed Tailscale plugin"):
         if live: await _live()
         else: await _fixture()
     await _app.shutdown()

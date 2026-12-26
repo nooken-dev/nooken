@@ -17,9 +17,9 @@ import tempfile
 import time
 
 if __package__:
-    from .ui_pixels_report import APPEARANCES, capture_appearances, read_capture_index
+    from .ui_pixels_report import APPEARANCES, capture_appearances, read_capture_index, read_manifest
 else:
-    from ui_pixels_report import APPEARANCES, capture_appearances, read_capture_index
+    from ui_pixels_report import APPEARANCES, capture_appearances, read_capture_index, read_manifest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,9 +28,9 @@ DEFAULT_VIEWPORTS = ("1920x1080", "1000x654")
 
 
 def read_cases(path, filters):
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", manifest["matte"]):
-        raise ValueError("The capture matte must be an opaque #RRGGBB color")
+    # Catch missing boundaries before starting the browser or rendering a
+    # whole native run that the report cannot read.
+    manifest = read_manifest(path)
     sample_fps = manifest.get("sample_fps", 0)
     if type(sample_fps) is not int or not 0 <= sample_fps <= 240:
         raise ValueError("The sampled frame rate must be an integer from 0 to 240")
@@ -208,10 +208,18 @@ def capture_viewport(args, viewport, destination, manifest):
             guide = destination / appearance / "guide"
             native_env = dict(env, PUFFIN_UI_PIXELS_CASES=str(manifest), PUFFIN_UI_PIXELS_OUT=str(native),
                               PUFFIN_UI_PIXELS_APPEARANCE=appearance, PUFFIN_UI_PIXELS_RESOLUTION=viewport)
-            if args.live_web:
+            if args.live_web or args.sample_host:
+                # The isolated fixture represents a native Linux desktop. On
+                # WSL the host normally owns system controls and key bindings.
+                for key in ("PUFFIN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP"):
+                    native_env.pop(key, None)
                 native_env["PUFFIN_UI_PIXELS_SYSTEM_SAMPLE"] = "1"
-                if args.web_platform == "omarchy":
+                if args.live_web and args.web_platform == "omarchy":
                     native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "1"
+                elif not args.live_web:
+                    # An index used to generate Web hover cases needs stable
+                    # app IDs, even on machines with different .desktop files.
+                    native_env["PUFFIN_UI_PIXELS_APP_CATALOG"] = "catalog"
             native_cmd = [
                 "dbus-run-session", "--", str(args.godot), "--path", str(args.project),
                 "--display-driver", "wayland", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
@@ -240,6 +248,8 @@ def main():
     parser.add_argument("--project", type=Path, default=ROOT / "island", help="Prepared, isolated game project")
     parser.add_argument("--preview", type=Path, default=ROOT / "docs/ui-preview.html")
     parser.add_argument("--live-web", action="store_true", help="Capture the Godot Web export embedded in --preview")
+    parser.add_argument("--sample-host", action="store_true",
+                        help="Sample Linux devices and app listings, keeping real app windows")
     parser.add_argument("--web-platform", choices=("omarchy", "portable"), default="omarchy",
                         help="Offline desktop fixture for --live-web")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)

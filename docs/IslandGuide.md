@@ -62,7 +62,7 @@ After Settings, choose the icon for **Codex**, **Claude Code**, **OpenCode**, **
 
 Choose **Open** followed by your agent’s name, paste the copied starter village prompt and send it. The agent can preview and place a furnished cottage with an entrance path using the game’s tools. Approve the build if your agent asks. The game advances after the cottage is saved. Existing objects stay in place, and **Ctrl + Z** can undo the build.
 
-Open the agent again from **Settings → Integrations → Agent access**. **Set up later** leaves the lesson and keeps the island playable. Use **Settings → Controls → Replay tutorial** to return to agent setup. The agent lesson is available in the Linux player while local agent tools are enabled.
+Open the agent again from **Settings → Agents → Agent access**. **Set up later** leaves the lesson and keeps the island playable. Use **Settings → Controls → Replay tutorial** to return to agent setup. The agent lesson is available in the Linux player while local agent tools are enabled.
 
 ## Your first desk
 
@@ -75,19 +75,31 @@ Open the agent again from **Settings → Integrations → Agent access**. **Set 
 
 ## Settings
 
-Press **Esc** with empty hands on the island. Choose a category on the left or use the category menu in a narrow window. Changes save automatically. Use **Back** to return from a detail page or **×** to close Settings.
+Press **Esc** with empty hands on the island. Choose a category on the left or use the category menu in the heading. Changes save automatically. **Back** returns to the previous page and **×** closes Settings.
+
+To find a setting, press **Ctrl + F** (**⌘F** on Mac) or use **Search settings**. In a narrow window, select the magnifying glass. Type a name such as “footsteps” or “HUD animation”. Search results cover every category. Searching for “Widgets” takes you straight to its tab in Edit HUD. **↑** and **↓** move through matches. **Enter** opens an editor or focuses the existing control. Finding an action such as Quit leaves the decision to you. **Esc** clears the search and restores your place.
 
 - **Environment** shows a live view outdoors. Choose the time of day, weather and whether birds, fish and butterflies appear. Local time follows your computer’s clock.
 - **Appearance** controls the app theme and reduced motion. Choose **System** to follow the desktop theme.
 - **Display & graphics** shows FPS, average time per frame and 3D resolution. For lighter desktop use, try **Low** and **30 FPS**. Adjusting 3D render scale keeps app and HUD text sharp.
-- **Audio** has a master fader and individual levels for sound effects and ambience. [Footsteps](Playback.md#footsteps) has its own volume and surface previews.
-- **Desktop & HUD** contains shortcut placement, animation and available window and dock controls. **Controls** contains pointers and keyboard help.
-- **Connectivity** opens Wi-Fi and Bluetooth. **Integrations** opens plugins and available services.
+- **Audio** groups the master, ambience, effects and [footsteps](Playback.md#footsteps) sliders with mute buttons and surface previews.
+- **Desktop** controls windows, the dock, app shortcuts and the screen sharing banner.
+- **Island HUD** contains Edit HUD, HUD animation and the position of your numbered pockets.
+- **Controls** contains keyboard shortcuts, the island guide, pointers and Replay tutorial.
+- **Connectivity** opens Wi-Fi, Bluetooth and Tailscale when installed.
+- **Integrations** contains Plugins and Devices.
+- **Agents** contains Agent access and the rules that assign characters to apps and models.
 - **System** contains computer controls, backups and **Quit game**. Quitting asks for confirmation and can disconnect running apps.
+
+### Arrange the island controls
+
+Open **Island HUD → Edit HUD**. Choose a corner to arrange its shortcuts, or **Widgets** to change the column. **Clear this corner** leaves the other corner alone. **Clear both corners** removes all pins. **Restore defaults** also resets icon size, circles and direction. The confirmation explains which controls will change, including the FPS counter when applicable. Press **Esc** or choose **Cancel** to keep the current layout.
+
+On a hosted Linux desktop, use **Desktop → Customize dock** to move the dock or group open apps. Under **Add separators**, drag a **Divider** between items or a **Splitter** to start another group. Click a separator to add it at the end.
 
 ## Wi-Fi and Bluetooth
 
-Press **Esc** on the island and choose **Connectivity**,. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
+Press **Esc** on the island and choose **Connectivity**. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
 
 ## System controls
 
@@ -111,7 +123,7 @@ If the last console disappears, open **Pockets → Replace Debug Console** and c
 
 Switch **Live diagnostics** on to see the island log during play and in Builder. Drag its title to move it. Choose **Expand** for a larger view, or minimize it to a round icon that you can drag and click to reopen. Each save remembers the switch, position, minimized state and text size.
 
-The log keeps the latest 20,000 messages in memory. Search across the history, filter by level and use the arrows to move between pages. Scroll back or choose **Pause** to read, then choose **Resume** to catch up. Select text to copy it with **Ctrl + C** (**⌘ + C** on Mac) or the **Copy** button. With no selection, **Copy** includes every search match. Use the download button to save matching messages to a file, and the trash button to clear the log. Agents can read game events, metrics and hosted window diagnostics over local MCP. Share raw engine messages for the current session under **Settings → Integrations → Agent access → Engine logs**.
+The log keeps the latest 20,000 messages in memory. Search across the history, filter by level and use the arrows to move between pages. Scroll back or choose **Pause** to read, then choose **Resume** to catch up. Select text to copy it with **Ctrl + C** (**⌘ + C** on Mac) or the **Copy** button. With no selection, **Copy** includes every search match. Use the download button to save matching messages to a file, and the trash button to clear the log. Agents can read game events, metrics and hosted window diagnostics over local MCP. Share raw engine messages for the current session under **Settings → Agents → Agent access → Engine logs**.
 
 Linux and WSL launches also include the running game's terminal output. Lines marked **[terminal]** include messages from native code such as Xwayland. Tagged errors and warnings appear in the same severity filters as Godot messages.
 
@@ -157,6 +169,8 @@ Choose **Paste** in **Pockets** to keep what you copied. Press **Ctrl + V** to p
 Each circle holds one item. Use the item in slot 1 and that circle stays empty. Slot 2 keeps its number. Press **1–9** or **0** for the tenth slot. Click an empty circle to import a file into that slot.
 
 Choose **Pockets → Pocket slots** to set the number of numbered shortcuts from 1 to 10. Items from removed slots stay visible in Pockets. Open an item and choose **Move to slot** to assign it to a shortcut, or **Remove from slot** to free its shortcut. Expanding adds empty slots.
+
+Select a USB drive or travel chest in Pockets to open its contents. Choose **Details**, right-click the item or focus it and press **Shift + F10** to inspect it. To move a file, open its details and choose **Send to a container or device**. Search by name and location, for example “pockets USB”. A transfer button says which way the item will move.
 
 Drag an item from Pockets, an open container or a numbered circle. You can also drag loose items, parcels, travel chests and baskets already on the island. As you start dragging, the island comes into view. Mint corners mark a container or device that can take the item. To place a small prop or file on a table, point at a free part of the tabletop.
 
@@ -211,7 +225,7 @@ Archived files keep their contents and existing links. Editors can still save to
 
 ## Make room
 
-Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + drag** adds pieces to the selection and can start on a piece. **Shift + click** toggles the piece or group under the pointer. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Find the Conference TV under **Media**. The whiteboard, conference table, display banner, and folded handout are under **Studio**. The File drawer is under **Storage**.
+Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + drag** adds pieces to the selection and can start on a piece. **Shift + click** toggles the piece or group under the pointer. **R** rotates a quarter turn and **Shift + R** turns supported pieces by 15 degrees by default. Right-click a catalog piece or focus it and press **Shift + F10** to add it to Pins. Repeat to unpin it. Under **Homes**, choose **Quick room** for walls and a roof. Find the Conference TV under **Media**. The whiteboard, conference table, display banner, and folded handout are under **Studio**. The File drawer is under **Storage**.
 
 Point at the floor near a wall while placing or moving one piece of furniture. Its back lines up with the wall and its front faces into the room. Hold **Alt** for free placement, or press **R** to choose the angle of the piece you’re placing.
 

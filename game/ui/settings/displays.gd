@@ -317,7 +317,7 @@ func _draw_tile(output: String, tile: Rect2, inset: float) -> void:
     var selected := output == _selected()
     var style := _selected_tile if selected else (_hover_tile if output == _hover else _tile)
     _diagram.draw_style_box(style, tile)
-    var text_size := U.px(U.CAPTION)
+    var text_size := U.px(U.SMALL)
     var font := U.font(U.STRONG)
     if tile.size.x > 2. * inset and tile.size.y > text_size:
         var baseline := tile.get_center().y + (font.get_ascent(text_size) - font.get_descent(text_size)) * .5

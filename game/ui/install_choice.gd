@@ -20,6 +20,7 @@ var _mode := Mode.ALONGSIDE
 var _options: Array[Dictionary] = []
 var _plugin_records: Dictionary = {}
 var _plugin_choices: Dictionary = {}
+var _plugin_count: Label
 
 var _step := Step.CHOOSE
 var _center: CenterContainer
@@ -252,7 +253,6 @@ func _portable_choice(path: String, value: String) -> bool:
 
 
 func _show_plugins(parent: Control) -> Button:
-    _header(parent, L10n.text("Choose plugins"), L10n.text("You can change these later in Settings → Integrations → Plugins."))
     if _plugin_records.is_empty():
         var host := load(PLUGIN_HOST_PATH) as GDScript
         _plugin_records = host.bundled_definitions()
@@ -264,14 +264,28 @@ func _show_plugins(parent: Control) -> Button:
         for id: String in _plugin_records:
             var value: Variant = saved.get(id)
             _plugin_choices[id] = value if value is bool else _plugin_records[id].default_enabled
+    var header := U.col(parent, U.XS)
+    var heading := U.row(header, U.MD)
+    U.wrap(U.txt(heading, L10n.text("Choose plugins"), U.DISPLAY, U.HEADING_INK))
+    _plugin_count = U.txt(heading, "", U.BODY, U.INK, U.HEAVY)
+    _plugin_count.name = "SetupPluginCount"
+    _update_plugin_count()
+    U.wrap(U.txt(header, L10n.text("Plugins are optional. Change them in Settings → Integrations → Plugins."), U.BODY, U.SOFT))
     var surface := U.sheet(parent, U.WHITE, U.R_CARD, 0, 0)
     var scroll := U.scroll(surface)
+    # The inner scroller reveals a complete row. The outer one only needs
+    # to keep the list or the final action in view on short windows.
+    var outer := _center.get_parent() as ScrollContainer
+    outer.follow_focus = false
+    scroll.follow_focus = false
+    scroll.name = "SetupPluginList"
     scroll.accessibility_name = L10n.text("Available plugins")
     U.min_height(scroll, U.EDIT_PAGE)
-    var list := U.col(U.stretch(U.pad(scroll, U.MD, U.MD)), U.MD)
+    var list := U.col(U.stretch(U.pad(scroll, U.MD, U.SM)), U.SM)
     var ids := _plugin_records.keys()
     ids.sort_custom(func(a: String, b: String) -> bool:
-        return _plugin_records[a].manifest.name.naturalnocasecmp_to(_plugin_records[b].manifest.name) < 0)
+        var left := L10n.text(_plugin_records[a].manifest.name)
+        return left.naturalnocasecmp_to(L10n.text(_plugin_records[b].manifest.name)) < 0)
     var focus: Button
     for id: String in ids:
         var record: Dictionary = _plugin_records[id]
@@ -287,17 +301,35 @@ func _show_plugins(parent: Control) -> Button:
         var toggle := U.toggle(row, L10n.text("Enable %s") % title, _plugin_choices[id], Callable())
         toggle.name = "SetupPlugin_" + id.validate_node_name()
         toggle.accessibility_description = description
+        toggle.focus_entered.connect(scroll.ensure_control_visible.bind(row))
+        toggle.focus_entered.connect(outer.ensure_control_visible.bind(scroll))
         toggle.pressed.connect(_toggle_plugin.bind(id, toggle))
         if not focus: focus = toggle
-    var footer := _flow(parent, FlowContainer.ALIGNMENT_END)
-    var next := _action(footer, L10n.text("Enter island"), _confirm_plugins, U.ACTIVE, "right")
+    var footer := U.row(parent, U.MD, BoxContainer.ALIGNMENT_END)
+    var hint := U.stretch(U.row(footer, U.SM))
+    hint.name = "SetupPluginScrollHint"
+    U.glyph(hint, "down", U.ICON_MD, U.SOFT)
+    U.wrap(U.txt(hint, L10n.text("Scroll for more"), U.SMALL, U.SOFT))
+    var bar := scroll.get_v_scroll_bar()
+    # Stop prompting when only the list's bottom inset remains out of view.
+    var update := func(): hint.visible = bar.value + bar.page < bar.max_value - U.px(U.SM)
+    bar.changed.connect(update)
+    bar.value_changed.connect(update.unbind(1))
+    update.call()
+    var next := U.primary(footer, L10n.text("Enter island"), _confirm_plugins, "right")
     next.name = "ApplyPluginChoices"
+    next.focus_entered.connect(outer.ensure_control_visible.bind(next))
     return focus if focus else next
 
 
 func _toggle_plugin(id: String, toggle: Button) -> void:
     _plugin_choices[id] = not _plugin_choices[id]
     U.set_toggle(toggle, _plugin_choices[id])
+    _update_plugin_count()
+
+
+func _update_plugin_count() -> void:
+    _plugin_count.text = L10n.text("%d of %d enabled") % [_plugin_choices.values().count(true), _plugin_choices.size()]
 
 
 func _confirm_plugins() -> void:

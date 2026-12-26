@@ -192,7 +192,7 @@ const RULES := {
     BOOK_WIDTH: [710, 560, 960, "control"],
     BOOK_HEIGHT: [748, 480, 960, "control"],
     BOOK_WIDE_WIDTH: [990, 720, 1280, "control"],
-    BOOK_NAV_WIDTH: [176, 128, 256, "control"],
+    BOOK_NAV_WIDTH: [240, 128, 256, "control"],
 }
 
 static var _theme_metrics: Dictionary = {}

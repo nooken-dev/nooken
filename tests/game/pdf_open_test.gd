@@ -71,7 +71,12 @@ func exercise():
     pockets.item_buttons[id].pressed.emit()
     await expect_open(path, "Pressing a PDF tile hands its managed copy to the default app")
     check(game.mode=="bag","The PDF opens without replacing the Pockets screen")
-    game.open("item", {"id":id})
+    await process_frame
+    pockets.item_buttons[id].grab_focus()
+    await keyboard(KEY_F10,false,true)
+    check(game.mode=="item" and game.args.get("id")==id and opened.is_empty(),
+        "Keyboard context opens PDF details without starting a second app")
+    if game.mode!="item":await done();return
     var details = game.ui.overlay
     check(not details.find_child("ReadReport",true,false) and not details.find_child("ReportNotes",true,false),
         "File details keep only the default-app opening action")
@@ -82,6 +87,10 @@ func exercise():
     game.open("storage",{"id":"pocket_usb"})
     pockets.item_buttons[id].pressed.emit()
     await expect_open(path, "Pressing a PDF in storage opens the same file")
+    var inspect:=game.ui.overlay.find_child("ItemDetails_"+id,true,false) as Button
+    if inspect:inspect.pressed.emit()
+    check(inspect!=null and game.mode=="item" and game.args.get("id")==id and opened.is_empty() and db.parent(id)=="pocket_usb",
+        "A separate Details action inspects the stored PDF without moving or launching it")
     check(db.journal.reports.get(item.asset)=="Older reading note", "Preserve reading notes already stored in the island")
     check(FileAccess.get_file_as_string(path).begins_with("%PDF-"), "Opening leaves the managed document intact")
     await done()

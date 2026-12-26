@@ -35,6 +35,7 @@ var _windows: Windows
 var _agents: Agents
 var _mouse_route := false
 var _picker: InstallChoice
+var _resume_focus: Control
 # Targets describe the lesson. Camera sensitivity and the player's bindings still
 # determine how much physical travel or time it takes to reach them.
 const MOUSE_TURN := PI / 4.
@@ -244,10 +245,10 @@ func _action() -> void:
         _app.open(_command())
 
 
-func _succeed(words: String, button := "Continue") -> void:
+func _succeed(words: String, button := "") -> void:
     _achieved = true
     _card.progress(1.,L10n.text("Done"),words)
-    _card.action_label(button)
+    _card.action_label(button if button else L10n.text("Continue"))
     _card.skip_step.hide()
     _card._key.hide()
     _target = null
@@ -257,7 +258,7 @@ func _succeed(words: String, button := "Continue") -> void:
 
 
 func _choose_plugins() -> void:
-    if is_instance_valid(_picker): return
+    if is_instance_valid(_picker) or _app.mode == "confirm_quit": return
     _picker = InstallChoice.new()
     _picker.appearance = U.theme_mode(_app.db.settings)
     _picker.confirm_plugins = _apply_plugins
@@ -299,8 +300,21 @@ func _clear_sample() -> void:
     _sample_point = Vector2.INF
 
 
-func _screen_changed(_previous: String, page: String) -> void:
+func _screen_changed(previous: String, page: String) -> void:
     if not active(): return
+    # The plugin chooser has its own canvas above the game menus. Pause it
+    # along with the lesson so a window-close confirmation owns the input.
+    if page == "confirm_quit":
+        var focus := get_viewport().gui_get_focus_owner()
+        _resume_focus = focus if focus and is_ancestor_of(focus) else null
+        if is_instance_valid(_picker): _picker.hide()
+        return
+    if previous == "confirm_quit":
+        if is_instance_valid(_picker): _picker.show()
+        elif step == Step.PLUGINS: _choose_plugins.call_deferred()
+        else: visible = not _resting()
+        if is_instance_valid(_resume_focus): _resume_focus.grab_focus.call_deferred()
+        return
     if page.is_empty() and _opened:
         _opened = false
         if step in [Step.BUILD,Step.PARCEL]:
@@ -308,7 +322,7 @@ func _screen_changed(_previous: String, page: String) -> void:
             if _placed:
                 if step == Step.PARCEL:
                     _show_sample()
-                    _succeed(L10n.text("The chair fits here. Click Put away to clear the practice chair."),"Put away")
+                    _succeed(L10n.text("The chair fits here. Click Put away to clear the practice chair."),L10n.text("Put away"))
                 else:
                     _succeed(L10n.text("You placed a plant. Open Builder any time to add trees, furniture and more."))
             elif _sample:
@@ -346,7 +360,7 @@ func _explain() -> void:
         art = item[3]
         key = _windows.hint()
     elif panel:
-        button = "Continue"
+        button = L10n.text("Continue")
         key = "Esc"
         match _app.mode:
             "bag":
@@ -356,7 +370,7 @@ func _explain() -> void:
                 var outdoors: bool = _app.db.outdoors(_app.db.area)
                 title = L10n.text("Place the chair") if step == Step.PARCEL else (L10n.text("Plant some flowers") if outdoors else L10n.text("Place a plant"))
                 instruction = L10n.text("Move the preview over open ground. When the base turns mint, left-click to place it.")
-                button = "Try again"
+                button = L10n.text("Try again")
                 art = "practice_chair" if step == Step.PARCEL else ("flowers" if outdoors else "floor_plant")
             "app_library", "quick_find":
                 title = L10n.text("Your real apps")
@@ -367,16 +381,16 @@ func _explain() -> void:
             _:
                 title = L10n.text("Back to the tour")
                 instruction = L10n.text("Return to the island to pick up where you left off.")
-                button = "Return to island"
+                button = L10n.text("Return to island")
                 key = ""
     else:
         match step:
             Step.WALK:
                 title = L10n.text("Welcome to Landside")
                 instruction = L10n.text("Use WASD or the arrow keys to walk into the golden ring.")
-                if _mouse_route: instruction += " You can also click the pin."
+                if _mouse_route: instruction += L10n.text(" You can also click the pin.")
                 art = "walk" if _mouse_route else ""
-                button = "Walk to pin"
+                button = L10n.text("Walk to pin")
             Step.ORBIT:
                 title = L10n.text("Turn with the mouse")
                 instruction = L10n.text("Hold the right mouse button and drag sideways through 45°. Then release.")
@@ -399,7 +413,7 @@ func _explain() -> void:
                     title = L10n.text("Unpack the chair")
                     instruction = L10n.text("Furniture lands in a box. Click the box on the island to open Builder and try placing the chair.")
                     art = "practice_chair"
-                    button = "Unpack chair"
+                    button = L10n.text("Unpack chair")
                 else:
                     title = L10n.text("Drop a piece of furniture")
                     instruction = L10n.text("Drag the chair onto open ground and release. It lands in a box. This practice chair is temporary.")
@@ -408,28 +422,28 @@ func _explain() -> void:
                 title = L10n.text("Look in your pockets")
                 instruction = L10n.text("Open the highlighted bag to see what you brought to the island.")
                 key = _app.ui.key_hint("bag","I")
-                button = "Open Pockets"
+                button = L10n.text("Open Pockets")
             Step.BUILD:
                 title = L10n.text("Try Builder")
                 instruction = L10n.text("Open Builder and place a plant on a patch of open ground.")
                 key = _app.ui.key_hint("build","B")
-                button = "Open Builder"
+                button = L10n.text("Open Builder")
             Step.APPS:
                 title = L10n.text("Use your computer here")
                 instruction = L10n.text("Open All apps to see what’s installed on your computer. After the tour, click a desk to work there, too.")
-                button = "All apps"
+                button = L10n.text("All apps")
                 art = "all_apps"
                 if _app.feeds.nested:
                     key = "Ctrl + Alt + A" if _app.monitors.workspace.keys.alternate() else _app.ui.key_hint("app_library","Super + Alt + Space")
                 else:
                     instruction = L10n.text("Open Launcher to find apps and files without leaving your island.")
-                    button = "Open Launcher"
+                    button = L10n.text("Open Launcher")
                     art = "launcher"
             Step.SETTINGS:
                 title = L10n.text("Open Settings")
                 instruction = L10n.text("Press Esc on the island or click the gear to find your controls and preferences.")
                 key = "Esc"
-                button = "Open Settings"
+                button = L10n.text("Open Settings")
             Step.AGENT_SETUP:
                 title = L10n.text("Connect an agent")
                 instruction = L10n.text("An agent can help you explore, build, change settings and work with apps. Pick the one you want to use.")
@@ -442,7 +456,7 @@ func _explain() -> void:
                 title = L10n.text("Try virtual screens")
                 instruction = L10n.text("Use the headset shortcut to see app windows around you, or choose Continue.")
                 if _visor: instruction = L10n.text("Use the headset shortcut to take it off, or choose Continue.")
-                button = "Continue"
+                button = L10n.text("Continue")
                 key = _app.ui.key_hint("visor","V")
     var side: bool = panel and _app.mode != "build"
     var picture: Texture2D
@@ -454,13 +468,13 @@ func _explain() -> void:
     if not panel and step in [Step.ORBIT,Step.KEYS,Step.ZOOM]: _camera_progress()
     if step == Step.FILE and _sample:
         _card.sample.hide()
-        _succeed(L10n.text("Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place."),"Put away")
+        _succeed(L10n.text("Your file landed. Drag a file from an app and release at “Copy here” to leave the original in place."),L10n.text("Put away"))
 
 
 # The launcher layer is above the desktop. Let the card receive its own
 # clicks and keyboard traversal before a hosted window grabs the event.
 func gui_input_only(event: InputEvent) -> bool:
-    if step == Step.PLUGINS: return true
+    if step == Step.PLUGINS: return _app.mode != "confirm_quit"
     if event is InputEventMouse and visible and _app.monitors.is_focused():
         return _card.get_global_rect().has_point(event.position) and not _app.monitors._held
     if not event is InputEventKey or event.keycode != KEY_TAB or _resting(): return false
@@ -555,8 +569,8 @@ func blocks_shortcut(event: InputEvent) -> bool:
 
 
 func _resting() -> bool:
-    return ((_app.monitors.is_focused() and step not in WINDOWS) or _app.work_focus.active or _app.busy
-        or _app.stage.flight.active or _app.carry.dragging or _app._choosing_file()
+    return (_app.mode == "confirm_quit" or (_app.monitors.is_focused() and step not in WINDOWS)
+        or _app.work_focus.active or _app.busy or _app.stage.flight.active or _app.carry.dragging or _app._choosing_file()
         or (_app.feeds.nested and _app.monitors.workspace.palette.visible))
 
 
@@ -711,15 +725,15 @@ func _right_key() -> String:
 
 func _key_prompt() -> String:
     var key := _right_key() if _second else _left_key()
-    var direction := "right" if _second else "left"
+    var direction := L10n.text("right") if _second else L10n.text("left")
     return L10n.text("Hold %s to turn %s through 30°. Release when the bar fills.") % [key,direction]
 
 
 func _zoom_prompt() -> String:
-    var zoom := "Zoom in" if _zoom_direction < 0 else "Zoom out"
-    var key := "+ or =" if _zoom_direction < 0 else "−"
-    var direction := "up" if _zoom_direction < 0 else "down"
-    var control := "press %s or scroll %s with two fingers" % [key, direction]
+    var zoom := L10n.text("Zoom in") if _zoom_direction < 0 else L10n.text("Zoom out")
+    var key := L10n.text("+ or =") if _zoom_direction < 0 else "−"
+    var direction := L10n.text("up") if _zoom_direction < 0 else L10n.text("down")
+    var control := L10n.text("press %s or scroll %s with two fingers") % [key, direction]
     if _second: return L10n.text("%s to return to your starting view. Press %s or scroll %s.") % [zoom, key, direction]
     return L10n.text("%s twice. Each time, %s.") % [zoom, control]
 

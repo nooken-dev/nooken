@@ -519,7 +519,7 @@ frame = "#173f44"
 [ui.palette.shared.pockets]
 # Button fill or label for pockets item.
 item_button_2 = "#993f32"
-# Surface fill for pockets swatches.
+# Fine outline around item colors in Customize and Builder. Repaints on save.
 swatches_panel = "#59616330"
 
 [ui.palette.shared.project_drawer]

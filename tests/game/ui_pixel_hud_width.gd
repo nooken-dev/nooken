@@ -14,7 +14,8 @@ var _start_usec := 0
 
 func arm(game: Node, phase: Variant) -> String:
     reset()
-    if game.mode: return "Start the Edit HUD width sample from the island HUD."
+    if game.mode and game.mode != "settings":
+        return "Start the Edit HUD width sample from the island HUD or Settings."
     if not (phase is String and phase == "settled"):
         if not (phase is int or phase is float) or not is_finite(phase) or phase < 0 or phase != int(phase):
             return "Edit HUD width phase requires nonnegative whole milliseconds or settled."
@@ -38,7 +39,7 @@ func reset() -> void:
 
 
 func _watch_book(node: Node) -> void:
-    if not node is Book or _game.mode != "hud_shortcuts" or _game.args.get("shortcut","").is_empty(): return
+    if not node is Book or _game.mode != "hud_shortcuts": return
     _tree.node_added.disconnect(_watch_book)
     _book = node
     _book.width_expansion_started.connect(_sample, CONNECT_ONE_SHOT)

@@ -15,9 +15,12 @@ RIG = bpy.data.objects["Kitt"]
 SKIN = bpy.data.objects["Courier"]
 SOCKETS = bpy.data.objects["Root"].users_collection[0]
 PAWS = ("GripL", "GripR", "FanL", "FanR")
-BODY = PAWS + ("FoldL", "StrideL", "FoldR", "StrideR", "Seat", "Bound")
+SPRINT = ("Bound", "Catch", "Gather", "Drive", "Reach")
+TRAVEL = ("Spring", "Release", "Blown", "Drawn", "Taut", "Burst", "Land", "Slipstream", "Tuck")
+BODY = (PAWS + ("FoldL", "StrideL", "FoldR", "StrideR", "Seat") + SPRINT
+        + ("BendL", "RaiseL", "ExtendL", "BendR", "RaiseR", "ExtendR") + TRAVEL)
 FACE = ("BlinkL", "BlinkR", "LiftL", "LiftR", "AimXPos", "AimXNeg",
-        "AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry", "BlinkArc", "Cheer")
+        "AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry", "BlinkArc", "Cheer", "Sniff")
 
 
 def positions(mesh):
@@ -216,7 +219,23 @@ def contact(node, points):
     proxy.name = name
 
 
-def fit():
+def volume_joints():
+    """These two-target constraints use Blender's rigid dual quaternion blend."""
+    links = {}
+    for bone in RIG.pose.bones:
+        for constraint in bone.constraints:
+            if constraint.type != "ARMATURE":
+                continue
+            assert constraint.use_deform_preserve_volume and not bone.parent
+            assert constraint.influence == 1 and len(constraint.targets) == 2
+            assert all(t.target == RIG and t.weight == .5 for t in constraint.targets)
+            links[bone.name] = tuple(t.subtarget for t in constraint.targets)
+    return links
+
+
+def fit(links):
+    from courier import upright
+
     SOCKETS.hide_viewport = False
     SOCKETS.hide_render = False
     bpy.context.view_layer.update()
@@ -226,28 +245,96 @@ def fit():
     joints = weights(mesh)
     materials = [finish(m) for m in mesh.materials]
     contacts = defaultdict(list)
+    neutral = {}
+    for bone in RIG.data.bones:
+        if bone.name.startswith(("Arm", "Forearm", "Hand")):
+            neutral[bone.name] = (upright(RIG, bone.name), bone.head_local,
+                                  SOCKETS.objects[bone.name].matrix_world.translation)
     for v, row in zip(mesh.vertices, joints):
-        joint = row[0][0]
-        if joint.startswith("Ear"):
+        # Interaction hulls use the underlying articulating joints. A volume
+        # constraint shares its influence equally between its two drivers.
+        support = defaultdict(float)
+        for name, weight in row:
+            targets = links.get(name, (name,))
+            for target in targets:
+                support[target] += weight / len(targets)
+        joint = max(support, key=support.get)
+        if joint.startswith(("Ear", "Mane", "Cheek", "Whisker")):
             joint = "Head"
         if joint in ("Chest", "Neck", "Ruff", "Bib", "Belly", "Fringe"):
             joint = "Body"
         if joint == "Body" and v.co.z < RIG.data.bones["Body"].head_local.z:
             contacts[joint].append(seated[v.index])
+        elif joint in neutral:
+            align, pivot, marker = neutral[joint]
+            contacts[joint].append(marker + align @ (v.co - pivot))
         elif not joint.startswith("Tail"):
             contacts[joint].append(v.co.copy())
     for name, points in contacts.items():
         contact(SOCKETS.objects[name], points)
     assert all(o.type == "MESH" or o.name in ("Root", "VisorFit") for o in SOCKETS.objects)
-    head = {i for i, row in enumerate(joints) if row[0][0] in ("Head", "EarL", "EarR")}
+    head = {i for i, row in enumerate(joints) if row[0][0].startswith(("Head", "Ear", "Mane", "Cheek", "Whisker"))}
+    # Skinning alone doesn't say which shapes affect a polygon. In particular
+    # the jaw opens past the last loop weighted primarily to the skull.
+    basis = positions(mesh)
+
+    def moving(names):
+        return set(np.flatnonzero(np.logical_or.reduce([
+            np.any(shapes[name] != basis, axis=1) for name in names
+        ])))
+
+    # The neck unfolds into the run while the jaw can still open. Keep both
+    # copies of the boundary on the same cage, with identical displacements.
+    expression = moving(FACE)
+    posture = moving([name for name in BODY if name not in SPRINT + TRAVEL])
     face, body = [], []
     for poly in mesh.polygons:
-        region = face if all(i in head for i in poly.vertices) else body
-        region.append(poly)
+        corners = set(poly.vertices)
+        if corners & expression or (corners <= head and not corners & posture):
+            assert not corners & posture, f"Shared morphs at polygon {poly.index}"
+            face.append(poly)
+        else:
+            body.append(poly)
     SKIN.name = "Edit cage"
     suit = skin("Courier", mesh, body, joints, shapes, BODY, materials)
-    portrait = skin("Face", mesh, face, joints, shapes, FACE, materials)
+    portrait = skin("Face", mesh, face, joints, shapes, FACE + SPRINT + TRAVEL, materials)
     return suit, portrait
+
+
+def travel_keys(links, *objects):
+    """Transfer the active action's pose drivers to glTF weight channels."""
+    # Dual-quaternion constraints can carry shear when the gust stretches
+    # the torso. Choose the closest scale and rotation explicitly. Otherwise
+    # converting the axes to glTF before decomposition changes the bend.
+    helpers = [RIG.pose.bones[name] for name in links]
+    samples = defaultdict(list)
+    poses = []
+    frames = range(SCENE.frame_start, SCENE.frame_end + 1)
+    for frame in frames:
+        SCENE.frame_set(frame)
+        poses.append([bone.matrix.decompose() for bone in helpers])
+        for key in BODY + FACE:
+            samples[key].append(float(RIG[key]))
+    from mathutils import Matrix
+    for bone in helpers:
+        for constraint in list(bone.constraints):
+            if constraint.type == "ARMATURE":
+                bone.constraints.remove(constraint)
+    for frame, pose in zip(frames, poses):
+        for bone, (position, rotation, scale) in zip(helpers, pose):
+            local = bone.bone.matrix_local.inverted() @ Matrix.LocRotScale(position, rotation, scale)
+            bone.matrix_basis = local
+            for channel in ("location", "rotation_quaternion", "scale"):
+                bone.keyframe_insert(channel, frame=frame, group=bone.name)
+    for obj in objects:
+        for shape in obj.data.shape_keys.key_blocks[1:]:
+            values = samples[shape.name]
+            if not any(values):
+                continue
+            for frame, value in zip(frames, values):
+                shape.value = value
+                shape.keyframe_insert("value", frame=frame)
+    SCENE.frame_set(SCENE.frame_start)
 
 
 def export(name, objects, animated):
@@ -285,7 +372,9 @@ if __name__ == "__main__":
     if "--" in sys.argv and "export" in sys.argv[sys.argv.index("--") + 1:]:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import courier
-        suit, portrait = fit()
-        courier.export_actions(OUTPUT, RIG, suit)
+        links = volume_joints()
+        suit, portrait = fit(links)
+        courier.export_actions(OUTPUT, RIG, suit, portrait, links)
+        travel_keys(links, suit, portrait)
         export("kitt_portal", [RIG, suit, portrait], True)
         export("player", list(SOCKETS.objects), False)

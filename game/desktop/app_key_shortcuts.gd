@@ -193,7 +193,7 @@ func record(event: InputEventKey) -> bool:
 
 func _set_recording(active: bool) -> void:
     _recording = active
-    _record.text = L10n.text("Listening…") if active else L10n.text("Record")
+    _record.text = L10n.text("Listening…") if active else L10n.text("Record",&"shortcut")
     if not active: _field.grab_focus()
 
 func _conflict_names(kind: String, code: int) -> PackedStringArray:
@@ -230,7 +230,7 @@ func present(params: Dictionary) -> void:
     field.accessibility_name = L10n.text("App keyboard shortcut")
     _field = field
     _recording = false
-    _record = U.button(entry,L10n.text("Record"),func(): _set_recording(not _recording),U.FOG,U.INK,"keyboard",U.ACTION)
+    _record = U.secondary(entry,L10n.text("Record",&"shortcut"),func(): _set_recording(not _recording),"keyboard")
     _record.name = "RecordAppShortcut"
     var status := U.wrap(U.txt(body,"",U.SMALL,U.SOFT))
     status.name = "AppShortcutStatus"

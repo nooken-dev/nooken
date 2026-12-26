@@ -1,41 +1,38 @@
 extends RefCounted
-## The connected tail follows a moving centre line. Root motion travels
-## down the chain with a delay, while the coat responds to local movement.
-
-# Direction at each link, measured from the extended Run and coiled Sit poses.
-const TRAIL := [16., 22., 25., 23., 22., 23., 27., 31., 35., 35., 28., 13., -8., -34., -66., -101.]
-const CURL := [
-	Vector3(.98, .1, -.1), Vector3(1., 0., 0.), Vector3(.99, -.01, .05),
-	Vector3(.88, -.45, .15), Vector3(.67, -.72, .14), Vector3(.82, -.55, .16),
-	Vector3(1., 0, .05), Vector3(.87, .44, -.1), Vector3(.61, .77, -.15),
-	Vector3(.31, .94, -.05), Vector3(-.04, .99, .02), Vector3(-.45, .86, .07),
-	Vector3(-.84, .54, .03), Vector3(-.98, .07, -.05), Vector3(-.87, -.41, -.09),
-	Vector3(-.45, -.89, -.14)]
+## Secondary motion follows the large gestures of the skeleton.
+const Tail = preload("res://world/people/bearcat_tail.gd")
 
 var _rig: Skeleton3D
-var _tail := PackedInt32Array()
+var _tail: Tail
+var _volume := PackedInt32Array()
+var _bind: Array[Transform3D] = []
 var _ears := PackedInt32Array()
 var _hinges: Array[Transform3D] = []
-var _bind: Array[Transform3D] = []
-var _steps := PackedVector3Array()
-var _root: Vector3
-var _trail: Array[Quaternion]
-var _curl: Array[Quaternion]
 var _coat := {}
 var _rest := {}
-var _motion := PackedVector3Array()
 var _turn := .0
 var _heading := .0
 var _origin := Vector3.ZERO
 var _initialized := false
 var _dt := .0
+var _tips := [Vector2.ZERO, Vector2.ZERO]
+var _mane := Vector3.ZERO
 var _ruff := Vector3.ZERO
+var _bib := Vector3.ZERO
 var _belly := Vector3.ZERO
+var _fringe := Vector3.ZERO
 
 
-func _init(rig: Skeleton3D) -> void:
+func _init(rig: Skeleton3D, links: PackedStringArray, ridge: Dictionary) -> void:
 	_rig = rig
-	for key in [&"Body", &"Head", &"Chest", &"Neck", &"Ruff", &"Bib", &"Belly", &"Fringe"]:
+	_tail = Tail.new(rig, ridge)
+	for key in links:
+		var index := rig.find_bone(key)
+		var bind := rig.get_bone_global_rest(index)
+		_bind.append(bind if _volume.size() % 3 == 0 else bind.affine_inverse())
+		_volume.append(index)
+	for key in [&"Body", &"Head", &"Chest", &"Neck", &"Ruff", &"Bib", &"Belly", &"Fringe", &"ManeL", &"ManeR",
+			&"CheekL", &"CheekR", &"WhiskerL", &"WhiskerR", &"WhiskerTipL", &"WhiskerTipR"]:
 		var index := rig.find_bone(key)
 		_coat[key] = index
 		_rest[key] = rig.get_bone_global_rest(index)
@@ -45,46 +42,6 @@ func _init(rig: Skeleton3D) -> void:
 		var hinge := rig.get_bone_global_rest(index)
 		hinge.origin -= _rest.Head.origin
 		_hinges.append(hinge)
-	var stream := []
-	for i in TRAIL.size():
-		var index := rig.find_bone("Tail%02d" % (i + 1))
-		_tail.append(index)
-		var joint := rig.get_bone_global_rest(index)
-		if i: _steps.append(joint.origin - _bind.back().origin)
-		_bind.append(joint)
-		stream.append(Vector3.FORWARD.rotated(Vector3.RIGHT, deg_to_rad(TRAIL[i])).rotated(Vector3.UP, -.17))
-	_root = _bind[0].origin - _rest.Body.origin
-	_steps.append(_bind[-1].basis.y * _steps[-1].length())
-	_motion.resize(_tail.size())
-	_trail = _bend(stream)
-	_curl = _bend(CURL)
-
-
-# Keep the inside of the sculpted hook on the inside of each new bend.
-# Anchor its roll at the crest and carry that orientation out to each end.
-func _crest(tangents, i: int) -> Basis:
-	var along: Vector3 = tangents[i].normalized()
-	var normal := along.cross(tangents[i + 1]).normalized()
-	return Basis(along, normal.cross(along), normal)
-
-
-func _bend(target: Array) -> Array[Quaternion]:
-	const CREST := 12
-	var rotations: Array[Quaternion] = []
-	rotations.resize(_steps.size())
-	rotations[CREST] = (_crest(target, CREST) * _crest(_steps, CREST).transposed()).get_rotation_quaternion()
-	for direction: int in [-1, 1]:
-		var i := CREST + direction
-		while i >= 0 and i < rotations.size():
-			var previous := rotations[i - direction]
-			var swing := Quaternion((previous * _steps[i]).normalized(), target[i].normalized())
-			rotations[i] = (swing * previous).normalized()
-			i += direction
-	# Ease out the twist where the tail meets the pelvis.
-	for i in 8:
-		var hinge := Quaternion(_steps[i].normalized(), target[i].normalized())
-		rotations[i] = hinge.slerp(rotations[i], smoothstep(0., 8., float(i)))
-	return rotations
 
 
 func advance(actor, dt: float) -> void:
@@ -95,9 +52,13 @@ func advance(actor, dt: float) -> void:
 	if not _initialized or origin.distance_to(_origin) > .74:
 		_initialized = true
 		_turn = .0
+		_mane = Vector3.ZERO
 		_ruff = Vector3.ZERO
+		_bib = Vector3.ZERO
 		_belly = Vector3.ZERO
-		_motion.fill(Vector3(.0, .0, .38))
+		_fringe = Vector3.ZERO
+		_tips.fill(Vector2.ZERO)
+		_tail.reset()
 	else:
 		_turn = clampf((_turn - yaw) * exp(-dt * 7.4), -.79, .79)
 	_origin = origin
@@ -113,42 +74,96 @@ func _joint(key: StringName, frame: Transform3D) -> void:
 	_rig.set_bone_pose(_coat[key], frame)
 
 
+# Match the two equally weighted targets of Blender's Armature constraint.
+# The halfway rotation preserves the cross section. The cross product keeps
+# the centre on the rotation arc when the two joints also translate.
+func _volumes() -> void:
+	for i in range(0, _volume.size(), 3):
+		var a := _rig.get_bone_pose(_volume[i + 1]) * _bind[i + 1]
+		var b := _rig.get_bone_pose(_volume[i + 2]) * _bind[i + 2]
+		var middle := a.interpolate_with(b, .5)
+		var turn := (middle.basis * a.basis.transposed()).get_rotation_quaternion()
+		var axis := Vector3(turn.x, turn.y, turn.z) / turn.w
+		middle.origin -= .5 * axis.cross(b.origin - a.origin)
+		_rig.set_bone_pose(_volume[i], middle * _bind[i])
+
+
 func _pelt(actor, body: Transform3D, head: Transform3D) -> void:
 	var run = actor._courier.gallop
+	if run.weight > .0:
+		# The torso and head have already crossed into the quadruped
+		# pose. Interpolate the roots of the fur from the upright rig once.
+		body = run.upright
+		head = run.look
 	var chest := _at(&"Chest", &"Body", body)
 	var belly := _at(&"Belly", &"Body", body)
 	var neck := _at(&"Neck", &"Chest", chest).interpolate_with(_at(&"Neck", &"Head", head), .57)
+	var collar := _at(&"Ruff", &"Chest", chest).interpolate_with(_at(&"Ruff", &"Neck", neck), .37)
+	var bib := _at(&"Bib", &"Ruff", collar)
+	var fringe := _at(&"Fringe", &"Belly", belly)
 	if run.weight > .0:
-		chest = chest.interpolate_with(run.chest, run.weight)
-		neck = neck.interpolate_with(run.neck, run.weight)
-		belly = belly.interpolate_with(run.belly, run.weight)
+		chest = run.around_hip(chest, run.chest)
+		neck = run.around_hip(neck, run.neck)
+		collar = run.around_hip(collar, run.ruff)
+		bib = run.around_hip(bib, run.bib)
+		belly = run.around_hip(belly, run.belly)
+		fringe = run.around_hip(fringe, run.fringe)
 	_joint(&"Chest", chest)
 	_joint(&"Neck", neck)
 
-	# The neck carries the top of the collar. Delay the outer points of
-	# the bib and apron separately as the body rises past them.
-	var collar := _at(&"Ruff", &"Chest", chest).interpolate_with(_at(&"Ruff", &"Neck", neck), .37)
-	if _ruff == Vector3.ZERO: _ruff = collar.origin
-	if _belly == Vector3.ZERO: _belly = belly.origin
-	_ruff = _ruff.lerp(collar.origin, 1. - exp(-19. * _dt))
-	_belly = _belly.lerp(belly.origin, 1. - exp(-13. * _dt))
-	var lag := (_ruff - collar.origin).limit_length(.072)
-	var drag := (_belly - belly.origin).limit_length(.091)
-	var breath := sin(actor._age * 2.83)
-	var flutter := Vector3(-lag.y - 1.3 * lag.z - .037 * breath, .0, 1.9 * lag.x)
-	collar.basis *= Basis.from_euler(flutter)
-	_joint(&"Ruff", collar)
-	var bib := _at(&"Bib", &"Ruff", collar)
-	bib.basis *= Basis.from_euler(flutter * 1.24)
-	bib.origin += lag * .15
-	_joint(&"Bib", bib)
-	var shift := Vector3(-1.23 * drag.z - drag.y + .028 * breath, .0, 1.7 * drag.x + .08 * _turn)
-	belly.basis *= Basis.from_euler(shift)
-	_joint(&"Belly", belly)
-	var fringe := _at(&"Fringe", &"Belly", belly)
-	fringe.basis *= Basis.from_euler(shift * .94 + Vector3(.202 * run.weight, .0, .0))
-	fringe.origin += drag * .13
-	_joint(&"Fringe", fringe)
+	# Each lock has a sewn edge and a flexible end. The short collar
+	# follows the jaw first. The long apron takes longer to settle. Use
+	# the moving joint frame so gravity and drag still read on all fours.
+	_ruff = _follow(_ruff, collar.origin, 23.)
+	_bib = _follow(_bib, bib.origin, 16.)
+	_belly = _follow(_belly, belly.origin, 18.)
+	_fringe = _follow(_fringe, fringe.origin, 12.)
+	var breath: float = sin(actor._age * 2.83)
+	var inhale: float = .031 * breath + .046 * actor._courier._sniff
+	var lift := _flutter(collar, _ruff, -inhale)
+	bib = lift * collar.affine_inverse() * bib
+	_joint(&"Ruff", lift)
+	_joint(&"Bib", _flutter(bib, _bib, -.021 * breath))
+	var drag := _flutter(belly, _belly, .027 * breath)
+	fringe = drag * belly.affine_inverse() * fringe
+	_joint(&"Belly", drag)
+	_joint(&"Fringe", _flutter(fringe, _fringe, .018 * sin(actor._age * 2.83 - .82)))
+
+
+func _follow(last: Vector3, target: Vector3, rate: float) -> Vector3:
+	return target if last == Vector3.ZERO else target.lerp(last, exp(-rate * _dt))
+
+
+func _flutter(frame: Transform3D, follow: Vector3, roll: float) -> Transform3D:
+	var lag := frame.basis.transposed() * (follow - frame.origin).limit_length(.079)
+	frame.basis *= Basis.from_euler(Vector3(roll - .81 * lag.y - 1.13 * lag.z, .032 * _turn,
+		1.46 * lag.x + .073 * _turn))
+	frame.origin += frame.basis * lag * .095
+	return frame
+
+
+func _whiskers(actor, head: Transform3D, sweep: Vector3, i: int, side: float, run: float) -> void:
+	var root := &"WhiskerL" if i == 0 else &"WhiskerR"
+	var tip := &"WhiskerTipL" if i == 0 else &"WhiskerTipR"
+	var cheek := &"CheekL" if i == 0 else &"CheekR"
+	var sniff: float = actor._courier._sniff
+	var droop: float = actor._sleepy + actor._knockout
+	var lift: float = .142 * sniff - .16 * droop + .031 * sin(actor._age * 2.83 - .51 * i)
+	lift += 1.57 * sweep.y + .038 * actor._gait.bounce
+	var wind: float = .22 * run - .118 * sniff - .081 * actor._interest - sweep.z
+	var angle := Vector2(wind, lift)
+	var base := _at(root, &"Head", head)
+	base.basis *= Basis.from_euler(Vector3(.0, side * wind, side * lift))
+	_joint(root, base)
+	_tips[i] = angle.lerp(_tips[i], exp(-19. * _dt))
+	var arc: Vector2 = _tips[i] * 1.42 - angle
+	var end := _at(tip, root, base)
+	end.basis *= Basis.from_euler(Vector3(.0, side * arc.x, side * arc.y))
+	_joint(tip, end)
+	var lock := _at(cheek, &"Head", head)
+	var rise: float = .68 * sweep.y + .039 * actor._joy + .024 * sniff - .031 * droop
+	lock.basis *= Basis.from_euler(Vector3(.0, side * (.11 * run - sweep.z), rise * side))
+	_joint(cheek, lock)
 
 
 func pose(actor) -> void:
@@ -157,38 +172,31 @@ func pose(actor) -> void:
 	var body: Transform3D = actor._part.Body.transform
 	var head: Transform3D = body * actor._part.Head.transform
 	_pelt(actor, body, head)
+	_volumes()
 	var running: float = actor._courier.gallop.weight
+	var poll := head * Vector3(.0, .208, -.182)
+	if _mane == Vector3.ZERO: _mane = poll
+	_mane = _mane.lerp(poll, 1. - exp(-17. * _dt))
+	var sweep := (head.basis.transposed() * (_mane - poll)).limit_length(.06)
 	for i in 2:
 		var side := -1. if i == 0 else 1.
 		var flick := maxf(.0, sin(age * 1.19 + 1.7 * i))
 		var perk: float = .085 * actor._wave + .14 * actor._joy - .23 * actor._sleepy
+		perk += .13 * actor._thinking * -side - .11 * actor._knockout
+		perk += .169 * maxf(.0, side * actor._courier._ear)
 		perk += .034 * sin(age * 2.83 + i) + .12 * pow(flick, 24.) * sin(age * 17.9)
 		var flap: float = .054 * gait.bounce - .075 * gait.jog - .134 * running
 		var hinge := _hinges[i]
-		hinge.basis = Basis.from_euler(Vector3(flap, 0., side * perk)) * hinge.basis
+		var swivel: float = .26 * actor._glance.x - side * (.16 * running + .085 * actor._checking)
+		swivel += .21 * actor._courier._ear
+		hinge.basis = Basis.from_euler(Vector3(flap, swivel, side * perk)) * hinge.basis
 		_rig.set_bone_pose(_ears[i], head * hinge)
 
-	var seated: float = maxf(actor._sit, actor._knockout)
-	var joint := body * _root
-	# Propagate carriage, steering and vertical momentum in small substeps.
-	# This keeps the same delay on a low frame rate and a high-refresh display.
-	var guide := Vector3(lerpf(.158 * gait.move, 1., running), _turn, joint.y)
-	var steps := maxi(1, ceili(_dt * 120.))
-	var response := 1. - exp(-60. * _dt / steps)
-	for step in steps:
-		var follow := guide
-		for i in _motion.size():
-			_motion[i] = _motion[i].lerp(follow, response)
-			follow = _motion[i]
+		var key := &"ManeL" if i == 0 else &"ManeR"
+		var lock := _at(key, &"Head", head)
+		var fan := .054 * running + .026 * sin(age * 2.83 - .76 * i)
+		lock.basis *= Basis.from_euler(Vector3(fan + .207 * running - 1.3 * sweep.z, -.71 * sweep.x, 1.28 * sweep.x + side * (fan + .044 * running)))
+		_joint(key, lock)
+		_whiskers(actor, head, sweep, i, side, running)
 
-	for i in _tail.size():
-		var t := float(i) / (_tail.size() - 1)
-		var movement := _motion[i]
-		var yaw := (.43 + .56 * t) * movement.y + .082 * sin(age * 1.54 - t * 3.5)
-		var pitch := 1.45 * (movement.z - joint.y) + .031 * sin(age * 2.04 - t * 3.8)
-		var sway: float = .064 * sin(age * 1.7 - t * 3.2) + .032 * gait.sway * (1. - t)
-		var tilt := Basis.from_euler(Vector3(pitch, yaw, sway) * (1. - .81 * seated))
-		var heading := Quaternion.IDENTITY.slerp(_trail[i], movement.x).slerp(_curl[i], seated)
-		var rotation := tilt * Basis(heading)
-		_rig.set_bone_pose(_tail[i], Transform3D(rotation * _bind[i].basis, joint))
-		joint += rotation * _steps[i]
+	_tail.pose(actor, body, _turn, _dt)

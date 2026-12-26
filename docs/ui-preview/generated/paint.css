@@ -23,6 +23,7 @@
   --launcher-selection:#12a58d;
   --launcher-focus:#126456;
   --input-border:#293f42;
+  --text-selection:#18836e55;
   --launcher-hover:#2c45451d;
   --launcher-press:#2c45452d;
   --work-focus-start:#194147;
@@ -98,6 +99,9 @@
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
   --settings-quit-warning:#ffebd9;
+  --settings-navigation:#ffda68;
+  --settings-selection-mark:#273b3d;
+  --settings-navigation-hover:#2c45451d;
   --native-tint:#deefe0;
   --native-audio-input:#cdece9;
   --native-inactive-card:#f4f4e9;
@@ -126,11 +130,13 @@
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
+  --work-drawer-extension:#edf2e6;
   --work-drawer-deck:#e3ebdd;
   --work-board-wood:#ecac63;
   --work-board-trim:#94513a;
   --work-board-tint:#ffffff;
   --work-board-inspector:#f4edd9;
+  --work-board-ink:#2a4848;
   --work-chrome-ink:#f3f8eb;
   --work-editor-top:#173c3c;
   --work-video:#081012;
@@ -141,7 +147,7 @@
   --slider-handle:#ffda68;
   --slider-rim:#273b3d;
   --switch-idle:#fffdf1;
-  --switch-on-hover:#126456;
+  --switch-on-hover:#187566;
   --switch-off-hover:#eae0cc;
   --hover-tint:#ffffff;
   --pressed-tint:#000000;
@@ -224,8 +230,9 @@
   --book-width:710px;
   --book-height:748px;
   --book-wide-width:990px;
-  --menu-nav-width:176px;
+  --menu-nav-width:240px;
   --menu-corner:24px;
+  --menu-nav-icon:20px;
   --tool-height:40px;
   --tool-icon:20px;
   --dialog-gap:16px;
@@ -259,7 +266,7 @@
   --native-clock-type:44px;
   --settings-lane-height:320px;
   --settings-lane-width:212px;
-  --hud-catalog-tile:80px;
+  --hud-catalog-tile:96px;
   --hud-catalog-compact:208px;
   --icon-gap:8px;
   --card-corner:20px;
@@ -292,6 +299,7 @@
   --launcher-header-gap:10px;
   --launcher-result-art:28px;
   --launcher-copy-gap:2px;
+  --launcher-action-width:176px;
   --tooltip-corner:12px;
   --tooltip-inset:12px;
   --tooltip-pad:8px;
@@ -311,6 +319,8 @@
   --agent-menu-close:32px;
   --agent-menu-icon:32px;
   --launch-mark-size:144px;
+  --finish-art:192px;
+  --finish-label:120px;
   --launch-rail-width:192px;
   --launch-rail-height:4px;
   --launch-rail-corner:4px;
@@ -343,6 +353,7 @@
   --dock-task-width:176px;
   --collection-tile-height:120px;
   --badge-size:56px;
+  --addon-action-width:120px;
   --library-art:32px;
   --library-badge:40px;
   --library-heading:24px;
@@ -415,7 +426,7 @@
   --icon-size:24px;
   --compact-button-inset:10px;
   --compact-button-corner:12px;
-  --compact-button-size:14px;
+  --compact-button-size:16px;
   --reading-weight:700;
   --button-weight:900;
   --tooltip-weight:900;
@@ -445,7 +456,7 @@ body.dark{
   --edge:#0c1724;
   --sea:#a7d5f1;
   --tint:#2c455b;
-  --hover-fill:#2c455b;
+  --hover-fill:#35536c;
   --ring:#f8c582;
   --red:#ffb5a9;
   --rim:#0f1b28;
@@ -458,6 +469,7 @@ body.dark{
   --launcher-selection:#77dfc7;
   --launcher-focus:#a7d5f1;
   --input-border:#879cac;
+  --text-selection:#18836e55;
   --launcher-hover:#a7d5f126;
   --launcher-press:#a7d5f13b;
   --work-focus-start:#194147;
@@ -480,10 +492,10 @@ body.dark{
   --shortcut-shade:#102c35a6;
   --hud-shortcut-outline:#0f1b28;
   --hud-shortcut-hover-outline:#0f1b28;
-  --hud-shortcut-hover:#2c455b;
+  --hud-shortcut-hover:#35536c;
   --hud-keycap-outline:#0f1b28;
   --hud-pocket-outline:#879cac;
-  --hud-pocket-hover:#2c455b;
+  --hud-pocket-hover:#35536c;
   --hud-pocket-hover-outline:#879cac;
   --printer-camera-matte:#172538;
   --printer-widget-surface:#111523f2;
@@ -533,6 +545,9 @@ body.dark{
   --watch-disk-selected:#ffd26c21;
   --watch-disk-selected-hover:#ffd26c33;
   --settings-quit-warning:#353834;
+  --settings-navigation:#f7d485;
+  --settings-selection-mark:#1b3243;
+  --settings-navigation-hover:#a7d5f126;
   --native-tint:#2c455b;
   --native-audio-input:#274760;
   --native-inactive-card:#2d3837;
@@ -561,11 +576,13 @@ body.dark{
   --work-wood:#6f4934;
   --work-drawer-edge:#493129;
   --work-drawer-pull:#493229;
+  --work-drawer-extension:#384841;
   --work-drawer-deck:#293937;
   --work-board-wood:#ecac63;
   --work-board-trim:#94513a;
   --work-board-tint:#b2a392;
   --work-board-inspector:#2e3836;
+  --work-board-ink:#2a4848;
   --work-chrome-ink:#f3f8eb;
   --work-editor-top:#173c3c;
   --work-video:#081012;
@@ -576,8 +593,8 @@ body.dark{
   --slider-handle:#f7d485;
   --slider-rim:#1b3243;
   --switch-idle:#273d50;
-  --switch-on-hover:#a7d5f1;
-  --switch-off-hover:#2c455b;
+  --switch-on-hover:#bfebff;
+  --switch-off-hover:#35536c;
   --hover-tint:#a7d5f1;
   --pressed-tint:#000000;
   --agent-action:#274760;

@@ -42,8 +42,14 @@ func sample_displays(app: Node, count: int, background := "") -> void:
 
 
 func prepare_apps(app: Node) -> void:
-    if app.qa_path and app.feeds.nested and OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG") == "1":
-        app.feeds.desktop_command_override = AppCatalogSample.respond
+    if not app.qa_path or not app.feeds.nested: return
+    match OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG"):
+        "1":
+            app.feeds.desktop_command_override = AppCatalogSample.respond
+        "catalog":
+            app.feeds.desktop_command_override = func(action: String, slot: int, argument: String) -> Variant:
+                if action in ["catalog", "catalog_poll"]: return AppCatalogSample.respond(action, slot, argument)
+                return null  # Keep real client windows available to native-only cases.
 
 
 func setup(app: Node) -> void:

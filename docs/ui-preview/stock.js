@@ -149,8 +149,11 @@ function renderStockResults(query,page=0){
   $('#stock-range').textContent=stockRange(rows,page)
   $('#stock-prev').disabled=!page
   $('#stock-next').disabled=page===last
-  stockScroller().scrollTop=0
   stockSummary()
+  const scroller=stockScroller()
+  scroller.scrollTop=0
+  if((term||page)&&target.previousElementSibling?.classList.contains('window-example'))
+    scroller.scrollTop=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top
 }
 function stockSummary(){
   if(!$('#stock-count'))return

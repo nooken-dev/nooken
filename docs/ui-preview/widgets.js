@@ -67,7 +67,7 @@ const watchSamples={
 const watchActivity=[[2,18],[14,42],[6,28],[12,51]]
 let watchSampleIndex=0
 function watchReadout(){
-  return ['System monitor · H',...values.watchMetricIds.map(id=>{
+  return [['System monitor',desktopKeyHint('watch')].filter(Boolean).join(' · '),...values.watchMetricIds.map(id=>{
     const [value,,detail]=watchSamples[id]
     return watchMetrics[id].label+' · '+value+(detail?' · '+detail:'')
   })].join('\n')
@@ -167,14 +167,14 @@ function widgetColumn(){
     const tip={
       printer_camera:printer?printerReadout(printer):'',
       watch:watchReadout(),
-      environment:'Clock and weather\nOpen Environment settings\nRight-click to edit widgets',
+      environment:'Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets',
       tailscale:'Tailscale · '+(values.tailscale?'Linked':'Offline')
     }[id]||widgetLabels[id]
     const route=printer?`data-act="openWidgetPrinter:${esc(printer.id)}"`:`data-go="${id}"`
     const camera=printer?'View camera on '+printer.label:''
     return `<div class="widget-shell w-${id}" data-widget="${id}">
-      <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-label="${esc(tip.replaceAll('\n',', '))}"
-        aria-description="Drag or press Alt + Up or Down to reorder. Right-click to edit widgets." ${tooltipAttr(tip)} ${route}>${widgetMarkup[id](printer)}</button>
+      <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Shift+F10" aria-label="${esc(tip.replaceAll('\n',', '))}"
+        aria-description="Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets." ${tooltipAttr(tip)} ${route}>${widgetMarkup[id](printer)}</button>
       ${printer?`<button class="round printer-video" aria-label="${esc(camera)}" ${tooltipAttr(camera)}
         data-act="openPrinterCamera:${esc(printer.id)}">${glyph('video_camera')}</button>`:''}
     </div>`
