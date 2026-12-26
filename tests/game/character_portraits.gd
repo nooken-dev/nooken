@@ -130,7 +130,7 @@ func _portrait(stem: String) -> bool:
     viewport.add_child(actor)
     actor.setup(stem if bust else "player")
     if stem == "harbor-robot":
-        var model := Assets.model(FileAccess.get_file_as_bytes(robot), true)
+        var model := Assets.model(FileAccess.get_file_as_bytes(robot), Assets.ANIMATED)
         if model.has("error"):
             push_error(model.error)
             return false

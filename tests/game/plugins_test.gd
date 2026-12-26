@@ -15,6 +15,7 @@ const Clips := preload("res://world/people/character_clips.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
+const KEEPER := ID + ":keeper"
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
 const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042fc000b0b8201010041000b7c7b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d2c22736f756e64223a22737461725f6368696d65227d"
@@ -95,6 +96,7 @@ func _run() -> void:
     _check(_entry(ID).active, "The installed plugin enables from Settings")
     await _status()
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
+    _piano()
     await _localized_package()
     await _walking_events()
 
@@ -109,13 +111,15 @@ func _run() -> void:
     _press(_app.ui, _action("triangle"))
     _press(_app.ui, _action("visitor"))
     _press(_app.ui, _action("wrist"))
-    var placements := _app.stage.get_node_or_null("AddonPlacements") as Node3D
-    _check(placements and placements.get_child_count() == 2, "Model and character contributions appear on the island")
-    _check(_app.stage.player.get_accessory(&"example.qa:wrist") != null, "A wearable attaches to the player’s wrist")
     var placed_action := _app.ui.find_child(_action("triangle"), true, false) as Button
     var worn_action := _app.ui.find_child(_action("wrist"), true, false) as Button
     _check(placed_action and placed_action.text == "Remove" and worn_action and worn_action.text == "Take off",
         "The detail updates placement and wear controls in place")
+    await _playable_character()
+    await _plugin_place()
+    var placements := _app.stage.get_node_or_null("AddonPlacements") as Node3D
+    _check(placements and placements.get_child_count() == 2, "Model and character contributions appear on the island")
+    _check(_app.stage.player.get_accessory(&"example.qa:wrist") != null, "A wearable attaches to the player’s wrist")
     _app.stage.arrive("cottage", Vector2.ZERO, 0.)
     if placements:
         for node: Node3D in placements.get_children():
@@ -127,8 +131,18 @@ func _run() -> void:
     _check(_entry(ID).version == "1.1.0" and not _entry(ID).enabled and not plugins._status_labels.has(ID),
         "Replacing a package revokes its previous activation")
     _check(_app.stage.player.get_accessory(&"example.qa:wrist") == null, "Unloading removes the wearable")
+    _check(_app.stage.player.kind == "player" and _app.db.settings.get("character") == KEEPER,
+        "Unloading a playable character returns to Kitt and keeps the saved choice")
+    _check(plugins.idle_character(KEEPER) == null and plugins.character_spots().has(KEEPER),
+        "Disabling a plugin removes its idle characters and keeps where they stood")
+    _app.db.settings.erase("character")
     _check(not placements or not is_instance_valid(placements) or placements.get_child_count() == 0, "Unloading removes world contributions")
     _check(plugins.set_enabled(ID, true).is_empty(), "Approve the updated version")
+    await process_frame
+    await process_frame
+    var idle_keeper: Node3D = plugins.idle_character(KEEPER)
+    _check(idle_keeper != null and idle_keeper.visible, "Re-enabling a plugin brings its idle characters back")
+    var keeper_spot: Dictionary = plugins.character_spots().get(KEEPER, {}).duplicate()
     await _playable_characters(folder)
     _character_import_validation(folder)
     _app.db.settings.merge({"outfit": 2, "hair": 7, "hat": 3, "skin": 5}, true)
@@ -151,6 +165,12 @@ func _run() -> void:
     _check(kitt.style == 0 and kitt._part.HatPost.visible and not kitt._part.HatSprout.visible,
         "Legacy outfit preferences do not change Kitt’s standard look")
     _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
+    await process_frame
+    await process_frame
+    var kept: Dictionary = plugins.character_spots().get(KEEPER, {})
+    _check(kept.get("area") == keeper_spot.get("area") and is_equal_approx(float(kept.get("x", 99.)), float(keeper_spot.get("x", 0.)))
+        and is_equal_approx(float(kept.get("z", 99.)), float(keeper_spot.get("z", 0.))) and plugins.idle_character(KEEPER) != null,
+        "Idle characters keep their place across a restart " + str(kept))
     await _status()
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
@@ -178,7 +198,7 @@ func _cancel_removal() -> void:
         if not trigger: return
         var scroll := _app.ui.find_child("SettingsScroll", true, false) as ScrollContainer
         trigger.grab_focus()
-        await process_frame
+        for _frame in 3: await process_frame
         var offset := scroll.scroll_vertical
         _check(trigger.size.x <= ceilf(trigger.get_combined_minimum_size().x), "Removal fits its label and leaves room for the plugin")
         _press(_app.ui, "RemovePlugin")
@@ -401,6 +421,23 @@ func _character_import_validation(folder: String) -> void:
     _check(DirAccess.copy_absolute(archive, destination) == OK, "Restore a previously installed static ZIP fixture")
     _app.db.settings.get_or_add("plugins", {})[LEGACY_CHARACTER] = FileAccess.get_sha256(destination)
     _app.db.remember()
+
+
+func _piano() -> void:
+    var Piano := preload("res://plugins/bundled/atrium_piano.gd")
+    _check(Piano.is_piano("shared.atrium-lounge.piano") and not Piano.is_piano("piano") and not Piano.is_piano("shared.atrium-lounge.sofa"),
+        "Only shared-collection pianos are playable")
+    _check(Piano.note_for(KEY_A) == 0 and Piano.note_for(KEY_E) == 3 and Piano.note_for(KEY_K) == 12 and Piano.note_for(KEY_Z) == -1,
+        "Piano keys follow the Atrium's A–K layout")
+    _check(is_equal_approx(Piano.frequency(9), 440.) and is_equal_approx(Piano.frequency(0), 261.6255653), "The piano is tuned from middle C")
+    var notes: Array[AudioStreamWAV] = Piano.render_notes()
+    _check(notes.size() == 13 and notes[0].data.size() == Piano.RATE * 4, "The piano renders a full octave of notes")
+    var record: Dictionary = _app.plugins.list_plugins().filter(func(entry: Dictionary): return entry.id == Piano.ID).front()
+    _check(not record.get("enabled", true), "The playable piano starts off until Gideon Bay is opted in")
+    _check(not _app.plugins.walking_held(), "Walking is free when nobody plays the piano")
+    var bindings = preload("res://desktop/keybindings.gd").new()
+    _check(bindings.rows.has("character") and bindings.rows.character.code == KEY_Z and bindings.rows.character.scope == "island"
+        and bindings.conflicts("character", KEY_Z).is_empty(), "Z is bound to Switch character without clashing with another shortcut")
 
 
 func _walking_events() -> void:
@@ -970,6 +1007,425 @@ func _press(parent: Node, name: String) -> void:
     if button and button.is_visible_in_tree(): button.pressed.emit()
 
 
+func _playable_character() -> void:
+    _check(Assets._check_glb(_rig_glb(), Assets.RIG).is_empty(), "A rig with the crew's named parts is a valid playable character")
+    var missing := Assets._check_glb(_rig_glb(["HandL"]), Assets.RIG)
+    _check(missing.contains("HandL"), "A playable character without a hand part is rejected")
+    _check(not Assets._check_glb(_glb(.3), Assets.RIG).is_empty(), "A single static mesh is not playable")
+    var shins := {"CalfL": [0., -.25, .006], "CalfR": [0., -.25, .006]}
+    _check(Assets._check_glb(_rig_glb([], shins), Assets.RIG).is_empty(), "A playable character may bring longer legs")
+    var uneven := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.25, .006]}), Assets.RIG)
+    _check(uneven.contains("Calf"), "A playable character keeps both legs the same length")
+    # It ends with the cast checks, which wait for frames, so the rest must wait for it.
+    await _default_features()
+
+
+## Every playable character must support the game's default features. A broken
+## one is refused at install with the full list of what it lacks.
+func _default_features() -> void:
+    var entry := {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "scale": 1.42}
+    _check(Assets.conformance(_rig_glb(), entry).is_empty(), "A Kitt-sized keeper supports every default feature")
+    var tiny := Assets.conformance(_rig_glb(), {"id": "mite", "name": "Mite", "asset": "mite.glb", "scale": .4})
+    for feature: String in ["Kitt's height", "Sitting at desks"]:
+        _check(tiny.contains(feature), "An undersized character is refused for: " + feature)
+    _check(tiny.begins_with("Mite can’t be played"), "The refusal names the character in plain English")
+    _check(tiny.contains("Mite is 0.28× Kitt's height; playable characters must be 0.8–1.15×"), "The refusal says how far off the height is")
+    var giant := Assets.conformance(_rig_glb(), {"id": "giant", "name": "Giant", "asset": "giant.glb", "scale": 3})
+    for feature: String in ["Kitt's height", "VR headset"]:
+        _check(giant.contains(feature), "An oversized character is refused for: " + feature)
+    var wide := Assets.conformance(_rig_glb([], {"ArmL": [-.5, .273, 0.], "ArmR": [.5, .273, 0.]}), entry)
+    _check(wide.contains("shoulders"), "A character with odd proportions is refused")
+    var young := {"id": "kid", "name": "Kid", "asset": "kid.glb", "scale": 1.}
+    _check(Assets.conformance(_rig_glb(), young).contains("Kitt's height"), "A child-sized character needs the child flag")
+    young.child = true
+    _check(Assets.conformance(_rig_glb(), young).is_empty(), "A child within its band is allowed")
+    var manifest := Package._manifest({"id": "example.mite", "api": Package.API, "min_game_version": "1.6.0", "name": "Mite", "version": "1.0.0",
+        "characters": [{"id": "mite", "name": "Mite", "asset": "mite.glb", "playable": true, "scale": .4}]}, {}, false)
+    _check(not manifest.has("error") and Assets.validate(manifest, {"mite.glb": _rig_glb()}).contains("Kitt's height"),
+        "Installing a broken character package is refused")
+    var flagged := Package._manifest({"id": "example.kid", "api": Package.API, "min_game_version": "1.6.0", "name": "Kid", "version": "1.0.0",
+        "characters": [{"id": "kid", "name": "Kid", "asset": "kid.glb", "child": true}]}, {}, false)
+    _check(str(flagged.get("error", "")).contains("child"), "Only playable characters can be children")
+    var sunk := Assets._check_glb(_rig_glb([], {"CalfL": [0., -.3, .006], "CalfR": [0., -.3, .006]}), Assets.RIG)
+    _check(sunk.contains("above the ground"), "A playable character keeps its feet above the ground")
+    var hips := Assets._check_glb(_rig_glb([], {"ThighL": [-.098, .5, 0.]}), Assets.RIG)
+    _check(hips.contains("ThighL"), "A playable character keeps the crew's hip height")
+    var label := _app.ui.find_child(_action("keeper"), true, false) as Button
+    _check(label and label.text == "Play as", "A playable character offers Play as")
+    var people: Array[Dictionary] = _app.plugins.characters()
+    _check(people.size() >= 2 and people[0].key == "player" and people.any(func(person: Dictionary): return person.key == KEEPER),
+        "The character picker lists Kitt and the playable characters")
+    _app.open("player_characters")
+    _check(_app.ui.find_child("Character_" + KEEPER.validate_node_name(), true, false) != null, "Playable characters shows who can walk the island")
+    _check(_app.plugins.play_character(KEEPER).is_empty() and _app.stage.player.kind == KEEPER, "The picker switches characters")
+    var framing: float = _app.stage.framing()
+    _check(_app.stage.player.frame_height > 0. and framing >= .3 and framing <= 1.4 and not is_equal_approx(framing, 1.),
+        "The camera frames a plugin character by its own height, within safe limits")
+    var visor_was_off: bool = not _app.monitors.spatial_available()
+    var wear_choice: Variant = _app.db.settings.get("visor")
+    if visor_was_off: _app.plugins.set_enabled(VISOR, true)
+    _check(_app.monitors.request_spatial_view(true, false) and _app.monitors.wearing_visor()
+        and _app.stage.player.get_accessory(&"puffin.visor") != null, "A plugin character can wear the VR headset")
+    _check(_app.plugins.play_character("player").is_empty() and _app.monitors.wearing_visor(), "VR stays on when switching back to Kitt")
+    _check(is_equal_approx(_app.stage.framing(), 1.), "Kitt keeps the tuned camera")
+    _app.monitors.request_spatial_view(false, false)
+    if visor_was_off: _app.plugins.set_enabled(VISOR, false)
+    if wear_choice == null: _app.db.settings.erase("visor")
+    else: _app.db.settings.visor = wear_choice
+    _check(_app.plugins.play_character(KEEPER).is_empty(), "Play as the keeper again")
+    _check(people.filter(func(person: Dictionary): return person.key != person.base).size() == 1
+        and _app.ui.find_child("Character_" + (KEEPER + "-rain").validate_node_name(), true, false) == null,
+        "An outfit is not listed as a separate character")
+    _app.open("player_characters")
+    _check(_app.ui.find_child("Outfit_" + (KEEPER + "-rain").validate_node_name(), true, false) != null, "The picker offers the character's outfits")
+    _check(_app.plugins.play_character(KEEPER + "-rain").is_empty() and _app.stage.player.kind == KEEPER + "-rain", "The picker changes outfit")
+    _check(_app.plugins.play_character("player").is_empty() and _app.stage.player.kind == "player", "The picker switches back to Kitt")
+    var first: String = _app.plugins.next_character()
+    _check(first != "" and first != "Kitt" and _app.stage.player.kind != "player", "Z switches to the next character")
+    var seen := {}
+    for i in people.size():
+        seen[_app.stage.player.kind] = true
+        if _app.stage.player.kind == "player": break
+        _app.plugins.next_character()
+    _check(_app.stage.player.kind == "player" and not seen.keys().any(func(kind: String): return kind.ends_with("-rain")),
+        "Z cycles through every character, skips outfits and comes back to Kitt")
+    await _cast()
+    _app.db.settings.erase("character")
+    _app.close_all()
+    _open_details(ID)
+    _press(_app.ui, _action("keeper"))
+    var player = _app.stage.player
+    _check(player.kind == KEEPER and player.from_plugin() and not player.has_courier(), "Play as swaps the walking body")
+    _check(is_equal_approx(player._model.scale.y, .841 * 1.42), "The manifest scale sizes the character")
+    _check(is_equal_approx(player._gait._thigh, Vector3(0., -.177, .006).length()) and is_equal_approx(player._forearm_rest.y, -.163),
+        "The walk and arms use the character's own limb lengths")
+    _check(_app.db.settings.get("character") == KEEPER, "The chosen character is saved")
+    _check(player.get_accessory(&"example.qa:wrist") == null, "Add-on wearables come off with Kitt’s body")
+    player.pose(.1, "", .5)
+    _check(player._part.HandL.is_inside_tree() and player._part.Head.is_inside_tree(), "The plugin rig poses like the crew")
+    label = _app.ui.find_child(_action("keeper"), true, false) as Button
+    _check(label and label.text == "Stop playing", "The playing character offers Stop playing")
+    _press(_app.ui, _action("keeper"))
+    _check(_app.stage.player.kind == "player" and _app.stage.player.has_courier(), "Stop playing returns to Kitt")
+    _press(_app.ui, _action("keeper"))
+    _press(_app.ui, _action("wrist"))
+    _check(_app.stage.player.kind == KEEPER and _app.stage.player.get_accessory(&"example.qa:wrist") != null,
+        "A wearable attaches to a playable character")
+
+
+## Every character stays in the world; switching hands control from one body to another.
+func _cast() -> void:
+    var plugins = _app.plugins
+    _app.stage.arrive("bay", Vector2(2., 2.), 0., false)
+    var kitt_at: Vector2 = _app.db.player
+    _check(plugins.play_character(KEEPER).is_empty() and _app.stage.player.kind == KEEPER, "Switch to the keeper")
+    await process_frame
+    var kitt_body = plugins.idle_character("player")
+    var kitt_spot: Dictionary = plugins.character_spots().get("player", {})
+    _check(kitt_body != null and kitt_body.visible and kitt_spot.get("area") == "bay"
+        and Vector2(kitt_spot.get("x", 99.), kitt_spot.get("z", 99.)).distance_to(kitt_at) < .01
+        and Vector2(kitt_body.position.x, kitt_body.position.z).distance_to(kitt_at) < .01, "Switching leaves Kitt idle where Kitt stood "
+        + str([kitt_at, kitt_spot, kitt_body.position if kitt_body else null, kitt_body.visible if kitt_body else null, _app.db.area]))
+    _check(kitt_body != null and kitt_body.kind == "player" and kitt_body.has_courier(), "The idle Kitt is Kitt's own body")
+    _check(plugins.idle_character(KEEPER) == null and not plugins.character_spots().has(KEEPER), "The played character has no idle double")
+    _app.stage.arrive("bay", Vector2(-3., 4.), 1., false)
+    var keeper_at: Vector2 = _app.db.player
+    _check(plugins.next_character() == "Kitt" and _app.stage.player.kind == "player" and _app.db.player.distance_to(kitt_at) < .05,
+        "Z takes control of Kitt where Kitt stood")
+    var keeper_body: Node3D = plugins.idle_character(KEEPER)
+    _check(keeper_body != null and keeper_body.visible and Vector2(keeper_body.position.x, keeper_body.position.z).distance_to(keeper_at) < .01
+        and is_equal_approx(keeper_body.rotation.y, 1.), "The keeper stays idle where it was left, facing the same way")
+    _check(plugins.idle_character("player") == null, "Kitt's idle body goes when Kitt is played again")
+    _app.stage.arrive("bay", Vector2(6., 1.), 0., false)
+    _check(plugins.call_character(KEEPER).is_empty(), "Call the keeper over")
+    var called: Dictionary = plugins.character_spots().get(KEEPER, {})
+    _check(called.get("area") == "bay" and Vector2(called.x, called.z).distance_to(_app.db.player) < 3.
+        and Vector2(keeper_body.position.x, keeper_body.position.z).distance_to(Vector2(called.x, called.z)) < .01,
+        "Call here brings the keeper beside the player")
+    _check(not plugins.call_character("player").is_empty(), "You can't call the character you are playing")
+    _app.open("player_characters")
+    _check(_app.ui.find_child("Call_" + KEEPER.validate_node_name(), true, false) != null, "The page offers to call a character over")
+    _app.close_all()
+    _app.stage.arrive("cottage", Vector2.ZERO, 0.)
+    _check(not keeper_body.visible, "An idle character stays in its own area")
+    _app.stage.arrive("bay", Vector2(6., 1.), 0., false)
+    _check(keeper_body.visible, "Coming back shows the idle character again")
+
+
+func _plugin_place() -> void:
+    var key := ID + ":plaza"
+    var area := "@" + key.replace(".", "_").replace(":", "_").replace("-", "_")
+    _check(_app.locations.options().any(func(place: Dictionary): return place.id == key), "A plugin place appears in Travel")
+    _check(_app.db.title(area) == "Triangle plaza", "A plugin place keeps its name")
+    _check(_app.db.dimensions(area) == Vector2(6., 4.), "A plugin place is as wide and deep as its manifest says")
+    _check(_app.db.native.can_stand(area, Vector2(5.5, 3.5), .366), "The player can walk to the edge of a plugin place")
+    _check(not _app.db.native.can_stand(area, Vector2(7., 0.), .366), "A plugin place stops walking at its edge")
+    var placed: String = _app.db.change({"put": [{"id": "qa_place_desk", "kind": "desk", "area": area}]})
+    _check(placed.contains("not available") and not _app.db.objects.has("qa_place_desk"), "Nothing can be built in a plugin place")
+    var yard := "@" + (ID + ":yard").replace(".", "_").replace(":", "_").replace("-", "_")
+    var built: String = _app.db.change({"put": [_app.db.create("desk", "qa_yard_desk", Vector2(2., 0.), 0., 0, yard)]})
+    _check(built.is_empty() and _app.db.objects.has("qa_yard_desk"), "A buildable plugin place accepts Builder pieces " + built)
+    _app.db.change({"remove": ["qa_yard_desk"]})
+    await _place_layout(yard)
+    _app.stage.arrive(area, Vector2(0., 2.), PI)
+    _check(_app.db.area == area and _app.stage.room_shell.get_child_count() > 0, "Visiting a plugin place shows its scenery")
+    _app.stage.home()
+    var wide := Package._manifest({"id": "example.wide", "api": Package.API, "min_game_version": "1.6.0", "name": "Wide", "version": "1.0.0",
+        "places": [{"id": "plain", "name": "Plain", "asset": "plain.glb", "size": [600, 8]}]}, {}, false)
+    _check(str(wide.get("error", "")).contains("512 metres"), "A plugin place larger than 512 metres is rejected")
+    var town := Package._manifest({"id": "example.town", "api": Package.API, "min_game_version": "1.6.0", "name": "Town", "version": "1.0.0",
+        "places": [{"id": "town", "name": "Town", "asset": "town.glb", "size": [216, 412]}]}, {}, false)
+    _check(not town.has("error") and _app.db.native.add_place("@qa_town", Vector2(108., 206.), true).is_empty()
+        and _app.db.native.can_stand("@qa_town", Vector2(100., 200.), .366), "A town-sized place up to 512 metres can be walked to its edge")
+    _app.db.native.remove_place("@qa_town")
+    var sunny := Package._manifest({"id": "example.sunny", "api": Package.API, "min_game_version": "1.6.0", "name": "Sunny", "version": "1.0.0",
+        "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40],
+        "environment": {"daylight": true, "fog": [40, 100], "fog_color": "#bcd6e4", "ambient_color": "#ffe9cc", "sun_color": "#fff1d6", "night_color": "#6c7099", "sun": 2, "ambient": 1.2, "exposure": 1}}]}, {}, false)
+    var held: Dictionary = sunny.get("places", [{}])[0].get("environment", {})
+    _check(not sunny.has("error") and held.get("daylight") == true and held.get("fog") == [40., 100.], "A plugin place can hold daylight and set its fog")
+    _check(held.get("ambient_color") == "#ffe9cc" and held.get("sun_color") == "#fff1d6" and held.get("night_color") == "#6c7099", "A plugin place can bring its own sky, sun and night light colours")
+    for bad: Dictionary in [{"fog": [90, 20]}, {"sun": 9}, {"fog_color": "blue"}, {"ambient_color": "#fff"}, {"weather": "rain"}, {}]:
+        var refused := Package._manifest({"id": "example.cloudy", "api": Package.API, "min_game_version": "1.6.0", "name": "Cloudy", "version": "1.0.0",
+            "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40], "environment": bad}]}, {}, false)
+        _check(str(refused.get("error", "")).contains("environment"), "A place environment outside the allowed fields is rejected: " + JSON.stringify(bad))
+    var open_place := preload("res://plugins/host/place.gd").new()
+    open_place._environment = held
+    _check(open_place.open_air() and open_place.shown_time(.9) == 0., "A daylight place shows noon at night")
+    var probe := preload("res://world/light.gd").new()
+    probe.env.fog_depth_end = 10.
+    open_place.relight(probe)
+    _check(probe.env.fog_depth_end == 100. and probe.daylight.light_energy == 2., "A place environment sets fog distance and sun strength")
+    probe.free()
+    # At night a place's own sun dims with the island's clock instead of holding noon strength.
+    var dusk := preload("res://world/light.gd").new()
+    dusk.evening = 1.
+    open_place.relight(dusk)
+    _check(dusk.daylight.light_energy < .5 and dusk.env.fog_light_color.b > dusk.env.fog_light_color.r, "A place dims its sun and blues its fog at night")
+    dusk.free()
+    # A place can wrap itself in a painted panorama with open sea below, checked like the Atrium's bay.
+    var framed := Package._manifest({"id": "example.bay", "api": Package.API, "min_game_version": "1.6.0", "name": "Bay", "version": "1.0.0",
+        "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40],
+        "panorama": {"image": "bay.png", "radius": 50.4, "height": 52.8, "lift": 5.44, "repeat": 2, "offset": .28}}]}, {}, false)
+    var painted: Dictionary = framed.get("places", [{}])[0].get("panorama", {})
+    _check(not framed.has("error") and painted.get("radius") == 50.4 and painted.get("repeat") == 2 and painted.get("sea") == "#117fc1",
+        "A place can carry a panorama painting with open sea")
+    for bad: Dictionary in [{"image": "bay.jpg"}, {"image": "bay.png", "repeat": 1.5}, {"image": "bay.png", "radius": 900}, {"image": "bay.png", "glow": 1}]:
+        var refused := Package._manifest({"id": "example.bay", "api": Package.API, "min_game_version": "1.6.0", "name": "Bay", "version": "1.0.0",
+            "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40], "panorama": bad}]}, {}, false)
+        _check(str(refused.get("error", "")).contains("panorama"), "A panorama outside the allowed fields is rejected: " + JSON.stringify(bad))
+    var painting := Image.create(512, 128, false, Image.FORMAT_RGB8)
+    painting.fill(Color("7fb0d0"))
+    var view := preload("res://plugins/host/panorama.gd").new()
+    view.setup(painted, painting)
+    var holder := Node3D.new()
+    get_root().add_child(holder)
+    holder.add_child(view)
+    var eye := Camera3D.new()
+    eye.far = 4000.
+    holder.add_child(eye)
+    eye.current = true
+    eye.global_position = Vector3(30., 2., -20.)
+    view._process(0.)
+    var sky_node: MeshInstance3D = view.get_node("PanoramaSky")
+    var sea_node: MeshInstance3D = view.get_node("PanoramaSea")
+    _check(Vector2(sky_node.global_position.x, sky_node.global_position.z).is_equal_approx(Vector2(30., -20.))
+        and is_equal_approx(sky_node.global_position.y, 5.44) and sea_node.global_position.y < 0.,
+        "The panorama rides with the camera at its own height, with the sea below it")
+    _check(is_equal_approx(eye.far, 50.4 * 136. / 63.), "The world ends where the panorama takes over, as in the Atrium")
+    _check(sky_node.mesh.get_faces().size() == 96 * 6 and is_equal_approx(sky_node.mesh.get_aabb().size.x, 100.8),
+        "The panorama is a smooth 96-sided cylinder of its own radius")
+    eye.global_position = Vector3(0., 40., 0.)
+    view._process(0.)
+    _check(view.soaring() == 1. and is_equal_approx(sky_node.scale.y, 2.3), "Flying high stretches the panorama so the view never sees past it")
+    view.set_time(.5)
+    var warm: Color = view.tint()
+    view.set_time(1.)
+    var night: Color = view.tint()
+    _check(warm.r > warm.b and night.b > night.r and night.v < .6, "The panorama warms at sunset and darkens at night")
+    holder.remove_child(view)
+    _check(eye.far == 4000., "Leaving the place gives the camera back its own reach")
+    view.free()
+    holder.free()
+    open_place.free()
+    # A town keeps its doors, wheels, lamps, screens and use spots as named nodes.
+    var parts: Array = []
+    # Moving parts carry a mesh; use spots are empty markers. Draw surfaces stay within the place budget.
+    for i in 60: parts.append({"mesh": 0, "name": "Spin_y_%d" % i})
+    for i in 40: parts.append({"name": "Spot_seat_%d" % i})
+    var many := Assets._check_glb(_glb(.3, parts, range(100)), Assets.PLACE)
+    _check(many.is_empty(), "A place model may keep 100 separate named parts " + many)
+    _check(not Assets._check_glb(_glb(.3, parts, range(100)), Assets.MODEL).is_empty(), "A small model still has the lower node limit")
+    var mapped := Package._manifest({"id": "example.roads", "api": Package.API, "min_game_version": "1.6.0", "name": "Roads", "version": "1.0.0",
+        "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40], "drive_map": "bay-roads.png"}]}, {}, false)
+    _check(not mapped.has("error") and mapped.places[0].get("drive_map") == "bay-roads.png", "A place can carry a drive map")
+    var jpeg := Package._manifest({"id": "example.roads", "api": Package.API, "min_game_version": "1.6.0", "name": "Roads", "version": "1.0.0",
+        "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40], "drive_map": "roads.jpg"}]}, {}, false)
+    _check(str(jpeg.get("error", "")).contains("drive_map"), "A drive map must be a PNG")
+    # Left half open road, right half a building; the map covers a 40 by 20 metre place.
+    var roads := Image.create(8, 4, false, Image.FORMAT_L8)
+    roads.fill(Color.BLACK)
+    roads.fill_rect(Rect2i(0, 0, 4, 4), Color.WHITE)
+    var road_place := preload("res://plugins/host/place.gd").new()
+    road_place._half = Vector2(20., 10.)
+    road_place._drive_bytes = func(): return roads.save_png_to_buffer()
+    _check(road_place.has_drive_map() and road_place.drivable(Vector2(-10., 0.), 1.), "Open ground on the drive map is drivable")
+    _check(not road_place.drivable(Vector2(10., 0.)) and not road_place.drivable(Vector2(-.5, 0.), 1.),
+        "Vehicles stop at blocked ground on the drive map, footprint included")
+    _check(not road_place.drivable(Vector2(-10., 10.5)), "Vehicles can't leave the drive map")
+    var no_map := preload("res://plugins/host/place.gd").new()
+    _check(no_map.drivable(Vector2(100., 100.)) and not no_map.has_drive_map(), "A place without a drive map leaves driving as it was")
+    var broken := preload("res://plugins/host/place.gd").new()
+    broken._drive_bytes = func(): return PackedByteArray([1, 2, 3])
+    _check(broken.drivable(Vector2.ZERO) and not broken.has_drive_map(), "A broken drive map is ignored, not fatal")
+    road_place.free()
+    no_map.free()
+    broken.free()
+    var stray := Package._manifest({"id": "example.stray", "api": Package.API, "min_game_version": "1.6.0", "name": "Stray", "version": "1.0.0",
+        "characters": [{"id": "coat", "name": "Coat", "asset": "coat.glb", "playable": true, "outfit": "Coat", "outfit_of": "nobody"}]}, {}, false)
+    _check(str(stray.get("error", "")).contains("outfit_of"), "An outfit must belong to a character in the same plugin")
+    var tall := Package._manifest({"id": "example.tall", "api": Package.API, "min_game_version": "1.6.0", "name": "Tall", "version": "1.0.0",
+        "characters": [{"id": "giant", "name": "Giant", "asset": "giant.glb", "playable": true, "scale": 3.5}]}, {}, false)
+    _check(str(tall.get("error", "")).contains("0.4 to 3"), "A character scale above 3 is rejected")
+
+
+func _place_layout(yard: String) -> void:
+    var key := ID + ":yard"
+    var provider = _app.db.location_areas[yard].provider
+    var first: Array[String] = provider.seed_layout()
+    var seeded: Dictionary = _app.db.objects.get(first[0] if first.size() == 1 else "", {})
+    _check(first.size() == 1 and seeded.kind == "desk" and seeded.area == yard and Vector2(seeded.x, seeded.z) == Vector2(-3., -3.)
+        and is_equal_approx(seeded.yaw, 1.5708), "A place layout builds its starting pieces where the manifest puts them")
+    _check(_app.db.settings.get("place_layouts", {}).get(key, []) == ["start-desk"], "A layout piece of a missing kind waits for its collection")
+    _app.db.change({"remove": first})
+    _check(provider.seed_layout().is_empty() and not _app.db.objects.has(first[0] if first else ""), "A removed layout piece stays removed")
+    _app.db.settings.place_layouts.erase(key)
+    _check(_app.db.change({"put": [_app.db.create("desk", "qa_layout_block", Vector2(-3., -3.), 0., 0, yard)]}).is_empty()
+        and provider.seed_layout().is_empty() and not _app.db.settings.get("place_layouts", {}).has(key), "A player's own piece in the way skips a layout piece")
+    _app.db.change({"remove": ["qa_layout_block"]})
+    _app.db.settings.place_layouts[key] = ["start-desk"]
+    await _place_packs(yard)
+    var plaza := "@" + (ID + ":plaza").replace(".", "_").replace(":", "_").replace("-", "_")
+    _check(_app.db.location_accepts(yard, ["office"]) and _app.db.kind_available("bush", yard) and not _app.db.build_kind_enabled("fir", yard)
+        and not _app.db.location_accepts(plaza, ["island"]), "A buildable place takes island and office pieces, but not outdoor-only ones")
+    var office_desk: String = _app.db.change({"put": [_app.db.create("office_desk", "qa_yard_office", Vector2(0., 3.), 0., 0, yard)]})
+    _app.stage.arrive(yard, Vector2(0., -1.), 0.)
+    _check(office_desk.is_empty() and _app.db.item_available("qa_yard_office"), "An office piece can be built and used in a buildable place " + office_desk)
+    _app.stage.home()
+    _app.db.change({"remove": ["qa_yard_office"]})
+    var size := [10., 10.]
+    for bad: Variant in [[], [{"id": "a", "kind": "desk", "x": 6, "z": 0}], [{"id": "a", "kind": "desk", "x": 0, "z": 0, "y": 5}],
+            [{"id": "a", "kind": "desk", "x": 0, "z": 0}, {"id": "a", "kind": "desk", "x": 1, "z": 1}],
+            [{"id": "a", "kind": "Desk!", "x": 0, "z": 0}], [{"id": "a", "kind": "desk", "x": 0, "z": 0, "scale": 9}],
+            [{"id": "a", "kind": "desk", "x": 0, "z": 0, "colour": "red"}], {"id": "a"}]:
+        _check(Package._place_layout(bad, size).is_empty(), "A place layout outside the allowed fields is rejected: " + JSON.stringify(bad))
+    var flat := Package._manifest({"id": "example.flat", "api": Package.API, "min_game_version": "1.6.0", "name": "Flat", "version": "1.0.0",
+        "places": [{"id": "lawn", "name": "Lawn", "asset": "lawn.glb", "size": [10, 10], "layout": [{"id": "a", "kind": "desk", "x": 0, "z": 0}]}]}, {}, false)
+    _check(str(flat.get("error", "")).contains("buildable place a layout"), "Only a buildable place can have a layout")
+    _walk_map(yard)
+
+
+## A place's walk map stops feet at walls and at the edge of its ground; doorways stay open.
+func _walk_map(yard: String) -> void:
+    var walk := Package._manifest({"id": "example.walls", "api": Package.API, "min_game_version": "1.6.0", "name": "Walls", "version": "1.0.0",
+        "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40], "walk_map": "bay-walk.png"}]}, {}, false)
+    _check(not walk.has("error") and walk.places[0].get("walk_map") == "bay-walk.png", "A place can carry a walk map")
+    var gif := Package._manifest({"id": "example.walls", "api": Package.API, "min_game_version": "1.6.0", "name": "Walls", "version": "1.0.0",
+        "places": [{"id": "bay", "name": "Bay", "asset": "bay.glb", "size": [40, 40], "walk_map": "walls.gif"}]}, {}, false)
+    _check(str(gif.get("error", "")).contains("walk_map"), "A walk map must be a PNG")
+    # The 10 by 10 metre yard: open floor, a wall along x = 1 to 2 with a doorway at z = -1 to 1,
+    # and nothing to stand on past z = 4 (the edge of the ground).
+    var map := Image.create(20, 20, false, Image.FORMAT_L8)
+    map.fill(Color.WHITE)
+    map.fill_rect(Rect2i(12, 0, 2, 20), Color.BLACK)
+    map.fill_rect(Rect2i(12, 8, 2, 4), Color.WHITE)
+    map.fill_rect(Rect2i(0, 18, 20, 2), Color.BLACK)
+    var place = _app.db.location_areas[yard].provider
+    place._walk = map
+    _check(place.has_walk_map() and place.walkable(Vector2(-2., -3.), .3) and not place.walkable(Vector2(1.5, -3.)),
+        "Floor on the walk map is walkable and walls are not")
+    var stage = _app.stage
+    stage.arrive(yard, Vector2(-1., -2.), 0.)
+    var start: Vector2 = _app.db.player
+    var at: Vector2 = start
+    for i in 40: at = stage._try_move(at, Vector2(.1, 0.), stage.RADIUS)
+    _check(at.x < 1. - stage.RADIUS + .05 and at.x > start.x + 1., "Walking into a wall stops at the wall " + str(at))
+    at = Vector2(-2., 0.)
+    for i in 60: at = stage._try_move(at, Vector2(.1, 0.), stage.RADIUS)
+    _check(at.x > 3., "A doorway in the wall lets you through " + str(at))
+    at = Vector2(-2., 2.)
+    for i in 40: at = stage._try_move(at, Vector2(0., .1), stage.RADIUS)
+    _check(at.y < 4. - stage.RADIUS + .05 and at.y > 2.5, "Walking stops at the edge of the ground instead of stepping onto air " + str(at))
+    var slide: Vector2 = stage._try_move(Vector2(.6, -3.), Vector2(.1, .1), stage.RADIUS)
+    _check(is_equal_approx(slide.x, .6) and slide.y > -3., "Walking along a wall slides instead of sticking")
+    var spot: Vector2 = stage.free_spot(yard, Vector2(1.5, -3.))
+    _check(place.walkable(spot, stage.RADIUS), "Arriving inside a wall puts you on open floor " + str(spot))
+    _check(stage._try_move(Vector2(1.5, -3.), Vector2(-.1, 0.), stage.RADIUS) != Vector2(1.5, -3.), "Someone stuck in a wall can walk out")
+    stage.home()
+    place._walk = null
+
+
+## Builder packs tied to a place show only there, merged into one tab with a section each.
+func _place_packs(yard: String) -> void:
+    var db = _app.db
+    var root: String = db.shared_objects.directory
+    var packs := {"qa-yard-desks": ["Build yard desks", ID + ":yard"], "qa-yard-cars": ["Build yard cars", ID + ":yard"],
+        "qa-loose": ["Loose things", ""]}
+    for id: String in packs:
+        DirAccess.make_dir_recursive_absolute(root.path_join(id))
+        var glb := FileAccess.open(root.path_join(id).path_join("thing.glb"), FileAccess.WRITE)
+        glb.store_buffer(_glb(.3))
+        glb.close()
+        var manifest := {"api": 1, "id": id, "name": packs[id][0], "objects": [{"id": "thing", "name": "Thing", "asset": "thing.glb"}]}
+        if packs[id][1]: manifest.place = packs[id][1]
+        var file := FileAccess.open(root.path_join(id).path_join("collection.json"), FileAccess.WRITE)
+        file.store_string(JSON.stringify(manifest))
+        file.close()
+    _app.refresh_shared_objects()
+    var desk := "shared.qa-yard-desks.thing"
+    var car := "shared.qa-yard-cars.thing"
+    var loose := "shared.qa-loose.thing"
+    var section := "shared." + ID + ":yard"
+    _check(db.catalog.get(desk, {}).get("section") == section and db.catalog.get(car, {}).get("section") == section
+        and db.catalog.get(desk, {}).get("place") == ID + ":yard", "Collections of one place share one Builder pack")
+    _check(db.build_kind_enabled(desk, yard) and not db.build_kind_enabled(desk, "bay") and db.build_kind_enabled(loose, "bay"),
+        "A place's pack can be built only in that place; packs without a place still build on the island")
+    var catalog = _app.build_ui
+    _app.stage.arrive(yard, Vector2(0., -1.), 0.)
+    var inside: Array = catalog._groups()
+    _check(inside == [section] and catalog._label(section) == "Build yard", "In a place with its own pack, Builder shows only that pack " + str(inside))
+    _check(catalog._parts(section) == ["Build yard cars", "Build yard desks"] and catalog._part_label(section, "Build yard desks") == "Desks",
+        "The place pack has one section per collection")
+    _app.open("build")
+    await process_frame
+    await process_frame
+    _check(_app.ui.action.find_child("BuildPartBuild yard desks", true, false) != null, "The Builder dock labels each section of a place pack "
+        + str([_app.mode, _app.busy, catalog.category, catalog.minimized, _app.ui.teaching(), _app.db.area]))
+    catalog.query = "thing"
+    catalog._results()
+    _check(catalog.visible_choices.has(desk) and not catalog.visible_choices.has(loose) and not catalog.visible_choices.has("desk"),
+        "Search in a place with its own pack finds only that pack " + str(catalog.visible_choices))
+    _app.open("build_catalog", {"section": section, "part": "Build yard cars"})
+    await process_frame
+    _check(_app.ui.overlay.find_child("CatalogPartAll", true, false) != null and catalog.visible_choices == [car],
+        "The build catalog filters a place pack by section " + str(catalog.visible_choices))
+    _app.close_all()
+    _app.stage.home()
+    var outside: Array = catalog._groups()
+    _check(section not in outside and "shared.qa-loose" in outside and outside.size() > 1, "On the island the place's pack is hidden and the others stay " + str(outside))
+    var refused: Dictionary = db.shared_objects._manifest(DirAccess.open(root.path_join("qa-loose")), "qa-loose")
+    _check(not refused.has("error") and refused.place == "", "A collection without a place is unchanged")
+    var file := FileAccess.open(root.path_join("qa-loose").path_join("collection.json"), FileAccess.WRITE)
+    file.store_string(JSON.stringify({"api": 1, "id": "qa-loose", "name": "Loose", "place": "nowhere",
+        "objects": [{"id": "thing", "name": "Thing", "asset": "thing.glb"}]}))
+    file.close()
+    refused = db.shared_objects._manifest(DirAccess.open(root.path_join("qa-loose")), "qa-loose")
+    _check(str(refused.get("error", "")).contains("place"), "A collection's place must be a plugin place ID")
+    for id: String in packs:
+        for name: String in ["thing.glb", "collection.json"]: DirAccess.remove_absolute(root.path_join(id).path_join(name))
+        DirAccess.remove_absolute(root.path_join(id))
+    _app.refresh_shared_objects()
+
+
 func _action(contribution: String) -> String:
     return "AddonAction_" + (ID + ":" + contribution).validate_node_name()
 
@@ -1046,10 +1502,17 @@ func _package(path: String, version: String, api := Package.API) -> bool:
         "colors": {"shared": {"paper": "#daedd6", "mint_pressed": "#62a7a9",
             "pine_pressed_text": "#203d3e", "pine_hover_pressed_text": "#192745"}, "dark": {"paper": "#31492c"}},
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
-        "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"}],
-        "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}
+        "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"},
+            {"id": "keeper", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true, "scale": 1.42},
+            {"id": "keeper-rain", "name": "Lighthouse keeper", "asset": "keeper.glb", "playable": true, "scale": 1.42,
+                "outfit": "Raincoat", "outfit_of": "keeper"}],
+        "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}],
+        "places": [{"id": "plaza", "name": "Triangle plaza", "asset": "model.glb", "size": [12, 8]},
+            {"id": "yard", "name": "Build yard", "asset": "model.glb", "size": [10, 10], "buildable": true,
+                "layout": [{"id": "start-desk", "kind": "desk", "x": -3, "z": -3, "yaw": 1.5708},
+                    {"id": "later", "kind": "shared.qa-missing.chair", "x": 3, "z": -3}]}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
-        "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09)}
+        "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09), "keeper.glb": _rig_glb()}
     return _zip(path, files)
 
 
@@ -1063,10 +1526,44 @@ func _zip(path: String, files: Dictionary) -> bool:
     return zip.close() == OK
 
 
-func _glb(size: float) -> PackedByteArray:
+## The crew's part tree with one small triangle on every part, in the otter's rest positions.
+func _rig_glb(omit: Array = [], moved: Dictionary = {}) -> PackedByteArray:
+    var rest := {"Root": [0., 0., 0.], "Body": [0., .437, 0.], "Head": [0., .422, .01], "Phone": [0., 0., 0.],
+        "ArmL": [-.215, .273, 0.], "ForearmL": [0., -.163, .005], "HandL": [0., -.117, -.005],
+        "ArmR": [.215, .273, 0.], "ForearmR": [0., -.163, .005], "HandR": [0., -.117, -.005],
+        "ThighL": [-.098, .437, 0.], "CalfL": [0., -.177, .006], "FootL": [0., -.156, -.006],
+        "ThighR": [.098, .437, 0.], "CalfR": [0., -.177, .006], "FootR": [0., -.156, -.006],
+        "EyeL": [-.166, .363, .327], "LashL": [-.166, .363, .327], "BrowL": [-.166, .464, .305],
+        "EyeR": [.166, .363, .327], "LashR": [.166, .363, .327], "BrowR": [.166, .464, .305]}
+    rest.merge(moved, true)
+    var names: Array = rest.keys().filter(func(part: String): return part not in omit)
+    var nodes := []
+    for part: String in names:
+        var children := []
+        for child: String in names:
+            if Assets.RIG_PARTS[child] == part: children.append(names.find(child))
+        var node := {"name": part, "translation": rest[part], "mesh": 0}
+        if part == "Root": node.erase("mesh")
+        if children: node.children = children
+        nodes.append(node)
+    # A head of Kitt-like proportions, so the keeper fits the size band.
+    var head := names.find("Head")
+    if head >= 0:
+        nodes[head].children = nodes[head].get("children", []) + [nodes.size()]
+        nodes.append({"name": "Face", "scale": [5., 12., 5.], "mesh": 0})
+    # Soles that reach the ground, so the keeper's feet land when it walks.
+    for side in ["L", "R"]:
+        var foot := names.find("Foot" + side)
+        if foot < 0: continue
+        nodes[foot].children = nodes[foot].get("children", []) + [nodes.size()]
+        nodes.append({"name": "Sole" + side, "translation": [0., -.104, 0.], "mesh": 0})
+    return _glb(.05, nodes, [names.find("Root")])
+
+
+func _glb(size: float, nodes: Array = [{"mesh": 0}], roots: Array = [0]) -> PackedByteArray:
     var triangles := PackedFloat32Array([-size, 0., 0., size, 0., 0., 0., size, 0.]).to_byte_array()
-    var description := {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0}], "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+    var description := {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": roots}],
+        "nodes": nodes, "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
         "buffers": [{"byteLength": triangles.size()}],
         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": triangles.size(), "target": 34962}],
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
