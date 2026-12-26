@@ -93,11 +93,22 @@ func erase_while_moving():
         game.close_all()
         return
 
+    # The USB fills the only slot. Pocket requires numbers, while Remove can use overflow.
+    prepare_pockets([],1)
+    revision=db.revision
+    b.selected=["deck"]
+    b.store_selected()
+    check(db.revision==revision and db.objects.has("deck") and db.objects.daylight.on=="deck"
+        and db.inside("bag").size()==db.pocket_slots,"Full pockets block packing without separating a frame from its table")
+    b.erase_selected()
+    check(not db.objects.has("deck") and db.pocket_bar()==["pocket_usb"]
+        and db.objects.daylight.holder==db.UNNUMBERED_POCKETS and db.objects.debug_console.holder==db.UNNUMBERED_POCKETS
+        and db.objects.gift_picture.holder=="daylight","Remove keeps both tabletop items in unnumbered pockets and the photo in its frame")
+    b.history(true)
+    check(db.objects.has("deck") and db.objects.daylight.on=="deck" and db.objects.debug_console.on=="deck","Undo restores both tabletop items")
+
     # A marquee can cover both a table and its contents. Dragging it treats
     # them as one unit, even if Delete lands before the mouse is released.
-    b.selected=["deck"]
-    b.erase_selected()
-    check(db.objects.has("deck") and db.objects.daylight.on=="deck" and db.inside("bag").size()==db.pocket_slots,"Full pockets block removal without separating a frame from its table")
     # Free a slot for every tabletop item, including the debug console.
     var required: int = db.inside("bag").size() + db.mounted("deck").size()
     check(not db.change(db.pocket_resize(required)), "Make room for all mounted items")

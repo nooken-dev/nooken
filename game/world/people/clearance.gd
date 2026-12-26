@@ -474,8 +474,12 @@ func finish(actor, dt: float) -> void:
 	var offset: Vector3 = actor.basis.transposed() * Vector3(_offset.x, .0, _offset.y)
 	var transform := Transform3D(Basis.from_scale(Vector3(_size.x, 1., _size.x)), offset)
 	actor._rig.transform = actor._model.transform.affine_inverse() * transform * actor._model.transform
-	actor.phone_socket.transform = transform * actor.phone_socket.transform
-	actor.hand_socket.transform = transform * actor.hand_socket.transform
+	# Hidden sockets can retain the previous pose across multiple steps.
+	# Apply the wall offset only to a freshly posed attachment.
+	if actor.phone_socket.visible:
+		actor.phone_socket.transform = transform * actor.phone_socket.transform
+	if actor.hand_socket.visible:
+		actor.hand_socket.transform = transform * actor.hand_socket.transform
 	if not is_instance_valid(_shadow):
 		_shadow = actor.get_node_or_null("Shade")
 	if _shadow:

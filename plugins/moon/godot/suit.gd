@@ -1,10 +1,10 @@
 extends RefCounted
 ## Clip a clear bubble and radio earpieces onto the head joint. The
 ## player's chosen face, hair, hat and outfit remain the ones in the save.
-const Parts := preload("res://plugins/external/moon/solids.gd")
+const Models := preload("res://plugins/external/moon/models.gd")
 const Kit := preload("res://plugins/external/moon/kit.gd")
 static var _shell: ArrayMesh
-static var _visor: SphereMesh
+static var _visor: ArrayMesh
 
 
 static func equip(player) -> void:
@@ -30,26 +30,11 @@ static func helmet() -> MeshInstance3D:
 
 
 static func _make_shell() -> void:
-    var parts := Parts.new()
-    parts.spin(Vector3.ZERO,[.39,-.126,.46,-.09,.47,-.04,.45,-.01,.38,.003],0,32)
-    parts.spin(Vector3.ZERO,[.43,-.10,.47,-.08,.47,-.06],1,32)
-    for side in [-1.,1.]:
-        var axis := Basis(Vector3.FORWARD,side*PI*.5)
-        var cap := Vector3(.55*side,.27,0.)
-        parts.spin(cap,[.14,-.04,.16,0.,.14,.065,.12,.075],0,16,axis)
-        parts.spin(cap,[.108,.069,.108,.083,.092,.095],1,16,axis)
-        parts.spin(cap,[.05,.086,.05,.102],10,12,axis)
-    _shell = parts.finish()
-    _visor = SphereMesh.new()
-    _visor.radius = .61
-    _visor.height = 1.27
+    _shell = Models.mesh(&"helmet_shell")
+    _visor = Models.mesh(&"helmet_visor")
     # Build the immutable shell hull once under the startup curtain.
-    # A low-poly ellipsoid fits the visor without testing thousands of
-    # render vertices when a player brushes past a wall.
+    # The support cage samples the glass silhouette without testing the
+    # entire visor when a player brushes past a wall.
     _shell.set_meta(&"clearance_points",_shell.create_convex_shape(true,false).points)
-    var fit := SphereMesh.new()
-    fit.radius = _visor.radius
-    fit.height = _visor.height
-    fit.radial_segments = 12
-    fit.rings = 7
-    _visor.set_meta(&"clearance_points",fit.get_mesh_arrays()[Mesh.ARRAY_VERTEX])
+    var fit := Models.mesh(&"visor_fit")
+    _visor.set_meta(&"clearance_points",fit.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])

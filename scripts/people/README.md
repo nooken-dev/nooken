@@ -2,9 +2,15 @@
 
 The game uses metres, with +Y up and +Z forward. Part names, joint pivots and the second UV channel are shared with `actor.gd`.
 
+Use the [character workshop](../../assets/characters/README.md) to edit and export the current game meshes. Verify them from the repository root with
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/export.py -- --check Kitt Gaze otter puffin fox red_panda rabbit owl axolotl
+```
+
 ## Kitt
 
-Edit the playable courier in [Courier.blend](../../assets/people/Courier.blend) using Blender 5.2. It contains the harbour shirt, envelope patch, shorts, slip-ons, hair, cap, face paintings and animation rig. Keep its image textures packed. The collection numbers, bone names, material names, shape keys and action prefixes are used by [courier.py](courier.py).
+The original studio rig in [Courier.blend](../../assets/people/Courier.blend) contains the harbour shirt, envelope patch, shorts, slip-ons, hair, cap, face paintings and animation rig. Keep its image textures packed. The collection numbers, bone names, material names, shape keys and action prefixes are used by [courier.py](courier.py).
 
 Each arm in collection 05 continues into a rounded hand. Its `Grip` shape key compresses the palm and is driven by the matching IK hand's grip property. Keep the wrist loops intact when editing. After reshaping a palm, check the typing contact in [actor.gd](../../game/world/people/actor.gd) with the desk test below.
 
@@ -12,24 +18,24 @@ The head, ears and neck in collection 01 form a single closed quad mesh. Keep th
 
 [Kitt.blend](../../assets/people/Kitt.blend) supplies the island joint pivots, the phone and alternate headwear, and the portal action. Keep `GoThere` active on frames 1–73 at 30 FPS. Its timeline markers identify anticipation, reach, portal entry, exit and recovery. The exporter fits the studio character to these controls in memory. It leaves both source files untouched.
 
-Run the following from the repository root. Omit `-- export` to check the original island control rig and its portal action alone. A full export also checks the new meshes for open edges and degenerate faces, validates skin weights and verifies that each grip affects only its own hand.
+Run the following to check the original island control rig and its portal action. The legacy `-- export` option rebuilds the earlier meshes and paintings, overwriting the current workshop edits.
 
 ```sh
-blender --background --factory-startup --disable-autoexec assets/people/Kitt.blend --python-exit-code 1 --python scripts/people/export_kitt.py -- export
+blender --background --factory-startup --disable-autoexec assets/people/Kitt.blend --python-exit-code 1 --python scripts/people/export_kitt.py
 ```
 
-Reimport the output under `game/world/people` in Godot.
+Reimport workshop output under `game/world/people` in Godot.
 
 * `player.glb` carries the head with twelve facial controls, hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
 * `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
 * `courier_run.tres` and `courier_wave.tres` hold the Blender arm rotations and facial tracks. Running follows the planted foot's phase. The greeting is mirrored to the island's waving hand. Phone, watch, typing and carrying targets can override the sampled arms.
-* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the original face and iris paintings. Vertex colors hold linear albedo. The second UV layer selects the dye and material finish in `courier.gdshader`.
+* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the face and iris paintings rebaked in `Gaze.blend`. Vertex colors hold linear albedo. The second UV layer selects the dye and material finish in `courier.gdshader`.
 
 Run `bash scripts/launch/linux.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
 ## Neighbors
 
-Run `blender --factory-startup --background --disable-autoexec --python-exit-code 1 --python scripts/people/craft.py` for all neighbors and the palette script. Append `-- otter` for a single neighbor, or `-- owl axolotl` for the compass owl and radio axolotl. Append `fast` after the separator to skip vertex occlusion during development. Reimport the GLBs in Godot.
+Use the workshop command above with `-- otter` for Pip or `-- owl axolotl` for the compass owl and radio axolotl. The legacy procedural baker [craft.py](craft.py) recreates earlier geometry and the palette script. Running it over production GLBs discards the painted occlusion and mesh edits.
 
 ## Runtime
 

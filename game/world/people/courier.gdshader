@@ -7,6 +7,7 @@ uniform sampler2D portrait : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D iris_left : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D iris_right : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 dyes[8];
+instance uniform float lid_closure = 0.0;
 
 varying flat int finish;
 varying vec3 tint;
@@ -15,6 +16,12 @@ void vertex() {
 	int slot = int(UV2.x * 16.0);
 	tint = dyes[clamp(slot, 0, 7)];
 	finish = int((1.0 - UV2.y) * 16.0);
+	if (finish == 2 || finish == 3) {
+		// The blink morph closes the entire eye surface. Keep the painted
+		// pupil round while the outer UVs stay anchored to the lashes.
+		vec2 inner = clamp((vec2(.437, .429) - abs(UV - .5)) / vec2(.112, .106), 0.0, 1.0);
+		UV.y = mix(UV.y, .475, .85 * lid_closure * inner.x * inner.y);
+	}
 }
 
 void fragment() {

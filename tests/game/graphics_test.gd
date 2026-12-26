@@ -128,6 +128,9 @@ func _shoreline_visibility() -> void:
     viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     root.add_child(viewport)
     var camera := Camera3D.new()
+    # These are instant cuts. At high frame rates both views can be drawn
+    # in one physics tick, before an interpolated camera has turned around.
+    camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     camera.cull_mask = 1 << 19
     viewport.add_child(camera)
     camera.make_current()
@@ -142,10 +145,12 @@ func _shoreline_visibility() -> void:
         var center := detail.global_transform * detail.get_aabb().get_center()
         var eye := center + Vector3(0.,16.,30.)
         camera.look_at_from_position(eye,center)
+        await process_frame
         await RenderingServer.frame_post_draw
         check(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)>0,
             "%s renders when the zoomed-out camera can see it"%kind)
         camera.look_at(2.*eye-center)
+        await process_frame
         await RenderingServer.frame_post_draw
         check(viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_OBJECTS_IN_FRAME)==0,
             "%s is culled when the camera looks away"%kind)

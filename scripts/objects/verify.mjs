@@ -25,6 +25,7 @@ for (const folder of ['', 'meshes']) {
 }
 mkdirSync(join(runtime, 'assets'), { recursive: true });
 copyFileSync(join(input, 'assets', 'printer.glb'), join(runtime, 'assets', 'printer.glb'));
+copyFileSync(join(input, 'assets', 'enamel.glb'), join(runtime, 'assets', 'enamel.glb'));
 const shaders = join('assets', 'shaders');
 mkdirSync(join(scratch, shaders), { recursive: true });
 copyFileSync(join(root, 'game', shaders, 'scenery_lighting.gdshaderinc'),

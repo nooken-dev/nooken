@@ -3,7 +3,7 @@ extends Node3D
 ## the host keeps its own sky, fog budget and default camera environment.
 const Config := preload("res://config/game_config.gd")
 const U := preload("res://ui/paint.gd")
-const Waterfront := preload("res://plugins/external/office/waterfront.gd")
+const Kit := preload("res://plugins/external/office/kit.gd")
 const MAX_DROPS := 11200
 static var _drop_buffer := PackedFloat32Array()
 
@@ -66,7 +66,7 @@ func prepare_view(shafts: bool, upstairs: bool) -> void:
     _skybox.radiance_size = Sky.RADIANCE_SIZE_128
     _skybox.process_mode = Sky.PROCESS_MODE_INCREMENTAL
     _district.name = "Waterfront"
-    _district.mesh = Waterfront.new().district()
+    _district.mesh = Kit.mesh("waterfront", "Waterfront")
     _district.material_override = _city
     _district.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _district.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -114,17 +114,16 @@ func _exit_tree() -> void:
 func dress_window(pane: MeshInstance3D, width: float, pose: Transform3D) -> void:
     _panes.append(pane)
     var frame := pane.get_parent()
-    var panel := QuadMesh.new()
-    panel.size = Vector2(1.,2.26)
-    panel.subdivide_width = int(width*11.)
-    panel.subdivide_depth = 5
-    panel.material = _cloth
+    var panel := Kit.mesh("curtains", "Curtain" + str(int(width)))
     for side: int in [-1,1]:
         var cloth := MeshInstance3D.new()
         cloth.name = "LeftCurtain" if side < 0 else "RightCurtain"
         cloth.mesh = panel
-        cloth.scale.x = -side*width*.5
-        cloth.position = Vector3(side*width*.25,1.49,.185)
+        cloth.material_override = _cloth
+        # Mirror about the jamb. The left facing laps 8 mm in front of the right.
+        cloth.scale.x = -side
+        cloth.position = Vector3(side*width*.5,0.,-side*.004)
+        cloth.extra_cull_margin = .09
         cloth.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
         frame.add_child(cloth)
     if not _shafts.shader: return

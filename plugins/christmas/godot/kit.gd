@@ -18,7 +18,7 @@ const FINISHES := [
 ]
 static var _meshes := {}
 static var _paints := {}
-static var _glass: SphereMesh
+static var _glass: StandardMaterial3D
 static var _animate := false
 static var _hands := Vector2(.63, -.86)
 static var _night := 0.
@@ -62,7 +62,7 @@ static func _material(style: int) -> ShaderMaterial:
     return _paints[style]
 
 
-static func make(kind: String, style: int) -> MeshInstance3D:
+static func _mesh(kind: String) -> Mesh:
     if not _meshes.has(kind):
         var scene := load("res://plugins/external/christmas/meshes/%s.glb" % kind) as PackedScene
         var root := scene.instantiate()
@@ -70,9 +70,13 @@ static func make(kind: String, style: int) -> MeshInstance3D:
         if not part: part = root.find_children("*", "MeshInstance3D", true, false).front()
         _meshes[kind] = part.mesh
         root.free()
+    return _meshes[kind]
+
+
+static func make(kind: String, style: int) -> MeshInstance3D:
     var model := MeshInstance3D.new()
     model.name = kind.to_pascal_case()
-    model.mesh = _meshes[kind]
+    model.mesh = _mesh(kind)
     model.material_override = _material(style)
     model.extra_cull_margin = 5.5 if kind == "new_year_stars" else .24
     if kind in HOUSES:
@@ -90,18 +94,15 @@ static func make(kind: String, style: int) -> MeshInstance3D:
 
 static func _dome(model: MeshInstance3D) -> void:
     if not _glass:
-        var glass := StandardMaterial3D.new()
-        glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        glass.albedo_color = Color("BCEAFF32")
-        glass.roughness = .14
-        glass.rim_enabled = true
-        glass.rim = .86
-        _glass = SphereMesh.new()
-        _glass.radius = .222
-        _glass.height = .444
-        _glass.material = glass
+        _glass = StandardMaterial3D.new()
+        _glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        _glass.albedo_color = Color("BCEAFF32")
+        _glass.roughness = .14
+        _glass.rim_enabled = true
+        _glass.rim = .86
     var dome := MeshInstance3D.new()
-    dome.mesh = _glass
+    dome.mesh = _mesh("snow_globe_glass")
+    dome.material_override = _glass
     dome.position.y = .308
     dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     model.add_child(dome)

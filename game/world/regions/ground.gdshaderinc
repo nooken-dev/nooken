@@ -24,7 +24,7 @@ vec3 sand_tone(vec3 original, vec2 p, float wet, float grain) {
     }
     vec2 tile=p*(region_id==1?3.2:6.2);
     vec2 id=floor(tile);
-    float h=seed(id);
+    float h=paint_seed(id);
     vec2 q=fract(tile)-.5+(fract(h*vec2(79.92,21.87))-.5)*.456;
     q.y*=1.067+.81*h;
     float speck=1.-smoothstep(.071,.16,length(q));
@@ -39,7 +39,7 @@ vec3 maple_litter(vec3 original, vec2 p) {
     if (region_id!=3) return original;
     vec2 field=p*1.91;
     vec2 key=floor(field);
-    float h=seed(key);
+    float h=paint_seed(key);
     vec2 pivot=fract(h*vec2(25.231,94.37));
     vec2 local=fract(field)-.5+.49*(pivot-.5);
     vec2 tilt=normalize(pivot-.508);

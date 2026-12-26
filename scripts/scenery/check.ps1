@@ -44,15 +44,25 @@ environment/ssao/half_size=true
 "@
     [System.IO.File]::WriteAllText($config, $text, [System.Text.UTF8Encoding]::new($false))
 }
-# The terrain also shares regional palettes, garden materials and the weather
-# surface include. Keep this small fixture independent of the native bridge.
-foreach ($folder in 'world/scenery', 'world/regions', 'world/weather', 'features/garden') {
+# Include the authored coast and mist, shared shaders and the region script's
+# localization and configuration dependencies. Keep native bridges out of QA.
+$files = @(
+    'world/scenery/*', 'world/scenery/coast/*', 'world/scenery/effects/*',
+    'world/regions/*', 'world/ecology/flight_path.gd*', 'world/weather/surface.gdshaderinc*',
+    'features/garden/garden.gd*', 'features/garden/garden_vertex.gdshaderinc*',
+    'assets/shaders/scenery_lighting.gdshaderinc*', 'assets/shaders/paint_noise.gdshaderinc*',
+    'config/game_config.gd*',
+    'config/palette_names.gd*', 'desktop/platform.gd*', 'plugins/host/startup_choices.gd*',
+    'localization/*', 'assets/art/fonts/NotoSansSC.woff2*', 'config.d/*.toml'
+)
+Copy-Item -LiteralPath (Join-Path $source 'game.toml') -Destination $fixture
+foreach ($pattern in $files) {
+    $folder = Split-Path -Parent $pattern
+    $filter = Split-Path -Leaf $pattern
     $directory = Join-Path $source $folder
     $target = Join-Path $fixture $folder
     New-Item -ItemType Directory -Force -Path $target | Out-Null
-    foreach ($asset in Get-ChildItem -LiteralPath $directory -File) {
-        if ($folder -eq 'world/weather' -and $asset.Name -notlike 'surface.gdshaderinc*') { continue }
-        if ($folder -eq 'features/garden' -and $asset.Name -notlike 'garden.gd*') { continue }
+    foreach ($asset in Get-ChildItem -LiteralPath $directory -File -Filter $filter) {
         $dest = Join-Path $target $asset.Name
         if (-not (Test-Path -LiteralPath $dest) -or (Get-Item -LiteralPath $dest).LastWriteTimeUtc -ne $asset.LastWriteTimeUtc) {
             Copy-Item -LiteralPath $asset.FullName -Destination $dest

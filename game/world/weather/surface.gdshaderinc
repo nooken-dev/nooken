@@ -10,11 +10,11 @@ float wx_seed(vec2 p) {
 }
 
 float wx_cloud(vec2 p) {
-    vec2 key=floor(p);
+    ivec2 key = ivec2(floor(p));
     vec2 t=fract(p);
     t=t*t*(3.-2.*t);
-    return mix(mix(wx_seed(key),wx_seed(key+vec2(1.,0.)),t.x),
-        mix(wx_seed(key+vec2(.0,1.)),wx_seed(key+vec2(1.)),t.x),t.y);
+    return mix(mix(wx_seed(vec2(key)), wx_seed(vec2(key + ivec2(1,0))), t.x),
+        mix(wx_seed(vec2(key + ivec2(0,1))), wx_seed(vec2(key + ivec2(1,1))), t.x), t.y);
 }
 
 vec3 weather_surface(vec3 base, vec2 p, float grass) {

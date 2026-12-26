@@ -18,7 +18,9 @@ varying flat vec3 axis;
 varying flat vec2 center_uv;
 
 void vertex() {
-    float a = UV.x * TAU;
+    // Match displacement exactly at both sides of the UV cut. Leave U
+    // unwrapped for interpolation through the last sector of the spiral.
+    float a = fract(UV.x) * TAU;
     float s = max(UV.y,0.);
     float turn = 4.7*phase;
     float ripple = .026*sin(3.*a+turn+6.*s) + .016*cos(5.*a-turn*1.63-9.*s);
@@ -110,6 +112,8 @@ void fragment() {
     vec2 dot_uv = fract(vec2(lane,wall*13.-phase*(9.+7.*scatter)+scatter*11.))-.5;
     float stars = exp2(-dot(dot_uv*dot_uv,vec2(91.,18.+26.*scatter)));
     color += mix(vec3(2.,.89,.28),pearl,step(.36,gleam))*stars*corona*(.22+.98*scatter);
+    // Pigment painted along the folds follows the glass as the waves turn.
+    color += COLOR.rgb*(.14+.24*wave);
     color = mix(color,vec3(.001,.006,.035),smoothstep(.48,.9,wall));
     color += (.21*ice+.74*sea)*ridge(wall-.77,682.)*(.25+.91*wave);
     color += pearl*smoothstep(.923,1.,wall)*1.1;
@@ -143,7 +147,8 @@ void fragment() {
         float inside = smoothstep(-.08,.168,lip);
         float coverage = strength*(1.-smoothstep(.44,1.21,skirt));
         alpha = max(coverage,min(1.,envelope*2.8));
-        vec3 tunnel = mix(glass*(1.-.45*gravity),color,inside)+light;
+        light += COLOR.rgb*crest*(.23+.49*gleam);
+        vec3 tunnel = mix(glass*(1.-.45*gravity),color,inside)+light*(1.-smoothstep(.16,.23,v));
         float glint = ridge(w,310.)+.49*ridge(w+.45,252.);
         color = mix(glass,tunnel,coverage/max(.001,alpha));
         color += ice*envelope*glint*(.082+.16*gleam);

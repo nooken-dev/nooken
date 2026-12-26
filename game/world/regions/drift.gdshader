@@ -9,18 +9,18 @@ uniform vec2 precipitation=vec2(.0);
 varying flat vec4 key;
 varying flat float life;
 
-float hash_cell(vec2 p) {
-    vec3 f=fract(p.xyx*vec3(.1093,.147,.126));
+float hash_cell(ivec2 p) {
+    vec3 f=fract(vec3(p.xyx)*vec3(.1093,.147,.126));
     f+=dot(f,f.zxy+31.41);
     return fract((f.x+f.z)*f.y);
 }
 
 float wisps(vec2 p) {
-    vec2 i=floor(p);
+    ivec2 i = ivec2(floor(p));
     vec2 f=fract(p);
     f=f*f*(3.-2.*f);
-    return mix(mix(hash_cell(i),hash_cell(i+vec2(1.,.0)),f.x),
-               mix(hash_cell(i+vec2(.0,1.)),hash_cell(i+vec2(1.)),f.x),f.y);
+    return mix(mix(hash_cell(i), hash_cell(i + ivec2(1,0)), f.x),
+        mix(hash_cell(i + ivec2(0,1)), hash_cell(i + ivec2(1,1)), f.x), f.y);
 }
 
 void vertex() {

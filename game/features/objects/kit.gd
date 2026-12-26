@@ -32,6 +32,7 @@ const SCREENS := {
 }
 
 static var _models: Dictionary = {}
+static var _single_meshes: Dictionary[PackedScene, Mesh] = {}
 static var _materials: Dictionary = {}
 static var _palettes: Dictionary = {}
 static var _screens: Dictionary = {}
@@ -40,6 +41,18 @@ static var _glass: StandardMaterial3D
 static func model_path(kind: String) -> String:
 	if kind == "printer": return "res://features/objects/assets/printer.glb"
 	return "res://features/objects/meshes/%s.glb" % kind
+
+## Single-piece props and MultiMesh hardware use the same finish as the
+## furniture. Only the temporary import scene is freed. Instances share its mesh.
+static func shared_mesh(scene: PackedScene) -> Mesh:
+	if not _single_meshes.has(scene):
+		var root := scene.instantiate() as Node3D
+		set_style(root, 0)
+		var part := root.get_node("Craft") as MeshInstance3D
+		part.mesh.surface_set_material(0, part.material_override)
+		_single_meshes[scene] = part.mesh
+		root.free()
+	return _single_meshes[scene]
 
 static func make(kind: String, style: int = 0) -> Node3D:
 	if not _models.has(kind):

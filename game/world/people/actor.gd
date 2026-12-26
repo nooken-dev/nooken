@@ -122,6 +122,7 @@ var _focus := .0
 var _device: Transform3D
 var _parcel: Transform3D
 var _hold: Array = _BOX_GRIP
+var _props_stowed := false
 var _book: Transform3D
 var _nib: Transform3D
 var _pen_rest: Transform3D
@@ -287,6 +288,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if is_instance_valid(watch):
 		watch_walls(watch)
 	_prepare_appearance()
+	_props_stowed = false
 	pose(.0, "", .0)
 
 
@@ -687,7 +689,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		return
 	var dt := clampf(delta, 0., .1)
 	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
-	_model.position -= _attention_model_offset
+	if _attention_model_offset != Vector3.ZERO:
+		_model.position -= _attention_model_offset
 	if _knockout > .0:
 		_model.transform = _upright_model
 	_knockout = move_toward(_knockout, float(knocked_out), pose_dt * (2.8 if knocked_out else 2.1))
@@ -757,10 +760,16 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_courier.advance(self, pose_dt)
 	_head(breath, idle)
 	if on_assignment: _field.face(self, _part.Head, assignment)
-	_prepare_hands(breath, stoop, uphill)
+	# At rest a resident has no tools or hand targets. Run one final
+	# attachment pass on release to put the pencil back and hide the props.
+	var stow := not _field and not _courier and action != "carry" \
+		and _carry == .0 and _phone == .0 and _remote == .0
+	var update_props := not stow or not _props_stowed
+	_props_stowed = stow
+	if update_props: _prepare_hands(breath, stoop, uphill)
 	for i in 2:
 		_arm(i, breath)
-	_attachments(action)
+	if update_props: _attachments(action)
 	_attention_lift()
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
@@ -776,7 +785,8 @@ func _attention_lift() -> void:
 	# A jump or a balloon ride only moves the dressed rig along world up.
 	attention_offset = Vector3.UP * _field.lift if assignment else Vector3.ZERO
 	_attention_model_offset = global_basis.inverse() * attention_offset if not attention_offset.is_zero_approx() else Vector3.ZERO
-	_model.position += _attention_model_offset
+	if _attention_model_offset != Vector3.ZERO:
+		_model.position += _attention_model_offset
 
 
 func _lie_down() -> void:

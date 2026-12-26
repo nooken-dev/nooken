@@ -1,7 +1,7 @@
 {
   "id": "puffin.tailscale",
   "name": "Tailscale",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "build_api": 2,
   "min_game_version": "1.1.0",
   "description": "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.",

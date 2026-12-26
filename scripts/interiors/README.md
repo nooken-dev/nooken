@@ -19,14 +19,16 @@ The ten Blender sources produce wall fittings and studio furniture for Landside.
 
 ## Asset check
 
-Run from the repository root with Blender 5.2 and Godot 4.8. The Blender command accepts an optional subset of ids after `--`. This isolated copy keeps the live Rust library available to the game.
+Use the [editable Blender masters and exporter](../../assets/garden/README.md) for changes. They supersede the procedural `bake.py` in this directory. Running the old baker can overwrite the edited models.
+
+Run from the repository root with Blender 5.2.3 and Godot 4.8. The Blender check compares all three collections. This isolated copy keeps the live Rust library available to the game.
 
 ```powershell
-& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/interiors/bake.py --
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python assets/garden/export.py -- --check
 $godot = "$env:LOCALAPPDATA/GameOSTools/Godot_v4.8-stable_win64_console.exe"
 $test = 'target/interiors/island'
 New-Item -ItemType Directory -Path $test -Force | Out-Null
-robocopy island $test /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+robocopy game $test /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD .godot
 if ($LASTEXITCODE -gt 7) { throw "Copy failed" }
 Copy-Item scripts/interiors/check.gd "$test/check.gd"
 Copy-Item scripts/interiors/catalog.json "$test/interiors_catalog.json"

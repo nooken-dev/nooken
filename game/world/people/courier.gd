@@ -27,6 +27,7 @@ var _run_at := 0.
 var _wave_at := 0.
 var _run := 0.
 var _wave := 0.
+var _lid_closure := 0.
 
 
 func _init(root: Node3D, parts: Dictionary) -> void:
@@ -121,6 +122,9 @@ func expression(actor, blink: float, smile: float, x: float, y: float) -> void:
 			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R,_run_at)),_run)
 	face.set_blend_shape_value(BLINK_L,blink)
 	face.set_blend_shape_value(BLINK_R,blink)
+	if blink != _lid_closure:
+		_lid_closure = blink
+		face.set_instance_shader_parameter(&"lid_closure", blink)
 	face.set_blend_shape_value(LIFT_L,clampf(raised.x,0.,1.))
 	face.set_blend_shape_value(LIFT_R,clampf(raised.y,0.,1.))
 	# The pupils and lids share vertices. Limit diagonal travel and ease

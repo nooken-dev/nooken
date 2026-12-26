@@ -12,14 +12,16 @@ The twelve source meshes are original Blender builds. Each model imports as a si
 
 ## Rebuild and check
 
-From the repository root in PowerShell with Blender 5.2 and the local Godot 4.8 console binary installed, run the commands below. The baker accepts any subset of ids after `--`. The rendering check uses a disposable copy and never opens the shared project in the editor.
+Use the [editable Blender masters and exporter](../../assets/garden/README.md) for changes. They supersede the procedural `bake.py` in this directory. Running the old baker can overwrite the edited models.
+
+Run the following PowerShell commands from the repository root with Blender 5.2.3 and the local Godot 4.8 console binary. The Blender check compares all three collections. The rendering check uses a disposable copy.
 
 ```powershell
-& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/garden/bake.py --
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --python-exit-code 1 --python assets/garden/export.py -- --check
 $godot = "$env:LOCALAPPDATA/GameOSTools/Godot_v4.8-stable_win64_console.exe"
 $test = 'target/garden/island'
 New-Item -ItemType Directory -Path $test -Force | Out-Null
-robocopy island $test /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+robocopy game $test /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD .godot
 if ($LASTEXITCODE -gt 7) { throw "Copy failed" }
 Copy-Item scripts/garden/check.gd "$test/check.gd"
 Copy-Item scripts/garden/catalog.json "$test/garden_catalog.json"

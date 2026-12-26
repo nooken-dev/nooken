@@ -12,6 +12,9 @@ var catalog:Dictionary
 func _initialize():call_deferred("render_all")
 
 func render_all():
+    # Keep the six colourways and the offline catalog on the same sample page.
+    TranslationServer.set_locale("en")
+    seed(40821)
     var backend=ClassDB.instantiate("IslandBridge")
     catalog=JSON.parse_string(backend.catalog())
     vp.size=Vector2i(Art.CELL,Art.CELL)*2
@@ -42,7 +45,8 @@ func render_all():
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
     var office_only:="--office" in OS.get_cmdline_user_args()
     var moon_only:="--moon" in OS.get_cmdline_user_args()
-    var printer_only:="--printer" in OS.get_cmdline_user_args()
+    var single:="printer" if "--printer" in OS.get_cmdline_user_args() else ""
+    if "--console" in OS.get_cmdline_user_args(): single="debug_console"
     var ids:=Art.BASE
     var kit:GDScript
     var collection:Image
@@ -58,9 +62,9 @@ func render_all():
         if christmas_only: arrangements=kit.ARRANGEMENTS
         collection=Image.create_empty(kit.COLUMNS*Art.CELL,6*kit.ROWS*Art.CELL,false,Image.FORMAT_RGBA8)
     elif furniture_only: ids=Furniture.PORTRAITS
-    elif printer_only: ids=["printer"]
+    elif single: ids=[single]
     var extras:=Image.create_empty(Furniture.PORTRAITS.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
-    var printer_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
+    var single_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
     for style in 6:
         var sheet:=extras if furniture_only else Image.create_empty(8*Art.CELL,ceili(ids.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
         for i in ids.size():
@@ -79,10 +83,13 @@ func render_all():
             elif kind in ["path","floor"]:
                 obj=paver(kind,style)
             else:
-                if not christmas_only and not furniture_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
-                    print("Missing piece: ",kind)
-                    continue
+                if not christmas_only and not furniture_only and kind not in ["cabinet","wall_cinema","debug_console"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
+                    push_error("Missing piece: "+kind)
+                    quit(1)
+                    return
                 obj=Props.make(kind,style)
+            if kind in ["wall_clock","calendar"]:
+                Props.Interiors._update_clock({"year":2026,"month":12,"day":15,"weekday":2,"hour":10,"minute":9,"second":32})
             table.add_child(obj)
             var contact=obj.get_node_or_null("Contact")
             if contact:contact.visible=false
@@ -116,25 +123,31 @@ func render_all():
             if collection:
                 cell=Vector2i(i%kit.COLUMNS,floori(float(i)/kit.COLUMNS)+style*kit.ROWS)
                 collection.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
-            elif kind=="printer":
-                printer_art.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),Vector2i(style*Art.CELL,0))
+            elif kind in ["printer","debug_console"]:
+                single_art.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),Vector2i(style*Art.CELL,0))
             else:
                 sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
             obj.free()
             total+=1
-        if not collection and not furniture_only and not printer_only:
-            sheet.save_png(ProjectSettings.globalize_path("res://assets/art/miniatures%d.png"%style))
+        if not collection and not furniture_only and not single:
+            if not save_sheet(sheet,"res://assets/art/miniatures%d.png"%style):return
         print("Palette ",style," rendered")
     if collection:
-        var result:=collection.save_png(ProjectSettings.globalize_path("res://plugins/external/%s/miniatures.png"%plugin))
-        if result!=OK:
-            push_error("Could not write %s miniatures. %s"%[plugin,error_string(result)])
-            quit(1)
-            return
-    elif furniture_only:extras.save_png(ProjectSettings.globalize_path("res://features/objects/furniture/miniatures.png"))
-    else:printer_art.save_png(ProjectSettings.globalize_path("res://features/objects/assets/printer-miniatures.png"))
+        if not save_sheet(collection,"res://plugins/external/%s/miniatures.png"%plugin):return
+    elif furniture_only:
+        if not save_sheet(extras,"res://features/objects/furniture/miniatures.png"):return
+    elif single=="debug_console":
+        if not save_sheet(single_art,"res://ui/debug_console/miniatures.png"):return
+    elif not save_sheet(single_art,"res://features/objects/assets/printer-miniatures.png"):return
     print("Finished ",total," portraits")
     quit()
+
+func save_sheet(art:Image,path:String)->bool:
+    var result:=art.save_png(ProjectSettings.globalize_path(path))
+    if result==OK:return true
+    push_error("Could not write %s. %s"%[path,error_string(result)])
+    quit(1)
+    return false
 
 func arrangement(slot:int,style:int)->Node3D:
     var layout:Dictionary=Optional.script("christmas/plugin.gd").layouts(catalog)[slot]
@@ -163,12 +176,8 @@ func frame(obj:Node3D)->AABB:
 func paver(kind:String,style:int)->Node3D:
     var obj=Node3D.new()
     var s=MeshInstance3D.new()
-    var mesh=BoxMesh.new()
-    mesh.size=Vector3(2,.118,2)
-    var mat=StandardMaterial3D.new()
-    mat.albedo_color=Color("aa6d4c")
-    mesh.material=mat
-    s.mesh=mesh
+    s.mesh=Props.Kit.shared_mesh(preload("res://world/props/foundation.glb"))
+    s.scale=Vector3(2,.118,2)
     s.position.y=-.06
     obj.add_child(s)
     var tile=preload("res://world/floor.gd").new()

@@ -1,0 +1,28 @@
+# Character workshop
+
+Use Blender 5.2.3 LTS for matching mesh data and Cycles bakes. From the repository root, run
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/export.py -- --check
+```
+
+This compares each export with its game or plugin file byte for byte. Drop `--check` to write changed files. Use `--out target/character-preview` to export a separate tree. Append master names after the final `--` to limit the export, for example `-- otter rabbit` or `-- Kitt Gaze`.
+
+## Choose a master
+
+| Blender file | Output and controls |
+| --- | --- |
+| `Kitt.blend` | `player.glb` and `kitt_portal.glb` together. The head, hats and shoes share the weighted body's joint layout. Keep the two neck rims aligned. Hidden collision parts and accessories also export. |
+| `Gaze.blend` | Packed face and iris paintings. Select the Portrait, Iris left or Iris right scene. Its projection mesh and emission shader drive a CPU bake to `courier_face.png` or the corresponding eye JPEG. Keep the original portrait, active bake node and scene names intact. |
+| `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
+| `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
+| `messenger.blend` | Hermes character under `plugins/hermes/godot/character`. The host poses the named parts. |
+| `harbor-robot.blend` | [Harbor Robot](../../plugins/harbor-robot/README.md) and its packed deck enamel. To repaint, rasterize [Breakwater.svg](Breakwater.svg) to a 768 × 768 PNG and replace the packed image named `Breakwater / deck enamel`. Run the plugin packager after export. |
+
+## Edit a mesh
+
+Work on the basis in Edit Mode. Use `Color` for linear vertex paint. Edit `Surface` and `Fabric` in the UV editor, keeping all corners of each vertex together. The game also uses these layers for material, dye, occlusion and motion data. Preserve `Split normal` and the V attributes, which retain the original precision across Blender's normal packing and V flip.
+
+The exporter reads the mesh in local space, including hidden parts. Object transforms and modifiers affect the preview only. The `landside_file` and `landside_node` properties identify each part. `landside_indices` checks its face order. The scene's `landside_bindings` stores the export layout, hierarchy and any skin weights, morph deltas and animation tracks. Keep these properties intact.
+
+Topology, socket, animation and weight changes require a new binding. The [original studio rigs](../../scripts/people/README.md) provide the motion controls for Kitt. Check the assembled character in Godot after any edit, especially blinks, hand contact and the portal transition.

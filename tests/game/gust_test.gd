@@ -191,6 +191,9 @@ func _short_trips(world):
     game.open("island_map",{})
     await create_timer(.4).timeout
     var travel = game.modules.travel
+    var mapped: bool = game.mode=="island_map" and is_instance_valid(travel.visit_button) and travel.chart.points.has("printshop")
+    check(mapped,"The island map opens with a pin for The Bindery")
+    if not mapped:return
     check(travel.visit_button.text=="Return","Current room on the map has no travel action")
     await hit(travel.chart.global_position+travel.chart.points.printshop)
     await process_frame

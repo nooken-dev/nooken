@@ -24,12 +24,14 @@ func launch(corner: String) -> String:
     game.open_project(corner)
     var owner: String = ""
     for item: Dictionary in db.objects.values():
-        if item.kind == "computer" and item.get("project") == corner:
+        if game.feeds.nested and item.kind == "computer" and item.get("project") == corner:
             owner = computer_profile(item.id)
             break
     var info := {"token":"fixture-worker-" + str(clients.size() + 1), "kind":"t3",
-        "state":"live", "computer":owner}
+        "state":"live", "instance":0, "computer":owner}
     clients.append(info)
+    # Native desktops track the approved window through its screen binding.
+    if not game.feeds.nested: game.feeds.clients[clients.size() - 1] = info
     if clients.size() == 1:
         game.feeds.agent_snapshot.disconnect(crew._native_events)
         game.feeds.desktop_command_override = func(action, _slot, _argument):
@@ -43,6 +45,7 @@ func report(slot: int, activity: String, browser := ""):
     crew.external(clients[slot - 1],activity,true,browser)
 
 func close_worker(slot: int):
+    if not game.feeds.nested: game.feeds.clients.erase(slot - 1)
     crew._forget(clients[slot - 1].token,"")
 
 func ask_worker(slot: int, prompt: String) -> String:
