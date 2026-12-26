@@ -221,9 +221,10 @@ impl Node {
             .as_deref()
             .filter(|name| !name.is_empty())
             .or_else(|| self.window_properties.as_ref()?.class.as_deref().filter(|name| !name.is_empty()))?;
-        let companion = self.name.as_deref().is_some_and(|title| {
-            title.starts_with(DOCK_TITLE) || title.starts_with("Puffin Bay workspace · ")
-        });
+        let companion = self
+            .name
+            .as_deref()
+            .is_some_and(|title| title.starts_with(DOCK_TITLE) || title.starts_with("Puffin Bay workspace · "));
         let owner = match (application, companion) {
             ("GameOS", true) => Owner::Companion,
             ("GameOS", false) => Owner::Game,

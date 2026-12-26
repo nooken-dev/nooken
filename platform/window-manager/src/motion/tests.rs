@@ -148,10 +148,7 @@ fn input_round_trips_during_motion_and_preserves_outside_grabs() {
         let drawn = NookenWindowMotion::map_point(actual, visible, point);
         assert_eq!(NookenWindowMotion::map_point(visible, actual, drawn), point);
     }
-    assert_eq!(
-        NookenWindowMotion::anchor(visible, Vector2::new(500.0, 104.0)),
-        Vector2::splat(0.5)
-    );
+    assert_eq!(NookenWindowMotion::anchor(visible, Vector2::new(500.0, 104.0)), Vector2::splat(0.5));
     assert_eq!(
         NookenWindowMotion::anchor(visible, Vector2::new(0.0, 500.0)),
         Vector2::new(0.0, 1.0)
