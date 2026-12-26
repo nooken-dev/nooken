@@ -23,6 +23,7 @@ const platforms = ([
 const media = (file: string) => url('media/' + file + '.webp')
 ---
 <header class="hero frame">
+  <canvas class="precipitation" aria-hidden="true" hidden></canvas>
   <div class="statement">
     <h1><span><span>{w.hero.first}</span></span> <span><span>{w.hero.after}</span></span></h1>
     <p class="lead">{w.hero.sentence}</p>

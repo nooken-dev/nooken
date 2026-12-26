@@ -3,6 +3,7 @@ import { animate, stagger } from 'motion'
 import { ease, reduced, rise } from './motion'
 import { stories } from './stories'
 import { walkthrough } from './walkthrough'
+import { weather } from './weather'
 
 if (!reduced() && matchMedia('(min-width: 901px) and (pointer: fine)').matches) {
   // The line masks let each line rise without changing the headline's flow.
@@ -21,3 +22,4 @@ if (tour) walkthrough(tour)
 
 const cinema = document.querySelector<HTMLElement>('[data-cinema]')!
 film(cinema)
+weather(document.querySelector<HTMLCanvasElement>('.precipitation')!)

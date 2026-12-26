@@ -14,6 +14,22 @@ if (toggle) {
   })
 }
 
+const weather = document.querySelector<HTMLFieldSetElement>('.weather')
+if (weather) {
+  const options = weather.querySelectorAll<HTMLInputElement>('input')
+  const sync = () => {
+    for (const option of options) option.checked = option.value === document.documentElement.dataset.weather
+  }
+  sync()
+  weather.hidden = false
+  document.addEventListener('landside:theme', sync)
+  weather.addEventListener('change', event => {
+    if (event.target instanceof HTMLInputElement) {
+      document.dispatchEvent(new CustomEvent('landside:toggle', { detail: event.target.value }))
+    }
+  })
+}
+
 for (const menu of document.querySelectorAll<HTMLDetailsElement>('.menu, .downloads')) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {

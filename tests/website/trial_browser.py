@@ -29,8 +29,40 @@ def wait_for_document(page, path):
     raise RuntimeError(f"The browser did not finish opening {path}.")
 
 
+def verify_island(page):
+    """Check all four paintings and keep the film above the illustrated desk."""
+    result = page.evaluate("""(async () => {
+      if (document.readyState !== 'complete') await new Promise(resolve => addEventListener('load', resolve));
+      await document.fonts.ready;
+      const hero = document.querySelector('.hero');
+      const picker = document.querySelector('.weather');
+      const initial = picker?.querySelector(':checked');
+      if (!initial || picker.hidden) return 'Missing island weather controls';
+      const paintings = new Set();
+      for (const [mode, theme] of Object.entries({light:'light', dark:'dark', rain:'dark', snow:'light'})) {
+        picker.querySelector('input[value=' + mode + ']')?.click();
+        const {weather, theme:palette} = document.documentElement.dataset;
+        if (weather !== mode || palette !== theme) return 'Wrong island appearance for ' + mode;
+        paintings.add(getComputedStyle(hero).backgroundImage);
+      }
+      initial.click();
+      if (paintings.size !== 4 || paintings.has('none')) return 'Missing weather painting';
+      // Cover crops the sky. The cap starts 69% down the portrait and 61% down the landscape.
+      const box = hero.getBoundingClientRect();
+      const portrait = matchMedia('(orientation: portrait), (width < 560px)').matches;
+      const height = Math.max(box.height, box.width * (portrait ? 16/9 : 9/16));
+      const cap = box.bottom - height * (portrait ? .31 : .39);
+      if (hero.querySelector('.showreel').getBoundingClientRect().bottom > cap)
+        return 'Hero film covers the desk at ' + innerWidth + 'px';
+      return 'ready';
+    })()""")
+    if result != "ready":
+        raise RuntimeError(result)
+
+
 def verify_landing(page):
     """Keep the film and Moon together and check both sets of platform links."""
+    verify_island(page)
     if not page.evaluate("""!!document.querySelector('.hero video[data-film]') &&
                              !!document.querySelector('.hero + .lunar > #tour:first-child')"""):
         raise RuntimeError("The hero film must lead directly into the Moon walkthrough.")
@@ -110,6 +142,7 @@ def verify_touch_scroll(page, desktop_viewport):
               deviceScaleFactor=1, mobile=True)
     page.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=1)
     try:
+        verify_island(page)
         initial = page.evaluate("""new Promise(resolve => {
           const tour = document.getElementById('tour');
           const deadline = performance.now() + 6000;
@@ -130,7 +163,8 @@ def verify_touch_scroll(page, desktop_viewport):
         for step in range(1, 11):
             point = {"x": 112 - step, "y": 426 - step * 24}
             page.call("Input.dispatchTouchEvent", type="touchMove", touchPoints=[point])
-        page.call("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        # End the drag without starting a fling that carries over to the desktop tour.
+        page.call("Input.dispatchTouchEvent", type="touchCancel", touchPoints=[])
         scroll = page.evaluate(f"""new Promise(resolve => {{
           const deadline = performance.now() + 1600;
           function check() {{

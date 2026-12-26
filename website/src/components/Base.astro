@@ -29,6 +29,12 @@ const nav = [
   [c.marketplace, href(locale, 'marketplace')],
 ]
 if (!route) nav.push([t('Open source', '开源', 'Código aberto'), home + '#open-source'])
+const weather = [
+  ['light', 'sun', t('Day', '白天', 'Dia')],
+  ['dark', 'moon', t('Night', '夜晚', 'Noite')],
+  ['rain', 'rain', t('Rain', '下雨', 'Chuva')],
+  ['snow', 'snow', t('Snow', '下雪', 'Neve')],
+] as const
 const current = (dest: string) => href(locale, route).startsWith(dest) ? 'page' : undefined
 const origin = siteOrigin()
 const canonical = origin && new URL(href(locale, route), origin).href
@@ -69,15 +75,17 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
         let chosen
         try { chosen = localStorage.getItem(key) } catch {}
         const apply = () => {
-          const theme = chosen === 'dark' || chosen === 'light' ? chosen : system.matches ? 'dark' : 'light'
+          const scene = ['light', 'dark', 'rain', 'snow'].includes(chosen) ? chosen : system.matches ? 'dark' : 'light'
+          const theme = scene === 'dark' || scene === 'rain' ? 'dark' : 'light'
+          root.dataset.weather = scene
           root.dataset.theme = theme
           document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#141616' : '#f3f4f1'
           document.dispatchEvent(new Event('landside:theme'))
         }
         apply()
         system.addEventListener('change', apply)
-        document.addEventListener('landside:toggle', () => {
-          chosen = root.dataset.theme === 'dark' ? 'light' : 'dark'
+        document.addEventListener('landside:toggle', event => {
+          chosen = event.detail ?? (root.dataset.theme === 'dark' ? 'light' : 'dark')
           try { localStorage.setItem(key, chosen) } catch {}
           apply()
         })
@@ -92,9 +100,20 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
         {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
       </nav>
       <div class="actions">
-        <button hidden type="button" class="toggle" data-theme-toggle data-dark={c.toDark} data-light={c.toLight} aria-label={c.toDark}>
-          <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
-        </button>
+        {route ? (
+          <button hidden type="button" class="toggle" data-theme-toggle data-dark={c.toDark} data-light={c.toLight} aria-label={c.toDark}>
+            <span class="when-light"><Icon name="moon" /></span><span class="when-dark"><Icon name="sun" /></span>
+          </button>
+        ) : (
+          <fieldset class="weather" hidden aria-label={t('Island weather', '小岛天气', 'Clima da ilha')}>
+            {weather.map(([value, icon, label]) => (
+              <label title={label}>
+                <input type="radio" name="weather" value={value} aria-label={label} />
+                <Icon name={icon} />
+              </label>
+            ))}
+          </fieldset>
+        )}
         <a class="repo" href={social.GitHub} target="_blank" rel="noopener" aria-label={github} title={github}>
           <Icon name="github" /><span>{stars?.label ?? 'GitHub'}</span>
         </a>
@@ -107,6 +126,7 @@ const pageTitle = title ? title + ' · Landside' : 'Landside · ' + t(
             {nav.map(([label, dest]) => <a href={dest} aria-current={current(dest)}>{label}</a>)}
             {!route && <a href={href(locale, 'guides/linux')}>{c.linux}</a>}
             <a href={home + '#try'}>{c.try}</a>
+            {!route && <a class="menu-repo" href={social.GitHub} target="_blank" rel="noopener">GitHub <Icon name="out" /></a>}
             <div class="langs">{locales.map(lang => <a data-language lang={langCode(lang)} hreflang={langCode(lang)} aria-current={lang === locale ? 'page' : undefined} href={href(lang, route)}>{languages[lang]}</a>)}</div>
           </nav>
         </details>
