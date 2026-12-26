@@ -213,7 +213,7 @@ func _check_companion_dock(host: Window, slot: int, view: Control) -> void:
     space.set_dock_preference("density", "standard")
     space.set_dock_preference("width", "fit")
     await _dock_synced(host)
-    check(host.dock.visible and host.dock.bar.size.y == normal,
+    check(host.dock.visible and is_equal_approx(host.dock.bar.size.y,normal),
         "Leaving fullscreen restores the dock (visible %s, height %s, expected %s)" % [
             host.dock.visible, host.dock.bar.size.y, normal])
 

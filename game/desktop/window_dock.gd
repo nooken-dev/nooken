@@ -201,6 +201,8 @@ func _place(panel: Control, at: Vector2) -> void:
     panel.position = at.round().clamp(margin, (size - panel.size - margin).max(margin))
 
 func _canvas_resized() -> void:
+    # A companion window can emit a last resize after detaching its dock.
+    if not is_inside_tree(): return
     # A small window can shrink a 1600-wide canvas without changing the
     # logical dock width. Keep numerals readable at the new display scale.
     var scale_y := get_viewport().get_final_transform().get_scale().y
