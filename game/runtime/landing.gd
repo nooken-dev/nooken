@@ -69,7 +69,7 @@ static func candidate(db, drop: Dictionary, pocket: Dictionary) -> Dictionary:
     var spec: Dictionary = db.spec(id)
     if not spec.get("surface",false):return {}
     item.on = id
-    var why := Tabletop.locate_ray(drop.eye,drop.ray,desc,pose,spec.size,base.yaw,
+    var why := Tabletop.locate_ray(drop.eye,drop.ray,desc,pose,db.tabletop_size(id),base.yaw,
         drop.yaw,item,spec.get("shelves",{}))
     return {} if why else item
 

@@ -4,12 +4,17 @@ extends Node
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
+const Actor := preload("res://world/people/actor.gd")
+const Place := preload("res://plugins/host/place.gd")
+const Cast := preload("res://plugins/host/cast.gd")
+const KITT := "player"
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
     "characters": ["Character", "person"], "playable_characters": ["Playable character", "person"],
     "wearables": ["Wearable", "shirt"]}
 const ACTIONS := {"commands": ["Run"], "models": ["Place nearby", "Remove"],
     "characters": ["Place nearby", "Remove"], "playable_characters": ["Preview"],
     "wearables": ["Wear", "Take off"]}
+const PLAY_ACTIONS := ["Play as", "Stop playing"]
 const MAX_PLACED := 12
 const MAX_ICONS := 96
 const MAX_MODEL_HEIGHT := 2.4
@@ -21,6 +26,15 @@ var _world := Node3D.new()
 var _placed: Dictionary[String, Dictionary] = {}
 var _equipped: Dictionary[String, String] = {}
 var _icons: Dictionary[String, Texture2D] = {}
+var _places: Dictionary[String, Node] = {}
+# The plugin that owns each place. A place that replaces an older plugin's keeps that key.
+var _place_owners: Dictionary[String, String] = {}
+# Place keys a replacing plugin is taking over: the player stays where they are.
+var _handing_over: Array = []
+# Character kinds the replacing plugin carries under the same ID: the player keeps playing.
+var _handing_kinds: Array = []
+var _place_root := Node.new()
+var cast := Cast.new()
 
 
 func setup(controller, manager) -> void:
@@ -28,20 +42,115 @@ func setup(controller, manager) -> void:
     _manager = manager
     _world.name = "AddonPlacements"
     _app.stage.add_child(_world)
+    _place_root.name = "AddonPlaces"
+    _app.stage.add_child(_place_root)
     _app.db.changed.connect(_ground_changed)
+    cast.setup(_app)
+    _refresh_cast.call_deferred()
+
+
+## Make a package's playable characters available to the walking player.
+func register_characters(plugin_id: String, manifest: Dictionary) -> void:
+    for item: Dictionary in manifest.characters:
+        if item.get("playable", false):
+            Actor.register_kind(_key(plugin_id, item.id), _build_character.bind(plugin_id, item.asset), item.get("scale", 1.))
+    restore_character.call_deferred()
+
+
+## Add a package's places to Travel and the dock.
+func register_places(plugin_id: String, manifest: Dictionary) -> void:
+    for item: Dictionary in manifest.get("places", []):
+        var key := place_key(plugin_id, item)
+        if _places.has(key): continue
+        var place := Place.new()
+        place.name = "Place_" + key.validate_node_name()
+        _place_root.add_child(place)
+        var drive_map: Callable = _manager.asset_bytes.bind(plugin_id, item.drive_map) if item.has("drive_map") else Callable()
+        var panorama: Callable = _manager.asset_bytes.bind(plugin_id, item.panorama.image) if item.has("panorama") else Callable()
+        var walk_map: Callable = _manager.asset_bytes.bind(plugin_id, item.walk_map) if item.has("walk_map") else Callable()
+        var problem := place.setup(_app, key, item, _manager.asset_bytes.bind(plugin_id, item.asset), drive_map, panorama, walk_map)
+        if not problem.is_empty():
+            place.free()
+            _app.toast(problem, "help")
+            continue
+        _places[key] = place
+        _place_owners[key] = plugin_id
+
+
+## A replacing plugin takes over these place keys. The player inside one stays put
+## while the old place goes, then `finish_handover` rebuilds it from the new package.
+func begin_handover(plugin_id: String, manifest: Dictionary) -> void:
+    _handing_over = manifest.get("places", []).filter(func(item: Dictionary): return item.has("key")).map(
+        func(item: Dictionary): return place_key(plugin_id, item))
+    _handing_kinds = []
+    for old: String in manifest.get("replaces", []):
+        for item: Dictionary in manifest.get("characters", []): _handing_kinds.append(_key(old, item.id))
+
+
+func finish_handover() -> void:
+    var keys := _handing_over
+    _handing_over = []
+    _handing_kinds = []
+    var db = _app.db
+    if db.location_of(db.area) not in keys or not db.location_areas.has(db.area): return
+    var problem: String = db.location_areas[db.area].provider.prepare()
+    if problem:
+        _app.locations.remove(db.location_of(db.area))
+        return
+    _app.stage.arrive(db.area, Vector2(db.player.x, db.player.y), db.heading, false)
+
+
+## A place's key: the plugin and place IDs, or the key of the place it replaces.
+static func place_key(plugin_id: String, item: Dictionary) -> String:
+    return item.get("key", plugin_id + ":" + item.id)
+
+
+## Builder collections the package carries, tied to its own places.
+func register_collections(plugin_id: String, manifest: Dictionary) -> String:
+    var shared = _app.db.shared_objects
+    var changed: Array[String] = []
+    var problem := ""
+    for collection: Dictionary in manifest.get("collections", []):
+        var place := ""
+        for item: Dictionary in manifest.places:
+            if item.id == collection.place: place = place_key(plugin_id, item)
+        var result: Dictionary = shared.add_plugin_collection(plugin_id, collection, place, func(path: String) -> PackedByteArray: return _manager.asset_bytes(plugin_id, path))
+        if result.has("error"):
+            problem = "%s · %s" % [collection.name, result.error]
+            break
+        changed.append_array(result.changed)
+    if problem: changed.append_array(shared.remove_plugin_collections(plugin_id))
+    _app.shared_objects_changed(changed)
+    return problem
 
 
 func forget(plugin_id: String) -> void:
     var prefix := plugin_id + ":"
+    for kind: String in Actor.plugin_kinds():
+        if kind.begins_with(prefix): Actor.unregister_kind(kind)
+    if _app and _app.stage.player.kind.begins_with(prefix) and _app.stage.player.kind not in _handing_kinds:
+        # Leave the character where it stands; it comes back with its plugin.
+        cast.leave(base_of(_app.stage.player.kind), _app.stage.player.kind)
+        _app.stage.apply_character()
+        _app.db.remember()
+    _refresh_cast()
     for key: String in _placed.keys():
         if key.begins_with(prefix): _remove_model(key)
     for key: String in _equipped.keys():
         if key.begins_with(prefix): _remove_wearable(key)
     for key: String in _icons.keys():
         if key.begins_with(prefix): _icons.erase(key)
+    for key: String in _places.keys():
+        if _place_owners.get(key) == plugin_id:
+            _places[key].teardown(key in _handing_over)
+            _places[key].free()
+            _places.erase(key)
+            _place_owners.erase(key)
+    if _app: _app.shared_objects_changed(_app.db.shared_objects.remove_plugin_collections(plugin_id))
 
 
 func area_changed(_previous: String, current: String) -> void:
+    _refresh_cast()
     for entry: Dictionary in _placed.values():
         entry.node.visible = entry.area == current and not _app.stage.ground.streams.overlaps_water(entry.at, entry.radius)
 
@@ -65,18 +174,20 @@ func _contribution(parent: Control, plugin: String, group: String, item: Diction
     else: U.glyph(row, GROUPS[group][1], U.ICON_MD, palette + "pine")
     var names := U.stretch(U.col(row, U.HAIR))
     U.trim(U.txt(names, item.name, U.SMALL, palette + "ink"))
-    U.trim(U.txt(names, L10n.text(GROUPS[group][0]), U.CAPTION, palette + "soft", U.REGULAR))
-    var action := _action_label(group, key)
+    var playable: bool = item.get("playable", false)
+    U.trim(U.txt(names, L10n.text("Playable character") if playable else L10n.text(GROUPS[group][0]), U.CAPTION, palette + "soft", U.REGULAR))
+    var action := _action_label(group, key, playable)
     var button := U.button(row, action, Callable(), palette + "mint", palette + "pine", "", U.COMPACT)
     var labels: Array[String] = []
-    for word: String in ACTIONS[group]: labels.append(L10n.text(word))
+    for word: String in (PLAY_ACTIONS if playable else ACTIONS[group]): labels.append(L10n.text(word))
     U.reserve_labels(button, labels)
     button.name = "AddonAction_" + key.validate_node_name()
     button.accessibility_name = action + " " + item.name
     button.pressed.connect(_perform.bind(plugin, group, item, button))
 
 
-func _action_label(group: String, key: String) -> String:
+func _action_label(group: String, key: String, playable := false) -> String:
+    if playable: return L10n.text(PLAY_ACTIONS[1 if _playing(key) else 0])
     if ACTIONS[group].size() == 1: return L10n.text(ACTIONS[group][0])
     var active := _wearing(key) if group == "wearables" else _placed.has(key)
     return L10n.text(ACTIONS[group][1 if active else 0])
@@ -106,13 +217,125 @@ func _perform(plugin: String, group: String, item: Dictionary, button: Button) -
         "wearables":
             if _wearing(key): _remove_wearable(key)
             else: error = _wear(plugin, key, item)
+        "characters" when item.get("playable", false):
+            error = _play(KITT if _playing(key) else key)
         _:
             if _placed.has(key): _remove_model(key)
             else: error = _place(plugin, key, item.asset)
     if not error.is_empty(): _app.toast(error, "help")
     if group != "commands":
-        button.text = _action_label(group, key)
+        button.text = _action_label(group, key, item.get("playable", false))
         button.accessibility_name = button.text + " " + item.name
+
+
+func _build_character(plugin: String, asset: String) -> Node3D:
+    if not _manager: return null
+    var loaded := Assets.model(_manager.asset_bytes(plugin, asset), Assets.RIG)
+    return loaded.get("scene")
+
+
+## Kitt and every enabled playable character, in plugin order, for the character picker.
+func characters() -> Array[Dictionary]:
+    var people: Array[Dictionary] = [{"key": KITT, "base": KITT, "name": "Kitt", "outfit": "", "icon": null}]
+    if not _manager: return people
+    for manifest: Dictionary in _manager.content_plugins():
+        for item: Dictionary in manifest.get("characters", []):
+            var key := _key(manifest.id, item.id)
+            if item.get("playable", false) and Actor.has_kind(key):
+                var base := _key(manifest.id, item.outfit_of) if item.has("outfit_of") else key
+                people.append({"key": key, "base": base, "name": item.name, "outfit": item.get("outfit", ""),
+                    "icon": _icon(manifest.id, item.get("icon", ""))})
+    return people
+
+
+## The character a kind belongs to: itself, or the character an outfit is of.
+func base_of(kind: String) -> String:
+    for person: Dictionary in characters():
+        if person.key == kind: return person.base
+    return kind
+
+
+func _refresh_cast() -> void:
+    if not _app or not _app.stage.player: return
+    # While a saved character's plugin is off, Kitt stands in without taking Kitt's own spot.
+    var saved: Variant = _app.db.settings.get("character")
+    var stand_in: bool = saved is String and saved != _app.stage.player.kind
+    cast.refresh(base_of(_app.stage.player.kind), stand_in)
+
+
+## Bring `key`'s character to stand beside the player, placing it if it isn't in the world yet.
+func call_character(key: String) -> String:
+    var base := base_of(key)
+    if not Actor.has_kind(key): return L10n.text("Enable this plugin before calling its character.")
+    if base == base_of(_app.stage.player.kind): return L10n.text("You are playing this character.")
+    var spot := _nearby(Cast.RADIUS)
+    if not spot.is_finite(): return L10n.text("Move somewhere with more open ground and try again.")
+    var kind: String = cast.spots().get(base, {}).get("kind", key)
+    var facing := atan2(_app.db.player.x - spot.x, _app.db.player.y - spot.y)
+    cast.put(base, kind if Actor.has_kind(kind) else key, spot, facing)
+    _refresh_cast()
+    _app.db.remember()
+    return ""
+
+
+## Walk the island as `key`, or as Kitt. Returns a problem to show, or "".
+func play_character(key: String) -> String:
+    return "" if _playing(key) else _play(key)
+
+
+## Switch to the next character in picker order. Returns the new name, or "" when there is no one to switch to.
+func next_character() -> String:
+    var people := characters().filter(func(person: Dictionary) -> bool: return person.key == person.base)
+    if people.size() < 2 or not _app.stage.player: return ""
+    var at := 0
+    for i in people.size():
+        if people[i].key == _app.stage.player.kind or _app.stage.player.kind.begins_with(people[i].key + "-"): at = i
+    for step in range(1, people.size()):
+        var person: Dictionary = people[(at + step) % people.size()]
+        if play_character(person.key).is_empty(): return person.name
+    return ""
+
+
+func _playing(key: String) -> bool:
+    return _app.stage.player.kind == key
+
+
+func _play(kind: String) -> String:
+    if not Actor.has_kind(kind): return L10n.text("Enable this plugin before playing as its character.")
+    if _app.stage.flight.active: return L10n.text("Wait until you land, then try again.")
+    if _app.stage.driving.active: return L10n.text("Get out of the vehicle, then try again.")
+    var old_kind: String = _app.stage.player.kind
+    var old_base := base_of(old_kind)
+    var new_base := base_of(kind)
+    var left := Vector2(_app.db.player)
+    var left_area: String = _app.db.area
+    var left_yaw: float = _app.db.heading
+    var previous: Variant = _app.db.settings.get("character")
+    _app.db.settings.character = kind
+    _app.stage.apply_character()
+    if _app.stage.player.kind != kind:
+        if previous == null: _app.db.settings.erase("character")
+        else: _app.db.settings.character = previous
+        return L10n.text("Couldn’t load this character.")
+    if old_base != new_base:
+        # Take over the other character where it stands, or beside you the first time.
+        var target: Dictionary = cast.spots().get(new_base, {})
+        if target and cast._valid(target) and _app.db.area_available(target.area):
+            _app.stage.arrive(target.area, Vector2(target.x, target.z), float(target.yaw), false)
+        else:
+            var spot := _nearby(Cast.RADIUS)
+            if spot.is_finite(): _app.stage.arrive(_app.db.area, spot, _app.db.heading, false)
+        cast.spots()[old_base] = {"kind": old_kind, "area": left_area, "x": left.x, "z": left.y, "yaw": left_yaw}
+    _refresh_cast()
+    _app.db.remember()
+    return ""
+
+
+## Walk as the saved character: once a package that may provide it is ready, or when the setting changes.
+func restore_character() -> void:
+    if not _app: return
+    _app.stage.apply_character()
+    _refresh_cast()
 
 
 func _place(plugin: String, key: String, asset: String) -> String:
@@ -161,6 +384,8 @@ func _spot_clear(spot: Vector2, radius: float) -> bool:
             if not _app.stage.bay.can_walk(spot + offset * radius): return false
     for entry: Dictionary in _placed.values():
         if entry.area == area and spot.distance_to(entry.at) < radius + entry.radius + .16: return false
+    for at: Vector2 in cast.taken():
+        if spot.distance_to(at) < radius + Cast.RADIUS + .1: return false
     for visitor: Dictionary in _app.stage.visitors.values():
         if not visitor.actor.visible: continue
         var at: Vector3 = visitor.actor.position

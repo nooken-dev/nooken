@@ -69,7 +69,8 @@
     "Wi-Fi",
     "YYYY-MM-DD",
     "alex",
-    "×"
+    "×",
+    "Gideon  G"
   ],
   "pt_BR": [
     "   ·   Ctrl + Z",
@@ -82,6 +83,7 @@
     "%.2f m",
     "%d fps",
     "%d ms",
+    "%d m  ·  %s",
     "%d × %d",
     "%s %d m",
     "5 m",

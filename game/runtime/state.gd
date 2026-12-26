@@ -14,10 +14,12 @@ const UNNUMBERED_POCKETS := "@locker"
 const MAX_POCKETS := 10
 const POCKET_FULL := "Numbered pocket slots are full. Free a slot or add one."
 # The parcel mesh and native placement use the same physical dimensions in metres.
+const ROLE_FIELDS := ["capacity", "accept", "surface", "shelves"]
 const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
 const Config := preload("res://config/game_config.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
+const PLACE_LOCATIONS := ["island", "office"]
 var shared_objects := SharedObjects.new()
 var link_icons := preload("res://features/objects/link_icons.gd").new()
 var pocket_slots := 6
@@ -38,6 +40,8 @@ var build_collections: Dictionary = {}
 var objects: Dictionary
 var archive: Dictionary = {}
 var tiles: Dictionary
+## Plugin pieces that work like a base piece: kind → base kind ("computer"…).
+var roles: Dictionary = {}
 var islands: Dictionary={}
 var location_instances: Dictionary = {}
 var revision := 0
@@ -94,6 +98,8 @@ func setup(folder: String, practice := false) -> String:
                 "size": item.shared_size, "section": item.kind.get_slice(".", 0) + "." + item.kind.get_slice(".", 1),
                 "shared_missing": true}
     if load_result.recovered: warning = "Recovered the last good save. Check your pockets for recovered files."
+    var aside = load_result.get("set_aside")
+    if aside is Dictionary and aside: warning = set_aside_notice(aside)
     settings = prefs("settings")
     projects = prefs("projects")
     devices = prefs("devices")
@@ -212,6 +218,16 @@ func project_path_label(folder:String)->String:
 func project() -> Dictionary:
     return projects[active]
 
+## Pieces of the save that could not load were set aside so the rest could.
+## Their saved JSON stays in the save folder, named in the notice.
+func set_aside_notice(aside: Dictionary) -> String:
+    var names: Array = aside.get("objects", []).map(func(o: Dictionary): return o.get("name", "A piece"))
+    var tiles := int(aside.get("tiles", 0))
+    if tiles: names.append("%d floor tile%s" % [tiles, "" if tiles == 1 else "s"])
+    var shown := ", ".join(names.slice(0, 3)) + (" and %d more" % (names.size() - 3) if names.size() > 3 else "")
+    return "%s couldn’t load, so %s set aside. Everything else loaded. %s kept in %s in your save folder." % [
+        shown, "it was" if names.size() == 1 else "they were", "It is" if names.size() == 1 else "They are", aside.get("file", "quarantine")]
+
 func prefs(group: String) -> Dictionary:
     if _queued_preferences.has(group): persist(group, _queued_preferences[group])
     var result: Dictionary = JSON.parse_string(native.prefs(group,""))
@@ -268,14 +284,22 @@ func spec(id: String) -> Dictionary:
 func item_spec(o:Dictionary) -> Dictionary:
     var desc:Dictionary=catalog[o.kind]
     if o.has("shared_size") and o.kind.begins_with(SharedObjects.PREFIX):
-        return desc.merged({"size": o.shared_size}, true)
+        return with_role(desc, o.get("acts_as", "")).merged({"size": o.shared_size}, true)
     if not desc.get("resizable",false):return desc
     return desc.merged({"size":preload("res://features/objects/furniture/kit.gd").item_size(o,desc)},true)
 
 func build_kind_enabled(kind:String,place:="") -> bool:
+    var target:=place if place else area
     return (kind_available(kind,place) and catalog[kind].has("section")
         and not catalog[kind].get("shared_missing",false)
-        and (outdoors(place if place else area) or not catalog[kind].get("yard",false)))
+        and (outdoors(target) or not catalog[kind].get("yard",false))
+        and catalog[kind].get("place",location_of(target))==location_of(target))
+
+## The display name of a plugin place, or "" while it isn't installed.
+func place_name(key:String)->String:
+    for entry:Dictionary in location_areas.values():
+        if entry.get("location")==key:return entry.get("name","")
+    return ""
 
 func refresh_shared_objects(force := "") -> Array[String]:
     var kinds := shared_objects.refresh(force)
@@ -286,7 +310,8 @@ func apply_shared_objects(kinds: Array[String]) -> void:
     if kinds.is_empty(): return
     for kind: String in kinds:
         if shared_objects.entries.has(kind):
-            catalog[kind] = shared_objects.entries[kind].spec
+            var entry: Dictionary = shared_objects.entries[kind].spec
+            catalog[kind] = with_role(entry, entry.get("acts_as", ""))
         else:
             # Keep saved pieces and undo history usable with a placeholder.
             catalog[kind] = catalog[kind].merged({"shared_missing": true}, true)
@@ -294,12 +319,37 @@ func apply_shared_objects(kinds: Array[String]) -> void:
         if section.begins_with(SharedObjects.PREFIX): build_collections.erase(section)
     for id: String in shared_objects.collections:
         var collection: Dictionary = shared_objects.collections[id]
-        if collection.kinds:
-            build_collections[SharedObjects.PREFIX + id] = {"name": collection.name, "layouts": []}
+        if not collection.kinds: continue
+        var place: String = collection.get("place", "")
+        var section: String = SharedObjects.PREFIX + (place if place else id)
+        if not build_collections.has(section):
+            build_collections[section] = {"name": collection.name, "layouts": []}
+        if place: build_collections[section].place = place
     var ids := []
     for item: Dictionary in objects.values():
         if item.kind in kinds: ids.append(item.id)
     if ids: changed.emit(ids, [])
+
+## Pieces built before their collection gave them a role take it on. Runs once the
+## island is up, so the save's player position is already in place.
+func give_roles(kinds: Array = []) -> void:
+    var pending := []
+    for item: Dictionary in objects.values():
+        if kinds and item.kind not in kinds: continue
+        if not item.kind.begins_with(SharedObjects.PREFIX) or not catalog.has(item.kind) or catalog[item.kind].get("shared_missing", false): continue
+        var base: String = catalog[item.kind].get("acts_as", "")
+        if not base or (item.get("acts_as", "") == base and item.get("tabletop") == catalog[item.kind].get("tabletop")): continue
+        var patch := item.merged({"acts_as": base}, true)
+        if catalog[item.kind].has("tabletop"): patch.tabletop = catalog[item.kind].tabletop
+        else: patch.erase("tabletop")
+        pending.append(patch)
+    if pending.is_empty() or change({"put": pending}).is_empty(): return
+    # One piece the save can't take now (its place is off) must not hold back the rest;
+    # it gets its role when its place returns.
+    var left := 0
+    for patch: Dictionary in pending:
+        if change({"put": [patch]}): left += 1
+    if left: print("Nooken: %d collection pieces get their role when their place is back" % left)
 
 func kind_available(kind:String,place:="") -> bool:
     var spec:Dictionary=catalog.get(kind,{})
@@ -307,7 +357,13 @@ func kind_available(kind:String,place:="") -> bool:
     var target := place if place else area
     if not spec.has("locations"):return true
     if spec.get("room",false) and objects.has(target) and location_areas.has(region_of(target)):return false
-    return location_of(target) in spec.locations
+    return location_accepts(target, spec.locations)
+
+## A buildable plugin place takes island and office pieces alike.
+func location_accepts(place:String, locations:Array) -> bool:
+    if location_areas.get(region_of(place),{}).get("buildable",false):
+        return locations.any(func(where):return where in PLACE_LOCATIONS)
+    return location_of(place) in locations
 
 func item_available(id:String) -> bool:
     if not objects.has(id):return false
@@ -317,11 +373,10 @@ func item_available(id:String) -> bool:
         _checked_area=area
         _checked_revision=revision
         _restricted_items.clear()
-        var here:=location_of(area)
         var groups:={}
         for item:Dictionary in objects.values():
             var desc:Dictionary=catalog[item.kind]
-            if desc.has("locations") and here not in desc.locations:
+            if desc.has("locations") and not location_accepts(area, desc.locations):
                 var key:String=item.id
                 while objects.has(key) and not _restricted_items.has(key):
                     _restricted_items[key]=true
@@ -354,6 +409,44 @@ func catalog_name(kind: String) -> String:
     var words: String = catalog.get(kind, {}).get("name", "")
     return words if kind.begins_with(SharedObjects.PREFIX) else L10n.text(words)
 
+## A support's tabletop: its width and depth, and the height things stand at.
+func tabletop_size(id:String) -> Array:
+    var size: Array = spec(id).size.duplicate()
+    var ratio: Variant = objects.get(id, {}).get("tabletop")
+    if (ratio is float or ratio is int) and ratio > 0. and ratio <= 1.: size[2] = size[2] * ratio
+    return size
+
+## What a placed piece (a Dictionary) or a kind (a String) does: a collection piece's `acts_as`
+## base, else the role a plugin gave its kind (an office desk works as a "computer"), else the kind.
+func role(o: Variant) -> String:
+    if not o is Dictionary: return roles.get(str(o), str(o))
+    var kind: String = o.get("kind", "")
+    var base: String = o.get("acts_as", "")
+    if base and kind.begins_with(SharedObjects.PREFIX) and catalog.has(base): return base
+    return roles.get(kind, kind)
+
+## A Nooken piece a collection piece may act as: one that holds things or has a tabletop,
+## or the research board. The save layer applies the same rule (layout.rs shared_role_base).
+func role_base(base:String) -> bool:
+    if not base or base.begins_with(SharedObjects.PREFIX) or not catalog.has(base): return false
+    var spec:Dictionary = catalog[base]
+    if spec.has("plugin") or ["room","roof","segment","paint","yard"].any(func(flag): return spec.get(flag,false)): return false
+    return int(spec.get("capacity",0)) > 0 or spec.get("surface",false) or base == "board"
+
+## A collection piece that acts as a Nooken piece holds things the way that piece does:
+## its slots and what they take, its tabletop and its shelves.
+func with_role(desc:Dictionary, base:String) -> Dictionary:
+    if not role_base(base):
+        if not desc.has("acts_as"): return desc
+        var plain := desc.duplicate()
+        plain.erase("acts_as")
+        return plain
+    var acting := desc.duplicate()
+    for field in ROLE_FIELDS:
+        if catalog[base].has(field): acting[field] = catalog[base][field]
+    acting.acts_as = base
+    return acting
+
 func create(kind: String, id: String="", at:=Vector2.ZERO, yaw:=0.0, style:=0, where:="") -> Dictionary:
     var item := {"id":id if id else native.uid(),"kind":kind,"area":where if where else area,
         "x":at.x,"y":2.64 if catalog[kind].get("roof",false) else 0.,"z":at.y,"yaw":yaw,
@@ -361,6 +454,8 @@ func create(kind: String, id: String="", at:=Vector2.ZERO, yaw:=0.0, style:=0, w
     if kind.begins_with(SharedObjects.PREFIX):
         item.shared_size = catalog[kind].size.duplicate()
         item.name = catalog[kind].name
+        if catalog[kind].get("acts_as", ""): item.acts_as = catalog[kind].acts_as
+        if catalog[kind].has("tabletop"): item.tabletop = catalog[kind].tabletop
     return item
 
 func file_item(meta: Dictionary) -> Dictionary:

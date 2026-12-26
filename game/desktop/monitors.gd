@@ -7,6 +7,8 @@ const Controls = preload("res://desktop/monitor_controls.gd")
 const FlatWindow = preload("res://desktop/flat_window.gd")
 const Spatial = preload("res://desktop/spatial_gesture.gd")
 const PanelTransition = preload("res://desktop/panel_transition.gd")
+const Apps = preload("res://desktop/linux_apps.gd")
+const Config = preload("res://config/game_config.gd")
 const NATIVE_CAPTURE_SLOTS := 10
 enum Mode { WALK, PICK, USE, EDIT }
 signal mode_changed
@@ -42,6 +44,7 @@ var _picker
 var _saved := {}
 var _spatial_equipment: Callable
 var _spatial_view := false
+var _host_check := 0.
 
 func setup(controller, service) -> void:
     app = controller
@@ -219,7 +222,9 @@ func _assigned(id: int, info: Dictionary) -> bool:
 # it or the user explicitly previews a new neighbour.
 func _in_world(screen: Surface, info: Dictionary) -> bool:
     if workspace and app.work_focus.active: return false
-    if not wearing_visor() or screen.area != app.db.area or flat.visible or app.stage.flight.active:
+    # A board or display showing the window is its one place in the world.
+    if screen.hosted: return false
+    if not (wearing_visor() or screen.dropped) or screen.area != app.db.area or flat.visible or app.stage.flight.active:
         return false
     if workspace and workspace.showing: return false
     if screen.preview: return mode in [Mode.EDIT, Mode.PICK]
@@ -229,6 +234,77 @@ func refresh_surfaces() -> void:
     for screen: Surface in screens.values():
         screen.visible = _in_world(screen, feeds.info(screen.id))
         if screen.visible and mode == Mode.WALK: screen.project_view(app.stage.camera, false)
+
+## True when any screen can stand in the world: with the headset on, or one dropped in.
+func in_world() -> bool:
+    if wearing_visor(): return true
+    for screen: Surface in screens.values():
+        if screen.dropped and not screen.hosted: return true
+    return false
+
+## Drop a window into the world without the headset: it stands on the
+## ground under `point` (else in front of the player), facing the camera,
+## and comes back there whenever its app is open. Returns false if it can't.
+func drop_in_world(id: int, point := Vector2.INF) -> bool:
+    if not screens.has(id) or not app.stage.player or not Apps.running(feeds.info(id)): return false
+    var screen := screens[id]
+    layout.remember_view(id)
+    layout.bring(id, false)
+    var spot = _ground(point)
+    if spot != null:
+        var pose := screen.global_transform
+        var yaw: Vector3 = app.stage.camera.global_position - spot
+        yaw.y = 0.
+        var axes := Basis.looking_at(-yaw.normalized()) if yaw.length() > .01 else layout.facing()
+        var extent: Vector2 = (screen.aperture * .5 + Vector2.ONE * Surface.RIM) * pose.basis.get_scale().x
+        var lift: float = Config.number("desktop.spatial", "dropped_lift_m", .35, 0., 3.)
+        screen.global_transform = Transform3D(axes.scaled(pose.basis.get_scale()), spot + Vector3.UP * (lift + extent.y))
+    screen.area = app.db.area
+    screen.dropped = true
+    screen.hosted = ""
+    screen.placed = true
+    screen.recalled_at = Vector3.INF
+    if workspace: workspace.places.save_screen(id)
+    if is_focused() or (workspace and workspace.showing): leave()
+    refresh_surfaces()
+    return true
+
+## The ground under a screen point within reach, or null.
+func _ground(point: Vector2) -> Variant:
+    var camera: Camera3D = app.stage.camera
+    if not camera or not point.is_finite(): return null
+    var origin := camera.project_ray_origin(point)
+    var toward := camera.project_ray_normal(point)
+    var foot: Vector3 = app.stage.player.global_position
+    var hit = Plane(Vector3.UP, foot.y).intersects_ray(origin, toward)
+    if hit == null: return null
+    var reach: float = Config.number("desktop.spatial", "drop_reach_m", 14., 2., 60.)
+    var flat := Vector2(hit.x - foot.x, hit.z - foot.z)
+    if flat.length() > reach: flat = flat.normalized() * reach
+    var at := Vector2(foot.x, foot.z) + flat
+    var height: float = app.stage.altitude(at) if app.stage.has_method("altitude") else foot.y
+    return Vector3(at.x, height, at.y)
+
+## island.screen_drop took something: a window shown on a plugin screen
+## leaves the world (it moves there), and one lifted off a plugin screen
+## comes back as a standing screen.
+func screen_dropped(what: Dictionary, reply: Dictionary) -> void:
+    var id := int(what.get("window", reply.get("window", -1)))
+    if not screens.has(id): return
+    if what.has("window"):
+        screens[id].hosted = str(reply.get("name", reply.get("title", "A screen")))
+        if selected == id and mode == Mode.WALK: spatial.clear()
+    elif what.has("lift"):
+        screens[id].hosted = ""
+    refresh_surfaces()
+
+## Which windows plugin screens show now, so a window cleared or replaced
+## on a board comes back to where it stood.
+func _check_hosts() -> void:
+    if not app.has_method("screen_drop"): return
+    for screen: Surface in screens.values():
+        var reply: Dictionary = app.screen_drop(Vector2.INF, {"showing": screen.id}, false)
+        screen.hosted = str(reply.get("title", "")) if reply and not reply.has("error") else ""
 
 func set_spatial_view(equipped: bool) -> void:
     if _spatial_view == equipped or (equipped and not spatial_available()): return
@@ -332,6 +408,10 @@ func _resize() -> void:
 
 func _process(dt: float) -> void:
     if workspace: workspace.poll()
+    _host_check -= dt
+    if _host_check <= 0.:
+        _host_check = Config.number("desktop.spatial", "host_check_seconds", .5, .1, 5.)
+        _check_hosts()
     var camera := get_viewport().get_camera_3d()
     for screen: Surface in screens.values():
         if workspace and workspace.native_windows.pictures.has(screen.id): continue
@@ -652,7 +732,7 @@ func ray_at(point: Vector2) -> Dictionary:
         var foreground := flat.hit(point)
         if foreground:
             return foreground
-    if not wearing_visor(): return {}
+    if not in_world(): return {}
     var camera := get_viewport().get_camera_3d()
     var origin := camera.project_ray_origin(point)
     var direction := camera.project_ray_normal(point)
@@ -675,7 +755,7 @@ func ray_at(point: Vector2) -> Dictionary:
 
 func hovering(point: Vector2) -> bool:
     var hit := {}
-    if wearing_visor() and not screens.is_empty() and not app.moving_view and not app.blocks_pointer() and not app.carry.source:
+    if in_world() and not app.moving_view and not app.blocks_pointer() and not app.carry.source:
         hit = ray_at(point)
     spatial.hover(hit, point)
     return not hit.is_empty()
@@ -725,11 +805,11 @@ func _handle(event: InputEvent) -> bool:
             if hit: feeds.scroll(selected, event, hit.pixel, event.delta)
         return true
     if mode == Mode.WALK:
-        if not wearing_visor(): return false
         if spatial.busy():
             return spatial.handle(event, {})
         if screens.is_empty() or app.mode or app.moving_view or app.carry.source or app.blocks_pointer():
             return false
+        if not in_world(): return _lift(event)
         if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E and not event.ctrl_pressed and not event.alt_pressed:
             var hit := ray_at(get_viewport().get_mouse_position())
             if hit:
@@ -737,7 +817,8 @@ func _handle(event: InputEvent) -> bool:
                 else: open_panel(hit.id)
                 return true
         elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-            return spatial.handle(event, ray_at(event.position))
+            var hit := ray_at(event.position)
+            return spatial.handle(event, hit) if hit else _lift(event)
         return false
     if event is InputEventKey:
         var code: int = event.physical_keycode if event.physical_keycode else event.keycode
@@ -827,6 +908,35 @@ func _handle(event: InputEvent) -> bool:
             open_panel(selected)
         return true
     return false
+
+## A press on a board or display showing a window: dragging it lifts the
+## window off as a standing screen (see island.screen_drop).
+func _lift(event: InputEvent) -> bool:
+    if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT: return false
+    var answer: Dictionary = app.screen_drop(event.position, {"lift": true}, false)
+    var id := int(answer.get("window", -1))
+    if not screens.has(id) or not assigned(id): return false
+    spatial.lift(event, id, answer)
+    return true
+
+## Take the window off its plugin screen and stand it where it was shown.
+func pop_out(id: int, point: Vector2, at: Vector3) -> bool:
+    var reply: Dictionary = app.screen_drop(point, {"lift": true}, true)
+    if int(reply.get("window", -1)) != id or not screens.has(id): return false
+    var screen := screens[id]
+    layout.remember_view(id)
+    layout.bring(id, false)
+    var camera: Camera3D = app.stage.camera
+    var yaw: Vector3 = camera.global_position - at
+    yaw.y = 0.
+    var axes := Basis.looking_at(-yaw.normalized()) if yaw.length() > .01 else layout.facing()
+    screen.global_transform = Transform3D(axes.scaled(screen.global_transform.basis.get_scale()), at + yaw.normalized() * .12)
+    screen.area = app.db.area
+    screen.dropped = true
+    screen.hosted = ""
+    screen.placed = true
+    refresh_surfaces()
+    return true
 
 func take_client_window_move() -> void:
     if (not app_has_keyboard() or not _client_input.movable(selected)

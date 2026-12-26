@@ -109,6 +109,13 @@ func _show_character(scene: PackedScene) -> void:
 func start(game, target: Dictionary) -> void:
     _world = game.stage
     _target = target
+    if not _world.player.has_courier():
+        # The gust animation is built for Kitt. Other characters arrive without it.
+        active = true
+        _landed = false
+        _was_visible = _world.player.visible
+        finish.call_deferred()
+        return
     _world.footpath.cancel()
     elapsed = 0.
     active = true
@@ -130,8 +137,12 @@ func start(game, target: Dictionary) -> void:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)
     _was_visible = _world.player.visible
+    # Kitt's body is rebuilt after playing as another character, so copy the current fabric.
+    _suit.material_override = _world.player._courier.material
     for item in _fittings:
-        item.visible = _world.player._part[item.name].is_visible_in_tree()
+        var source: MeshInstance3D = _world.player._part[item.name]
+        item.visible = source.is_visible_in_tree()
+        item.material_override = source.material_override
     _world.player.hide()
     _actor.scale = Vector3.ONE
     _animation.play("GoThere")

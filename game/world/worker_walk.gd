@@ -13,6 +13,7 @@ const DESKS := ["computer","desk","workbench","table"]
 const STATION_ACTIONS := ["search","read","carry","edit","command","reply","tool","plan"]
 const PORTABLE_ACTIONS := ["ready","start","think","retry","edit","command","reply","tool","plan","web"]
 const FINISHED := ["done","failed","stopping"]
+const IDLE := ["","ready","done","failed","stopping"]
 var name := ""
 var project := ""
 var chat_title := ""
@@ -306,7 +307,7 @@ func _station(world, guest: Dictionary, at: Vector2) -> Vector2:
         var fixture: String = db.catalog.get(item.kind, {}).get("storage_fixture", "")
         if files:
             if item.kind not in STORAGE and not fixture and not containers.has(id): continue
-        elif item.kind not in DESKS: continue
+        elif db.role(item.kind) not in DESKS: continue
         var anchored: String = item.get("project","")
         if anchored and anchored!=project: continue
         var base: String = db.outermost(id)
@@ -317,7 +318,7 @@ func _station(world, guest: Dictionary, at: Vector2) -> Vector2:
             score -= 256.*int(containers.get(id,0))
             if item.kind in ["cabinet","case"] or fixture=="cabinet": score -= 2.4
         elif id==owner: score -= 48.
-        elif item.kind=="computer": score -= 2.5
+        elif db.role(item.kind)=="computer": score -= 2.5
         if base==_last_station and _turn>0: score += 12.
         choices.append([score,base,id])
     choices.sort_custom(func(a,b):return a[0]<b[0])

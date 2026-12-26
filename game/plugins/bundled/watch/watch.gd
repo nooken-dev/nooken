@@ -48,6 +48,7 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID,&"hud_actions",_hud_actions)
     manager.add_hook(ID,&"dock_state",_dock_state)
     manager.add_hook(ID,&"dock_item",_dock_item)
+    manager.add_hook(ID,&"player_changed",func(actor): _dress_actor(actor,worn))
     manager.add_hook(ID,&"devices_header",_devices_header)
     manager.add_hook(ID,&"find_tools",_find_tool)
     manager.add_hook(ID,&"guide_keys",_guide_keys)

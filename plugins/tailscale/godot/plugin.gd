@@ -46,6 +46,7 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"hud_actions", func(): return {PAGE: ["Tailscale", APP_BADGE, "", "device"]} if _active else {})
     manager.add_hook(ID, &"devices_header", _devices_header)
     manager.add_hook(ID, &"find_tools", func(): return ["Tailscale", APP_BADGE, PAGE, "tailnet VPN addresses IP MagicDNS Taildrop SSH network pendant"])
+    manager.add_hook(ID, &"player_changed", func(actor): _dress(actor, worn))
     var ui = app.ui
     _widget = ui.widgets.create_card(PAGE, "Tailscale", app.open.bind(PAGE))
     manager.own(ID, _widget)

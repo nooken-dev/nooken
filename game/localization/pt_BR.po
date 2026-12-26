@@ -2926,9 +2926,6 @@ msgstr "Escolha left_wrist, right_wrist, ou vá para uma tomada wearable."
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "Escolha um ou mais, novos trabalhadores favorecem personagens livres."
 
-msgid "Choose open ground."
-msgstr "Escolha um terreno aberto."
-
 msgid "Choose Personal apps for your original login."
 msgstr "Escolha Aplicativos pessoais para seu login original."
 
@@ -13220,9 +13217,6 @@ msgstr "Use este nome no dock e no Inicializador. Ele ficará associado a "
 msgid "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 msgstr "Use TOML sobre opções salvas para configurações suportadas. Com opções falsas e salvas, as configurações do perfil permanecem na opção salvar, portanto, a remoção de uma substituição restaura a opção salva."
 
-msgid "Use type model or character and an optional PNG filename."
-msgstr "Use modelo de tipo ou caractere e um nome de arquivo PNG opcional."
-
 msgid "Use unique contribution IDs of up to 40 lowercase characters."
 msgstr "Use IDs de contribuição exclusivos de até 40 caracteres minúsculos."
 
@@ -15263,6 +15257,600 @@ msgstr "Contorno e rótulo de tamanho da área da captura sendo escolhida."
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "Borda fina ao redor da prévia da captura no canto."
+
+msgid "Release to move it there"
+msgstr "Solte para mover para lá"
+
+msgid "Release to put it here in the island"
+msgstr "Solte para colocar aqui na ilha"
+
+msgid "Hold Shift to put it in the island"
+msgstr "Segure Shift para colocar na ilha"
+
+msgid "Switch character"
+msgstr "Trocar de personagem"
+
+msgid "Go to the piano and sit (Atrium)"
+msgstr "Ir até o piano e sentar (Atrium)"
+
+msgid "Draw or sheathe the practice sword (Atrium)"
+msgstr "Sacar ou guardar a espada de treino (Atrium)"
+
+msgid "Esc to cancel"
+msgstr "Esc para cancelar"
+
+msgid "Give place as a plugin place ID, such as example.plugin:yard."
+msgstr "Informe place como o ID de um lugar de plugin, como example.plugin:yard."
+
+msgid "Use type model, character or vehicle and an optional PNG filename."
+msgstr "Use type model, character ou vehicle e um nome de arquivo PNG opcional."
+
+msgid "Give acts_as as the ID of a Nooken piece, such as table, on a model."
+msgstr "Informe acts_as como o ID de uma peça do Nooken, como table, em um modelo."
+
+msgid "Go to the Atrium office or place a board to use it."
+msgstr "Vá ao escritório do Atrium ou coloque um quadro para usá-lo."
+
+msgid "Open apps"
+msgstr "Apps abertos"
+
+msgid "Or drag from an app or a photo straight onto the screen. Anyone in the office can see it. An app stops when it closes."
+msgstr "Ou arraste um app ou uma foto direto para a tela. Todos no escritório podem ver. Um app para de aparecer quando é fechado."
+
+msgid "No open app on this desk. Open one from a Computer and it shows up here."
+msgstr "Nenhum app aberto nesta mesa. Abra um em um computador e ele aparece aqui."
+
+msgid "No photos yet. Drop an image into Pockets and it shows up here."
+msgstr "Nenhuma foto ainda. Solte uma imagem nos Bolsos e ela aparece aqui."
+
+msgid "Clear the board"
+msgstr "Limpar o quadro"
+
+msgid "Everyone is back at the office."
+msgstr "Todos estão de volta ao escritório."
+
+msgid "You’re at the office."
+msgstr "Você está no escritório."
+
+msgid "Atrium office board"
+msgstr "Quadro do escritório do Atrium"
+
+msgid "The Atrium's office board shows an open app or a photo, desk screens follow the open project, and your agents walk the office as penguins."
+msgstr "O quadro do escritório do Atrium mostra um app aberto ou uma foto, as telas das mesas seguem o projeto aberto e seus agentes andam pelo escritório como pinguins."
+
+msgid "Sitting at the %s  ·  E or a walking key to stand"
+msgstr "Sentado em: %s  ·  E ou uma tecla de andar para levantar"
+
+msgid "%s shows %s"
+msgstr "%s mostra %s"
+
+msgid "Show any open app window here, or a photo. You can also drag a window or a photo onto the screen."
+msgstr "Mostre aqui qualquer janela de app aberta ou uma foto. Você também pode arrastar uma janela ou foto para a tela."
+
+msgid "No app windows are open. Open one from Apps, then choose it here."
+msgstr "Nenhuma janela de app aberta. Abra uma em Apps e escolha-a aqui."
+
+msgid "No photos on the island yet. Import one into your pockets."
+msgstr "Ainda não há fotos na ilha. Importe uma para os seus bolsos."
+
+msgid "Use window"
+msgstr "Usar janela"
+
+msgid "Atrium office pieces"
+msgstr "Peças do escritório do Atrium"
+
+msgid "The Atrium desks, boards, cabinets and screens work like the island’s own computer, board, cabinet, mailbox and screens."
+msgstr "As mesas, os quadros, os armários e as telas do Atrium funcionam como o computador, o quadro, o armário, a caixa de correio e as telas da própria ilha."
+
+msgid "Goal!  %s"
+msgstr "Gol!  %s"
+
+msgid "Parks and pitches"
+msgstr "Parques e campos"
+
+msgid "Slides, swings, benches, fountains and football in places that mark them."
+msgstr "Escorregadores, balanços, bancos, fontes e futebol nos lugares que os marcam."
+
+msgid "Play tune  T"
+msgstr "Tocar música  T"
+
+msgid "Stand up  Esc"
+msgstr "Levantar  Esc"
+
+msgid "Playable piano"
+msgstr "Piano tocável"
+
+msgid "Walk up to a Builder piano and press E (or P) to sit and play it with your keyboard."
+msgstr "Vá até um piano do Construtor e pressione E (ou P) para sentar e tocá-lo com o teclado."
+
+msgid "The town map is in the Atrium."
+msgstr "O mapa da cidade fica no Atrium."
+
+msgid "Town map    N"
+msgstr "Mapa da cidade    N"
+
+msgid "Map  N"
+msgstr "Mapa  N"
+
+msgid "Gideon  G"
+msgstr "Gideon  G"
+
+msgid "Find a place or plot"
+msgstr "Encontrar um lugar ou lote"
+
+msgid "No matching places."
+msgstr "Nenhum lugar encontrado."
+
+msgid "Set route"
+msgstr "Definir rota"
+
+msgid "Land to travel there. The route stays on your chart."
+msgstr "Pouse para ir até lá. A rota continua no seu mapa."
+
+msgid "Walk there"
+msgstr "Ir a pé"
+
+msgid "Drive there"
+msgstr "Ir dirigindo"
+
+msgid "Go there"
+msgstr "Ir para lá"
+
+msgid "You’re at %s."
+msgstr "Você está em %s."
+
+msgid "The walk stopped. The route is still on your chart."
+msgstr "A caminhada parou. A rota continua no seu mapa."
+
+msgid "Gideon offline"
+msgstr "Gideon fora do ar"
+
+msgid "Nooken can’t reach Gideon right now. The stations fill in again when it’s back. Nothing here changes Gideon."
+msgstr "O Nooken não consegue acessar o Gideon agora. As estações voltam a ser preenchidas quando ele retornar. Nada aqui altera o Gideon."
+
+msgid "Find a station or a shortcut"
+msgstr "Encontrar uma estação ou um atalho"
+
+msgid "Stations"
+msgstr "Estações"
+
+msgid "Town"
+msgstr "Cidade"
+
+msgid "Search %s"
+msgstr "Pesquisar em %s"
+
+msgid "Read-only view of Gideon. Open Gideon to change anything."
+msgstr "Visualização somente leitura do Gideon. Abra o Gideon para alterar algo."
+
+msgid "Nothing matches that search."
+msgstr "Nada corresponde a essa pesquisa."
+
+msgid "All %s"
+msgstr "Tudo em %s"
+
+msgid "Atrium town map and stations"
+msgstr "Mapa da cidade e estações do Atrium"
+
+msgid "In the Atrium: N opens the town map, with search and routes."
+msgstr "No Atrium: N abre o mapa da cidade, com pesquisa e rotas."
+
+msgid "Pick a vehicle to walk to it and get in. Park at a bay or pump to refuel."
+msgstr "Escolha um veículo para ir até ele e entrar. Estacione em uma vaga ou bomba para abastecer."
+
+msgid "%s  ·  %s  ·  fuel %d%%  ·  %d m"
+msgstr "%s  ·  %s  ·  combustível %d%%  ·  %d m"
+
+msgid "Drive"
+msgstr "Dirigir"
+
+msgid "Place details"
+msgstr "Detalhes do lugar"
+
+msgid "Sliding doors, working toilets, rides, rotors, horns and headlights in places that mark them."
+msgstr "Portas deslizantes, banheiros que funcionam, brinquedos, rotores, buzinas e faróis nos lugares que os marcam."
+
+msgid "The headset can’t be shown on this character. VR screens still work."
+msgstr "O headset não pode ser exibido neste personagem. As telas de VR continuam funcionando."
+
+msgid "VR is off while you change character. Press V to put the headset back on."
+msgstr "A VR fica desligada enquanto você troca de personagem. Pressione V para recolocar o headset."
+
+msgid "A playable character needs exactly one %s part."
+msgstr "Um personagem jogável precisa de exatamente uma parte %s."
+
+msgid "A playable character needs a %s part. See Playable characters in the plugin guide."
+msgstr "Um personagem jogável precisa de uma parte %s. Consulte Playable characters no guia de plugins."
+
+msgid "Put the Root part at the top of the character's scene."
+msgstr "Coloque a parte Root no topo da cena do personagem."
+
+msgid "Attach %s directly to %s in a playable character."
+msgstr "Prenda %s diretamente a %s em um personagem jogável."
+
+msgid "Give the %s part of a playable character a mesh."
+msgstr "Dê uma malha à parte %s de um personagem jogável."
+
+msgid "Place %s with a translation, not a matrix."
+msgstr "Posicione %s com uma translação, não uma matriz."
+
+msgid "Put Body at the crew hip position %s. Use the character scale to change its size."
+msgstr "Coloque Body na posição do quadril da equipe %s. Use a escala do personagem para mudar o tamanho."
+
+msgid "Put Thigh%s at hip height .437, from .05 to .16 to the %s of the middle."
+msgstr "Coloque Thigh%s na altura do quadril .437, de .05 a .16 para %s do centro."
+
+msgid "Hang %s%s straight below its parent, %s to %s down."
+msgstr "Pendure %s%s diretamente abaixo da parte superior, de %s a %s para baixo."
+
+msgid "Keep Foot%s at least .02 above the ground."
+msgstr "Mantenha Foot%s pelo menos .02 acima do chão."
+
+msgid "Give %sL and %sR the same length."
+msgstr "Dê a %sL e %sR o mesmo comprimento."
+
+msgid "Enable this plugin before calling its character."
+msgstr "Ative este plugin antes de chamar o personagem."
+
+msgid "You are playing this character."
+msgstr "Você está jogando com este personagem."
+
+msgid "Enable this plugin before playing as its character."
+msgstr "Ative este plugin antes de jogar com o personagem."
+
+msgid "Wait until you land, then try again."
+msgstr "Espere pousar e tente novamente."
+
+msgid "Get out of the vehicle, then try again."
+msgstr "Saia do veículo e tente novamente."
+
+msgid "Couldn’t load this character."
+msgstr "Não foi possível carregar este personagem."
+
+msgid "List in replaces up to 4 other plugin IDs by the same author, such as author.old-plugin."
+msgstr "Liste em replaces até 4 outros IDs de plugin do mesmo autor, como author.old-plugin."
+
+msgid "Give a collection an ID of up to 20 characters, a name of up to 48 and an optional place ID."
+msgstr "Dê à coleção um ID de até 20 caracteres, um nome de até 48 e um ID de lugar opcional."
+
+msgid "List 1 to 20 objects in each collection."
+msgstr "Liste de 1 a 20 objetos em cada coleção."
+
+msgid "A collection object has id, name, asset and optionally icon, type, vehicle, acts_as and top."
+msgstr "Um objeto de coleção tem id, name, asset e, opcionalmente, icon, type, vehicle, acts_as e top."
+
+msgid "Each collection object needs a unique ID, a name and a GLB model in the package."
+msgstr "Cada objeto da coleção precisa de um ID único, um nome e um modelo GLB no pacote."
+
+msgid "Walk around, play and build here."
+msgstr "Ande, brinque e construa aqui."
+
+msgid "Walk around and play here. Building stays on the island."
+msgstr "Ande e brinque aqui. A construção fica na ilha."
+
+msgid "Return to the start"
+msgstr "Voltar ao início"
+
+msgid "Show here"
+msgstr "Mostrar aqui"
+
+msgid "Release to show it   ·   Esc cancels"
+msgstr "Solte para mostrar   ·   Esc cancela"
+
+msgid "Playing as %s · Z to switch"
+msgstr "Jogando como %s · Z para trocar"
+
+msgid "Call to where you are"
+msgstr "Chamar para onde você está"
+
+msgid "Call %s"
+msgstr "Chamar %s"
+
+msgid "Drop in %s"
+msgstr "Entrar como %s"
+
+msgid "Outfit"
+msgstr "Roupa"
+
+msgid "Everyday"
+msgstr "Do dia a dia"
+
+msgid "Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office) on profiles that haven't made a Plugins choice. Off by default. Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins."
+msgstr "Padrão dos seis plugins Gideon Bay incluídos (piano, quadros, menu de viagem, cidade, parque e escritório) em perfis que ainda não fizeram uma escolha em Plugins. Desativado por padrão. Lido quando uma sessão da ilha começa. Ative ou desative cada um em Configurações → Integrações → Plugins."
+
+msgid "Walking character. \"player\" is Kitt. An enabled plugin character uses \"plugin.id:character\". Kitt walks in place of a plugin character that isn't enabled. Applies on save."
+msgstr "Personagem que caminha. \"player\" é Kitt. Um personagem de plugin ativado usa \"plugin.id:character\". Kitt caminha no lugar de um personagem de plugin que não esteja ativado. Aplica-se ao salvar."
+
+msgid "Extra room in metres kept between a planned route and walls, beyond the body itself, 0–0.5. Applies when a place's walk grid is next built (on arrival) and to the next nearest-spot search."
+msgstr "Espaço extra, em metros, entre uma rota planejada e as paredes, além do próprio corpo, 0–0.5. Aplica-se quando a grade de caminhada de um lugar é construída novamente (na chegada) e à próxima busca do ponto mais próximo."
+
+msgid "Cell size in metres of the grid that finds the nearest reachable spot where a click can't be reached, 0.1–1. A place with a walk map uses the map's own pixels. Applies on the next click."
+msgstr "Tamanho, em metros, da célula da grade que encontra o ponto alcançável mais próximo quando um clique não pode ser alcançado, 0.1–1. Um lugar com mapa de caminhada usa os pixels do próprio mapa. Aplica-se no próximo clique."
+
+msgid "How far in metres around the walker and the click that search looks, 2–40. Applies on the next click."
+msgstr "Até que distância, em metros, ao redor de quem caminha e do clique essa busca procura, 2–40. Aplica-se no próximo clique."
+
+msgid "Length in metres of the short cut taken across each bend of a planned route, 0–1.5. 0 turns on the spot at every bend. Applies on the next click."
+msgstr "Comprimento, em metros, do atalho feito em cada curva de uma rota planejada, 0–1.5. 0 gira no lugar em cada curva. Aplica-se no próximo clique."
+
+msgid "A window dropped into the world without the headset (Shift while dragging its title, or dragged off a board) stands on the ground under the pointer, at most this far from the player in metres, from 2 to 60."
+msgstr "Uma janela solta no mundo sem o headset (Shift ao arrastar o título, ou arrastada para fora de um quadro) fica no chão sob o ponteiro, no máximo a esta distância do jogador em metros, de 2 a 60."
+
+msgid "Gap between the ground and a dropped window's bottom edge, in metres from 0 to 3. Applies to the next drop."
+msgstr "Espaço entre o chão e a borda inferior de uma janela solta, em metros, de 0 a 3. Aplica-se à próxima janela solta."
+
+msgid "How often the island asks boards and displays which windows they show, in seconds from 0.1 to 5. A window shown on one has no frame of its own in the world; cleared, it returns to where it stood."
+msgstr "Com que frequência a ilha pergunta a quadros e telas quais janelas eles mostram, em segundos, de 0.1 a 5. Uma janela mostrada em um deles não tem moldura própria no mundo; ao ser removida, ela volta para onde estava."
+
+msgid "That spot can’t be reached, so you’ll stop as close as you can."
+msgstr "Não dá para chegar a esse ponto, então você vai parar o mais perto possível."
+
+msgid "Another plugin already provides the %s collection."
+msgstr "Outro plugin já fornece a coleção %s."
+
+msgid "The %s collection comes with a plugin. Choose another collection ID."
+msgstr "A coleção %s vem com um plugin. Escolha outro ID de coleção."
+
+msgid "Give top as the tabletop's height, 0.05 to 4 metres, on a piece with acts_as."
+msgstr "Informe top como a altura do tampo, de 0,05 a 4 metros, em uma peça com acts_as."
+
+msgid "A vehicle needs type vehicle and {\"kind\": car, bike, quad, helicopter or plane, \"speed\": 1-60 m/s, \"seats\": 1-8}."
+msgstr "Um veículo precisa de type vehicle e {\"kind\": car, bike, quad, helicopter ou plane, \"speed\": 1-60 m/s, \"seats\": 1-8}."
+
+msgid "Office board"
+msgstr "Quadro do escritório"
+
+msgid "Take it off %s"
+msgstr "Tirar de %s"
+
+msgid "Drag it off   ·   Esc cancels"
+msgstr "Arraste para tirar   ·   Esc cancela"
+
+msgid "Only an open app on this desk can be shown here."
+msgstr "Só um app aberto nesta mesa pode ser mostrado aqui."
+
+msgid "Show on %s"
+msgstr "Mostrar em %s"
+
+msgid "An app that has closed"
+msgstr "Um app que foi fechado"
+
+msgid "Nothing yet"
+msgstr "Nada ainda"
+
+msgid "Drag an app or a photo here, or press E"
+msgstr "Arraste um app ou uma foto para cá ou pressione E"
+
+msgid "Work corner"
+msgstr "Canto de trabalho"
+
+msgid "Needs you"
+msgstr "Precisa de você"
+
+msgid "Working"
+msgstr "Trabalhando"
+
+msgid "Only an open app window can be shown here."
+msgstr "Só uma janela de app aberta pode ser mostrada aqui."
+
+msgid "Stop tune  T"
+msgstr "Parar música  T"
+
+msgid "Arrived  ·  %s"
+msgstr "Você chegou  ·  %s"
+
+msgid "%d m  ·  %s"
+msgstr "%d m  ·  %s"
+
+msgid "Gideon Bay  ·  You’re in %s"
+msgstr "Gideon Bay  ·  Você está em %s"
+
+msgid "%d m by road"
+msgstr "%d m pela rua"
+
+msgid "Choose a place first."
+msgstr "Escolha um lugar primeiro."
+
+msgid "Get out of the vehicle to walk."
+msgstr "Saia do veículo para andar."
+
+msgid "There’s no way to walk there from here. Try Go there."
+msgstr "Não dá para ir a pé daqui. Tente Ir para lá."
+
+msgid "Land to travel there."
+msgstr "Pouse para viajar até lá."
+
+msgid "That stop is occupied. Set a route instead."
+msgstr "Essa parada está ocupada. Defina uma rota."
+
+msgid "%s has no visible body."
+msgstr "%s não tem corpo visível."
+
+msgid "%s is %.2f× Kitt's height; child characters must be %s–%s×."
+msgstr "%s tem %.2f× a altura de Kitt; personagens crianças devem ter de %s a %s×."
+
+msgid "%s is %.2f× Kitt's height; playable characters must be %s–%s×."
+msgstr "%s tem %.2f× a altura de Kitt; personagens jogáveis devem ter de %s a %s×."
+
+msgid "%s's head is %.2f× Kitt's share of its height; keep it %s–%s×."
+msgstr "A cabeça de %s tem %.2f× a proporção da de Kitt; mantenha de %s a %s×."
+
+msgid "%s's shoulders are %.2f× as wide as Kitt's for its height; keep them %s–%s×."
+msgstr "Os ombros de %s têm %.2f× a largura dos de Kitt para a altura; mantenha de %s a %s×."
+
+msgid "%s's eyes must sit inside its head."
+msgstr "Os olhos de %s devem ficar dentro da cabeça."
+
+msgid "%s can’t be played because it doesn’t support: %s"
+msgstr "Não é possível jogar com %s porque não há suporte para: %s"
+
+msgid "VR headset and hats"
+msgstr "Headset de VR e chapéus"
+
+msgid "Give Head a visible mesh from 0.08 to 0.9 metres wide."
+msgstr "Dê a Head uma malha visível de 0,08 a 0,9 metro de largura."
+
+msgid "Camera framing and name tag"
+msgstr "Enquadramento da câmera e etiqueta de nome"
+
+msgid "Keep the character's height, head, shoulders and eyes within the size band."
+msgstr "Mantenha a altura, a cabeça, os ombros e os olhos do personagem dentro da faixa de tamanho."
+
+msgid "Sitting at desks and on seats"
+msgstr "Sentar em mesas e assentos"
+
+msgid "Keep the hips from 0.2 to 1 metre above the ground at its scale."
+msgstr "Mantenha os quadris de 0,2 a 1 metro acima do chão na sua escala."
+
+msgid "Walking and standing"
+msgstr "Andar e ficar em pé"
+
+msgid "Let each foot's mesh reach within 0.06 of the ground so the soles land."
+msgstr "Deixe a malha de cada pé chegar a 0,06 do chão para que as solas toquem."
+
+msgid "Carrying and holding items"
+msgstr "Carregar e segurar itens"
+
+msgid "Give each arm at least 0.1 metres of reach and keep the hands off the ground."
+msgstr "Dê a cada braço pelo menos 0,1 metro de alcance e mantenha as mãos fora do chão."
+
+msgid "Set playable to true or false for a character."
+msgstr "Defina playable como true ou false para um personagem."
+
+msgid "Set a character scale from 0.4 to 3."
+msgstr "Defina a escala de um personagem de 0,4 a 3."
+
+msgid "Set child to true or false, and only on a playable character."
+msgstr "Defina child como true ou false e somente em um personagem jogável."
+
+msgid "Give a character outfit a short name, and use outfit_of only on playable characters."
+msgstr "Dê ao traje de um personagem um nome curto e use outfit_of somente em personagens jogáveis."
+
+msgid "Set a place size from 4 to 512 metres for its width and depth."
+msgstr "Defina o tamanho de um lugar de 4 a 512 metros para largura e profundidade."
+
+msgid "Put a place's spawn point inside its size."
+msgstr "Coloque o ponto de chegada de um lugar dentro do seu tamanho."
+
+msgid "Set buildable to true or false."
+msgstr "Defina buildable como true ou false."
+
+msgid "A place can only replace a place of a plugin listed in replaces, such as author.old-plugin:place."
+msgstr "Um lugar só pode substituir um lugar de um plugin listado em replaces, como author.old-plugin:place."
+
+msgid "Give a buildable place a layout of 1 to 64 pieces, each with a unique id, a Builder kind, x and z inside its size, y from 0 to 4.5, a yaw, and an optional scale from 0.25 to 4."
+msgstr "Dê a um lugar construível um layout de 1 a 64 peças, cada uma com um id único, um kind do Construtor, x e z dentro do seu tamanho, y de 0 a 4,5, um yaw e uma scale opcional de 0,25 a 4."
+
+msgid "Give a place drive_map as a PNG file in the package."
+msgstr "Informe o drive_map de um lugar como um arquivo PNG no pacote."
+
+msgid "Give a place panorama a PNG image in the package, a radius from 20 to 160 metres, a height from 10 to 160, a lift from -20 to 40, a whole repeat from 1 to 8, an offset from 0 to 1 and a #rrggbb sea colour."
+msgstr "Dê ao panorama de um lugar uma imagem PNG no pacote, um radius de 20 a 160 metros, um height de 10 a 160, um lift de -20 a 40, um repeat inteiro de 1 a 8, um offset de 0 a 1 e uma cor sea em #rrggbb."
+
+msgid "Give a place walk_map as a PNG file in the package."
+msgstr "Informe o walk_map de um lugar como um arquivo PNG no pacote."
+
+msgid "Give a place environment only daylight (true or false), fog [near, far] from 0 to 170 metres, #rrggbb fog_color, ambient_color, sun_color and night_color, sun and ambient from 0 to 5, and exposure from 0.05 to 3."
+msgstr "O environment de um lugar aceita somente daylight (true ou false), fog [near, far] de 0 a 170 metros, fog_color, ambient_color, sun_color e night_color em #rrggbb, sun e ambient de 0 a 5 e exposure de 0,05 a 3."
+
+msgid "Point outfit_of at another playable character in this plugin."
+msgstr "Aponte outfit_of para outro personagem jogável deste plugin."
+
+msgid "Tie a collection to one of this plugin’s own places by its place ID."
+msgstr "Vincule uma coleção a um dos lugares deste plugin pelo ID do lugar."
+
+msgid "Couldn’t load this place."
+msgstr "Não foi possível carregar este lugar."
+
+msgid "Parachute · A/D steer · W glide faster   ·   %d m"
+msgstr "Paraquedas · A/D direção · W planar mais rápido   ·   %d m"
+
+msgid "Taking off for the airstrip · any flight key takes over"
+msgstr "Decolando para a pista · qualquer tecla de voo assume"
+
+msgid "Flying back to land · any flight key takes over   ·   %d m"
+msgstr "Voltando para pousar · qualquer tecla de voo assume   ·   %d m"
+
+msgid "  ·  fuel %d%%"
+msgstr "  ·  combustível %d%%"
+
+msgid "Tap Space climb · W/S speed · A/D turn · H horn · L lights · E get out"
+msgstr "Toque em Espaço para subir · W/S velocidade · A/D virar · H buzina · L luzes · E sair"
+
+msgid "Tap Space climb · Shift land · W/S · A/D · E fly home  ·  %d m"
+msgstr "Toque em Espaço para subir · Shift pousar · W/S · A/D · E voltar  ·  %d m"
+
+msgid "Stalling · W for speed · Shift to dive"
+msgstr "Perdendo sustentação · W para acelerar · Shift para mergulhar"
+
+msgid "W/S speed · A/D bank · Space climb · Shift dive · E land · H airstrip  ·  %d m"
+msgstr "W/S velocidade · A/D inclinar · Espaço subir · Shift mergulhar · E pousar · H pista  ·  %d m"
+
+msgid "W speed up · Space lift off at speed · A/D turn, on the spot too · H fly to the airstrip · E get out"
+msgstr "W acelerar · Espaço decolar com velocidade · A/D virar, mesmo parado · H voar até a pista · E sair"
+
+msgid "W/S speed · A/D steer · H horn · L lights · E get out"
+msgstr "W/S velocidade · A/D direção · H buzina · L luzes · E sair"
+
+msgid "You’re still in the air."
+msgstr "Você ainda está no ar."
+
+msgid "Get out of the %s first."
+msgstr "Saia primeiro de: %s."
+
+msgid "This can’t be driven."
+msgstr "Isto não pode ser dirigido."
+
+msgid "Vehicles can’t be driven here."
+msgstr "Não é possível dirigir veículos aqui."
+
+msgid "This vehicle hasn’t loaded yet."
+msgstr "Este veículo ainda não carregou."
+
+msgid "The vehicle changed, so you’re back on foot."
+msgstr "O veículo mudou, então você voltou a pé."
+
+msgid "Flying back to land. Any flight key takes over."
+msgstr "Voltando para pousar. Qualquer tecla de voo assume."
+
+msgid "Land first."
+msgstr "Pouse primeiro."
+
+msgid "There’s no room to get out there, so the vehicle went back."
+msgstr "Não há espaço para sair ali, então o veículo voltou."
+
+msgid "Couldn’t park here (%s). The vehicle went back."
+msgstr "Não foi possível estacionar aqui (%s). O veículo voltou."
+
+msgid "There’s no open ground to land on here."
+msgstr "Não há terreno livre para pousar aqui."
+
+msgid "This place has no straight road long enough for an airstrip."
+msgstr "Este lugar não tem uma estrada reta longa o bastante para uma pista."
+
+msgid "Flying to the airstrip. Any flight key takes over."
+msgstr "Voando até a pista. Qualquer tecla de voo assume."
+
+msgid "You’re on the airstrip."
+msgstr "Você está na pista."
+
+msgid "Taking off for the airstrip. Any flight key takes over."
+msgstr "Decolando para a pista. Qualquer tecla de voo assume."
+
+msgid "No straight road long enough to take off here. Taxi to a longer one."
+msgstr "Nenhuma estrada reta é longa o bastante para decolar aqui. Taxie até uma mais longa."
+
+msgid "You have the controls."
+msgstr "Você está no controle."
+
+msgid "Landed. E to get out."
+msgstr "Pousou. E para sair."
+
+msgid "Out of fuel. Park at a bay or pump to refuel."
+msgstr "Sem combustível. Estacione em uma vaga ou bomba para abastecer."
+
+msgid "Jump! A/D steer the parachute, W glides faster."
+msgstr "Salte! A/D dirigem o paraquedas, W plana mais rápido."
 
 msgid "Accent color"
 msgstr "Cor de destaque"

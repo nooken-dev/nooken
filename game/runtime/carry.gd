@@ -239,6 +239,9 @@ func _aim(p:Vector2)->Dictionary:
         var verb:="Swap with pocket " if take.put.size()>1 else "Move to pocket "
         return {"kind":"slot","target":"bag","index":slot,"title":verb+str(slot+1),"patch":take}
     if app.blocks_pointer():return {"error":L10n.text("Choose a spot on the island")}
+    var screen:Dictionary=app.screen_drop(p,{"item":source},false)
+    if screen:return {"kind":"screen","target":"","title":screen.get("title",L10n.text("Show here")),
+        "note":screen.get("note",L10n.text("Release to show it   ·   Esc cancels"))}
     # Residents are transient and have no storage. A passer-by must not
     # steal a destination between preview and release. Scenery still blocks.
     var id:String=stage.pick(p,"drop",[source])
@@ -246,7 +249,7 @@ func _aim(p:Vector2)->Dictionary:
     if db.objects.has(id):
         var item:Dictionary=db.objects[id]
         var spec:Dictionary=db.spec(id)
-        if item.kind=="board" and (origin.kind=="link" or db.spec(source).get("file",false)):
+        if db.role(item)=="board" and (origin.kind=="link" or db.spec(source).get("file",false)):
             return {"kind":"board","target":id,"title":L10n.text("Pin to research board"),"note":"The original stays here"}
         if spec.get("surface",false) and not origin.get("packed",false) and db.spec(source).get("small",false):
             table=true
@@ -263,7 +266,7 @@ func _ground_plan(p:Vector2,id:="")->Dictionary:
         var desk:Dictionary=db.objects[id]
         next.on=id
         var pose:Transform3D=stage.nodes[id].global_transform if stage.surface else db.world_transform(desk)
-        var problem:=Top.locate(stage,p,db.spec(source),pose,db.spec(id).size,desk.yaw,angle,next)
+        var problem:=Top.locate(stage,p,db.spec(source),pose,db.tabletop_size(id),desk.yaw,angle,next)
         if problem:return {"error":problem}
         if db.spec(id).has("shelves"):title=preload("res://runtime/display_levels.gd").name_of(db.spec(id).shelves,next.y)
         else:title=L10n.text("Place on ")+db.title(id)
@@ -373,6 +376,12 @@ func _release(at:Vector2):
     cancel()
     if plan.has("error"):
         app.toast(plan.error,"help")
+        return
+    if plan.kind=="screen":
+        # The item stays where it is; the screen only shows it.
+        var shown:Dictionary=app.screen_drop(at,{"item":id},true)
+        if shown.has("error"):app.toast(shown.error,"help")
+        else:app.sound.cue("drop")
         return
     if practice_drop.is_valid():
         practice_drop.call(plan.patch.put[0])

@@ -240,6 +240,7 @@ func _boot():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)
+    db.give_roles()
     print("Nooken island ready (save revision %d)"%db.revision)
     started.emit()
     if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
@@ -431,6 +432,7 @@ func apply_settings():
     var value=daylight()
     if absf(stage.night-value)>.002:stage.lighting(value)
     stage.apply_graphics()
+    plugins.restore_character()
     stage.weather.set_weather(Config.preferred(db.settings,"preferences.world","weather","Clear",["Clear","Rain","Snow"]))
     apply_sound_settings()
     applied_settings.emit()
@@ -504,6 +506,9 @@ func _process(dt:float):
                 float(_held_stock_key("walk_backward",KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(_held_stock_key("walk_forward",KEY_W) or Input.is_key_pressed(KEY_UP))
             )
             turn = float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R))
+        if plugins.walking_held():
+            move = Vector2.ZERO
+            turn = 0.
         if free and ui.teaching():
             if not ui.tutorial.practicing(ui.Tutorial.Step.WALK): move = Vector2.ZERO
             elif move != Vector2.ZERO: ui.tutorial.use_keyboard()
@@ -512,8 +517,13 @@ func _process(dt:float):
             var angle: float = dt * _keyboard_orbit_rate * turn
             stage.orbit += angle
             if ui.teaching() and not mode: ui.tutorial.keyboard_turn(angle)
+        # Walking or turning with the keys leaves the pointer resting over whatever the view
+        # now puts under it, often far off. E and its prompt answer what you walk up to,
+        # such as a vehicle beside you, until the pointer moves again.
+        if not mode and (move or turn): _resting_cursor = get_viewport().get_mouse_position()
     modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
+    if stage.driving.notice:toast(stage.driving.take_notice(),"help")
     stage.footpath.perform()
     modules.crew.render()
     if world_rendering.enabled():
@@ -635,6 +645,11 @@ func _input(event:InputEvent):
             consume()
         return
     if event is InputEventKey and modules.debug_console.route_key(event):return
+    # A plugin that has taken the keyboard, such as a piano being played, sees keys before any binding.
+    if event is InputEventKey and event.pressed and not mode and not monitors.app_has_keyboard() \
+            and true in plugins.call_hook(&"take_keys",[event]):
+        consume()
+        return
     var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     var travel_panel := travel_over_app()
     if feeds.nested:
@@ -838,13 +853,19 @@ func _input(event:InputEvent):
                     if db.hand:open("build",{"id":db.hand,"only":true})
                     elif db.objects.has(mouse_id):approach(mouse_id,open.bind("build",{"id":mouse_id}))
                 KEY_SPACE:
-                    if db.hand:open("item",{"id":db.hand})
+                    # Space climbs in a flying vehicle. E gets out.
+                    if stage.driving.active:pass
+                    elif db.hand:open("item",{"id":db.hand})
                     else:use_hover()
                 KEY_F1:open("help")
                 KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:
                     if event.alt_pressed:return
                     hotkey(9 if key==KEY_0 else key-KEY_1)
                 KEY_T:open("islands")
+                KEY_Z:
+                    var person: String = plugins.next_character()
+                    if not person: return
+                    toast(L10n.text("Playing as %s · Z to switch") % person, "style")
                 KEY_HOME:stage.home()
                 _:return
             consume()
@@ -1087,6 +1108,13 @@ func publish_shared_objects(collection: String, ticket: String) -> Dictionary:
     _shared_objects_changed(result.changed)
     return result.collection
 
+## Plugin collections came or went. Update the catalog and the Builder.
+func shared_objects_changed(kinds: Array[String]) -> void:
+    if kinds.is_empty(): return
+    db.apply_shared_objects(kinds)
+    _shared_objects_changed(kinds)
+    if is_node_ready(): db.give_roles(kinds)
+
 func _shared_objects_changed(kinds: Array[String]) -> void:
     if kinds.is_empty(): return
     builder.shared_objects_changed(kinds)
@@ -1151,6 +1179,8 @@ func label_for(id:String) -> String:
     if db.hand and db.accepts(id,db.objects[db.hand]):
         return "Insert "+db.title(db.hand) if db.spec(id).capacity==1 else "Store in "+db.title(id)
     if stage.sit==id:return "Stand up"
+    if not stage.driving.spec_of(db,id).is_empty():
+        return "Get out" if stage.driving.id==id else "Get in · "+db.title(id)
     if db.spec(id).get("file",false) and o.get("asset",""):return "Open "+db.title(id)
     var action := plugins.object_action(id)
     if action.get("world_label",""):return action.world_label
@@ -1158,7 +1188,7 @@ func label_for(id:String) -> String:
     if db.spec(id).get("seat",false):return "Sit down"
     var view := plugins.item_view(o.kind)
     if view:return view.label
-    match o.kind:
+    match db.role(o):
         "door","gate":return "Close" if o.open else "Open"
         "display_rack":return "Arrange display"
         "debug_console":return "Use Debug Console"
@@ -1238,7 +1268,16 @@ func interaction_target()->String:
         if (work and work.seeking) or stage.interactive_character(focus_id).get("seeking",false):return focus_id
     return mouse_id if mouse_id else focus_id
 
+## Get into a vehicle, or out of the one being driven.
+func drive(id:String):
+    var problem:String=stage.driving.leave(stage) if stage.driving.active else stage.driving.enter(stage,id)
+    if problem:toast(problem,"help")
+    ui.current=""
+
 func use_hover():
+    if stage.driving.active:
+        drive(stage.driving.id)
+        return
     if stage.ride:
         stage.dismount()
         return
@@ -1258,7 +1297,7 @@ func inserted(current:String,id:String,dragged:=false):
     stage.player.gesture(gesture,stage.boxes.get(id,{}).get("center",Vector3.INF))
     db.remember()
     toast("%s  ·  %s"%[db.title(current),db.title(id)],"check")
-    var kind:String=db.objects[id].kind
+    var kind:String=db.role(db.objects[id])
     if kind in db.PLAYERS:
         if not dragged or db.objects[current].kind!="photo":modules.media.play(id,true)
     elif kind=="sorter":service.arrived.emit(id,[db.objects[current]])
@@ -1326,6 +1365,7 @@ func _world_action(id:String)->WorldAction:
     if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
     if db.spec(id).get("room",false) or db.spec(id).get("seat",false):return WorldAction.APPROACH
+    if not stage.driving.spec_of(db,id).is_empty():return WorldAction.APPROACH
     if plugins.item_view(kind):return WorldAction.VIEW
     if db.spec(id).has("storage_fixture"):return WorldAction.APPROACH
     if db.spec(id).get("file",false) and db.objects[id].get("asset",""):return WorldAction.VIEW
@@ -1333,7 +1373,7 @@ func _world_action(id:String)->WorldAction:
     var action := plugins.object_action(id)
     if action.get("world_label",""):
         return WorldAction.VIEW if action.get("in_reach",false) else WorldAction.APPROACH
-    match kind:
+    match db.role(db.objects[id]):
         "board":
             if db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):
                 return WorldAction.APPROACH
@@ -1355,6 +1395,9 @@ func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
 
 func use_world(id:String,allow_details:=true,preferred_seat:=0):
     if busy:return
+    if stage.driving.active:
+        if id==stage.driving.id:drive(id)
+        return
     if stage.ride:
         if id==stage.ride.id:stage.dismount()
         return
@@ -1404,6 +1447,9 @@ func use(id:String,seat_slot:=0):
         inserted(current,id)
         return
     var o:Dictionary=db.objects[id]
+    if not stage.driving.spec_of(db,id).is_empty():
+        drive(id)
+        return
     if opens_in_default_app(o.get("filename", "")):
         open_file(id)
         return
@@ -1436,7 +1482,7 @@ func use(id:String,seat_slot:=0):
     if db.spec(id).has("storage_fixture"):
         open("storage",{"id":id})
         return
-    match o.kind:
+    match db.role(o):
         "door","gate","lamp_desk","wall_light","fan":
             var issue:String=stage.toggle(id)
             if issue:toast(issue,"help")
@@ -1542,13 +1588,37 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
     if files:service.queue_import(files,destination.holder,"import",destination.spot)
     if dirs:toast(L10n.text("Drop individual files to bring them onto the island."),"folder")
 
+## Plugin screens in the world (a board, projector or display) can take what is dropped on
+## them: `what` is {"item": id} or {"window": slot}. Returns the first plugin's answer at
+## `point`, {} when none takes it there, else {"title", "name" of the screen, "note"}. With `release` the plugin
+## also shows it, or answers {"error"}. A window moves there: it leaves the world, no copy.
+## {"lift": true} asks for a window shown at `point` ({"window": slot, "title", "at"}); with
+## `release` the plugin lets it go; at Vector2.INF with {"window": slot} too, every screen
+## showing that window lets it go. {"showing": slot} asks, anywhere, which screen shows it.
+func screen_drop(point:Vector2,what:Dictionary,release:bool)->Dictionary:
+    if release and what.has("window") and point.is_finite() and screen_drop(point,what,false).has("title"):
+        # A window moves: the screen that showed it lets it go first ({"lift"} anywhere).
+        plugins.call_hook(&"screen_drop",[Vector2.INF,{"lift":true,"window":what.window},true])
+    for reply in plugins.call_hook(&"screen_drop",[point,what,release]):
+        if reply is Dictionary and not reply.is_empty():
+            if release and not reply.has("error"):monitors.screen_dropped(what,reply)
+            return reply
+    return {}
+
 # Capture the destination and camera ray at button-up, before the app writes
 # its offer or the import worker touches disk.
 func app_content_drag(slot:int,point:Vector2,release:bool)->bool:
     if not initialized or busy or mode or _app_drop or _choosing_file() or work_focus.active:return false
     if not Rect2(Vector2.ZERO,ui.screen.size).has_point(point):return false
     if blocks_pointer() and not ui.pocket_rect().has_point(point) and carry._quick_at(point)<0:return false
-    if not release:return feeds.native.desktop_drag_over_island(slot)
+    # A plugin screen in the world can take the window itself instead of its content.
+    var screen:=screen_drop(point,{"window":slot},false)
+    if not release:return feeds.native.desktop_drag_over_island(slot) or not screen.is_empty()
+    if screen:
+        feeds.native.desktop_finish_island_drop()
+        var shown:=screen_drop(point,{"window":slot},true)
+        if shown.has("error"):toast(shown.error,"help")
+        return true
     var job:String=feeds.native.desktop_drop_on_island(slot)
     if not job:return false
     _app_drop=_file_destination(point,true)

@@ -23,6 +23,7 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"wearable_values", _wearable_values)
     manager.add_hook(ID, &"wearable_validate", _wearable_validate)
     manager.add_hook(ID, &"wearable_apply", _wearable_apply)
+    manager.add_hook(ID, &"player_changed", _player_changed)
     manager.add_hook(ID, &"guide_keys", _guide_keys)
     _app.monitors.set_spatial_equipment(equip)
     var saved: Variant = Config.preferred(_app.db.settings, "preferences.controls", "visor", false)
@@ -63,18 +64,33 @@ func equip(equipped: bool, save_now := true, record_choice := true) -> bool:
     return true
 
 
+## Kitt's head in its own space. The headset model is shaped for it.
+const KITT_HEAD := AABB(Vector3(-.327, -.039, -.254), Vector3(.646, .536, .567))
+
+
 func _fit(actor, equipped: bool) -> bool:
     if not equipped:
         actor.detach_accessory(ACCESSORY)
         return true
-    if actor.kind != "player": return false
     if actor.get_accessory(ACCESSORY): return true
     var visor := Visor.new()
     if not actor.attach_accessory(ACCESSORY, &"Head", visor, true):
         visor.free()
-        return false
+        # Spatial screens still work; only the headset model can't be drawn on this body.
+        if actor == _app.stage.player: _app.toast(L10n.text("The headset can’t be shown on this character. VR screens still work."), "visor")
+        return true
+    if actor.kind != "player": _size_to(visor, actor.head_box())
     visor.show()
     return true
+
+
+## Scale and move the headset from Kitt's head onto another head of any size.
+static func _size_to(visor: Node3D, head: AABB) -> void:
+    if not head.has_volume(): return
+    var size := clampf(head.size.x / KITT_HEAD.size.x, .2, 2.)
+    var centre := head.get_center()
+    var kitt := KITT_HEAD.get_center()
+    visor.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), centre - kitt * size)
 
 
 func _refresh_surfaces() -> void:
@@ -138,6 +154,14 @@ func _paint_shortcut(button: Button) -> void:
     button.tooltip_text = button.accessibility_name + _app.ui.shortcuts.EDIT_HINT
     _app.ui._style_shortcut(button, U.MINT if wearing else U.PAPER, U.R_CARD,
         &"hud.shortcut_active_hover" if wearing else &"hud.shortcut_hover")
+
+
+## Keep the headset on when the player changes character. Every playable body has a head to wear it on.
+func _player_changed(_actor) -> void:
+    var saved: Variant = Config.preferred(_app.db.settings, "preferences.controls", "visor", false)
+    if not _app.monitors.wearing_visor() and not (saved is bool and saved): return
+    if not equip(true, false, false):
+        _app.toast(L10n.text("VR is off while you change character. Press V to put the headset back on."), "visor")
 
 
 func _wearable_values(result: Dictionary) -> void:

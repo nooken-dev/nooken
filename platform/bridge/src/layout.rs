@@ -10,7 +10,7 @@ use std::{
     collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::Path,
-    sync::LazyLock,
+    sync::{LazyLock, RwLock},
 };
 
 // This saved holder key marks items without a numbered pocket slot.
@@ -54,15 +54,69 @@ fn area_template(area: &str) -> &str {
     area.split_once('~').map_or(area, |(template, _)| template)
 }
 
+// Plugin packages add places while they are on. A place may allow building. Its
+// objects stay in the save when the package is off and are checked again on return.
+static PLACES: LazyLock<RwLock<HashMap<String, (Vec2, bool)>>> = LazyLock::new(Default::default);
+
+pub fn add_place(area: &str, size: Vec2, buildable: bool) -> Result<(), String> {
+    let id = area.strip_prefix('@').unwrap_or_default();
+    let valid = (1..=64).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
+
+    if !valid || office(area) || SURFACES.contains_key(area) {
+        return Err("Choose another place ID.".into());
+    }
+
+    if !size.is_finite() || size.min_element() < 2. || size.max_element() > 256. {
+        return Err("Choose a place size from 2 to 256 metres.".into());
+    }
+
+    PLACES
+        .write()
+        .map_err(|_| "Places are unavailable.")?
+        .insert(area.into(), (size, buildable));
+    Ok(())
+}
+
+pub fn remove_place(area: &str) {
+    if let Ok(mut places) = PLACES.write() {
+        places.remove(area);
+    }
+}
+
+fn place_size(area: &str) -> Option<Vec2> {
+    PLACES.read().ok()?.get(area).map(|place| place.0)
+}
+
+fn buildable_place(area: &str) -> Option<Vec2> {
+    PLACES.read().ok()?.get(area).filter(|place| place.1).map(|place| place.0)
+}
+
+// A place whose package is off. Objects saved there wait until it returns.
+fn dormant_place(area: &str) -> bool {
+    area.starts_with('@') && !area.contains('~') && !office(area) && !SURFACES.contains_key(area) && place_size(area).is_none()
+}
+
 fn office(area: &str) -> bool {
     // '@' is not valid in saved object IDs. Existing houses named "office"
     // still resolve to their own interiors.
     matches!(area_template(area), "@office" | "@office_annex")
 }
 
+// A buildable plugin place takes Builder pieces made for the island and the office.
+const PLACE_LOCATIONS: [&str; 2] = ["island", "office"];
+// What `location` answers for one. Not a location ID, so no catalog entry can name it.
+const PLUGIN_PLACE: &str = "@place";
+
 impl Spec {
     // Untagged pieces are shared. Cottage interiors belong to Island too.
+    // The rule must not depend on when a place registers: the island loads
+    // before any plugin place does, so a place that is not on yet takes the
+    // same pieces as a buildable one. Only a buildable place ever saved them.
     fn supports(&self, location: &str) -> bool {
+        if location == PLUGIN_PLACE {
+            return self.locations.is_empty() || self.locations.iter().any(|id| PLACE_LOCATIONS.contains(&id.as_str()));
+        }
+
         self.locations.is_empty() || self.locations.iter().any(|id| id == location)
     }
 }
@@ -127,6 +181,46 @@ fn shared_kind(kind: &str) -> bool {
 
 fn item_spec(kind: &str) -> Option<&'static Spec> {
     ITEMS.get(kind).or_else(|| shared_kind(kind).then_some(&SHARED_OBJECT))
+}
+
+// A Builder collection piece can act as one of Nooken's own pieces that holds things
+// ("acts_as": "table" in its collection.json). It then takes that piece's slots, what
+// they accept, its tabletop and its shelves, at its own size. Placement stays that of a
+// shared object. The role is saved on each piece, so the save loads before the
+// collection does.
+static SHARED_ROLES: LazyLock<HashMap<String, Spec>> = LazyLock::new(|| {
+
+    let catalog: BTreeMap<String, Value> = serde_json::from_str(&CATALOG).expect("island catalog");
+
+    catalog
+        .into_iter()
+        .filter(|(kind, base)| shared_role_base(kind, base))
+        .map(|(kind, base)| {
+
+            let mut role = json!({"name": "Shared object", "placement": {"allow": ["dry"]}});
+
+            for field in ["capacity", "accept", "surface", "shelves"] {
+                if let Some(value) = base.get(field) {
+                    role[field] = value.clone();
+                }
+            }
+
+            (kind, serde_json::from_value(role).expect("shared role spec"))
+
+        })
+        .collect()
+
+});
+
+/// A base piece a shared object may act as: one that holds things or has a tabletop,
+/// or the research board, and is not a structure or a plugin's own piece.
+fn shared_role_base(kind: &str, base: &Value) -> bool {
+    let flag = |name: &str| base.get(name).and_then(Value::as_bool).unwrap_or(false);
+    let holds = base.get("capacity").and_then(Value::as_u64).is_some_and(|n| n > 0) || flag("surface");
+
+    (holds || kind == "board")
+        && !["room", "roof", "segment", "paint", "yard"].iter().any(|name| flag(name))
+        && base.get("plugin").is_none()
 }
 
 // Parcel artwork dimensions in metres, shared with the game's PACKED_PROP bounds.
@@ -201,7 +295,33 @@ impl Item {
     }
 
     fn spec(&self) -> &'static Spec {
-        item_spec(&self.kind).expect("validated island item")
+        self.role().unwrap_or_else(|| item_spec(&self.kind).expect("validated island item"))
+    }
+
+    /// The saved base piece a shared object acts as.
+    fn acts_as(&self) -> Option<&str> {
+        self.extra.get("acts_as").and_then(Value::as_str)
+    }
+
+    /// A shared object's tabletop: its own width and depth, and the saved share of its
+    /// height where things stand (a centrepiece or a monitor can rise above it).
+    fn tabletop(&self) -> [f32; 3] {
+        let mut size = self.dimensions();
+
+        if let Some(ratio) = self.extra.get("tabletop").and_then(Value::as_f64)
+            && ratio > 0.
+            && ratio <= 1.
+        {
+            size[2] *= ratio as f32;
+        }
+
+        size
+    }
+
+    fn role(&self) -> Option<&'static Spec> {
+        shared_kind(&self.kind)
+            .then(|| self.acts_as().and_then(|base| SHARED_ROLES.get(base)))
+            .flatten()
     }
 
     fn spatial_spec(&self) -> &'static Spec {
@@ -696,6 +816,10 @@ impl Land {
             return &instance.kind;
         }
 
+        if buildable_place(area).is_some() || dormant_place(area) {
+            return PLUGIN_PLACE;
+        }
+
         if office(area) {
             "office"
         } else {
@@ -712,6 +836,10 @@ impl Land {
     }
 
     fn build_limits(&self, area: &str) -> Option<Vec2> {
+        if place_size(area).is_some() {
+            return buildable_place(area);
+        }
+
         self.surface_build_area(area).or_else(|| self.dimensions(area))
     }
 
@@ -752,6 +880,10 @@ impl Land {
             return Some(Vec2::new(16., 12.));
         }
 
+        if let Some(size) = place_size(area) {
+            return Some(size);
+        }
+
         let house = self.objects.get(area)?;
 
         if !ITEMS.get(&house.kind)?.room {
@@ -772,20 +904,21 @@ impl Land {
 
         let anchor = self.objects.get(&container.on).unwrap_or(container);
 
-        let parent = self
-            .objects
-            .get(&anchor.area)
-            .filter(|room| self.surface_build_area(&room.area).is_some());
-        let district = parent.map_or(anchor.area.as_str(), |room| room.area.as_str());
+        // A room is judged by the place it stands in, as the Builder does.
+        let room = self.objects.get(&anchor.area);
+        let district = room.map_or(anchor.area.as_str(), |room| room.area.as_str());
+        let nested = room.is_some_and(|room| self.surface_build_area(&room.area).is_some()) && spec.room;
 
-        if !spec.supports(self.location(district)) || (parent.is_some() && spec.room) {
+        if !spec.supports(self.location(district)) || nested {
             return Err(format!("{} cannot be placed in this location.", item.label()));
         }
 
         Ok(())
     }
 
-    fn validate(&self, changed: Option<&HashSet<String>>) -> Result<(), String> {
+    // `loading` keeps objects in a place that is not on yet, even ones being
+    // checked one at a time while a damaged save is sorted.
+    fn validate(&self, changed: Option<&HashSet<String>>, loading: bool) -> Result<(), String> {
         if self.pocket_slots.is_some_and(|count| !(1..=10).contains(&count)) {
             return Err("Choose between 1 and 10 pocket slots.".into());
         }
@@ -816,11 +949,17 @@ impl Land {
 
         for (key, o) in &self.objects {
 
-            let spec = item_spec(&o.kind).ok_or("Unknown kind of object.")?;
+            item_spec(&o.kind).ok_or("Unknown kind of object.")?;
 
             if shared_kind(&o.kind) && o.shared_size().is_none() {
                 return Err("A shared object needs its saved width, depth and height.".into());
             }
+
+            if o.extra.contains_key("acts_as") && o.role().is_none() {
+                return Err("This piece acts as a kind of piece that can't hold things.".into());
+            }
+
+            let spec = o.spec();
 
             if let Some(print) = o.banner_print() {
                 for (field, max) in [("width", 5.28), ("height", 3.52)] {
@@ -894,7 +1033,10 @@ impl Land {
                         .objects
                         .get(&o.holder)
                         .ok_or("Take everything out before moving this container away.")?;
-                    let spec_p = item_spec(&parent.kind).ok_or("Unknown container.")?;
+
+                    item_spec(&parent.kind).ok_or("Unknown container.")?;
+
+                    let spec_p = parent.spec();
 
                     if !spec_p
                         .accept
@@ -955,7 +1097,12 @@ impl Land {
             if !o.on.is_empty() {
 
                 let parent = self.objects.get(&o.on).ok_or("Move the items resting on it first.")?;
-                let ps = item_spec(&parent.kind).ok_or("Unknown mounting surface.")?;
+
+                item_spec(&parent.kind).ok_or("Unknown mounting surface.")?;
+
+                let ps = parent.spec();
+                // A shared object's tabletop is as wide and high as the piece itself.
+                let top = if parent.role().is_some() { parent.tabletop() } else { ps.size };
 
                 if parent.packed || !parent.holder.is_empty() || !parent.on.is_empty() || parent.id == o.id {
                     return Err("Clear the surface before putting it away.".into());
@@ -984,8 +1131,7 @@ impl Land {
 
                     if let Some(shelves) = &ps.shelves {
                         shelves.check(extent, o.y, spec.size[2])?;
-                    } else if extent.x > ps.size[0] * 0.5 + 0.026 || extent.y > ps.size[1] * 0.5 + 0.026 || (o.y - ps.size[2]).abs() > 0.02
-                    {
+                    } else if extent.x > top[0] * 0.5 + 0.026 || extent.y > top[1] * 0.5 + 0.026 || (o.y - top[2]).abs() > 0.02 {
                         return Err("Keep the entire object on the table.".into());
                     }
 
@@ -1015,7 +1161,16 @@ impl Land {
             }
 
             let spec = o.spatial_spec();
-            let limits = self.build_limits(&o.area).ok_or("This room is not available.")?;
+
+            let Some(limits) = self.build_limits(&o.area) else {
+
+                if dormant_place(&o.area) && (loading || !changed.is_some_and(|ids| ids.contains(key))) {
+                    continue;
+                }
+
+                return Err("This room is not available.".into());
+
+            };
 
             if spec.yard && !outdoors(&o.area) {
                 return Err("This piece belongs outdoors.".into());
@@ -1056,6 +1211,7 @@ impl Land {
 
             if !outdoors(&o.area)
                 && self.surface_build_area(&o.area).is_none()
+                && place_size(&o.area).is_none()
                 && !spec.walk
                 && b.touches(
                     Obb {
@@ -1154,7 +1310,7 @@ impl Land {
         }
 
         for (k, v) in &self.tiles {
-            if !valid_tile(k, v, self) {
+            if !valid_tile(k, v, self) && !tile_cell(k).is_some_and(|(area, _)| dormant_place(area)) {
                 return Err("Remove flooring outside the new room first.".into());
             }
         }
@@ -1216,8 +1372,103 @@ impl Land {
     }
 }
 
-fn parse(bytes: &[u8]) -> Result<Land, String> {
-    let mut data: Land = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+/// Saved objects and floor tiles that could not load, kept as they were saved.
+#[derive(Default)]
+struct SetAside {
+    objects: BTreeMap<String, Value>,
+    tiles: BTreeMap<String, Value>,
+    reasons: BTreeMap<String, String>,
+}
+
+impl SetAside {
+    fn is_empty(&self) -> bool {
+        self.objects.is_empty() && self.tiles.is_empty()
+    }
+
+    fn object(&mut self, key: String, saved: Value, reason: String) {
+        self.reasons.insert(key.clone(), reason);
+        self.objects.insert(key, saved);
+    }
+
+    // What the player is told: each object's name, and where its JSON is kept.
+    fn summary(&self, file: &str) -> Value {
+        let objects: Vec<Value> = self
+            .objects
+            .iter()
+            .map(|(key, saved)| {
+
+                let kind = saved["kind"].as_str().unwrap_or_default();
+                let name = saved["name"]
+                    .as_str()
+                    .filter(|name| !name.is_empty())
+                    .or_else(|| ITEMS.get(kind).map(|spec| spec.name.as_str()))
+                    .unwrap_or(kind);
+
+                json!({"id": key, "kind": kind, "name": name, "reason": self.reasons[key]})
+
+            })
+            .collect();
+
+        json!({"file": file, "objects": objects, "tiles": self.tiles.len()})
+    }
+}
+
+// Parents load before what they hold, carry or contain.
+fn load_order(objects: &BTreeMap<String, Item>) -> Vec<String> {
+    let depth = |item: &Item| {
+
+        let mut cursor = item;
+        let mut depth = 0;
+
+        while depth < 16 {
+
+            let parent = [&cursor.holder, &cursor.on, &cursor.area].into_iter().find(|key| !key.is_empty());
+
+            let Some(next) = parent.and_then(|key| objects.get(key)) else {
+                break;
+            };
+
+            cursor = next;
+            depth += 1;
+
+        }
+
+        depth
+
+    };
+
+    let mut keys: Vec<_> = objects.iter().map(|(key, item)| (depth(item), key.clone())).collect();
+
+    keys.sort();
+    keys.into_iter().map(|(_, key)| key).collect()
+}
+
+/// Read a save. One object that no longer fits never costs the whole island:
+/// it is set aside with its saved JSON and everything else loads.
+fn parse(bytes: &[u8]) -> Result<(Land, SetAside), String> {
+    let mut raw: Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let mut aside = SetAside::default();
+    let mut saved = BTreeMap::new();
+    let mut objects = BTreeMap::new();
+
+    if let Some(Value::Object(map)) = raw.get_mut("objects") {
+        for (key, value) in std::mem::take(map) {
+            match Item::deserialize(&value) {
+                Ok(item) => {
+
+                    objects.insert(key.clone(), item);
+                    saved.insert(key, value);
+
+                }
+
+                Err(e) => aside.object(key, value, e.to_string()),
+            }
+        }
+    }
+
+    let mut data: Land = serde_json::from_value(raw).map_err(|e| e.to_string())?;
+
+    data.objects = objects;
 
     // Older islands could store a drive in a computer's only slot. Unnumbered
     // Pockets can take those drives without replacing anything in the quick bar.
@@ -1251,8 +1502,60 @@ fn parse(bytes: &[u8]) -> Result<Land, String> {
 
     }
 
-    data.validate(None)?;
-    Ok(data)
+    if aside.is_empty() && data.validate(None, true).is_ok() {
+        return Ok((data, aside));
+    }
+
+    let objects = std::mem::take(&mut data.objects);
+    let tiles = std::mem::take(&mut data.tiles);
+
+    // The rest of the save has to stand on its own.
+    data.validate(None, true)?;
+
+    for key in load_order(&objects) {
+
+        data.objects.insert(key.clone(), objects[&key].clone());
+
+        if let Err(reason) = data.validate(Some(&HashSet::from([key.clone()])), true) {
+
+            data.objects.remove(&key);
+            aside.object(key.clone(), saved.remove(&key).unwrap_or_default(), reason);
+
+        }
+
+    }
+
+    for (key, tile) in tiles {
+        if valid_tile(&key, &tile, &data) || tile_cell(&key).is_some_and(|(area, _)| dormant_place(area)) {
+            data.tiles.insert(key, tile);
+        } else {
+            aside.tiles.insert(key, tile);
+        }
+    }
+
+    data.validate(None, true)?;
+    Ok((data, aside))
+}
+
+// Keep what was set aside, and the save it came from, in the save folder.
+fn quarantine(root: &Path, source: &Path, bytes: &[u8], revision: u64, aside: &SetAside) -> Result<String, String> {
+    let name = format!("quarantine/island-r{revision}.json");
+    let folder = root.join("quarantine");
+
+    fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+
+    let record = json!({
+        "from": source.file_name().and_then(|name| name.to_str()).unwrap_or_default(),
+        "revision": revision,
+        "note": "These pieces could not load and were set aside. The save they came from is kept beside this file.",
+        "reasons": aside.reasons,
+        "objects": aside.objects,
+        "tiles": aside.tiles,
+    });
+
+    save::atomic(&root.join(&name), &serde_json::to_vec_pretty(&record).map_err(|e| e.to_string())?)?;
+    save::atomic(&folder.join(format!("island-r{revision}.original.json")), bytes)?;
+    Ok(name)
 }
 
 impl Layout {
@@ -1272,23 +1575,42 @@ impl Layout {
         let path = root.join("island.json");
         let backup = root.join("island.last.json");
         let mut recovered = false;
+        let mut set_aside = Value::Null;
 
         if path.exists() || backup.exists() {
 
-            let load = |p| fs::read(p).map_err(|e| e.to_string()).and_then(|b| parse(&b));
+            let load = |p: &Path| {
 
-            self.data = match load(&path) {
-                Ok(d) => d,
+                let bytes = fs::read(p).map_err(|e| e.to_string())?;
+
+                parse(&bytes).map(|(data, aside)| (data, aside, bytes))
+
+            };
+
+            let (data, aside, bytes, source) = match load(&path) {
+                Ok((d, aside, bytes)) => (d, aside, bytes, &path),
 
                 Err(reason) => {
 
-                    let data = load(&backup).map_err(|_| format!("Could not load the island. Saved files were left intact. {reason}"))?;
+                    let (data, aside, bytes) =
+                        load(&backup).map_err(|_| format!("Could not load the island. Saved files were left intact. {reason}"))?;
 
                     recovered = true;
-                    data
+                    (data, aside, bytes, &backup)
 
                 }
             };
+
+            if !aside.is_empty() {
+
+                let file = quarantine(root, source, &bytes, data.revision, &aside)
+                    .map_err(|e| format!("Could not keep the pieces that failed to load. Saved files were left intact. {e}"))?;
+
+                set_aside = aside.summary(&file);
+
+            }
+
+            self.data = data;
 
         }
 
@@ -1297,6 +1619,7 @@ impl Layout {
         let mut value = self.state();
 
         value["recovered"] = json!(recovered);
+        value["set_aside"] = set_aside;
         Ok(value)
     }
 
@@ -1390,7 +1713,7 @@ impl Layout {
             }
         }
 
-        next.validate(Some(&changed))?;
+        next.validate(Some(&changed), false)?;
         placement::validate(&self.data, &next, &changed, ground_edited)?;
 
         let blocks = next.blocks();
@@ -1468,6 +1791,47 @@ impl Layout {
             && !blocked_at(blocks, self.walk_grids.get(area), p, r, |distance| {
                 distance >= 1e-10 || distance.is_nan()
             })
+    }
+
+    /// `can_stand` without the walking block of one saved object. A vehicle being
+    /// driven still owns its parked footprint until its new pose is saved.
+    pub fn can_stand_except(&self, area: &str, p: Vec2, radius: f32, except: &str) -> bool {
+        let Some(own) = self.data.objects.get(except).filter(|o| o.area == area).map(|o| o.bounds(false)) else {
+            return self.can_stand(area, p, radius);
+        };
+
+        let Some(limits) = self.data.dimensions(area) else {
+            return false;
+        };
+
+        if !p.is_finite() || !radius.is_finite() {
+            return false;
+        }
+
+        let r = radius.clamp(0.12, MAX_WALK_RADIUS) - 0.0005;
+
+        let bounds = if outdoors(area) {
+            Vec2::splat(44.)
+        } else {
+            limits - Vec2::splat(r)
+        };
+
+        if p.abs().cmpgt(bounds).any() {
+            return false;
+        }
+
+        let same =
+            |b: &Obb| b.center.abs_diff_eq(own.center, 1e-4) && b.half.abs_diff_eq(own.half, 1e-4) && b.axes.abs_diff_eq(own.axes, 1e-4);
+
+        let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
+
+        !blocks.iter().filter(|b| !same(b)).any(|b| {
+
+            let d = b.expel(p, r).distance_squared(p);
+
+            d >= 1e-10 || d.is_nan()
+
+        })
     }
 
     /// Sweep a circular body through oriented walls in small substeps. Every
@@ -2068,6 +2432,335 @@ mod tests {
         }
 
         assert!(commit(&mut loaded, root, json!({"tiles":{"@moon:0:19":{"kind":"floor","style":2}}})).is_err());
+    }
+
+    #[test]
+    fn plugin_places_are_walk_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+
+        add_place("@test_place", Vec2::new(6., 4.), false).unwrap();
+
+        assert!(l.can_stand("@test_place", Vec2::new(5., 3.), 0.366));
+        assert!(!l.can_stand("@test_place", Vec2::new(7., 0.), 0.366));
+
+        let built = commit(&mut l, root, json!({"put":[{"id":"desk","kind":"desk","area":"@test_place"}]}));
+
+        assert!(built.unwrap_err().contains("not available"));
+
+        for (area, size) in [("@office", 4.), ("@a-b", 4.), ("plain", 4.), ("@wide", 257.), ("@tiny", 1.)] {
+            assert!(add_place(area, Vec2::splat(size), false).is_err(), "{area}");
+        }
+
+        remove_place("@test_place");
+
+        assert!(!l.can_stand("@test_place", Vec2::ZERO, 0.366));
+    }
+
+    #[test]
+    fn buildable_places_keep_their_objects_while_the_package_is_off() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+
+        add_place("@test_yard", Vec2::new(8., 8.), true).unwrap();
+        commit(&mut l, root, json!({"put":[{"id":"desk","kind":"desk","area":"@test_yard","x":2}]})).unwrap();
+        remove_place("@test_yard");
+
+        let mut loaded = Layout::default();
+
+        loaded.read(root).unwrap();
+
+        assert!(loaded.data.objects.contains_key("desk"), "the desk waits for its place");
+
+        let moved = commit(&mut loaded, root, json!({"put":[{"id":"desk2","kind":"desk","area":"@test_yard"}]}));
+
+        assert!(
+            moved.unwrap_err().contains("not available"),
+            "nothing new is built in a missing place"
+        );
+
+        add_place("@test_yard", Vec2::new(8., 8.), true).unwrap();
+        commit(
+            &mut loaded,
+            root,
+            json!({"put":[{"id":"desk2","kind":"desk","area":"@test_yard","x":-2}]}),
+        )
+        .unwrap();
+
+        let outside = commit(
+            &mut loaded,
+            root,
+            json!({"put":[{"id":"desk3","kind":"desk","area":"@test_yard","x":9}]}),
+        );
+
+        assert!(outside.is_err(), "a buildable place keeps its edges");
+
+        commit(
+            &mut loaded,
+            root,
+            json!({"put":[{"id":"bench","kind":"office_desk","area":"@test_yard","z":-2.5},
+            {"id":"seat","kind":"garden_bench","area":"@test_yard","z":2.5}]}),
+        )
+        .expect("a buildable place takes office and island pieces");
+
+        let tree = commit(
+            &mut loaded,
+            root,
+            json!({"put":[{"id":"pine","kind":"fir","area":"@test_yard","x":2,"z":2.5}]}),
+        );
+
+        assert!(tree.unwrap_err().contains("outdoors"), "outdoor-only pieces stay on the island");
+
+        remove_place("@test_yard");
+    }
+
+    #[test]
+    fn office_pieces_in_a_place_load_before_the_place_returns() {
+        // The game loads the island before any plugin registers its place.
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+
+        add_place("@test_atrium", Vec2::new(40., 40.), true).unwrap();
+
+        commit(
+            &mut l,
+            root,
+            json!({"put":[{"id":"board","kind":"office_whiteboard","area":"@test_atrium","x":16.5,"z":13,"style":4},
+            {"id":"lamp","kind":"office_desk","area":"@test_atrium","x":-6}],
+            "tiles":{"@test_atrium:3:4":{"kind":"floor","style":2}}}),
+        )
+        .expect("a buildable place takes office pieces and floor");
+
+        remove_place("@test_atrium");
+
+        let mut loaded = Layout::default();
+        let value = loaded.read(root).expect("the island loads while the place is off");
+
+        assert!(value["set_aside"].is_null(), "nothing is set aside: {}", value["set_aside"]);
+
+        assert_eq!(value["objects"]["board"]["kind"], "office_whiteboard");
+
+        assert!(loaded.data.tiles.contains_key("@test_atrium:3:4"));
+
+        commit(&mut loaded, root, json!({"put":[{"id":"desk","kind":"desk","x":3}]})).expect("other changes save while the place is off");
+        add_place("@test_atrium", Vec2::new(40., 40.), true).unwrap();
+        commit(
+            &mut loaded,
+            root,
+            json!({"put":[{"id":"board","kind":"office_whiteboard","area":"@test_atrium","x":10,"z":13}]}),
+        )
+        .expect("the board moves again once the place is back");
+
+        assert!(!root.join("quarantine").exists());
+
+        remove_place("@test_atrium");
+    }
+
+    #[test]
+    fn a_collection_piece_acting_as_a_table_or_screen_holds_things_and_loads_them() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+
+        let table = json!({"id":"meeting","kind":"shared.atrium-lounge.calendar","x":4,"shared_size":[1.5,1.5,1.1],
+            "acts_as":"table","tabletop":0.4});
+
+        let projector = json!({"id":"projector","kind":"shared.atrium-office.projector","x":-4,"shared_size":[3.0,0.64,2.5],
+            "acts_as":"wall_cinema"});
+
+        commit(&mut l, root, json!({"put":[table, projector]})).expect("collection pieces with a role place like any other");
+
+        // Things stand at the saved tabletop height (0.4 of 1.1 m), inside the piece's own footprint.
+        commit(
+            &mut l,
+            root,
+            json!({"put":[{"id":"mug","kind":"plant","on":"meeting","x":0.1,"z":-0.1,"y":0.44}]}),
+        )
+        .expect("an item stands on the meeting table");
+
+        assert!(
+            commit(
+                &mut l,
+                root,
+                json!({"put":[{"id":"tall","kind":"plant","on":"meeting","x":-0.1,"y":1.1}]})
+            )
+            .is_err(),
+            "not at the top of the centrepiece"
+        );
+        assert!(
+            commit(
+                &mut l,
+                root,
+                json!({"put":[{"id":"far","kind":"plant","on":"meeting","x":0.9,"y":0.44}]})
+            )
+            .is_err(),
+            "not off the edge"
+        );
+
+        commit(
+            &mut l,
+            root,
+            json!({"put":[{"id":"pic","kind":"photo","holder":"projector","asset":"uuid"}]}),
+        )
+        .expect("a photo goes into the projector");
+
+        assert!(
+            commit(
+                &mut l,
+                root,
+                json!({"put":[{"id":"pic2","kind":"photo","holder":"projector","slot":1,"asset":"uuid"}]})
+            )
+            .is_err(),
+            "the projector holds one"
+        );
+
+        // Without a role a collection piece holds nothing, and an unknown role is refused.
+        let plain = json!({"id":"sofa","kind":"shared.atrium-lounge.sofa","x":0,"z":6,"shared_size":[2.6,0.85,0.95]});
+
+        commit(&mut l, root, json!({"put":[plain]})).unwrap();
+
+        assert!(
+            commit(
+                &mut l,
+                root,
+                json!({"put":[{"id":"cup","kind":"plant","on":"sofa","x":0,"y":0.95}]})
+            )
+            .is_err()
+        );
+
+        for role in ["lamp", "house", "shared.atrium-lounge.sofa", "office_desk"] {
+
+            let piece = json!({"id":"odd","kind":"shared.atrium-lounge.pot","x":-8,"z":6,"shared_size":[0.7,0.7,1.4],"acts_as":role});
+
+            assert!(commit(&mut l, root, json!({"put":[piece]})).is_err(), "{role} is not a role");
+
+        }
+
+        // The role is saved on each piece, so it all loads before the collection is back.
+        let mut loaded = Layout::default();
+        let value = loaded.read(root).expect("the island loads");
+
+        assert!(value["set_aside"].is_null(), "nothing is set aside: {}", value["set_aside"]);
+
+        assert_eq!(value["objects"]["mug"]["on"], "meeting");
+        assert_eq!(value["objects"]["pic"]["holder"], "projector");
+    }
+
+    #[test]
+    fn one_bad_object_is_set_aside_and_the_rest_loads() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+
+        commit(
+            &mut l,
+            root,
+            json!({"put":[{"id":"desk","kind":"desk","x":2},
+            {"id":"drive","kind":"usb","holder":"bag","slot":1},{"id":"note","kind":"paper","holder":"drive"}]}),
+        )
+        .unwrap();
+
+        // Pieces a newer rule, a missing collection or a damaged file would reject.
+        let path = root.join("island.json");
+        let mut saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let objects = saved["objects"].as_object_mut().unwrap();
+
+        objects.insert(
+            "board".into(),
+            json!({"id":"board","kind":"office_whiteboard","area":"bay","x":-5,"style":4}),
+        );
+        objects.insert(
+            "crate".into(),
+            json!({"id":"crate","kind":"no_such_kind","area":"bay","x":-3,"z":4}),
+        );
+        objects.insert("letter".into(), json!({"id":"letter","kind":"paper","holder":"crate"}));
+        objects.insert("twin".into(), json!({"id":"twin","kind":"desk","area":"bay","x":2}));
+        objects.insert("torn".into(), json!({"id":"torn","kind":"desk","x":"left"}));
+        saved["tiles"] = json!({"bay:1:1":{"kind":"path","style":1},"bay:0:0":{"kind":"path","style":99}});
+
+        let bytes = serde_json::to_vec(&saved).unwrap();
+
+        fs::write(&path, &bytes).unwrap();
+        fs::write(root.join("island.last.json"), &bytes).unwrap();
+
+        let mut loaded = Layout::default();
+        let value = loaded.read(root).expect("one bad piece never stops the island loading");
+        let kept: HashSet<_> = loaded.data.objects.keys().map(String::as_str).collect();
+
+        assert_eq!(kept, HashSet::from(["desk", "drive", "note"]));
+
+        assert!(loaded.data.tiles.contains_key("bay:1:1") && loaded.data.tiles.len() == 1);
+
+        assert_eq!(value["recovered"], false);
+
+        let aside = &value["set_aside"];
+        let file = aside["file"].as_str().unwrap();
+        let names: Vec<_> = aside["objects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| o["name"].as_str().unwrap())
+            .collect();
+
+        assert_eq!(
+            names,
+            ["Rolling whiteboard", "no_such_kind", "Document", "Oak workbench", "Oak workbench"]
+        );
+        assert_eq!(aside["tiles"], 1);
+
+        assert!(
+            aside["objects"][0]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("cannot be placed in this location")
+        );
+
+        // Each piece is kept exactly as it was saved, beside the whole original save.
+        let record: Value = serde_json::from_slice(&fs::read(root.join(file)).unwrap()).unwrap();
+
+        for id in ["board", "crate", "letter", "twin", "torn"] {
+
+            assert_eq!(record["objects"][id], saved["objects"][id], "{id}");
+
+            assert!(record["reasons"][id].is_string(), "{id}");
+
+        }
+
+        assert_eq!(record["tiles"]["bay:0:0"], saved["tiles"]["bay:0:0"]);
+        assert_eq!(fs::read(root.join(file.replace(".json", ".original.json"))).unwrap(), bytes);
+
+        // The next save leaves them out, and the island loads clean.
+        commit(&mut loaded, root, json!({"put":[{"id":"chair","kind":"desk","x":-4}]})).unwrap();
+
+        let again = Layout::default().read(root).unwrap();
+
+        assert!(again["set_aside"].is_null());
+        assert!(again["objects"].get("board").is_none() && again["objects"].get("chair").is_some());
+    }
+
+    #[test]
+    fn a_save_that_cannot_stand_without_its_objects_still_falls_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut l = Layout::default();
+
+        commit(&mut l, root, json!({"put":[{"id":"desk","kind":"desk","x":2}]})).unwrap();
+        commit(&mut l, root, json!({"put":[{"id":"desk2","kind":"desk","x":-3}]})).unwrap();
+        fs::write(root.join("island.json"), br#"{"pocket_slots":50,"objects":{}}"#).unwrap();
+
+        let value = Layout::default().read(root).unwrap();
+
+        assert_eq!(value["recovered"], true);
+
+        assert!(value["objects"].get("desk").is_some() && value["set_aside"].is_null());
+
+        fs::write(root.join("island.last.json"), b"not json").unwrap();
+
+        assert!(Layout::default().read(root).unwrap_err().contains("Could not load the island"));
+        assert!(!root.join("quarantine").exists());
     }
 
     #[test]

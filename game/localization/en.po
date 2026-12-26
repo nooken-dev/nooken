@@ -2926,9 +2926,6 @@ msgstr "Choose left_wrist, right_wrist, or head for a wearable socket."
 msgid "Choose one or more. New workers favor characters that are free."
 msgstr "Choose one or more. New workers favor characters that are free."
 
-msgid "Choose open ground."
-msgstr "Choose open ground."
-
 msgid "Choose Personal apps for your original login."
 msgstr "Choose Personal apps for your original login."
 
@@ -13220,9 +13217,6 @@ msgstr "Use this name in the dock and Launcher. It stays with "
 msgid "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 msgstr "Use TOML over saved choices for supported settings. With false, saved choices take precedence. Profile settings stay in the save, so removing an override restores the saved choice."
 
-msgid "Use type model or character and an optional PNG filename."
-msgstr "Use type model or character and an optional PNG filename."
-
 msgid "Use unique contribution IDs of up to 40 lowercase characters."
 msgstr "Use unique contribution IDs of up to 40 lowercase characters."
 
@@ -15263,6 +15257,600 @@ msgstr "Outline and size label of the screenshot area being chosen."
 
 msgid "Thin edge around the screenshot preview in the corner."
 msgstr "Thin edge around the screenshot preview in the corner."
+
+msgid "Release to move it there"
+msgstr "Release to move it there"
+
+msgid "Release to put it here in the island"
+msgstr "Release to put it here in the island"
+
+msgid "Hold Shift to put it in the island"
+msgstr "Hold Shift to put it in the island"
+
+msgid "Switch character"
+msgstr "Switch character"
+
+msgid "Go to the piano and sit (Atrium)"
+msgstr "Go to the piano and sit (Atrium)"
+
+msgid "Draw or sheathe the practice sword (Atrium)"
+msgstr "Draw or sheathe the practice sword (Atrium)"
+
+msgid "Esc to cancel"
+msgstr "Esc to cancel"
+
+msgid "Give place as a plugin place ID, such as example.plugin:yard."
+msgstr "Give place as a plugin place ID, such as example.plugin:yard."
+
+msgid "Use type model, character or vehicle and an optional PNG filename."
+msgstr "Use type model, character or vehicle and an optional PNG filename."
+
+msgid "Give acts_as as the ID of a Nooken piece, such as table, on a model."
+msgstr "Give acts_as as the ID of a Nooken piece, such as table, on a model."
+
+msgid "Go to the Atrium office or place a board to use it."
+msgstr "Go to the Atrium office or place a board to use it."
+
+msgid "Open apps"
+msgstr "Open apps"
+
+msgid "Or drag from an app or a photo straight onto the screen. Anyone in the office can see it. An app stops when it closes."
+msgstr "Or drag from an app or a photo straight onto the screen. Anyone in the office can see it. An app stops when it closes."
+
+msgid "No open app on this desk. Open one from a Computer and it shows up here."
+msgstr "No open app on this desk. Open one from a Computer and it shows up here."
+
+msgid "No photos yet. Drop an image into Pockets and it shows up here."
+msgstr "No photos yet. Drop an image into Pockets and it shows up here."
+
+msgid "Clear the board"
+msgstr "Clear the board"
+
+msgid "Everyone is back at the office."
+msgstr "Everyone is back at the office."
+
+msgid "You’re at the office."
+msgstr "You’re at the office."
+
+msgid "Atrium office board"
+msgstr "Atrium office board"
+
+msgid "The Atrium's office board shows an open app or a photo, desk screens follow the open project, and your agents walk the office as penguins."
+msgstr "The Atrium's office board shows an open app or a photo, desk screens follow the open project, and your agents walk the office as penguins."
+
+msgid "Sitting at the %s  ·  E or a walking key to stand"
+msgstr "Sitting at the %s  ·  E or a walking key to stand"
+
+msgid "%s shows %s"
+msgstr "%s shows %s"
+
+msgid "Show any open app window here, or a photo. You can also drag a window or a photo onto the screen."
+msgstr "Show any open app window here, or a photo. You can also drag a window or a photo onto the screen."
+
+msgid "No app windows are open. Open one from Apps, then choose it here."
+msgstr "No app windows are open. Open one from Apps, then choose it here."
+
+msgid "No photos on the island yet. Import one into your pockets."
+msgstr "No photos on the island yet. Import one into your pockets."
+
+msgid "Use window"
+msgstr "Use window"
+
+msgid "Atrium office pieces"
+msgstr "Atrium office pieces"
+
+msgid "The Atrium desks, boards, cabinets and screens work like the island’s own computer, board, cabinet, mailbox and screens."
+msgstr "The Atrium desks, boards, cabinets and screens work like the island’s own computer, board, cabinet, mailbox and screens."
+
+msgid "Goal!  %s"
+msgstr "Goal!  %s"
+
+msgid "Parks and pitches"
+msgstr "Parks and pitches"
+
+msgid "Slides, swings, benches, fountains and football in places that mark them."
+msgstr "Slides, swings, benches, fountains and football in places that mark them."
+
+msgid "Play tune  T"
+msgstr "Play tune  T"
+
+msgid "Stand up  Esc"
+msgstr "Stand up  Esc"
+
+msgid "Playable piano"
+msgstr "Playable piano"
+
+msgid "Walk up to a Builder piano and press E (or P) to sit and play it with your keyboard."
+msgstr "Walk up to a Builder piano and press E (or P) to sit and play it with your keyboard."
+
+msgid "The town map is in the Atrium."
+msgstr "The town map is in the Atrium."
+
+msgid "Town map    N"
+msgstr "Town map    N"
+
+msgid "Map  N"
+msgstr "Map  N"
+
+msgid "Gideon  G"
+msgstr "Gideon  G"
+
+msgid "Find a place or plot"
+msgstr "Find a place or plot"
+
+msgid "No matching places."
+msgstr "No matching places."
+
+msgid "Set route"
+msgstr "Set route"
+
+msgid "Land to travel there. The route stays on your chart."
+msgstr "Land to travel there. The route stays on your chart."
+
+msgid "Walk there"
+msgstr "Walk there"
+
+msgid "Drive there"
+msgstr "Drive there"
+
+msgid "Go there"
+msgstr "Go there"
+
+msgid "You’re at %s."
+msgstr "You’re at %s."
+
+msgid "The walk stopped. The route is still on your chart."
+msgstr "The walk stopped. The route is still on your chart."
+
+msgid "Gideon offline"
+msgstr "Gideon offline"
+
+msgid "Nooken can’t reach Gideon right now. The stations fill in again when it’s back. Nothing here changes Gideon."
+msgstr "Nooken can’t reach Gideon right now. The stations fill in again when it’s back. Nothing here changes Gideon."
+
+msgid "Find a station or a shortcut"
+msgstr "Find a station or a shortcut"
+
+msgid "Stations"
+msgstr "Stations"
+
+msgid "Town"
+msgstr "Town"
+
+msgid "Search %s"
+msgstr "Search %s"
+
+msgid "Read-only view of Gideon. Open Gideon to change anything."
+msgstr "Read-only view of Gideon. Open Gideon to change anything."
+
+msgid "Nothing matches that search."
+msgstr "Nothing matches that search."
+
+msgid "All %s"
+msgstr "All %s"
+
+msgid "Atrium town map and stations"
+msgstr "Atrium town map and stations"
+
+msgid "In the Atrium: N opens the town map, with search and routes."
+msgstr "In the Atrium: N opens the town map, with search and routes."
+
+msgid "Pick a vehicle to walk to it and get in. Park at a bay or pump to refuel."
+msgstr "Pick a vehicle to walk to it and get in. Park at a bay or pump to refuel."
+
+msgid "%s  ·  %s  ·  fuel %d%%  ·  %d m"
+msgstr "%s  ·  %s  ·  fuel %d%%  ·  %d m"
+
+msgid "Drive"
+msgstr "Drive"
+
+msgid "Place details"
+msgstr "Place details"
+
+msgid "Sliding doors, working toilets, rides, rotors, horns and headlights in places that mark them."
+msgstr "Sliding doors, working toilets, rides, rotors, horns and headlights in places that mark them."
+
+msgid "The headset can’t be shown on this character. VR screens still work."
+msgstr "The headset can’t be shown on this character. VR screens still work."
+
+msgid "VR is off while you change character. Press V to put the headset back on."
+msgstr "VR is off while you change character. Press V to put the headset back on."
+
+msgid "A playable character needs exactly one %s part."
+msgstr "A playable character needs exactly one %s part."
+
+msgid "A playable character needs a %s part. See Playable characters in the plugin guide."
+msgstr "A playable character needs a %s part. See Playable characters in the plugin guide."
+
+msgid "Put the Root part at the top of the character's scene."
+msgstr "Put the Root part at the top of the character's scene."
+
+msgid "Attach %s directly to %s in a playable character."
+msgstr "Attach %s directly to %s in a playable character."
+
+msgid "Give the %s part of a playable character a mesh."
+msgstr "Give the %s part of a playable character a mesh."
+
+msgid "Place %s with a translation, not a matrix."
+msgstr "Place %s with a translation, not a matrix."
+
+msgid "Put Body at the crew hip position %s. Use the character scale to change its size."
+msgstr "Put Body at the crew hip position %s. Use the character scale to change its size."
+
+msgid "Put Thigh%s at hip height .437, from .05 to .16 to the %s of the middle."
+msgstr "Put Thigh%s at hip height .437, from .05 to .16 to the %s of the middle."
+
+msgid "Hang %s%s straight below its parent, %s to %s down."
+msgstr "Hang %s%s straight below its parent, %s to %s down."
+
+msgid "Keep Foot%s at least .02 above the ground."
+msgstr "Keep Foot%s at least .02 above the ground."
+
+msgid "Give %sL and %sR the same length."
+msgstr "Give %sL and %sR the same length."
+
+msgid "Enable this plugin before calling its character."
+msgstr "Enable this plugin before calling its character."
+
+msgid "You are playing this character."
+msgstr "You are playing this character."
+
+msgid "Enable this plugin before playing as its character."
+msgstr "Enable this plugin before playing as its character."
+
+msgid "Wait until you land, then try again."
+msgstr "Wait until you land, then try again."
+
+msgid "Get out of the vehicle, then try again."
+msgstr "Get out of the vehicle, then try again."
+
+msgid "Couldn’t load this character."
+msgstr "Couldn’t load this character."
+
+msgid "List in replaces up to 4 other plugin IDs by the same author, such as author.old-plugin."
+msgstr "List in replaces up to 4 other plugin IDs by the same author, such as author.old-plugin."
+
+msgid "Give a collection an ID of up to 20 characters, a name of up to 48 and an optional place ID."
+msgstr "Give a collection an ID of up to 20 characters, a name of up to 48 and an optional place ID."
+
+msgid "List 1 to 20 objects in each collection."
+msgstr "List 1 to 20 objects in each collection."
+
+msgid "A collection object has id, name, asset and optionally icon, type, vehicle, acts_as and top."
+msgstr "A collection object has id, name, asset and optionally icon, type, vehicle, acts_as and top."
+
+msgid "Each collection object needs a unique ID, a name and a GLB model in the package."
+msgstr "Each collection object needs a unique ID, a name and a GLB model in the package."
+
+msgid "Walk around, play and build here."
+msgstr "Walk around, play and build here."
+
+msgid "Walk around and play here. Building stays on the island."
+msgstr "Walk around and play here. Building stays on the island."
+
+msgid "Return to the start"
+msgstr "Return to the start"
+
+msgid "Show here"
+msgstr "Show here"
+
+msgid "Release to show it   ·   Esc cancels"
+msgstr "Release to show it   ·   Esc cancels"
+
+msgid "Playing as %s · Z to switch"
+msgstr "Playing as %s · Z to switch"
+
+msgid "Call to where you are"
+msgstr "Call to where you are"
+
+msgid "Call %s"
+msgstr "Call %s"
+
+msgid "Drop in %s"
+msgstr "Drop in %s"
+
+msgid "Outfit"
+msgstr "Outfit"
+
+msgid "Everyday"
+msgstr "Everyday"
+
+msgid "Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office) on profiles that haven't made a Plugins choice. Off by default. Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins."
+msgstr "Default for the six bundled Gideon Bay plugins (piano, boards, travel menu, town, park, office) on profiles that haven't made a Plugins choice. Off by default. Read when an island session starts. Enable or disable each one in Settings → Integrations → Plugins."
+
+msgid "Walking character. \"player\" is Kitt. An enabled plugin character uses \"plugin.id:character\". Kitt walks in place of a plugin character that isn't enabled. Applies on save."
+msgstr "Walking character. \"player\" is Kitt. An enabled plugin character uses \"plugin.id:character\". Kitt walks in place of a plugin character that isn't enabled. Applies on save."
+
+msgid "Extra room in metres kept between a planned route and walls, beyond the body itself, 0–0.5. Applies when a place's walk grid is next built (on arrival) and to the next nearest-spot search."
+msgstr "Extra room in metres kept between a planned route and walls, beyond the body itself, 0–0.5. Applies when a place's walk grid is next built (on arrival) and to the next nearest-spot search."
+
+msgid "Cell size in metres of the grid that finds the nearest reachable spot where a click can't be reached, 0.1–1. A place with a walk map uses the map's own pixels. Applies on the next click."
+msgstr "Cell size in metres of the grid that finds the nearest reachable spot where a click can't be reached, 0.1–1. A place with a walk map uses the map's own pixels. Applies on the next click."
+
+msgid "How far in metres around the walker and the click that search looks, 2–40. Applies on the next click."
+msgstr "How far in metres around the walker and the click that search looks, 2–40. Applies on the next click."
+
+msgid "Length in metres of the short cut taken across each bend of a planned route, 0–1.5. 0 turns on the spot at every bend. Applies on the next click."
+msgstr "Length in metres of the short cut taken across each bend of a planned route, 0–1.5. 0 turns on the spot at every bend. Applies on the next click."
+
+msgid "A window dropped into the world without the headset (Shift while dragging its title, or dragged off a board) stands on the ground under the pointer, at most this far from the player in metres, from 2 to 60."
+msgstr "A window dropped into the world without the headset (Shift while dragging its title, or dragged off a board) stands on the ground under the pointer, at most this far from the player in metres, from 2 to 60."
+
+msgid "Gap between the ground and a dropped window's bottom edge, in metres from 0 to 3. Applies to the next drop."
+msgstr "Gap between the ground and a dropped window's bottom edge, in metres from 0 to 3. Applies to the next drop."
+
+msgid "How often the island asks boards and displays which windows they show, in seconds from 0.1 to 5. A window shown on one has no frame of its own in the world; cleared, it returns to where it stood."
+msgstr "How often the island asks boards and displays which windows they show, in seconds from 0.1 to 5. A window shown on one has no frame of its own in the world; cleared, it returns to where it stood."
+
+msgid "That spot can’t be reached, so you’ll stop as close as you can."
+msgstr "That spot can’t be reached, so you’ll stop as close as you can."
+
+msgid "Another plugin already provides the %s collection."
+msgstr "Another plugin already provides the %s collection."
+
+msgid "The %s collection comes with a plugin. Choose another collection ID."
+msgstr "The %s collection comes with a plugin. Choose another collection ID."
+
+msgid "Give top as the tabletop's height, 0.05 to 4 metres, on a piece with acts_as."
+msgstr "Give top as the tabletop's height, 0.05 to 4 metres, on a piece with acts_as."
+
+msgid "A vehicle needs type vehicle and {\"kind\": car, bike, quad, helicopter or plane, \"speed\": 1-60 m/s, \"seats\": 1-8}."
+msgstr "A vehicle needs type vehicle and {\"kind\": car, bike, quad, helicopter or plane, \"speed\": 1-60 m/s, \"seats\": 1-8}."
+
+msgid "Office board"
+msgstr "Office board"
+
+msgid "Take it off %s"
+msgstr "Take it off %s"
+
+msgid "Drag it off   ·   Esc cancels"
+msgstr "Drag it off   ·   Esc cancels"
+
+msgid "Only an open app on this desk can be shown here."
+msgstr "Only an open app on this desk can be shown here."
+
+msgid "Show on %s"
+msgstr "Show on %s"
+
+msgid "An app that has closed"
+msgstr "An app that has closed"
+
+msgid "Nothing yet"
+msgstr "Nothing yet"
+
+msgid "Drag an app or a photo here, or press E"
+msgstr "Drag an app or a photo here, or press E"
+
+msgid "Work corner"
+msgstr "Work corner"
+
+msgid "Needs you"
+msgstr "Needs you"
+
+msgid "Working"
+msgstr "Working"
+
+msgid "Only an open app window can be shown here."
+msgstr "Only an open app window can be shown here."
+
+msgid "Stop tune  T"
+msgstr "Stop tune  T"
+
+msgid "Arrived  ·  %s"
+msgstr "Arrived  ·  %s"
+
+msgid "%d m  ·  %s"
+msgstr "%d m  ·  %s"
+
+msgid "Gideon Bay  ·  You’re in %s"
+msgstr "Gideon Bay  ·  You’re in %s"
+
+msgid "%d m by road"
+msgstr "%d m by road"
+
+msgid "Choose a place first."
+msgstr "Choose a place first."
+
+msgid "Get out of the vehicle to walk."
+msgstr "Get out of the vehicle to walk."
+
+msgid "There’s no way to walk there from here. Try Go there."
+msgstr "There’s no way to walk there from here. Try Go there."
+
+msgid "Land to travel there."
+msgstr "Land to travel there."
+
+msgid "That stop is occupied. Set a route instead."
+msgstr "That stop is occupied. Set a route instead."
+
+msgid "%s has no visible body."
+msgstr "%s has no visible body."
+
+msgid "%s is %.2f× Kitt's height; child characters must be %s–%s×."
+msgstr "%s is %.2f× Kitt's height; child characters must be %s–%s×."
+
+msgid "%s is %.2f× Kitt's height; playable characters must be %s–%s×."
+msgstr "%s is %.2f× Kitt's height; playable characters must be %s–%s×."
+
+msgid "%s's head is %.2f× Kitt's share of its height; keep it %s–%s×."
+msgstr "%s's head is %.2f× Kitt's share of its height; keep it %s–%s×."
+
+msgid "%s's shoulders are %.2f× as wide as Kitt's for its height; keep them %s–%s×."
+msgstr "%s's shoulders are %.2f× as wide as Kitt's for its height; keep them %s–%s×."
+
+msgid "%s's eyes must sit inside its head."
+msgstr "%s's eyes must sit inside its head."
+
+msgid "%s can’t be played because it doesn’t support: %s"
+msgstr "%s can’t be played because it doesn’t support: %s"
+
+msgid "VR headset and hats"
+msgstr "VR headset and hats"
+
+msgid "Give Head a visible mesh from 0.08 to 0.9 metres wide."
+msgstr "Give Head a visible mesh from 0.08 to 0.9 metres wide."
+
+msgid "Camera framing and name tag"
+msgstr "Camera framing and name tag"
+
+msgid "Keep the character's height, head, shoulders and eyes within the size band."
+msgstr "Keep the character's height, head, shoulders and eyes within the size band."
+
+msgid "Sitting at desks and on seats"
+msgstr "Sitting at desks and on seats"
+
+msgid "Keep the hips from 0.2 to 1 metre above the ground at its scale."
+msgstr "Keep the hips from 0.2 to 1 metre above the ground at its scale."
+
+msgid "Walking and standing"
+msgstr "Walking and standing"
+
+msgid "Let each foot's mesh reach within 0.06 of the ground so the soles land."
+msgstr "Let each foot's mesh reach within 0.06 of the ground so the soles land."
+
+msgid "Carrying and holding items"
+msgstr "Carrying and holding items"
+
+msgid "Give each arm at least 0.1 metres of reach and keep the hands off the ground."
+msgstr "Give each arm at least 0.1 metres of reach and keep the hands off the ground."
+
+msgid "Set playable to true or false for a character."
+msgstr "Set playable to true or false for a character."
+
+msgid "Set a character scale from 0.4 to 3."
+msgstr "Set a character scale from 0.4 to 3."
+
+msgid "Set child to true or false, and only on a playable character."
+msgstr "Set child to true or false, and only on a playable character."
+
+msgid "Give a character outfit a short name, and use outfit_of only on playable characters."
+msgstr "Give a character outfit a short name, and use outfit_of only on playable characters."
+
+msgid "Set a place size from 4 to 512 metres for its width and depth."
+msgstr "Set a place size from 4 to 512 metres for its width and depth."
+
+msgid "Put a place's spawn point inside its size."
+msgstr "Put a place's spawn point inside its size."
+
+msgid "Set buildable to true or false."
+msgstr "Set buildable to true or false."
+
+msgid "A place can only replace a place of a plugin listed in replaces, such as author.old-plugin:place."
+msgstr "A place can only replace a place of a plugin listed in replaces, such as author.old-plugin:place."
+
+msgid "Give a buildable place a layout of 1 to 64 pieces, each with a unique id, a Builder kind, x and z inside its size, y from 0 to 4.5, a yaw, and an optional scale from 0.25 to 4."
+msgstr "Give a buildable place a layout of 1 to 64 pieces, each with a unique id, a Builder kind, x and z inside its size, y from 0 to 4.5, a yaw, and an optional scale from 0.25 to 4."
+
+msgid "Give a place drive_map as a PNG file in the package."
+msgstr "Give a place drive_map as a PNG file in the package."
+
+msgid "Give a place panorama a PNG image in the package, a radius from 20 to 160 metres, a height from 10 to 160, a lift from -20 to 40, a whole repeat from 1 to 8, an offset from 0 to 1 and a #rrggbb sea colour."
+msgstr "Give a place panorama a PNG image in the package, a radius from 20 to 160 metres, a height from 10 to 160, a lift from -20 to 40, a whole repeat from 1 to 8, an offset from 0 to 1 and a #rrggbb sea colour."
+
+msgid "Give a place walk_map as a PNG file in the package."
+msgstr "Give a place walk_map as a PNG file in the package."
+
+msgid "Give a place environment only daylight (true or false), fog [near, far] from 0 to 170 metres, #rrggbb fog_color, ambient_color, sun_color and night_color, sun and ambient from 0 to 5, and exposure from 0.05 to 3."
+msgstr "Give a place environment only daylight (true or false), fog [near, far] from 0 to 170 metres, #rrggbb fog_color, ambient_color, sun_color and night_color, sun and ambient from 0 to 5, and exposure from 0.05 to 3."
+
+msgid "Point outfit_of at another playable character in this plugin."
+msgstr "Point outfit_of at another playable character in this plugin."
+
+msgid "Tie a collection to one of this plugin’s own places by its place ID."
+msgstr "Tie a collection to one of this plugin’s own places by its place ID."
+
+msgid "Couldn’t load this place."
+msgstr "Couldn’t load this place."
+
+msgid "Parachute · A/D steer · W glide faster   ·   %d m"
+msgstr "Parachute · A/D steer · W glide faster   ·   %d m"
+
+msgid "Taking off for the airstrip · any flight key takes over"
+msgstr "Taking off for the airstrip · any flight key takes over"
+
+msgid "Flying back to land · any flight key takes over   ·   %d m"
+msgstr "Flying back to land · any flight key takes over   ·   %d m"
+
+msgid "  ·  fuel %d%%"
+msgstr "  ·  fuel %d%%"
+
+msgid "Tap Space climb · W/S speed · A/D turn · H horn · L lights · E get out"
+msgstr "Tap Space climb · W/S speed · A/D turn · H horn · L lights · E get out"
+
+msgid "Tap Space climb · Shift land · W/S · A/D · E fly home  ·  %d m"
+msgstr "Tap Space climb · Shift land · W/S · A/D · E fly home  ·  %d m"
+
+msgid "Stalling · W for speed · Shift to dive"
+msgstr "Stalling · W for speed · Shift to dive"
+
+msgid "W/S speed · A/D bank · Space climb · Shift dive · E land · H airstrip  ·  %d m"
+msgstr "W/S speed · A/D bank · Space climb · Shift dive · E land · H airstrip  ·  %d m"
+
+msgid "W speed up · Space lift off at speed · A/D turn, on the spot too · H fly to the airstrip · E get out"
+msgstr "W speed up · Space lift off at speed · A/D turn, on the spot too · H fly to the airstrip · E get out"
+
+msgid "W/S speed · A/D steer · H horn · L lights · E get out"
+msgstr "W/S speed · A/D steer · H horn · L lights · E get out"
+
+msgid "You’re still in the air."
+msgstr "You’re still in the air."
+
+msgid "Get out of the %s first."
+msgstr "Get out of the %s first."
+
+msgid "This can’t be driven."
+msgstr "This can’t be driven."
+
+msgid "Vehicles can’t be driven here."
+msgstr "Vehicles can’t be driven here."
+
+msgid "This vehicle hasn’t loaded yet."
+msgstr "This vehicle hasn’t loaded yet."
+
+msgid "The vehicle changed, so you’re back on foot."
+msgstr "The vehicle changed, so you’re back on foot."
+
+msgid "Flying back to land. Any flight key takes over."
+msgstr "Flying back to land. Any flight key takes over."
+
+msgid "Land first."
+msgstr "Land first."
+
+msgid "There’s no room to get out there, so the vehicle went back."
+msgstr "There’s no room to get out there, so the vehicle went back."
+
+msgid "Couldn’t park here (%s). The vehicle went back."
+msgstr "Couldn’t park here (%s). The vehicle went back."
+
+msgid "There’s no open ground to land on here."
+msgstr "There’s no open ground to land on here."
+
+msgid "This place has no straight road long enough for an airstrip."
+msgstr "This place has no straight road long enough for an airstrip."
+
+msgid "Flying to the airstrip. Any flight key takes over."
+msgstr "Flying to the airstrip. Any flight key takes over."
+
+msgid "You’re on the airstrip."
+msgstr "You’re on the airstrip."
+
+msgid "Taking off for the airstrip. Any flight key takes over."
+msgstr "Taking off for the airstrip. Any flight key takes over."
+
+msgid "No straight road long enough to take off here. Taxi to a longer one."
+msgstr "No straight road long enough to take off here. Taxi to a longer one."
+
+msgid "You have the controls."
+msgstr "You have the controls."
+
+msgid "Landed. E to get out."
+msgstr "Landed. E to get out."
+
+msgid "Out of fuel. Park at a bay or pump to refuel."
+msgstr "Out of fuel. Park at a bay or pump to refuel."
+
+msgid "Jump! A/D steer the parachute, W glides faster."
+msgstr "Jump! A/D steer the parachute, W glides faster."
 
 msgid "Accent color"
 msgstr "Accent color"

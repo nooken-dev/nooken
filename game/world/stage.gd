@@ -72,6 +72,9 @@ var surface
 var travel_director
 var ride
 var room_shell:=Node3D.new()
+## The time of day on show, and whether the current place is lit like the open air.
+var shown:=0.
+var open_air:=false
 var visitors:Dictionary={}
 var interactive_characters: Dictionary[String, Dictionary] = {}
 var _walking_crowd:=Courtesy.Crowd.new()
@@ -126,6 +129,8 @@ var sit:=""
 var _seat_id:=""
 var _seat_slot:=0
 var _seating:=Seating.new()
+## A vehicle the player is driving. Idle unless the player gets into one.
+var driving:=preload("res://world/driving.gd").new()
 var lid:=""
 var clock:=0.
 var night:=0.
@@ -138,6 +143,8 @@ var sound
 var underfoot:=preload("res://audio/underfoot.gd").new()
 signal regenerated
 signal area_changed(previous: String, current: String)
+## The walking character changed body. Accessories on the old body are gone.
+signal player_changed(actor)
 
 func setup(database) -> void:
     db=database
@@ -323,20 +330,37 @@ func interactive_character(id: String) -> Dictionary:
     var entry: Dictionary = interactive_characters.get(id, {})
     return entry if entry and entry.actor.is_visible_in_tree() else {}
 
+## Walk as the saved character, or as Kitt while its plugin is off. The saved choice
+## stays, so enabling the plugin again restores the character.
+func apply_character() -> void:
+    var saved := str(Config.preferred(db.settings,"preferences.appearance","character","player"))
+    play_as(saved if Actor.has_kind(saved) else "player")
+
+## Switch the walking character. Kitt is "player"; plugin characters use "plugin.id:character".
+func play_as(which:String) -> void:
+    if which==player.kind or not Actor.has_kind(which) or flight.active:return
+    player.setup(which)
+    player_changed.emit(player)
+
 func lighting(value:float):
     night=value
-    bay.set_time(night)
+    # A plugin place may hold daylight and light itself like the open air.
+    var place=db.location_areas.get(db.area,{}).get("provider")
+    shown=place.shown_time(night) if place and place.has_method("shown_time") else night
+    open_air=place!=null and place.has_method("open_air") and place.open_air()
+    bay.set_time(shown)
     var christmas := Props.christmas()
-    if christmas: christmas.set_time(night)
-    Props.Garden.set_time(night)
-    Props.Interiors.set_time(night)
-    light.apply(night,surface == null and not db.outdoors(db.area))
+    if christmas: christmas.set_time(shown)
+    Props.Garden.set_time(shown)
+    Props.Interiors.set_time(shown)
+    light.apply(shown,surface == null and not db.outdoors(db.area) and not open_air)
     if surface:surface.relight()
     weather.relight()
-    ecology.relight(night)
-    ground.streams.set_time(night)
-    ground.material.set_shader_parameter("evening",night)
-    if sound:sound.set_night(night)
+    ecology.relight(shown)
+    if place and place.has_method("relight"):place.relight(light)
+    ground.streams.set_time(shown)
+    ground.material.set_shader_parameter("evening",shown)
+    if sound:sound.set_night(shown)
 
 func prepare_arrival(where: String) -> void:
     cancel_arrival()
@@ -446,6 +470,7 @@ func _arrival_table() -> Dictionary:
 
 func rebuild():
     dismount()
+    if driving.active:driving.abort(self)
     stand(true)
     vanish.clear()
     _lid_tweens.clear()
@@ -625,7 +650,8 @@ func _add(o:Dictionary, obj:Node3D=null, incoming:ArrivalModels=null) -> void:
     if spec.get("roof",false) and hide_roofs:
         fittings.hidden[o.id]=1.
         obj.visible=false
-    if projected or extent.y+obj.position.y>=1.13 or spec.get("roof",false) or spec.get("wall",false):
+    # Vehicles never X-ray: a ghosted car or helicopter reads as unavailable and loses its E.
+    if not spec.has("vehicle") and (projected or extent.y+obj.position.y>=1.13 or spec.get("roof",false) or spec.get("wall",false)):
         fittings.blocks[o.id]=bounds
         bounds.occluder=box.grow(.138)
     if o.kind not in Props.OUTDOOR and not o.on and not spec.get("wall",false) and not spec.get("segment",false) and not spec.get("roof",false) and not spec.get("under",false):
@@ -741,11 +767,19 @@ func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
             var local:Vector2=(at+step-wall).rotated(entry.yaw)
             if absf(local.x)<1.+radius and absf(local.y)<radius+entry.half:return at
     var dest:Vector2=db.native.walk(db.area,at,step,radius)
-    if not db.outdoors(db.area) or bay.can_walk(dest):return dest
+    # In a place, someone already standing on blocked ground (an old save) may walk off it.
+    if not db.outdoors(db.area) and not walkable(db.area,at,radius):return dest
+    if walkable(db.area,dest,radius):return dest
     var x:Vector2=db.native.walk(db.area,at,Vector2(step.x,0),radius)
-    if bay.can_walk(x):return x
+    if walkable(db.area,x,radius):return x
     var z:Vector2=db.native.walk(db.area,at,Vector2(0,step.y),radius)
-    return z if bay.can_walk(z) else at
+    return z if walkable(db.area,z,radius) else at
+
+## Ground feet may use: the island's shore, or a plugin place's walk map. Rooms are bounded by their walls.
+func walkable(where:String,at:Vector2,radius:=0.)->bool:
+    if db.outdoors(where):return bay.can_walk(at)
+    var place=db.location_areas.get(where,{}).get("provider")
+    return not place or not place.has_method("walkable") or place.walkable(at,radius)
 
 func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
     if not move and footpath.approaching():running=true
@@ -818,7 +852,9 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     if hands:hands.visible=not action
     if not action and hands:action="carry"
     player.set_interest(gaze)
-    player.pose(speed,action,dt,not sit.is_empty(),_seating.weight)
+    # Off a desk chair, a "sit" action (piano bench, WC) eases the body down by itself.
+    var seat_weight:float=_seating.weight if not sit.is_empty() or _seating.moving else -1.
+    player.pose(speed,action,dt,not sit.is_empty(),seat_weight)
     if surface and player.footfall and not sit:surface.footfall(speed)
     if sound and player.footfall and not sit:
         sound.step(underfoot.sample(self,db.player),speed)
@@ -828,7 +864,18 @@ func _look_target() -> Vector3:
     if editing:return Vector3(plan_center.x,.16,plan_center.y)
     if work_view:return player.position+Vector3.UP*.89+player.basis.z*(.385 if sit else .0)
     if screen_view:return screen_view.look
-    return player.position+Vector3.UP*_focus_height+Vector3.FORWARD.rotated(Vector3.UP,yaw)*_focus_lead
+    # Aim below a flying vehicle so a climb shows on screen instead of carrying the view along.
+    var below:=Vector3.DOWN*minf(driving.altitude*.6,4.) if driving.active else Vector3.ZERO
+    return player.position+below+Vector3.UP*_focus_height*framing()+Vector3.FORWARD.rotated(Vector3.UP,yaw)*_focus_lead
+
+## Kitt's standing height, which the walking camera is tuned for.
+const KITT_HEIGHT := 1.74
+
+## How tall the played body is next to Kitt. The game, not the character's package, decides the
+## camera: a plugin character only changes how high it aims and how close it sits, within safe limits.
+func framing() -> float:
+    if player.kind=="player" or player.frame_height<=0.:return 1.
+    return clampf(player.frame_height/KITT_HEIGHT,.3,1.4)
 
 func frame_screens(angle:float,focus:Vector3,range_to_desk:float,tilt:float):
     orbit=angle
@@ -854,12 +901,12 @@ func update_view(dt:float):
 
 func _camera_zoom_target() -> float:
     if editing: return clamp_zoom(plan_zoom,BUILDER_CAMERA)
-    return work_view.get("distance",screen_view.get("distance",clamp_zoom(zoom)))
+    return work_view.get("distance",screen_view.get("distance",clamp_zoom(zoom)*clampf(sqrt(framing()),.7,1.15)*driving.zoom_factor()))
 
 func view_at_rest(outdoors: bool) -> bool:
     if editing or free_cam or work_view or flight.active or footpath.held or footpath.active:
         return false
-    if player_action or _seating.moving or not velocity.is_zero_approx(): return false
+    if player_action or _seating.moving or not velocity.is_zero_approx() or driving.active: return false
     if not is_zero_approx(angle_difference(yaw, orbit)) or not is_equal_approx(current_pitch, screen_view.get("pitch",pitch)):
         return false
     if not is_equal_approx(distance,_camera_zoom_target()) or not look.is_equal_approx(_look_target()):
@@ -872,7 +919,7 @@ func view_at_rest(outdoors: bool) -> bool:
 
 func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
-    camera.position=look+arm*distance
+    camera.position=_under_roof(look,look+arm*distance)
     camera.look_at(look)
     if surface:surface.focus()
     _update_focus()
@@ -891,6 +938,20 @@ func place_camera(dt:float):
                 var inward:Vector2=part.get_meta("normal")
                 part.visible=not cut_faces.has(inward.round())
     _occlusion(dt)
+
+## The walking camera stays under a place's roofs and canopies: where one is between the
+## player and the camera, the camera pulls in beneath it instead of sitting inside it.
+func _under_roof(from:Vector3,to:Vector3)->Vector3:
+    if editing or free_cam or work_view or screen_view or not db.location_areas.has(db.area):return to
+    var provider=db.location_areas[db.area].get("provider")
+    if not provider or not provider.has_method("ceilings"):return to
+    var roofs:TriangleMesh=provider.ceilings()
+    if not roofs:return to
+    var inverse:=room_shell.global_transform.affine_inverse() if room_shell.is_inside_tree() else Transform3D.IDENTITY
+    var hit:Dictionary=roofs.intersect_segment(inverse*from,inverse*to)
+    if hit.is_empty():return to
+    var reach:=maxf(.6,(inverse*from).distance_to(hit.position)-.3)
+    return from+(to-from).normalized()*minf(reach,from.distance_to(to))
 
 # Roof tiles are 2 m wide. A 1 m cell holds at most one centre. Test actual
 # neighbour positions using the same 5 cm tolerance as the model's trim.
@@ -1082,6 +1143,14 @@ func tick(dt:float,move:Vector2,running:bool):
         flight.advance(dt)
         for id in visitors:_visit(id,dt)
         return
+    if driving.active and editing:
+        driving.notice=driving.leave(self)
+        if driving.active:driving.abort(self)
+    if driving.active:
+        driving.advance(self,dt,move,running)
+        for id in visitors:_visit(id,dt)
+        update_view(dt)
+        return
     if editing:
         var rate:=Config.number("world.camera","builder_fast_pan_rate",1.27,.05,4.) if running else Config.number("world.camera","builder_pan_rate",.647,.05,4.)
         var pan=move.rotated(-yaw).limit_length()*dt*clamp_zoom(plan_zoom,BUILDER_CAMERA)*rate
@@ -1097,6 +1166,8 @@ func _visit(id:String,dt:float):
     var v:Dictionary=visitors[id]
     var a=v.actor
     if not a.visible:return
+    # A passenger is seated and posed by the vehicle it rides in.
+    if driving.carries(a):return
     var work = v.get("work")
     var toward:=Vector2(player.position.x-a.position.x,player.position.z-a.position.z)
     var interact:bool=toward.length()<1.73 and (not work or work.seeking)
@@ -1159,6 +1230,8 @@ func _refresh_prop_queries() -> void:
         # Furniture has a squared center cutoff of 8 m². For a room,
         # the 1.84 m use radius is measured from its doorway instead.
         var margin := Vector2.ONE * (1.85 if entry else 2.84)
+        # A vehicle is reached at its footprint, which can be far wider than 2.8 m.
+        if db.catalog[kind].has("vehicle"): margin += Vector2.ONE * maxf(local.size.x, local.size.z) * .5
         var reach := Rect2(Vector2(aim.x,aim.z)-margin,2.*margin)
         cell.nearby_bounds = cell.nearby_bounds.merge(reach) if cell.nearby_ids else reach
         cell.nearby_ids.append(id)
@@ -1280,6 +1353,7 @@ func screen_anchor(id:String)->Vector2:
     return camera.unproject_position(at)
 
 func nearby()->String:
+    if driving.active and db.objects.has(driving.id):return driving.id
     if sit and db.objects.has(sit):return sit
     if surface and surface.has_method("nearby_prop"):
         var local: String = surface.nearby_prop(db.player)
@@ -1323,7 +1397,8 @@ func nearby()->String:
             if falling and id in falling:continue
             var data:Dictionary=boxes[id]
             var k:String=data.kind
-            if hidden.get(id,0.)>.58 and k not in ["door","gate"]:continue
+            var vehicle:bool=db.catalog[k].has("vehicle")
+            if hidden.get(id,0.)>.58 and k not in ["door","gate"] and not vehicle:continue
             var score: float
             if db.catalog[k].get("room",false):
                 var local: Vector3 = data.inv * player_at
@@ -1331,7 +1406,7 @@ func nearby()->String:
             else:
                 var center: Vector3 = data.center
                 var toward := Vector2(center.x,center.z)-at
-                if toward.length_squared()>8.:continue
+                if toward.length_squared()>8. and not vehicle:continue
                 var box: AABB = data.box
                 var local: Vector3 = data.inv * player_at
                 var pt := Vector2(local.x,local.z)-Vector2(box.get_center().x,box.get_center().z)
@@ -1504,6 +1579,7 @@ func free_spot(where:String,at:Vector2)->Vector2:
             var p:Vector2=at+Vector2.DOWN.rotated(index*TAU/samples)*radius
             if db.outdoors(where) and not bay.can_walk(p):continue
             if not db.outdoors(where):p=p.clamp(-size+Vector2.ONE*.404,size-Vector2.ONE*.404)
+            if not db.outdoors(where) and not walkable(where,p,RADIUS):continue
             if db.native.can_stand(where,p,RADIUS+.028):return p
     # The beach and the protected interior entrance cannot be built over.
     return Vector2(0,16.5) if db.outdoors(where) else Vector2(0,size.y-.82)

@@ -508,7 +508,7 @@ func _surface(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
     if not wall and not db.catalog[item.kind].get("surface",false):
         return L10n.text("Choose a clear tabletop, shelf or spot on the ground.")
     var support:Transform3D=stage.nodes[id].global_transform if stage.surface else db.world_transform(item)
-    var size:Array=db.catalog[item.kind].size
+    var size:Array=db.catalog[item.kind].size if wall else db.tabletop_size(id)
     entry.on=id
     if wall:
         var camera:Camera3D=stage.camera

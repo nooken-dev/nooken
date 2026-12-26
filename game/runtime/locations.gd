@@ -140,8 +140,9 @@ func _register_areas(kind: String, id: String, templates: Array) -> void:
         _app.db.location_areas[key] = area.merged({"provider":_places[kind].provider,
             "location":kind, "instance":id, "template":template})
 
-func remove(id: String) -> void:
-    if current() == id and not _app.busy:
+## `keep_player` is for a place handed straight to a replacement under the same ID.
+func remove(id: String, keep_player := false) -> void:
+    if current() == id and not _app.busy and not keep_player:
         # Disabling a location in Settings keeps the plugin list open.
         # At shutdown the game has already saved the player's actual floor.
         _return_to_island()

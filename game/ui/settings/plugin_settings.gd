@@ -88,8 +88,14 @@ func cancel_prompt() -> bool:
     _editor.local_parent()
     _editor.turn_page()
     _remove_action.grab_focus()
-    _scroll.set_deferred(&"scroll_vertical", _editor_scroll)
+    _scroll_back(_editor_scroll)
     return true
+
+
+## Return to a place on the page once the list it was hidden with has its height again.
+func _scroll_back(offset: int) -> void:
+    await _scroll.get_tree().process_frame
+    if is_instance_valid(_scroll): _scroll.scroll_vertical = offset
 
 
 func _refresh(focus_action := &"") -> void:
