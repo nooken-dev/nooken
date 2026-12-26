@@ -47,6 +47,9 @@ quick-xml = { version = "=0.38.4", default-features = false }
 [dev-dependencies]
 tempfile = "3"
 wat = { version = "1", default-features = false }
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62", features = ["Win32_System_StationsAndDesktops"] }
+
 [profile.dev]
 debug = 0
 [profile.release]
