@@ -73,3 +73,7 @@ python3 -m tests.ui.smoke_preview
 ## Game localization
 
 Run `python3 -m scripts.localization` to check shipping game and plugin messages against all three gettext catalogs. Run `node tests/run-windows.mjs localization plugins` or the staged Godot suites to check locale selection, reload, rendered buttons and placeholders, and translations supplied by installed ZIP plugins. Run the staged `res://qa/localization_test.gd` suite on Linux or PuffinBay WSL to exercise Window layout and the nested desktop controls. It also runs headless with a disposable profile. [Game localization guide](../game/localization/README.md)
+
+## Outdoor rendering benchmark
+
+Run the staged game with `--resolution 1920x1080 --disable-vsync --script res://qa/perf.gd -- 2 --coast` in a rendered session. The script walks through town and pans across the shore. Pass `2 1 3 0 --coast` to repeat both routes on all four presets. Each sample measures 720 completed draws after 190 warmup frames. Alternate builds on the same adapter, renderer and output size. GPU times require a renderer with GPU timing support.

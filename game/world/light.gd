@@ -188,7 +188,7 @@ func configure() -> void:
     else:
         env.adjustment_contrast=Config.number("world.lighting","contrast",1.033,.2,3.)
         env.adjustment_saturation=Config.number("world.lighting","saturation",1.055,0.,3.)
-    env.fog_depth_curve=Config.number("world.lighting","fog_curve",1.28,.1,4.)
+    env.fog_depth_curve=Config.number("world.lighting","fog_curve",1.04,.1,4.)
     _focus_transition=Config.number("world.lighting","focus_transition",8.,.1,40.)
     _focus_amount=Config.number("world.lighting","focus_amount",.049,0.,.5)
     _cinematic_focus_amount=Config.number("world.lighting","cinematic_focus_amount",.20,0.,MAX_CINEMATIC_FOCUS)
@@ -293,8 +293,7 @@ func _set_quality(value:int) -> void:
     var reduced := value == 0 or (value == 1 and compact_gpu())
     # Screen-space AA lets Forward+ finish tone mapping before the 4K
     # upscale. Spend the saved multisample bandwidth on a finer scene.
-    var high_pcf := _discrete_high()
-    if not high_pcf:
+    if not _discrete_high():
         vp.msaa_3d = Viewport.MSAA_DISABLED if compact or shared_high else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,_ultra_msaa][value]
         if compact and value == 1:
             vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
@@ -313,9 +312,8 @@ func _set_quality(value:int) -> void:
     # The angular filter collapses to a texel at contact and searches two
     # overlapping cascades. Spend those samples on one smooth PCF disk,
     # with the nearest quarter of the atlas covering the first six metres.
-    var filtered_sun := ultra or high_pcf or shared_high
-    daylight.directional_shadow_blend_splits=not filtered_sun
-    daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
+    daylight.directional_shadow_blend_splits=value<2
+    daylight.light_angular_distance=0.
     daylight.directional_shadow_split_1=.148 if ultra else (.35 if shared_high else .24)
     daylight.directional_shadow_split_2=.338 if ultra else .426
     daylight.directional_shadow_split_3=.61 if ultra else .676
@@ -337,7 +335,7 @@ func _set_quality(value:int) -> void:
     if ultra:
         _apply_ultra_shadow_filter()
     else:
-        _shadow_blur=2.35 if high_pcf else (2. if shared_high else (1.22 if compact or value>=2 else 1.))
+        _shadow_blur=2. if shared_high else (2.35 if value==2 else (1.22 if compact else 1.))
     resize_world()
 
 
@@ -450,31 +448,34 @@ func apply(value:float,inside:bool):
     var ambient_day:=Config.color("world.lighting","ambient_day_color",Color("c9e3ff"))
     var ambient_night:=Config.color("world.lighting","ambient_night_color",Color("8089d6"))
     env.ambient_light_color=ambient_day.lerp(ambient_night,value)
+    if not room:
+        # Cool skylight in shade, with reflected rose light at sundown.
+        env.ambient_light_color *= Color(.77+.21*sweet,.83,.99).lerp(Color.WHITE,value*value)
     var ambient_energy:=Config.number("world.lighting","ambient_day_energy",.58,0.,5.)
     env.ambient_light_energy=ambient_energy if room else lerpf(ambient_energy,Config.number("world.lighting","ambient_night_energy",.39,0.,5.),value)
-    env.fog_depth_begin=Config.number("world.lighting","fog_start",16.,0.,100.)
-    env.fog_depth_end=Config.number("world.lighting","fog_end",104.,env.fog_depth_begin+1.,170.)
+    env.fog_depth_begin=Config.number("world.lighting","fog_start",12.,0.,100.)
+    env.fog_depth_end=Config.number("world.lighting","fog_end",86.,env.fog_depth_begin+1.,170.)
     env.fog_density=Config.number("world.lighting","fog_density",.87,0.,1.)
-    var fog_day:=Config.color("world.lighting","fog_day_color",Color("d2f5ff"))
-    var fog_sunset:=Config.color("world.lighting","fog_sunset_color",Color("f9c595"))
-    var fog_night:=Config.color("world.lighting","fog_night_color",Color("556eac"))
-    env.fog_light_color=fog_day.lerp(fog_sunset,sweet*.64).lerp(fog_night,value*value)
+    var fog_day:=Config.color("world.lighting","fog_day_color",Color("9fc3e7"))
+    var fog_sunset:=Config.color("world.lighting","fog_sunset_color",Color("ff9ca5"))
+    var fog_night:=Config.color("world.lighting","fog_night_color",Color("44659a"))
+    env.fog_light_color=fog_day.lerp(fog_sunset,sweet*.94).lerp(fog_night,value*value*value)
     var exposure:=Config.number("world.lighting","exposure",.82,.05,3.)
     env.tonemap_exposure=exposure+value*Config.number("world.lighting","night_exposure_boost",.125,0.,2.)
-    var sun_day:=Config.color("world.lighting","sun_day_color",Color("fff0ce"))
-    var sun_sunset:=Config.color("world.lighting","sun_sunset_color",Color("ffbb6e"))
+    var sun_day:=Config.color("world.lighting","sun_day_color",Color("ffe6b9"))
+    var sun_sunset:=Config.color("world.lighting","sun_sunset_color",Color("ff9f64"))
     var sun_night:=Config.color("world.lighting","sun_night_color",Color("b4caff"))
     daylight.light_color=sun_day.lerp(sun_sunset,sweet*.84).lerp(sun_night,value*value)
-    var sun_energy:=Config.number("world.lighting","room_sun_energy",1.07,0.,5.) if room else Config.number("world.lighting","sun_energy",1.3,0.,5.)
+    var sun_energy:=Config.number("world.lighting","room_sun_energy",1.07,0.,5.) if room else Config.number("world.lighting","sun_energy",1.54,0.,5.)
     daylight.light_energy=sun_energy*(1.-value*Config.number("world.lighting","sun_night_dimming",.832,0.,1.))
     if compatibility:
         env.ambient_light_energy *= 1.30
         env.tonemap_exposure *= 1.12
         daylight.light_energy *= .80
-    daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*16.,-36.-value*26.,0.)
+    daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*26.,-36.-value*26.,0.)
     atmosphere.set_shader_parameter("key_direction",daylight.basis.z)
     atmosphere.set_shader_parameter("key_color",daylight.light_color)
-    bounce.light_energy=.116 if room else .142-value*.052
+    bounce.light_energy=.116 if room else .087+sweet*.044-value*.034
     bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
     var vignette_amount:=Config.number("world.lighting","room_vignette",.113,0.,.5) if room else Config.number("world.lighting","outdoor_vignette",.085,0.,.5)
     vignette.set_shader_parameter("amount",vignette_amount)

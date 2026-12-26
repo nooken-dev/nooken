@@ -100,12 +100,12 @@ func exercise():
             if large_discrete else root.msaa_3d == Viewport.MSAA_4X)
         check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
             aa_ok, "High keeps native 3D, full geometry and antialiasing for the output")
+    check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
+        sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
     if OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
             RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
         check(sun.shadow_enabled and sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and
             is_equal_approx(sun.directional_shadow_max_distance,41.), "High keeps all four cascades and full sun coverage")
-        check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
-            sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
         var limited_blur := DisplayServer.get_name() == "Wayland" and "(NVK " in RenderingServer.get_video_adapter_name()
         var supports_blur := not limited_blur or root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
         check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and

@@ -53,6 +53,7 @@ static func _material(style: int) -> ShaderMaterial:
     if not _palettes.has(style):
         var skin := ShaderMaterial.new()
         skin.shader = SKIN
+        skin.set_shader_parameter("strokes", preload("res://world/scenery/strokes.res"))
         var row: Array = PALETTES[style]
         for i in DYES.size():
             skin.set_shader_parameter(DYES[i], Color(row[i]))

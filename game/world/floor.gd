@@ -1,5 +1,7 @@
 extends MeshInstance3D
 const INLAY=preload("res://assets/shaders/inlay.gdshader")
+const Grass = preload("res://world/scenery/grass.gd")
+var grass_mask: ImageTexture
 var material:=ShaderMaterial.new()
 var surface
 var streams:=preload("res://world/streams/streams.gd").new()
@@ -39,6 +41,14 @@ func rebuild(db, extra:Dictionary={}, area: String="") -> void:
         if outdoors:
             for cell: Vector2i in map:
                 _painted_heights[cell] = NAN if map[cell].kind in ["water", "meadow"] else PAINT_HEIGHT
+    # Use the same texture for edits, brush previews and rollback. Updating
+    # it in place lets the island and its grass share the current outline.
+    if outdoors:
+        var mask := Image.create_empty(Grass.FIELD.x,Grass.FIELD.y,false,Image.FORMAT_R8)
+        for cell: Vector2i in map:
+            mask.set_pixelv(cell + Grass.FIELD/2, Color.WHITE)
+        if grass_mask: grass_mask.update(mask)
+        else: grass_mask = ImageTexture.create_from_image(mask)
     map=streams.rebuild(map,outdoors)
     if map.is_empty():
         mesh=null

@@ -111,7 +111,7 @@ void fragment() {
         rough=.327;
         gloss=.33;
     } else if (tag==12 || tag==15) {
-        color=region_leaves(color*foliage)*(.919+.17*paint_noise(q*11.));
+        color=region_leaves(color*foliage)*(.73+.51*texture(strokes,q*.411).b);
         fill=.159;
         gloss=.14;
     } else if (tag==14 || tag==26 || tag==27 || tag==28 || tag==31) {
@@ -120,7 +120,11 @@ void fragment() {
             petals=mix(petals,vec3(1.,.273,.065),.703);
         }
         color*=tag==14 ? bloom : (tag==28 ? sunpetal : petals);
-        color*=.943+.132*paint_noise(q*9.4);
+        vec4 dab=texture(strokes,q*.369);
+        color*=.69+.34*dab.b+.28*dab.a;
+        if (tag==27 || tag==31) {
+            color*=mix(vec3(.78,.34,.53),vec3(1.39,1.05,.919),smoothstep(.19,.831,dab.b));
+        }
         fill=tag==26 ? .43 : .196;
         gloss=.195;
     } else if (tag==23) {

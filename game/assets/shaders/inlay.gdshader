@@ -24,12 +24,12 @@ float pebble(vec2 p, float footprint){
 }
 vec3 honey(vec2 p, vec2 pixel){
     float fleck=paint_noise(p*42.)*.04;
-    vec3 dirt=mix(vec3(.595,.299,.116),vec3(.899,.65,.327),.3+.55*paint_noise(p*2.7));
-    dirt*=.875+paint_noise(p*11.)*.152+fleck;
+    vec3 dirt=mix(vec3(.339,.219,.075),vec3(.736,.571,.257),.21+.59*paint_noise(p*1.36)+.19*paint_noise(p*vec2(3.,8.)));
+    dirt*=.83+paint_noise(p*vec2(5.,15.))*.184+fleck;
     vec2 skew=p*vec2(3.7,5.5);
     float span=length(pixel)*.72;
     dirt*=1.+pebble(skew,span*5.)*(.20-.41*paint_seed(floor(skew)*.32));
-    dirt*=1.0+(.39*pebble(p*8.,span*8.)-.23*pebble(p*13.,span*13.))*(1.-smoothstep(.035,.093,span));
+    dirt*=1.0+(.19*pebble(p*7.,span*7.)-.32*pebble(p*10.,span*10.))*(1.-smoothstep(.035,.093,span));
     return dirt;
 }
 vec3 boards(vec2 p, int st, vec2 pixel){
@@ -113,7 +113,7 @@ void fragment(){
         if(st==0)col=honey(p,pixel);
         else if(st==4)col=boards(p,5,pixel);
         else col=cobble(p,st,pixel);
-        col*=1.-.22*smoothstep(-.077,.0,d);
+        col*=1.-(st==0?.36:.22)*smoothstep(st==0?-.19:-.077,.0,d);
     }else{
         if(st==2||st==3)col=ceramic(p,st,pixel);
         else col=boards(p,st,pixel);
