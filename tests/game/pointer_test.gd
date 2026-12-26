@@ -243,8 +243,10 @@ func run_desks():
     var a = space.views[web]
     space.set_layout("floating")
     await pause(.6)
-    check(a._header > 0 and a._caption.visible and a._border == 4. and not a._shadow.visible,
-        "The stock frame uses a title bar and a 4 px border with the shadow off")
+    check(a._header == 0 and not a._caption.visible and a._border == 4. and not a._shadow.visible,
+        "The stock frame hides the title bar and uses a 4 px border with the shadow off")
+    if not await save_window_config("[desktop.windows]\nshow_title_bar = true\n"): return
+    check(a._header > 0 and a._caption.visible, "Enabling the title bar reveals the window caption")
     var origin: Vector2 = a.bounds.position
     var title := title_point(a)
     await hover(title)
@@ -252,7 +254,7 @@ func run_desks():
         "The restored title bar has a move cursor")
     await drag(title,title + Vector2(48.,26.) / a.density)
     check(a.bounds.position == origin + Vector2(48.,26.),"Dragging the title bar moves a floating app without Super")
-    if not await save_window_config("[desktop.windows]\ncorner_radius_px = 20.0\n"): return
+    if not await save_window_config("[desktop.windows]\nshow_title_bar = true\ncorner_radius_px = 20.0\n"): return
     var close_rect: Rect2 = a._close.get_global_rect()
     var close_corner: Vector2 = Vector2(close_rect.end.x,close_rect.position.y) * a.density
     check(a.bounds.end.x - close_corner.x < a._radius and not a._cut_corner(close_corner,a._border),
@@ -265,7 +267,8 @@ func run_desks():
     check(a._header == 0 and content.position == bounds.position + Vector2.ONE * a._border and not space._hovered_title.visible,
         "Disabling the title bar leaves the border and restores the app's space")
     check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore")}) == "T3 Code (Nightly)", "One T3 Code title")
-    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore"),"instance":1}) == "T3 Code 2 (Nightly)", "Numbered T3 Code title keeps its instance")
+    check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":computer_profile("shore"),"instance":1}) == "T3 Code (Nightly)", "Duplicate T3 Code windows keep the channel without a counter")
+    check(space.sessions.window_title({"kind":"firefox","title":"Report 2026 — Mozilla Firefox","instance":1}) == "Firefox  ·  Report 2026", "Actual numbers from window titles survive")
     # Firefox can use native shape requests or submit its own cursor images.
     await verify_shape(a,.25,9,"Firefox text",true)
     var caret := Vector2i(pointer.shape,bitmap_hash())
@@ -356,7 +359,7 @@ func run_desks():
         "Turning off the border and shadow keeps the independently chosen corners")
     await verify_shape(b,.58,-1,"Hidden in a tile")
     if not await save_window_config(""): return
-    check(b._header > 0 and b._border == 4. and not b._shadow.visible and b._radius == 12.,
+    check(b._header == 0 and not b._caption.visible and b._border == 4. and not b._shadow.visible and b._radius == 12.,
         "Removing the patch restores the stock appearance while the window stays open")
     await leave_hosted_app()
     await pause(.2)

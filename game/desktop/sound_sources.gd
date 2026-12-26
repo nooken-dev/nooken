@@ -43,7 +43,7 @@ func _apps(items: Dictionary) -> void:
         var window: Dictionary = space.feeds.info(slot) if slot>=0 else detached.get(token,{})
         if not Apps.running(window): continue
         var alias: String = space.sessions.nickname(window)
-        item.name = alias if alias else Apps.name_of(window)
+        item.name = alias if alias else Apps.window_name(window)
         item.icon = Apps.choice(window.kind)[2]
         item.owner = window.computer
         item.page = space.pages.number(slot) if slot>=0 else 0

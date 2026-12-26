@@ -149,11 +149,8 @@ function changeDeskWindow(action){
 }
 commands.raiseDeskWindow=()=>changeDeskWindow('raise')
 function openSampleWindow(app,title){
-  const used=new Set(deskOpenWindows().filter(window=>sampleApp(window)===app).map(window=>window.instance||1))
-  let instance=1
-  while(used.has(instance))instance++
   const previous=deskWindow()
-  deskWindows[desktopIndex()]={app,title:instance===1?title:title+' '+instance,instance,dockOrder:nextDockWindow++,
+  deskWindows[desktopIndex()]={app,title,dockOrder:nextDockWindow++,
     workspace:workspaceNumber(),state:'open',previous:previous.state==='closed'?undefined:previous}
   go('desktop')
 }
@@ -280,12 +277,10 @@ function workspaceStrip(island,windows){
 function dockTask(sample,index,island){
   const active=!island&&sample===deskWindow()&&visibleDeskWindow(),minimized=sample.state==='minimized'
   const id=sampleApp(sample),title=sampleName(sample)
-  const number=sample.instance>1?String(sample.instance):''
-  const caption=number&&title.endsWith(' '+number)?title.slice(0,-1-number.length):title
   const label=(minimized?'Restore ':active?'Minimize ':'Focus ')+title+' · '+workspaceTitle(sample.workspace)+appKeyTip(id)
   return `<button type="button" class="dock-control dock-task" data-dock="${esc(sample.app)}" data-window-task="${index}"
     aria-label="${esc(label)}" data-tooltip="${esc(label+'\nRight-click or Shift + F10 for window actions')}" aria-haspopup="listbox" aria-expanded="false" ${active?'aria-current="true"':''} ${minimized?'data-minimized':''}>
-    ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles===1?'':`<span class="dock-label">${esc(caption)}</span>`}${number?`<span class="dock-instance">${number}</span>`:''}</button>`
+    ${badge(gameData.launcher.badges[id]||shortcutIcon(sample.app))}${values.dockapptitles===1?'':`<span class="dock-label">${esc(title)}</span>`}</button>`
 }
 
 function dockWindows(windows){
@@ -583,7 +578,7 @@ function fitDock(){
   const size=(path,max)=>Math.min(appliedStock('desktop.dock.'+path),compact?paintMetric(max):Infinity)
   const cell=size('item_size_px','MINI')
   const measure={
-    '--cell':cell,'--art':Math.min(cell-4,appliedStock('desktop.dock.app_icon_px')),
+    '--cell':cell,'--art':Math.min(cell-4,size('app_icon_px','ICON_MD')),
     '--tool-size':Math.min(cell-4,size('tool_icon_px','ICON_MD')),
     '--dock-pad':size('vertical_padding_px','XS'),'--dock-gap':size('item_gap_px','XXS'),
   }

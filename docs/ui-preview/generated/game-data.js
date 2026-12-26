@@ -6213,7 +6213,7 @@ const gameData = {
       "desktop.dock",
       "density",
       "\"standard\"",
-      "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2 and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy.",
+      "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [
@@ -6241,7 +6241,7 @@ const gameData = {
       "desktop.dock",
       "app_titles",
       "\"auto\"",
-      "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" keeps icons and window numbers. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy.",
+      "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" shows just the icons. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy.",
       "game.toml"
     ],
     [

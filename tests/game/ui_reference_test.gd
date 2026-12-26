@@ -619,6 +619,14 @@ func _dock_controls() -> void:
     var bounds: Rect2 = dock.bar.get_global_rect()
     check(bounds.size.y < original_height and absf(dock.size.x - bounds.size.x - U.px(U.SM)*2) <= 1.,
         "Compact Full width fills the screen between its two gutters")
+    var plate := dock.bar.find_child("DockGroup1",true,false).get_theme_stylebox("panel") as U.Surface
+    check(plate and plate.border_width_top == U.px(U.RULE) and not plate.shadow_size and not plate.bevel,
+        "The compact shelf has one thin outside edge")
+    for key in ["ReturnIsland","NewWindow"]:
+        var action := dock.bar.find_child(key,true,false) as Button
+        var face := action.get_theme_stylebox("normal") as U.Surface if action else null
+        check(face and not face.border_width_top and not face.shadow_size and not face.bevel,
+            "Compact "+key+" has no nested frame or shadow")
     for control: Button in dock.bar.find_children("*","Button",true,false):
         if control.is_visible_in_tree():
             check(bounds.grow(.5).encloses(control.get_global_rect()) and control.accessibility_name,

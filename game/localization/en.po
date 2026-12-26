@@ -236,8 +236,8 @@ msgstr " · Select a finish to apply it immediately."
 msgid " · View details"
 msgstr " · View details"
 
-msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" keeps icons and window numbers. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
-msgstr "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" keeps icons and window numbers. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
+msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" shows just the icons. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
+msgstr "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" shows just the icons. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
 
 msgid "\"fit\" (default) centers the dock around its contents. It leaves the HUD corners clear on the island and uses the available width in app view before moving controls to More. \"full\" stretches it across the screen with a small inset at either end. Reloads on save and follows the profile policy."
 msgstr "\"fit\" (default) centers the dock around its contents. It leaves the HUD corners clear on the island and uses the available width in app view before moving controls to More. \"full\" stretches it across the screen with a small inset at either end. Reloads on save and follows the profile policy."
@@ -819,8 +819,8 @@ msgstr "Auto puts the numbered pockets opposite the dock."
 msgid "Background of the printer warning card in Dark."
 msgstr "Background of the printer warning card in Dark."
 
-msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2 and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
-msgstr "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2 and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
+msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
+msgstr "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "Choose the size, width and controls on the dock."

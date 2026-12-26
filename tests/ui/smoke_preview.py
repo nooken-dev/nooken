@@ -1691,34 +1691,41 @@ frame.onload = async () => {
             get('#launcher-open').getAttribute('aria-keyshortcuts')==='Enter',
             'Matching an app name offers a new window with a separate Enter symbol')
       get('#launcher-open').click()
-      openedChrome.push(get('.desktop-sample-window').getAttribute('aria-label'))
+      check(get('.desktop-sample-window').getAttribute('aria-label')==='Google Chrome',
+            'Window titles do not acquire generated numbers')
+      openedChrome.push(win.eval('deskWindow().dockOrder'))
     }
     check(new Set(openedChrome).size===3,'Repeated opens create distinct Chrome windows')
     bay.go('launcher',true)
     input('#launcher-query','google chrome')
     keydown(get('#launcher-query'),'Tab')
-    const originalChrome = [...doc.querySelectorAll('#launcher-results [role=option]')]
-      .find(option=>option.querySelector('b').textContent===openedChrome[0])
-    check(originalChrome,'Windows includes the first Chrome instance')
-    originalChrome.click()
-    check(get('.desktop-sample-window').getAttribute('aria-label')===openedChrome[0],'Selecting a window brings that instance forward')
-    const dockTitle=task=>[...task.querySelectorAll('.dock-label,.dock-instance')].map(label=>label.textContent).join(' ')
-    const dockTitles=()=>[...doc.querySelectorAll('[data-window-task]')].map(dockTitle)
-    const dockOrder=dockTitles()
+    const chromeResults = [...doc.querySelectorAll('#launcher-results [role=option]')]
+      .filter(option=>option.querySelector('b').textContent==='Google Chrome')
+    check(chromeResults.length>=3,'Windows includes each Chrome window under its actual name')
+    chromeResults[2].click()
+    check(win.eval('deskWindow().dockOrder')===openedChrome[0],'Selecting a window brings that instance forward')
+    const dockId=task=>win.eval('deskOpenWindows()')[Number(task.dataset.windowTask)].dockOrder||0
+    const taskButtons=()=>[...doc.querySelectorAll('[data-window-task]')]
+    const dockIds=()=>taskButtons().map(dockId)
+    const dockOrder=dockIds()
     let dockIndex=dockOrder.indexOf(openedChrome[0])
-    check(dockIndex>=0&&openedChrome.every(title=>dockOrder.includes(title)),'All Chrome instances have separate dock entries')
+    check(dockIndex>=0&&openedChrome.every(id=>dockOrder.includes(id)),'All Chrome instances have separate dock entries')
+    check(taskButtons().filter(task=>openedChrome.includes(dockId(task))).every(task=>
+          task.textContent.trim()==='Google Chrome' && !/Chrome \d/.test(task.dataset.tooltip)),
+          'Dock labels and tooltips do not add numbers to duplicate windows')
     for(const direction of [1,-1]){
       for(let i=0;i<dockOrder.length;i++){
         doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:direction>0?'ArrowRight':'ArrowLeft',
           metaKey:true,bubbles:true,cancelable:true}))
         dockIndex=(dockIndex+direction+dockOrder.length)%dockOrder.length
-        check(dockTitle(get('[data-window-task][aria-current=true]'))===dockOrder[dockIndex] &&
-              dockTitles().join()===dockOrder.join(),'The arrow shortcut cycles in stable dock order')
+        check(dockId(get('[data-window-task][aria-current=true]'))===dockOrder[dockIndex] &&
+              dockIds().join()===dockOrder.join(),'The arrow shortcut cycles in stable dock order')
       }
     }
-    for(const title of openedChrome){
-      const button=[...doc.querySelectorAll('[data-window-task]')].find(task=>dockTitle(task)===title)
+    for(const id of openedChrome){
+      const button=taskButtons().find(task=>dockId(task)===id)
       if(!button.hasAttribute('aria-current'))button.click()
+      check(win.eval('deskWindow().dockOrder')===id,'A dock entry targets the right duplicate')
       get('[data-desktop-window="closed"]').click()
     }
     for(let i=0;i<6;i++){

@@ -157,17 +157,9 @@ func icon_only(button: Button) -> void:
         var label: Label = button.get_meta(&"location_label")
         label.hide()
     var content := button.get_child(0) as HBoxContainer
-    var cell := U.control_size(_dock.item_size)
-    var number := content.get_node_or_null("Instance") as Label
-    if not number:
-        content.offset_left = 0.
-        content.offset_right = 0.
-        button.custom_minimum_size.x = cell
-        return
-    U.separation(content,U.XXS)
-    U.inset_x(content,U.XXS)
-    U.type_size(number,_dock.caption_size)
-    button.custom_minimum_size.x = maxf(cell,ceilf(content.get_combined_minimum_size().x) + U.px(U.SM))
+    content.offset_left = 0.
+    content.offset_right = 0.
+    button.custom_minimum_size.x = U.control_size(_dock.item_size)
 
 
 # Hide empty strips and show exactly one divider between neighboring items.
@@ -211,8 +203,8 @@ func _overflow(buttons: Array[Button], limit: float) -> void:
     var parent := _dock.bar.find_child("TaskStrip",true,false) as Control
     if not parent: parent = _dock._groups.get_child(-1).get_child(0)
     more = _dock._tool(parent,"DockMore","more","",L10n.text("More dock items"),_open)
-    # Equal slots keep an active window visible when its title or instance
-    # number differs from the window it replaces. The other controls stay put.
+    # Equal slots can swap in a window with a longer title without moving
+    # any of the surrounding controls.
     var width := 0.
     for task: Button in _dock._tasks.values():
         width = maxf(width,task.get_combined_minimum_size().x)
@@ -259,7 +251,7 @@ func selected(id: int) -> void:
             hidden = false
             break
     _dock._highlight(more,hidden)
-    U.glyph_icon(more,"more",U.ACTIVE_INK if hidden else U.INK)
+    U.glyph_icon(more,"more",U.ACTIVE_INK if hidden and not _dock.compact else U.INK)
     more.tooltip_text = more.accessibility_name + ("\n"+active.accessibility_name if hidden else "")
 
 

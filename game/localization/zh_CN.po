@@ -236,8 +236,8 @@ msgstr " · 选择饰面后立即生效。"
 msgid " · View details"
 msgstr " · 查看详情"
 
-msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" keeps icons and window numbers. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
-msgstr "“auto”（默认）在空间足够时显示应用名称。程序坞占满屏幕宽度时，若空间允许，当前窗口标题会居中显示。“show” 在按钮上保留名称，“hide” 只显示图标和窗口编号。所有模式都支持悬停查看完整标题，也可以在“更多”中查看。保存后重新加载，并遵循配置文件策略。"
+msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" shows just the icons. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
+msgstr "“auto”（默认）在空间足够时显示应用名称。程序坞占满屏幕宽度时，若空间允许，当前窗口标题会居中显示。“show” 在按钮上保留名称，“hide” 只显示图标。所有模式都支持悬停查看完整标题，也可以在“更多”中查看。保存后重新加载，并遵循配置文件策略。"
 
 msgid "\"fit\" (default) centers the dock around its contents. It leaves the HUD corners clear on the island and uses the available width in app view before moving controls to More. \"full\" stretches it across the screen with a small inset at either end. Reloads on save and follows the profile policy."
 msgstr "“fit”（默认）根据内容调整程序坞宽度并居中显示。在岛上，程序坞会为屏幕角落的 HUD 留出空间。在应用视图中，程序坞会先利用可用宽度，再将放不下的控件移至“更多”。“full” 将程序坞横向铺满屏幕，两端各留一小段空白。保存后重新加载，并遵循配置文件策略。"
@@ -814,8 +814,8 @@ msgstr "自动模式会将带编号的口袋放在程序坞的对侧。"
 msgid "Background of the printer warning card in Dark."
 msgstr "深色外观中打印机警告卡片的背景。"
 
-msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2 and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
-msgstr "按钮高度和内边距预设。“standard”（默认）使用下方的尺寸。“compact” 在界面缩放前将按钮高度限制为 28 个画布像素，上下内边距为 4，间距为 2，工具图标为 20。工作区显示为编号，悬停可查看名称。保存后重新加载，并遵循配置文件策略。"
+msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
+msgstr "按钮高度和内边距预设。“standard”（默认）使用下方的尺寸。“compact” 在界面缩放前将按钮高度限制为 28 个画布像素，上下内边距为 4，间距为 2，应用和工具图标为 20。工作区显示为编号，悬停可查看名称。保存后重新加载，并遵循配置文件策略。"
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "选择程序坞的大小、宽度和控件。"

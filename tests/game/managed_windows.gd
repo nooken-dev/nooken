@@ -359,6 +359,9 @@ func check_crowded_dock(slots: Array[int]) -> void:
         else:
             var proxy := dock.menu.find_child("More"+button.name,true,false) as Button
             check(proxy and proxy.accessibility_name == button.accessibility_name,"More identifies "+button.name)
+            if feeds.info(id).kind == "calculator":
+                var labels := proxy.find_children("*","Label",true,false) if proxy else []
+                check(labels.size() == 1 and labels.front().text == "Calculator","More shows the app name without a generated suffix")
     check(visible + parked.size() == slots.size() and not parked.is_empty()
         and dock.bar.size.y == height and root.get_visible_rect().encloses(dock.menu.get_global_rect()),
         "Each of the ten windows appears once and the shelf keeps its height")
@@ -381,6 +384,19 @@ func check_crowded_dock(slots: Array[int]) -> void:
     var caption := dock.bar.find_child("FocusedWindowTitle",true,false) as Label
     check(dock.bar.size.y < height and dock.reserved_height() < height and dock._tasks.size() == slots.size(),
         "A full compact dock fits all ten clients without increasing its work-area reservation")
+    var marked: Array[int] = []
+    for id in slots:
+        var task: Button = dock._tasks[id]
+        var mark := task.get_node_or_null("TaskMark") as Control
+        if mark and mark.modulate.a > 0.: marked.append(id)
+        check(task.size.x == task.size.y and task.find_children("*","Label",true,false).is_empty(),
+            "Compact auto keeps one square icon target for "+task.name)
+        for state in ["normal","hover","pressed","hover_pressed"]:
+            var face := task.get_theme_stylebox(state) as DockPaint.Surface
+            check(face and not face.bevel and not face.shadow_size
+                and not face.border_width_top and not face.border_width_bottom and not face.border_width_left
+                and not face.border_width_right, "Compact "+task.name+" stays flat in "+state)
+    check(marked == [feeds.active], "Only the focused window has the compact selection mark")
     if root.get_visible_rect().size.x >= 1600:
         check(caption and caption.is_visible_in_tree() and absf(caption.get_global_rect().get_center().x - root.get_visible_rect().get_center().x) < 1.
             and caption.text == space.sessions.window_title(feeds.info(feeds.active)), "The focused title is centered on screen")
@@ -596,15 +612,16 @@ func full_desk(second:int, web:int, extra:int) -> void:
         await pause(.85)
         var fits:=true
         var identified:=true
-        var numbered:=true
+        var clean_labels:=true
         var accessible:=root.get_visible_rect().encloses(space.dock.bar.get_global_rect())
         for id in slots:
             var view=space.views[id]
             if not view.visible or not space.room().encloses(view.bounds): fits=false
-            var number:int=int(feeds.info(id).instance)+1
-            if number>1:
+            var info: Dictionary = feeds.info(id)
+            if info.instance > 0:
                 var title: Label = view._caption
-                if not title.visible or str(number) not in title.text: identified = false
+                if not title.visible or not title.text or title.text.begins_with(space.dock.Apps.name_of(info)):
+                    identified = false
             for other in slots:
                 if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
             var target:Control=space.find_child("Window"+str(id),true,false)
@@ -614,17 +631,19 @@ func full_desk(second:int, web:int, extra:int) -> void:
                 if not space.dock.layout.more or target not in space.dock.layout._parked: accessible = false
             elif not space.dock.bar.get_global_rect().grow(.5).encloses(target.get_global_rect()):
                 accessible = false
-            elif number>1:
-                var counter: Label = target.find_child("Instance",true,false)
-                if not counter or counter.text != str(number) or not target.get_global_rect().encloses(counter.get_global_rect()): numbered=false
+            if target:
+                if target.find_child("Instance",true,false): clean_labels = false
+                if info.instance > 0 and space.dock.Apps.name_of(info) in target.tooltip_text: clean_labels = false
+                var label := target.find_child("AppTitle",true,false) as Label
+                if label and info.kind == "calculator" and label.text != "Calculator": clean_labels = false
         check(fits,"All ten tiles fit without overlap at "+str(root.size))
-        check(identified,"Titles identify numbered tiles at "+str(root.size))
-        check(numbered,"App numbers remain readable when dock names shorten at "+str(root.size))
+        check(identified,"Window titles omit profile numbers at "+str(root.size))
+        check(clean_labels,"Duplicate dock targets and tooltips have no generated counters at "+str(root.size))
         check(accessible and not space.dock.bar.find_child("DockScroll",true,false),
             "Ten full targets are on the dock or in More at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))
         if not await activate_dock_task(slots.back()):return
-        check(space.hidden(slots.back()) and space.ids(computer_profile("shore"),false).size()==9,"Minimize a numbered app in the ten-window grid")
+        check(space.hidden(slots.back()) and space.ids(computer_profile("shore"),false).size()==9,"Minimize a duplicate app in the ten-window grid")
         if not await activate_dock_task(slots.back()):return
         check(feeds.active==slots.back() and space.ids(computer_profile("shore"),false).size()==10,"Restore that exact app in the same grid")
     await check_crowded_dock(slots)

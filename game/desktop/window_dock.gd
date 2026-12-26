@@ -67,7 +67,6 @@ var _next_audio := 0
 var _captured := false
 var _last := ""
 var _tasks := {}
-var _extra_numbers := {}
 
 func setup(manager, display = null) -> void:
     space = manager
@@ -128,7 +127,9 @@ func apply_config() -> void:
         _gap = mini(_gap,U.metric(U.XXS))
     _tool_icon = mini(item_size - 4, Config.integer(SECTION, "tool_icon_px", 24, 10, 40))
     _app_icon = minf(item_size - 4., Config.number(SECTION, "app_icon_px", 32., 12., 44.))
-    if compact: _tool_icon = mini(_tool_icon,U.metric(U.ICON_MD))
+    if compact:
+        _tool_icon = mini(_tool_icon,U.metric(U.ICON_MD))
+        _app_icon = minf(_app_icon,U.metric(U.ICON_MD))
     _last = ""
 
 func reserved_height() -> float:
@@ -191,9 +192,6 @@ func _focus_menu(initial: Control = null) -> void:
         button.focus_neighbor_bottom = button.focus_next
     if initial in choices: initial.grab_focus()
     else: choices[0].grab_focus()
-
-func _choice(kind: String) -> Array:
-    return Apps.choice(kind)
 
 func _place(panel: Control, at: Vector2) -> void:
     panel.size = panel.get_combined_minimum_size()
@@ -422,7 +420,6 @@ func _build(ids: Array[int], pages: Array[int], has_open_apps: bool) -> void:
     var restore := focused.name if focused and bar.is_ancestor_of(focused) else &""
     var pointer_focus := focused != null and not focused.has_focus(true)
     _tasks.clear()
-    _number_windows(ids)
     status.begin()
     U.clear(bar)
     _groups = U.row(bar,U.GAP,BoxContainer.ALIGNMENT_CENTER)
@@ -464,13 +461,14 @@ func _dock_group() -> HBoxContainer:
 static func add_group(parent: Control, ink: Variant, padding: Variant, gap: Variant, small := false) -> HBoxContainer:
     var panel := PanelContainer.new()
     panel.name = "DockGroup%d" % (parent.get_child_count()+1)
-    var plate := U.plate(ink,U.R_SMALL,U.XS,padding,0,U.FRAME_RIM,U.FOCUS) if small else U.raised_plate(ink,U.R_GROUP,U.SM,padding,U.XS)
+    var plate := U.plate(ink,U.R_SMALL,U.XS,padding,0,U.FRAME_RIM,U.RULE) if small else U.raised_plate(ink,U.R_GROUP,U.SM,padding,U.XS)
     panel.add_theme_stylebox_override("panel",plate)
     if not small: U.bevel(panel,plate,U.BUTTON_LIP,U.SELECT)
     parent.add_child(panel)
     return U.row(panel,gap,BoxContainer.ALIGNMENT_CENTER)
 
 func launcher_button(row: Control, hint: String, action: Callable) -> Button:
+    if compact: return _tool(row,"NewWindow","plus","",hint,action,U.SUN,U.ACTIVE_INK)
     var button := U.round_btn(row,"plus",hint,action,minf(item_size,U.metric(U.COMPACT)),U.ACTIVE,U.ACTIVE_INK)
     button.name = "NewWindow"
     return button
@@ -489,21 +487,24 @@ func workspace_button(row: Control, label: String, active: bool, jump := Callabl
     # Indicate the current workspace without painting another pill inside the shelf.
     for state in ["hover","pressed","hover_pressed"]:
         button.add_theme_stylebox_override(state,button.get_theme_stylebox("normal"))
-    var mark := U.panel(button,U.CLEAR,U.R_TRACK)
-    # A two-pixel line needs the contrasting ink, not the dark panel color.
-    U.bind_appearance(mark.get_theme_stylebox("panel"),^"bg_color",U.foreground.bind(U.PINE if active else U.SOFT))
-    mark.name = "WorkspaceMark"
-    U.anchor(mark,PRESET_CENTER_BOTTOM,Vector2(U.px(U.ICON_SM),U.px(U.FOCUS)),Vector2(0,-U.px(U.XXS)))
+    var mark := _selection_mark(button,"WorkspaceMark",U.PINE if active else U.SOFT)
     if not active:
         mark.modulate.a = 0.
-        button.mouse_entered.connect(_workspace_hover.bind(mark,true))
-        button.mouse_exited.connect(_workspace_hover.bind(mark,false))
+        button.mouse_entered.connect(_fade_mark.bind(mark,true))
+        button.mouse_exited.connect(_fade_mark.bind(mark,false))
     return button
 
-func _workspace_hover(mark: Control, hovered: bool) -> void:
+func _selection_mark(button: Button, key: String, ink: StringName) -> Control:
+    var mark := U.panel(button,U.CLEAR,U.R_TRACK)
+    mark.name = key
+    U.bind_appearance(mark.get_theme_stylebox("panel"),^"bg_color",U.foreground.bind(ink))
+    U.anchor(mark,PRESET_CENTER_BOTTOM,Vector2(U.px(U.ICON_SM),U.px(U.FOCUS)),Vector2(0,-U.px(U.RULE if compact else U.XXS)))
+    return mark
+
+func _fade_mark(mark: Control, on: bool) -> void:
     var previous: Tween = mark.get_meta(&"fade") if mark.has_meta(&"fade") else null
     if previous: previous.kill()
-    var fade := U.motion(mark,func(alpha: float): mark.modulate.a = alpha,mark.modulate.a,1. if hovered else 0.,.12)
+    var fade := U.motion(mark,func(alpha: float): mark.modulate.a = alpha,mark.modulate.a,1. if on else 0.,.12)
     if fade: mark.set_meta(&"fade",fade)
 
 func _add_item(row: Control, key: String, count: int) -> Button:
@@ -514,7 +515,7 @@ func _add_item(row: Control, key: String, count: int) -> Button:
             holder.name = "Divider%d" % row.get_child_count()
             holder.set_meta("divider",true)
             var line := U.panel(holder, &"desktop.dock_divider", U.R_TRACK)
-            U.min_width(line, U.SELECT)
+            U.min_width(line,U.RULE if compact else U.SELECT)
             U.min_height(line, U.ICON_SM if compact else U.ICON)
             line.size_flags_vertical = U.MID
         "new":
@@ -528,7 +529,7 @@ func _add_item(row: Control, key: String, count: int) -> Button:
         "focus":
             if desk.app.work_focus.active:
                 _tool(row, "ExitFocus", "moon", "", L10n.text("Resume the game    ") + space.keys.prefix_hint("focus", "P"),
-                    space.set_focus.bind(false), U.ACTIVE, U.ACTIVE_INK)
+                    space.set_focus.bind(false),U.SUN if compact else U.ACTIVE,U.ACTIVE_INK)
         "layout":
             if companion:
                 return _tool(row,"WindowOptions","settings","",L10n.text("Display options"),_options)
@@ -580,12 +581,12 @@ func _location_button(row: Control) -> Button:
     var hint: String = L10n.text("Choose location · ") + current.name
     var action: Callable = companion.play_here if companion else (space.desk.leave if space.showing else _location_menu)
     var ribbon: StringName = current.get("ribbon",U.RIBBON)
-    var button := U.button(row,"",action,ribbon,U.KEYCAP,"",item_size,0,U.R_CHIP if compact else U.R_CONTROL,null,true,"",true)
+    var button := U.button(row,"",action,U.CLEAR if compact else ribbon,U.KEYCAP,"",item_size,0,U.R_CHIP if compact else U.R_CONTROL,null,true,"",true)
     button.name = "ReturnIsland"
-    _location_bevel(button,current)
+    if not compact: _location_bevel(button,current)
     var group := U.row(button,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group)
-    var art := U.texture(group,null,U.control_size(item_size))
+    var art := U.texture(group,null,U.ICON if compact else U.control_size(item_size))
     U.bind_icon(art,space.desk.app.ui.location_badge.bind(current))
     art.name = current.get("kind", current.id).capitalize() + "Art"
     var caption: String = L10n.text("Play here") if companion else current.name
@@ -695,21 +696,32 @@ func _sync_selection(rebuilt: bool) -> void:
     var changed := selected != _active_task
     layout.set_title(selected)
     if not changed and not rebuilt: return
-    _highlight(_tasks.get(_active_task), false)
+    if not rebuilt: _highlight(_tasks.get(_active_task),false)
     _active_task = selected
-    _highlight(_tasks.get(selected), true)
+    _highlight(_tasks.get(selected),true,not rebuilt)
     layout.selected(selected)
 
-func _highlight(button: Button, active: bool) -> void:
+func _highlight(button: Button, active: bool, animate := true) -> void:
     if not is_instance_valid(button): return
+    if compact:
+        # Leave the artwork and its hover tint intact. Only keyboard focus
+        # gets an outline inside this small target.
+        var mark := button.get_node_or_null("TaskMark") as Control
+        if not mark:
+            if not active: return
+            mark = _selection_mark(button,"TaskMark",U.PINE)
+            mark.modulate.a = 0.
+        if animate: _fade_mark(mark,active)
+        else: mark.modulate.a = 1. if active else 0.
+        return
     var bg := U.ACTIVE if active else U.CLEAR
     var fg := U.ACTIVE_INK if active else U.INK
-    U.style_button(button, bg, fg, U.R_CHIP if compact else U.R_CONTROL)
+    U.style_button(button,bg,fg,U.R_CONTROL)
     if active:
         for state in ["normal","hover"]:
             U.bevel(button,button.get_theme_stylebox(state),U.ACTIVE_LIP,U.RULE)
     if button.has_meta("update_glyph"): button.get_meta("update_glyph").call(fg)
-    for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
+    if button.has_meta("window_label"): U.font_color(button.get_meta("window_label"),fg)
 
 func _workspace_strip(row: Control, numbers: Array[int]) -> void:
     var group := U.row(row,U.XXS)
@@ -827,27 +839,8 @@ func _waiting(info: Dictionary) -> bool:
     var crew = space.desk.app.modules.get("crew")
     return crew and crew.needs_attention(info.token)
 
-func _number_windows(ids: Array[int]) -> void:
-    # A browser can create several toplevels in the same profile. Reserve the
-    # real profile numbers before numbering extra windows in dock order.
-    _extra_numbers.clear()
-    var highest := {}
-    var seen := {}
-    var extras: Array[int] = []
-    for id in ids:
-        var info := _task_info(id)
-        var kind := Apps.presentation_kind(info)
-        var number := int(info.get("instance",0)) + 1
-        highest[kind] = maxi(highest.get(kind,0),number)
-        if seen.has([kind,number]): extras.append(id)
-        seen[[kind,number]] = true
-    for id in extras:
-        var kind := Apps.presentation_kind(_task_info(id))
-        highest[kind] += 1
-        _extra_numbers[id] = highest[kind]
-
 func task_title(id: int) -> String:
-    return space.sessions.window_title(_task_info(id),_extra_numbers.get(id,0))
+    return space.sessions.window_title(_task_info(id))
 
 func _tip(id: int) -> String:
     var info := _task_info(id)
@@ -867,15 +860,14 @@ func _task_tip(button: Button, id: int) -> void:
 
 func _label(info: Dictionary, ids: Array[int]) -> String:
     if companion and info.kind.is_empty(): return info.title
-    var instance := int(info.get("instance",0))
+    var alias: String = space.sessions.nickname(info)
+    var title := Apps.caption(info)
+    if not title: return alias if alias else Apps.window_name(info)
     for sibling in ids:
         var item := _task_info(sibling)
-        if item.token != info.token and item.kind == info.kind and int(item.instance) == instance:
-            var title := Apps.caption(info)
-            if title: return title
-    var alias: String = space.sessions.nickname(info)
-    if alias: return alias
-    return str(_choice(Apps.presentation_kind(info))[1])
+        if item.token != info.token and Apps.presentation_kind(item) == Apps.presentation_kind(info):
+            if not alias or space.sessions.nickname(item) == alias: return title
+    return alias if alias else Apps.window_name(info)
 
 
 func _task_icon(info: Dictionary, color: StringName) -> Texture2D:
@@ -903,25 +895,12 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
     update_glyph.call(U.INK)
     # Only fallback symbols follow the selected task's text color.
     if art.texture and art.texture.has_meta(U.Ink.LINE_GLYPH): button.set_meta("update_glyph",update_glyph)
-    var number: int = _extra_numbers.get(id,int(info.get("instance",0))+1)
-    var labels: Array[Label] = []
     if named:
-        var label := U.txt(group,_label(info,ids),caption_size if compact else U.SMALL,U.INK,U.HEAVY)
-        label.name = "AppTitle"
-        labels.append(label)
-    # Window identity must survive the switch from captions to icons.
-    if number > 1:
-        var counter := U.txt(group,str(number),caption_size if compact else U.SMALL,U.INK,U.HEAVY)
-        counter.name = "Instance"
-        labels.append(counter)
-    button.set_meta("labels",labels)
-    if named:
+        var title := U.txt(group,_label(info,ids),caption_size if compact else U.SMALL,U.INK,U.HEAVY)
+        title.name = "AppTitle"
         var inset := U.XS if compact else U.SM
         U.inset_x(group,inset)
         button.custom_minimum_size.x = maxf(cell,minf(U.px(U.WIDE),ceilf(group.get_combined_minimum_size().x) + U.px(inset)*2))
-        # Extra width in an overflow slot belongs on the outside. Keep the
-        # instance number next to its title, even on the widest task button.
-        var title := labels[0]
         var content_width := group.get_combined_minimum_size().x
         var room := button.custom_minimum_size.x - U.px(inset)*2.
         U.trim(title,maxf(0.,title.get_combined_minimum_size().x - maxf(0.,content_width - room)))
@@ -931,7 +910,10 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
         layout.icon_only(button)
     if minimized:
         var dash := U.panel(button,U.GOLD,U.R_TRACK)
-        U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(U.px(U.ICON_SM),U.px(U.SELECT)),Vector2(0,-U.px(U.XXS)))
+        if compact:
+            U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2.ONE * U.px(U.SELECT),Vector2(0,-U.px(U.RULE)))
+        else:
+            U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(U.px(U.ICON_SM),U.px(U.SELECT)),Vector2(0,-U.px(U.XXS)))
 
 func _press(id: int) -> void:
     dismiss()

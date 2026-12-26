@@ -164,17 +164,14 @@ func nickname(info: Dictionary) -> String:
     if not info.has("kind") or not db.settings.has("app_labels"): return ""
     return db.settings.app_labels.get(profile_id(info),"")
 
-func window_title(info: Dictionary, display_number := 0) -> String:
+func window_title(info: Dictionary) -> String:
     var label := nickname(info)
-    var app := Apps.name_of(info)
-    if display_number > 0:
-        app = str(Apps.choice(Apps.presentation_kind(info))[1]) + " " + str(display_number)
+    var app := Apps.window_name(info)
     var caption := Apps.caption(info)
     if caption and caption.nocasecmp_to(label) != 0:
-        # Keep the instance number and show the release channel only once.
-        var base: String = Apps.choice(Apps.presentation_kind(info))[1]
-        if caption.begins_with(base + " (") and caption.ends_with(")"):
-            app += caption.trim_prefix(base)
+        # Show the release channel only once, e.g. T3 Code (Nightly).
+        if not app or (caption.begins_with(app + " (") and caption.ends_with(")")):
+            app = caption
         else:
             app += "  ·  " + caption
     if label: app = label + "  ·  " + app

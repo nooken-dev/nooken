@@ -236,8 +236,8 @@ msgstr " · Selecione um acabamento para aplicá-lo na hora."
 msgid " · View details"
 msgstr " · Ver detalhes"
 
-msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" keeps icons and window numbers. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
-msgstr "\"auto\" (padrão) mostra os nomes dos aplicativos quando há espaço e, no dock de largura total, centraliza o título da janela em foco se ele couber. \"show\" mantém os nomes nos botões e \"hide\" mostra os ícones e os números das janelas. Em todos os modos, passe o ponteiro sobre um item ou abra Mais para ver os títulos completos. A configuração é recarregada ao salvar e segue a política do perfil."
+msgid "\"auto\" (default) fits app names where there is room and centers the focused window title on a full-width bar when space permits. \"show\" keeps names on buttons and \"hide\" shows just the icons. All modes keep full titles on hover and in More. Reloads on save and follows the profile policy."
+msgstr "\"auto\" (padrão) mostra os nomes dos aplicativos quando há espaço e, no dock de largura total, centraliza o título da janela em foco se ele couber. \"show\" mantém os nomes nos botões e \"hide\" mostra apenas os ícones. Em todos os modos, passe o ponteiro sobre um item ou abra Mais para ver os títulos completos. A configuração é recarregada ao salvar e segue a política do perfil."
 
 msgid "\"fit\" (default) centers the dock around its contents. It leaves the HUD corners clear on the island and uses the available width in app view before moving controls to More. \"full\" stretches it across the screen with a small inset at either end. Reloads on save and follows the profile policy."
 msgstr "\"fit\" (padrão) centraliza o dock e ajusta sua largura ao conteúdo. Na ilha, mantém os cantos livres para o HUD. Na área de trabalho, usa o espaço disponível antes de mover controles para Mais. \"full\" usa toda a largura da tela, com uma pequena margem em cada ponta. A configuração é recarregada ao salvar e segue a política do perfil."
@@ -819,8 +819,8 @@ msgstr "Automático posiciona os bolsos numerados no lado oposto ao dock."
 msgid "Background of the printer warning card in Dark."
 msgstr "Fundo do cartão de aviso da impressora no tema escuro."
 
-msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2 and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
-msgstr "Altura dos botões e espaçamento. \"standard\" (padrão) usa as dimensões abaixo. Antes de aplicar a escala da interface, \"compact\" limita a altura a 28 pixels de tela, as margens verticais a 4, os intervalos a 2 e os ícones de ferramentas a 20. As áreas de trabalho aparecem numeradas. Passe o ponteiro para ver os nomes. A configuração é recarregada ao salvar e segue a política do perfil."
+msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
+msgstr "Altura dos botões e espaçamento. \"standard\" (padrão) usa as dimensões abaixo. Antes de aplicar a escala da interface, \"compact\" limita a altura a 28 pixels de tela, as margens verticais a 4, os intervalos a 2 e os ícones de aplicativos e ferramentas a 20. As áreas de trabalho aparecem numeradas. Passe o ponteiro para ver os nomes. A configuração é recarregada ao salvar e segue a política do perfil."
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "Escolha o tamanho, a largura e os controles do dock."
