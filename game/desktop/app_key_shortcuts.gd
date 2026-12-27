@@ -165,15 +165,18 @@ func decorate(host: Control, button: Button, key: String) -> void:
     app.ui._hotkey(button,compact,host).name = "AppShortcutBadge"
     button.accessibility_description = (button.accessibility_description + " · " if button.accessibility_description else "") + L10n.text("Launch shortcut ") + key
 
-func bind_button(host: Control, button: Button, kind: String, key: String) -> void:
-    if not Apps.available(kind): return
+# A reusable result button disconnects this handler before changing apps.
+func bind_button(host: Control, button: Button, kind: String, key: String) -> Callable:
+    if not Apps.available(kind): return Callable()
     button.set_meta("app_id",kind)
     decorate(host,button,key)
     button.tooltip_text += ("    " + key if key else "") + L10n.text("\nRight-click or Shift + F10 for keyboard shortcut")
-    button.gui_input.connect(func(event: InputEvent):
+    var handler := func(event: InputEvent):
         if not context_event(event): return
         button.accept_event()
-        edit(kind))
+        edit(kind)
+    button.gui_input.connect(handler)
+    return handler
 
 func edit(kind: String, hud := {}) -> void:
     if Apps.available(kind): app.open(PAGE,{"kind":kind,"hud":hud})

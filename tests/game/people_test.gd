@@ -96,7 +96,9 @@ func courier() -> void:
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 14, "cap, strap, curls, face, shirt, shorts and paired limbs, socks and shoes")
+	check(layers.size() == 16, "cap, strap, curls, face, shirt, shorts and paired sleeves, limbs, socks and shoes")
+	for side in ["L", "R"]:
+		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
 		check(valid_weights(layer), "%s has normalized weights on the imported armature" % layer.name)
 	var source := 0
@@ -161,7 +163,7 @@ func courier() -> void:
 	settle("")
 
 
-func valid_weights(suit: MeshInstance3D) -> bool:
+func valid_weights(suit: MeshInstance3D, rigid_bone := "") -> bool:
 	var arrays := suit.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -176,7 +178,10 @@ func valid_weights(suit: MeshInstance3D) -> bool:
 				continue
 			if weights[at] < .0 or bones[at] < 0 or bones[at] >= suit.skin.get_bind_count():
 				return false
-			if not String(suit.skin.get_bind_name(bones[at])).begins_with(Actor.Courier.SourceRig.PREFIX):
+			var joint := String(suit.skin.get_bind_name(bones[at]))
+			if not joint.begins_with(Actor.Courier.SourceRig.PREFIX):
+				return false
+			if not rigid_bone.is_empty() and joint != rigid_bone:
 				return false
 			total += weights[at]
 		# Godot stores four quantized weights per imported vertex.
@@ -305,6 +310,7 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			limb[key] = rig.find_bone("mixamorig_" + side + key)
 		limbs.append(limb)
 		var layer: MeshInstance3D = rig.get_node("KittShoe" + ("L" if i == 0 else "R"))
+		check(valid_weights(layer, "mixamorig_" + side + "Foot"), "rigid sneaker on " + side + " foot")
 		var points: PackedVector3Array = layer.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		soles.append(rig.get_bone_global_rest(limb.Foot).affine_inverse() * points)
 	var contact := .0
@@ -315,7 +321,10 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var previous := [NAN, NAN]
 	var knee_rate := .0
 	var flex := INF
+	var peak_flex := .0
+	var ankle := .0
 	var swing := .0
+	var grin := .0
 	var wrist_height := -INF
 	var stride := .0
 	const HZ := 144
@@ -324,6 +333,7 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		actor.position.y = altitude(Vector2(.0, actor.position.z))
 		actor.pose(speed, "", 1. / HZ)
 		if frame < HZ: continue
+		grin = maxf(grin, actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH))
 		var bottom := INF
 		for i in 2:
 			var limb := limbs[i]
@@ -345,6 +355,12 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			var knee := rig.get_bone_global_pose(limb.Leg).origin
 			var angle := rad_to_deg((knee - hip).angle_to(pose.origin - knee))
 			flex = minf(flex, angle)
+			peak_flex = maxf(peak_flex, angle)
+			# The source foot points down toward the toes in rest pose.
+			# Compare deltas so bone roll and that tilt do not count as flexion.
+			var shin := rig.get_bone_global_pose(limb.Leg).basis * rig.get_bone_global_rest(limb.Leg).basis.inverse()
+			var sole := pose.basis * rig.get_bone_global_rest(limb.Foot).basis.inverse()
+			ankle = maxf(ankle, rad_to_deg(shin.z.angle_to(sole.z)))
 			if is_finite(previous[i]):
 				knee_rate = maxf(knee_rate, absf(angle - previous[i]) * HZ)
 			previous[i] = angle
@@ -357,11 +373,14 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		lowest = minf(lowest, bottom)
 	var label := "visible %.2f m/s slope %s " % [speed, slope]
 	var running := speed > 3.
+	check(grin < .001, label + "no automatic smile during locomotion")
 	check(contact < .0002 and lowest > -.0002, label + "sole contact %.5f, lowest %.5f" % [contact, lowest])
 	check(drift < .00025, label + "support drift %.5f" % drift)
 	check(swing > .0 and stride > (.14 if running else .09) and wrist_height < -.05,
 		label + "opposing arms below shoulders %.3f, %.3f, %.3f" % [swing, stride, wrist_height])
 	if slope == Vector2.ZERO:
+		check(ankle < 29., label + "peak shoe rotation relative to shin %.2f degrees" % ankle)
+		check(peak_flex < (96. if running else 86.), label + "peak knee bend %.2f degrees" % peak_flex)
 		check(flex > 10. and knee_rate < (1500. if running else 1100.),
 			label + "minimum knee flex %.2f, peak rate %.2f degrees/s" % [flex, knee_rate])
 		check(air > .009 and air < .04 if running else air < .002,

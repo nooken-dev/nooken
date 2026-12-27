@@ -28,6 +28,37 @@ func search(q:String):
 func top()->Dictionary:
     return searcher.results[0] if searcher.results else {}
 
+func _retarget_row() -> void:
+    var first: Button = searcher.buttons[0]
+    var motion := InputEventMouseMotion.new()
+    motion.position = searcher.buttons[1].get_global_rect().get_center()
+    motion.global_position = motion.position
+    root.push_input(motion,true)
+    await process_frame
+    check(searcher.buttons[1].is_hovered(),"Hover the second suggestion")
+    await search("c")
+    check(not searcher.buttons[1].is_hovered() and searcher.buttons[0] == first,
+        "Typing clears the previous result's hover and tooltip without rebuilding adjacent hits")
+    await search("footsteps")
+    check(top().type == "setting" and searcher.buttons[0] == first,
+        "Typing reuses the first hit even when a suggestion becomes a setting")
+    await search("Seaside computer")
+    var hit: Button = searcher.buttons[0]
+    var contents := hit.get_parent().find_child("Contents",true,false)
+    var labels := contents.find_children("*","Label",true,false)
+    var travel := contents.find_children("*","Button",true,false)
+    check(hit == first and hit.tooltip_text == top().title + "\n" + top().detail
+        and hit.accessibility_name == top().action + " " + top().title + " · " + top().detail + " · " + top().tag
+        and labels.size() == 3 and labels[0].text == top().title and labels[1].text == top().detail
+        and labels[2].text == top().tag and travel.size() == 1
+        and travel[0].accessibility_name == searcher.visit.text + " · " + top().title,
+        "A reused hit shows the current labels, accessible name, tooltip and travel action")
+    await search("")
+    hit = searcher.buttons[0]
+    check(hit == first and searcher.query.has_focus() and not searcher.visit.visible
+        and hit.get_parent().find_children("*","Button",true,false).size() == 1
+        and searcher.list.has_node("More"), "Clearing restores the suggestions without an old travel action")
+
 func _ranking() -> void:
     var index := Index.new()
     var book := {"type":"thing", "title":"Chrome handbook", "tag":"Book", "detail":"Island"}
@@ -123,13 +154,24 @@ func exercise():
         "Use an Enter icon and leave the action label free of shortcut characters")
     var action_rect: Rect2 = searcher.action.get_global_rect()
     await capture("find_home"+suffix)
+    await _retarget_row()
     await keyboard(KEY_DOWN)
     await keyboard(KEY_PAGEDOWN)
     await keyboard(KEY_PAGEDOWN)
     await keyboard(KEY_PAGEDOWN)
     await settle()
     check(searcher.selected==19 and searcher.buttons.size()==36 and searcher.scroll.scroll_vertical>0,"Paging extends the list and follows selection")
+    var letter := InputEventKey.new()
+    letter.unicode = "c".unicode_at(0)
+    letter.pressed = true
+    root.push_input(letter,true)
+    await settle(.08)
+    check(searcher.selected == 0 and searcher.scroll.scroll_vertical == 0 and searcher.buttons.size() == 18
+        and searcher.scroll.get_v_scroll_bar().max_value == searcher.list.size.y,
+        "Typing after paging resets the selection, position and scroll range to the new first page")
     await search("TIDAL")
+    check(searcher.list.get_child_count()==4 and searcher.query.has_focus(),
+        "Narrowing the results removes extra hits and More without losing search focus")
     check(searcher.action.get_global_rect().is_equal_approx(action_rect),
         "The primary Launcher action stays put as the selected result changes")
     check(searcher.results.size()==4,"Search project files, island files and research cards")
