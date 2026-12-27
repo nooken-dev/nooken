@@ -100,6 +100,8 @@ def check_bind(scene):
             side = obj["landside_node"][-1]
             assert list(mesh.shape_keys.key_blocks.keys()) == ["Basis", "Blink" + side, "SmileLid" + side]
             assert obj.active_material != scene.objects["Head"].active_material
+            size = np.ptp(read(mesh.vertices, "co"), axis=0)
+            assert size[0] > .09 and .91 < size[2] / size[0] < 1.1, (obj.name, "rounded eye opening")
         if obj.name == "Head":
             assert "Portrait" in mesh.uv_layers
     assert len(parts) == len({o["landside_node"] for o in parts}) == 18
