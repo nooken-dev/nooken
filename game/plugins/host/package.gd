@@ -13,6 +13,7 @@ const SOCKETS := {"left_wrist": &"ForearmL", "right_wrist": &"ForearmR", "head":
 const PERMISSIONS := {
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
     "file_preview": "Read the first 8 KiB of an island file when you open its preview",
+    "loopback_http": "Connect to a local HTTP service",
 }
 
 
@@ -137,6 +138,32 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         manifest[group] = normalized
     if not manifest.viewers.is_empty() and "file_preview" not in permissions:
         return {"error": L10n.text("File viewers require the file_preview permission.")}
+    var service: Variant = data.get("local_service", {})
+    if not service is Dictionary or ((not service.is_empty()) != ("loopback_http" in permissions)):
+        return {"error": L10n.text("Declare local_service with the loopback_http permission.")}
+    manifest.local_service = {}
+    if not service.is_empty():
+        var port: Variant = service.get("port")
+        var path: Variant = service.get("status_path", "")
+        var page: Variant = service.get("page_path", "")
+        var command: Variant = service.get("command", "")
+        if not (port is int or port is float) or not is_finite(port) or port != floorf(port) or port < 1024 or port > 65535 \
+                or not _local_path(path) or not _local_path(page) or (path.is_empty() and page.is_empty()) \
+                or (page.is_empty() and command != "") or (not page.is_empty() and not _has_command(manifest, command)):
+            return {"error": L10n.text("Use a loopback port from 1024 to 65535, fixed paths, and a declared page command.")}
+        manifest.local_service = {"origin": "http://127.0.0.1:%d" % int(port), "status_path": path,
+            "page_path": page, "command": command}
+    var visitor: Variant = data.get("visitor", {})
+    if not visitor is Dictionary:
+        return {"error": L10n.text("Declare one visitor character in a JSON object.")}
+    manifest.visitor = {}
+    if not visitor.is_empty():
+        var label: Variant = visitor.get("name")
+        var asset: Variant = visitor.get("asset")
+        var command: Variant = visitor.get("command")
+        if not _text(label, 60) or not _reference(asset, ".glb", files, full) or not _has_command(manifest, command):
+            return {"error": L10n.text("A visitor needs a name, a GLB model, and a declared command.")}
+        manifest.visitor = {"name": label, "asset": asset, "command": command}
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
             not events.is_empty() or not permissions.is_empty()):
         return {"error": L10n.text("Commands, events, and permissions require a Wasm file.")}
@@ -240,6 +267,14 @@ static func _choices(values: Variant, allowed: Array) -> bool:
             return false
         seen[value] = true
     return true
+
+
+static func _has_command(manifest: Dictionary, id: Variant) -> bool:
+    return id is String and manifest.commands.any(func(command): return command.id == id)
+
+
+static func _local_path(path: Variant) -> bool:
+    return path is String and (path.is_empty() or (path.length() <= 96 and _matches(path, "^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\\z")))
 
 
 static func _reference(value: Variant, extension: String, files: Dictionary, full: bool, optional := false) -> bool:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Render static portraits offline from the live actor rigs. Use a disposable QA
-## project with Hermes staged, default game settings and a working 3D renderer.
+## project with the QA fixtures staged, default game settings and a working 3D renderer.
 ## godot --path island --script res://qa/character_portraits.gd -- --out=/tmp/faces --robot=/path/to/harbor-robot.glb
 ## Add --only=fox,otter to select file stems. Plugin assets are only needed for
 ## their own portraits. Inspect the transparent WebPs before copying them back.
@@ -9,7 +9,7 @@ const Actor := preload("res://world/people/actor.gd")
 const Props := preload("res://world/props.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Visual := preload("res://world/people/playable_model.gd")
-const HERMES := "res://plugins/external/hermes/character/hermes.gd"
+const HERMES := "res://qa/fixtures/messenger_art/hermes.gd"
 # Per bust, store orthographic height, aim height and horizontal offset in metres.
 const BUSTS := {
     "axolotl": [1.264, .851, -.051], "fox": [1.019, 1.052, -.015], "otter": [.946, 1.033, -.02],

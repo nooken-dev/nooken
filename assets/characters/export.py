@@ -368,7 +368,8 @@ def export(path):
         packed = bpy.data.images[image]
         yield f"game/world/people/kitt_{role}{Path(packed.filepath).suffix}", packed.packed_file.data
     for relative, (doc, bindings) in json.loads(zlib.decompress(scene["landside_bindings"])).items():
-        yield relative, build(scene, relative, doc, bindings)
+        destination = "tests/game/fixtures/messenger_art/messenger.glb" if path.stem == "messenger" else relative
+        yield destination, build(scene, relative, doc, bindings)
 
 
 def main(args):

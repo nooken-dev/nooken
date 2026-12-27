@@ -2,7 +2,7 @@ extends RefCounted
 ## Optional first-party extensions are staged by the build with their assets.
 ## Trusted local extensions use `local.<name>` IDs. Installed profile ZIPs use Package.
 const ROOT := "res://plugins/external/"
-const NAMES := ["christmas", "hermes", "office", "moon", "snapmaker", "tailscale"]
+const NAMES := ["christmas", "office", "moon", "snapmaker", "tailscale"]
 const LOCAL_PREFIX := "local."
 const Package := preload("res://plugins/host/package.gd")
 const BUILD_API := Package.API
@@ -75,7 +75,7 @@ static func _read_metadata(name: String) -> Dictionary:
         return {}
     var declared: Array[String] = []
     for permission: String in permissions:
-        if not PERMISSIONS.has(permission) and not Package.PERMISSIONS.has(permission):
+        if permission == "loopback_http" or (not PERMISSIONS.has(permission) and not Package.PERMISSIONS.has(permission)):
             push_error("Build extension %s declares an unknown permission: %s." % [name, permission])
             return {}
         if permission not in declared: declared.append(permission)

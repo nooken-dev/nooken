@@ -1,0 +1,50 @@
+{
+  "id": "nooken.hermes",
+  "api": 1,
+  "name": "Hermes Agent",
+  "version": "1.4.0",
+  "min_game_version": "1.6.4",
+  "description": "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp.",
+  "category": "agents",
+  "icon": "media/hermes.png",
+  "wasm": "hermes.wasm",
+  "permissions": [
+    "loopback_http"
+  ],
+  "commands": [
+    {
+      "id": "open-dashboard",
+      "name": "Open Hermes dashboard"
+    }
+  ],
+  "package_url": "https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip",
+  "media": [
+    {
+      "type": "image",
+      "path": "media/hermes-island.webp",
+      "caption": "Hermes on the island"
+    },
+    {
+      "type": "image",
+      "path": "media/hermes-working.webp",
+      "caption": "Hermes uses her laptop during a tool call"
+    },
+    {
+      "type": "video",
+      "path": "media/hermes-demo.mp4",
+      "poster": "media/hermes-working.webp",
+      "caption": "Installing the plugin and following a simulated session"
+    }
+  ],
+  "local_service": {
+    "port": 37453,
+    "status_path": "/activity",
+    "page_path": "/dashboard",
+    "command": "open-dashboard"
+  },
+  "visitor": {
+    "name": "Hermes",
+    "asset": "messenger.glb",
+    "command": "open-dashboard"
+  }
+}

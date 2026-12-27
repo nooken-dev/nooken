@@ -35,6 +35,11 @@ pub enum Event<'event, Command, Viewer> {
     },
     /// A host tick, delivered about every two seconds when subscribed.
     Interval,
+    /// Result of reading this plugin's approved loopback status path.
+    LocalResponse {
+        /// A UTF-8 JSON body up to 2048 bytes, or None when unavailable.
+        body: Option<Cow<'event, str>>,
+    },
     /// A completed walking drag, delivered when subscribed and permitted.
     WalkingPathDrawn(WalkingPath),
 }

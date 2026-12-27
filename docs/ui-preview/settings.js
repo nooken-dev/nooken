@@ -1150,6 +1150,10 @@ const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:game
   actions:()=>addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot')}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
+const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,
+  ico:'agent',archive:'hermes.zip',summary:gameData.hermes.description,
+  access:'Connect to a local HTTP service, http://127.0.0.1:37453/activity, http://127.0.0.1:37453/dashboard',
+  actions:()=>card('Commands',sub('Open Hermes dashboard','',act('Run','openHermesDashboard','play')))}
 let removingSamplePlugin=''
 let pluginEditorScroll=0
 function removalPrompt(plugin){
@@ -1167,9 +1171,7 @@ const plugins=[
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',startup:'visor',ico:'visor',device:'visor',
     summary:'Wear the headset to see, use, and arrange live app screens on the island.',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
-  {id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,startup:'hermes',ico:'agent',
-    summary:gameData.hermes.description,version:gameData.hermes.version,
-    access:gameData.hermes.access.join(', ')},
+  hermesPlugin,
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',startup:'snapmaker',ico:'snapmaker_u1',device:'printer_camera',
     pages:['device_detail','device_preview','printer_camera'],
     summary:'See live print status in the HUD and on linked printer props.',reading:'Pair a printer',
@@ -1205,6 +1207,7 @@ const available=id=>{
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const pluginBadge=p=>badge(p.art||p.ico)
 function pluginSearchTerms(p){
+  if(p===hermesPlugin)return [p.label,p.summary,gameData.hermes.id].join(' ')
   const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
     p.themeId?interfaceThemes[p.themeId]:p===robotPlugin?gameData.harborRobot:gameData.samplePluginRelease
   return [p.label,p.summary,manifest.id,manifest.name].filter(Boolean).join(' ')
@@ -1233,6 +1236,8 @@ for(const p of plugins){
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Nooken plugin package',
   card('',sub(samplePlugin.archive,'Sample package',act('Install','installSamplePlugin','plus','primary')),
+    sub(hermesPlugin.archive,'Agent plugin',
+      button('Install','data-act="installSamplePlugin:hermes_settings" aria-label="Install Hermes Agent"','plus','primary')),
     ...interfacePlugins.map(plugin=>sub(plugin.archive,'Interface theme',
       button('Install',`data-act="installSamplePlugin:${plugin.id}" aria-label="Install ${esc(plugin.label)}"`,'plus','primary'))),
     sub(robotPlugin.archive,'Playable character',button('Install',`data-act="installSamplePlugin:${robotPlugin.id}" aria-label="Install Harbor Robot"`,'plus','primary'))),

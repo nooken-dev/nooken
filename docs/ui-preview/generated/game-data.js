@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.6.3",
+  "gameVersion": "1.6.4",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -798,11 +798,6 @@ const gameData = {
     "christmas": {
       "id": "puffin.christmas",
       "version": "1.0.3",
-      "min_game_version": "1.6.1"
-    },
-    "hermes": {
-      "id": "puffin.hermes",
-      "version": "1.3.3",
       "min_game_version": "1.6.1"
     },
     "moon": {
@@ -898,7 +893,6 @@ const gameData = {
     ]
   },
   "setupPluginDefaults": {
-    "hermes": false,
     "office": true,
     "moon": true,
     "watch": true,
@@ -2646,18 +2640,54 @@ const gameData = {
   "printerCamera": "ui-preview/assets/printer-camera.webp",
   "printerPortrait": "ui-preview/assets/printer-portrait.webp",
   "hermes": {
-    "id": "puffin.hermes",
+    "id": "nooken.hermes",
+    "api": 1,
     "name": "Hermes Agent",
-    "version": "1.3.3",
-    "build_api": 1,
-    "min_game_version": "1.6.1",
-    "description": "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works.",
-    "access": [
-      "Start the local Hermes Webapp, open its dashboard, and read local activity events"
+    "version": "1.4.0",
+    "min_game_version": "1.6.4",
+    "description": "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp.",
+    "category": "agents",
+    "icon": "media/hermes.png",
+    "wasm": "hermes.wasm",
+    "permissions": [
+      "loopback_http"
     ],
-    "permissions": [],
-    "badge": "agent",
-    "enabled": false,
+    "commands": [
+      {
+        "id": "open-dashboard",
+        "name": "Open Hermes dashboard"
+      }
+    ],
+    "package_url": "https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip",
+    "media": [
+      {
+        "type": "image",
+        "path": "media/hermes-island.webp",
+        "caption": "Hermes on the island"
+      },
+      {
+        "type": "image",
+        "path": "media/hermes-working.webp",
+        "caption": "Hermes uses her laptop during a tool call"
+      },
+      {
+        "type": "video",
+        "path": "media/hermes-demo.mp4",
+        "poster": "media/hermes-working.webp",
+        "caption": "Installing the plugin and following a simulated session"
+      }
+    ],
+    "local_service": {
+      "port": 37453,
+      "status_path": "/activity",
+      "page_path": "/dashboard",
+      "command": "open-dashboard"
+    },
+    "visitor": {
+      "name": "Hermes",
+      "asset": "messenger.glb",
+      "command": "open-dashboard"
+    },
     "portraits": {
       "idle": "ui-preview/assets/hermes-idle.webp",
       "thinking": "ui-preview/assets/hermes-thinking.webp",
@@ -2903,13 +2933,6 @@ const gameData = {
     ],
     [
       "plugins",
-      "hermes_enabled",
-      "false",
-      "Show the Hermes visitor if the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
       "office_enabled",
       "true",
       "Offer the Office location and its indoor Builder collection (true or false, default true). Read at startup if no choice is saved. Changing this in Plugins takes effect immediately. Switching it off returns you to Island and keeps both furnished floors in the save.",
@@ -2955,13 +2978,6 @@ const gameData = {
       "tailscale_enabled",
       "false",
       "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins.hermes",
-      "dashboard_url",
-      "\"\"",
-      "HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background. Applies on save. The dashboard always opens inside the Linux or WSL desktop player.",
       "game.toml"
     ],
     [
