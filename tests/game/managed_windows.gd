@@ -178,12 +178,15 @@ func check_floating_dock_size(id: int) -> void:
 
     var changed_pixels: Vector2i = screen.pixels + Vector2i(84, 64)
     await leave_hosted_app()
+    check(id in space.covered_slots(), "A hidden floating window stops uploading")
     var reply: Dictionary = feeds.resize_client(id, changed_pixels)
+    check(id not in space.covered_slots(), "A pending resize wakes the hidden client")
     var deadline := Time.get_ticks_msec() + 3000
     while screen.pixels != changed_pixels and Time.get_ticks_msec() < deadline:
         await process_frame
     check(not reply.has("error") and not view.visible and screen.pixels == changed_pixels,
         "The app buffer can change while its floating view is hidden")
+    check(id in space.covered_slots(), "The resized window returns to covered polling")
 
     if await tap_named(space, task):
         deadline = Time.get_ticks_msec() + 3000
@@ -230,6 +233,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await pause(.25)
     at = root.get_camera_3d().unproject_position(screen.global_position)
     check(desk.wearing_visor() and screen.visible and desk.screens[edit].visible, "Wearing the headset reveals both active apps")
+    check(space.covered_slots().is_empty(), "Both headset screens receive live frames")
     check(not desk.screens[2].visible and db.prefs("settings").get("visor",false), "Spare monitors are hidden and equipment is saved")
     check(desk.ray_at(at).get("id",-1) == web, "Headset restores 3D input on the same screen")
     await shot("island-headset")

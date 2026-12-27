@@ -29,6 +29,7 @@ var _finger_pixel := Vector2i.ZERO
 var _finger_at := 0
 var clients:Dictionary={}
 var images:Dictionary={}
+var pending_resizes: Dictionary[int, Dictionary] = {}
 var stats=Stats.new()
 var cursor=preload("res://desktop/app_cursor.gd").new()
 var direct=preload("res://desktop/direct_display.gd").new()
@@ -157,7 +158,12 @@ func cancel_launch()->void:
     _call("cancel_launch")
 
 func resize_client(id:int,pixels:Vector2i)->Dictionary:
-    return _call("resize",id,"%dx%d"%[pixels.x,pixels.y])
+    var reply := _call("resize",id,"%dx%d"%[pixels.x,pixels.y])
+    if nested and reply.get("requested",false):
+        # A configure can outlive its view. Match NookenWindowInteraction's
+        # deadline in case the client declines the requested size.
+        pending_resizes[id] = {"pixels":pixels, "until":Time.get_ticks_msec() + 1800}
+    return reply
 
 func bind_window(id:int,token:String)->Dictionary:
     if cursor.slot==id: cursor.leave()
@@ -352,6 +358,8 @@ func refresh():
     for snap:Dictionary in result.monitors:
         var id:=int(snap.id)
         if not clients.has(id):continue
+        if pending_resizes.has(id) and Time.get_ticks_msec() >= pending_resizes[id].until:
+            pending_resizes.erase(id)
         if _queued_uploads.has(id):
             # Capture counters can move ahead of the texture still on screen.
             var published:Dictionary = clients[id]
@@ -374,6 +382,7 @@ static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
     return ImageTexture.create_from_image(image)
 
 func _erase_texture(id:int) -> void:
+    pending_resizes.erase(id)
     _queued_uploads.erase(id)
     images.erase(id)
 
@@ -386,6 +395,8 @@ func _publish_frame(id:int,image:Texture2D,packet:Array,stamp:int,upload_usec:in
     if not image: return
     var dimensions:Vector2i = packet[0]
     var record:Dictionary = clients[id]
+    if pending_resizes.has(id) and pending_resizes[id].pixels == dimensions:
+        pending_resizes.erase(id)
     images[id] = image
     record.frames = packet[2]
     record.width = dimensions.x
@@ -534,6 +545,7 @@ func shutdown():
     set_process(false)
     blur()
     stats.stop()
+    pending_resizes.clear()
     _queued_uploads.clear()
     images.clear()
     clients.clear()
