@@ -37,6 +37,7 @@ func check(ok: bool, condition: String) -> void:
 
 
 func run() -> void:
+	wall_support()
 	root.add_child(actor)
 	wall_hulls()
 	for kind in RADII:
@@ -831,3 +832,29 @@ func high_rate() -> void:
 					check(false, "arm drift %.9f in %s" % [worst, action])
 					return
 	check(true, "unit rotation at 1000 Hz")
+
+
+func wall_support() -> void:
+	const Clearance := preload("res://world/people/clearance.gd")
+	var native := Clearance.Part._native_support
+	if ClassDB.class_exists(&"IslandBridge"):
+		check(native, "the built bridge exposes wall support")
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(2., 2., 2.)
+	mesh.set_meta(&"clearance_points", PackedVector3Array([
+		Vector3(.71, -.54, .29), Vector3(-.35, .7, .1), Vector3(.49, .21, -.67), Vector3(-.8, .3, -.1)
+	]))
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	var part := Clearance.Part.new(node)
+	part.frame = Transform3D(Basis.from_euler(Vector3(.1, -.84, .23)), Vector3(3.123, -1., -.64))
+	for direction: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3(.36, 0., -.93).normalized()]:
+		for offset: float in [-3., .123456789, .96, 5.]:
+			var best := direction.dot(part.frame.origin) + offset
+			Clearance.Part._native_support = false
+			var expected := part.span(direction, best)
+			Clearance.Part._native_support = native
+			var actual := part.span(direction, best)
+			check(PackedFloat64Array([actual]).to_byte_array() == PackedFloat64Array([expected]).to_byte_array(),
+				"rotated wall support preserves the exact span and incoming maximum")
+	node.free()
