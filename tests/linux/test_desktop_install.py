@@ -24,6 +24,8 @@ class BootSetup(unittest.TestCase):
         self.pam = folder / "pam.d"
         self.pam.mkdir()
         self.state = self.config / "previous-boot.json"
+        self.entry = folder / "wayland-sessions" / "nooken.desktop"
+        self.enterContext(patch.object(desktop, "ENTRY", self.entry))
         self.current = "graphical.target"
         self.calls = []
         self.enterContext(patch.multiple(desktop, CONFIG=self.config, SYSTEMD=self.system, PAM=self.pam, STATE=self.state))
@@ -39,6 +41,59 @@ class BootSetup(unittest.TestCase):
             return self.current
         if action == "set-default":
             self.current = target
+
+    def test_login_picker_is_reversible_without_changing_boot(self):
+        self.entry.parent.mkdir()
+        original = self.entry.with_name("gnome.desktop")
+        original.write_text("original")
+        for _ in range(2):
+            desktop.register_login("visitor", "fedora", False)
+        self.assertIn("Exec=/etc/puffin-bay/desktop/session", self.entry.read_text())
+        self.assertTrue((self.config / "session").is_file())
+        self.assertNotIn("greetd", (self.pam / "puffin-bay-lock").read_text())
+        self.assertEqual(stat.S_IMODE(self.entry.stat().st_mode), 0o644)
+        desktop.remove_login()
+        desktop.remove_login()
+        self.assertFalse(self.entry.exists())
+        self.assertEqual(original.read_text(), "original")
+        self.assertFalse(self.state.exists())
+        self.assertTrue(all(action == "get-default" for action, _ in self.calls))
+
+    def test_never_replaces_or_deletes_a_foreign_login_entry(self):
+        self.entry.parent.mkdir()
+        for link in (False, True):
+            if link:
+                self.entry.symlink_to("other.desktop")
+            else:
+                self.entry.write_text("custom")
+            with self.assertRaisesRegex(ValueError, "existing session"):
+                desktop.register_login("visitor", "ubuntu", False)
+            with self.assertRaisesRegex(ValueError, "existing session"):
+                desktop.remove_login()
+            self.entry.unlink()
+        self.assertFalse(self.config.exists())
+
+    def test_failed_session_check_does_not_publish_a_login_choice(self):
+        with patch.object(desktop.os, "access", return_value=False):
+            with self.assertRaisesRegex(ValueError, "Sway"):
+                desktop.register_login("visitor", "arch", False)
+        with patch.object(desktop.subprocess, "check_output", return_value="visitor L"):
+            with self.assertRaisesRegex(ValueError, "account password"):
+                desktop.register_login("visitor", "ubuntu", False)
+        self.assertFalse(self.entry.exists())
+        self.assertEqual(self.current, "graphical.target")
+
+    def test_fedora_greeter_and_login_mode_during_dedicated_boot(self):
+        desktop.configure("visitor", "fedora", False)
+        config = tomllib.loads((self.config / "greetd.toml").read_text())
+        self.assertEqual(config["default_session"]["user"], "greetd")
+        self.assertIn("/usr/bin/agreety", config["default_session"]["command"])
+        with self.assertRaisesRegex(ValueError, "Restore"):
+            desktop.register_login("visitor", "fedora", False)
+        self.assertFalse(self.entry.exists())
+        self.assertEqual(self.current, desktop.TARGET)
+        desktop.restore()
+        self.assertEqual(self.current, "graphical.target")
 
     def test_ubuntu_install_then_restore_the_previous_boot(self):
         original = self.system / "display-manager.service"
