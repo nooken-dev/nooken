@@ -130,6 +130,9 @@ class Part:
 	var low: float
 	var high: float
 
+	static var _native_support := ClassDB.class_exists(&"IslandBridge") \
+		and ClassDB.class_has_method(&"IslandBridge", &"clearance_support")
+
 	func _init(part: MeshInstance3D, fitted := true) -> void:
 		node = part
 		bounds = node.mesh.get_aabb()
@@ -164,6 +167,8 @@ class Part:
 		if points.is_empty():
 			return edge
 		var far := best - centre
+		if _native_support:
+			return centre + ClassDB.class_call_static(&"IslandBridge", &"clearance_support", points, axis, far)
 		for vertex: Vector3 in points:
 			far = maxf(far, vertex.dot(axis))
 		return centre + far
