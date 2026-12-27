@@ -354,7 +354,7 @@ function hud(){
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
     text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. A notification waits for room on the screen. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
       actions(action('Try a message','try','bell'),jump('Popups','popups','more')))+
-    text('Trial app notice','In the Mac, Windows and Web trials, press F8 or choose Apps and windows at an island computer to see the Linux message. The notice leaves the island or open panel in place.',
+    text('Trial app notice','In the Mac, Windows and Web demos, choosing an app or pressing F8 opens a dialog explaining which apps the Linux edition can manage. Dismiss it to return to the island or the same computer.',
       actions(action('Apps and windows','trial_apps','desktop')))+
     block(toggle('motion','Reduce motion','Respect zero duration in U.seconds. Keep a still weather cue.'))+
     attentionExample()+

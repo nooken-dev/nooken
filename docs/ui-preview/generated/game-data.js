@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.7.3",
+  "gameVersion": "1.8.1",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -805,11 +805,6 @@ const gameData = {
       "version": "1.1.1",
       "min_game_version": "1.6.1"
     },
-    "office": {
-      "id": "puffin.office",
-      "version": "1.1.1",
-      "min_game_version": "1.6.1"
-    },
     "snapmaker": {
       "id": "puffin.snapmaker",
       "version": "1.0.5",
@@ -818,7 +813,13 @@ const gameData = {
     "tailscale": {
       "id": "puffin.tailscale",
       "version": "1.1.0",
-      "min_game_version": "1.7.3"
+      "min_game_version": "1.8.1"
+    },
+    "office": {
+      "id": "nooken.office",
+      "name": "Office",
+      "version": "2.0.0",
+      "min_game_version": "1.8.0"
     }
   },
   "samplePluginRelease": {
@@ -27435,24 +27436,27 @@ const gameData = {
     }
   },
   "office": {
-    "id": "puffin.office",
+    "id": "nooken.office",
     "name": "Office",
-    "version": "1.1.1",
-    "build_api": 1,
-    "min_game_version": "1.6.1",
-    "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
-    "permissions": [],
+    "version": "2.0.0",
+    "api": 1,
+    "min_game_version": "1.8.0",
+    "description": "Explore a furnished waterfront workplace with two editable floors, working elevators, and an Office collection in Builder.",
+    "category": "places",
+    "locations": [
+      "locations/office.json"
+    ],
     "badge": "work",
     "enabled": true,
     "fromIsland": "ui-preview/assets/island-office-teleport.webm",
     "toIsland": "ui-preview/assets/office-island-teleport.webm",
     "directory": {
-      "@office": [
+      "reception": [
         "1 · Reception",
         "Open desks, Tide and Cove offices, boardroom, copy centre, kitchen and washrooms.",
         "office_reception"
       ],
-      "@office_annex": [
+      "studio": [
         "2 · Studio",
         "Project gallery, maker lab, screening room, library, lounge and washrooms.",
         "office_desk"
@@ -27495,6 +27499,7 @@ const gameData = {
     "build": "catalog",
     "computer": "computer",
     "computer_transfer": "computer",
+    "trial_apps": "computer",
     "debug_clear": "panel",
     "debug_console": "panel",
     "device_detail": "devices",

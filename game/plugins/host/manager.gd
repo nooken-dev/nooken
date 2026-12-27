@@ -5,6 +5,8 @@ signal changed
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const InstallRequests := preload("res://plugins/host/install_requests.gd")
+const LocationPackage := preload("res://plugins/host/location/package_location.gd")
+const LocationProvider := preload("res://plugins/host/location/provider.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
@@ -82,6 +84,7 @@ func setup(controller) -> void:
     if ClassDB.class_exists("NookenPluginArchive"):
         _archive = ClassDB.instantiate("NookenPluginArchive")
     _records = bundled_definitions()
+    _discover_bundled_packages()
     for id: String in _records:
         if _records[id].get("blocked", false): continue
         for kind: String in _records[id].manifest.get("build_items", []):
@@ -205,6 +208,8 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
         if not entry.bundled:
             if entry.id == item.manifest_id: local = entry
             continue
+        if item.type == "zip" and _records[entry.id].has("package_path") and entry.id == item.manifest_id:
+            return entry
         if item.type == "source" and entry.id == "puffin." + item.slug and entry.id == item.manifest_id \
                 and item.source_url == "https://github.com/nooken-dev/nooken/tree/main/plugins/" + item.slug:
             return entry
@@ -245,6 +250,8 @@ func _inspect_package(bytes: PackedByteArray) -> Dictionary:
     if manifest.get("id") in RETIRED_PACKAGES:
         return {"error": L10n.text("This plugin has been retired.")}
     if data.has("error"): return data
+    var location_error := LocationPackage.catalog_error(manifest.location, _app.catalog)
+    if location_error: return {"error": location_error}
     var problem := U.Palette.host_theme_contrast_error(manifest.host_theme.get("colors", {}))
     if problem: return {"error": problem}
     problem = Assets.validate(manifest, data.files, true)
@@ -256,6 +263,9 @@ func _inspect_package(bytes: PackedByteArray) -> Dictionary:
 
 func _install_package(data: Dictionary) -> String:
     var id: String = data.manifest.id
+    if _records.get(id, {}).get("bundled", false):
+        return L10n.text("This plugin is already included in this build.")
+    if _location_busy(id): return _location_busy_message()
     if DirAccess.make_dir_recursive_absolute(plugins_directory()) != OK:
         return L10n.text("Could not open the profile’s Plugins folder.")
     var destination := _path(id)
@@ -338,6 +348,7 @@ func agent_install_package(filename: String, expected: String, replaces: String,
 func remove_plugin(id: String) -> String:
     if not _records.has(id) or _records[id].bundled:
         return L10n.text("Only installed add-ons can be removed.")
+    if _location_busy(id): return _location_busy_message()
     if not _save_choice(id, null):
         return L10n.text("Could not update saved plugin settings.")
     if DirAccess.remove_absolute(_path(id)) != OK:
@@ -353,6 +364,7 @@ func remove_plugin(id: String) -> String:
 func set_enabled(id: String, enabled: bool) -> String:
     if not _records.has(id):
         return L10n.text("This plugin is no longer installed.")
+    if not enabled and _location_busy(id): return _location_busy_message()
     if enabled:
         var problem := _activate(id)
         _records[id].error = problem
@@ -371,8 +383,17 @@ func set_enabled(id: String, enabled: bool) -> String:
     return ""
 
 
+func _location_busy(id: String) -> bool:
+    return _app.busy and _active.get(id, {}).has("location")
+
+
+func _location_busy_message() -> String:
+    return L10n.text("Wait for the current action to finish before changing this location plugin.")
+
+
 func plugin(id: String) -> Node:
-    return _active.get(id, {}).get("node")
+    var active: Dictionary = _active.get(id, {})
+    return active.get("node", active.get("location"))
 
 
 func add_hook(id: String, hook: StringName, callback: Callable) -> void:
@@ -382,6 +403,10 @@ func add_hook(id: String, hook: StringName, callback: Callable) -> void:
 
 
 func call_hook(hook: StringName, args: Array = []) -> Array:
+    if hook == &"warm_graphics":
+        for active: Dictionary in _active.values():
+            var location: Node = active.get("location")
+            if location: location.warm_graphics(args[0])
     var replies := []
     for entry: Dictionary in _hooks.get(hook, []):
         if _active.has(entry.id) and entry.callback.is_valid():
@@ -407,6 +432,11 @@ func item_view(kind: String) -> Dictionary:
 
 
 func object_action(id: String) -> Dictionary:
+    var item: Dictionary = _app.db.objects.get(id, {})
+    var provider: Variant = _app.db.location_areas.get(item.get("area", ""), {}).get("provider")
+    if provider is LocationProvider:
+        var action: Dictionary = provider.object_action(id)
+        if action: return action
     for action: Dictionary in call_hook(&"object_action", [id]):
         if action: return action
     return {}
@@ -488,6 +518,21 @@ func shutdown() -> void:
     set_process(false)
 
 
+func _discover_bundled_packages() -> void:
+    if not _archive: return
+    for name: String in Optional.NAMES:
+        var path := Optional.ROOT + name + "/package.zip"
+        if not FileAccess.file_exists(path): continue
+        var bytes := Package.bytes_at(path)
+        var data := Package.read(bytes, _archive, false)
+        var manifest: Dictionary = data.get("manifest", {})
+        if not manifest.has("id") or _records.has(manifest.id): continue
+        var error: String = data.get("error", "")
+        _records[manifest.id] = {"manifest": manifest, "bundled": true, "package_path": path,
+            "digest": _digest(bytes), "error": error, "blocked": not error.is_empty(),
+            "badge": "work", "default_enabled": U.Config.flag("plugins", name + "_enabled", false)}
+
+
 func _discover() -> void:
     if not _archive or not DirAccess.dir_exists_absolute(plugins_directory()): return
     for file: String in DirAccess.get_files_at(plugins_directory()):
@@ -562,7 +607,7 @@ static func _digest(bytes: PackedByteArray) -> String:
 func _activate(id: String) -> String:
     if _records[id].get("blocked", false): return _records[id].error
     if _active.has(id): return ""
-    if _records[id].bundled:
+    if _records[id].has("script"):
         var instance: Node = _records[id].script.new()
         _active[id] = {"node": instance, "pages": {}, "nodes": []}
         _app.db.active_plugins[id] = true
@@ -574,13 +619,15 @@ func _activate(id: String) -> String:
             instance.queue_free()
             return problem
         return ""
-    var bytes := Package.bytes_at(_path(id))
+    var bytes := Package.bytes_at(_records[id].get("package_path", _path(id)))
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data.error
     if data.manifest.id != id or _digest(bytes) != _records[id].digest:
         return L10n.text("The package changed on disk. Reinstall it to review the new version.")
     # Packages installed before animated clips were required can still use the host rig.
     var problem := Assets.validate(data.manifest, data.files)
+    if not problem.is_empty(): return problem
+    problem = LocationPackage.catalog_error(data.manifest.location, _app.catalog)
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():
         return L10n.text("WebAssembly plugins are unavailable in this build.")
@@ -591,6 +638,16 @@ func _activate(id: String) -> String:
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
     var manifest: Dictionary = data.manifest
+    if manifest.location:
+        var provider := LocationProvider.new()
+        add_child(provider)
+        problem = provider.activate(_app, manifest)
+        if problem:
+            _active.erase(id)
+            provider.queue_free()
+            return problem
+        _active[id].location = provider
+    _records[id].manifest = manifest
     for viewer: Dictionary in manifest.viewers:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, Package.localized(manifest, viewer.name, 60), viewer.extensions, FileViewers.PAGE,
@@ -604,6 +661,10 @@ func _activate(id: String) -> String:
 func _deactivate(id: String) -> void:
     if not _active.has(id): return
     var active := _active[id]
+    var location: Node = active.get("location")
+    if location:
+        location.deactivate()
+        location.queue_free()
     file_viewers.forget(id, _stopping)
     var instance: Node = active.get("node")
     if instance:

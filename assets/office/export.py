@@ -11,7 +11,7 @@ from mathutils import Vector
 
 
 HERE = Path(__file__).resolve().parent
-MESHES = HERE.parents[1] / "plugins/office/godot/meshes"
+MESHES = HERE.parents[1] / "game/plugins/host/location/waterfront/meshes"
 LIBRARIES = ("Building", "Curtains", "Furnishings", "Waterfront")
 
 

@@ -569,6 +569,7 @@ function deskApps(physical=false){
       ${physical?`data-act="computerApp:${id}:${page||''}"`:page?`data-go="${page}"`:`data-demo="${label}"`}>${appIconWithKey(badge(art),id)}<span>${label}</span></button>`
   ).join('')}</div>`
 }
+register('trial_apps','Apps need the Linux edition','desktop',()=>'', 'demo')
 register('computer','Computer','desktop',workComputer)
 screens.get('computer').title=()=>desks[values.selectedDesk]
 register('computer_transfer','Copy computer profile','copy',workComputerTransfer)

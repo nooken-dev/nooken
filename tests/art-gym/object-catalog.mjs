@@ -209,7 +209,7 @@ shelf('Objects', 'game/features/objects/meshes', [
   ['wall_frame', 'Wall Frame', 6, '', [15, 12]],
 ])
 
-shelf('Office', 'plugins/office/godot/meshes', [
+shelf('Office', 'game/plugins/host/location/waterfront/meshes', [
   ['office_cabinet', 'Cabinet', 6, '', [29, 21], 'furnishings.glb'],
   ['office_chair', 'Chair', 6, '', [29, 21], 'furnishings.glb'],
   ['office_coffee', 'Coffee station', 6, '', [29, 21], 'furnishings.glb'],
@@ -229,7 +229,7 @@ shelf('Office', 'plugins/office/godot/meshes', [
   ['office_whiteboard', 'Whiteboard', 6, '', [29, 21], 'furnishings.glb'],
 ])
 
-shelf('Office walls', 'plugins/office/godot/meshes', [
+shelf('Office walls', 'game/plugins/host/location/waterfront/meshes', [
   ['arch2', 'Arch · 2 m', 6, '', [15, 12], 'building.glb'],
   ['curtain4', 'Curtains · 4 m', 1, 'Draw curtains', [15, 12], 'curtains.glb'],
   ['curtain6', 'Curtains · 6 m', 1, 'Draw curtains', [15, 12], 'curtains.glb'],

@@ -13,7 +13,7 @@ case "$selection" in
   none) ;;
   all)
     for name in "${known[@]}"; do
-      if [[ -f "$source/$name/manifest.json" ]]; then selected+=("$name"); fi
+      if [[ -f "$source/$name/manifest.json" || -f "$source/$name/$name.zip" ]]; then selected+=("$name"); fi
     done
     ;;
   *)
@@ -43,6 +43,7 @@ if [[ "$selection" != none && ( "$qa" != 1 || -n "${NOOKEN_LOCAL_PLUGINS:-}" ) &
   done
 fi
 for name in "${selected[@]}"; do
+  if [[ -f "$source/$name/$name.zip" ]]; then continue; fi
   test -f "$source/$name/godot/plugin.gd" && test -f "$source/$name/manifest.json" || {
     echo "Missing external plugin $name under $source" >&2
     exit 2
@@ -59,7 +60,15 @@ for name in "${known[@]}"; do
   if [[ " ${selected[*]} " == *" $name "* ]]; then
     plugin_source="$source/$name"
     mkdir -p "$external/$name"
-    changes=$(rsync -rti --delete "$plugin_source/godot/" "$plugin_source/manifest.json" "$external/$name/")
+    if [[ -f "$plugin_source/$name.zip" ]]; then
+      changes=$(rsync -ti "$plugin_source/$name.zip" "$external/$name/package.zip")
+      if [[ -f "$external/$name/plugin.gd" ]]; then
+        find "$external/$name" -mindepth 1 -maxdepth 1 ! -name package.zip -exec rm -rf -- {} +
+        changed=1
+      fi
+    else
+      changes=$(rsync -rti --delete "$plugin_source/godot/" "$plugin_source/manifest.json" "$external/$name/")
+    fi
     if [[ -n "$changes" ]]; then changed=1; fi
   else
     rm -rf -- "$external/$name"

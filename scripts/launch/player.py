@@ -23,7 +23,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zipfile import BadZipFile, ZipFile
 
 
-REPO = "https://api.github.com/repos/milewski/puffin-bay"
+REPO = "https://api.github.com/repos/nooken-dev/nooken"
 ASSETS = {"client": "puffin-bay-source.zip", "github": "puffin-bay-linux-x86_64.zip"}
 HOME = Path.home()
 _PREVIOUS_PREFIX = "puffin".upper() + "_"
@@ -61,7 +61,7 @@ def github_token():
                                     capture_output=True, text=True, timeout=10)
             if result.returncode == 0:
                 return result.stdout.strip()
-    raise UpdateError("Connect GitHub with gh auth login or install a Nooken read-only token.")
+    return ""  # Public releases also work without a GitHub account.
 
 
 class AssetRedirect(HTTPRedirectHandler):
@@ -76,9 +76,11 @@ class AssetRedirect(HTTPRedirectHandler):
 
 def github(path, token, accept="application/vnd.github+json"):
     request = Request(REPO + path, headers={
-        "Accept": accept, "Authorization": "Bearer " + token,
+        "Accept": accept,
         "User-Agent": "Nooken player", "X-GitHub-Api-Version": "2022-11-28",
     })
+    if token:
+        request.add_header("Authorization", "Bearer " + token)
     return build_opener(AssetRedirect()).open(request, timeout=25)
 
 
@@ -293,12 +295,16 @@ def stage(method, current, commit):
 
 
 def seed():
-    # Bootstrapping from a checkout preserves its in-progress edits.
-    try:
+    # The web installer validates the tagged tarball before writing its revision.
+    # A developer checkout always uses committed files, even if it has local edits.
+    from_archive = not (SOURCE / ".git").exists()
+    if from_archive:
+        commit = revision((SOURCE / ".revision").read_text().strip())
+    else:
         commit = revision(subprocess.check_output(
             ["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip())
-    except subprocess.CalledProcessError:
-        raise UpdateError("Start Nooken from a committed checkout for its first installation.") from None
+    inputs = ("game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
+              "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
     log = ROOT / "update.log"
     with lock("install.lock"), tempfile.TemporaryDirectory(prefix=".setup-", dir=ROOT) as work:
         if (ROOT / "releases" / commit).exists():
@@ -307,10 +313,18 @@ def seed():
         archive = work / "source.tar"
         candidate = work / "release"
         candidate.mkdir()
-        subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit,
-                        "game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
-                        "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd"], check=True)
-        subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
+        if from_archive:
+            for name in inputs:
+                source = SOURCE / name
+                target = candidate / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if source.is_dir():
+                    shutil.copytree(source, target)
+                else:
+                    shutil.copy2(source, target)
+        else:
+            subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit, *inputs], check=True)
+            subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
         (candidate / ".revision").write_text(commit + "\n")
         log.write_text(f"Preparing initial installation of {commit}\n")
         build(candidate, log)

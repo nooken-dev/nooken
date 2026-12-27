@@ -181,6 +181,7 @@ function go(id,replace=false,keyboardActivation=false,destination=''){
   closeFlyout()
   if(id==='keys'&&view==='launcher')back()
   if(id==='keys'){shortcutReference=openingShortcutReference;openingShortcutReference=false}
+  if(id==='trial_apps'){trialApps();return}
   if(id==='confirm_quit'){dialog('quit');return}
   if(id==='devices'&&view!=='devices'&&history.at(-1)?.view!=='devices')resetDeviceList()
   if(id==='islands'&&view!=='islands')values.travelQuery=''

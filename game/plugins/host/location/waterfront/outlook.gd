@@ -3,7 +3,7 @@ extends Node3D
 ## the host keeps its own sky, fog budget and default camera environment.
 const Config := preload("res://config/game_config.gd")
 const U := preload("res://ui/paint.gd")
-const Kit := preload("res://plugins/external/office/kit.gd")
+const Kit := preload("res://plugins/host/location/waterfront/kit.gd")
 const MAX_DROPS := 11200
 static var _drop_buffer := PackedFloat32Array()
 
@@ -56,13 +56,13 @@ func setup(stage, app) -> void:
 
 
 func prepare_view(shafts: bool, upstairs: bool) -> void:
-    glass.shader = preload("res://plugins/external/office/window.gdshader")
-    _cloth.shader = preload("res://plugins/external/office/curtain.gdshader")
+    glass.shader = preload("res://plugins/host/location/waterfront/window.gdshader")
+    _cloth.shader = preload("res://plugins/host/location/waterfront/curtain.gdshader")
     if shafts:
-        _shafts.shader = preload("res://plugins/external/office/sunshafts.gdshader")
-    _city.shader = preload("res://plugins/external/office/skyline.gdshader")
-    _fall.shader = preload("res://plugins/external/office/precipitation.gdshader")
-    _sky.shader = preload("res://plugins/external/office/sky.gdshader")
+        _shafts.shader = preload("res://plugins/host/location/waterfront/sunshafts.gdshader")
+    _city.shader = preload("res://plugins/host/location/waterfront/skyline.gdshader")
+    _fall.shader = preload("res://plugins/host/location/waterfront/precipitation.gdshader")
+    _sky.shader = preload("res://plugins/host/location/waterfront/sky.gdshader")
     for paint in [_cloth, _city, _sky]:
         paint.set_shader_parameter("strokes",Kit.Host.STROKES)
     _skybox.sky_material = _sky

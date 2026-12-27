@@ -35,7 +35,7 @@ An explicit `GODOT` always takes priority. Preflight and normal play look for a 
 
 Both choices verify the published SHA-256 and start the candidate with a temporary island. Once it is ready, **Restart to update** saves the current island, closes the game and starts the candidate. If startup fails, the launcher reopens the previous revision. The launcher's `update.log` records build and preflight results.
 
-The development repository is private. The updater uses `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `milewski/puffin-bay` and store it in `~/.config/puffin-bay/github-token` with mode `0600`.
+Public downloads work without signing in. For private development releases, the updater can use `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `nooken-dev/nooken` and store it in `~/.config/puffin-bay/github-token` with mode `0600`.
 
 The managed player installs the Nooken MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../platform/linux/mcp/README.md#connect-a-client) to refresh its tool list.
 

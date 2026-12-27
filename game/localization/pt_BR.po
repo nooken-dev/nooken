@@ -110,9 +110,6 @@ msgstr " adicionado a "
 msgid " built for "
 msgstr " Construído para "
 
-msgid " desk"
-msgstr " · mesa"
-
 msgid " Drag to place it, or click to add it at the end."
 msgstr " Arraste para colocá-lo ou clique para adicioná-lo no final."
 
@@ -474,6 +471,9 @@ msgstr "%s duas vezes. A cada vez, %s."
 msgid "%s unavailable"
 msgstr "%s indisponível"
 
+msgid "* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."
+msgstr "* No WSL 2 e no UTM, só é possível gerenciar apps instalados no Linux. Pode haver conflitos de atalhos e perda de desempenho gráfico."
+
 msgid "+  Copy here"
 msgstr "+ Copie aqui"
 
@@ -804,6 +804,9 @@ msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das jan
 msgid "Appears when the display supports brightness control."
 msgstr "Aparece quando a tela permite ajustar o brilho."
 
+msgid "Apps need the Linux edition"
+msgstr "Os apps precisam da edição para Linux"
+
 msgid "Apricot"
 msgstr "Damasco"
 
@@ -846,6 +849,9 @@ msgstr "Mostre os nomes quando houver espaço. No dock de largura total, central
 msgid "Full width"
 msgstr "Largura total"
 
+msgid "Got it"
+msgstr "Entendi"
+
 msgid "Limited connection"
 msgstr "Conexão limitada"
 
@@ -881,6 +887,9 @@ msgstr "Trocar de computador"
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "As dimensões abaixo usam pixels da área de desenho e atualizam o dock ao salvar. Espaçamento do HUD · Distância da borda escolhida na ilha, de -1 a 96 pixels da área de desenho. O padrão (-1) alinha o dock ajustado ao conteúdo à fileira de atalhos e mantém uma margem de 8 no dock de largura total. Atualiza ao salvar."
+
+msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
+msgstr "Esta demonstração não abre nem gerencia os apps do Windows ou do Mac. Para usar o gerenciador de janelas, instale o Nooken em um computador com Linux ou em uma máquina virtual com Linux.*"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use ícones menores e áreas de trabalho numeradas. Passe o ponteiro para ver os nomes."
@@ -1486,9 +1495,6 @@ msgstr "Uma casa vazia que você pode visitar e mobiliar."
 msgid "An existing item already uses this lunar building ID."
 msgstr "Um item existente já usa essa identificação de construção lunar."
 
-msgid "An existing item already uses this office ID."
-msgstr "Um item existente já usa essa ID do escritório."
-
 msgid "An interface ZIP may only contain its declared UI assets and documentation."
 msgstr "Uma interface ZIP só pode conter seus ativos e documentação de interface declarados."
 
@@ -2082,9 +2088,6 @@ msgstr "Desfoque o cenário distante nos níveis Alto e Ultra, incluindo a vista
 
 msgid "Board saved as Markdown in "
 msgstr "Placa salva como Markdown em "
-
-msgid "Boardroom"
-msgstr "Sala de reuniões"
 
 msgid "Bookmark this page in your browser."
 msgstr "Marque esta página no seu navegador."
@@ -2748,9 +2751,6 @@ msgstr "Escolha um arquivo"
 
 msgid "Choose a file from an existing corner."
 msgstr "Escolha um arquivo de um canto existente."
-
-msgid "Choose a floor or use the elevators beside the lobby compass."
-msgstr "Escolha um andar ou use os elevadores ao lado da bússola do saguão."
 
 msgid "Choose a folder for files received from your devices."
 msgstr "Escolha uma pasta para arquivos recebidos de seus dispositivos."
@@ -3797,9 +3797,6 @@ msgstr "Não foi possível criar a pasta de backup de configurações."
 msgid "Couldn’t create the settings file. Check folder permissions."
 msgstr "Não foi possível criar o arquivo de configurações."
 
-msgid "Couldn’t furnish the office. "
-msgstr "Não podia fornecer o escritório. "
-
 msgid "Couldn’t eject the USB drive. Close any files on it and try again."
 msgstr "Não foi possível ejetar a unidade USB. Feche os arquivos que estiverem abertos nela e tente novamente."
 
@@ -3937,9 +3934,6 @@ msgstr "Não pude atualizar o link."
 
 msgid "Couldn’t write the collection manifest."
 msgstr "Não consegui escrever o manifesto da coleção."
-
-msgid "Cove"
-msgstr "Enseada"
 
 msgid "Cove Radio playback status and station name."
 msgstr "Cove Radio status de reprodução e nome da estação."
@@ -4627,12 +4621,6 @@ msgstr "Cada contribuição de plugin precisa de um ID e um nome."
 
 msgid "Each sampler in %s needs a track."
 msgstr "Cada amostrador em %s precisa de uma pista."
-
-msgid "East pod 1"
-msgstr "Estação leste 1"
-
-msgid "East pod 2"
-msgstr "Estação leste 2"
 
 msgid "Edge distance for a floating-window snap in canvas pixels, from 4 to 72."
 msgstr "Distância de borda para um encaixe de janela flutuante em pixels de tela, de 4 a 72."
@@ -6476,9 +6464,6 @@ msgstr "Keycaps e chips pequenos (0 a 12)."
 msgid "Keystroke arrived at the Mac window"
 msgstr "Keystroke chegou na janela Mac"
 
-msgid "Kitchen"
-msgstr "Cozinha"
-
 msgid "Kitchenette"
 msgstr "Quitinete"
 
@@ -6649,9 +6634,6 @@ msgstr "Deixe os agentes locais conectados usarem as ferramentas do jogo na caix
 
 msgid "Let in"
 msgstr "Deixe entrar."
-
-msgid "Library"
-msgstr "Biblioteca"
 
 msgid "Library divider"
 msgstr "Divisor de biblioteca"
@@ -6977,9 +6959,6 @@ msgstr "Olhe nos Bolsos"
 msgid "Looking for an adapter on this computer."
 msgstr "Procurando um adaptador neste computador."
 
-msgid "Lounge"
-msgstr "Sala de estar"
-
 msgid "Low"
 msgstr "Baixa"
 
@@ -7105,9 +7084,6 @@ msgstr "Sinta-se em casa"
 
 msgid "Maker desk"
 msgstr "Mesa do fabricante"
-
-msgid "Maker lab"
-msgstr "Laboratório Maker"
 
 msgid "Manage contents"
 msgstr "Gerenciar conteúdo"
@@ -8091,9 +8067,6 @@ msgstr "Abra outra janela para o aplicativo destacado."
 
 msgid "Open apps and screens."
 msgstr "Abra aplicativos e telas."
-
-msgid "Open apps and windows    F8"
-msgstr "Abra aplicativos e janelas F8"
 
 msgid "Open apps inside the island"
 msgstr "Abra aplicativos dentro da ilha"
@@ -9121,9 +9094,6 @@ msgstr "Impressão..."
 msgid "Private names, hidden files and build output stay out of the drawer."
 msgstr "Nomes privados, arquivos ocultos e saída de construção ficam fora da gaveta."
 
-msgid "Private WC"
-msgstr "WC privado"
-
 msgid "Profile copied to "
 msgstr "Perfil copiado para "
 
@@ -9300,9 +9270,6 @@ msgstr "Leia o primeiro 8 KiB de um arquivo da ilha quando você abrir a visuali
 
 msgid "Reading clock settings…"
 msgstr "A ler as definições do relógio..."
-
-msgid "Reading desk"
-msgstr "Mesa de leitura"
 
 msgid "Reading file names and sizes."
 msgstr "Lendo nomes de arquivos e tamanhos."
@@ -10051,9 +10018,6 @@ msgstr "O compartilhamento de tela não está disponível."
 
 msgid "Screen slots stay hidden without the VR headset"
 msgstr "Os espaços das telas ficam ocultos sem os óculos de RV"
-
-msgid "Screening"
-msgstr "Triagem"
 
 msgid "Screens"
 msgstr "Telas"
@@ -11471,12 +11435,6 @@ msgstr "Intensidade da luz solar ao ar livre durante o dia (padrão 1,54, de 0 a
 msgid "Studio"
 msgstr "Estúdio"
 
-msgid "Studio 1"
-msgstr "Estúdio 1"
-
-msgid "Studio 2"
-msgstr "Estúdio 2"
-
 msgid "Studio chair"
 msgstr "Cadeira de estúdio"
 
@@ -12644,9 +12602,6 @@ msgstr "Viajar"
 msgid "Travel chest"
 msgstr "No peito de viagem"
 
-msgid "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection."
-msgstr "Viaje para um escritório de dois andares com estações de trabalho, salas de reuniões, elevadores e sua própria coleção Builder."
-
 msgid "Tray"
 msgstr "Bandeja"
 
@@ -13517,9 +13472,6 @@ msgstr "Mensagem de aviso no diário da ilha."
 msgid "WASD / arrows"
 msgstr "WASD / setas"
 
-msgid "Washroom"
-msgstr "Banheiro."
-
 msgid "Watch"
 msgstr "Relógio"
 
@@ -13675,12 +13627,6 @@ msgstr "Peso Texto do sistema neutro e leituras técnicas (300 a 500)."
 
 msgid "Welcome to Nooken"
 msgstr "Boas-vindas a Nooken"
-
-msgid "West pod 1"
-msgstr "Estação oeste 1"
-
-msgid "West pod 2"
-msgstr "Estação oeste 2"
 
 msgid "What are you working on?"
 msgstr "Em que está trabalhando?"
@@ -15319,6 +15265,121 @@ msgstr "Intervalo em segundos entre verificações enquanto o widget ou painel d
 
 msgid "Tour inlay and its shaded edge."
 msgstr "Incrustação do tutorial e sua borda sombreada."
+
+msgctxt "nooken.office"
+msgid "1 · Reception"
+msgstr "1 · Recepção"
+
+msgctxt "nooken.office"
+msgid "2 · Studio"
+msgstr "2 · Estúdio"
+
+msgctxt "nooken.office"
+msgid "Boardroom"
+msgstr "Sala de reuniões"
+
+msgctxt "nooken.office"
+msgid "Cove"
+msgstr "Enseada"
+
+msgctxt "nooken.office"
+msgid "Cove desk"
+msgstr "Mesa Cove"
+
+msgctxt "nooken.office"
+msgid "East pod 1"
+msgstr "Estação leste 1"
+
+msgctxt "nooken.office"
+msgid "East pod 2"
+msgstr "Estação leste 2"
+
+msgid "Elevator to %s"
+msgstr "Elevador para %s"
+
+msgctxt "nooken.office"
+msgid "Explore a furnished waterfront workplace with two editable floors, working elevators, and an Office collection in Builder."
+msgstr "Explore um escritório mobiliado à beira-mar com dois andares editáveis, elevadores funcionais e uma coleção Escritório no construtor."
+
+msgctxt "nooken.office"
+msgid "Kitchen"
+msgstr "Cozinha"
+
+msgctxt "nooken.office"
+msgid "Library"
+msgstr "Biblioteca"
+
+msgctxt "nooken.office"
+msgid "Lounge"
+msgstr "Sala de estar"
+
+msgctxt "nooken.office"
+msgid "Maker lab"
+msgstr "Laboratório Maker"
+
+msgctxt "nooken.office"
+msgid "Office"
+msgstr "Escritório"
+
+msgctxt "nooken.office"
+msgid "Open desks, Tide and Cove offices, boardroom, copy centre, kitchen and washrooms."
+msgstr "Estações de trabalho abertas, escritórios Tide e Cove, sala de reuniões, centro de cópias, cozinha e banheiros."
+
+msgctxt "nooken.office"
+msgid "Private WC"
+msgstr "WC privado"
+
+msgctxt "nooken.office"
+msgid "Project gallery, maker lab, screening room, library, lounge and washrooms."
+msgstr "Galeria de projetos, laboratório maker, sala de projeção, biblioteca, lounge e banheiros."
+
+msgctxt "nooken.office"
+msgid "Reading desk"
+msgstr "Mesa de leitura"
+
+msgctxt "nooken.office"
+msgid "Screening"
+msgstr "Triagem"
+
+msgctxt "nooken.office"
+msgid "Studio 1"
+msgstr "Estúdio 1"
+
+msgctxt "nooken.office"
+msgid "Studio 2"
+msgstr "Estúdio 2"
+
+msgid "The package has an invalid location, floor, or starter furnishing."
+msgstr "O pacote tem um local, andar ou móvel inicial inválido."
+
+msgid "This furnishing isn’t available for package locations: %s."
+msgstr "Este móvel não está disponível em locais de pacotes: %s."
+
+msgid "This plugin is already included in this build."
+msgstr "Este plugin já está incluído nesta versão."
+
+msgctxt "nooken.office"
+msgid "Tide"
+msgstr "Maré"
+
+msgctxt "nooken.office"
+msgid "Tide desk"
+msgstr "Mesa Tide"
+
+msgid "Wait for the current action to finish before changing this location plugin."
+msgstr "Aguarde a ação atual terminar antes de alterar o plugin deste local."
+
+msgctxt "nooken.office"
+msgid "Washroom"
+msgstr "Banheiro."
+
+msgctxt "nooken.office"
+msgid "West pod 1"
+msgstr "Estação oeste 1"
+
+msgctxt "nooken.office"
+msgid "West pod 2"
+msgstr "Estação oeste 2"
 
 #: game/plugins/host/manager.gd:723
 msgid "Open this plugin’s local page in the Linux or WSL desktop player."
