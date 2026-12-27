@@ -85,7 +85,7 @@ func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) ->
     seated = _seat_depth>.29
 
 func _unpack(actor, tint: int, resting: bool) -> void:
-    chair = Props.make("desk_chair",tint)
+    chair = Props.Interiors.bramble_stool(tint) if actor.kind=="bramble" else Props.make("desk_chair",tint)
     chair.name = "FieldSeat"
     actor.add_child(chair)
     _place = Vector2(actor.position.x,actor.position.z)
@@ -143,6 +143,8 @@ func _seat(game, work, guest: Dictionary, page: Texture2D, resting: bool, dt: fl
     # Unfold from the right paw, swing around the hip, then sit as the
     # wheels touch down. Play the same handoff in reverse when packing up.
     chair.position = Vector3(.29*carry+.266*lift,.57*carry,-.064+.355*carry-.092*lift)
+    if actor.kind=="bramble":
+        chair.position.z += .14*settle
     chair.rotation = Vector3(-.14*lift,-.98*lift,.24*lift)
     chair.scale = Vector3.ONE * (.012+.8*settle+.052*lift)
     if not is_instance_valid(screen):

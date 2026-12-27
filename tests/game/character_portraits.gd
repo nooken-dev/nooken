@@ -15,6 +15,7 @@ const BUSTS := {
     "axolotl": [1.264, .851, -.051], "fox": [1.019, 1.052, -.015], "otter": [.946, 1.033, -.02],
     "owl": [.852, .947, -.014], "puffin": [.985, 1.019, -.01], "rabbit": [1.236, 1.135, -.071],
     "red_panda": [.935, .973, -.013],
+    "bramble": [.923, 1.055, .01],
 }
 # Assignment and animation phase at 60 Hz for each Hermes status.
 const POSES := {

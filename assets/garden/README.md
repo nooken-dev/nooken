@@ -4,6 +4,8 @@ Edit the matching `.blend` in Blender 5.2.3 LTS. Each catalog entry has one game
 
 ## Edit
 
+[`bramble_stool.blend`](bramble_stool.blend) is the portable perch for Bramble. Keep the back open for the moving tail. The 0.264 m cushion height supports the four paws when the stool unfolds at 0.812 scale. Export with `assets/garden/export.py -- bramble_stool`.
+
 - Keep the object name, origin and single `BayPigment` surface. Apply transforms and modifiers, triangulate faces and keep split vertices at sharp normals, paint boundaries and motion seams.
 - Paint linear point colors in `COLOR_0`. F12 renders the separate `Harbour preview` tint. Check runtime dyes, dates, pond effects and player prints in Godot.
 - The exporter writes `Finish / 32` to U and `Motion` to V from the point attributes. The reference UV layer displays V as `1 - Motion`. Keep one finish per triangle and preserve fractional wind weights and effect phases.
