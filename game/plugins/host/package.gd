@@ -170,7 +170,11 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         var command: Variant = visitor.get("command")
         if not _text(label, 60) or not _reference(asset, ".glb", files, full) or not _has_command(manifest, command):
             return {"error": L10n.text("A visitor needs a name, a GLB model, and a declared command.")}
-        manifest.visitor = {"name": label, "asset": asset, "command": command}
+        var percent: Variant = visitor.get("scale_percent", 100)
+        if not (percent is int or percent is float) or not is_finite(float(percent)) \
+                or percent != floorf(percent) or percent < 75 or percent > 125:
+            return {"error": L10n.text("Use a whole number from %d to %d for %s.") % [75, 125, "visitor.scale_percent"]}
+        manifest.visitor = {"name": label, "asset": asset, "command": command, "scale_percent": int(percent)}
     var setup := SetupRequirements.read(data.get("setup", {}))
     if setup.has("error"): return setup
     manifest.setup = setup

@@ -18,6 +18,16 @@ repository root as its sole argument to check an older export. A failure
 reports the first problem in each affected file.
 Primitive and triangle numbers start at zero and follow the source index order.
 
+## Hermes visitor
+
+Run the Blender 5.2.3 check from the repository root to inspect closed topology, joint weights and face orientation over the [visitor timeline](../../assets/characters/README.md#edit-hermes). It also checks that a weight paint edit changes the exported GLB and that invalid weights are rejected. It leaves the master unchanged.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/assets/check_hermes_rig.py
+```
+
+Use the [Godot suite](../README.md) with the built ZIP for foot placement, prop contact and interaction bounds.
+
 ## What fails
 
 - A broken GLB 2.0 container, out-of-bounds buffer or accessor, inconsistent

@@ -1,5 +1,5 @@
 extends RefCounted
-## Bounds the extra GLB tables used by playable characters. The asset host
+## Bounds the extra GLB tables used by characters and visitors. The asset host
 ## validates the buffer and accessor ranges before these checks read them.
 
 const Clips := preload("res://world/people/character_clips.gd")
@@ -12,10 +12,21 @@ const MAX_SECONDS := 12.
 const CHANNELS := {"translation": "VEC3", "rotation": "VEC4", "scale": "VEC3"}
 
 
-static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> String:
+static func validate(data: Dictionary, bytes: PackedByteArray, binary: int, animated: bool) -> String:
     var nodes: Array = data.get("nodes", [])
     var accessors: Array = data.get("accessors", [])
     var views: Array = data.get("bufferViews", [])
+    if animated:
+        var problem := _clips(data, nodes, accessors, views, bytes, binary)
+        if problem: return problem
+    for node: Dictionary in nodes:
+        var name: Variant = node.get("name", "")
+        if not name is String or name.length() > 80: return L10n.text("Use character node names up to 80 characters.")
+    return "" if _skin(data, nodes, accessors, views, bytes, binary) else "The character has an invalid skin or joint binding."
+
+
+static func _clips(data: Dictionary, nodes: Array, accessors: Array, views: Array,
+        bytes: PackedByteArray, binary: int) -> String:
     var animations: Variant = data.get("animations", [])
     if not animations is Array or animations.size() > Clips.ALLOWED.size():
         return L10n.text("List one animation for each named character clip.")
@@ -77,10 +88,7 @@ static func validate(data: Dictionary, bytes: PackedByteArray, binary: int) -> S
             return L10n.text("Each sampler in %s needs a track.") % name
         if duration <= 0.:
             return L10n.text("%s needs a nonzero duration.") % name
-    for node: Dictionary in nodes:
-        var name: Variant = node.get("name", "")
-        if not name is String or name.length() > 80: return L10n.text("Use character node names up to 80 characters.")
-    return "" if _skin(data, nodes, accessors, views, bytes, binary) else "The character has an invalid skin or joint binding."
+    return ""
 
 
 static func _index(value: Variant, size: int) -> bool:
@@ -120,7 +128,7 @@ static func _skin(data: Dictionary, nodes: Array, accessors: Array, views: Array
     var skins: Variant = data.get("skins", [])
     if not skins is Array or skins.size() > 1: return false
     if skins.is_empty():
-        return nodes.all(func(node: Dictionary): return not node.has("skin"))
+        return not data.has("skins") and nodes.all(func(node: Dictionary): return not node.has("skin"))
     if not skins[0] is Dictionary: return false
     var skin: Dictionary = skins[0]
     var joints: Variant = skin.get("joints")

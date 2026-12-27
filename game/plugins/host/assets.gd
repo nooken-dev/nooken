@@ -22,22 +22,26 @@ const ATTRIBUTES := {"POSITION": ["VEC3"], "NORMAL": ["VEC3"], "TANGENT": ["VEC4
     "TEXCOORD_0": ["VEC2"], "TEXCOORD_1": ["VEC2"], "COLOR_0": ["VEC3", "VEC4"]}
 const EXCLUDED_KEYS := ["uri", "extensions", "extensionsUsed", "extensionsRequired", "extras",
     "cameras", "camera", "sparse", "targets", "weights"]
+enum Usage { STATIC, VISITOR, PLAYABLE }
 
 
 static func validate(manifest: Dictionary, files: Dictionary, installing := false) -> String:
     var icons := {}
     var models := {}
     if not manifest.icon.is_empty(): icons[manifest.icon] = true
-    if not manifest.visitor.is_empty(): models[manifest.visitor.asset] = false
+    if not manifest.visitor.is_empty(): models[manifest.visitor.asset] = Usage.VISITOR
     for group: String in Package.GROUPS:
         for entry: Dictionary in manifest[group]:
             if not entry.icon.is_empty(): icons[entry.icon] = true
             if entry.has("asset"):
-                var playable := group == "playable_characters"
+                var usage := Usage.PLAYABLE if group == "playable_characters" else Usage.STATIC
                 var path: String = entry.asset
-                if installing and models.has(path) and models[path] != playable:
-                    return L10n.text("Use separate GLBs for playable characters and static assets. Both entries reference %s.") % path
-                models[path] = playable and models.get(path, true)
+                if models.has(path) and models[path] != usage:
+                    if installing and Usage.PLAYABLE in [usage, models[path]]:
+                        return L10n.text("Use separate GLBs for playable characters and static assets. Both entries reference %s.") % path
+                    # Shared assets must satisfy the strictest (static) consumer.
+                    usage = Usage.STATIC
+                models[path] = usage
     for path: String in icons:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
@@ -45,8 +49,8 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
     for path: String in models:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         var problem: String
-        if installing and models[path]:
-            var decoded := model(bytes, true, true)
+        if installing and models[path] != Usage.STATIC:
+            var decoded := _model(bytes, models[path], models[path] == Usage.PLAYABLE)
             problem = decoded.get("error", "")
             if decoded.has("scene"): decoded.scene.free()
         else:
@@ -63,18 +67,26 @@ static func icon(bytes: PackedByteArray) -> Texture2D:
 
 
 static func model(bytes: PackedByteArray, playable := false, require_clips := false) -> Dictionary:
-    var problem := _check_glb(bytes, playable, require_clips)
+    return _model(bytes, Usage.PLAYABLE if playable else Usage.STATIC, require_clips)
+
+
+static func visitor_model(bytes: PackedByteArray) -> Dictionary:
+    return _model(bytes, Usage.VISITOR)
+
+
+static func _model(bytes: PackedByteArray, usage: Usage, require_clips := false) -> Dictionary:
+    var problem := _check_glb(bytes, usage, require_clips)
     if not problem.is_empty(): return {"error": problem}
     var document := GLTFDocument.new()
     var state := GLTFState.new()
     if document.append_from_buffer(bytes, "", state) != OK:
         return {"error": L10n.text("Couldn’t import the GLB model.")}
-    var animated := playable and (require_clips or not state.get_animations().is_empty())
+    var animated := usage == Usage.PLAYABLE and (require_clips or not state.get_animations().is_empty())
     var scene := document.generate_scene(state, 30., false, not animated)
     if not scene is Node3D:
         if scene: scene.free()
         return {"error": L10n.text("Couldn’t create a model from this GLB.")}
-    var bounds := _bounds(scene, animated)
+    var bounds := _bounds(scene, animated or usage == Usage.VISITOR)
     if not bounds.is_finite() or bounds.size.length_squared() <= .000001:
         scene.free()
         return {"error": L10n.text("The GLB needs a visible mesh with finite dimensions.")}
@@ -114,13 +126,13 @@ static func _png_pixels(bytes: PackedByteArray, start: int, length: int, edge: i
     return 0
 
 
-static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := false) -> String:
+static func _check_glb(bytes: PackedByteArray, usage: Usage, require_clips := false) -> String:
     if bytes.size() < 28 or bytes.size() > MAX_GLB or bytes.decode_u32(0) != 0x46546c67 \
             or bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size():
         return L10n.text("Choose a binary glTF 2.0 model up to 8 MiB.")
     var json_size := bytes.decode_u32(12)
     var binary := 28 + json_size
-    var json_limit := CharacterGLB.MAX_JSON if playable else MAX_JSON
+    var json_limit := CharacterGLB.MAX_JSON if usage == Usage.PLAYABLE else MAX_JSON
     if json_size == 0 or json_size > json_limit or json_size % 4 != 0 or binary >= bytes.size() or bytes.size() % 4 != 0 \
             or bytes.decode_u32(16) != 0x4e4f534a or bytes.decode_u32(binary - 4) != 0x004e4942 \
             or bytes.decode_u32(binary - 8) != bytes.size() - binary:
@@ -130,8 +142,9 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
     var data: Variant = JSON.parse_string(json.get_string_from_utf8())
     if not data is Dictionary or not data.get("asset") is Dictionary or data.asset.get("version") != "2.0":
         return L10n.text("The GLB needs a valid glTF 2.0 description.")
-    var animated: bool = playable and (require_clips or data.has("animations"))
-    if not _plain_data(data, animated):
+    var animated: bool = usage == Usage.PLAYABLE and (require_clips or data.has("animations"))
+    var rigged: bool = animated or (usage == Usage.VISITOR and data.has("skins"))
+    if not _plain_data(data, animated, rigged):
         return L10n.text("Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry.")
     for key: String in TABLE_LIMITS:
         var entries: Variant = data.get(key, [])
@@ -144,13 +157,13 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
     if bytes.size() - binary - length > 3: return L10n.text("The GLB buffer length is invalid.")
     var views: Array = data.get("bufferViews", [])
     var accessors: Array = data.get("accessors", [])
-    if not _check_views(views, length) or not _check_accessors(accessors, views, animated):
+    if not _check_views(views, length) or not _check_accessors(accessors, views, rigged):
         return L10n.text("The GLB has an invalid or oversized geometry buffer.")
     if not _check_images(data, bytes, binary, views):
         return L10n.text("Use embedded PNG textures up to %d pixels per side and %d pixels in total.") % [IMAGE_EDGE, MAX_IMAGE_PIXELS]
     var joint_count := 0
-    if animated:
-        var problem := CharacterGLB.validate(data, bytes, binary)
+    if rigged:
+        var problem := CharacterGLB.validate(data, bytes, binary, animated)
         if problem: return problem
         if data.has("skins"): joint_count = data.skins[0].joints.size()
     var costs := _mesh_costs(data, accessors, views, bytes, binary, joint_count)
@@ -179,13 +192,14 @@ static func _limited_nesting(json: PackedByteArray) -> bool:
     return depth == 0
 
 
-static func _plain_data(data: Dictionary, animated: bool) -> bool:
+static func _plain_data(data: Dictionary, animated: bool, rigged: bool) -> bool:
     var pending: Array = [data]
     while not pending.is_empty():
         var entry: Variant = pending.pop_back()
         if entry is Dictionary:
             for key: String in entry:
-                if key in EXCLUDED_KEYS or (not animated and key in ["animations", "skins", "skin"]): return false
+                if key in EXCLUDED_KEYS or (not animated and key == "animations") \
+                        or (not rigged and key in ["skins", "skin"]): return false
             pending.append_array(entry.values())
         elif entry is Array:
             pending.append_array(entry)
@@ -216,7 +230,7 @@ static func _check_views(views: Array, size: int) -> bool:
     return true
 
 
-static func _check_accessors(accessors: Array, views: Array, animated: bool) -> bool:
+static func _check_accessors(accessors: Array, views: Array, rigged: bool) -> bool:
     for accessor: Dictionary in accessors:
         if not _uint(accessor.get("bufferView"), views.size() - 1): return false
         var view: Dictionary = views[int(accessor.bufferView)]
@@ -227,7 +241,7 @@ static func _check_accessors(accessors: Array, views: Array, animated: bool) -> 
         var type: Variant = accessor.get("type")
         if not _uint(component, 5126) or not COMPONENT_BYTES.has(int(component)) or not type is String:
             return false
-        var lanes: int = LANES.get(type, 16 if animated and type == "MAT4" and component == 5126 else 0)
+        var lanes: int = LANES.get(type, 16 if rigged and type == "MAT4" and component == 5126 else 0)
         if lanes == 0: return false
         var component_bytes: int = COMPONENT_BYTES[int(component)]
         var element: int = component_bytes * lanes
@@ -353,7 +367,7 @@ static func _node_transform(node: Dictionary) -> bool:
     return true
 
 
-static func _bounds(scene: Node3D, animated: bool) -> AABB:
+static func _bounds(scene: Node3D, rigged: bool) -> AABB:
     var pending: Array[Node3D] = [scene]
     var transforms: Array[Transform3D] = [Transform3D.IDENTITY]
     var bounds := AABB()
@@ -364,7 +378,8 @@ static func _bounds(scene: Node3D, animated: bool) -> AABB:
         var pose := parent * node.transform
         if not pose.is_finite() or node.get_script() != null: return AABB()
         if node.get_class() not in [&"Node3D", &"MeshInstance3D"]:
-            if not animated or node.get_class() not in [&"Skeleton3D", &"BoneAttachment3D"]: return AABB()
+            if not rigged or node.get_class() not in [&"Skeleton3D", &"BoneAttachment3D"]: return AABB()
+        if node is Skeleton3D and pose.basis.determinant() == 0.: return AABB()
         if node is MeshInstance3D and node.mesh:
             var box: AABB = pose * node.mesh.get_aabb()
             if not box.is_finite() or box.position.length_squared() > 1e8 or box.end.length_squared() > 1e8:
@@ -372,7 +387,7 @@ static func _bounds(scene: Node3D, animated: bool) -> AABB:
             bounds = bounds.merge(box) if found else box
             found = true
         for child: Node in node.get_children():
-            if animated and child.get_class() == &"AnimationPlayer" and not child.get_script() and child.get_child_count() == 0:
+            if rigged and child.get_class() == &"AnimationPlayer" and not child.get_script() and child.get_child_count() == 0:
                 continue
             if not child is Node3D: return AABB()
             pending.append(child)

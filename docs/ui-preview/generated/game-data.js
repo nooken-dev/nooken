@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "0.1.0-beta",
+  "gameVersion": "0.1.1-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -2647,8 +2647,8 @@ const gameData = {
     "id": "nooken.hermes",
     "api": 1,
     "name": "Hermes Agent",
-    "version": "1.4.1",
-    "min_game_version": "0.1.0-beta",
+    "version": "1.5.0",
+    "min_game_version": "0.1.1-beta",
     "description": "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp.",
     "category": "agents",
     "icon": "media/hermes.png",
@@ -2674,7 +2674,7 @@ const gameData = {
         "name": "Open Hermes dashboard"
       }
     ],
-    "package_url": "https://github.com/nooken-dev/nooken-plugins/releases/download/hermes-v1.4.1/hermes.zip",
+    "package_url": "https://github.com/nooken-dev/nooken-plugins/releases/download/hermes-v1.5.0/hermes.zip",
     "media": [
       {
         "type": "image",
@@ -2696,6 +2696,11 @@ const gameData = {
         "type": "image",
         "path": "media/hermes-dashboard.webp",
         "caption": "The official Hermes Webapp after clicking Hermes on the island"
+      },
+      {
+        "type": "image",
+        "path": "media/hermes-turnaround.webp",
+        "caption": "Hermes and her winged headphones from four angles"
       }
     ],
     "local_service": {
@@ -2706,6 +2711,7 @@ const gameData = {
     },
     "visitor": {
       "name": "Hermes",
+      "scale_percent": 119,
       "asset": "messenger.glb",
       "command": "open-dashboard"
     },

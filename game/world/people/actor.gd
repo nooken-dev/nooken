@@ -133,6 +133,7 @@ var _props_stowed := false
 var _book: Transform3D
 var _nib: Transform3D
 var _pen_rest: Transform3D
+var _tuck_pencil := true
 var _scribe_time := .0
 
 ## Center of a two-handed carry, and center of the phone (-Z is the display).
@@ -925,7 +926,7 @@ func _head(breath: float, idle: float) -> void:
 		var sign_x := 1. if i == 1 else -1.
 		var shut := lids[i]
 		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x) * (1. - shut)
-		# Hermes reads the hidden rig's eye height as its blink signal.
+		# Rigid visitors can follow the hidden eye's height to blink.
 		side.eye.scale.y = maxf(.052, 1. - shut) if side.eye.layers == 0 else 1.
 		side.lid.scale.y = 1.
 		side.lid.position = side.eye.position
@@ -1047,6 +1048,14 @@ func _at_cheek(point: Vector3) -> Vector3:
 	return center + direction * maxf(radius, axis.length())
 
 
+func _wave_angles() -> Vector2:
+	return Vector2(1.579 if kind == "player" else 1.772, .895)
+
+
+func _lap_target(side: float) -> Vector3:
+	return Vector3(side * .148, .118, .185 + .01 * side)
+
+
 func _arm(i: int, breath: float) -> void:
 	var side := _rig_sides[i]
 	var upper := side.upper
@@ -1078,9 +1087,9 @@ func _arm(i: int, breath: float) -> void:
 	if hello > .0:
 		var shake := _age * 9.81 + sin(2.37 * _age)
 		var flap := .23 if kind == "auk" or kind == "owl" else .0
-		var wave_angle := 1.579 if kind == "player" else 1.772
-		sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
-		cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
+		var angles := _wave_angles()
+		sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (angles.x + .096 * sin(shake))), hello)
+		cuff = cuff.lerp(Vector3(.127, .0, s * (angles.y - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
 		wrist_roll = .217 * hello * sin(shake + .053)
 	if _joy > .0:
 		sleeve = sleeve.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
@@ -1124,7 +1133,7 @@ func _arm(i: int, breath: float) -> void:
 	# transitions (phone while sitting, carry after pickup) keep their grip.
 	# Fold dangling wrists as the hips meet the cushion, then settle on the lap.
 	var lap := maxf(.0, _sit - amount - hello - _joy)
-	var target := Vector3(s * .148, .118, .185 + .01 * s) * lap
+	var target := _lap_target(s) * lap
 	if checking > .0001:
 		var glance := Vector3(.012, .261 + .006 * breath, .275)
 		if _courier and not _playable:
@@ -1271,7 +1280,7 @@ func _attachments(action: String) -> void:
 		# while the book is being lifted or put away.
 		if _remote < .54:
 			var tuck := 1. - smoothstep(.025, .34, _remote)
-			pencil.visible = not _bramble and tuck > .022
+			pencil.visible = _tuck_pencil and not _bramble and tuck > .022
 			pencil.transform = _pen_rest.scaled_local(Vector3.ONE * maxf(.022, tuck))
 		else:
 			var reach := smoothstep(.54, .97, _remote)
