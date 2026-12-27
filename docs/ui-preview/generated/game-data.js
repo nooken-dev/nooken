@@ -12008,7 +12008,7 @@ const gameData = {
     [
       "ui.colors",
       "dialog_surface_dark",
-      "\"#29241a\"",
+      "\"#182635\"",
       "Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],

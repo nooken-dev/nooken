@@ -240,7 +240,7 @@ heading_on_dark = "$primary_text_on_dark"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
 dialog_surface = "#fff7de"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
-dialog_surface_dark = "#29241a"
+dialog_surface_dark = "#182635"
 # Translucent surface of the work corner selector.
 hud_corner_surface = "$raised_surface"
 hud_corner_surface_dark = "$action_surface_dark"

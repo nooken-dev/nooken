@@ -13,7 +13,7 @@
   --hover-fill:#eee4cc;
   --ring:#684714;
   --red:#a53723;
-  --rim:#29241a;
+  --rim:#182635;
   --key:#fff9e4;
   --shade:#253a4140;
   --disabled-face:#e7e2d4;
@@ -50,7 +50,7 @@
   --hud-shortcut-hover:#eee4cc;
   --hud-shortcut-pressed:#ead9b6;
   --hud-keycap-outline:#fff9e4;
-  --hud-pocket-outline:#29241a;
+  --hud-pocket-outline:#182635;
   --hud-pocket-hover:#eee4cc;
   --hud-pocket-hover-outline:#293f42;
   --printer-camera-matte:#172538;
@@ -102,7 +102,7 @@
   --watch-disk-selected-hover:#ffd26c33;
   --settings-quit-warning:#ffebd9;
   --settings-navigation:#ffda68;
-  --settings-selection-mark:#29241a;
+  --settings-selection-mark:#182635;
   --settings-navigation-hover:#0000001d;
   --native-tint:#ead9b6;
   --native-audio-input:#ead9b6;
@@ -125,10 +125,10 @@
   --carry-unavailable:#ffba92;
   --builder-unavailable:#ffce9e;
   --builder-feedback-surface:#183f3dea;
-  --toast-surface:#29241a;
+  --toast-surface:#182635;
   --toast-ink:#fffdf1;
   --toast-icon-color:#ffda68;
-  --world-hint:#29241a;
+  --world-hint:#182635;
   --work-wood:#ecaa63;
   --work-drawer-edge:#ac6036;
   --work-drawer-pull:#a06035;
@@ -147,7 +147,7 @@
   --tooltip-ink:#fff9e4;
   --pine-ink:#684714;
   --slider-handle:#ffda68;
-  --slider-rim:#29241a;
+  --slider-rim:#182635;
   --switch-idle:#fffdf1;
   --switch-on-hover:#80571e;
   --switch-off-hover:#eee4cc;
@@ -166,7 +166,7 @@
   --launch-close-pressed:#192c50;
   --launch-close-focus-border:#72e6ff;
   --watch-clock-background:#10363bf5;
-  --watch-foreground:#29241a;
+  --watch-foreground:#182635;
   --watch-secondary:#4c6564;
   --watch-screen:#fffdf1;
   --watch-glass-edge:#afc5c0;
@@ -201,13 +201,13 @@
   --corner-5:#d5ebfd;
   --corner-6:#ffedaa;
   --ribbon:#80571e;
-  --ribbon-edge:#29241a;
+  --ribbon-edge:#182635;
   --control-outline:#293f42;
   --button-face:#fffdf1;
   --button-lip:#ead9b6;
   --active:#ffda68;
-  --active-ink:#29241a;
-  --active-outline:#29241a;
+  --active-ink:#182635;
+  --active-outline:#182635;
   --active-lip:#d6973e;
   --cancel-fill:#ead9b6;
   --danger-fill:#ff9c84;
@@ -458,7 +458,7 @@
   --quart:cubic-bezier(0.76, 0, 0.24, 1);
 }
 body.dark{
-  --paper:#29241a;
+  --paper:#182635;
   --face:#393023;
   --fog:#393023;
   --ink:#f1ede5;
@@ -486,7 +486,7 @@ body.dark{
   --launcher-press:#ffffff3b;
   --work-focus-start:#194147;
   --work-focus-end:#101d2c;
-  --desktop-performance-surface:#29241a;
+  --desktop-performance-surface:#182635;
   --desktop-dock-surface:#393023;
   --desktop-dock-divider:#493b27;
   --desktop-dock-playing-ink:#c4f6ff;
@@ -526,7 +526,7 @@ body.dark{
   --printer-tool-2:#42b8be;
   --printer-tool-3:#f5ce55;
   --printer-tool-4:#d77aae;
-  --tailnet-surface:#29241a;
+  --tailnet-surface:#182635;
   --tailnet-sidebar:#202e31;
   --tailnet-field:#393023;
   --tailnet-rule:#39484a;
@@ -576,7 +576,7 @@ body.dark{
   --sharing-shade:#071f289e;
   --sharing-stop:#b13b3c;
   --sharing-indicator:#142226;
-  --carry-background:#29241a;
+  --carry-background:#182635;
   --carry-ink:#fffdf1;
   --carry-hint:#ffda68;
   --carry-title:#b8e6dc;
@@ -662,7 +662,7 @@ body.dark{
   --ribbon-edge:#10121a;
   --control-outline:#879cac;
   --button-face:#393023;
-  --button-lip:#29241a;
+  --button-lip:#182635;
   --active:#f7d485;
   --active-ink:#1b3243;
   --active-outline:#ffe7aa;

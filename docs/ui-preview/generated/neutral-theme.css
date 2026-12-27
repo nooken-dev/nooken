@@ -230,7 +230,7 @@ body[data-interface-theme="neutral-theme"]{
   --launch-close-pressed:#192c50;
   --launch-close-focus-border:#72e6ff;
   --watch-clock-background:#10363bf5;
-  --watch-foreground:#29241a;
+  --watch-foreground:#182635;
   --watch-secondary:#4c6564;
   --watch-screen:#fffdf1;
   --watch-glass-edge:#afc5c0;
@@ -468,7 +468,7 @@ body[data-interface-theme="neutral-theme"].dark{
   --launcher-press:#383838;
   --work-focus-start:#194147;
   --work-focus-end:#101d2c;
-  --desktop-performance-surface:#29241a;
+  --desktop-performance-surface:#182635;
   --desktop-dock-surface:#171717;
   --desktop-dock-divider:#323232;
   --desktop-dock-playing-ink:#c4f6ff;
@@ -508,7 +508,7 @@ body[data-interface-theme="neutral-theme"].dark{
   --printer-tool-2:#42b8be;
   --printer-tool-3:#f5ce55;
   --printer-tool-4:#d77aae;
-  --tailnet-surface:#29241a;
+  --tailnet-surface:#182635;
   --tailnet-sidebar:#202e31;
   --tailnet-field:#393023;
   --tailnet-rule:#39484a;
