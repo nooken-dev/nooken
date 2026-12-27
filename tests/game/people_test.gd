@@ -334,6 +334,29 @@ func bramble_outing_stop() -> void:
 	actor.pose(.0, "", DT)
 	check(is_zero_approx(actor._perch_height) and is_equal_approx(actor._model.position.y, rest_height),
 		"clearing the outing also clears the lift")
+	var stock := GameConfig._sections
+	var rig := actor._bramble.skeleton
+	var samples := paw_points(actor._bramble.coat, rig)
+	for gesture_speed: float in [.25, 3.]:
+		var settings := stock.duplicate(true)
+		var animation: Dictionary = settings.get_or_add("world.animation", {})
+		animation["character_gesture_speed"] = gesture_speed
+		GameConfig._replace_sections(settings, GameConfig._local_sections)
+		work._reached = true
+		for frame in 100:
+			props.update(game, work, guest, DT, null, false)
+			actor.pose(.0, "", DT, props.seated)
+		work._reached = false
+		for frame in 100:
+			props.update(game, work, guest, DT, null, false)
+			actor.pose(.0, "", DT, props.seated)
+			if not props.unfolded: break
+		var paws := paw_heights(samples, rig)
+		var left := rig.to_global(Vector3.UP * paws.x).y - actor.global_position.y
+		var right := rig.to_global(Vector3.UP * paws.z).y - actor.global_position.y
+		check(not props.unfolded and maxf(absf(left), absf(right)) < .012,
+			"hind paws return to the floor as the stool packs at %.2fx gesture speed" % gesture_speed)
+	GameConfig._replace_sections(stock, GameConfig._local_sections)
 	seat.free()
 
 

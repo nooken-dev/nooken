@@ -593,7 +593,7 @@ func gesture(which: String, world_point: Vector3 = Vector3.INF) -> void:
 	_beat = .0
 
 
-func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> void:
+func _actions(action: String, seated: bool, dt: float, seat_weight: float, seat_dt: float) -> void:
 	var quick := 1. - exp(-dt * 28.)
 	var amount := .0
 	if _gesture:
@@ -618,8 +618,10 @@ func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> vo
 		_sit = seat_weight
 		_sit_follow = seat_weight
 	else:
-		_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * t) * damping
-		_sit_follow = lerpf(float(chair), _sit_follow, damping)
+		var seat_t := seat_dt * _POSE_RATE
+		var seat_damping := exp(-seat_t)
+		_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * seat_t) * seat_damping
+		_sit_follow = lerpf(float(chair), _sit_follow, seat_damping)
 	var tasks := Vector4(_remote, _phone, _work, _carry)
 	var photos := Vector4(_wave, _joy, _thinking, _sleepy)
 	var go := Vector4(float(on_duty), float(action == "phone"),
@@ -711,7 +713,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _bramble:
 		_bramble.advance(.0 if seated else speed, dt, action == "wave" or _wave > .01, _sit, _gait.turn)
 		if _bramble.gallop > .0 and action == "work": action = ""
-	_actions(action, seated, pose_dt, seat_weight)
+	# Bramble’s seat blend follows the portable stool’s real-time motion.
+	_actions(action, seated, pose_dt, seat_weight, dt if _bramble else pose_dt)
 	_desk.update(self, pose_dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
 	if _walls:
