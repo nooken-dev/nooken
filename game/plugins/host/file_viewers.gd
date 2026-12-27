@@ -125,5 +125,7 @@ func _file_read(data: Dictionary, viewer: Dictionary, extension: String, filenam
     data["viewer"] = viewer.id
     data["extension"] = extension
     data["filename"] = filename.strip_escapes().left(160)
+    # The service response passes through Godot's JSON parser, which reads numbers as floats.
+    data["size"] = int(data["size"])
     if not _manager.request_file_preview(viewer.plugin, data, receive):
         receive.call({"error": L10n.text("The preview worker is busy. Open this file again in a moment.")})
