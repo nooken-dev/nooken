@@ -4,12 +4,14 @@ const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const SIZE := Vector2(3.2, 1.8)
 const RIM := .038
+const BACK_RIM := .017
 const MIN_SCALE := .18
 const MAX_SCALE := 4.
 const PIXELS_PER_METRE := 222.
 const MAX_TILT_DEGREES := 20.
 const MAX_TILT := deg_to_rad(MAX_TILT_DEGREES)
 const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
+signal case_deferred(screen)
 
 var id: int
 var area: String
@@ -30,6 +32,9 @@ var _visual := Node3D.new()
 var foreground := false
 var shell := MeshInstance3D.new()
 var _enamel := ShaderMaterial.new()
+var _back_size: Vector2
+var _bevel: Color
+var _case_pending := false
 var _window_icon: Callable
 var _logo_app := ""
 var _logo_revision := -1
@@ -70,7 +75,10 @@ func setup(slot: int, room: String, window_icon: Callable) -> void:
     video.texture_repeat = false
     panel.material_override = video
     panel.hide()
-    shell.mesh = _case_mesh()
+    visibility_changed.connect(finish_case)
+    # Showing a detached screen does not emit visibility_changed.
+    tree_entered.connect(finish_case)
+    _resize_case()
     panel.mesh.size = content
 
 func warm(image: Texture2D) -> void:
@@ -167,9 +175,25 @@ func _fit() -> void:
     var size: Vector2 = _surface.fit(region, frame, stretch_content)
     if size != aperture:
         aperture = size
-        shell.mesh = _case_mesh()
+        _resize_case()
     content = _surface.content()
     panel.mesh.size = content
+
+# Keep the fitted geometry and the palette from this resize. Only the molded
+# mesh can wait, and the initial case must be ready for the startup draw.
+func _resize_case() -> void:
+    _back_size = aperture + 2. * Vector2.ONE * BACK_RIM
+    _enamel.set_shader_parameter("back_aspect", _back_size / minf(_back_size.x, _back_size.y))
+    _bevel = U.color(U.PAPER)
+    if _case_pending: return
+    _case_pending = true
+    if visible or not shell.mesh or not is_inside_tree(): finish_case()
+    else: case_deferred.emit(self)
+
+func finish_case() -> void:
+    if _case_pending:
+        _case_pending = false
+        shell.mesh = _case_mesh()
 
 func point_for(pixel: Vector2) -> Vector3:
     return to_global(_surface.local_point(pixel))
@@ -185,17 +209,14 @@ func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false)
 func _case_mesh() -> ArrayMesh:
     var color := Color(FINISHES[id % FINISHES.size()])
     var ink := Color("182c33")
-    var bevel := U.color(U.PAPER)
     var rings := [
-        [.017, -.079, color.darkened(.31)], [.029, -.072, color.darkened(.15)],
+        [BACK_RIM, -.079, color.darkened(.31)], [.029, -.072, color.darkened(.15)],
         [RIM, -.057, color], [RIM, -.036, color],
-        [.035, -.022, color.lightened(.13)], [.029, -.010, bevel],
-        [.013, -.010, bevel], [.010, -.014, ink], [.006, -.015, ink]
+        [.035, -.022, color.lightened(.13)], [.029, -.010, _bevel],
+        [.013, -.010, _bevel], [.010, -.014, ink], [.006, -.015, ink]
     ]
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var back_size := aperture + 2. * Vector2.ONE * float(rings[0][0])
-    _enamel.set_shader_parameter("back_aspect", back_size / minf(back_size.x, back_size.y))
     var linear := RenderingServer.get_current_rendering_method() != "gl_compatibility"
     var last := PackedVector3Array()
     for i in rings.size():
@@ -217,7 +238,7 @@ func _case_mesh() -> ArrayMesh:
             if i == 0:
                 # The rear is seen along +Z, so right is local -X.
                 for point: Vector3 in [Vector3(0., 0., z), points[j], points[k]]:
-                    tool.set_uv(Vector2(.5, .5) - Vector2(point.x, point.y) / back_size)
+                    tool.set_uv(Vector2(.5, .5) - Vector2(point.x, point.y) / _back_size)
                     tool.add_vertex(point)
             else:
                 tool.add_vertex(last[j])

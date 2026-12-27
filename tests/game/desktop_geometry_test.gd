@@ -359,6 +359,68 @@ func check_case_logos():
     desk.controls.nested = false
     screen.free()
 
+func check_hidden_cases() -> void:
+    var screen := desk.screens[desk.add_screen()]
+    var reference := Monitors.Surface.new()
+    reference.setup(screen.id, screen.area, desk.controls.window_icon)
+    var image := GradientTexture2D.new()
+    var client := {"state":"live", "exe":"T3.exe", "width":720, "height":450}
+    screen.show()
+    screen.present(client, image)
+    reference.present(client, image)
+    var original := screen.shell.mesh
+    var paint := screen.shell.material_override as ShaderMaterial
+    var expected := reference.shell.material_override as ShaderMaterial
+    screen.hide()
+    client.calculator = true
+    client.dpi = 144
+    for size: Vector2i in [Vector2i(650, 400), Vector2i(528, 354), Vector2i(360, 1080)]:
+        client.width = size.x
+        client.height = size.y
+        screen.present(client, image)
+        reference.present(client, image)
+        check(screen.shell.mesh == original and screen.pixels == size and screen.region == reference.region
+            and screen.aperture == reference.aperture and screen.content == reference.content
+            and screen.panel.mesh.size == reference.content and screen.video.albedo_texture == image
+            and screen.video.uv1_offset == reference.video.uv1_offset and screen.video.uv1_scale == reference.video.uv1_scale
+            and paint.get_shader_parameter("back_aspect") == expected.get_shader_parameter("back_aspect"),
+            "Hidden resize %s updates both views without rebuilding the rim" % size)
+    var center := screen.ray(screen.to_global(Vector3.BACK), -screen.global_basis.z)
+    check(center.pixel.distance_to(screen.region.get_center()) <= 1.5, "Hidden picking follows the latest crop")
+    # A palette change after the last fit cannot recolor only the deferred case.
+    var dark := U.Palette.dark
+    U.apply_theme("light" if dark else "dark")
+    screen.show()
+    check(screen.shell.mesh != original and screen.shell.mesh.surface_get_arrays(0) == reference.shell.mesh.surface_get_arrays(0)
+        and paint.get_shader_parameter("logo") == expected.get_shader_parameter("logo"),
+        "Showing the final size immediately restores the same vertices, normals, colors, UVs, indices and logo")
+    U.apply_theme("dark" if dark else "light")
+    var current := screen.shell.mesh
+    screen.hide()
+    screen.show()
+    check(screen.shell.mesh == current, "A visibility toggle alone keeps the existing case")
+    screen.hide()
+    screen.set_frame(Vector2(3., 1.), true)
+    reference.set_frame(Vector2(3., 1.), true)
+    var neighbour := desk.screens[desk.add_screen()]
+    neighbour.preview = true
+    neighbour.set_frame(screen.aperture)
+    check(screen.shell.mesh.surface_get_arrays(0) == reference.shell.mesh.surface_get_arrays(0),
+        "Sizing a different hidden screen settles the previous case before a group reveal")
+    neighbour.show()
+    check(neighbour.shell.mesh.get_aabb().size == screen.shell.mesh.get_aabb().size and not neighbour.panel.visible,
+        "A new neighbour shows its matching empty frame immediately")
+    screen.set_frame(Vector2(1., 3.))
+    reference.set_frame(Vector2(1., 3.))
+    desk.remove_child(screen)
+    screen.show()
+    desk.add_child(screen)
+    check(screen.shell.mesh.surface_get_arrays(0) == reference.shell.mesh.surface_get_arrays(0),
+        "A screen shown while detached has the right case as soon as it rejoins the world")
+    reference.free()
+    desk.remove_screen(neighbour.id)
+    desk.remove_screen(screen.id)
+
 func run():
     if "--reference" not in OS.get_cmdline_user_args():
         check_window_lifetimes()
@@ -368,6 +430,7 @@ func run():
     root.size = Vector2i(1600, 960)
     await boot()
     check_case_logos()
+    check_hidden_cases()
     await check_launch_status()
     var initial := game.camera.global_transform
     desk.open_desktop()
