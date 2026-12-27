@@ -40,6 +40,9 @@ pub use event::{Area, Event, FileOpen, FileSample, FileSampleError, Input, Metri
 pub use manifest::{ContributionGroup, Permission, Subscription, WearableSocket};
 pub use reply::{Preview, Reply, SoundEffect};
 
+/// The value of `api` in a plugin manifest or a host event packet.
+pub const API: u32 = 1;
+
 /// The author-defined ID of a command or file viewer in the plugin manifest.
 pub trait ContributionId: Sized {
     /// Resolve the exact manifest ID. Return `None` for an undeclared ID.

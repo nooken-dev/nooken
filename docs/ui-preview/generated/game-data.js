@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.6.0",
+  "gameVersion": "1.6.1",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -797,40 +797,40 @@ const gameData = {
     },
     "christmas": {
       "id": "puffin.christmas",
-      "version": "1.0.2",
-      "min_game_version": "1.1.0"
+      "version": "1.0.3",
+      "min_game_version": "1.6.1"
     },
     "hermes": {
       "id": "puffin.hermes",
-      "version": "1.3.2",
-      "min_game_version": "1.1.0"
+      "version": "1.3.3",
+      "min_game_version": "1.6.1"
     },
     "moon": {
       "id": "puffin.moon",
-      "version": "1.1.0",
-      "min_game_version": "1.6.0"
+      "version": "1.1.1",
+      "min_game_version": "1.6.1"
     },
     "office": {
       "id": "puffin.office",
-      "version": "1.1.0",
-      "min_game_version": "1.6.0"
+      "version": "1.1.1",
+      "min_game_version": "1.6.1"
     },
     "snapmaker": {
       "id": "puffin.snapmaker",
-      "version": "1.0.2",
-      "min_game_version": "1.1.0"
+      "version": "1.0.3",
+      "min_game_version": "1.6.1"
     },
     "tailscale": {
       "id": "puffin.tailscale",
-      "version": "1.0.2",
-      "min_game_version": "1.1.0"
+      "version": "1.0.3",
+      "min_game_version": "1.6.1"
     }
   },
   "samplePluginRelease": {
     "id": "example.hello",
     "name": "Hello Island",
-    "version": "1.1.1",
-    "min_game_version": "1.5.0"
+    "version": "1.1.2",
+    "min_game_version": "1.6.1"
   },
   "menu": {
     "owners": {
@@ -2646,9 +2646,9 @@ const gameData = {
   "hermes": {
     "id": "puffin.hermes",
     "name": "Hermes Agent",
-    "version": "1.3.2",
-    "build_api": 2,
-    "min_game_version": "1.1.0",
+    "version": "1.3.3",
+    "build_api": 1,
+    "min_game_version": "1.6.1",
     "description": "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works.",
     "access": [
       "Start the local Hermes Webapp, open its dashboard, and read local activity events"
@@ -24188,9 +24188,9 @@ const gameData = {
   "harborRobot": {
     "id": "example.harbor-robot",
     "name": "Harbor Robot",
-    "version": "1.1.2",
-    "api": 2,
-    "min_game_version": "1.1.0",
+    "version": "1.1.3",
+    "api": 1,
+    "min_game_version": "1.6.1",
     "description": "Play as a small harbor maintenance robot with its own animation clips.",
     "playable_characters": [
       {
@@ -27422,9 +27422,9 @@ const gameData = {
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
-    "version": "1.1.0",
-    "build_api": 2,
-    "min_game_version": "1.6.0",
+    "version": "1.1.1",
+    "build_api": 1,
+    "min_game_version": "1.6.1",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
     "permissions": [],
     "badge": "dock_moon",
@@ -27455,9 +27455,9 @@ const gameData = {
   "office": {
     "id": "puffin.office",
     "name": "Office",
-    "version": "1.1.0",
-    "build_api": 2,
-    "min_game_version": "1.6.0",
+    "version": "1.1.1",
+    "build_api": 1,
+    "min_game_version": "1.6.1",
     "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
     "permissions": [],
     "badge": "work",

@@ -69,30 +69,30 @@ fn send(packet: &Value) -> Option<Value> {
 #[test]
 fn dispatches_the_host_events() {
     let cases = [
-        (json!({"api": 2, "event": "enabled", "data": {}}), json!({"notice": "ready"})),
+        (json!({"api": 1, "event": "enabled", "data": {}}), json!({"notice": "ready"})),
         (
-            json!({"api": 2, "event": "command", "data": {"command": "ping"}}),
+            json!({"api": 1, "event": "command", "data": {"command": "ping"}}),
             json!({"notice": "ping", "status": "", "sound": "star_chime"}),
         ),
         (
-            json!({"api": 2, "event": "area_entered", "data": {"indoors": true}}),
+            json!({"api": 1, "event": "area_entered", "data": {"indoors": true}}),
             json!({"notice": "indoor"}),
         ),
         (
-            json!({"api": 2, "event": "item_used", "data": {"kind": "puffin.chair"}}),
+            json!({"api": 1, "event": "item_used", "data": {"kind": "puffin.chair"}}),
             json!({"notice": "puffin.chair"}),
         ),
         (
-            json!({"api": 2, "event": "interval", "data": {}, "locale": "pt_BR", "metrics": {"cpu_percent": 12.5, "disk_total_bytes": null}}),
+            json!({"api": 1, "event": "interval", "data": {}, "locale": "pt_BR", "metrics": {"cpu_percent": 12.5, "disk_total_bytes": null}}),
             json!({"status": "pt_BR 12.5"}),
         ),
         (
-            json!({"api": 2, "event": "file_open", "data": {"viewer": "note", "filename": "a\"b.nooknote", "extension": "nooknote",
+            json!({"api": 1, "event": "file_open", "data": {"viewer": "note", "filename": "a\"b.nooknote", "extension": "nooknote",
                 "size": 3, "base64": "YWJj", "truncated": false}}),
             json!({"preview": {"title": "a\"b.nooknote", "text": "ab:true"}}),
         ),
         (
-            json!({"api": 2, "event": "walking_path_drawn", "data": {"points": [[0, 0], [1, 2], [3, -4]]}}),
+            json!({"api": 1, "event": "walking_path_drawn", "data": {"points": [[0, 0], [1, 2], [3, -4]]}}),
             json!({"notice": "3:1:2"}),
         ),
     ];
@@ -105,7 +105,7 @@ fn dispatches_the_host_events() {
 #[test]
 fn retains_every_walking_point() {
     let points: Vec<_> = (0..256).map(|index| [index * 15, -index * 22]).collect();
-    let packet = json!({"api": 2, "event": "walking_path_drawn", "data": {"points": points}});
+    let packet = json!({"api": 1, "event": "walking_path_drawn", "data": {"points": points}});
     assert_eq!(send(&packet), Some(json!({"notice": "256:1920:-2816"})));
 }
 
@@ -113,20 +113,20 @@ fn retains_every_walking_point() {
 #[test]
 fn rejects_invalid_events() {
     let packets = [
-        r#"{"api":1,"event":"enabled","data":{}}"#,
-        r#"{"api":2,"event":"unknown","data":{}}"#,
-        r#"{"api":2,"event":"command","data":{"command":"note"}}"#,
-        r#"{"api":2,"event":"area_entered","data":{}}"#,
-        r#"{"api":2,"event":"walking_path_drawn","data":{"points":true}}"#,
-        r#"{"api":2,"event":"walking_path_drawn","data":{"points":[[0,0],[1,2,3]]}}"#,
-        r#"{"api":2,"event":"walking_path_drawn","data":{"points":[[2147483648,0]]}}"#,
-        r#"{"api":2,"event":"walking_path_drawn","data":{"points":[[01,0]]}}"#,
-        r#"{"api":2,"event":"walking_path_drawn","data":{"points":[[0,0],]}}"#,
+        r#"{"api":99,"event":"enabled","data":{}}"#,
+        r#"{"api":1,"event":"unknown","data":{}}"#,
+        r#"{"api":1,"event":"command","data":{"command":"note"}}"#,
+        r#"{"api":1,"event":"area_entered","data":{}}"#,
+        r#"{"api":1,"event":"walking_path_drawn","data":{"points":true}}"#,
+        r#"{"api":1,"event":"walking_path_drawn","data":{"points":[[0,0],[1,2,3]]}}"#,
+        r#"{"api":1,"event":"walking_path_drawn","data":{"points":[[2147483648,0]]}}"#,
+        r#"{"api":1,"event":"walking_path_drawn","data":{"points":[[01,0]]}}"#,
+        r#"{"api":1,"event":"walking_path_drawn","data":{"points":[[0,0],]}}"#,
     ];
     for packet in packets {
         assert!(dispatch::<Example>(packet.as_bytes()).is_none(), "{packet}");
     }
-    let oversized = json!({"api": 2, "event": "walking_path_drawn", "data": {"points": vec![[0, 0]; 257]}});
+    let oversized = json!({"api": 1, "event": "walking_path_drawn", "data": {"points": vec![[0, 0]; 257]}});
     assert_eq!(send(&oversized), None);
 }
 
@@ -134,7 +134,7 @@ fn rejects_invalid_events() {
 #[test]
 fn encodes_a_preview_error() {
     let packet = json!({
-        "api": 2, "event": "file_open", "data": {
+        "api": 1, "event": "file_open", "data": {
             "viewer": "note", "filename": "bad.nooknote", "extension": "nooknote", "size": 1, "base64": "!"
         }
     });

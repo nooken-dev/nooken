@@ -15174,11 +15174,7 @@ msgstr "右击或按 Shift + F10 键选择位置"
 msgid "Local controls"
 msgstr "位置控制"
 
-msgid "Use a build extension with build_api 2 and a declared min_game_version."
-msgstr "请使用 build_api 为 2 且声明了 min_game_version 的构建扩展。"
 
-msgid "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
-msgstr "请安装使用插件 API 2 且声明了 min_game_version 的新版 ZIP。"
 
 msgid "Declare min_game_version as a Nooken version such as 1.1.0."
 msgstr "请将 min_game_version 设为 Nooken 的版本号，例如 1.1.0。"

@@ -57,8 +57,8 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
   "id": "example.seaside",
   "name": "Seaside pieces",
   "version": "1.0.0",
-  "api": 2,
-  "min_game_version": "1.1.0",
+  "api": 1,
+  "min_game_version": "1.6.1",
   "description": "A small lighthouse for the island.",
   "models": [
     {
@@ -72,11 +72,10 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 ```
 
 - Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Nooken reserves the `puffin.` namespace for first-party plugins.
-- `name`, `version`, `api`, and `min_game_version` are required. Give each plugin release its own version and set `api` to `2`. `description` and a package-level `icon` are optional.
-- Set `min_game_version` to the earliest Nooken release that includes every base feature the plugin uses. Use three numbers such as `1.1.0`. Nooken compares them numerically and accepts that release and later releases that support the package API. Find the running version under **Settings → System → Game updates**.
+- `name`, `version`, `api`, and `min_game_version` are required. Give each plugin release its own version and set `api` to `1`. `description` and a package-level `icon` are optional.
+- Set `min_game_version` to the earliest Nooken release that includes every base feature the plugin uses. Use three numbers such as `1.6.1`. Nooken compares them numerically and accepts that release and later releases that support the package API. Find the running version under **Settings → System → Game updates**.
 - The game checks the requirement before installing or replacing a ZIP, including installs through the terminal. After a game rollback, an incompatible ZIP stays in the profile with its approval and cannot activate. Updating to a compatible game restores the approval for the same ZIP.
-- API 1 packages need a new release with API 2 and a minimum game version. Older Nooken builds reject API 2 packages. The package manifest changed, and the Wasm events and ABI are the same.
-- When the game adds a plugin-facing feature, advance the base version in project.godot. Keep existing features available to the supported plugin API. Advance the API when dropping compatibility with packages that depended on those features.
+- When the game adds a plugin-facing feature, advance the base version in project.godot. Use `min_game_version` to declare the first release with the features a package uses.
 - Windows executables and macOS bundles use the version from project.godot for their release metadata. [Godot Windows exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformwindows.html#class-editorexportplatformwindows-property-application-product-version) · [Godot macOS exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformmacos.html#class-editorexportplatformmacos-property-application-short-version)
 - Each contribution has a unique lowercase `id` starting with a letter, a display `name`, and an optional `icon` path. IDs are unique across all groups in one package. Icons are static PNGs up to 256 × 256 with compressed metadata such as embedded ICC profiles removed.
 - Use relative, case-sensitive paths inside the archive. Use letters, digits, hyphens, underscores, and dots in filenames and folder names. A package can include up to 20 contributions and 64 ZIP entries, up to 16 MiB compressed and 24 MiB expanded. An optional `LICENSE`, `LICENSE.txt`, or `README.txt` can go at the root.
@@ -120,8 +119,8 @@ To make your own character, copy the [sample manifest and model](../plugins/harb
   "id": "yourname.shore-crew",
   "name": "Shore Crew",
   "version": "1.0.0",
-  "api": 2,
-  "min_game_version": "1.1.0",
+  "api": 1,
+  "min_game_version": "1.6.1",
   "playable_characters": [
     {"id": "moss", "name": "Moss", "asset": "moss.glb"}
   ]
@@ -139,8 +138,8 @@ Declare up to 16 lowercase extensions per viewer, without the leading dot. The g
   "id": "example.print-notes",
   "name": "Print notes",
   "version": "1.0.0",
-  "api": 2,
-  "min_game_version": "1.1.0",
+  "api": 1,
+  "min_game_version": "1.6.1",
   "wasm": "viewer.wasm",
   "permissions": ["file_preview"],
   "viewers": [{"id": "notes", "name": "Read print notes", "extensions": ["printnote"]}]
@@ -158,7 +157,7 @@ printnote = "example.print-notes:notes"
 
 ### Shared UI
 
-The [Plugins chapter of the UI guide](ui-preview.html#guide-plugins) covers sizes, color roles, states and examples. Installed API 2 packages supply content. Nooken builds the controls for commands, items, HUD statuses and file previews. Updating the host theme also updates existing packages. Use a short verb for a command, include a plain-text label with every icon and leave room for translated text.
+Nooken builds the controls for plugin commands, items, HUD statuses and file previews. Updating the host theme also updates installed packages. Use a short verb for a command, include a plain-text label with every icon and leave room for translated text. [Plugins UI guide](ui-preview.html#guide-plugins)
 
 The host uses the `COMPACT` recipe for a contribution button and `CAPTION` for its label and HUD status. To customize both, change `font_caption` under `[ui.metrics]` in the player's local patch. The [metric catalog](../game/config.d/ui-metrics.toml) lists the supported values. Bound controls update in place. Built-in plugins should call [Paint](../game/ui/paint.gd) with named tokens and use scoped roles with a shared fallback.
 
@@ -176,6 +175,7 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "name": "Workshop theme",
   "version": "1.0.0",
   "api": 1,
+  "min_game_version": "1.6.1",
   "permissions": ["theme_overrides"],
   "color_overrides": {
     "puffin.snapmaker": {
@@ -212,7 +212,7 @@ New and replacement theme ZIPs must keep dialog text and button labels at 3:1 co
 
 [Neutral UI](../game/assets/art/samples/addons/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Its `hud.shortcut_pressed` role keeps held HUD buttons in the neutral palette. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](../plugins/neutral-theme/)
 
-Add an `interface` object to `host_theme` to lay out common UI surfaces and use your own typeface and symbols. Use plugin API `2` with interface recipe `version: 1`. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](../plugins/neutral-theme/plugin.json)
+Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](../plugins/neutral-theme/plugin.json)
 
 | Recipe field | Supported values |
 | --- | --- |
@@ -276,7 +276,7 @@ Put the path to a core WebAssembly module in `wasm`. List the events you subscri
 | `interval` | Subscribe to receive a tick about every two seconds. | Empty object |
 | `walking_path_drawn` | Subscribe to completed walking drags with the `walking_path` permission. | `points` is an ordered list of up to 256 pixel pairs `[x, y]` relative to the initial press, with positive x to the right and positive y down. |
 
-An event is UTF-8 JSON. A command can receive `{"api":2,"event":"command","data":{"command":"hello"}}`. When `system_metrics` is allowed, the top-level `metrics` object carries `cpu_percent`, `memory_total_bytes`, `memory_available_bytes`, `disk_total_bytes`, and `disk_available_bytes`. Unavailable readings are `null`.
+An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data":{"command":"hello"}}`. When `system_metrics` is allowed, the top-level `metrics` object carries `cpu_percent`, `memory_total_bytes`, `memory_available_bytes`, `disk_total_bytes`, and `disk_available_bytes`. Unavailable readings are `null`.
 
 | Permission | Use |
 | --- | --- |
@@ -288,7 +288,7 @@ An event is UTF-8 JSON. A command can receive `{"api":2,"event":"command","data"
 | `sound_effects` | Return `{"sound":"star_chime"}` to play the host’s twinkling chime through the game’s effects mixer. |
 | `theme_overrides` | Apply a theme to other plugins while this package is enabled. |
 
-For each invocation, the host calls `nooken_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `nooken_event(ptr: i32, len: i32) -> i64`. These export names require Nooken 1.5.0 or later. Existing packages can continue to use their original export names. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
+For each invocation, the host calls `nooken_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `nooken_event(ptr: i32, len: i32) -> i64`. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
 
 ### Recognize a walking gesture
 

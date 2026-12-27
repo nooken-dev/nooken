@@ -1,4 +1,4 @@
-//! The closed sets used by API 2 plugin manifests.
+//! The closed sets used by Nooken plugin manifests.
 
 use serde::{Deserialize, Serialize};
 
@@ -77,7 +77,7 @@ mod tests {
 
     /// Check each type against every entry the ZIP loader accepts.
     #[test]
-    fn manifest_names_match_api_two() {
+    fn manifest_names_match_the_plugin_api() {
         let subscriptions = [
             Subscription::AreaEntered,
             Subscription::ItemUsed,

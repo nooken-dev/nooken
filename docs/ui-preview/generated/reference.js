@@ -149,9 +149,9 @@ const interfaceThemes = {
   "neutral-theme": {
     "id": "milewski.neutral-ui",
     "name": "Neutral UI",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "description": "A shadcn/ui-inspired interface with Geist, a neutral palette and clear control states in light and dark.",
-    "min_game_version": "1.1.0",
+    "min_game_version": "1.6.1",
     "layout": {
       "menu": {
         "anchor": "center",
