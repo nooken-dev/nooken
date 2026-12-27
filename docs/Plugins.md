@@ -258,6 +258,10 @@ Set `radius` with a `radius_*` metric, `padding_x` and `padding_y` with `space_*
 
 Place this object alongside `version` inside `host_theme.interface`. A local table such as `[ui.interface.components.button.states.hover]` can replace individual fields. The outline changes live on existing controls while their actions and focus stay in place.
 
+## Rust plugin SDK
+
+Use the `nooken-plugin-sdk` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup and types](../sdk/rust/README.md) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
+
 ## WebAssembly events
 
 Put the path to a core WebAssembly module in `wasm`. List the events you subscribe to in `events` and the privileges you need in `permissions`. The game runs Wasm on a background worker. Each event gets a fresh instance, and the module uses only the input and output described here. Compile for `wasm32-unknown-unknown` when using Rust. The guest requires exported `memory`, an import-free module, and an explicit entry point in place of a Wasm start function.
@@ -272,7 +276,7 @@ Put the path to a core WebAssembly module in `wasm`. List the events you subscri
 | `interval` | Subscribe to receive a tick about every two seconds. | Empty object |
 | `walking_path_drawn` | Subscribe to completed walking drags with the `walking_path` permission. | `points` is an ordered list of up to 256 pixel pairs `[x, y]` relative to the initial press, with positive x to the right and positive y down. |
 
-An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data":{"command":"hello"}}`. When `system_metrics` is allowed, the top-level `metrics` object carries `cpu_percent`, `memory_total_bytes`, `memory_available_bytes`, `disk_total_bytes`, and `disk_available_bytes`. Unavailable readings are `null`.
+An event is UTF-8 JSON. A command can receive `{"api":2,"event":"command","data":{"command":"hello"}}`. When `system_metrics` is allowed, the top-level `metrics` object carries `cpu_percent`, `memory_total_bytes`, `memory_available_bytes`, `disk_total_bytes`, and `disk_available_bytes`. Unavailable readings are `null`.
 
 | Permission | Use |
 | --- | --- |
@@ -304,7 +308,7 @@ Return `0` for an unrecognized shape or `{"sound":"star_chime"}` for a match.
 
 ## Build the Hello Island sample
 
-The sample adds a **Say hello** command. It exercises both an on-screen notification and a HUD status line. Copy the sample’s files to start your own Rust guest. [Manifest](../tests/plugins/fixtures/hello/plugin.json) · [Rust source](../tests/plugins/fixtures/hello/src/lib.rs)
+The Hello Island sample implements the SDK's `Plugin` trait. Its **Say hello** command returns a notification and a HUD status line in the same reply. Use it as a minimal example for your own Rust guest. [Manifest](../tests/plugins/fixtures/hello/plugin.json) · [Rust source](../tests/plugins/fixtures/hello/src/lib.rs)
 
 From the Nooken checkout, run these commands with Rust 1.94 or later and Python 3.
 
