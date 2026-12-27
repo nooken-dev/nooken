@@ -21,7 +21,7 @@ func _command(action: String, slot: int, argument: String) -> Dictionary:
         "info": return {"active":game.feeds.active,"monitors":game.feeds.clients.values()}
         "pump":
             hidden = JSON.parse_string(argument).map(func(id): return int(id)) if argument and acknowledge else []
-            return {"count":2,"covered":hidden}
+            return {"count":game.feeds.clients.size(),"covered":hidden}
     return {}
 
 
@@ -274,7 +274,7 @@ func _reveals() -> void:
     await _first_draw(11, Color.RED, "Late hide after a client-initiated resize")
 
 
-func exercise() -> void:
+func _start_desktop() -> void:
     await boot("", func(app):
         app.feeds.nested = true
         app.feeds.desktop_command_override = _command)
@@ -284,6 +284,10 @@ func exercise() -> void:
     feeds._patches = false
     feeds._threaded_patches = false
     game.monitors.prepare_screens()
+
+
+func exercise() -> void:
+    await _start_desktop()
     _client(0, BACK, Color.RED)
     # A transparent client depends on the frame fill for opaque coverage.
     _client(1, FRONT, Color.TRANSPARENT)

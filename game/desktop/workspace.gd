@@ -1092,8 +1092,7 @@ func covered_slots() -> Array[int]:
         app.work_focus.active, feeds.clients, views, native_windows.pictures, feeds.images, companions)
     if showing and views.size() > 1 and not tiled and app.work_focus.active \
             and companions.is_empty() and native_windows.pictures.is_empty():
-        var slot := _occluded_slot()
-        if slot >= 0: covered.append(slot)
+        _cover_floating(covered)
     if island_only and not covered.is_empty():
         for id: int in feeds.pending_resizes: covered.erase(id)
         for worker in app.modules.crew.workers.values():
@@ -1101,26 +1100,47 @@ func covered_slots() -> Array[int]:
     return covered
 
 
-# Check just the front pair in actual draw order. Never combine partial
-# overlaps, walk all pairs, or infer stacking from focus history.
-func _occluded_slot() -> int:
-    # Keep both clients at full cadence while switching rapidly between them.
-    if Time.get_ticks_msec() - _last_restack < HIDDEN_PERIOD_MS: return -1
-    if stack.get_child_count() < 2 or desk._held or not desk.app_has_keyboard(): return -1
+# Test each sibling against one foreground in actual draw order. Partial
+# overlaps never combine, even when another sibling covers the remainder.
+func _cover_floating(covered: Array[int]) -> void:
+    if Time.get_ticks_msec() - _last_restack < HIDDEN_PERIOD_MS: return
+    if stack.get_child_count() < 2 or desk._held or not desk.app_has_keyboard(): return
     var front := stack.get_child(-1) as View
-    var back := stack.get_child(-2) as View
-    if not front or not back or front != desk.flat or front.id != feeds.active: return -1
-    if not front.visible or not back.visible: return -1
-    if views.get(back.id) != back or views.get(front.id) != front: return -1
-    if not front.covers_frame(back.bounds) or not front.settled_surface() or not back.settled_surface(): return -1
+    if not front or front != desk.flat or front.id != feeds.active or views.get(front.id) != front: return
+    var interior := front.opaque_interior()
+    if not interior.has_area(): return
+    # Most floating windows only overlap in part. Reject those before
+    # consulting native interaction state or looking up secondary consumers.
+    var candidates: Array[View] = []
+    for index in stack.get_child_count() - 1:
+        var back := stack.get_child(index) as View
+        if back and back.visible and interior.encloses(back.bounds): candidates.append(back)
+    if candidates.is_empty() or not front.settled_surface() or front.density != density(): return
     if stack.y_sort_enabled or stack_clip.clip_contents or stack.modulate.a != 1. \
-            or stack_clip.modulate.a != 1. or modulate.a != 1.: return -1
-    if front.density != back.density or front.density != density(): return -1
+            or stack_clip.modulate.a != 1. or modulate.a != 1.: return
     var app = desk.app
     if not get_viewport().disable_3d or app.mode or palette.visible or desk.wearing_visor() \
             or desk.panel_transition.visible or _expansion.moving() \
-            or is_instance_valid(app.ui._leaving) or is_instance_valid(app.share_picker) or not app.companions._docks.is_empty() \
-            or app.modules.media.pip_visible or app.modules.conference_tv.projecting(): return -1
+            or is_instance_valid(app.ui._leaving) or is_instance_valid(app.share_picker) \
+            or app.modules.media.pip_visible or app.modules.conference_tv.projecting(): return
+    var displays = app.companions
+    if displays._moving or is_instance_valid(displays._drag_preview): return
+    # Companion cameras see the shared 3D world. Verify Work Focus hid the
+    # monitor meshes and exclude textures projected onto world props.
+    var companion: bool = not displays._docks.is_empty()
+    var projected := {}
+    if companion:
+        for dock_view in displays._docks.values():
+            if not is_instance_valid(dock_view) or not is_instance_valid(dock_view.camera) \
+                    or not dock_view.apps.views.is_empty(): return
+        for texture in app.stage.screen_source.values(): projected[texture] = true
+    var browsers := {}
     for worker in app.modules.crew.workers.values():
-        if worker.browser_token and worker.browser_token == feeds.info(back.id).get("token"): return -1
-    return back.id
+        if worker.browser_token: browsers[worker.browser_token] = true
+    for back in candidates:
+        if views.get(back.id) != back or back.density != front.density or not back.settled_surface(): continue
+        if not browsers.is_empty() and browsers.has(feeds.info(back.id).get("token")): continue
+        if companion:
+            var screen = desk.screens.get(back.id)
+            if not screen or screen.visible or screen.panel.is_visible_in_tree() or projected.has(feeds.texture(back.id)): continue
+        covered.append(back.id)
