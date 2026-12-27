@@ -94,8 +94,18 @@ func tick(dt: float) -> void:
     if not _open: system.sample_levels()
 
 
-func _update_devices() -> void:
-    if not is_instance_valid(_dock) or not _dock.is_inside_tree(): return
+# A task-only refresh must still show the clock and readings a new shelf would
+# display. Leave changes in the set of devices to the normal layout pass.
+func refresh_existing() -> bool:
+    if not windows_host(): _read_levels()
+    if _devices_pending: return false
+    _next = 0
+    _time = ""
+    if _buttons.has("clock"): _clock(_buttons.clock)
+    return true
+
+
+func _read_levels() -> void:
     _devices_pending = false
     for key: String in LEVELS:
         if key not in _dock.items: continue
@@ -103,6 +113,11 @@ func _update_devices() -> void:
             _devices_pending = true
         elif _buttons.has(key):
             _reading(_buttons[key],key)
+
+
+func _update_devices() -> void:
+    if not is_instance_valid(_dock) or not _dock.is_inside_tree(): return
+    _read_levels()
     if _dock.companion: _dock.companion.request_frame()
     if _devices_pending and _can_rebuild():
         _dock._last = ""
