@@ -319,6 +319,11 @@ impl Item {
         }
     }
 
+    /// Check a placement or collision footprint against resolved build limits.
+    fn fits_within(&self, bounds: Obb, limits: Vec2) -> bool {
+        (self.at().abs() + bounds.span()).cmple(limits + Vec2::splat(0.015)).all()
+    }
+
     fn overlaps_height(&self, other: &Item) -> bool {
         self.y < other.y + other.dimensions()[2] - 0.004 && other.y < self.y + self.dimensions()[2] - 0.004
     }
@@ -449,6 +454,52 @@ fn lunar_footprint(bounds: Obb, at: Vec2) -> Obb {
         center: tangent.try_normalize().unwrap_or(Vec2::X) * distance,
         half: bounds.half,
         axes: Mat2::from_cols(side, side.perp()),
+    }
+}
+
+/// Ground collision data for one validation, in the item's own area.
+struct GroundItem<'a> {
+    /// Source of the saved height and the label used in errors.
+    item: &'a Item,
+    /// Packed pieces use the parcel's spatial rules.
+    spec: &'static Spec,
+    /// Full placement footprint, including any wall offset.
+    bounds: Obb,
+    /// All items count as moved when validating a save.
+    moved: bool,
+    /// A rover outside the construction belt requires a tangent plane.
+    offroad: bool,
+}
+
+impl GroundItem<'_> {
+    /// Test a pair in the same area, projecting onto this item's plane if
+    /// either footprint can cross the lunar seam.
+    fn overlaps(&self, other: &Self) -> bool {
+        let spec = self.spec;
+        let other_spec = other.spec;
+
+        if spec.under != other_spec.under
+            || (spec.roof != other_spec.roof && !spec.room && !other_spec.room && !spec.yard && !other_spec.yard)
+        {
+            return false;
+        }
+
+        let margin = if spec.segment && other_spec.segment { -0.088 } else { 0. };
+        let bounds = self.bounds;
+
+        let overlap = if self.offroad || other.offroad {
+            Obb {
+                center: Vec2::ZERO,
+                ..bounds
+            }
+            .touches(lunar_footprint(other.bounds, bounds.center), margin)
+        } else {
+            bounds.touches(other.bounds, margin)
+        };
+
+        // Most pairs fail the cheap distance check in touches. Only resolve
+        // saved heights for intersecting footprints.
+        overlap && self.item.overlaps_height(other.item)
     }
 }
 
@@ -716,8 +767,7 @@ impl Land {
     }
 
     fn fits_build_area(&self, item: &Item, bounds: Obb) -> bool {
-        self.build_limits(&item.area)
-            .is_some_and(|limit| (item.at().abs() + bounds.span()).cmple(limit + Vec2::splat(0.015)).all())
+        self.build_limits(&item.area).is_some_and(|limits| item.fits_within(bounds, limits))
     }
 
     fn parked_rover_blocks(&self, area: &str, at: Vec2, radius: f32) -> bool {
@@ -761,11 +811,13 @@ impl Land {
         Some(as_vec(house.limits()))
     }
 
-    // Resolve a mounted or stored item's actual floor, even when a patch moves
-    // only the support. Items in Pockets have no fixed location.
-    fn check_location(&self, item: &Item, container: &Item) -> Result<(), String> {
-        let spec = item.spec();
-
+    /// Check the item's catalog restrictions on its actual floor, even when
+    /// a patch moves only the support. Use the original kind for parcels.
+    /// Items in Pockets have no fixed location.
+    ///
+    /// # Errors
+    /// Returns the item's location error if the destination cannot host it.
+    fn check_location(&self, item: &Item, spec: &Spec, container: &Item) -> Result<(), String> {
         if spec.locations.is_empty() {
             return Ok(());
         }
@@ -785,6 +837,11 @@ impl Land {
         Ok(())
     }
 
+    /// Validate every record, checking ground pairs involving a changed
+    /// object on edits and all ground pairs on load.
+    ///
+    /// # Errors
+    /// Returns the first invalid record or spatial conflict in layout order.
     fn validate(&self, changed: Option<&HashSet<String>>) -> Result<(), String> {
         if self.pocket_slots.is_some_and(|count| !(1..=10).contains(&count)) {
             return Err("Choose between 1 and 10 pocket slots.".into());
@@ -806,7 +863,7 @@ impl Land {
 
         #[derive(Default)]
         struct Space<'a> {
-            ground: Vec<(&'a Item, Obb, bool)>,
+            ground: Vec<GroundItem<'a>>,
             mounted: Vec<(&'a Item, Obb)>,
             doorways: Vec<Obb>,
         }
@@ -931,7 +988,7 @@ impl Land {
                 }
 
                 if cursor.holder.is_empty() {
-                    self.check_location(o, cursor)?;
+                    self.check_location(o, spec, cursor)?;
                 } else if !cursor.group.is_empty() && !spec.locations.is_empty() {
 
                     // A packed group travels together. If the intersection is
@@ -950,7 +1007,7 @@ impl Land {
 
             }
 
-            self.check_location(o, o)?;
+            self.check_location(o, spec, o)?;
 
             if !o.on.is_empty() {
 
@@ -1029,12 +1086,14 @@ impl Land {
 
             // A driven rover can be parked past the construction belt. Its
             // center still uses the globe's canonical longitude and latitude.
-            let lunar_parking = o.lunar_rover()
+            let fits = o.fits_within(b, limits);
+            let offroad = !fits && o.lunar_rover();
+            let lunar_parking = offroad
                 && self
                     .dimensions(&o.area)
                     .is_some_and(|size| o.at().abs().cmple(size - Vec2::ONE + Vec2::splat(0.015)).all());
 
-            if !spec.wall && !lunar_parking && !self.fits_build_area(o, b) {
+            if !spec.wall && !fits && !lunar_parking {
                 return Err("Keep the full footprint inside the build area.".into());
             }
 
@@ -1071,7 +1130,13 @@ impl Land {
 
             let moved = changed.is_none_or(|ids| ids.contains(key));
 
-            spaces.entry(&o.area).or_default().ground.push((o, b, moved));
+            spaces.entry(&o.area).or_default().ground.push(GroundItem {
+                item: o,
+                spec,
+                bounds: b,
+                moved,
+                offroad,
+            });
 
         }
 
@@ -1079,42 +1144,24 @@ impl Land {
         // compare the pieces being moved with the other pieces in that space.
         for space in spaces.values() {
 
-            for (i, &(o, b, moved)) in space.ground.iter().enumerate() {
+            for (index, current) in space.ground.iter().enumerate() {
 
-                if !moved {
+                if !current.moved {
                     continue;
                 }
 
-                let spec = o.spatial_spec();
+                for (other_index, other) in space.ground.iter().enumerate() {
 
-                for (j, &(p, a, also_moved)) in space.ground.iter().enumerate() {
-
-                    if also_moved && j >= i {
+                    if other.moved && other_index >= index {
                         continue;
                     }
 
-                    let ps = p.spatial_spec();
-
-                    if spec.under != ps.under || (spec.roof != ps.roof && !spec.room && !ps.room && !spec.yard && !ps.yard) {
-                        continue;
-                    }
-
-                    if !o.overlaps_height(p) {
-                        continue;
-                    }
-
-                    let margin = if spec.segment && ps.segment { -0.088 } else { 0. };
-
-                    let offroad = (o.lunar_rover() && !self.fits_build_area(o, b)) || (p.lunar_rover() && !self.fits_build_area(p, a));
-
-                    let overlap = if offroad {
-                        Obb { center: Vec2::ZERO, ..b }.touches(lunar_footprint(a, b.center), margin)
-                    } else {
-                        b.touches(a, margin)
-                    };
-
-                    if overlap {
-                        return Err(format!("Give {} and {} a little more space.", o.label(), p.label()));
+                    if current.overlaps(other) {
+                        return Err(format!(
+                            "Give {} and {} a little more space.",
+                            current.item.label(),
+                            other.item.label()
+                        ));
                     }
 
                 }
@@ -1129,9 +1176,9 @@ impl Land {
                     continue;
                 }
 
-                for &(other, bounds, _) in &space.ground {
-                    if other.id != item.on && item.overlaps_height(other) && world.touches(bounds, -0.002) {
-                        return Err(format!("Make room between {} and {}.", item.label(), other.label()));
+                for other in &space.ground {
+                    if other.item.id != item.on && item.overlaps_height(other.item) && world.touches(other.bounds, -0.002) {
+                        return Err(format!("Make room between {} and {}.", item.label(), other.item.label()));
                     }
                 }
 
@@ -1144,8 +1191,8 @@ impl Land {
             }
 
             for entry in &space.doorways {
-                for &(o, a, _) in &space.ground {
-                    if !o.spatial_spec().walk && !o.spatial_spec().roof && entry.touches(a, -0.025) {
+                for other in &space.ground {
+                    if !other.spec.walk && !other.spec.roof && entry.touches(other.bounds, -0.025) {
                         return Err("Keep a clear landing outside each front door.".into());
                     }
                 }
@@ -1599,6 +1646,54 @@ mod tests {
 
     pub(super) fn commit(l: &mut Layout, root: &Path, p: Value) -> Result<Value, String> {
         l.apply(root, &p.to_string(), true)
+    }
+
+    #[test]
+    fn ground_conflicts_keep_the_first_pair_for_edits_and_full_loads() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut layout = Layout::default();
+        let fixed = json!({"id":"c","kind":"chair","name":"Fixed"});
+        let first = json!({"id":"a","kind":"chair","name":"First"});
+        let second = json!({"id":"b","kind":"chair","name":"Second"});
+
+        commit(&mut layout, directory.path(), json!({"put":[fixed]})).unwrap();
+
+        let original = layout.state();
+        let patch = json!({"put":[second,first]}).to_string();
+
+        for commit in [false, true] {
+
+            let error = layout.apply(directory.path(), &patch, commit).unwrap_err();
+
+            assert_eq!(error, "Give First and Fixed a little more space.");
+            assert_eq!(layout.state(), original);
+
+        }
+
+        let save = json!({"objects":{"a":first,"b":second,"c":fixed}});
+
+        assert_eq!(
+            parse(save.to_string().as_bytes()).err().as_deref(),
+            Some("Give Second and First a little more space.")
+        );
+    }
+
+    #[test]
+    fn rotated_shared_footprint_respects_the_exact_height_clearance() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut layout = Layout::default();
+        let base = json!({"id":"base","kind":"shared.qa.base","shared_size":[2.,0.2,0.5],"yaw":FRAC_PI_2});
+
+        commit(&mut layout, directory.path(), json!({"put":[base]})).unwrap();
+
+        let clearance = 0.5_f32 - 0.004;
+        let preview = |height: f32| json!({"put":[{"id":"top","kind":"chair","z":1.2,"y":height}]}).to_string();
+
+        layout.apply(directory.path(), &preview(clearance), false).unwrap();
+
+        let error = layout.apply(directory.path(), &preview(clearance.next_down()), false).unwrap_err();
+
+        assert_eq!(error, "Give Studio chair and Shared object a little more space.");
     }
 
     #[test]

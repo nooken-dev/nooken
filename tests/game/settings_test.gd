@@ -407,7 +407,7 @@ func exercise() -> void:
     if OS.get_name() == "Linux":
         check(game.ui.sharing_position() == "bottom","Sharing banner position survives a fresh profile load")
     var rules := Rules.active(db.settings)
-    check(rules.size() == 1 and rules[0].model == "gpt-6.3-astra" and rules[0].characters == ["fox","owl"],
+    check(rules.size() == 1 and rules[0].model == "gpt-6.3-astra" and rules[0].characters == ["fox","owl","bramble"],
         "The saved character pool survives a fresh profile load")
     await done()
 
@@ -432,8 +432,10 @@ func _character_rules() -> void:
     check(_control("SaveCharacterRule").disabled,"A character rule needs at least one character")
     await _press("Character_fox")
     await _press("Character_owl")
+    await _press("Character_bramble")
     check(_control("Character_fox").accessibility_name == "Fox, selected"
-        and _control("Character_owl").accessibility_name == "Owl, selected","Select multiple named character tiles")
+        and _control("Character_owl").accessibility_name == "Owl, selected"
+        and _control("Character_bramble").accessibility_name == "Bramble, selected","Select multiple named character tiles")
     await _press("PreviewCharacterPick")
     _layout("Character editor")
     await _shot("character-editor")

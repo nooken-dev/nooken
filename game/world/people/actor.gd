@@ -13,6 +13,7 @@ const _UNIFORMS := [
 	["3373be", "83daf3", "213960", "f699c2", "d96c99", "983966", "ff9caa"]
 ]
 const Courier = preload("res://world/people/courier.gd")
+const Bramble = preload("res://world/people/bramble_rig.gd")
 const PlayableModel := preload("res://world/people/playable_model.gd")
 const _FABRIC := preload("res://world/people/fabric.gdshader")
 const _FABRIC_CACHE_LIMIT := 128
@@ -25,6 +26,8 @@ const AGENT_ACCENTS := _WARDROBE.ACCENTS
 const _MODELS := {
 	"player": preload("res://world/people/player.glb"),
 	"otter": preload("res://world/people/otter.glb"),
+	# Bramble and Pip share contact targets, the notebook and the task props.
+	"bramble": preload("res://world/people/otter.glb"),
 	"fox": preload("res://world/people/fox.glb"),
 	"red_panda": preload("res://world/people/red_panda.glb"),
 	"rabbit": preload("res://world/people/rabbit.glb"),
@@ -141,6 +144,7 @@ var _checking := .0
 var _wrist_follow := .0
 
 var _model: Node3D
+var _bramble: Bramble
 var attention_offset := Vector3.ZERO
 var _attention_model_offset := Vector3.ZERO
 var _upright_model := Transform3D.IDENTITY
@@ -207,6 +211,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_wearable = null
 	_rabbit_sweater = null
 	_courier = null
+	_bramble = null
 	_model = _MODELS[kind].instantiate()
 	add_child(_model)
 	_rig = _model.get_node("Root")
@@ -296,7 +301,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 
 ## Mount an alternate mesh on the standing rig before the first pose.
 func _prepare_appearance() -> void:
-	pass
+	if kind == "bramble":
+		_bramble = Bramble.new(_rig, _part)
 
 
 func set_playable_model(scene: PackedScene) -> void:
@@ -317,9 +323,13 @@ func set_playable_model(scene: PackedScene) -> void:
 		_mount_character_equipment(true)
 
 
-func _accessory_joint(socket: StringName) -> Node3D:
-	var custom := _playable.animation.socket(socket) if _playable and _playable.animation else null
-	return custom if custom else _part.get(socket)
+func _accessory_joint(socket: StringName, id: StringName, use_model := true) -> Node3D:
+	if use_model and _playable:
+		var custom := _playable.animation.socket(socket) if _playable.animation else null
+		return custom if custom else _part.get(socket)
+	if _courier and socket == &"ForearmL" and id == &"puffin.watch":
+		return _courier.watch_mount
+	return _part.get(socket)
 
 
 func _mount_character_equipment(use_model: bool) -> void:
@@ -327,7 +337,7 @@ func _mount_character_equipment(use_model: bool) -> void:
 		var item := get_accessory(id)
 		if not item: continue
 		var socket: StringName = _accessory_sockets[id]
-		var joint: Node3D = _accessory_joint(socket) if use_model else _part[socket]
+		var joint := _accessory_joint(socket, id, use_model)
 		if item.get_parent() != joint:
 			item.reparent(joint, false)
 
@@ -376,7 +386,10 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 		_wearable = null
 	if agent_accessory:
 		_wearable = _WARDROBE.make(kind, agent_accessory, agent_palette)
-		_part[&"Body" if accessory == _WARDROBE.SCARF else &"Head"].add_child(_wearable)
+		if _bramble:
+			_bramble.fit(_wearable, accessory)
+		else:
+			_part[&"Body" if accessory == _WARDROBE.SCARF else &"Head"].add_child(_wearable)
 	if _walls:
 		_walls.set_accessory(_wearable, accessory != _WARDROBE.SCARF)
 	for cap in [&"Beanie", &"Sailor"]:
@@ -386,7 +399,7 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
 	if not _part.has(socket) or not accessory or accessory.get_parent() or get_accessory(id): return false
-	_accessory_joint(socket).add_child(accessory)
+	_accessory_joint(socket, id).add_child(accessory)
 	_accessories[id] = accessory
 	_accessory_sockets[id] = socket
 	if include_clearance:
@@ -473,6 +486,9 @@ static func _swatch_texture(row: Array) -> ImageTexture:
 
 ## Fit the rendered seat of the clothing to the furniture's support point.
 func seat_offset(surface: Vector3) -> Vector3:
+	if _bramble:
+		# Leave room between the curl and a fixed seat back.
+		return surface - _model.transform * Vector3(.0, Bramble.SEAT, -.11)
 	var body: MeshInstance3D = _part.Body
 	var contact := _gait.seat_pelvis + Vector3.UP * body.mesh.get_aabb().position.y
 	# Seat Kitt 3 cm forward so the heels clear the lip while the
@@ -526,6 +542,7 @@ func set_assignment(activity: String) -> void:
 
 ## World-space attention. Passing no point eases back to the horizon.
 func head_center() -> Vector3:
+	if _bramble: return _bramble.head.to_global(Vector3(.0, .24, .015))
 	return _part[&"Head"].to_global(Vector3(.0, .263 if _courier and not _playable else .32, .0))
 
 
@@ -689,6 +706,9 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var on_assignment := _field != null and (assignment != "" or _field.gear != "")
 	if on_assignment:
 		action = _field.advance(assignment, action, dt)
+	if _bramble:
+		_bramble.advance(.0 if seated else speed, dt, action == "wave" or _wave > .01)
+		if _bramble.gallop > .0 and action == "work": action = ""
 	_actions(action, seated, pose_dt, seat_weight)
 	_desk.update(self, pose_dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
@@ -746,7 +766,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _part.has(&"Tail"):
 		_part[&"Tail"].rotation = Vector3(.083 * breath + .18 * move + .087 * _remote,
 			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
-	if on_assignment: _field.prepare(self, torso, assignment)
+	if on_assignment: _field.prepare(self, torso, assignment, 1. - _bramble.gallop if _bramble else 1.)
 	if _courier:
 		_courier.advance(self, pose_dt)
 	_head(breath, idle)
@@ -769,6 +789,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _courier:
 		_courier.pose(self)
 		if _playable: _animate_character(action, pose_dt)
+	if _bramble:
+		_bramble.pose(self)
 	if _knockout > .0:
 		_lie_down()
 
@@ -1087,7 +1109,11 @@ func _arm(i: int, breath: float) -> void:
 	var lap := maxf(.0, _sit - amount - hello - _joy)
 	var target := Vector3(s * .148, .118, .185 + .01 * s) * lap
 	if checking > .0001:
-		target += Vector3(.012, .261 + .006 * breath, .275) * checking
+		var glance := Vector3(.012, .261 + .006 * breath, .275)
+		if _courier and not _playable:
+			# Clear the visible watch case from the chin as the head looks down.
+			glance += Vector3(.0, -.038, .033)
+		target += glance * checking
 	amount += lap
 	if _work > .0001:
 		target += _typing_target(s, typing) * _work
@@ -1228,7 +1254,7 @@ func _attachments(action: String) -> void:
 		# while the book is being lifted or put away.
 		if _remote < .54:
 			var tuck := 1. - smoothstep(.025, .34, _remote)
-			pencil.visible = tuck > .022
+			pencil.visible = not _bramble and tuck > .022
 			pencil.transform = _pen_rest.scaled_local(Vector3.ONE * maxf(.022, tuck))
 		else:
 			var reach := smoothstep(.54, .97, _remote)

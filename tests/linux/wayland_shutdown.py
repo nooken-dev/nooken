@@ -27,6 +27,10 @@ def main():
             'config_version=5\n[application]\nconfig/name="Shutdown test"\n[threading]\nworker_pool/max_threads=6\n'
         )
         (workspace / "exit_probe.gd").write_bytes(probe.read_bytes())
+        # The release template reads the editor's class list at startup.
+        # This standalone probe has no global script classes or import step.
+        (workspace / ".godot").mkdir()
+        (workspace / ".godot/global_script_class_cache.cfg").write_text("list=[]\n")
         layout = output_pair((800, 600), (960, 640))
         with private_outputs(workspace, options.out, drm_device=options.drm_device, layout=layout) as (display, _, session):
             env = dict(session, WAYLAND_DISPLAY=str(display))

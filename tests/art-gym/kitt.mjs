@@ -2,14 +2,14 @@ import { MathUtils, MeshBasicMaterial, MeshStandardMaterial, Vector2, Vector3 } 
 import { dressFabric } from './residents.mjs'
 
 // These share the game's atlas layout and tangent-space normal map.
-const textures = ['albedo.jpg', 'normal.jpg', 'expression.png']
+const textures = ['albedo.jpg', 'normal.jpg', 'expression.png', 'eyes.png']
   .map(name => 'game/world/people/kitt_' + name)
 
 const unit = value => MathUtils.clamp(value, 0, 1)
 
 // The public controls use courier.gd's look() and mouth() units. Set every
 // channel on every seek so a released override cannot leak into another take.
-function expression(head, lids, lips, {
+function expression(head, eyes, aim, lids, lips, {
   closed = [0, 0], arch = 0, gaze = [0, 0], brows = [0, 0],
   laugh = 0, ooh = 0, focus = 0, worry = 0, jaw = 0
 }) {
@@ -24,9 +24,13 @@ function expression(head, lids, lips, {
     values[keys['Blink' + side]] = shut * (1 - curve)
     values[keys['SmileLid' + side]] = shut * curve
     values[keys['Lift' + side]] = unit(brows[i])
+    const lid = MathUtils.smoothstep(t, .04, 1)
+    eyes[i].morphTargetInfluences[0] = lid * (1 - curve)
+    eyes[i].morphTargetInfluences[1] = lid * curve
   }
   const open = 1 - MathUtils.smoothstep(Math.min(lids.x, lids.y), .58, 1)
   const scale = open * .6 / Math.max(.6, Math.hypot(gaze[0], gaze[1]))
+  aim.set(-.043 * gaze[0] * scale, .086 * gaze[1] * scale)
   values[keys.AimXPos] = Math.max(0, gaze[0] * scale)
   values[keys.AimXNeg] = Math.max(0, -gaze[0] * scale)
   values[keys.AimZPos] = Math.max(0, gaze[1] * scale)
@@ -42,10 +46,12 @@ function expression(head, lids, lips, {
 
 export async function setupKitt({ player, portal, io }) {
   const maps = await Promise.all(textures.map((path, i) => io.image(path, i !== 1)))
-  const [map, normalMap, performance] = maps
+  const [map, normalMap, performance, iris] = maps
   map.anisotropy = 4
   const material = new MeshStandardMaterial({
-    name: 'Courier', map, normalMap, roughness: .77,
+    // Kitt has no tangent attribute. Match GLTFLoader's V sign when
+    // Three derives the tangent frame from the flipped glTF coordinates.
+    name: 'Courier', map, normalMap, normalScale: new Vector2(1, -1), roughness: .77,
     emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .07
   })
   // Keep the extra projection on Head so the skin and shoes need only UV0.
@@ -80,6 +86,19 @@ export async function setupKitt({ player, portal, io }) {
       diffuseColor.rgb = mix(diffuseColor.rgb, feature.rgb, feature.a);
     `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
   }
+  const aim = new Vector2()
+  const eye = new MeshStandardMaterial({
+    name: 'Eye', map: iris, roughness: .47, emissiveMap: iris,
+    emissive: 0xffffff, emissiveIntensity: .07
+  })
+  eye.onBeforeCompile = shader => {
+    shader.uniforms.irisAim = { value: aim }
+    shader.fragmentShader = 'uniform vec2 irisAim;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 cell = vec2(fract(vMapUv.x * 2.0), vMapUv.y);
+      float travel = 1.0 - smoothstep(.16, .37, length(cell - vec2(.5)));
+      diffuseColor *= texture2D(map, vMapUv + travel * irisAim);
+    `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
+  }
   const hidden = new MeshBasicMaterial({ visible: false })
   let phone
   player.traverse(mesh => {
@@ -95,14 +114,17 @@ export async function setupKitt({ player, portal, io }) {
     if (!mesh.isSkinnedMesh) return
     parts[mesh.name] = mesh
     mesh.frustumCulled = false
-    mesh.material = mesh.name === 'KittFace' ? head : material
+    if (mesh.name === 'KittFace') mesh.material = head
+    else if (mesh.name.startsWith('KittEye')) mesh.material = eye
+    else mesh.material = material
   })
 
+  const eyes = [parts.KittEyeL, parts.KittEyeR]
   function apply(pose) {
     const { hair = 'Cap', grip = [.12, .12] } = pose
     parts.KittCap.visible = parts.KittStrap.visible = hair === 'Cap'
     parts.KittCurls.visible = hair === 'Cap' || hair === 'Hair'
-    expression(parts.KittFace, lids, lips, pose)
+    expression(parts.KittFace, eyes, aim, lids, lips, pose)
     parts.KittArmL.morphTargetInfluences[0] = unit(grip[0])
     parts.KittArmR.morphTargetInfluences[0] = unit(grip[1])
   }
@@ -114,6 +136,7 @@ export async function setupKitt({ player, portal, io }) {
       for (const texture of maps) texture.dispose()
       material.dispose()
       head.dispose()
+      eye.dispose()
       hidden.dispose()
       phone?.dispose()
     }

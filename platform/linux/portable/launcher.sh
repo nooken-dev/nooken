@@ -237,7 +237,8 @@ run_player() {
         export NOOKEN_GAME_CONFIG="$session/config/portable.toml"
         export NOOKEN_PLAYER_BUILD="$session/player/build" NOOKEN_PLAYER_PREPARED=1
         export NOOKEN_PLAYER_READY="$ready_file"
-        export NOOKEN_BUILD_REVISION="$revision" GODOT="$session/player/build/engine/godot"
+        # Let the bundled launcher select the prepared runtime in build/engine.
+        export NOOKEN_BUILD_REVISION="$revision"
         export NOOKEN_SOURCE_PROJECT="$session/project"
         if [[ $distro == cachyos && ${NOOKEN_RENDERER:-auto} == gl ]]; then
             # Keep the nested compositor on shared memory while Godot uses OpenGL.

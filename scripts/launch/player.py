@@ -136,8 +136,8 @@ def unpack(archive, folder, commit):
                     or "\\" in entry.filename or stat.S_ISLNK(mode) or name in names):
                 raise UpdateError("The update ZIP contains an invalid path.")
             names.add(name)
-        # ZipFile.extract assigns fresh timestamps. Install the engine before
-        # its capability markers even when a ZIP lists the markers first.
+        # ZipFile.extract assigns fresh timestamps. Sort each executable
+        # (godot and godot-run) ahead of its own capability markers.
         for entry in sorted(bundle.infolist(), key=lambda item: item.filename):
             path = Path(bundle.extract(entry, folder))
             if not entry.is_dir() and (entry.external_attr >> 16) & 0o111:
@@ -230,7 +230,8 @@ def stop(process):
 
 
 def build(release, log):
-    # A client build can reuse the editor shipped by the current GitHub build.
+    # Reuse the editor for imports and the optional release template for play.
+    # copytree's default copy2 preserves the capability markers' relative ages.
     current = selected("current")
     if current:
         engine = current / "build/engine"

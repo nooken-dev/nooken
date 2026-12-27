@@ -102,8 +102,16 @@ static func transition_seconds(controller) -> float:
     return 0. if preferences.style == "instant" else U.seconds(HudMotion.seconds(preferences, true, false))
 
 func _set_action_hint(button: Button, hint: String) -> void:
-    button.tooltip_text = hint
-    button.accessibility_name = hint
+    if button.tooltip_text != hint: button.tooltip_text = hint
+    if button.accessibility_name != hint: button.accessibility_name = hint
+
+
+# Paint keeps the glyph and its state colors live across theme changes.
+# Refitting the frame only needs a new binding when the symbol changes.
+func _set_action_symbol(button: Button, symbol: String, ink: Variant) -> void:
+    if button.get_meta(&"button_symbol") == symbol: return
+    button.set_meta(&"button_symbol", symbol)
+    U.glyph_icon(button, symbol, ink)
 
 
 # Inset the paint without shrinking the clickable cell.
@@ -270,7 +278,7 @@ func _refresh_maximize_button() -> void:
     if _managed():
         maximized = id >= 0 and space.zoomed == id and not space.compact_agent(id)
         hint = "    " + space.keys.hint("maximize",L10n.text("Super + Alt + F"))
-    U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", _glyph)
+    _set_action_symbol(_maximize, "window_restore" if maximized else "window_maximize", _glyph)
     _set_action_hint(_maximize, (L10n.text("Restore window") if maximized else L10n.text("Maximize window")) + hint)
 
 
@@ -278,7 +286,7 @@ func _refresh_maximize_button() -> void:
 func refresh_spatial_button() -> void:
     if not is_visible_in_tree() or not is_instance_valid(_world) or _close_dialog.is_valid(): return
     var wearing: bool = desk.wearing_visor()
-    U.glyph_icon(_world, "cube" if wearing else "visor", &"desktop.window_vr_text")
+    _set_action_symbol(_world, "cube" if wearing else "visor", &"desktop.window_vr_text")
     _set_action_hint(_world, L10n.text("View this screen on the island") if wearing else L10n.text("Put on the VR headset and view this screen on the island"))
     _layout_title_bar(bounds.size.x, _title_design_width())
 
