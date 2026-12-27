@@ -70,15 +70,20 @@ impl NookenPluginRuntime {
     #[func]
     fn describe_bundled(&self, module: PackedByteArray, event_json: GString) -> GString {
         let event = event_json.to_string();
+
         if module.len() > MODULE_BYTES || event.len() > MESSAGE_BYTES {
             return GString::new();
         }
 
         match Runtime::new().run(module.as_slice(), &event) {
             Ok(output) => GString::from(output.as_str()),
+
             Err(error) => {
+
                 godot_warn!("Bundled plugin contribution: {error}");
+
                 GString::new()
+
             }
         }
     }
