@@ -3,6 +3,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -40,6 +41,48 @@ class PlayerUpdateTest(unittest.TestCase):
         (skill / "SKILL.md").write_text(commit)
         (mcp / "launch.sh").write_text(commit)
         return folder
+
+    def test_install_command_and_desktop_link_only_queue_valid_catalog_requests(self):
+        release = self.release(NEW)
+        launcher = release / "platform/linux/desktop/start-player"
+        launcher.parent.mkdir()
+        launcher.write_text("#!/bin/bash\n")
+        with patch.dict(os.environ, {"XDG_DATA_HOME": str(self.home / "data")}), patch.object(player, "launch") as launch:
+            player.install_plugin_handler(release)
+            entry = (self.home / "data/applications/nooken-plugin.desktop").read_text()
+            self.assertIn("x-scheme-handler/nooken;", entry)
+            self.assertIn("--plugin-link %u", entry)
+            inbox = self.home / "data/GameOS/Puffin Bay/plugin-install.request"
+            for slug in ("../file", "--shell", "office;exit", "office\n", "x"*201):
+                with self.assertRaises(player.UpdateError):
+                    player.request_plugin(["plugin", "install", slug])
+            with self.assertRaises(player.UpdateError):
+                player.request_plugin(["--plugin-link", "https://example.com/office"])
+            self.assertFalse(inbox.exists())
+            with player.lock("player.lock"):
+                self.assertEqual(player.request_plugin(["plugin", "install", "harbor-notes"]), 0)
+                self.assertEqual(inbox.read_text(), "nooken://install/harbor-notes")
+                launch.assert_not_called()
+            player.request_plugin(["--plugin-link", "nooken://install/office"])
+            self.assertEqual(inbox.read_text(), "nooken://install/office")
+            launch.assert_called_once_with([])
+
+    def test_windows_link_uses_wsl_exec_and_preserves_existing_associations(self):
+        program = Path("/home/puffin/.local/bin/nooken")
+        with patch("shutil.which", return_value="reg.exe"), patch("subprocess.run") as run:
+            player.register_windows_link(program, 'Invalid" --exec', "puffin")
+            run.assert_not_called()
+            run.return_value.returncode = 0
+            player.register_windows_link(program, "PuffinBay", "puffin")
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][1], "query")
+            run.reset_mock()
+            run.side_effect = [subprocess.CompletedProcess([], code) for code in (1, 0, 0, 0)]
+            player.register_windows_link(program, "PuffinBay", "puffin")
+            command = run.call_args_list[1].args[0][-2]
+            self.assertIn('--distribution PuffinBay --user puffin', command)
+            self.assertTrue(command.endswith(f'--exec {program} --plugin-link "%1"'))
+            self.assertIn("URL Protocol", run.call_args.args[0])
 
     def test_rollback_translates_the_environment_for_older_launchers(self):
         release = self.release(OLD)

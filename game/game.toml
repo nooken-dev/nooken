@@ -33,6 +33,9 @@ tutorial_enabled = true
 agent_tools_enabled = true
 
 [plugins]
+  # Recognize catalog commands and links on returning to Nooken or copying in a hosted app.
+  # True opens a review only. False disables clipboard detection on the next copy or focus change.
+  detect_install_commands = true
   # Show the Hermes visitor if the extension is included. Off by default.
   # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
   hermes_enabled = false

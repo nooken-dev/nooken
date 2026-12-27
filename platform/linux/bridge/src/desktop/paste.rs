@@ -1,5 +1,4 @@
-//! Only an explicit island paste requests bytes. Capture the current offer
-//! on the Wayland thread, then consume it on a cancellable import worker.
+//! Capture offers on the Wayland thread. Only explicit pastes can import files.
 use super::{Desktop, file_drop};
 use crate::{files, jobs::Context};
 use serde_json::{Value, json};
@@ -16,6 +15,7 @@ use std::{
 enum Kind {
     Files,
     Text,
+    PluginCommand,
     Data(&'static str),
 }
 
@@ -58,16 +58,24 @@ impl Desktop {
     }
 
     pub(crate) fn request_paste(&self) -> Result<Paste, String> {
+        self.request_formats(FORMATS)
+    }
+
+    pub(crate) fn request_plugin_copy(&self) -> Result<Paste, String> {
+        self.request_formats(&[(c"text/plain;charset=utf-8", PluginCommand), (c"text/plain", PluginCommand)])
+    }
+
+    fn request_formats(&self, formats: &[(&CStr, Kind)]) -> Result<Paste, String> {
         let clipboard = self
             .api
             .as_ref()
             .and_then(|api| api.clipboard.as_ref())
             .ok_or("No application clipboard is available.")?;
         let (reader, writer) = UnixStream::pair().map_err(|e| e.to_string())?;
-        let names: Vec<_> = FORMATS.iter().map(|(name, _)| *name).collect();
+        let names: Vec<_> = formats.iter().map(|(name, _)| *name).collect();
         let kind = clipboard
             .request(&names, writer.as_fd())
-            .and_then(|index| FORMATS.get(index))
+            .and_then(|index| formats.get(index))
             .ok_or("This selection cannot be pasted onto the island.")?
             .1;
 
@@ -78,6 +86,7 @@ impl Desktop {
 impl Paste {
     pub(crate) fn receive(self, ctx: &Context, root: &Path) -> Result<Value, String> {
         let limit = match self.kind {
+            PluginCommand => 256,
             Files => 64 * 1024,
             Text => 1024 * 1024,
             Data(_) => 64 * 1024 * 1024,
@@ -86,6 +95,21 @@ impl Paste {
         let bytes = read_offer(self.reader, limit, || ctx.cancelled())?;
 
         match self.kind {
+            PluginCommand => {
+
+                let text = std::str::from_utf8(&bytes).unwrap_or_default().trim();
+
+                if text.starts_with("nooken plugin install ")
+                    || text.starts_with("nooken://install/")
+                    || text.starts_with("https://plugins.nooken.dev/")
+                {
+                    Ok(json!({"clipboard_text":text}))
+                } else {
+                    Ok(json!({}))
+                }
+
+            }
+
             Data(ext) => files::bring(ctx, root, &format!("Clipboard.{ext}"), bytes.as_slice(), bytes.len() as u64),
             Files => selection(&bytes),
             Text => Ok(json!({"clipboard_text": std::str::from_utf8(&bytes).map_err(|_| "Invalid clipboard text.")?})),
@@ -184,6 +208,15 @@ mod tests {
 
         assert!(read(Files, &vec![b'x'; 65537]).unwrap_err().contains("too large"));
         assert!(read(Text, &[0xfe]).is_err());
+
+        assert_eq!(read(PluginCommand, b"ordinary clipboard text").unwrap(), json!({}));
+
+        assert!(read(PluginCommand, &[b'x'; 257]).is_err());
+
+        assert_eq!(
+            read(PluginCommand, b"nooken plugin install office").unwrap(),
+            json!({"clipboard_text": "nooken plugin install office"})
+        );
 
         assert_eq!(read(Text, "a\n海\n".as_bytes()).unwrap()["clipboard_text"], "a\n海\n");
 

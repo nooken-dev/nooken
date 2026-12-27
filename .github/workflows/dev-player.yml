@@ -21,7 +21,7 @@ jobs:
         run: |
           python3 -m unittest tests.linux.test_player_update tests.linux.test_wayland_engine
           stage=$(mktemp -d)
-          git archive HEAD game platform/bridge platform/linux platform/window-manager plugins/hermes plugins/office plugins/moon plugins/snapmaker \
+          git archive HEAD game platform/bridge platform/linux platform/window-manager plugins/hermes plugins/office plugins/moon plugins/snapmaker plugins/christmas plugins/tailscale \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
           (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/puffin-bay-source.zip" .revision game platform plugins scripts tests)
@@ -50,7 +50,7 @@ jobs:
     env:
       NOOKEN_PLAYER_BUILD: ${{ github.workspace }}/build
       NOOKEN_BUILD_REVISION: ${{ github.sha }}
-      NOOKEN_EXTERNAL_PLUGINS: hermes,office,moon,snapmaker
+      NOOKEN_EXTERNAL_PLUGINS: hermes,office,moon,snapmaker,christmas,tailscale
     steps:
       - uses: actions/checkout@v4
         with:
