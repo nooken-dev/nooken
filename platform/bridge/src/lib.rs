@@ -12,6 +12,9 @@ mod capture;
 mod claude;
 #[cfg(feature = "godot")]
 mod clipboard_files;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/config_watch.rs"]
+mod config_watch;
 // The Mac window session uses AppKit buffers through Godot's packed arrays.
 #[cfg(any(feature = "godot", not(target_os = "macos")))]
 #[cfg_attr(target_os = "linux", path = "../../linux/bridge/src/desktop.rs")]

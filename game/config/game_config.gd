@@ -21,6 +21,9 @@ var paths: PackedStringArray
 var profile_patch := ""
 var _masters: PackedStringArray
 var _parser: RefCounted
+var _watch: RefCounted
+var _watch_inputs: Variant
+var _watch_paths: PackedStringArray
 var _observed: Array = []
 var _attempted: Array = []
 
@@ -36,6 +39,10 @@ func _ready() -> void:
     _replace_sections({}, {})
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
+    if ClassDB.class_exists("GameConfigWatch") and OS.get_environment("NOOKEN_WSLG") != "1" \
+            and not OS.has_environment("WSL_DISTRO_NAME") and not OS.has_environment("WSL_INTEROP"):
+        _watch = ClassDB.instantiate("GameConfigWatch")
+        _watch_inputs = PackedStringArray()
     if paths.is_empty(): _configure_paths()
     _poll(true,true)
     ignore_time_scale = true
@@ -100,19 +107,32 @@ static func _layer_files(master: String) -> PackedStringArray:
 
 
 func _poll(immediate := false, opening_profile := false) -> void:
+    # Arm the watch *before* reading the last poll's inputs. A new input list
+    # always gets a full scan, as does the second poll of a pending save.
+    if _watch_inputs != null:
+        if _watch.sources_unchanged(_watch_inputs) and not immediate \
+                and paths == _watch_paths and is_same(_observed, _attempted):
+            return
+        _watch_paths = paths.duplicate()
+        _watch_inputs = PackedStringArray()
     var files := PackedStringArray()
     for path in paths:
-        if path in _masters: files.append_array(_layer_files(path))
+        if path in _masters:
+            if _watch_inputs != null:
+                _watch_inputs.append(ProjectSettings.globalize_path(path.get_base_dir().path_join(FRAGMENTS)))
+            files.append_array(_layer_files(path))
         else: files.append(path)
-    var sources := _read_sources(files)
+    var sources := _read_sources(files, _watch_inputs)
     # A file may briefly disappear or contain part of an edit during a save.
     # Wait for the same contents on two polls and compare text, since several
     # atomic replaces can happen within one filesystem timestamp tick.
     if not immediate and sources != _observed:
         _observed = sources
         return
+    if sources == _attempted:
+        _observed = _attempted
+        return
     _observed = sources
-    if sources == _attempted: return
     _attempted = sources
     var local := {}
     var stock := Array(_layer_files(MASTER))
@@ -153,14 +173,21 @@ static func _replace_sections(sections: Dictionary, local_sections: Dictionary) 
     revision += 1
 
 
-static func _read_sources(files: PackedStringArray) -> Array:
+static func _read_sources(files: PackedStringArray, watch: Variant = null) -> Array:
     var sources: Array = []
     for path in files:
         var file := FileAccess.open(path, FileAccess.READ)
         if file:
+            if watch != null: watch.append(file.get_path_absolute())
             sources.append([path, file.get_as_text()])
         else:
             var error := FileAccess.get_open_error()
+            if watch != null:
+                if error == ERR_FILE_NOT_FOUND:
+                    watch.append(ProjectSettings.globalize_path(path))
+                else:
+                    watch.clear()
+                    watch = null
             sources.append([path, null if error == ERR_FILE_NOT_FOUND else error])
     return sources
 
