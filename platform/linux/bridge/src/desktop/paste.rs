@@ -96,13 +96,20 @@ impl Paste {
 
         match self.kind {
             PluginCommand => {
+
                 let text = std::str::from_utf8(&bytes).unwrap_or_default().trim();
-                if text.starts_with("nooken plugin install ") || text.starts_with("nooken://install/") || text.starts_with("https://plugins.nooken.dev/") {
+
+                if text.starts_with("nooken plugin install ")
+                    || text.starts_with("nooken://install/")
+                    || text.starts_with("https://plugins.nooken.dev/")
+                {
                     Ok(json!({"clipboard_text":text}))
                 } else {
                     Ok(json!({}))
                 }
+
             }
+
             Data(ext) => files::bring(ctx, root, &format!("Clipboard.{ext}"), bytes.as_slice(), bytes.len() as u64),
             Files => selection(&bytes),
             Text => Ok(json!({"clipboard_text": std::str::from_utf8(&bytes).map_err(|_| "Invalid clipboard text.")?})),
@@ -201,8 +208,11 @@ mod tests {
 
         assert!(read(Files, &vec![b'x'; 65537]).unwrap_err().contains("too large"));
         assert!(read(Text, &[0xfe]).is_err());
+
         assert_eq!(read(PluginCommand, b"ordinary clipboard text").unwrap(), json!({}));
+
         assert!(read(PluginCommand, &[b'x'; 257]).is_err());
+
         assert_eq!(
             read(PluginCommand, b"nooken plugin install office").unwrap(),
             json!({"clipboard_text": "nooken plugin install office"})
