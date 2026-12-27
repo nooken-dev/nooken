@@ -66,6 +66,28 @@ impl NookenPluginRuntime {
         }
     }
 
+    // Bundled extensions can read a small, static contribution at activation.
+    #[func]
+    fn describe_bundled(&self, module: PackedByteArray, event_json: GString) -> GString {
+        let event = event_json.to_string();
+
+        if module.len() > MODULE_BYTES || event.len() > MESSAGE_BYTES {
+            return GString::new();
+        }
+
+        match Runtime::new().run(module.as_slice(), &event) {
+            Ok(output) => GString::from(output.as_str()),
+
+            Err(error) => {
+
+                godot_warn!("Bundled plugin contribution: {error}");
+
+                GString::new()
+
+            }
+        }
+    }
+
     #[func]
     fn shutdown(&mut self) {
         self.worker = None;
@@ -317,6 +339,20 @@ mod tests {
     const ECHO: &str = "(i64.or
         (i64.shl (i64.extend_i32_u (local.get 0)) (i64.const 32))
         (i64.extend_i32_u (local.get 1)))";
+
+    #[test]
+    fn christmas_builder_contribution_fits_the_guest_budget() {
+        let guest = include_bytes!("../../../plugins/christmas/godot/builder.wasm");
+        let event = r#"{"event":"enabled","data":{},"api":1}"#;
+        let result = Runtime::new()
+            .run(guest, event)
+            .expect("Christmas guest must fit the runtime budget");
+        let reply: serde_json::Value = serde_json::from_str(&result).unwrap();
+        let layouts = reply["builder_collection"]["layouts"].as_array().unwrap();
+
+        assert_eq!(layouts.len(), 3);
+        assert_eq!(layouts[0]["id"], "christmas_square");
+    }
 
     #[test]
     fn exchanges_utf8_and_reuses_compiled_module() {

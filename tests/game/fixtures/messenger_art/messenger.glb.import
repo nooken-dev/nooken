@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dxh1tybo4qjt"
-path="res://.godot/imported/messenger.glb-78335770f9c8efbcd736b60febf422ba.scn"
+path="res://.godot/imported/messenger.glb-a12208625e8c6748934e429a3a96becd.scn"
 
 [deps]
 
-source_file="res://plugins/external/hermes/character/messenger.glb"
-dest_files=["res://.godot/imported/messenger.glb-78335770f9c8efbcd736b60febf422ba.scn"]
+source_file="res://qa/fixtures/messenger_art/messenger.glb"
+dest_files=["res://.godot/imported/messenger.glb-a12208625e8c6748934e429a3a96becd.scn"]
 
 [params]
 

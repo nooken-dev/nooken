@@ -5793,30 +5793,6 @@ msgstr "帮助 "
 msgid "Here"
 msgstr "当前位置"
 
-msgid "Hermes Agent"
-msgstr "Hermes 智能体"
-
-msgid "Hermes couldn't finish. See her dashboard."
-msgstr "赫尔墨斯不能完成,看她的仪表板"
-
-msgid "Hermes couldn't start its dashboard. Try again in a moment."
-msgstr "赫墨斯无法启动仪表板一会儿再试"
-
-msgid "Hermes has a reply in her dashboard."
-msgstr "Hermes的仪表盘里有回音"
-
-msgid "Hermes is running. Its dashboard could not sign in here."
-msgstr "赫墨斯在运行仪表盘不能在这里签名"
-
-msgid "Hermes is starting in the background. Its dashboard will open here when ready."
-msgstr "赫尔墨斯从背景开始仪表板准备就绪后会在这里打开"
-
-msgid "Hermes needs your attention in her dashboard."
-msgstr "赫姆斯需要你注意她的仪表板"
-
-msgid "Hermes stopped."
-msgstr "赫墨斯停下来了"
-
 msgid "Hex ambient light color for day."
 msgstr "一天的十六进制环境光颜色。"
 
@@ -6008,9 +5984,6 @@ msgstr "迟钝的对话徽章和指针。"
 
 msgid "Hoverflies"
 msgstr "食蚜蝇"
-
-msgid "HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background. Applies on save. The dashboard always opens inside the Linux or WSL desktop player."
-msgstr "HTTPS 或回路 HTTP 地址。 空开始背景中的本地 Hermes Webap。 应用到保存中。 仪表板总是在 Linux 或 WSL 桌面播放器中打开。"
 
 msgid "HUD animation"
 msgstr "HUD 动画"
@@ -6254,9 +6227,6 @@ msgstr "为当前账号安装"
 
 msgid "Install from ZIP"
 msgstr "从 ZIP 安装"
-
-msgid "Install Hermes Agent on this computer to open its dashboard."
-msgstr "请在这台电脑上安装 Hermes Agent 以打开其仪表板。"
 
 msgid "Install OpenSSH Client to connect to this device."
 msgstr "安装 OpenSSH 客户端连接到此设备。"
@@ -7259,9 +7229,6 @@ msgstr "媒体和工具"
 
 msgid "Medium multiline editors (112 to 184)."
 msgstr "中等多线编辑(112至184)。"
-
-msgid "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works."
-msgstr "在岛上见赫墨斯在主机浏览器上打开仪表板并在她工作时看到最新消息"
 
 msgid "Meet the crew"
 msgstr "来见见船员"
@@ -10488,9 +10455,6 @@ msgstr "9月"
 msgid "September"
 msgstr "9月"
 
-msgid "Set a Hermes HTTPS or loopback dashboard address in game.local.toml."
-msgstr "在game.local.toml中设置 Hermes HTTPS 或回路仪表板地址。"
-
 msgid "Set a password for %s?"
 msgstr "要为 %s 设置密码吗？"
 
@@ -11048,9 +11012,6 @@ msgstr "显示 SSH 连接选项"
 
 msgid "Show the bottom-left widget column. Updates on save when managed."
 msgstr "显示左下方的部件列。 管理时在保存时更新。"
-
-msgid "Show the Hermes visitor if the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "包含 Hermes 扩展时可显示 Hermes 访客，默认关闭。进入岛屿时读取此设置。在“设置 → 集成 → 插件”中更改会立即生效。"
 
 msgid "Show the island while working"
 msgstr "工作时显示岛"
@@ -12135,9 +12096,6 @@ msgstr "GLB 需要一个字符动画播放器。"
 msgid "The GLB needs one JSON chunk and one embedded binary chunk."
 msgstr "GLB需要一个JSON块和一个嵌入的二进制块。"
 
-msgid "The Hermes dashboard opens in Nooken's hosted browser. Use the Linux or WSL desktop player."
-msgstr "Hermes 仪表板在 Nooken 主机浏览器中打开。 使用 Linux 或 WSL 桌面播放器。"
-
 msgid "The highlight shows the resize area around a floating window."
 msgstr "高亮区域表示浮动窗口边缘可拖动调整大小的范围。"
 
@@ -13172,9 +13130,6 @@ msgstr "按头显快捷键查看周围的应用窗口，或选择“继续”。
 
 msgid "Use the headset shortcut to take it off, or choose Continue."
 msgstr "按头显快捷键摘下头显，或选择“继续”。"
-
-msgid "Use the Linux or WSL desktop player to start the local Hermes service."
-msgstr "使用 Linux 或 WSL 桌面播放器启动本地 Hermes 服务。"
 
 msgid "Use the network settings on your computer."
 msgstr "使用计算机上的网络设置。"
@@ -14354,9 +14309,6 @@ msgstr "要关闭这台电脑吗？已打开的应用将关闭。"
 msgid "Sleep"
 msgstr "睡眠"
 
-msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
-msgstr "启动本地 Hermes 网页应用、打开其控制台并读取本地活动事件"
-
 msgid "Swaylock"
 msgstr "Swaylock"
 
@@ -15391,3 +15343,100 @@ msgstr "浏览、安装和管理插件。"
 
 msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
 msgstr "返回 Nooken 或在游戏内应用中复制时识别插件目录命令和链接。设为 true 仅打开确认页。设为 false 将在下次复制或切换焦点时停用剪贴板检测。"
+
+#: game/plugins/host/manager.gd:723
+msgid "Open this plugin’s local page in the Linux or WSL desktop player."
+msgstr "请在 Linux 或 WSL 桌面客户端中打开此插件的本地页面。"
+
+#: game/plugins/host/package.gd:143
+msgid "Declare local_service with the loopback_http permission."
+msgstr "请同时声明 local_service 和 loopback_http 权限。"
+
+#: game/plugins/host/package.gd:153
+msgid "Use a loopback port from 1024 to 65535, fixed paths, and a declared page command."
+msgstr "请使用 1024 至 65535 的回环端口、固定路径和已声明的页面命令。"
+
+#: game/plugins/host/package.gd:158
+msgid "Declare one visitor character in a JSON object."
+msgstr "请在 JSON 对象中声明一个访客角色。"
+
+#: game/plugins/host/package.gd:165
+msgid "A visitor needs a name, a GLB model, and a declared command."
+msgstr "访客需要名称、GLB 模型和已声明的命令。"
+
+#: game/plugins/host/package.gd:PERMISSIONS
+msgid "Connect to a local HTTP service"
+msgstr "连接到本地 HTTP 服务"
+
+#: game/plugins/host/visitors.gd:19
+msgid "Couldn’t prepare this visitor character."
+msgstr "无法准备此访客角色。"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Hermes Agent"
+msgstr "Hermes Agent"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp."
+msgstr "在岛上认识 Hermes，关注她的活动并打开官方 Hermes 网页应用。"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Open Hermes dashboard"
+msgstr "打开 Hermes 控制台"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Hermes"
+msgstr "Hermes"
+
+#: game/plugins/host/manager.gd:723
+msgid "Start the plugin’s local companion before opening its dashboard."
+msgstr "请先启动插件的本地配套服务，再打开其控制台。"
+
+#: game/plugins/host/setup_requirements.gd:42
+msgid "List valid Ubuntu package names and an HTTPS publisher setup page. Setup commands must be a single line."
+msgstr "请提供有效的 Ubuntu 软件包名和发布者的 HTTPS 安装页面。安装命令必须写在一行内。"
+
+#: game/ui/settings/plugin_settings.gd:181
+msgid "Review dependency setup"
+msgstr "查看依赖安装"
+
+#: game/ui/settings/plugin_settings.gd:264
+msgid "Dependencies for %s"
+msgstr "%s 的依赖项"
+
+#: game/ui/settings/plugin_settings.gd:268
+msgid "Ubuntu archive packages"
+msgstr "Ubuntu 软件源中的软件包"
+
+#: game/ui/settings/plugin_settings.gd:270
+msgid "APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."
+msgstr "APT 会在终端中列出软件包及其他依赖。Ubuntu 可能会请求管理员授权。"
+
+#: game/ui/settings/plugin_settings.gd:271
+msgid "Open Ubuntu installer"
+msgstr "打开 Ubuntu 安装程序"
+
+#: game/ui/settings/plugin_settings.gd:276
+msgid "Publisher setup · %s"
+msgstr "发布者提供的安装方式 · %s"
+
+#: game/ui/settings/plugin_settings.gd:280
+msgid "This command runs software from the publisher as your user. Review the source before running it."
+msgstr "此命令将以当前用户身份运行发布者的软件。运行前请审查源码。"
+
+#: game/ui/settings/plugin_settings.gd:283
+msgid "Open setup instructions"
+msgstr "打开安装说明"
+
+#: game/ui/settings/plugin_settings.gd:297
+msgid "Setup command copied."
+msgstr "已复制安装命令。"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Nous Research"
+msgstr "Nous Research"

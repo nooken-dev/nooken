@@ -5798,30 +5798,6 @@ msgstr "Ajudando "
 msgid "Here"
 msgstr "Aqui"
 
-msgid "Hermes Agent"
-msgstr "Agente Hermes"
-
-msgid "Hermes couldn't finish. See her dashboard."
-msgstr "Hermes não conseguiu terminar, veja o painel dela."
-
-msgid "Hermes couldn't start its dashboard. Try again in a moment."
-msgstr "Hermes não conseguiu iniciar o painel, tente novamente em um momento."
-
-msgid "Hermes has a reply in her dashboard."
-msgstr "Hermes tem uma resposta no painel dela."
-
-msgid "Hermes is running. Its dashboard could not sign in here."
-msgstr "Hermes está correndo, seu painel não pode entrar aqui."
-
-msgid "Hermes is starting in the background. Its dashboard will open here when ready."
-msgstr "Hermes está começando em segundo plano, seu painel será aberto aqui quando estiver pronto."
-
-msgid "Hermes needs your attention in her dashboard."
-msgstr "Hermes precisa de sua atenção no painel dela."
-
-msgid "Hermes stopped."
-msgstr "Hermes parou."
-
 msgid "Hex ambient light color for day."
 msgstr "Cor da luz ambiente para o dia."
 
@@ -6013,9 +5989,6 @@ msgstr "O distintivo da conversa e seu ponteiro."
 
 msgid "Hoverflies"
 msgstr "Moscas-das-flores"
-
-msgid "HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background. Applies on save. The dashboard always opens inside the Linux or WSL desktop player."
-msgstr "HTTPS ou loopback endereço HTTP de um painel oficial existente Hermes. Vazio inicia o local Hermes Webapp em segundo plano. Aplica-se em salvar. O painel sempre abre dentro do Linux ou WSL desktop player."
 
 msgid "HUD animation"
 msgstr "Animação do HUD"
@@ -6259,9 +6232,6 @@ msgstr "Instalar para esta conta"
 
 msgid "Install from ZIP"
 msgstr "Instalar de um ZIP"
-
-msgid "Install Hermes Agent on this computer to open its dashboard."
-msgstr "Instale o Agente Hermes neste computador para abrir o painel."
 
 msgid "Install OpenSSH Client to connect to this device."
 msgstr "Instale o OpenSSH Client para se conectar a este dispositivo."
@@ -7264,9 +7234,6 @@ msgstr "Mídia e ferramentas"
 
 msgid "Medium multiline editors (112 to 184)."
 msgstr "Editores multilinhas médias (112 a 184)."
-
-msgid "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works."
-msgstr "Conheça Hermes na ilha, abra seu painel no navegador hospedado e veja atualizações enquanto ela trabalha."
 
 msgid "Meet the crew"
 msgstr "Conheça a tripulação"
@@ -10496,9 +10463,6 @@ msgstr "set."
 msgid "September"
 msgstr "setembro"
 
-msgid "Set a Hermes HTTPS or loopback dashboard address in game.local.toml."
-msgstr "Defina um endereço de painel Hermes HTTPS ou loopback em game.local.toml."
-
 msgid "Set a password for %s?"
 msgstr "Definir uma senha para %s ?"
 
@@ -11056,9 +11020,6 @@ msgstr "Mostrar opções de conexão SSH"
 
 msgid "Show the bottom-left widget column. Updates on save when managed."
 msgstr "Mostrar a coluna do widget inferior esquerdo. Atualizações ao salvar quando gerenciado."
-
-msgid "Show the Hermes visitor if the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Exibe o visitante Hermes se a extensão estiver incluída. Desativado por padrão. O jogo lê este valor ao iniciar a ilha. As alterações em Configurações → Integrações → Plugins têm efeito imediato."
 
 msgid "Show the island while working"
 msgstr "Mostre a ilha enquanto trabalha"
@@ -12143,9 +12104,6 @@ msgstr "O GLB precisa de um jogador de animação."
 msgid "The GLB needs one JSON chunk and one embedded binary chunk."
 msgstr "O GLB precisa de um pedaço JSON e um pedaço binário embutido."
 
-msgid "The Hermes dashboard opens in Nooken's hosted browser. Use the Linux or WSL desktop player."
-msgstr "O painel Hermes abre no navegador hospedado do Nooken. Use o reprodutor de desktop Linux ou WSL."
-
 msgid "The highlight shows the resize area around a floating window."
 msgstr "O destaque mostra a área de redimensionamento ao redor de uma janela flutuante."
 
@@ -13180,9 +13138,6 @@ msgstr "Use o atalho dos óculos de RV para ver as janelas dos aplicativos ao se
 
 msgid "Use the headset shortcut to take it off, or choose Continue."
 msgstr "Use o atalho dos óculos de RV para tirá-los ou escolha Continuar."
-
-msgid "Use the Linux or WSL desktop player to start the local Hermes service."
-msgstr "Use o desktop player Linux ou WSL para iniciar o serviço Hermes local."
 
 msgid "Use the network settings on your computer."
 msgstr "Use as configurações de rede no seu computador."
@@ -14362,9 +14317,6 @@ msgstr "Desligar este computador? Os aplicativos abertos serão fechados."
 msgid "Sleep"
 msgstr "Suspender"
 
-msgid "Start the local Hermes Webapp, open its dashboard, and read local activity events"
-msgstr "Iniciar o aplicativo web local do Hermes, abrir seu painel e ler eventos de atividade locais"
-
 msgid "Swaylock"
 msgstr "Swaylock"
 
@@ -15400,3 +15352,100 @@ msgstr "Explore, instale e gerencie plugins."
 
 msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
 msgstr "Reconhece comandos e links do catálogo ao voltar ao Nooken ou copiar em um app do jogo. Com true, apenas abre a tela de revisão. Com false, desativa a detecção na próxima cópia ou mudança de foco."
+
+#: game/plugins/host/manager.gd:723
+msgid "Open this plugin’s local page in the Linux or WSL desktop player."
+msgstr "Abra a página local deste plugin no aplicativo para Linux ou WSL."
+
+#: game/plugins/host/package.gd:143
+msgid "Declare local_service with the loopback_http permission."
+msgstr "Declare local_service junto com a permissão loopback_http."
+
+#: game/plugins/host/package.gd:153
+msgid "Use a loopback port from 1024 to 65535, fixed paths, and a declared page command."
+msgstr "Use uma porta de loopback de 1024 a 65535, caminhos fixos e um comando de página declarado."
+
+#: game/plugins/host/package.gd:158
+msgid "Declare one visitor character in a JSON object."
+msgstr "Declare um personagem visitante em um objeto JSON."
+
+#: game/plugins/host/package.gd:165
+msgid "A visitor needs a name, a GLB model, and a declared command."
+msgstr "Um visitante precisa de um nome, um modelo GLB e um comando declarado."
+
+#: game/plugins/host/package.gd:PERMISSIONS
+msgid "Connect to a local HTTP service"
+msgstr "Conectar a um serviço HTTP local"
+
+#: game/plugins/host/visitors.gd:19
+msgid "Couldn’t prepare this visitor character."
+msgstr "Não foi possível preparar este personagem visitante."
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Hermes Agent"
+msgstr "Hermes Agent"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp."
+msgstr "Encontre Hermes na ilha, acompanhe as atividades dela e abra o aplicativo web oficial do Hermes."
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Open Hermes dashboard"
+msgstr "Abrir painel do Hermes"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Hermes"
+msgstr "Hermes"
+
+#: game/plugins/host/manager.gd:723
+msgid "Start the plugin’s local companion before opening its dashboard."
+msgstr "Inicie o serviço local do plugin antes de abrir o painel."
+
+#: game/plugins/host/setup_requirements.gd:42
+msgid "List valid Ubuntu package names and an HTTPS publisher setup page. Setup commands must be a single line."
+msgstr "Informe nomes de pacotes Ubuntu válidos e uma página de instalação HTTPS do publicador. Use uma única linha para cada comando."
+
+#: game/ui/settings/plugin_settings.gd:181
+msgid "Review dependency setup"
+msgstr "Revisar a instalação das dependências"
+
+#: game/ui/settings/plugin_settings.gd:264
+msgid "Dependencies for %s"
+msgstr "Dependências de %s"
+
+#: game/ui/settings/plugin_settings.gd:268
+msgid "Ubuntu archive packages"
+msgstr "Pacotes dos repositórios do Ubuntu"
+
+#: game/ui/settings/plugin_settings.gd:270
+msgid "APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."
+msgstr "O APT mostrará os pacotes e as dependências adicionais no Terminal. O Ubuntu pode pedir autorização de administrador."
+
+#: game/ui/settings/plugin_settings.gd:271
+msgid "Open Ubuntu installer"
+msgstr "Abrir instalador do Ubuntu"
+
+#: game/ui/settings/plugin_settings.gd:276
+msgid "Publisher setup · %s"
+msgstr "Instalação do publicador · %s"
+
+#: game/ui/settings/plugin_settings.gd:280
+msgid "This command runs software from the publisher as your user. Review the source before running it."
+msgstr "Este comando executa software do publicador com a sua conta. Revise o código-fonte antes de executá-lo."
+
+#: game/ui/settings/plugin_settings.gd:283
+msgid "Open setup instructions"
+msgstr "Abrir instruções de instalação"
+
+#: game/ui/settings/plugin_settings.gd:297
+msgid "Setup command copied."
+msgstr "Comando de instalação copiado."
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Nous Research"
+msgstr "Nous Research"

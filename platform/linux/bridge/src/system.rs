@@ -13,6 +13,8 @@ mod controls;
 mod displays;
 #[path = "lock_watch.rs"]
 mod lock_watch;
+#[path = "package_dependencies.rs"]
+mod package_dependencies;
 #[path = "removable_drives.rs"]
 mod removable_drives;
 #[path = "status_tray.rs"]
@@ -81,6 +83,10 @@ impl Job {
 /// # Errors
 /// Returns an error if the session is nonlocal, the section is unknown, or its request is invalid.
 pub(crate) fn authorize(request: &Value) -> Result<Vec<String>, String> {
+    if request["section"].as_str() == Some("plugin_dependencies") {
+        return package_dependencies::prepare(&request["args"]);
+    }
+
     local()?;
 
     match request["section"].as_str() {
