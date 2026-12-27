@@ -30,7 +30,7 @@ function expression(head, eyes, aim, lids, lips, {
   }
   const open = 1 - MathUtils.smoothstep(Math.min(lids.x, lids.y), .58, 1)
   const scale = open * .6 / Math.max(.6, Math.hypot(gaze[0], gaze[1]))
-  aim.set(-.13 * gaze[0] * scale, .14 * gaze[1] * scale)
+  aim.set(-.043 * gaze[0] * scale, .086 * gaze[1] * scale)
   values[keys.AimXPos] = Math.max(0, gaze[0] * scale)
   values[keys.AimXNeg] = Math.max(0, -gaze[0] * scale)
   values[keys.AimZPos] = Math.max(0, gaze[1] * scale)
@@ -88,13 +88,14 @@ export async function setupKitt({ player, portal, io }) {
   }
   const aim = new Vector2()
   const eye = new MeshStandardMaterial({
-    name: 'Eye', map: iris, roughness: .37, emissiveMap: iris,
+    name: 'Eye', map: iris, roughness: .47, emissiveMap: iris,
     emissive: 0xffffff, emissiveIntensity: .07
   })
   eye.onBeforeCompile = shader => {
     shader.uniforms.irisAim = { value: aim }
     shader.fragmentShader = 'uniform vec2 irisAim;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
-      float travel = 1.0 - smoothstep(.24, .41, length(vMapUv - vec2(.5)));
+      vec2 cell = vec2(fract(vMapUv.x * 2.0), vMapUv.y);
+      float travel = 1.0 - smoothstep(.16, .37, length(cell - vec2(.5)));
       diffuseColor *= texture2D(map, vMapUv + travel * irisAim);
     `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
   }
