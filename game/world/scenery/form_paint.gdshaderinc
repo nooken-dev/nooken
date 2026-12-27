@@ -65,10 +65,10 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 	} else if (pigment == 12 || pigment == 15) {
 		vec4 dab = texture(strokes,q*vec2(.329,.418));
 		float speck = .81*dab.b+.19*dab.a;
-		float lit = smoothstep(.16,.76,facing_up+.35*(speck-.5));
-		color = region_leaves(color*leaf_gain)*(.53+.96*speck);
-		color *= mix(vec3(.79,.86,1.08),vec3(1.21,1.095,.98),lit);
-		float transmitted = lit*smoothstep(.48,.84,speck);
+		float lit = smoothstep(.28,.50,facing_up+.14*(speck-.5));
+		color = region_leaves(color*leaf_gain)*(.813+.39*speck);
+		color *= mix(vec3(.79,.88,1.08),vec3(1.17,1.079,.969),lit);
+		float transmitted = lit*smoothstep(.44,.77,speck);
 		self_light = color*vec3(1.26,.917,.49)*transmitted*(.37+.89*sin(evening*PI))*(1.-evening);
 		bounce = .175;
 		rough = .93;

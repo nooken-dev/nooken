@@ -15,7 +15,7 @@ varying vec3 pigment;
 
 void vertex() {
 	// Only the extra tufts wrap. Moving the camera never moves a blade.
-	// All three vertices use the same root for coverage and weather.
+	// All vertices of a blade use the same root for coverage and weather.
 	bool detail = INSTANCE_ID >= field_count;
 	vec2 base = (MODEL_MATRIX*vec4(UV.x,0.,UV.y,1.)).xz;
 	vec2 offset = (VERTEX.xz-base) * (detail ? 1. : .72);
@@ -40,9 +40,9 @@ void vertex() {
 	vec2 pos = base + offset*min(1.,height*3.) + lean*blade;
 	VERTEX = vec3(pos.x,y,pos.y);
 	vec3 lawn = meadow_wash(field);
-	float tip = smoothstep(.0,.17,VERTEX.y);
-	pigment = lawn * (.59 + .31*COLOR.r + .515*tip);
-	pigment += vec3(.046,.053,.008)*tip*COLOR.g;
+	float tip = smoothstep(.01,.168,VERTEX.y);
+	pigment = lawn * (.527 + .246*COLOR.r + .576*tip);
+	pigment += vec3(.037,.047,.007)*tip*COLOR.g;
 	if (precipitation.x + precipitation.y > 0.) {
 		float cover = textureLod(weather_cover,base/48.+.5,0.).g;
 		vec2 wet = precipitation * (1.-smoothstep(.0,.92,cover));

@@ -163,8 +163,23 @@ func _foliage_visibility() -> void:
     grass.setup(game.stage.bay)
     grass.paint.set_shader_parameter("strokes", preload("res://world/scenery/strokes.res"))
     grass.step_at(Vector2.ZERO)
-    var blades: int = grass.multimesh.mesh.surface_get_array_len(0) / 3
-    check(blades * grass.multimesh.instance_count <= 34100, "Keep the grass within its triangle budget")
+    var plot := grass.multimesh.mesh.surface_get_arrays(0)
+    var points: PackedVector3Array = plot[Mesh.ARRAY_VERTEX]
+    var index_count: int = grass.multimesh.mesh.surface_get_array_index_len(0)
+    var triangles := maxi(points.size(), index_count) / 3
+    check(triangles * grass.multimesh.instance_count <= 34100, "Keep the grass within its triangle budget")
+    # A rounded tip has a pair of shoulders near the top. Check each blade
+    # by its root UV so an isolated spike cannot hide within a full tuft.
+    var roots: PackedVector2Array = plot[Mesh.ARRAY_TEX_UV]
+    var heights := {}
+    for i in points.size():
+        if not heights.has(roots[i]): heights[roots[i]] = []
+        heights[roots[i]].append(points[i].y)
+    var rounded := not heights.is_empty()
+    for blade: Array in heights.values():
+        blade.sort()
+        if blade.size() < 5 or blade[-3] < .8 * blade[-1]: rounded = false
+    check(rounded, "Grass blades have broad rounded tips")
     for pitch in [12.,31.,63.]:
         var arm := Vector3.BACK.rotated(Vector3.LEFT,deg_to_rad(pitch))
         camera.look_at_from_position(Vector3.UP*1.21 + arm*21., Vector3.UP*1.21)
