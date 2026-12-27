@@ -790,7 +790,7 @@ func _retired_theme() -> void:
     var id := "example.breakwater"
     var manifest := {"id": id, "name": "Retired theme fixture", "api": Package.API, "version": "1.0.0",
         "min_game_version": "1.6.1",
-        "permissions": ["host_theme"], "host_theme": {"colors": {"shared": {"fog": "#f3f6fa"}}}}
+        "host_theme": {"colors": {"shared": {"fog": "#f3f6fa"}}}}
     var path: String = plugins.plugins_directory().path_join("plugin-" + id + ".zip")
     _check(_zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}), "Seed a retired ZIP in the profile")
     _check(plugins.install_package(path) == "This plugin has been retired." and _entry(id).is_empty(),
