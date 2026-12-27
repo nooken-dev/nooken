@@ -60,7 +60,7 @@ const pageTitle = title ? title + ' · Nooken' : 'Nooken · ' + t(
     {canonical && <meta property="og:url" content={canonical} />}
     {image && <meta property="og:image" content={image} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
-    <link rel="icon" href={mark} type="image/svg+xml" />
+    <link rel="icon" href={url('brand/nooken-favicon.svg')} type="image/svg+xml" sizes="any" />
     <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
     {guide && guideIds.includes(guide) && <link rel="alternate" type="text/markdown" href={guidePath(guide, locale)} />}
     <link rel="help" type="text/plain" href={url('llms.txt')} />
