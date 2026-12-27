@@ -11203,7 +11203,7 @@ const gameData = {
     [
       "ui.colors",
       "action_surface_dark",
-      "\"#393023\"",
+      "\"#273d50\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11476,7 +11476,7 @@ const gameData = {
     [
       "ui.colors",
       "primary_dark",
-      "\"#493b27\"",
+      "\"#274760\"",
       "Color used by pine, camera_overlay.tool_hover.",
       "config.d/ui-colors.toml"
     ],
@@ -11938,7 +11938,7 @@ const gameData = {
     [
       "ui.colors",
       "action_hover_accent_dark",
-      "\"#5c472d\"",
+      "\"#35536c\"",
       "Hovered dark buttons, switches, camera tools and HUD shortcuts.",
       "config.d/ui-colors.toml"
     ],

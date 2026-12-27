@@ -142,7 +142,7 @@ body[data-interface-theme="neutral-theme"]{
   --tailnet-control:#f7fbf8;
   --tailnet-control-hover:#deeeea;
   --tailnet-control-edge:#899f96;
-  --tailnet-focus:#493b27;
+  --tailnet-focus:#274760;
   --tailnet-online:#227949;
   --tailnet-offline:#697b78;
   --tailnet-idle:#52635d;
@@ -510,7 +510,7 @@ body[data-interface-theme="neutral-theme"].dark{
   --printer-tool-4:#d77aae;
   --tailnet-surface:#182635;
   --tailnet-sidebar:#202e31;
-  --tailnet-field:#393023;
+  --tailnet-field:#273d50;
   --tailnet-rule:#39484a;
   --tailnet-hover:#2c3b40;
   --tailnet-selected:#2d4354;
@@ -551,8 +551,8 @@ body[data-interface-theme="neutral-theme"].dark{
   --native-tray-clock:#262626;
   --native-warning:#39191a;
   --native-range-track:#476b661f;
-  --native-range-fill:#493b27;
-  --native-range-hover:#493b27;
+  --native-range-fill:#274760;
+  --native-range-hover:#274760;
   --native-range-thumb:#80571e;
   --native-range-thumb-hover:#80571e;
   --sharing-shade:#071f289e;
@@ -634,11 +634,11 @@ body[data-interface-theme="neutral-theme"].dark{
   --watch-widget-memory:#48c6ae;
   --watch-widget-gpu:#a58ae9;
   --watch-widget-disk:#ffda88;
-  --corner-1:#493b27;
+  --corner-1:#274760;
   --corner-2:#3e3b31;
   --corner-3:#343e52;
   --corner-4:#41354d;
-  --corner-5:#493b27;
+  --corner-5:#274760;
   --corner-6:#493e26;
   --ribbon:#171717;
   --ribbon-edge:#262626;
