@@ -21,6 +21,7 @@ var paths: PackedStringArray
 var profile_patch := ""
 var _masters: PackedStringArray
 var _parser: RefCounted
+var _watch: RefCounted
 var _watch_inputs: Variant
 var _watch_paths: PackedStringArray
 var _observed: Array = []
@@ -38,8 +39,9 @@ func _ready() -> void:
     _replace_sections({}, {})
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
-    if _parser.has_method("sources_unchanged") and not OS.has_environment("WSL_DISTRO_NAME") \
+    if ClassDB.class_exists("GameConfigWatch") and not OS.has_environment("WSL_DISTRO_NAME") \
             and not OS.has_environment("WSL_INTEROP"):
+        _watch = ClassDB.instantiate("GameConfigWatch")
         _watch_inputs = PackedStringArray()
     if paths.is_empty(): _configure_paths()
     _poll(true,true)
@@ -108,7 +110,7 @@ func _poll(immediate := false, opening_profile := false) -> void:
     # Arm the watch *before* reading the last poll's inputs. A new input list
     # always gets a full scan, as does the second poll of a pending save.
     if _watch_inputs != null:
-        if _parser.sources_unchanged(_watch_inputs) and not immediate \
+        if _watch.sources_unchanged(_watch_inputs) and not immediate \
                 and paths == _watch_paths and is_same(_observed, _attempted):
             return
         _watch_paths = paths.duplicate()

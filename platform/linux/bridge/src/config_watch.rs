@@ -1,15 +1,48 @@
-//! A poll is safe to skip only when both the names and their contents are still current.
+//! Track the native player's live configuration inputs between timer ticks.
+use godot::prelude::*;
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::fs::inotify::{self, CreateFlags, WatchFlags};
 use std::{fs::Metadata, io::ErrorKind, os::fd::OwnedFd, os::unix::fs::MetadataExt, path::PathBuf};
 
-pub(super) struct ConfigWatch {
+#[derive(GodotClass)]
+#[class(init, base = RefCounted)]
+struct GameConfigWatch {
+    watch: Option<(PackedStringArray, ConfigWatch)>,
+}
+
+#[godot_api]
+impl GameConfigWatch {
+    #[func]
+    fn sources_unchanged(&mut self, paths: PackedStringArray) -> bool {
+        if let Some((previous, watch)) = &mut self.watch
+            && *previous == paths
+            && watch.unchanged()
+        {
+            return watch.can_skip_read();
+        }
+
+        self.watch = None;
+
+        if !paths.is_empty() && paths.len() <= 128 {
+
+            let names = paths.as_slice().iter().map(|path| path.to_string().into());
+
+            self.watch = ConfigWatch::start(names).map(|watch| (paths, watch));
+
+        }
+
+        false
+    }
+}
+
+struct ConfigWatch {
     events: OwnedFd,
     inputs: Vec<(PathBuf, Option<Metadata>)>,
+    skipped: u8,
 }
 
 impl ConfigWatch {
-    pub(super) fn start(paths: impl Iterator<Item = PathBuf>) -> Option<Self> {
+    fn start(paths: impl Iterator<Item = PathBuf>) -> Option<Self> {
         let events = inotify::init(CreateFlags::CLOEXEC | CreateFlags::NONBLOCK).ok()?;
         let mut inputs = Vec::new();
         let changes = WatchFlags::ATTRIB
@@ -44,10 +77,21 @@ impl ConfigWatch {
 
         }
 
-        Some(Self { events, inputs })
+        Some(Self {
+            events,
+            inputs,
+            skipped: 0,
+        })
     }
 
-    pub(super) fn unchanged(&self) -> bool {
+    fn can_skip_read(&mut self) -> bool {
+        // Writes through an existing shared mapping may leave timestamps
+        // unchanged and produce no event. Recheck content every 16 polls.
+        self.skipped = (self.skipped + 1) % 16;
+        self.skipped != 0
+    }
+
+    fn unchanged(&self) -> bool {
         // Any notification, including overflow, invalidates the entire watch.
         let mut fds = [PollFd::new(&self.events, PollFlags::IN)];
 
@@ -71,6 +115,20 @@ impl ConfigWatch {
 mod tests {
     use super::*;
     use std::fs::{self, File};
+
+    #[test]
+    fn quiet_watches_still_request_periodic_content_checks() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut watch = ConfigWatch::start([dir.path().join("missing.toml")].into_iter()).unwrap();
+
+        for tick in 1..=48 {
+
+            assert!(watch.unchanged());
+
+            assert_eq!(watch.can_skip_read(), tick % 16 != 0);
+
+        }
+    }
 
     #[test]
     fn edits_and_replacements_are_visible_even_with_the_original_mtime() {
