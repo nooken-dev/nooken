@@ -691,6 +691,8 @@ mod footpath;
 mod placement;
 #[path = "plots.rs"]
 mod plots;
+#[path = "preview.rs"]
+mod preview;
 #[path = "spill.rs"]
 mod spill;
 
@@ -1273,9 +1275,15 @@ impl Land {
     }
 
     fn blocks(&self) -> BTreeMap<String, Vec<Obb>> {
+        self.blocks_for(self.objects.values())
+    }
+
+    /// Build walk obstacles for the given records, resolving wall mounts on
+    /// their original supports in the same order as a full island rebuild.
+    fn blocks_for<'a>(&self, objects: impl Iterator<Item = &'a Item>) -> BTreeMap<String, Vec<Obb>> {
         let mut map: BTreeMap<String, Vec<Obb>> = BTreeMap::new();
 
-        for o in self.objects.values() {
+        for o in objects {
 
             let s = o.spatial_spec();
 
@@ -1415,6 +1423,13 @@ impl Layout {
 
         if patch.revision.is_some_and(|r| r != self.data.revision as f64) {
             return Err("The island changed. Please retry.".into());
+        } else if !commit && let Some(item) = self.data.standalone_put(&patch) {
+
+            let blocks = self.data.preview_put(item)?;
+
+            self.data.validate_player(patch.player, &blocks)?;
+            return Ok(json!({"ok":true,"revision":self.data.revision}));
+
         }
 
         // Reads and commits have already validated the island. Paint cannot
@@ -1512,7 +1527,7 @@ impl Layout {
         }
 
         next.validate(Some(&changed))?;
-        placement::validate(&self.data, &next, &changed, ground_edited)?;
+        placement::validate(&self.data, &next, &changed, ground_edited, next.objects.values())?;
 
         let blocks = next.blocks();
 
