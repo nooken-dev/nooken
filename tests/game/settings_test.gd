@@ -365,9 +365,16 @@ func exercise() -> void:
     await _press("app_theme1")
     check(U.Palette.accent == "yellow" and _control("accent_color0").accessibility_name.contains("selected"),
         "Appearance starts with Yellow selected")
+    var paper := _control("OptionsPage").get_theme_stylebox("panel") as StyleBoxFlat
+    var yellow_paper := paper.bg_color
+    var yellow_heading := _control("SettingsCategory").get_theme_color("font_color")
     await _press("accent_color%d" % U.Palette.ACCENTS.find("blue"))
     check(db.settings.get("accent_color") == "blue" and U.Palette.accent == "blue",
         "The Blue choice repaints the running game and updates the profile")
+    var blue_heading := _control("SettingsCategory").get_theme_color("font_color")
+    check(paper.bg_color != yellow_paper and paper.bg_color == U.background(U.PAPER)
+        and blue_heading != yellow_heading and blue_heading == U.foreground(U.HEADING_INK),
+        "Choosing Blue repaints the open menu and its heading immediately")
     await _page("environment")
     await _shot("light")
     await _character_rules()

@@ -55,7 +55,7 @@ function materials(){
     text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
       `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
     inspector()+
-    text('Paint roles','Switch appearance to see the same roles in the other theme. Use paper behind a dialog and white for raised surfaces.',
+    text('Paint roles','Try an accent in Appearance to see how it colors the menu paper, raised surfaces, headings and focus rings in Light and Dark. Use paper behind a dialog and white for raised surfaces.',
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
     text('Interactive controls','Pair button_face with control_outline and button_lip. HUD buttons darken in Light and lighten in Dark on hover, with a stronger shade change on press. A selection uses the chosen accent, active_ink and a check mark. Keep the keyboard focus outline visible.',
       actions(to('appearance','Accent color','paint'),to('devices','Try Devices','desktop'),to('config','Stock settings','list')))

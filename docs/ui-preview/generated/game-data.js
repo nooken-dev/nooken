@@ -3064,7 +3064,7 @@ const gameData = {
       "preferences.display",
       "accent_color",
       "\"yellow\"",
-      "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately.",
+      "Color family for menus, controls, focus and selection. Applies immediately in all appearances. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\".",
       "game.toml"
     ],
     [
@@ -10700,28 +10700,28 @@ const gameData = {
     [
       "ui.colors",
       "hud_hover_fill",
-      "\"#eeece3\"",
+      "\"$action_hover_accent\"",
       "HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_hover_fill_dark",
-      "\"#344c60\"",
+      "\"$primary_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_pressed_fill",
-      "\"#e5e2d8\"",
+      "\"$secondary\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_pressed_fill_dark",
-      "\"#435e74\"",
+      "\"$action_hover_accent_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -10840,15 +10840,22 @@ const gameData = {
     [
       "ui.colors",
       "transparent_hover_tint",
-      "\"#2c45451d\"",
+      "\"#0000001d\"",
       "Control overlays and desktop chrome. Repaints on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "transparent_pressed_tint",
-      "\"#2c45452d\"",
+      "\"#0000002d\"",
       "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
+      "text_selection_tint",
+      "\"#d6973e55\"",
+      "Translucent selection behind text in fields. Repaints on save.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -11113,28 +11120,28 @@ const gameData = {
     [
       "ui.colors",
       "menu_rim",
-      "\"#273b3d\"",
+      "\"$dialog_surface_dark\"",
       "Raised controls, menu frames, focus and field states.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_rim_dark",
-      "\"#0f1b28\"",
+      "\"#10121a\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_bevel",
-      "\"#ccad76\"",
+      "\"$selected_bevel\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "menu_bevel_dark",
-      "\"#0c1724\"",
+      "\"$menu_rim_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11155,14 +11162,14 @@ const gameData = {
     [
       "ui.colors",
       "section_rule",
-      "\"#e1ddcf\"",
+      "\"$action_hover_accent\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "section_rule_dark",
-      "\"#34495c\"",
+      "\"$primary_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11183,21 +11190,21 @@ const gameData = {
     [
       "ui.colors",
       "action_surface_dark",
-      "\"#273d50\"",
+      "\"#393023\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_bevel",
-      "\"#ddcca4\"",
+      "\"$secondary\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_bevel_dark",
-      "\"#192d40\"",
+      "\"$dialog_surface_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11232,28 +11239,28 @@ const gameData = {
     [
       "ui.colors",
       "editable_surface",
-      "\"#fffef8\"",
+      "\"$raised_surface\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "editable_surface_dark",
-      "\"#142331\"",
+      "\"$menu_rim_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "readonly_surface",
-      "\"#f8f1df\"",
+      "\"$action_hover_accent\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "readonly_surface_dark",
-      "\"#1d3041\"",
+      "\"$action_surface_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11274,14 +11281,14 @@ const gameData = {
     [
       "ui.colors",
       "cancel_surface",
-      "\"#b7e5df\"",
+      "\"$secondary\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "cancel_surface_dark",
-      "\"#a7d5f1\"",
+      "\"$primary_text_on_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11323,28 +11330,28 @@ const gameData = {
     [
       "ui.colors",
       "book_caption",
-      "\"#176857\"",
+      "\"$primary\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption_dark",
-      "\"#274760\"",
+      "\"$primary_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption_bevel",
-      "\"#144a40\"",
+      "\"$menu_rim\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "book_caption_bevel_dark",
-      "\"#172c41\"",
+      "\"$menu_rim_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11358,14 +11365,14 @@ const gameData = {
     [
       "ui.colors",
       "focus_ring",
-      "\"#a33917\"",
+      "\"$primary_ink_on_light\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_ring_dark",
-      "\"#f8c582\"",
+      "\"$selected_outline_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11386,28 +11393,28 @@ const gameData = {
     [
       "ui.colors",
       "navigation_selection",
-      "\"#ffda68\"",
-      "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save.",
+      "\"$selection_accent\"",
+      "Settings categories share the selection accent and label ink. Repaints on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_selection_dark",
-      "\"#f7d485\"",
+      "\"$selection_accent_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_mark",
-      "\"#273b3d\"",
+      "\"$menu_rim\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "navigation_mark_dark",
-      "\"#1b3243\"",
+      "\"$selected_label_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11428,77 +11435,77 @@ const gameData = {
     [
       "ui.colors",
       "switch_on_hover",
-      "\"#187566\"",
+      "\"$primary\"",
       "Hovered On tracks keep the paper label legible in both appearances. Repaint on save.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "switch_on_hover_dark",
-      "\"#bfebff\"",
+      "\"$selected_outline_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary",
-      "\"#126456\"",
+      "\"#80571e\"",
       "Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_ink_on_light",
-      "\"#126456\"",
+      "\"#684714\"",
       "Text and icons over Light surfaces, including when a button is pressed.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_dark",
-      "\"#274760\"",
+      "\"#493b27\"",
       "Color used by pine, camera_overlay.tool_hover.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "secondary",
-      "\"#cdece9\"",
+      "\"#ead9b6\"",
       "Color used by sea and secondary surfaces.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "secondary_dark",
-      "\"#274760\"",
+      "\"$primary_dark\"",
       "Color used by sea and secondary surfaces.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_text_on_dark",
-      "\"#a7d5f1\"",
+      "\"$selection_accent_dark\"",
       "Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_accent",
-      "\"#12a58d\"",
+      "\"$primary\"",
       "Color used by teal, media.record_progress, media.record_progress_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_accent_dark",
-      "\"#237c6e\"",
+      "\"$primary_dark\"",
       "Color used by teal, media.record_progress, media.record_progress_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "focus_accent_text_on_dark",
-      "\"#77dfc7\"",
+      "\"$primary_text_on_dark\"",
       "Color used by teal_text, teal_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
@@ -11911,14 +11918,14 @@ const gameData = {
     [
       "ui.colors",
       "action_hover_accent",
-      "\"#eae0cc\"",
+      "\"#eee4cc\"",
       "Color used by button_hover_accent, button_hover_accent_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "action_hover_accent_dark",
-      "\"#35536c\"",
+      "\"#5c472d\"",
       "Hovered dark buttons, switches, camera tools and HUD shortcuts.",
       "config.d/ui-colors.toml"
     ],
@@ -11960,21 +11967,21 @@ const gameData = {
     [
       "ui.colors",
       "heading",
-      "\"#126456\"",
+      "\"$primary_ink_on_light\"",
       "Color used by dark, camera_overlay.tool_selected_text, model_view.ruler_edge, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "heading_dark",
-      "\"#182635\"",
+      "\"$dialog_surface_dark\"",
       "Color used by dark, model_view.ruler_edge, model_view.ruler_label_background, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "heading_on_dark",
-      "\"#a7d5f1\"",
+      "\"$primary_text_on_dark\"",
       "Color used by dark_text, dark_border, camera_overlay.tool_selected_text.",
       "config.d/ui-colors.toml"
     ],
@@ -11988,21 +11995,21 @@ const gameData = {
     [
       "ui.colors",
       "dialog_surface_dark",
-      "\"#182635\"",
+      "\"#29241a\"",
       "Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_corner_surface",
-      "\"#fffdf1\"",
+      "\"$raised_surface\"",
       "Translucent surface of the work corner selector.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "hud_corner_surface_dark",
-      "\"#273d50\"",
+      "\"$action_surface_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -12016,28 +12023,28 @@ const gameData = {
     [
       "ui.colors",
       "raised_surface_dark",
-      "\"#233648\"",
+      "\"$action_surface_dark\"",
       "Color used by white in the dark palette.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "muted_surface",
-      "\"#f3ead7\"",
+      "\"$action_hover_accent\"",
       "Color used by fog, fog_text.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_surface",
-      "\"#deefe0\"",
+      "\"$secondary\"",
       "Color used by mint, camera_overlay.shutter_hover, desktop.resize_preview_edge, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "selected_surface_dark",
-      "\"#2c455b\"",
+      "\"$primary_dark\"",
       "Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles.",
       "config.d/ui-colors.toml"
     ],
@@ -12205,42 +12212,42 @@ const gameData = {
     [
       "ui.colors",
       "pocket_selected_light",
-      "\"#ffda68\"",
+      "\"$selection_accent\"",
       "Pocket slot surfaces and edges over the island.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_pressed_light",
-      "\"#e3d2b4\"",
+      "\"$secondary\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_outline_light",
-      "\"#273b3d\"",
+      "\"$menu_rim\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_selected_dark",
-      "\"#f7d485\"",
+      "\"$selection_accent_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_hover_dark",
-      "\"#2c455b\"",
+      "\"$primary_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "pocket_pressed_dark",
-      "\"#36546c\"",
+      "\"$action_hover_accent_dark\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -12968,42 +12975,42 @@ const gameData = {
     [
       "ui.colors",
       "window_title_surface",
-      "\"#192f35\"",
+      "\"$primary_dark\"",
       "Color used by desktop.window_active_frame, desktop.window_hover_title.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_title_surface_light",
-      "\"#e6efec\"",
+      "\"$action_hover_accent\"",
       "Selected window title bar in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_title_inactive_light",
-      "\"#edf1ef\"",
+      "\"$raised_surface\"",
       "Unfocused window title bar in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_control_hover_light",
-      "\"#d2e2dd\"",
+      "\"$secondary\"",
       "Window control hover and pressed fills in Light.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_control_pressed_light",
-      "\"#bdd5ce\"",
+      "\"$selected_bevel\"",
       "",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "window_control_pressed_dark",
-      "\"#39565b\"",
+      "\"$action_hover_accent_dark\"",
       "Window control pressed fill in Dark.",
       "config.d/ui-colors.toml"
     ],
@@ -13541,9 +13548,86 @@ const gameData = {
     ],
     [
       "ui.colors.orange",
+      "primary",
+      "\"#97491f\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "primary_ink_on_light",
+      "\"#793919\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "primary_dark",
+      "\"#513622\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "secondary",
+      "\"#efd4bc\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "dialog_surface",
+      "\"#fff2e6\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "dialog_surface_dark",
+      "\"#2a211c\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "raised_surface",
+      "\"#fff9f2\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "action_surface_dark",
+      "\"#3b2b21\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "action_hover_accent",
+      "\"#f4e2d4\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "action_hover_accent_dark",
+      "\"#64422c\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
+      "text_selection_tint",
+      "\"#d7905655\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.orange",
       "selection_accent",
       "\"#ffd0a9\"",
-      "Selection shades for the Orange accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13576,9 +13660,86 @@ const gameData = {
     ],
     [
       "ui.colors.coral",
+      "primary",
+      "\"#984741\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "primary_ink_on_light",
+      "\"#7d3732\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "primary_dark",
+      "\"#523331\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "secondary",
+      "\"#f0d1c7\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "dialog_surface",
+      "\"#fff0eb\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "dialog_surface_dark",
+      "\"#2b2021\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "raised_surface",
+      "\"#fff8f5\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "action_surface_dark",
+      "\"#3c292a\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "action_hover_accent",
+      "\"#f4e0da\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "action_hover_accent_dark",
+      "\"#66403c\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
+      "text_selection_tint",
+      "\"#d9847455\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.coral",
       "selection_accent",
       "\"#ffc3b6\"",
-      "Selection shades for the Coral accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13611,9 +13772,86 @@ const gameData = {
     ],
     [
       "ui.colors.blue",
+      "primary",
+      "\"#286695\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "primary_ink_on_light",
+      "\"#194d76\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "primary_dark",
+      "\"#29465d\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "secondary",
+      "\"#cadeef\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "dialog_surface",
+      "\"#eaf5ff\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "dialog_surface_dark",
+      "\"#172534\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "raised_surface",
+      "\"#f5faff\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "action_surface_dark",
+      "\"#213447\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "action_hover_accent",
+      "\"#dceaf7\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "action_hover_accent_dark",
+      "\"#32516a\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
+      "text_selection_tint",
+      "\"#79b9e455\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.blue",
       "selection_accent",
       "\"#b6e8ff\"",
-      "Selection shades for the Blue accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13646,9 +13884,86 @@ const gameData = {
     ],
     [
       "ui.colors.teal",
+      "primary",
+      "\"#196c5e\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "primary_ink_on_light",
+      "\"#10564a\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "primary_dark",
+      "\"#284840\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "secondary",
+      "\"#c6e3d8\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "dialog_surface",
+      "\"#ecf8f4\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "dialog_surface_dark",
+      "\"#172723\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "raised_surface",
+      "\"#f6fcf9\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "action_surface_dark",
+      "\"#223831\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "action_hover_accent",
+      "\"#dcefe8\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "action_hover_accent_dark",
+      "\"#315348\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
+      "text_selection_tint",
+      "\"#6aafa455\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.teal",
       "selection_accent",
       "\"#a9e1d7\"",
-      "Selection shades for the Teal accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13681,9 +13996,86 @@ const gameData = {
     ],
     [
       "ui.colors.green",
+      "primary",
+      "\"#46632e\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "primary_ink_on_light",
+      "\"#3d5728\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "primary_dark",
+      "\"#3c4b2e\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "secondary",
+      "\"#d5e6c3\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "dialog_surface",
+      "\"#f2f7e9\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "dialog_surface_dark",
+      "\"#22291c\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "raised_surface",
+      "\"#f9fcf3\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "action_surface_dark",
+      "\"#313c26\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "action_hover_accent",
+      "\"#e6efda\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "action_hover_accent_dark",
+      "\"#495437\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
+      "text_selection_tint",
+      "\"#92b77755\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.green",
       "selection_accent",
       "\"#cce5b7\"",
-      "Selection shades for the Green accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13716,9 +14108,86 @@ const gameData = {
     ],
     [
       "ui.colors.pink",
+      "primary",
+      "\"#90475f\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "primary_ink_on_light",
+      "\"#77334a\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "primary_dark",
+      "\"#4c3240\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "secondary",
+      "\"#edcedd\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "dialog_surface",
+      "\"#fff0f5\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "dialog_surface_dark",
+      "\"#28202a\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "raised_surface",
+      "\"#fff8fa\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "action_surface_dark",
+      "\"#3a2936\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "action_hover_accent",
+      "\"#f3e1e8\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "action_hover_accent_dark",
+      "\"#603d54\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
+      "text_selection_tint",
+      "\"#d180a455\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.pink",
       "selection_accent",
       "\"#f6bdd4\"",
-      "Selection shades for the Pink accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13751,9 +14220,86 @@ const gameData = {
     ],
     [
       "ui.colors.violet",
+      "primary",
+      "\"#6c488a\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "primary_ink_on_light",
+      "\"#603d7c\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "primary_dark",
+      "\"#413450\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "secondary",
+      "\"#deceec\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "dialog_surface",
+      "\"#f5effc\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "dialog_surface_dark",
+      "\"#241e2d\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "raised_surface",
+      "\"#fbf8ff\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "action_surface_dark",
+      "\"#342a42\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "action_hover_accent",
+      "\"#eae1f5\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "action_hover_accent_dark",
+      "\"#524165\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
+      "text_selection_tint",
+      "\"#a586c155\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.violet",
       "selection_accent",
       "\"#dac4ee\"",
-      "Selection shades for the Violet accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13786,9 +14332,86 @@ const gameData = {
     ],
     [
       "ui.colors.slate",
+      "primary",
+      "\"#4d607e\"",
+      "Menu, control and selection shades. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "primary_ink_on_light",
+      "\"#3c4d68\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "primary_dark",
+      "\"#373f52\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "secondary",
+      "\"#d4deeb\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "dialog_surface",
+      "\"#f0f3f8\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "dialog_surface_dark",
+      "\"#202530\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "raised_surface",
+      "\"#f7f9fc\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "action_surface_dark",
+      "\"#2e3646\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "action_hover_accent",
+      "\"#e3e8f1\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "action_hover_accent_dark",
+      "\"#435069\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
+      "text_selection_tint",
+      "\"#8798b455\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.slate",
       "selection_accent",
       "\"#cdd4e0\"",
-      "Selection shades for the Slate accent. Repaints on save.",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -14305,21 +14928,21 @@ const gameData = {
     [
       "ui.palette.dark",
       "button_hover_tint",
-      "\"$primary_text_on_dark\"",
-      "Cool tint blended into opaque buttons on hover.",
+      "\"$selected_outline_dark\"",
+      "Accent blended into opaque buttons on hover.",
       "config.d/ui-dark.toml"
     ],
     [
       "ui.palette.dark",
       "button_hover_transparent",
-      "\"#a7d5f126\"",
+      "\"#ffffff26\"",
       "Hover and pressed fills on controls that rest on a transparent surface.",
       "config.d/ui-dark.toml"
     ],
     [
       "ui.palette.dark",
       "button_pressed_transparent",
-      "\"#a7d5f13b\"",
+      "\"#ffffff3b\"",
       "",
       "config.d/ui-dark.toml"
     ],
@@ -15145,7 +15768,7 @@ const gameData = {
     [
       "ui.palette.dark.hud",
       "quickbar_hover_background",
-      "\"$action_hover_accent_dark\"",
+      "\"$pocket_hover_dark\"",
       "Fill of a pocket slot on hover.",
       "config.d/ui-dark.toml"
     ],
@@ -19009,7 +19632,7 @@ const gameData = {
     [
       "ui.palette.shared",
       "text_selection",
-      "\"#18836e55\"",
+      "\"$text_selection_tint\"",
       "Selected text behind the cursor in shared text fields, including its alpha channel.",
       "config.d/ui-shared.toml"
     ],

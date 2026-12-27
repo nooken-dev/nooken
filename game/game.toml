@@ -119,7 +119,8 @@ glove_cursor = false
 reduced_motion = false
 # Appearance of Nooken and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
-# Accent for selected controls. Use "yellow" (default), "orange", "coral", "blue", "teal", "green", "pink", "violet" or "slate". Applies immediately.
+# Color family for menus, controls, focus and selection. Applies immediately in all appearances.
+# Use "yellow" (default), "orange", "coral", "blue", "teal", "green", "pink", "violet" or "slate".
 accent_color = "yellow"
 
 [preferences.language]

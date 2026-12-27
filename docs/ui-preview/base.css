@@ -6,22 +6,22 @@
 [data-pick=language] :lang(zh-CN),#option-list :lang(zh-CN){font-weight:500}
 *{box-sizing:border-box}
 :root{
-  --deep:#18453f; --mark-outline:var(--paper);
   --button-bevel:calc(-1 * var(--button-bevel-height));
-  --fold-press:#e3d2b4;
   --press-time:70ms; --hover-time:120ms; --change-time:160ms; --progress-time:180ms;
   --enter-time:170ms; --exit-time:110ms; --page-time:160ms; --scene-time:240ms;
   --bay-day:url("assets/bay-day.webp"); --bay-dusk:url("assets/bay-sunset.webp"); --bay-night:url("assets/bay-night.webp");
   --bay-tutorial:url("assets/bay-tutorial.webp");
-  --table-header:#e6ede3; --table-stripe:#f5f3e9; --table-selected:#dcebdd;
   --tag-neutral:#eee9db; --tag-ready:#deefe0; --tag-ready-ink:#245d47; --tag-alert:#f7e1d9;
   --body:Bay; --title:Letter,Bay,sans-serif;
 }
+body{
+  --deep:var(--ribbon); --mark-outline:var(--paper);
+  --fold-press:var(--hud-shortcut-pressed);
+  --table-header:var(--hover-fill); --table-stripe:var(--button-face); --table-selected:var(--tint);
+}
 body.dark{
   color-scheme:dark;
-  --deep:#29465c; --mark-outline:var(--active-outline);
-  --fold-press:#36546c;
-  --table-header:#304b62; --table-stripe:#293d4f; --table-selected:#38526a;
+  --mark-outline:var(--active-outline);
   --tag-neutral:#33495c; --tag-ready:#274b46; --tag-ready-ink:#b9e8ce; --tag-alert:#573941;
 }
 :root,body.dark{

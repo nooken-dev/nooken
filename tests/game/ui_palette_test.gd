@@ -62,16 +62,13 @@ func _exercise() -> void:
     await _audit_stock(app,folder)
     _accent_states(app,defaults.ui.colors)
     var modes: Dictionary = defaults.ui.palette
-    var variables: Dictionary = defaults.ui.colors
     var pink_variables := {}
     var steps := PackedStringArray()
     for mode: String in ["light","dark"]:
         U.Palette.apply(mode)
         var roles: Dictionary = modes.shared.duplicate(true)
         Config._merge_tables(roles,modes[mode])
-        var colors := variables.duplicate()
-        colors.merge(variables.get(mode,{}),true)
-        _color_roles(roles,colors,"ui.palette."+mode,"",steps,pink_variables)
+        _color_roles(roles,"ui.palette."+mode,"",steps,pink_variables)
     app.db.settings.app_theme = "light"
     U.apply_theme("light")
     # Flush the accent sweep's queued repaints before timing the first live edit.
@@ -310,37 +307,47 @@ control_scale = 0.8
 func _accent_states(app, colors: Dictionary) -> void:
     var settings: Button = app.ui.settings_btn
     var loading := U.background(&"loading.progress")
+    var blue_swatch := U.background(&"accent_picker.blue")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode,U.Palette.DEFAULT_ACCENT)
         var normal: StyleBoxFlat = settings.get_theme_stylebox("normal")
         var hover: StyleBoxFlat = settings.get_theme_stylebox("hover")
         var down: StyleBoxFlat = settings.get_theme_stylebox("pressed")
         var focused: StyleBoxFlat = settings.get_theme_stylebox("focus")
-        var hover_fill := hover.bg_color
-        var pressed_fill := down.bg_color
-        var normal_light := normal.bg_color.srgb_to_linear().get_luminance()
-        var hover_light := hover_fill.srgb_to_linear().get_luminance()
-        var tint := U.color(&"button_down_modulate")
-        var press_light := (pressed_fill * tint).srgb_to_linear().get_luminance()
-        _check(press_light < hover_light and hover_light < normal_light if mode == "light"
-            else press_light > hover_light and hover_light > normal_light,
-            "%s HUD feedback increases in the same direction through hover and press" % mode)
-        _assert_contrast(focused.border_color,normal.bg_color,3.,"%s HUD Settings focus outline" % mode)
-        _assert_contrast(U.foreground(U.INK),hover_fill,4.5,"%s HUD Settings hover text" % mode)
-        _assert_contrast(U.foreground(U.INK) * tint,pressed_fill * tint,4.5,"%s HUD Settings pressed text" % mode)
-        var selections: Array[Color] = []
+        var shades := {U.PAPER: [], U.FACE: [], U.HEADING_INK: [], &"ribbon": [], &"button_focus": []}
         for color: String in U.Palette.ACCENTS:
             U.apply_theme(mode,color)
+            var label := "%s %s" % [mode,color]
             var key := "selection_accent_dark" if mode == "dark" else "selection_accent"
             var expected := Color(colors.get(color, colors).get(key))
             var fill := U.background(U.ACTIVE)
-            _check(fill.is_equal_approx(expected) and fill not in selections,"%s %s menu selection" % [mode,color])
-            selections.append(fill)
-            _assert_contrast(U.foreground(U.ACTIVE_INK),fill,4.5,"%s %s selected control text" % [mode,color])
+            _check(fill.is_equal_approx(expected) and U.background(&"settings.navigation") == fill,
+                label + " uses the accent for both buttons and selected categories")
+            for role: StringName in shades:
+                var shade := U.color(role)
+                _check(shade not in shades[role],label + " has its own " + String(role))
+                shades[role].append(shade)
+            _assert_contrast(U.foreground(U.ACTIVE_INK),fill,4.5,label + " selected control text")
+            _assert_contrast(U.foreground(U.HEADING_INK),U.background(U.PAPER),4.5,label + " menu heading")
+            _assert_contrast(U.foreground(U.KEYCAP),U.background(&"ribbon"),4.5,label + " Settings ribbon")
+            _assert_contrast(U.foreground(U.SOFT),U.background(&"button_hover_accent"),4.5,label + " secondary text on hover")
             _check(U.background(&"loading.progress") == loading,"The loading art keeps its brand colors")
-            _check(hover.bg_color == hover_fill and down.bg_color == pressed_fill
-                and settings.get_theme_stylebox("hover_pressed").bg_color == pressed_fill,
-                "%s %s leaves the HUD Settings hover and press shades consistent" % [mode,color])
+            _check(U.background(&"accent_picker.blue") == blue_swatch,"The Blue swatch shows its own color")
+
+            var tint := U.color(&"button_down_modulate")
+            var rest_light := normal.bg_color.srgb_to_linear().get_luminance()
+            var hover_light := hover.bg_color.srgb_to_linear().get_luminance()
+            var press_light := (down.bg_color * tint).srgb_to_linear().get_luminance()
+            _check(press_light < hover_light and hover_light < rest_light if mode == "light"
+                else press_light > hover_light and hover_light > rest_light,
+                label + " HUD feedback increases in the same direction through hover and press")
+            _check(hover.bg_color == U.background(&"hud.shortcut_hover")
+                and down.bg_color == U.background(&"hud.shortcut_pressed")
+                and settings.get_theme_stylebox("hover_pressed").bg_color == down.bg_color,
+                label + " HUD Settings uses the accent interaction shades")
+            _assert_contrast(focused.border_color,normal.bg_color,3.,label + " HUD Settings focus outline")
+            _assert_contrast(U.foreground(U.INK),hover.bg_color,4.5,label + " HUD Settings hover text")
+            _assert_contrast(U.foreground(U.INK) * tint,down.bg_color * tint,4.5,label + " HUD Settings pressed text")
     U.apply_theme("light",U.Palette.DEFAULT_ACCENT)
 
 
@@ -403,19 +410,18 @@ sea = "#ffcc71"
     literal.queue_free()
 
 
-func _color_roles(values: Dictionary, variables: Dictionary, table: String, group: String,
+func _color_roles(values: Dictionary, table: String, group: String,
         steps: PackedStringArray, pink_variables: Dictionary) -> void:
     var current := PackedStringArray(["["+table+"]"])
     for key: String in values:
         var value: Variant = values[key]
         if value is Dictionary:
-            _color_roles(value,variables,table+"."+key,group+key+".",steps,pink_variables)
+            _color_roles(value,table+"."+key,group+key+".",steps,pink_variables)
         elif value is String:
-            var hex: Variant = variables.get(value.substr(1)) if value.begins_with("$") else value
-            if not (hex is String and Color.html_is_valid(hex)):
+            var original: Variant = Config.resolve_color(value,U.Palette.variable_tables(),false,true)
+            if not original is Color:
                 _check(false,"Resolve a valid color for "+table+"."+key)
                 continue
-            var original := Color.html(hex)
             var marker := Color(PINK,original.a)
             var reference := group+key
             _check(U.color(reference).is_equal_approx(original),"Resolve "+table+"."+key)

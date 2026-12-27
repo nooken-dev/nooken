@@ -1,13 +1,14 @@
 # Reusable colors named by role. Palette entries accept "$name" references or hex values.
 # Set an override in [ui.colors.light] or [ui.colors.dark] to adjust one appearance.
+# The shared shades supply Yellow. Other accent tables below supply matching shades for both appearances.
 # Hex values accept #RRGGBB or #RRGGBBAA. Saving repaints all roles that use the variable.
 
 [ui.colors]
 # HUD interaction shades. Light controls get darker and dark controls get lighter. Repaints on save.
-hud_hover_fill = "#eeece3"
-hud_hover_fill_dark = "#344c60"
-hud_pressed_fill = "#e5e2d8"
-hud_pressed_fill_dark = "#435e74"
+hud_hover_fill = "$action_hover_accent"
+hud_hover_fill_dark = "$primary_dark"
+hud_pressed_fill = "$secondary"
+hud_pressed_fill_dark = "$action_hover_accent_dark"
 # Stock swatches shared with furniture and outdoor finishes. Repaints on save.
 furniture_finish_teal = "#42b7a7"
 furniture_finish_coral = "#f37f69"
@@ -28,8 +29,10 @@ launch_close_pressed_fill = "#192c50"
 launch_close_disabled_fill = "#1c325e"
 launch_close_focus_ring = "#72e6ff"
 # Control overlays and desktop chrome. Repaints on save.
-transparent_hover_tint = "#2c45451d"
-transparent_pressed_tint = "#2c45452d"
+transparent_hover_tint = "#0000001d"
+transparent_pressed_tint = "#0000002d"
+# Translucent selection behind text in fields. Repaints on save.
+text_selection_tint = "#d6973e55"
 ghost_outline_dark = "#5167641a"
 debug_log_text = "#d2f5e6"
 inactive_window_frame = "#354448"
@@ -75,78 +78,77 @@ dock_moon_shadow = "#a2aaba"
 dock_moon_crater = "#808a9c"
 
 # Raised controls, menu frames, focus and field states.
-menu_rim = "#273b3d"
-menu_rim_dark = "#0f1b28"
-menu_bevel = "#ccad76"
-menu_bevel_dark = "#0c1724"
+menu_rim = "$dialog_surface_dark"
+menu_rim_dark = "#10121a"
+menu_bevel = "$selected_bevel"
+menu_bevel_dark = "$menu_rim_dark"
 menu_shadow = "#253a4140"
 menu_shadow_dark = "#0c172b70"
-section_rule = "#e1ddcf"
-section_rule_dark = "#34495c"
+section_rule = "$action_hover_accent"
+section_rule_dark = "$primary_dark"
 # Card edges contrast with both the raised fill and the paper behind it.
 # Defaults for light and dark appearances. Hex overrides repaint on save.
 raised_outline = "#7b8880"
 raised_outline_dark = "#748b9e"
-action_surface_dark = "#273d50"
-action_bevel = "#ddcca4"
-action_bevel_dark = "#192d40"
+action_surface_dark = "#393023"
+action_bevel = "$secondary"
+action_bevel_dark = "$dialog_surface_dark"
 selected_label_dark = "#1b3243"
 selected_outline_dark = "#ffe7aa"
 selected_bevel = "#d6973e"
 selected_bevel_dark = "#dda95a"
-editable_surface = "#fffef8"
-editable_surface_dark = "#142331"
-readonly_surface = "#f8f1df"
-readonly_surface_dark = "#1d3041"
+editable_surface = "$raised_surface"
+editable_surface_dark = "$menu_rim_dark"
+readonly_surface = "$action_hover_accent"
+readonly_surface_dark = "$action_surface_dark"
 subdued_outline = "#526568"
 subdued_outline_dark = "#99afc1"
-cancel_surface = "#b7e5df"
-cancel_surface_dark = "#a7d5f1"
+cancel_surface = "$secondary"
+cancel_surface_dark = "$primary_text_on_dark"
 destructive_surface = "#ff9c84"
 destructive_surface_dark = "#ffa18f"
 track_surface_dark = "#394e60"
 keycap_legend = "#fff9e4"
 keycap_legend_dark = "#f8f1e5"
-book_caption = "#176857"
-book_caption_dark = "#274760"
-book_caption_bevel = "#144a40"
-book_caption_bevel_dark = "#172c41"
+book_caption = "$primary"
+book_caption_dark = "$primary_dark"
+book_caption_bevel = "$menu_rim"
+book_caption_bevel_dark = "$menu_rim_dark"
 scroll_thumb_tint_dark = "#90a7bb"
-focus_ring = "#a33917"
-focus_ring_dark = "#f8c582"
+focus_ring = "$primary_ink_on_light"
+focus_ring_dark = "$selected_outline_dark"
 unavailable_surface = "#e7e2d4"
 unavailable_surface_dark = "#2a3e50"
 
-# Shared selection color for Settings categories. The bookmark uses
-# navigation_mark. Changes appear on save.
-navigation_selection = "#ffda68"
-navigation_selection_dark = "#f7d485"
-navigation_mark = "#273b3d"
-navigation_mark_dark = "#1b3243"
+# Settings categories share the selection accent and label ink. Repaints on save.
+navigation_selection = "$selection_accent"
+navigation_selection_dark = "$selection_accent_dark"
+navigation_mark = "$menu_rim"
+navigation_mark_dark = "$selected_label_dark"
 # Switch track when off. The thumb stays light in both appearances.
 switch_track_idle = "#657779"
 switch_track_idle_dark = "#637779"
 # Hovered On tracks keep the paper label legible in both appearances. Repaint on save.
-switch_on_hover = "#187566"
-switch_on_hover_dark = "#bfebff"
+switch_on_hover = "$primary"
+switch_on_hover_dark = "$selected_outline_dark"
 # Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
-primary = "#126456"
+primary = "#80571e"
 # Text and icons over Light surfaces, including when a button is pressed.
-primary_ink_on_light = "#126456"
+primary_ink_on_light = "#684714"
 # Color used by pine, camera_overlay.tool_hover.
-primary_dark = "#274760"
+primary_dark = "#493b27"
 # Color used by sea and secondary surfaces.
-secondary = "#cdece9"
+secondary = "#ead9b6"
 # Color used by sea and secondary surfaces.
-secondary_dark = "#274760"
+secondary_dark = "$primary_dark"
 # Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.
-primary_text_on_dark = "#a7d5f1"
+primary_text_on_dark = "$selection_accent_dark"
 # Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
-focus_accent = "#12a58d"
+focus_accent = "$primary"
 # Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
-focus_accent_dark = "#237c6e"
+focus_accent_dark = "$primary_dark"
 # Color used by teal_text, teal_border, and related roles.
-focus_accent_text_on_dark = "#77dfc7"
+focus_accent_text_on_dark = "$primary_text_on_dark"
 # Metal, cord, and network inlay for the Tailscale pendant badge.
 pendant_rim_highlight = "#ffe3ad"
 pendant_rim = "#ca8b57"
@@ -216,9 +218,9 @@ tailnet_online = "#227949"
 tailnet_offline = "#697b78"
 tailnet_offline_dark = "#8ea4a0"
 # Color used by button_hover_accent, button_hover_accent_text.
-action_hover_accent = "#eae0cc"
+action_hover_accent = "#eee4cc"
 # Hovered dark buttons, switches, camera tools and HUD shortcuts.
-action_hover_accent_dark = "#35536c"
+action_hover_accent_dark = "#5c472d"
 # Color used by ink.
 text_primary = "#293f42"
 # Color used by ink_text, ink_border.
@@ -230,28 +232,28 @@ text_secondary_dark = "#2a403f"
 # Color used by soft_text, soft_border.
 text_secondary_on_dark = "#b8c6d5"
 # Color used by dark, camera_overlay.tool_selected_text, model_view.ruler_edge, and related roles.
-heading = "#126456"
+heading = "$primary_ink_on_light"
 # Color used by dark, model_view.ruler_edge, model_view.ruler_label_background, and related roles.
-heading_dark = "#182635"
+heading_dark = "$dialog_surface_dark"
 # Color used by dark_text, dark_border, camera_overlay.tool_selected_text.
-heading_on_dark = "#a7d5f1"
+heading_on_dark = "$primary_text_on_dark"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
 dialog_surface = "#fff7de"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
-dialog_surface_dark = "#182635"
+dialog_surface_dark = "#29241a"
 # Translucent surface of the work corner selector.
-hud_corner_surface = "#fffdf1"
-hud_corner_surface_dark = "#273d50"
+hud_corner_surface = "$raised_surface"
+hud_corner_surface_dark = "$action_surface_dark"
 # Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles.
 raised_surface = "#fffdf1"
 # Color used by white in the dark palette.
-raised_surface_dark = "#233648"
+raised_surface_dark = "$action_surface_dark"
 # Color used by fog, fog_text.
-muted_surface = "#f3ead7"
+muted_surface = "$action_hover_accent"
 # Color used by mint, camera_overlay.shutter_hover, desktop.resize_preview_edge, and related roles.
-selected_surface = "#deefe0"
+selected_surface = "$secondary"
 # Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles.
-selected_surface_dark = "#2c455b"
+selected_surface_dark = "$primary_dark"
 # Near-white mint text for saturated green controls in Light.
 mint_highlight_text = "#f5fff7"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
@@ -297,12 +299,12 @@ shadow_tint = "#000000"
 clear_fill = "#00000000"
 
 # Pocket slot surfaces and edges over the island.
-pocket_selected_light = "#ffda68"
-pocket_pressed_light = "#e3d2b4"
-pocket_outline_light = "#273b3d"
-pocket_selected_dark = "#f7d485"
-pocket_hover_dark = "#2c455b"
-pocket_pressed_dark = "#36546c"
+pocket_selected_light = "$selection_accent"
+pocket_pressed_light = "$secondary"
+pocket_outline_light = "$menu_rim"
+pocket_selected_dark = "$selection_accent_dark"
+pocket_hover_dark = "$primary_dark"
+pocket_pressed_dark = "$action_hover_accent_dark"
 pocket_outline_dark = "#879cac"
 
 # Agent request surfaces, text and device keys.
@@ -480,16 +482,16 @@ widget_inactive_icon = "#808080"
 # Color used by widget_icons.color_b3b3b3ff, widgets.color_b3b3b3ff.
 widget_secondary_icon = "#b3b3b3"
 # Color used by desktop.window_active_frame, desktop.window_hover_title.
-window_title_surface = "#192f35"
+window_title_surface = "$primary_dark"
 # Selected window title bar in Light.
-window_title_surface_light = "#e6efec"
+window_title_surface_light = "$action_hover_accent"
 # Unfocused window title bar in Light.
-window_title_inactive_light = "#edf1ef"
+window_title_inactive_light = "$raised_surface"
 # Window control hover and pressed fills in Light.
-window_control_hover_light = "#d2e2dd"
-window_control_pressed_light = "#bdd5ce"
+window_control_hover_light = "$secondary"
+window_control_pressed_light = "$selected_bevel"
 # Window control pressed fill in Dark.
-window_control_pressed_dark = "#39565b"
+window_control_pressed_dark = "$action_hover_accent_dark"
 # Close control hover and pressed fills in Light.
 window_close_hover_light = "#f2d5d7"
 window_close_pressed_light = "#e9bcc0"
@@ -603,7 +605,18 @@ snapmaker_widget_spool_unknown = "#778098"
 # For example, set paper = "$dialog_surface" or paper = "#fff9e9" under [ui.palette.light].
 
 [ui.colors.orange]
-# Selection shades for the Orange accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#97491f"
+primary_ink_on_light = "#793919"
+primary_dark = "#513622"
+secondary = "#efd4bc"
+dialog_surface = "#fff2e6"
+dialog_surface_dark = "#2a211c"
+raised_surface = "#fff9f2"
+action_surface_dark = "#3b2b21"
+action_hover_accent = "#f4e2d4"
+action_hover_accent_dark = "#64422c"
+text_selection_tint = "#d7905655"
 selection_accent = "#ffd0a9"
 selection_accent_dark = "#ffbb89"
 selected_outline_dark = "#ffe0c6"
@@ -611,7 +624,18 @@ selected_bevel = "#d79056"
 selected_bevel_dark = "#e18e5b"
 
 [ui.colors.coral]
-# Selection shades for the Coral accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#984741"
+primary_ink_on_light = "#7d3732"
+primary_dark = "#523331"
+secondary = "#f0d1c7"
+dialog_surface = "#fff0eb"
+dialog_surface_dark = "#2b2021"
+raised_surface = "#fff8f5"
+action_surface_dark = "#3c292a"
+action_hover_accent = "#f4e0da"
+action_hover_accent_dark = "#66403c"
+text_selection_tint = "#d9847455"
 selection_accent = "#ffc3b6"
 selection_accent_dark = "#f7a897"
 selected_outline_dark = "#ffdbd1"
@@ -619,7 +643,18 @@ selected_bevel = "#d98474"
 selected_bevel_dark = "#dd8473"
 
 [ui.colors.blue]
-# Selection shades for the Blue accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#286695"
+primary_ink_on_light = "#194d76"
+primary_dark = "#29465d"
+secondary = "#cadeef"
+dialog_surface = "#eaf5ff"
+dialog_surface_dark = "#172534"
+raised_surface = "#f5faff"
+action_surface_dark = "#213447"
+action_hover_accent = "#dceaf7"
+action_hover_accent_dark = "#32516a"
+text_selection_tint = "#79b9e455"
 selection_accent = "#b6e8ff"
 selection_accent_dark = "#72e6ff"
 selected_outline_dark = "#bff5ff"
@@ -627,7 +662,18 @@ selected_bevel = "#79b9e4"
 selected_bevel_dark = "#3a8fae"
 
 [ui.colors.teal]
-# Selection shades for the Teal accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#196c5e"
+primary_ink_on_light = "#10564a"
+primary_dark = "#284840"
+secondary = "#c6e3d8"
+dialog_surface = "#ecf8f4"
+dialog_surface_dark = "#172723"
+raised_surface = "#f6fcf9"
+action_surface_dark = "#223831"
+action_hover_accent = "#dcefe8"
+action_hover_accent_dark = "#315348"
+text_selection_tint = "#6aafa455"
 selection_accent = "#a9e1d7"
 selection_accent_dark = "#8bd5c7"
 selected_outline_dark = "#c5eee6"
@@ -635,7 +681,18 @@ selected_bevel = "#6aafa4"
 selected_bevel_dark = "#5fb3a5"
 
 [ui.colors.green]
-# Selection shades for the Green accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#46632e"
+primary_ink_on_light = "#3d5728"
+primary_dark = "#3c4b2e"
+secondary = "#d5e6c3"
+dialog_surface = "#f2f7e9"
+dialog_surface_dark = "#22291c"
+raised_surface = "#f9fcf3"
+action_surface_dark = "#313c26"
+action_hover_accent = "#e6efda"
+action_hover_accent_dark = "#495437"
+text_selection_tint = "#92b77755"
 selection_accent = "#cce5b7"
 selection_accent_dark = "#aed395"
 selected_outline_dark = "#dff2d3"
@@ -643,7 +700,18 @@ selected_bevel = "#92b777"
 selected_bevel_dark = "#8fb970"
 
 [ui.colors.pink]
-# Selection shades for the Pink accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#90475f"
+primary_ink_on_light = "#77334a"
+primary_dark = "#4c3240"
+secondary = "#edcedd"
+dialog_surface = "#fff0f5"
+dialog_surface_dark = "#28202a"
+raised_surface = "#fff8fa"
+action_surface_dark = "#3a2936"
+action_hover_accent = "#f3e1e8"
+action_hover_accent_dark = "#603d54"
+text_selection_tint = "#d180a455"
 selection_accent = "#f6bdd4"
 selection_accent_dark = "#f0a4bf"
 selected_outline_dark = "#ffdbeb"
@@ -651,7 +719,18 @@ selected_bevel = "#d180a4"
 selected_bevel_dark = "#d185a6"
 
 [ui.colors.violet]
-# Selection shades for the Violet accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#6c488a"
+primary_ink_on_light = "#603d7c"
+primary_dark = "#413450"
+secondary = "#deceec"
+dialog_surface = "#f5effc"
+dialog_surface_dark = "#241e2d"
+raised_surface = "#fbf8ff"
+action_surface_dark = "#342a42"
+action_hover_accent = "#eae1f5"
+action_hover_accent_dark = "#524165"
+text_selection_tint = "#a586c155"
 selection_accent = "#dac4ee"
 selection_accent_dark = "#c9afe2"
 selected_outline_dark = "#eadbf8"
@@ -659,7 +738,18 @@ selected_bevel = "#a586c1"
 selected_bevel_dark = "#ac8bc8"
 
 [ui.colors.slate]
-# Selection shades for the Slate accent. Repaints on save.
+# Menu, control and selection shades. Repaints on save.
+primary = "#4d607e"
+primary_ink_on_light = "#3c4d68"
+primary_dark = "#373f52"
+secondary = "#d4deeb"
+dialog_surface = "#f0f3f8"
+dialog_surface_dark = "#202530"
+raised_surface = "#f7f9fc"
+action_surface_dark = "#2e3646"
+action_hover_accent = "#e3e8f1"
+action_hover_accent_dark = "#435069"
+text_selection_tint = "#8798b455"
 selection_accent = "#cdd4e0"
 selection_accent_dark = "#b9c4d6"
 selected_outline_dark = "#e0e8f4"
