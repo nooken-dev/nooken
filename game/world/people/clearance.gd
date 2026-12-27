@@ -120,6 +120,8 @@ class Room:
 # Store only the points on the outer surface of the larger rigid parts.
 # For small features an oriented box is already within a few millimetres.
 class Part:
+	const _HULL := &"_nooken_clearance_hull"
+
 	var node: MeshInstance3D
 	var group := 0
 	var bounds: AABB
@@ -134,7 +136,18 @@ class Part:
 		if part.mesh.has_meta(&"clearance_points"):
 			points = part.mesh.get_meta(&"clearance_points")
 		elif fitted and bounds.size[bounds.size.max_axis_index()] > .26:
-			points = node.mesh.create_convex_shape(true, false).points
+			points = _hull(node.mesh)
+
+	static func _hull(mesh: Mesh) -> PackedVector3Array:
+		# Duplicating a mesh copies its metadata, but not its change listener.
+		var id := mesh.get_instance_id()
+		var cached: Dictionary = mesh.get_meta(_HULL, {})
+		if cached.get("mesh_id") == id:
+			return cached.points
+		var hull := {"mesh_id": id, "points": mesh.create_convex_shape(true, false).points}
+		mesh.set_meta(_HULL, hull)
+		mesh.changed.connect(func(): hull.clear(), CONNECT_ONE_SHOT)
+		return hull.points
 
 	func update(inv: Transform3D) -> void:
 		frame = inv * node.global_transform
