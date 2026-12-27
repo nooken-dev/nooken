@@ -1,6 +1,7 @@
 extends SceneTree
 ## Use disposable game data and edit TOML files through the same poller as a player.
 const App := preload("res://runtime/island.gd")
+const Actor := preload("res://world/people/actor.gd")
 const Config := preload("res://config/game_config.gd")
 const Appearance := preload("res://desktop/window_appearance.gd")
 const Motion := preload("res://ui/hud_motion.gd")
@@ -23,6 +24,7 @@ func _exercise() -> void:
     _write(master, stock)
     OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",master)
     OS.set_environment("NOOKEN_GAME_CONFIG",patch)
+    await _check_animation_snapshots(folder)
     _check_palette_snapshots(folder)
     var app := App.new()
     app.qa_path = folder.path_join("save")
@@ -143,6 +145,40 @@ paper = "#a6b9c8"
     await app.shutdown()
     print("GAME CONFIG %d checks, %d failures" % [_checks, _failures])
     quit(1 if _failures else 0)
+
+
+func _check_pose(actor: Actor, gesture: float, steps: float, message: String) -> void:
+    var age := actor._age
+    actor.pose(0., "", .05)
+    _check(actor._age == age + .05 * gesture and actor._gait.cadence == .8 * steps, message)
+
+
+func _check_animation_snapshots(folder: String) -> void:
+    var actor := Actor.new()
+    actor.setup("otter")
+    _check_pose(actor, 1., 1., "A pose before GameConfig starts uses the default rates")
+    var path := folder.path_join(Config.STOCK_PATCH)
+    _write(path, "[world.animation]\ncharacter_gesture_speed = 1.75\nfootstep_cadence = 1.13\n")
+    var config := Config.new()
+    root.add_child(config)
+    config.use_profile(folder)
+    _check_pose(actor, 1.75, 1.13, "The next pose uses the profile's gesture speed and cadence")
+    var invalid := '[world.animation]\ncharacter_gesture_speed = false\nfootstep_cadence = "fast"\n'
+    _replace(path, invalid)
+    await _wait_for_reload(config, path, invalid)
+    _check_pose(actor, 1., 1., "Wrong types fall back to the default animation rates")
+    var bounded := "[world.animation]\ncharacter_gesture_speed = 0\nfootstep_cadence = 4\n"
+    _replace(path, bounded)
+    await _wait_for_reload(config, path, bounded)
+    _check_pose(actor, .25, 1.6, "A live edit clamps each animation rate independently")
+    config.use_profile("")
+    _check_pose(actor, 1., 1., "Leaving a profile restores both rates")
+    config.use_profile(folder)
+    _check_pose(actor, .25, 1.6, "Reopening a profile restores the edited rates")
+    config.free()
+    _check_pose(actor, 1., 1., "Unloading GameConfig clears the last animation rates")
+    actor.free()
+    DirAccess.remove_absolute(path)
 
 
 func _check_palette_snapshots(folder: String) -> void:
