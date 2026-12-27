@@ -45,8 +45,8 @@
 +const OfflineSample := preload("res://offline_sample.gd")
 +const OFFLINE_AUDIT_SESSION := {"agent_tools_enabled":false, "tutorial_enabled":false}
  static var _active: GameConfig
+ static var revision := 0
  static var _sections: Dictionary = {}
- static var _local_sections: Dictionary = {}
 @@ -21,6 +23,7 @@
  var _parser: RefCounted
  var _observed: Array = []
@@ -55,21 +55,21 @@
 
  signal changed(sections: Array)
 
-@@ -33,6 +36,12 @@
+@@ -34,6 +37,12 @@
+ func _ready() -> void:
      _active = self
-     _sections = {}
-     _local_sections = {}
+     _replace_sections({}, {})
 +    if OfflineSample.enabled():
 +        # Use the same managed session settings as native audit.toml.
-+        _local_sections = _offline_local_sections()
-+        if not _local_sections.is_empty(): paths.append("audit.toml")
-+        _sections = _offline_sections()
++        var local := _offline_local_sections()
++        if not local.is_empty(): paths.append("audit.toml")
++        _replace_sections(_offline_sections(), local)
 +        return
      if not ClassDB.class_exists("GameConfigParser"): return
      _parser = ClassDB.instantiate("GameConfigParser")
      if paths.is_empty(): _configure_paths()
-@@ -146,6 +155,67 @@
-     if not modified.is_empty(): changed.emit(modified)
+@@ -156,6 +165,67 @@
+     revision += 1
 
 
 +func _offline_capture() -> bool:
@@ -278,23 +278,6 @@
 
 
  func distance_blur_available(preset: int) -> bool:
---- a/ui/hud.gd
-+++ b/ui/hud.gd
-@@ -69,5 +69,6 @@
- var caller:Button
- var pocket_btn:Button
- signal pockets_moved
-+signal notice_posted(words: String, icon: String)
- var tutorial: Tutorial
- var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
-@@ -926,6 +927,7 @@
-     tween.tween_interval(dwell)
-     if fade_time > 0. and not U.reduced_motion:
-         tween.tween_property(toast_node,"modulate:a",0.,fade_time).set_custom_interpolator(U.ease.bind(U.QUART))
-     tween.tween_callback(toast_node.queue_free)
-+    notice_posted.emit(words,icon)
-
-
 --- a/desktop/feeds.gd
 +++ b/desktop/feeds.gd
 @@ -1,7 +1,7 @@

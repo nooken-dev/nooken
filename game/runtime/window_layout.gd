@@ -22,7 +22,7 @@ var _mac_borderless := false
 
 func setup(window: Window, settings: Dictionary, isolated: bool) -> void:
     main = window
-    _wayland = not main.is_embedded() and DisplayServer.get_name() == "Wayland"
+    _wayland = not main.is_embedded() and DisplayServer.get_name() == "Wayland" and ClassDB.class_exists(HOST)
     if _wayland: _switch = ClassDB.instantiate(HOST)
     if isolated or main.is_embedded() or DisplayServer.get_name() != "Windows":
         return

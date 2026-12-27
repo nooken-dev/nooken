@@ -333,7 +333,7 @@ func desktop_command(_host: int, action: String, slot: int, argument: String) ->
         "list": return JSON.stringify({"windows":[]})
         "info": return JSON.stringify({"monitors":[], "active":-1, "detached_agents":[]})
         "launch":
-            if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
+            if Platform.trial(): return JSON.stringify({"error":Platform.trial_notice()})
             return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
         "catalog", "catalog_poll":
             return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
@@ -349,13 +349,13 @@ func media(action: String, _value: String) -> String:
 
 func web(_slot: int, action: String, _value: String, _size: Rect2i) -> String:
     if action in ["shutdown","provider","zooms"]: return JSON.stringify({"events":[]})
-    if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
+    if Platform.trial(): return JSON.stringify({"error":Platform.trial_notice()})
     return _unavailable("host browser " + action)
 
 
 func reader(_host: int, action: String, _value: String, _size: Rect2i) -> String:
     if action == "shutdown": return JSON.stringify({"events":[]})
-    if Platform.trial(): return JSON.stringify({"error":Platform.TRIAL_LINUX_NOTICE})
+    if Platform.trial(): return JSON.stringify({"error":Platform.trial_notice()})
     return _unavailable("host reader " + action)
 
 

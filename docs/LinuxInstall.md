@@ -22,19 +22,25 @@ Use `--remove-login-session` on the same executable to remove the Fedora sign-in
 
 ## Managed Linux player
 
-Use an x86-64 Linux account with a working Wayland desktop and graphics driver. The installer supports Omarchy, Arch Linux and Ubuntu 24.04 or newer. On Ubuntu, enable the standard Universe repository. Start from an up-to-date Arch or Omarchy system so Pacman can use its current package databases. You need access to the private Nooken repository and sudo for system packages.
+Use an x86-64 Linux account with a working Wayland desktop and graphics driver. The installer supports Omarchy, Arch Linux, Fedora Workstation 45+ with DNF and Ubuntu 24.04+. On Ubuntu, enable the standard Universe repository. Start from an up-to-date Arch or Omarchy system so Pacman can use its current package databases. Use sudo for system packages. The terminal installer uses the latest public release. No GitHub account is required.
 
-Clone to your Linux home directory, then run the installer as the account that will play.
+Run as the account that will play. The installer checks the release tag against the commit recorded in GitHub’s source tarball, then stages the player locally. Add `-s -- --check` after `bash` to check the host and release without changing anything.
 
 ```sh
-git clone https://github.com/milewski/puffin-bay.git nooken
+curl -fsS https://sh.nooken.dev | bash
+```
+
+For a development build, clone to your Linux home directory and run the installer from the checkout.
+
+```sh
+git clone https://github.com/nooken-dev/nooken.git nooken
 cd nooken
 bash platform/linux/install.sh
 ```
 
 The installer installs the distribution’s build and runtime packages, provisions Rust and Godot 4.8 as needed, and prepares the managed player. It opens Nooken on Wayland. If you ran setup from a text console or over SSH, open **Nooken** in your app menu once you’re back on your desktop.
 
-Choose a desktop mode and select **Continue**. Complete or skip the tutorial, go through agent setup, then choose which plugins to enable. Change them later in **Settings → Integrations → Plugins**.
+On Omarchy, Arch and Ubuntu, choose a desktop mode and select **Continue**. On Fedora, select a mode at the command line as shown below. Complete or skip the tutorial, go through agent setup, then choose which plugins to enable. Change them later in **Settings → Integrations → Plugins**.
 
 - **Alongside your desktop** opens the island inside your current desktop. Use the app menu or `~/.local/bin/nooken` to launch it again. Your Linux desktop continues to handle login and locking.
 - **Boot into Nooken** opens a terminal for system setup. Finish the sudo prompts and return to the game. On the next boot the PC opens the Nooken lock screen. Unlock with the Linux password for the account that ran setup. Use **Super + Ctrl + L** or **Settings → System → Computer settings → Power → Lock** to lock again. The dedicated session also locks after ten minutes of inactivity, when the lid closes, and before suspend. Quitting returns to the text login prompt.
@@ -43,11 +49,17 @@ First-run desktop setup appears before the tutorial on a fresh native Wayland pr
 
 ## Install on behalf of a player
 
-From a committed checkout, use the chosen mode explicitly. Ask which mode the owner wants before setting up dedicated boot. Run the script as the player, with sudo available for any package or boot changes. Arrange repository access through the owner’s GitHub sign-in or an authorized checkout. Enter administrator credentials at the setup terminal when prompted.
+From a committed checkout, use the chosen mode explicitly. Ask which mode the owner wants before setting up dedicated boot. Run the script as the player, with sudo available for any package or boot changes. Enter administrator credentials at the setup terminal when prompted.
 
 ```sh
 # App menu entry and managed player on the current desktop
 bash platform/linux/install.sh --mode alongside
+
+# Register a Wayland login choice and keep your existing desktop
+bash platform/linux/install.sh --mode login
+
+# Remove that login choice without deleting the app or saves
+bash platform/linux/install.sh --remove-login-session
 
 # Boot this Linux account into Nooken
 bash platform/linux/install.sh --mode dedicated
@@ -56,9 +68,11 @@ bash platform/linux/install.sh --mode dedicated
 systemctl get-default
 ```
 
+Login mode installs a system-wide **Nooken** entry for Wayland session pickers such as GDM and SDDM. Sign out and select it with the account that installed the player. Choose your usual desktop at the same prompt to switch back. Automatic login and the standard Omarchy greeter can bypass the picker. In that case, run the app from your desktop or sign out and run `/etc/puffin-bay/desktop/session` from a local text console after login. WSLg supports only the app. Restore dedicated boot before adding a login entry.
+
 The dedicated command selects `puffin-bay-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooken lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
 
-The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu uses `apt` and the system’s `common-auth` / `common-account` policies. Arch and Omarchy use Pacman and `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
+The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu uses `apt` and the system’s `common-auth` / `common-account` policies. Arch and Omarchy use Pacman. Fedora uses DNF. All three use `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
 
 The default managed player lives in `~/.local/opt/puffin-bay/player`. Both modes use the same island save under `~/.local/share/GameOS/Puffin Bay` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
 
@@ -83,11 +97,10 @@ VSync follows the game display. Frame limits and battery saver still apply. On a
 
 ## Restore the previous desktop
 
-From another terminal, or from a text console opened with **Ctrl + Alt + F3**, sign into your regular Linux account and run the restore command from the checkout. The previous boot target returns on the next reboot. Your island and app-menu launcher are still available.
+From another terminal, or from a text console opened with **Ctrl + Alt + F3**, sign into your regular Linux account and run the installed restore command. The previous boot target returns on the next reboot. Your island and app-menu launcher are still available.
 
 ```sh
-cd ~/nooken
-bash platform/linux/install.sh --restore-desktop
+bash ~/.local/opt/puffin-bay/player/current/platform/linux/install.sh --restore-desktop
 sudo reboot
 ```
 
