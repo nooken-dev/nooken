@@ -258,11 +258,9 @@ impl Runtime {
         let memory = instance.get_memory(&store, "memory").ok_or("The plugin must export memory.")?;
         let alloc = instance
             .get_typed_func::<i32, i32>(&store, "nooken_alloc")
-            .or_else(|_| instance.get_typed_func::<i32, i32>(&store, "puffin_alloc"))
             .map_err(|_| "The plugin must export nooken_alloc(i32) -> i32.")?;
         let handle = instance
             .get_typed_func::<(i32, i32), i64>(&store, "nooken_event")
-            .or_else(|_| instance.get_typed_func::<(i32, i32), i64>(&store, "puffin_event"))
             .map_err(|_| "The plugin must export nooken_event(i32, i32) -> i64.")?;
         let len = event.len() as i32;
         let ptr = alloc.call(&mut store, len).map_err(trap_message)?;
@@ -310,8 +308,8 @@ mod tests {
         wat::parse_str(format!(
             r#"(module
                 (memory (export "memory") 1)
-                (func (export "puffin_alloc") (param i32) (result i32) (i32.const 128))
-                (func (export "puffin_event") (param i32 i32) (result i64) {handler}))"#
+                (func (export "nooken_alloc") (param i32) (result i32) (i32.const 128))
+                (func (export "nooken_event") (param i32 i32) (result i64) {handler}))"#
         ))
         .unwrap()
     }

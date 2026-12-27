@@ -1,6 +1,6 @@
 # Nooken Rust plugin SDK
 
-The SDK builds Rust guests for Nooken's installable ZIP plugins. Version 0.1.0 supports package API 2 on Nooken 1.5.0 or later. Start with the small Hello Island guest or the Field Kit template. [Hello Island](https://github.com/nooken-dev/nooken/tree/main/tests/plugins/fixtures/hello) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
+The SDK builds Rust guests for the Nooken Plugin API on Nooken 1.6.1 or later. Set `api: 1` in your manifest and start with Hello Island or Field Kit. [Hello Island](https://github.com/nooken-dev/nooken/tree/main/tests/plugins/fixtures/hello) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
 
 ## Set up a guest crate
 
@@ -11,7 +11,7 @@ Use Rust 1.94 or later, set the library's crate type to `cdylib`, and add the ta
 crate-type = ["cdylib"]
 
 [dependencies]
-nooken-plugin-sdk = { git = "https://github.com/nooken-dev/nooken.git", tag = "plugin-sdk-v0.1.0" }
+nooken-plugin-sdk = { git = "https://github.com/nooken-dev/nooken.git", tag = "plugin-sdk-v0.2.0" }
 
 [profile.release]
 opt-level = 3
@@ -36,6 +36,6 @@ SDK release tags point to a split of this directory. Cargo can fetch the tagged 
 
 ```sh
 sdk_commit=$(git subtree split --prefix=sdk/rust)
-git tag plugin-sdk-v0.1.0 "$sdk_commit"
-git push origin refs/tags/plugin-sdk-v0.1.0
+git tag plugin-sdk-v0.2.0 "$sdk_commit"
+git push origin refs/tags/plugin-sdk-v0.2.0
 ```

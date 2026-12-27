@@ -4,8 +4,8 @@ extends RefCounted
 const ROOT := "res://plugins/external/"
 const NAMES := ["christmas", "hermes", "office", "moon", "snapmaker", "tailscale"]
 const LOCAL_PREFIX := "local."
-const BUILD_API := 2
 const Package := preload("res://plugins/host/package.gd")
+const BUILD_API := Package.API
 const Release := preload("res://runtime/release_version.gd")
 
 static var _definitions: Dictionary[String, Dictionary] = {}
@@ -79,8 +79,9 @@ static func _read_metadata(name: String) -> Dictionary:
             if permission != "printer_status" and not Package.PERMISSIONS.has(permission):
                 push_error("Local extension %s declares an unknown permission: %s." % [name, permission])
                 return {}
-    var error := Release.minimum_error(manifest.get("min_game_version")) if manifest.get("build_api") == BUILD_API \
-        else L10n.text("Use a build extension with build_api 2 and a declared min_game_version.")
+    var api: Variant = manifest.get("build_api")
+    var error := Release.minimum_error(manifest.get("min_game_version")) if (api is int or api is float) and api == BUILD_API \
+        else L10n.text("This plugin requires a different Nooken plugin API.")
     if Release.components(manifest.get("min_game_version")).is_empty(): manifest.min_game_version = ""
     return {"manifest": manifest, "bundled": true, "error": error, "blocked": not error.is_empty(), "badge": manifest.badge}
 

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-BUILD_API = 2
+BUILD_API = 1
 VERSION = re.compile(r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})")
 
 
@@ -26,7 +26,8 @@ def project_version(project: Path) -> str:
 
 def build_manifest(path: Path, expected_id: str) -> dict:
     manifest = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(manifest, dict) or manifest.get("id") != expected_id or manifest.get("build_api") != BUILD_API:
+    api = manifest.get("build_api") if isinstance(manifest, dict) else None
+    if type(api) not in (int, float) or api != BUILD_API or manifest.get("id") != expected_id:
         raise ValueError(f"Expected ID {expected_id} and build_api {BUILD_API}")
     for field in ("version", "min_game_version"):
         try:

@@ -6,7 +6,7 @@ const Release := preload("res://runtime/release_version.gd")
 const Authoring := preload("res://desktop/agent_authoring.gd")
 const PROJECT_VERSION := "application/config/version"
 const ID := "example.version-test"
-const OLD_ID := "example.legacy-version-test"
+const BLOCKED_ID := "example.unsupported-api-test"
 const INCOMING := "version-test.zip"
 
 
@@ -14,6 +14,7 @@ func exercise() -> void:
     var base := Release.current()
     var parts := Release.components(base)
     check(parts.size() == 3, "The project declares a valid base release")
+    check(Package.API == 1, "The Plugin API starts at 1")
     if parts.is_empty():
         quit(1)
         return
@@ -24,7 +25,7 @@ func exercise() -> void:
     var profile: String = db.root
     var plugins = game.plugins
     var path: String = plugins.plugin_uploads_directory().path_join(INCOMING)
-    var legacy: String = plugins.plugins_directory().path_join("plugin-" + OLD_ID + ".zip")
+    var incompatible: String = plugins.plugins_directory().path_join("plugin-" + BLOCKED_ID + ".zip")
     var installed: String = plugins.plugins_directory().path_join("plugin-" + ID + ".zip")
 
     game.open("settings", {"category": "system"})
@@ -33,17 +34,19 @@ func exercise() -> void:
     check(plugins.list_plugins().all(func(entry): return not Release.components(entry.min_game_version).is_empty()),
         "Every included plugin declares its minimum game version")
     var authoring := Authoring.call_tool(game, "nooken_authoring", {})
-    check(authoring.get("game_version") == base and "min_game_version" in authoring.plugins.required_fields,
-        "MCP authoring advertises the base release and required manifest field")
+    check(authoring.get("game_version") == base and authoring.plugins.get("api") == Package.API
+        and "min_game_version" in authoring.plugins.required_fields,
+        "MCP authoring advertises the Plugin API, the base release, and the required manifest field")
 
     game.open("plugins")
     for requirement in [null, 1.1, "1.1", "01.1.0", "1.1.0-rc.1", "1.1.0\n"]:
         check(_zip(path, ID, "1.0.0", requirement), "Stage a package with requirement %s" % str(requirement))
         check("min_game_version" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "Reject a missing or malformed minimum before writing a package")
-    check(_zip(path, ID, "1.0.0", base, 1), "Stage an API 1 ZIP")
-    check("API 2" in plugins.install_package(path) and not FileAccess.file_exists(installed),
-        "API 1 cannot bypass the minimum requirement")
+    for api in [Package.API + 1, true, "1"]:
+        check(_zip(path, ID, "1.0.0", base, api), "Stage a ZIP with an unsupported API")
+        check("Nooken plugin API" in plugins.install_package(path) and not FileAccess.file_exists(installed),
+            "Reject the unsupported API before writing a package")
     check(_zip(path, ID, "1.0.0", future), "Stage an add-on that needs a newer game")
     game.modules.options.plugin_settings._install(path)
     var feedback := _control("PluginFeedback") as Label
@@ -77,9 +80,9 @@ func exercise() -> void:
     var updated: Dictionary = plugins.agent_install_package(INCOMING, inspection.digest, first_digest, true)
     check(updated.get("active", false) and _entry(ID).version == "1.1.0", "Enable the replacement on the newer release")
     var approval: String = FileAccess.get_sha256(installed)
-    check(_zip(legacy, OLD_ID, "1.0.0", null, 1), "Restore a legacy package in the disposable profile")
-    db.settings.get_or_add("plugins", {})[OLD_ID] = FileAccess.get_sha256(legacy)
-    check(db.persist("settings", db.settings), "Record the legacy package's previous approval")
+    check(_zip(incompatible, BLOCKED_ID, "1.0.0", base, Package.API + 1), "Seed an incompatible ZIP in the disposable profile")
+    db.settings.get_or_add("plugins", {})[BLOCKED_ID] = FileAccess.get_sha256(incompatible)
+    check(db.persist("settings", db.settings), "Record an approval for the incompatible package")
 
     await _reopen(profile, base)
     plugins = game.plugins
@@ -95,15 +98,16 @@ func exercise() -> void:
     check(toggle != null and toggle.disabled and minimum != null and future in minimum.text,
         "Settings shows the minimum release and disables the toggle")
 
-    var old := _entry(OLD_ID)
-    check(old.get("blocked", false) and not old.active and old.version == "1.0.0", "Legacy packages stay visible and inactive")
-    check(_zip(path, OLD_ID, "1.0.1", base), "Stage a migration ZIP with an explicit requirement")
+    var unsupported := _entry(BLOCKED_ID)
+    check(unsupported.get("blocked", false) and not unsupported.active and unsupported.version == "1.0.0",
+        "A ZIP with an unsupported API stays visible and inactive")
+    check(_zip(path, BLOCKED_ID, "1.0.1", base), "Stage a replacement ZIP with the supported API")
     inspection = plugins.agent_install_package(INCOMING, "", "", false)
     if inspection.has_all(["digest", "installed_digest"]):
         var migrated: Dictionary = plugins.agent_install_package(INCOMING, inspection.digest, inspection.installed_digest, true)
-        check(migrated.get("active", false), "Replace the blocked legacy package through the regular installer")
+        check(migrated.get("active", false), "Replace the blocked package through the regular installer")
     else:
-        check(false, "Inspect an updated ZIP for the blocked legacy package")
+        check(false, "Inspect an updated ZIP for the blocked package")
 
     await _reopen(profile, future)
     check(_entry(ID).active and FileAccess.get_sha256(installed) == approval,
@@ -142,7 +146,7 @@ func _reopen(profile: String, version: String) -> void:
     game.force_input = true
 
 
-func _zip(path: String, id: String, version: String, minimum: Variant, api := Package.API) -> bool:
+func _zip(path: String, id: String, version: String, minimum: Variant, api: Variant = Package.API) -> bool:
     var manifest := {"id": id, "name": "Version test", "api": api, "version": version}
     if minimum != null: manifest.min_game_version = minimum
     var zip := ZIPPacker.new()
