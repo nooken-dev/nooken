@@ -14,8 +14,6 @@ const PERMISSIONS := {
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
     "file_preview": "Read the first 8 KiB of an island file when you open its preview",
 }
-# API 1 packages already in profiles can still declare these names.
-const LEGACY_PERMISSIONS := ["walking_path", "theme_overrides", "host_theme", "sound_effects", "hud", "notifications"]
 
 
 static func bytes_at(path: String) -> PackedByteArray:
@@ -89,10 +87,9 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     if not _reference(icon, ".png", files, full, true) or not _reference(wasm, ".wasm", files, full, true):
         return {"error": L10n.text("The manifest references a missing or invalid icon or Wasm file.")}
     var events: Variant = data.get("events", [])
-    var declared: Variant = data.get("permissions", [])
-    if not _choices(events, EVENTS) or not _choices(declared, PERMISSIONS.keys() + LEGACY_PERMISSIONS):
+    var permissions: Variant = data.get("permissions", [])
+    if not _choices(events, EVENTS) or not _choices(permissions, PERMISSIONS.keys()):
         return {"error": L10n.text("The manifest lists an unsupported event or permission.")}
-    var permissions: Array = declared.filter(func(permission: String): return permission in PERMISSIONS)
     var translations: Variant = data.get("translations", {})
     if not translations is Dictionary or translations.values().any(func(entry): return not entry is Dictionary):
         return {"error": L10n.text("Group plugin translations by language in plugin.json.")}

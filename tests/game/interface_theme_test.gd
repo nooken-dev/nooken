@@ -383,7 +383,7 @@ func _restore_stock(package_path: String) -> void:
     U.apply_theme("dark")
     check(issue.is_empty() and _entry(harbor).active and _stock_interface()
         and U.px(U.CAPTION) == 15 and U.background(U.ACTIVE) == Color("483870"),
-        "Harbor Paint's legacy manifest still supplies Paint colors and metrics with stock fonts and layout")
+        "Harbor Paint supplies Paint colors and metrics with stock fonts and layout")
     if _entry(harbor).active: game.plugins.set_enabled(harbor, false)
     game.open("settings", {"category": "environment"})
     await _settle()
