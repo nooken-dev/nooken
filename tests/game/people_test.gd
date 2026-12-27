@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path island --script res://qa/people_test.gd
 
 const Actor := preload("res://world/people/actor.gd")
+const Clearance := preload("res://world/people/clearance.gd")
 const Visor := preload("res://plugins/bundled/visor/visor.gd")
 const DT := 1. / 60.
 const RAMP := Vector2(.16, -.224)
@@ -37,6 +38,7 @@ func check(ok: bool, condition: String) -> void:
 
 func run() -> void:
 	root.add_child(actor)
+	wall_hulls()
 	for kind in RADII:
 		actor.setup(kind)
 		actor._rng.seed = 123
@@ -80,6 +82,51 @@ func run() -> void:
 	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+func wall_hulls() -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().surface_get_arrays(0))
+	var left := MeshInstance3D.new()
+	var right := MeshInstance3D.new()
+	for node in [left, right]:
+		node.mesh = mesh
+		root.add_child(node)
+	right.position.x = 2.
+	var a := Clearance.Part.new(left)
+	var b := Clearance.Part.new(right)
+	check(a.points == mesh.create_convex_shape(true, false).points, "exact ordered wall hull")
+	check(is_same(a.points, b.points), "residents share the mesh's wall hull")
+	a.update(Transform3D.IDENTITY)
+	b.update(Transform3D.IDENTITY)
+	check(a.span(Vector3.RIGHT, .0) == .5 and b.span(Vector3.RIGHT, .0) == 2.5, "independent wall spans")
+	check(Clearance.Part.new(right, false).points.is_empty(), "held items ignore a cached hull")
+
+	# Edit the duplicate first, while the original's cached box is still valid.
+	# The sphere has the same bounds but a different hull.
+	var copied := mesh.duplicate() as ArrayMesh
+	right.mesh = copied
+	for node: MeshInstance3D in [right, left]:
+		var edited := node.mesh as ArrayMesh
+		edited.clear_surfaces()
+		edited.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, SphereMesh.new().surface_get_arrays(0))
+		var fit := Clearance.Part.new(node)
+		check(fit.points != a.points and fit.points == edited.create_convex_shape(true, false).points,
+			"refit changed geometry on the original and its duplicate")
+		check(is_same(fit.points, Clearance.Part.new(node).points), "reuse the replacement hull")
+
+	var authored := PackedVector3Array([Vector3.UP, Vector3.DOWN])
+	mesh.set_meta(&"clearance_points", authored)
+	check(Clearance.Part.new(left).points == authored and Clearance.Part.new(left, false).points == authored,
+		"authored clearance overrides the hull even for held items")
+	left.mesh = BoxMesh.new()
+	left.mesh.size = Vector3.ONE * .25
+	check(Clearance.Part.new(left).points.is_empty(), "small features keep box clearance")
+	var released: WeakRef = weakref(copied)
+	left.free()
+	right.free()
+	copied = null
+	check(released.get_ref() == null, "cached points do not keep a mesh alive")
 
 
 # Evaluate the visible paws with every influence, including the finger joints.
