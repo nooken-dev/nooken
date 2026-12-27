@@ -42,6 +42,7 @@ var _picker
 var _saved := {}
 var _spatial_equipment: Callable
 var _spatial_view := false
+var _pending_case: Surface
 
 func setup(controller, service) -> void:
     app = controller
@@ -454,11 +455,19 @@ func add_screen() -> int:
     screen.hide()
     add_child(screen)
     screen.setup(id, app.db.area, controls.window_icon)
+    screen.case_deferred.connect(_defer_case)
     screen.global_transform = _default_pose(id)
     screens[id] = screen
     selected = id
     set_process(true)
     return id
+
+# Coalesce a hidden window's resize stream, but never leave a group of
+# expensive mesh builds for the first frame with the visor on.
+func _defer_case(screen: Surface) -> void:
+    if is_instance_valid(_pending_case) and _pending_case != screen:
+        _pending_case.finish_case()
+    _pending_case = screen
 
 func remove_screen(id: int) -> void:
     if not screens.has(id):

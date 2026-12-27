@@ -20,7 +20,7 @@ void fragment() {
 		float mask = 1.0 - smoothstep(1.01, 1.22, r);
 		float lid = (1.0 - smoothstep(-aa, aa, gap)) * mask;
 		float lash = (1.0 - smoothstep(.04, .08 + aa, abs(eye.y - edge))) * mask;
-		vec3 fur = mix(vec3(.095, .035, .041), vec3(.45, .24, .20), smoothstep(-1.0, 1.2, eye.y));
+		vec3 fur = mix(vec3(.056, .028, .062), vec3(.33, .19, .30), smoothstep(-1.0, 1.2, eye.y));
 		color = mix(color, fur, lid);
 		color = mix(color, vec3(.019, .007, .011), lash);
 		surface = mix(surface, vec3(.5, .5, 1.), lid);

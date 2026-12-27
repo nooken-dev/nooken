@@ -707,7 +707,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if on_assignment:
 		action = _field.advance(assignment, action, dt)
 	if _bramble:
-		_bramble.advance(.0 if seated else speed, dt, action == "wave" or _wave > .01)
+		_bramble.advance(.0 if seated else speed, dt, action == "wave" or _wave > .01, _sit, _gait.turn)
 		if _bramble.gallop > .0 and action == "work": action = ""
 	_actions(action, seated, pose_dt, seat_weight)
 	_desk.update(self, pose_dt, _seated, _work, _POSE_RATE)
