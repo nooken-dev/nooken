@@ -186,6 +186,12 @@ func bramble() -> void:
 		var low := Vector4.ONE
 		var high := Vector4.ZERO
 		var extension := .0
+		var min_arch := INF
+		var max_arch := -INF
+		var span := rig.find_bone("Tail11")
+		var forepaw := rig.find_bone("L_Hand")
+		var hind_paw := rig.find_bone("L_Foot")
+		var clearance := INF
 		var previous := rig.get_bone_global_pose(tip).origin - rig.get_bone_global_pose(rump).origin
 		var largest_step := .0
 		for frame in 90:
@@ -199,6 +205,12 @@ func bramble() -> void:
 			low = low.min(contact)
 			high = high.max(contact)
 			extension = maxf(extension, -offset.z)
+			if speed > 2. and frame >= 65:
+				var arch := rig.get_bone_global_pose(span).origin.y - rig.get_bone_global_pose(rump).origin.y
+				min_arch = minf(min_arch, arch)
+				max_arch = maxf(max_arch, arch)
+				var gap := rig.get_bone_global_pose(forepaw).origin.z - rig.get_bone_global_pose(hind_paw).origin.z
+				clearance = minf(clearance, gap)
 		check(largest_step < .105, "the brush unfurls without snapping on a change of gait")
 		var spine := rig.get_bone_global_pose(shoulder).origin - rig.get_bone_global_pose(rump).origin
 		check(absf(low.x) < .012 and absf(low.z) < .012 and minf(high.x, high.z) > .025, "both hind paws step")
@@ -207,9 +219,26 @@ func bramble() -> void:
 			check(spine.y > .3 and minf(low.y, low.w) > .23, "walk upright with both arms free")
 		else:
 			check(extension > 1.52, "the tail opens out behind the gallop")
+			check(max_arch - min_arch > .17, "the tail bends with each bound independently of the hips")
+			check(clearance > .28, "the paws clear each other during the gathered stride")
 			check(spine.z > .31 and absf(low.y) < .012 and absf(low.w) < .012 and minf(high.y, high.w) > .09,
 				"both forepaws plant and recover in the gallop")
 			check(not actor.hand_socket.visible, "stow the lens while running")
+	grade = Vector2(.0, -.16)
+	actor.floor_height = altitude
+	var ground_gap := INF
+	for frame in 76:
+		actor.position.z += 4.68 * DT
+		actor.position.y = altitude(Vector2(actor.position.x, actor.position.z))
+		actor.pose(4.68, "", DT)
+		if frame < 16: continue
+		for index in range(14, 29):
+			var point := rig.get_bone_global_pose(rig.find_bone("Tail%02d" % index)).origin
+			ground_gap = minf(ground_gap, point.y - grade.y * point.z)
+	check(ground_gap > .14, "the brush clears rising ground behind a descending runner")
+	actor.floor_height = Callable()
+	actor.position.y = .0
+	grade = Vector2.ZERO
 	for frame in 12: actor.pose(.0, "", DT)
 	check(rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z > 1.2,
 		"the tail trails the hips after braking")
