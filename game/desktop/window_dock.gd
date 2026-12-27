@@ -65,8 +65,11 @@ var _reserved_edge := ""
 var _active_task := -1
 var _next_audio := 0
 var _captured := false
+var _activating: Button
 var _last := ""
 var _tasks := {}
+var _minimized: Array[int] = []
+var _needs_fit := false
 
 func setup(manager, display = null) -> void:
     space = manager
@@ -80,6 +83,7 @@ func setup(manager, display = null) -> void:
     hide()
     U.fill(self)
     _setup_shelf()
+    if not companion: U.watch_palette(self,func(): _needs_fit = true)
     bar.minimum_size_changed.connect(_arrange.call_deferred)
     resized.connect(_resized)
     get_viewport().size_changed.connect(_canvas_resized)
@@ -346,22 +350,53 @@ func refresh() -> void:
         desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
         ids,
         _previewing, audio.sources.is_empty()])
+    var minimized: Array[int] = []
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token, Apps.presentation_kind(info), space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)])
+        key += str([info.token, info.get("kind",""), Apps.presentation_kind(info), space.pages.number(id), space.sessions.nickname(info), _waiting(info)])
+        if space.hidden(id): minimized.append(id)
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
             _task_tip(task, id)
-            if task.has_meta("window_label"): task.get_meta("window_label").text = _label(info,members)
+            if task.has_meta("window_label"):
+                var label: Label = task.get_meta("window_label")
+                var text := _label(info,members)
+                if label.text != text:
+                    label.text = text
+                    _needs_fit = true
+    var minimized_changed := minimized != _minimized
     var rebuilt := key != _last
+    if minimized_changed and not rebuilt: rebuilt = not _sync_minimized(minimized)
+    _minimized = minimized
     if rebuilt:
         _last = key
+        _needs_fit = false
         _build(members,pages,not ids.is_empty())
         _arrange.call_deferred()
     elif _at_app_edge != space.showing:
         _arrange.call_deferred()
-    _sync_selection(rebuilt)
+    _sync_selection(rebuilt,minimized_changed)
     _sync_visibility(space.showing)
+
+func _sync_minimized(minimized: Array[int]) -> bool:
+    # A full fit remeasures changed labels and restores the original slots before
+    # promoting a task from More. Keep menu and in-progress input handling there.
+    if _needs_fit or layout.more or _previewing or _captured or is_instance_valid(menu): return false
+    if not layout.settled() or not status.refresh_existing(): return false
+    var hovered := get_viewport().gui_get_hovered_control()
+    if hovered and bar.is_ancestor_of(hovered):
+        if not hovered.has_meta(&"task_slot"): return false
+        # Release the old hover and tooltip until the next motion, as replacing
+        # the button did, without losing keyboard or pointer focus.
+        var filter := hovered.mouse_filter
+        hovered.mouse_filter = MOUSE_FILTER_IGNORE
+        hovered.mouse_filter = filter
+        var face := hovered.get_theme_stylebox("normal") as U.Surface
+        if face: face.finish_tint()
+    for id: int in _tasks:
+        if (id in minimized) != (id in _minimized):
+            _set_minimized(_tasks[id],id in minimized)
+    return true
 
 func _sync_visibility(in_apps: bool) -> void:
     var was_auto := _auto_hide
@@ -691,11 +726,16 @@ func _tool(row: Control, key: String, icon: String, title: String, hint: String,
     button.accessibility_name = hint
     return button
 
-func _sync_selection(rebuilt: bool) -> void:
+func _sync_selection(rebuilt: bool, minimized_changed := false) -> void:
     var selected: int = space.desk.selected if space.showing and space.desk.mode == space.desk.Mode.USE else -1
     if companion: selected = companion.active_window
     var changed := selected != _active_task
     layout.set_title(selected)
+    if compact and minimized_changed and not rebuilt:
+        # A minimize/restore has always snapped the underline, even mid-fade.
+        for id: int in _tasks: _highlight(_tasks[id],id == selected,false)
+        _active_task = selected
+        return
     if not changed and not rebuilt: return
     if not rebuilt: _highlight(_tasks.get(_active_task),false)
     _active_task = selected
@@ -713,7 +753,9 @@ func _highlight(button: Button, active: bool, animate := true) -> void:
             mark = _selection_mark(button,"TaskMark",U.PINE)
             mark.modulate.a = 0.
         if animate: _fade_mark(mark,active)
-        else: mark.modulate.a = 1. if active else 0.
+        else:
+            if mark.has_meta(&"fade"): mark.get_meta(&"fade").kill()
+            mark.modulate.a = 1. if active else 0.
         return
     var bg := U.ACTIVE if active else U.CLEAR
     var fg := U.ACTIVE_INK if active else U.INK
@@ -908,18 +950,31 @@ func _task(row: Control, id: int, ids: Array[int], keys: Dictionary) -> void:
         button.set_meta("window_label",title)
     else:
         layout.icon_only(button)
-    if minimized:
-        var dash := U.panel(button,U.GOLD,U.R_TRACK)
-        if compact:
-            U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2.ONE * U.px(U.SELECT),Vector2(0,-U.px(U.RULE)))
-        else:
-            U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(U.px(U.ICON_SM),U.px(U.SELECT)),Vector2(0,-U.px(U.XXS)))
+    if minimized: _set_minimized(button,true)
+
+func _set_minimized(button: Button, minimized: bool) -> void:
+    var dash := button.get_node_or_null("Minimized") as Panel
+    if dash:
+        dash.visible = minimized
+        return
+    if not minimized: return
+    dash = U.panel(button,U.GOLD,U.R_TRACK)
+    dash.name = "Minimized"
+    if compact:
+        U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2.ONE * U.px(U.SELECT),Vector2(0,-U.px(U.RULE)))
+    else:
+        U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(U.px(U.ICON_SM),U.px(U.SELECT)),Vector2(0,-U.px(U.XXS)))
 
 func _press(id: int) -> void:
     dismiss()
-    if companion: companion.task_action(id, "minimize" if companion.active_window == id else "focus")
-    elif space.showing and id == space.desk.selected: space.minimize(id)
+    if companion:
+        companion.task_action(id, "minimize" if companion.active_window == id else "focus")
+        return
+    # Godot emits pressed before it clears the button's held state.
+    _activating = _tasks.get(id)
+    if space.showing and id == space.desk.selected: space.minimize(id)
     else: space.desk.focus_screen(id)
+    _activating = null
 
 func _task_menu(event: InputEvent, id: int) -> void:
     if not space.app_keys.context_event(event): return
