@@ -53,48 +53,67 @@ pub fn island<T: serde::Serialize + Sync>(root: &Path, previous: Option<&T>, cur
 
     let backup = root.join("island.last.json");
 
-    #[cfg(not(target_os = "linux"))]
-    {
-        atomic(&backup, &encode(previous)?)?;
-        atomic(&path, &encode(current)?)
-    }
-
     #[cfg(target_os = "linux")]
     {
+        use std::io;
+
         // Overlap the two syncs. TempPath keeps each closed file private and
         // removes it if either preparation or the backup publication fails.
         let prepare = |path: &Path, snapshot: &T| {
 
-            let bytes = encode(snapshot)?;
+            let bytes = serde_json::to_vec(snapshot).map_err(io::Error::other)?;
 
-            staged(path, &bytes, |tmp| {
-                tempfile::TempPath::try_from_path(tmp).map_err(|e| e.to_string())
-            })
+            stage_file(path, &bytes, std::convert::identity, |tmp| tempfile::TempPath::try_from_path(tmp))
 
         };
 
-        let prepare_backup = || prepare(&backup, previous);
+        let pair = std::thread::scope(|scope| {
 
-        std::thread::scope(|scope| {
+            let worker = std::thread::Builder::new()
+                .spawn_scoped(scope, || prepare(&backup, previous))
+                .ok()?;
+            let next = prepare(&path, current);
+            let last = worker
+                .join()
+                .unwrap_or_else(|_| Err(io::Error::other("The island backup writer stopped.")));
 
-            let (last, next) = match std::thread::Builder::new().spawn_scoped(scope, prepare_backup) {
-                Ok(worker) => {
+            Some((last, next))
 
-                    let next = prepare(&path, current);
-                    let last = worker.join().map_err(|_| "The island backup writer stopped.")??;
+        });
 
-                    (last, next?)
+        if let Some((last, next)) = pair {
 
+            for error in [last.as_ref().err(), next.as_ref().err()].into_iter().flatten() {
+                if !capacity_error(error) {
+                    return Err(error.to_string());
                 }
+            }
 
-                Err(_) => (prepare_backup()?, prepare(&path, current)?),
-            };
+            if let (Ok(last), Ok(next)) = (last, next) {
 
-            last.persist(&backup).map_err(|e| e.error.to_string())?;
-            next.persist(&path).map_err(|e| e.error.to_string())
+                last.persist(&backup).map_err(|e| e.error.to_string())?;
+                return next.persist(&path).map_err(|e| e.error.to_string());
 
-        })
+            }
+
+        }
     }
+
+    // On resource pressure, both temporary files are gone before we retry.
+    // Replacing the old backup first can free enough space for the primary.
+    atomic(&backup, &encode(previous)?)?;
+    atomic(&path, &encode(current)?)
+}
+
+#[cfg(target_os = "linux")]
+fn capacity_error(error: &std::io::Error) -> bool {
+    use rustix::io::Errno;
+    use std::io::ErrorKind;
+
+    matches!(
+        error.kind(),
+        ErrorKind::StorageFull | ErrorKind::QuotaExceeded | ErrorKind::OutOfMemory
+    ) || matches!(Errno::from_io_error(error), Some(Errno::MFILE | Errno::NFILE))
 }
 
 pub const CHANGED: &str = "This file changed on disk. Compare the latest version with your draft.";
@@ -148,10 +167,19 @@ pub fn document(path: &Path, data: &[u8], reviewed: Option<&[u8]>) -> Result<(),
     })
 }
 
-fn staged<T>(path: &Path, data: &[u8], finish: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
+fn staged(path: &Path, data: &[u8], publish: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
+    stage_file(path, data, |e| e.to_string(), publish)
+}
+
+fn stage_file<T, E>(
+    path: &Path,
+    data: &[u8],
+    io_error: impl Fn(std::io::Error) -> E,
+    finish: impl FnOnce(&Path) -> Result<T, E>,
+) -> Result<T, E> {
     let tmp = path.with_extension(format!("{}.temp", Uuid::new_v4()));
     #[cfg(windows)]
-    let mut file = File::create_new(&tmp).map_err(|e| e.to_string())?;
+    let mut file = File::create_new(&tmp).map_err(&io_error)?;
 
     #[cfg(unix)]
     let mut file = {
@@ -163,13 +191,13 @@ fn staged<T>(path: &Path, data: &[u8], finish: impl FnOnce(&Path) -> Result<T, S
             .create_new(true)
             .mode(0o600)
             .open(&tmp)
-            .map_err(|e| e.to_string())?
+            .map_err(&io_error)?
 
     };
 
     let write = (|| {
 
-        file.write_all(data).and_then(|_| file.sync_all()).map_err(|e| e.to_string())?;
+        file.write_all(data).and_then(|_| file.sync_all()).map_err(io_error)?;
         drop(file);
         finish(&tmp)
 
@@ -336,6 +364,20 @@ pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_resource_exhaustion_allows_retrying_snapshot_preparation() {
+        use rustix::io::Errno;
+
+        for error in [Errno::NOSPC, Errno::DQUOT, Errno::MFILE, Errno::NFILE, Errno::NOMEM] {
+            assert!(capacity_error(&error.into()));
+        }
+
+        for error in [Errno::IO, Errno::FBIG, Errno::ACCESS, Errno::ROFS] {
+            assert!(!capacity_error(&error.into()));
+        }
+    }
 
     #[cfg(target_os = "linux")]
     #[test]
