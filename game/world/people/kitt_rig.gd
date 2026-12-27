@@ -88,29 +88,29 @@ func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
 	chain.shoe = shoe
 	if not gait or seat >= 1.: return
 	var foot := gait.feet[chain.side]
-	var edge := Vector2(cos(foot.pitch), sin(foot.pitch))
+	var t := foot.flight
+	# Roll around the sneaker's toe. Keep the toe down as the knee
+	# passes the support leg, then ease into heel strike.
+	var recovery := smoothstep(.0, .29, t) * (1. - smoothstep(.34, .78, t))
+	var pitch := foot.pitch + .52 * maxf(.0, foot.pitch) * gait.move
+	pitch += recovery * gait.move * (.07 - .045 * gait.run + .14 * smoothstep(.26, .54, t))
+	var edge := Vector2(cos(pitch), sin(pitch))
 	var contact := Vector2.ZERO
 	for point: Vector2 in chain.profile:
 		if point.dot(edge) > contact.dot(edge):
 			contact = point
 	var roll := contact.x * edge.y + contact.y * (1. - edge.x)
 	var ground := foot.footprint
-	# Leave the toe under the body during recovery, then drive the knee
-	# forward. Both corrections fade out with zero velocity at contact.
-	var t := foot.flight
-	var tuck: float = gait.run * pow(sin(PI * t), 2.) * (1. - smoothstep(.26, .66, t))
 	# Double support when walking, a distinct airborne beat when running.
 	var unload := smoothstep(.125, .40, minf(t, 1. - t))
-	ground.y -= foot.in_air * (1. - unload) * (1. - gait.run)
-	# Let the heel drop as it passes the rear cuff, before the knee
-	# reaches maximum flex. Keep room for the rolled denim and sock.
-	ground.y += .043 * tuck - .023 * gait.run * smoothstep(.18, .35, t) * (1. - smoothstep(.47, .7, t))
-	var forward := foot.sole * Vector3(0., edge.y, edge.x)
-	var shift := forward * (roll + pivot.z) - Vector3.BACK * (.12 * tuck)
+	var lift := lerpf(.64 * unload, 1. - .71 * smoothstep(.01, .23, t), gait.run)
+	ground.y -= foot.in_air * (1. - lift)
+	var level := foot.sole * Basis(Vector3.RIGHT, -foot.pitch)
+	var shift := level.z * (roll + pivot.z - recovery * gait.move * .05)
 	ground += shift
 	ground.y += contact.dot(edge) * foot.incline.length() - foot.incline.dot(shift)
 	chain.goal = ground.lerp(chain.goal, seat)
-	chain.shoe = (foot.sole * Basis(Vector3.RIGHT, .38 * tuck)).slerp(shoe, seat)
+	chain.shoe = (level * Basis(Vector3.RIGHT, pitch)).slerp(shoe, seat)
 
 
 func _legs(hip: Vector3, body: Basis, chain: Dictionary) -> void:
@@ -178,15 +178,24 @@ func _arms(body: Basis, chain: Dictionary, gait: Gait, free: float) -> void:
 func apply(grip := Vector2.ZERO, gait: Gait = null, free := .0, seat := .0) -> void:
 	var body := _rotation(_body)
 	var hip := skeleton.get_bone_pose(_body).origin + body * _span(_body, _hips)
-	# Lower the pelvis before solving a planted leg at full extension.
+	# Allow for the higher ankle on the imported rig. Ease into the
+	# reach limit so a knee never snaps straight at heel strike.
+	# Allow for the higher ankle on the imported rig. Ease into the
+	# reach limit so a knee never snaps straight at heel strike.
+	# Allow for the higher ankle on the imported rig. Ease into the
+	# reach limit so a knee never snaps straight at heel strike.
+	if gait:
+		hip.y += (.017 + .024 * gait.run) * gait.move * (1. - seat)
 	for chain in _limbs:
 		_ankle(chain, gait, seat)
 		if gait and seat < 1.:
 			var offset := body * _span(_hips, chain.UpLeg)
 			var delta: Vector3 = hip + offset - chain.goal
-			var reach: float = chain.upper.length() + chain.lower.length() - .0015
+			var reach: float = chain.upper.length() + chain.lower.length() - .0024
 			var drop := sqrt(maxf(.0, reach * reach - delta.x * delta.x - delta.z * delta.z))
-			hip.y -= maxf(.0, delta.y - drop) * (1. - seat)
+			var band := .022 * gait.move
+			var ease := maxf(0., band - absf(delta.y - drop))
+			hip.y -= (maxf(.0, delta.y - drop) + .25 * ease * ease / maxf(.00001, band)) * (1. - seat)
 	skeleton.set_bone_pose_position(_hips, hip)
 	skeleton.set_bone_pose_rotation(_hips, (body * _rest[_hips].basis).get_rotation_quaternion())
 	var head := _rotation(_look)

@@ -70,6 +70,30 @@ func _direct_links() -> void:
     game.close_all()
 
 
+func _dock_options() -> void:
+    var dock := preload("res://desktop/window_dock.gd").new()
+    dock._setup_shelf()
+    root.add_child(dock)
+    var list := U.col(dock.bar,U.XS)
+    var initial := {}
+    list.child_entered_tree.connect(func(button: Button):
+        initial[button] = [button.get_theme_stylebox("normal"),button.get_theme_stylebox("focus")])
+    var close := dock._option(list,"CloseApp","close","Close app","Super + W",Callable())
+    var focus := dock._option(list,"WorkFocus","moon","Focus mode","",Callable(),true)
+    for button: Button in [close,focus]:
+        var face := button.get_theme_stylebox("normal") as StyleBoxFlat
+        var ring := button.get_theme_stylebox("focus") as StyleBoxFlat
+        check(initial[button] == [face,ring], button.name + " keeps its first face and focus ring")
+        check(face.bg_color == U.background(U.ACTIVE if button == focus else U.FACE)
+            and face.border_width_left == U.px(U.BUTTON_TILE_OUTLINE)
+            and face.content_margin_left == U.px(U.SM) and ring.expand_margin_left > ring.border_width_left,
+            button.name + " uses the choice fill, outline, padding and outer focus ring")
+    check(not close.has_node("ChoiceMark") and focus.has_node("ChoiceMark") and focus.get_node("ChoiceMark").visible
+        and close.accessibility_name == "Close app    Super + W" and focus.accessibility_name == "Focus mode",
+        "Dock options mark only the active choice and announce the shortcut when present")
+    dock.free()
+
+
 func _desktop() -> void:
     game.open("settings", {"category":"desktop"})
     await create_timer(.28).timeout
@@ -231,6 +255,7 @@ func exercise() -> void:
     root.size = Vector2i(1920, 1080)
     await boot(folder.path_join("island"))
     game.force_input = true
+    _dock_options()
     if game.feeds.nested:
         var space = game.monitors.workspace
         check(space.dock.edge == "top" and space.dock.visibility_mode == "reserved" and space.dock.reserved_height() > 0.,

@@ -45,7 +45,9 @@ export async function setupKitt({ player, portal, io }) {
   const [map, normalMap, performance] = maps
   map.anisotropy = 4
   const material = new MeshStandardMaterial({
-    name: 'Courier', map, normalMap, roughness: .77,
+    // Kitt has no tangent attribute. Match GLTFLoader's V sign when
+    // Three derives the tangent frame from the flipped glTF coordinates.
+    name: 'Courier', map, normalMap, normalScale: new Vector2(1, -1), roughness: .77,
     emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .07
   })
   // Keep the extra projection on Head so the skin and shoes need only UV0.
