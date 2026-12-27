@@ -1076,5 +1076,17 @@ func check_focus() -> void:
 
 
 func covered_slots() -> Array[int]:
-    return ClassDB.class_call_static(&"NookenDesktop", &"covered_slots", showing, desk.app.work_focus.active,
-        feeds.clients, views, native_windows.pictures, feeds.images, desk.app.companions.app_visibility())
+    var app = desk.app
+    # Without the visor there are no world monitors. Reuse the desktop's
+    # first-frame and visibility checks once panels (including live previews)
+    # have finished closing and no TV is projecting a window.
+    var island_only: bool = feeds.nested and not showing and not app.work_focus.active \
+        and not desk.is_focused() and not desk.wearing_visor() and not app.mode \
+        and not is_instance_valid(app.ui._leaving) and not app.modules.conference_tv.projecting()
+    var covered: Array[int] = ClassDB.class_call_static(&"NookenDesktop", &"covered_slots", showing or island_only,
+        app.work_focus.active, feeds.clients, views, native_windows.pictures, feeds.images, app.companions.app_visibility())
+    if island_only and not covered.is_empty():
+        for id: int in feeds.pending_resizes: covered.erase(id)
+        for worker in app.modules.crew.workers.values():
+            if worker.browser_token: covered.erase(slot_for(worker.browser_token))
+    return covered

@@ -3,6 +3,8 @@ extends "res://qa/managed_windows.gd"
 ## and tests/linux/screen_share.html copied to its page.html. No external site,
 ## host desktop, real accounts, camera, microphone or automatic grants.
 
+const FIXTURE_TITLE := "Puffin share "
+
 var caller := -1
 var source := -1
 
@@ -37,7 +39,7 @@ func _launch_chrome(extra: bool) -> int:
     return slot
 
 func _expect(slot: int, status: String) -> bool:
-    var found := await title_has(slot,"Puffin share " + status)
+    var found := await title_has(slot,FIXTURE_TITLE + status)
     check(found,"Chrome fixture reports " + status)
     if not found: await shot("share-unexpected-" + str(checks))
     return found
@@ -78,7 +80,7 @@ func _share(window: bool) -> bool:
         var row := picker.find_child("ShareWindow"+str(source),true,false) as Button
         check(list and row and list.get_global_rect().encloses(row.get_global_rect())
             and not list.get_v_scroll_bar().visible,"A single shareable window fits without a scrollbar")
-        check(row and row.accessibility_name == "Nooken share source. Chrome",
+        check(row and row.accessibility_name == FIXTURE_TITLE + "source. Chrome",
             "The window caption identifies the share choice before its app name")
     await shot("share-picker-" + label)
     if not await tap_named(game.share_picker,"ShareWindow"+str(source) if window else "ShareScreen"): return false
@@ -116,6 +118,13 @@ func _share(window: bool) -> bool:
         return false
     if window:
         await _check_indicator()
+        await leave_hosted_app()
+        var before := int(feeds.info(source).frames)
+        await pause(.75)
+        check(source in space.covered_slots() and int(feeds.info(source).frames) > before,
+            "The native pump keeps the approved source live while its desktop is hidden")
+        desk.focus_screen(caller)
+        await pause(.3)
         if not await tap_named(game.share_picker,"StopSharing"): return false
         if not await _expect(caller,"ended " + label): return false
     else:
