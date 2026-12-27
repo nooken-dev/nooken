@@ -50,7 +50,9 @@ func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Call
     return watch(db.native.start(job,JSON.stringify(args)),complete,progress)
 
 func watch(response:String,complete:Callable,progress:Callable=Callable())->int:
-    var result:Dictionary=JSON.parse_string(response)
+    return _watch_result(JSON.parse_string(response), complete, progress)
+
+func _watch_result(result: Dictionary, complete: Callable, progress: Callable) -> int:
     if result.has("error"):
         if complete.is_valid():complete.call_deferred(result)
         return 0
@@ -186,11 +188,15 @@ func new_note(name:String,value:String=""):
     deliveries.append({"op":"import","params":{"name":name,"text":value},"holder":"bag"})
 
 func _next():
-    pending=deliveries.pop_front()
-    delivering=true
-    var params:Dictionary=pending.params
+    var delivery: Dictionary = deliveries.front()
+    var params: Dictionary = delivery.params
+    var result: Dictionary = JSON.parse_string(db.native.start(delivery.op, JSON.stringify(params)))
+    # A completed callback can arrive just before its thread releases the slot.
+    if result.get("busy", false): return
+    pending = deliveries.pop_front()
+    delivering = true
     if not pending.get("quiet",false):active_transfer=params.get("path",params.get("name","")).get_file()
-    request(pending.op,params,_delivered,_import_progress)
+    _watch_result(result, _delivered, _import_progress)
 
 func _import_progress(data):
     if pending.get("quiet",false):return

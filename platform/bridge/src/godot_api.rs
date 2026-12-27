@@ -278,7 +278,10 @@ impl IslandBridge {
             );
         }
 
-        answer(self.tasks.start(&self.root, job, data))
+        match self.tasks.start(&self.root, job, data) {
+            Err(error) if error == jobs::BUSY => answer(Ok(json!({"error":error,"busy":true}))),
+            result => answer(result),
+        }
     }
 
     #[func]

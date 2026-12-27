@@ -8,8 +8,10 @@ class Worker:
     var polls := 0
     var next_id := 0
     var events := []
+    var busy := false
 
     func start(job: String, body: String) -> String:
+        if busy: return JSON.stringify({"busy":true, "error":"All native workers are still occupied"})
         next_id += 1
         if job == "ready":
             events.append({"id":next_id, "job":job, "phase":"complete", "data":JSON.parse_string(body)})
@@ -123,7 +125,13 @@ func saturated_worker() -> void:
     jobs._process(STEP)
     check(worker.next_id == 16 and jobs.deliveries.size() == 1 and not jobs.delivering,
         "Leave the import queued while all worker slots are occupied")
+    # The worker can publish its last event before its thread exits.
+    worker.busy = true
     worker.events.append({"id":1, "phase":"complete", "data":{}})
+    jobs._process(STEP)
+    check(not jobs.delivering and jobs.active_transfer.is_empty() and jobs.deliveries.size() == 1,
+        "Wait for native admission even after the callback retires")
+    worker.busy = false
     jobs._process(STEP)
     check(worker.next_id == 17 and jobs.delivering and jobs.active_transfer == "Waiting.txt",
         "A worker completion admits the waiting import once")
