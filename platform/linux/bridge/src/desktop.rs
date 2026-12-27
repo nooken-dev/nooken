@@ -1208,7 +1208,7 @@ pub(crate) struct Desktop {
     #[cfg(feature = "godot")]
     incoming_drop: Option<std::rc::Weak<windows::Application>>,
     #[cfg(feature = "godot")]
-    upload: Option<PackedByteArray>,
+    uploads: pixels::Staging<PackedByteArray>,
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
     registry: registry::Registry,
@@ -1315,8 +1315,17 @@ impl Desktop {
         });
 
         #[cfg(feature = "godot")]
-        if self.clients.is_empty() {
-            self.upload = None;
+        {
+            // Closed clients can stay bound. A new binding resets the serial
+            // until it has a frame of its own, even for an already mapped app.
+            let mut uploads = std::mem::take(&mut self.uploads);
+
+            uploads.retain(|slot| {
+                self.client(slot)
+                    .is_some_and(|client| client.serial != 0 && client.has_window() && !client.suspended && !client.covered)
+            });
+
+            self.uploads = uploads;
         }
 
         covered
@@ -1517,24 +1526,22 @@ impl Desktop {
     #[cfg(feature = "godot")]
     fn packet(&mut self, slot: i64, sequence: Option<i64>) -> VarArray {
         let start = Instant::now();
-        // One reusable staging array per desktop. Godot uses copy-on-write
-        // if a queued draw or another client still references these bytes.
-        let previous = self.upload.take();
+        // The commit borrows the desktop until its pixels have been copied.
+        let mut uploads = std::mem::take(&mut self.uploads);
 
         let Some(commit) = self.changed(slot) else {
 
-            self.upload = previous;
+            self.uploads = uploads;
             return VarArray::default();
 
         };
 
-        let mut payload = previous.unwrap_or_default();
         // Check both counters. Private Wayland output serials can skip
         // independently of texture frames consumed by the game.
         let damage = commit
             .damage
             .filter(|_| sequence.is_some_and(|n| n > 0 && n as u64 + 1 == commit.sequence));
-        let len = damage.map_or(commit.pixels.len(), pixels::Damage::len);
+        let (payload, len) = uploads.buffer(slot, commit.pixels.len(), damage);
 
         if payload.len() != len {
             payload.resize(len);
@@ -1549,7 +1556,7 @@ impl Desktop {
         // No presentation clock from the client. The overlay skips this sentinel.
         let mut packet = varray![
             Vector2i::new(commit.width, commit.height),
-            &payload,
+            &*payload,
             commit.sequence as i64,
             -2_000_000i64,
             start.elapsed().as_micros() as i64
@@ -1559,7 +1566,7 @@ impl Desktop {
             packet.push(&Rect2i::from_components(area.x, area.y, area.width, area.height).to_variant());
         }
 
-        self.upload = Some(payload);
+        self.uploads = uploads;
         packet
     }
 
