@@ -8,7 +8,7 @@ const APPS := {"t3":"T3 Code", "opencode":"OpenCode", "codex":"Codex CLI",
     "claude":"Claude Code"}
 const RUNTIMES := {"t3":["codex","claude","opencode"]}
 const CHARACTERS := {"fox":"Fox", "owl":"Owl", "axolotl":"Axolotl", "red_panda":"Red panda",
-    "rabbit":"Rabbit", "otter":"Otter", "puffin":"Puffin", "bramble":"Bramble"}
+    "rabbit":"Rabbit", "otter":"Otter", "puffin":"Puffin", "bramble":"Nooked"}
 
 
 static func managed() -> bool:
@@ -33,7 +33,9 @@ static func active(settings: Dictionary) -> Array[Dictionary]:
         var pool: Variant = entry.get("characters")
         if not pool is Array: continue
         var characters: Array[String] = []
-        for kind: Variant in pool:
+        for value: Variant in pool:
+            # Keep the existing save and rig ID for Nooked.
+            var kind: Variant = "bramble" if value is String and value == "nooked" else value
             if CHARACTERS.has(kind) and not kind in characters: characters.append(kind)
         if characters.is_empty(): continue
         var rule := {"app":entry.app,"model":model,"runtime":runtime,"characters":characters}
