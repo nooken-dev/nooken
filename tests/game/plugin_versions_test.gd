@@ -47,6 +47,10 @@ func exercise() -> void:
         check(_zip(path, ID, "1.0.0", base, api), "Stage a ZIP with an unsupported API")
         check("Nooken plugin API" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "Reject the unsupported API before writing a package")
+    for permission in ["local_network", "printer_status"]:
+        check(_zip(path, ID, "1.0.0", base, Package.API, [permission]), "Stage a ZIP declaring local network access")
+        check("unsupported event or permission" in plugins.install_package(path) and not FileAccess.file_exists(installed),
+            "ZIP packages cannot declare a source extension permission")
     check(_zip(path, ID, "1.0.0", future), "Stage an add-on that needs a newer game")
     game.modules.options.plugin_settings._install(path)
     var feedback := _control("PluginFeedback") as Label
@@ -146,8 +150,8 @@ func _reopen(profile: String, version: String) -> void:
     game.force_input = true
 
 
-func _zip(path: String, id: String, version: String, minimum: Variant, api: Variant = Package.API) -> bool:
-    var manifest := {"id": id, "name": "Version test", "api": api, "version": version}
+func _zip(path: String, id: String, version: String, minimum: Variant, api: Variant = Package.API, permissions := []) -> bool:
+    var manifest := {"id": id, "name": "Version test", "api": api, "version": version, "permissions": permissions}
     if minimum != null: manifest.min_game_version = minimum
     var zip := ZIPPacker.new()
     if zip.open(path) != OK or zip.start_file("plugin.json") != OK: return false
