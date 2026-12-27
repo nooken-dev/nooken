@@ -10,7 +10,7 @@ const MEADOW := preload("res://world/scenery/meadow.gdshader")
 const WATER := preload("res://world/scenery/water.gdshader")
 const REFLECTIONS := preload("res://world/regions/reflection_atlas.res")
 const WATER_COLORS := {
-	"bay": [Vector3(.179,.628,.496),Vector3(.033,.464,.449),Vector3(.013,.264,.401)],
+	"bay": [Vector3(.068,.516,.398),Vector3(.009,.259,.351),Vector3(.006,.082,.289)],
 	"coral": [Vector3(.26,.778,.584),Vector3(.015,.589,.58),Vector3(.012,.314,.592)],
 	"alpine": [Vector3(.122,.472,.41),Vector3(.024,.289,.344),Vector3(.022,.144,.278)],
 	"autumn": [Vector3(.359,.533,.313),Vector3(.13,.367,.324),Vector3(.028,.224,.297)],
@@ -27,6 +27,8 @@ const LAND_Y := [0.,0.,0.,-.016,-.064,-.136,-.236,-.281,-.312,-.411,-.592,TIDE,T
 const FLAT := Vector2(19.,15.)
 const AXES := Vector2(22.65,18.85)
 var _seascape := Archipelago.new()
+var grass := preload("res://world/scenery/grass.gd").new()
+var _lawn: ShaderMaterial
 var _region := Region.new()
 var region := "bay"
 var _surfaces: Array[ShaderMaterial] = []
@@ -41,8 +43,15 @@ func setup() -> void:
 	if _built:
 		return
 	_built = true
-	_read_shore(_surface("Meadow",MEADOW))
+	var meadow := _surface("Meadow",MEADOW)
+	_read_shore(meadow.mesh)
+	_lawn = meadow.material_override
+	add_child(grass)
+	grass.setup(self)
+	_surfaces.append(grass.paint)
 	_surface("Tide",WATER)
+	for material in _surfaces:
+		material.set_shader_parameter("strokes",Pieces.STROKES)
 	var pier := Pieces.make("pier")
 	add_child(pier)
 	pier.position.y = PIER_LEVEL
@@ -57,6 +66,11 @@ func setup() -> void:
 	Config.watch(self,["world.ocean","world.ocean.coral","world.ocean.alpine","world.ocean.autumn","world.ocean.mist"],_configure_ocean)
 
 
+func layout(tiles: Texture2D, boxes: Dictionary) -> void:
+	_lawn.set_shader_parameter("paths",tiles)
+	grass.layout(tiles,boxes)
+
+
 func _configure_ocean() -> void:
 	for surface in _surfaces:
 		if surface.shader != WATER:
@@ -65,7 +79,7 @@ func _configure_ocean() -> void:
 		surface.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
 		surface.set_shader_parameter("harbour_reflections",Config.flag("world.ocean","harbour_reflections",true))
 		surface.set_shader_parameter("foam_color",Config.vector3("world.ocean","foam_color",Vector3(.85,.971,.876)).clamp(Vector3.ZERO,Vector3.ONE))
-		surface.set_shader_parameter("horizon_tint",Config.vector3("world.ocean","horizon_water",Vector3(.191,.473,.621)).clamp(Vector3.ZERO,Vector3.ONE))
+		surface.set_shader_parameter("horizon_tint",Config.vector3("world.ocean","horizon_water",Vector3(.064,.195,.433)).clamp(Vector3.ZERO,Vector3.ONE))
 		_water_palette(surface)
 
 
@@ -92,10 +106,12 @@ func set_region(kind: String) -> void:
 	_region.set_region(region)
 
 
-func set_time(night: float) -> void:
+func set_time(night: float, sun := Vector3(-.59,.73,.81)) -> void:
 	_evening = clampf(night,0.,1.)
 	for surface in _surfaces:
 		surface.set_shader_parameter("evening", _evening)
+		if surface.shader == WATER:
+			surface.set_shader_parameter("sun_bearing", Vector2(sun.x,sun.z).normalized())
 	Pieces.set_time(_evening)
 	_seascape.set_time(_evening)
 	_region.set_time(_evening)
@@ -104,7 +120,7 @@ func set_time(night: float) -> void:
 func set_weather(amount: Vector2, cover: Texture2D) -> void:
 	for surface in _surfaces:
 		surface.set_shader_parameter("precipitation", amount)
-		if surface.shader == MEADOW:
+		if surface.shader != WATER:
 			surface.set_shader_parameter("weather_cover", cover)
 	Pieces.set_weather(amount)
 	_seascape.set_weather(amount)
@@ -205,7 +221,7 @@ func _land_height(point: Vector2) -> float:
 	return LAND_Y.back()
 
 
-func _surface(label: String, shader: Shader) -> Mesh:
+func _surface(label: String, shader: Shader) -> MeshInstance3D:
 	var skin := ShaderMaterial.new()
 	skin.shader = shader
 	if shader == WATER:
@@ -218,4 +234,4 @@ func _surface(label: String, shader: Shader) -> Mesh:
 	item.material_override = skin
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(item)
-	return item.mesh
+	return item

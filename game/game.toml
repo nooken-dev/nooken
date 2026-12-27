@@ -531,20 +531,20 @@ compatibility_saturation = 0.9
 glow_intensity = 0.46
 # Amount of bloom affecting the whole frame, 0–1.
 glow_bloom = 0.018
-# Clear-weather distance in metres at which depth fog starts, 0–100.
-fog_start = 16.0
-# Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170.
-fog_end = 104.0
+# Start clear-weather depth fog in metres (default 12, 0–100). Updates on save.
+fog_start = 12.0
+# End the depth fog ramp in metres (default 86, above fog_start and at most 170). Updates on save.
+fog_end = 86.0
 # Opacity of clear-weather fog at its end distance, 0–1.
 fog_density = 0.87
-# Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog farther away.
-fog_curve = 1.28
-# Hex fog color for day.
-fog_day_color = "d2f5ff"
-# Hex fog color for sunset.
-fog_sunset_color = "f9c595"
-# Hex fog color for night.
-fog_night_color = "556eac"
+# Depth fog curve (default 1.04, 0.1–4). Higher values push haze back. Updates on save.
+fog_curve = 1.04
+# Day haze in sRGB hex (default #9fc3e7). Updates on save.
+fog_day_color = "9fc3e7"
+# Sunset haze in sRGB hex (default #ff9ca5). Updates on save.
+fog_sunset_color = "ff9ca5"
+# Night haze in sRGB hex (default #44659a). Updates on save.
+fog_night_color = "44659a"
 # Daytime exposure, 0.05–3. The Compatibility renderer still applies its exposure correction.
 exposure = 0.82
 # Exposure added as the island darkens, 0–2.
@@ -557,14 +557,14 @@ ambient_night_color = "8089d6"
 ambient_day_energy = 0.58
 # Strength of outdoor ambient light at night, 0–5.
 ambient_night_energy = 0.39
-# Hex sun color for day.
-sun_day_color = "fff0ce"
-# Hex sun color for sunset.
-sun_sunset_color = "ffbb6e"
+# Day sun in sRGB hex (default #ffe6b9). Updates on save.
+sun_day_color = "ffe6b9"
+# Sunset sun in sRGB hex (default #ff9f64). Updates on save.
+sun_sunset_color = "ff9f64"
 # Hex sun color for night.
 sun_night_color = "b4caff"
-# Strength of the sun by day outdoors, 0–5.
-sun_energy = 1.3
+# Outdoor daytime sun energy (default 1.54, 0–5). Updates on save.
+sun_energy = 1.54
 # Strength of the sun by day in the cutaway room, 0–5.
 room_sun_energy = 1.07
 # Fraction of the sun's strength removed at night, 0–1.
@@ -645,17 +645,17 @@ wave_speed = 1.0
 wave_height = 1.0
 # Draw painted reflections of boats, buildings and lights in the harbor.
 harbour_reflections = true
-# Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken.
-shallow_water = [0.179, 0.628, 0.496]
-# Linear RGB in the 0–1 range for near-shore water in Nooken.
-lagoon_water = [0.033, 0.464, 0.449]
-# Linear RGB in the 0–1 range for water farther from the Nooken shore.
-open_water = [0.013, 0.264, 0.401]
+# Beach shallows in linear RGB, 0–1 (default [0.068, 0.516, 0.398]). Updates on save.
+shallow_water = [0.068, 0.516, 0.398]
+# Lagoon in linear RGB, 0–1 (default [0.009, 0.259, 0.351]). Updates on save.
+lagoon_water = [0.009, 0.259, 0.351]
+# Open bay in linear RGB, 0–1 (default [0.006, 0.082, 0.289]). Updates on save.
+open_water = [0.006, 0.082, 0.289]
 # Linear RGB in the 0–1 range for the ocean's foam.
 foam_color = [0.85, 0.971, 0.876]
 
-# Linear RGB in the 0–1 range for water near the horizon in every region.
-horizon_water = [0.191, 0.473, 0.621]
+# Horizon in every region, linear RGB, 0–1 (default [0.064, 0.195, 0.433]). Updates on save.
+horizon_water = [0.064, 0.195, 0.433]
 
 [world.ocean.coral]
 # Linear RGB in the 0–1 range for the water immediately beside Coral Cove's beach.

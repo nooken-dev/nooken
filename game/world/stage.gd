@@ -155,6 +155,7 @@ func setup(database) -> void:
     apply_graphics()
     add_child(bay)
     bay.setup()
+    regenerated.connect(_meadow_layout)
     add_child(ground)
     add_child(room_shell)
     add_child(table)
@@ -190,6 +191,11 @@ func setup(database) -> void:
     Config.watch(self,[WALKING_CAMERA,BUILDER_CAMERA,SNAPSHOT_CAMERA],_configure_zoom_limits)
     Config.watch(self,["world.lighting"],_configure_lighting)
     Config.watch(self,["world.garden"],Props.Garden.configure)
+
+func _meadow_layout() -> void:
+    if bay.visible:
+        bay.layout(ground.grass_mask,boxes)
+        bay.grass.step_at(db.player)
 
 func _configure_movement() -> void:
     _walk_speed=Config.number("world.movement","walk_speed",2.94,1.5,4.)
@@ -325,12 +331,12 @@ func interactive_character(id: String) -> Dictionary:
 
 func lighting(value:float):
     night=value
-    bay.set_time(night)
     var christmas := Props.christmas()
     if christmas: christmas.set_time(night)
     Props.Garden.set_time(night)
     Props.Interiors.set_time(night)
     light.apply(night,surface == null and not db.outdoors(db.area))
+    bay.set_time(night,light.daylight.basis.z)
     if surface:surface.relight()
     weather.relight()
     ecology.relight(night)
@@ -796,6 +802,7 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
             else:_seat_id=""
     else:
         speed=_walk_on_ground(dt,move,running)
+    if bay.visible:bay.grass.step_at(db.player)
     _hold()
     var action:String=player_action
     var gaze:=Vector3.INF

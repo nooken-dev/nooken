@@ -19,7 +19,9 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 	vec3 self_light = vec3(0.);
 	if (pigment == 29) {
 		// Bark ridges are baked. Keep some reflected sky light under the boughs.
-		bounce = .13;
+		vec4 bark = texture(strokes,q*vec2(.97,.247));
+		color *= .69 + .36*bark.a + .24*bark.g;
+		bounce = .096;
 		self_light = color * vec3(.049, .061, .078) * evening;
 		shine = .13;
 	} else if (pigment >= 1 && pigment <= 3) {
@@ -51,7 +53,9 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 		float glow = 1.-smoothstep(.06,1.739,p.y);
 		self_light = vec3(.251,.086,.028)*glow*(.49+.51*evening);
 	} else if (pigment == 11 || pigment == 17) {
-		color *= .88+.14*paint_noise(q*6.)+.066*paint_noise(q*35.);
+		vec4 stone = texture(strokes,q*vec2(.236,.341));
+		float plane = smoothstep(.47,.53,facing_up+.22*(stone.g-.5));
+		color *= mix(vec3(.61,.681,.854),vec3(1.06,1.042,.97),plane)*(.834+.269*stone.a);
 		if (pigment == 17) {
 			float patch = paint_noise(q*3.4);
 			float wet = 1.-smoothstep(-.77,-.326,tide_height-patch*.209);
@@ -59,12 +63,16 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 			rough = .821-wet*.31;
 		}
 	} else if (pigment == 12 || pigment == 15) {
-		vec2 speck = q*vec2(12.,15.);
-		float patches = paint_noise(speck);
-		color = region_leaves(color*leaf_gain) * (.942+.16*patches);
-		bounce = .157;
-		rough = .82;
-		shine = .135;
+		vec4 dab = texture(strokes,q*vec2(.329,.418));
+		float speck = .81*dab.b+.19*dab.a;
+		float lit = smoothstep(.19,.70,facing_up+.30*(speck-.5));
+		color = region_leaves(color*leaf_gain)*(.604+.808*speck);
+		color *= mix(vec3(.79,.866,1.08),vec3(1.2,1.091,.977),lit);
+		float transmitted = lit*smoothstep(.47,.82,speck);
+		self_light = color*vec3(1.26,.917,.49)*transmitted*(.37+.89*sin(evening*PI))*(1.-evening);
+		bounce = .175;
+		rough = .93;
+		shine = .047;
 	} else if (pigment == 13) {
 		color *= fruit;
 		rough = .38;
@@ -81,7 +89,7 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 		rough -= precipitation.x*exposed*.219;
 		color = mix(color,mix(vec3(.633,.817,.906),vec3(.891,.953,.997),dust),precipitation.y*exposed*.91);
 	}
-	vec3 distance_tint=vec3(.213,.457,.568);
+	vec3 distance_tint=vec3(.154,.32,.528);
 	if (region_id==1) distance_tint=vec3(.189,.557,.603);
 	if (region_id==2) distance_tint=vec3(.196,.363,.523);
 	if (region_id==3) distance_tint=vec3(.587,.427,.316);

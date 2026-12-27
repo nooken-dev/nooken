@@ -40,6 +40,7 @@ static func fit(stage:Node3D, shell:Node3D = null) -> void:
             watcher.stage = stage
             watcher.name = "WindowViews"
             watcher.glass.shader = WINDOW
+            watcher.glass.set_shader_parameter("strokes",preload("res://world/scenery/strokes.res"))
             watcher.glass.set_shader_parameter("panorama", load("res://views/%s.jpg" % region))
             watcher.glass.set_shader_parameter("hedge", HEDGE)
             watcher.glass.set_shader_parameter("season", REGIONS.find(region))

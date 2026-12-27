@@ -19,6 +19,15 @@ func exercise():
     var land="bay_"+db.native.uid()
     check(not db.change({"islands":{land:{"name":"Brook","style":"autumn"}}}),"Buildable headland")
     stage.arrive(land,Vector2(.5,3.5),PI)
+    var grass=stage.bay.grass
+    var mask: Texture2D=grass.paint.get_shader_parameter("paths")
+    var origin=Vector2i(mask.get_size()*.5)
+    check(grass.is_visible_in_tree() and grass.multimesh.instance_count>0 and
+        mask.get_image().get_pixelv(origin).r==0.,"Unpainted land grows grass")
+    stage.ground.rebuild(db,{land+":0:0":{"kind":"water","style":0}})
+    check(mask.get_image().get_pixelv(origin).r==1.,"A stream preview clears the blades")
+    stage.ground.rebuild(db)
+    check(mask.get_image().get_pixelv(origin).r==0.,"Cancelling the preview restores the grass")
     game.open("build")
     stage.plan_center=Vector2.ZERO
     stage.plan_pitch=56.
@@ -47,6 +56,7 @@ func exercise():
     await drag(screen(.5,-.5),screen(.5,1.5))
     check(db.tiles.size()==after and db.tiles[land+":0:0"].style==5,"Bridge painted onto water")
     check(stage.altitude(Vector2(.5,.5))>.05 and stream.step(Vector2(.5,.5))=="wood","Plank height and footstep")
+    check(mask.get_image().get_pixelv(origin).r==1.,"The footbridge keeps its grass clearance")
     await keyboard(KEY_Z,true)
     check(db.tiles[land+":0:0"].style==0 and stream.step(Vector2(.5,.5))=="water","Undo restores shallow water")
     await keyboard(KEY_Y,true)
@@ -73,9 +83,11 @@ func exercise():
     await capture("stream_walk")
     stage.arrive("cottage",Vector2(0.,3.),0.)
     check(not stream.visible and not stream.is_processing(),"Interior has no stream or ripples")
+    check(not grass.is_visible_in_tree(),"No grass indoors")
     check(not db.change({"tiles":{"cottage:0:0":{"kind":"water","style":0}}}).is_empty(),"Reject streams on indoor floors")
     check(not db.change({"tiles":{land+":0:0":{"kind":"meadow","style":6}}}).is_empty(),"Reject invalid variant")
     stage.arrive(land,Vector2(.5,.5),0.)
     check(stream.visible and stream.step(db.player)=="wood","Restore landscape after travel")
+    check(grass.is_visible_in_tree() and mask.get_image().get_pixelv(origin).r==1.,"Restore grass and bridge clearance after travel")
     await done()
 

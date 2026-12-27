@@ -4,6 +4,7 @@
 extends RefCounted
 
 const GLAZE := preload("res://features/objects/glaze.gdshader")
+const STROKES := preload("res://world/scenery/strokes.res")
 const POSTCARD := preload("res://features/objects/postcard.gdshader")
 const STYLES := ["Harbour", "Apricot", "Ink", "Wisteria", "Tide", "Sunflower"]
 
@@ -92,16 +93,21 @@ static func make(kind: String, style: int = 0) -> Node3D:
 		instance.add_child(screen)
 	return instance
 
+## Keep the same glaze on host furniture and location-specific palettes.
+static func glaze(colors: PackedColorArray) -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = GLAZE
+	paint.set_shader_parameter("dyes", colors)
+	paint.set_shader_parameter("strokes", STROKES)
+	return paint
+
 ## Restyle in place, leaving a playing video or running application intact.
 static func set_style(instance: Node3D, style: int) -> void:
 	style = posmod(style, DYES.size())
 	if instance.has_meta(&"_keyboard_style"):
 		instance.set_meta(&"_keyboard_style", style)
 	if not _materials.has(style):
-		var finish := ShaderMaterial.new()
-		finish.shader = GLAZE
-		finish.set_shader_parameter("dyes", _palette(style))
-		_materials[style] = finish
+		_materials[style] = glaze(_palette(style))
 	for child in instance.get_children():
 		# Only colour authored geometry. Live media, contact shadows and
 		# generated print models may all be attached after instantiation.
@@ -153,10 +159,10 @@ static func keycaps(instance: Node3D, letter_style: int, modifier_style: int, ac
 		palette[18 + i] = source[18 + i]
 	var mixed := shell.material_override as ShaderMaterial
 	if mixed == shared or mixed == null or mixed.shader != GLAZE:
-		mixed = ShaderMaterial.new()
-		mixed.shader = GLAZE
+		mixed = glaze(palette)
 		shell.material_override = mixed
-	mixed.set_shader_parameter("dyes", palette)
+	else:
+		mixed.set_shader_parameter("dyes", palette)
 
 # Each side has three narrow leaves, each on its own depth track. They stack
 # entirely within the jambs at x=±.827. No swing through an adjacent room.

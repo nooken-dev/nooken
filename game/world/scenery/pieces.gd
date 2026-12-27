@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared mesh/material catalogue for all built and planted objects in Nooken.
 ## Local +Z is the front of each building. All origins are at their ground centre.
 
+const STROKES := preload("res://world/scenery/strokes.res")
 const FORM := preload("res://world/scenery/form.gdshader")
 const STATIC_FORM := preload("res://world/scenery/form_static.gdshader")
 const SMOKE := preload("res://world/scenery/chimney.gdshader")
@@ -55,6 +56,7 @@ static func material_for(style: int, mesh: Mesh = null) -> ShaderMaterial:
 	if not paints.has(key):
 		var paint := ShaderMaterial.new()
 		paint.shader = shader
+		paint.set_shader_parameter("strokes",STROKES)
 		var row: Array = PALETTES[style]
 		var fields := ["tiles","plaster","joinery","petals","fruit"]
 		for index in fields.size():

@@ -344,4 +344,14 @@ func exercise() -> void:
     db.settings.reduced_motion = true
     game.apply_settings()
     await _choose("Office")
+    await process_frame
+    var view = game.stage.room_shell.get_node("OfficeSlab/OfficeView")
+    check(view._cloth.get_shader_parameter("still") == true and view._city.get_shader_parameter("still") == true,
+        "Reduced motion stills the curtains and waterfront on arrival")
+    db.settings.reduced_motion = false
+    game.apply_settings()
+    await process_frame
+    await process_frame
+    check(view._cloth.get_shader_parameter("still") == false and view._city.get_shader_parameter("still") == false,
+        "Curtains and waterfront resume without leaving Office")
     await done()

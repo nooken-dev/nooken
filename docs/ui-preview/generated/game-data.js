@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.5.0",
+  "gameVersion": "1.6.0",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -807,13 +807,13 @@ const gameData = {
     },
     "moon": {
       "id": "puffin.moon",
-      "version": "1.0.2",
-      "min_game_version": "1.1.0"
+      "version": "1.1.0",
+      "min_game_version": "1.6.0"
     },
     "office": {
       "id": "puffin.office",
-      "version": "1.0.3",
-      "min_game_version": "1.1.0"
+      "version": "1.1.0",
+      "min_game_version": "1.6.0"
     },
     "snapmaker": {
       "id": "puffin.snapmaker",
@@ -4085,15 +4085,15 @@ const gameData = {
     [
       "world.lighting",
       "fog_start",
-      "16.0",
-      "Clear-weather distance in metres at which depth fog starts, 0–100.",
+      "12.0",
+      "Start clear-weather depth fog in metres (default 12, 0–100). Updates on save.",
       "game.toml"
     ],
     [
       "world.lighting",
       "fog_end",
-      "104.0",
-      "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170.",
+      "86.0",
+      "End the depth fog ramp in metres (default 86, above fog_start and at most 170). Updates on save.",
       "game.toml"
     ],
     [
@@ -4106,29 +4106,29 @@ const gameData = {
     [
       "world.lighting",
       "fog_curve",
-      "1.28",
-      "Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog farther away.",
+      "1.04",
+      "Depth fog curve (default 1.04, 0.1–4). Higher values push haze back. Updates on save.",
       "game.toml"
     ],
     [
       "world.lighting",
       "fog_day_color",
-      "\"d2f5ff\"",
-      "Hex fog color for day.",
+      "\"9fc3e7\"",
+      "Day haze in sRGB hex (default #9fc3e7). Updates on save.",
       "game.toml"
     ],
     [
       "world.lighting",
       "fog_sunset_color",
-      "\"f9c595\"",
-      "Hex fog color for sunset.",
+      "\"ff9ca5\"",
+      "Sunset haze in sRGB hex (default #ff9ca5). Updates on save.",
       "game.toml"
     ],
     [
       "world.lighting",
       "fog_night_color",
-      "\"556eac\"",
-      "Hex fog color for night.",
+      "\"44659a\"",
+      "Night haze in sRGB hex (default #44659a). Updates on save.",
       "game.toml"
     ],
     [
@@ -4176,15 +4176,15 @@ const gameData = {
     [
       "world.lighting",
       "sun_day_color",
-      "\"fff0ce\"",
-      "Hex sun color for day.",
+      "\"ffe6b9\"",
+      "Day sun in sRGB hex (default #ffe6b9). Updates on save.",
       "game.toml"
     ],
     [
       "world.lighting",
       "sun_sunset_color",
-      "\"ffbb6e\"",
-      "Hex sun color for sunset.",
+      "\"ff9f64\"",
+      "Sunset sun in sRGB hex (default #ff9f64). Updates on save.",
       "game.toml"
     ],
     [
@@ -4197,8 +4197,8 @@ const gameData = {
     [
       "world.lighting",
       "sun_energy",
-      "1.3",
-      "Strength of the sun by day outdoors, 0–5.",
+      "1.54",
+      "Outdoor daytime sun energy (default 1.54, 0–5). Updates on save.",
       "game.toml"
     ],
     [
@@ -4449,22 +4449,22 @@ const gameData = {
     [
       "world.ocean",
       "shallow_water",
-      "[0.179,0.628,0.496]",
-      "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken.",
+      "[0.068,0.516,0.398]",
+      "Beach shallows in linear RGB, 0–1 (default [0.068, 0.516, 0.398]). Updates on save.",
       "game.toml"
     ],
     [
       "world.ocean",
       "lagoon_water",
-      "[0.033,0.464,0.449]",
-      "Linear RGB in the 0–1 range for near-shore water in Nooken.",
+      "[0.009,0.259,0.351]",
+      "Lagoon in linear RGB, 0–1 (default [0.009, 0.259, 0.351]). Updates on save.",
       "game.toml"
     ],
     [
       "world.ocean",
       "open_water",
-      "[0.013,0.264,0.401]",
-      "Linear RGB in the 0–1 range for water farther from the Nooken shore.",
+      "[0.006,0.082,0.289]",
+      "Open bay in linear RGB, 0–1 (default [0.006, 0.082, 0.289]). Updates on save.",
       "game.toml"
     ],
     [
@@ -4477,8 +4477,8 @@ const gameData = {
     [
       "world.ocean",
       "horizon_water",
-      "[0.191,0.473,0.621]",
-      "Linear RGB in the 0–1 range for water near the horizon in every region.",
+      "[0.064,0.195,0.433]",
+      "Horizon in every region, linear RGB, 0–1 (default [0.064, 0.195, 0.433]). Updates on save.",
       "game.toml"
     ],
     [
@@ -27422,9 +27422,9 @@ const gameData = {
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "build_api": 2,
-    "min_game_version": "1.1.0",
+    "min_game_version": "1.6.0",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
     "permissions": [],
     "badge": "dock_moon",
@@ -27455,9 +27455,9 @@ const gameData = {
   "office": {
     "id": "puffin.office",
     "name": "Office",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "build_api": 2,
-    "min_game_version": "1.1.0",
+    "min_game_version": "1.6.0",
     "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
     "permissions": [],
     "badge": "work",

@@ -1,17 +1,19 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode vertex_lighting, diffuse_lambert, specular_disabled;
 
 uniform float evening : hint_range(0.,1.) = 0.;
 uniform vec2 precipitation = vec2(.0);
 uniform float wave_speed = 1.;
 uniform float wave_height = 1.;
-uniform vec3 shallow_tint = vec3(.179,.628,.496);
-uniform vec3 lagoon_tint = vec3(.033,.464,.449);
-uniform vec3 deep_tint = vec3(.013,.264,.401);
-uniform vec3 horizon_tint = vec3(.191,.473,.621);
+uniform vec3 shallow_tint = vec3(.068,.516,.398);
+uniform vec3 lagoon_tint = vec3(.009,.259,.351);
+uniform vec3 deep_tint = vec3(.006,.082,.289);
+uniform vec3 horizon_tint = vec3(.064,.195,.433);
 uniform vec3 foam_color = vec3(.85,.971,.876);
 #include "res://world/regions/lagoon.gdshaderinc"
 #include "res://world/regions/reflections.gdshaderinc"
+uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+uniform vec2 sun_bearing = vec2(-.59,.81);
 varying vec2 world;
 #include "res://assets/shaders/paint_noise.gdshaderinc"
 
@@ -44,29 +46,41 @@ void vertex() {
 void fragment() {
 	vec2 water = world;
 	float t = TIME*wave_speed*.81;
-	float wide = paint_noise(water*.33 + t*vec2(.043,-.08));
-	float fringe = paint_noise(water*vec2(1.21,1.61)+ t*vec2(.091,.124));
-	float wave = paint_noise(water*vec2(1.62,9.1)+t*vec2(.23,.3)+wide*.68);
-	float glint = smoothstep(.716,.89,wave) * smoothstep(.31,.64,fringe);
+	// Advect two brush layers in different directions. The reflected sky,
+	// shelves and the harbour silhouettes all break on the same strokes.
+	vec4 wash = texture(strokes, water*vec2(.054,.087)+t*vec2(.004,-.008));
+	vec4 ripples = texture(strokes,water*vec2(.093,.31)+t*vec2(-.014,.037)+wash.ra*.036);
+	float wide = wash.r;
+	float fringe = wash.a;
+	float wave = ripples.a*.64 + ripples.g*.36;
 	float crest = .34*wide + .66*fringe;
 	float distance_out = UV.x + .31*(crest-.5);
 	float shore = distance_out - .137*sin(t*1.67 + dot(water,vec2(.8,.34)));
-	vec3 coastal = mix(shallow_tint,lagoon_tint,smoothstep(.18,2.77,distance_out));
-	vec3 sea = mix(coastal,deep_tint,smoothstep(1.82,11.6,distance_out + 2.49*wide));
-	sea = region_water(sea,distance_out,wide,water,t);
-	float far_fade = smoothstep(9.,67.,distance_out);
+	float shelf = distance_out + 1.82*(wide-.5) + .52*(fringe-.5);
+	vec3 coastal = mix(shallow_tint,lagoon_tint,smoothstep(.21,2.94,shelf));
+	vec3 sea = mix(coastal,deep_tint,smoothstep(1.56,7.89,shelf+1.12*wide));
+	sea = region_water(sea,distance_out,water,t);
+	float far_fade = smoothstep(8.,57.,distance_out);
 	sea = mix(sea,horizon_tint,far_fade);
-	sea += vec3(.021,.036,.043)*(crest-.37);
+	sea *= .81 + .29*crest + .098*wash.g;
+	float sunset = sin(evening*PI);
+	vec3 ray = mat3(INV_VIEW_MATRIX)*(-VIEW);
+	float sky = 1.-smoothstep(.03,.54,abs(ray.y)+.19*(wave-.5));
+	vec3 reflection = mix(vec3(.113,.284,.616),vec3(.684,.264,.348),sunset);
+	sea = mix(sea,reflection,(.08+.43*sky)*sky);
+	float alignment = dot(ray.xz,sun_bearing);
+	float trail = smoothstep(.917,1.,alignment+.038*(wave-.5));
+	float glint = smoothstep(.683,.884,wave)*smoothstep(.36,.75,fringe);
 	float warmth = .0;
 	if (harbour_reflections) {
 		warmth = reflected_harbour(sea,water,CAMERA_POSITION_WORLD,vec3(wide,fringe,wave),t);
 	}
-	sea += vec3(.124,.156,.14)*glint;
-	float foam = (1.-smoothstep(.19,.235,shore))*.82;
+	sea += vec3(.24,.318,.34)*glint;
+	float foam = (1.-smoothstep(.091,.202,shore))*(.63+.29*wave);
 	float second = smoothstep(.34,.46,fringe) * (1.-smoothstep(.023,.082,abs(shore-.48-.16*wide)));
 	float lace = smoothstep(.29,.96,wave) * (1.-smoothstep(.076,.26,abs(shore-.71)));
 	foam = max(foam,max(second,lace)*.75);
-	float gleam = sparkle(water*vec2(.773,1.674),t);
+	float gleam = sparkle(water*vec2(.599,1.148),t)*(.37+.63*fringe);
 	sea = mix(sea,foam_color,foam);
 	float weather = precipitation.x+precipitation.y;
 	if (weather>.0) {
@@ -77,11 +91,11 @@ void fragment() {
 		gleam *= 1.-weather*.9;
 	}
 	ALBEDO = sea;
-	EMISSION = sea*.129*(1.-evening*.74) + vec3(.93,.979,1.)*gleam*(1.8-evening*1.48);
+	EMISSION = sea*(.094+sky*sunset*.217)*(1.-evening*.74) + vec3(.93,.979,1.)*gleam*(1.8-evening*1.48);
 	EMISSION += vec3(1.,.463,.129)*warmth*.64*evening*evening*(1.-foam);
 	if (region_id==4) {
 		EMISSION += vec3(.034,.366,.504)*pow(evening,2.)*foam*(.53+.92*fringe);
 	}
-	ROUGHNESS = .379 + foam*.52;
-	SPECULAR = .16;
+	EMISSION += vec3(1.6,.951,.457)*sunset*trail*(.069+glint*2.2+.41*wave)*(1.-weather);
+	ROUGHNESS = .53 + foam*.44;
 }

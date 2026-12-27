@@ -8,8 +8,10 @@ uniform mat3 comet_axes;
 uniform vec4 comet;   // position and tangent on the sky at the start of the pass
 uniform vec4 passage; // projection, seconds, opacity, colour variation
 uniform bool porthole = false;
+uniform bool above_hull = false;
 uniform float port_yaw = 0.0;
 uniform sampler2D land : filter_linear_mipmap, repeat_enable;
+uniform sampler2D strokes : filter_linear_mipmap, repeat_enable;
 uniform vec4 approach; // Earth direction and apparent radius during flight
 varying vec3 direction;
 void vertex() {
@@ -60,26 +62,27 @@ vec3 earth(vec3 bg, vec3 ray) {
     vec2 q = vec2(dot(ray,east),dot(ray,north))/radius;
     float r = length(q);
     if (r>2.6 || dot(centre,ray)<0.) return bg;
-    vec3 halo = vec3(.055,.35,1.);
-    bg += halo*(.16*exp(-3.*abs(r-1.))+.95*exp(-21.*abs(r-1.)));
+    vec3 halo = vec3(.041,.63,.96);
+    bg += halo*(.12*exp(-3.*abs(r-1.))+.73*exp(-21.*abs(r-1.)));
     if (r>1.01) return bg;
     vec3 n = vec3(q,sqrt(max(.0,1.-r*r)));
     float sun = dot(n, normalize(vec3(-.76,.47,.48)));
     vec3 globe = vec3(n.x*.95-n.y*.31,n.x*.31+n.y*.95,n.z);
     vec2 uv = vec2(atan(globe.x,globe.z)/6.283185+.537, .57-asin(clamp(globe.y,-1.,1.))/3.14159);
     vec2 f = uv*vec2(40.,24.);
-    float winds = noise(f*.7);
-    float detail = noise(f*4.+winds*3.);
+    vec4 brush = texture(strokes,uv*vec2(4.,3.)+vec2(elapsed*.002,0.));
+    float winds = brush.r;
+    float detail = .65*brush.a+.35*brush.g;
     float coast = texture(land,uv+vec2(detail-.5,winds-.5)*.012).r;
-    vec3 water = mix(vec3(.013,.10,.45),vec3(.02,.48,.85),.62*winds+.35*coast);
-    vec3 fields = mix(vec3(.09,.40,.24),vec3(.76,.62,.28),smoothstep(.46,.87,winds+.2*detail));
+    vec3 water = mix(vec3(.007,.083,.347),vec3(.024,.66,.647),.73*winds+.46*coast);
+    vec3 fields = mix(vec3(.081,.39,.156),vec3(.781,.63,.183),smoothstep(.46,.87,winds+.2*detail));
     vec3 base = mix(water,fields,smoothstep(.25,.65,coast));
     f.y += sin(f.x*1.8+f.y*.6+winds*5.)*.25;
-    float mist = noise(f*vec2(.86,2.6)+winds*2.)*.67+detail*.33;
-    base = mix(base,vec3(1.46),smoothstep(.51,.72,mist)*.93);
+    float mist = texture(strokes,f*vec2(.14,.36)+winds*.17+vec2(elapsed*.008,0.)).r*.64+detail*.36;
+    base = mix(base,vec3(1.23,1.15,1.08),smoothstep(.51,.68,mist)*.92);
     vec3 day = base*(.06+1.42*max(sun,0.)) + vec3(.004,.02,.08);
     day += (vec3(.13,.54,1.)+max(0.,sun)*.94)*pow(r,7.)*.79;
-    day += vec3(.31,.86,1.68)*smoothstep(.94,1.,r);
+    day += vec3(.39,1.07,1.26)*smoothstep(.945,1.,r);
     return mix(day,bg,smoothstep(.985,1.01,r));
 }
 
@@ -138,12 +141,20 @@ vec3 flyby(vec3 d) {
 }
 
 vec3 starscape(vec3 d, vec2 p) {
-    float fog = .66*noise(p)+.25*noise(p*2.7)+.09*noise(p*8.);
-    float lane = abs(dot(d,normalize(vec3(-.27,.94,.18)))+(fog-.5)*.33);
-    float band = (1.-smoothstep(.0,.38,lane))*fog;
-    vec3 sky = vec3(.0016,.003,.014) + vec3(.006,.012,.039)*fog;
-    sky += mix(vec3(.073,.033,.145),vec3(.012,.097,.19),noise(p*.33))*band;
-    sky += stars(p*6.,.86,.93) + stars(p*16.,.85-band*.2,.35);
+    // A ribbon of warm stardust behind an irregular, cooler foreground
+    // bank. Only the wash drifts. The stars remain fixed to the globe.
+    vec4 veil = texture(strokes,p*.092+vec2(.00071*elapsed,0.));
+    vec4 fleck = texture(strokes,p*vec2(.158,.263)+veil.ra*.12);
+    float fog = dot(veil.rga,vec3(.58,.12,.3));
+    float lane = dot(d,normalize(vec3(.353,.91,.047))) + (fog-.5)*.39;
+    float band = 1.-smoothstep(.0,.37,abs(lane));
+    float wisps = smoothstep(.19,.91,fog+.26*(fleck.a-.5)+.16*(fleck.g-.5));
+    vec3 sky = mix(vec3(.003,.006,.03),vec3(.014,.024,.068),fog);
+    vec3 gas = mix(vec3(.017,.113,.163),vec3(.092,.129,.208),smoothstep(-.23,.06,lane));
+    sky += gas*band*(.23+.83*wisps);
+    float spine = 1.-smoothstep(.0,.092,abs(lane+.018+.092*(fleck.r-.5)));
+    sky += vec3(.385,.327,.262)*spine*wisps*wisps;
+    sky += stars(p*6.,.88,.89) + stars(p*16.,.89-band*.18,.29);
     return sky;
 }
 
@@ -151,8 +162,13 @@ void fragment() {
     vec3 d = normalize(direction);
     // Blend overlapping stereographic views to avoid a vertical join
     // in the Milky Way or pinching the stars together over either pole.
-    vec3 sky = mix(starscape(d,d.xy*12./max(.5,1.-d.z)),
-                   starscape(d,d.xy*12./max(.5,1.+d.z)+21.),smoothstep(-.35,.35,d.z));
+    vec3 sky = vec3(0.);
+    if (d.z<.35) sky = starscape(d,d.xy*12./(1.-d.z));
+    if (d.z>-.35) {
+        vec3 other = starscape(d,d.xy*12./(1.+d.z)+21.);
+        sky = mix(sky,other,smoothstep(-.35,.35,d.z));
+    }
     if (passage.z>0.) sky += flyby(d);
-    ALBEDO = earth(sky,d);
+    // Earth is already framed by a porthole in the cabin.
+    ALBEDO = above_hull ? sky : earth(sky,d);
 }

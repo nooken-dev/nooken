@@ -38,6 +38,7 @@ static func build(parent: Node3D, radius: float, belt: Vector2) -> ShaderMateria
     soil.mesh = Models.mesh(&"regolith")
     var dust := ShaderMaterial.new()
     dust.shader = SURFACE
+    dust.set_shader_parameter("strokes", preload("res://world/scenery/strokes.res"))
     dust.set_shader_parameter("radius",radius)
     dust.set_shader_parameter("build_limit",belt)
     soil.material_override = dust
@@ -77,7 +78,7 @@ static func _scatter(radius: float) -> MultiMesh:
         angle = angle * Basis.from_scale(shape)
         var pose := Transform3D(angle,normal*(radius+elevation(normal)-.12*size))
         field.set_instance_transform(i,pose)
-        field.set_instance_color(i,Color("666780").lerp(Color("bbbdcf"),rng.randf()))
+        field.set_instance_color(i,Color("56575a").lerp(Color("b7b8bb"),rng.randf()))
         _index_rock(normal*radius,size,pose.affine_inverse())
     return field
 

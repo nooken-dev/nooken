@@ -75,6 +75,7 @@ static func _deck(style: int, upstairs: bool) -> MeshInstance3D:
     deck.name = "OfficeSlab"
     var mat := ShaderMaterial.new()
     mat.shader = FLOOR_SHADER
+    mat.set_shader_parameter("strokes", Kit.Host.STROKES)
     mat.set_shader_parameter("upstairs", upstairs)
     var flooring := MeshInstance3D.new()
     # Keep the finish below the host's removable floor tiles at 8 mm.

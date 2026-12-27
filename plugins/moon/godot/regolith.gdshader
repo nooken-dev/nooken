@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_disabled, fog_disabled;
 uniform float radius;
 uniform vec2 build_limit;
 uniform float spacing = 0.0;
+uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
 varying vec3 mantle;
 varying float highland;
 
@@ -10,14 +11,6 @@ vec2 hash(vec2 p) {
     vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
     q += dot(q,q.yzx+33.33);
     return fract((q.xx+q.yz)*q.zy);
-}
-
-float cloud(vec2 p) {
-    ivec2 i = ivec2(floor(p));
-    vec2 f = fract(p);
-    f = f*f*(3.0-2.0*f);
-    return mix(mix(hash(vec2(i)).x, hash(vec2(i + ivec2(1,0))).x, f.x),
-        mix(hash(vec2(i + ivec2(0,1))).x, hash(vec2(i + ivec2(1,1))).x, f.x), f.y);
 }
 
 void vertex() {
@@ -38,20 +31,23 @@ vec3 crater(vec2 p, float seed) {
     float rim = 1.0-smoothstep(.015,.27,abs(d-.92));
     float inner = 1.0-smoothstep(.53,.92,d);
     float slope = smoothstep(.15,.75,d)*(1.0-smoothstep(.75,.94,d)) - .6*rim*smoothstep(.93,1.1,d);
-    float weight = smoothstep(.08,.39,key.x);
-    return vec3(-delta/max(length(delta),.0001)*slope*.65,.16*rim-.24*inner)*weight;
+    float weight = smoothstep(.18,.59,key.x);
+    return vec3(-delta/max(length(delta),.0001)*slope*.74,.22*rim-.27*inner)*weight;
 }
 
 // Three overlapping projections of the same sphere. Longitude is used
 // only for the build grid, never for the dust, dimples or their normals.
 vec3 regolith(vec2 p, float fine) {
-    float grain = cloud(p*28.);
-    float noise = cloud(p*.62)*.55+cloud(p*2.1)*.28+grain*.17;
-    float maria = cloud(p*.13 + noise*.22);
-    vec3 marks = crater(p*.2+vec2(.92,.24),18.) + .72*crater(p*.8,33.);
-    marks += .39*crater(p*2.4,7.)*fine;
-    float albedo = mix(.28,.61,smoothstep(.13,.83,maria));
-    return vec3(marks.xy,albedo*(.82+.35*noise+marks.z-highland*.23));
+    // The same wash crosses both the mare and the ejecta. Broken edges
+    // on the lip follow the rock as the player rolls the globe.
+    vec4 basin = texture(strokes,p*.037);
+    vec4 dust = texture(strokes,p*vec2(.164,.238)+basin.ra*.046);
+    vec2 drift = (dust.ag-.5)*.025;
+    vec3 marks = crater(p*.2+vec2(.92,.24)+drift,18.) + .72*crater(p*.8+drift,33.);
+    marks += .36*crater(p*2.4,7.)*fine;
+    float wash = dot(basin.rga,vec3(.55,.13,.32));
+    float dry = dot(dust.rga-.5,vec3(.21,.26,.17));
+    return vec3(marks.xy,wash+dry+marks.z-.21*highland);
 }
 
 float lines(vec2 p) {
@@ -72,8 +68,11 @@ void fragment() {
     vec3 slope = vec3(b.x+c.x,a.x+c.y,a.y+b.y);
     slope -= dot(slope,n)*n;
     NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*slope);
-    // Mare pigment is a linear wash. A half-value preserves the local rock.
-    ALBEDO = (vec3(a.z+b.z+c.z)+vec3(.0,.002,.057))*(2.*COLOR.rgb);
+    // Vary graphite to chalk in value only. Keep the survey's contact
+    // shading and let the light supply the cool colour of the shadows.
+    float value = a.z+b.z+c.z;
+    float soil = mix(.205,.633,smoothstep(.02,.87,value));
+    ALBEDO = (vec3(soil)+vec3(0.,.004,.026))*(2.*COLOR.rgb);
     ROUGHNESS = 1.;
     if (spacing > 0.) {
         vec2 map = vec2(atan(n.x,n.y),asin(clamp(n.z,-1.0,1.0)))*radius;

@@ -43,6 +43,7 @@ static func _paint(style: int) -> ShaderMaterial:
             colors.append(Color(value).srgb_to_linear())
         var paint := ShaderMaterial.new()
         paint.shader = SKIN
+        paint.set_shader_parameter("strokes", KIT.STROKES)
         paint.set_shader_parameter("dyes", colors)
         paint.set_shader_parameter("evening", _night)
         paint.set_shader_parameter("needles", _hands)
