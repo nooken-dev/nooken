@@ -67,6 +67,8 @@ var _next_audio := 0
 var _captured := false
 var _activating: Button
 var _last := ""
+var _clients := {}
+var _fitted_tasks := {}
 var _tasks := {}
 var _minimized: Array[int] = []
 var _needs_fit := false
@@ -83,7 +85,7 @@ func setup(manager, display = null) -> void:
     hide()
     U.fill(self)
     _setup_shelf()
-    if not companion: U.watch_palette(self,func(): _needs_fit = true)
+    if not companion: U.watch_palette(self,_invalidate_task_fit)
     bar.minimum_size_changed.connect(_arrange.call_deferred)
     resized.connect(_resized)
     get_viewport().size_changed.connect(_canvas_resized)
@@ -325,6 +327,11 @@ func _finish_transition() -> void:
     bar.tween = null
     if not _shown: hide()
 
+func _invalidate_task_fit() -> void:
+    _needs_fit = true
+    _fitted_tasks.clear()
+
+
 func refresh() -> void:
     if companion:
         _refresh_display()
@@ -348,12 +355,12 @@ func refresh() -> void:
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
-        ids,
         _previewing, audio.sources.is_empty()])
+    var clients := {}
     var minimized: Array[int] = []
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token, info.get("kind",""), Apps.presentation_kind(info), space.pages.number(id), space.sessions.nickname(info), _waiting(info)])
+        clients[id] = [info.token, info.get("kind",""), Apps.presentation_kind(info), space.pages.number(id), space.sessions.nickname(info), _waiting(info)]
         if space.hidden(id): minimized.append(id)
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
@@ -365,13 +372,18 @@ func refresh() -> void:
                     label.text = text
                     _needs_fit = true
     var minimized_changed := minimized != _minimized
-    var rebuilt := key != _last
-    if minimized_changed and not rebuilt: rebuilt = not _sync_minimized(minimized)
+    var rebuilt := key != _last or clients != _clients
+    if not rebuilt and ids != _clients.keys():
+        rebuilt = minimized_changed or not _reorder_tasks(members,contributions)
+    elif not rebuilt and minimized_changed:
+        rebuilt = not _sync_minimized(minimized)
+    _clients = clients
     _minimized = minimized
     if rebuilt:
         _last = key
         _needs_fit = false
         _build(members,pages,not ids.is_empty())
+        _fitted_tasks = _task_measurements()
         _arrange.call_deferred()
     elif _at_app_edge != space.showing:
         _arrange.call_deferred()
@@ -397,6 +409,57 @@ func _sync_minimized(minimized: Array[int]) -> bool:
         if (id in minimized) != (id in _minimized):
             _set_minimized(_tasks[id],id in minimized)
     return true
+
+
+# A title-only refresh updates the text without remeasuring its button. Compare
+# with the inputs at the last fit, even if the text was updated several frames ago.
+func _task_measurements() -> Dictionary:
+    var fitted := {}
+    for id: int in _tasks:
+        var info: Dictionary = space.feeds.info(id)
+        fitted[id] = [info.kind,info.get("title",""),info.get("exe",""),_tasks[id].custom_minimum_size]
+    return fitted
+
+
+func _shelf_settled() -> bool:
+    if is_instance_valid(menu) or _captured or _over_groups(_pointer) or bar.tween or _edge_tween: return false
+    for button: Button in bar.find_children("*","Button",true,false):
+        if button.has_focus() or button.get_draw_mode() != BaseButton.DRAW_NORMAL or button.modulate.a != 1.: return false
+        var face := button.get_theme_stylebox("normal") as U.Surface
+        if face and face.transition and face.transition.get_ref(): return false
+        # Workspace underlines can still be fading after the pointer has left.
+        if button.has_meta(&"number"):
+            var mark := button.get_node("WorkspaceMark") as Control
+            if mark.modulate.a != float(button.get_meta(&"current")) or not is_zero_approx(mark.offset_left + mark.offset_right):
+                return false
+    return true
+
+
+func _reorder_tasks(members: Array[int], contributions: Array) -> bool:
+    if not space.showing or space.layout_name != "tiled" or space.desk.mode != space.desk.Mode.USE \
+            or space.desk.selected != _active_task or not _shown or _previewing or _auto_hide: return false
+    if compact or full_width or Items.SPLITTER in items or layout.more or audio.sources: return false
+    # The bundled watch reports false while it contributes no control.
+    if contributions and contributions != [false]: return false
+    if members.size() != _tasks.size() or members == _tasks.keys() or not _tasks.has_all(members): return false
+    var strip := bar.find_child("TaskStrip",true,false) as HBoxContainer
+    if not strip or strip.get_child_count() != members.size() or not _shelf_settled(): return false
+    var keys: Dictionary = space.app_keys.assignments()
+    var ordered := {}
+    for id in members:
+        var button: Button = _tasks[id]
+        var info: Dictionary = space.feeds.info(id)
+        if not is_instance_valid(button) or button.get_parent() != strip or not button.visible \
+                or _waiting(info) or button.get_meta("app_key") != keys.get(info.kind,""): return false
+        ordered[id] = button
+    if _fitted_tasks != _task_measurements(): return false
+    # move_child queues the HBox sort. Keep iteration and keyboard order in sync.
+    for index in members.size():
+        var button: Button = ordered[members[index]]
+        if button.get_index() != index: strip.move_child(button,index)
+    _tasks = ordered
+    return true
+
 
 func _sync_visibility(in_apps: bool) -> void:
     var was_auto := _auto_hide
