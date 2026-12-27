@@ -217,6 +217,9 @@ func _local_status_reads(folder: String) -> void:
         while listener.is_connection_available(): clients[listener.take_connection()] = ""
         for peer: StreamPeerTCP in clients.keys():
             peer.poll()
+            if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+                clients.erase(peer)
+                continue
             if not peer.get_available_bytes(): continue
             clients[peer] += peer.get_utf8_string(peer.get_available_bytes())
             var headers: String = clients[peer]
@@ -254,6 +257,13 @@ func _local_status_reads(folder: String) -> void:
     _check(local._requests.has(ids[0]) and not local.available(ids[0]) and replies == ids,
         "Late callbacks cannot complete the new activation of a plugin")
     plugins._on_interval()
+    # A second interval must not crowd out later plugins or grow the queue.
+    var service := {"origin": "http://127.0.0.1:%d" % port, "status_path": "/status"}
+    for i in 32: local.poll_service("example.waiting%d" % i, service)
+    var waiting: int = local._pending.size()
+    for i in 32: local.poll_service("example.waiting%d" % i, service)
+    _check(local._requests.size() == 4 and local._pending.size() == waiting and local._pending.has("example.waiting31"),
+        "Keep one waiting URL for each additional plugin even beyond the first twenty")
     listener.stop()
 
 

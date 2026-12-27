@@ -4,7 +4,6 @@ signal response(id: String, body: Variant)
 
 const MAX_BODY := 2048
 const MAX_REQUESTS := 4
-const MAX_PENDING := 16
 var _requests: Dictionary[String, HTTPRequest] = {}
 var _pending: Dictionary[String, String] = {}
 var _available: Dictionary[String, bool] = {}
@@ -18,8 +17,8 @@ func available(id: String) -> bool:
 
 func poll_service(id: String, service: Dictionary) -> void:
     if _stopped or not is_inside_tree() or OS.has_feature("web") or service.status_path.is_empty(): return
-    if _requests.has(id) or _pending.has(id) or _pending.size() >= MAX_PENDING: return
-    # Keep one approved URL per plugin in insertion order. Waiting reads own no HTTP resources.
+    if _requests.has(id) or _pending.has(id): return
+    # The active plugin set bounds this queue. A fixed cutoff would starve later IDs every interval.
     _pending[id] = service.origin + service.status_path
     _drain()
 
@@ -35,11 +34,17 @@ func _drain() -> void:
             budget = MAX_REQUESTS
             continue
         budget -= 1
-        var id: String = _pending.keys()[0]
+        var id := _first_pending()
         var url := _pending[id]
         _pending.erase(id)
         _start(id, url)
     _draining = false
+
+
+func _first_pending() -> String:
+    # Take the oldest ID without copying the entire key set or erasing during iteration.
+    for id: String in _pending: return id
+    return ""
 
 
 func _start(id: String, url: String) -> void:
