@@ -40,7 +40,7 @@ ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
 ))
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_window_texture.gd")
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"
-           "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/external/*/areas.json,plugins/external/*/catalog.json,"
+           "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/external/*/builder.wasm,plugins/external/*/areas.json,plugins/external/*/catalog.json,"
            "plugins/*.toml,plugins/**/*.toml")
 EXCLUDE = "qa/*,bin/*,desktop/window_texture.gd"
 

@@ -1,5 +1,6 @@
 //! Responses accepted by the plugin host.
 
+use crate::BuilderCollection;
 use serde::Serialize;
 
 /// A game sound the guest may request with the sound effects permission.
@@ -47,6 +48,9 @@ pub struct Reply {
     /// File viewer response.
     #[serde(skip_serializing_if = "Option::is_none")]
     preview: Option<Preview>,
+    /// Builder data for a bundled extension.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    builder_collection: Option<BuilderCollection>,
 }
 
 impl Reply {
@@ -58,6 +62,7 @@ impl Reply {
             status: None,
             sound: None,
             preview: None,
+            builder_collection: None,
         }
     }
 
@@ -92,6 +97,13 @@ impl Reply {
     #[must_use]
     pub fn preview(mut self, preview: Preview) -> Self {
         self.preview = Some(preview);
+        self
+    }
+
+    /// Supply Builder data in a bundled extension's `Enabled` event.
+    #[must_use]
+    pub const fn builder_collection(mut self, collection: BuilderCollection) -> Self {
+        self.builder_collection = Some(collection);
         self
     }
 }

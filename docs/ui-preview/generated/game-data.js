@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.7.0",
+  "gameVersion": "1.7.1",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -797,8 +797,8 @@ const gameData = {
     },
     "christmas": {
       "id": "puffin.christmas",
-      "version": "1.0.3",
-      "min_game_version": "1.6.1"
+      "version": "1.1.0",
+      "min_game_version": "1.7.1"
     },
     "hermes": {
       "id": "puffin.hermes",
