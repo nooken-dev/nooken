@@ -145,6 +145,7 @@ def main():
         for name in json.loads(catalog.read_text(encoding="utf-8")):
             outputs[name] = ROOT / "game/features" / family / f"{name}.glb"
     outputs["panels"] = ROOT / "game/features/patterns/panels.glb"
+    outputs["bramble_stool"] = ROOT / "game/features/interiors/bramble_stool.glb"
     unknown = set(args.names) - outputs.keys()
     if unknown:
         raise ValueError(f"Unknown asset IDs {sorted(unknown)}")

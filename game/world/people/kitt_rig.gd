@@ -6,6 +6,7 @@ const SIDES := ["L", "R"]
 # The player faces +Z in Nooken. Mixamo names the sides anatomically.
 const SOURCE := ["Right", "Left"]
 const Gait := preload("res://world/people/gait.gd")
+const RunMotion := preload("res://world/people/kitt_run_motion.gd")
 
 var skeleton: Skeleton3D
 var _index := {}
@@ -14,6 +15,9 @@ var _targets := {}
 var _limbs: Array[Dictionary] = []
 var _fingers: Array[Dictionary] = []
 var _hips: int
+var _spine: int
+var _spine1: int
+var _spine2: int
 var _neck: int
 var _head: int
 var _body: int
@@ -30,6 +34,9 @@ func _init(rig: Skeleton3D) -> void:
 		else:
 			_targets[key] = i
 	_hips = _index.Hips
+	_spine = _index.Spine
+	_spine1 = _index.Spine1
+	_spine2 = _index.Spine2
 	_neck = _index.Neck
 	_head = _index.Head
 	_body = _targets.Body
@@ -44,9 +51,9 @@ func _init(rig: Skeleton3D) -> void:
 			chain["target" + key] = _targets[key + suffix]
 		chain.axis = _span(chain.Arm, chain.ForeArm).normalized()
 		chain.forearm = _span(chain.ForeArm, chain.Hand).normalized()
-		var shoe := rig.get_node("KittShoe" + suffix) as MeshInstance3D
+		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
 		var outline := PackedVector2Array()
-		for vertex: Vector3 in shoe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		for vertex: Vector3 in sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			var offset := vertex - _rest[chain.Foot].origin
 			outline.append(Vector2(-offset.y, offset.z))
 		chain.profile = Geometry2D.convex_hull(outline)
@@ -106,7 +113,9 @@ func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
 	var lift := lerpf(.64 * unload, 1. - .71 * smoothstep(.01, .23, t), gait.run)
 	ground.y -= foot.in_air * (1. - lift)
 	var level := foot.sole * Basis(Vector3.RIGHT, -foot.pitch)
-	var shift := level.z * (roll + pivot.z - recovery * gait.move * .05)
+	var swing := RunMotion.recovery(t) * gait.run
+	ground.y += .010 * swing.y
+	var shift := level.z * (roll + pivot.z - recovery * gait.move * .05 + .062 * swing.x)
 	ground += shift
 	ground.y += contact.dot(edge) * foot.incline.length() - foot.incline.dot(shift)
 	chain.goal = ground.lerp(chain.goal, seat)
@@ -134,7 +143,7 @@ func _legs(hip: Vector3, body: Basis, chain: Dictionary) -> void:
 	_orient(chain.Foot, knee, chain.shoe)
 
 
-func _arms(body: Basis, chain: Dictionary, gait: Gait, free: float) -> void:
+func _arms(chest: Basis, chain: Dictionary, gait: Gait, free: float, run_phase: float) -> void:
 	# Rest is an A-pose. Remove only its lateral angle, leaving the original
 	# elbow bend and a little space for the sleeve and hand beside the torso.
 	var offset := Basis(Vector3.BACK, -.34 * chain.sign)
@@ -153,14 +162,14 @@ func _arms(body: Basis, chain: Dictionary, gait: Gait, free: float) -> void:
 		var phase := TAU * gait._cycle
 		var drive: float = -chain.sign * sin(phase + .1)
 		var trail: float = -chain.sign * sin(phase - .18)
-		var reach := lerpf(.49, .88, gait.run)
-		var upper := reach * drive - lerpf(.13, .42, gait.run)
-		var lower := reach * trail + lerpf(.16, .71, gait.run)
+		var pump := RunMotion.pose(run_phase + float(chain.side) * .5)
+		var upper := lerpf(.49 * drive - .13, pump.x, gait.run)
+		var lower := lerpf(.49 * trail + .16, pump.y, gait.run)
 		# Open the elbow while the hand passes the hip. It can swing
 		# inward again once the forearm is clear of the shirt.
 		var passing := 1. - smoothstep(.32, .97, absf(trail))
-		var flare := lerpf(.86, .74, gait.run) + .27 * passing
-		var spread := .41 + .14 * passing - .27 * trail
+		var flare := lerpf(.86 + .27 * passing, .68 + .16 * passing, gait.run)
+		var spread := lerpf(.41 + .14 * passing - .27 * trail, .33 + .23 * (1. - smoothstep(.78, 1.42, lower)), gait.run)
 		var elbow := Vector3(chain.sign * flare, -cos(upper), sin(upper)).normalized()
 		var wrist := Vector3(chain.sign * spread, -cos(lower), sin(lower)).normalized()
 		var sleeve := Basis(Quaternion(axis, elbow))
@@ -168,8 +177,8 @@ func _arms(body: Basis, chain: Dictionary, gait: Gait, free: float) -> void:
 		arm = arm.slerp(sleeve, blend)
 		forearm = forearm.slerp(bend, blend)
 		hand = hand.slerp(Basis(Vector3.RIGHT, .12 * gait.run) * bend, blend)
-	var shoulder := body.slerp(arm, .24)
-	_orient(chain.Shoulder, body, shoulder)
+	var shoulder := chest.slerp(arm, .24)
+	_orient(chain.Shoulder, chest, shoulder)
 	_orient(chain.Arm, shoulder, arm)
 	_orient(chain.ForeArm, arm, forearm)
 	_orient(chain.Hand, forearm, hand)
@@ -178,14 +187,19 @@ func _arms(body: Basis, chain: Dictionary, gait: Gait, free: float) -> void:
 func apply(grip := Vector2.ZERO, gait: Gait = null, free := .0, seat := .0) -> void:
 	var body := _rotation(_body)
 	var hip := skeleton.get_bone_pose(_body).origin + body * _span(_body, _hips)
-	# Allow for the higher ankle on the imported rig. Ease into the
-	# reach limit so a knee never snaps straight at heel strike.
-	# Allow for the higher ankle on the imported rig. Ease into the
-	# reach limit so a knee never snaps straight at heel strike.
-	# Allow for the higher ankle on the imported rig. Ease into the
-	# reach limit so a knee never snaps straight at heel strike.
+	var chest := body
+	var run_phase := .0
+	var run_weight := .0
 	if gait:
+		# Phase the clip from the same heel strike as the foot solver.
+		run_phase = gait._cycle + gait.support
+		run_weight = gait.run * free
+		var record := RunMotion.pose(run_phase)
+		chest = Basis.from_euler(Vector3(record.w * .47, record.z * .78, .0) * run_weight) * body
+		hip.y += RunMotion.height(run_phase) * run_weight
+		hip.z += .009 * run_weight
 		hip.y += (.017 + .024 * gait.run) * gait.move * (1. - seat)
+	# Keep a little knee bend at full reach, even when the foot is on a bank.
 	for chain in _limbs:
 		_ankle(chain, gait, seat)
 		if gait and seat < 1.:
@@ -199,12 +213,17 @@ func apply(grip := Vector2.ZERO, gait: Gait = null, free := .0, seat := .0) -> v
 	skeleton.set_bone_pose_position(_hips, hip)
 	skeleton.set_bone_pose_rotation(_hips, (body * _rest[_hips].basis).get_rotation_quaternion())
 	var head := _rotation(_look)
-	var neck := body.slerp(head, .46)
-	_orient(_neck, body, neck)
+	var spine := body.slerp(chest, .32)
+	var upper_spine := body.slerp(chest, .70)
+	_orient(_spine, body, spine)
+	_orient(_spine1, spine, upper_spine)
+	_orient(_spine2, upper_spine, chest)
+	var neck := chest.slerp(head, .46 + .12 * run_weight)
+	_orient(_neck, chest, neck)
 	_orient(_head, neck, head)
 	for chain in _limbs:
 		_legs(hip, body, chain)
-		_arms(body, chain, gait, free)
+		_arms(chest, chain, gait, free, run_phase)
 	for joint in _fingers:
 		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side])
 		skeleton.set_bone_pose_rotation(joint.bone, joint.bind * turn)

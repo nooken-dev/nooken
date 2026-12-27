@@ -79,6 +79,7 @@ func run() -> void:
 		else:
 			agent_surface()
 			check(not actor.get_accessory(&"puffin.visor"), "visitors do not inherit player equipment")
+	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
 
@@ -106,6 +107,162 @@ func agent_surface() -> void:
 	check(mesh.get_instance_shader_parameter(&"coat_enabled") == 0., "default clothes restore the scan palette")
 
 
+# Evaluate the visible paws with every influence, including the finger joints.
+# The shared attachment rig has different wrist and ankle pivots.
+func paw_points(coat: MeshInstance3D, rig: Skeleton3D, planted := false) -> Array:
+	var samples := []
+	var arrays := coat.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var pads := PackedVector3Array()
+	if planted:
+		var plant := coat.find_blend_shape_by_name("Plant")
+		pads = coat.mesh.surface_get_blend_shape_arrays(0)[plant][Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var v := vertices[i]
+		var hind := v.y < .14
+		if not hind and (v.y > .60 or absf(v.x) < .39): continue
+		var slot := (0 if v.x > .0 else 2) + (0 if hind else 1)
+		if planted:
+			v = v + pads[i] if coat.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE else pads[i]
+		var weights := []
+		for j in 4:
+			var at := i * 4 + j
+			var weight: float = arrays[Mesh.ARRAY_WEIGHTS][at]
+			if weight <= .0: continue
+			var bind: int = arrays[Mesh.ARRAY_BONES][at]
+			var bone := rig.find_bone(coat.skin.get_bind_name(bind))
+			weights.append([bone, coat.skin.get_bind_pose(bind) * v, weight])
+		samples.append([slot, weights])
+	return samples
+
+
+func paw_heights(samples: Array, rig: Skeleton3D) -> Vector4:
+	var heights := Vector4.ONE
+	var pose: Array[Transform3D] = []
+	for bone in rig.get_bone_count():
+		pose.append(rig.get_bone_global_pose(bone))
+	for sample in samples:
+		var point := Vector3.ZERO
+		for influence in sample[1]:
+			point += (pose[influence[0]] * influence[1]) * influence[2]
+		heights[sample[0]] = minf(heights[sample[0]], point.y)
+	return heights
+
+
+# The inside of the curl passes near the rump. Nearest-bone weighting
+# across that gap pins the tip to the opposite side as the tail opens.
+func tail_weights(coat: MeshInstance3D) -> bool:
+	var arrays := coat.mesh.surface_get_arrays(0)
+	var joints := PackedStringArray()
+	for bind in coat.skin.get_bind_count():
+		joints.append(coat.skin.get_bind_name(bind))
+	var used := {}
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for vertex in vertices.size():
+		var first := 29
+		var last := 0
+		var tail := .0
+		var leg := .0
+		for j in 4:
+			var at: int = 4 * vertex + j
+			var weight: float = arrays[Mesh.ARRAY_WEIGHTS][at]
+			if weight <= .0: continue
+			var name := joints[arrays[Mesh.ARRAY_BONES][at]]
+			if name.begins_with("Tail"):
+				var joint := name.right(2).to_int()
+				first = mini(first, joint)
+				last = maxi(last, joint)
+				tail += weight
+				if weight > .1: used[joint] = true
+			elif name.ends_with("Thigh") or name.ends_with("Calf"):
+				leg += weight
+		if last - first > 3 or minf(leg, tail) > .07: return false
+	return used.size() == 28
+
+
+func bramble() -> void:
+	actor.transform = Transform3D.IDENTITY
+	actor.floor_height = Callable()
+	actor.setup("bramble")
+	actor._age = .0
+	var rig := actor._bramble.skeleton
+	for layer in rig.get_children():
+		if layer is MeshInstance3D:
+			check(valid_weights(layer, "", ""), "%s has normalized Bramble weights" % layer.name)
+	var tip := rig.find_bone("Tail28")
+	var tuft := rig.find_bone("Tuft04")
+	var head := rig.find_bone("Head")
+	var shoulder := rig.find_bone("L_Upperarm")
+	var rump := rig.find_bone("Hip")
+	var paws := paw_points(rig.get_node("Coat"), rig)
+	check(tail_weights(rig.get_node("Coat")), "all 28 tail joints follow the curl without pulling the legs")
+	for joint in range(2, 29):
+		check(rig.get_bone_parent(rig.find_bone("Tail%02d" % joint)) == rig.find_bone("Tail%02d" % (joint - 1)),
+			"connected tail segment %d" % joint)
+	actor.pose(.0, "", DT)
+	var rest := rig.get_bone_global_pose(tip).origin
+	var lock := rig.get_bone_global_pose(head).affine_inverse() * rig.get_bone_global_pose(tuft).origin
+	settle("")
+	check(rest.distance_to(rig.get_bone_global_pose(tip).origin) > .01, "the tail follows through at rest")
+	var moved := rig.get_bone_global_pose(head).affine_inverse() * rig.get_bone_global_pose(tuft).origin
+	check(lock.distance_to(moved) > .002, "the tuft bends independently of the head")
+	for speed in [1.46, 5.36]:
+		if speed > 2.: actor.set_assignment("search")
+		var low := Vector4.ONE
+		var high := Vector4.ZERO
+		var extension := .0
+		var previous := rig.get_bone_global_pose(tip).origin - rig.get_bone_global_pose(rump).origin
+		var largest_step := .0
+		for frame in 90:
+			actor.position.z += speed * DT
+			actor.pose(speed, "", DT)
+			var offset := rig.get_bone_global_pose(tip).origin - rig.get_bone_global_pose(rump).origin
+			largest_step = maxf(largest_step, previous.distance_to(offset))
+			previous = offset
+			if frame < 30: continue
+			var contact := paw_heights(paws, rig)
+			low = low.min(contact)
+			high = high.max(contact)
+			extension = maxf(extension, -offset.z)
+		check(largest_step < .105, "the brush unfurls without snapping on a change of gait")
+		var spine := rig.get_bone_global_pose(shoulder).origin - rig.get_bone_global_pose(rump).origin
+		check(absf(low.x) < .012 and absf(low.z) < .012 and minf(high.x, high.z) > .025, "both hind paws step")
+		if speed < 2.:
+			check(extension < .70, "the tip keeps its curl while walking")
+			check(spine.y > .3 and minf(low.y, low.w) > .23, "walk upright with both arms free")
+		else:
+			check(extension > 1.52, "the tail opens out behind the gallop")
+			check(spine.z > .31 and absf(low.y) < .012 and absf(low.w) < .012 and minf(high.y, high.w) > .09,
+				"both forepaws plant and recover in the gallop")
+			check(not actor.hand_socket.visible, "stow the lens while running")
+	for frame in 12: actor.pose(.0, "", DT)
+	check(rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z > 1.2,
+		"the tail trails the hips after braking")
+	for frame in 90: actor.pose(.0, "", DT)
+	check(rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z < .70,
+		"the tail recovers its curl at rest")
+	check(actor.hand_socket.visible, "resume the assignment after stopping")
+	actor.set_assignment("")
+	for frame in 140: actor.pose(.0, "sit", DT, true)
+	check(actor._bramble.coat.get_blend_shape_value(0) > .99, "sit on rounded forepaws")
+	var soles := paw_heights(paw_points(actor._bramble.coat, rig, true), rig) - Vector4.ONE * Actor.Bramble.SEAT
+	check(soles.abs()[soles.abs().max_axis_index()] < .012, "all four paws rest on the seat")
+	# The tip curls back toward the body. Measure the outer loop instead.
+	var curl := rig.get_bone_global_pose(rig.find_bone("Tail13")).origin
+	check(rig.get_bone_global_pose(rump).origin.y < .44 and curl.x < -.52,
+		"fold the haunches and sweep the tail aside on a seat")
+	var seated_tip := rig.get_bone_global_pose(tip).origin
+	check(seated_tip.x > -.08 and seated_tip.z > .50 and seated_tip.y < .44, "the tip wraps in front of the paws")
+	var props = preload("res://world/worker_props.gd").new()
+	props._unpack(actor, 0, true)
+	var cushion: AABB = props.chair.get_aabb()
+	check(absf(cushion.end.y * .812 - Actor.Bramble.SEAT * actor._model.scale.y) < .005,
+		"Bramble's portable seat supports the paws and leaves the tail free")
+	props._put_away()
+	actor.setup("fox")
+	check(not actor._bramble and actor._part.Head.layers != 0, "a replacement visitor uses its own mesh")
+
+
 func courier() -> void:
 	var skin := actor._courier
 	var rig := skin.skeleton
@@ -118,10 +275,17 @@ func courier() -> void:
 		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
 	check(skin.hands[0].find_blend_shape_by_name("GripL") == 0 and skin.hands[1].find_blend_shape_by_name("GripR") == 0,
 		"independent palm grips")
+	for side in 2:
+		check(valid_weights(skin.eyes[side], "mixamorig_Head"), "independent eye follows the Mixamo head")
+		check(skin.eyes[side].material_override != face.material_override, "eyes use separate paint")
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 16, "cap, strap, curls, face, shirt, shorts and paired sleeves, limbs, socks and shoes")
+	check(layers.size() == 24, "independent eyes, hair crown, cap, outfit, soles and laces")
+	for part in ["KittFace", "KittScalp", "KittCurls", "KittCap", "KittVisor", "KittStrap"]:
+		var layer := rig.get_node_or_null(part) as MeshInstance3D
+		var bone := "" if part == "KittFace" else "mixamorig_Head"
+		check(layer != null and valid_weights(layer, bone), "separate head layer " + part)
 	for side in ["L", "R"]:
 		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
@@ -135,6 +299,7 @@ func courier() -> void:
 				and String(rig.get_bone_name(parent)).begins_with(Actor.Courier.SourceRig.PREFIX),
 				"preserve Mixamo parent for " + rig.get_bone_name(i))
 	check(source == 65, "all source joints include the fingers, clavicles and toe chains")
+	watch_fit(rig)
 	check(face.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] != null, "portrait UVs survive import")
 	settle("")
 	skin.expression(actor, .0, .0, .72, -.66)
@@ -149,6 +314,8 @@ func courier() -> void:
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.BLINK_R), .25)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_R), .75),
 		"the upper lid rounds the globe before the lashes meet on the chosen cheek arc")
+	check(is_equal_approx(skin.eyes[1].get_blend_shape_value(1), .75)
+		and is_zero_approx(skin.eyes[0].get_blend_shape_value(1)), "one lid closes over its own eye")
 	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.RIGHT), .4)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_L), .14)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_R), .62),
@@ -188,7 +355,29 @@ func courier() -> void:
 	settle("")
 
 
-func valid_weights(suit: MeshInstance3D, rigid_bone := "", prefix := Actor.Courier.SourceRig.PREFIX) -> bool:
+func watch_fit(rig: Skeleton3D) -> void:
+	var device := preload("res://plugins/bundled/watch/wristwatch.gd").new()
+	const ID := &"puffin.watch"
+	check(actor.attach_accessory(ID, &"ForearmL", device), "equip the watch")
+	var forearm := rig.find_bone("mixamorig_RightForeArm")
+	var hand := rig.find_bone("mixamorig_RightHand")
+	for action in ["", "inspect_wrist"]:
+		settle(action)
+		rig.force_update_all_bone_transforms()
+		var wrist := rig.get_bone_global_pose(hand).origin
+		var elbow := rig.get_bone_global_pose(forearm).origin
+		var cuff := rig.to_local(device.global_position)
+		var axis := wrist.direction_to(elbow)
+		var distance := (cuff - wrist).dot(axis)
+		var offset := (cuff - wrist).slide(axis).length()
+		check(absf(distance - .038) < .002 and offset < .007,
+			"watch cuff fits above the wrist in '%s' (%.4f m along, %.4f m off-center)" % [action, distance, offset])
+	actor.detach_accessory(ID)
+	settle("")
+
+
+func valid_weights(suit: MeshInstance3D, rigid_bone := "",
+		prefix := Actor.Courier.SourceRig.PREFIX) -> bool:
 	var arrays := suit.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -334,9 +523,12 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		for key in ["UpLeg", "Leg", "Foot", "Hand", "Arm"]:
 			limb[key] = rig.find_bone("mixamorig_" + side + key)
 		limbs.append(limb)
-		var layer: MeshInstance3D = rig.get_node("KittShoe" + ("L" if i == 0 else "R"))
-		check(valid_weights(layer, "mixamorig_" + side + "Foot"), "rigid sneaker on " + side + " foot")
-		var points: PackedVector3Array = layer.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var suffix := "L" if i == 0 else "R"
+		for part in ["KittShoe", "KittSole", "KittLaces"]:
+			var layer := rig.get_node(part + suffix) as MeshInstance3D
+			check(valid_weights(layer, "mixamorig_" + side + "Foot"), "%s is rigid on the %s foot" % [part, side])
+		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
+		var points: PackedVector3Array = sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		soles.append(rig.get_bone_global_rest(limb.Foot).affine_inverse() * points)
 	var contact := .0
 	var air := .0

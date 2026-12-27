@@ -2,6 +2,7 @@ extends SceneTree
 
 const Motion = preload("motion.gd")
 const C = Motion.Actor.Courier
+const Watch = preload("res://plugins/bundled/watch/wristwatch.gd")
 
 func _initialize():
     _capture.call_deferred()
@@ -75,7 +76,15 @@ func _capture():
             nodes.Socket = actor.hand_socket
             for key in ["lens","folder","sheet","terminal","lid","cursor","check","approve","decline"]:
                 nodes[key] = actor._field.kit.get(key)
+        var wristwatch: Node3D
+        var watch_pose: Node3D
         var joints := PackedInt32Array()
+        if actor._courier:
+            wristwatch = Watch.new()
+            assert(actor.attach_accessory(&"puffin.watch", &"ForearmL", wristwatch))
+            watch_pose = Node3D.new()
+            actor._model.add_child(watch_pose)
+            nodes.NookenWatch = watch_pose
         var rig: Skeleton3D
         if actor._courier or actor._agent_surface:
             rig = actor._courier.skeleton if actor._courier else actor._agent_surface._skeleton
@@ -92,6 +101,9 @@ func _capture():
             if mark_steps: clip.markers = {}
             for frame in clip.frames:
                 motion.sample(clip.id,frame)
+                if wristwatch:
+                    watch_pose.global_transform = wristwatch.global_transform
+                    watch_pose.visible = clip.id == "inspect_wrist"
                 if mark_steps and actor.footfall:
                     clip.markers[frame] = "L heel" if actor._gait.feet[0].planted else "R heel"
                 buffer.append_array(_channels(actor, entry.id))

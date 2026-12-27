@@ -5,6 +5,7 @@ import { setupResident } from './residents.mjs'
 import { agentSurface } from './agent-surface.mjs'
 import { cast, clips } from './actors-clips.mjs'
 import { fieldKit, limbs } from './actors-rig.mjs'
+import { loadObject, objects } from './objects.mjs'
 
 export { cast, clips }
 const people = 'game/world/people/'
@@ -77,6 +78,11 @@ export async function loadActor(item, style, io) {
     base = k.player
     paint = k.paint
     rig = k.portal.getObjectByName('Courier').skeleton
+    const item = objects.find(subject => subject.kind === 'wristwatch')
+    const watch = (await loadObject(item, 0, io)).root.getObjectByName('Wristwatch')
+    watch.name = 'NookenWatch'
+    watch.visible = false
+    base.add(watch)
   } else {
     const path = id === 'hermes' ? 'plugins/hermes/godot/character/hermes_tripo.glb' : people + 'agents/' + id + '.glb'
     const [animal, equipment, surface, donor] = await Promise.all([

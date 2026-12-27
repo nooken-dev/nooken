@@ -166,16 +166,15 @@ body[data-view=config] #stock-results{padding-inline:var(--library-tight)}
 .bay-page .entry>span.cast-bunch{display:flex;flex:none}
 .cast-bunch img{width:55px}
 .cast-bunch img+img{margin-left:-29px}
-.cast-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.cast-tiles .cast-tile{position:relative;font-size:16px;width:100%;min-width:0;flex-direction:column;gap:4px;padding:6px 3px 10px;white-space:normal}
-.cast-tile img{width:min(100%,84px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 1px var(--shade))}
+.cast-tiles{grid-template-columns:repeat(auto-fit,minmax(max(112px,calc(25% - 9px)),1fr));gap:12px}
+.cast-tiles .cast-tile{position:relative;font-size:16px;width:100%;min-width:0;min-height:112px;flex-direction:column;gap:4px;padding:6px 3px 10px;white-space:normal}
+.cast-tile img{width:min(100%,64px);aspect-ratio:1;object-fit:contain}
 .cast-tile[aria-pressed=false] .mark{display:none}
 .cast-result{min-height:56px}
 #cast-sample{display:flex;align-items:center;gap:8px;font-weight:1000;color:var(--sea)}
 #cast-sample img{width:49px}
 [data-cast-pick]{max-width:65%;overflow-wrap:anywhere}
 @media(max-width:620px){
- .cast-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
  .stock-info{display:none}
  .cast-tiles .cast-tile{font-size:14px}
  .cast-bunch img{width:38px}
