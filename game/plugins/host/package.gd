@@ -11,14 +11,8 @@ const GROUPS := ["commands", "models", "characters", "playable_characters", "wea
 const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
 const SOCKETS := {"left_wrist": &"ForearmL", "right_wrist": &"ForearmR", "head": &"Head"}
 const PERMISSIONS := {
-    "notifications": "Show game notifications",
-    "hud": "Show a status line on the island HUD",
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
     "file_preview": "Read the first 8 KiB of an island file when you open its preview",
-    "walking_path": "Read the pointer path when you finish drawing a walking line",
-    "sound_effects": "Play game sound effects",
-    "theme_overrides": "Change colors used by other plugins",
-    "host_theme": "Change game and add-on colors, typography, and layout",
 }
 
 
@@ -96,8 +90,6 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     var permissions: Variant = data.get("permissions", [])
     if not _choices(events, EVENTS) or not _choices(permissions, PERMISSIONS.keys()):
         return {"error": L10n.text("The manifest lists an unsupported event or permission.")}
-    if "walking_path_drawn" in events and "walking_path" not in permissions:
-        return {"error": L10n.text("Walking path events require the walking_path permission.")}
     var translations: Variant = data.get("translations", {})
     if not translations is Dictionary or translations.values().any(func(entry): return not entry is Dictionary):
         return {"error": L10n.text("Group plugin translations by language in plugin.json.")}
@@ -146,24 +138,20 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     if not manifest.viewers.is_empty() and "file_preview" not in permissions:
         return {"error": L10n.text("File viewers require the file_preview permission.")}
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
-            not events.is_empty() or permissions.any(func(permission: String): return permission not in ["theme_overrides", "host_theme"])):
+            not events.is_empty() or not permissions.is_empty()):
         return {"error": L10n.text("Commands, events, and permissions require a Wasm file.")}
     var colors: Variant = data.get("colors", {})
     var overrides: Variant = data.get("color_overrides", {})
     if not _palette(colors) or not overrides is Dictionary or overrides.size() > 8:
         return {"error": L10n.text("Use shared, light, or dark color tables with hex colors or $variable references.")}
-    if not overrides.is_empty() and "theme_overrides" not in permissions:
-        return {"error": L10n.text("Changing another plugin’s colors requires the theme_overrides permission.")}
     for target: String in overrides:
         if target == id or target.length() > 80 or not _matches(target, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$") or not _palette(overrides[target]):
             return {"error": L10n.text("A color override needs another plugin’s ID and valid color tables.")}
     manifest.colors = colors
     manifest.color_overrides = overrides
     manifest.host_theme = {}
-    if data.has("host_theme") or "host_theme" in permissions:
-        if "host_theme" not in permissions:
-            return {"error": L10n.text("Changing shared game controls requires the host_theme permission.")}
-        if wasm or not seen.is_empty() or not events.is_empty() or permissions != ["host_theme"] or colors or overrides:
+    if data.has("host_theme"):
+        if wasm or not seen.is_empty() or not events.is_empty() or permissions or colors or overrides:
             return {"error": L10n.text("A host theme package may only supply shared Paint colors and metrics.")}
         var theme := _host_theme(data.get("host_theme"), files, full, icon)
         if theme.has("error"): return theme

@@ -30,12 +30,14 @@ Use `FileOpen::sample_prefix` to bound file preview work and `WalkingPath::point
 
 ## Develop the SDK
 
+On Nooken 1.6.3 and later, ZIPs request permissions only for system metrics or file previews. The SDK’s `Permission` enum contains those two entries.
+
 Run `cargo test --locked --manifest-path sdk/rust/Cargo.toml` from the Nooken checkout. The Hello Island crate links this directory as a Cargo path dependency so it can exercise local SDK changes.
 
 SDK release tags point to a split of this directory. Cargo can fetch the tagged crate without bringing down the game assets. After updating the SDK version and committing it on `main`, generate a split and push a new version tag. Use the previous tags as immutable dependency versions.
 
 ```sh
 sdk_commit=$(git subtree split --prefix=sdk/rust)
-git tag plugin-sdk-v0.2.0 "$sdk_commit"
-git push origin refs/tags/plugin-sdk-v0.2.0
+git tag plugin-sdk-v0.3.0 "$sdk_commit"
+git push origin refs/tags/plugin-sdk-v0.3.0
 ```

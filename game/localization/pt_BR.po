@@ -2572,14 +2572,8 @@ msgstr "Cadeira"
 msgid "Change"
 msgstr "Mudar"
 
-msgid "Change colors used by other plugins"
-msgstr "Alterar cores usadas por outros plugins"
-
 msgid "Change destination"
 msgstr "Alterar destino"
-
-msgid "Change game and add-on colors, typography, and layout"
-msgstr "Alterar as cores do jogo e do complemento, tipografia e layout"
 
 msgid "Change grid spacing or toggle roofs."
 msgstr "Mude o espaçamento da grade ou alterne telhados."
@@ -2610,12 +2604,6 @@ msgstr "Alterar zona"
 
 msgid "Changes apply to all apps on this computer."
 msgstr "Alterações se aplicam a todos os aplicativos neste computador."
-
-msgid "Changing another plugin’s colors requires the theme_overrides permission."
-msgstr "Alterar as cores de outro plugin requer a permissão theme_overrides."
-
-msgid "Changing shared game controls requires the host_theme permission."
-msgstr "Alterar os controles do jogo compartilhado requer a permissão host_theme."
 
 msgid "Changing the lock screen…"
 msgstr "Mudando a tela de bloqueio..."
@@ -3647,8 +3635,8 @@ msgstr "Placa de biscoito"
 msgid "Cool selection fills keep selection distinct from green connection status."
 msgstr "Os preenchimentos de seleção legal mantêm a seleção distinta do status de conexão verde."
 
-msgid "Cool tint blended into opaque buttons on hover."
-msgstr "Tinta fresca misturada em botões opacos no hover."
+msgid "Accent blended into opaque buttons on hover."
+msgstr "Cor de destaque misturada aos botões opacos ao passar o ponteiro."
 
 msgid "Copied "
 msgstr "Copiado "
@@ -6692,8 +6680,8 @@ msgstr "O comprimento da votação mais rápida após um toque de tecla, em mili
 msgid "Let "
 msgstr "Deixar "
 
-msgid "Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
-msgstr "Deixe o tema ZIPs aprovado aplicar suas cores, métricas e receitas de interface. Defina false em game.local.toml para restaurar o stock Paint imediatamente, mantendo as aprovações do plugin."
+msgid "Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
+msgstr "Permite que os ZIPs de temas ativados apliquem suas cores, métricas e configurações de interface. Defina false em game.local.toml para restaurar o Paint padrão imediatamente e manter as escolhas de ativação dos plugins."
 
 msgid "Let connected local agents use the game tools over the private local MCP inbox. Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running."
 msgstr "Deixe os agentes locais conectados usarem as ferramentas do jogo na caixa de entrada MCP local privada. Defina falso para fechar a caixa de entrada e recusar solicitações de agente. Aplicável em cerca de um segundo enquanto o jogo estiver em execução."
@@ -8875,9 +8863,6 @@ msgstr "Jogue como personagem"
 msgid "Play for this session. The trial clears its saves when you quit."
 msgstr "Jogue para esta sessão. O julgamento limpa suas economias quando você sair."
 
-msgid "Play game sound effects"
-msgstr "Jogue efeitos sonoros do jogo"
-
 msgid "Play on a stereo"
 msgstr "Reproduzir no aparelho de som"
 
@@ -9363,9 +9348,6 @@ msgstr "Leia apenas as fotos desta bandeja para pequenas visualizações"
 
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "Leia o primeiro 8 KiB de um arquivo da ilha quando você abrir a visualização"
-
-msgid "Read the pointer path when you finish drawing a walking line"
-msgstr "Leia o caminho do ponteiro quando terminar de desenhar uma linha de caminhada"
 
 msgid "Reading clock settings…"
 msgstr "A ler as definições do relógio..."
@@ -10940,8 +10922,8 @@ msgstr "Cor do widget nativo compartilhado para o preenchimento esmaecido da Ár
 msgid "Shared native widget color for Tree hovered fill."
 msgstr "A cor do widget nativo compartilhado para o preenchimento da Árvore pairou."
 
-msgid "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
-msgstr "Cor de destaque da categoria selecionada nas Configurações. O marcador usa navigation_mark. As mudanças aparecem ao salvar."
+msgid "Settings categories share the selection accent and label ink. Repaints on save."
+msgstr "As categorias de Configurações usam a mesma cor de seleção e a mesma cor do texto. Atualiza ao salvar."
 
 msgid "Sharing "
 msgstr "Compartilhamento "
@@ -10985,9 +10967,6 @@ msgstr "Mostrar "
 msgid "Show a frame-rate counter on the island HUD."
 msgstr "Mostre um contador na ilha HUD."
 
-msgid "Show a status line on the island HUD"
-msgstr "Mostrar uma linha de status no HUD da ilha"
-
 msgid "Show actual pixels"
 msgstr "Mostrar pixels reais"
 
@@ -11026,9 +11005,6 @@ msgstr "Mostre sanderlings de forrageamento quando a vida selvagem estiver ativa
 
 msgid "Show frame rate"
 msgstr "Mostrar taxa de quadros"
-
-msgid "Show game notifications"
-msgstr "Mostrar notificações do jogo"
 
 msgid "Show in archive"
 msgstr "Mostrar no arquivo"
@@ -13580,9 +13556,6 @@ msgstr "Ir até o marcador"
 msgid "Walk. Hold Shift to run."
 msgstr "Segure Shift para correr."
 
-msgid "Walking path events require the walking_path permission."
-msgstr "Os eventos do caminho a pé exigem a permissão do caminho a pé."
-
 msgid "Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes."
 msgstr "Velocidade de caminhada, em metros por segundo, de 1.5 a 4. Vale para o teclado e para caminhos desenhados ou indicados com um clique."
 
@@ -14352,9 +14325,6 @@ msgstr "Reduza o consumo de energia para aumentar a autonomia da bateria."
 
 msgid "Rendering GPU temperature in °C when its sensor is available."
 msgstr "Temperatura da GPU de renderização em °C, quando o sensor está disponível."
-
-msgid "Replace the game interface layout, fonts, and icons"
-msgstr "Alterar o layout, as fontes e os ícones da interface do jogo"
 
 msgid "Restart this computer? Open apps will close."
 msgstr "Reiniciar este computador? Os aplicativos abertos serão fechados."
@@ -15320,8 +15290,8 @@ msgstr "Linha de arrebentação nas águas rasas ao lado da praia no mapa da ilh
 msgid "Water hue on the Island map card."
 msgstr "Tom da água no cartão do mapa da ilha."
 
-msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
-msgstr "Cor de destaque dos controles selecionados. Use \"yellow\" (padrão), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" ou \"slate\". A mudança é imediata."
+msgid "Color family for menus, controls, focus and selection. Applies immediately in all appearances. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\"."
+msgstr "Família de cores para menus, controles, foco e seleção. A mudança é imediata em todos os modos de aparência. Use \"yellow\" (padrão), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" ou \"slate\"."
 
 msgid "Coral"
 msgstr "Coral"
@@ -15338,30 +15308,6 @@ msgstr "Amostra amarela original em Configurações → Aparência. Atualiza ao 
 msgid "Pink"
 msgstr "Rosa"
 
-msgid "Selection shades for the Blue accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque azul. Atualiza ao salvar."
-
-msgid "Selection shades for the Coral accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque coral. Atualiza ao salvar."
-
-msgid "Selection shades for the Green accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque verde. Atualiza ao salvar."
-
-msgid "Selection shades for the Orange accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque laranja. Atualiza ao salvar."
-
-msgid "Selection shades for the Pink accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque rosa. Atualiza ao salvar."
-
-msgid "Selection shades for the Slate accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque cinza ardósia. Atualiza ao salvar."
-
-msgid "Selection shades for the Teal accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque verde-azulada. Atualiza ao salvar."
-
-msgid "Selection shades for the Violet accent. Repaints on save."
-msgstr "Tons de seleção da cor de destaque violeta. Atualiza ao salvar."
-
 msgid "Slate"
 msgstr "Cinza ardósia"
 
@@ -15373,3 +15319,9 @@ msgstr "Verde-azulado"
 
 msgid "Violet"
 msgstr "Violeta"
+
+msgid "Translucent selection behind text in fields. Repaints on save."
+msgstr "Tonalidade translúcida atrás do texto selecionado nos campos. Atualiza ao salvar."
+
+msgid "Menu, control and selection shades. Repaints on save."
+msgstr "Tons de menus, controles e seleção. Atualiza ao salvar."

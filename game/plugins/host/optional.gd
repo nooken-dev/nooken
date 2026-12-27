@@ -75,12 +75,10 @@ static func _read_metadata(name: String) -> Dictionary:
         return {}
     var declared: Array[String] = []
     for permission: String in permissions:
-        # Keep existing source manifests working under the shared permission name.
-        var key := "local_network" if permission == "printer_status" else permission
-        if not PERMISSIONS.has(key) and not Package.PERMISSIONS.has(key):
+        if not PERMISSIONS.has(permission) and not Package.PERMISSIONS.has(permission):
             push_error("Build extension %s declares an unknown permission: %s." % [name, permission])
             return {}
-        if key not in declared: declared.append(key)
+        if permission not in declared: declared.append(permission)
     manifest.permissions = declared
     if is_local:
         for field: String in ["access", "settings_sections"]:

@@ -47,10 +47,10 @@ func exercise() -> void:
         check(_zip(path, ID, "1.0.0", base, api), "Stage a ZIP with an unsupported API")
         check("Nooken plugin API" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "Reject the unsupported API before writing a package")
-    for permission in ["local_network", "printer_status"]:
-        check(_zip(path, ID, "1.0.0", base, Package.API, [permission]), "Stage a ZIP declaring local network access")
+    for permission in ["local_network", "hud"]:
+        check(_zip(path, ID, "1.0.0", base, Package.API, [permission]), "Stage a ZIP declaring %s" % permission)
         check("unsupported event or permission" in plugins.install_package(path) and not FileAccess.file_exists(installed),
-            "ZIP packages cannot declare a source extension permission")
+            "Reject a permission outside the ZIP manifest set")
     check(_zip(path, ID, "1.0.0", future), "Stage an add-on that needs a newer game")
     game.modules.options.plugin_settings._install(path)
     var feedback := _control("PluginFeedback") as Label
@@ -63,6 +63,8 @@ func exercise() -> void:
     if not inspection.has("digest"):
         await done()
         return
+    check(inspection.get("permissions") == [] and not inspection.requires_review,
+        "A plugin with no permissions needs no access review")
     var first: Dictionary = plugins.agent_install_package(INCOMING, inspection.digest, "", true)
     check(first.get("active", false), "The agent installs and enables at the exact minimum release")
     var first_digest := FileAccess.get_sha256(installed)

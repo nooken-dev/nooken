@@ -3,6 +3,7 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const Settings := preload("res://ui/settings/settings_view.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
+const Package := preload("res://plugins/host/package.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
 const THEME := "example.interface-qa-theme"
 const GUEST := "example.interface-qa"
@@ -13,7 +14,7 @@ const LOCAL_PAINT := Color("73638e")
 const QA_CONFIG := "[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n" + \
     "[preferences.display]\nreduced_motion = true\n"
 # The guest exports memory, allocates input at byte 1024, and returns a status from byte zero.
-const GUEST_WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0c0205004180080b040042190b0b1f010041000b197b22737461747573223a22496e74657266616365205141227d"
+const GUEST_WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c6e6f6f6b656e5f616c6c6f6300000c6e6f6f6b656e5f6576656e7400010a0c0205004180080b040042190b0b1f010041000b197b22737461747573223a22496e74657266616365205141227d"
 
 var _config_path: String
 var _archive := {}
@@ -75,8 +76,8 @@ func exercise() -> void:
     await _press("OpenPlugins")
     await _press(_plugin_button(THEME))
     var permissions: Array = _entry(THEME).get("permissions", [])
-    check(permissions == ["Change game and add-on colors, typography, and layout",
-        "Replace the game interface layout, fonts, and icons"], "The test theme discloses its interface changes before approval")
+    check(permissions.is_empty() and _entry(THEME).has_interface,
+        "The interface recipe is identified without an access permission")
     await _press("TogglePlugin")
     check(_entry(THEME).active and U.Interface.active_id() == THEME, "The Plugins toggle approves and applies the test theme")
     var mode := "dark" if U.Palette.dark else "light"
@@ -206,8 +207,8 @@ func _hud(saved_pins: Dictionary) -> void:
 
 func _shared_controls(folder: String) -> void:
     var path := folder.path_join("guest.zip")
-    var manifest := {"api": 2, "min_game_version": "1.1.0", "id": GUEST, "name": "Interface QA guest", "version": "1.0.0",
-        "permissions": ["hud"], "wasm": "guest.wasm", "commands": [{"id": "status", "name": "Report status"}]}
+    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": GUEST, "name": "Interface QA guest", "version": "1.0.0",
+        "wasm": "guest.wasm", "commands": [{"id": "status", "name": "Report status"}]}
     if not _write_zip(path, manifest, {"guest.wasm": GUEST_WASM.hex_decode()}):
         check(false, "Create a command and HUD status test guest")
         return
@@ -382,7 +383,7 @@ func _restore_stock(package_path: String) -> void:
     U.apply_theme("dark")
     check(issue.is_empty() and _entry(harbor).active and _stock_interface()
         and U.px(U.CAPTION) == 15 and U.background(U.ACTIVE) == Color("483870"),
-        "Harbor Paint's legacy manifest still supplies Paint colors and metrics with stock fonts and layout")
+        "Harbor Paint supplies Paint colors and metrics with stock fonts and layout")
     if _entry(harbor).active: game.plugins.set_enabled(harbor, false)
     game.open("settings", {"category": "environment"})
     await _settle()
@@ -399,8 +400,8 @@ func _choice_art(name: String) -> Texture2D:
 
 
 func _optional_ids(folder: String) -> void:
-    var manifest := {"api": 2, "min_game_version": "1.1.0", "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
-        "permissions": ["host_theme"], "host_theme": {"metrics": {"future_tab_inset": 28},
+    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
+        "host_theme": {"metrics": {"future_tab_inset": 28},
             "interface": {"version": 1, "components": {"future_tool": {"radius": "radius_future"}},
                 "layout": {"menus": {"settings": ["future_tools", "system"],
                     "hud_top": ["future_pin", "devices"]}}}}}
