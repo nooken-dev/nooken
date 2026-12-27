@@ -713,6 +713,35 @@ func viewport_bounds() -> Rect2:
     var frame := presented_frame()
     return Rect2(frame.position / density, frame.size / density)
 
+
+# Only trust physical frame coordinates while both surfaces are still on
+# the ordinary canvas. A panel capture reparents the visual to a SubViewport.
+func settled_surface() -> bool:
+    if not _has_frame or _drag or in_transition() or resizing() or pending_place or allocated.has_area(): return false
+    if _read_only or is_instance_valid(window_space) or is_queued_for_deletion(): return false
+    if not _surface.is_visible_in_tree() or _visual.get_parent() != self or _surface.get_parent() != _visual: return false
+    if not display_rect.has_area() or not bounds.encloses(display_rect): return false
+    if top_level or _visual.top_level or _surface.top_level or show_behind_parent: return false
+    if z_index or _visual.z_index or _surface.z_index or not z_as_relative \
+            or not _visual.z_as_relative or not _surface.z_as_relative: return false
+    if visibility_layer != 1 or _visual.visibility_layer != 1 or _surface.visibility_layer != 1: return false
+    var expected := Transform2D(0., Vector2.ONE / density, 0., bounds.position / density)
+    return _surface.get_global_transform_with_canvas().is_equal_approx(expected) and desk.feeds.current_image(id, _texture)
+
+
+func opaque_interior() -> Rect2:
+    # The app itself can have transparent pixels. Only _draw_surface's fill
+    # underneath it can guarantee opacity, including after a live theme edit.
+    if clip_children or _visual.clip_children or _surface.clip_children or clip_contents or _visual.clip_contents: return Rect2()
+    if _surface.use_parent_material or (_surface.material and (_surface.material != _corners or _corners.shader != CORNERS)):
+        return Rect2()
+    if _frameless or _plate.bg_color.a != 1. or modulate.a != 1. or _visual.modulate.a != 1. \
+            or _surface.modulate.a != 1. or _surface.self_modulate.a != 1.: return Rect2()
+    # Stay inside the straight, fully opaque part of window_corners.gdshader,
+    # with two physical pixels for the AA footprint and fractional placement.
+    return bounds.grow(-ceilf(_radius) - 2.)
+
+
 # Render the existing controls and client into the same texture for the
 # perspective transition. The window itself stays in its desktop layout.
 func begin_capture() -> SubViewport:
