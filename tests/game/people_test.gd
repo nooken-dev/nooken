@@ -256,7 +256,11 @@ func courier() -> void:
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 18, "independent eyes and separate layers for the outfit")
+	check(layers.size() == 24, "independent eyes, hair crown, cap, outfit, soles and laces")
+	for part in ["KittFace", "KittScalp", "KittCurls", "KittCap", "KittVisor", "KittStrap"]:
+		var layer := rig.get_node_or_null(part) as MeshInstance3D
+		var bone := "" if part == "KittFace" else "mixamorig_Head"
+		check(layer != null and valid_weights(layer, bone), "separate head layer " + part)
 	for side in ["L", "R"]:
 		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
@@ -286,7 +290,7 @@ func courier() -> void:
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_R), .75),
 		"the upper lid rounds the globe before the lashes meet on the chosen cheek arc")
 	check(is_equal_approx(skin.eyes[1].get_blend_shape_value(1), .75)
-		and skin.eyes[0].get_blend_shape_value(1) < .38, "one lid closes over its own eye")
+		and is_zero_approx(skin.eyes[0].get_blend_shape_value(1)), "one lid closes over its own eye")
 	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.RIGHT), .4)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_L), .14)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_R), .62),
@@ -494,9 +498,12 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		for key in ["UpLeg", "Leg", "Foot", "Hand", "Arm"]:
 			limb[key] = rig.find_bone("mixamorig_" + side + key)
 		limbs.append(limb)
-		var layer: MeshInstance3D = rig.get_node("KittShoe" + ("L" if i == 0 else "R"))
-		check(valid_weights(layer, "mixamorig_" + side + "Foot"), "rigid sneaker on " + side + " foot")
-		var points: PackedVector3Array = layer.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var suffix := "L" if i == 0 else "R"
+		for part in ["KittShoe", "KittSole", "KittLaces"]:
+			var layer := rig.get_node(part + suffix) as MeshInstance3D
+			check(valid_weights(layer, "mixamorig_" + side + "Foot"), "%s is rigid on the %s foot" % [part, side])
+		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
+		var points: PackedVector3Array = sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		soles.append(rig.get_bone_global_rest(limb.Foot).affine_inverse() * points)
 	var contact := .0
 	var air := .0
