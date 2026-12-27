@@ -332,10 +332,11 @@ func _playable_characters(folder: String) -> void:
     _press(_app.ui, "PlayCharacter")
     _check(roster.current == ROBOT, "Select an installed character from the add-on preview")
     player.detach_accessory(&"qa_equipment")
+    var installed_version: String = _entry(plugin).version
     var update := folder.path_join("character-update.zip")
     _check(_character_update(source, update, true, ["run", "travel"]), "Build an update missing two required clips")
     var missing: String = plugins.install_package(update)
-    _check("run, travel" in missing and roster.current == ROBOT and _entry(plugin).version == "1.1.2",
+    _check("run, travel" in missing and roster.current == ROBOT and _entry(plugin).version == installed_version,
         "List both missing clips and keep the approved character during a rejected update")
     _check(_character_update(source, update, false) and not plugins.install_package(update).is_empty() and roster.current == ROBOT,
         "A character update with a missing asset leaves the current character in play")
