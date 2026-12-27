@@ -1,6 +1,5 @@
 extends RefCounted
 ## The package supplies gameplay data. All saved records and actions are owned by Nooken.
-const INVALID := "The package has an invalid location, floor, or starter furnishing."
 const ENVIRONMENTS := ["room", "waterfront"]
 const KINDS_WITH_LABELS := ["computer", "door"]
 const COMPUTER_PARTS := ["keyboard", "chair", "desk_chair", "office_chair"]
@@ -8,16 +7,20 @@ const ROUTE_TYPES := ["photo", "paper", "code", "model", "audio", "video", "othe
 
 
 static func read(paths: Variant, files: Dictionary, full: bool) -> Dictionary:
-    if not paths is Array or paths.size() > 1: return {"error": L10n.text(INVALID)}
+    if not paths is Array or paths.size() > 1: return _invalid()
     if paths.is_empty(): return {}
     var path: Variant = paths[0]
     if not path is String or not path.begins_with("locations/") or not path.ends_with(".json") or path.length() > 180:
-        return {"error": L10n.text(INVALID)}
+        return _invalid()
     if not full: return {}
-    if not files.has(path): return {"error": L10n.text(INVALID)}
+    if not files.has(path): return _invalid()
     var location: Variant = JSON.parse_string(files[path].get_string_from_utf8())
-    if not _location(location): return {"error": L10n.text(INVALID)}
+    if not _location(location): return _invalid()
     return {"location": location}
+
+
+static func _invalid() -> Dictionary:
+    return {"error": L10n.text("The package has an invalid location, floor, or starter furnishing.")}
 
 
 static func catalog_error(location: Dictionary, catalog: Dictionary) -> String:

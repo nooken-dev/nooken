@@ -819,6 +819,12 @@ const gameData = {
       "id": "puffin.tailscale",
       "version": "1.0.3",
       "min_game_version": "1.6.1"
+    },
+    "office": {
+      "id": "nooken.office",
+      "name": "Office",
+      "version": "2.0.0",
+      "min_game_version": "1.8.0"
     }
   },
   "samplePluginRelease": {

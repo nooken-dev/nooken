@@ -698,6 +698,8 @@ def game_data(stock, asset, cursors):
     for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
         manifest = json.loads(source(path))
         plugin_releases[path.parent.name] = {key: manifest[key] for key in ("id", *release_fields)}
+    office_manifest = json.loads(source(ROOT / "plugins/office/plugin.json"))
+    plugin_releases["office"] = {key: office_manifest[key] for key in ("id", "name", *release_fields)}
     sample_plugin = json.loads(source(ROOT / "tests/plugins/fixtures/hello/plugin.json"))
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
@@ -853,7 +855,7 @@ def game_data(stock, asset, cursors):
             },
         },
         "office": {
-            **json.loads(source(ROOT / "plugins/office/plugin.json")),
+            **office_manifest,
             "badge": "work",
             "enabled": game_settings["plugins"]["office_enabled"],
             "fromIsland": asset(SOURCE / "assets/island-office-teleport.webm"),

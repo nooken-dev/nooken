@@ -271,8 +271,15 @@ def collect_sources():
             add(Message(value), "", path.relative_to(ROOT).as_posix())
     for path in sorted((ROOT / "plugins").glob("*/plugin.json")):
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+        context = manifest["id"]
         for value in json_descriptors(manifest):
-            add(Message(value, manifest["id"]), "", path.relative_to(ROOT).as_posix())
+            add(Message(value, context), "", path.relative_to(ROOT).as_posix())
+        if manifest.get("locations"):
+            package = path.with_name(path.parent.name + ".zip")
+            with ZipFile(package) as archive:
+                for entry in manifest["locations"]:
+                    for value in json_descriptors(json.loads(archive.read(entry))):
+                        add(Message(value, context), "", f"{package.relative_to(ROOT).as_posix()}:{entry}")
     for path in sorted((ROOT / "game/assets/art/samples/addons").glob("*.zip")):
         with ZipFile(path) as archive:
             manifest = json.loads(archive.read("plugin.json"))
