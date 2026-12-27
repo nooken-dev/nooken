@@ -16,7 +16,11 @@ var active_transfer:=""
 var first_install:=false
 var _welcome_started:=false
 const WELCOME_IDS=["gift_picture","gift_tape","gift_record","gift_snap","gift_letter","gift_table","gift_code"]
-var timers:=0.
+const QUIET_POLL_SECONDS := .042
+# Match the admission limit in Jobs::submit. Leave excess imports queued.
+const WORKER_SLOTS := 16
+var _quiet_seconds := 0.
+var _regular_wait := 0.
 var auto_query:=true
 var qa:=false
 
@@ -46,31 +50,49 @@ func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Call
     return watch(db.native.start(job,JSON.stringify(args)),complete,progress)
 
 func watch(response:String,complete:Callable,progress:Callable=Callable())->int:
-    var result:Dictionary=JSON.parse_string(response)
+    return _watch_result(JSON.parse_string(response), complete, progress)
+
+func _watch_result(result: Dictionary, complete: Callable, progress: Callable) -> int:
     if result.has("error"):
         if complete.is_valid():complete.call_deferred(result)
         return 0
     callbacks[int(result.id)]=[complete,progress]
+    _wake_jobs()
     return int(result.id)
 
 func cancel(id:int):
     db.native.cancel(id)
+    if callbacks.has(id): _wake_jobs()
+
+func _wake_jobs() -> void:
+    _quiet_seconds = 0.
 
 func _process(delta:float):
-    timers-=delta
-    if timers>0.:return
-    timers=.042
-    if not callbacks.is_empty():
-        var events:Array=JSON.parse_string(db.native.poll())
-        for event in events:
-            var id:=int(event.id)
-            if not callbacks.has(id):continue
-            var cbs:Array=callbacks[id]
-            var ongoing:bool=event.phase=="progress"
-            if not ongoing:callbacks.erase(id)
-            var cb:Callable=cbs[1 if ongoing else 0]
-            if cb.is_valid():cb.call(event.data)
-    if not delivering and deliveries:_next()
+    # Extra polls must never postpone a regular check for a slower worker.
+    _regular_wait -= delta
+    var due := _regular_wait <= 0.
+    if due: _regular_wait = QUIET_POLL_SECONDS
+    if not callbacks.is_empty() and (due or _quiet_seconds < QUIET_POLL_SECONDS):
+        _poll_jobs(delta)
+    if not delivering and deliveries and callbacks.size() < WORKER_SLOTS: _next()
+
+func _poll_jobs(delta: float) -> void:
+    # One bounded batch per frame, including when callbacks submit more work.
+    # After a full interval without updates, check only once per interval.
+    var batch: String = db.native.poll()
+    if batch == "[]":
+        _quiet_seconds += delta
+        return
+    _wake_jobs()
+    var events: Array = JSON.parse_string(batch)
+    for event in events:
+        var id := int(event.id)
+        if not callbacks.has(id): continue
+        var cbs: Array = callbacks[id]
+        var ongoing: bool = event.phase == "progress"
+        if not ongoing: callbacks.erase(id)
+        var cb: Callable = cbs[1 if ongoing else 0]
+        if cb.is_valid(): cb.call(event.data)
 
 func _recover(data:Dictionary):
     if not data.get("items",[]).is_empty():
@@ -166,11 +188,15 @@ func new_note(name:String,value:String=""):
     deliveries.append({"op":"import","params":{"name":name,"text":value},"holder":"bag"})
 
 func _next():
-    pending=deliveries.pop_front()
-    delivering=true
-    var params:Dictionary=pending.params
+    var delivery: Dictionary = deliveries.front()
+    var params: Dictionary = delivery.params
+    var result: Dictionary = JSON.parse_string(db.native.start(delivery.op, JSON.stringify(params)))
+    # A completed callback can arrive just before its thread releases the slot.
+    if result.get("busy", false): return
+    pending = deliveries.pop_front()
+    delivering = true
     if not pending.get("quiet",false):active_transfer=params.get("path",params.get("name","")).get_file()
-    request(pending.op,params,_delivered,_import_progress)
+    _watch_result(result, _delivered, _import_progress)
 
 func _import_progress(data):
     if pending.get("quiet",false):return
