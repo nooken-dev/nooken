@@ -2,8 +2,19 @@ extends "res://qa/strokes_test.gd"
 ## Builder edits stay atomic when changing supports, crossing the UI,
 ## or taking an entire cottage and its flooring out of the world.
 
+class CountedBuilder extends "res://runtime/build.gd":
+    var placements := 0
+
+    func placement(p: Vector2, mouse: Variant = null, fine := false) -> Dictionary:
+        placements += 1
+        return super.placement(p, mouse, fine)
+
 func exercise():
-    await boot()
+    await boot("", func(app):
+        app.builder.lines.free()
+        app.builder.ghosts.free()
+        app.builder.free()
+        app.builder = CountedBuilder.new())
     b=game.builder
     stage=game.stage
     var land="bay_"+db.native.uid()
@@ -31,6 +42,7 @@ func exercise():
     stage.plan_pitch=56.
     stage.snap_view()
     await create_timer(.35).timeout
+    group_preview()
     await selection_finishes()
     await display_moves()
     remove_cottage(tiles)
@@ -38,6 +50,72 @@ func exercise():
     await visible_mounts()
     game.close_all()
     await done()
+
+func group_preview() -> void:
+    b.selected = ["rack", "dest"]
+    b.moving()
+    var messages := []
+    var record := func(text: String, valid: bool): messages.append([text, valid])
+    b.feedback.connect(record)
+    var point := screen(.1, 0.)
+    var before: int = b.placements
+    b.motion(screen(0., 0.))
+    b.motion(point)
+    check(b.placements == before + 1 and messages.size() == 1 and not b.reason
+        and b.cursor.distance_to(Vector2(.1, 0.)) < .001 and b.patch.put[1].x == 4.,
+        "Sub-cell motion tracks the pointer without rebuilding an unchanged group")
+    var valid_ink: Color = b.overlays[0].material_override.get_shader_parameter("ink")
+    b.base[1].style = 4
+    b.motion(point)
+    check(b.patch.put[1].style == 4 and db.objects.dest.style == 0 and messages.size() == 2,
+        "Changing a held piece in place refreshes the preview without editing the island")
+    b.base[1].slot = 1
+    b.motion(point)
+    check(b.patch.put[1].slot == 0 and messages.size() == 2,
+        "A pocket slot discarded by placement does not trigger duplicate feedback")
+    b.cycle_grid()
+    b.motion(point)
+    check(is_equal_approx(b.patch.put[0].x, .1), "The finer grid snaps the same pointer again")
+    b.step_index = 1
+    b.set_grid(false)
+    b.drag_offset = Vector2(.25, 0.)
+    b.motion(point)
+    check(b.patch.put[0].x == .25 and b.supports[1].position.x == 4.25,
+        "The drag offset moves both ghosts to the next cell")
+    b.fingerprint = ""
+    messages.clear()
+    b.motion(point)
+    check(messages.size() == 1, "Refreshing the controls repopulates feedback in the same cell")
+    b.motion(point, true)
+    check(not b.ghosts.visible and not b.patch and messages.back() == ["", true],
+        "Leaving the canvas clears the group preview")
+    b.motion(point)
+    check(b.ghosts.visible and b.patch.put[0].x == .25 and messages.size() == 3,
+        "Returning to the same cell restores the group preview")
+
+    var block: Dictionary = db.create("chair", "obstacle", Vector2(.25, 0.))
+    check(not db.change({"put":[block]}), "Occupy the preview cell during a group move")
+    var revision: int = db.revision
+    before = b.placements
+    b.motion(point)
+    var issue: String = b.reason
+    b.down(point)
+    check(issue and b.reason == issue and messages.back() == [issue, false]
+        and b.overlays[0].material_override.get_shader_parameter("ink") != valid_ink
+        and db.revision == revision and b.placements == before + 1,
+        "A changed island rejects the move and repeated samples retain the invalid preview")
+    check(not db.change({"remove":["obstacle"]}), "Clear the preview cell")
+    b.motion(point)
+    check(not b.reason and b.overlays[0].material_override.get_shader_parameter("ink") == valid_ink,
+        "The next island change restores the valid group tint")
+    b.rotate()
+    b.motion(point)
+    var shown: Array = b.patch.put.duplicate(true)
+    b.down(point)
+    check(is_equal_approx(shown[1].z, -4.) and db.objects.rack == shown[0] and db.objects.dest == shown[1]
+        and b.mode == "select" and not stage.carried_by_builder, "Commit the rotated preview as a group")
+    b.feedback.disconnect(record)
+    b.history(true)
 
 func selection_finishes() -> void:
     var note: Dictionary = db.create("paper","finish_note",Vector2(4.,2.))
@@ -113,6 +191,11 @@ func display_moves():
     b.motion(edge)
     check(b.reason!="","Reject a pair overhanging the edge without changing its spacing")
     var shelf=screen(1.68,-.5,1.74)
+    b.motion(screen(1.73,-.5,1.74))
+    var local_x: float = b.patch.put[0].x
+    b.motion(shelf)
+    check(not b.reason and b.patch.put[0].on == "dest" and is_equal_approx(local_x - b.patch.put[0].x, .05),
+        "A tabletop group follows the shelf grid even within one floor cell")
     b.down(shelf)
     a=db.objects.left
     c=db.objects.right
