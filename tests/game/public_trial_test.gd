@@ -1,4 +1,4 @@
-extends "res://qa/ui_test.gd"
+extends "ui_test.gd"
 ## Exercises the isolated project that becomes the three website exports.
 const Platform := preload("res://desktop/platform.gd")
 

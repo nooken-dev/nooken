@@ -344,7 +344,7 @@ texture_format/etc2_astc=true
                 shutil.copyfileobj(source, output)
         try:
             godot.run(out / "trial-boot.log", "--headless", "--audio-driver", "Dummy",
-                      "--main-pack", pack, "--quit-after", "240")
+                      "--main-pack", pack, "--script", project / "qa/public_trial_test.gd")
         finally:
             pack.unlink()
     return web
