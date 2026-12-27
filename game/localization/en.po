@@ -2572,14 +2572,8 @@ msgstr "Chair"
 msgid "Change"
 msgstr "Change"
 
-msgid "Change colors used by other plugins"
-msgstr "Change colors used by other plugins"
-
 msgid "Change destination"
 msgstr "Change destination"
-
-msgid "Change game and add-on colors, typography, and layout"
-msgstr "Change game and add-on colors, typography, and layout"
 
 msgid "Change grid spacing or toggle roofs."
 msgstr "Change grid spacing or toggle roofs."
@@ -2610,12 +2604,6 @@ msgstr "Change zone"
 
 msgid "Changes apply to all apps on this computer."
 msgstr "Changes apply to all apps on this computer."
-
-msgid "Changing another plugin’s colors requires the theme_overrides permission."
-msgstr "Changing another plugin’s colors requires the theme_overrides permission."
-
-msgid "Changing shared game controls requires the host_theme permission."
-msgstr "Changing shared game controls requires the host_theme permission."
 
 msgid "Changing the lock screen…"
 msgstr "Changing the lock screen…"
@@ -8875,9 +8863,6 @@ msgstr "Play as character"
 msgid "Play for this session. The trial clears its saves when you quit."
 msgstr "Play for this session. The trial clears its saves when you quit."
 
-msgid "Play game sound effects"
-msgstr "Play game sound effects"
-
 msgid "Play on a stereo"
 msgstr "Play on a stereo"
 
@@ -9363,9 +9348,6 @@ msgstr "Read only this tray’s photos for small previews"
 
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "Read the first 8 KiB of an island file when you open its preview"
-
-msgid "Read the pointer path when you finish drawing a walking line"
-msgstr "Read the pointer path when you finish drawing a walking line"
 
 msgid "Reading clock settings…"
 msgstr "Reading clock settings…"
@@ -10985,9 +10967,6 @@ msgstr "Show "
 msgid "Show a frame-rate counter on the island HUD."
 msgstr "Show a frame-rate counter on the island HUD."
 
-msgid "Show a status line on the island HUD"
-msgstr "Show a status line on the island HUD"
-
 msgid "Show actual pixels"
 msgstr "Show actual pixels"
 
@@ -11026,9 +11005,6 @@ msgstr "Show foraging sanderlings when wildlife is enabled."
 
 msgid "Show frame rate"
 msgstr "Show frame rate"
-
-msgid "Show game notifications"
-msgstr "Show game notifications"
 
 msgid "Show in archive"
 msgstr "Show in archive"
@@ -13580,9 +13556,6 @@ msgstr "Walk to pin"
 msgid "Walk. Hold Shift to run."
 msgstr "Walk. Hold Shift to run."
 
-msgid "Walking path events require the walking_path permission."
-msgstr "Walking path events require the walking_path permission."
-
 msgid "Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes."
 msgstr "Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes."
 
@@ -14352,9 +14325,6 @@ msgstr "Reduce energy use to extend battery life."
 
 msgid "Rendering GPU temperature in °C when its sensor is available."
 msgstr "Rendering GPU temperature in °C when its sensor is available."
-
-msgid "Replace the game interface layout, fonts, and icons"
-msgstr "Replace the game interface layout, fonts, and icons"
 
 msgid "Restart this computer? Open apps will close."
 msgstr "Restart this computer? Open apps will close."

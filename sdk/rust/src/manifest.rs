@@ -16,26 +16,14 @@ pub enum Subscription {
     WalkingPathDrawn,
 }
 
-/// A capability the player can grant a plugin in Nooken.
+/// A sensitive capability the player can grant an installable ZIP.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Permission {
-    /// Show notifications on the island.
-    Notifications,
-    /// Show or clear a line on the island HUD.
-    Hud,
     /// Receive aggregate CPU, memory, and disk readings.
     SystemMetrics,
     /// Read a bounded prefix when the player opens a file preview.
     FilePreview,
-    /// Receive points from a completed walking drag.
-    WalkingPath,
-    /// Play a built-in sound effect.
-    SoundEffects,
-    /// Override another plugin's palette.
-    ThemeOverrides,
-    /// Style the game's shared interface from a dedicated theme package.
-    HostTheme,
 }
 
 /// The manifest array that declares a contribution.
@@ -75,7 +63,7 @@ mod tests {
     use super::{ContributionGroup, Permission, Subscription, WearableSocket};
     use serde_json::{json, to_value};
 
-    /// Check each type against every entry the ZIP loader accepts.
+    /// Check each type against the current ZIP manifest options.
     #[test]
     fn manifest_names_match_the_plugin_api() {
         let subscriptions = [
@@ -89,29 +77,8 @@ mod tests {
             json!(["area_entered", "item_used", "interval", "walking_path_drawn"])
         );
 
-        let permissions = [
-            Permission::Notifications,
-            Permission::Hud,
-            Permission::SystemMetrics,
-            Permission::FilePreview,
-            Permission::WalkingPath,
-            Permission::SoundEffects,
-            Permission::ThemeOverrides,
-            Permission::HostTheme,
-        ];
-        assert_eq!(
-            to_value(permissions).unwrap(),
-            json!([
-                "notifications",
-                "hud",
-                "system_metrics",
-                "file_preview",
-                "walking_path",
-                "sound_effects",
-                "theme_overrides",
-                "host_theme"
-            ])
-        );
+        let permissions = [Permission::SystemMetrics, Permission::FilePreview];
+        assert_eq!(to_value(permissions).unwrap(), json!(["system_metrics", "file_preview"]));
 
         let groups = [
             ContributionGroup::Commands,

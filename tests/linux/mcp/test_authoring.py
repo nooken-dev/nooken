@@ -166,6 +166,9 @@ class TestAuthoring(unittest.TestCase):
             with zipfile.ZipFile(folder / filename, "w") as bundle:
                 bundle.writestr("plugin.json", json.dumps(manifest))
                 bundle.writestr("shape.glb", glb(0.8))
+                if "wasm" in manifest:
+                    fixture = Path(__file__).resolve().parents[2] / "game/fixtures/plugin_qa.wasm"
+                    bundle.write(fixture, manifest["wasm"])
 
         stage()
         manifest["id"] = PLUGIN + ".terminal"
@@ -203,9 +206,10 @@ class TestAuthoring(unittest.TestCase):
                             replaces=second["installed_digest"], enable=True)
         self.assertTrue(updated["active"])
         self.assertEqual(self.call("plugins", id=PLUGIN)["version"], "1.1.0")
-        manifest.update(version="1.2.0", permissions=["theme_overrides"])
+        manifest.update(version="1.2.0", wasm="guest.wasm", permissions=["theme_overrides", "system_metrics"])
         stage()
         third = self.call("install_plugin", filename=filename)
+        self.assertEqual(third["permissions"], ["system_metrics"])
         review = self.call("install_plugin", filename=filename, digest=third["digest"],
                            replaces=third["installed_digest"], enable=True)
         self.assertTrue(review["requires_review"])

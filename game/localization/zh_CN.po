@@ -2567,14 +2567,8 @@ msgstr "椅子"
 msgid "Change"
 msgstr "变动"
 
-msgid "Change colors used by other plugins"
-msgstr "更改其他插件所用的颜色"
-
 msgid "Change destination"
 msgstr "更改目标"
-
-msgid "Change game and add-on colors, typography, and layout"
-msgstr "更改游戏和附加颜色、打字和布局"
 
 msgid "Change grid spacing or toggle roofs."
 msgstr "更改网格间距或切换屋顶。"
@@ -2605,12 +2599,6 @@ msgstr "更改时区"
 
 msgid "Changes apply to all apps on this computer."
 msgstr "更改适用于此计算机上的所有应用程序。"
-
-msgid "Changing another plugin’s colors requires the theme_overrides permission."
-msgstr "更改另一个插件的颜色需要主题(_override) 权限。"
-
-msgid "Changing shared game controls requires the host_theme permission."
-msgstr "更改共享游戏控件需要主机主题权限。"
 
 msgid "Changing the lock screen…"
 msgstr "更改锁定屏幕..."
@@ -8869,9 +8857,6 @@ msgstr "使用此角色"
 msgid "Play for this session. The trial clears its saves when you quit."
 msgstr "仅在本次会话中试玩。退出试玩时会删除试玩存档。"
 
-msgid "Play game sound effects"
-msgstr "玩游戏声音效果"
-
 msgid "Play on a stereo"
 msgstr "在音响播放"
 
@@ -9357,9 +9342,6 @@ msgstr "只读取此托盘的照片用于小预览"
 
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "在打开岛屿文件预览时读取文件的第一个 8 KiB"
-
-msgid "Read the pointer path when you finish drawing a walking line"
-msgstr "完成绘制行走线时读取指针路径"
 
 msgid "Reading clock settings…"
 msgstr "正在读取时钟设置..."
@@ -10977,9 +10959,6 @@ msgstr "显示 "
 msgid "Show a frame-rate counter on the island HUD."
 msgstr "在岛上的HUD上显示一个框架率计数器。"
 
-msgid "Show a status line on the island HUD"
-msgstr "显示岛上 HUD 状态线"
-
 msgid "Show actual pixels"
 msgstr "显示实际像素"
 
@@ -11018,9 +10997,6 @@ msgstr "当野生生物被启用时, 显示护目动物。"
 
 msgid "Show frame rate"
 msgstr "显示帧率"
-
-msgid "Show game notifications"
-msgstr "显示游戏通知"
 
 msgid "Show in archive"
 msgstr "在归档中显示"
@@ -13572,9 +13548,6 @@ msgstr "走向标记"
 msgid "Walk. Hold Shift to run."
 msgstr "行走。按住 Shift 奔跑。"
 
-msgid "Walking path events require the walking_path permission."
-msgstr "步行路径事件需要步行路径许可。"
-
 msgid "Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes."
 msgstr "每秒行走速度为1.5至4。 适用于键盘并绘制或点击路径。"
 
@@ -14344,9 +14317,6 @@ msgstr "降低能耗，延长电池续航。"
 
 msgid "Rendering GPU temperature in °C when its sensor is available."
 msgstr "渲染所用 GPU 的温度（°C），需要可用的温度传感器。"
-
-msgid "Replace the game interface layout, fonts, and icons"
-msgstr "更换游戏界面的布局、字体和图标"
 
 msgid "Restart this computer? Open apps will close."
 msgstr "要重启这台电脑吗？已打开的应用将关闭。"

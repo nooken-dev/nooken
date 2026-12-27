@@ -1,8 +1,7 @@
-Neutral UI 1.0.2 for Nooken
+Neutral UI 1.0.4 for Nooken 1.6.3 or later
 
 Open Settings > Integrations > Plugins > Install from ZIP and select
 neutral-theme.zip. Open Neutral UI in the installed list and enable it.
-The package asks permission to change the game's shared appearance.
 Choose Light or Dark in Settings > Appearance. Disable the theme in
 Plugins to restore the underlying appearance. If another interface is
 already in use, disable that theme before enabling Neutral UI.

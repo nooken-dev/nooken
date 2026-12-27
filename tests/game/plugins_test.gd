@@ -96,7 +96,7 @@ func _run() -> void:
     _toggle(ID)
     _check(_entry(ID).active, "The installed plugin enables from Settings")
     await _status()
-    _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
+    _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a HUD status without a permission")
     await _localized_package()
     await _walking_events()
 
@@ -407,14 +407,17 @@ func _character_import_validation(folder: String) -> void:
 
 
 func _walking_events() -> void:
-    var denied := Package._manifest({"id": "example.denied", "api": Package.API, "min_game_version": "1.1.0", "name": "Denied",
+    var subscribed := Package._manifest({"id": "example.subscribed", "api": Package.API, "min_game_version": "1.1.0", "name": "Subscribed",
         "version": "1.0.0", "wasm": "plugin.wasm", "events": ["walking_path_drawn"]}, {}, false)
-    _check("walking_path permission" in denied.get("error", ""), "Subscriptions require walking path permission")
+    _check(not subscribed.has("error") and subscribed.permissions.is_empty(), "Walking events need only an event subscription")
 
+    _app.close_all()
     var plugins = _app.plugins
     var chime: AudioStream = _app.sound._FX.star_chime
     for voice in _app.sound._voices:
-        if voice.stream == chime: voice.stop()
+        if voice.stream != chime: continue
+        voice.stop()
+        voice.stream = null
     plugins._clear_status(ID)
     var points := PackedVector2Array([Vector2.ZERO, Vector2(-21, 40), Vector2(33, 51)])
     for i in 2:
@@ -423,8 +426,8 @@ func _walking_events() -> void:
     _check(jobs.size() == 2 and jobs[0].data.points == [[0, 0], [-21, 40], [33, 51]],
         "Identical completed strokes enqueue separate events with ordered pixel pairs")
     await _status()
-    _check(plugins._status_labels.has(ID) and _app.sound._voices.any(func(voice): return voice.stream == chime and voice.playing),
-        "The installed guest handles the drawing event and plays a permitted chime")
+    _check(plugins._status_labels.has(ID) and _app.sound._voices.any(func(voice): return voice.stream == chime),
+        "The installed guest handles the drawing event and plays the built-in chime without a permission")
 
 
 func _check_device_shortcuts() -> void:
@@ -518,8 +521,7 @@ func _host_theme(folder: String, config: String) -> void:
         await create_timer(.025).timeout
 
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled
-        and _entry(id).permissions == ["Change game and add-on colors, typography, and layout"],
-        "Install Harbor Paint without granting the separate host theme permission")
+        and _entry(id).permissions.is_empty(), "Install Harbor Paint without an access permission and wait for enablement")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode)
         var stock_native := native_state.bg_color
@@ -597,7 +599,7 @@ func _reject_host_themes(folder: String, sample: String) -> void:
     var base: Dictionary = JSON.parse_string(archive.read_file("plugin.json").get_string_from_utf8())
     archive.close()
     var rejected := {
-        "the legacy plugin-only permission": {"permissions": ["theme_overrides"]},
+        "a sensitive permission": {"permissions": ["system_metrics"]},
         "unreadable menu text": {"host_theme": {"colors": {"shared": {"ink": "#fafafa", "paper": "#ffffff"}}}},
         "light text matching the bundled dialog background": {"host_theme": {"colors": {"light": {"ink": "#fff7de"}}}},
         "a dark dialog background matching its bundled text": {"host_theme": {"colors": {"dark": {"paper": "#ffffff"}}}},
@@ -641,15 +643,14 @@ func _file_viewers(folder: String, config: String) -> void:
     var zip := ZIPPacker.new()
     var theme_path := folder.path_join("theme.zip")
     var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": Package.API, "min_game_version": "1.1.0",
-        "permissions": ["theme_overrides"],
         "color_overrides": {ID: {"shared": {"paper": "#535ea9"}}}}
     zip.open(theme_path)
     zip.start_file("plugin.json")
     zip.write_file(JSON.stringify(theme).to_utf8_buffer())
     zip.close_file()
     zip.close()
-    _check(plugins.install_package(theme_path).is_empty() and fill.bg_color == Color("31492c"),
-        "A theme package needs approval before it paints another plugin")
+    _check(plugins.install_package(theme_path).is_empty() and _entry(THEME).permissions.is_empty()
+        and fill.bg_color == Color("31492c"), "The color theme waits for enablement without requesting access")
     _check(plugins.set_enabled(THEME, true).is_empty() and fill.bg_color == Color("535ea9"),
         "An approved code-free theme repaints another plugin")
 
@@ -1045,7 +1046,7 @@ func _package(path: String, version: String, api := Package.API) -> bool:
                 "Say hello": "打招呼", "QA plugin status": "测试插件状态"}
         },
         "icon": "icon.png", "wasm": "plugin.wasm",
-        "permissions": ["hud", "file_preview", "walking_path", "sound_effects"],
+        "permissions": ["file_preview"],
         "events": ["area_entered", "walking_path_drawn"],
         "commands": [{"id": "hello", "name": "Say hello", "icon": "icon.png"}],
         "viewers": [{"id": "packet", "name": "Open packet", "extensions": ["qaformat", "gcode"]}],
