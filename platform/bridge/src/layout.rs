@@ -672,6 +672,17 @@ struct Patch {
     drive_rover: Option<String>,
 }
 
+impl Patch {
+    fn tiles_only(&self) -> bool {
+        // Account for every field so a new kind of edit cannot silently bypass validation.
+        matches!(self, Self {
+            islands, locations, pocket_slots: None, put, shelve, retrieve, remove, spill: false,
+            tiles, player: _, revision: _, drive_rover: None,
+        } if !tiles.is_empty() && islands.is_empty() && locations.is_empty() && put.is_empty()
+            && shelve.is_empty() && retrieve.is_empty() && remove.is_empty())
+    }
+}
+
 #[path = "archive.rs"]
 mod archive;
 #[path = "footpath.rs"]
@@ -680,6 +691,8 @@ mod footpath;
 mod placement;
 #[path = "plots.rs"]
 mod plots;
+#[path = "preview.rs"]
+mod preview;
 #[path = "spill.rs"]
 mod spill;
 
@@ -862,7 +875,20 @@ impl Land {
         }
 
         archive::validate(self)?;
+        self.validate_objects(self.objects.iter(), changed)?;
 
+        self.validate_tiles(&self.tiles)
+    }
+
+    /// Check the supplied records against the island's rooms and supports.
+    ///
+    /// # Errors
+    /// Returns the first invalid object or spatial conflict in iteration order.
+    fn validate_objects<'a>(
+        &'a self,
+        objects: impl Iterator<Item = (&'a String, &'a Item)>,
+        changed: Option<&HashSet<String>>,
+    ) -> Result<(), String> {
         let mut slots = HashSet::new();
         let mut groups = BTreeMap::new();
         let mut destinations = BTreeMap::new();
@@ -877,7 +903,7 @@ impl Land {
         let mut spaces: BTreeMap<&str, Space> = BTreeMap::new();
         let mut surfaces: BTreeMap<&str, Vec<(&Item, Obb)>> = BTreeMap::new();
 
-        for (key, o) in &self.objects {
+        for (key, o) in objects {
 
             let spec = item_spec(&o.kind).ok_or("Unknown kind of object.")?;
 
@@ -1206,7 +1232,11 @@ impl Land {
 
         }
 
-        for (k, v) in &self.tiles {
+        Ok(())
+    }
+
+    fn validate_tiles<'a>(&self, tiles: impl IntoIterator<Item = (&'a String, &'a Value)>) -> Result<(), String> {
+        for (k, v) in tiles {
             if !valid_tile(k, v, self) {
                 return Err("Remove flooring outside the new room first.".into());
             }
@@ -1215,10 +1245,45 @@ impl Land {
         Ok(())
     }
 
+    /// Check the player's room and clearance against the proposed obstacles.
+    ///
+    /// # Errors
+    /// Returns the first missing room, room edge or obstruction error.
+    fn validate_player(&self, player: Option<(String, f32, f32)>, blocks: &BTreeMap<String, Vec<Obb>>) -> Result<(), String> {
+        if let Some((area, x, z)) = player {
+
+            let position = Vec2::new(x, z);
+            let limits = self.dimensions(&area).ok_or("Leave the room first.")?;
+
+            if !outdoors(&area) && (position.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
+                return Err("Move closer to the middle of the room first.".into());
+            }
+
+            if self.parked_rover_blocks(&area, position, 0.352)
+                || blocks.get(&area).is_some_and(|shapes| {
+                    shapes
+                        .iter()
+                        .any(|boundary| boundary.expel(position, 0.352).distance_squared(position) > 0.000002)
+                })
+            {
+                return Err("Step out of the way before placing this.".into());
+            }
+
+        }
+
+        Ok(())
+    }
+
     fn blocks(&self) -> BTreeMap<String, Vec<Obb>> {
+        self.blocks_for(self.objects.values())
+    }
+
+    /// Build walk obstacles for the given records, resolving wall mounts on
+    /// their original supports in the same order as a full island rebuild.
+    fn blocks_for<'a>(&self, objects: impl Iterator<Item = &'a Item>) -> BTreeMap<String, Vec<Obb>> {
         let mut map: BTreeMap<String, Vec<Obb>> = BTreeMap::new();
 
-        for o in self.objects.values() {
+        for o in objects {
 
             let s = o.spatial_spec();
 
@@ -1358,6 +1423,24 @@ impl Layout {
 
         if patch.revision.is_some_and(|r| r != self.data.revision as f64) {
             return Err("The island changed. Please retry.".into());
+        } else if !commit && let Some(item) = self.data.standalone_put(&patch) {
+
+            let blocks = self.data.preview_put(item)?;
+
+            self.data.validate_player(patch.player, &blocks)?;
+            return Ok(json!({"ok":true,"revision":self.data.revision}));
+
+        }
+
+        // Reads and commits have already validated the island. Paint cannot
+        // change a room, a support or the collision shapes under the player.
+        if !commit && patch.tiles_only() {
+
+            self.data.validate_tiles(patch.tiles.iter().filter(|(_, tile)| !tile.is_null()))?;
+            placement::preview_tiles(&self.data, &patch.tiles)?;
+            self.data.validate_player(patch.player, &self.blocks)?;
+            return Ok(json!({"ok":true,"revision":self.data.revision}));
+
         }
 
         let mut next = self.data.clone();
@@ -1444,30 +1527,11 @@ impl Layout {
         }
 
         next.validate(Some(&changed))?;
-        placement::validate(&self.data, &next, &changed, ground_edited)?;
+        placement::validate(&self.data, &next, &changed, ground_edited, next.objects.values())?;
 
         let blocks = next.blocks();
 
-        if let Some((area, x, z)) = patch.player {
-
-            let p = Vec2::new(x, z);
-            let limits = next.dimensions(&area).ok_or("Leave the room first.")?;
-
-            if !outdoors(&area) && (p.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
-                return Err("Move closer to the middle of the room first.".into());
-            }
-
-            if next.parked_rover_blocks(&area, p, 0.352)
-                || blocks.get(&area).is_some_and(|shapes| {
-                    shapes
-                        .iter()
-                        .any(|boundary| boundary.expel(p, 0.352).distance_squared(p) > 0.000002)
-                })
-            {
-                return Err("Step out of the way before placing this.".into());
-            }
-
-        }
+        next.validate_player(patch.player, &blocks)?;
 
         if commit {
 

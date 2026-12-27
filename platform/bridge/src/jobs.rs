@@ -17,6 +17,9 @@ use std::{
     thread::{self, JoinHandle},
 };
 
+/// Temporary admission failure. No worker or job ID was created.
+pub(crate) const BUSY: &str = "The workbench is busy. Please try again in a moment.";
+
 /// Configures a Windows child process to start without a console window.
 #[cfg(any(windows, target_os = "linux", test))]
 pub fn hidden(command: &mut std::process::Command) -> &mut std::process::Command {
@@ -266,7 +269,7 @@ impl Jobs {
         work: impl FnOnce(&Context, &Path) -> Result<Value, String> + Send + std::panic::UnwindSafe + 'static,
     ) -> Result<Value, String> {
         if self.workers.len() >= 16 {
-            return Err("The workbench is busy. Please try again in a moment.".into());
+            return Err(BUSY.into());
         }
 
         let next_identifier = self
