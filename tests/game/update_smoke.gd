@@ -1,8 +1,14 @@
 extends SceneTree
 ## Use the normal main scene and the disposable profile supplied by the player.
 const Release := preload("res://runtime/release_version.gd")
+const Config := preload("res://config/game_config.gd")
 
 func _initialize() -> void:
+    if OS.get_environment("NOOKEN_QA_REQUIRE_RELEASE") == "1" and (
+            not OS.has_feature("template") or OS.is_debug_build()):
+        push_error("The Linux package did not start its release template.")
+        quit(1)
+        return
     change_scene_to_file.call_deferred("res://world.tscn")
     _verify.call_deferred()
 
@@ -12,6 +18,15 @@ func _verify() -> void:
     while Time.get_ticks_msec() < deadline:
         var app := current_scene
         if is_instance_valid(app) and "initialized" in app and app.initialized:
+            if OS.get_environment("NOOKEN_QA_REQUIRE_RELEASE") == "1":
+                if OS.get_environment("NOOKEN_GAME_CONFIG_SOURCE") != Config.MASTER \
+                        or Config.local_value("profile", "override_saved_preferences") != null \
+                        or Config.integer("ui.metrics", "font_micro", 0) <= 0 \
+                        or Config.local_value("ui.metrics", "font_micro") != null \
+                        or Config.local_value("game.session", "agent_tools_enabled") != false:
+                    push_error("The release player did not separate stock settings from the smoke patch.")
+                    quit(1)
+                    return
             await create_timer(1.0).timeout
             app.open("settings", {"category":"system"})
             await process_frame

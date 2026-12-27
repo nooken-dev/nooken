@@ -2,15 +2,29 @@
 # Source from linux.sh and the Linux release job. Capability markers belong
 # to the exact executable that was built, including when a launcher links it.
 
+nooken_wayland_capabilities=(cursor-fd-fixed wayland-displays wayland-companions wayland-focus wayland-retarget wayland-wakeup)
+
 nooken_engine_has() {
   local binary=$1 marker="$1.$2"
-  [[ -x $binary && -f $marker && ! $binary -nt $marker ]]
+  [[ -f $binary && -x $binary && -f $marker && ! $binary -nt $marker ]]
+}
+
+# Only use a release template built with the full set of current patches.
+# The sibling editor's markers say nothing about this executable.
+nooken_engine_current() {
+  local binary=$1 capability
+  if [[ -L $binary ]]; then binary=$(realpath -e -- "$binary") || return 1; fi
+  for capability in "${nooken_wayland_capabilities[@]}" nooken-env; do
+    nooken_engine_has "$binary" "$capability" || return 1
+  done
 }
 
 nooken_package_engine() {
   local source=$1 target=$2 capability
-  local capabilities=(cursor-fd-fixed wayland-displays wayland-companions wayland-focus wayland-retarget wayland-wakeup)
-  if nooken_engine_has "$source" nooken-env; then capabilities+=(nooken-env); fi
+  local capabilities=("${nooken_wayland_capabilities[@]}")
+  if [[ -L $source ]]; then source=$(realpath -e -- "$source") || return 1; fi
+  # Only legacy editors can predate the current environment variable names.
+  if [[ $target == *-run ]] || nooken_engine_has "$source" nooken-env; then capabilities+=(nooken-env); fi
   for capability in "${capabilities[@]}"; do
     if ! nooken_engine_has "$source" "$capability"; then
       echo "Missing or outdated Godot capability: $capability" >&2
@@ -27,13 +41,25 @@ nooken_direct_moves() {
   nooken_engine_has "$1" wayland-displays && nooken_engine_has "$1" wayland-retarget
 }
 
-# An explicit executable always wins. Otherwise keep a private build unless
-# the package adds direct fullscreen moves or the independent shutdown signal.
+# An explicit executable always wins. Prepared players can use either
+# patched template, including when only the package has one.
 nooken_choose_engine() {
-  local cached=$1 packaged=$2
+  local cached=$1 packaged=$2 role=${3:-editor} base
   if [[ -n ${GODOT:-} ]]; then
     printf '%s\n' "$GODOT"
-  elif nooken_direct_moves "$packaged" && {
+    return
+  fi
+  if [[ $role == player ]]; then
+    for base in "$cached" "$packaged"; do
+      if [[ -n $base ]] && nooken_engine_current "$base-run"; then
+        printf '%s\n' "$base-run"
+        return
+      fi
+    done
+  fi
+  # Keep a private editor unless the package adds direct fullscreen moves
+  # or the independent shutdown signal. Older installations have no template.
+  if nooken_direct_moves "$packaged" && {
     ! nooken_direct_moves "$cached" ||
     { nooken_engine_has "$packaged" wayland-wakeup && ! nooken_engine_has "$cached" wayland-wakeup; }
   }; then
@@ -49,7 +75,7 @@ nooken_choose_engine() {
 
 nooken_export_engine_features() {
   unset NOOKEN_CURSOR_FD_FIXED NOOKEN_WAYLAND_DISPLAYS NOOKEN_WAYLAND_RETARGET
-  local executable
+  local executable previous_prefix=${2:-}
   executable=$(command -v -- "$1") || return 0
   executable=$(realpath -e -- "$executable") || return 0
   # Stock Godot 4.8 retains an fd per Wayland cursor image. Without
@@ -61,6 +87,13 @@ nooken_export_engine_features() {
     export NOOKEN_WAYLAND_DISPLAYS=1
     if nooken_engine_has "$executable" wayland-retarget; then
       export NOOKEN_WAYLAND_RETARGET=1
+    fi
+    # Cached patched Godot builds can keep running across a game update.
+    if [[ -n $previous_prefix ]] && ! nooken_engine_has "$executable" nooken-env; then
+      if [[ -v NOOKEN_WSLG ]]; then export "${previous_prefix}WSLG=$NOOKEN_WSLG"; fi
+      if [[ -v NOOKEN_WAYLAND_NATIVE_FIFO ]]; then
+        export "${previous_prefix}WAYLAND_NATIVE_FIFO=$NOOKEN_WAYLAND_NATIVE_FIFO"
+      fi
     fi
   fi
 }

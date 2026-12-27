@@ -354,12 +354,7 @@ func _app_shortcut_conflicts() -> void:
     chord.keycode = KEY_D
     chord.meta_pressed = true
     check(keys.app_for(chord) == primary,"A typed Super combination resolves to the assigned app")
-    game.open("launcher",{"query":Apps.display_name(primary)})
-    await create_timer(.3).timeout
-    var results: Array[Button] = game.modules.quick_find.buttons
-    var matching := results.filter(func(button): return button.get_meta("app_id","") == primary)
-    _check_app_badge(matching.front().get_parent() if matching else null,"Launcher search")
-    game.close_all()
+    await _launcher_shortcuts(primary,secondary)
     var desktop_keys = game.monitors.workspace.keys
     if desktop_keys.alternate():
         chord.meta_pressed = false
@@ -368,6 +363,41 @@ func _app_shortcut_conflicts() -> void:
         check(keys.app_for(chord) == primary,"WSLg also recognizes Ctrl + left Alt for an assigned Super combination")
     hud.pins = pins
     hud.rebuild()
+
+
+func _launcher_shortcuts(primary: String, secondary: String) -> void:
+    var finder = game.modules.quick_find
+    for pointer in [true,false]:
+        game.open("launcher",{"query":Apps.display_name(primary)})
+        await create_timer(.3).timeout
+        var first: Button = finder.buttons[0]
+        _check_app_badge(first.get_parent(),"Launcher search")
+        var cap := first.get_parent().find_child("AppShortcutBadge",true,false)
+        check(cap and cap.get_child(0).text == "⊞D" and first.tooltip_text.contains("Super + D")
+            and first.accessibility_description.contains("Super + D"),"The keycap and shortcut hints agree")
+        var handlers := first.gui_input.get_connections().size()
+        for words in ["footsteps",Apps.display_name(primary),Apps.display_name(secondary)]:
+            finder.query.text = words
+            finder.query.text_changed.emit(words)
+            if words == "footsteps":
+                check(not first.has_meta("app_id") and not first.accessibility_description
+                    and not first.get_parent().find_child("AppShortcutBadge",true,false)
+                    and first.gui_input.get_connections().size() == handlers - 1
+                    and first.tooltip_text == finder.results[0].title + "\n" + finder.results[0].detail,
+                    "A setting loses the previous app's shortcut hint, keycap and input handler")
+        await process_frame
+        check(is_instance_valid(first) and first == finder.buttons[0] and first.get_meta("app_id","") == secondary
+            and first.gui_input.get_connections().size() == handlers and not first.tooltip_text.contains("Super + D")
+            and not first.accessibility_description.contains("Super + D")
+            and not first.get_parent().find_child("AppShortcutBadge",true,false),
+            "Changing apps rebinds the shortcut once and clears the previous key")
+        if pointer: await hit(finder.buttons[0].get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+        else:
+            finder.buttons[0].grab_focus()
+            await keyboard(KEY_F10,false,true)
+        check(game.mode=="app_key_shortcut" and game.args.get("kind") == secondary,
+            "%s edits the current Launcher app" % ("Right-click" if pointer else "Shift + F10"))
+        game.close_all()
 
 
 func _press(id: String) -> bool:

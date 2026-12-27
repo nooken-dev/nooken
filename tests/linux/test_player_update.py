@@ -1,6 +1,7 @@
 """Regression checks for the install that runs outside Godot."""
 import hashlib
 import io
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -81,15 +82,48 @@ class PlayerUpdateTest(unittest.TestCase):
 
     def test_zip_extracts_the_engine_before_its_capability_markers(self):
         archive = self.root / "download.zip"
+        engines = ("build/engine/godot", "build/engine/godot-run")
         with ZipFile(archive, "w") as bundle:
             bundle.writestr(".revision", NEW)
-            bundle.writestr("build/engine/godot.wayland-retarget", "")
-            bundle.writestr("build/engine/godot", "engine")
+            for engine in engines:
+                bundle.writestr(engine + ".wayland-retarget", "")
+                bundle.writestr(engine, "engine")
         staged = self.root / "staging"
         with patch.object(ZipFile, "extract", autospec=True, side_effect=ZipFile.extract) as extract:
             player.unpack(archive, staged, NEW)
         paths = [call.args[1].filename for call in extract.call_args_list]
-        self.assertLess(paths.index("build/engine/godot"), paths.index("build/engine/godot.wayland-retarget"))
+        for engine in engines:
+            marker = engine + ".wayland-retarget"
+            self.assertLess(paths.index(engine), paths.index(marker))
+            self.assertLessEqual((staged / engine).stat().st_mtime_ns, (staged / marker).stat().st_mtime_ns)
+
+    def test_client_build_preserves_both_engines_and_their_marker_times(self):
+        old, new = self.release(OLD), self.release(NEW)
+        player.set_selected("current", old)
+        engines = old / "build/engine"
+        engines.mkdir(parents=True)
+        for name in ("godot", "godot-run"):
+            (engines / name).write_text(name)
+            (engines / name).chmod(0o700)
+            marker = engines / (name + ".cursor-fd-fixed")
+            marker.touch()
+            # A stale marker must stay stale across a client build.
+            if name == "godot-run":
+                os.utime(marker, (1, 1))
+        log = self.root / "update.log"
+        with patch.object(player, "run_logged") as run:
+            player.build(new, log)
+            player.validate(new, log)
+        prepare, smoke = [call.args for call in run.call_args_list]
+        self.assertEqual(prepare[1], "--prepare")
+        self.assertNotIn("NOOKEN_PLAYER_PREPARED", prepare[2])
+        self.assertEqual(smoke[1], "--update-smoke")
+        self.assertEqual(smoke[2]["NOOKEN_PLAYER_PREPARED"], "1")
+        for item in engines.iterdir():
+            copy = new / "build/engine" / item.name
+            self.assertEqual(copy.read_bytes(), item.read_bytes())
+            self.assertEqual(copy.stat().st_mode, item.stat().st_mode)
+            self.assertEqual(copy.stat().st_mtime_ns, item.stat().st_mtime_ns)
 
     def test_bad_preflight_keeps_the_current_player(self):
         old = self.release(OLD)
