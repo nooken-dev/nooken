@@ -2100,7 +2100,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.office", "title": "Office settings"},
+        "args": {"plugin": "nooken.office", "title": "Office settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]

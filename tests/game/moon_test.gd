@@ -1,4 +1,6 @@
 extends "res://qa/ui_test.gd"
+
+const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
 ## Exercise the installed extension through Travel and real Builder transactions.
 const U := preload("res://ui/paint.gd")
 const ID := "puffin.moon"
@@ -33,7 +35,7 @@ func _trip(to: String, record := false) -> void:
         check(false,"Find Travel destination "+to)
         return
     var from: String = game.locations.current()
-    var relay := from=="office" or to=="office"
+    var relay := from == OfficeFixture.kind() or to == OfficeFixture.destination()
     var outbound := from=="island" and to=="moon"
     var frames := PackedFloat64Array()
     var slowest := 0.
@@ -115,7 +117,7 @@ func _trip(to: String, record := false) -> void:
         frames.sort()
         print("MOON draw pipeline compilations during flight ",int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))-compilations)
         print("MOON flight to %s %.2fs p95 %.2f ms max %.2f ms at %.2fs" % [to,(previous-start)*.000001,frames[int(.95*frames.size())],slowest,phase])
-    check(not game.busy and game.locations.current()==to,"Travel to "+to)
+    check(not game.busy and game.locations.current() == (OfficeFixture.kind() if to == OfficeFixture.destination() else to), "Travel to " + to)
     if outbound and animated:
         check(first_crossing>=0. and last_crossing-first_crossing>.25,
             "The orbital view advances toward the Moon")
@@ -178,14 +180,14 @@ func exercise() -> void:
         await done()
         return
     if _film and "--office" in args:
-        await game.locations.choose("office")
+        await game.locations.choose(OfficeFixture.destination())
         await _trip("moon")
-        await _trip("office")
+        await _trip(OfficeFixture.destination())
         await done()
         return
     await _trip("moon",true)
-    if not _film and not "--rover-only" in args and not "--film-highlands" in args and game.plugins.plugin("puffin.office"):
-        await _trip("office",true)
+    if not _film and not "--rover-only" in args and not "--film-highlands" in args and game.plugins.plugin("nooken.office"):
+        await _trip(OfficeFixture.destination(),true)
         await _trip("moon",true)
     if _bench:
         await _trip("island")
@@ -596,8 +598,8 @@ func _house(path: String) -> void:
     await _trip("moon")
     check(db.player.distance_to(returned)<.04,"Resume the saved Moon position")
     check(not game.stage.surface.get_node("Firmament/CometDust").visible,"Reduced motion suppresses comet particles")
-    if game.plugins.plugin("puffin.office"):
-        await _trip("office")
+    if game.plugins.plugin("nooken.office"):
+        await _trip(OfficeFixture.destination())
         await _trip("moon")
     check(game.plugins.set_enabled(ID,false)=="" and db.area=="bay" and db.objects.has("qa_beacon"),"Disable safely without losing furnishings")
     check(game.plugins.set_enabled(ID,true)=="" and db.objects.size()==count,"Re-enable without duplicating the outpost")

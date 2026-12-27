@@ -307,7 +307,7 @@ func kind_available(kind:String,place:="") -> bool:
     var target := place if place else area
     if not spec.has("locations"):return true
     if spec.get("room",false) and objects.has(target) and location_areas.has(region_of(target)):return false
-    return location_of(target) in spec.locations
+    return catalog_location(target) in spec.locations
 
 func item_available(id:String) -> bool:
     if not objects.has(id):return false
@@ -317,7 +317,7 @@ func item_available(id:String) -> bool:
         _checked_area=area
         _checked_revision=revision
         _restricted_items.clear()
-        var here:=location_of(area)
+        var here:=catalog_location(area)
         var groups:={}
         for item:Dictionary in objects.values():
             var desc:Dictionary=catalog[item.kind]
@@ -711,6 +711,10 @@ func area_available(place:String)->bool:
 
 func location_of(place:String)->String:
     return location_areas.get(region_of(place),{}).get("location","island")
+
+func catalog_location(place: String) -> String:
+    var floor: Dictionary = location_areas.get(region_of(place), {})
+    return floor.get("catalog_location", floor.get("location", "island"))
 
 func location_instance_of(place: String) -> String:
     var region := region_of(place)

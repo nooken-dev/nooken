@@ -120,7 +120,7 @@ func _groups()->Array:
         var places:Array=collection.get("locations",[])
         if key.begins_with(db.SharedObjects.PREFIX):shared_groups.append(key)
         elif not places:groups.append(key)
-        elif db.location_of(db.area) in places:groups.push_front(key)
+        elif db.catalog_location(db.area) in places:groups.push_front(key)
     groups.append_array(shared_groups)
     return groups
 

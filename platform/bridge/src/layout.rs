@@ -57,7 +57,8 @@ fn area_template(area: &str) -> &str {
 fn office(area: &str) -> bool {
     // '@' is not valid in saved object IDs. Existing houses named "office"
     // still resolve to their own interiors.
-    matches!(area_template(area), "@office" | "@office_annex")
+    let template = area_template(area);
+    matches!(template, "@office" | "@office_annex") || template.starts_with("@waterfront_")
 }
 
 impl Spec {
@@ -347,7 +348,7 @@ impl Item {
                 return self.x.abs() >= width + 1.02;
             }
 
-            // Glass runs match plugins/office/godot/interior.gd on both levels.
+            // Glass runs match game/plugins/host/location/waterfront/interior.gd on both levels.
             if office(&self.area) {
                 return clears(self.x, -6., 6.) && clears(self.x.abs(), 8., 14.);
             }
@@ -743,15 +744,15 @@ impl Land {
     }
 
     fn location(&self, area: &str) -> &str {
-        if let Some((instance, _)) = self.location_area(area) {
-            return &instance.kind;
+        if office(area) {
+            return "office";
         }
 
-        if office(area) {
-            "office"
-        } else {
-            SURFACES.get(area).map_or("island", |surface| &surface.location)
+        if let Some((instance, _)) = self.location_area(area) {
+            return if area_template(area).starts_with("@room_") { "island" } else { &instance.kind };
         }
+
+        SURFACES.get(area).map_or("island", |surface| &surface.location)
     }
 
     fn surface_build_area(&self, area: &str) -> Option<Vec2> {

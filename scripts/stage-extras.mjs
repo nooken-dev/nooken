@@ -43,10 +43,11 @@ function generatedFolder(path) {
 
 export function stageExtras(selection, qa) {
     const selected = selection === 'none' ? []
-        : selection === 'all' ? known.filter(name => existsSync(join(source, name, 'manifest.json')))
+        : selection === 'all' ? known.filter(name => existsSync(join(source, name, 'manifest.json')) || existsSync(join(source, name, name + '.zip')))
         : selection.split(',')
     for (const name of selected) {
         if (!known.includes(name)) throw Error('Unknown external plugin: ' + name)
+        if (existsSync(join(source, name, name + '.zip'))) continue
         if (!existsSync(join(source, name, 'godot', 'plugin.gd')) ||
             !existsSync(join(source, name, 'manifest.json'))) {
             throw Error('Missing external plugin ' + name + ' under ' + source)
@@ -63,6 +64,12 @@ export function stageExtras(selection, qa) {
         rmSync(target, { recursive: true, force: true })
         if (!selected.includes(name)) continue
         const pluginSource = join(source, name)
+        const archive = join(pluginSource, name + '.zip')
+        if (existsSync(archive)) {
+            mkdirSync(target, { recursive: true })
+            cpSync(archive, join(target, 'package.zip'))
+            continue
+        }
         cpSync(join(pluginSource, 'godot'), target, { recursive: true, preserveTimestamps: true })
         cpSync(join(pluginSource, 'manifest.json'), join(target, 'manifest.json'))
     }

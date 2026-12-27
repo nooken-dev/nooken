@@ -6,7 +6,7 @@ On the website, choose **Install in Nooken** to open a review in the desktop pla
 
 For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a download, choose **Install**, review the installed package’s permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
 
-Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Office](../plugins/office/godot/plugin.gd) and [Moon](../plugins/moon/godot/plugin.gd) extensions.
+Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](../plugins/moon/godot/plugin.gd).
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
@@ -30,7 +30,7 @@ Hermes starts enabled when the extension is included. Set `hermes_enabled = fals
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
-**Office** adds a [two-floor workplace](IslandGuide.md#visit-the-office) to the dock and Travel. It starts enabled when included in the build. To change the initial choice for profiles without a saved preference, set `office_enabled = false` under `[plugins]`. Turning Office off in Settings returns you to Island. Both floors and any items reserved in Pockets stay in your save for the next time you enable Office.
+**Office** is a location package made with the Rust SDK. It adds a [two-floor workplace](IslandGuide.md#visit-the-office) to the dock and Travel. Install [Office](https://plugins.nooken.dev/office) or enable it in a build that includes the package. To change the initial choice for profiles without a saved preference, set `office_enabled = false` under `[plugins]`. Turning Office off in Settings returns you to Island. Both floors and any items reserved in Pockets stay in your save for the next time you enable Office.
 
 **Christmas in Nooken** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
 
@@ -94,6 +94,16 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `playable_characters` | `asset` pointing to a GLB with all 26 required clips | Open the installed plugin in Settings, select **Preview**, then choose **Play as character**. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
 | `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | File details offers the matching viewer as a preview action. |
+
+### Saved locations
+
+Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](https://github.com/nooken-dev/plugin-sdk#saved-locations). Location packages need Nooken 1.8.0 or later. The location contribution uses ordinary gameplay and needs no permission.
+
+A location declares its stable ID, its name in Travel, an entrance floor, a host environment, and up to four floors. The host creates the first destination when the package is enabled. Players can create more copies from Travel. Each destination owns its floor layouts and saves. Keep the location and floor IDs stable in updates.
+
+Use `room` for an enclosed room or `waterfront` for a 32 × 24 metre indoor floor with curtains, windows and office furniture. Give each floor a lobby position and up to 200 stock Builder pieces. Pieces can use local support and computer links. A waterfront floor can point to another floor in the same location for elevator travel. Nooken chooses the closest working elevator at the other end and uses the lobby if the player removes the lift.
+
+The host validates the layout and keeps furnishing records when a player disables or removes a package. JSON entries under `locations/` can be up to 128 KiB. See [Office's Rust source](../plugins/office/) for a two-floor package.
 
 ### Translations
 

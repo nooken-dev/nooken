@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from launch.plugin_versions import build_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGINS = ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale")
+PLUGINS = ("christmas", "hermes", "moon", "snapmaker", "tailscale")
 
 
 def package(name: str, output: Path) -> Path:

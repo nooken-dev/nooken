@@ -2,10 +2,10 @@ extends RefCounted
 ## The shell is architecture. Partitions, doors and all movable fittings are
 ## regular saved objects, so signs travel with their doors in Builder.
 
-const Kit := preload("res://plugins/external/office/kit.gd")
+const Kit := preload("res://plugins/host/location/waterfront/kit.gd")
 const Props := preload("res://world/props.gd")
-const FLOOR_SHADER := preload("res://plugins/external/office/floor.gdshader")
-const Outlook := preload("res://plugins/external/office/outlook.gd")
+const FLOOR_SHADER := preload("res://plugins/host/location/waterfront/floor.gdshader")
+const Outlook := preload("res://plugins/host/location/waterfront/outlook.gd")
 const U := preload("res://ui/paint.gd")
 const LETTERS := preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
 
@@ -140,7 +140,7 @@ static func _letters(parent: Node3D, caption: String, at: Vector3, width: float,
     parent.add_child(word)
 
 
-static func decorate(obj: Node3D, o: Dictionary) -> void:
+static func decorate(obj: Node3D, o: Dictionary, number: int) -> void:
     if o.kind in SHARED_FURNISHINGS:
         # Give stock partitions and furniture the Office trim without changing their island materials.
         for part in obj.get_children():
@@ -155,7 +155,7 @@ static func decorate(obj: Node3D, o: Dictionary) -> void:
         plaque.rotation.y = PI
         plaque.scale = Vector3(.65, .85, 1.)
         plaque.position = Vector3(.92 * signf(o.x), 2.825, -.838)
-        _letters(plaque, L10n.text("LIFT  %s") % ("01" if o.area.get_slice("~", 0) == "@office" else "02"),
+        _letters(plaque, L10n.text("LIFT  %s") % ("%02d" % number),
             Vector3(0., 0., .046), 1.24, .243)
         obj.add_child(plaque)
         return

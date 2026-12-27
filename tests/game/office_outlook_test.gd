@@ -128,8 +128,8 @@ func exercise() -> void:
     await create_timer(.45).timeout
     check(view._opened == 1. and is_equal_approx(sun.light_energy,day_strength), "Opening the curtains restores direct sunlight")
     game.close_all()
-    var saved: Dictionary = db.prefs("settings").get("office_curtains",{})
-    check(saved.get("@office",false) and not saved.get("@office_annex",true), "The profile remembers each floor independently")
+    var saved: Dictionary = db.prefs("settings").get("location_curtains",{})
+    check(saved.get(OfficeFixture.floor(OfficeFixture.RECEPTION),false) and not saved.get(OfficeFixture.floor(OfficeFixture.STUDIO),true), "The profile remembers each floor independently")
     if _photos:
         for node: CanvasLayer in game.find_children("*", "CanvasLayer", true, false): node.hide()
     stage.frame_screens(0.,window,4.1,7.)
@@ -194,7 +194,7 @@ func exercise() -> void:
     await _climate("Day", "Clear", 3)
     for i in 3: stage.lighting(0.)
     check(is_equal_approx(sun.light_energy,day_strength), "Reapplying daylight never accumulates exposure")
-    stage.arrive("@office_annex", Vector2(0.,9.), PI)
+    stage.arrive(OfficeFixture.floor(OfficeFixture.STUDIO), Vector2(0.,9.), PI)
     await process_frame
     var upper := stage.room_shell.find_child("Waterfront",true,false) as MeshInstance3D
     check(upper.mesh == district and upper.global_position.y < bounds.y - 3., "Studio overlooks the same city from upstairs")

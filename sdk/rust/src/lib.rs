@@ -31,6 +31,7 @@
 #![deny(missing_docs)]
 
 mod event;
+pub mod location;
 mod manifest;
 mod reply;
 #[cfg(any(target_arch = "wasm32", test))]

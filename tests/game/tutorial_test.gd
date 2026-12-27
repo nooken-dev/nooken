@@ -139,7 +139,7 @@ func _onboarding(test_root: String) -> void:
     var picker := tour._picker
     var enabled: Array = picker._plugin_choices.keys().filter(func(id): return picker._plugin_choices[id])
     enabled.sort()
-    check(enabled == ["puffin.moon","puffin.office","puffin.visor","puffin.watch"],
+    check(enabled == ["nooken.office","puffin.moon","puffin.visor","puffin.watch"],
         "The chooser enables exactly the four requested plugins")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-plugins")
     await _review_plugins(picker, enabled.size())
