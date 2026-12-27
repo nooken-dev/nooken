@@ -219,6 +219,13 @@ func show_on_desktop(id:int)->Dictionary:
 func texture(id:int)->Texture2D:
     return images.get(id)
 
+func current_image(id:int, image:Texture2D) -> bool:
+    if not image or image != images.get(id) or pending_resizes.has(id) or _queued_uploads.has(id): return false
+    var record:Dictionary = info(id)
+    return record.get("state") == "live" and record.get("mapped",false) and record.get("frames",0) > 0 \
+        and record.get("width") == image.get_width() and record.get("height") == image.get_height() \
+        and not record.get("picture",false) and not record.get("suspended",false) and not record.get("minimized",false)
+
 func info(id:int)->Dictionary:
     return clients.get(id,{})
 
@@ -441,6 +448,29 @@ func frame_time_usec() -> int:
     return Time.get_ticks_usec()
 
 
+# A move, close or focus request can change the stack after this tick's
+# pump. Check after idle timers and tweens, while a resized client can still
+# refit and redraw in this frame. frame_pre_draw is too late to replace it.
+func _check_exposure(id: int) -> void:
+    if not running or not images.has(id): return
+    var slots: Array[int] = app.monitors.workspace.covered_slots()
+    if id in slots: return
+    # A negative slot updates coverage without consuming any frontend events.
+    _call("pump", -1, JSON.stringify(slots))
+    var packet: Array = native.desktop_frame(id)
+    if packet.is_empty(): return
+    var stamp := Time.get_ticks_usec()
+    var previous: Texture2D = images[id]
+    var image := previous
+    if not (image is WindowTexture and image.get_size() == Vector2(packet[0]) and image.update_full(packet)):
+        image = frame_texture(packet, image)
+    _publish_frame(id, image, packet, stamp, Time.get_ticks_usec() - stamp)
+    if image and image != previous and app.monitors.screens.has(id):
+        var screen = app.monitors.screens[id]
+        screen.present(clients[id], image)
+        app.monitors.workspace.update_view(id, screen, clients[id])
+
+
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
@@ -481,7 +511,11 @@ func _process(_dt:float):
         if id==direct_id: continue
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue
-        if covered.has(id):continue
+        if covered.has(id):
+            var space = app.monitors.workspace
+            if space and space.showing and app.work_focus.active and not space.tiled and space.views.has(id) and space.views[id].visible:
+                get_tree().create_timer(0.).timeout.connect(_check_exposure.bind(id), CONNECT_DEFERRED)
+            continue
         var job:Dictionary = _queued_uploads.get(id,{})
         if not job.is_empty():
             var result:Dictionary = job.image.take_upload()

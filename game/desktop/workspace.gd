@@ -12,6 +12,8 @@ const Config = preload("res://config/game_config.gd")
 const GAP := 12.
 const AGENT_WINDOW_SCALE := Vector2(.8, .92)
 const TITLE_HOVER_HEIGHT := 8.
+# Match the covered callback interval in platform/linux/compositor/src/clock.rs.
+const HIDDEN_PERIOD_MS := 100
 enum OpenMode { DESK, AGENT, PANEL }
 
 var desk
@@ -59,6 +61,7 @@ var _guide: Panel
 var _hovered_title: Label
 var _split := false
 var _next_check := 0
+var _last_restack := 0
 var _scroll_strip: RefCounted
 var _scroll_motion = ClassDB.instantiate("NookenScrollMotion")
 var _visible_tiles: Array[int] = []
@@ -84,6 +87,7 @@ func setup(controller) -> void:
     stack_clip.mouse_filter = MOUSE_FILTER_IGNORE
     add_child(stack_clip)
     stack = U.layer(stack_clip)
+    stack.child_order_changed.connect(func(): _last_restack = Time.get_ticks_msec())
     _hovered_title = U.trim(U.txt(self,"",U.MICRO,U.WHITE,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     _hovered_title.name = "HoveredWindowTitle"
     _hovered_title.add_theme_stylebox_override("normal", U.plate(&"desktop.window_hover_title",U.R_CHIP,U.SM,U.XXS))
@@ -1083,10 +1087,40 @@ func covered_slots() -> Array[int]:
     var island_only: bool = feeds.nested and not showing and not app.work_focus.active \
         and not desk.is_focused() and not desk.wearing_visor() and not app.mode \
         and not is_instance_valid(app.ui._leaving) and not app.modules.conference_tv.projecting()
+    var companions: Dictionary = app.companions.app_visibility()
     var covered: Array[int] = ClassDB.class_call_static(&"NookenDesktop", &"covered_slots", showing or island_only,
-        app.work_focus.active, feeds.clients, views, native_windows.pictures, feeds.images, app.companions.app_visibility())
+        app.work_focus.active, feeds.clients, views, native_windows.pictures, feeds.images, companions)
+    if showing and views.size() > 1 and not tiled and app.work_focus.active \
+            and companions.is_empty() and native_windows.pictures.is_empty():
+        var slot := _occluded_slot()
+        if slot >= 0: covered.append(slot)
     if island_only and not covered.is_empty():
         for id: int in feeds.pending_resizes: covered.erase(id)
         for worker in app.modules.crew.workers.values():
             if worker.browser_token: covered.erase(slot_for(worker.browser_token))
     return covered
+
+
+# Check just the front pair in actual draw order. Never combine partial
+# overlaps, walk all pairs, or infer stacking from focus history.
+func _occluded_slot() -> int:
+    # Keep both clients at full cadence while switching rapidly between them.
+    if Time.get_ticks_msec() - _last_restack < HIDDEN_PERIOD_MS: return -1
+    if stack.get_child_count() < 2 or desk._held or not desk.app_has_keyboard(): return -1
+    var front := stack.get_child(-1) as View
+    var back := stack.get_child(-2) as View
+    if not front or not back or front != desk.flat or front.id != feeds.active: return -1
+    if not front.visible or not back.visible: return -1
+    if views.get(back.id) != back or views.get(front.id) != front: return -1
+    if not front.covers_frame(back.bounds) or not front.settled_surface() or not back.settled_surface(): return -1
+    if stack.y_sort_enabled or stack_clip.clip_contents or stack.modulate.a != 1. \
+            or stack_clip.modulate.a != 1. or modulate.a != 1.: return -1
+    if front.density != back.density or front.density != density(): return -1
+    var app = desk.app
+    if not get_viewport().disable_3d or app.mode or palette.visible or desk.wearing_visor() \
+            or desk.panel_transition.visible or _expansion.moving() \
+            or is_instance_valid(app.ui._leaving) or is_instance_valid(app.share_picker) or not app.companions._docks.is_empty() \
+            or app.modules.media.pip_visible or app.modules.conference_tv.projecting(): return -1
+    for worker in app.modules.crew.workers.values():
+        if worker.browser_token and worker.browser_token == feeds.info(back.id).get("token"): return -1
+    return back.id
