@@ -156,6 +156,8 @@ var _accessories: Dictionary[StringName, Node3D] = {}
 var _accessory_sockets: Dictionary[StringName, StringName] = {}
 var _accessory_clearance: Dictionary[StringName, bool] = {}
 static var _resident_fabrics: Dictionary[String, ShaderMaterial] = {}
+static var _animation_revision := -1
+static var _gesture_speed := 1.
 var _paint: ShaderMaterial
 var _wearable: Node3D
 var _rabbit_sweater: ArrayMesh
@@ -696,7 +698,10 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if not _model or (knocked_out and _knockout == 1.):
 		return
 	var dt := clampf(delta, 0., .1)
-	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
+	if _animation_revision != Config.revision:
+		_gesture_speed = Config.number("world.animation", "character_gesture_speed", 1., .25, 3.)
+		_animation_revision = Config.revision
+	var pose_dt := dt * _gesture_speed
 	if _attention_model_offset != Vector3.ZERO:
 		_model.position -= _attention_model_offset
 	if _knockout > .0:

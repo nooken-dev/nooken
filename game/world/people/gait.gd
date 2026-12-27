@@ -29,6 +29,9 @@ class Foot:
 	var incline := Vector3.UP
 	var flight := .0
 
+static var _animation_revision := -1
+static var _cadence_scale := 1.
+
 var feet: Array[Foot] = []
 var landed := false
 var speed := 0.0
@@ -118,7 +121,10 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	jog = smoothstep(1.08, 2.48, action_speed) * move
 	run = smoothstep(2.53, 5.46, action_speed) * move
 	cadence = .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
-	cadence *= Config.number("world.animation", "footstep_cadence", 1., .8, 1.6)
+	if _animation_revision != Config.revision:
+		_cadence_scale = Config.number("world.animation", "footstep_cadence", 1., .8, 1.6)
+		_animation_revision = Config.revision
+	cadence *= _cadence_scale
 	var rate := smoothstep(.02, .18, speed)
 	var stride := speed * rate / cadence
 	# Two steps per cycle. Keep the planted stride within leg reach.

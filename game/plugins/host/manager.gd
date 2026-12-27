@@ -507,6 +507,7 @@ func release_system_metrics(consumer: Variant) -> void:
 func shutdown() -> void:
     _stopping = true
     _timer.stop()
+    _local_service.shutdown()
     for id: String in _active.keys():
         _deactivate(id)
     if not _metrics_users.is_empty():
