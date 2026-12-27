@@ -19,7 +19,7 @@ const chapter = () => props() ? 'library' : view === 'animation' ? 'keys' : 'pos
 const find = (list, id) => list.find(item => item.id === id || item.kind === id)
 const load = (item, prop, style) => prop ? loadObject(item, style, io) : loadActor(item, style, io)
 let view = params.has('object') ? 'objects' : (['face', 'animation'].includes(params.get('view')) ? params.get('view') : 'body')
-let actor = find(cast, params.get('actor')) || cast[0]
+let actor = find(cast, params.get('actor')) || find(cast, 'rabbit')
 let object = find(objects, params.get('object')) || find(objects, 'computer') || objects[0]
 let tab = chapter(), style = 0, tick = 0, speed = 1, takes = [], take
 let overrides = {}, fields = [], baseYaw = 0, running = false, cycle = false, loop = true, spinning = false
@@ -414,6 +414,7 @@ function keys(add) {
 
 function rig(add) {
   focus(add)
+  if (stage.subject.agent) guides(add)
   const section = (name, specs) => {
     add(tag('hr'), heading(name, action('Follow clip', () => {
       for (const [key] of specs) delete overrides[key]
@@ -440,13 +441,43 @@ function rig(add) {
   const eyes = [['closed', 'Left lid', 0], ['closed', 'Right lid', 1],
     ['brows', 'Left brow', 0], ['brows', 'Right brow', 1], ['gaze', 'Look across', 0], ['gaze', 'Look up', 1]]
   if (actor.id === 'player') eyes.splice(2, 0, ['arch', 'Smile arc'])
-  section('Eyes & brows', eyes)
+  if (stage.subject.agent) section('Blink morphs', eyes.slice(0, 2))
+  else section('Eyes & brows', eyes)
   const lips = [['jaw', 'Jaw'], ['laugh', 'Smile'], ['ooh', 'Round lips']]
   if (actor.id === 'player') lips.push(['worry', 'Worry'], ['focus', 'Focus'])
-  section('Mouth & jaw', lips)
+  if (stage.subject.agent) section('Mouth morphs', lips.slice(0, 2))
+  else section('Mouth & jaw', lips)
+  if (stage.subject.agent) bonePose(add)
   if (actor.id === 'player') section('Palms', [['grip', 'Left grip', 0], ['grip', 'Right grip', 1]])
   wardrobe(add)
-  guides(add)
+  if (!stage.subject.agent) guides(add)
+}
+
+function bonePose(add) {
+  const names = stage.bones.map(bone => bone.name)
+  const name = overrides.bone?.name || names[0]
+  const degrees = overrides.bone?.degrees || [0, 0, 0]
+  add(tag('hr'), heading('Bone rotation', action('Follow clip', () => {
+    delete overrides.bone
+    sample(tick)
+    controls()
+  }, 'soft', 'reload')), picker('Pose bone', names.map(id => [id, id]), name, id => {
+    delete overrides.bone
+    overrides.bone = { name: id, degrees: [0, 0, 0] }
+    stage.skin.joint.value = stage.bones.find(bone => bone.name === id).index
+    overlay.rig = true
+    sample(tick)
+    controls()
+  }))
+  for (const [axis, label] of ['Pitch', 'Yaw', 'Roll'].entries()) {
+    add(adjust(label, degrees[axis], value => {
+      stop()
+      degrees[axis] = value
+      overrides.bone = { name, degrees }
+      stage.skin.joint.value = stage.bones.find(bone => bone.name === name).index
+      sample(tick)
+    }, -75, 75, '°'))
+  }
 }
 
 function finishes(add) {
@@ -515,8 +546,23 @@ function surface(mode) {
 }
 
 function inspect(add) {
-  const modes = stage.bones.length ? { ...surfaces, cage: 'Cage edges', weights: 'Skin weights' } : surfaces
+  const modes = { ...surfaces }
+  if (stage.subject.agent) modes.albedo = 'Base color'
+  if (stage.hasCage) modes.cage = 'Cage edges'
+  if (stage.bones.length) modes.weights = 'Skin weights'
   add(heading('Surface'), choices(modes, stage.mode, surface, 'choice-grid'))
+  if (stage.subject.agent) {
+    const texture = stage.subject.agent.texture.image
+    const atlas = tag('details', 'atlas')
+    const canvas = tag('canvas')
+    canvas.width = texture.width
+    canvas.height = texture.height
+    canvas.setAttribute('role', 'img')
+    canvas.setAttribute('aria-label', 'Base color texture')
+    canvas.getContext('2d').drawImage(texture, 0, 0)
+    atlas.append(tag('summary', '', `Texture atlas · ${texture.width} × ${texture.height}`), canvas)
+    add(atlas)
+  }
   if (stage.mode === 'weights') {
     const joint = stage.skin.joint
     add(heading('Bone influence'), picker('Bone influence',

@@ -128,6 +128,7 @@ export class Studio {
     this.materials = {
       clay: new MeshStandardMaterial({ color: 0xe6ccad, roughness: .82, side: DoubleSide }),
       normals: new MeshNormalMaterial({ side: DoubleSide }),
+      albedo: new MeshBasicMaterial({ side: DoubleSide, toneMapped: false }),
       uv: new MeshBasicMaterial({ map: checker(), side: DoubleSide, toneMapped: false }),
       flat: new MeshBasicMaterial({ color: 0x96948b, side: DoubleSide, toneMapped: false }),
       wire: new MeshBasicMaterial({ color: 0x274b43, wireframe: true, toneMapped: false }),
@@ -159,7 +160,8 @@ export class Studio {
   mount(subject, prop) {
     this.skin.clear()
     const suit = !prop && subject.root.getObjectByName('Courier')
-    this.bones = suit?.isSkinnedMesh ? weightedBones(subject.root) : []
+    this.hasCage = !!suit?.isSkinnedMesh
+    this.bones = !prop && (this.hasCage || subject.agent) ? weightedBones(subject.root) : []
     this.skin.joint.value = this.bones[0]?.index ?? 0
     if (!(this.mode in surfaces)) this.mode = 'lit'
     if (subject !== this.subject) {
@@ -169,6 +171,8 @@ export class Studio {
     }
     this.prop = prop
     this.solo = ''
+    this.materials.albedo.map = subject.agent?.texture ?? null
+    this.materials.albedo.needsUpdate = true
     this.parts = new Map()
     this.mapped = new Map()
     subject.root.traverse(node => {
@@ -322,7 +326,9 @@ export class Studio {
             node.geometry = this.skin.geometry(node.geometry)
             node.material = this.skin.cage
           } else if (this.mode === 'cage') node.layers.disableAll()
-          else if (this.mode !== 'lit') {
+          else if (this.mode === 'albedo') {
+            node.material = node === this.subject.agent?.mesh ? this.materials.albedo : this.materials.flat
+          } else if (this.mode !== 'lit') {
             const material = this.mode === 'uv' && !this.mapped.get(node) ? 'flat' : this.mode
             node.material = this.materials[material]
           }

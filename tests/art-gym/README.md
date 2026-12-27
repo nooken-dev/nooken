@@ -11,16 +11,16 @@ npm ci --prefix tests/art-gym
 npm run build --prefix tests/art-gym
 ```
 
-Open **`target/art-gym/index.html`** in a browser with WebGL 2. The dependency install needs npm access or a populated cache. The HTML includes Three.js, the models, artwork, typeface and recorded motion, so it works offline from disk. Rebuild after changing the art.
+Open **`target/art-gym/index.html`** in a browser with WebGL 2. The Gym opens with Rabbit. Use **Subject** to choose the other six animals, Hermes or Kitt. The HTML includes Three.js, the models, artwork, typeface and recorded motion, so it works offline from disk. Rebuild after changing the art.
 
 Append a fragment to the file URL to start at a specific subject. For example, use `#object=computer&style=1&clip=turn&frame=36` or `#actor=player&view=face&clip=wink&frame=30`. Styles and frames start at zero. The address bar tracks the current subject, style and clip. Add a frame manually to share an exact moment.
 
 ## Review a model
 
-- **Face** and **Full body** show the nine actors and their available poses. In **Rig**, isolate eye, brow, mouth and jaw movements, inspect a hand or check the feet. Use **Follow clip** to release the overrides in one section. Kitt opens in **At rest** in both views. Select **Smile**, **Wave** or **Joy** to compare his reactions. He also has grip and hair controls. Use **Isolate mesh** for one of his 16 pieces, including either sleeve, sock or sneaker, **Cage edges** for the original quad loops or **Skin weights** for a joint’s influence. **Skeleton** follows the imported Mixamo joints. The Walk and Run heel markers come from the player’s recorded footfalls.
-- **Animation** plays recorded poses at 60 samples per second. Step through the key poses, toggle camera tracking, and check the skeleton and line of action. The displayed frame rate describes the recording.
+- **Face** and **Full body** show each actor and its available poses. For the Tripo agents, **Rig** shows the crew skeleton, lets you rotate a selected bone, and has separate sliders for both lids, smile and jaw. **Follow clip** releases the overrides in its section. Kitt also has eye direction, brows, grips, hair and the original quad cage.
+- **Animation** plays the live Godot rig captures at 60 samples per second. Use the take picker for locomotion, expressions, field work and attention cues. Step through key poses or scrub to any frame. Some attention cues show the actor motion without their in-game props or effects.
 - **Objects** searches 259 catalog entries by label, group or source. Inspect the finishes, select an action where available or use Turntable. The catalog contains 1,146 object and finish combinations, with 115 motion previews.
-- **Inspect** isolates individual visible meshes. Switch between paint, clay, edges, normals, UV grid and silhouette. Gray in the UV view means no triangle has measurable UV area. Some shaders use these coordinates for metadata. Counts include visible instances and size is the loaded bounding box in metres. This view cannot certify UV quality, depth separation or draw cost.
+- **Inspect** isolates visible meshes and displays weights for a selected bone. **Base color** shows the Tripo texture without lighting or wardrobe dye. Expand **Texture atlas** to see the embedded image. The UV grid shows placement on the posed model. Counts include visible instances and size is the loaded bounding box in metres.
 - **Lighting** changes the direction, exposure and studio lighting preset. **Compare** pins a frame or opens a local image for side-by-side and wipe views. Draw over the stage and save a PNG. References and annotations last only for the current session.
 
 Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Choose a lens or orthographic projection. Double-click the stage or press **F** to reframe. **Space** toggles playback, arrows step a frame, **Shift + arrows** jump between keys, and **Home** and **End** seek to the endpoints. **D** toggles drawing. **Ctrl + Z** undoes a stroke, **Ctrl + S** saves a still, **Esc** leaves comparison and pauses, and **R** resets the selection.

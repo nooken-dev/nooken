@@ -20,6 +20,16 @@ test('every actor, pose thumbnail and timeline marker resolves to recorded motio
   for (const { id } of cast) {
     const { nodes, rows } = tracks[id]
     const takes = clips(id)
+    if (id !== 'player') {
+      const path = id === 'hermes' ? '../../../plugins/hermes/godot/character/hermes_tripo.glb'
+        : '../../../game/world/people/agents/' + id + '.glb'
+      const glb = readFileSync(new URL(path, import.meta.url))
+      const model = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+      assert.deepEqual(nodes.filter(n => n.startsWith('Agent/')).sort(),
+        model.skins[0].joints.map(j => 'Agent/' + model.nodes[j].name).sort())
+      assert.deepEqual(model.meshes[0].extras.targetNames, ['BlinkL', 'BlinkR', 'Smile', 'Jaw'])
+      for (const activity of ['search', 'read', 'reply', 'tool', 'confirm', 'balloon_attention']) assert.ok(rows[activity])
+    }
     assert.deepEqual(Object.keys(rows), takes.map(clip => clip.id))
     for (const required of ['idle', 'blink', 'wave', 'walk', 'run']) {
       assert.ok(rows[required], id + ' is missing ' + required)

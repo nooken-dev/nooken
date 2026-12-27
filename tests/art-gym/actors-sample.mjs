@@ -18,7 +18,7 @@ try {
     '--headless', '--audio-driver', 'Dummy', '--path', resolve(project),
     '--script', join(here, 'sampling', 'actors.gd'), '--', prefix
   ], {
-    windowsHide: true, encoding: 'utf8', timeout: 120000,
+    windowsHide: true, encoding: 'utf8', timeout: 180000,
     env: { ...process.env, HOME: scratch, APPDATA: scratch, LOCALAPPDATA: scratch,
       XDG_CONFIG_HOME: scratch, XDG_DATA_HOME: scratch, XDG_STATE_HOME: scratch, NOOKEN_QA_PROFILES: scratch }
   })
@@ -78,7 +78,7 @@ function writeTracks(items, data) {
   mkdirSync(join(here, 'tracks'), { recursive: true })
   writeFileSync(join(here, 'tracks', 'actors.bin'), stream)
 
-  const roster = items.map(({ id, label }) => ({ id, label, styles: ['player', 'hermes'].includes(id) ? 1 : 4 }))
+  const roster = items.map(({ id, label }) => ({ id, label, styles: ['player', 'hermes'].includes(id) ? 1 : 9 }))
   const sets = new Map()
   for (const { id, clips } of items) {
     const key = JSON.stringify(clips.map(clip => takeKey(id, clip)))

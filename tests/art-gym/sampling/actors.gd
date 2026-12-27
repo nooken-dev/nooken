@@ -44,8 +44,12 @@ func _channels(a, name):
             jaw = a._jaw
             mouth = a._hermes_head.get_instance_shader_parameter(&"pose")
             mouth.w = .0
-            if a._field.gear == "lens":
-                lids.x = 1. - a._rig_sides[0].eye.scale.y
+        if a._agent_surface:
+            var face: Vector4 = a._agent_surface._face
+            lids.x = face.x
+            lids.y = face.y
+            mouth.x = face.w
+            mouth.y = face.z
     return PackedFloat32Array([lids.x,lids.y,lids.z,gaze.x,gaze.y,brows.x,brows.y,
         mouth.x,mouth.y,mouth.z,mouth.w,worry,grip.x,grip.y,angles.x,angles.y,
         a._wave,a._joy,a._thinking,a._sleepy,a._phone,a._remote,a._age,speech,jaw])
@@ -56,27 +60,30 @@ func _capture():
     var catalog := []
     var parent := Node3D.new()
     root.add_child(parent)
+    var camera := Camera3D.new()
+    parent.add_child(camera)
+    camera.position = Vector3(0., 2.6, 5.)
+    camera.look_at(Vector3(0., .96, 0.))
+    camera.current = true
     for entry in Motion.cast_list():
         var motion := Motion.new()
         var actor = motion.mount(parent, entry.id)
         var nodes := {"Model": actor._model}
         for key in C.JOINTS + [&"Locks",&"Tail",&"EarL",&"EarR",&"Crest",&"Sailor",&"Beanie",&"Phone",&"Pencil",&"Notebook"]:
             if actor._part.has(key): nodes[String(key)] = actor._part[key]
-        if entry.id == "hermes":
-            nodes.HermesHead = actor._hermes_head
-            nodes.HermesBody = actor._part.Body.get_node("Torso")
         if actor._field:
             nodes.Socket = actor.hand_socket
             for key in ["lens","folder","sheet","terminal","lid","cursor","check","approve","decline"]:
                 nodes[key] = actor._field.kit.get(key)
         var joints := PackedInt32Array()
-        if actor._courier:
-            var rig: Skeleton3D = actor._courier.skeleton
+        var rig: Skeleton3D
+        if actor._courier or actor._agent_surface:
+            rig = actor._courier.skeleton if actor._courier else actor._agent_surface._skeleton
             for i in rig.get_bone_count():
                 var name := String(rig.get_bone_name(i))
-                if name.begins_with(C.SourceRig.PREFIX):
+                if actor._agent_surface or name.begins_with(C.SourceRig.PREFIX):
                     joints.append(i)
-                    nodes[name] = null
+                    nodes["Agent/" + name if actor._agent_surface else name] = null
         entry.nodes = nodes.keys()
         entry.clips = Motion.clips(entry.id)
         for clip in entry.clips:
@@ -97,10 +104,11 @@ func _capture():
                     var s := node.scale
                     buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z,float(node.visible)]))
                 for i in joints:
-                    var t: Transform3D = actor._courier.skeleton.get_bone_pose(i)
+                    var t := rig.get_bone_pose(i)
                     var p := t.origin
                     var q := t.basis.get_rotation_quaternion()
-                    buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,1.,1.,1.,1.]))
+                    var s := t.basis.get_scale()
+                    buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z,1.]))
             data.store_buffer(buffer.to_byte_array())
         catalog.append(entry)
         actor.free()
