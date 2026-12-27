@@ -127,7 +127,7 @@ fn unscaled(geometry: Damage, source_bounds: Rectangle<f64, Buffer>, transform: 
     source_bounds == Rectangle::from_size((size.w, size.h).into()) && transform == Transform::Normal && alpha.to_bits() == 1.0_f32.to_bits()
 }
 
-/// Clipped surfaces previously went through render_output over black. Keep
+/// Clipped surfaces previously went through `render_output` over black. Keep
 /// that history so switching back to Pixman cannot force an extra repaint.
 fn track_damage<'a>(
     tracker: &'a mut OutputDamageTracker,
@@ -296,7 +296,7 @@ mod tests {
                 stride,
                 ..source()
             };
-            let mut pool = vec![0; (offset + stride * 7) as usize];
+            let mut pool = vec![0; usize::try_from(offset + stride * 7).unwrap()];
             let layout = Layout::checked(buffer, pool.len(), geometry, output).unwrap();
             for order in [PixelOrder::Rgba, PixelOrder::Bgra] {
                 let mut target = Pixels::allocate(output, order).unwrap();
@@ -308,8 +308,8 @@ mod tests {
                 ] {
                     for row in 0..7 {
                         for column in 0..23 {
-                            let start = (offset + row * stride + column * 4) as usize;
-                            pool[start..start + 4].copy_from_slice(&[column as u8, row as u8, red, 128]);
+                            let start = usize::try_from(offset + row * stride + column * 4).unwrap();
+                            pool[start..start + 4].copy_from_slice(&[u8::try_from(column).unwrap(), u8::try_from(row).unwrap(), red, 128]);
                         }
                     }
                     let damage = region.intersection(bounds).unwrap();
@@ -318,8 +318,8 @@ mod tests {
                     for row in 0..output.height {
                         for column in 0..output.width {
                             if damage.contains((column, row)) {
-                                let start = ((row * output.width + column) * 4) as usize;
-                                let mut pixel = [(column + left) as u8, (row + top) as u8, red, 255];
+                                let start = usize::try_from((row * output.width + column) * 4).unwrap();
+                                let mut pixel = [u8::try_from(column + left).unwrap(), u8::try_from(row + top).unwrap(), red, 255];
                                 if order == PixelOrder::Rgba {
                                     pixel.swap(0, 2);
                                 }
