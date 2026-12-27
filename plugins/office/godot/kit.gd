@@ -50,10 +50,7 @@ static func material(style: int) -> ShaderMaterial:
                 var amount := .82 * (1. - smoothstep(.035, .15, luminance))
                 finish_color = finish_color.lerp(trim * (.72 if is_ink else 1.), amount)
             colors.append(finish_color)
-        var paint := ShaderMaterial.new()
-        paint.shader = Host.GLAZE
-        paint.set_shader_parameter("dyes", colors)
-        _materials[style] = paint
+        _materials[style] = Host.glaze(colors)
     return _materials[style]
 
 
@@ -87,6 +84,8 @@ static func part(library: String, key: String, style: int) -> MeshInstance3D:
         node.material_override = material(style)
         # Match the host door's protection against MSAA extrapolation at bevels.
         node.set_instance_shader_parameter(&"underpaint_floor", .20)
+        if key == "office_plant":
+            node.set_instance_shader_parameter(&"first_leaf_dye",18)
     return node
 
 

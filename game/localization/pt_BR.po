@@ -3035,11 +3035,11 @@ msgstr "Limpar fila"
 msgid "Clear selection"
 msgstr "Limpar seleção"
 
-msgid "Clear-weather distance in metres at which depth fog is fully applied, greater than fog_start and at most 170."
-msgstr "Distância de tempo claro em metros em que a névoa de profundidade é totalmente aplicada, maior que a neblina e no máximo 170."
+msgid "End the depth fog ramp in metres (default 86, above fog_start and at most 170). Updates on save."
+msgstr "Distância em metros em que a névoa atinge a densidade máxima (padrão 86, acima de fog_start e até 170). Atualiza ao salvar."
 
-msgid "Clear-weather distance in metres at which depth fog starts, 0–100."
-msgstr "Distância de tempo limpo em metros em que a névoa de profundidade começa, 0-100."
+msgid "Start clear-weather depth fog in metres (default 12, 0–100). Updates on save."
+msgstr "Distância em metros em que a névoa começa com tempo limpo (padrão 12, de 0 a 100). Atualiza ao salvar."
 
 msgid "Cleared %d pieces   ·   Ctrl + Z to undo"
 msgstr "%d peças removidas   ·   Ctrl + Z para desfazer"
@@ -5843,23 +5843,23 @@ msgstr "A cor das luzes iluminando a concha da sala."
 msgid "Hex color of the pier lantern."
 msgstr "Hex cor da lanterna do píer."
 
-msgid "Hex fog color for day."
-msgstr "Hex cor de nevoeiro para o dia."
+msgid "Day haze in sRGB hex (default #9fc3e7). Updates on save."
+msgstr "Cor da névoa durante o dia em sRGB hexadecimal (padrão #9fc3e7). Atualiza ao salvar."
 
-msgid "Hex fog color for night."
-msgstr "Hex cor de nevoeiro para a noite."
+msgid "Night haze in sRGB hex (default #44659a). Updates on save."
+msgstr "Cor da névoa à noite em sRGB hexadecimal (padrão #44659a). Atualiza ao salvar."
 
-msgid "Hex fog color for sunset."
-msgstr "Hex cor de nevoeiro para o pôr do sol."
+msgid "Sunset haze in sRGB hex (default #ff9ca5). Updates on save."
+msgstr "Cor da névoa ao pôr do sol em sRGB hexadecimal (padrão #ff9ca5). Atualiza ao salvar."
 
-msgid "Hex sun color for day."
-msgstr "Hex cor do sol para o dia."
+msgid "Day sun in sRGB hex (default #ffe6b9). Updates on save."
+msgstr "Cor da luz solar durante o dia em sRGB hexadecimal (padrão #ffe6b9). Atualiza ao salvar."
 
 msgid "Hex sun color for night."
 msgstr "Hex cor solar para a noite."
 
-msgid "Hex sun color for sunset."
-msgstr "Hex cor do sol para o pôr do sol."
+msgid "Sunset sun in sRGB hex (default #ff9f64). Updates on save."
+msgstr "Cor da luz solar ao pôr do sol em sRGB hexadecimal (padrão #ff9f64). Atualiza ao salvar."
 
 msgid "Hex tint mixed into the outdoor fog in rain."
 msgstr "Tinta hexagonal misturada com a névoa externa na chuva."
@@ -6788,8 +6788,8 @@ msgstr "Cor RGB linear da água perto da costa de Coral Cove, no intervalo de 0 
 msgid "Linear RGB in the 0–1 range for near-shore water in Misty Inlet."
 msgstr "Cor RGB linear da água perto da costa de Misty Inlet, no intervalo de 0 a 1."
 
-msgid "Linear RGB in the 0–1 range for near-shore water in Nooken."
-msgstr "Cor RGB linear da água perto da costa de Nooken, no intervalo de 0 a 1."
+msgid "Lagoon in linear RGB, 0–1 (default [0.009, 0.259, 0.351]). Updates on save."
+msgstr "Cor da lagoa em RGB linear, de 0 a 1 (padrão [0.009, 0.259, 0.351]). Atualiza ao salvar."
 
 msgid "Linear RGB in the 0–1 range for the ocean's foam."
 msgstr "RGB linear na faixa de 0 para a espuma do oceano."
@@ -6806,8 +6806,8 @@ msgstr "RGB linear na faixa de 0 para a água imediatamente ao lado da praia de 
 msgid "Linear RGB in the 0–1 range for the water immediately beside Misty Inlet's beach."
 msgstr "Cor RGB linear da água junto à praia de Misty Inlet, no intervalo de 0 a 1."
 
-msgid "Linear RGB in the 0–1 range for the water immediately beside the beach in Nooken."
-msgstr "Cor RGB linear da água junto à praia de Nooken, no intervalo de 0 a 1."
+msgid "Beach shallows in linear RGB, 0–1 (default [0.068, 0.516, 0.398]). Updates on save."
+msgstr "Cor das águas rasas da praia em RGB linear, de 0 a 1 (padrão [0.068, 0.516, 0.398]). Atualiza ao salvar."
 
 msgid "Linear RGB in the 0–1 range for water farther from the Alpine Lake shore."
 msgstr "RGB linear na faixa de 0 para água mais longe da costa do Lago Alpino."
@@ -6821,11 +6821,11 @@ msgstr "RGB linear na faixa de 0 para água mais longe da costa de Coral Cove."
 msgid "Linear RGB in the 0–1 range for water farther from the Misty Inlet shore."
 msgstr "RGB linear na faixa de 0 para água mais longe da costa de entrada suja."
 
-msgid "Linear RGB in the 0–1 range for water farther from the Nooken shore."
-msgstr "Cor RGB linear da água mais afastada da costa de Nooken, no intervalo de 0 a 1."
+msgid "Open bay in linear RGB, 0–1 (default [0.006, 0.082, 0.289]). Updates on save."
+msgstr "Cor das águas abertas da baía em RGB linear, de 0 a 1 (padrão [0.006, 0.082, 0.289]). Atualiza ao salvar."
 
-msgid "Linear RGB in the 0–1 range for water near the horizon in every region."
-msgstr "Cor RGB linear da água perto do horizonte em todas as regiões, no intervalo de 0 a 1."
+msgid "Horizon in every region, linear RGB, 0–1 (default [0.064, 0.195, 0.433]). Updates on save."
+msgstr "Cor da água no horizonte em todas as regiões em RGB linear, de 0 a 1 (padrão [0.064, 0.195, 0.433]). Atualiza ao salvar."
 
 msgid "Linear RGB, with components 0–1, for a blocked destination's outline."
 msgstr "Cor RGB linear do contorno de um destino bloqueado, com componentes de 0 a 1."
@@ -10628,8 +10628,8 @@ msgstr "Linha de surf raso ao lado da praia no mapa Misty Inlet."
 msgid "Shape a room"
 msgstr "Formar um quarto"
 
-msgid "Shape of the depth fog ramp, 0.1–4. Higher values concentrate fog farther away."
-msgstr "Forma da curva de névoa de profundidade, de 0.1 a 4. Quanto maior o valor, mais longe a névoa se concentra."
+msgid "Depth fog curve (default 1.04, 0.1–4). Higher values push haze back. Updates on save."
+msgstr "Curva de densidade da névoa (padrão 1,04, de 0,1 a 4). Valores maiores afastam a névoa. Atualiza ao salvar."
 
 msgid "Share"
 msgstr "Compartilhar"
@@ -11549,8 +11549,8 @@ msgstr "Força da vinheta ao ar livre, 0-0.5."
 msgid "Strength of the sun by day in the cutaway room, 0–5."
 msgstr "Força do sol por dia na sala de corte, 0-5."
 
-msgid "Strength of the sun by day outdoors, 0–5."
-msgstr "Força do sol durante o dia ao ar livre, 0-5."
+msgid "Outdoor daytime sun energy (default 1.54, 0–5). Updates on save."
+msgstr "Intensidade da luz solar ao ar livre durante o dia (padrão 1,54, de 0 a 5). Atualiza ao salvar."
 
 msgid "Studio"
 msgstr "Estúdio"

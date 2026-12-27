@@ -1,6 +1,7 @@
 // Every grove keeps its painted value range and hand-baked occlusion. The
 // local pigment shifts with the habitat, with a separate tint for conifers.
 uniform int region_id = 0;
+uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
 instance uniform float canopy = .0;
 varying flat float grove;
 
@@ -11,7 +12,12 @@ float grove_seed(vec2 world) {
 }
 
 vec3 region_leaves(vec3 original) {
-    if (region_id==0 || canopy>4.) return original;
+    if (canopy>4.) return original;
+    if (region_id==0) {
+        if (canopy < .5) return original * vec3(.73,.82,.89);
+        vec3 tint = mix(vec3(.51,.78,.96), vec3(1.33,1.11,.69), grove);
+        return original*tint;
+    }
     float high=max(original.r,max(original.g,original.b));
     if (canopy<.5) {
         if (region_id==1) return original*vec3(.817,1.01,1.18);

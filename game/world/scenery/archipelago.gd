@@ -308,6 +308,7 @@ func _sky_life() -> void:
 	_clouds.name = "Cumulus"
 	add_child(_clouds)
 	var cumulus := _skin(CLOUD)
+	cumulus.set_shader_parameter("strokes",Pieces.STROKES)
 	for i in 29:
 		var angle := (i+_rng.randf_range(-.29,.29))*TAU/29.
 		var pos := Vector3(cos(angle),0.,sin(angle))*_rng.randf_range(63.,94.)

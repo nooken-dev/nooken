@@ -30,7 +30,11 @@ void vertex() {
 	} else if (flex > 0.001) {
 		float phase = TIME*1.74 + dot(anchor.xz, vec2(.73,.54));
 		float breeze = sin(phase) + 0.58*sin(phase*1.731 + anchor.y*.61);
-		vec3 sway = vec3(.034*breeze, .005*sin(phase*1.55), .021*cos(phase*1.07));
+		vec3 sway = vec3(.042*breeze, .008*sin(phase*1.55), .024*cos(phase*1.07));
+		if (pigment == 12) {
+			float ripple = sin(phase*2.36+dot(local_pos,vec3(4.21,6.64,5.9)));
+			sway += NORMAL * (.017*ripple);
+		}
 		VERTEX += transpose(mat3(MODEL_MATRIX)) * sway * flex;
 	}
 #endif

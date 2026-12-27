@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_back, fog_disabled;
+#include "res://assets/shaders/brushwork.gdshaderinc"
 
 // Two continuous panoramas. The three rows are midday, golden hour and night.
 uniform sampler2D panorama : source_color, filter_linear_mipmap, repeat_disable;
@@ -63,8 +64,9 @@ void fragment() {
     float warm = smoothstep(.35,.73,landscape.r);
     float glitter = sin(172.*uv.y+sin(uv.x*43.+TIME*1.5)*2.7+TIME*2.3);
     landscape += water*smoothstep(.82,.991,glitter)*(.12+.18*light)*vec3(.54,.85,1.);
-    landscape *= vec3(1.04,1.065,1.06) + warm*evening*1.9;
-    vec3 mist = mix(vec3(.05,.081,.14),vec3(.618,.81,.94),light);
+    vec4 wash = texture(strokes,uv*vec2(1.27,.87));
+    landscape *= brush_tint(wash)*(vec3(1.04,1.065,1.06) + warm*evening*1.9);
+    vec3 mist = mix(vec3(.05,.081,.14),vec3(.466,.759,.963),light);
     landscape = mix(landscape,mist,.043+.056*light);
     // Light through salt haze at sundown, strongest in the sky and
     // reflected water. Retain the evening blue further from the horizon.
@@ -94,7 +96,8 @@ void fragment() {
     leaf.x += .004*sin(phase*1.36+leaf.x*11.) + .003*cos(TIME*2.11+leaf.x*29.);
     vec4 green = texture(hedge,leaf);
     green.a *= smoothstep(.0,.066,leaf.y);
-    vec3 plant = green.rgb;
+    float glints = texture(strokes,leaf*vec2(.98,.59)).b;
+    vec3 plant = green.rgb*mix(vec3(.65,.78,.99),vec3(1.34,1.22,.81),glints);
     if (season == 3) {
         plant = mix(plant,plant.ggr*vec3(1.27,.51,.19),.85);
     }

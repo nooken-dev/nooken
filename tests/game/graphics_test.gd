@@ -61,6 +61,7 @@ func exercise():
     await walk.measure()
     check(walk.problems.is_empty(), "Movement and camera input cover the standard walking route")
     await _shoreline_visibility()
+    await _foliage_visibility()
     await RenderingServer.frame_post_draw
     var before := root.get_texture().get_image().get_size()
     game.work_focus.enter()
@@ -100,12 +101,12 @@ func exercise():
             if large_discrete else root.msaa_3d == Viewport.MSAA_4X)
         check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
             aa_ok, "High keeps native 3D, full geometry and antialiasing for the output")
+    check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
+        sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
     if OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
             RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
         check(sun.shadow_enabled and sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and
             is_equal_approx(sun.directional_shadow_max_distance,41.), "High keeps all four cascades and full sun coverage")
-        check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
-            sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
         var limited_blur := DisplayServer.get_name() == "Wayland" and "(NVK " in RenderingServer.get_video_adapter_name()
         var supports_blur := not limited_blur or root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
         check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and
@@ -119,6 +120,98 @@ func exercise():
     # Let the final MSAA and shadow atlas changes present before teardown.
     for frame in 18: await process_frame
     await done()
+
+
+func _foliage_visibility() -> void:
+    # Render only the plants so the ground wash cannot hide missing grass and
+    # the normal player cutaway cannot affect the canopy measurements.
+    var view := SubViewport.new()
+    view.size = Vector2i(960,540)
+    view.own_world_3d = true
+    view.transparent_bg = true
+    view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    root.add_child(view)
+    var camera := Camera3D.new()
+    camera.fov = 39.8
+    camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+    view.add_child(camera)
+    var focus := Vector3(0.,1.6,0.)
+    view.mesh_lod_threshold = 2.
+    for kind in ["pear_tree", "pear_tree_near", "fir", "bush", "verge", "cherry_tree"]:
+        var plant := MeshInstance3D.new()
+        if kind == "cherry_tree":
+            plant.mesh = preload("res://features/garden/garden.gd")._mesh(kind)
+        else:
+            plant.mesh = preload("res://world/scenery/pieces.gd").mesh_for(kind)
+        view.add_child(plant)
+        var full: int = plant.mesh.surface_get_array_index_len(0) / 3
+        var smallest := full
+        for step in 12:
+            var arm := Vector3(0.,.4,1.).normalized().rotated(Vector3.UP, step*TAU/12.)
+            camera.look_at_from_position(focus + arm*(5.+step*1.5), focus)
+            await process_frame
+            await RenderingServer.frame_post_draw
+            smallest = mini(smallest,view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,
+                Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+        check(smallest == full, "%s keeps its leaf geometry throughout a zoomed orbit" % kind)
+        plant.free()
+
+    # The village has buildings and paved tiles at the origin. Use the real
+    # terrain with no placed items so a cleared lot cannot skew the sample.
+    var grass := preload("res://world/scenery/grass.gd").new()
+    view.add_child(grass)
+    grass.setup(game.stage.bay)
+    grass.paint.set_shader_parameter("strokes", preload("res://world/scenery/strokes.res"))
+    grass.step_at(Vector2.ZERO)
+    var plot := grass.multimesh.mesh.surface_get_arrays(0)
+    var points: PackedVector3Array = plot[Mesh.ARRAY_VERTEX]
+    var index_count: int = grass.multimesh.mesh.surface_get_array_index_len(0)
+    var triangles := maxi(points.size(), index_count) / 3
+    check(triangles * grass.multimesh.instance_count <= 34100, "Keep the grass within its triangle budget")
+    var roots := {}
+    for uv: Vector2 in plot[Mesh.ARRAY_TEX_UV]: roots[uv] = true
+    check(roots.size() * grass.multimesh.instance_count >= 34000, "Keep the dense meadow at every zoom")
+    for pitch in [12.,31.,63.]:
+        var arm := Vector3.BACK.rotated(Vector3.LEFT,deg_to_rad(pitch))
+        camera.look_at_from_position(Vector3.UP*1.21 + arm*21., Vector3.UP*1.21)
+        await process_frame
+        await RenderingServer.frame_post_draw
+        var image := view.get_texture().get_image()
+        var covered := 0
+        var center := Vector2i(camera.unproject_position(Vector3.ZERO))
+        for y in range(-40,40):
+            for x in range(-64,64):
+                if image.get_pixelv(center + Vector2i(x,y)).a > .5: covered += 1
+        check(covered > 512, "Grass remains around the camera target at full zoom and %d degrees" % pitch)
+
+    # Inspect a real blade head-on. A sharp triangle is only 5% of its base
+    # width at this row. A softly rounded blade keeps a visible shoulder.
+    grass.hide()
+    grass.step_at(Vector2(3.,3.))
+    plot[Mesh.ARRAY_TANGENT] = null
+    for i in plot.size():
+        if plot[i] != null: plot[i] = plot[i].slice(0,3)
+    var single := MeshInstance3D.new()
+    single.mesh = ArrayMesh.new()
+    single.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, plot)
+    single.material_override = grass.paint
+    view.add_child(single)
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = points[2].y + .1
+    var center := (points[0] + points[1]) * .5 + Vector3.UP * points[2].y * .5
+    var normal := (points[1] - points[0]).cross(Vector3.UP).normalized()
+    camera.look_at_from_position(center + normal, center)
+    await process_frame
+    await RenderingServer.frame_post_draw
+    var blade := view.get_texture().get_image()
+    var rect := blade.get_used_rect()
+    var row := rect.position.y + roundi(rect.size.y * .05)
+    var width := 0
+    for x in range(rect.position.x,rect.end.x):
+        if blade.get_pixel(x,row).a > .5: width += 1
+    var base := points[0].distance_to(points[1]) * view.size.y / camera.size
+    check(width > base * .13 and width < base * .45, "Blades taper to a softly rounded tip")
+    view.queue_free()
 
 
 func _shoreline_visibility() -> void:

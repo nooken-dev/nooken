@@ -55,6 +55,7 @@ func advance(sky: MeshInstance3D, camera: Camera3D, delta: float) -> void:
 static func material() -> ShaderMaterial:
     var sky := ShaderMaterial.new()
     sky.shader = SPACE
+    sky.set_shader_parameter("strokes",preload("res://world/scenery/strokes.res"))
     sky.set_shader_parameter("land",LAND)
     return sky
 

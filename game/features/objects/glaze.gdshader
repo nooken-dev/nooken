@@ -2,12 +2,15 @@ shader_type spatial;
 #include "res://assets/shaders/scenery_lighting.gdshaderinc"
 render_mode diffuse_burley, specular_schlick_ggx;
 
+#include "res://assets/shaders/brushwork.gdshaderinc"
+
 // The integer UV cells select materials. Their fractional coordinates can
 // carry cable travel, winding position or the printed board's cork grain.
 // COLOR holds linear underpaint and contact shading on each moving assembly.
 uniform vec4 dyes[21];
 uniform sampler2D board_cork : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform float underpaint_floor = 0.;
+instance uniform int first_leaf_dye = -1;
 instance uniform vec3 printer_tether_shift = vec3(0.);
 instance uniform int printer_filament_bands = 0;
 instance uniform vec3 printer_filament_band_1;
@@ -34,23 +37,6 @@ void vertex() {
 	}
 }
 
-// Stylised irregular cathedrals in the timber, bent around a few knots.
-// Coordinates are physical, so the scale stays consistent across pieces.
-float timber(vec3 p, int direction) {
-	vec3 q = direction == 2 ? p.yxz : (direction == 12 ? p.zyx : p);
-	float across = q.z * 0.82 + q.y;
-	float bend = sin(q.x * 6.8 + across * 4.7) * 0.009;
-	bend += sin(q.x * 17.0 + across * 11.4) * 0.0022;
-	vec2 key = fract(vec2(q.x * 1.42, across * 3.2) + vec2(.365, .611)) - .5;
-	float knot = dot(key, key);
-	float grain = (across + bend) * 106.0 + exp(-knot * 31.0) * 2.7;
-	float detail = 1.0 - smoothstep(.6, 2.8, fwidth(grain));
-	float beds = sin(grain) * .041 + sin(grain * 1.94 + .46) * .032;
-	float ring = smoothstep(.63, .94, sin(grain + sin(grain * .52) * .69));
-	return 1.025 + .032 * sin(grain * .34) + (beds - ring * .105) * detail
-		- .17 * exp(-knot * 125.0);
-}
-
 // Integrate a periodic stripe over the pixel instead of widening a single
 // thread at a distance. Once the repeat is subpixel, retain its mean colour.
 vec2 stripe(vec2 cell, vec2 footprint, float radius) {
@@ -71,7 +57,8 @@ void fragment() {
 	float metal = .0;
 	vec3 light = vec3(0.);
 	if (finish == 1 || finish == 2 || finish == 12) {
-		ink *= timber(local, finish);
+		vec3 q = finish == 2 ? local.yxz : (finish == 12 ? local.zyx : local);
+		ink *= stained_wood(vec2(q.x,q.y+q.z*.82));
 		shine = .48;
 	} else if (finish == 3 || finish == 13 || finish == 15 || finish == 16) {
 		// Woven cloth and toothy card. Fade the tight warp and weft with
@@ -79,7 +66,7 @@ void fragment() {
 		vec2 bias = vec2(local.x + local.z * .855, local.y - local.z * .85);
 		vec2 thread = bias * 746.0;
 		vec2 weave = sin(thread) * (1.0 - smoothstep(vec2(.65), vec2(3.), fwidth(thread)));
-		ink *= 1.0 + .049 * (weave.x + weave.y) + .016 * sin(98. * bias.y + sin(bias.x * 23.));
+		ink *= brush_tint(texture(strokes,bias*.61)) * (1. + .041*(weave.x+weave.y));
 		shine = .91;
 		polish = .15;
 		if (finish == 15) {
@@ -120,11 +107,18 @@ void fragment() {
 	} else if (finish == 6) {
 		light = ink * .85;
 		shine = .31;
-	} else if (finish == 7 || finish == 11) {
-		shine = finish == 7 ? .24 : .355;
-		polish = .38;
-	} else if (finish == 5) {
-		shine = .435;
+	} else if (finish == 0 || finish == 5 || finish == 7 || finish == 11) {
+		// Keep highlights broad on enamel and the hand-painted casings.
+		vec2 face = local.xy + local.z*vec2(.73,-.63);
+		vec4 mark = texture(strokes,face*.49);
+		ink *= mix(vec3(1.),brush_tint(mark),.57);
+		if (first_leaf_dye >= 0 && tint >= first_leaf_dye) {
+			float tips = smoothstep(.42,1.56,local.y+.33*(mark.b-.5));
+			ink *= mix(vec3(.64,.78,1.),vec3(1.42,1.24,.73),tips);
+			light = ink*vec3(.28,.36,.16)*(.33+.67*tips);
+		}
+		shine = finish == 0 ? .68 : (finish == 7 ? .34 : .49);
+		polish = finish == 0 ? .19 : .29;
 	} else if (finish == 19) {
 		// Fade the fine powder coating before it can alias on a distant plate.
 		vec2 grain = local.xz * 1240.;
@@ -140,13 +134,11 @@ void fragment() {
 		polish = .18;
 		ink *= .997 + .017*sin(local.x*29. + sin(local.z*17.83));
 	} else if (finish == 17) {
-		// Chalk and sand render. World-size flecks soften at a distance.
-		vec2 chips = local.xy * vec2(119.0,137.0);
-		vec2 footprint = fwidth(chips);
-		float visibility = 1. - smoothstep(.72,2.9,max(footprint.x,footprint.y));
-		float grain = sin(chips.x + sin(3.21*chips.y)) * sin(chips.y + .74*sin(chips.x*2.19));
-		ink = mix(ink,dyes[5].rgb * COLOR.rgb,.086);
-		ink *= 1. + .014 * sin(9.8*local.x+sin(local.y*6.)) + .042*grain*visibility;
+		// Broken plaster picks up cool pigment near the baseboard.
+		vec2 plaster = local.xy + local.z*vec2(.71,-.49);
+		vec4 mark = texture(strokes,plaster*vec2(.29,.38));
+		ink = mix(ink,dyes[5].rgb*COLOR.rgb,.065)*brush_tint(mark);
+		ink *= mix(vec3(.72,.83,.96),vec3(1.),smoothstep(.24,1.76,local.y+.35*mark.r));
 		shine = .9;
 		polish = .14;
 	} else if (finish == 14) {

@@ -12,10 +12,11 @@ float star_hash(vec2 p){
 }
 void sky(){
     float h=smoothstep(-.075,.68,EYEDIR.y);
-    vec3 day=mix(vec3(.405,.764,1.),vec3(.038,.329,.894),pow(max(.001,h),.236));
+    vec3 day=mix(vec3(.534,.804,1.15),vec3(.028,.148,.457),pow(max(.001,h),.381));
     float wash=sin(evening*3.141592);
-    vec3 colour=mix(day,vec3(.926,.48,.216),wash*(1.-h)*.69);
-    vec3 dusk=mix(vec3(.079,.126,.245),vec3(.016,.017,.09),sqrt(h));
+    vec3 rose=mix(vec3(1.37,.491,.31),vec3(.204,.106,.389),smoothstep(-.06,.43,EYEDIR.y));
+    vec3 colour=mix(day,rose,wash*(1.-.37*h));
+    vec3 dusk=mix(vec3(.036,.089,.218),vec3(.005,.014,.064),sqrt(h));
     vec2 sp=SKY_COORDS*vec2(520.,260.);
     vec2 cell=floor(sp);
     float seed=star_hash(cell);
@@ -23,8 +24,11 @@ void sky(){
     float star=1.-smoothstep(.0,.069,length(uv));
     dusk+=vec3(.85,.921,1.)*(star*step(.934,seed)*h*3.);
     vec3 outcol=mix(colour,dusk,evening*evening);
-    float alignment=dot(EYEDIR,normalize(vec3(-.48,.41,-.76)));
-    outcol+=vec3(1.,.877,.659)*(pow(max(0.,alignment),32.)*.22+smoothstep(.99873,.99885,alignment)*1.63);
+    // Keep the low aureole on the sunlit side of the bay.
+    vec3 sun = normalize(key_direction - vec3(0.,.23*wash,0.));
+    float alignment=max(0.,dot(EYEDIR,sun));
+    vec3 aureole=mix(vec3(1.,.812,.593),vec3(.413,.658,1.),evening*evening);
+    outcol+=aureole*(pow(alignment,12.)*(.16+.68*wash)+pow(alignment,92.)*.43+smoothstep(.99879,.99893,alignment)*2.6);
     vec3 interior_floor=mix(vec3(.023,.044,.061),vec3(.094,.192,.187),smoothstep(-1.,-.17,EYEDIR.y));
     if(interior)outcol=mix(interior_floor,outcol,smoothstep(-.20,.038,EYEDIR.y));
     COLOR=weather_sky(outcol,EYEDIR,evening,interior);

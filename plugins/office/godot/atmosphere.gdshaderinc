@@ -16,8 +16,8 @@ float hash_cell(vec2 p) {
 vec3 horizon(vec3 ray) {
     float afterglow = sin(PI*evening);
     float facing = max(.0, dot(ray,sun_dir));
-    vec3 air = mix(vec3(.61,.831,.952),vec3(.038,.079,.20),evening*evening);
-    air = mix(air,vec3(1.22,.48,.24),afterglow*(.38+.59*facing));
-    air += vec3(1.,.68,.34)*pow(facing,7.)*(1.-evening)*.4;
+    vec3 air = mix(vec3(.534,.804,1.15),vec3(.036,.089,.218),evening*evening);
+    air = mix(air,vec3(1.37,.491,.31),afterglow*(.52+.45*facing));
+    air += vec3(1.,.62,.29)*pow(facing,7.)*(1.-evening)*.58;
     return mix(air,mist,weather==0 ? .18 : .82);
 }

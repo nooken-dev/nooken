@@ -420,6 +420,7 @@ func run(game):
     verify(not app.service.first_install and db.objects.has("gift_tape") and db.objects.has("gift_picture") and db.objects.has("gift_record"),L10n.text("Audio, film and photos delivered"))
     verify(db.settings.get("souvenirs",false) and db.prefs("settings").get("souvenirs",false),L10n.text("Complete welcome set committed"))
     verify(app.stage.nodes.has("shore") and app.stage.nodes.has("daylight"),L10n.text("3D workbench and picture frame"))
+    check_scenery()
     verify(app.modules.has("devices") and app.modules.has("options"),L10n.text("Device and world controls"))
     verify(db.devices.printers.is_empty() and db.devices.hubs.is_empty(),L10n.text("New profile waits for explicit device pairing"))
     app.open("computer",{"id":"shore"})
@@ -485,6 +486,10 @@ func run(game):
         var complete=patch.put.size()>=20 and ResourceLoader.exists(plan) and db.change(patch,false,true).is_empty()
         verify(complete,L10n.text("Preview furnished ")+Homes.LABELS[i])
     if db.objects.has("gift_tape"):
+        # Welcome files arrive in unnumbered storage. Equip only works
+        # from a numbered pocket, just as it does during normal play.
+        if db.objects.gift_tape.holder==db.UNNUMBERED_POCKETS:
+            db.transfer("gift_tape","bag")
         app.equip("gift_tape")
         app.use("telly")
         var media=app.modules.media
@@ -501,6 +506,34 @@ func run(game):
     print("DIAGNOSTIC ",JSON.stringify(report))
     await app.shutdown()
     get_tree().quit(1 if problems else 0)
+
+func check_scenery():
+    # Scenery is loaded by name. A successful export alone cannot catch a
+    # missing near mesh or a model reimported without its wind channel.
+    for kind in ["pear_tree","pear_tree_near","fir","bush","verge"]:
+        var mesh := Props.Pieces.mesh_for(kind)
+        var painted := mesh != null and mesh.get_surface_count()==1
+        if painted:
+            var arrays := mesh.surface_get_arrays(0)
+            painted = arrays[Mesh.ARRAY_COLOR] != null and arrays[Mesh.ARRAY_TEX_UV] != null and \
+                Props.Pieces.material_for(0,mesh).shader==Props.Pieces.FORM
+        verify(painted,"res://world/scenery/%s.glb (COLOR_0, UV, Flex)" % kind)
+    var bay = app.stage.bay
+    var meadow: ShaderMaterial = bay.get_node("Meadow").material_override
+    var water: ShaderMaterial = bay.get_node("Tide").material_override
+    var grass = bay.grass
+    verify(grass.is_visible_in_tree() and grass.multimesh.instance_count>0 and
+        grass.multimesh.mesh.get_surface_count()==1,"Grass/MultiMesh")
+    var mask: Texture2D = app.stage.ground.grass_mask
+    verify(mask != null and meadow.get_shader_parameter("paths")==mask and
+        grass.paint.get_shader_parameter("paths")==mask,"Meadow + Grass / paths")
+    var strokes: Texture2D = meadow.get_shader_parameter("strokes")
+    verify(strokes != null and strokes.get_image().has_mipmaps() and
+        grass.paint.get_shader_parameter("strokes")==strokes and
+        water.get_shader_parameter("strokes")==strokes,"res://world/scenery/strokes.res")
+    var sun: Vector3 = app.stage.light.daylight.basis.z
+    var reflection: Vector2 = water.get_shader_parameter("sun_bearing")
+    verify(reflection.is_equal_approx(Vector2(sun.x,sun.z).normalized()),"Tide / sun_bearing")
 
 func check_audio_assets():
     var sounds:=0

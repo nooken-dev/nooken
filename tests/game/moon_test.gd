@@ -40,6 +40,9 @@ func _trip(to: String, record := false) -> void:
     var phase := 0.
     var compilations := int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))
     await click(button)
+    # The offline preview supplies its own Travel panel and HUD during playback.
+    var hide_hud: bool = _film and game.ui.visible
+    if hide_hud: game.ui.hide()
     var start := Time.get_ticks_usec()
     var previous := start
     var sample := 0
@@ -107,6 +110,7 @@ func _trip(to: String, record := false) -> void:
                 phase = (now-start)*.000001
             frames.append(ms)
             previous = now
+    if hide_hud: game.ui.show()
     if _bench and animated and frames:
         frames.sort()
         print("MOON draw pipeline compilations during flight ",int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))-compilations)
@@ -563,6 +567,9 @@ func _house(path: String) -> void:
     while game.busy and Time.get_ticks_msec()<until: await process_frame
     check(db.area=="moon_home" and game.locations.current()=="moon","Enter the lunar habitat")
     if db.area!="moon_home":return
+    var sky := stage.room_shell.get_node_or_null("Firmament") as MeshInstance3D
+    check(sky != null and sky.material_override.get_shader_parameter("above_hull") == true,
+        "Keep the sky above the cutaway hull in space without a second Earth")
     await _shot("cabin",true)
     var count: int=db.objects.size()
     await game.shutdown()
@@ -579,6 +586,7 @@ func _house(path: String) -> void:
     check(absf(db.objects.get("qa_highland_rover",{}).get("z",0.))>17.,"Reload the rover parked outside the construction belt")
     await game.enter_room("@moon")
     check(db.area=="@moon" and game.stage.surface!=null,"Step back through the airlock")
+    check(not game.stage.room_shell.has_node("Firmament"),"Leave the cabin sky behind on the surface")
     var returned: Vector2=db.player
     await _trip("island")
     check(db.area=="bay" and not game.stage.surface and not game.stage.player.get_accessory(&"LunarHelmet") and

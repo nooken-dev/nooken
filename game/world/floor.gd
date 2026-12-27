@@ -1,5 +1,7 @@
 extends MeshInstance3D
 const INLAY=preload("res://assets/shaders/inlay.gdshader")
+const Grass = preload("res://world/scenery/grass.gd")
+var grass_mask: ImageTexture
 var material:=ShaderMaterial.new()
 var surface
 var streams:=preload("res://world/streams/streams.gd").new()
@@ -12,6 +14,7 @@ const TRI=[0,1,2,2,3,0]
 func _init():
     add_child(streams)
     material.shader=INLAY
+    material.set_shader_parameter("strokes",preload("res://world/scenery/strokes.res"))
     material_override=material
     cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -19,11 +22,14 @@ func rebuild(db, extra:Dictionary={}, area: String="") -> void:
     if area.is_empty(): area = db.area
     var map: Dictionary={}
     var outdoors: bool = db.outdoors(area)
+    var room_size := Vector2.ZERO
     if not outdoors and not db.location_areas.has(area):
         var extents=Vector2i(db.dimensions(area))
+        room_size = Vector2(extents)
         var base={"kind":"floor","style":db.objects[area].get("floor_style",0)}
         for x in range(-extents.x,extents.x):
             for z in range(-extents.y,extents.y):map[Vector2i(x,z)]=base
+    material.set_shader_parameter("room_extent",room_size)
     var tiles: Dictionary = db.tiles
     if extra:
         tiles = tiles.duplicate()
@@ -39,6 +45,14 @@ func rebuild(db, extra:Dictionary={}, area: String="") -> void:
         if outdoors:
             for cell: Vector2i in map:
                 _painted_heights[cell] = NAN if map[cell].kind in ["water", "meadow"] else PAINT_HEIGHT
+    # Use the same texture for edits, brush previews and rollback. Updating
+    # it in place lets the island and its grass share the current outline.
+    if outdoors:
+        var mask := Image.create_empty(Grass.FIELD.x,Grass.FIELD.y,false,Image.FORMAT_R8)
+        for cell: Vector2i in map:
+            mask.set_pixelv(cell + Grass.FIELD/2, Color.WHITE)
+        if grass_mask: grass_mask.update(mask)
+        else: grass_mask = ImageTexture.create_from_image(mask)
     map=streams.rebuild(map,outdoors)
     if map.is_empty():
         mesh=null
