@@ -39,8 +39,8 @@ func _ready() -> void:
     _replace_sections({}, {})
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
-    if ClassDB.class_exists("GameConfigWatch") and not OS.has_environment("WSL_DISTRO_NAME") \
-            and not OS.has_environment("WSL_INTEROP"):
+    if ClassDB.class_exists("GameConfigWatch") and OS.get_environment("NOOKEN_WSLG") != "1" \
+            and not OS.has_environment("WSL_DISTRO_NAME") and not OS.has_environment("WSL_INTEROP"):
         _watch = ClassDB.instantiate("GameConfigWatch")
         _watch_inputs = PackedStringArray()
     if paths.is_empty(): _configure_paths()

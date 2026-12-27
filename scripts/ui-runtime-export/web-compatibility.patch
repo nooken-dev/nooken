@@ -47,15 +47,15 @@
  static var _active: GameConfig
  static var revision := 0
  static var _sections: Dictionary = {}
-@@ -21,6 +23,7 @@
- var _parser: RefCounted
+@@ -26,6 +28,7 @@
+ var _watch_paths: PackedStringArray
  var _observed: Array = []
  var _attempted: Array = []
 +var _offline_stock: Dictionary = {}
 
  signal changed(sections: Array)
 
-@@ -34,6 +37,12 @@
+@@ -37,6 +40,12 @@
  func _ready() -> void:
      _active = self
      _replace_sections({}, {})
@@ -67,8 +67,8 @@
 +        return
      if not ClassDB.class_exists("GameConfigParser"): return
      _parser = ClassDB.instantiate("GameConfigParser")
-     if paths.is_empty(): _configure_paths()
-@@ -156,6 +165,67 @@
+     if ClassDB.class_exists("GameConfigWatch") and OS.get_environment("NOOKEN_WSLG") != "1" \
+@@ -173,6 +182,67 @@
      revision += 1
 
 
@@ -133,10 +133,10 @@
 +    return ""
 +
 +
- static func _read_sources(files: PackedStringArray) -> Array:
+ static func _read_sources(files: PackedStringArray, watch: Variant = null) -> Array:
      var sources: Array = []
      for path in files:
-@@ -196,6 +266,7 @@
+@@ -230,6 +300,7 @@
 
 
  static func bundled_values() -> Dictionary:
@@ -144,7 +144,7 @@
      if not ClassDB.class_exists("GameConfigParser"): return {}
      var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
      var values: Variant = _merge_sources(stock_sources(), parser)
-@@ -312,7 +383,7 @@
+@@ -358,7 +429,7 @@
 
  static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
      if not bundled: return _value(section, key)
