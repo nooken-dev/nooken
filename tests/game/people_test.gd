@@ -84,15 +84,21 @@ func run() -> void:
 
 # Evaluate the visible paws with every influence, including the finger joints.
 # The shared attachment rig has different wrist and ankle pivots.
-func paw_points(coat: MeshInstance3D, rig: Skeleton3D) -> Array:
+func paw_points(coat: MeshInstance3D, rig: Skeleton3D, planted := false) -> Array:
 	var samples := []
 	var arrays := coat.mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var pads := PackedVector3Array()
+	if planted:
+		var plant := coat.find_blend_shape_by_name("Plant")
+		pads = coat.mesh.surface_get_blend_shape_arrays(0)[plant][Mesh.ARRAY_VERTEX]
 	for i in vertices.size():
 		var v := vertices[i]
 		var hind := v.y < .14
 		if not hind and (v.y > .60 or absf(v.x) < .39): continue
 		var slot := (0 if v.x > .0 else 2) + (0 if hind else 1)
+		if planted:
+			v = v + pads[i] if coat.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE else pads[i]
 		var weights := []
 		for j in 4:
 			var at := i * 4 + j
@@ -128,7 +134,7 @@ func tail_weights(coat: MeshInstance3D) -> bool:
 	var used := {}
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	for vertex in vertices.size():
-		var first := 9
+		var first := 29
 		var last := 0
 		var tail := .0
 		var leg := .0
@@ -146,7 +152,7 @@ func tail_weights(coat: MeshInstance3D) -> bool:
 			elif name.ends_with("Thigh") or name.ends_with("Calf"):
 				leg += weight
 		if last - first > 3 or minf(leg, tail) > .07: return false
-	return used.size() == 8
+	return used.size() == 28
 
 
 func bramble() -> void:
@@ -158,13 +164,16 @@ func bramble() -> void:
 	for layer in rig.get_children():
 		if layer is MeshInstance3D:
 			check(valid_weights(layer, "", ""), "%s has normalized Bramble weights" % layer.name)
-	var tip := rig.find_bone("Tail08")
+	var tip := rig.find_bone("Tail28")
 	var tuft := rig.find_bone("Tuft04")
 	var head := rig.find_bone("Head")
 	var shoulder := rig.find_bone("L_Upperarm")
 	var rump := rig.find_bone("Hip")
 	var paws := paw_points(rig.get_node("Coat"), rig)
-	check(tail_weights(rig.get_node("Coat")), "the eight tail joints follow the curl without pulling the legs")
+	check(tail_weights(rig.get_node("Coat")), "all 28 tail joints follow the curl without pulling the legs")
+	for joint in range(2, 29):
+		check(rig.get_bone_parent(rig.find_bone("Tail%02d" % joint)) == rig.find_bone("Tail%02d" % (joint - 1)),
+			"connected tail segment %d" % joint)
 	actor.pose(.0, "", DT)
 	var rest := rig.get_bone_global_pose(tip).origin
 	var lock := rig.get_bone_global_pose(head).affine_inverse() * rig.get_bone_global_pose(tuft).origin
@@ -177,36 +186,77 @@ func bramble() -> void:
 		var low := Vector4.ONE
 		var high := Vector4.ZERO
 		var extension := .0
+		var min_arch := INF
+		var max_arch := -INF
+		var span := rig.find_bone("Tail11")
+		var forepaw := rig.find_bone("L_Hand")
+		var hind_paw := rig.find_bone("L_Foot")
+		var clearance := INF
+		var previous := rig.get_bone_global_pose(tip).origin - rig.get_bone_global_pose(rump).origin
+		var largest_step := .0
 		for frame in 90:
 			actor.position.z += speed * DT
 			actor.pose(speed, "", DT)
+			var offset := rig.get_bone_global_pose(tip).origin - rig.get_bone_global_pose(rump).origin
+			largest_step = maxf(largest_step, previous.distance_to(offset))
+			previous = offset
 			if frame < 30: continue
 			var contact := paw_heights(paws, rig)
 			low = low.min(contact)
 			high = high.max(contact)
-			extension = maxf(extension, rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z)
+			extension = maxf(extension, -offset.z)
+			if speed > 2. and frame >= 65:
+				var arch := rig.get_bone_global_pose(span).origin.y - rig.get_bone_global_pose(rump).origin.y
+				min_arch = minf(min_arch, arch)
+				max_arch = maxf(max_arch, arch)
+				var gap := rig.get_bone_global_pose(forepaw).origin.z - rig.get_bone_global_pose(hind_paw).origin.z
+				clearance = minf(clearance, gap)
+		check(largest_step < .105, "the brush unfurls without snapping on a change of gait")
 		var spine := rig.get_bone_global_pose(shoulder).origin - rig.get_bone_global_pose(rump).origin
 		check(absf(low.x) < .012 and absf(low.z) < .012 and minf(high.x, high.z) > .025, "both hind paws step")
 		if speed < 2.:
-			check(extension < .62, "the tip keeps its curl while walking")
+			check(extension < .70, "the tip keeps its curl while walking")
 			check(spine.y > .3 and minf(low.y, low.w) > .23, "walk upright with both arms free")
 		else:
-			check(extension > .67, "the tail opens out behind the gallop")
+			check(extension > 1.52, "the tail opens out behind the gallop")
+			check(max_arch - min_arch > .17, "the tail bends with each bound independently of the hips")
+			check(clearance > .28, "the paws clear each other during the gathered stride")
 			check(spine.z > .31 and absf(low.y) < .012 and absf(low.w) < .012 and minf(high.y, high.w) > .09,
 				"both forepaws plant and recover in the gallop")
 			check(not actor.hand_socket.visible, "stow the lens while running")
-	settle("")
+	grade = Vector2(.0, -.16)
+	actor.floor_height = altitude
+	var ground_gap := INF
+	for frame in 76:
+		actor.position.z += 4.68 * DT
+		actor.position.y = altitude(Vector2(actor.position.x, actor.position.z))
+		actor.pose(4.68, "", DT)
+		if frame < 16: continue
+		for index in range(14, 29):
+			var point := rig.get_bone_global_pose(rig.find_bone("Tail%02d" % index)).origin
+			ground_gap = minf(ground_gap, point.y - grade.y * point.z)
+	check(ground_gap > .14, "the brush clears rising ground behind a descending runner")
+	actor.floor_height = Callable()
+	actor.position.y = .0
+	grade = Vector2.ZERO
+	for frame in 12: actor.pose(.0, "", DT)
+	check(rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z > 1.2,
+		"the tail trails the hips after braking")
+	for frame in 90: actor.pose(.0, "", DT)
+	check(rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z < .70,
+		"the tail recovers its curl at rest")
 	check(actor.hand_socket.visible, "resume the assignment after stopping")
 	actor.set_assignment("")
-	settle("sit", true)
-	var soles := paw_heights(paws, rig) - Vector4.ONE * Actor.Bramble.SEAT
+	for frame in 140: actor.pose(.0, "sit", DT, true)
+	check(actor._bramble.coat.get_blend_shape_value(0) > .99, "sit on rounded forepaws")
+	var soles := paw_heights(paw_points(actor._bramble.coat, rig, true), rig) - Vector4.ONE * Actor.Bramble.SEAT
 	check(soles.abs()[soles.abs().max_axis_index()] < .012, "all four paws rest on the seat")
 	# The tip curls back toward the body. Measure the outer loop instead.
-	var curl := rig.get_bone_global_pose(rig.find_bone("Tail05")).origin
-	check(rig.get_bone_global_pose(rump).origin.y < .44 and curl.x < -.30,
+	var curl := rig.get_bone_global_pose(rig.find_bone("Tail13")).origin
+	check(rig.get_bone_global_pose(rump).origin.y < .44 and curl.x < -.52,
 		"fold the haunches and sweep the tail aside on a seat")
 	var seated_tip := rig.get_bone_global_pose(tip).origin
-	check(seated_tip.x < -.45 and seated_tip.y < .54, "the tail rests beside the paws and below the face")
+	check(seated_tip.x > -.08 and seated_tip.z > .50 and seated_tip.y < .44, "the tip wraps in front of the paws")
 	var props = preload("res://world/worker_props.gd").new()
 	props._unpack(actor, 0, true)
 	var cushion: AABB = props.chair.get_aabb()
@@ -235,7 +285,11 @@ func courier() -> void:
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 18, "independent eyes and separate layers for the outfit")
+	check(layers.size() == 24, "independent eyes, hair crown, cap, outfit, soles and laces")
+	for part in ["KittFace", "KittScalp", "KittCurls", "KittCap", "KittVisor", "KittStrap"]:
+		var layer := rig.get_node_or_null(part) as MeshInstance3D
+		var bone := "" if part == "KittFace" else "mixamorig_Head"
+		check(layer != null and valid_weights(layer, bone), "separate head layer " + part)
 	for side in ["L", "R"]:
 		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
@@ -265,7 +319,7 @@ func courier() -> void:
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_R), .75),
 		"the upper lid rounds the globe before the lashes meet on the chosen cheek arc")
 	check(is_equal_approx(skin.eyes[1].get_blend_shape_value(1), .75)
-		and skin.eyes[0].get_blend_shape_value(1) < .38, "one lid closes over its own eye")
+		and is_zero_approx(skin.eyes[0].get_blend_shape_value(1)), "one lid closes over its own eye")
 	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.RIGHT), .4)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_L), .14)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_R), .62),
@@ -473,9 +527,12 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		for key in ["UpLeg", "Leg", "Foot", "Hand", "Arm"]:
 			limb[key] = rig.find_bone("mixamorig_" + side + key)
 		limbs.append(limb)
-		var layer: MeshInstance3D = rig.get_node("KittShoe" + ("L" if i == 0 else "R"))
-		check(valid_weights(layer, "mixamorig_" + side + "Foot"), "rigid sneaker on " + side + " foot")
-		var points: PackedVector3Array = layer.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var suffix := "L" if i == 0 else "R"
+		for part in ["KittShoe", "KittSole", "KittLaces"]:
+			var layer := rig.get_node(part + suffix) as MeshInstance3D
+			check(valid_weights(layer, "mixamorig_" + side + "Foot"), "%s is rigid on the %s foot" % [part, side])
+		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
+		var points: PackedVector3Array = sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		soles.append(rig.get_bone_global_rest(limb.Foot).affine_inverse() * points)
 	var contact := .0
 	var air := .0

@@ -181,7 +181,8 @@ func _save_layout() -> void:
         prefs.tiled = tiled
     layouts[computer] = prefs
     settings.window_layouts = layouts
-    desk.app.db.remember()
+    # A divider keeps capture until reflow. Queue its save so release can reflow immediately.
+    desk.app.db.remember(_split)
 
 func title(owner: String) -> String:
     return sessions.title(owner)
