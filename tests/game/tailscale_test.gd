@@ -87,7 +87,10 @@ func _live() -> void:
 
 func _fixture() -> void:
     var client = _plugin.client
-    _check(_plugin._timer.is_stopped() and client.backend.is_empty(), "An unworn pendant does not poll the CLI")
+    _check(not _app.stage.player.get_accessory(ID), "Enabling Tailscale leaves the character unchanged")
+    _check(_node("TailscaleWidget").visible, "The widget is available as soon as the plugin is enabled")
+    await _until(func(): return _plugin._summary.text == "1 of 2 online", "The SDK guest counts peers without counting the local machine")
+    _check(_node("TailscaleWidgetAddress").text == "100.64.0.5", "The HUD displays the address that Copy IP uses")
     _app.open("devices")
     await process_frame
     _press("DeviceTailscale")
@@ -133,6 +136,7 @@ func _fixture() -> void:
     _check(_app.mode == "tailscale" and not _node("TailscaleSSHMenu").visible, "Escape dismisses only the connection menu")
     if not _node("TailscalePanel"): return
     peer_row.grab_focus()
+    await _until(func(): return not _node("TailscaleRefresh").disabled, "The automatic refresh finishes before a manual check")
     _press("TailscaleRefresh")
     _check(_node("TailscaleFeedback").text == "Refreshing devices…", "Indicate a manual refresh while the CLI is running")
     await _until(func(): return _node("TailscaleFeedback").text == "Devices refreshed", "Show refresh completion")
@@ -146,20 +150,21 @@ func _fixture() -> void:
     _press("TailscaleToggle")
     await _until(func(): return client.state == "Running" and client.peers.size() == 2, "Reconnect from the panel switch")
     _check(_node("TailscaleToggle").text == "On", "Update the panel switch after reconnecting")
-    _check(_node("TailscalePendantState").text == "Not equipped", "Show the pendant state beside its preview")
-    _press("WearTailscalePendant")
-    _check(_node("TailscalePendantState").text == "Equipped", "Update the accessory state after equipping")
     _app.close_all()
-    var pendant: Node3D = _app.stage.player.get_accessory(ID)
-    _check(pendant and pendant.get_parent().name == &"Body" and _node("TailscaleWidget").visible, "Wear the pendant on the torso and show its widget")
-    _check(_app.db.prefs("settings").get("tailscale_pendant") == true, "Persist the wear choice")
-    await _widget_stack()
+    await create_timer(.5).timeout
+    await _widget_layout()
+    await _widget_languages()
     await _visuals("widget")
+    await _widget_stack()
     if DisplayServer.get_name() != "headless":
         _press("TailscaleWidgetCopy")
         await _until(func(): return DisplayServer.clipboard_get() == "100.64.0.5", "Copy the local Tailscale IP from the widget")
     _press("TailscaleWidgetToggle")
     await _until(func(): return client.state == "Stopped", "Disconnect from the widget")
+    await _until(func(): return _plugin._summary.text == "Disconnected", "The SDK replaces online totals after disconnecting")
+    _check(_node("TailscaleWidgetAddress").text.is_empty() and _node("TailscaleWidgetCopy").disabled
+        and _node("TailscaleWidgetPeers").text.is_empty(), "A stopped client cannot expose a stale IP or peer count")
+    await _visuals("disconnected")
     _check(_last() == ["down"], "Disconnect uses the CLI without extra flags")
     _press("TailscaleWidgetToggle")
     await _until(func(): return client.state == "Running" and client.peers.size() == 2, "Connect from the widget")
@@ -196,11 +201,16 @@ func _fixture() -> void:
     _check(not client.transferring and not client.busy, "Cancel the child process and restore controls")
     await _visuals("transfers")
 
-    _app.open("tailscale")
-    _press("WearTailscalePendant")
     _app.close_all()
-    _check(not _plugin.worn and not _app.stage.player.get_accessory(ID) and _plugin._timer.is_stopped(),
-        "Taking off the pendant removes the mesh and stops background polling")
+    _app.ui.widgets.set_hidden_card("tailscale", true)
+    await process_frame
+    _check(not _node("TailscaleWidget").visible and _plugin._timer.is_stopped(), "Hiding the widget stops background checks")
+    _app.open("tailscale")
+    _check(not _plugin._timer.is_stopped(), "Opening the panel refreshes a hidden widget")
+    _app.close_all()
+    _app.ui.widgets.set_hidden_card("tailscale", false)
+    await process_frame
+    _check(_node("TailscaleWidget").visible and not _plugin._timer.is_stopped(), "Restoring the widget resumes polling")
     _check(_app.plugins.set_enabled(ID, false).is_empty() and not _app.pages.has("tailscale"), "Disable the bundled integration in Plugins")
 
 
@@ -219,6 +229,74 @@ func _check_row_theme(row: Button) -> void:
             _check(maxf(text, surface) / minf(text, surface) >= 4.5, "Device name is readable in %s" % mode)
 
 
+func _widget_layout() -> void:
+    var widgets = _app.ui.widgets
+    var card: Button = _node("TailscaleWidget")
+    for themed in [false, true]:
+        widgets.set_style(themed)
+        var sizes := [544, 440, 360, 318, 317, 316, 260, 232, 213, 212, 211, 180, 168, 212, 317, 360]
+        if "--sweep-widths" in OS.get_cmdline_user_args(): sizes = range(168, 545)
+        for width in sizes:
+            widgets.set_width(width, false)
+            await process_frame
+            await process_frame
+            var bounds := card.get_global_rect().grow(1.)
+            var state: Label = _node("TailscaleWidgetStatus")
+            _check(state.is_visible_in_tree() and state.text == "Connected", "Always show the connection state at width %d" % width)
+            for control: Control in card.find_children("*", "Control", true, false):
+                if control.is_visible_in_tree() and (control is Label or control is Button or control is TextureRect):
+                    _check(bounds.encloses(control.get_global_rect()), "%s fits inside the widget at width %d" % [control.name, width])
+            var address: Label = _node("TailscaleWidgetAddress")
+            _check(address.is_visible_in_tree() == (width >= U.px(U.WIDGET_WIDTH)),
+                "Resize restores the local address when there is room at %d" % width)
+            if width >= 360:
+                _check(_node("TailscaleWidgetToggle").is_visible_in_tree() and _node("TailscaleWidgetCopy").is_visible_in_tree(),
+                    "Full-width actions return after resizing")
+            if themed and width == 168: await _visuals("compact")
+            if not themed and width == 544: await _visuals("wide")
+    widgets.set_width(360, false)
+    widgets.set_style(false)
+    await create_timer(.3).timeout
+
+
+func _widget_languages() -> void:
+    var original := TranslationServer.get_locale()
+    var widgets = _app.ui.widgets
+    var status: Label = _node("TailscaleWidgetStatus")
+    var peers: Label = _node("TailscaleWidgetPeers")
+    var copy_button: Button = _node("TailscaleWidgetCopy")
+    var card: Button = _node("TailscaleWidget")
+    for locale: String in ["pt_BR", "zh_CN", "en"]:
+        TranslationServer.set_locale(locale)
+        var expected: String = {"pt_BR": "1 de 2 online", "zh_CN": "1/2 台在线", "en": "1 of 2 online"}[locale]
+        _plugin._update_widget()
+        await _until(func(): return peers.text == expected, "Refresh the SDK reading in " + locale)
+        for width in [168, 212, 317, 360, 544]:
+            widgets.set_width(width, false)
+            await process_frame
+            await process_frame
+            _check(status.text == L10n.text("Connected") and copy_button.text == L10n.text("Copy IP"),
+                "Translate status and controls in " + locale)
+            for label: Label in [status, peers]:
+                _check(label.is_visible_in_tree() and card.get_global_rect().grow(1.).encloses(label.get_global_rect()),
+                    "Keep %s in the card at %d in %s" % [label.name, width, locale])
+    TranslationServer.set_locale(original)
+    for count in range(8):
+        _plugin._summary.update("Running", count, 8)
+    _plugin._update_widget()
+    await _until(func(): return peers.text == "1 of 2 online", "Discard superseded readings after a burst")
+    widgets.set_width(360, false)
+    await process_frame
+    var space: Rect2 = _app.ui.widget_space()
+    space.size.y = widgets.size.y
+    widgets._layout_stack(widgets._visible_ids(), space)
+    _check(widgets.compact and status.is_visible_in_tree() and peers.is_visible_in_tree()
+        and not _node("TailscaleWidgetToggle").is_visible_in_tree() and not copy_button.is_visible_in_tree(),
+        "Short columns preserve connection information and collapse quick actions")
+    widgets.reflow()
+    _check(not widgets.compact and copy_button.is_visible_in_tree(), "Freeing vertical space restores the actions")
+
+
 func _widget_stack() -> void:
     var watch = _app.plugins.plugin("puffin.watch")
     watch.equip(true)
@@ -228,9 +306,15 @@ func _widget_stack() -> void:
     _check(widget.get_parent() == clock.get_parent() and is_equal_approx(widget.size.x, clock.size.x)
         and is_equal_approx(clock.size.x, _app.ui.widgets.actual_width) and _app.ui.clock.size.x == clock.size.x,
         "Watch, network and clock all fill the column")
-    _check(widget.get_theme_stylebox("normal").corner_radius_top_left == U.px(U.R_FRAME)
-        and clock.get_theme_stylebox("normal").corner_radius_top_left == U.px(U.R_DIALOG),
-        "The network and Watch widgets retain their own corner presets")
+    for mode in ["light", "dark"]:
+        U.apply_theme(mode)
+        for state in ["normal", "hover", "pressed", "focus"]:
+            var frame: StyleBoxFlat = widget.get_theme_stylebox(state)
+            var monitor: StyleBoxFlat = clock.get_theme_stylebox(state)
+            _check(frame.corner_radius_top_left == monitor.corner_radius_top_left and frame.bg_color == monitor.bg_color
+                and frame.border_color == monitor.border_color and frame.border_width_left == monitor.border_width_left,
+                "The network card matches the Watch frame in %s %s" % [mode, state])
+    await _visuals("stack")
     _check(widget.position.y < clock.position.y and clock.position.y < _app.ui.clock.position.y,
         "Default order keeps the watch between Tailscale and the island clock")
     _check(not _node("WidgetGrip"), "No drag icon is needed")
@@ -296,7 +380,17 @@ func _visuals(view: String) -> void:
             motion.global_position = motion.position
             root.push_input(motion, true)
         await RenderingServer.frame_post_draw
-        root.get_texture().get_image().save_png(output.path_join(view + "-" + mode + ".png"))
+        var frame := root.get_texture().get_image()
+        frame.save_png(output.path_join(view + "-" + mode + ".png"))
+        if view in ["widget", "compact", "wide", "stack"]:
+            var card: Control = _node("TailscaleWidget")
+            var screen := root.get_final_transform() * card.get_global_transform_with_canvas()
+            var rectangle := screen * Rect2(Vector2.ZERO, card.size)
+            var width := mini(frame.get_width(), ceili((rectangle.end.x + rectangle.position.x) / 16.) * 16)
+            var height := width * 9 / 16
+            var top := clampi(roundi(rectangle.get_center().y - height * .5), 0, frame.get_height() - height)
+            var area := Rect2i(0, top, width, height)
+            frame.get_region(area).save_png(output.path_join(view + "-" + mode + "-detail.png"))
 
 
 func _key(code: Key) -> void:

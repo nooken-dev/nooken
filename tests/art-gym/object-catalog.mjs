@@ -335,10 +335,6 @@ shelf('Wardrobe', 'game/plugins/bundled/watch', [
   ['wristwatch', 'Nooken Watch', 4, '', [-66, 17]],
 ])
 
-shelf('Wardrobe', 'plugins/tailscale/godot', [
-  ['pendant', 'Tailscale pendant', 2, '', [15, 12]],
-])
-
 shelf('Wardrobe', 'game/plugins/bundled/visor', [
   ['visor', 'VR headset', 1, '', [15, 12]],
 ])

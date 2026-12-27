@@ -18,7 +18,7 @@ Model upright in metres with **+Y up** and **+Z forward**. Nooken centers the re
 | `PhoneSocket` | The center of the handset, with its display facing local −Z. Key it with the hand in the phone clips. |
 | `HeadSocket` | The anchor for a headset or head wearable. Place it at the base of the head with the character’s forward orientation. |
 | `LeftWristSocket` and `RightWristSocket` | The forearm frames for wrist equipment. Match the sample orientation and check the watch during `inspect_wrist`. |
-| `BodySocket` | The torso anchor for a pendant. |
+| `BodySocket` | The torso anchor for body accessories. |
 
 When a marker is absent, the game uses its standard attachment point. Preview the character from its entry in **Settings → Integrations → Plugins**, then check it while walking, carrying an item, seated at a desk, using the phone, checking the watch, and travelling. Pair authored motion with the game’s equipment and seat sizes during that check.
 

@@ -70,8 +70,9 @@ func setup(app: Node) -> void:
     if OS.get_environment("NOOKEN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
         _system = SystemSample.new()
         app.plugins.set_qa_metrics_source(_system)
-        _tailnet = TailnetPreview.new()
-        _tailnet.setup(app.plugins)
+    # Even a native audit clicks Disconnect. Never send fixture actions to a real client.
+    _tailnet = TailnetPreview.new()
+    _tailnet.setup(app.plugins)
     if DisplayServer.get_name() != "Wayland" or not app.feeds.nested: return
     _game = app
     _game.modules.options.system.transport = _read

@@ -210,7 +210,7 @@ func set_hidden_card(id: String, hide_card: bool) -> void:
 
 
 func _skin(id: String) -> void:
-    if id in ["printer", "watch"]: return # These cards bind their own artwork and surface roles.
+    if id in ["printer", "watch", "tailscale"]: return # These cards bind their own artwork and surface roles.
     var card := _cards[id]
     if game_style:
         U.style_button(card, U.FACE, U.INK, U.R_GROUP)

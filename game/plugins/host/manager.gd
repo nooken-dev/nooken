@@ -21,7 +21,6 @@ const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
-const TAILSCALE := "puffin.tailscale"
 const BUNDLED_RELEASES := {
     "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
     "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
@@ -129,13 +128,13 @@ func list_plugins() -> Array[Dictionary]:
     for id: String in _records:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
-        var first_party: bool = record.bundled and not id.begins_with(Optional.LOCAL_PREFIX)
-        var name := L10n.text(manifest.name) if first_party else Package.localized(manifest, manifest.name, 60)
-        var description := L10n.text(manifest.description) if first_party else Package.localized(manifest, manifest.description)
+        # Bundled ZIPs use the manifest's translation context, just like installed copies.
+        var source_extension: bool = record.bundled and not record.has("package_path") and not id.begins_with(Optional.LOCAL_PREFIX)
+        var name := L10n.text(manifest.name) if source_extension else Package.localized(manifest, manifest.name, 60)
+        var description := L10n.text(manifest.description) if source_extension else Package.localized(manifest, manifest.description)
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
         if record.bundled: permissions.assign(manifest.get("access", []))
-        if id == TAILSCALE: permissions.append(L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions"))
         for permission: String in manifest.permissions:
             permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
         var service: Dictionary = manifest.get("local_service", {})
