@@ -13,7 +13,7 @@ def read(data, name, width=3, dtype=np.float32):
     return array
 
 
-def check_cage(cage):
+def check_cage(cage, separate_cords=False):
     assert all(p.loop_total == 4 for p in cage.polygons), cage.name
     bm = bmesh.new()
     bm.from_mesh(cage)
@@ -29,7 +29,7 @@ def check_cage(cage):
             if v not in visited:
                 visited.add(v)
                 todo.extend(e.other_vert(v) for e in v.link_edges)
-        assert len(visited) == len(bm.verts)
+        assert separate_cords or len(visited) == len(bm.verts)
     finally:
         bm.free()
 
@@ -67,7 +67,7 @@ def check_bind(scene):
             continue
         parts.append(obj)
         mesh = obj.data
-        check_cage(mesh)
+        check_cage(mesh, obj["landside_node"].startswith("KittLaces"))
         assert obj.parent == rig and obj.find_armature() == rig
         uv = read(mesh.uv_layers["Surface"].data, "uv", 2)
         assert np.isfinite(uv).all() and uv.min() >= 0 and uv.max() <= 1
@@ -87,11 +87,11 @@ def check_bind(scene):
                 assert np.isfinite(delta).all()
                 if abs(delta).max() > 0:
                     shapes.add(key.name)
-        if obj["landside_node"] in ("KittCap", "KittStrap", "KittCurls", "KittEyeL", "KittEyeR"):
+        if obj["landside_node"] in ("KittCap", "KittStrap", "KittVisor", "KittCurls", "KittScalp", "KittEyeL", "KittEyeR"):
             assert all(len(vertex.groups) == 1 and
                        obj.vertex_groups[vertex.groups[0].group].name == "mixamorig:Head"
                        for vertex in mesh.vertices), obj.name
-        if obj["landside_node"].startswith("KittShoe"):
+        if obj["landside_node"].startswith(("KittShoe", "KittSole", "KittLaces")):
             foot = "RightFoot" if obj["landside_node"].endswith("L") else "LeftFoot"
             assert all(len(v.groups) == 1 and
                        obj.vertex_groups[v.groups[0].group].name == "mixamorig:" + foot
@@ -104,10 +104,11 @@ def check_bind(scene):
             assert size[0] > .09 and .91 < size[2] / size[0] < 1.1, (obj.name, "rounded eye opening")
         if obj.name == "Head":
             assert "Portrait" in mesh.uv_layers
-    assert len(parts) == len({o["landside_node"] for o in parts}) == 18
+    assert len(parts) == len({o["landside_node"] for o in parts}) == 24
     assert all("mixamorig:" + name in used for name in (
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg",
         "LeftForeArm", "RightForeArm", "LeftHandIndex1", "RightHandIndex1"))
+    check_headgear({obj["landside_node"]: obj.data for obj in parts})
     assert len(shapes) == 19 and all(k in scene.objects["Kitt"] for k in shapes)
     assert len(scene.timeline_markers) >= 22
     assert set(scene["tripo_textures"]) == {"albedo", "normal", "expression", "eyes"}
@@ -116,6 +117,25 @@ def check_bind(scene):
     print(f"Checked {sum(len(o.data.polygons) for o in parts)} quads, {len(parts)} closed layers, "
           f"{len(used)} weighted joints, {len(shapes)} controls")
     return parts
+
+
+def check_headgear(meshes):
+    required = ["KittFace", "KittScalp", "KittCurls", "KittCap", "KittVisor"]
+    trees = {
+        name: BVHTree.FromPolygons(read(meshes[name].vertices, "co"),
+                                   read(meshes[name].loop_triangles, "vertices", 3, np.int32),
+                                   all_triangles=True)
+        for name in required
+    }
+    for x in (-.16, .0, .16):
+        for y in (-.11, .02, .125):
+            skin, *_ = trees["KittFace"].ray_cast((x, y, 1.6), (0, 0, -1))
+            hair, *_ = trees["KittScalp"].ray_cast((x, y, 1.6), (0, 0, -1))
+            assert hair is not None and (skin is None or hair.z > skin.z + .003), (x, y, "cap-off scalp")
+    for name in ("KittScalp", "KittCurls"):
+        assert not trees["KittVisor"].overlap(trees[name]), ("visor clearance", name)
+        for cap_tri, _ in trees["KittCap"].overlap(trees[name]):
+            assert meshes["KittCap"].loop_triangles[cap_tri].center.y >= -.10, ("cap through front hair", name)
 
 
 def sleeve_lining(rig, obj, side):
@@ -155,10 +175,12 @@ def check_outfit(parts, graph, frame, lining, stride):
         for i, j in hits:
             assert i in lining["shorts"], (frame, side, "skin through outer denim")
             assert parts["KittLeg" + side].data.loop_triangles[j].center.z > .315, (frame, side, "calf")
-        for item in ("KittArm", "KittShoe", "KittSock"):
+        for item in ("KittArm", "KittShoe", "KittSole", "KittLaces", "KittSock"):
             assert not shorts.overlap(trees[item + side]), (frame, side, item)
         assert not arm.overlap(leg), (frame, side, "hand and knee")
         shoe = trees["KittShoe" + side]
+        assert shoe.overlap(trees["KittSole" + side]), (frame, side, "detached sole")
+        assert shoe.overlap(trees["KittLaces" + side]), (frame, side, "detached laces")
         assert shoe.overlap(trees["KittSock" + side]), (frame, side, "detached shoe")
         assert not shoe.overlap(leg), (frame, side, "shoe through calf")
         cuff = trees["KittSock" + side].overlap(leg)
@@ -175,7 +197,7 @@ def check_motion(scene, parts):
     limits = {key: 0. for key in rig.keys() if key.startswith(("Blink", "Grip", "Jaw"))}
     peak = {}
     outfit = {o["landside_node"]: o for o in parts if o["landside_node"].startswith(
-        ("KittShorts", "KittSock", "KittShoe", "KittArm", "KittLeg", "KittSleeve", "Courier"))}
+        ("KittShorts", "KittSock", "KittShoe", "KittSole", "KittLaces", "KittArm", "KittLeg", "KittSleeve", "Courier"))}
     lining = {s: sleeve_lining(rig, outfit["KittSleeve" + s], s) for s in "LR"}
     shorts = outfit["KittShorts"].data
     inner = shorts.attributes["Cuff lining"].data

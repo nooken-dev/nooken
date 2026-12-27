@@ -10,7 +10,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/c
 
 ## Kitt
 
-The [Blender workshop](../../assets/characters/README.md#edit-kitt) holds the playable boy, his projected textures, 18 editable layers and 65-bone Mixamo armature. Reimport workshop output under `game/world/people` in Godot.
+The [Blender workshop](../../assets/characters/README.md#edit-kitt) holds the playable boy, his projected textures, 24 editable layers and 65-bone Mixamo armature. Reimport workshop output under `game/world/people` in Godot.
 
 * `kitt_portal.glb` provides the dressed character and the `GoThere` action. Its skinned meshes use only the imported joints. The two grips and 17 facial keys share the same pose controls in Blender and the Gym.
 * `player.glb` provides the island motion targets, contact surfaces, phone and equipment sockets. The controller hides the old body artwork and shadows. Installed characters keep their own scale and animation inputs.
