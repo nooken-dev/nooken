@@ -1,5 +1,6 @@
 extends "res://qa/ui_test.gd"
 const Cards=preload("res://features/board/cards.gd")
+const Index=preload("res://runtime/find_index.gd")
 var searcher
 var suffix:=""
 
@@ -27,9 +28,66 @@ func search(q:String):
 func top()->Dictionary:
     return searcher.results[0] if searcher.results else {}
 
+func _ranking() -> void:
+    var index := Index.new()
+    var book := {"type":"thing", "title":"Chrome handbook", "tag":"Book", "detail":"Island"}
+    var manual := {"type":"thing", "title":"Chrome manual", "tag":"Book", "detail":"Island"}
+    var live := {"type":"window", "title":"Chrome", "tag":"Open", "detail":"Desk 2",
+        "kind":"chrome", "app_name":"Google Chrome", "instance":0, "token":"live"}
+    var recent := {"type":"window", "title":"Notes", "tag":"Recent", "detail":"Desk 1",
+        "kind":"chrome", "app_name":"Chrome", "instance":1}
+    var chrome := {"type":"launcher", "title":"Google Chrome", "tag":"App", "kind":"chrome", "detail":""}
+    var code := {"type":"launcher", "title":"Visual Studio Code", "tag":"App", "kind":"editor", "detail":""}
+    var guide := {"type":"app", "title":"Guide", "tag":"Tool", "page":"help", "detail":""}
+    var archived := {"type":"archive", "title":"Chrome notes", "tag":"Archived", "detail":""}
+    var setting := {"type":"setting", "title":"Gráficos", "tag":"Settings", "detail":"",
+        "category":"graphics", "destination":""}
+    # A high partial score must never outrank an exact match or a quick access row.
+    index.add(book,"",300)
+    index.add(live,"google chrome profile 1",62)
+    index.add(recent,"chrome profile 2",15)
+    index.add(chrome,"",25)
+    index.add(code,"",25)
+    index.add(guide,"",24)
+    index.add(archived,"",-4)
+    index.add(setting,"graphics",21)
+    index.add(manual,"",300)
+    var usage := preload("res://runtime/launcher_usage.gd").new()
+    usage.setup({"settings":{"launcher_usage":{"app:chrome":{"weight":.25}, "app:editor":{"weight":.25},
+        "tool:help":{"weight":.250000001}}}})
+    var weights := usage.scores(0.)
+    var home := index.find("", "All", weights)
+    check(home == [guide,chrome,code,live,book,manual,recent,archived] and is_same(home[1],chrome)
+        and guide.suggestion > chrome.suggestion and chrome.suggestion == .25
+        and live.quick_access and not recent.quick_access and not live.suggestion,
+        "Suggestions retain full precision, then rank and insertion order, ahead of running windows")
+    check(index.find("  CHROME ", "All", weights) == [chrome,live,recent,book,manual,archived]
+        and chrome.score == 202 and live.score == 263 and recent.score == 167 and book.score == 409
+        and chrome.exact and not book.exact and not chrome.quick_access and not chrome.suggestion,
+        "An exact launcher beats its windows and clears suggestion state while typing")
+    check(index.find("c", "Web", weights) == [live,chrome,recent]
+        and live.score == 173 and chrome.score == 74 and recent.score == 17 and not live.exact,
+        "Single letters score prefixes, substrings and terms separately")
+    check(index.find("chrome 2", "Windows") == [recent], "A desk number cannot substitute for a profile")
+    check(index.find("google   chrome", "All") == [chrome,live] and chrome.score == 249 and live.exact,
+        "Multiple words score individually and match the normalized app name")
+    check(index.find("vsc", "Tools", weights) == [code] and code.score == 3, "Abbreviations retain the usage bonus")
+    check(index.find("graphics", "Tools") == [setting] and setting.exact and setting.score == 171,
+        "An untranslated category key still ranks as exact")
+    check(index.find("  ", "Tools", usage.scores(1.)) == [chrome,code,guide]
+        and not guide.suggestion and chrome.quick_access and not chrome.exact and chrome.score == 25,
+        "Clearing the query respects decay below the suggestion threshold and restores base scores")
+    var files := {"type":"command", "command":"files", "title":"Files", "tag":"Action", "detail":""}
+    var nautilus := {"type":"launcher", "kind":"nautilus", "title":"Files", "tag":"App", "detail":""}
+    index.add(files,"finder",23)
+    index.add(nautilus,"finder",20)
+    check(index.find("finder", "Tools") == [nautilus,files] and nautilus.exact and files.exact,
+        "Finder matches both file manager aliases and prefers the installed app")
+
 func exercise():
     await boot()
-    var index = preload("res://runtime/find_index.gd").new()
+    _ranking()
+    var index = Index.new()
     for name in ["KiCad Schematic Editor (Standalone)", "Visual Studio Code", "Firefox"]:
         index.add({"type":"launcher", "tag":"App", "kind":name.to_lower(), "title":name, "detail":""}, "", 1)
     check(index.find("tidal","All").is_empty(), "Scattered letters across unrelated words do not match a file query")

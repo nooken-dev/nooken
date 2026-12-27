@@ -24,6 +24,7 @@ const TOOLS=[
 ]
 const FILTERS=["All","Files","Web","Island","Tools"]
 const WORK_FILTERS=["All","Windows","Agents","Files","Web","Island","Tools"]
+const FUZZY_TYPES := ["window","launcher","app","command"]
 const ACTIONS := [
     ["All apps","grid","grid","app library programs installed linux applications"],
     ["Keyboard shortcuts","keys","keyboard","hotkeys bindings guide"],
@@ -139,57 +140,103 @@ static func _abbreviation(word: String, label: String) -> bool:
     return false
 
 
-func find(value:String,filter:String,usage:={})->Array:
-    var hits:=[]
-    var words:=value.strip_edges().to_lower().replace("\\","/").split(" ",false)
-    var needle := " ".join(words)
-    var suggestions := needle.is_empty() and filter in ["All","Tools"]
-    for record in rows:
-        if record.type=="setting" and not needle:continue
-        if filter!="All" and not _matches_filter(record,filter):continue
-        if record.type=="window" and not Apps.numbers_match(record,words):continue
-        var score:int=record.rank
-        var app_name: String = record.get("app_name", "").to_lower()
-        var name_key: String = record.name_key
-        var fuzzy: bool = record.type in ["window","launcher","app","command"]
-        var match_all:=true
-        for word in words:
-            if not word in record.terms:
-                if not fuzzy or word.length() < 2 or not (_abbreviation(word,name_key) or _abbreviation(word,app_name)):
-                    match_all=false
-                    break
-                score -= 24
-            if name_key.begins_with(word):score+=49
-            elif word in name_key:score+=25
-        if not match_all:continue
-        var exact := false
-        var weight: float = usage.get(record.get("usage_key",""),0.)
-        if needle:
-            var app_alias: bool = needle == record.get("kind") or (needle == "finder" and
-                (record.get("kind") == "nautilus" or record.get("command") == "files"))
-            var category_match: bool = record.type=="setting" and not record.destination and needle==record.category
-            exact = needle in [name_key, app_name] or app_alias or category_match
-            if exact:score+=150
-            elif name_key.begins_with(needle):score+=60
-            elif needle in name_key:score+=22
-            score += int(minf(36., 12. * log(1. + weight)))
-        record.exact = exact
-        record.suggestion = weight if suggestions and weight >= .25 and record.type in ["launcher","app"] else 0.
-        record.quick_access = suggestions and (record.type in ["launcher","app"] or record.has("token"))
-        record.score=score
-        hits.append(record)
-    hits.sort_custom(_before)
+# add() assigns order as it appends. Keep that order within a score and sort
+# only the distinct scores in each group, even for hundreds of identical hits.
+static func _ranked(groups: Array, hits := []) -> Array:
+    for group: Dictionary in groups:
+        var scores := group.keys()
+        scores.sort()
+        scores.reverse()
+        for score: int in scores:
+            hits.append_array(group[score])
     return hits
 
 
-func _before(a: Dictionary, b: Dictionary) -> bool:
+static func _suggestion_before(a: Dictionary, b: Dictionary) -> bool:
     if a.suggestion != b.suggestion: return a.suggestion > b.suggestion
-    if a.quick_access != b.quick_access: return a.quick_access
-    if a.exact != b.exact: return a.exact
-    if a.exact:
-        var a_app: bool = a.type == "launcher" and a.tag == "App"
-        var b_app: bool = b.type == "launcher" and b.tag == "App"
-        if a_app != b_app: return a_app
     if a.score != b.score: return a.score > b.score
     return a.order < b.order
+
+
+func _empty_query(filter: String, usage: Dictionary) -> Array:
+    var promote := filter in ["All","Tools"]
+    var suggested := []
+    var quick := {}
+    var other := {}
+    for record in rows:
+        var type: String = record.type
+        if type == "setting" or (filter != "All" and not _matches_filter(record,filter)): continue
+        var app := promote and (type == "launcher" or type == "app")
+        var weight: float = usage.get(record.get("usage_key",""),0.) if app else 0.
+        var suggestion := weight if weight >= .25 else 0.
+        var quick_access := app or (promote and record.has("token"))
+        var score: int = record.rank
+        record.exact = false
+        record.suggestion = suggestion
+        record.quick_access = quick_access
+        record.score = score
+        if suggestion:
+            suggested.append(record)
+        else:
+            var group := quick if quick_access else other
+            if not group.has(score): group[score] = []
+            group[score].append(record)
+    # Only these apps need comparisons of full-precision, decayed usage.
+    suggested.sort_custom(_suggestion_before)
+    return _ranked([quick,other],suggested)
+
+
+func find(value: String, filter: String, usage := {}) -> Array:
+    var words := value.strip_edges().to_lower().replace("\\","/").split(" ",false)
+    if words.is_empty(): return _empty_query(filter,usage)
+    var needle := " ".join(words)
+    var single := words.size() == 1
+    var exact_apps := {}
+    var exact_matches := {}
+    var partial := {}
+    for record in rows:
+        if filter != "All" and not _matches_filter(record,filter): continue
+        var terms: String = record.terms
+        var match_all := true
+        var score := 0
+        for word: String in words:
+            if terms.contains(word): continue
+            if word.length() >= 2 and record.type in FUZZY_TYPES and (
+                    _abbreviation(word,record.name_key) or _abbreviation(word,record.get("app_name","").to_lower())):
+                score -= 24
+                continue
+            match_all = false
+            break
+        if not match_all: continue
+        var type: String = record.type
+        if not single and type == "window" and not Apps.numbers_match(record,words): continue
+
+        score += record.rank
+        var name_key: String = record.name_key
+        var position := name_key.find(needle)
+        for word: String in words:
+            var at := position if single else name_key.find(word)
+            if at == 0: score += 49
+            elif at > 0: score += 25
+        var app_name: String = record.app_name.to_lower() if record.has("app_name") else ""
+        var app_alias: bool = needle == record.get("kind") or (needle == "finder" and
+            (record.get("kind") == "nautilus" or record.get("command") == "files"))
+        var category_match: bool = type == "setting" and not record.destination and needle == record.category
+        var exact := needle == name_key or needle == app_name or app_alias or category_match
+        if exact: score += 150
+        elif position == 0: score += 60
+        elif position > 0: score += 22
+        var weight: float = usage.get(record.get("usage_key",""),0.)
+        if weight: score += int(minf(36., 12. * log(1. + weight)))
+
+        record.exact = exact
+        record.suggestion = 0.
+        record.quick_access = false
+        record.score = score
+        var group := partial
+        if exact:
+            group = exact_apps if type == "launcher" and record.tag == "App" else exact_matches
+        if not group.has(score): group[score] = []
+        group[score].append(record)
+    return _ranked([exact_apps,exact_matches,partial])
 
