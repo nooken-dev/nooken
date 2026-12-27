@@ -296,13 +296,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
         "firefox" => ("puffin-firefox", &[], 1220, 790),
         "chrome" => (
             "google-chrome-stable",
-            &[
-                "--ozone-platform=wayland",
-                // Keep shared-memory presentation while WebGL uses the GPU.
-                "--disable-gpu-compositing",
-                "--no-first-run",
-                "--no-default-browser-check",
-            ],
+            &["--ozone-platform=wayland", "--no-first-run", "--no-default-browser-check"],
             1220,
             790,
         ),
@@ -389,6 +383,28 @@ fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8],
     }
 
     false
+}
+
+fn chrome_environment(command: &mut Command, native_gpu: bool, dxg: bool, present: impl Fn(&str) -> bool) {
+    // Ozone alone does not enable Chrome's PipeWire source picker.
+    command.env("XDG_SESSION_TYPE", "wayland");
+    command.env_remove("LIBGL_ALWAYS_SOFTWARE");
+
+    if dxg {
+        // WSL exposes the Windows adapter to Mesa through D3D12.
+        command.env("GALLIUM_DRIVER", "d3d12");
+    }
+
+    // Leave Chrome's own GPU checks intact. Other displays still use shared
+    // memory for the window while allowing hardware WebGL.
+    if !native_gpu
+        || dxg
+        || ["NOOKEN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP", "LIBGL_ALWAYS_SOFTWARE"]
+            .into_iter()
+            .any(present)
+    {
+        command.arg("--disable-gpu-compositing");
+    }
 }
 
 impl Client {
@@ -664,16 +680,9 @@ impl Client {
         }
 
         if kind == "chrome" {
-
-            // Ozone alone does not enable Chrome's PipeWire source picker.
-            command.env("XDG_SESSION_TYPE", "wayland");
-            command.env_remove("LIBGL_ALWAYS_SOFTWARE");
-
-            if Path::new("/dev/dxg").exists() {
-                // WSL exposes the Windows adapter to Mesa through D3D12.
-                command.env("GALLIUM_DRIVER", "d3d12");
-            }
-
+            chrome_environment(&mut command, gpu && client.api.bgra, Path::new("/dev/dxg").exists(), |key| {
+                std::env::var_os(key).is_some()
+            });
         } else if gpu {
             // The display accepts DMA-BUFs from the render node it composites on.
             command.env_remove("LIBGL_ALWAYS_SOFTWARE");

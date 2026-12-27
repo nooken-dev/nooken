@@ -2,6 +2,45 @@ use super::*;
 use std::{fs, thread};
 
 #[test]
+fn chrome_compositing_requires_a_native_gpu_display() {
+    let (exe, args, ..) = application("chrome").unwrap();
+
+    let shared_memory = |native_gpu, dxg, marker: &str| {
+
+        let mut command = Command::new(exe);
+
+        chrome_environment(&mut command, native_gpu, dxg, |key| marker == key);
+        command.args(args);
+
+        assert!(!command.get_args().any(|arg| arg == "--disable-gpu"));
+
+        command.get_args().any(|arg| arg == "--disable-gpu-compositing")
+
+    };
+
+    assert!(!shared_memory(true, false, ""));
+    assert!(shared_memory(false, false, ""));
+    assert!(shared_memory(true, true, ""));
+
+    for marker in ["NOOKEN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP", "LIBGL_ALWAYS_SOFTWARE"] {
+        assert!(shared_memory(true, false, marker), "{marker}");
+    }
+}
+
+#[test]
+fn chrome_preserves_wayland_and_d3d12_webgl_on_wsl() {
+    let mut command = Command::new("test");
+
+    chrome_environment(&mut command, false, true, |_| false);
+
+    let env = command.get_envs().collect::<BTreeMap<_, _>>();
+
+    assert_eq!(env[OsStr::new("LIBGL_ALWAYS_SOFTWARE")], None);
+    assert_eq!(env[OsStr::new("XDG_SESSION_TYPE")], Some(OsStr::new("wayland")));
+    assert_eq!(env[OsStr::new("GALLIUM_DRIVER")], Some(OsStr::new("d3d12")));
+}
+
+#[test]
 fn only_a_complete_private_display_pair_allows_x11() {
     for pair in [None, Some((&b":13"[..], &b""[..])), Some((b"", b"/cookie"))] {
 
@@ -84,7 +123,11 @@ fn chrome_and_installed_windows() {
         fs::create_dir_all(&apps).unwrap();
         fs::write(
             root.join("page.html"),
-            r#"<script>
+            r#"<style>
+html { background: rgb(162,75,25) }
+@media (max-width: 1100px) { html { background: rgb(50,120,148) } }
+</style>
+<script>
 const theme = matchMedia("(prefers-color-scheme: dark)");
 function update() { document.title = "Private browser QA " + (theme.matches ? "dark" : "light"); }
 theme.addEventListener("change", update);
@@ -226,6 +269,32 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
     };
 
     wait(&mut desktop, Some("dark"));
+
+    // A static page must publish its new pixels after a resize, even without
+    // animation or input to trigger another repaint.
+    for (width, height, mut expected) in [(977, 691, [50, 120, 148, 255]), (1220, 790, [162, 75, 25, 255])] {
+
+        desktop.command(0, "resize", 0, &format!("{width}x{height}")).unwrap();
+
+        if desktop.client(0).unwrap().api.bgra {
+            expected.swap(0, 2);
+        }
+
+        let centre = ((width * (height / 2) + width / 2) * 4) as usize;
+        let start = Instant::now();
+
+        while !desktop
+            .changed(0)
+            .is_some_and(|frame| (frame.width, frame.height) == (width, height) && frame.pixels[centre..centre + 4] == expected)
+        {
+
+            assert!(start.elapsed() < Duration::from_secs(5), "Missing pixels at {width}x{height}");
+
+            thread::sleep(Duration::from_millis(4));
+
+        }
+
+    }
 
     // Both short-lived .desktop launchers have left their windows running.
     // Their private settings sessions must survive with all three browsers.
