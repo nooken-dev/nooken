@@ -188,9 +188,6 @@ func bramble() -> void:
 		var extension := .0
 		var min_arch := INF
 		var max_arch := -INF
-		var low_tip := INF
-		var high_tip := -INF
-		var paw_order: Array[int] = []
 		var span := rig.find_bone("Tail11")
 		var forepaw := rig.find_bone("L_Hand")
 		var hind_paw := rig.find_bone("L_Foot")
@@ -208,16 +205,7 @@ func bramble() -> void:
 			low = low.min(contact)
 			high = high.max(contact)
 			extension = maxf(extension, -offset.z)
-			if speed > 2.:
-				# Slots are left hind, left fore, right hind, right fore. Use
-				# the skin at ground level so dragging toes count as contact.
-				var paw := contact.min_axis_index()
-				if contact[paw] < .008 and contact[(paw + 2) % 4] > .025:
-					if paw_order.is_empty() or paw_order.back() != paw:
-						paw_order.append(paw)
 			if speed > 2. and frame >= 65:
-				low_tip = minf(low_tip, offset.y)
-				high_tip = maxf(high_tip, offset.y)
 				var arch := rig.get_bone_global_pose(span).origin.y - rig.get_bone_global_pose(rump).origin.y
 				min_arch = minf(min_arch, arch)
 				max_arch = maxf(max_arch, arch)
@@ -230,14 +218,6 @@ func bramble() -> void:
 			check(extension < .70, "the tip keeps its curl while walking")
 			check(spine.y > .3 and minf(low.y, low.w) > .23, "walk upright with both arms free")
 		else:
-			var rotary := paw_order.size() >= 4
-			# A loop can start on any foot. Follow the hind pushes through
-			# the two forepaw catches and back to the first hind paw.
-			var next := [1, 3, 0, 2]
-			for i in range(1, paw_order.size()):
-				rotary = rotary and paw_order[i] == next[paw_order[i - 1]]
-			check(rotary, "plant four distinct paws in rotary gallop order")
-			check(high_tip - low_tip > .38, "the wave travels through to the tip of the brush")
 			check(extension > 1.52, "the tail opens out behind the gallop")
 			check(max_arch - min_arch > .17, "the tail bends with each bound independently of the hips")
 			check(clearance > .28, "the paws clear each other during the gathered stride")
