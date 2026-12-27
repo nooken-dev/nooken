@@ -196,9 +196,9 @@ func _shelter(body: Node3D) -> void:
 		side * (.12 * umbrella.fear - .14 * umbrella.toss + .043 * umbrella.wave * cos(8. * umbrella.time)))
 
 
-func prepare(actor, body: Node3D, activity: String) -> void:
+func prepare(actor, body: Node3D, activity: String, hands_free := 1.) -> void:
 	_body = Vector3.ZERO
-	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
+	_engaged = hands_free * _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
 	if activity == "fairy_bottle" and not gear:
 		fairy.gesture(self, body)
 	if activity == "rain_umbrella" and not gear:

@@ -15,6 +15,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | [`sources/Kitt.blend`](sources/Kitt.blend) | The 52 textured parts from Tripo HD 3.5. Keep this high-resolution reference out of runtime exports. |
 | `Kitt.blend` | The fitted boy, the original Mixamo skeleton, the projected maps and the `GoThere` take. Exports `kitt_portal.glb`, `kitt_albedo.jpg`, `kitt_normal.jpg` and `kitt_expression.png`. |
 | `Gaze.blend` | The `Portrait` scene bakes the eyelid patch into `courier_face.png`. Keep the original portrait, active bake node and scene name intact. `Iris left` and `Iris right` retain the packed paintings for reference. |
+| [`Bramble.blend`](Bramble.blend) | Bramble’s fitted Tripo rig, continuous coat, packed 4K maps and three animation takes. Exports `game/world/people/bramble.glb`. |
 | `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
 | `messenger.blend` | Hermes character under `plugins/hermes/godot/character`. The host poses the named parts. |
@@ -35,6 +36,12 @@ The thighs continue up inside both rolled shorts legs. Keep the `Cuff lining` po
 Use one to four normalized weights per vertex. Preserve the `Surface` UVs when moving vertices. If you change the unwrap, reproject the packed color and normal maps before export. The head also uses `Portrait` for the projected eyelid and lip animation. Repack edited images in Blender.
 
 The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Changes to the bone hierarchy or portal animation need updated bindings. The Blender timeline is a study of the runtime poses. After changing locomotion, refresh the [Gym recordings](../../tests/art-gym/README.md).
+
+## Edit Bramble
+
+Use the Action Editor on the Bramble armature to preview `Idle`, `Walk` and `Wave`. Keep the action names and the two strides in the walk. The [game rig](../../game/world/people/bramble_rig.gd) samples the arm movements in time with the island’s footsteps. It plants the paws on the terrain, reaches for the crew’s tools, and poses the spine and all four limbs for running and sitting.
+
+The coat includes the limbs, tail, cheek tufts and crest in one closed mesh. Preserve the `Surface` UVs for the fur and the `Lids` UVs for blinking. Keep up to four normalized weights per vertex. Check both sides of the face with the `Cheek` and `Fringe` bones, the four `Tuft` joints and the eight `Tail` joints. Run the people test after changing the skin or taking new measurements for the paw contacts.
 
 ## Edit other meshes
 

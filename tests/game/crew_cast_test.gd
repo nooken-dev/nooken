@@ -115,7 +115,8 @@ func wardrobe() -> void:
         {"id":"3","model":"gpt-6.3-astra","harness":"codex","parent":"1"},
         {"id":"4","model":"anthropic/claude-sonnet-4-6","harness":"claude"},
         {"id":"5","model":"gpt-6.2-sol","harness":"opencode"},
-        {"id":"6"}]
+        {"id":"6"},
+        {"id":"7","model":"gpt-6.3-astra","harness":"codex"}]
     for record: Dictionary in records:
         record.merge({"serial":1,"activity":"search"})
     var client := {"token":"wardrobe","kind":"t3","state":"live","instance":0,
@@ -136,6 +137,7 @@ func wardrobe() -> void:
         "Model families and the unknown-model T3 default have recognizable silhouettes")
     check(looks["2"][0]=="owl" and looks["3"][0]=="axolotl" and looks["2"][2]>0 and looks["3"][2]>0,
         "Astra siblings appear as a compass owl and a radio axolotl with distinct accessories")
+    check(looks["7"] == ["bramble",-1,0],"The T3 Astra lead arrives as Bramble in the original coat")
     check(looks["1"][1]!=looks["5"][1] and looks["1"][2]!=looks["5"][2],
         "Two harnesses using the same model have different clothes and accessories")
     var late = crew.workers["app:wardrobe:6"]
@@ -218,13 +220,13 @@ func configured_cast() -> void:
         "Specific model and runtime rules take priority, with separate assignments for each host app")
     var first = crew.workers["app:cast-t3:1"]
     var actor = stage.visitors[first.name].actor
-    db.settings[Rules.KEY][0].characters = ["puffin"]
+    db.settings[Rules.KEY][0].characters = ["bramble"]
     records[0].model = mimo
     records.append({"id":"8","model":astra,"harness":"codex","activity":"search","serial":1})
     crew._native_events([t3,opencode],[])
     for frame in 19: crew.advance(.065)
     check(stage.visitors[first.name].actor == actor and actor.kind == cast[0]
-        and crew.workers["app:cast-t3:8"].model == "puffin","Rule edits apply to new arrivals and preserve live visitors")
+        and crew.workers["app:cast-t3:8"].model == "bramble","Rule edits apply to new arrivals and preserve live visitors")
     game.open("worker_menu",{"visitor":first.name,"job":first.job,"at":Vector2.ZERO})
     var action := game.ui.overlay.find_child("AgentAssignCharacter",true,false) as Button
     if action: action.pressed.emit()

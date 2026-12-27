@@ -944,7 +944,8 @@ const gameData = {
       "red_panda": "Red panda",
       "rabbit": "Rabbit",
       "otter": "Otter",
-      "puffin": "Puffin"
+      "puffin": "Puffin",
+      "bramble": "Bramble"
     },
     "apps": {
       "t3": "T3 Code",
@@ -966,7 +967,8 @@ const gameData = {
       "red_panda": "../game/world/people/portraits/red_panda.webp",
       "rabbit": "../game/world/people/portraits/rabbit.webp",
       "otter": "../game/world/people/portraits/otter.webp",
-      "puffin": "../game/world/people/portraits/puffin.webp"
+      "puffin": "../game/world/people/portraits/puffin.webp",
+      "bramble": "../game/world/people/portraits/bramble.webp"
     }
   },
   "badges": {
@@ -3162,7 +3164,7 @@ const gameData = {
       "preferences.agents",
       "agent_characters",
       "[]",
-      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter or puffin). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
+      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
       "game.toml"
     ],
     [
